@@ -6,7 +6,7 @@
   "use strict";
   const aliases = {"iaMASearch":"marksApprovalSearch","iaMASubjectFilter":"marksApprovalSubjectFilter","iaMABlockFilter":"marksApprovalBlockFilter"};
   const $ = id => document.getElementById(id) || document.getElementById(aliases[id] || "");
-  let api = null, records = [], control = null, busy = false;
+  let api = null, records = [], control = null, busy = false, retakeMap = new Map();
   const selectedPublishStudents = new Set();
   const escText = value => String(value ?? "—");
   const statusOf = row => String(row.approval_status || (row.published ? "published" : "draft")).toLowerCase();
@@ -65,6 +65,14 @@
         batch=data||[];all.push(...batch);offset+=batch.length;
       } while(batch.length===1000);
       records=all;
+      retakeMap=new Map();
+      try {
+        const {data:retakes,error:retakeError}=await db().from("student_retakes")
+          .select("admission_number,subject_name,attempt_number,exam_score,status")
+          .eq("institution_id",tenant()).order("attempt_number",{ascending:true});
+        if(retakeError)throw retakeError;
+        (retakes||[]).forEach(r=>{const key=String(r.admission_number||"")+"::"+String(r.subject_name||"");if(!retakeMap.has(key))retakeMap.set(key,[]);retakeMap.get(key).push(r);});
+      } catch(retakeError) { console.warn("[Institution results] Retake history unavailable:",retakeError.message); }
       populateFilters();
       paint();
       const inline=$("iaMAPendingInline");if(inline)inline.textContent=records.filter(r=>statusOf(r)==="pending"&&!r.published).length.toLocaleString("en-KE");
@@ -180,11 +188,13 @@
     const csv=[cols.join(","),...data.map(row=>cols.map(key=>'"'+String(row[key]??"").replace(/"/g,'""')+'"').join(","))].join("\\n");
     const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="Institution_Published_Marks.csv";a.click();URL.revokeObjectURL(url);
   }
+  function retakesFor(row) {
+    return retakeMap.get(String(row.admission_number||"")+"::"+String(row.subject_name||""))||[];
+  }
   function effectiveScore(row) {
-    const state=String(row.retake_status||"").trim().toUpperCase();
-    const passed=["PASS","PASSED","COMPETENT","COMPETENT/PASS"].includes(state);
-    const score=Number(row.retake_score);
-    return passed&&row.retake_score!==null&&row.retake_score!==undefined&&row.retake_score!==""&&Number.isFinite(score)?score:Number(row.final_score);
+    const attempts=retakesFor(row);
+    if(attempts.length){const latest=attempts[attempts.length-1],score=Number(latest.exam_score);if(latest.exam_score!==null&&latest.exam_score!==undefined&&latest.exam_score!==""&&Number.isFinite(score))return score;}
+    return Number(row.final_score);
   }
   function renderStudentPublishQueue(rows) {
     const body=$("iaPublishByStudentRows");if(!body)return;
@@ -286,7 +296,9 @@
     if(!rows.length){notify("No approved unpublished marks match "+label+".",true);return;}
     const invalid=rows.filter(r=>r.final_score===null||r.final_score===undefined||String(r.final_score).trim()===""||!Number.isFinite(Number(r.final_score)));
     if(invalid.length){notify("Publication blocked: "+invalid.length+" approved mark(s) have no valid final score. Complete them first.",true);return;}
-    if(!confirm("Publish "+rows.length+" approved result(s) for "+label+"? Students will be able to view them."))return;
+    const retakeRows=rows.filter(r=>retakesFor(r).length>0);
+    const retakeNote=retakeRows.length?"\\n\\nRetake records exist for "+retakeRows.length+" selected unit result(s). The latest retake score will be reflected in the displayed result.":"";
+    if(!confirm("Publish "+rows.length+" approved result(s) for "+label+"? Students will be able to view them."+retakeNote))return;
     busy=true;
     try {
       const ids=rows.map(r=>r.id),publishedAt=new Date().toISOString();
