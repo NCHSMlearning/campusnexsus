@@ -265,7 +265,7 @@ jobs:
           shutil.copyfile(target, versioned_target)
           import hashlib
           digest = hashlib.sha256(target.read_bytes()).hexdigest()
-          metadata = {"version": version, "versionCode": version_code, "apkUrl": "/downloads/Campus-Nexus-App.apk", "sha256": digest, "releaseTag": tag}
+          metadata = {"version": version, "versionCode": version_code, "apkUrl": f"/downloads/{expected_name}", "sha256": digest, "releaseTag": tag}
           (workspace / "app-update.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
           print(f"Staged {tag}: {expected_name} ({versioned_target.stat().st_size} bytes), SHA-256 {digest}")
           PY
