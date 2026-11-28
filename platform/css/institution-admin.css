@@ -2358,3 +2358,31 @@ body>#iaApp .ia-user{min-width:170px!important;justify-content:flex-start!import
   #view-overview .ia-stat-card>strong{font-size:22px!important}
   #view-overview .ia-stat-card>em{font-size:8.5px!important}
 }
+
+
+/* Campus Nexus platform identity is separate from tenant identity. */
+.ia-sidebar .ia-platform-brand{
+  display:flex;align-items:center;gap:11px;padding:0 7px 18px;
+  margin:0 0 16px;border-bottom:1px solid rgba(255,255,255,.16);
+}
+.ia-sidebar .ia-platform-mark{
+  width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;
+  border-radius:13px;background:linear-gradient(135deg,#38bdf8 0%,#2563eb 55%,#4338ca 100%);
+  color:#fff;font-size:15px;font-weight:900;letter-spacing:-.07em;
+  box-shadow:0 7px 18px rgba(37,99,235,.28);
+}
+.ia-sidebar .ia-platform-brand b{display:block;color:#fff;font-size:14px;font-weight:850;letter-spacing:-.025em}
+.ia-sidebar .ia-platform-brand small{display:block;margin-top:4px;color:#b9d6e8;font-size:9px;letter-spacing:.035em}
+.ia-sidebar .ia-tenant.ia-institution-brand{
+  display:flex;align-items:center;gap:10px;margin:0 2px 15px;padding:11px;
+  min-width:0;border:1px solid rgba(255,255,255,.17);border-radius:13px;
+  background:rgba(255,255,255,.085);
+}
+.ia-sidebar .ia-tenant .ia-institution-logo{width:36px;height:36px;flex:0 0 36px;border-radius:10px;font-size:13px;overflow:hidden}
+.ia-sidebar .ia-tenant .ia-institution-brand-copy{min-width:0;flex:1}
+.ia-sidebar .ia-tenant .ia-institution-brand-copy b{display:block;color:#fff;font-size:11px;line-height:1.35;overflow-wrap:anywhere}
+.ia-sidebar .ia-tenant .ia-institution-brand-copy small{display:block;margin-top:4px;color:#c5d8e5;font-size:9px;line-height:1.35}
+@media(max-width:760px){
+ .ia-sidebar .ia-platform-brand{padding-bottom:14px;margin-bottom:12px}
+ .ia-sidebar .ia-tenant.ia-institution-brand{margin-bottom:12px;padding:9px}
+}
