@@ -4,7 +4,18 @@
 (function () {
   'use strict';
 
-  const nativeLaunch = new URLSearchParams(window.location.search).get('source') === 'android-app';
+  const cap = window.Capacitor;
+  const query = new URLSearchParams(window.location.search);
+  let nativeLaunch = query.get('source') === 'android-app' ||
+    !!(cap && ((typeof cap.isNativePlatform === 'function' && cap.isNativePlatform()) ||
+      (typeof cap.getPlatform === 'function' && cap.getPlatform() === 'android')));
+  // The institution-code gate and portal redirects can legitimately remove the
+  // original query string. The app shell persists this flag before navigation.
+  try {
+    nativeLaunch = nativeLaunch ||
+      localStorage.getItem('cn_android_app_mode') === '1' ||
+      document.cookie.split(';').some(value => value.trim() === 'cn_android_app_mode=1');
+  } catch (_) {}
   if (!nativeLaunch) return;
 
   const PANEL_ID = 'cn-native-auth';
