@@ -88,7 +88,7 @@ jobs:
           import com.getcapacitor.PluginCall;
           import com.getcapacitor.PluginMethod;
           import com.getcapacitor.annotation.CapacitorPlugin;
-          import java.io.File;
+          import java.io.ByteArrayOutputStream;\n          import org.json.JSONObject;\n          import java.io.File;
           import java.io.FileOutputStream;
           import java.io.InputStream;
           import java.net.HttpURLConnection;
@@ -107,6 +107,54 @@ jobs:
                       result.put("packageName", getContext().getPackageName());
                       call.resolve(result);
                   } catch (Exception error) { call.reject("Unable to read installed Campus Nexus version.", error); }
+              }
+              @PluginMethod
+              public void getLatestRelease(PluginCall call) {
+                  new Thread(() -> {
+                      HttpURLConnection connection = null;
+                      try {
+                          URL endpoint = new URL("https://campusnexus.co.ke/app-update.json?native=" + System.currentTimeMillis());
+                          connection = (HttpURLConnection) endpoint.openConnection();
+                          connection.setConnectTimeout(15000);
+                          connection.setReadTimeout(20000);
+                          connection.setRequestMethod("GET");
+                          connection.setRequestProperty("Accept", "application/json");
+                          connection.setRequestProperty("Cache-Control", "no-cache");
+                          int status = connection.getResponseCode();
+                          if (status != HttpURLConnection.HTTP_OK) throw new IllegalStateException("Official update service returned HTTP " + status + ".");
+                          ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+                          try (InputStream input = connection.getInputStream()) {
+                              byte[] buffer = new byte[8192]; int count;
+                              while ((count = input.read(buffer)) != -1) {
+                                  if (bytes.size() + count > 65536) throw new IllegalStateException("Update manifest is unexpectedly large.");
+                                  bytes.write(buffer, 0, count);
+                              }
+                          }
+                          JSONObject manifest = new JSONObject(bytes.toString("UTF-8"));
+                          String version = manifest.optString("version", "");
+                          int versionCode = manifest.optInt("versionCode", 0);
+                          String apkUrl = manifest.optString("apkUrl", "");
+                          String sha256 = manifest.optString("sha256", "");
+                          String releaseTag = manifest.optString("releaseTag", "");
+                          if (!version.matches("[0-9]+\\.[0-9]+\\.[0-9]+") || versionCode < 1 ||
+                              !sha256.matches("(?i)[a-f0-9]{64}") ||
+                              !apkUrl.startsWith("/downloads/") ||
+                              !releaseTag.equals("campus-nexus-app-v" + version)) {
+                              throw new SecurityException("Official update manifest failed validation.");
+                          }
+                          JSObject result = new JSObject();
+                          result.put("version", version);
+                          result.put("versionCode", versionCode);
+                          result.put("apkUrl", apkUrl);
+                          result.put("sha256", sha256);
+                          result.put("releaseTag", releaseTag);
+                          call.resolve(result);
+                      } catch (Exception error) {
+                          call.reject(error.getMessage() == null ? "Official update information is unavailable." : error.getMessage(), error);
+                      } finally {
+                          if (connection != null) connection.disconnect();
+                      }
+                  }, "CampusNexus-UpdateCheck").start();
               }
               @PluginMethod
               public void installUpdate(PluginCall call) {
