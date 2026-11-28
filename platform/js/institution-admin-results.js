@@ -131,8 +131,10 @@
     const pmAllApproved=records.filter(r=>statusOf(r)==="approved"&&pmFilter(r));
     const pmBase=pmAllApproved.filter(r=>r.published===true);
     const readyRows=pmAllApproved.filter(r=>r.published!==true);
-    const pmScored=pmAllApproved.map(r=>({row:r,score:effectiveScore(r)})).filter(x=>Number.isFinite(x.score));
-    const pmPassed=pmScored.filter(x=>x.score>=passThreshold(x.row)).length;
+    // Use the same score-state rules as Superadmin: zero/missing is pending,
+    // a positive score below the programme threshold is failed.
+    const pmPassed=pmAllApproved.filter(r=>{const score=effectiveScore(r);return Number.isFinite(score)&&score>=passThreshold(r);}).length;
+    const pmFailed=pmAllApproved.filter(r=>{const score=effectiveScore(r);return Number.isFinite(score)&&score>0&&score<passThreshold(r);}).length;
     const pmRetakes=pmAllApproved.filter(isRetake).length;
     const approvedTotal=records.filter(r=>statusOf(r)==="approved").length;
     const today=new Date().toISOString().slice(0,10);
@@ -141,7 +143,7 @@
     [["iaMEAverage",meScored.length?meAverage.toFixed(1)+"%":"—"],["iaMEPassRate",meScored.length?(mePassed/meScored.length*100).toFixed(1)+"%":"—"],["iaMEStudents",new Set(meRows.map(r=>r.admission_number||r.student_id).filter(Boolean)).size],["iaMEUnits",meUnits.size],["iaMEAtRisk",meScored.length-mePassed],["iaMECount",meRows.length],["iaMEPending",allPending.length],["iaMEApproved",approvedTotal],["iaMEPublished",published.length],
      ["iaMAPending",allPending.length],["iaMAApproved",approvedToday],["iaMARejected",rejectedTotal],["iaMAUnits",new Set(approvalRows.map(r=>r.subject_name).filter(Boolean)).size],
      ["iaPMCount",pmBase.length],["iaPMStudents",new Set(pmAllApproved.map(r=>r.admission_number||r.student_id).filter(Boolean)).size],["iaPMUnits",new Set(pmAllApproved.map(r=>r.subject_name).filter(Boolean)).size],
-     ["iaPMTotalMarks",pmAllApproved.length],["iaPMPassed",pmPassed],["iaPMFailed",pmScored.length-pmPassed],["iaPMUnpublished",readyRows.length],["iaPMRetakes",pmRetakes]
+     ["iaPMTotalMarks",pmAllApproved.length],["iaPMPassed",pmPassed],["iaPMFailed",pmFailed],["iaPMUnpublished",readyRows.length],["iaPMRetakes",pmRetakes]
     ].forEach(([id,value])=>{if($(id))$(id).textContent=typeof value==="number"?value.toLocaleString("en-KE"):value;});
     renderRegister(meRows);
     renderApproval(approvalRows);
