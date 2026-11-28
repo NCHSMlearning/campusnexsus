@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#082f49"><title>Institution Admin | Campus Nexus</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-<link rel="stylesheet" href="/platform/css/institution-admin.css?v=20261128-sidebar-dropdown-v1">
+<link rel="stylesheet" href="/platform/css/institution-admin.css?v=20261128-mobile-marks-approval-v2">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 <script src="/platform/js/institution-admin.js?v=20261128-resource-tenant-approved-v2" defer></script><script src="/platform/js/academic-structure.js?v=20261123-tenant-structure-v1" defer></script>
@@ -13,7 +13,7 @@
 <script src="/platform/js/institution-admin-programs.js?v=20261124-add-unit-to-program-v1" defer></script>
 <script src="/platform/js/institution-admin-curriculum.js?v=20261127-registration-schedule-v6" defer></script>
 <script src="/platform/js/institution-admin-modules.js?v=20261128-save-delete-confirm-v5" defer></script>
-<script src="/platform/js/institution-admin-results.js?v=20261124-superadmin-parity-v2" defer></script>
+<script src="/platform/js/institution-admin-results.js?v=20261128-mobile-marks-approval-v2" defer></script>
 <script src="/platform/js/institution-admin-analytics.js?v=20261124-superadmin-parity-v2" defer></script>
 <script src="/platform/js/institution-admin-attendance.js?v=20261124-superadmin-parity-v2" defer></script>
 <script src="/platform/js/institution-admin-activity.js?v=20261122-activity-v1" defer></script>
@@ -2139,77 +2139,39 @@
     </div>
 <div class="ia-parity-tenant-controls" style="margin:16px 0;padding:14px;border:1px solid #dbe3ea;border-radius:12px;background:#fff"><div id="iaMECaptureNotice" role="status" style="margin-bottom:10px">Loading institution marks workspace…</div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="iaMECaptureSearch" type="search" placeholder="Search learner…" style="padding:9px;border:1px solid #cbd5e1;border-radius:8px"><button id="iaMELoadStudents" type="button" class="btn btn-primary">Load learners</button><button id="iaMESaveCapture" type="button" class="btn btn-primary">Save marks & submit for approval</button><button id="iaMEExportCapture" type="button" class="btn btn-secondary">Export loaded CSV</button><span id="iaMEPageInfo"></span><button id="iaMEPrevPage" type="button">Previous</button><button id="iaMENextPage" type="button">Next</button></div><div style="overflow:auto;margin-top:12px"><table style="width:100%;border-collapse:collapse"><tbody id="iaMEEditorRows"><tr><td>Choose a programme and unit to load learners.</td></tr></tbody></table></div></div>
 </section>
-<section id="view-marks-approval" class="tab-content ia-view">
-    <div style="background: linear-gradient(135deg, #f59e0b, #d97706); border-radius: 16px; padding: 25px 30px; margin-bottom: 25px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; box-shadow: 0 4px 20px rgba(245,158,11,0.3);">
-        <div>
-            <h2 style="color: white; margin: 0; font-weight: 700;">
-                <i class="fas fa-check-double"></i> Marks Pending Approval
-            </h2>
-            <p style="color: rgba(255,255,255,0.9); margin: 4px 0 0 0; font-size: 14px;">
-                <i class="fas fa-clock"></i> Review and approve marks submitted by lecturers
-            </p>
-        </div>
-        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-            <button onclick="loadMarksApprovals()" class="btn-action" style="background: rgba(255,255,255,0.2); color: white; border: 1px solid rgba(255,255,255,0.3); padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: 600;">
-                <i class="fas fa-sync-alt"></i> Refresh
-            </button>
-            <button onclick="approveAllPendingMarks()" class="btn-action" style="background: #10b981; color: white; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: 600; border: none;">
-                <i class="fas fa-check-double"></i> Approve All
-            </button>
-            <button onclick="rejectAllPendingMarks()" class="btn-action" style="background: #dc2626; color: white; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: 600; border: none;">
-                <i class="fas fa-times"></i> Reject All
-            </button>
-        </div>
+<section id="view-marks-approval" class="tab-content ia-view ia-marks-approval">
+  <div class="ia-approval-hero">
+    <div class="ia-approval-copy">
+      <h2><i class="fas fa-check-double"></i> Marks Pending Approval</h2>
+      <p><i class="fas fa-clock"></i> Review and approve marks submitted by lecturers</p>
     </div>
-
-    <!-- Stats Cards -->
-    <div class="cards" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; margin-bottom: 25px;">
-        <div class="card" style="border-top: 4px solid #f59e0b;">
-            <h3 style="color: #d97706; font-size: 12px;">⏳ Pending Marks</h3>
-            <p class="data" id="pendingMarksCount" style="font-size: 28px; font-weight: 700; color: #d97706;">0</p>
-            <p class="minor-data" style="font-size: 11px;">Awaiting your review</p>
-        </div>
-        <div class="card" style="border-top: 4px solid #10b981;">
-            <h3 style="color: #059669; font-size: 12px;">✅ Approved Today</h3>
-            <p class="data" id="approvedMarksToday" style="font-size: 28px; font-weight: 700; color: #059669;">0</p>
-            <p class="minor-data" style="font-size: 11px;">Marks approved</p>
-        </div>
-        <div class="card" style="border-top: 4px solid #ef4444;">
-            <h3 style="color: #dc2626; font-size: 12px;">❌ Rejected</h3>
-            <p class="data" id="rejectedMarksCount" style="font-size: 28px; font-weight: 700; color: #dc2626;">0</p>
-            <p class="minor-data" style="font-size: 11px;">This month</p>
-        </div>
-        <div class="card" style="border-top: 4px solid #4C1D95;">
-            <h3 style="color: #4C1D95; font-size: 12px;">📚 Total Subjects</h3>
-            <p class="data" id="pendingSubjectsCount" style="font-size: 28px; font-weight: 700; color: #4C1D95;">0</p>
-            <p class="minor-data" style="font-size: 11px;">With pending marks</p>
-        </div>
+    <div class="ia-approval-actions">
+      <button type="button" class="ia-approval-action" data-marks-refresh="marks"><i class="fas fa-sync-alt"></i> Refresh</button>
+      <button type="button" class="ia-approval-action" id="iaApproveAllPending"><i class="fas fa-check-double"></i> Approve All</button>
+      <button type="button" class="ia-approval-action ia-approval-reject" id="iaRejectAllPending"><i class="fas fa-times"></i> Reject All</button>
     </div>
-
-    <!-- Filters -->
-    <div style="background: white; border-radius: 12px; padding: 16px 20px; margin-bottom: 20px; border: 1px solid #e5e7eb; display: flex; gap: 12px; flex-wrap: wrap; align-items: center;">
-        <input type="text" id="marksApprovalSearch" placeholder="🔍 Search student or subject..." onkeyup="filterMarksApprovals()" style="flex: 1; min-width: 150px; padding: 8px 14px; border-radius: 8px; border: 1px solid #e2e8f0; font-size: 13px;">
-        <select id="marksApprovalSubjectFilter" onchange="filterMarksApprovals()" style="padding: 8px 14px; border-radius: 8px; border: 1px solid #e2e8f0; font-size: 13px;">
-            <option value="all">All Subjects</option>
-        </select>
-        <select id="marksApprovalBlockFilter" onchange="filterMarksApprovals()" style="padding: 8px 14px; border-radius: 8px; border: 1px solid #e2e8f0; font-size: 13px;">
-            <option value="all">All Blocks</option>
-        </select>
-        <span style="font-size: 13px; color: #64748b;">
-            <i class="fas fa-info-circle"></i> <span id="marksFilterCount">0</span> pending
-        </span>
+  </div>
+  <div class="ia-approval-stats">
+    <article class="ia-approval-stat pending"><h3>⌛ Pending Marks</h3><strong id="iaMAPending">—</strong><small>Awaiting your review</small></article>
+    <article class="ia-approval-stat approved"><h3>✅ Approved Today</h3><strong id="iaMAApproved">—</strong><small>Marks approved</small></article>
+    <article class="ia-approval-stat rejected"><h3>❌ Rejected</h3><strong id="iaMARejected">—</strong><small>This month</small></article>
+    <article class="ia-approval-stat subjects"><h3>📚 Total Subjects</h3><strong id="iaMAUnits">—</strong><small>With pending marks</small></article>
+  </div>
+  <div class="ia-approval-filters">
+    <input type="search" id="marksApprovalSearch" placeholder="🔎 Search student or subject…" autocomplete="off">
+    <select id="marksApprovalSubjectFilter"><option value="all">All Subjects</option></select>
+    <select id="marksApprovalBlockFilter"><option value="all">All Blocks</option></select>
+    <span class="ia-approval-pending-count"><i class="fas fa-info-circle"></i> <b id="iaMAPendingInline">—</b> pending</span>
+  </div>
+  <div class="ia-approval-table-card">
+    <div class="ia-approval-table-scroll">
+      <table class="ia-approval-table">
+        <thead><tr><th>Student</th><th>Admission No.</th><th>Programme</th><th>Block / Term</th><th>Subject</th><th>Final Score</th><th>Submitted</th><th>Actions</th></tr></thead>
+        <tbody id="iaMarksApprovalRows"><tr><td colspan="8" class="ia-approval-loading"><span class="ia-approval-spinner"></span><span>Loading pending marks…</span></td></tr></tbody>
+      </table>
     </div>
-
-    <!-- Marks Table -->
-    <div style="background: white; border-radius: 12px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border: 1px solid #e5e7eb; overflow-x: auto;">
-        <div id="marksApprovalTableContainer">
-            <div style="text-align: center; padding: 40px; color: #94a3b8;">
-                <div class="loading-spinner" style="display: inline-block; width: 30px; height: 30px; border: 3px solid #e5e7eb; border-top-color: #4C1D95; border-radius: 50%; animation: spin 1s linear infinite;"></div>
-                <p style="margin-top: 10px;">Loading pending marks...</p>
-            </div>
-        </div>
-    </div>
-<div hidden><select id="iaMEYearFilter"></select><select id="iaMEProgramFilter"></select><select id="iaMEBlockFilter"></select><select id="iaMASubjectFilter"></select><select id="iaMABlockFilter"></select><select id="iaMAYearFilter"></select><select id="iaMAProgramFilter"></select></div><div class="ia-parity-tenant-queue" style="margin-top:14px;overflow:auto"><table style="width:100%;border-collapse:collapse"><tbody id="iaMarksApprovalRows"><tr><td>Loading institution approval queue…</td></tr></tbody></table></div>
+  </div>
+  <div hidden><select id="iaMAYearFilter"><option value="all">All years</option></select><select id="iaMAProgramFilter"><option value="all">All programmes</option></select></div>
 </section>
 <section class="ia-view" id="view-entry-control">
  <div class="ia-page-heading"><div><span class="ia-eyebrow">ACADEMIC ACCESS CONTROL</span><h1>Mark entry control</h1><p>Manage the institution's mark-entry window. Platform-wide controls remain with Superadmin.</p></div><button class="ia-secondary-btn" data-marks-refresh="control"><i class="fa-solid fa-rotate"></i> Refresh</button></div>
