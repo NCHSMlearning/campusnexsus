@@ -19,6 +19,29 @@
       appMode = nativeApp || query.get('source') === 'android-app' || appModeCookie;
     }
 
+    // Keep the encrypted Android refresh token when the user signs out of the portal.
+    // The WebView copy is removed; the native Keystore copy remains for PIN/biometric restore.
+    if (!window.CampusNexusSecureLogout) {
+      window.CampusNexusSecureLogout = async function (client) {
+        if (!appMode || window.parent === window) return false;
+        if (!client || !client.auth) return false;
+        var current = await client.auth.getSession();
+        var session = current && current.data && current.data.session;
+        if (session && session.refresh_token) {
+          await new Promise(function(resolve,reject){
+            var id='cn-save-session-'+Date.now()+'-'+Math.random().toString(36).slice(2);
+            var timer=setTimeout(function(){window.removeEventListener('message',onMessage);reject(new Error('Native secure session save timed out.'));},10000);
+            function onMessage(event){if(event.source!==window.parent||!event.data||event.data.type!=='CN_NATIVE_AUTH_RESPONSE'||event.data.id!==id)return;clearTimeout(timer);window.removeEventListener('message',onMessage);if(event.data.ok)resolve(event.data.result);else reject(new Error(event.data.error||'Could not save native session.'));}
+            window.addEventListener('message',onMessage);
+            window.parent.postMessage({type:'CN_NATIVE_AUTH_REQUEST',id:id,method:'saveSession',options:{refreshToken:session.refresh_token}},'*');
+          });
+        }
+        if (client.auth.stopAutoRefresh) await client.auth.stopAutoRefresh();
+        var storage=client.auth.storage, storageKey=client.auth.storageKey;
+        if (storage && storageKey && storage.removeItem) await storage.removeItem(storageKey);
+        return true;
+      };
+    }
     if (!appMode || document.getElementById('cn-native-tabbar')) return;
 
     // Native APK updater: check the latest signed release without repeated manual downloads.
