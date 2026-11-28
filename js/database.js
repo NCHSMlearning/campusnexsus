@@ -901,7 +901,8 @@ class Database {
         try {
             await this.recordLogoutTime();
             this.supabase.realtime.channels.forEach(channel => this.supabase.removeChannel(channel));
-            await this.supabase.auth.signOut();
+            if (window.CampusNexusSecureLogout) await window.CampusNexusSecureLogout(this.supabase);
+            else await this.supabase.auth.signOut();
             this.clearUserState();
             this.clearCache();
             window.location.href = "login.html";
