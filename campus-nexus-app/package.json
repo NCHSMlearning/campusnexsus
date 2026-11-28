@@ -1,6 +1,6 @@
 {
   "name": "campus-nexus-app",
-  "version": "1.3.2",
+  "version": "1.3.3",
   "private": true,
   "description": "Campus Nexus multi-role Android portal application",
   "scripts": {
