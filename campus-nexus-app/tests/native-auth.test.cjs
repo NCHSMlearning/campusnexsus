@@ -6,3 +6,18 @@ test('PIN has retry lockout and native unlock revalidates institution account st
 test('native login script parses and waits for the Android bridge instead of silently disappearing',()=>{const vm=require('node:vm');assert.doesNotThrow(()=>new vm.Script(js));assert.match(js,/https:\/\/localhost\/capacitor\.js/);assert.match(js,/Retry secure authentication/);assert.match(js,/getPlugin\(\)/);});
 test('quick unlock checks PIN and saved-session flags without consuming an unlock grant during page load',()=>{assert.match(js,/capability\(\)/);assert.match(js,/capability\.hasPin/);assert.match(js,/capability\.hasSession/);assert.doesNotMatch(js,/const cap=await plugin\.capability\(\);const saved=await plugin\.getSavedSession\(\)/);});
 test('native biometric enabled state is exposed by the Android plugin',()=>{assert.match(java,/biometricEnabled/);});
+
+const appHtml=fs.readFileSync(path.join(root,'www/index.html'),'utf8');
+const updaterWorkflow=fs.readFileSync(path.join(root,'../../.github/workflows/build-campus-nexus-app.yml'),'utf8');
+test('Android updater reads the live release manifest through the native plugin, not localhost fetch',()=>{
+ const script=appHtml.slice(appHtml.indexOf("const button=document.getElementById('appUpdateCheck')"));
+ assert.match(script,/plugin\.getLatestRelease\(\)/);
+ assert.match(script,/new URL\(latest\.apkUrl,'https:\/\/campusnexus\.co\.ke'\)/);
+ assert.doesNotMatch(script,/fetch\(MANIFEST/);
+});
+test('native updater validates the official release manifest and SHA-256 before installation',()=>{
+ assert.match(updaterWorkflow,/public void getLatestRelease\(PluginCall call\)/);
+ assert.match(updaterWorkflow,/app-update\.json/);
+ assert.match(updaterWorkflow,/sha256\.matches/);
+ assert.match(updaterWorkflow,/releaseTag\.equals\("campus-nexus-app-v" \+ version\)/);
+});
