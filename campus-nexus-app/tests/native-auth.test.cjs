@@ -46,3 +46,10 @@ test('legacy institution administrator receives admin shortcuts rather than lect
  assert.match(appShell,/key:'lecturer-directory',label:'Staff'/);
  assert.match(appShell,/key:'cats',label:'Exams'/);
 });
+
+test('PIN and biometric restore use the same secure self-profile RPC as password login',()=>{
+ assert.match(js,/client\.rpc\('get_my_login_profile'\)/);
+ assert.doesNotMatch(js,/from\('consolidated_user_profiles_table'\)/);
+ assert.match(js,/is_current_user_superadmin/);
+ assert.match(js,/institution_users/);
+});
