@@ -89,7 +89,6 @@
     fill("iaPMProgram",records.map(r=>r.program),"All programmes");
     fill("iaPMBlock",records.map(r=>r.block),"All blocks / terms");
     fill("iaPMSubject",records.map(r=>r.subject_name),"All units");
-    fill("iaPMSubject",records.map(r=>r.subject_name),"All units");
     const pmProgram=$("iaPMProgram");if(pmProgram&&!Array.from(pmProgram.options).some(o=>o.value==="TVET")){const option=document.createElement("option");option.value="TVET";option.textContent="TVET programmes";pmProgram.add(option);}
   }
   function exportRegisterCsv() {
