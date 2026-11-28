@@ -1881,8 +1881,7 @@ function initPremiumSidebar() {
                     overlay.classList.add('active', 'show');
                     overlay.style.display = 'block';
                 }
-                document.body.style.overflow = 'hidden';
-                document.body.style.position = 'fixed';
+                // Keep the document scrollable while the fixed navigation drawer is open.
                 console.log('📱 Sidebar OPENED');
             }
         });
