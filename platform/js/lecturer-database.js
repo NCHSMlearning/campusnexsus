@@ -855,7 +855,8 @@ class LecturerDatabase {
             this.clearCache();
             
             // Sign out
-            await this.supabase.auth.signOut();
+            if (window.CampusNexusSecureLogout) await window.CampusNexusSecureLogout(this.supabase);
+            else await this.supabase.auth.signOut();
             
             // Clear local data
             this.currentUserId = null;
