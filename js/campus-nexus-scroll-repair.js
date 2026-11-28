@@ -1,14 +1,14 @@
-/* Campus Nexus unified scrolling repair v2.
+/* Campus Nexus unified scrolling repair v3.
  * Mobile document is the sole primary vertical scroller. Fixed navigation drawers
  * and deliberate horizontal data grids keep their own independent scrolling.
  */
 (function () {
   'use strict';
-  if (window.__CN_SCROLL_REPAIR_V2__) return;
-  window.__CN_SCROLL_REPAIR_V2__ = true;
+  if (window.__CN_SCROLL_REPAIR_V3__) return;
+  window.__CN_SCROLL_REPAIR_V3__ = true;
 
   var style = document.createElement('style');
-  style.id = 'cn-unified-scroll-repair-v2';
+  style.id = 'cn-unified-scroll-repair-v3';
   style.textContent = `
     @media (max-width: 1023px) {
       html.cn-modal-scroll-locked { overflow-y: hidden !important; }
@@ -40,7 +40,9 @@
       /* Main document flow: do not create nested fixed-height vertical scrollers. */
       .container, .main, #mainContent, #main-content, #app-content,
       .ia-app, .ia-main, .ia-content, .ia-view, [data-view-panel],
-      .tab-content.active {
+      .tab-content.active, main, .content, .content-wrapper,
+      .dashboard-content, .dashboard-main, .page-content,
+      .main-content, .main-container, #content, #contentArea {
         box-sizing: border-box !important;
         height: auto !important;
         min-height: 0 !important;
@@ -52,7 +54,25 @@
         inset: auto !important;
         touch-action: pan-y !important;
       }
-      .container, #app-content, .ia-app { min-height: 100dvh !important; }
+      .container, #app-content, .ia-app, main { min-height: 100dvh !important; }
+      /* Long dashboards must grow with their full content, not trap the gesture
+         inside a viewport-sized wrapper or clip the final cards/actions. */
+      .dashboard-content, .dashboard-main, .page-content, .main-content,
+      .main-container, .content-wrapper, #content, #contentArea {
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        overflow: visible !important;
+        contain: none !important;
+        -webkit-overflow-scrolling: auto !important;
+      }
+      body > * { max-height: none; }
+      #app, #root, #dashboard, #dashboardRoot {
+        height: auto !important;
+        min-height: 100dvh !important;
+        max-height: none !important;
+        overflow: visible !important;
+      }
       #main-content.main, #mainContent.main, .main, .ia-main {
         width: 100% !important;
         max-width: 100% !important;
