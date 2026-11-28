@@ -190,7 +190,7 @@
     const body=$("iaPublishByStudentRows");if(!body)return;
     const grouped=new Map();
     rows.forEach(r=>{const key=String(r.admission_number||r.student_id||"");if(key){if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(r);}});
-    if(!grouped.size){empty("iaPublishByStudentRows",7,"No approved unpublished student results are ready.");return;}
+    if(!grouped.size){empty("iaPublishByStudentRows",8,"No approved unpublished student results are ready.");return;}
     body.replaceChildren();
     grouped.forEach((items,key)=>{const first=items[0],tr=document.createElement("tr");
       const selectCell=document.createElement("td"),check=document.createElement("input");check.type="checkbox";check.checked=selectedPublishStudents.has(key);check.dataset.selectPublishStudent=key;selectCell.append(check);tr.append(selectCell);
