@@ -59,8 +59,8 @@
       const all=[];let offset=0,batch=[];
       do {
         const {data,error}=await db().from("student_marks")
-          .select("id,student_id,student_name,admission_number,program,block,subject_name,assessment_type,cat1_score,cat2_score,exam_score,grade,final_grade,final_score,academic_year,approval_status,published,submitted_at,approved_at,published_at,published_by,retake_status,retake_score,created_at")
-          .eq("institution_id",tenant()).order("created_at",{ascending:false}).range(offset,offset+999);
+          .select("*")
+          .eq("institution_id",tenant()).range(offset,offset+999);
         if(error)throw error;
         batch=data||[];all.push(...batch);offset+=batch.length;
       } while(batch.length===1000);
@@ -125,19 +125,23 @@
     const meUnits=new Set(meRows.map(r=>r.subject_name).filter(Boolean));
     const pmYear=$("iaPMYear")?.value||"all",pmProgram=$("iaPMProgram")?.value||"all",pmBlock=$("iaPMBlock")?.value||"all",pmSubject=$("iaPMSubject")?.value||"all";
     const pmFilter=r=>matches(r,"iaPMSearch")&&(pmYear==="all"||String(r.academic_year||"")===pmYear)&&(pmBlock==="all"||String(r.block||"")===pmBlock)&&(pmSubject==="all"||String(r.subject_name||"")===pmSubject)&&(pmProgram==="all"||String(r.program||"").toLowerCase()===pmProgram.toLowerCase()||(pmProgram==="TVET"&&String(r.program||"").trim().toUpperCase()!=="KRCHN")));
-    const pmBase=published.filter(pmFilter);
-    const readyRows=allApproved.filter(pmFilter);
-    const pmScored=pmBase.map(r=>({row:r,score:effectiveScore(r)})).filter(x=>Number.isFinite(x.score));
+    // Match Superadmin's Published Marks workspace: overall figures use
+    // all approved records in the selected filters, while Published and its
+    // results table use only records explicitly released.
+    const pmAllApproved=records.filter(r=>statusOf(r)==="approved"&&pmFilter(r));
+    const pmBase=pmAllApproved.filter(r=>r.published===true);
+    const readyRows=pmAllApproved.filter(r=>r.published!==true);
+    const pmScored=pmAllApproved.map(r=>({row:r,score:effectiveScore(r)})).filter(x=>Number.isFinite(x.score));
     const pmPassed=pmScored.filter(x=>x.score>=passThreshold(x.row)).length;
-    const pmRetakes=pmBase.filter(isRetake).length;
+    const pmRetakes=pmAllApproved.filter(isRetake).length;
     const approvedTotal=records.filter(r=>statusOf(r)==="approved").length;
     const today=new Date().toISOString().slice(0,10);
     const approvedToday=records.filter(r=>statusOf(r)==="approved"&&String(r.approved_at||"").slice(0,10)===today).length;
     const rejectedTotal=records.filter(r=>statusOf(r)==="rejected").length;
     [["iaMEAverage",meScored.length?meAverage.toFixed(1)+"%":"—"],["iaMEPassRate",meScored.length?(mePassed/meScored.length*100).toFixed(1)+"%":"—"],["iaMEStudents",new Set(meRows.map(r=>r.admission_number||r.student_id).filter(Boolean)).size],["iaMEUnits",meUnits.size],["iaMEAtRisk",meScored.length-mePassed],["iaMECount",meRows.length],["iaMEPending",allPending.length],["iaMEApproved",approvedTotal],["iaMEPublished",published.length],
      ["iaMAPending",allPending.length],["iaMAApproved",approvedToday],["iaMARejected",rejectedTotal],["iaMAUnits",new Set(approvalRows.map(r=>r.subject_name).filter(Boolean)).size],
-     ["iaPMCount",pmBase.length],["iaPMStudents",new Set(pmBase.map(r=>r.admission_number||r.student_id).filter(Boolean)).size],["iaPMUnits",new Set(pmBase.map(r=>r.subject_name).filter(Boolean)).size],
-     ["iaPMTotalMarks",pmBase.length],["iaPMPassed",pmPassed],["iaPMFailed",pmScored.length-pmPassed],["iaPMUnpublished",readyRows.length],["iaPMRetakes",pmRetakes]
+     ["iaPMCount",pmBase.length],["iaPMStudents",new Set(pmAllApproved.map(r=>r.admission_number||r.student_id).filter(Boolean)).size],["iaPMUnits",new Set(pmAllApproved.map(r=>r.subject_name).filter(Boolean)).size],
+     ["iaPMTotalMarks",pmAllApproved.length],["iaPMPassed",pmPassed],["iaPMFailed",pmScored.length-pmPassed],["iaPMUnpublished",readyRows.length],["iaPMRetakes",pmRetakes]
     ].forEach(([id,value])=>{if($(id))$(id).textContent=typeof value==="number"?value.toLocaleString("en-KE"):value;});
     renderRegister(meRows);
     renderApproval(approvalRows);
