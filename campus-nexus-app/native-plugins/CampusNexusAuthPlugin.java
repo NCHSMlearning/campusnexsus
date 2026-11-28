@@ -48,7 +48,7 @@ public class CampusNexusAuthPlugin extends Plugin {
   @PluginMethod public void capability(PluginCall call) {
     int can=BiometricManager.from(getContext()).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG);
     JSObject out=new JSObject(); out.put("available",can==BiometricManager.BIOMETRIC_SUCCESS);
-    out.put("reason",can); out.put("hasPin",prefs().contains("pin")); out.put("hasSession",prefs().contains("session"));
+    out.put("reason",can); out.put("hasPin",prefs().contains("pin")); out.put("hasSession",prefs().contains("session")); out.put("biometricEnabled",prefs().getBoolean("biometricEnabled",false));
     call.resolve(out);
   }
   @PluginMethod public void enrollPin(PluginCall call) {
