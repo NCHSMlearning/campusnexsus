@@ -58,7 +58,7 @@ jobs:
           from pathlib import Path
           path = Path("platform/superadmin.html")
           html = path.read_text(encoding="utf-8")
-          tag = '<script src="/js/campus-nexus-scroll-repair.js?v=20261128-unified-scroll-v2" defer></script>'
+          tag = '<script src="/js/campus-nexus-scroll-repair.js?v=20261128-unified-scroll-v3" defer></script>'
           if tag not in html:
               if "</body>" in html:
                   html = html.replace("</body>", tag + "\n</body>", 1)
@@ -176,7 +176,7 @@ jobs:
                   "platform/examinations/source/adminexams.html",
                   "platform/examinations/source/exam_dashboard.html"
               }
-              scroll_repair = '<script src="/js/campus-nexus-scroll-repair.js?v=20261128-unified-scroll-v2" defer></script>'
+              scroll_repair = '<script src="/js/campus-nexus-scroll-repair.js?v=20261128-unified-scroll-v3" defer></script>'
               has_scroll_repair = re.search(r'<script[^>]+src=["\'][^"\']*/campus-nexus-scroll-repair\.js(?:\?[^"\']*)?["\']', html, re.I)
               if relative_path in scroll_pages and not has_scroll_repair:
                   html = re.sub(r"</head>", scroll_repair + "\\n</head>", html, count=1, flags=re.I) if re.search(r"</head>", html, re.I) else scroll_repair + html
