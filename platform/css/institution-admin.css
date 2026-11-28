@@ -2206,3 +2206,11 @@ body>#iaApp .ia-user{min-width:170px!important;justify-content:flex-start!import
  .ia-approval-table td{padding:10px}
 }
 @media(max-width:380px){.ia-approval-stat{padding:11px 9px}.ia-approval-stat h3{font-size:11px}.ia-approval-stat strong{font-size:23px}}
+
+/* Superadmin-equivalent institution publishing controls: tenant-scoped. */
+#view-published-marks .ia-panel-head{gap:12px;flex-wrap:wrap}
+#view-published-marks .ia-danger-btn{min-height:36px;padding:9px 13px;border:1px solid #fecaca;border-radius:9px;background:#fff1f2;color:#b91c1c;font-weight:700;cursor:pointer}
+#view-published-marks [data-unpublish-mark]{white-space:nowrap}
+#view-published-marks #iaPublishByStudentRows td{vertical-align:middle}
+#view-published-marks .ia-filter-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px}
+@media(max-width:640px){#view-published-marks .ia-filter-row{grid-template-columns:1fr}#view-published-marks .ia-panel-head>button{width:100%}}
