@@ -2,6 +2,11 @@ name: Build Campus Nexus Android App
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - "campus-nexus-app/**"
+      - "platform/login.html"
+      - ".github/workflows/build-campus-nexus-app.yml"
   push:
     branches: [main]
     paths:
@@ -408,6 +413,7 @@ jobs:
           retention-days: 30
 
       - name: Publish signed Android release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: campus-nexus-app-v1.3.3
