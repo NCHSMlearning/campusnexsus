@@ -2,6 +2,14 @@
    refresh-token storage and Android biometric prompt are implemented in CampusNexusAuth. */
 (function(){
  'use strict';
+ // Hosted portal pages need the Capacitor bridge script from the app's local origin.
+ const nativeLaunch=new URLSearchParams(location.search).get('source')==='android-app';
+ if(nativeLaunch&&!window.Capacitor&&!new URLSearchParams(location.search).has('cn_bridge_retry')){
+  const bridge=document.createElement('script');bridge.src='https://localhost/capacitor.js';
+  bridge.onload=()=>{const retry=document.createElement('script');retry.src='/platform/js/native-auth.js?v=20261128-native-auth-bridge-v1&cn_bridge_retry=1';document.head.append(retry);};
+  bridge.onerror=()=>console.warn('Campus Nexus native bridge is unavailable on this page.');
+  document.head.append(bridge);return;
+ }
  const plugin=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.CampusNexusAuth;
  if(!plugin||document.getElementById('cn-native-auth'))return;
  const css=document.createElement('style');css.id='cn-native-auth-style';css.textContent=
