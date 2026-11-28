@@ -38,7 +38,7 @@
   var status = document.getElementById('downloadStatus');
   var busy = false;
   var currentVersion = 'latest';
-  fetch('/app-update.json?check='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('metadata');return r.json();}).then(function(m){if(!m||!/^\\d+\\.\\d+\\.\\d+$/.test(String(m.version||''))||!Number.isFinite(Number(m.versionCode)))throw new Error('invalid metadata');currentVersion=m.version;button.setAttribute('download','Campus-Nexus-App-'+m.version+'.apk');var meta=document.getElementById('appVersionMeta');if(meta)meta.textContent='Latest app version: '+m.version+' · Android version code '+m.versionCode+' · Application ID: co.ke.campusnexus.app · Official signed Android release.';}).catch(function(){var meta=document.getElementById('appVersionMeta');if(meta)meta.textContent='Latest app version: 1.3.3 · Android version code 15 · Application ID: co.ke.campusnexus.app. Live release details will refresh when the update service is available.';});
+  fetch('/app-update.json?check='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('metadata');return r.json();}).then(function(m){if(!m||!/^\d+\.\d+\.\d+$/.test(String(m.version||''))||!Number.isFinite(Number(m.versionCode)))throw new Error('invalid metadata');currentVersion=m.version;button.setAttribute('download','Campus-Nexus-App-'+m.version+'.apk');var meta=document.getElementById('appVersionMeta');if(meta)meta.textContent='Latest app version: '+m.version+' · Android version code '+m.versionCode+' · Application ID: co.ke.campusnexus.app · Official signed Android release.';}).catch(function(){var meta=document.getElementById('appVersionMeta');if(meta)meta.textContent='Latest app version: 1.3.3 · Android version code 15 · Application ID: co.ke.campusnexus.app. Live release details will refresh when the update service is available.';});
   function resetButton() {
     busy = false;
     button.removeAttribute('aria-busy');
@@ -76,8 +76,8 @@
       }
     };
     request.onload = function () {
-      if (request.status < 200 || request.status >= 300 || !request.response || request.response.size < 1000000) {
-        failDownload('The APK could not be verified or downloaded. Please try again.');
+      if (request.status < 200 || request.status >= 300 || !request.response || request.response.size < 1000000 || (request.getResponseHeader('Content-Type') || '').toLowerCase().indexOf('application/vnd.android.package-archive') === -1) {
+        failDownload(request.status === 404 ? 'The signed APK has not been published to the download server yet. Please retry after the release deployment finishes.' : 'The download server did not return a valid Android APK (HTTP ' + request.status + '). Please retry.');
         return;
       }
       var objectUrl = URL.createObjectURL(request.response);
