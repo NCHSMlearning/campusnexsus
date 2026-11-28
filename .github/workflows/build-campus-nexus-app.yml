@@ -261,7 +261,7 @@ jobs:
           if len(files)!=1: raise SystemExit(f"Expected one MainActivity.java, found {len(files)}")
           p=files[0]; s=p.read_text()
           if "registerPlugin(CampusNexusAuthPlugin.class)" not in s:
-              s=s.replace("registerPlugin(CampusNexusUpdaterPlugin.class);","registerPlugin(CampusNexusUpdaterPlugin.class);\\n        registerPlugin(CampusNexusAuthPlugin.class);")
+              s=s.replace("registerPlugin(CampusNexusUpdaterPlugin.class);","registerPlugin(CampusNexusUpdaterPlugin.class);\n        registerPlugin(CampusNexusAuthPlugin.class);")
           p.write_text(s)
           if "registerPlugin(CampusNexusAuthPlugin.class)" not in s: raise SystemExit("Native authentication plugin registration failed")
           PY
