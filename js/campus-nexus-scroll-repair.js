@@ -43,6 +43,8 @@
         min-height: 0 !important;
         max-height: none !important;
         overflow: visible !important;
+        position: relative !important;
+        inset: auto !important;
         overflow-y: visible !important;
         position: relative;
         touch-action: pan-y !important;
@@ -103,7 +105,7 @@
       sidebar.classList.contains('cn-app-open') ||
       sidebar.classList.contains('show')
     ));
-    var scrim = document.querySelector('#overlay.active, .overlay.active, #cn-native-menu-scrim.show, #cn-native-menu-scrim.show, #cn-native-menu-scrim.show');
+    var scrim = document.querySelector('#overlay.active, .overlay.active, #cn-native-menu-scrim.show, .mobile-scrim.show');
     if (!open && !scrim) {
       document.body.classList.remove('mobile-sidebar-open', 'nchsm-nav-open');
       if (document.body.style.overflow === 'hidden') document.body.style.removeProperty('overflow');
