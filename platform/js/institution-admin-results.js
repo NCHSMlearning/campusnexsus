@@ -115,7 +115,7 @@
     const meAverage=meScored.length?meScored.reduce((a,x)=>a+x.score,0)/meScored.length:0;
     const meUnits=new Set(meRows.map(r=>r.subject_name).filter(Boolean));
     const pmYear=$("iaPMYear")?.value||"all",pmProgram=$("iaPMProgram")?.value||"all",pmBlock=$("iaPMBlock")?.value||"all",pmSubject=$("iaPMSubject")?.value||"all";
-    const pmFilter=r=>matches(r,"iaPMSearch")&&(pmYear==="all"||String(r.academic_year||"")===pmYear)&&(pmBlock==="all"||String(r.block||"")===pmBlock)&&(pmSubject==="all"||String(r.subject_name||"")===pmSubject)&&(pmProgram==="all"||String(r.program||"").toLowerCase()===pmProgram.toLowerCase()||(pmProgram==="TVET"&&String(r.program||"").trim().toUpperCase()!=="KRCHN"));
+    const pmFilter=r=>matches(r,"iaPMSearch")&&(pmYear==="all"||String(r.academic_year||"")===pmYear)&&(pmBlock==="all"||String(r.block||"")===pmBlock)&&(pmSubject==="all"||String(r.subject_name||"")===pmSubject)&&(pmProgram==="all"||String(r.program||"").toLowerCase()===pmProgram.toLowerCase()||(pmProgram==="TVET"&&String(r.program||"").trim().toUpperCase()!=="KRCHN")));
     const pmBase=published.filter(pmFilter);
     const readyRows=allApproved.filter(pmFilter);
     const pmScored=pmBase.map(r=>({row:r,score:effectiveScore(r)})).filter(x=>Number.isFinite(x.score));
@@ -172,8 +172,8 @@
     });
   }
   function exportPublishedCsv() {
-    const year=$("iaPMYear")?.value||"all",program=$("iaPMProgram")?.value||"all",block=$("iaPMBlock")?.value||"all";
-    const data=records.filter(r=>r.published===true&&statusOf(r)==="approved"&&matches(r,"iaPMSearch")&&(year==="all"||String(r.academic_year||"")===year)&&(block==="all"||String(r.block||"")===block)&&(program==="all"||String(r.program||"").toLowerCase()===program.toLowerCase()||(program==="TVET"&&String(r.program||"").trim().toUpperCase()!=="KRCHN")));
+    const year=$("iaPMYear")?.value||"all",program=$("iaPMProgram")?.value||"all",block=$("iaPMBlock")?.value||"all",subject=$("iaPMSubject")?.value||"all";
+    const data=records.filter(r=>r.published===true&&statusOf(r)==="approved"&&matches(r,"iaPMSearch")&&(year==="all"||String(r.academic_year||"")===year)&&(block==="all"||String(r.block||"")===block)&&(subject==="all"||String(r.subject_name||"")===subject)&&(program==="all"||String(r.program||"").toLowerCase()===program.toLowerCase()||(program==="TVET"&&String(r.program||"").trim().toUpperCase()!=="KRCHN")));
     if(!data.length){notify("No published results match the current filters.",true);return;}
     const cols=["student_name","admission_number","program","block","subject_name","academic_year","final_score","retake_status","retake_score","final_grade","published_at"];
     const csv=[cols.join(","),...data.map(row=>cols.map(key=>'"'+String(row[key]??"").replace(/"/g,'""')+'"').join(","))].join("\\n");
@@ -220,8 +220,8 @@
       patch={approval_status:"rejected",rejection_reason:reason.trim(),approved_by:api.user.id,approved_at:new Date().toISOString()};
     } else if(action==="publish") {
       if(statusOf(row)!=="approved"||row.published)return;
-      if(!confirm("Publish this approved result to the student? This action releases the result."))return;
-      patch={published:true,published_at:new Date().toISOString(),published_by:api.user.id};
+      await publishRows([row],"the selected student and unit");
+      return;
     } else return;
     busy=true;
     try {
