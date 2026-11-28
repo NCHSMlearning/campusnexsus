@@ -971,7 +971,7 @@ class UIModule {
             this.overlay.style.webkitBackdropFilter = 'none';
             this.overlay.style.background = 'rgba(0, 0, 0, 0.4)';
         }
-        document.body.style.overflow = 'hidden';
+        // Keep the document scrollable; the fixed drawer has its own scroll container.
         document.body.style.backdropFilter = 'none';
         document.body.style.webkitBackdropFilter = 'none';
         document.body.style.filter = 'none';
