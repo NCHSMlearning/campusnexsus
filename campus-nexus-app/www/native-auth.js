@@ -55,7 +55,7 @@
  }
  const original=window.NCHSMLogin&&window.NCHSMLogin.redirectToDashboard;
  if(original&&!original.__cnNativeWrapped){
-  const wrapped=function(profile){try{const client=this.supabase;client.auth.getSession().then(({data})=>{const token=data&&data.session&&data.session.refresh_token;if(token)plugin.saveSession({refreshToken:token}).catch(()=>{});});}catch(_){}return original.call(this,profile);};
+  const wrapped=async function(profile){try{const client=this.supabase;const result=await client.auth.getSession();const token=result&&result.data&&result.data.session&&result.data.session.refresh_token;if(token)await plugin.saveSession({refreshToken:token});}catch(error){console.warn('Native session vault was not updated:',error);}return original.call(this,profile);};
   wrapped.__cnNativeWrapped=true;window.NCHSMLogin.redirectToDashboard=wrapped;
  }
  restore();
