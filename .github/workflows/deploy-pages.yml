@@ -12,7 +12,6 @@ on:
       # The successful Android workflow_run below then performs the website deployment.
       - 'campus-nexus-app/**'
       - 'app/**'
-      - 'app-download.html'
       - 'js/nchsm-mobile-enhancements.js'
       - 'sw.js'
       - 'platform/student.html'
