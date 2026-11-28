@@ -3,7 +3,7 @@ const root=path.join(__dirname,'..');const java=fs.readFileSync(path.join(root,'
 test('native authentication uses Android strong biometric prompt and encrypted token storage',()=>{assert.match(java,/BiometricPrompt/);assert.match(java,/AndroidKeyStore/);assert.match(java,/AES\/GCM\/NoPadding/);assert.match(java,/PBKDF2WithHmacSHA256/);});
 test('PIN has retry lockout and native unlock revalidates institution account status',()=>{assert.match(java,/pinLockedUntil/);assert.match(js,/profile\.status/);assert.match(js,/institution_id/);});
 
-test('native login script parses and waits for the Android bridge instead of silently disappearing',()=>{const vm=require('node:vm');assert.doesNotThrow(()=>new vm.Script(js));assert.match(js,/https:\/\/localhost\/capacitor\.js/);assert.match(js,/Retry secure authentication/);assert.match(js,/getPlugin\(\)/);});
+test('native login script parses and waits for the Android bridge instead of silently disappearing',()=>{const vm=require('node:vm');assert.doesNotThrow(()=>new vm.Script(js));assert.match(js,/CN_NATIVE_AUTH_REQUEST/);assert.match(js,/CN_NATIVE_AUTH_RESPONSE/);assert.match(js,/window\.parent\.postMessage/);assert.match(js,/getPlugin\(\)/);});
 test('quick unlock checks PIN and saved-session flags without consuming an unlock grant during page load',()=>{assert.match(js,/capability\(\)/);assert.match(js,/capability\.hasPin/);assert.match(js,/capability\.hasSession/);assert.doesNotMatch(js,/const cap=await plugin\.capability\(\);const saved=await plugin\.getSavedSession\(\)/);});
 test('native biometric enabled state is exposed by the Android plugin',()=>{assert.match(java,/biometricEnabled/);});
 
@@ -26,4 +26,23 @@ test('native quick unlock remains enabled after the institution gate removes the
  assert.match(js,/cap\.isNativePlatform\(\)/);
  assert.match(js,/localStorage\.getItem\('cn_android_app_mode'\)/);
  assert.match(js,/cn_android_app_mode=1/);
+});
+
+const appShell=fs.readFileSync(path.join(root,'../campus-nexus-app-shell.js'),'utf8');
+test('packaged app keeps Capacitor origin and opens institution portals in a trusted iframe',()=>{
+ assert.match(appHtml,/<iframe id="cn-portal-frame"/);
+ assert.match(appHtml,/frame\.src=target/);
+ assert.match(appHtml,/CN_NATIVE_AUTH_REQUEST/);
+ assert.doesNotMatch(appHtml,/window\.location\.assign\(target\)/);
+});
+test('remote login proxies only approved native authentication methods to the Capacitor parent',()=>{
+ assert.match(js,/getParentBridge/);
+ assert.match(js,/window\.parent\.postMessage/);
+ assert.match(appHtml,/allowedOrigins\.has\(event\.origin\)/);
+ assert.match(appHtml,/allowedMethods\.has\(data\.method\)/);
+});
+test('legacy institution administrator receives admin shortcuts rather than lecturer shortcuts',()=>{
+ assert.match(appShell,/isLegacyAdmin/);
+ assert.match(appShell,/key:'lecturer-directory',label:'Staff'/);
+ assert.match(appShell,/key:'cats',label:'Exams'/);
 });
