@@ -3,7 +3,7 @@
 Separate Android portal client. It is not the Campus Nexus Secure Exam Browser (CN-SEB).
 
 - Android application ID: `co.ke.campusnexus.app`
-- App version: `1.3.2`
+- App version: `1.3.3`
 - Opens the production Campus Nexus portal login over HTTPS and activates the native app navigation experience across supported role portals.
 - Existing Supabase authentication and role-based portal authorization remain authoritative.
 - Supports student, lecturer, institution administrator and superadmin portal routes available to the signed-in account.
