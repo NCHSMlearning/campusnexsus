@@ -58,7 +58,32 @@
       #cnSchoolGate .powered strong{font-weight:850}
       @keyframes cnGateSpin{to{transform:rotate(360deg)}}
       @keyframes cnGatePulse{50%{box-shadow:0 15px 50px rgba(20,25,95,.25),0 0 34px rgba(173,85,255,.42)}}
-      @media(max-width:700px){#cnSchoolGate{padding:18px 14px}#cnSchoolGate .brand{margin-bottom:22px}#cnSchoolGate .brand img{width:58px;height:58px}#cnSchoolGate .layout{grid-template-columns:1fr}#cnSchoolGate .loader{display:none}#cnSchoolGate .card{border-radius:25px;padding:28px 20px}#cnSchoolGate .roles{margin-top:26px;padding-top:20px}#cnSchoolGate .role{font-size:10px;padding:0 3px}#cnSchoolGate .role b{font-size:21px}}
+      @media(max-width:700px){
+        #cnSchoolGate{padding:max(18px,env(safe-area-inset-top)) 14px max(18px,env(safe-area-inset-bottom));align-content:center;background:linear-gradient(160deg,var(--cn-gate-primary,#0b4965),var(--cn-gate-secondary,#0f766e))!important}
+        #cnSchoolGate:before{background:linear-gradient(145deg,rgba(0,0,0,.08),rgba(0,0,0,.22))}
+        #cnSchoolGate:after{background-size:88vw auto;opacity:.07}
+        #cnSchoolGate .shell{width:100%;max-width:480px}
+        #cnSchoolGate .brand{width:100%;justify-content:flex-start;margin:0 0 20px;color:#fff;text-shadow:none}
+        #cnSchoolGate .brand img{width:52px;height:52px;filter:drop-shadow(0 5px 12px #0003)}
+        #cnSchoolGate .brand-name{font-size:25px;color:#fff}
+        #cnSchoolGate .brand-name span{color:#fff}
+        #cnSchoolGate .brand small{color:#ffffffc9;font-size:8px;letter-spacing:2px}
+        #cnSchoolGate .layout{grid-template-columns:1fr;gap:0}
+        #cnSchoolGate .loader{display:none}
+        #cnSchoolGate .card{border-radius:28px;padding:28px 21px;background:#fff;box-shadow:0 18px 50px rgba(0,0,0,.2);backdrop-filter:none}
+        #cnSchoolGate h1{font-size:27px;color:#102a43;letter-spacing:-.7px}
+        #cnSchoolGate h1 span{color:var(--cn-gate-primary,#0b4965)}
+        #cnSchoolGate .intro{margin-bottom:25px;font-size:13px;color:#64748b}
+        #cnSchoolGate .entry{height:58px;border:1px solid #dbe4ec;border-radius:15px;background:#f8fafc;box-shadow:none}
+        #cnSchoolGate .entry:focus-within{border-color:var(--cn-gate-primary,#0b4965);box-shadow:0 0 0 3px color-mix(in srgb,var(--cn-gate-primary,#0b4965) 14%,transparent)}
+        #cnSchoolGate .entry input{font-size:17px}
+        #cnSchoolGate button{min-height:54px;margin-top:16px;border-radius:15px;background:linear-gradient(135deg,var(--cn-gate-secondary,#0f766e),var(--cn-gate-primary,#0b4965));font-size:15px;box-shadow:0 9px 22px color-mix(in srgb,var(--cn-gate-primary,#0b4965) 25%,transparent)}
+        #cnSchoolGate .school{border-radius:15px;background:#f8fafc}
+        #cnSchoolGate .roles{margin-top:24px;padding-top:18px}
+        #cnSchoolGate .role{font-size:9px;color:#52657a;padding:0 3px}
+        #cnSchoolGate .role b{font-size:19px;color:var(--cn-gate-primary,#0b4965)}
+        #cnSchoolGate .powered{margin-top:17px;color:#ffffffd9;font-size:11px;text-shadow:none}
+      }
       @media(prefers-reduced-motion:reduce){#cnSchoolGate .spinner{animation:none}#cnSchoolGate .loader.busy{animation:none}}
     `;
     document.head.append(css);
@@ -106,10 +131,22 @@
         mark.style.cssText="display:grid;place-items:center;background:#0b4965;color:#fff;font-weight:800";
         logo.append(mark);
       }
-      const primary=/^#[0-9a-f]{3,8}$/i.test(found.primary_color||"")?found.primary_color:"#0b4965";
-      const secondary=/^#[0-9a-f]{3,8}$/i.test(found.secondary_color||"")?found.secondary_color:"#0f766e";
-      document.documentElement.style.setProperty("--nchsm-navy",primary);document.documentElement.style.setProperty("--institution-primary",primary);document.documentElement.style.setProperty("--institution-secondary",secondary);
+      const colorsSource=found.brand_colors&&typeof found.brand_colors==="object"?found.brand_colors:[];
+      const namedColors=Array.isArray(colorsSource)?{}:colorsSource;
+      const colorValues=Array.isArray(colorsSource)?colorsSource:[namedColors.primary,namedColors.secondary,namedColors.accent1||namedColors.accent||namedColors.gold,namedColors.accent2,namedColors.accent3,namedColors.accent4];
+      const defaults=["#0b4965","#0f766e","#d4a017","#2563eb","#7c3aed","#db2777"];
+      const validColor=(value,fallback)=>typeof value==="string"&&/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(value)?value:fallback;
+      const colors=defaults.map((fallback,index)=>validColor(index===0?(found.primary_color||colorValues[index]):index===1?(found.secondary_color||colorValues[index]):colorValues[index],fallback));
+      const [primary,secondary]=colors;
+      colors.forEach((color,index)=>document.documentElement.style.setProperty("--cn-institution-color-"+(index+1),color));
+      document.documentElement.style.setProperty("--cn-gate-primary",primary);
+      document.documentElement.style.setProperty("--cn-gate-secondary",secondary);
+      document.documentElement.style.setProperty("--nchsm-navy",primary);
+      document.documentElement.style.setProperty("--institution-primary",primary);
+      document.documentElement.style.setProperty("--institution-secondary",secondary);
       $("cnSchoolGate").style.background="linear-gradient(135deg,"+primary+"ed,"+secondary+"e8)";
+      $("cnSchoolGate").style.setProperty("--cn-gate-primary",primary);
+      $("cnSchoolGate").style.setProperty("--cn-gate-secondary",secondary);
       $("cnGateSchool").classList.add("show");$("cnGateContinue").classList.add("show");button.textContent="Verified";$("cnGateLoader").classList.remove("busy");$("cnGateLoaderTitle").textContent="Institution verified";$("cnGateLoaderText").textContent="Your secure sign-in is ready.";say("");
     }catch(error){selected=null;$("cnGateSchool").classList.remove("show");$("cnGateContinue").classList.remove("show");button.textContent="Continue →";$("cnGateLoader").classList.remove("busy");$("cnGateLoaderTitle").textContent="Ready when you are";$("cnGateLoaderText").textContent="Check the code and try again.";say(error?.message||"School code verification failed.",true);}
     finally{busy=false;button.disabled=false;}
