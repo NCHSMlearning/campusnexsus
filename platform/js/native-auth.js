@@ -231,6 +231,24 @@
       // this deferred native-auth script attached its listener.
       persistCurrentSession().catch(error => console.warn('Campus Nexus initial secure session save failed:', error));
     }
+    window.CampusNexusSecureLogout = async function (suppliedClient) {
+      const activeClient = suppliedClient || client;
+      if (!activeClient || !activeClient.auth) return false;
+      const current = await activeClient.auth.getSession();
+      const session = current && current.data && current.data.session;
+      if (session && session.refresh_token) {
+        await plugin.saveSession({ refreshToken: session.refresh_token });
+      }
+      // Remove only this WebView's persisted copy. Do not revoke the
+      // encrypted refresh token held by the Android Keystore plugin.
+      try {
+        if (activeClient.auth.stopAutoRefresh) await activeClient.auth.stopAutoRefresh();
+        const storage = activeClient.auth.storage;
+        const storageKey = activeClient.auth.storageKey;
+        if (storage && storageKey && storage.removeItem) await storage.removeItem(storageKey);
+      } catch (error) { console.warn('Could not clear local web auth state:', error); }
+      return true;
+    };
     plugin.capability().then(capability => {
       const hasPin = !!capability.hasPin;
       const hasSession = !!capability.hasSession;
