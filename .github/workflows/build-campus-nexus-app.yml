@@ -2,8 +2,13 @@ name: Build Campus Nexus Android App
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - "campus-nexus-app/**"
+      - "platform/login.html"
+      - ".github/workflows/build-campus-nexus-app.yml"
   push:
-    branches: [main]
+    branches: [main, fix/android-native-authentication]
     paths:
       - "campus-nexus-app/**"
       - "campus-nexus-app-shell.js"
@@ -247,6 +252,24 @@ jobs:
                   raise SystemExit(f"Missing required Android inset handling: {required}")
           print(f"Applied explicit system-bar padding to {path}")
           PY
+      - name: Install native PIN and biometric authentication plugin
+        run: |
+          set -euo pipefail
+          APP_JAVA="android/app/src/main/java/co/ke/campusnexus/app"
+          mkdir -p "$APP_JAVA"
+          cp native-plugins/CampusNexusAuthPlugin.java "$APP_JAVA/CampusNexusAuthPlugin.java"
+          GRADLE="android/app/build.gradle"
+          grep -q "androidx.biometric:biometric" "$GRADLE" || sed -i "/dependencies {/a\\    implementation 'androidx.biometric:biometric:1.1.0'" "$GRADLE"
+          python3 - <<'PY'
+          from pathlib import Path
+          files=list(Path("android/app/src/main/java").rglob("MainActivity.java"))
+          if len(files)!=1: raise SystemExit(f"Expected one MainActivity.java, found {len(files)}")
+          p=files[0]; s=p.read_text()
+          if "registerPlugin(CampusNexusAuthPlugin.class)" not in s:
+              s=s.replace("registerPlugin(CampusNexusUpdaterPlugin.class);","registerPlugin(CampusNexusUpdaterPlugin.class);\n        registerPlugin(CampusNexusAuthPlugin.class);")
+          p.write_text(s)
+          if "registerPlugin(CampusNexusAuthPlugin.class)" not in s: raise SystemExit("Native authentication plugin registration failed")
+          PY
       - name: Generate official Campus Nexus Android icons
         run: |
           sudo apt-get update
@@ -272,11 +295,11 @@ jobs:
           marker = "    defaultConfig {"
           if marker not in gradle:
               raise SystemExit("Android defaultConfig block not found")
-          gradle = gradle.replace(marker, marker + '\n        versionCode 15\n        versionName "1.3.3"', 1)
+          gradle = gradle.replace(marker, marker + '\n        versionCode 16\n        versionName "1.3.4"', 1)
           path.write_text(gradle)
           PY
-          grep -q 'versionCode 15' android/app/build.gradle
-          grep -q 'versionName "1.3.3"' android/app/build.gradle
+          grep -q 'versionCode 16' android/app/build.gradle
+          grep -q 'versionName "1.3.4"' android/app/build.gradle
 
       - name: Sync Capacitor Android project
         run: npx cap sync android
@@ -376,25 +399,26 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon assembleRelease
           cd ..
-          cp android/app/build/outputs/apk/release/app-release.apk android/app/build/outputs/apk/release/Campus-Nexus-App-1.3.3.apk
-          test -s android/app/build/outputs/apk/release/Campus-Nexus-App-1.3.3.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose android/app/build/outputs/apk/release/Campus-Nexus-App-1.3.3.apk
+          cp android/app/build/outputs/apk/release/app-release.apk android/app/build/outputs/apk/release/Campus-Nexus-App-1.3.4.apk
+          test -s android/app/build/outputs/apk/release/Campus-Nexus-App-1.3.4.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose android/app/build/outputs/apk/release/Campus-Nexus-App-1.3.4.apk
           rm -f android/app/campus-nexus-release.keystore
 
       - name: Upload signed Android release APK
         uses: actions/upload-artifact@v4
         with:
-          name: Campus-Nexus-App-1.3.3-Android-Release
-          path: campus-nexus-app/android/app/build/outputs/apk/release/Campus-Nexus-App-1.3.3.apk
+          name: Campus-Nexus-App-1.3.4-Android-Release
+          path: campus-nexus-app/android/app/build/outputs/apk/release/Campus-Nexus-App-1.3.4.apk
           if-no-files-found: error
           retention-days: 30
 
       - name: Publish signed Android release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: campus-nexus-app-v1.3.3
-          name: Campus Nexus App 1.3.3 (Android Release)
+          tag_name: campus-nexus-app-v1.3.4
+          name: Campus Nexus App 1.3.4 (Android Release)
           prerelease: false
           make_latest: true
-          files: campus-nexus-app/android/app/build/outputs/apk/release/Campus-Nexus-App-1.3.3.apk
-          body: "versionCode: 15\nAndroid in-app updates with SHA-256 verification."
+          files: campus-nexus-app/android/app/build/outputs/apk/release/Campus-Nexus-App-1.3.4.apk
+          body: "versionCode: 16\nAndroid in-app updates with SHA-256 verification."
