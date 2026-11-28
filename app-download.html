@@ -19,7 +19,7 @@
 <h1>Campus Nexus App</h1>
 <p>One app for your student, lecturer, institution administrator and superadmin portals. Sign in with your existing Campus Nexus account.</p>
 <!-- APK is mirrored into /downloads/ during Pages deployment; the public link never exposes repository URLs. -->
-<a id="apkDownload" class="download" href="/downloads/Campus-Nexus-App.apk" download="Campus-Nexus-App.apk">
+<a id="apkDownload" class="download" href="/downloads/Campus-Nexus-App-1.3.7.apk?v=1.3.7" download="Campus-Nexus-App-1.3.7.apk">
 <svg class="download-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
 
 <span class="spinner" aria-hidden="true"></span><span id="downloadLabel">Download Android App</span>
@@ -36,67 +36,39 @@
   if (!button) return;
   var label = document.getElementById('downloadLabel');
   var status = document.getElementById('downloadStatus');
-  var busy = false;
-  var currentVersion = 'latest';
-  fetch('/app-update.json?check='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('metadata');return r.json();}).then(function(m){if(!m||!/^\d+\.\d+\.\d+$/.test(String(m.version||''))||!Number.isFinite(Number(m.versionCode)))throw new Error('invalid metadata');currentVersion=m.version;button.setAttribute('download','Campus-Nexus-App-'+m.version+'.apk');var meta=document.getElementById('appVersionMeta');if(meta)meta.textContent='Latest app version: '+m.version+' · Android version code '+m.versionCode+' · Application ID: co.ke.campusnexus.app · Official signed Android release.';}).catch(function(){var meta=document.getElementById('appVersionMeta');if(meta)meta.textContent='Latest verified release: 1.3.7 · Android version code 19 · Application ID: co.ke.campusnexus.app. Live release details will refresh automatically when the update service responds.';});
-  function resetButton() {
-    busy = false;
-    button.removeAttribute('aria-busy');
-    button.removeAttribute('aria-disabled');
-    button.disabled = false;
-    if (label) label.textContent = 'Download Android App';
+  var meta = document.getElementById('appVersionMeta');
+  var fallbackVersion = '1.3.7';
+  function setDownload(version, apkUrl) {
+    var safeVersion = /^\\d+\\.\\d+\\.\\d+$/.test(String(version || '')) ? String(version) : fallbackVersion;
+    var path = typeof apkUrl === 'string' && apkUrl.indexOf('/downloads/Campus-Nexus-App-') === 0
+      ? apkUrl : '/downloads/Campus-Nexus-App-' + safeVersion + '.apk';
+    // Unique versioned path avoids stale CDN/browser 404s for the mutable alias.
+    button.href = path + (path.indexOf('?') === -1 ? '?v=' + encodeURIComponent(safeVersion) : '&v=' + encodeURIComponent(safeVersion));
+    button.setAttribute('download', 'Campus-Nexus-App-' + safeVersion + '.apk');
+    if (meta) meta.textContent = 'Latest verified release: ' + safeVersion + ' · Android application ID: co.ke.campusnexus.app · Official signed APK.';
   }
-  function failDownload(message) {
-    if (status) status.textContent = message || 'The download could not start. Please try again.';
-    resetButton();
-  }
-  button.addEventListener('click', function (event) {
-    event.preventDefault();
-    if (busy) return;
-    busy = true;
-    button.disabled = true;
-    button.setAttribute('aria-busy', 'true');
-    button.setAttribute('aria-disabled', 'true');
-    if (label) label.textContent = 'Connecting…';
-    if (status) status.textContent = 'Connecting securely to Campus Nexus…';
-
-    var request = new XMLHttpRequest();
-    request.open('GET', button.href, true);
-    request.responseType = 'blob';
-    request.timeout = 180000;
-    request.onprogress = function (progress) {
-      if (!status) return;
-      if (progress.lengthComputable && progress.total > 0) {
-        var percent = Math.round((progress.loaded / progress.total) * 100);
-        if (label) label.textContent = 'Downloading… ' + percent + '%';
-        status.textContent = 'Downloading the signed Android app… ' + percent + '%';
-      } else {
-        if (label) label.textContent = 'Downloading…';
-        status.textContent = 'Downloading the signed Android app…';
-      }
-    };
-    request.onload = function () {
-      if (request.status < 200 || request.status >= 300 || !request.response || request.response.size < 1000000 || (request.getResponseHeader('Content-Type') || '').toLowerCase().indexOf('application/vnd.android.package-archive') === -1) {
-        failDownload(request.status === 404 ? 'The signed APK has not been published to the download server yet. Please retry after the release deployment finishes.' : 'The download server did not return a valid Android APK (HTTP ' + request.status + '). Please retry.');
-        return;
-      }
-      var objectUrl = URL.createObjectURL(request.response);
-      var downloadLink = document.createElement('a');
-      downloadLink.href = objectUrl;
-      downloadLink.download = button.getAttribute('download') || 'Campus-Nexus-App.apk';
-      downloadLink.style.display = 'none';
-      document.body.appendChild(downloadLink);
-      downloadLink.click();
-      downloadLink.remove();
-      window.setTimeout(function () { URL.revokeObjectURL(objectUrl); }, 60000);
-      if (status) status.textContent = 'Download started successfully. Check your browser notifications or Downloads folder.';
-      if (label) label.textContent = 'Download started';
-      window.setTimeout(resetButton, 2200);
-    };
-    request.onerror = function () { failDownload('Network error. Check your connection and tap to try again.'); };
-    request.ontimeout = function () { failDownload('The download took too long. Please try again.'); };
-    request.onabort = function () { failDownload('The download was cancelled. You can try again.'); };
-    request.send();
+  setDownload(fallbackVersion);
+  fetch('/app-update.json?check=' + Date.now(), { cache: 'no-store' })
+    .then(function (response) {
+      if (!response.ok) throw new Error('Update manifest HTTP ' + response.status);
+      return response.json();
+    })
+    .then(function (manifest) {
+      if (!manifest || !/^\\d+\\.\\d+\\.\\d+$/.test(String(manifest.version || ''))) throw new Error('Invalid release manifest');
+      setDownload(manifest.version, manifest.apkUrl);
+    })
+    .catch(function (error) {
+      console.warn('Campus Nexus release manifest unavailable; using last verified version.', error);
+      setDownload(fallbackVersion);
+    });
+  button.addEventListener('click', function () {
+    if (label) label.textContent = 'Opening download…';
+    if (status) status.textContent = 'Your browser is opening the signed Campus Nexus APK download. Check Downloads when it completes.';
+    // Deliberately allow the browser's native download. Do not buffer a 3+ MB APK
+    // in an XHR Blob or reject it based on CDN Content-Type headers.
+    window.setTimeout(function () {
+      if (label) label.textContent = 'Download Android App';
+    }, 2500);
   });
 })();
 </script>
