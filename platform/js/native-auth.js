@@ -209,12 +209,26 @@
     // Persist the authenticated session after the first normal password login,
     // and keep it current when Supabase rotates the refresh token.
     const client = window.NCHSMLogin && window.NCHSMLogin.supabase;
+    async function updateQuickUnlockState() {
+      const capability = await plugin.capability();
+      const hasPin = !!capability.hasPin;
+      const hasSession = !!capability.hasSession;
+      $('cn-auth-setup').hidden = hasPin;
+      $('cn-auth-unlock').hidden = !hasPin;
+      $('cn-auth-fingerprint').hidden = !(hasPin && hasSession && capability.available && capability.biometricEnabled);
+      $('cn-auth-use-pin').disabled = !(hasPin && hasSession);
+      $('cn-auth-use-pin').textContent = hasPin && hasSession ? 'Use PIN' : 'PIN saved — sign in once first';
+      if (hasPin && hasSession) status('Secure quick sign-in is ready on this device.');
+      else if (hasPin) status('Your PIN is saved. Sign in once with your password to finish enabling PIN and fingerprint quick unlock.');
+      else status('Set up a four-digit PIN. Fingerprint unlock can be enabled during setup.');
+    }
     async function persistCurrentSession() {
       if (!client || !client.auth || !client.auth.getSession) return false;
       const current = await client.auth.getSession();
       const session = current && current.data && current.data.session;
       if (!session || !session.refresh_token) return false;
       await plugin.saveSession({ refreshToken: session.refresh_token });
+      await updateQuickUnlockState();
       return true;
     }
     if (client && client.auth && client.auth.onAuthStateChange) {
@@ -224,6 +238,7 @@
         } else if (session && session.refresh_token &&
           ['SIGNED_IN', 'TOKEN_REFRESHED', 'USER_UPDATED', 'INITIAL_SESSION'].includes(event)) {
           Promise.resolve().then(() => plugin.saveSession({ refreshToken: session.refresh_token }))
+            .then(() => updateQuickUnlockState())
             .catch(error => console.warn('Campus Nexus secure session update failed:', error));
         }
       });
@@ -249,16 +264,7 @@
       } catch (error) { console.warn('Could not clear local web auth state:', error); }
       return true;
     };
-    plugin.capability().then(capability => {
-      const hasPin = !!capability.hasPin;
-      const hasSession = !!capability.hasSession;
-      $('cn-auth-setup').hidden = hasPin;
-      $('cn-auth-unlock').hidden = !hasPin;
-      $('cn-auth-fingerprint').hidden = !(capability.available && capability.biometricEnabled);
-      if (hasPin && !hasSession) { $('cn-auth-fingerprint').hidden = true; $('cn-auth-use-pin').disabled = true; $('cn-auth-use-pin').textContent = 'PIN saved — sign in once first'; status('Your PIN is saved. Sign in once with your password; this device will then securely save your session and enable PIN/fingerprint quick unlock.'); }
-      else if (hasPin && hasSession) { $('cn-auth-use-pin').disabled = false; $('cn-auth-use-pin').textContent = 'Use PIN'; status('This device has secure quick unlock enabled.'); }
-      else status('Set up a four-digit PIN. Fingerprint unlock can be enabled during setup.');
-    }).catch(error => status(error.message || 'Device authentication is unavailable.'));
+    updateQuickUnlockState().catch(error => status(error.message || 'Device authentication is unavailable.'));
   }
 
   async function boot() {
