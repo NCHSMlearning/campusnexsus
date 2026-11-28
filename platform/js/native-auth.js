@@ -1,71 +1,198 @@
-/* Campus Nexus native quick-unlock controls. Native PIN hashing, lockout, encrypted
-   refresh-token storage and Android biometric prompt are implemented in CampusNexusAuth. */
-(function(){
- 'use strict';
- // Hosted portal pages need the Capacitor bridge script from the app's local origin.
- const nativeLaunch=new URLSearchParams(location.search).get('source')==='android-app';
- if(nativeLaunch&&!window.Capacitor&&!window.__cnBridgeRetry){
-  window.__cnBridgeRetry=true;
-  const bridge=document.createElement('script');bridge.src='https://localhost/capacitor.js';
-  bridge.onload=()=>{const retry=document.createElement('script');retry.src='/platform/js/native-auth.js?v=20261128-native-auth-bridge-v1&cn_bridge_retry=1';document.head.append(retry);};
-  bridge.onerror=()=>console.warn('Campus Nexus native bridge is unavailable on this page.');
-  document.head.append(bridge);return;
- }
- const plugin=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.CampusNexusAuth;
- if(!plugin||document.getElementById('cn-native-auth'))return;
- const css=document.createElement('style');css.id='cn-native-auth-style';css.textContent=
- '#cn-native-auth{margin:18px 0 0;padding:15px;border:1px solid #dbe5ee;border-radius:16px;background:#f7fafc;color:#17324a}'+
- '#cn-native-auth h3{margin:0 0 6px;font-size:14px}#cn-native-auth p{font-size:11px;color:#64748b;line-height:1.5}'+
- '#cn-native-auth input{width:100%;height:48px;border:1px solid #ccd8e3;border-radius:10px;padding:0 12px;font-size:18px;letter-spacing:8px;text-align:center}'+
- '#cn-native-auth button{min-height:44px;margin:8px 5px 0 0;padding:0 13px;border:0;border-radius:10px;background:#0b4965;color:white;font-weight:750;font-size:12px}'+
- '#cn-native-auth .muted{background:#e7eef4;color:#17324a}#cn-native-auth [hidden]{display:none!important}';
- document.head.append(css);
- const host=document.querySelector('#loginForm .form-actions')||document.querySelector('#loginForm')||document.querySelector('.login-card');
- if(!host)return;
- const panel=document.createElement('section');panel.id='cn-native-auth';
- panel.innerHTML='<h3>Quick, secure sign-in</h3><p>Set up a four-digit device PIN and optional fingerprint unlock after signing in once.</p><div id="cn-auth-setup"><input id="cn-auth-pin" inputmode="numeric" autocomplete="new-password" maxlength="4" placeholder="••••" aria-label="Four digit PIN"><input id="cn-auth-confirm" inputmode="numeric" autocomplete="new-password" maxlength="4" placeholder="Confirm PIN" aria-label="Confirm four digit PIN"><button type="button" id="cn-auth-save">Set up PIN</button></div><div id="cn-auth-unlock" hidden><button type="button" id="cn-auth-fingerprint">Unlock with fingerprint</button><button type="button" class="muted" id="cn-auth-use-pin">Use PIN</button><div id="cn-auth-pin-entry" hidden><input id="cn-auth-enter-pin" inputmode="numeric" autocomplete="one-time-code" maxlength="4" placeholder="••••" aria-label="Enter PIN"><button type="button" id="cn-auth-verify-pin">Unlock</button></div></div><p id="cn-auth-status" role="status" aria-live="polite"></p>';
- host.append(panel);
- const $=id=>document.getElementById(id),status=t=>{$('cn-auth-status').textContent=t||''};
- const onlyDigits=id=>{$(id).value=$(id).value.replace(/\D/g,'').slice(0,4)};
- ['cn-auth-pin','cn-auth-confirm','cn-auth-enter-pin'].forEach(id=>$(id).addEventListener('input',()=>onlyDigits(id)));
- async function restore(){
-  try{
-   const cap=await plugin.capability();const saved=await plugin.getSavedSession();
-   if(cap.hasPin&&saved.refreshToken){$('cn-auth-setup').hidden=true;$('cn-auth-unlock').hidden=false;$('cn-auth-fingerprint').hidden=!cap.available;status('This device has secure quick unlock enabled.');}
-  }catch(e){status(e.message||'Device authentication is unavailable.');}
- }
- $('cn-auth-save').addEventListener('click',async()=>{
-  const pin=$('cn-auth-pin').value,confirm=$('cn-auth-confirm').value;
-  if(!/^\d{4}$/.test(pin)||pin!==confirm){status('Enter and confirm the same four-digit PIN.');return;}
-  try{await plugin.enrollPin({pin});const cap=await plugin.capability();if(cap.available){const choice=window.confirm('Enable fingerprint unlock on this device?');if(choice)await plugin.setBiometricEnabled({enabled:true});}
-   status('PIN enrolled securely on this device. Sign in normally once to save your secure session.');$('cn-auth-setup').hidden=true;
-  }catch(e){status(e.message||'PIN enrollment failed.');}
- });
- $('cn-auth-fingerprint').addEventListener('click',async()=>{
-  try{await plugin.authenticateBiometric();await restoreSession();}catch(e){status(e.message||'Fingerprint verification failed.');}
- });
- $('cn-auth-use-pin').addEventListener('click',()=>{$('cn-auth-pin-entry').hidden=false;$('cn-auth-enter-pin').focus();});
- $('cn-auth-verify-pin').addEventListener('click',async()=>{
-  try{const result=await plugin.verifyPin({pin:$('cn-auth-enter-pin').value});if(!result.verified){status('Incorrect PIN. '+result.remainingAttempts+' attempts remain.');return;}await restoreSession();}
-  catch(e){status(e.message||'PIN verification failed.');}
- });
- async function restoreSession(){
-  const saved=await plugin.getSavedSession();if(!saved.refreshToken)throw new Error('No secure session is saved. Sign in with your password first.');
-  const client=window.NCHSMLogin&&window.NCHSMLogin.supabase;if(!client)throw new Error('Authentication service is not ready.');
-  const result=await client.auth.setSession({refresh_token:saved.refreshToken});
-  if(result.error)throw result.error;
-  const user=result.data.user;if(!user)throw new Error('The saved session expired. Sign in with your password.');
-  const profileResult=await client.from('consolidated_user_profiles_table').select('*').eq('user_id',user.id).maybeSingle();
-  const profile=profileResult.data;
-  if(profileResult.error||!profile||!['approved','active'].includes(String(profile.status||'').toLowerCase())||profile.login_enabled===false){await client.auth.signOut();await plugin.clear();throw new Error('Your account is no longer approved for portal access. Sign in again or contact your institution.');}
-  const context=JSON.parse(sessionStorage.getItem('campus_nexus_institution_context')||'{}');
-  if(context.institution_id&&String(profile.institution_id)!==String(context.institution_id)){await client.auth.signOut();throw new Error('This account does not belong to the selected institution.');}
-  window.NCHSMLogin.redirectToDashboard(profile);
- }
- const original=window.NCHSMLogin&&window.NCHSMLogin.redirectToDashboard;
- if(original&&!original.__cnNativeWrapped){
-  const wrapped=async function(profile){try{const client=this.supabase;const result=await client.auth.getSession();const token=result&&result.data&&result.data.session&&result.data.session.refresh_token;if(token)await plugin.saveSession({refreshToken:token});}catch(error){console.warn('Native session vault was not updated:',error);}return original.call(this,profile);};
-  wrapped.__cnNativeWrapped=true;window.NCHSMLogin.redirectToDashboard=wrapped;
- }
- restore();
+/* Campus Nexus native quick-unlock controls.
+   Native PIN hashing, lockout, encrypted refresh-token storage and biometrics
+   are provided by the CampusNexusAuth Android plugin. */
+(function () {
+  'use strict';
+
+  const nativeLaunch = new URLSearchParams(window.location.search).get('source') === 'android-app';
+  if (!nativeLaunch) return;
+
+  const PANEL_ID = 'cn-native-auth';
+  const STATUS_ID = 'cn-auth-status';
+  let mounted = false;
+
+  function mountNotice(message, retry) {
+    if (mounted || document.getElementById(PANEL_ID)) return;
+    const host = document.querySelector('#loginForm .form-actions') ||
+      document.querySelector('#loginForm') || document.querySelector('.login-card');
+    if (!host) return;
+    const panel = document.createElement('section');
+    panel.id = PANEL_ID;
+    panel.setAttribute('aria-live', 'polite');
+    panel.innerHTML = '<h3>Campus Nexus secure sign-in</h3><p id="' + STATUS_ID + '"></p><button type="button" id="cn-auth-retry">Retry secure authentication</button>';
+    const style = document.createElement('style');
+    style.id = 'cn-native-auth-style';
+    style.textContent = '#cn-native-auth{margin:18px 0 0;padding:15px;border:1px solid #dbe5ee;border-radius:16px;background:#f7fafc;color:#17324a}#cn-native-auth h3{margin:0 0 6px;font-size:14px}#cn-native-auth p{font-size:12px;color:#52677c;line-height:1.5}#cn-native-auth button{min-height:44px;margin:8px 5px 0 0;padding:0 14px;border:0;border-radius:10px;background:#0b4965;color:#fff;font-weight:750;font-size:12px}#cn-native-auth input{width:100%;height:48px;margin:6px 0;border:1px solid #ccd8e3;border-radius:10px;padding:0 12px;font-size:18px;letter-spacing:8px;text-align:center}#cn-native-auth [hidden]{display:none!important}';
+    document.head.append(style);
+    host.append(panel);
+    mounted = true;
+    document.getElementById(STATUS_ID).textContent = message;
+    document.getElementById('cn-auth-retry').addEventListener('click', () => {
+      panel.remove();
+      style.remove();
+      mounted = false;
+      boot();
+    });
+  }
+
+  function getPlugin() {
+    return window.Capacitor && window.Capacitor.Plugins &&
+      window.Capacitor.Plugins.CampusNexusAuth;
+  }
+
+  async function loadNativeBridge() {
+    if (getPlugin()) return getPlugin();
+
+    if (!window.Capacitor) {
+      await new Promise((resolve, reject) => {
+        const existing = document.querySelector('script[data-cn-capacitor-bridge]');
+        const script = existing || document.createElement('script');
+        const timeout = window.setTimeout(() => reject(new Error('The Android secure bridge did not respond. Close and reopen the Campus Nexus app, then retry.')), 8000);
+        script.addEventListener('load', () => { window.clearTimeout(timeout); resolve(); }, { once: true });
+        script.addEventListener('error', () => { window.clearTimeout(timeout); reject(new Error('The Android secure bridge could not load. Update the Campus Nexus app and retry.')); }, { once: true });
+        if (!existing) {
+          script.src = 'https://localhost/capacitor.js';
+          script.async = true;
+          script.dataset.cnCapacitorBridge = '1';
+          document.head.append(script);
+        }
+      });
+    }
+
+    const deadline = Date.now() + 5000;
+    while (Date.now() < deadline) {
+      const plugin = getPlugin();
+      if (plugin) return plugin;
+      await new Promise(resolve => window.setTimeout(resolve, 100));
+    }
+    throw new Error('The Campus Nexus Android authentication plugin is not connected. Install the latest Android app build and reopen it.');
+  }
+
+  function addControls(plugin) {
+    if (document.getElementById(PANEL_ID)) return;
+    const host = document.querySelector('#loginForm .form-actions') ||
+      document.querySelector('#loginForm') || document.querySelector('.login-card');
+    if (!host) return;
+
+    const style = document.createElement('style');
+    style.id = 'cn-native-auth-style';
+    style.textContent = '#cn-native-auth{margin:18px 0 0;padding:16px;border:1px solid #dbe5ee;border-radius:16px;background:#f7fafc;color:#17324a}#cn-native-auth h3{margin:0 0 6px;font-size:15px}#cn-native-auth p{font-size:12px;color:#52677c;line-height:1.5}#cn-native-auth input{width:100%;height:48px;margin:6px 0;border:1px solid #ccd8e3;border-radius:10px;padding:0 12px;font-size:18px;letter-spacing:8px;text-align:center}#cn-native-auth button{min-height:44px;margin:8px 5px 0 0;padding:0 14px;border:0;border-radius:10px;background:#0b4965;color:#fff;font-weight:750;font-size:12px}#cn-native-auth button.secondary{background:#e7eef4;color:#17324a}#cn-native-auth [hidden]{display:none!important}';
+    document.head.append(style);
+
+    const panel = document.createElement('section');
+    panel.id = PANEL_ID;
+    panel.innerHTML = '<h3>Quick, secure sign-in</h3><p id="cn-auth-intro">Use a four-digit device PIN or fingerprint to return securely.</p><div id="cn-auth-setup"><input id="cn-auth-pin" inputmode="numeric" autocomplete="new-password" maxlength="4" placeholder="••••" aria-label="Four digit PIN"><input id="cn-auth-confirm" inputmode="numeric" autocomplete="new-password" maxlength="4" placeholder="Confirm PIN" aria-label="Confirm four digit PIN"><button type="button" id="cn-auth-save">Set up PIN</button></div><div id="cn-auth-unlock" hidden><button type="button" id="cn-auth-fingerprint">Unlock with fingerprint</button><button type="button" class="secondary" id="cn-auth-use-pin">Use PIN</button><div id="cn-auth-pin-entry" hidden><input id="cn-auth-enter-pin" inputmode="numeric" autocomplete="one-time-code" maxlength="4" placeholder="••••" aria-label="Enter PIN"><button type="button" id="cn-auth-verify-pin">Unlock</button></div></div><p id="' + STATUS_ID + '" role="status" aria-live="polite"></p>';
+    host.append(panel);
+
+    const $ = id => document.getElementById(id);
+    const status = message => { $(STATUS_ID).textContent = message || ''; };
+    const digits = id => { $(id).value = $(id).value.replace(/\D/g, '').slice(0, 4); };
+    ['cn-auth-pin', 'cn-auth-confirm', 'cn-auth-enter-pin'].forEach(id => $(id).addEventListener('input', () => digits(id)));
+
+    async function restoreSession() {
+      const saved = await plugin.getSavedSession();
+      if (!saved.refreshToken) throw new Error('No saved secure session. Sign in with your password once to enable quick unlock.');
+      const client = window.NCHSMLogin && window.NCHSMLogin.supabase;
+      if (!client) throw new Error('The Campus Nexus sign-in service is not ready. Use password sign-in.');
+      const result = await client.auth.setSession({ refresh_token: saved.refreshToken });
+      if (result.error) throw result.error;
+      const user = result.data && result.data.user;
+      if (!user) throw new Error('Your saved session has expired. Sign in with your password.');
+      const profileResult = await client.from('consolidated_user_profiles_table')
+        .select('*').eq('user_id', user.id).maybeSingle();
+      const profile = profileResult.data;
+      if (profileResult.error || !profile ||
+          !['approved', 'active'].includes(String(profile.status || '').toLowerCase()) ||
+          profile.login_enabled === false) {
+        await client.auth.signOut();
+        await plugin.clearSession();
+        throw new Error('Your account is not currently approved for portal access. Sign in again or contact your institution.');
+      }
+      const context = JSON.parse(sessionStorage.getItem('campus_nexus_institution_context') || '{}');
+      if (context.institution_id && String(profile.institution_id) !== String(context.institution_id)) {
+        await client.auth.signOut();
+        await plugin.clearSession();
+        throw new Error('This account does not belong to the selected institution.');
+      }
+      window.NCHSMLogin.redirectToDashboard(profile);
+    }
+
+    $('cn-auth-save').addEventListener('click', async () => {
+      const pin = $('cn-auth-pin').value;
+      if (!/^\d{4}$/.test(pin) || pin !== $('cn-auth-confirm').value) {
+        status('Enter and confirm the same four-digit PIN.');
+        return;
+      }
+      try {
+        await plugin.enrollPin({ pin });
+        const capability = await plugin.capability();
+        if (capability.available) {
+          const enable = window.confirm('Enable fingerprint unlock on this device?');
+          await plugin.setBiometricEnabled({ enabled: enable });
+        }
+        $('cn-auth-setup').hidden = true;
+        status('PIN saved securely. Now sign in once with your username and password to save this device session.');
+      } catch (error) { status(error.message || 'PIN enrollment failed.'); }
+    });
+
+    $('cn-auth-fingerprint').addEventListener('click', async () => {
+      try { await plugin.authenticateBiometric(); await restoreSession(); }
+      catch (error) { status(error.message || 'Fingerprint verification failed.'); }
+    });
+    $('cn-auth-use-pin').addEventListener('click', () => {
+      $('cn-auth-pin-entry').hidden = false;
+      $('cn-auth-enter-pin').focus();
+    });
+    $('cn-auth-verify-pin').addEventListener('click', async () => {
+      try {
+        const result = await plugin.verifyPin({ pin: $('cn-auth-enter-pin').value });
+        if (!result.verified) {
+          status('Incorrect PIN. ' + result.remainingAttempts + ' attempts remain.');
+          return;
+        }
+        await restoreSession();
+      } catch (error) { status(error.message || 'PIN verification failed.'); }
+    });
+
+    // Keep the encrypted refresh token current when Supabase rotates it.
+    const client = window.NCHSMLogin && window.NCHSMLogin.supabase;
+    if (client && client.auth && client.auth.onAuthStateChange) {
+      client.auth.onAuthStateChange((event, session) => {
+        if (event === 'SIGNED_OUT') {
+          plugin.clearSession().catch(() => {});
+        } else if (session && session.refresh_token &&
+          ['SIGNED_IN', 'TOKEN_REFRESHED', 'USER_UPDATED'].includes(event)) {
+          Promise.resolve().then(() => plugin.saveSession({ refreshToken: session.refresh_token }))
+            .catch(error => console.warn('Campus Nexus secure session update failed:', error));
+        }
+      });
+    }
+
+    plugin.capability().then(capability => {
+      const hasPin = !!capability.hasPin;
+      const hasSession = !!capability.hasSession;
+      $('cn-auth-setup').hidden = hasPin;
+      $('cn-auth-unlock').hidden = !(hasPin && hasSession);
+      $('cn-auth-fingerprint').hidden = !(capability.available && capability.biometricEnabled);
+      if (hasPin && !hasSession) status('PIN is set. Sign in with your password once to enable quick unlock.');
+      else if (hasPin && hasSession) status('This device has secure quick unlock enabled.');
+      else status('Set up a four-digit PIN. Fingerprint unlock can be enabled during setup.');
+    }).catch(error => status(error.message || 'Device authentication is unavailable.'));
+  }
+
+  async function boot() {
+    try {
+      const plugin = await loadNativeBridge();
+      addControls(plugin);
+    } catch (error) {
+      mountNotice(error.message || 'Native authentication is not available in this app session.', true);
+      console.warn('Campus Nexus native authentication:', error);
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot, { once: true });
+  } else {
+    boot();
+  }
 })();
