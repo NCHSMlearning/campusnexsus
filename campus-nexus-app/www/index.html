@@ -20,6 +20,8 @@ button,select{font:inherit}.primary{width:100%;height:53px;margin-top:16px;borde
 .portal{display:none;margin-top:20px}.portal.show{display:block}.portal select{width:100%;height:54px;border:1px solid #8ab8d255;border-radius:13px;background:#071f3b;color:#fff;padding:0 13px;font-size:14px;font-weight:700;outline:none}.portal select option{background:#071f3b;color:#fff}
 .footer{text-align:center;color:#91abc2;font-size:10px;margin:22px 0 0}.footer b{color:#d5e8f5}.update-check{display:block;margin:13px auto 0;padding:10px 16px;border:1px solid #ffffff35;border-radius:999px;background:#ffffff12;color:#d8eafa;font-size:11px;font-weight:750}.update-check:disabled{opacity:.65}.version-line{margin:8px 0 0;text-align:center;color:#91abc2;font-size:10px}.update-check.available{background:linear-gradient(100deg,#1688d4,#11a69a);border-color:transparent;color:#fff}.update-check.current{border-color:#2dd4bf55;color:#9ee8d8}.update-check.error{border-color:#fca5a555;color:#ffd0d0}
 @media(max-height:700px){body{align-items:flex-start}.brand{margin-bottom:20px}.logo-wrap{width:78px;height:78px;border-radius:23px;margin-bottom:12px}.brand h1{font-size:25px}.card{padding:22px 20px}}
+/* Keep the native Capacitor origin alive; remote portals run inside this frame. */
+#cn-portal-frame{display:none;position:fixed;inset:0;width:100%;height:100%;height:100dvh;border:0;background:#fff;z-index:20}body.cn-portal-open{padding:0!important;display:block!important;overflow:hidden!important}body.cn-portal-open>main{display:none!important}body.cn-portal-open #cn-portal-frame{display:block}
 </style></head>
 <body><main>
 <header class="brand"><div class="logo-wrap"><img src="assets/campus-nexus-logo.webp" alt="Campus Nexus logo"></div><h1>Campus <span>Nexus</span></h1><p>Your institution. Your learning. One connected campus.</p></header>
@@ -31,6 +33,7 @@ button,select{font:inherit}.primary{width:100%;height:53px;margin-top:16px;borde
 <div class="portal" id="portalPicker"><label for="portalType">Where would you like to go?</label><select id="portalType"><option value="">Choose a portal</option><option value="lms">Learning Management System (LMS)</option><option value="exam">Examination Portal</option></select><button class="primary" id="openPortal" type="button">Continue to portal →</button></div>
 </section><p class="footer">Secure institutional access · Powered by <b>Campus Nexus</b></p><button class="update-check" id="appUpdateCheck" type="button">↻ Check for updates</button><p class="status" id="appUpdateStatus" role="status" aria-live="polite"></p><p class="version-line" id="appVersionLine">Campus Nexus · Checking installed version…</p>
 </main>
+<iframe id="cn-portal-frame" title="Campus Nexus institutional portal" allow="camera; microphone; fullscreen; clipboard-read; clipboard-write" referrerpolicy="strict-origin-when-cross-origin"></iframe>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (function(){
@@ -62,9 +65,33 @@ button,select{font:inherit}.primary{width:100%;height:53px;margin-top:16px;borde
   const continueBtn=$("openPortal");if(continueBtn.disabled)return;continueBtn.disabled=true;continueBtn.classList.add('is-busy');continueBtn.textContent='Preparing your portal…';say('Connecting you to your institution. Please wait.');
   const code=encodeURIComponent(String(selected.school_code));
   const target=type==="exam"?"https://campusnexus.co.ke/examlogin.html?school_code="+code+"&source=android-app":"https://campusnexus.co.ke/platform/login.html?school_code="+code+"&source=android-app";
-  window.location.assign(target);
+  try{localStorage.setItem("cn_android_app_mode","1");}catch(_){}
+  const frame=$("cn-portal-frame");
+  if(!frame){say("The secure portal frame could not be opened. Please restart Campus Nexus.",true);continueBtn.disabled=false;return;}
+  document.body.classList.add("cn-portal-open");
+  frame.src=target;
  });
 })();
+  // Secure RPC bridge: the Android WebView stays on Capacitor's local origin,
+  // while the institutional website runs in a cross-origin iframe.
+  (function installNativeAuthFrameBridge(){
+    const allowedOrigins=new Set(["https://campusnexus.co.ke","https://www.campusnexus.co.ke"]);
+    const allowedMethods=new Set(["capability","enrollPin","verifyPin","setBiometricEnabled","authenticateBiometric","saveSession","getSavedSession","clearSession","clear"]);
+    window.addEventListener("message",async event=>{
+      const frame=document.getElementById("cn-portal-frame");
+      if(!frame||event.source!==frame.contentWindow||!allowedOrigins.has(event.origin))return;
+      const data=event.data;
+      if(!data||data.type!=="CN_NATIVE_AUTH_REQUEST"||typeof data.id!=="string"||!allowedMethods.has(data.method))return;
+      const plugin=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.CampusNexusAuth;
+      try{
+        if(!plugin||typeof plugin[data.method]!=="function")throw new Error("The native authentication service is unavailable. Please update Campus Nexus.");
+        const result=await plugin[data.method](data.options||{});
+        frame.contentWindow.postMessage({type:"CN_NATIVE_AUTH_RESPONSE",id:data.id,ok:true,result:result||{}},event.origin);
+      }catch(error){
+        frame.contentWindow.postMessage({type:"CN_NATIVE_AUTH_RESPONSE",id:data.id,ok:false,error:error&&error.message||"Native authentication failed."},event.origin);
+      }
+    });
+  })();
 </script><script>(function(){
  const button=document.getElementById('appUpdateCheck'),status=document.getElementById('appUpdateStatus'),versionLine=document.getElementById('appVersionLine');
  const cap=window.Capacitor,plugin=cap&&cap.Plugins&&cap.Plugins.CampusNexusUpdater;
