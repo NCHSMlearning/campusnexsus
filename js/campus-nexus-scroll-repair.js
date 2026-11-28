@@ -119,8 +119,6 @@
     );
     if (!drawerOpen && !scrim) {
       document.body.classList.remove('mobile-sidebar-open', 'nchsm-nav-open');
-      if (document.body.style.overflow === 'hidden') document.body.style.removeProperty('overflow');
-      if (document.body.style.overflowY === 'hidden') document.body.style.removeProperty('overflow-y');
     }
   }
 
