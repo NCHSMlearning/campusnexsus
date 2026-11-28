@@ -73,7 +73,7 @@ public class CampusNexusAuthPlugin extends Plugin {
       PBEKeySpec spec=new PBEKeySpec(pin.toCharArray(),Base64.decode(saltText,Base64.NO_WRAP),210000,256);
       byte[] hash=SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded();spec.clearPassword();
       boolean ok=java.security.MessageDigest.isEqual(hash,Base64.decode(saved,Base64.NO_WRAP));
-      if(ok)prefs().edit().putInt("pinFailures",0).apply();
+      if(ok)prefs().edit().putInt("pinFailures",0).putLong("unlockGrantUntil",System.currentTimeMillis()+60000L).apply();
       else {int n=prefs().getInt("pinFailures",0)+1;SharedPreferences.Editor ed=prefs().edit().putInt("pinFailures",n);if(n>=5)ed.putLong("pinLockedUntil",System.currentTimeMillis()+15*60*1000L);ed.apply();}
       JSObject out=new JSObject();out.put("verified",ok);out.put("remainingAttempts",Math.max(0,5-prefs().getInt("pinFailures",0)));call.resolve(out);
     } catch(Exception e){call.reject("PIN verification failed.",e);}
@@ -88,7 +88,7 @@ public class CampusNexusAuthPlugin extends Plugin {
     if(BiometricManager.from(getContext()).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG)!=BiometricManager.BIOMETRIC_SUCCESS){call.reject("Fingerprint authentication is unavailable.");return;}
     Executor executor=ContextCompat.getMainExecutor(getContext());
     BiometricPrompt prompt=new BiometricPrompt(getActivity(),executor,new BiometricPrompt.AuthenticationCallback(){
-      @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result){JSObject out=new JSObject();out.put("authenticated",true);call.resolve(out);}
+      @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result){prefs().edit().putLong("unlockGrantUntil",System.currentTimeMillis()+60000L).apply();JSObject out=new JSObject();out.put("authenticated",true);call.resolve(out);}
       @Override public void onAuthenticationError(int code,CharSequence msg){call.reject(msg==null?"Biometric authentication cancelled.":msg.toString());}
       @Override public void onAuthenticationFailed(){ /* allow native prompt to retry */ }
     });
@@ -103,10 +103,10 @@ public class CampusNexusAuthPlugin extends Plugin {
     catch(Exception e){call.reject("Could not securely store the session.",e);}
   }
   @PluginMethod public void getSavedSession(PluginCall call) {
-    try{String value=prefs().getString("session",null);JSObject out=new JSObject();out.put("refreshToken",value==null?null:open(value));call.resolve(out);}
+    try{long grant=prefs().getLong("unlockGrantUntil",0);if(System.currentTimeMillis()>grant){call.reject("Verify your PIN or fingerprint before restoring the saved session.");return;}prefs().edit().remove("unlockGrantUntil").apply();String value=prefs().getString("session",null);JSObject out=new JSObject();out.put("refreshToken",value==null?null:open(value));call.resolve(out);}
     catch(Exception e){call.reject("Stored session could not be decrypted.",e);}
   }
-  @PluginMethod public void clear(PluginCall call) {
+  @PluginMethod public void clearSession(PluginCall call) { prefs().edit().remove("session").remove("unlockGrantUntil").apply();JSObject out=new JSObject();out.put("cleared",true);call.resolve(out); }\n  @PluginMethod public void clear(PluginCall call) {
     prefs().edit().clear().apply();JSObject out=new JSObject();out.put("cleared",true);call.resolve(out);
   }
 }
