@@ -55,11 +55,15 @@
     const body=$("iaMarksApprovalRows");
     if(body){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=8;td.className="ia-approval-loading";td.textContent="Loading marks for this institution…";tr.append(td);body.replaceChildren(tr);}
     try {
-      const {data,error}=await db().from("student_marks")
-        .select("id,student_id,student_name,admission_number,program,block,subject_name,assessment_type,cat1_score,cat2_score,exam_score,final_score,grade,final_grade,academic_year,approval_status,published,submitted_at,approved_at,published_at,retake_status,retake_score,created_at")
-        .eq("institution_id",tenant()).order("created_at",{ascending:false}).limit(5000);
-      if(error)throw error;
-      records=data||[];
+      const all=[];let offset=0,batch=[];
+      do {
+        const {data,error}=await db().from("student_marks")
+          .select("id,student_id,student_name,admission_number,program,block,subject_name,assessment_type,cat1_score,cat2_score,exam_score,grade,final_grade,final_score,academic_year,approval_status,published,submitted_at,approved_at,published_at,published_by,retake_status,retake_score,created_at")
+          .eq("institution_id",tenant()).order("created_at",{ascending:false}).range(offset,offset+999);
+        if(error)throw error;
+        batch=data||[];all.push(...batch);offset+=batch.length;
+      } while(batch.length===1000);
+      records=all;
       populateFilters();
       paint();
       const inline=$("iaMAPendingInline");if(inline)inline.textContent=records.filter(r=>statusOf(r)==="pending"&&!r.published).length.toLocaleString("en-KE");
@@ -84,6 +88,7 @@
     fill("iaPMYear",records.map(r=>r.academic_year),"All academic years");
     fill("iaPMProgram",records.map(r=>r.program),"All programmes");
     fill("iaPMBlock",records.map(r=>r.block),"All blocks / terms");
+    fill("iaPMSubject",records.map(r=>r.subject_name),"All units");
     const pmProgram=$("iaPMProgram");if(pmProgram&&!Array.from(pmProgram.options).some(o=>o.value==="TVET")){const option=document.createElement("option");option.value="TVET";option.textContent="TVET programmes";pmProgram.add(option);}
   }
   function exportRegisterCsv() {
@@ -109,10 +114,11 @@
     const mePassed=meScored.filter(x=>x.score>=passThreshold(x.row)).length;
     const meAverage=meScored.length?meScored.reduce((a,x)=>a+x.score,0)/meScored.length:0;
     const meUnits=new Set(meRows.map(r=>r.subject_name).filter(Boolean));
-    const pmYear=$("iaPMYear")?.value||"all",pmProgram=$("iaPMProgram")?.value||"all",pmBlock=$("iaPMBlock")?.value||"all";
-    const pmBase=published.filter(r=>matches(r,"iaPMSearch")&&(pmYear==="all"||String(r.academic_year||"")===pmYear)&&(pmBlock==="all"||String(r.block||"")===pmBlock)&&(pmProgram==="all"||String(r.program||"").toLowerCase()===pmProgram.toLowerCase()||(pmProgram==="TVET"&&String(r.program||"").trim().toUpperCase()!=="KRCHN")));
-    const readyRows=allApproved.filter(r=>matches(r,"iaPMSearch")&&(pmYear==="all"||String(r.academic_year||"")===pmYear)&&(pmBlock==="all"||String(r.block||"")===pmBlock)&&(pmProgram==="all"||String(r.program||"").toLowerCase()===pmProgram.toLowerCase()||(pmProgram==="TVET"&&String(r.program||"").trim().toUpperCase()!=="KRCHN")));
-    const pmScored=pmBase.map(r=>{const retake=String(r.retake_status||"").trim().toUpperCase();const useRetake=["PASS","PASSED","COMPETENT","COMPETENT/PASS"].includes(retake)&&r.retake_score!==null&&r.retake_score!==undefined&&r.retake_score!=="";return{row:r,score:Number(useRetake?r.retake_score:r.final_score)};}).filter(x=>Number.isFinite(x.score));
+    const pmYear=$("iaPMYear")?.value||"all",pmProgram=$("iaPMProgram")?.value||"all",pmBlock=$("iaPMBlock")?.value||"all",pmSubject=$("iaPMSubject")?.value||"all";
+    const pmFilter=r=>matches(r,"iaPMSearch")&&(pmYear==="all"||String(r.academic_year||"")===pmYear)&&(pmBlock==="all"||String(r.block||"")===pmBlock)&&(pmSubject==="all"||String(r.subject_name||"")===pmSubject)&&(pmProgram==="all"||String(r.program||"").toLowerCase()===pmProgram.toLowerCase()||(pmProgram==="TVET"&&String(r.program||"").trim().toUpperCase()!=="KRCHN"));
+    const pmBase=published.filter(pmFilter);
+    const readyRows=allApproved.filter(pmFilter);
+    const pmScored=pmBase.map(r=>({row:r,score:effectiveScore(r)})).filter(x=>Number.isFinite(x.score));
     const pmPassed=pmScored.filter(x=>x.score>=passThreshold(x.row)).length;
     const pmRetakes=pmBase.filter(isRetake).length;
     const approvedTotal=records.filter(r=>statusOf(r)==="approved").length;
@@ -127,6 +133,7 @@
     renderRegister(meRows);
     renderApproval(approvalRows);
     renderPublishQueue(readyRows);
+    renderStudentPublishQueue(readyRows);
     renderPublished(pmBase);
   }
   function matches(row,inputId) {
@@ -172,13 +179,30 @@
     const csv=[cols.join(","),...data.map(row=>cols.map(key=>'"'+String(row[key]??"").replace(/"/g,'""')+'"').join(","))].join("\\n");
     const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="Institution_Published_Marks.csv";a.click();URL.revokeObjectURL(url);
   }
+  function effectiveScore(row) {
+    const state=String(row.retake_status||"").trim().toUpperCase();
+    const passed=["PASS","PASSED","COMPETENT","COMPETENT/PASS"].includes(state);
+    const score=Number(row.retake_score);
+    return passed&&row.retake_score!==null&&row.retake_score!==undefined&&row.retake_score!==""&&Number.isFinite(score)?score:Number(row.final_score);
+  }
+  function renderStudentPublishQueue(rows) {
+    const body=$("iaPublishByStudentRows");if(!body)return;
+    const grouped=new Map();
+    rows.forEach(r=>{const key=String(r.admission_number||r.student_id||"");if(key){if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(r);}});
+    if(!grouped.size){empty("iaPublishByStudentRows",7,"No approved unpublished student results are ready.");return;}
+    body.replaceChildren();
+    grouped.forEach((items,key)=>{const first=items[0],tr=document.createElement("tr");
+      [first.student_name,key,first.program,first.block,first.academic_year,items.length].forEach(v=>cell(tr,v));
+      const td=document.createElement("td"),button=document.createElement("button");button.type="button";button.className="ia-primary-btn";button.textContent="Publish student results";button.dataset.publishStudent=key;td.append(button);tr.append(td);body.append(tr);
+    });
+  }
   function renderPublished(rows) {
     const body=$("iaPublishedMarksRows");if(!body)return;
-    if(!rows.length){empty("iaPublishedMarksRows",9,"No published results are available for this institution.");return;}
+    if(!rows.length){empty("iaPublishedMarksRows",10,"No published results are available for this institution.");return;}
     body.replaceChildren();
     rows.forEach(r=>{const tr=document.createElement("tr");
-      [r.student_name,r.admission_number,r.program,r.block,r.subject_name,r.academic_year,r.final_score,r.final_grade||r.grade,dateLabel(r.published_at)].forEach(v=>cell(tr,v));
-      body.append(tr);
+      [r.student_name,r.admission_number,r.program,r.block,r.subject_name,r.academic_year,effectiveScore(r),r.final_grade||r.grade,dateLabel(r.published_at)].forEach(v=>cell(tr,v));
+      const td=document.createElement("td"),button=document.createElement("button");button.type="button";button.className="ia-danger-btn";button.textContent="Unpublish";button.dataset.unpublishMark=r.id;td.append(button);tr.append(td);body.append(tr);
     });
   }
   async function updateMark(id,action) {
@@ -235,23 +259,68 @@
     }catch(e){notify("Bulk "+action+" failed: "+e.message,true);}
     finally{busy=false;}
   }
-  async function bulkPublishFiltered() {
-    if(busy)return;
-    const year=$("iaPMYear")?.value||"all",program=$("iaPMProgram")?.value||"all",block=$("iaPMBlock")?.value||"all";
-    const ready=records.filter(r=>statusOf(r)==="approved"&&!r.published&&matches(r,"iaPMSearch")&&(year==="all"||String(r.academic_year||"")===year)&&(block==="all"||String(r.block||"")===block)&&(program==="all"||String(r.program||"").toLowerCase()===program.toLowerCase()||(program==="TVET"&&String(r.program||"").trim().toUpperCase()!=="KRCHN")));
-    if(!ready.length){notify("There are no approved unpublished marks matching these filters.",true);return;}
-    if(!confirm("Publish all "+ready.length+" approved results matching the current institution filters?"))return;
+  function currentPublishRows() {
+    const year=$("iaPMYear")?.value||"all",program=$("iaPMProgram")?.value||"all",block=$("iaPMBlock")?.value||"all",subject=$("iaPMSubject")?.value||"all";
+    return records.filter(r=>statusOf(r)==="approved"&&!r.published&&matches(r,"iaPMSearch")&&(year==="all"||String(r.academic_year||"")===year)&&(block==="all"||String(r.block||"")===block)&&(subject==="all"||String(r.subject_name||"")===subject)&&(program==="all"||String(r.program||"").toLowerCase()===program.toLowerCase()||(program==="TVET"&&String(r.program||"").trim().toUpperCase()!=="KRCHN"));
+  }
+  async function resolveStudentEmail(key) {
+    for(const column of ["admission_number","student_id"]) {
+      try {const {data,error}=await db().from("consolidated_user_profiles_table").select("email").eq("institution_id",tenant()).eq(column,String(key)).limit(1).maybeSingle();if(!error&&data?.email)return String(data.email).trim();}
+      catch(e){console.warn("[Institution publication] Email lookup failed",e);}
+    }
+    return null;
+  }
+  async function sendPublicationEmail(student,items) {
+    const email=await resolveStudentEmail(student.admission_number||student.student_id);if(!email)return "missing";
+    const safe=v=>String(v??"—").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+    const html="<div style='font-family:Arial,sans-serif;max-width:600px;margin:auto;padding:24px;color:#203247'><h2>Academic results published</h2><p>Dear "+safe(student.student_name||"Student")+",</p><p>Your institution has published "+items.length+" academic result(s). You can now view them in your student portal.</p><p><b>Programme:</b> "+safe(student.program)+"</p><p><b>Academic period:</b> "+safe(student.block)+" · "+safe(student.academic_year)+"</p><p>Please sign in to the student portal to review your results.</p></div>";
+    const subject="Your academic results have been published";
+    if(typeof window.sendEmailWithBrevo==="function"){const result=await window.sendEmailWithBrevo(email,subject,html);return result?.success===false?"failed":"sent";}
+    const {data,error}=await db().functions.invoke("send-email",{body:{to:email,subject,html}});
+    if(error||data?.success===false)return "failed";return "sent";
+  }
+  async function publishRows(rows,label) {
+    if(busy)return;rows=rows.filter(r=>statusOf(r)==="approved"&&!r.published);
+    if(!rows.length){notify("No approved unpublished marks match "+label+".",true);return;}
+    const invalid=rows.filter(r=>r.final_score===null||r.final_score===undefined||String(r.final_score).trim()===""||!Number.isFinite(Number(r.final_score)));
+    if(invalid.length){notify("Publication blocked: "+invalid.length+" approved mark(s) have no valid final score. Complete them first.",true);return;}
+    if(!confirm("Publish "+rows.length+" approved result(s) for "+label+"? Students will be able to view them."))return;
     busy=true;
-    try{
-      const ids=ready.map(r=>r.id),publishedAt=new Date().toISOString();
-      const {data,error}=await db().from("student_marks").update({published:true,published_at:publishedAt,published_by:api.user.id}).in("id",ids).eq("institution_id",tenant()).eq("approval_status","approved").eq("published",false).select("id");
-      if(error)throw error;
-      if((data||[]).length!==ids.length)throw new Error("Only "+(data||[]).length+" of "+ids.length+" results were published. Refresh and review the remaining records.");
-      await audit("institution_admin_bulk_publish_marks",null,"Institution administrator published "+ids.length+" approved marks.");
-      notify(ids.length+" approved results published.");
+    try {
+      const ids=rows.map(r=>r.id),publishedAt=new Date().toISOString();
+      const {data,error}=await db().from("student_marks").update({published:true,published_at:publishedAt,published_by:api.user.id}).in("id",ids).eq("institution_id",tenant()).eq("approval_status","approved").eq("published",false).select("id,admission_number,student_id,student_name,program,block,academic_year");
+      if(error)throw error;const updated=data||[];
+      if(updated.length!==ids.length)throw new Error("Only "+updated.length+" of "+ids.length+" records were published. Refresh and review the remaining records.");
+      const groups=new Map();updated.forEach(r=>{const key=String(r.admission_number||r.student_id||"");if(key){if(!groups.has(key))groups.set(key,[]);groups.get(key).push(r);}});
+      let sent=0,failed=0,missing=0;
+      for(const group of groups.values()){const outcome=await sendPublicationEmail(group[0],group);if(outcome==="sent")sent++;else if(outcome==="missing")missing++;else failed++;}
+      await audit("institution_admin_publish_marks",null,"Institution administrator published "+updated.length+" results; email sent "+sent+", failed "+failed+", missing "+missing+".");
+      notify(updated.length+" results published. Email: "+sent+" sent, "+failed+" failed, "+missing+" missing address.");
       await loadRecords();
-    }catch(e){notify("Bulk publication failed: "+e.message,true);}
+    }catch(e){notify("Publication failed: "+e.message,true);}
     finally{busy=false;}
+  }
+  async function bulkPublishFiltered(){await publishRows(currentPublishRows(),"the current institution filters");}
+  async function publishStudent(key){await publishRows(currentPublishRows().filter(r=>String(r.admission_number||r.student_id||"")===String(key)),"student "+key);}
+  async function unpublishRows(rows,label) {
+    if(busy)return;rows=rows.filter(r=>r.published===true&&statusOf(r)==="approved");
+    if(!rows.length){notify("No published approved marks match "+label+".",true);return;}
+    if(!confirm("Unpublish "+rows.length+" result(s) for "+label+"? Students will no longer see these results."))return;
+    busy=true;
+    try {
+      const ids=rows.map(r=>r.id);
+      const {data,error}=await db().from("student_marks").update({published:false,published_at:null,published_by:null}).in("id",ids).eq("institution_id",tenant()).eq("approval_status","approved").eq("published",true).select("id");
+      if(error)throw error;if((data||[]).length!==ids.length)throw new Error("Only "+(data||[]).length+" of "+ids.length+" records were unpublished.");
+      await audit("institution_admin_unpublish_marks",null,"Institution administrator unpublished "+ids.length+" results.");
+      notify(ids.length+" results unpublished.");await loadRecords();
+    }catch(e){notify("Unpublish failed: "+e.message,true);}
+    finally{busy=false;}
+  }
+  async function unpublishMark(id){const row=records.find(r=>String(r.id)===String(id));if(row)await unpublishRows([row],"the selected student and unit");}
+  async function unpublishFiltered() {
+    const year=$("iaPMYear")?.value||"all",program=$("iaPMProgram")?.value||"all",block=$("iaPMBlock")?.value||"all",subject=$("iaPMSubject")?.value||"all";
+    const rows=records.filter(r=>r.published===true&&statusOf(r)==="approved"&&matches(r,"iaPMSearch")&&(year==="all"||String(r.academic_year||"")===year)&&(block==="all"||String(r.block||"")===block)&&(subject==="all"||String(r.subject_name||"")===subject)&&(program==="all"||String(r.program||"").toLowerCase()===program.toLowerCase()||(program==="TVET"&&String(r.program||"").trim().toUpperCase()!=="KRCHN"));
+    await unpublishRows(rows,"the current institution filters");
   }
   async function loadControl() {
     const host=$("iaEntryControlContent");if(!host)return;
@@ -284,17 +353,22 @@
     ["iaMEYearFilter","iaMEProgramFilter","iaMEBlockFilter","iaMASubjectFilter","iaMABlockFilter","iaMAYearFilter","iaMAProgramFilter"].forEach(id=>$(id)?.addEventListener("change",paint));
     $("iaMEExport")?.addEventListener("click",exportRegisterCsv);
     $("iaMAExport")?.addEventListener("click",exportApprovalCsv);
-    ["iaPMSearch","iaPMYear","iaPMProgram","iaPMBlock"].forEach(id=>$(id)?.addEventListener(id==="iaPMSearch"?"input":"change",paint));
+    ["iaPMSearch","iaPMYear","iaPMProgram","iaPMBlock","iaPMSubject"].forEach(id=>$(id)?.addEventListener(id==="iaPMSearch"?"input":"change",paint));
     document.querySelectorAll("[data-pm-program]").forEach(button=>button.addEventListener("click",()=>{const v=button.dataset.pmProgram||"all";if($("iaPMProgram"))$("iaPMProgram").value=v;paint();}));
     $("iaPMExport")?.addEventListener("click",exportPublishedCsv);
     $("iaPMPrint")?.addEventListener("click",()=>window.print());
     $("iaPMPublishFiltered")?.addEventListener("click",bulkPublishFiltered);
+    $("iaPMUnpublishFiltered")?.addEventListener("click",unpublishFiltered);
     $("iaApproveAllPending")?.addEventListener("click",()=>bulkApproval("approve"));
     $("iaRejectAllPending")?.addEventListener("click",()=>bulkApproval("reject"));
     document.querySelectorAll("[data-marks-refresh]").forEach(b=>b.addEventListener("click",()=>load(b.dataset.marksRefresh==="control"?"entry-control":"marks")));
     document.addEventListener("click",e=>{
       const action=e.target.closest("[data-mark-action]");
       if(action)updateMark(action.dataset.id,action.dataset.markAction);
+      const publishStudentButton=e.target.closest("[data-publish-student]");
+      if(publishStudentButton)publishStudent(publishStudentButton.dataset.publishStudent);
+      const unpublishButton=e.target.closest("[data-unpublish-mark]");
+      if(unpublishButton)unpublishMark(unpublishButton.dataset.unpublishMark);
       const nav=e.target.closest("#iaNav [data-view]");
       if(nav&&["marks-entry","marks-approval","published-marks","entry-control"].includes(nav.dataset.view))setTimeout(()=>load(nav.dataset.view),120);
     });
@@ -311,5 +385,5 @@
     if(initial==="view-marks-entry"||initial==="view-marks-approval"||initial==="view-published-marks"||initial==="view-entry-control")load(initial.replace("view-",""));
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",wait,{once:true});else wait();
-  window.InstitutionAdminResults={refresh:()=>loadRecords(),load:loadRecords,approveAll:()=>bulkApproval("approve"),rejectAll:()=>bulkApproval("reject")};
+  window.InstitutionAdminResults={refresh:()=>loadRecords(),load:loadRecords,approveAll:()=>bulkApproval("approve"),rejectAll:()=>bulkApproval("reject"),publishFiltered:bulkPublishFiltered,unpublishFiltered};
 })();
