@@ -278,7 +278,7 @@
     const subject="Your academic results have been published";
     if(typeof window.sendEmailWithBrevo==="function"){const result=await window.sendEmailWithBrevo(email,subject,html);return result?.success===false?"failed":"sent";}
     const {data,error}=await db().functions.invoke("send-email",{body:{to:email,subject,html}});
-    if(error||data?.success===false)return "failed";return "sent";
+    if(error||!data?.success)return "failed";return "sent";
   }
   async function publishRows(rows,label) {
     if(busy)return;rows=rows.filter(r=>statusOf(r)==="approved"&&!r.published);
@@ -294,7 +294,10 @@
       if(updated.length!==ids.length)throw new Error("Only "+updated.length+" of "+ids.length+" records were published. Refresh and review the remaining records.");
       const groups=new Map();updated.forEach(r=>{const key=String(r.admission_number||r.student_id||"");if(key){if(!groups.has(key))groups.set(key,[]);groups.get(key).push(r);}});
       let sent=0,failed=0,missing=0;
-      for(const group of groups.values()){const outcome=await sendPublicationEmail(group[0],group);if(outcome==="sent")sent++;else if(outcome==="missing")missing++;else failed++;}
+      for(const group of groups.values()){
+        try {const outcome=await sendPublicationEmail(group[0],group);if(outcome==="sent")sent++;else if(outcome==="missing")missing++;else failed++;}
+        catch(emailError){failed++;console.warn("[Institution publication] Email notification failed:",emailError);}
+      }
       await audit("institution_admin_publish_marks",null,"Institution administrator published "+updated.length+" results; email sent "+sent+", failed "+failed+", missing "+missing+".");
       notify(updated.length+" results published. Email: "+sent+" sent, "+failed+" failed, "+missing+" missing address.");
       await loadRecords();
