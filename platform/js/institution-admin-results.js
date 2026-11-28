@@ -52,13 +52,25 @@
     catch(e) { console.warn("[Institution marks audit]",e); }
   }
   async function loadRecords() {
-    const {data,error}=await db().from("student_marks")
-      .select("id,student_id,student_name,admission_number,program,block,subject_name,assessment_type,cat1_score,cat2_score,exam_score,final_score,grade,final_grade,academic_year,approval_status,published,submitted_at,approved_at,published_at,retake_status,retake_score,created_at")
-      .eq("institution_id",tenant()).order("created_at",{ascending:false}).limit(5000);
-    if(error)throw error;
-    records=data||[];
-    populateFilters();
-    paint();
+    const body=$("iaMarksApprovalRows");
+    if(body){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=8;td.className="ia-approval-loading";td.textContent="Loading marks for this institution…";tr.append(td);body.replaceChildren(tr);}
+    try {
+      const {data,error}=await db().from("student_marks")
+        .select("id,student_id,student_name,admission_number,program,block,subject_name,assessment_type,cat1_score,cat2_score,exam_score,final_score,grade,final_grade,academic_year,approval_status,published,submitted_at,approved_at,published_at,retake_status,retake_score,created_at")
+        .eq("institution_id",tenant()).order("created_at",{ascending:false}).limit(5000);
+      if(error)throw error;
+      records=data||[];
+      populateFilters();
+      paint();
+      const inline=$("iaMAPendingInline");if(inline)inline.textContent=records.filter(r=>statusOf(r)==="pending"&&!r.published).length.toLocaleString("en-KE");
+    } catch(error) {
+      if(body){
+        const tr=document.createElement("tr"),td=document.createElement("td");
+        td.colSpan=8;td.className="ia-approval-loading";td.textContent="Unable to load marks: "+(error?.message||"Unknown error")+". Use Refresh to try again.";
+        tr.append(td);body.replaceChildren(tr);
+      }
+      throw error;
+    }
   }
   function populateFilters() {
     const fill=(id,values,label)=>{const el=$(id);if(!el)return;const old=el.value;const opts=[...new Set(values.map(v=>String(v||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));el.innerHTML='<option value="all">'+label+'</option>'+opts.map(v=>'<option value="'+v.replace(/&/g,"&amp;").replace(/"/g,"&quot;")+'">'+v.replace(/&/g,"&amp;").replace(/</g,"&lt;")+'</option>').join("");if(opts.includes(old))el.value=old;};
