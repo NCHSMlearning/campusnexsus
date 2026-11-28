@@ -11,6 +11,7 @@
   style.id = 'cn-unified-scroll-repair-v2';
   style.textContent = `
     @media (max-width: 1023px) {
+      html.cn-modal-scroll-locked { overflow-y: hidden !important; }
       html {
         width: 100% !important;
         max-width: 100% !important;
@@ -117,6 +118,9 @@
     var scrim = document.querySelector(
       '#overlay.active, .overlay.active, #cn-native-menu-scrim.show, .mobile-scrim.show'
     );
+    var bodyStyle = document.body.getAttribute('style') || '';
+    var modalLocked = document.body.style.overflow === 'hidden' || /(?:^|;)\\s*overflow-y?\\s*:\\s*hidden/i.test(bodyStyle);
+    document.documentElement.classList.toggle('cn-modal-scroll-locked', modalLocked);
     if (!drawerOpen && !scrim) {
       document.body.classList.remove('mobile-sidebar-open', 'nchsm-nav-open');
     }
