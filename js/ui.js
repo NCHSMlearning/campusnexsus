@@ -1704,7 +1704,8 @@ class UIModule {
                 sessionStorage.clear();
                 
                 if (this.supabase?.auth) {
-                    await this.supabase.auth.signOut();
+                    if (window.CampusNexusSecureLogout) await window.CampusNexusSecureLogout(this.supabase);
+                    else await this.supabase.auth.signOut();
                 }
                 
                 await this.delay(500);
@@ -1716,7 +1717,8 @@ class UIModule {
                 localStorage.removeItem('userProfilePhoto');
                 localStorage.removeItem('currentUserProfile');
                 sessionStorage.clear();
-                if (this.supabase?.auth) await this.supabase.auth.signOut();
+                if (this.supabase?.auth) if (window.CampusNexusSecureLogout) await window.CampusNexusSecureLogout(this.supabase);
+                    else await this.supabase.auth.signOut();
                 window.location.href = '/login';
             }
         }
