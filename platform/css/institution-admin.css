@@ -2214,3 +2214,10 @@ body>#iaApp .ia-user{min-width:170px!important;justify-content:flex-start!import
 #view-published-marks #iaPublishByStudentRows td{vertical-align:middle}
 #view-published-marks .ia-filter-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px}
 @media(max-width:640px){#view-published-marks .ia-filter-row{grid-template-columns:1fr}#view-published-marks .ia-panel-head>button{width:100%}}
+
+/* Published Marks: compact responsive statistics matching the Superadmin workspace. */
+#view-published-marks .ia-report-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:14px!important;align-items:stretch}
+#view-published-marks .ia-stat-card{min-height:112px!important;height:auto!important;padding:20px 22px!important;border-radius:18px!important;overflow:hidden}
+#view-published-marks .ia-stat-card strong{display:block!important;font-size:30px!important;line-height:1.2!important;white-space:normal}
+@media(max-width:900px){#view-published-marks .ia-report-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}#view-published-marks .ia-stat-card{min-height:104px!important;padding:16px!important}}
+@media(max-width:420px){#view-published-marks .ia-report-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}#view-published-marks .ia-stat-card{min-height:96px!important;padding:13px!important}#view-published-marks .ia-stat-card small{font-size:12px!important}#view-published-marks .ia-stat-card strong{font-size:25px!important}}
