@@ -6,7 +6,7 @@
     var query = new URLSearchParams(window.location.search);
     var standaloneMode = !!(window.matchMedia && (window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches)) || window.navigator.standalone === true;
     var appMode = nativeApp || standaloneMode;
-    var appModeCookie = /(?:^|;\\s*)cn_android_app_mode=1(?:;|$)/.test(document.cookie || '');
+    var appModeCookie = (document.cookie || '').split(';').some(function (value) { return value.trim() === 'cn_android_app_mode=1'; });
     try {
       if (query.get('source') === 'android-app' || nativeApp || standaloneMode) {
         localStorage.setItem('cn_android_app_mode', '1');
@@ -313,7 +313,8 @@
 
     // Role-aware mobile app shell for lecturer and institution-admin portals.
     var iaNav = document.getElementById('iaNav');
-    var adminPath = location.pathname;\n    var legacyAdminNav = (adminPath === '/platform/admin.html' || adminPath === '/platform/admin' || adminPath === '/platform/admin/') ? document.getElementById('mainNav') : null;
+    var adminPath = location.pathname;
+    var legacyAdminNav = (adminPath === '/platform/admin.html' || adminPath === '/platform/admin' || adminPath === '/platform/admin/') ? document.getElementById('mainNav') : null;
     var roleNav = iaNav || legacyAdminNav;
     if (roleNav) {
       var isInstitutionAdmin = !!iaNav;
