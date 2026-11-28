@@ -18,7 +18,7 @@ button,select{font:inherit}.primary{width:100%;height:53px;margin-top:16px;borde
 .status{min-height:19px;margin:12px 0 0;color:#c4d8e8;font-size:11px;line-height:1.5}.status.error{color:#ffb5b5}
 .school{display:none;align-items:center;gap:12px;padding:13px;margin-top:16px;border-radius:14px;background:#ffffff12;border:1px solid #ffffff20}.school.show{display:flex}.school img,.monogram{width:48px;height:48px;border-radius:11px;object-fit:contain;background:#fff;padding:4px}.school strong{display:block;font-size:13px}.school small{display:block;color:#b6ccdf;margin-top:4px;font-size:10px}
 .portal{display:none;margin-top:20px}.portal.show{display:block}.portal select{width:100%;height:54px;border:1px solid #8ab8d255;border-radius:13px;background:#071f3b;color:#fff;padding:0 13px;font-size:14px;font-weight:700;outline:none}.portal select option{background:#071f3b;color:#fff}
-.footer{text-align:center;color:#91abc2;font-size:10px;margin:22px 0 0}.footer b{color:#d5e8f5}.update-check{display:block;margin:13px auto 0;padding:10px 16px;border:1px solid #ffffff35;border-radius:999px;background:#ffffff12;color:#d8eafa;font-size:11px;font-weight:750}.update-check:disabled{opacity:.65}
+.footer{text-align:center;color:#91abc2;font-size:10px;margin:22px 0 0}.footer b{color:#d5e8f5}.update-check{display:block;margin:13px auto 0;padding:10px 16px;border:1px solid #ffffff35;border-radius:999px;background:#ffffff12;color:#d8eafa;font-size:11px;font-weight:750}.update-check:disabled{opacity:.65}.version-line{margin:8px 0 0;text-align:center;color:#91abc2;font-size:10px}.update-check.available{background:linear-gradient(100deg,#1688d4,#11a69a);border-color:transparent;color:#fff}.update-check.current{border-color:#2dd4bf55;color:#9ee8d8}.update-check.error{border-color:#fca5a555;color:#ffd0d0}
 @media(max-height:700px){body{align-items:flex-start}.brand{margin-bottom:20px}.logo-wrap{width:78px;height:78px;border-radius:23px;margin-bottom:12px}.brand h1{font-size:25px}.card{padding:22px 20px}}
 </style></head>
 <body><main>
@@ -29,7 +29,7 @@ button,select{font:inherit}.primary{width:100%;height:53px;margin-top:16px;borde
 <p class="status" id="status" role="status" aria-live="polite"></p>
 <div class="school" id="schoolCard"><div id="schoolLogo"></div><div><strong id="schoolName"></strong><small id="schoolCodeLabel"></small></div></div>
 <div class="portal" id="portalPicker"><label for="portalType">Where would you like to go?</label><select id="portalType"><option value="">Choose a portal</option><option value="lms">Learning Management System (LMS)</option><option value="exam">Examination Portal</option></select><button class="primary" id="openPortal" type="button">Continue to portal →</button></div>
-</section><p class="footer">Secure institutional access · Powered by <b>Campus Nexus</b></p><button class="update-check" id="appUpdateCheck" type="button">↻ Check for updates</button><p class="status" id="appUpdateStatus" role="status" aria-live="polite"></p>
+</section><p class="footer">Secure institutional access · Powered by <b>Campus Nexus</b></p><button class="update-check" id="appUpdateCheck" type="button">↻ Check for updates</button><p class="status" id="appUpdateStatus" role="status" aria-live="polite"></p><p class="version-line" id="appVersionLine">Campus Nexus · Checking installed version…</p>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -66,37 +66,64 @@ button,select{font:inherit}.primary{width:100%;height:53px;margin-top:16px;borde
  });
 })();
 </script><script>(function(){
- const button=document.getElementById('appUpdateCheck'),status=document.getElementById('appUpdateStatus');
- const updater=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.CampusNexusUpdater;
- if(!button||!updater){if(button)button.hidden=true;return;}
- let latest=null,busy=false;
+ const button=document.getElementById('appUpdateCheck'),status=document.getElementById('appUpdateStatus'),versionLine=document.getElementById('appVersionLine');
+ const cap=window.Capacitor,updater=cap&&cap.Plugins&&cap.Plugins.CampusNexusUpdater;
+ if(!button||!updater){if(button)button.hidden=true;if(status)status.hidden=true;if(versionLine)versionLine.hidden=true;return;}
+ const MANIFEST='https://campusnexus.co.ke/app-update.json';
+ let latest=null,busy=false,installed=null;
+ const setState=(message,kind)=>{status.textContent=message||'';button.classList.remove('available','current','error');if(kind)button.classList.add(kind);};
+ async function getManifest(){
+  let lastError;
+  for(let attempt=0;attempt<3;attempt++){
+   try{
+    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
+    try{
+     const response=await fetch(MANIFEST+'?v='+Date.now()+'-'+attempt,{cache:'no-store',headers:{'Cache-Control':'no-cache'},signal:controller.signal});
+     if(!response.ok)throw new Error('Update information is not reachable right now (HTTP '+response.status+').');
+     const meta=await response.json();
+     if(!meta||!/^\\d+\\.\\d+\\.\\d+$/.test(String(meta.version||''))||!Number.isFinite(Number(meta.versionCode))||!/^([a-f0-9]{64})$/i.test(String(meta.sha256||''))||!meta.apkUrl)throw new Error('The update information could not be verified.');
+     const apk=new URL(meta.apkUrl,location.origin);
+     if(apk.origin!==location.origin||!apk.pathname.startsWith('/downloads/'))throw new Error('The update download location is not trusted.');
+     return meta;
+    }finally{clearTimeout(timeout);}
+   }catch(error){lastError=error;}
+   if(attempt<2)await new Promise(resolve=>setTimeout(resolve,700*(attempt+1)));
+  }
+  throw lastError||new Error('Update service is temporarily unavailable.');
+ }
  async function check(show){
-  if(busy)return;busy=true;button.disabled=true;button.textContent='Checking…';
+  if(busy)return;busy=true;button.disabled=true;button.textContent='Checking for updates…';setState('Connecting securely to the Campus Nexus update service…');
   try{
-   const response=await fetch('https://campusnexus.co.ke/app-update.json?check='+Date.now(),{cache:'no-store'});
-   if(!response.ok)throw new Error('Update service is temporarily unavailable.');
-   const meta=await response.json();const installed=await updater.getAppInfo();latest=meta;
-   if(Number(meta.versionCode)>Number(installed.versionCode)){
-    status.textContent='Version '+meta.version+' is available. You have '+installed.versionName+'.';
-    button.textContent='Update available · v'+meta.version;button.dataset.available='1';
+   const values=await Promise.all([getManifest(),updater.getAppInfo()]);
+   latest=values[0];installed=values[1];
+   versionLine.textContent='Installed app version '+installed.versionName+' · Campus Nexus Android';
+   if(Number(latest.versionCode)>Number(installed.versionCode)){
+    setState('A new version is available: '+latest.version+'. Your installed version is '+installed.versionName+'.','available');
+    button.textContent='Download update · v'+latest.version;button.dataset.available='1';
+    if(show)window.alert('Campus Nexus '+latest.version+' is ready to download.');
    }else{
-    status.textContent='You are using the latest version ('+installed.versionName+').';
-    button.textContent='✓ App is up to date';button.dataset.available='0';
+    setState('You are using the latest version. No download is needed.','current');
+    button.textContent='✓ Up to date · v'+installed.versionName;button.dataset.available='0';
     if(show)window.alert('Campus Nexus is up to date.');
    }
-  }catch(error){status.textContent=error.message||'Could not check for updates.';button.textContent='↻ Try checking again';}
-  finally{busy=false;button.disabled=false;}
+  }catch(error){
+   latest=null;setState((error&&error.name==='AbortError')?'The update check timed out. Check your internet connection and try again.':(error.message||'Update service is temporarily unavailable. You can continue using the app.'),'error');
+   button.textContent='↻ Retry update check';button.dataset.available='0';
+   if(versionLine&&installed)versionLine.textContent='Installed app version '+installed.versionName;
+  }finally{busy=false;button.disabled=false;}
  }
  button.addEventListener('click',async()=>{
   if(!latest||button.dataset.available!=='1'){await check(true);return;}
-  if(!window.confirm('Download and install Campus Nexus '+latest.version+'? Your account and data will remain unchanged.'))return;
-  button.disabled=true;button.textContent='Preparing update…';
+  button.disabled=true;button.textContent='Downloading update…';setState('Verifying the official signed app package. Do not close Campus Nexus.');
   try{
-   const result=await updater.installUpdate({url:new URL(latest.apkUrl,'https://campusnexus.co.ke').href,sha256:latest.sha256});
-   if(result&&result.permissionRequired){status.textContent='Allow Campus Nexus to install updates, then return and tap Check for updates again.';button.textContent='Permission required';return;}
-   status.textContent='Update downloaded. Android will now ask you to confirm installation.';button.textContent='Opening installer…';
-  }catch(error){status.textContent=error.message||'Update could not be installed.';button.textContent='↻ Try update again';}
+   const result=await updater.installUpdate({url:new URL(latest.apkUrl,location.origin).href,sha256:latest.sha256});
+   if(result&&result.permissionRequired){setState('Allow Campus Nexus to install updates in Android settings. Return here and tap Download update again.','error');button.textContent='Retry update installation';return;}
+   setState('Download verified. Android installer is opening. Confirm installation to update Campus Nexus.','current');button.textContent='Opening Android installer…';
+  }catch(error){setState(error.message||'The update could not be installed. Please retry.','error');button.textContent='↻ Retry update download';}
   finally{button.disabled=false;}
  });
+ // Check automatically on every app launch and when the app returns to foreground.
  check(false);
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check(false);});
+ window.addEventListener('pageshow',()=>check(false));
 })();</script></body></html>
