@@ -21,3 +21,9 @@ test('native updater validates the official release manifest and SHA-256 before 
  assert.match(updaterWorkflow,/sha256\.matches/);
  assert.match(updaterWorkflow,/releaseTag\.equals\("campus-nexus-app-v" \+ version\)/);
 });
+
+test('native quick unlock remains enabled after the institution gate removes the source query',()=>{
+ assert.match(js,/cap\.isNativePlatform\(\)/);
+ assert.match(js,/localStorage\.getItem\('cn_android_app_mode'\)/);
+ assert.match(js,/cn_android_app_mode=1/);
+});
