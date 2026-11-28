@@ -26,7 +26,7 @@
 </a>
 <p id="downloadStatus" class="hint" aria-live="polite">Download the signed Android app directly from Campus Nexus. Your download stays on this website; no repository or developer page is opened.</p>
 
-<div class="meta" id="appVersionMeta">Checking current version… · Application ID: co.ke.campusnexus.app<br>Official signed Android release · Separate from Campus Nexus Secure Exam Browser.</div>
+<div class="meta" id="appVersionMeta">Latest app version: 1.3.3 · Android version code 15<br>Application ID: co.ke.campusnexus.app<br>Official signed Android release · Separate from Campus Nexus Secure Exam Browser.</div>
 <a class="back" href="/platform/login.html">Return to Campus Nexus login</a>
 </main>
 
@@ -38,7 +38,7 @@
   var status = document.getElementById('downloadStatus');
   var busy = false;
   var currentVersion = 'latest';
-  fetch('/app-update.json?check='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('metadata');return r.json();}).then(function(m){currentVersion=m.version;button.setAttribute('download','Campus-Nexus-App-'+m.version+'.apk');var meta=document.getElementById('appVersionMeta');if(meta)meta.innerHTML='Version '+m.version+' · Application ID: co.ke.campusnexus.app<br>Official signed Android release · Separate from Campus Nexus Secure Exam Browser.';}).catch(function(){var meta=document.getElementById('appVersionMeta');if(meta)meta.textContent='Version information is temporarily unavailable. The APK download is still available.';});
+  fetch('/app-update.json?check='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('metadata');return r.json();}).then(function(m){if(!m||!/^\\d+\\.\\d+\\.\\d+$/.test(String(m.version||''))||!Number.isFinite(Number(m.versionCode)))throw new Error('invalid metadata');currentVersion=m.version;button.setAttribute('download','Campus-Nexus-App-'+m.version+'.apk');var meta=document.getElementById('appVersionMeta');if(meta)meta.textContent='Latest app version: '+m.version+' · Android version code '+m.versionCode+' · Application ID: co.ke.campusnexus.app · Official signed Android release.';}).catch(function(){var meta=document.getElementById('appVersionMeta');if(meta)meta.textContent='Latest app version: 1.3.3 · Android version code 15 · Application ID: co.ke.campusnexus.app. Live release details will refresh when the update service is available.';});
   function resetButton() {
     busy = false;
     button.removeAttribute('aria-busy');
