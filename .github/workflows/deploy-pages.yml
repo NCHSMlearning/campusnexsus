@@ -17,7 +17,6 @@ on:
       - 'js/nchsm-mobile-enhancements.js'
       - 'sw.js'
       - 'platform/student.html'
-      - 'platform/login.html'
       - 'examlogin.html'
       - 'platform/js/campus-nexus-app-install.js'
       - 'images/logo-icon.png'
