@@ -51,32 +51,51 @@
       window.Capacitor.Plugins.CampusNexusAuth;
   }
 
-  async function loadNativeBridge() {
-    if (getPlugin()) return getPlugin();
-
-    if (!window.Capacitor) {
-      await new Promise((resolve, reject) => {
-        const existing = document.querySelector('script[data-cn-capacitor-bridge]');
-        const script = existing || document.createElement('script');
-        const timeout = window.setTimeout(() => reject(new Error('The Android secure bridge did not respond. Close and reopen the Campus Nexus app, then retry.')), 8000);
-        script.addEventListener('load', () => { window.clearTimeout(timeout); resolve(); }, { once: true });
-        script.addEventListener('error', () => { window.clearTimeout(timeout); reject(new Error('The Android secure bridge could not load. Update the Campus Nexus app and retry.')); }, { once: true });
-        if (!existing) {
-          script.src = 'https://localhost/capacitor.js';
-          script.async = true;
-          script.dataset.cnCapacitorBridge = '1';
-          document.head.append(script);
-        }
+  function getParentBridge() {
+    if (window.parent === window) return null;
+    const methods = ['capability','enrollPin','verifyPin','setBiometricEnabled',
+      'authenticateBiometric','saveSession','getSavedSession','clearSession','clear'];
+    const pending = new Map();
+    let sequence = 0;
+    window.addEventListener('message', event => {
+      if (event.source !== window.parent || !event.data ||
+          event.data.type !== 'CN_NATIVE_AUTH_RESPONSE') return;
+      const entry = pending.get(event.data.id);
+      if (!entry) return;
+      pending.delete(event.data.id);
+      window.clearTimeout(entry.timer);
+      if (event.data.ok) entry.resolve(event.data.result || {});
+      else entry.reject(new Error(event.data.error || 'Native authentication failed.'));
+    });
+    const proxy = {};
+    methods.forEach(method => {
+      proxy[method] = options => new Promise((resolve, reject) => {
+        const id = 'cn-auth-' + (++sequence) + '-' + Date.now();
+        const timer = window.setTimeout(() => {
+          pending.delete(id);
+          reject(new Error('The Android secure service did not respond. Reopen Campus Nexus and retry.'));
+        }, 15000);
+        pending.set(id, {resolve, reject, timer});
+        window.parent.postMessage({type:'CN_NATIVE_AUTH_REQUEST', id, method, options:options || {}}, '*');
       });
+    });
+    return proxy;
+  }
+
+  async function loadNativeBridge() {
+    const direct = getPlugin();
+    if (direct) return direct;
+
+    // The institutional website is hosted in an iframe inside the packaged
+    // Capacitor shell. Native plugins are deliberately called by the parent
+    // WebView, never by trying to load capacitor.js from the remote website.
+    const parentBridge = getParentBridge();
+    if (parentBridge) {
+      await parentBridge.capability();
+      return parentBridge;
     }
 
-    const deadline = Date.now() + 5000;
-    while (Date.now() < deadline) {
-      const plugin = getPlugin();
-      if (plugin) return plugin;
-      await new Promise(resolve => window.setTimeout(resolve, 100));
-    }
-    throw new Error('The Campus Nexus Android authentication plugin is not connected. Install the latest Android app build and reopen it.');
+    throw new Error('Open this portal from the installed Campus Nexus Android app. The native secure bridge is not available in a normal browser.');
   }
 
   function addControls(plugin) {
