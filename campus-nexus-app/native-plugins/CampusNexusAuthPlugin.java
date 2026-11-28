@@ -106,7 +106,8 @@ public class CampusNexusAuthPlugin extends Plugin {
     try{long grant=prefs().getLong("unlockGrantUntil",0);if(System.currentTimeMillis()>grant){call.reject("Verify your PIN or fingerprint before restoring the saved session.");return;}prefs().edit().remove("unlockGrantUntil").apply();String value=prefs().getString("session",null);JSObject out=new JSObject();out.put("refreshToken",value==null?null:open(value));call.resolve(out);}
     catch(Exception e){call.reject("Stored session could not be decrypted.",e);}
   }
-  @PluginMethod public void clearSession(PluginCall call) { prefs().edit().remove("session").remove("unlockGrantUntil").apply();JSObject out=new JSObject();out.put("cleared",true);call.resolve(out); }\n  @PluginMethod public void clear(PluginCall call) {
+  @PluginMethod public void clearSession(PluginCall call) { prefs().edit().remove("session").remove("unlockGrantUntil").apply();JSObject out=new JSObject();out.put("cleared",true);call.resolve(out); }
+  @PluginMethod public void clear(PluginCall call) {
     prefs().edit().clear().apply();JSObject out=new JSObject();out.put("cleared",true);call.resolve(out);
   }
 }
