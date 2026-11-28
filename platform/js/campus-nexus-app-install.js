@@ -3,6 +3,7 @@
 
   const APP_PAGE = '/app-download.html';
   const isAndroid = /Android/i.test(navigator.userAgent || '');
+  const launchedFromInstalledApp = new URLSearchParams(window.location.search).get('source') === 'android-app';
   const isNativeApp = (function () {
     const cap = window.Capacitor;
     const native = !!(cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform());
@@ -11,7 +12,7 @@
     const standalone = !!(window.matchMedia && (window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches)) || window.navigator.standalone === true;
     return native || stored || standalone;
   })();
-  if (!isAndroid || isNativeApp) return;
+  if (!isAndroid || isNativeApp || launchedFromInstalledApp) return;
 
   function addInstallPrompt() {
     if (document.getElementById('cn-app-install-prompt')) return;
