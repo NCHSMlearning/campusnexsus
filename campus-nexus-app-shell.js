@@ -313,7 +313,7 @@
 
     // Role-aware mobile app shell for lecturer and institution-admin portals.
     var iaNav = document.getElementById('iaNav');
-    var legacyAdminNav = location.pathname.replace(/\\/$/, '') === '/platform/admin.html' ? document.getElementById('mainNav') : null;
+    var legacyAdminNav = location.pathname.endsWith('/platform/admin.html') ? document.getElementById('mainNav') : null;
     var roleNav = iaNav || legacyAdminNav;
     if (roleNav) {
       var isInstitutionAdmin = !!iaNav;
