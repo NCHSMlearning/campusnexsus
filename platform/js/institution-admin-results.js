@@ -54,6 +54,7 @@
   }
   async function loadRecords() {
     const body=$("iaMarksApprovalRows");
+    ["iaPMTotalMarks","iaPMStudents","iaPMPassed","iaPMFailed","iaPMCount","iaPMUnpublished","iaPMRetakes"].forEach(id=>{const el=$(id);if(el)el.textContent="Loading…";});
     if(body){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=8;td.className="ia-approval-loading";td.textContent="Loading marks for this institution…";tr.append(td);body.replaceChildren(tr);}
     try {
       const all=[];let offset=0,batch=[];
@@ -64,6 +65,31 @@
         if(error)throw error;
         batch=data||[];all.push(...batch);offset+=batch.length;
       } while(batch.length===1000);
+      // Resolve student identity and programme from the same institution's
+      // canonical profiles, matching the Superadmin published-marks loader.
+      const admissionKeys=[...new Set(all.map(r=>String(r.admission_number||"").trim()).filter(Boolean))];
+      const uuidKeys=[...new Set(all.map(r=>String(r.student_id||"").trim()).filter(v=>v&&v.includes("-")))];
+      const aliasesByKey=new Map();
+      const profileBatches=async(values,column)=>{
+        for(let i=0;i<values.length;i+=100){
+          const batch=values.slice(i,i+100);
+          const {data,error}=await db().from("consolidated_user_profiles_table")
+            .select("user_id,student_id,admission_number,full_name,program")
+            .eq("institution_id",tenant()).in(column,batch);
+          if(error){console.warn("[Institution results] Profile enrichment unavailable:",error.message);continue;}
+          (data||[]).forEach(p=>{
+            const details={name:p.full_name||"",admission:p.admission_number||"",program:p.program||""};
+            [p.user_id,p.student_id,p.admission_number].forEach(k=>{if(k!==null&&k!==undefined&&String(k).trim())aliasesByKey.set(String(k).trim(),details);});
+          });
+        }
+      };
+      await profileBatches(admissionKeys,"admission_number");
+      await profileBatches(uuidKeys,"user_id");
+      await profileBatches(uuidKeys,"student_id");
+      all=all.map(r=>{
+        const p=aliasesByKey.get(String(r.admission_number||"").trim())||aliasesByKey.get(String(r.student_id||"").trim())||{};
+        return {...r,student_name:r.student_name||p.name||"Student profile not found",admission_number:r.admission_number||p.admission||"",program:r.program||p.program||""};
+      });
       records=all;
       retakeMap=new Map();
       try {
@@ -77,9 +103,11 @@
       paint();
       const inline=$("iaMAPendingInline");if(inline)inline.textContent=records.filter(r=>statusOf(r)==="pending"&&!r.published).length.toLocaleString("en-KE");
     } catch(error) {
+      console.error("[Institution results] Data load failed:",error);
+      ["iaPMTotalMarks","iaPMStudents","iaPMPassed","iaPMFailed","iaPMCount","iaPMUnpublished","iaPMRetakes"].forEach(id=>{const el=$(id);if(el)el.textContent="!";});
       if(body){
         const tr=document.createElement("tr"),td=document.createElement("td");
-        td.colSpan=8;td.className="ia-approval-loading";td.textContent="Unable to load marks: "+(error?.message||"Unknown error")+". Use Refresh to try again.";
+        td.colSpan=8;td.className="ia-approval-loading";td.textContent="Unable to load this institution's marks: "+(error?.message||"Unknown database or permission error")+". Check the browser console and use Refresh to retry.";
         tr.append(td);body.replaceChildren(tr);
       }
       throw error;
@@ -408,6 +436,7 @@
     api=window.CampusInstitutionAdmin;
     if(!api?.db||!api?.institutionId||!api?.user){setTimeout(wait,150);return;}
     bind();
+    console.info("[Institution results] External results module ready for institution",api.institutionId);
     document.querySelectorAll("#iaNav [data-view]").forEach(b=>{
       const module=b.dataset.module;
       if(module&&api.modules instanceof Set&&!api.modules.has(module))b.hidden=true;
