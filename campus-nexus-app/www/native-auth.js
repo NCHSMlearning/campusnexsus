@@ -206,28 +206,39 @@
       } catch (error) { status(error.message || 'PIN verification failed.'); }
     });
 
-    // Keep the encrypted refresh token current when Supabase rotates it.
+    // Persist the authenticated session after the first normal password login,
+    // and keep it current when Supabase rotates the refresh token.
     const client = window.NCHSMLogin && window.NCHSMLogin.supabase;
+    async function persistCurrentSession() {
+      if (!client || !client.auth || !client.auth.getSession) return false;
+      const current = await client.auth.getSession();
+      const session = current && current.data && current.data.session;
+      if (!session || !session.refresh_token) return false;
+      await plugin.saveSession({ refreshToken: session.refresh_token });
+      return true;
+    }
     if (client && client.auth && client.auth.onAuthStateChange) {
       client.auth.onAuthStateChange((event, session) => {
         if (event === 'SIGNED_OUT') {
           plugin.clearSession().catch(() => {});
         } else if (session && session.refresh_token &&
-          ['SIGNED_IN', 'TOKEN_REFRESHED', 'USER_UPDATED'].includes(event)) {
+          ['SIGNED_IN', 'TOKEN_REFRESHED', 'USER_UPDATED', 'INITIAL_SESSION'].includes(event)) {
           Promise.resolve().then(() => plugin.saveSession({ refreshToken: session.refresh_token }))
             .catch(error => console.warn('Campus Nexus secure session update failed:', error));
         }
       });
+      // Also handle the case where password login established the session before
+      // this deferred native-auth script attached its listener.
+      persistCurrentSession().catch(error => console.warn('Campus Nexus initial secure session save failed:', error));
     }
-
     plugin.capability().then(capability => {
       const hasPin = !!capability.hasPin;
       const hasSession = !!capability.hasSession;
       $('cn-auth-setup').hidden = hasPin;
-      $('cn-auth-unlock').hidden = !(hasPin && hasSession);
+      $('cn-auth-unlock').hidden = !hasPin;
       $('cn-auth-fingerprint').hidden = !(capability.available && capability.biometricEnabled);
-      if (hasPin && !hasSession) status('PIN is set. Sign in with your password once to enable quick unlock.');
-      else if (hasPin && hasSession) status('This device has secure quick unlock enabled.');
+      if (hasPin && !hasSession) { $('cn-auth-fingerprint').hidden = true; $('cn-auth-use-pin').disabled = true; $('cn-auth-use-pin').textContent = 'PIN saved — sign in once first'; status('Your PIN is saved. Sign in once with your password; this device will then securely save your session and enable PIN/fingerprint quick unlock.'); }
+      else if (hasPin && hasSession) { $('cn-auth-use-pin').disabled = false; $('cn-auth-use-pin').textContent = 'Use PIN'; status('This device has secure quick unlock enabled.'); }
       else status('Set up a four-digit PIN. Fingerprint unlock can be enabled during setup.');
     }).catch(error => status(error.message || 'Device authentication is unavailable.'));
   }
