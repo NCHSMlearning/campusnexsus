@@ -65,26 +65,41 @@
       .sidebar, #sidebar, .sidebar-premium, .ia-sidebar, #iaSidebar,
       #exam-sidebar {
         position: fixed !important;
-        top: 0 !important;
-        bottom: 0 !important;
-        height: 100vh !important;
-        height: 100dvh !important;
         max-height: 100dvh !important;
+        min-height: 0 !important;
         overflow-x: hidden !important;
         overflow-y: auto !important;
         -webkit-overflow-scrolling: touch !important;
-        overscroll-behavior: contain !important;
+        overscroll-behavior-y: contain !important;
         touch-action: pan-y !important;
       }
-      .sidebar nav, .sidebar .nav, #mainNav, .sidebar-nav-premium,
-      .ia-sidebar nav, #iaNav, #exam-sidebar .exam-nav {
+
+      /* Scroll the actual navigation list, not just its fixed parent.
+         Do not override each dashboard's own top offset or drawer height. */
+      .sidebar nav, .sidebar .nav, #mainNav, #sidebar #mainNav,
+      .sidebar-nav-premium, #sidebar .sidebar-nav-premium,
+      .ia-sidebar nav, .ia-nav, #iaNav, #exam-sidebar .exam-nav {
+        display: block !important;
+        flex: 1 1 auto !important;
         min-height: 0 !important;
+        height: auto !important;
         max-height: 100% !important;
         overflow-x: hidden !important;
         overflow-y: auto !important;
         -webkit-overflow-scrolling: touch !important;
-        overscroll-behavior: contain !important;
+        overscroll-behavior-y: contain !important;
         touch-action: pan-y !important;
+        scrollbar-width: thin;
+      }
+      .sidebar, #sidebar, .sidebar-premium, .ia-sidebar, #iaSidebar,
+      #exam-sidebar {
+        display: flex !important;
+        flex-direction: column !important;
+        min-height: 0 !important;
+      }
+      .sidebar-header, .sidebar-header-premium,
+      .sidebar-footer-premium, .ia-sidebar-search, .ia-sidebar-bottom {
+        flex: 0 0 auto !important;
       }
 
       /* Keep data grids horizontally scrollable while allowing vertical page gestures. */
