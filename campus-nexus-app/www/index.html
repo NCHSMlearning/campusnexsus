@@ -69,36 +69,40 @@ button,select{font:inherit}.primary{width:100%;height:53px;margin-top:16px;borde
  const button=document.getElementById('appUpdateCheck'),status=document.getElementById('appUpdateStatus'),versionLine=document.getElementById('appVersionLine');
  const cap=window.Capacitor,updater=cap&&cap.Plugins&&cap.Plugins.CampusNexusUpdater;
  if(!button||!updater){if(button)button.hidden=true;if(status)status.hidden=true;if(versionLine)versionLine.hidden=true;return;}
- const MANIFEST='https://campusnexus.co.ke/app-update.json';
+ const MANIFEST='/app-update.json';
  let latest=null,busy=false,installed=null;
  const setState=(message,kind)=>{status.textContent=message||'';button.classList.remove('available','current','error');if(kind)button.classList.add(kind);};
+ async function getInstalledInfo(){
+  try{installed=await updater.getAppInfo();if(versionLine)versionLine.textContent='Installed app version '+installed.versionName+' · Campus Nexus Android';return installed;}
+  catch(_){if(versionLine)versionLine.textContent='Campus Nexus Android · Installed version information unavailable';throw new Error('The installed app version could not be read.');}
+ }
  async function getManifest(){
   let lastError;
-  for(let attempt=0;attempt<3;attempt++){
+  for(let attempt=0;attempt<2;attempt++){
    try{
-    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
-    try{
-     const response=await fetch(MANIFEST+'?v='+Date.now()+'-'+attempt,{cache:'no-store',headers:{'Cache-Control':'no-cache'},signal:controller.signal});
-     if(!response.ok)throw new Error('Update information is not reachable right now (HTTP '+response.status+').');
-     const meta=await response.json();
-     if(!meta||!/^\\d+\\.\\d+\\.\\d+$/.test(String(meta.version||''))||!Number.isFinite(Number(meta.versionCode))||!/^([a-f0-9]{64})$/i.test(String(meta.sha256||''))||!meta.apkUrl)throw new Error('The update information could not be verified.');
-     const apk=new URL(meta.apkUrl,location.origin);
-     if(apk.origin!==location.origin||!apk.pathname.startsWith('/downloads/'))throw new Error('The update download location is not trusted.');
-     return meta;
-    }finally{clearTimeout(timeout);}
-   }catch(error){lastError=error;}
-   if(attempt<2)await new Promise(resolve=>setTimeout(resolve,700*(attempt+1)));
+    const response=await fetch(MANIFEST+'?v='+Date.now(),{cache:'no-store',credentials:'same-origin',headers:{'Accept':'application/json'}});
+    if(!response.ok)throw new Error('Update service returned HTTP '+response.status+'.');
+    const meta=await response.json();
+    if(!meta||!/^\\d+\\.\\d+\\.\\d+$/.test(String(meta.version||''))||!Number.isFinite(Number(meta.versionCode))||!/^([a-f0-9]{64})$/i.test(String(meta.sha256||''))||!meta.apkUrl)throw new Error('The published update information is incomplete.');
+    const apk=new URL(meta.apkUrl,location.origin);
+    if(apk.origin!==location.origin||!apk.pathname.startsWith('/downloads/'))throw new Error('The update download location is not trusted.');
+    return meta;
+   }catch(error){lastError=error;if(attempt===0)await new Promise(resolve=>setTimeout(resolve,500));}
   }
-  throw lastError||new Error('Update service is temporarily unavailable.');
+  throw lastError||new Error('Update information is not available yet.');
  }
  async function check(show){
-  if(busy)return;busy=true;button.disabled=true;button.textContent='Checking for updates…';setState('Connecting securely to the Campus Nexus update service…');
+  if(busy)return;busy=true;button.disabled=true;button.textContent='Checking for updates…';setState('Checking the installed version…');
   try{
-   const values=await Promise.all([getManifest(),updater.getAppInfo()]);
-   latest=values[0];installed=values[1];
-   versionLine.textContent='Installed app version '+installed.versionName+' · Campus Nexus Android';
+   await getInstalledInfo();
+   try{latest=await getManifest();}
+   catch(error){
+    latest=null;button.dataset.available='0';button.textContent='↻ Retry update check';
+    setState('Update information is temporarily unavailable. You can continue using Campus Nexus; try again later.','error');
+    return;
+   }
    if(Number(latest.versionCode)>Number(installed.versionCode)){
-    setState('A new version is available: '+latest.version+'. Your installed version is '+installed.versionName+'.','available');
+    setState('A new version is available: '+latest.version+'. Installed version: '+installed.versionName+'.','available');
     button.textContent='Download update · v'+latest.version;button.dataset.available='1';
     if(show)window.alert('Campus Nexus '+latest.version+' is ready to download.');
    }else{
@@ -106,11 +110,8 @@ button,select{font:inherit}.primary{width:100%;height:53px;margin-top:16px;borde
     button.textContent='✓ Up to date · v'+installed.versionName;button.dataset.available='0';
     if(show)window.alert('Campus Nexus is up to date.');
    }
-  }catch(error){
-   latest=null;setState((error&&error.name==='AbortError')?'The update check timed out. Check your internet connection and try again.':(error.message||'Update service is temporarily unavailable. You can continue using the app.'),'error');
-   button.textContent='↻ Retry update check';button.dataset.available='0';
-   if(versionLine&&installed)versionLine.textContent='Installed app version '+installed.versionName;
-  }finally{busy=false;button.disabled=false;}
+  }catch(error){setState(error.message||'Unable to check the installed app version.','error');button.textContent='↻ Retry update check';button.dataset.available='0';}
+  finally{busy=false;button.disabled=false;}
  }
  button.addEventListener('click',async()=>{
   if(!latest||button.dataset.available!=='1'){await check(true);return;}
@@ -122,7 +123,6 @@ button,select{font:inherit}.primary{width:100%;height:53px;margin-top:16px;borde
   }catch(error){setState(error.message||'The update could not be installed. Please retry.','error');button.textContent='↻ Retry update download';}
   finally{button.disabled=false;}
  });
- // Check automatically on every app launch and when the app returns to foreground.
  check(false);
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check(false);});
  window.addEventListener('pageshow',()=>check(false));
