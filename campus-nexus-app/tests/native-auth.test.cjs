@@ -8,7 +8,7 @@ test('quick unlock checks PIN and saved-session flags without consuming an unloc
 test('native biometric enabled state is exposed by the Android plugin',()=>{assert.match(java,/biometricEnabled/);});
 
 const appHtml=fs.readFileSync(path.join(root,'www/index.html'),'utf8');
-const updaterWorkflow=fs.readFileSync(path.join(root,'../../.github/workflows/build-campus-nexus-app.yml'),'utf8');
+const updaterWorkflow=fs.readFileSync(path.join(root,'../.github/workflows/build-campus-nexus-app.yml'),'utf8');
 test('Android updater reads the live release manifest through the native plugin, not localhost fetch',()=>{
  const script=appHtml.slice(appHtml.indexOf("const button=document.getElementById('appUpdateCheck')"));
  assert.match(script,/plugin\.getLatestRelease\(\)/);
