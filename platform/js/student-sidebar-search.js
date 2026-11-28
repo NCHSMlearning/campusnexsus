@@ -82,7 +82,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         logout.disabled = true;
         const client = getSupabaseClient();
         try {
-          if (client) await client.auth.signOut();
+          if (client) { if (window.CampusNexusSecureLogout) await window.CampusNexusSecureLogout(client); else await client.auth.signOut(); }
           else if (window.db && typeof window.db.logout === 'function') await window.db.logout();
           try { sessionStorage.clear(); } catch (_) {}
           window.location.href = '/login';
