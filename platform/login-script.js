@@ -1844,22 +1844,51 @@ loadStaffRecords: async function() {
     // VIRTUAL KEYBOARD
     // ============================================
     initVirtualKeyboardHandler: function() {
-        if (!window.visualViewport) return;
-        
-        const viewport = window.visualViewport;
-        let keyboardVisible = false;
-        
-        viewport.addEventListener('resize', () => {
-            const isKeyboardOpen = viewport.height < window.innerHeight * 0.6;
-            
-            if (isKeyboardOpen && !keyboardVisible) {
-                keyboardVisible = true;
-                document.body.style.paddingBottom = `${window.innerHeight - viewport.height}px`;
-            } else if (!isKeyboardOpen && keyboardVisible) {
-                keyboardVisible = false;
-                document.body.style.paddingBottom = '0';
+        const viewport = window.visualViewport || null;
+        const form = document.getElementById('loginForm');
+        if (!form) return;
+        let scrollFrame = 0;
+        let keyboardOpen = false;
+        const activeField = () => {
+            const el = document.activeElement;
+            return el && form.contains(el) && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) ? el : null;
+        };
+        const revealField = () => {
+            cancelAnimationFrame(scrollFrame);
+            scrollFrame = requestAnimationFrame(() => {
+                const field = activeField();
+                if (!field || !keyboardOpen) return;
+                const rect = field.getBoundingClientRect();
+                const visibleBottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
+                const visibleTop = viewport ? viewport.offsetTop : 0;
+                const margin = 22;
+                if (rect.bottom > visibleBottom - margin || rect.top < visibleTop + margin) {
+                    const delta = rect.bottom > visibleBottom - margin
+                        ? rect.bottom - (visibleBottom - margin)
+                        : rect.top - (visibleTop + margin);
+                    window.scrollBy({ top: delta, left: 0, behavior: 'smooth' });
+                }
+            });
+        };
+        const updateViewport = () => {
+            keyboardOpen = !!viewport && viewport.height < window.innerHeight * 0.78;
+            if (keyboardOpen) revealField();
+        };
+        form.addEventListener('focusin', (event) => {
+            if (/^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) {
+                setTimeout(() => { updateViewport(); revealField(); }, 180);
+                setTimeout(revealField, 450);
             }
         });
+        form.addEventListener('focusout', () => {
+            setTimeout(() => { if (!activeField()) keyboardOpen = false; }, 120);
+        });
+        if (viewport) {
+            viewport.addEventListener('resize', updateViewport, { passive: true });
+            viewport.addEventListener('scroll', revealField, { passive: true });
+        }
+        window.addEventListener('orientationchange', () => setTimeout(updateViewport, 300));
+        updateViewport();
     },
     
     // ============================================
