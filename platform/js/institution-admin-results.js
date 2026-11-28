@@ -7,6 +7,7 @@
   const aliases = {"iaMASearch":"marksApprovalSearch","iaMASubjectFilter":"marksApprovalSubjectFilter","iaMABlockFilter":"marksApprovalBlockFilter"};
   const $ = id => document.getElementById(id) || document.getElementById(aliases[id] || "");
   let api = null, records = [], control = null, busy = false;
+  const selectedPublishStudents = new Set();
   const escText = value => String(value ?? "—");
   const statusOf = row => String(row.approval_status || (row.published ? "published" : "draft")).toLowerCase();
   // Keep the official Super Admin grading thresholds: KRCHN passes at 60%;
@@ -192,6 +193,7 @@
     if(!grouped.size){empty("iaPublishByStudentRows",7,"No approved unpublished student results are ready.");return;}
     body.replaceChildren();
     grouped.forEach((items,key)=>{const first=items[0],tr=document.createElement("tr");
+      const selectCell=document.createElement("td"),check=document.createElement("input");check.type="checkbox";check.checked=selectedPublishStudents.has(key);check.dataset.selectPublishStudent=key;selectCell.append(check);tr.append(selectCell);
       [first.student_name,key,first.program,first.block,first.academic_year,items.length].forEach(v=>cell(tr,v));
       const td=document.createElement("td"),button=document.createElement("button");button.type="button";button.className="ia-primary-btn";button.textContent="Publish student results";button.dataset.publishStudent=key;td.append(button);tr.append(td);body.append(tr);
     });
@@ -305,6 +307,11 @@
   }
   async function bulkPublishFiltered(){await publishRows(currentPublishRows(),"the current institution filters");}
   async function publishStudent(key){await publishRows(currentPublishRows().filter(r=>String(r.admission_number||r.student_id||"")===String(key)),"student "+key);}
+  async function publishSelectedStudents(){
+    const keys=new Set(selectedPublishStudents);if(!keys.size){notify("Select at least one student to publish.",true);return;}
+    await publishRows(currentPublishRows().filter(r=>keys.has(String(r.admission_number||r.student_id||""))),keys.size+" selected students");
+    selectedPublishStudents.clear();paint();
+  }
   async function unpublishRows(rows,label) {
     if(busy)return;rows=rows.filter(r=>r.published===true&&statusOf(r)==="approved");
     if(!rows.length){notify("No published approved marks match "+label+".",true);return;}
@@ -361,6 +368,7 @@
     $("iaPMExport")?.addEventListener("click",exportPublishedCsv);
     $("iaPMPrint")?.addEventListener("click",()=>window.print());
     $("iaPMPublishFiltered")?.addEventListener("click",bulkPublishFiltered);
+    $("iaPMPublishSelectedStudents")?.addEventListener("click",publishSelectedStudents);
     $("iaPMUnpublishFiltered")?.addEventListener("click",unpublishFiltered);
     $("iaApproveAllPending")?.addEventListener("click",()=>bulkApproval("approve"));
     $("iaRejectAllPending")?.addEventListener("click",()=>bulkApproval("reject"));
@@ -370,6 +378,8 @@
       if(action)updateMark(action.dataset.id,action.dataset.markAction);
       const publishStudentButton=e.target.closest("[data-publish-student]");
       if(publishStudentButton)publishStudent(publishStudentButton.dataset.publishStudent);
+      const selectStudent=e.target.closest("[data-select-publish-student]");
+      if(selectStudent){if(selectStudent.checked)selectedPublishStudents.add(selectStudent.dataset.selectPublishStudent);else selectedPublishStudents.delete(selectStudent.dataset.selectPublishStudent);}
       const unpublishButton=e.target.closest("[data-unpublish-mark]");
       if(unpublishButton)unpublishMark(unpublishButton.dataset.unpublishMark);
       const nav=e.target.closest("#iaNav [data-view]");
