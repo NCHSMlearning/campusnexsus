@@ -4,7 +4,7 @@
  'use strict';
  // Hosted portal pages need the Capacitor bridge script from the app's local origin.
  const nativeLaunch=new URLSearchParams(location.search).get('source')==='android-app';
- if(nativeLaunch&&!window.Capacitor&&!new URLSearchParams(location.search).has('cn_bridge_retry')){
+ if(nativeLaunch&&!window.Capacitor&&!window.__cnBridgeRetry){\n  window.__cnBridgeRetry=true;
   const bridge=document.createElement('script');bridge.src='https://localhost/capacitor.js';
   bridge.onload=()=>{const retry=document.createElement('script');retry.src='/platform/js/native-auth.js?v=20261128-native-auth-bridge-v1&cn_bridge_retry=1';document.head.append(retry);};
   bridge.onerror=()=>console.warn('Campus Nexus native bridge is unavailable on this page.');
