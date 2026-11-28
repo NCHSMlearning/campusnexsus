@@ -313,10 +313,11 @@
 
     // Role-aware mobile app shell for lecturer and institution-admin portals.
     var iaNav = document.getElementById('iaNav');
-    var lecturerNav = document.getElementById('mainNav');
-    var roleNav = iaNav || lecturerNav;
+    var legacyAdminNav = /\\/platform\\/admin\\.html$/i.test(location.pathname) ? document.getElementById('mainNav') : null;
+    var roleNav = iaNav || legacyAdminNav;
     if (roleNav) {
       var isInstitutionAdmin = !!iaNav;
+      var isLegacyAdmin = !!legacyAdminNav;
       var roleBodyClass = isInstitutionAdmin ? 'cn-native-institution-app' : 'cn-native-lecturer-app';
       document.documentElement.classList.add('cn-native-app', roleBodyClass);
       document.body.classList.add('cn-native-app', roleBodyClass);
@@ -355,6 +356,11 @@
         {key:'staff',label:'Staff',icon:'<svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM20 8v6M17 11h6"/></svg>'},
         {key:'exams',label:'Exams',icon:'<svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>'},
         {key:'reports',label:'Reports',icon:'<svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h17M7 15l4-4 3 2 6-7"/></svg>'}
+      ] : isLegacyAdmin ? [
+        {key:'dashboard',label:'Home',icon:'<svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>'},
+        {key:'enroll',label:'Students',icon:'<svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg>'},
+        {key:'lecturer-directory',label:'Staff',icon:'<svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM20 8v6M17 11h6"/></svg>'},
+        {key:'cats',label:'Exams',icon:'<svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>'}
       ] : [
         {key:'dashboard',label:'Home',icon:'<svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>'},
         {key:'my-courses',label:'Classes',icon:'<svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21zM4 5.5v13A2.5 2.5 0 0 1 6.5 16H20"/></svg>'},
