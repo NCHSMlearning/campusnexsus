@@ -128,25 +128,47 @@
       if (result.error) throw result.error;
       const user = result.data && result.data.user;
       if (!user) throw new Error('Your saved session has expired. Sign in with your password.');
-      const profileResult = await client.from('consolidated_user_profiles_table')
-        .select('*').eq('user_id', user.id).maybeSingle();
+      const profileResult = await client.rpc('get_my_login_profile');
       const profile = profileResult.data;
-      if (profileResult.error || !profile ||
-          !['approved', 'active'].includes(String(profile.status || '').toLowerCase()) ||
-          profile.login_enabled === false) {
+      if (profileResult.error || !profile || profile.user_id !== user.id) {
         await client.auth.signOut();
         await plugin.clearSession();
-        throw new Error('Your account is not currently approved for portal access. Sign in again or contact your institution.');
+        throw new Error('Your Campus Nexus profile could not be verified. Sign in with your password.');
       }
+      try {
+        const [membershipResult, superadminResult] = await Promise.all([
+          client.from('institution_users').select('institution_id, role, status')
+            .eq('user_id', user.id).eq('role', 'institution_admin').eq('status', 'active'),
+          client.rpc('is_current_user_superadmin')
+        ]);
+        if (!superadminResult.error && (superadminResult.data === true || superadminResult.data?.is_superadmin === true)) {
+          profile.role = 'superadmin';
+        } else if (!membershipResult.error && Array.isArray(membershipResult.data) && membershipResult.data.length) {
+          profile.role = 'institution_admin';
+          profile.institution_id = membershipResult.data[0].institution_id;
+        }
+      } catch (error) { console.warn('Quick unlock role check fell back to verified profile:', error); }
       const context = JSON.parse(sessionStorage.getItem('campus_nexus_institution_context') || '{}');
-      if (context.institution_id && String(profile.institution_id) !== String(context.institution_id)) {
+      if (context.institution_id && String(profile.institution_id) !== String(context.institution_id) &&
+          !['superadmin', 'super_admin'].includes(String(profile.role || '').toLowerCase())) {
         await client.auth.signOut();
         await plugin.clearSession();
         throw new Error('This account does not belong to the selected institution.');
       }
-      window.NCHSMLogin.redirectToDashboard(profile);
+      if (!['approved', 'active'].includes(String(profile.status || '').toLowerCase()) || profile.login_enabled === false) {
+        await client.auth.signOut();
+        await plugin.clearSession();
+        throw new Error('Your account is awaiting institution administrator approval.');
+      }
+      window.NCHSMLogin.redirectToDashboard({
+        user_id: profile.user_id, email: profile.email || user.email,
+        full_name: profile.full_name || 'User', role: profile.role || 'student',
+        program: profile.program || profile.department, staff_id: profile.staff_id || null,
+        is_staff: false, two_factor_enabled: !!profile.two_factor_enabled,
+        two_factor_secret: profile.two_factor_secret || null,
+        two_factor_verified: !!profile.two_factor_verified, institution_id: profile.institution_id || null
+      });
     }
-
     $('cn-auth-save').addEventListener('click', async () => {
       const pin = $('cn-auth-pin').value;
       if (!/^\d{4}$/.test(pin) || pin !== $('cn-auth-confirm').value) {
