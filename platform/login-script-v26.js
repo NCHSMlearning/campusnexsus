@@ -2323,21 +2323,17 @@ executeLogin: async function(identifier, password) {
                     user: tokenPayload.user,
                     session: { ...tokenPayload, user: tokenPayload.user }
                 };
-                try {
-                    const sdkSession = await this.supabase.auth.setSession({
-                        access_token: tokenPayload.access_token,
-                        refresh_token: tokenPayload.refresh_token
-                    });
-                    if (sdkSession.data?.session?.user?.id === tokenPayload.user.id &&
-                        sdkSession.data.session.refresh_token) {
-                        authData.session = sdkSession.data.session;
-                    }
-                    if (sdkSession.error) {
-                        console.warn('Supabase returned valid password-grant tokens but WebView persistence reported an error:', sdkSession.error.message);
-                    }
-                } catch (sessionPersistError) {
-                    console.warn('Supabase password-grant tokens retained after WebView persistence exception:', sessionPersistError?.message || sessionPersistError);
-                }
+                // Do not call setSession here. It can rotate/replace the refresh
+                // token before the login flow validates and hands it to native
+                // secure storage. Keep the untouched password-grant response.
+                console.info('[Campus Nexus Auth] Password grant received:', {
+                    httpStatus: tokenResponse.status,
+                    hasAccessToken: !!tokenPayload.access_token,
+                    hasRefreshToken: !!tokenPayload.refresh_token,
+                    refreshTokenLength: typeof tokenPayload.refresh_token === 'string'
+                        ? tokenPayload.refresh_token.length : 0,
+                    hasUserId: !!tokenPayload.user?.id
+                });
             }
         } else {
             // First try the existing staff ID flow above. Otherwise authenticate a
