@@ -74,7 +74,7 @@ test('Android first-login setup is offered after secure session persistence and 
  assert.doesNotMatch(auth,/if\(cap\.hasPin\)return 'continue'/);
  assert.match(auth,/campusnexus:native-auth-ready/);
  assert.doesNotMatch(login,/setTimeout\(finish, 18000\)/);
- assert.match(auth,/setupResult === 'restart'/);
+ assert.match(auth,/return 'restart'/);
  assert.match(auth,/CampusNexusSecureLogout/);
 });
 
@@ -140,7 +140,7 @@ test('native session persistence receives the exact Supabase session returned by
  const auth=fs.readFileSync(path.join(root,'www/native-auth.js'),'utf8');
  assert.match(login,/authSession: sessionState\.session/);
  assert.match(login,/authSession: authenticatedStaffSession/);
- assert.match(login,/CampusNexusPersistSecureSession\(authenticatedSession\)/);
+ assert.match(login,/nativeSessionSaver\(authenticatedSession\)/);
  assert.doesNotMatch(login,/CampusNexusPostLoginSetup\(authenticatedSession\)/);
  assert.match(auth,/persistCurrentSession\(authenticatedSession\)/);
 });
