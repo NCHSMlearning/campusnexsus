@@ -788,80 +788,28 @@ window.NCHSMLogin = {
                 'is_staff': isStaff
             });
 
-            // Save the authenticated refresh token into Android Keystore before leaving
-            // the login page, so the next launch can offer PIN/fingerprint quick unlock.
-            window.dispatchEvent(new CustomEvent('campusnexus:login-success'));
-            // The native bridge may still be completing its first capability handshake.
-            // Wait for its setup API instead of silently skipping PIN/fingerprint setup.
-            const androidAppLaunch = new URLSearchParams(window.location.search).get('source') === 'android-app' ||
-                (() => { try { return localStorage.getItem('cn_android_app_mode') === '1'; } catch (_) { return false; } })();
-            if (androidAppLaunch && typeof window.CampusNexusPostLoginSetup !== 'function') {
-                await new Promise(resolve => {
-                    let finished = false;
-                    const finish = () => { if (!finished) { finished = true; window.removeEventListener('campusnexus:native-auth-ready', finish); resolve(); } };
-                    window.addEventListener('campusnexus:native-auth-ready', finish, { once: true });
-                    setTimeout(finish, 18000);
-                    if (typeof window.CampusNexusPostLoginSetup === 'function') finish();
-                });
-            }
-            if (androidAppLaunch && typeof window.CampusNexusPostLoginSetup !== 'function') {
-                // Authentication is already valid. A native bridge startup problem
-                // must never strand the user on the login page; enrollment remains
-                // available from Profile > Security Settings.
-                console.warn('Native device-security setup is pending; continuing to the authenticated dashboard.');
+            // Device security is enrolled from Profile > Security Settings.
+            // Never hold an already-authenticated user on the login page while an
+            // Android iframe/Keystore bridge starts or PIN/biometric setup runs.
+            // Persist the refresh token opportunistically; portal navigation is
+            // independent of this best-effort native operation.
+            const nativeSessionSaver = window.CampusNexusPersistSecureSession;
+            if (typeof nativeSessionSaver === 'function') {
+                Promise.resolve()
+                    .then(() => nativeSessionSaver(authenticatedSession))
+                    .then(saved => {
+                        if (saved) {
+                            try { sessionStorage.removeItem('cn_device_security_setup_pending'); } catch (_) {}
+                        } else {
+                            try { sessionStorage.setItem('cn_device_security_setup_pending', '1'); } catch (_) {}
+                        }
+                    })
+                    .catch(error => {
+                        console.warn('Device quick-unlock enrollment deferred to Profile > Security Settings:', error);
+                        try { sessionStorage.setItem('cn_device_security_setup_pending', '1'); } catch (_) {}
+                    });
+            } else if (androidAppLaunch) {
                 try { sessionStorage.setItem('cn_device_security_setup_pending', '1'); } catch (_) {}
-            }
-            let nativeSessionSaved = false;
-            if (typeof window.CampusNexusPersistSecureSession === 'function') {
-                // The Android iframe bridge and Supabase auth client can finish binding
-                // a fraction after the password response. Retry briefly before deciding
-                // that quick unlock is unavailable; do not silently skip setup on a race.
-                for (let attempt = 0; attempt < 8 && !nativeSessionSaved; attempt++) {
-                    try {
-                        nativeSessionSaved = await window.CampusNexusPersistSecureSession(authenticatedSession);
-                    } catch (secureSessionError) {
-                        console.warn('Native quick-unlock session save attempt failed:', secureSessionError);
-                    }
-                    if (!nativeSessionSaved && attempt < 7) {
-                        await new Promise(resolve => setTimeout(resolve, 300));
-                    }
-                }
-                if (!nativeSessionSaved) {
-                    console.warn('Android quick unlock was not enabled because no restorable Supabase session was available after login.');
-                }
-            }
-
-            // On the first successful Android password login, offer PIN setup.
-            // Choosing PIN setup stores the refresh token in Android Keystore, then
-            // removes the WebView session and returns to the login screen so the
-            // user can immediately use the new PIN/fingerprint sign-in.
-            if (typeof window.CampusNexusPostLoginSetup === 'function') {
-                let setupResult = 'continue';
-                try {
-                    // The native setup routine performs its own final secure-session
-                    // persistence check, rather than silently skipping setup after a race.
-                    setupResult = await window.CampusNexusPostLoginSetup(authenticatedSession);
-                } catch (setupError) {
-                    // A PIN/fingerprint enrollment failure is not an authentication
-                    // failure. Preserve the valid Supabase session and route the user
-                    // into the portal; the Security Settings panel can retry enrollment.
-                    console.error('Campus Nexus device-security enrollment deferred:', setupError);
-                    try { sessionStorage.setItem('cn_device_security_setup_pending', '1'); } catch (_) {}
-                }
-                if (setupResult !== 'restart') {
-                    try { sessionStorage.removeItem('cn_device_security_setup_pending'); } catch (_) {}
-                }
-                if (setupResult === 'restart') {
-                    if (typeof window.CampusNexusSecureLogout === 'function') {
-                        await window.CampusNexusSecureLogout(this.supabase);
-                        const schoolCode = sessionStorage.getItem('campus_nexus_school_code') || '';
-                        const nextUrl = '/login?source=android-app' +
-                            (schoolCode ? '&school_code=' + encodeURIComponent(schoolCode) : '');
-                        window.location.replace(nextUrl);
-                        return;
-                    }
-                    console.warn('Native quick-login setup finished but secure local logout is unavailable.');
-                }
             }
 
             // Immediate role-based navigation — no artificial delay.

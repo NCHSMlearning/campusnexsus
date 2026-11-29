@@ -133,7 +133,7 @@ test('student profile loads a native device security controller for profile secu
  assert.match(fs.readFileSync(path.join(root,'..','platform/js/student-device-security.js'),'utf8'),/Require PIN for Android sign-in/);
 });
 
-test('native auth script cache is busted for enforced device security release',()=>{const login=fs.readFileSync(path.join(root,'..','platform/login.html'),'utf8');assert.match(login,/native-auth\.js\?v=20261129-no-refresh-required-login-v9/);});
+test('native auth script cache is busted for enforced device security release',()=>{const login=fs.readFileSync(path.join(root,'..','platform/login.html'),'utf8');assert.match(login,/native-auth\.js\?v=20261129-immediate-auth-redirect-v10/);});
 
 test('native session persistence receives the exact Supabase session returned by password authentication',()=>{
  const login=fs.readFileSync(path.join(root,'..','platform/login-script.js'),'utf8');
@@ -193,15 +193,24 @@ test('two-factor completion restores and passes the active Supabase session into
  assert.match(login,/authenticatedSession = currentAuth && currentAuth\.data && currentAuth\.data\.session/);
 });
 
-test('successful Supabase authentication is not blocked by native device enrollment errors',()=>{
+test('successful Supabase authentication redirects without waiting for Android PIN or biometric setup',()=>{
  const login=fs.readFileSync(path.join(root,'..','platform/login-script.js'),'utf8');
- const enrollment=login.indexOf('window.CampusNexusPostLoginSetup(authenticatedSession)');
- const catchBlock=login.indexOf('device-security enrollment deferred',enrollment);
- const redirect=login.indexOf('this.redirectToDashboard(safeProfile)',catchBlock);
- assert.ok(enrollment>0 && catchBlock>enrollment && redirect>catchBlock);
- const restartBranch=login.indexOf("if (setupResult === 'restart')",catchBlock);\n assert.doesNotMatch(login.slice(enrollment,restartBranch),/return;/);
+ const start=login.indexOf('Device security is enrolled from Profile > Security Settings.');
+ const redirect=login.indexOf('this.redirectToDashboard(safeProfile)',start);
+ assert.ok(start>0 && redirect>start);
+ const block=login.slice(start,redirect);
+ assert.match(block,/Promise\.resolve\(\)/);
+ assert.match(block,/nativeSessionSaver\(authenticatedSession\)/);
+ assert.doesNotMatch(block,/await |CampusNexusPostLoginSetup|setTimeout/);
 });
 test('login page cache key refreshes the no-refresh-required login flow',()=>{
  const html=fs.readFileSync(path.join(root,'..','platform/login.html'),'utf8');
- assert.match(html,/login-script\.js\?v=20261129-no-refresh-required-login-v9/);
+ assert.match(html,/login-script\.js\?v=20261129-immediate-auth-redirect-v10/);
+});
+
+test('Android password login does not wait for native bridge startup before opening the dashboard',()=>{
+ const login=fs.readFileSync(path.join(root,'..','platform/login-script.js'),'utf8');
+ assert.doesNotMatch(login,/CampusNexusPostLoginSetup\(authenticatedSession\)/);
+ assert.doesNotMatch(login,/setTimeout\(finish, 18000\)/);
+ assert.match(login,/Device security is enrolled from Profile > Security Settings/);
 });
