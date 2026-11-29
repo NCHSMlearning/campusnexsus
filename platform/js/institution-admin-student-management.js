@@ -137,25 +137,20 @@
       if(!previousProfile)throw new Error("The matching student profile was not found in this institution. The report remains pending.");
     }
     if(decision==="approved"&&previousProfile&&report.session) {
-      const session=String(report.session).trim(), patch={updated_at:new Date().toISOString()};
-      if(/semester/i.test(session)){patch.current_semester=session;patch.semester=session;}
-      else if(/term/i.test(session)){patch.current_term=session;patch.term=session;}
-      else if(/block/i.test(session)||/introductory/i.test(session)||/fqe/i.test(session)){patch.current_block=session;patch.block=session;}
-      else throw new Error("The reported academic period could not be identified as a semester, term or block. The report remains pending.");
-      let profileUpdate=await client.from("consolidated_user_profiles_table").update(patch)
-        .eq("user_id",previousProfile.user_id).eq("institution_id",institutionId).select("user_id");
-      if(profileUpdate.error) {
-        // Some older institution schemas have only the canonical current_* column.
-        const canonical={updated_at:patch.updated_at};
-        if(/semester/i.test(session)) canonical.current_semester=session;
-        else if(/term/i.test(session)) canonical.current_term=session;
-        else canonical.current_block=session;
-        profileUpdate=await client.from("consolidated_user_profiles_table").update(canonical)
+      const session=String(report.session).trim();
+      // This institution's live profile schema has current_block/block, but no
+      // semester or term columns. Never send unsupported columns to PostgREST.
+      // Semester/term progress remains recorded on the approved session report.
+      if(/block/i.test(session)||/introductory/i.test(session)||/fqe/i.test(session)) {
+        const patch={current_block:session,block:session,updated_at:new Date().toISOString()};
+        const profileUpdate=await client.from("consolidated_user_profiles_table").update(patch)
           .eq("user_id",previousProfile.user_id).eq("institution_id",institutionId).select("user_id");
         if(profileUpdate.error)throw profileUpdate.error;
-        profilePatch=canonical;
-      } else profilePatch=patch;
-      if(!profileUpdate.data?.length)throw new Error("Student profile could not be updated. The report remains pending.");
+        if(!profileUpdate.data?.length)throw new Error("Student block could not be updated. The report remains pending.");
+        profilePatch=patch;
+      } else if(!/semester/i.test(session)&&!/term/i.test(session)) {
+        throw new Error("The reported academic period could not be identified. The report remains pending.");
+      }
     }
     const result=await client.from("session_reports").update({
       approval_status:decision,approved_at:new Date().toISOString(),
@@ -164,7 +159,7 @@
     if(result.error||!result.data?.length) {
       if(previousProfile&&profilePatch){
         const rollback={updated_at:new Date().toISOString()};
-        ["current_block","block","current_semester","semester","current_term","term","intake_year","admission_year"].forEach(k=>{if(Object.prototype.hasOwnProperty.call(profilePatch,k))rollback[k]=previousProfile[k]??null;});
+        ["current_block","block"].forEach(k=>{if(Object.prototype.hasOwnProperty.call(profilePatch,k))rollback[k]=previousProfile[k]??null;});
         const undo=await client.from("consolidated_user_profiles_table").update(rollback).eq("user_id",previousProfile.user_id).eq("institution_id",institutionId);
         if(undo.error)console.error("[Student Management] Profile rollback failed:",undo.error);
       }
