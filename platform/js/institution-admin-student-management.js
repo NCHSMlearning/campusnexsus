@@ -103,7 +103,7 @@
       const status=$("smSessionReportStatusFilter")?.value||"all";
       const type=$("smSessionReportTypeFilter")?.value||"all";
       const list=state.reports.filter(r=>(!q||[r.student_name,r.student_id,r.program,r.session].some(v=>String(v||"").toLowerCase().includes(q)))&&(status==="all"||String(r.approval_status||"pending").toLowerCase()===status)&&(type==="all"||String(r.program_type||"").toLowerCase()===type.toLowerCase()));
-      body.innerHTML=list.length?list.map(r=>'<tr><td><input class="session-reports-checkbox" type="checkbox" data-id="'+esc(r.id)+'"></td><td><strong>'+esc(r.student_name||"Unknown student")+'</strong><small style="display:block;color:#64748b">'+esc(r.student_id||"")+'</small></td><td>'+esc(r.program||"—")+'</td><td>'+esc(r.session||"—")+'</td><td>'+esc(r.status||"Continuing")+'</td><td>'+date(r.submitted_at)+'</td><td>'+statusPill(r.approval_status||"pending")+'</td><td>'+(String(r.approval_status||"pending").toLowerCase()==="pending"?'<button type="button" class="sm-report-action" style="background:#0d6efd;color:#fff;border:0;border-radius:6px;padding:7px 12px;font-weight:600;cursor:pointer;margin-right:4px" data-session-report-action="approved" data-id="'+esc(r.id)+'"><i class="fas fa-check"></i> Approve</button> <button type="button" class="sm-report-action" style="background:#dc3545;color:#fff;border:0;border-radius:6px;padding:7px 12px;font-weight:600;cursor:pointer" data-session-report-action="rejected" data-id="'+esc(r.id)+'"><i class="fas fa-times"></i> Reject</button>':'—')+'</td></tr>').join(""):'<tr><td colspan="8" style="padding:45px;text-align:center;color:#64748b">No session reports found for this institution.</td></tr>';
+      body.innerHTML=list.length?list.map(r=>'<tr><td><input class="session-reports-checkbox" type="checkbox" data-id="'+esc(r.id)+'"></td><td><strong>'+esc(r.student_name||"Unknown student")+'</strong><small style="display:block;color:#64748b">'+esc(r.student_id||"")+'</small></td><td>'+esc(r.program||"—")+'</td><td>'+esc(r.session||"—")+'</td><td>'+esc(r.status||"Continuing")+'</td><td>'+date(r.submitted_at)+'</td><td>'+statusPill(r.approval_status||"pending")+'</td><td style="white-space:nowrap">'+(String(r.approval_status||"pending").toLowerCase()==="pending"?'<button type="button" class="sm-report-action" style="background:#0d6efd;color:#fff;border:0;border-radius:6px;padding:7px 10px;font-weight:600;cursor:pointer;margin:2px" data-session-report-action="approved" data-id="'+esc(r.id)+'"><i class="fas fa-check"></i> Approve</button> <button type="button" class="sm-report-action" style="background:#dc3545;color:#fff;border:0;border-radius:6px;padding:7px 10px;font-weight:600;cursor:pointer;margin:2px" data-session-report-action="rejected" data-id="'+esc(r.id)+'"><i class="fas fa-times"></i> Reject</button>':'')+'<button type="button" style="background:#475569;color:#fff;border:0;border-radius:6px;padding:7px 10px;font-weight:600;cursor:pointer;margin:2px" data-session-report-edit="'+esc(r.id)+'"><i class="fas fa-edit"></i> Edit</button> <button type="button" style="background:#991b1b;color:#fff;border:0;border-radius:6px;padding:7px 10px;font-weight:600;cursor:pointer;margin:2px" data-session-report-delete="'+esc(r.id)+'"><i class="fas fa-trash"></i> Delete</button></td></tr>').join(""):'<tr><td colspan="8" style="padding:45px;text-align:center;color:#64748b">No session reports found for this institution.</td></tr>';
       updateCounts();
     } catch(e) { console.error("[Institution Student Management] Session reports:",e); body.innerHTML='<tr><td colspan="8" style="padding:35px;text-align:center;color:#b91c1c">Could not load session reports: '+esc(e.message)+'</td></tr>'; }
   }
@@ -175,7 +175,57 @@
     else notify("Session report "+decision+" successfully, but email was not sent: "+emailResult.reason,"warning");
     return true;
   }
+  async function editSessionReport(id) {
+    const report=state.reports.find(r=>String(r.id)===String(id));
+    if(!report)throw new Error("Session report is no longer loaded. Refresh and try again.");
+    const nextSession=window.prompt("Edit academic session / semester:",report.session||"");
+    if(nextSession===null)return;
+    const session=nextSession.trim();
+    if(!session)throw new Error("Academic session cannot be empty.");
+    if(session===String(report.session||"").trim())return;
+    if(!window.confirm("Save this session change? If already approved, the student's academic-period field will also be updated."))return;
+    const client=db(),institutionId=tenant();
+    const update=await client.from("session_reports").update({session,updated_at:new Date().toISOString()})
+      .eq("id",id).eq("institution_id",institutionId).select("id");
+    if(update.error)throw update.error;
+    if(!update.data?.length)throw new Error("Session report could not be updated.");
+    if(String(report.approval_status||"").toLowerCase()==="approved"&&report.student_id) {
+      const profileResult=await client.from("consolidated_user_profiles_table").select("user_id")
+        .eq("institution_id",institutionId).eq("student_id",report.student_id).maybeSingle();
+      if(profileResult.error)throw profileResult.error;
+      if(!profileResult.data)throw new Error("Report updated, but the student's profile was not found. Please correct the academic period in the student profile.");
+      let patch;
+      if(/semester/i.test(session))patch={current_semester:session,semester:session};
+      else if(/term/i.test(session))patch={current_term:session,term:session};
+      else if(/block|introductory|fqe/i.test(session))patch={current_block:session,block:session};
+      else throw new Error("Report updated, but the academic period label is not recognized.");
+      const profileUpdate=await client.from("consolidated_user_profiles_table").update({...patch,updated_at:new Date().toISOString()})
+        .eq("user_id",profileResult.data.user_id).eq("institution_id",institutionId).select("user_id");
+      if(profileUpdate.error)throw profileUpdate.error;
+      if(!profileUpdate.data?.length)throw new Error("Report updated, but student academic period could not be synchronized.");
+    }
+    await loadSessionReportsAdmin();
+    notify("Session report updated successfully.","success");
+  }
+  async function deleteSessionReport(id) {
+    const report=state.reports.find(r=>String(r.id)===String(id));
+    if(!report)throw new Error("Session report is no longer loaded. Refresh and try again.");
+    const approved=String(report.approval_status||"").toLowerCase()==="approved";
+    const message=approved
+      ?"This report is already APPROVED. Delete the approved session report permanently? The student's current academic-period value will not be rolled back."
+      :"Delete this session report permanently?";
+    if(!window.confirm(message))return;
+    const result=await db().from("session_reports").delete().eq("id",id).eq("institution_id",tenant()).select("id");
+    if(result.error)throw result.error;
+    if(!result.data?.length)throw new Error("Report could not be deleted. Check the institution's delete permissions.");
+    await loadSessionReportsAdmin();
+    notify("Session report deleted.","success");
+  }
   $("smSessionReportsBody")?.addEventListener("click",event=>{
+    const editButton=event.target.closest("[data-session-report-edit]");
+    if(editButton){const id=editButton.dataset.sessionReportEdit;editButton.disabled=true;editSessionReport(id).catch(e=>notify(e.message,"error")).finally(()=>{editButton.disabled=false;});return;}
+    const deleteButton=event.target.closest("[data-session-report-delete]");
+    if(deleteButton){const id=deleteButton.dataset.sessionReportDelete;deleteButton.disabled=true;deleteSessionReport(id).catch(e=>notify(e.message,"error")).finally(()=>{deleteButton.disabled=false;});return;}
     const button=event.target.closest("[data-session-report-action]");
     if(!button)return;
     const id=button.dataset.id, decision=button.dataset.sessionReportAction;
