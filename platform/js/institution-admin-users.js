@@ -13,7 +13,23 @@
   const date = v => { if(!v)return '—'; const d=new Date(v); return Number.isNaN(d.getTime())?'—':d.toLocaleString(); };
   const roleOf = u => norm(u.role || u.role_id);
   const statusOf = u => norm(u.status || (u.approved === true ? 'approved' : 'pending'));
-  const blockOf = u => [u.current_block || u.block, u.current_year || u.year_of_study, u.current_term].filter(Boolean).join(' / ') || '';
+  const academicPeriodOf = u => {
+    const semester = u.current_semester || u.semester;
+    const term = u.current_term || u.term;
+    const block = u.current_block || u.block;
+    const structure = norm(u.structure_type || u.academic_structure || u.period_label);
+    if (semester && (structure.includes('semester') || (!term && !block))) return 'Semester ' + String(semester).replace(/^semester\\s*/i,'');
+    if (term && (structure.includes('term') || !block || /semester|term/i.test(String(term)))) return String(term);
+    if (block) return String(block);
+    return term ? String(term) : (semester ? 'Semester ' + semester : '');
+  };
+  const blockOf = u => [academicPeriodOf(u), u.current_year || u.year_of_study].filter(Boolean).join(' / ') || '';
+  const intakeLabelOf = u => {
+    const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
+    const raw=String(u.intake_month||'').trim();
+    const month=/^\\d{1,2}$/.test(raw)?months[Number(raw)-1]:(raw?raw.charAt(0).toUpperCase()+raw.slice(1).toLowerCase():'');
+    return [month,u.intake_year].filter(Boolean).join(' ') || u.intake_year || '—';
+  };
   const identityOf = u => u.admission_number || u.student_id || u.staff_id || u.id || '—';
   const message = (v,bad=false) => { const n=$('iaUsersMessage'); if(n){n.textContent=v||'';n.classList.toggle('error',!!bad);} };
   function filtered(){
@@ -28,7 +44,7 @@
       if(state.status!=='all' && s!==state.status) return false;
       if(state.program!=='all' && norm(u.program || u.department)!==norm(state.program)) return false;
       if(state.block!=='all' && block!==norm(state.block)) return false;
-      if(q && ![identityOf(u),u.full_name,u.email,u.phone,u.role,u.program,u.department,u.admission_number,u.student_id,u.staff_id,u.intake_year,u.block,u.current_block,u.current_year,u.current_term].some(x=>norm(x).includes(q))) return false;
+      if(q && ![identityOf(u),u.full_name,u.email,u.phone,u.role,u.program,u.department,u.admission_number,u.student_id,u.staff_id,u.intake_year,u.block,u.current_block,u.current_year,u.current_term,u.current_semester,u.semester,u.intake_month].some(x=>norm(x).includes(q))) return false;
       return true;
     });
   }
@@ -84,7 +100,7 @@
       const roleCell=cell(tr,label(u.role||u.role_id)); roleCell.classList.add('ia-users-role-cell');
       const roleBadge=document.createElement('span');roleBadge.className='ia-users-role-badge role-'+String(u.role||u.role_id||'user').toLowerCase().replace(/[^a-z0-9_-]/g,'');roleBadge.textContent=label(u.role||u.role_id);roleCell.replaceChildren(roleBadge);
       cell(tr,u.program||u.department);
-      cell(tr,u.intake_year);
+      cell(tr,intakeLabelOf(u));
       cell(tr,blockOf(u));
       const statusCell=cell(tr,label(u.status || (u.approved===true?'approved':'pending')));
       const badge=document.createElement('span');badge.className='ia-users-status status-'+statusOf(u).replace(/[^a-z0-9_-]/g,'');badge.textContent=label(u.status || (u.approved===true?'approved':'pending'));statusCell.replaceChildren(badge);
@@ -174,7 +190,7 @@
     const sections=[
       ['Personal information',[['Full name',u.full_name],['Email address',u.email],['Phone',u.phone],['Alternative phone',u.alt_phone],['Gender',u.gender],['Date of birth',u.date_of_birth],['National ID',u.national_id],['Address',u.address],['Profile photo',u.profile_photo_url?'Uploaded':'Not uploaded']]],
       ['Guardian / parent information',[['Guardian name',u.guardian_name],['Guardian phone',u.guardian_phone],['Parent email',u.parent_email],['Parent address',u.parent_address]]],
-      ['Academic & employment information',[['Role',u.role],['Role ID',u.role_id],['Student ID',u.student_id],['Admission number',u.admission_number],['Staff ID',u.staff_id],['Programme',u.program],['Programme type',u.program_type],['Department',u.department],['Intake month',u.intake_month],['Intake year',u.intake_year],['Admission year',u.admission_year],['Admission date',u.admission_date],['Current academic period',u.current_block||u.block],['Year of study',u.year_of_study],['Academic period progress',u.block_progress],['Employment date',u.employment_date],['Qualifications',u.qualifications],['Specialization',u.specialization],['Professional bio',u.professional_bio]]],
+      ['Academic & employment information',[['Role',u.role],['Role ID',u.role_id],['Student ID',u.student_id],['Admission number',u.admission_number],['Staff ID',u.staff_id],['Programme',u.program],['Programme type',u.program_type],['Department',u.department],['Intake month',u.intake_month],['Intake year',u.intake_year],['Admission year',u.admission_year],['Admission date',u.admission_date],['Current academic period',academicPeriodOf(u)],['Semester',u.current_semester||u.semester],['Current term',u.current_term||u.term],['Year of study',u.year_of_study],['Academic period progress',u.block_progress],['Employment date',u.employment_date],['Qualifications',u.qualifications],['Specialization',u.specialization],['Professional bio',u.professional_bio]]],
       ['Documents',[['KCSE document status',u.doc_kcse],['ID document status',u.doc_id],['Passport / ID document URL',u.passport_url]]],
       ['Account status & access',[['Account status',u.status],['Login access',u.login_enabled===false?'Disabled':'Enabled'],['Username',u.username],['Last login',date(u.last_login)],['Last activity',date(u.last_activity)],['Login count',u.login_count],['Two-factor authentication',u.two_factor_enabled?'Enabled':'Disabled'],['Registered',date(u.created_at)],['Last updated',date(u.updated_at)],['User ID',u.user_id],['Profile ID',u.id],['Institution ID',u.institution_id]]]
     ];
@@ -681,7 +697,7 @@
     if(!api?.db||!api?.institutionId){message('Institution administrator session is not ready. Refresh the page.',true);return;}
     state.api=api;state.loading=true;message('Loading your institution user directory…');render();
     try{
-      const columns='id,user_id,email,full_name,phone,alt_phone,date_of_birth,gender,national_id,address,profile_photo_url,role,role_id,student_id,admission_number,staff_id,program,program_type,department,status,created_at,updated_at,current_block,block,block_program_year,block_progress,intake_year,intake_month,admission_year,admission_date,employment_date,year_of_study,login_enabled,username,last_login,last_activity,login_count,two_factor_enabled,guardian_name,guardian_phone,parent_email,parent_address,qualifications,specialization,professional_bio,doc_kcse,doc_id,passport_url,institution_id';
+      const columns='id,user_id,email,full_name,phone,alt_phone,date_of_birth,gender,national_id,address,profile_photo_url,role,role_id,student_id,admission_number,staff_id,program,program_type,department,status,created_at,updated_at,current_block,block,block_program_year,block_progress,intake_year,intake_month,semester,current_semester,current_term,term,year_of_study,admission_year,admission_date,employment_date,year_of_study,login_enabled,username,last_login,last_activity,login_count,two_factor_enabled,guardian_name,guardian_phone,parent_email,parent_address,qualifications,specialization,professional_bio,doc_kcse,doc_id,passport_url,institution_id';
       const {data,error}=await api.db.from('consolidated_user_profiles_table').select(columns)
         .eq('institution_id',api.institutionId).order('created_at',{ascending:false}).limit(2000);
       if(error)throw error;
