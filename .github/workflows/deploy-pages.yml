@@ -385,7 +385,7 @@ jobs:
             echo "::error::Public app-download page exposes a repository reference."
             exit 1
           fi
-          grep -Fq 'href="/downloads/Campus-Nexus-App.apk"' /tmp/cn-app-download.html
+          grep -Eq 'href="/downloads/Campus-Nexus-App-[0-9]+\\.[0-9]+\\.[0-9]+\\.apk' /tmp/cn-app-download.html
           echo "PUBLIC DOWNLOAD PAGE VERIFIED: no GitHub/repository references; download points to Campus Nexus domain."
 
           # The custom-domain mirror is optional. A Pages/CDN 404 must not
