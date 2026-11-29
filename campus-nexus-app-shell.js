@@ -466,6 +466,24 @@
       });
       var roleObserver = new MutationObserver(syncRoleTabs);
       roleObserver.observe(roleNav, {subtree:true,attributes:true,attributeFilter:['class','aria-current','hidden','aria-hidden','data-cn-entitlement-hidden']});
+      // Keep the header hamburger and the More tab connected to the same drawer.
+      if (drawer) {
+        drawer.style.overflowY = 'auto';
+        drawer.style.overflowX = 'hidden';
+        drawer.style.webkitOverflowScrolling = 'touch';
+        drawer.style.touchAction = 'pan-y';
+        var roleToggle = document.querySelector('#mobile-menu-toggle,.mobile-menu-toggle,#mobileNavToggle');
+        if (roleToggle && roleToggle.dataset.cnDrawerBound !== '1') {
+          roleToggle.dataset.cnDrawerBound = '1';
+          roleToggle.addEventListener('click', function(ev) {
+            ev.preventDefault(); ev.stopImmediatePropagation();
+            var opened = !drawer.classList.contains('cn-app-open');
+            drawer.classList.toggle('cn-app-open', opened);
+            scrim.classList.toggle('show', opened);
+            roleToggle.setAttribute('aria-expanded', String(opened));
+          }, true);
+        }
+      }
       syncRoleTabs();
       return;
     }
@@ -511,7 +529,7 @@
     var isLecturer = /lecturer/i.test(path);
     if (isStudent) {
       style.textContent += [
-        'body.cn-native-app #mobile-menu-toggle,body.cn-native-app .mobile-nav-toggle{display:none!important}',
+        'body.cn-native-app #mobile-menu-toggle,body.cn-native-app .mobile-nav-toggle{display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;position:relative!important;z-index:2147482000!important;touch-action:manipulation!important}',
         'body.cn-native-app #main-header{padding-top:calc(10px + env(safe-area-inset-top))!important}',
         'body.cn-native-app #app-content{padding-bottom:calc(126px + env(safe-area-inset-bottom))!important}',
         'body.cn-native-app #cn-native-tabbar{min-height:68px!important}',
@@ -637,6 +655,41 @@
     });
     document.body.appendChild(scrim);
     document.body.appendChild(bar);
+    if (sidebar) {
+      // A bounded flex drawer with a dedicated scrollable navigation region.
+      sidebar.style.position = 'fixed';
+      sidebar.style.top = '0';
+      sidebar.style.bottom = '0';
+      sidebar.style.height = '100dvh';
+      sidebar.style.maxHeight = '100dvh';
+      sidebar.style.display = 'flex';
+      sidebar.style.flexDirection = 'column';
+      sidebar.style.overflow = 'hidden';
+      sidebar.style.webkitOverflowScrolling = 'touch';
+      var scrollRegion = sidebar.querySelector('.sidebar-nav-premium,#mainNav,.sidebar-nav,nav');
+      if (scrollRegion) {
+        scrollRegion.style.flex = '1 1 auto';
+        scrollRegion.style.minHeight = '0';
+        scrollRegion.style.overflowY = 'auto';
+        scrollRegion.style.overflowX = 'hidden';
+        scrollRegion.style.webkitOverflowScrolling = 'touch';
+        scrollRegion.style.touchAction = 'pan-y';
+        scrollRegion.style.overscrollBehavior = 'contain';
+      }
+      var mobileToggle = document.querySelector('#mobile-menu-toggle,.mobile-menu-toggle,#mobileNavToggle');
+      if (mobileToggle && mobileToggle.dataset.cnDrawerBound !== '1') {
+        mobileToggle.dataset.cnDrawerBound = '1';
+        mobileToggle.addEventListener('click', function(ev) {
+          ev.preventDefault(); ev.stopImmediatePropagation();
+          var open = !sidebar.classList.contains('active');
+          sidebar.classList.toggle('active', open);
+          document.body.classList.toggle('nchsm-nav-open', open);
+          scrim.classList.toggle('show', open);
+          mobileToggle.setAttribute('aria-expanded', String(open));
+          sidebar.setAttribute('aria-hidden', String(!open));
+        }, true);
+      }
+    }
     document.addEventListener('click',function(e){
       if(e.target.closest('.sidebar-premium a,.sidebar a')) {
         if(sidebar) sidebar.classList.remove('active');
