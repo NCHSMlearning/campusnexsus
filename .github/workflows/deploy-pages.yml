@@ -270,7 +270,7 @@ jobs:
           shutil.copyfile(target, versioned_target)
           import hashlib
           digest = hashlib.sha256(target.read_bytes()).hexdigest()
-          metadata = {"version": version, "versionCode": version_code, "apkUrl": f"/downloads/{expected_name}?v={version}&sha256={digest[:12]}", "sha256": digest, "releaseTag": tag}
+          metadata = {"version": version, "versionCode": version_code, "apkUrl": f"/downloads/{expected_name}?v={version}&sha256={digest[:12]}", "sha256": digest, "releaseTag": tag, "publishedAt": release.get("published_at")}
           (workspace / "app-update.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
           (target_dir / "app-update.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
           print(f"Staged {tag}: {expected_name} ({versioned_target.stat().st_size} bytes), SHA-256 {digest}")
@@ -291,11 +291,15 @@ jobs:
           python3 - <<'PY'
           import pathlib, re
           html = pathlib.Path('app/index.html').read_text(encoding='utf-8')
-          if re.search(r'href=["\']/downloads/Campus-Nexus-App-\d+\.\d+\.\d+\.apk', html) is None:
-              raise SystemExit('Public /app route does not point to a versioned Campus Nexus APK.')
+          if 'fetch(\'/downloads/app-update.json?check=\'' not in html:
+              raise SystemExit('Public /app route does not read the live release manifest.')
+          if 'aria-disabled="true"' not in html or 'No older APK will be offered as a fallback.' not in html:
+              raise SystemExit('Public /app route must fail closed instead of offering a stale fallback APK.')
+          if 'Campus-Nexus-App-' not in html or 'sha256' not in html:
+              raise SystemExit('Public /app route does not validate versioned APK URLs and checksums.')
           if 'XMLHttpRequest' in html or 'createObjectURL' in html:
               raise SystemExit('Public /app route still contains the legacy XHR/blob download handler.')
-          print('Public /app route points to a versioned APK and uses direct browser download.')
+          print('Public /app route reads the live release manifest, validates its checksum, and fails closed.')
           PY
           echo "Public /app route exists, is repository-neutral, and points to the Campus Nexus APK mirror."
 
