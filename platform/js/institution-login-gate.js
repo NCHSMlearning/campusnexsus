@@ -1,3 +1,4 @@
+// Deployment trigger: login page and login-script updates must publish with this gate.
 /* Mandatory school-code gate for Campus Nexus shared login. */
 (function () {
   "use strict";
