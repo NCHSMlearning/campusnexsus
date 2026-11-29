@@ -118,13 +118,13 @@ test('native secure logout saves Keystore token before ending the in-memory Supa
 });
 
 
-test('Android login cannot bypass required device PIN setup when native auth bridge is unavailable',()=>{
- const auth=fs.readFileSync(path.join(root,'www/native-auth.js'),'utf8');
+test('Android login continues to the dashboard when optional native PIN or biometric enrollment is unavailable',()=>{
  const login=fs.readFileSync(path.join(root,'..','platform/login-script.js'),'utf8');
- assert.match(auth,/throw new Error\('Secure device sign-in could not save your session/);
- assert.match(login,/dashboard has not been opened/);
- assert.match(login,/Complete device security setup before continuing/);
- assert.doesNotMatch(auth,/cn-setup-later/);
+ assert.match(login,/Native device-security setup is pending/);
+ assert.match(login,/sessionStorage\.setItem\('cn_device_security_setup_pending', '1'\)/);
+ assert.match(login,/device-security enrollment deferred/);
+ assert.doesNotMatch(login,/dashboard has not been opened/);
+ assert.doesNotMatch(login,/Complete device security setup before continuing/);
 });
 test('student profile loads a native device security controller for profile security settings',()=>{
  const student=fs.readFileSync(path.join(root,'..','platform/student.html'),'utf8');
@@ -191,4 +191,17 @@ test('two-factor completion restores and passes the active Supabase session into
  assert.match(login,/verifiedAuthState, error: verifiedAuthError/);
  assert.match(login,/verifiedAuthState\.session/);
  assert.match(login,/authenticatedSession = currentAuth && currentAuth\.data && currentAuth\.data\.session/);
+});
+
+test('successful Supabase authentication is not blocked by native device enrollment errors',()=>{
+ const login=fs.readFileSync(path.join(root,'..','platform/login-script.js'),'utf8');
+ const enrollment=login.indexOf('window.CampusNexusPostLoginSetup(authenticatedSession)');
+ const catchBlock=login.indexOf('device-security enrollment deferred',enrollment);
+ const redirect=login.indexOf('this.redirectToDashboard(safeProfile)',catchBlock);
+ assert.ok(enrollment>0 && catchBlock>enrollment && redirect>catchBlock);
+ assert.doesNotMatch(login.slice(enrollment,redirect),/return;/);
+});
+test('login page cache key refreshes the no-refresh-required login flow',()=>{
+ const html=fs.readFileSync(path.join(root,'..','platform/login.html'),'utf8');
+ assert.match(html,/login-script\.js\?v=20261129-no-refresh-required-login-v9/);
 });

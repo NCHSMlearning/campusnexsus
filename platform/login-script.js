@@ -805,8 +805,11 @@ window.NCHSMLogin = {
                 });
             }
             if (androidAppLaunch && typeof window.CampusNexusPostLoginSetup !== 'function') {
-                this.showError('Campus Nexus secure sign-in could not start. Reopen the app and try again. Your dashboard has not been opened.');
-                return;
+                // Authentication is already valid. A native bridge startup problem
+                // must never strand the user on the login page; enrollment remains
+                // available from Profile > Security Settings.
+                console.warn('Native device-security setup is pending; continuing to the authenticated dashboard.');
+                try { sessionStorage.setItem('cn_device_security_setup_pending', '1'); } catch (_) {}
             }
             let nativeSessionSaved = false;
             if (typeof window.CampusNexusPersistSecureSession === 'function') {
@@ -839,11 +842,14 @@ window.NCHSMLogin = {
                     // persistence check, rather than silently skipping setup after a race.
                     setupResult = await window.CampusNexusPostLoginSetup(authenticatedSession);
                 } catch (setupError) {
-                    console.error('Campus Nexus PIN/biometric setup blocked login:', setupError);
-                    if (androidAppLaunch) {
-                        this.showError(setupError.message || 'Complete device security setup before continuing.');
-                        return;
-                    }
+                    // A PIN/fingerprint enrollment failure is not an authentication
+                    // failure. Preserve the valid Supabase session and route the user
+                    // into the portal; the Security Settings panel can retry enrollment.
+                    console.error('Campus Nexus device-security enrollment deferred:', setupError);
+                    try { sessionStorage.setItem('cn_device_security_setup_pending', '1'); } catch (_) {}
+                }
+                if (setupResult !== 'restart') {
+                    try { sessionStorage.removeItem('cn_device_security_setup_pending'); } catch (_) {}
                 }
                 if (setupResult === 'restart') {
                     if (typeof window.CampusNexusSecureLogout === 'function') {
