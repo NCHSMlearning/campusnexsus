@@ -36,9 +36,17 @@
             window.parent.postMessage({type:'CN_NATIVE_AUTH_REQUEST',id:id,method:'saveSession',options:{refreshToken:session.refresh_token}},'*');
           });
         }
+        // Clear the in-memory and persisted WebView session locally, without
+        // revoking the refresh token that was just saved in Android Keystore.
         if (client.auth.stopAutoRefresh) await client.auth.stopAutoRefresh();
-        var storage=client.auth.storage, storageKey=client.auth.storageKey;
-        if (storage && storageKey && storage.removeItem) await storage.removeItem(storageKey);
+        try {
+          var signOutResult = await client.auth.signOut({scope:'local'});
+          if (signOutResult && signOutResult.error) throw signOutResult.error;
+        } catch (signOutError) {
+          console.warn('Supabase local sign-out fallback:', signOutError);
+          var storage=client.auth.storage, storageKey=client.auth.storageKey;
+          if (storage && storageKey && storage.removeItem) await storage.removeItem(storageKey);
+        }
         return true;
       };
     }
