@@ -98,7 +98,10 @@ public class CampusNexusAuthPlugin extends Plugin {
   }
   @PluginMethod public void saveSession(PluginCall call) {
     String refresh=call.getString("refreshToken");
-    if(refresh==null||refresh.length()<20){call.reject("A valid session refresh token is required.");return;}
+    if(refresh==null) refresh=call.getString("refresh_token");
+    if(refresh==null) refresh=call.getString("token");
+    if(refresh!=null) refresh=refresh.trim();
+    if(refresh==null||refresh.length()<20){call.reject("Secure sign-in did not provide a valid Supabase refresh token. Please retry password sign-in.");return;}
     try{prefs().edit().putString("session",seal(refresh)).apply();JSObject out=new JSObject();out.put("saved",true);call.resolve(out);}
     catch(Exception e){call.reject("Could not securely store the session.",e);}
   }

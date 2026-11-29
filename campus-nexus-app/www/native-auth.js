@@ -148,7 +148,7 @@
         $d('cn-fingerprint-skip').onclick=async()=>{const capability=await plugin.capability();if(capability.available){$d('cn-fingerprint-error').textContent='Fingerprint setup is required on this device. Please complete fingerprint verification.';return}close('restart')};
       });
     }
-    window.CampusNexusPostLoginSetup = async function(){
+    window.CampusNexusPostLoginSetup = async function(authenticatedSession){
       const capability = await plugin.capability();
       const needsPin = !capability.hasPin;
       const needsBiometric = !!capability.hasPin && !!capability.available && !capability.biometricEnabled;
@@ -156,7 +156,7 @@
       // Re-check and persist the authenticated refresh token immediately before
       // offering enrollment. This closes the race between password login and
       // the iframe/native bridge becoming ready.
-      const saved = await persistCurrentSession();
+      const saved = await persistCurrentSession(authenticatedSession);
       if(!saved){
         throw new Error('Secure device sign-in could not save your session. Please retry sign-in; dashboard access is paused until device security is ready.');
       }
@@ -253,10 +253,10 @@
       else if (hasPin) status('Your PIN is saved. Sign in once with your password to finish enabling PIN and fingerprint quick unlock.');
       else status('First sign in with your password. We will then ask you to create a device PIN and optionally enable fingerprint.');
     }
-    async function persistCurrentSession() {
+    async function persistCurrentSession(authenticatedSession) {
       const client = getLoginClient();
       if (!client || !client.auth || !client.auth.getSession) return false;
-      const current = await client.auth.getSession();
+      const current = authenticatedSession ? { data: { session: authenticatedSession } } : await client.auth.getSession();
       const session = current && current.data && current.data.session;
       if (!session || !session.refresh_token) return false;
       await plugin.saveSession({ refreshToken: session.refresh_token });

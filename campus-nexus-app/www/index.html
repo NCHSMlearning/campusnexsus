@@ -85,6 +85,10 @@ button,select{font:inherit}.primary{width:100%;height:53px;margin-top:16px;borde
       const plugin=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.CampusNexusAuth;
       try{
         if(!plugin||typeof plugin[data.method]!=="function")throw new Error("The native authentication service is unavailable. Please update Campus Nexus.");
+        if(data.method==="saveSession"){
+          const token=data.options&&(data.options.refreshToken||data.options.refresh_token||data.options.token);
+          if(typeof token!=="string"||token.trim().length<20)throw new Error("The signed-in account did not return a refresh token. Please retry password sign-in.");
+        }
         const result=await plugin[data.method](data.options||{});
         frame.contentWindow.postMessage({type:"CN_NATIVE_AUTH_RESPONSE",id:data.id,ok:true,result:result||{}},event.origin);
       }catch(error){

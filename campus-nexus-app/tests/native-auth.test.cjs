@@ -134,3 +134,20 @@ test('student profile loads a native device security controller for profile secu
 });
 
 test('native auth script cache is busted for enforced device security release',()=>{const login=fs.readFileSync(path.join(root,'..','platform/login.html'),'utf8');assert.match(login,/native-auth\.js\?v=20261129-enforced-device-security-v6/);});
+
+test('native session persistence receives the exact Supabase session returned by password authentication',()=>{
+ const login=fs.readFileSync(path.join(root,'..','platform/login-script.js'),'utf8');
+ const auth=fs.readFileSync(path.join(root,'www/native-auth.js'),'utf8');
+ assert.match(login,/authSession: sessionState\.session/);
+ assert.match(login,/authSession: authenticatedStaffSession/);
+ assert.match(login,/CampusNexusPersistSecureSession\(authenticatedSession\)/);
+ assert.match(login,/CampusNexusPostLoginSetup\(authenticatedSession\)/);
+ assert.match(auth,/persistCurrentSession\(authenticatedSession\)/);
+});
+test('native refresh token bridge rejects empty tokens before calling Android Keystore',()=>{
+ const app=fs.readFileSync(path.join(root,'www/index.html'),'utf8');
+ const plugin=fs.readFileSync(path.join(root,'..','native-plugins/CampusNexusAuthPlugin.java'),'utf8');
+ assert.match(app,/data\.method==="saveSession"/);
+ assert.match(app,/data\.options\.refreshToken\|\|data\.options\.refresh_token/);
+ assert.match(plugin,/call\.getString\("refresh_token"\)/);
+});

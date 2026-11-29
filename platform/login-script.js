@@ -678,7 +678,7 @@ window.NCHSMLogin = {
     // ============================================
     // COMPLETE LOGIN - OPTIMIZED / NON-BLOCKING TELEMETRY
     // ============================================
-    completeLogin: async function(profileData, sessionToken, isStaff = false) {
+    completeLogin: async function(profileData, sessionToken, isStaff = false, authenticatedSession = null) {
         console.log('🎉 Completing login for:', profileData.email);
 
         trackGALogin('login_attempt', {
@@ -794,7 +794,7 @@ window.NCHSMLogin = {
                 // that quick unlock is unavailable; do not silently skip setup on a race.
                 for (let attempt = 0; attempt < 8 && !nativeSessionSaved; attempt++) {
                     try {
-                        nativeSessionSaved = await window.CampusNexusPersistSecureSession();
+                        nativeSessionSaved = await window.CampusNexusPersistSecureSession(authenticatedSession);
                     } catch (secureSessionError) {
                         console.warn('Native quick-unlock session save attempt failed:', secureSessionError);
                     }
@@ -816,7 +816,7 @@ window.NCHSMLogin = {
                 try {
                     // The native setup routine performs its own final secure-session
                     // persistence check, rather than silently skipping setup after a race.
-                    setupResult = await window.CampusNexusPostLoginSetup();
+                    setupResult = await window.CampusNexusPostLoginSetup(authenticatedSession);
                 } catch (setupError) {
                     console.error('Campus Nexus PIN/biometric setup blocked login:', setupError);
                     if (androidAppLaunch) {
@@ -2204,7 +2204,7 @@ executeLogin: async function(identifier, password) {
             'event_label': identifier,
             'role': staffProfile.role
         });
-        return { profileData, isStaff };
+        return { profileData, isStaff, authSession: authenticatedStaffSession };
     }
 
     try {
@@ -2357,6 +2357,7 @@ executeLogin: async function(identifier, password) {
         }
 
         return {
+            authSession: sessionState.session,
             profileData: {
                 user_id: profile.user_id,
                 email: profile.email || identifier,
@@ -2540,7 +2541,7 @@ executeLogin: async function(identifier, password) {
             }
             
             const secureToken = this.generateSecureToken();
-            await this.completeLogin(result.profileData, secureToken, result.isStaff);
+            await this.completeLogin(result.profileData, secureToken, result.isStaff, result.authSession || null);
             
         } catch (error) {
             console.error('💥 Login error:', error);
