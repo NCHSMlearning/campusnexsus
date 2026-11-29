@@ -134,7 +134,7 @@ test('student profile loads a native device security controller for profile secu
  assert.match(fs.readFileSync(path.join(root,'..','platform/js/student-device-security.js'),'utf8'),/Require PIN for Android sign-in/);
 });
 
-test('native auth script cache is busted for enforced device security release',()=>{const login=fs.readFileSync(path.join(root,'..','platform/login.html'),'utf8');assert.match(login,/native-auth\.js\?v=20261129-android-secure-enrollment-v13/);});
+test('native auth script cache is busted for enforced device security release',()=>{const login=fs.readFileSync(path.join(root,'..','platform/login.html'),'utf8');assert.match(login,/native-auth\.js\?v=20261129-android-secure-enrollment-v14/);});
 
 test('native session persistence receives the exact Supabase session returned by password authentication',()=>{
  const login=fs.readFileSync(path.join(root,'..','platform/login-script.js'),'utf8');
@@ -217,7 +217,7 @@ test('successful Supabase authentication waits for first-time Android device enr
 });
 test('login page cache key refreshes the no-refresh-required login flow',()=>{
  const html=fs.readFileSync(path.join(root,'..','platform/login.html'),'utf8');
- assert.match(html,/login-script\.js\?v=20261129-android-secure-enrollment-v13/);
+ assert.match(html,/login-script\.js\?v=20261129-android-secure-enrollment-v14/);
 });
 
 test('Android password login waits briefly for native setup bridge then safely falls back',()=>{
