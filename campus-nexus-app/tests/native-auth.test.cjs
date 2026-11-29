@@ -119,13 +119,12 @@ test('native secure logout saves Keystore token before ending the in-memory Supa
 });
 
 
-test('Android login continues to the dashboard when optional native PIN or biometric enrollment is unavailable',()=>{
+test('Android login blocks dashboard access when mandatory native PIN enrollment is unavailable',()=>{
  const login=fs.readFileSync(path.join(root,'..','platform/login-script.js'),'utf8');
- assert.match(login,/Android first sign-in must finish secure device enrollment/);
- assert.match(login,/sessionStorage\.setItem\('cn_device_security_setup_pending', '1'\)/);
- assert.match(login,/Android first sign-in must finish secure device enrollment/);
- assert.doesNotMatch(login,/dashboard has not been opened/);
- assert.doesNotMatch(login,/Complete device security setup before continuing/);
+ assert.match(login,/Android device security is fail-closed/);
+ assert.match(login,/Dashboard access is blocked until your device PIN is configured/);
+ assert.doesNotMatch(login,/deviceSetupError/);
+ assert.doesNotMatch(login,/sessionStorage\.setItem\('cn_device_security_setup_pending', '1'\)/);
 });
 test('student profile loads a native device security controller for profile security settings',()=>{
  const student=fs.readFileSync(path.join(root,'..','platform/student.html'),'utf8');
@@ -134,7 +133,7 @@ test('student profile loads a native device security controller for profile secu
  assert.match(fs.readFileSync(path.join(root,'..','platform/js/student-device-security.js'),'utf8'),/Require PIN for Android sign-in/);
 });
 
-test('native auth script cache is busted for enforced device security release',()=>{const login=fs.readFileSync(path.join(root,'..','platform/login.html'),'utf8');assert.match(login,/native-auth\.js\?v=20261129-android-secure-enrollment-v14/);});
+test('native auth script cache is busted for enforced device security release',()=>{const login=fs.readFileSync(path.join(root,'..','platform/login.html'),'utf8');assert.match(login,/native-auth\.js\?v=20261129-android-secure-enrollment-v15/);});
 
 test('native session persistence receives the exact Supabase session returned by password authentication',()=>{
  const login=fs.readFileSync(path.join(root,'..','platform/login-script.js'),'utf8');
@@ -203,36 +202,36 @@ test('student and lecturer sign-in do not wait on the institution-admin invitati
  assert.match(claimBlock,/roleMayClaimInstitution = \/admin\/i/);
  assert.match(claimBlock,/if \(this\.supabase\?\.rpc && roleMayClaimInstitution\)/);
 });
-test('successful Supabase authentication waits for first-time Android device enrollment',()=>{
+test('successful Supabase authentication requires first-time Android device enrollment before dashboard redirect',()=>{
  const login=fs.readFileSync(path.join(root,'..','platform/login-script.js'),'utf8');
- const start=login.indexOf('Android first sign-in must finish secure device enrollment');
+ const start=login.indexOf('Android device security is fail-closed');
  const redirect=login.indexOf('this.redirectToDashboard(safeProfile)',start);
  assert.ok(start>0 && redirect>start);
  const block=login.slice(start,redirect);
- assert.match(block,/Promise\.resolve\(\)/);
- assert.match(block,/nativeSessionSaver\(authenticatedSession\)/);
  assert.match(block,/await waitForNativeSetup\(\)/);
  assert.match(block,/window\.CampusNexusPostLoginSetup\(authenticatedSession\)/);
- assert.match(block,/3500/);
+ assert.match(block,/15000/);
+ assert.match(block,/Dashboard access is blocked/);
+ assert.doesNotMatch(block,/catch \(deviceSetupError\)/);
 });
 test('login page cache key refreshes the no-refresh-required login flow',()=>{
  const html=fs.readFileSync(path.join(root,'..','platform/login.html'),'utf8');
- assert.match(html,/login-script\.js\?v=20261129-android-secure-enrollment-v14/);
+ assert.match(html,/login-script\.js\?v=20261129-android-secure-enrollment-v15/);
 });
 
-test('Android password login waits briefly for native setup bridge then safely falls back',()=>{
+test('Android password login does not silently fall back when the native security bridge is missing',()=>{
  const login=fs.readFileSync(path.join(root,'..','platform/login-script.js'),'utf8');
- assert.match(login,/window\.CampusNexusPostLoginSetup\(authenticatedSession\)/);
- assert.doesNotMatch(login,/setTimeout\(finish, 18000\)/);
- assert.match(login,/Android first sign-in must finish secure device enrollment/);
+ assert.match(login,/Dashboard access is blocked until your device PIN is configured/);
+ assert.match(login,/15000/);
+ assert.doesNotMatch(login,/safely falls back/);
 });
 
-test('Android password login completes PIN enrollment before redirect when native bridge is ready and safely defers only when unavailable',()=>{
+test('Android password login cannot defer mandatory PIN enrollment to profile settings',()=>{
  const login=fs.readFileSync(path.join(root,'..','platform/login-script.js'),'utf8');
  const setup=login.indexOf('await waitForNativeSetup()');
  const redirect=login.indexOf('this.redirectToDashboard(safeProfile)',setup);
  assert.ok(setup>0 && redirect>setup);
- assert.match(login,/cn_device_security_setup_pending/);
+ assert.doesNotMatch(login,/cn_device_security_setup_pending/);
 });
 test('successful PIN and fingerprint setup continues into the authenticated portal without restarting login',()=>{
  assert.match(js,/close\('continue'\)/);
