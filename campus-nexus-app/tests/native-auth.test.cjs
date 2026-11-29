@@ -231,7 +231,8 @@ test('Android password login cannot defer mandatory PIN enrollment to profile se
  const setup=login.indexOf('await waitForNativeSetup()');
  const redirect=login.indexOf('this.redirectToDashboard(safeProfile)',setup);
  assert.ok(setup>0 && redirect>setup);
- assert.doesNotMatch(login,/sessionStorage\.setItem\(['"]cn_device_security_setup_pending/);\n assert.match(login,/sessionStorage\.removeItem\(['"]cn_device_security_setup_pending/);
+ assert.doesNotMatch(login,/sessionStorage\.setItem\(['"]cn_device_security_setup_pending/);
+ assert.match(login,/sessionStorage\.removeItem\(['"]cn_device_security_setup_pending/);
 });
 test('successful PIN and fingerprint setup continues into the authenticated portal without restarting login',()=>{
  assert.match(js,/close\('continue'\)/);
