@@ -1,6 +1,7 @@
 package co.ke.campusnexus.app;
 
 import android.content.SharedPreferences;
+import android.content.Intent;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
 import android.util.Base64;
@@ -113,4 +114,25 @@ public class CampusNexusAuthPlugin extends Plugin {
   @PluginMethod public void clear(PluginCall call) {
     prefs().edit().clear().apply();JSObject out=new JSObject();out.put("cleared",true);call.resolve(out);
   }
+
+  @PluginMethod public void openNativeWorkspace(PluginCall call) {
+    String accessToken=call.getString("accessToken");
+    String userId=call.getString("userId");
+    if(accessToken==null||accessToken.length()<20||userId==null||userId.isBlank()){
+      call.reject("The authenticated Campus Nexus account context is incomplete."); return;
+    }
+    try {
+      Intent intent=new Intent(getActivity(),NativeHomeActivity.class);
+      intent.putExtra("campus_nexus_access_token",accessToken);
+      intent.putExtra("campus_nexus_user_id",userId);
+      intent.putExtra("campus_nexus_role",call.getString("role","student"));
+      intent.putExtra("campus_nexus_user_name",call.getString("fullName","Welcome"));
+      intent.putExtra("campus_nexus_institution_name",call.getString("institutionName","Campus Nexus"));
+      intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_NEW_TASK);
+      getActivity().startActivity(intent);
+      getActivity().finish();
+      JSObject result=new JSObject(); result.put("opened",true); call.resolve(result);
+    } catch(Exception error) { call.reject("Could not open the native Campus Nexus workspace.",error); }
+  }
+
 }
