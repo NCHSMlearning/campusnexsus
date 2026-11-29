@@ -775,6 +775,25 @@ window.NCHSMLogin = {
                 catch (secureSessionError) { console.warn('Native quick-unlock session save deferred:', secureSessionError); }
             }
 
+            // On the first successful Android password login, offer PIN setup.
+            // Choosing PIN setup stores the refresh token in Android Keystore, then
+            // removes the WebView session and returns to the login screen so the
+            // user can immediately use the new PIN/fingerprint sign-in.
+            if (typeof window.CampusNexusPostLoginSetup === 'function') {
+                const setupResult = await window.CampusNexusPostLoginSetup();
+                if (setupResult === 'restart') {
+                    if (typeof window.CampusNexusSecureLogout === 'function') {
+                        await window.CampusNexusSecureLogout(this.supabase);
+                        const schoolCode = sessionStorage.getItem('campus_nexus_school_code') || '';
+                        const nextUrl = '/login?source=android-app' +
+                            (schoolCode ? '&school_code=' + encodeURIComponent(schoolCode) : '');
+                        window.location.replace(nextUrl);
+                        return;
+                    }
+                    console.warn('Native quick-login setup finished but secure local logout is unavailable.');
+                }
+            }
+
             // Immediate role-based navigation — no artificial delay.
             this.redirectToDashboard(safeProfile);
         } catch (error) {
