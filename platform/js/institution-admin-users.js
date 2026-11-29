@@ -18,7 +18,7 @@
     const term = u.current_term || u.term;
     const block = u.current_block || u.block;
     const structure = norm(u.structure_type || u.academic_structure || u.period_label);
-    if (semester && (structure.includes('semester') || (!term && !block))) return 'Semester ' + String(semester).replace(/^semester\\s*/i,'');
+    if (semester && (structure.includes('semester') || !term || /semester/i.test(String(term)))) return /^semester\\s*/i.test(String(semester)) ? String(semester) : 'Semester ' + String(semester);
     if (term && (structure.includes('term') || !block || /semester|term/i.test(String(term)))) return String(term);
     if (block) return String(block);
     return term ? String(term) : (semester ? 'Semester ' + semester : '');
@@ -697,7 +697,7 @@
     if(!api?.db||!api?.institutionId){message('Institution administrator session is not ready. Refresh the page.',true);return;}
     state.api=api;state.loading=true;message('Loading your institution user directory…');render();
     try{
-      const columns='id,user_id,email,full_name,phone,alt_phone,date_of_birth,gender,national_id,address,profile_photo_url,role,role_id,student_id,admission_number,staff_id,program,program_type,department,status,created_at,updated_at,current_block,block,block_program_year,block_progress,intake_year,intake_month,semester,current_semester,current_term,term,year_of_study,admission_year,admission_date,employment_date,year_of_study,login_enabled,username,last_login,last_activity,login_count,two_factor_enabled,guardian_name,guardian_phone,parent_email,parent_address,qualifications,specialization,professional_bio,doc_kcse,doc_id,passport_url,institution_id';
+      const columns='id,user_id,email,full_name,phone,alt_phone,date_of_birth,gender,national_id,address,profile_photo_url,role,role_id,student_id,admission_number,staff_id,program,program_type,department,status,created_at,updated_at,current_block,block,block_program_year,block_progress,intake_year,intake_month,semester,current_semester,current_term,term,year_of_study,admission_year,admission_date,employment_date,login_enabled,username,last_login,last_activity,login_count,two_factor_enabled,guardian_name,guardian_phone,parent_email,parent_address,qualifications,specialization,professional_bio,doc_kcse,doc_id,passport_url,institution_id';
       const {data,error}=await api.db.from('consolidated_user_profiles_table').select(columns)
         .eq('institution_id',api.institutionId).order('created_at',{ascending:false}).limit(2000);
       if(error)throw error;
