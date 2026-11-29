@@ -812,29 +812,27 @@ window.NCHSMLogin = {
                 'is_staff': isStaff
             });
 
-            // Android first sign-in must finish secure device enrollment before
-            // leaving the login page. Wait briefly for the iframe/native bridge to
-            // attach; if the bridge is genuinely unavailable, never strand a valid
-            // Supabase login — mark setup pending and continue to the dashboard.
+            // Android device security is fail-closed: never open the dashboard
+            // until the native PIN setup has completed or an existing PIN has been
+            // verified/enrolled. A missing bridge is an authentication blocker,
+            // not a reason to defer security to a later profile visit.
             if (androidAppLaunch) {
-                try {
-                    const waitForNativeSetup = async () => {
-                        const started = Date.now();
-                        while (typeof window.CampusNexusPostLoginSetup !== 'function' &&
-                               Date.now() - started < 3500) {
-                            await new Promise(resolve => setTimeout(resolve, 100));
-                        }
-                        if (typeof window.CampusNexusPostLoginSetup !== 'function') {
-                            throw new Error('Android secure setup bridge is unavailable.');
-                        }
-                        return window.CampusNexusPostLoginSetup(authenticatedSession);
-                    };
-                    await waitForNativeSetup();
-                    try { sessionStorage.removeItem('cn_device_security_setup_pending'); } catch (_) {}
-                } catch (deviceSetupError) {
-                    console.warn('Android device setup deferred to Profile > Security Settings:', deviceSetupError);
-                    try { sessionStorage.setItem('cn_device_security_setup_pending', '1'); } catch (_) {}
-                }
+                const waitForNativeSetup = async () => {
+                    const started = Date.now();
+                    while (typeof window.CampusNexusPostLoginSetup !== 'function' &&
+                           Date.now() - started < 15000) {
+                        await new Promise(resolve => setTimeout(resolve, 100));
+                    }
+                    if (typeof window.CampusNexusPostLoginSetup !== 'function') {
+                        throw new Error('Secure device setup could not start. Please close and reopen the Campus Nexus app, then sign in again. Dashboard access is blocked until your device PIN is configured.');
+                    }
+                    const setupResult = await window.CampusNexusPostLoginSetup(authenticatedSession);
+                    if (setupResult !== 'continue') {
+                        throw new Error('Device security setup was not completed. Please finish PIN setup before continuing.');
+                    }
+                };
+                await waitForNativeSetup();
+                try { sessionStorage.removeItem('cn_device_security_setup_pending'); } catch (_) {}
             } else {
                 const nativeSessionSaver = window.CampusNexusPersistSecureSession;
                 if (typeof nativeSessionSaver === 'function') {
