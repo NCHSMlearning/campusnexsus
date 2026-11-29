@@ -718,7 +718,7 @@ window.NCHSMLogin = {
         // client. The 2FA completion path may not carry the original login result
         // object, even though Supabase still owns the signed-in session.
         if (!authenticatedSession || typeof authenticatedSession.refresh_token !== 'string' ||
-            authenticatedSession.refresh_token.length < 20) {
+            authenticatedSession.refresh_token.length === 0) {
             try {
                 const currentAuth = await this.supabase.auth.getSession();
                 authenticatedSession = currentAuth && currentAuth.data && currentAuth.data.session || null;
@@ -731,7 +731,7 @@ window.NCHSMLogin = {
         // handoff in the same WebView. The native security bridge may initialize
         // after the login handler has completed its asynchronous work.
         if (authenticatedSession && typeof authenticatedSession.refresh_token === 'string' &&
-            authenticatedSession.refresh_token.length >= 20) {
+            authenticatedSession.refresh_token.length > 0) {
             window.__CN_AUTHENTICATED_SESSION = authenticatedSession;
         }
 
