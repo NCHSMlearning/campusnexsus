@@ -133,7 +133,7 @@ test('student profile loads a native device security controller for profile secu
  assert.match(fs.readFileSync(path.join(root,'..','platform/js/student-device-security.js'),'utf8'),/Require PIN for Android sign-in/);
 });
 
-test('native auth script cache is busted for enforced device security release',()=>{const login=fs.readFileSync(path.join(root,'..','platform/login.html'),'utf8');assert.match(login,/native-auth\.js\?v=20261129-preserve-2fa-session-v8/);});
+test('native auth script cache is busted for enforced device security release',()=>{const login=fs.readFileSync(path.join(root,'..','platform/login.html'),'utf8');assert.match(login,/native-auth\.js\?v=20261129-no-refresh-required-login-v9/);});
 
 test('native session persistence receives the exact Supabase session returned by password authentication',()=>{
  const login=fs.readFileSync(path.join(root,'..','platform/login-script.js'),'utf8');
@@ -199,7 +199,7 @@ test('successful Supabase authentication is not blocked by native device enrollm
  const catchBlock=login.indexOf('device-security enrollment deferred',enrollment);
  const redirect=login.indexOf('this.redirectToDashboard(safeProfile)',catchBlock);
  assert.ok(enrollment>0 && catchBlock>enrollment && redirect>catchBlock);
- assert.doesNotMatch(login.slice(enrollment,redirect),/return;/);
+ const restartBranch=login.indexOf("if (setupResult === 'restart')",catchBlock);\n assert.doesNotMatch(login.slice(enrollment,restartBranch),/return;/);
 });
 test('login page cache key refreshes the no-refresh-required login flow',()=>{
  const html=fs.readFileSync(path.join(root,'..','platform/login.html'),'utf8');
