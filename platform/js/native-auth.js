@@ -76,7 +76,7 @@
         // Supabase client here rather than sending an empty saveSession request.
         if (method === 'saveSession' &&
             ![requestOptions.refreshToken, requestOptions.refresh_token, requestOptions.token]
-              .some(value => typeof value === 'string' && value.trim().length >= 20)) {
+              .some(value => typeof value === 'string' && value.trim().length > 0)) {
           const client = window.NCHSMLogin && window.NCHSMLogin.supabase || null;
           if (client && client.auth && typeof client.auth.getSession === 'function') {
             const current = await client.auth.getSession();
