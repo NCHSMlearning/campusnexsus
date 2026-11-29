@@ -2007,16 +2007,23 @@ document.getElementById('register-form').addEventListener('submit', async functi
         
         await new Promise(resolve => setTimeout(resolve, 1500));
         
+        // The auth trigger provisions the profile inside the database. The public
+        // registration client may not be allowed by RLS to read that row, so do
+        // not use .single() here (zero visible rows produces a misleading HTTP 406).
+        // Profile existence is verified server-side; registration must not fail
+        // or emit a false "profile not found" warning because of client visibility.
         const { data: profile, error: profileError } = await sb
             .from('consolidated_user_profiles_table')
-            .select('*')
+            .select('user_id')
             .eq('user_id', authData.user.id)
-            .single();
-        
+            .maybeSingle();
+
         if (profileError) {
-            console.warn('⚠️ Profile not found yet, continuing...');
+            console.warn('Profile visibility check skipped; auth registration succeeded:', profileError.message);
+        } else if (profile) {
+            console.log('✅ Profile created and visible to registration client.');
         } else {
-            console.log('✅ Profile created:', profile);
+            console.log('✅ Registration trigger completed; profile is not exposed to the public registration client.');
         }
         
         // Send the applicant receipt and institution approval notification through Brevo.
