@@ -2311,7 +2311,11 @@ executeLogin: async function(identifier, password) {
                     refresh_token: usernameResult.data.refresh_token
                 });
                 authData = {
-                    user: sessionResult.data?.user || sessionResult.data?.session?.user || usernameResult.data.user
+                    user: sessionResult.data?.user || sessionResult.data?.session?.user || usernameResult.data.user,
+                    // Preserve the refreshable session produced by setSession.
+                    // The previous code kept only the user object, which made
+                    // username/staff-ID logins fail the secure-token check.
+                    session: sessionResult.data?.session || null
                 };
                 authError = sessionResult.error;
             }
