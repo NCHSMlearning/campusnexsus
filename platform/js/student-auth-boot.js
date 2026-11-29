@@ -285,15 +285,28 @@ async function initializeApp() {
                 .maybeSingle();
             if (institutionError) throw institutionError;
             if (!institution) throw new Error('The institution linked to this student account could not be found.');
-            if (String(institution.status || '').toLowerCase() === 'suspended') {
+            if (String(institution.status || '').toLowerCase() !== 'active') {
+                await studentSupabase.auth.signOut({ scope: 'local' });
                 showStudentPortalBootError(
                     'Institution portal unavailable',
-                    'This institution is currently suspended. Please contact your institution administrator.'
+                    'This institution is not currently active. Please contact your institution administrator.'
                 );
                 return;
             }
 
             const schoolCode = String(institution.school_code || institution.short_code || '').trim();
+            const { data: lmsAccess, error: lmsAccessError } = await studentSupabase.rpc(
+                'check_institution_portal_login',
+                { p_school_code: schoolCode, p_product: 'lms' }
+            );
+            if (lmsAccessError || !lmsAccess?.enabled) {
+                await studentSupabase.auth.signOut({ scope: 'local' });
+                showStudentPortalBootError(
+                    'LMS login is disabled',
+                    lmsAccess?.message || 'Your institution has disabled LMS login. Examination Login remains separate if enabled. Contact your institution administrator.'
+                );
+                return;
+            }
             const requestedCode = String(
                 new URLSearchParams(window.location.search).get('school_code') ||
                 new URLSearchParams(window.location.search).get('institution_code') || ''
