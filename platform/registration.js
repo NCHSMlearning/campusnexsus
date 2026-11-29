@@ -296,6 +296,10 @@ async function initializeInstitutionRegistration() {
         resolvedInstitutionContext = context;
         renderInstitutionContextBanner(context, form);
         updateRegistrationSchoolCodeUrl(context.school_code);
+        document.documentElement.dataset.institutionId = context.institution_id || '';
+        document.documentElement.dataset.schoolCode = context.school_code || '';
+        document.documentElement.dataset.institutionName = context.institution_name || '';
+        updateIntakePreview();
         gate.remove();
         form.hidden = false;
         form.style.display = originalFormDisplay || '';
@@ -1015,35 +1019,58 @@ function updateProgress() {
 // INTAKE PREVIEW
 // ============================================
 // ============================================
+function isNyanchwaSemesterProgramme(programCode) {
+    const context = resolvedInstitutionContext || {};
+    const params = new URLSearchParams(window.location.search);
+    const codes = [context.school_code, context.short_code, context.admission_prefix,
+        params.get('school_code'), params.get('institution_code')]
+        .map(value => String(value || '').trim().toUpperCase());
+    const isNyanchwa = String(context.institution_id || context.id || '').toLowerCase() === '2b11a73a-6634-4a86-abfe-b712a4e222f9' ||
+        codes.some(code => ['102','NYANCHWA','NASHS'].includes(code)) ||
+        String(context.institution_name || context.name || '').toUpperCase().includes('NYANCHWA');
+    const option = document.getElementById('program_type')?.selectedOptions?.[0];
+    const code = String(programCode || '').trim().toUpperCase();
+    const name = String(option?.textContent || option?.dataset?.desc || '').toLowerCase();
+    const category = String(option?.dataset?.category || '').toLowerCase();
+    return isNyanchwa && (['DCHN','KRCHN'].includes(code) || /nurs/.test(category) ||
+        /community health nursing|registered community health nursing/.test(name));
+}
+
 function updateIntakePreview() {
-    const program = document.getElementById('program_type').value;
-    const isDCHN = program === 'DCHN';
-    const isTVET = program && program !== '' && program !== 'DCHN';
-    
-    if (isDCHN) {
-        document.getElementById('krchn-intake').classList.remove('hidden');
-        document.getElementById('tvet-intake').classList.add('hidden');
-        const year = document.getElementById('krchn_intake_year').value || '2026';
-        document.getElementById('krchnDisplay').textContent = `March ${year}`;
-    } else if (isTVET) {
-        document.getElementById('krchn-intake').classList.add('hidden');
-        document.getElementById('tvet-intake').classList.remove('hidden');
-        const month = document.getElementById('tvet_intake_month').value || '03';
-        const year = document.getElementById('tvet_intake_year').value || '2026';
-        const monthNames = {
-            '01': 'January', '02': 'February', '03': 'March', '04': 'April',
-            '05': 'May', '06': 'June', '07': 'July', '08': 'August',
-            '09': 'September', '10': 'October', '11': 'November', '12': 'December'
-        };
-        let displayYear = year;
-        if (year.length === 2) {
-            displayYear = '20' + year;
-        }
-        document.getElementById('tvetDisplay').textContent = `${monthNames[month] || month} ${displayYear} Intake`;
-    } else {
-        document.getElementById('krchn-intake').classList.add('hidden');
-        document.getElementById('tvet-intake').classList.add('hidden');
+    const program = document.getElementById('program_type')?.value || '';
+    const selected = document.getElementById('program_type')?.selectedOptions?.[0];
+    const isNursing = ['DCHN','KRCHN'].includes(String(program).toUpperCase()) ||
+        /nurs|krchn/.test(String(selected?.dataset?.category || '').toLowerCase()) ||
+        /community health nursing/.test(String(selected?.textContent || '').toLowerCase());
+    const isSemester = isNyanchwaSemesterProgramme(program);
+    const nursing = document.getElementById('krchn-intake');
+    const tvet = document.getElementById('tvet-intake');
+    const semesterField = document.getElementById('nyanchwa-semester-field');
+    if (nursing) nursing.classList.toggle('hidden', !isNursing);
+    if (tvet) tvet.classList.toggle('hidden', !program || isNursing);
+    if (semesterField) semesterField.style.display = isSemester ? 'block' : 'none';
+
+    if (isNursing) {
+        const label = nursing?.querySelector('label');
+        const help = nursing?.querySelector('.help-text');
+        if (label) label.innerHTML = '<i data-feather="calendar"></i> ' + (isSemester ? 'Academic Year' : 'Intake Year');
+        if (help) help.textContent = isSemester ? 'Select the academic year, then choose the semester.' : 'Nursing intake (March intake each year)';
+        const year = document.getElementById('krchn_intake_year')?.value || '';
+        const semester = document.getElementById('nyanchwa_semester')?.value || '';
+        const display = document.getElementById('krchnDisplay');
+        if (display) display.textContent = isSemester
+            ? (year ? 'Academic Year ' + year + (semester ? ' · Semester ' + semester : '') : 'Select academic year and semester')
+            : 'March ' + (year || '2026');
+        const semesterDisplay = document.getElementById('nyanchwaSemesterDisplay');
+        if (semesterDisplay) semesterDisplay.textContent = semester ? 'Semester ' + semester : 'Choose a semester';
+    } else if (program) {
+        const month = document.getElementById('tvet_intake_month')?.value || '03';
+        const year = document.getElementById('tvet_intake_year')?.value || '2026';
+        const names = {'01':'January','02':'February','03':'March','04':'April','05':'May','06':'June','07':'July','08':'August','09':'September','10':'October','11':'November','12':'December'};
+        const display = document.getElementById('tvetDisplay');
+        if (display) display.textContent = (names[month] || month) + ' ' + year + ' Intake';
     }
+    if (typeof feather !== 'undefined') feather.replace();
 }
 
 function getDisplayIntake(program, year, month) {
