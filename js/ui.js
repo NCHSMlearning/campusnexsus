@@ -1750,7 +1750,8 @@ class UIModule {
                 });
                 Object.keys(localStorage).filter(key => /^sb-.+-auth-token$/.test(key))
                     .forEach(key => localStorage.removeItem(key));
-                sessionStorage.clear();
+                // Keep the selected institution context so native PIN/biometric
+                // sign-in can still verify the account against the chosen campus.
             } catch (_) {}
             window.location.replace('/login');
         }

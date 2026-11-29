@@ -107,7 +107,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
           } catch (fallbackError) { console.error('Local sign-out fallback failed:', fallbackError); }
         } finally {
           try {
+            const institutionContext = sessionStorage.getItem('campus_nexus_institution_context');
             sessionStorage.clear();
+            if (institutionContext) sessionStorage.setItem('campus_nexus_institution_context', institutionContext);
             Object.keys(localStorage).filter(key => /^sb-.+-auth-token$/.test(key))
               .forEach(key => localStorage.removeItem(key));
             ['currentUserId','currentUserProfile','userProfile','staffSession','session_id','session_expires']

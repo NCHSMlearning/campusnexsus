@@ -925,7 +925,8 @@ class Database {
             try {
                 this.clearUserState();
                 this.clearCache();
-                sessionStorage.clear();
+                // Preserve the selected campus context for native quick-unlock validation.
+                ['session_id','session_expires','staffSession'].forEach(key => sessionStorage.removeItem(key));
                 Object.keys(localStorage).filter(key => /^sb-.+-auth-token$/.test(key))
                     .forEach(key => localStorage.removeItem(key));
             } catch (_) {}
