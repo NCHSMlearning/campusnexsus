@@ -1873,7 +1873,7 @@ document.getElementById('register-form').addEventListener('submit', async functi
             const { error: photoUploadError } = await sb.storage.from('user-documents').upload(photoPath, photoFile, { upsert: true, cacheControl: '31536000', contentType: photoFile.type });
             if (photoUploadError) throw new Error('Profile photo upload failed: ' + photoUploadError.message);
             const { data: savedPhoto, error: photoUpdateError } = await sb.from('consolidated_user_profiles_table')
-                .update({ profile_photo_url: photoPath, passport_url: photoPath, avatar_url: photoPath, updated_at: new Date().toISOString() })
+                .update({ profile_photo_url: photoPath, passport_url: photoPath, updated_at: new Date().toISOString() })
                 .eq('user_id', userId).eq('institution_id', resolvedInstitutionContext.institution_id)
                 .select('user_id').maybeSingle();
             if (photoUpdateError) throw new Error('Photo uploaded but profile reference could not be saved: ' + photoUpdateError.message);
