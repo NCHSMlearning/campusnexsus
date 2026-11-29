@@ -238,3 +238,10 @@ test('successful PIN and fingerprint setup continues into the authenticated port
  assert.match(js,/close\('continue'\)/);
  assert.doesNotMatch(js,/close\('restart'\)/);
 });
+
+test('first-time Android setup visibly presents the Set up PIN action instead of an empty dialog',()=>{
+ const auth=fs.readFileSync(path.join(root,'www/native-auth.js'),'utf8');
+ assert.match(auth,/cn-setup-choice'\)\.hidden = false/);
+ assert.match(auth,/Set up PIN/);
+ assert.match(auth,/Enable fingerprint sign-in/);
+});
