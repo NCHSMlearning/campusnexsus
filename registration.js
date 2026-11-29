@@ -27,6 +27,7 @@ let generatedStudentNumber = '';
 let termsAccepted = false;
 let studentIdCheckTimeout = null;
 let studentIdCheckInProgress = false;
+let studentIdCheckSequence = 0;
 let emailCheckTimeout = null;
 let emailCheckInProgress = false;
 let emailCheckSequence = 0;
@@ -750,29 +751,22 @@ function validateStudentId(studentId) {
 // CHECK IF STUDENT ID EXISTS (DUPLICATE CHECK)
 // ============================================
 async function checkStudentIdExists(studentId) {
-    if (!studentId || studentId.trim() === '') return false;
-    
-    const validation = validateStudentId(studentId);
-    const sanitized = sanitizeInput(validation.valid ? (validation.canonical || validation.display) : normalizeStudentIdInput(studentId)).toUpperCase();
-    
-    try {
-        const { data, error } = await sb
-            .from('consolidated_user_profiles_table')
-            .select('student_id')
-            .eq('student_id', sanitized)
-            .eq('institution_id', resolvedInstitutionContext?.institution_id)
-            .maybeSingle();
-        
-        if (error) {
-            console.error('Error checking student ID:', error);
-            return false;
-        }
-        
-        return !!data;
-    } catch (error) {
-        console.error('Error checking student ID:', error);
-        return false;
+    const normalized = normalizeStudentIdInput(studentId);
+    if (!normalized) throw new Error('Enter a registration number before checking.');
+
+    // One indexed/server-side RPC checks the whole Campus Nexus database,
+    // including Auth metadata, both profile tables, students and pending uploads.
+    const { data, error } = await sb.rpc('check_registration_number_exists', {
+        p_student_number: normalized
+    });
+    if (error) {
+        console.error('Global registration-number check failed:', error);
+        throw new Error('Could not verify this registration number against the database. Please try again.');
     }
+    if (typeof data !== 'boolean') {
+        throw new Error('The registration-number check returned an invalid response.');
+    }
+    return data;
 }
 
 // ============================================
@@ -1758,24 +1752,12 @@ document.getElementById('register-form').addEventListener('submit', async functi
                 throw new Error('Your student ID programme code does not match the programme selected above.');
             }
             
-            // CHECK FOR DUPLICATE STUDENT ID - JUST LIKE EMAIL CHECK
-            // This prevents two students from registering with the same ID
-            try {
-                const exists = await checkStudentIdExists(student_id_number);
-                if (exists) {
-                    throw new Error('This Student ID is already registered. Please check your ID or contact administration.');
-                }
-                // If ID doesn't exist, it's OK - allow registration
-                console.log('✅ Student ID is available:', student_id_number);
-            } catch (error) {
-                // If error is about duplicate, rethrow it
-                if (error.message.includes('already registered')) {
-                    throw error;
-                }
-                // For other errors (like network issues), log but continue
-                console.warn('⚠️ Could not verify Student ID uniqueness:', error.message);
-                // Don't block registration if we can't check - let the database handle it
+            // Mandatory global duplicate check: fail closed if the database cannot verify uniqueness.
+            const registrationNumberExists = await checkStudentIdExists(student_id_number);
+            if (registrationNumberExists) {
+                throw new Error('This registration number already exists in Campus Nexus. Please contact your institution if you believe this is incorrect.');
             }
+            console.log('✅ Registration number verified globally:', student_id_number);
             
             if (!program_type) throw new Error('Please select a programme offered by your institution.');
             const selectedProgram = document.getElementById('program_type')?.selectedOptions?.[0];
@@ -2037,7 +2019,89 @@ document.addEventListener('DOMContentLoaded', function() {
     
     // ============================================
     // STUDENT ID REAL-TIME VALIDATION
-    // ============================================
+    const studentIdInput = document.getElementById('student_id_number');
+    const studentIdStatus = document.getElementById('student-id-status');
+
+    if (studentIdInput && studentIdStatus) {
+        studentIdInput.addEventListener('input', function() {
+            if (this.dataset.generated === 'true') {
+                studentIdStatus.textContent = '✅ Auto-generated registration number — will be checked before submission';
+                studentIdStatus.className = 'help-text valid';
+                this.style.borderColor = '#10b981';
+                this.dataset.valid = 'pending-final-check';
+                return;
+            }
+
+            const input = this;
+            const value = normalizeStudentIdInput(input.value);
+            const sequence = ++studentIdCheckSequence;
+            if (studentIdCheckTimeout) clearTimeout(studentIdCheckTimeout);
+
+            if (!value) {
+                studentIdStatus.textContent = '';
+                studentIdStatus.className = 'help-text';
+                input.style.borderColor = '#e2e8f0';
+                input.dataset.valid = '';
+                return;
+            }
+            if (containsSQLInjection(value)) {
+                studentIdStatus.textContent = '❌ Invalid characters detected';
+                studentIdStatus.className = 'help-text invalid';
+                input.style.borderColor = '#DC2626';
+                input.dataset.valid = 'false';
+                return;
+            }
+
+            const validation = validateStudentId(value);
+            if (!validation.valid) {
+                studentIdStatus.textContent = '❌ ' + validation.message;
+                studentIdStatus.className = 'help-text invalid';
+                input.style.borderColor = '#DC2626';
+                input.dataset.valid = 'false';
+                return;
+            }
+
+            if (selectedStudentType !== 'continuing') {
+                studentIdStatus.textContent = '✅ Valid registration number format';
+                studentIdStatus.className = 'help-text valid';
+                input.style.borderColor = '#10b981';
+                input.dataset.valid = 'format-valid';
+                return;
+            }
+
+            studentIdStatus.textContent = '⏳ Checking across Campus Nexus...';
+            studentIdStatus.className = 'help-text checking';
+            input.style.borderColor = '#f59e0b';
+            input.dataset.valid = 'checking';
+
+            studentIdCheckTimeout = setTimeout(async () => {
+                try {
+                    const exists = await checkStudentIdExists(value);
+                    if (sequence !== studentIdCheckSequence ||
+                        normalizeStudentIdInput(input.value) !== value) return;
+
+                    if (exists) {
+                        studentIdStatus.textContent = '❌ This registration number already exists.';
+                        studentIdStatus.className = 'help-text invalid';
+                        input.style.borderColor = '#DC2626';
+                        input.dataset.valid = 'false';
+                    } else {
+                        studentIdStatus.textContent = '✅ Registration number available across Campus Nexus.';
+                        studentIdStatus.className = 'help-text valid';
+                        input.style.borderColor = '#10b981';
+                        input.dataset.valid = 'true';
+                    }
+                } catch (error) {
+                    if (sequence !== studentIdCheckSequence) return;
+                    console.error('Registration number check failed:', error);
+                    studentIdStatus.textContent = '⚠️ Could not verify number. Registration will be blocked until verified.';
+                    studentIdStatus.className = 'help-text warning';
+                    input.dataset.valid = 'unknown';
+                }
+            }, 300);
+        });
+    }
+   // ============================================
     const studentIdInput = document.getElementById('student_id_number');
     const studentIdStatus = document.getElementById('student-id-status');
     
