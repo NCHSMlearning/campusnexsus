@@ -399,6 +399,7 @@
       return false;
     };
     window.addEventListener('campusnexus:login-success', () => {
+      bindLoginClient();
       persistCurrentSession().catch(error => console.warn('Campus Nexus login session save failed:', error));
     });
     bindLoginClient();
