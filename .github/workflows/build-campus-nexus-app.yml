@@ -27,7 +27,7 @@ permissions:
 
 concurrency:
   group: campus-nexus-android-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build-android:
