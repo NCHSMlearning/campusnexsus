@@ -455,6 +455,9 @@ async function initializeInstitutionRegistration() {
         // programme list has finished loading. This prevents users reaching
         // Academic Information with an empty, still-disabled programme field.
         const programCount = await loadInstitutionPrograms(context);
+        // Programme options now exist in the select. Re-run calendar detection
+        // only after institution and programme metadata have both been loaded.
+        updateIntakePreview();
         if (!programCount) {
             const status = document.createElement('p');
             status.id = 'registration-program-load-status';
