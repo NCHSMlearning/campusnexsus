@@ -1222,10 +1222,12 @@ function updateIntakePreview() {
         : 'Nursing intake (March intake each year)';
 
     if (semesterField) {
-        semesterField.hidden = false;
-        semesterField.classList.remove('hidden');
-        semesterField.style.display = isSemester ? 'block' : 'none';
-        semesterField.style.visibility = isSemester ? 'visible' : 'hidden';
+        // Academic year and semester are both visible for Nyanchwa nursing.
+        // Do not depend on a CSS .hidden class or a stale inline display value.
+        semesterField.hidden = !isSemester;
+        semesterField.classList.toggle('hidden', !isSemester);
+        semesterField.style.removeProperty('visibility');
+        semesterField.style.setProperty('display', isSemester ? 'block' : 'none', 'important');
     }
     if (semesterSelect) {
         semesterSelect.disabled = !isSemester;
@@ -1238,11 +1240,19 @@ function updateIntakePreview() {
     const preview = nursingSection?.querySelector('.intake-preview:last-child');
     const yearDisplay = document.getElementById('krchnDisplay');
     if (isSemester) {
+        // Hide only the March-specific preview; retain the academic year selector.
+        if (preview) {
+            preview.style.setProperty('display', 'none', 'important');
+            preview.hidden = true;
+        }
         if (yearDisplay) yearDisplay.textContent = year || 'Choose academic year';
-        if (preview) preview.textContent = '📅 Selected academic year: ' + (year || 'Choose year');
         const semDisplay = document.getElementById('nyanchwaSemesterDisplay');
         if (semDisplay) semDisplay.textContent = semesterSelect?.value ? 'Semester ' + semesterSelect.value : 'Choose a semester';
     } else if (isNursing) {
+        if (preview) {
+            preview.hidden = false;
+            preview.style.removeProperty('display');
+        }
         if (yearDisplay) yearDisplay.textContent = 'March ' + (year || '2026');
         if (preview) preview.textContent = '📅 Selected intake: March ' + (year || '2026');
     }
