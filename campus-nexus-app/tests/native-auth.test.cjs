@@ -74,7 +74,7 @@ test('Android first-login setup is offered after secure session persistence and 
  assert.doesNotMatch(auth,/if\(cap\.hasPin\)return 'continue'/);
  assert.match(auth,/campusnexus:native-auth-ready/);
  assert.doesNotMatch(login,/setTimeout\(finish, 18000\)/);
- assert.match(auth,/return 'restart'/);
+ assert.match(auth,/close\('continue'\)/);
  assert.match(auth,/CampusNexusSecureLogout/);
 });
 
