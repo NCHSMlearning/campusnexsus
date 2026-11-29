@@ -72,12 +72,7 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Run app configuration tests
-        if: github.ref == 'refs/heads/native/existing-campus-app'
-        run: node --test tests/app-config.test.cjs
-
       - name: Run full app test suite
-        if: github.ref != 'refs/heads/native/existing-campus-app'
         run: npm test
 
       - name: Create Android project
