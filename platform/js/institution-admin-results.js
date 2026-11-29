@@ -57,7 +57,7 @@
     ["iaPMTotalMarks","iaPMStudents","iaPMPassed","iaPMFailed","iaPMCount","iaPMUnpublished","iaPMRetakes"].forEach(id=>{const el=$(id);if(el)el.textContent="Loading…";});
     if(body){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=8;td.className="ia-approval-loading";td.textContent="Loading marks for this institution…";tr.append(td);body.replaceChildren(tr);}
     try {
-      const all=[];let offset=0,batch=[];
+      let all=[];let offset=0,batch=[];
       do {
         const {data,error}=await db().from("student_marks")
           .select("*")
@@ -152,7 +152,7 @@
     const meAverage=meScored.length?meScored.reduce((a,x)=>a+x.score,0)/meScored.length:0;
     const meUnits=new Set(meRows.map(r=>r.subject_name).filter(Boolean));
     const pmYear=$("iaPMYear")?.value||"all",pmProgram=$("iaPMProgram")?.value||"all",pmBlock=$("iaPMBlock")?.value||"all",pmSubject=$("iaPMSubject")?.value||"all";
-    const pmFilter=r=>matches(r,"iaPMSearch")&&(pmYear==="all"||String(r.academic_year||"")===pmYear)&&(pmBlock==="all"||String(r.block||"")===pmBlock)&&(pmSubject==="all"||String(r.subject_name||"")===pmSubject)&&(pmProgram==="all"||String(r.program||"").toLowerCase()===pmProgram.toLowerCase()||(pmProgram==="TVET"&&String(r.program||"").trim().toUpperCase()!=="KRCHN")));
+    const pmFilter=r=>matches(r,"iaPMSearch")&&(pmYear==="all"||String(r.academic_year||"")===pmYear)&&(pmBlock==="all"||String(r.block||"")===pmBlock)&&(pmSubject==="all"||String(r.subject_name||"")===pmSubject)&&(pmProgram==="all"||String(r.program||"").toLowerCase()===pmProgram.toLowerCase()||(pmProgram==="TVET"&&String(r.program||"").trim().toUpperCase()!=="KRCHN"));
     // Match Superadmin's Published Marks workspace: overall figures use
     // all approved records in the selected filters, while Published and its
     // results table use only records explicitly released.
