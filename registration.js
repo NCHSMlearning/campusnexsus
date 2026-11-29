@@ -33,6 +33,8 @@ let emailCheckInProgress = false;
 let emailCheckSequence = 0;
 let resolvedInstitutionContext = null;
 let resolvedRegistrationCode = '';
+let selectedAcademicStructure = null;
+let academicStructureRequest = 0;
 
 // ============================================
 // STORED DOCUMENTS DATA
@@ -270,6 +272,10 @@ async function loadInstitutionPrograms(context) {
 
         select.disabled = false;
         select.dataset.loadedFor = context.institution_id;
+        if (!select.dataset.academicStructureBound) {
+            select.addEventListener('change', loadSelectedProgramAcademicStructure);
+            select.dataset.academicStructureBound = 'true';
+        }
         if (hint) hint.textContent = programs.length === 1
             ? '1 active programme available at your institution.'
             : programs.length + ' active programmes available at your institution.';
@@ -1178,27 +1184,66 @@ function ensureNyanchwaSemesterControl() {
         field.id = 'nyanchwa-semester-field';
         field.className = 'form-group';
         field.style.cssText = 'display:none;margin-top:12px;';
-        field.innerHTML = '<label for="nyanchwa_semester">Semester <span style="color:#dc2626">*</span></label><select id="nyanchwa_semester" name="semester"><option value="">-- Select Semester --</option><option value="1">Semester 1</option><option value="2">Semester 2</option></select><div class="help-text">Select the semester for this academic year.</div><div class="intake-preview">Selected: <strong id="nyanchwaSemesterDisplay">Choose a semester</strong></div>';
+        field.innerHTML = '<label for="nyanchwa_semester">Academic Period <span style="color:#dc2626">*</span></label><select id="nyanchwa_semester" name="semester"><option value="">-- Select period --</option></select><div class="help-text">Select the semester for this academic year.</div><div class="intake-preview">Selected: <strong id="nyanchwaSemesterDisplay">Choose a semester</strong></div>';
         const yearSelect = document.getElementById('krchn_intake_year');
         (yearSelect?.parentElement || section).appendChild(field);
     }
     const select = document.getElementById('nyanchwa_semester');
-    if (select) {
-        const selectedSemester = select.value;
-        select.innerHTML = '<option value="">-- Select Semester --</option>' +
-            [1, 2, 3, 4, 5, 6].map(number =>
-                '<option value="' + number + '">Semester ' + number + '</option>'
-            ).join('');
-        if (selectedSemester && Number(selectedSemester) >= 1 && Number(selectedSemester) <= 6) {
-            select.value = selectedSemester;
-        }
-        select.setAttribute('aria-label', 'Select semester, 1 to 6');
-    }
+    if (select && !select.options.length) select.add(new Option('-- Select period --', ''));
     if (select && !select.dataset.bound) {
         select.addEventListener('change', updateIntakePreview);
         select.dataset.bound = 'true';
     }
     return field;
+}
+
+async function loadSelectedProgramAcademicStructure() {
+    const programSelect = document.getElementById('program_type');
+    const programCode = String(programSelect?.value || '').trim();
+    const requestId = ++academicStructureRequest;
+    selectedAcademicStructure = null;
+    const semesterField = ensureNyanchwaSemesterControl();
+    const periodSelect = document.getElementById('nyanchwa_semester');
+    if (periodSelect) {
+        periodSelect.replaceChildren(new Option('-- Loading academic structure --', ''));
+        periodSelect.disabled = true;
+    }
+    if (!programCode || !resolvedInstitutionContext?.institution_id) {
+        updateIntakePreview();
+        return null;
+    }
+    try {
+        const { data, error } = await sb.rpc('get_public_program_academic_structure', {
+            p_institution_id: resolvedInstitutionContext.institution_id,
+            p_program_code: programCode
+        });
+        if (error) throw error;
+        if (requestId !== academicStructureRequest) return null;
+        const structure = Array.isArray(data) ? data[0] : data;
+        if (!structure) throw new Error('No academic structure is configured for this programme.');
+        selectedAcademicStructure = structure;
+        const total = Number(structure.total_periods || 0);
+        if (periodSelect) {
+            periodSelect.replaceChildren(new Option('-- Select ' + (structure.period_label || 'period') + ' --', ''));
+            for (let n = 1; n <= total; n++) {
+                periodSelect.add(new Option((structure.period_label || 'Period') + ' ' + n, String(n)));
+            }
+            periodSelect.disabled = total < 1;
+            periodSelect.setAttribute('aria-label', 'Select ' + (structure.period_label || 'period'));
+        }
+        updateIntakePreview();
+        return structure;
+    } catch (error) {
+        if (requestId !== academicStructureRequest) return null;
+        console.error('Unable to load programme academic structure:', error);
+        if (periodSelect) {
+            periodSelect.replaceChildren(new Option('-- Academic structure unavailable --', ''));
+            periodSelect.disabled = true;
+        }
+        showFeedback('Could not load the academic structure configured for this programme. Please contact the institution administrator.', 'error');
+        updateIntakePreview();
+        return null;
+    }
 }
 
 function updateIntakePreview() {
@@ -1217,7 +1262,9 @@ function updateIntakePreview() {
         String(ctx.short_code || '').toUpperCase() === 'NYANCHWA' ||
         String(ctx.admission_prefix || '').toUpperCase() === 'NASHS' ||
         String(ctx.institution_id || ctx.id || '').toLowerCase() === '2b11a73a-6634-4a86-abfe-b712a4e222f9';
-    const isSemester = Boolean(program && isNursing && isNyanchwa);
+    const structureType = String(selectedAcademicStructure?.structure_type || selectedAcademicStructure?.period_label || '').toLowerCase();
+    const isSemester = Boolean(program && structureType.includes('semester') &&
+        Number(selectedAcademicStructure?.total_periods || 0) > 0);
     const nursingSection = document.getElementById('krchn-intake');
     const tvetSection = document.getElementById('tvet-intake');
     const semesterField = ensureNyanchwaSemesterControl();
@@ -1229,7 +1276,7 @@ function updateIntakePreview() {
     const help = nursingSection?.querySelector('.help-text');
     if (label) label.innerHTML = '<i data-feather="calendar"></i> ' + (isSemester ? 'Academic Year' : 'Intake Year');
     if (help) help.textContent = isSemester
-        ? 'Select the academic year, then choose Semester 1 or Semester 2.'
+        ? 'Select the academic year, then choose the period configured for this programme.'
         : 'Nursing intake (March intake each year)';
 
     if (semesterField) {
@@ -1258,7 +1305,7 @@ function updateIntakePreview() {
         }
         if (yearDisplay) yearDisplay.textContent = year || 'Choose academic year';
         const semDisplay = document.getElementById('nyanchwaSemesterDisplay');
-        if (semDisplay) semDisplay.textContent = semesterSelect?.value ? 'Semester ' + semesterSelect.value : 'Choose a semester';
+        if (semDisplay) semDisplay.textContent = semesterSelect?.value ? (selectedAcademicStructure?.period_label || 'Semester') + ' ' + semesterSelect.value : 'Choose a period';
     } else if (isNursing) {
         if (preview) {
             preview.hidden = false;
@@ -1287,9 +1334,9 @@ function getIntakeData() {
     const year = isNursing
         ? (document.getElementById('krchn_intake_year')?.value || '')
         : (document.getElementById('tvet_intake_year')?.value || '');
-    if (isNyanchwaSemesterProgramme(program)) {
+    if (selectedAcademicStructure && String(selectedAcademicStructure.structure_type || selectedAcademicStructure.period_label || '').toLowerCase().includes('semester')) {
         const semester = document.getElementById('nyanchwa_semester')?.value || '';
-        return { intake_year: year, intake_month: semester ? 'SEM' + semester : '', semester: semester, current_semester: semester, display: year && semester ? 'Academic Year ' + year + ' · Semester ' + semester : '' };
+        return { intake_year: year, intake_month: semester ? 'SEM' + semester : '', semester: semester, current_semester: semester, period_label: selectedAcademicStructure.period_label || 'Semester', display: year && semester ? 'Academic Year ' + year + ' · ' + (selectedAcademicStructure.period_label || 'Semester') + ' ' + semester : '' };
     }
     if (isNursing) return { intake_year: year, intake_month: 'MAR', semester: '', current_semester: '', display: 'March ' + year };
     const month = document.getElementById('tvet_intake_month')?.value || '03';
@@ -1830,7 +1877,7 @@ document.getElementById('register-form').addEventListener('submit', async functi
             
             const intakeData = getIntakeData();
             if (!intakeData.intake_year) throw new Error('Please select your academic/intake year.');
-            if (isNyanchwaSemesterProgramme(program_type) && !intakeData.semester) throw new Error('Please select Semester 1 or Semester 2.');
+            if (selectedAcademicStructure && String(selectedAcademicStructure.structure_type || selectedAcademicStructure.period_label || '').toLowerCase().includes('semester') && !intakeData.semester) throw new Error('Please select your ' + (selectedAcademicStructure.period_label || 'semester') + '.');
         }
         
         // 12. Lecturer-specific validation
