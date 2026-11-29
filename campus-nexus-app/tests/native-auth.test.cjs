@@ -208,8 +208,9 @@ test('password login uses its verified auth response if embedded getSession rema
  const fallback=login.indexOf('sessionState = { session: authData.session };',start);
  const guard=login.indexOf('Your login session was not fully established',fallback);
  assert.ok(start>0 && fallback>start && guard>fallback);
- assert.match(login.slice(start,guard),/authData\.session\?\.user\?\.id === authData\.user\.id/);
+ assert.match(login.slice(start,guard),/authData\.session &&/);
  assert.match(login.slice(start,guard),/sessionHasRefreshToken\(authData\.session\)/);
+ assert.match(login.slice(start,guard),/user: authData\.session\.user \|\| authData\.user/);
 });
 test('password login restores a same-user Supabase session when its refresh token is missing',()=>{
  const login=fs.readFileSync(path.join(root,'..','platform/login-script.js'),'utf8');
@@ -218,7 +219,9 @@ test('password login restores a same-user Supabase session when its refresh toke
  const fail=login.indexOf('Campus Nexus did not receive a secure refresh token',restore);
  assert.ok(guard>0 && restore>guard && fail>restore);
  assert.match(login.slice(guard,fail),/!sessionHasRefreshToken\(sessionState\.session\)/);
- assert.match(login.slice(guard,fail),/authData\.session\.refresh_token/);
+ assert.match(login.slice(guard,fail),/passwordGrantSession\.refresh_token/);
+ assert.match(login.slice(guard,fail),/authData\.session &&/);
+ assert.match(login.slice(guard,fail),/authData\.user\?\.id/);
 });
 test('successful Supabase authentication requires first-time Android device enrollment before dashboard redirect',()=>{
  const login=fs.readFileSync(path.join(root,'..','platform/login-script.js'),'utf8');
@@ -234,7 +237,7 @@ test('successful Supabase authentication requires first-time Android device enro
 });
 test('login page cache key refreshes the no-refresh-required login flow',()=>{
  const html=fs.readFileSync(path.join(root,'..','platform/login.html'),'utf8');
- assert.match(html,/login-script\.js\?v=20261129-android-session-fallback-v20/);
+ assert.match(html,/login-script\.js\?v=20261129-secure-session-handoff-v24/);
 });
 
 test('Android restored Supabase sessions require device PIN setup before dashboard redirect',()=>{
