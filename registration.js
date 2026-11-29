@@ -1933,9 +1933,15 @@ document.getElementById('register-form').addEventListener('submit', async functi
             throw new Error('The institution registration code could not be verified. Please reload the registration link.');
         }
 
+        // A one-time random proof lets the trusted photo endpoint securely persist
+        // the file even when email confirmation means signUp returns no session.
+        const registrationPhotoToken = uploadedDocs.profile_photo
+            ? Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join('')
+            : null;
         let userMetadata = {
             full_name, role, phone, alt_phone, national_id,
             date_of_birth: dob, gender, address, status: 'pending',
+            registration_photo_token: registrationPhotoToken,
             student_type: selectedStudentType,
             school_code: registrationCode,
             institution_code: registrationCode,
@@ -2048,22 +2054,37 @@ document.getElementById('register-form').addEventListener('submit', async functi
         const userId = authData.user.id;
         const uploadPromises = [];
         
-        // Persist profile photos in private storage and save a stable object path.
+        // Persist the selected photo through the trusted registration endpoint.
+        // Public sign-up often has no authenticated session until email confirmation,
+        // so direct Storage/profile writes are correctly rejected by RLS.
         if (uploadedDocs.profile_photo) {
             const photoFile = uploadedDocs.profile_photo;
             if (!['image/jpeg','image/png','image/webp'].includes(photoFile.type)) throw new Error('Profile photo must be JPG, PNG or WebP.');
             if (photoFile.size > 2 * 1024 * 1024) throw new Error('Profile photo must be 2 MB or smaller.');
-            const photoExt = photoFile.type === 'image/png' ? 'png' : photoFile.type === 'image/webp' ? 'webp' : 'jpg';
-            const photoPath = `profiles/${userId}/photo.${photoExt}`;
-            const { error: photoUploadError } = await sb.storage.from('user-documents').upload(photoPath, photoFile, { upsert: true, cacheControl: '31536000', contentType: photoFile.type });
-            if (photoUploadError) throw new Error('Profile photo upload failed: ' + photoUploadError.message);
-            const { data: savedPhoto, error: photoUpdateError } = await sb.from('consolidated_user_profiles_table')
-                .update({ profile_photo_url: photoPath, passport_url: photoPath, updated_at: new Date().toISOString() })
-                .eq('user_id', userId).eq('institution_id', resolvedInstitutionContext.institution_id)
-                .select('user_id').maybeSingle();
-            if (photoUpdateError) throw new Error('Photo uploaded but profile reference could not be saved: ' + photoUpdateError.message);
-            if (!savedPhoto) throw new Error('Photo uploaded but the matching institutional profile was not updated.');
-            console.log('✅ Profile photo stored and linked:', photoPath);
+            const bytes = new Uint8Array(await photoFile.arrayBuffer());
+            let binary = '';
+            for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+                binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+            }
+            const photoDataUrl = 'data:' + photoFile.type + ';base64,' + btoa(binary);
+            const photoResponse = await fetch(SUPABASE_URL + '/functions/v1/registration-profile-photo', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'apikey': SUPABASE_PUBLISHABLE_KEY
+                },
+                body: JSON.stringify({
+                    user_id: userId,
+                    token: registrationPhotoToken,
+                    content_type: photoFile.type,
+                    data_url: photoDataUrl
+                })
+            });
+            const photoResult = await photoResponse.json().catch(() => ({}));
+            if (!photoResponse.ok || !photoResult.success) {
+                throw new Error(photoResult.error || 'Profile photo could not be securely saved. Please upload it again.');
+            }
+            console.log('✅ Profile photo stored and linked:', photoResult.path);
         }
 
         // Upload student documents
