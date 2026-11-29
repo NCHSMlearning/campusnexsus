@@ -65,7 +65,7 @@ test('Android first-login setup is offered after secure session persistence and 
  assert.match(auth,/Enable fingerprint/);
  assert.doesNotMatch(auth,/\$d\('cn-setup-later'\)/);
  assert.match(auth,/Skip fingerprint/);
- assert.doesNotMatch(login,/CampusNexusPostLoginSetup\(authenticatedSession\)/);
+ assert.match(login,/window\.CampusNexusPostLoginSetup\(authenticatedSession\)/);
  assert.match(auth,/panel\.hidden = false/);
  assert.doesNotMatch(auth,/cn_native_quick_setup_skipped/);
  assert.match(auth,/const needsBiometric = !!capability\.hasPin && !!capability\.available && !capability\.biometricEnabled/);
@@ -141,7 +141,7 @@ test('native session persistence receives the exact Supabase session returned by
  assert.match(login,/authSession: sessionState\.session/);
  assert.match(login,/authSession: authenticatedStaffSession/);
  assert.match(login,/nativeSessionSaver\(authenticatedSession\)/);
- assert.doesNotMatch(login,/CampusNexusPostLoginSetup\(authenticatedSession\)/);
+ assert.match(login,/window\.CampusNexusPostLoginSetup\(authenticatedSession\)/);
  assert.match(auth,/persistCurrentSession\(authenticatedSession\)/);
 });
 test('native refresh token bridge rejects empty tokens before calling Android Keystore',()=>{
@@ -210,7 +210,7 @@ test('successful Supabase authentication redirects without waiting for Android P
  const block=login.slice(start,redirect);
  assert.match(block,/Promise\.resolve\(\)/);
  assert.match(block,/nativeSessionSaver\(authenticatedSession\)/);
- assert.doesNotMatch(block,/await |CampusNexusPostLoginSetup|setTimeout/);
+ assert.match(block,/await waitForNativeSetup\(\)/);\n assert.match(block,/window\.CampusNexusPostLoginSetup\(authenticatedSession\)/);\n assert.match(block,/3500/);
 });
 test('login page cache key refreshes the no-refresh-required login flow',()=>{
  const html=fs.readFileSync(path.join(root,'..','platform/login.html'),'utf8');
@@ -219,7 +219,19 @@ test('login page cache key refreshes the no-refresh-required login flow',()=>{
 
 test('Android password login does not wait for native bridge startup before opening the dashboard',()=>{
  const login=fs.readFileSync(path.join(root,'..','platform/login-script.js'),'utf8');
- assert.doesNotMatch(login,/CampusNexusPostLoginSetup\(authenticatedSession\)/);
+ assert.match(login,/window\.CampusNexusPostLoginSetup\(authenticatedSession\)/);
  assert.doesNotMatch(login,/setTimeout\(finish, 18000\)/);
  assert.match(login,/Device security is enrolled from Profile > Security Settings/);
+});
+
+test('Android password login completes PIN enrollment before redirect when native bridge is ready and safely defers only when unavailable',()=>{
+ const login=fs.readFileSync(path.join(root,'..','platform/login-script.js'),'utf8');
+ const setup=login.indexOf('await waitForNativeSetup()');
+ const redirect=login.indexOf('this.redirectToDashboard(safeProfile)',setup);
+ assert.ok(setup>0 && redirect>setup);
+ assert.match(login,/cn_device_security_setup_pending/);
+});
+test('successful PIN and fingerprint setup continues into the authenticated portal without restarting login',()=>{
+ assert.match(js,/close\('continue'\)/);
+ assert.doesNotMatch(js,/close\('restart'\)/);
 });
