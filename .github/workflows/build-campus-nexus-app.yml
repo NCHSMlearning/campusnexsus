@@ -22,6 +22,7 @@ on:
       - "platform/login.html"
       - "platform/login-script.js"
       - "platform/js/native-auth.js"
+      - "platform/js/student-device-security.js"
       - "platform/js/student-auth-boot.js"
       - "examlogin.html"
       - "platform/js/campus-nexus-app-install.js"
