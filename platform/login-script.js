@@ -734,7 +734,12 @@ window.NCHSMLogin = {
             // exactly matches an institution's reserved admin email. The database RPC
             // validates the claim and assigns the institution membership securely.
             try {
-                if (this.supabase?.rpc) {
+                // This invitation-claim RPC is only relevant to accounts whose
+                // verified role is administrative. Running it for every student
+                // or lecturer made an unrelated database round-trip part of the
+                // critical sign-in path and could delay the first dashboard load.
+                const roleMayClaimInstitution = /admin/i.test(String(safeProfile.role || ''));
+                if (this.supabase?.rpc && roleMayClaimInstitution) {
                     const { data: adminClaim, error: adminClaimError } =
                         await this.supabase.rpc('claim_institution_admin_for_current_user');
                     if (!adminClaimError && adminClaim?.assigned) {
