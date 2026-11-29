@@ -285,7 +285,28 @@
         session = current && current.data && current.data.session;
       }
       if (!session || typeof session.refresh_token !== 'string' || session.refresh_token.length < 20) {
-        throw new Error('Campus Nexus could not retrieve the active Supabase refresh token. Please sign in again before enabling PIN or fingerprint.');
+        // Recover from the same Supabase client's persisted session if Android
+        // WebView returns an empty getSession snapshot during iframe sign-in.
+        try {
+          const storage = client.auth.storage;
+          const storageKey = client.auth.storageKey;
+          if (storage && storageKey && typeof storage.getItem === 'function') {
+            const raw = await storage.getItem(storageKey);
+            const stored = typeof raw === 'string' ? JSON.parse(raw) : raw;
+            const candidates = [stored, stored && stored.currentSession, stored && stored.session];
+            const expectedUserId = authenticatedSession && authenticatedSession.user && authenticatedSession.user.id;
+            const recovered = candidates.find(candidate =>
+              candidate && typeof candidate.refresh_token === 'string' && candidate.refresh_token.length >= 20 &&
+              (!expectedUserId || !candidate.user || candidate.user.id === expectedUserId)
+            );
+            if (recovered) session = recovered;
+          }
+        } catch (storageError) {
+          console.warn('Supabase persisted-session recovery was unavailable:', storageError && storageError.message || storageError);
+        }
+      }
+      if (!session || typeof session.refresh_token !== 'string' || session.refresh_token.length < 20) {
+        throw new Error('Campus Nexus could not retrieve the active Supabase refresh token from the live session or its configured storage. Please sign in again before enabling PIN or fingerprint.');
       }
       await plugin.saveSession({ refreshToken: session.refresh_token });
       await updateQuickUnlockState();
