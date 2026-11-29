@@ -2126,62 +2126,63 @@ verifyStaffLogin: async function(identifier, password) {
 // EXECUTE LOGIN - OPTIMIZED
 // ============================================
 enforceInstitutionLmsAccess: async function(profile) {
-    const role = String(profile?.role || '').trim().toLowerCase().replace(/[\\s-]+/g, '_');
+    const role = String(profile?.role || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
     if (!['student','lecturer','staff'].includes(role)) return true;
-    if (!this.supabase?.rpc) throw new Error('Institution LMS access could not be verified. Please refresh and try again.');
+    try {
+        if (!this.supabase?.rpc) throw new Error('Institution LMS access could not be verified. Please refresh and try again.');
 
-    const params = new URLSearchParams(window.location.search);
-    const selectedCode = String(
-        params.get('school_code') ||
-        sessionStorage.getItem('campus_nexus_school_code') ||
-        profile?.school_code ||
-        profile?.institution_code ||
-        ''
-    ).trim();
-    let institutionId = String(profile?.institution_id || '').trim();
-    let schoolCode = selectedCode;
+        const params = new URLSearchParams(window.location.search);
+        const schoolCode = String(
+            params.get('school_code') ||
+            sessionStorage.getItem('campus_nexus_school_code') ||
+            profile?.school_code ||
+            profile?.institution_code ||
+            ''
+        ).trim();
+        let institutionId = String(profile?.institution_id || '').trim();
 
-    if (!institutionId && schoolCode) {
-        const { data: context, error } = await this.supabase.rpc(
-            'resolve_institution_registration_context',
-            { p_code: schoolCode, p_host: null }
-        );
-        if (error || !context?.institution_id) {
-            throw new Error('Your institution could not be verified. Contact your institution administrator.');
+        if (!institutionId && schoolCode) {
+            const { data: context, error } = await this.supabase.rpc(
+                'resolve_institution_registration_context',
+                { p_code: schoolCode, p_host: null }
+            );
+            if (error || !context?.institution_id) {
+                throw new Error('Your institution could not be verified. Contact your institution administrator.');
+            }
+            institutionId = String(context.institution_id);
         }
-        institutionId = String(context.institution_id);
-    }
+        if (!institutionId) {
+            throw new Error('Your account is not linked to an institution. Contact your institution administrator.');
+        }
 
-    if (!institutionId) {
-        throw new Error('Your account is not linked to an institution. Contact your institution administrator.');
-    }
+        const { data: institution, error: institutionError } = await this.supabase
+            .from('institutions')
+            .select('id,school_code,status')
+            .eq('id', institutionId)
+            .maybeSingle();
+        if (institutionError || !institution?.id || !institution?.school_code) {
+            throw new Error('Your institution could not be verified. LMS access is paused for security.');
+        }
+        if (schoolCode && schoolCode.toLowerCase() !== String(institution.school_code).toLowerCase()) {
+            throw new Error('This account does not belong to the selected institution.');
+        }
 
-    const { data: institution, error: institutionError } = await this.supabase
-        .from('institutions')
-        .select('id,school_code,status')
-        .eq('id', institutionId)
-        .maybeSingle();
-    if (institutionError || !institution?.id || !institution?.school_code) {
-        throw new Error('Your institution could not be verified. LMS access is paused for security.');
+        const { data: access, error: accessError } = await this.supabase.rpc(
+            'check_institution_portal_login',
+            { p_school_code: institution.school_code, p_product: 'lms' }
+        );
+        if (accessError) {
+            console.error('[Campus Nexus] LMS login entitlement check failed:', accessError);
+            throw new Error('LMS access could not be verified. Please try again or contact your institution administrator.');
+        }
+        if (!access?.enabled) {
+            throw new Error(access?.message || 'LMS login is disabled for your institution. Use Examination Login if it is enabled.');
+        }
+        return true;
+    } catch (error) {
+        try { await this.supabase?.auth?.signOut({ scope: 'local' }); } catch (_) {}
+        throw error;
     }
-    if (schoolCode && schoolCode.toLowerCase() !== String(institution.school_code).toLowerCase()) {
-        throw new Error('This account does not belong to the selected institution.');
-    }
-
-    const { data: access, error: accessError } = await this.supabase.rpc(
-        'check_institution_portal_login',
-        { p_school_code: institution.school_code, p_product: 'lms' }
-    );
-    if (accessError) {
-        console.error('[Campus Nexus] LMS login entitlement check failed:', accessError);
-        await this.supabase.auth.signOut({ scope: 'local' });
-        throw new Error('LMS access could not be verified. Please try again or contact your institution administrator.');
-    }
-    if (!access?.enabled) {
-        await this.supabase.auth.signOut({ scope: 'local' });
-        throw new Error(access?.message || 'LMS login is disabled for your institution. Use Examination Login if it is enabled.');
-    }
-    return true;
 },
 
 executeLogin: async function(identifier, password) {
