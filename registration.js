@@ -29,6 +29,7 @@ let studentIdCheckTimeout = null;
 let studentIdCheckInProgress = false;
 let emailCheckTimeout = null;
 let emailCheckInProgress = false;
+let emailCheckSequence = 0;
 let resolvedInstitutionContext = null;
 let resolvedRegistrationCode = '';
 
@@ -778,25 +779,25 @@ async function checkStudentIdExists(studentId) {
 // CHECK EMAIL EXISTS (DUPLICATE CHECK)
 // ============================================
 async function checkEmailExists(email) {
-    if (!email || email.length < 5) return false;
-    
-    const sanitized = sanitizeInput(email);
-    
-    try {
-        const { data: profileData, error: profileError } = await sb
-            .from('consolidated_user_profiles_table')
-            .select('email')
-            .eq('email', sanitized)
-            .maybeSingle();
-        if (profileError) {
-            console.error('Profile check error:', profileError);
-            return false;
-        }
-        return !!profileData;
-    } catch (error) {
-        console.error('Error checking email:', error);
-        return false;
+    const normalizedEmail = String(email || '').trim().toLowerCase();
+    if (!normalizedEmail || normalizedEmail.length < 5) {
+        throw new Error('Enter a valid email address before checking availability.');
     }
+
+    // This RPC checks Supabase Auth and all registration/profile/personnel tables
+    // globally, not just the current institution or one profile table.
+    const { data, error } = await sb.rpc('check_registration_email_exists', {
+        p_email: normalizedEmail
+    });
+
+    if (error) {
+        console.error('Global email duplicate check failed:', error);
+        throw new Error('We could not verify this email against the registration database. Please try again.');
+    }
+    if (typeof data !== 'boolean') {
+        throw new Error('The registration database returned an invalid email-check response.');
+    }
+    return data;
 }
 
 // ============================================
@@ -2166,52 +2167,55 @@ document.addEventListener('DOMContentLoaded', function() {
     // EMAIL VALIDATION (DUPLICATE CHECK)
     // ============================================
     document.getElementById('email').addEventListener('input', function() {
-        const email = this.value.trim();
+        const input = this;
+        const email = input.value.trim().toLowerCase();
         const emailStatus = document.getElementById('email-status');
-        
+        const requestSequence = ++emailCheckSequence;
+
         if (emailCheckTimeout) clearTimeout(emailCheckTimeout);
-        
+
         if (email) {
             const validation = isValidEmail(email);
             if (!validation.valid) {
                 emailStatus.textContent = `❌ ${validation.message}`;
                 emailStatus.style.color = '#DC2626';
-                this.style.borderColor = '#DC2626';
+                input.style.borderColor = '#DC2626';
                 return;
             }
         }
-        
+
         if (email.length < 5) {
             emailStatus.textContent = '';
-            this.style.borderColor = '#e2e8f0';
+            input.style.borderColor = '#e2e8f0';
             return;
         }
-        
-        emailStatus.textContent = '⏳ Checking if email is available...';
+
+        emailStatus.textContent = '⏳ Checking all institutional and platform records...';
         emailStatus.style.color = '#f59e0b';
-        this.style.borderColor = '#f59e0b';
-        
+        input.style.borderColor = '#f59e0b';
+
         emailCheckTimeout = setTimeout(async () => {
-            if (emailCheckInProgress) return;
-            emailCheckInProgress = true;
-            
             try {
                 const exists = await checkEmailExists(email);
+                // Ignore stale responses when the user has since edited the address.
+                if (requestSequence !== emailCheckSequence ||
+                    input.value.trim().toLowerCase() !== email) return;
+
                 if (exists) {
-                    emailStatus.textContent = '❌ Email already registered. Please use a different email.';
+                    emailStatus.textContent = '❌ Email already exists in Campus Nexus. Use another email or sign in.';
                     emailStatus.style.color = '#DC2626';
-                    this.style.borderColor = '#DC2626';
+                    input.style.borderColor = '#DC2626';
                 } else {
-                    emailStatus.textContent = '✅ Email available!';
+                    emailStatus.textContent = '✅ Email available across the registration database.';
                     emailStatus.style.color = '#10b981';
-                    this.style.borderColor = '#10b981';
+                    input.style.borderColor = '#10b981';
                 }
             } catch (error) {
+                if (requestSequence !== emailCheckSequence) return;
                 console.error('Email check failed:', error);
-                emailStatus.textContent = '⚠️ Could not verify email';
+                emailStatus.textContent = '⚠️ Email could not be verified. Registration will remain blocked until the check succeeds.';
                 emailStatus.style.color = '#f59e0b';
-            } finally {
-                emailCheckInProgress = false;
+                input.style.borderColor = '#f59e0b';
             }
         }, 500);
     });
