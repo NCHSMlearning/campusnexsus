@@ -678,8 +678,17 @@ function validateStudentId(studentId) {
     if (!match) return { valid: false, message: 'Use your institution admission format, e.g. NASHS/NUR/S26/001.' };
 
     const prefix = match[1], program = match[2], intake = match[3], serial = match[4];
-    const expectedPrefix = String(resolvedInstitutionContext?.admission_prefix || (normalizeSchoolCode(resolvedInstitutionContext?.school_code) === '102' ? 'NASHS' : '')).toUpperCase();
-    if (expectedPrefix && prefix !== expectedPrefix) return { valid: false, message: 'The admission prefix does not match your institution.' };
+    // A number returned by the institution-scoped database generator is authoritative.
+    // The registration-context RPC can be stale or omit admission_prefix on older deployments;
+    // do not reject the exact number generated for this form because of that metadata mismatch.
+    const isCurrentGeneratedNumber = selectedStudentType === 'new' &&
+        generatedStudentNumber &&
+        cleaned === normalizeStudentIdInput(generatedStudentNumber);
+    const expectedPrefix = String(resolvedInstitutionContext?.admission_prefix ||
+        (normalizeSchoolCode(resolvedInstitutionContext?.school_code) === '102' ? 'NASHS' : '')).toUpperCase();
+    if (!isCurrentGeneratedNumber && expectedPrefix && prefix !== expectedPrefix) {
+        return { valid: false, message: 'The admission prefix does not match your institution. Please contact the institution administrator to verify its admission prefix.' };
+    }
     if (!/^[A-Z][0-9]{2}$/.test(intake)) return { valid: false, message: 'Use an intake code such as S26.' };
     const canonical = `${prefix}/${program}/${intake}/${serial.padStart(3,'0')}`;
     return { valid: true, canonical, normalized: canonical, program, serial, intake };
@@ -1689,7 +1698,11 @@ document.getElementById('register-form').addEventListener('submit', async functi
             if (!validation.valid) {
                 throw new Error(validation.message);
             }
-            if (validation.program && validation.program !== program_type) {
+            const isCurrentGeneratedNumber = selectedStudentType === 'new' &&
+                generatedStudentNumber &&
+                normalizeStudentIdInput(student_id_number) === normalizeStudentIdInput(generatedStudentNumber);
+            // Generated programme codes may be normalized (e.g. all nursing awards use NUR).
+            if (validation.program && validation.program !== program_type && !isCurrentGeneratedNumber) {
                 throw new Error('Your student ID programme code does not match the programme selected above.');
             }
             
