@@ -265,22 +265,45 @@
       persistCurrentSession().catch(error => console.warn('Campus Nexus initial secure session save failed:', error));
     }
     window.CampusNexusSecureLogout = async function (suppliedClient) {
-      const activeClient = suppliedClient || client;
-      if (!activeClient || !activeClient.auth) return false;
-      const current = await activeClient.auth.getSession();
-      const session = current && current.data && current.data.session;
-      if (session && session.refresh_token) {
-        await plugin.saveSession({ refreshToken: session.refresh_token });
+      const activeClient = suppliedClient || getLoginClient();
+      if (!activeClient || !activeClient.auth) throw new Error('The active sign-in client is unavailable.');
+      let savedRefreshToken = null;
+      try {
+        const current = await activeClient.auth.getSession();
+        const session = current && current.data && current.data.session;
+        savedRefreshToken = session && session.refresh_token || null;
+        if (savedRefreshToken) {
+          // Save the refresh token in Android Keystore BEFORE ending the web session.
+          await plugin.saveSession({ refreshToken: savedRefreshToken });
+        }
+      } catch (error) {
+        console.error('Could not preserve Android quick-login session:', error);
+        throw error;
       }
-      // Remove only this WebView's persisted copy. Do not revoke the
-      // encrypted refresh token held by the Android Keystore plugin.
+      // End the in-memory Supabase session locally. The SIGNED_OUT listener only
+      // refreshes the quick-login UI; it deliberately does not erase Keystore data.
       try {
         if (activeClient.auth.stopAutoRefresh) await activeClient.auth.stopAutoRefresh();
-        const storage = activeClient.auth.storage;
-        const storageKey = activeClient.auth.storageKey;
-        if (storage && storageKey && storage.removeItem) await storage.removeItem(storageKey);
-      } catch (error) { console.warn('Could not clear local web auth state:', error); }
-      return true;
+        const result = await activeClient.auth.signOut({ scope: 'local' });
+        if (result && result.error) throw result.error;
+      } catch (signOutError) {
+        console.warn('Supabase local sign-out fallback:', signOutError);
+        try {
+          const storage = activeClient.auth.storage;
+          const storageKey = activeClient.auth.storageKey;
+          if (storage && storageKey && storage.removeItem) await storage.removeItem(storageKey);
+        } catch (storageError) {
+          console.error('Could not clear local Supabase auth storage:', storageError);
+        }
+      }
+      // Remove legacy portal identity caches; never clear the encrypted native token here.
+      try {
+        ['userProfile','currentUserId','staffSession','lecturerEmail','lecturerActiveTab'].forEach(key => {
+          localStorage.removeItem(key);
+          sessionStorage.removeItem(key);
+        });
+      } catch (_) {}
+      return { success: true, secureSessionPreserved: !!savedRefreshToken };
     };
     // The password login script may initialize its Supabase client after this deferred
     // native script. Re-check it and persist the already-authenticated session once ready.
