@@ -202,28 +202,27 @@ test('student and lecturer sign-in do not wait on the institution-admin invitati
  assert.match(claimBlock,/roleMayClaimInstitution = \/admin\/i/);
  assert.match(claimBlock,/if \(this\.supabase\?\.rpc && roleMayClaimInstitution\)/);
 });
-test('password login uses its verified auth response if embedded getSession remains stale after setSession',()=>{
+test('email password login uses the direct Supabase password-grant tokens as its authoritative session',()=>{
  const login=fs.readFileSync(path.join(root,'..','platform/login-script.js'),'utf8');
- const start=login.indexOf('const sessionHasRefreshToken = value =>');
- const fallback=login.indexOf('const passwordGrantSession = authData.session &&',start);
- const guard=login.indexOf('Your login session was not fully established',fallback);
- assert.ok(start>0 && fallback>start && guard>fallback);
- assert.match(login.slice(fallback,guard),/sessionState = \{ session: passwordGrantSession \};/);
- assert.match(login.slice(fallback,guard),/sessionState = \{\s*session: restored\.data\?\.session/);
- assert.match(login.slice(start,guard),/authData\.session &&/);
- assert.match(login.slice(start,guard),/sessionHasRefreshToken\(authData\.session\)/);
- assert.match(login.slice(start,guard),/user: authData\.session\.user \|\| authData\.user/);
+ const start=login.indexOf("if (identifier.includes('@'))");
+ const grant=login.indexOf('/auth/v1/token?grant_type=password',start);
+ const setSession=login.indexOf('this.supabase.auth.setSession({',grant);
+ const guard=login.indexOf('Your login session was not fully established',setSession);
+ assert.ok(start>0 && grant>start && setSession>grant && guard>setSession);
+ const block=login.slice(start,guard);
+ assert.match(block,/tokenPayload\.access_token/);
+ assert.match(block,/tokenPayload\.refresh_token/);
+ assert.match(block,/session: \{ \.\.\.tokenPayload, user: tokenPayload\.user \}/);
+ assert.match(block,/sdkSession\.data\?\.session\?\.user\?\.id === tokenPayload\.user\.id/);
 });
-test('password login restores a same-user Supabase session when its refresh token is missing',()=>{
+test('password login requires a refreshable session belonging to the authenticated user',()=>{
  const login=fs.readFileSync(path.join(root,'..','platform/login-script.js'),'utf8');
  const guard=login.indexOf('const sessionHasRefreshToken = value =>');
- const restore=login.indexOf('this.supabase.auth.setSession({',guard);
- const fail=login.indexOf('Campus Nexus did not receive a secure refresh token',restore);
- assert.ok(guard>0 && restore>guard && fail>restore);
- assert.match(login.slice(guard,fail),/!sessionHasRefreshToken\(sessionState\.session\)/);
+ const fail=login.indexOf('Campus Nexus did not receive a secure refresh token',guard);
+ assert.ok(guard>0 && fail>guard);
+ assert.match(login.slice(guard,fail),/sessionState\.session\.user\?\.id !== authData\.user\.id/);
+ assert.match(login.slice(guard,fail),/sessionHasRefreshToken\(sessionState\.session\)/);
  assert.match(login.slice(guard,fail),/passwordGrantSession\.refresh_token/);
- assert.match(login.slice(guard,fail),/authData\.session &&/);
- assert.match(login.slice(guard,fail),/authData\.user\?\.id/);
 });
 test('successful Supabase authentication requires first-time Android device enrollment before dashboard redirect',()=>{
  const login=fs.readFileSync(path.join(root,'..','platform/login-script.js'),'utf8');
@@ -239,7 +238,7 @@ test('successful Supabase authentication requires first-time Android device enro
 });
 test('login page cache key refreshes the no-refresh-required login flow',()=>{
  const html=fs.readFileSync(path.join(root,'..','platform/login.html'),'utf8');
- assert.match(html,/login-script\.js\?v=20261129-secure-session-handoff-v24/);
+ assert.match(html,/login-script\.js\?v=20261129-direct-password-grant-v25/);
 });
 
 test('Android restored Supabase sessions require device PIN setup before dashboard redirect',()=>{
