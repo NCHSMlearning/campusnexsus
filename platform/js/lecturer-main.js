@@ -372,6 +372,50 @@ document.addEventListener('DOMContentLoaded', async function() {
 
         console.log('✅ Lecturer authenticated:', profile.full_name);
 
+        // LMS login is independently controlled from examination access.
+        // Re-check the tenant entitlement on every portal boot, including restored sessions.
+        if (String(profile.role || '').trim().toLowerCase() === 'lecturer') {
+            const lecturerSupabase = window.lecturerDB?.supabase;
+            try {
+                if (!lecturerSupabase?.rpc) throw new Error('Secure LMS access verification is unavailable.');
+                let institutionId = String(profile.institution_id || '').trim();
+                const selectedSchoolCode = String(
+                    new URLSearchParams(window.location.search).get('school_code') ||
+                    sessionStorage.getItem('campus_nexus_school_code') || ''
+                ).trim();
+                if (!institutionId && selectedSchoolCode) {
+                    const { data: context, error } = await lecturerSupabase.rpc(
+                        'resolve_institution_registration_context',
+                        { p_code: selectedSchoolCode, p_host: null }
+                    );
+                    if (error || !context?.institution_id) throw new Error('Your institution could not be verified.');
+                    institutionId = String(context.institution_id);
+                }
+                if (!institutionId) throw new Error('Your lecturer account is not linked to an institution.');
+                const { data: institution, error: institutionError } = await lecturerSupabase
+                    .from('institutions')
+                    .select('id,school_code,status')
+                    .eq('id', institutionId)
+                    .maybeSingle();
+                if (institutionError || !institution?.school_code) throw new Error('Your institution could not be verified.');
+                if (selectedSchoolCode && selectedSchoolCode.toLowerCase() !== String(institution.school_code).toLowerCase()) {
+                    throw new Error('This lecturer account does not belong to the selected institution.');
+                }
+                const { data: lmsAccess, error: lmsAccessError } = await lecturerSupabase.rpc(
+                    'check_institution_portal_login',
+                    { p_school_code: institution.school_code, p_product: 'lms' }
+                );
+                if (lmsAccessError || !lmsAccess?.enabled) {
+                    throw new Error(lmsAccess?.message || 'Your institution has disabled LMS login.');
+                }
+            } catch (lmsError) {
+                console.error('[Lecturer Portal] LMS login entitlement denied:', lmsError);
+                try { await lecturerSupabase?.auth?.signOut({ scope: 'local' }); } catch (_) {}
+                window.location.replace('/platform/login.html?reason=lms-disabled');
+                return;
+            }
+        }
+
         // ==========================================
         // 6. Detect program type
         // ==========================================
