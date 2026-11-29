@@ -277,3 +277,10 @@ test('first-time Android setup visibly presents the Set up PIN action instead of
  assert.match(auth,/Set up PIN/);
  assert.match(auth,/Enable fingerprint sign-in/);
 });
+
+test('native bridge and Android Keystore accept opaque non-empty Supabase refresh tokens without undocumented length assumptions',()=>{
+ assert.match(appHtml,/token\.trim\(\)\.length===0/);
+ assert.doesNotMatch(appHtml,/token\.trim\(\)\.length<20/);
+ assert.match(java,/refresh\.isEmpty\(\)/);
+ assert.doesNotMatch(java,/refresh\.length\(\)<20/);
+});
