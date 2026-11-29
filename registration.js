@@ -1360,7 +1360,9 @@ function getIntakeData() {
     const year = isNursing
         ? (document.getElementById('krchn_intake_year')?.value || '')
         : (document.getElementById('tvet_intake_year')?.value || '');
-    const month = document.getElementById('registration_intake_month')?.value || '';
+    const month = isNursing
+        ? (document.getElementById('registration_intake_month')?.value || '')
+        : (document.getElementById('tvet_intake_month')?.value || '');
     const monthNames = {'01':'January','02':'February','03':'March','04':'April','05':'May','06':'June','07':'July','08':'August','09':'September','10':'October','11':'November','12':'December'};
     const semesterStructure = selectedAcademicStructure && String(selectedAcademicStructure.structure_type || selectedAcademicStructure.period_label || '').toLowerCase().includes('semester');
     const semester = semesterStructure ? (document.getElementById('nyanchwa_semester')?.value || '') : '';
