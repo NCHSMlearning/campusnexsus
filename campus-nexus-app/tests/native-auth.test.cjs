@@ -205,9 +205,11 @@ test('student and lecturer sign-in do not wait on the institution-admin invitati
 test('password login uses its verified auth response if embedded getSession remains stale after setSession',()=>{
  const login=fs.readFileSync(path.join(root,'..','platform/login-script.js'),'utf8');
  const start=login.indexOf('const sessionHasRefreshToken = value =>');
- const fallback=login.indexOf('sessionState = { session: authData.session };',start);
+ const fallback=login.indexOf('const passwordGrantSession = authData.session &&',start);
  const guard=login.indexOf('Your login session was not fully established',fallback);
  assert.ok(start>0 && fallback>start && guard>fallback);
+ assert.match(login.slice(fallback,guard),/sessionState = \{ session: passwordGrantSession \};/);
+ assert.match(login.slice(fallback,guard),/sessionState = \{\s*session: restored\.data\?\.session/);
  assert.match(login.slice(start,guard),/authData\.session &&/);
  assert.match(login.slice(start,guard),/sessionHasRefreshToken\(authData\.session\)/);
  assert.match(login.slice(start,guard),/user: authData\.session\.user \|\| authData\.user/);
