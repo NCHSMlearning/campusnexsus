@@ -178,3 +178,10 @@ test('native secure session persistence falls back to the live Supabase session 
  const save=js.indexOf('await plugin.saveSession({ refreshToken: session.refresh_token })',persist);
  assert.ok(fallback>persist && save>fallback);
 });
+
+test('parent-frame saveSession fallback reads the Supabase client from the outer window scope',()=>{
+ const auth=fs.readFileSync(path.join(root,'www/native-auth.js'),'utf8');
+ const bridge=auth.indexOf('function getParentBridge()');
+ const fallback=auth.indexOf('window.NCHSMLogin && window.NCHSMLogin.supabase',bridge);
+ assert.ok(bridge>=0 && fallback>bridge);
+});
