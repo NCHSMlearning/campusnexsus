@@ -2281,7 +2281,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 emailStatus.style.color = '#f59e0b';
                 input.style.borderColor = '#f59e0b';
             }
-        }, 500);
+        }, 350);
     });
    // ============================================
 // PASSWORD STRENGTH - WITH LETTERS & NUMBERS CHECK
