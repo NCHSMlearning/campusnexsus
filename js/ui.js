@@ -1734,7 +1734,7 @@ class UIModule {
                     sessionStorage.removeItem(key);
                 });
             } catch (_) {}
-            window.location.replace('/login?source=android-app');
+            window.location.replace('/login');
         }
     }
 
