@@ -842,7 +842,7 @@ window.NCHSMLogin = {
                 }
             }
 
-            // Navigate only after Android setup completes or is safely deferred.
+            // Navigate only after mandatory Android device security setup has completed.
             this.redirectToDashboard(safeProfile);
         } catch (error) {
             console.error('❌ Complete login error:', error);
