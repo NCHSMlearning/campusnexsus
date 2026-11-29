@@ -122,7 +122,7 @@
     async function restoreSession() {
       const saved = await plugin.getSavedSession();
       if (!saved.refreshToken) throw new Error('No saved secure session. Sign in with your password once to enable quick unlock.');
-      const client = window.NCHSMLogin && window.NCHSMLogin.supabase;
+      const client = getLoginClient();
       if (!client) throw new Error('The Campus Nexus sign-in service is not ready. Use password sign-in.');
       const result = await client.auth.setSession({ refresh_token: saved.refreshToken });
       if (result.error) throw result.error;
@@ -208,7 +208,9 @@
 
     // Persist the authenticated session after the first normal password login,
     // and keep it current when Supabase rotates the refresh token.
-    const client = window.NCHSMLogin && window.NCHSMLogin.supabase;
+    function getLoginClient() {
+      return window.NCHSMLogin && window.NCHSMLogin.supabase || null;
+    }
     async function updateQuickUnlockState() {
       const capability = await plugin.capability();
       const hasPin = !!capability.hasPin;
@@ -223,6 +225,7 @@
       else status('Set up a four-digit PIN. Fingerprint unlock can be enabled during setup.');
     }
     async function persistCurrentSession() {
+      const client = getLoginClient();
       if (!client || !client.auth || !client.auth.getSession) return false;
       const current = await client.auth.getSession();
       const session = current && current.data && current.data.session;
@@ -231,6 +234,7 @@
       await updateQuickUnlockState();
       return true;
     }
+    const client = getLoginClient();
     if (client && client.auth && client.auth.onAuthStateChange) {
       client.auth.onAuthStateChange((event, session) => {
         if (event === 'SIGNED_OUT') {
@@ -264,6 +268,36 @@
       } catch (error) { console.warn('Could not clear local web auth state:', error); }
       return true;
     };
+    // The password login script may initialize its Supabase client after this deferred
+    // native script. Re-check it and persist the already-authenticated session once ready.
+    let authBindingAttempts = 0;
+    const bindLoginClient = () => {
+      const activeClient = getLoginClient();
+      if (activeClient && activeClient.auth) {
+        if (activeClient !== client && activeClient.auth.onAuthStateChange) {
+          activeClient.auth.onAuthStateChange((event, session) => {
+            if (event === 'SIGNED_OUT') {
+              // Intentional portal logout preserves the encrypted native refresh token.
+              // Explicit account revocation clears it through clearSession().
+              return;
+            }
+            if (session && session.refresh_token && ['SIGNED_IN','TOKEN_REFRESHED','USER_UPDATED','INITIAL_SESSION'].includes(event)) {
+              plugin.saveSession({refreshToken:session.refresh_token}).then(updateQuickUnlockState)
+                .catch(error => console.warn('Campus Nexus secure session update failed:', error));
+            }
+          });
+        }
+        persistCurrentSession().catch(error => console.warn('Campus Nexus deferred secure session save failed:', error));
+        return true;
+      }
+      authBindingAttempts += 1;
+      if (authBindingAttempts < 40) window.setTimeout(bindLoginClient, 250);
+      return false;
+    };
+    window.addEventListener('campusnexus:login-success', () => {
+      persistCurrentSession().catch(error => console.warn('Campus Nexus login session save failed:', error));
+    });
+    bindLoginClient();
     updateQuickUnlockState().catch(error => status(error.message || 'Device authentication is unavailable.'));
   }
 
