@@ -165,3 +165,16 @@ test('Android login explains username/password and PIN/fingerprint as distinct s
  assert.match(auth,/username, email or staff ID with your password/);
  assert.match(auth,/Set up PIN after password sign-in/);
 });
+
+test('native iframe bridge recovers the refresh token from the active Supabase session before saveSession',()=>{
+ const bridge=js.indexOf("if (method === 'saveSession' &&");
+ const getSession=js.indexOf("client.auth.getSession()",bridge);
+ const post=js.indexOf("method, options:requestOptions",bridge);
+ assert.ok(bridge>=0 && getSession>bridge && post>getSession);
+});
+test('native secure session persistence falls back to the live Supabase session when the supplied session is incomplete',()=>{
+ const persist=js.indexOf('async function persistCurrentSession(authenticatedSession)');
+ const fallback=js.indexOf('const current = await client.auth.getSession()',persist);
+ const save=js.indexOf('await plugin.saveSession({ refreshToken: session.refresh_token })',persist);
+ assert.ok(fallback>persist && save>fallback);
+});

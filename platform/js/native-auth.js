@@ -69,15 +69,34 @@
     });
     const proxy = {};
     methods.forEach(method => {
-      proxy[method] = options => new Promise((resolve, reject) => {
-        const id = 'cn-auth-' + (++sequence) + '-' + Date.now();
-        const timer = window.setTimeout(() => {
-          pending.delete(id);
-          reject(new Error('The Android secure service did not respond. Reopen Campus Nexus and retry.'));
-        }, 15000);
-        pending.set(id, {resolve, reject, timer});
-        window.parent.postMessage({type:'CN_NATIVE_AUTH_REQUEST', id, method, options:options || {}}, '*');
-      });
+      proxy[method] = async options => {
+        let requestOptions = options && typeof options === 'object' ? {...options} : {};
+        // Some login paths call the native persistence hook before the session
+        // object has finished propagating. Resolve the token from the active
+        // Supabase client here rather than sending an empty saveSession request.
+        if (method === 'saveSession' &&
+            ![requestOptions.refreshToken, requestOptions.refresh_token, requestOptions.token]
+              .some(value => typeof value === 'string' && value.trim().length >= 20)) {
+          const client = getLoginClient();
+          if (client && client.auth && typeof client.auth.getSession === 'function') {
+            const current = await client.auth.getSession();
+            const token = current && current.data && current.data.session &&
+              current.data.session.refresh_token;
+            if (typeof token === 'string' && token.trim().length >= 20) {
+              requestOptions.refreshToken = token;
+            }
+          }
+        }
+        return new Promise((resolve, reject) => {
+          const id = 'cn-auth-' + (++sequence) + '-' + Date.now();
+          const timer = window.setTimeout(() => {
+            pending.delete(id);
+            reject(new Error('The Android secure service did not respond. Reopen Campus Nexus and retry.'));
+          }, 15000);
+          pending.set(id, {resolve, reject, timer});
+          window.parent.postMessage({type:'CN_NATIVE_AUTH_REQUEST', id, method, options:requestOptions}, '*');
+        });
+      };
     });
     return proxy;
   }
@@ -256,9 +275,14 @@
     async function persistCurrentSession(authenticatedSession) {
       const client = getLoginClient();
       if (!client || !client.auth || !client.auth.getSession) return false;
-      const current = authenticatedSession ? { data: { session: authenticatedSession } } : await client.auth.getSession();
-      const session = current && current.data && current.data.session;
-      if (!session || !session.refresh_token) return false;
+      let session = authenticatedSession || null;
+      if (!session || typeof session.refresh_token !== 'string' || session.refresh_token.length < 20) {
+        const current = await client.auth.getSession();
+        session = current && current.data && current.data.session;
+      }
+      if (!session || typeof session.refresh_token !== 'string' || session.refresh_token.length < 20) {
+        throw new Error('Campus Nexus could not retrieve the active Supabase refresh token. Please sign in again before enabling PIN or fingerprint.');
+      }
       await plugin.saveSession({ refreshToken: session.refresh_token });
       await updateQuickUnlockState();
       return true;
