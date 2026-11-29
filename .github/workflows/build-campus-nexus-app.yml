@@ -6,6 +6,7 @@ on:
     paths:
       - "campus-nexus-app/**"
       - "platform/login.html"
+      - "platform/login-script.js"
       - ".github/workflows/build-campus-nexus-app.yml"
   push:
     branches: [main, fix/android-native-authentication]

@@ -2128,7 +2128,7 @@ executeLogin: async function(identifier, password) {
         const authenticatedStaffUser = staffAuth.data?.user || staffAuth.data?.session?.user;
         const authenticatedStaffSession = staffAuth.data?.session;
         if (staffAuth.error || !authenticatedStaffUser?.id || !authenticatedStaffSession?.refresh_token) {
-            throw new Error('Your staff password was accepted by the legacy staff directory, but this account is not yet linked to a secure Campus Nexus sign-in. Ask your institution administrator to complete staff account migration before using this login.');
+            throw new Error('Your staff password was accepted by the legacy staff directory, but this staff account is not yet linked to a secure Campus Nexus sign-in. Ask your institution administrator to complete staff account migration before using this login.');
         }
         if (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(staffProfile.user_id || '')) &&
             String(staffProfile.user_id).toLowerCase() !== String(authenticatedStaffUser.id).toLowerCase()) {
