@@ -2284,64 +2284,62 @@ executeLogin: async function(identifier, password) {
         let authError = null;
 
         if (identifier.includes('@')) {
-            // Existing email + password authentication remains unchanged.
-            const authResult = await this.supabase.auth.signInWithPassword({
-                email: identifier,
-                password
-            });
-            authData = authResult.data || {};
-            authError = authResult.error;
+            // Use Supabase Auth's password-grant response as the single
+            // authoritative source of both access and refresh tokens. The
+            // embedded Android WebView has repeatedly returned a successful
+            // user response while the SDK storage snapshot omitted the session.
+            const authBase = 'https://irahplkvocaakjxuisto.supabase.co';
+            const publicKey = this.supabase.supabaseKey ||
+                'sb_publishable_5Cg5FFudf03UnmOXGNGMHQ_uK9S-uQX';
+            let tokenResponse;
+            let tokenPayload = {};
+            try {
+                tokenResponse = await fetch(authBase + '/auth/v1/token?grant_type=password', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'apikey': publicKey
+                    },
+                    body: JSON.stringify({ email: identifier.trim(), password })
+                });
+                tokenPayload = await tokenResponse.json().catch(() => ({}));
+            } catch (networkError) {
+                authError = new Error('Could not contact secure sign-in. Check your internet connection and try again.');
+            }
 
-            // Supabase's password-grant endpoint is authoritative. In some
-            // mobile browser/WebView combinations the JS client's signIn call
-            // can resolve with a user but omit the token-bearing session object.
-            // Retry the same password grant through the documented Auth REST
-            // endpoint, then hand the returned tokens back to the SDK. This
-            // does not bypass password verification or relax refresh-token checks.
-            if (!authError && authData.user?.id &&
-                (!authData.session?.refresh_token || !authData.session?.access_token)) {
+            if (!authError && (!tokenResponse?.ok || !tokenPayload.access_token ||
+                !tokenPayload.refresh_token || !tokenPayload.user?.id)) {
+                const authMessage = tokenPayload.msg || tokenPayload.message ||
+                    tokenPayload.error_description || tokenPayload.error ||
+                    'Supabase did not return a complete sign-in session.';
+                authError = new Error(authMessage);
+            }
+
+            if (!authError) {
+                // Keep the exact tokens returned by the successful password
+                // grant even if WebView persistence is delayed. Never fabricate
+                // a refresh token or accept a session belonging to another user.
+                authData = {
+                    user: tokenPayload.user,
+                    session: { ...tokenPayload, user: tokenPayload.user }
+                };
                 try {
-                    const authBase = 'https://irahplkvocaakjxuisto.supabase.co';
-                    const publicKey = this.supabase.supabaseKey ||
-                        'sb_publishable_5Cg5FFudf03UnmOXGNGMHQ_uK9S-uQX';
-                    const tokenResponse = await fetch(authBase + '/auth/v1/token?grant_type=password', {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'apikey': publicKey
-                        },
-                        body: JSON.stringify({ email: identifier, password })
+                    const sdkSession = await this.supabase.auth.setSession({
+                        access_token: tokenPayload.access_token,
+                        refresh_token: tokenPayload.refresh_token
                     });
-                    const tokenPayload = await tokenResponse.json().catch(() => ({}));
-                    if (tokenResponse.ok && tokenPayload.access_token && tokenPayload.refresh_token && tokenPayload.user?.id) {
-                        const sdkSession = await this.supabase.auth.setSession({
-                            access_token: tokenPayload.access_token,
-                            refresh_token: tokenPayload.refresh_token
-                        });
-                        authData = {
-                            user: tokenPayload.user,
-                            session: sdkSession.data?.session?.refresh_token
-                                ? sdkSession.data.session
-                                : { ...tokenPayload, user: tokenPayload.user }
-                        };
-                    } else if (!tokenResponse.ok) {
-                        console.error('Direct Supabase password-grant fallback failed:', {
-                            status: tokenResponse.status,
-                            code: tokenPayload.error_code || tokenPayload.code || null,
-                            message: tokenPayload.msg || tokenPayload.message || tokenPayload.error_description || null
-                        });
+                    if (sdkSession.data?.session?.user?.id === tokenPayload.user.id &&
+                        sdkSession.data.session.refresh_token) {
+                        authData.session = sdkSession.data.session;
                     }
-                } catch (fallbackError) {
-                    console.error('Direct Supabase password-grant fallback unavailable:', fallbackError?.message || fallbackError);
+                    if (sdkSession.error) {
+                        console.warn('Supabase returned valid password-grant tokens but WebView persistence reported an error:', sdkSession.error.message);
+                    }
+                } catch (sessionPersistError) {
+                    console.warn('Supabase password-grant tokens retained after WebView persistence exception:', sessionPersistError?.message || sessionPersistError);
                 }
             }
-
-            // Keep the exact refreshable session returned by the successful
-            // password grant. Do not depend on a later WebView storage read.
-            if (authData.session?.refresh_token && authData.user?.id) {
-                authData.session = { ...authData.session, user: authData.session.user || authData.user };
-            }
-        } else {
+        }        } else {
             // First try the existing staff ID flow above. Otherwise authenticate a
             // username through the server-side resolver using the same password.
             const usernameResult = await this.supabase.functions.invoke('username-login', {
