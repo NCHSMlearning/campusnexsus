@@ -7,10 +7,10 @@
   window.__CN_STUDENT_DEVICE_SECURITY__ = true;
 
   function isAndroidApp() {
-    try {
-      return localStorage.getItem('cn_android_app_mode') === '1' &&
-        window.parent !== window;
-    } catch (_) { return false; }
+    // The Android app hosts the institutional portal in a cross-origin iframe.
+    // Do not depend on localStorage: it is origin-isolated between the WebView
+    // shell and campusnexus.co.ke.
+    return window.parent !== window;
   }
   if (!isAndroidApp()) return;
 
