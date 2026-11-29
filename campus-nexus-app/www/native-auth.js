@@ -54,7 +54,7 @@
   function getParentBridge() {
     if (window.parent === window) return null;
     const methods = ['capability','enrollPin','verifyPin','setBiometricEnabled',
-      'authenticateBiometric','saveSession','getSavedSession','clearSession','clear'];
+      'authenticateBiometric','saveSession','getSavedSession','clearSession','clear','openNativeWorkspace'];
     const pending = new Map();
     let sequence = 0;
     window.addEventListener('message', event => {
@@ -353,6 +353,31 @@
     const bindLoginClient = () => {
       const activeClient = getLoginClient();
       if (activeClient && activeClient.auth) {
+        const loginApi = window.NCHSMLogin;
+        if (loginApi && typeof loginApi.redirectToDashboard === 'function' && !loginApi.__cnNativeWorkspaceWrapped) {
+          const originalRedirect = loginApi.redirectToDashboard;
+          loginApi.redirectToDashboard = function (profile) {
+            const args = arguments;
+            Promise.resolve().then(async () => {
+              const current = await activeClient.auth.getSession();
+              const session = current && current.data && current.data.session;
+              if (!session || !session.access_token || !session.user || !session.user.id) {
+                throw new Error('The authenticated session is not ready for native workspace launch.');
+              }
+              return plugin.openNativeWorkspace({
+                accessToken: session.access_token,
+                userId: session.user.id,
+                role: profile && profile.role || 'student',
+                fullName: profile && (profile.full_name || profile.fullName) || 'Welcome',
+                institutionName: profile && (profile.institution_name || profile.institutionName) || 'Campus Nexus'
+              });
+            }).catch(error => {
+              console.error('Native workspace launch failed; retaining the authenticated portal as fallback:', error);
+              originalRedirect.apply(loginApi, args);
+            });
+          };
+          loginApi.__cnNativeWorkspaceWrapped = true;
+        }
         if (activeClient !== client && activeClient.auth.onAuthStateChange) {
           activeClient.auth.onAuthStateChange((event, session) => {
             if (event === 'SIGNED_OUT') {
