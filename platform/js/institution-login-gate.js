@@ -1,6 +1,10 @@
 /* Mandatory school-code gate for Campus Nexus shared login. */
 (function () {
   "use strict";
+  // Prevent duplicate gate instances and duplicate institution-code RPCs
+  // when the login shell or native app injects this script more than once.
+  if (window.__campusNexusInstitutionLoginGateLoaded) return;
+  window.__campusNexusInstitutionLoginGateLoaded = true;
   const SUPABASE_URL = "https://irahplkvocaakjxuisto.supabase.co";
   const KEY = "sb_publishable_5Cg5FFudf03UnmOXGNGMHQ_uK9S-uQX";
   const $ = id => document.getElementById(id);
