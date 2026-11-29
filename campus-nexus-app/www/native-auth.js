@@ -112,7 +112,7 @@
     const panel = document.createElement('section');
     panel.id = PANEL_ID;
     panel.hidden = true;
-    panel.innerHTML = '<h3>Quick, secure sign-in</h3><p id="cn-auth-intro">Use your device PIN or fingerprint to return securely.</p><div id="cn-auth-unlock"><button type="button" id="cn-auth-fingerprint" hidden>Unlock with fingerprint</button><button type="button" class="secondary" id="cn-auth-use-pin">Use PIN</button><div id="cn-auth-pin-entry" hidden><input id="cn-auth-enter-pin" inputmode="numeric" autocomplete="one-time-code" maxlength="4" placeholder="••••" aria-label="Enter PIN"><button type="button" id="cn-auth-verify-pin">Unlock</button></div></div><p id="' + STATUS_ID + '" role="status" aria-live="polite"></p>';
+    panel.innerHTML = '<h3>Choose your sign-in method</h3><p id="cn-auth-intro">Use your username, email or staff ID with your password, or use your enrolled device PIN or fingerprint.</p><div id="cn-auth-unlock"><button type="button" id="cn-auth-fingerprint" hidden>Unlock with fingerprint</button><button type="button" class="secondary" id="cn-auth-use-pin">Use PIN</button><div id="cn-auth-pin-entry" hidden><input id="cn-auth-enter-pin" inputmode="numeric" autocomplete="one-time-code" maxlength="4" placeholder="••••" aria-label="Enter PIN"><button type="button" id="cn-auth-verify-pin">Unlock</button></div></div><p id="' + STATUS_ID + '" role="status" aria-live="polite"></p>';
     host.append(panel);
 
     const $ = id => document.getElementById(id);
@@ -248,7 +248,7 @@
       $('cn-auth-unlock').hidden = !hasPin;
       $('cn-auth-fingerprint').hidden = !(hasPin && hasSession && capability.available && capability.biometricEnabled);
       $('cn-auth-use-pin').disabled = !(hasPin && hasSession);
-      $('cn-auth-use-pin').textContent = hasPin && hasSession ? 'Use PIN' : 'PIN saved — sign in once first';
+      $('cn-auth-use-pin').textContent = hasPin && hasSession ? 'Use PIN' : (hasPin ? 'PIN saved — sign in once first' : 'Set up PIN after password sign-in');
       if (hasPin && hasSession) status('Secure quick sign-in is ready on this device.');
       else if (hasPin) status('Your PIN is saved. Sign in once with your password to finish enabling PIN and fingerprint quick unlock.');
       else status('First sign in with your password. We will then ask you to create a device PIN and optionally enable fingerprint.');
