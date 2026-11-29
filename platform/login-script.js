@@ -772,8 +772,22 @@ window.NCHSMLogin = {
             window.dispatchEvent(new CustomEvent('campusnexus:login-success'));
             let nativeSessionSaved = false;
             if (typeof window.CampusNexusPersistSecureSession === 'function') {
-                try { nativeSessionSaved = await window.CampusNexusPersistSecureSession(); }
-                catch (secureSessionError) { console.warn('Native quick-unlock session save deferred:', secureSessionError); }
+                // The Android iframe bridge and Supabase auth client can finish binding
+                // a fraction after the password response. Retry briefly before deciding
+                // that quick unlock is unavailable; do not silently skip setup on a race.
+                for (let attempt = 0; attempt < 8 && !nativeSessionSaved; attempt++) {
+                    try {
+                        nativeSessionSaved = await window.CampusNexusPersistSecureSession();
+                    } catch (secureSessionError) {
+                        console.warn('Native quick-unlock session save attempt failed:', secureSessionError);
+                    }
+                    if (!nativeSessionSaved && attempt < 7) {
+                        await new Promise(resolve => setTimeout(resolve, 300));
+                    }
+                }
+                if (!nativeSessionSaved) {
+                    console.warn('Android quick unlock was not enabled because no restorable Supabase session was available after login.');
+                }
             }
 
             // On the first successful Android password login, offer PIN setup.
