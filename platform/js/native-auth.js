@@ -302,8 +302,31 @@
           await new Promise(resolve => window.setTimeout(resolve, 250));
         }
         if (!hasRefreshToken(session)) {
+          // Android WebView may return an empty getSession() snapshot while the
+          // Supabase storage adapter has already committed the password-grant
+          // session. Read that same client's configured auth storage as a final
+          // recovery path; never accept a token for a different authenticated user.
+          try {
+            const storage = client.auth.storage;
+            const storageKey = client.auth.storageKey;
+            if (storage && storageKey && typeof storage.getItem === 'function') {
+              const raw = await storage.getItem(storageKey);
+              const stored = typeof raw === 'string' ? JSON.parse(raw) : raw;
+              const candidates = [stored, stored && stored.currentSession, stored && stored.session];
+              const expectedUserId = authenticatedSession && authenticatedSession.user && authenticatedSession.user.id;
+              const recovered = candidates.find(candidate =>
+                hasRefreshToken(candidate) &&
+                (!expectedUserId || !candidate.user || candidate.user.id === expectedUserId)
+              );
+              if (recovered) session = recovered;
+            }
+          } catch (storageError) {
+            console.warn('Supabase persisted-session recovery was unavailable:', storageError && storageError.message || storageError);
+          }
+        }
+        if (!hasRefreshToken(session)) {
           const detail = lastError && lastError.message ? ' ' + lastError.message : '';
-          throw new Error('Campus Nexus could not retrieve the active Supabase refresh token after waiting for sign-in to finish.' + detail + ' Please sign in again.');
+          throw new Error('Campus Nexus could not retrieve the active Supabase refresh token after checking the live session and its configured storage.' + detail + ' Please sign in again.');
         }
       }
       await plugin.saveSession({ refreshToken: session.refresh_token });
