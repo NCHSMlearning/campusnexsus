@@ -783,6 +783,10 @@ window.NCHSMLogin = {
                     if (typeof window.CampusNexusPostLoginSetup === 'function') finish();
                 });
             }
+            if (androidAppLaunch && typeof window.CampusNexusPostLoginSetup !== 'function') {
+                this.showError('Campus Nexus secure sign-in could not start. Reopen the app and try again. Your dashboard has not been opened.');
+                return;
+            }
             let nativeSessionSaved = false;
             if (typeof window.CampusNexusPersistSecureSession === 'function') {
                 // The Android iframe bridge and Supabase auth client can finish binding
@@ -814,7 +818,11 @@ window.NCHSMLogin = {
                     // persistence check, rather than silently skipping setup after a race.
                     setupResult = await window.CampusNexusPostLoginSetup();
                 } catch (setupError) {
-                    console.warn('Campus Nexus PIN/biometric setup could not start:', setupError);
+                    console.error('Campus Nexus PIN/biometric setup blocked login:', setupError);
+                    if (androidAppLaunch) {
+                        this.showError(setupError.message || 'Complete device security setup before continuing.');
+                        return;
+                    }
                 }
                 if (setupResult === 'restart') {
                     if (typeof window.CampusNexusSecureLogout === 'function') {

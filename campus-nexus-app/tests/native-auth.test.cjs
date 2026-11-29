@@ -115,3 +115,19 @@ test('native secure logout saves Keystore token before ending the in-memory Supa
  const signOutAt=js.indexOf("activeClient.auth.signOut({ scope: 'local' })");
  assert.ok(saveAt>=0 && signOutAt>saveAt);
 });
+
+
+test('Android login cannot bypass required device PIN setup when native auth bridge is unavailable',()=>{
+ const auth=fs.readFileSync(path.join(root,'www/native-auth.js'),'utf8');
+ const login=fs.readFileSync(path.join(root,'..','platform/login-script.js'),'utf8');
+ assert.match(auth,/throw new Error\('Secure device sign-in could not save your session/);
+ assert.match(login,/dashboard has not been opened/);
+ assert.match(login,/Complete device security setup before continuing/);
+ assert.doesNotMatch(auth,/cn-setup-later/);
+});
+test('student profile loads a native device security controller for profile security settings',()=>{
+ const student=fs.readFileSync(path.join(root,'..','platform/student.html'),'utf8');
+ assert.match(student,/student-device-security\.js\?v=/);
+ assert.match(fs.readFileSync(path.join(root,'..','platform/js/student-device-security.js'),'utf8'),/profile-security-section/);
+ assert.match(fs.readFileSync(path.join(root,'..','platform/js/student-device-security.js'),'utf8'),/Require PIN for Android sign-in/);
+});
