@@ -80,17 +80,40 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       e.preventDefault();
       const proceed = async function () {
         logout.disabled = true;
-        const client = getSupabaseClient();
+        const candidates = [
+          getSupabaseClient(), window.db && window.db.supabase,
+          window.NCHSMLogin && window.NCHSMLogin.supabase,
+          window.sb, window.supabaseClient,
+          window.supabase && typeof window.supabase.from === 'function' ? window.supabase : null
+        ];
+        const client = candidates.find(candidate => candidate && candidate.auth &&
+          typeof candidate.auth.signOut === 'function') || null;
         try {
-          if (client) { if (window.CampusNexusSecureLogout) await window.CampusNexusSecureLogout(client); else await client.auth.signOut(); }
-          else if (window.db && typeof window.db.logout === 'function') await window.db.logout();
-          try { sessionStorage.clear(); } catch (_) {}
-          window.location.href = '/login';
+          if (client && typeof window.CampusNexusSecureLogout === 'function') {
+            await window.CampusNexusSecureLogout(client);
+          } else if (client) {
+            const result = await client.auth.signOut({ scope: 'local' });
+            if (result && result.error) throw result.error;
+          } else {
+            console.warn('Logout: no active Supabase client; clearing persisted WebView auth state.');
+          }
         } catch (err) {
-          console.error('Logout failed:', err);
-          logout.disabled = false;
-          if (window.Swal) Swal.fire({ icon:'error', title:'Logout failed', text:'Please try again.' });
-          else alert('Logout failed. Please try again.');
+          console.error('Secure logout failed; using local sign-out fallback:', err);
+          try {
+            if (client) {
+              const result = await client.auth.signOut({ scope: 'local' });
+              if (result && result.error) console.error('Local sign-out failed:', result.error);
+            }
+          } catch (fallbackError) { console.error('Local sign-out fallback failed:', fallbackError); }
+        } finally {
+          try {
+            sessionStorage.clear();
+            Object.keys(localStorage).filter(key => /^sb-.+-auth-token$/.test(key))
+              .forEach(key => localStorage.removeItem(key));
+            ['currentUserId','currentUserProfile','userProfile','staffSession','session_id','session_expires']
+              .forEach(key => localStorage.removeItem(key));
+          } catch (_) {}
+          window.location.replace('/login');
         }
       };
       if (window.Swal) {

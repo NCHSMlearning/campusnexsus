@@ -1708,20 +1708,35 @@ class UIModule {
         }
         if (!confirmed) return;
 
-        const client = this.supabase || window.sb || window.supabaseClient;
+        // Student boot can skip UIModule initialization, leaving this.supabase unset.
+        const candidates = [
+            this.supabase,
+            typeof this.getSupabaseClient === 'function' ? this.getSupabaseClient() : null,
+            window.db && window.db.supabase,
+            window.NCHSMLogin && window.NCHSMLogin.supabase,
+            window.sb, window.supabaseClient,
+            window.supabase && typeof window.supabase.from === 'function' ? window.supabase : null
+        ];
+        const client = candidates.find(candidate => candidate && candidate.auth &&
+            typeof candidate.auth.signOut === 'function') || null;
         try {
-            // Preserve the encrypted Android refresh token, then end the local web session.
-            if (client && client.auth && typeof window.CampusNexusSecureLogout === 'function') {
-                await window.CampusNexusSecureLogout(client);
-            } else if (client && client.auth) {
-                const result = await client.auth.signOut({ scope: 'local' });
-                if (result && result.error) throw result.error;
+            if (client) {
+                if (typeof window.CampusNexusSecureLogout === 'function') {
+                    await window.CampusNexusSecureLogout(client);
+                } else {
+                    const result = await client.auth.signOut({ scope: 'local' });
+                    if (result && result.error) throw result.error;
+                }
+            } else {
+                console.warn('No live Supabase client exposed to logout; clearing persisted WebView auth state.');
             }
         } catch (logoutError) {
-            console.error('Campus Nexus secure logout failed:', logoutError);
-            // Never leave the portal visibly authenticated after the user confirms logout.
+            console.error('Campus Nexus secure logout failed; applying local fallback:', logoutError);
             try {
-                if (client && client.auth) await client.auth.signOut({ scope: 'local' });
+                if (client) {
+                    const fallback = await client.auth.signOut({ scope: 'local' });
+                    if (fallback && fallback.error) throw fallback.error;
+                }
             } catch (fallbackError) {
                 console.error('Supabase local logout fallback failed:', fallbackError);
             }
@@ -1733,6 +1748,9 @@ class UIModule {
                     if (key) localStorage.removeItem(key);
                     sessionStorage.removeItem(key);
                 });
+                Object.keys(localStorage).filter(key => /^sb-.+-auth-token$/.test(key))
+                    .forEach(key => localStorage.removeItem(key));
+                sessionStorage.clear();
             } catch (_) {}
             window.location.replace('/login');
         }

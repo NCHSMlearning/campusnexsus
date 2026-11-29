@@ -898,17 +898,38 @@ class Database {
 
     // Updated: Logout with tracking
     async logout() {
+        const client = this.supabase || (window.db && window.db.supabase) ||
+            (window.NCHSMLogin && window.NCHSMLogin.supabase) || window.sb || window.supabaseClient;
         try {
-            await this.recordLogoutTime();
-            this.supabase.realtime.channels.forEach(channel => this.supabase.removeChannel(channel));
-            if (window.CampusNexusSecureLogout) await window.CampusNexusSecureLogout(this.supabase);
-            else await this.supabase.auth.signOut();
-            this.clearUserState();
-            this.clearCache();
-            window.location.href = "login.html";
+            try { await this.recordLogoutTime(); } catch (auditError) {
+                console.warn("Logout activity could not be recorded:", auditError);
+            }
+            if (client && client.realtime && Array.isArray(client.realtime.channels)) {
+                client.realtime.channels.forEach(channel => {
+                    try { client.removeChannel(channel); } catch (_) {}
+                });
+            }
+            if (client && client.auth) {
+                if (typeof window.CampusNexusSecureLogout === 'function') {
+                    await window.CampusNexusSecureLogout(client);
+                } else {
+                    const result = await client.auth.signOut({ scope: 'local' });
+                    if (result && result.error) throw result.error;
+                }
+            }
         } catch (error) {
-            console.error("Logout error:", error);
-            window.location.href = "login.html";
+            console.error("Logout error; applying local sign-out fallback:", error);
+            try { if (client && client.auth) await client.auth.signOut({ scope: 'local' }); }
+            catch (fallbackError) { console.error("Local sign-out fallback failed:", fallbackError); }
+        } finally {
+            try {
+                this.clearUserState();
+                this.clearCache();
+                sessionStorage.clear();
+                Object.keys(localStorage).filter(key => /^sb-.+-auth-token$/.test(key))
+                    .forEach(key => localStorage.removeItem(key));
+            } catch (_) {}
+            window.location.replace("/login");
         }
     }
 
