@@ -118,9 +118,8 @@
       if(error)throw new Error("We could not verify that school code. Please try again.");
       const found=Array.isArray(data)?data[0]:data;
       if(!found?.institution_id||!found?.school_code)throw new Error("That school code was not recognised or the institution is inactive. Check the code with your school.");
-      const {data:portalAccess,error:portalAccessError}=await client.rpc("check_institution_portal_login",{p_school_code:code,p_product:"lms"});
-      if(portalAccessError)throw new Error("LMS login availability could not be verified. Please try again.");
-      if(!portalAccess?.enabled)throw new Error(portalAccess?.message||"LMS login is currently disabled for this institution. Use the Examination Login if it is enabled, or contact your institution administrator.");
+      // School-code verification is product-neutral. LMS/Examination access
+      // is checked only after the user chooses the corresponding portal.
       selected=found;const name=String(found.institution_name||"Your Institution");
       $("cnGateName").textContent=name;$("cnGateCodeLabel").textContent="School code: "+found.school_code;
       const logo=$("cnGateLogo");
