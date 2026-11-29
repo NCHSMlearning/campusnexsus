@@ -2418,8 +2418,11 @@ executeLogin: async function(identifier, password) {
         // still lack its refresh token. Do not accept that session for Android
         // device enrollment: restore the complete session returned by the
         // successful password authentication first.
+        // Refresh tokens are opaque provider-issued values. Validate that
+        // one is present, but do not impose an undocumented minimum length:
+        // token formats can change and short opaque values are still valid.
         const sessionHasRefreshToken = value =>
-            !!value && typeof value.refresh_token === 'string' && value.refresh_token.trim().length >= 20;
+            !!value && typeof value.refresh_token === 'string' && value.refresh_token.trim().length > 0;
 
         // The password grant response is the authoritative source for this login.
         // Some embedded Android WebViews return the authenticated user and tokens
