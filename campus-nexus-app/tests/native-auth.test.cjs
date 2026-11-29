@@ -202,6 +202,15 @@ test('student and lecturer sign-in do not wait on the institution-admin invitati
  assert.match(claimBlock,/roleMayClaimInstitution = \/admin\/i/);
  assert.match(claimBlock,/if \(this\.supabase\?\.rpc && roleMayClaimInstitution\)/);
 });
+test('password login uses its verified auth response if embedded getSession remains stale after setSession',()=>{
+ const login=fs.readFileSync(path.join(root,'..','platform/login-script.js'),'utf8');
+ const start=login.indexOf('const sessionHasRefreshToken = value =>');
+ const fallback=login.indexOf('sessionState = { session: authData.session };',start);
+ const guard=login.indexOf('Your login session was not fully established',fallback);
+ assert.ok(start>0 && fallback>start && guard>fallback);
+ assert.match(login.slice(start,guard),/authData\.session\?\.user\?\.id === authData\.user\.id/);
+ assert.match(login.slice(start,guard),/sessionHasRefreshToken\(authData\.session\)/);
+});
 test('password login restores a same-user Supabase session when its refresh token is missing',()=>{
  const login=fs.readFileSync(path.join(root,'..','platform/login-script.js'),'utf8');
  const guard=login.indexOf('const sessionHasRefreshToken = value =>');
@@ -225,7 +234,7 @@ test('successful Supabase authentication requires first-time Android device enro
 });
 test('login page cache key refreshes the no-refresh-required login flow',()=>{
  const html=fs.readFileSync(path.join(root,'..','platform/login.html'),'utf8');
- assert.match(html,/login-script\.js\?v=20261129-android-refresh-token-restore-v19/);
+ assert.match(html,/login-script\.js\?v=20261129-android-session-fallback-v20/);
 });
 
 test('Android restored Supabase sessions require device PIN setup before dashboard redirect',()=>{
