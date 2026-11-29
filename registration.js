@@ -1203,13 +1203,21 @@ function updateIntakePreview() {
     }
     const semesterField = document.getElementById('nyanchwa-semester-field');
     const semesterSelect = document.getElementById('nyanchwa_semester');
-    if (semesterField) semesterField.style.display = isSemester ? 'block' : 'none';
+    if (semesterField) {
+        semesterField.hidden = !isSemester;
+        semesterField.style.display = isSemester ? 'block' : 'none';
+    }
     if (semesterSelect) {
         // Do not let native browser validation block navigation when this
         // optional institution-specific field is hidden on another calendar.
         semesterSelect.required = false;
         semesterSelect.removeAttribute('required');
         semesterSelect.disabled = !isSemester;
+        if (isSemester) {
+            semesterSelect.setCustomValidity('');
+        } else {
+            semesterSelect.setCustomValidity('');
+        }
         if (!isSemester) semesterSelect.value = '';
         semesterSelect.setAttribute('aria-required', isSemester ? 'true' : 'false');
     }
@@ -2292,10 +2300,16 @@ document.getElementById('password').addEventListener('input', function() {
             studentFields.style.display = 'block';
             studentFields.classList.add('active');
             studentFields.querySelectorAll('input, select').forEach(input => {
-                if (input.id !== 'student_id_number' && 
-                    input.id !== 'guardian_name' && 
-                    input.id !== 'guardian_phone') {
+                if (input.id !== 'student_id_number' &&
+                    input.id !== 'guardian_name' &&
+                    input.id !== 'guardian_phone' &&
+                    input.id !== 'nyanchwa_semester') {
                     input.setAttribute('required', '');
+                } else if (input.id === 'nyanchwa_semester') {
+                    // Semester is conditional; updateIntakePreview owns its visibility,
+                    // enabled state and validation for Nyanchwa DCHN/KRCHN only.
+                    input.required = false;
+                    input.removeAttribute('required');
                 }
             });
             if (studentDocs) studentDocs.style.display = 'grid';
