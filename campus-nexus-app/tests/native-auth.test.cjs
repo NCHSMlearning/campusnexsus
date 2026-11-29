@@ -216,7 +216,7 @@ test('successful Supabase authentication requires first-time Android device enro
 });
 test('login page cache key refreshes the no-refresh-required login flow',()=>{
  const html=fs.readFileSync(path.join(root,'..','platform/login.html'),'utf8');
- assert.match(html,/login-script\.js\?v=20261129-android-secure-enrollment-v15/);
+ assert.match(html,/login-script\.js\?v=20261129-lms-enforcement-v17/);
 });
 
 test('Android password login does not silently fall back when the native security bridge is missing',()=>{
@@ -231,7 +231,7 @@ test('Android password login cannot defer mandatory PIN enrollment to profile se
  const setup=login.indexOf('await waitForNativeSetup()');
  const redirect=login.indexOf('this.redirectToDashboard(safeProfile)',setup);
  assert.ok(setup>0 && redirect>setup);
- assert.doesNotMatch(login,/cn_device_security_setup_pending/);
+ assert.doesNotMatch(login,/sessionStorage\.setItem\(['"]cn_device_security_setup_pending/);\n assert.match(login,/sessionStorage\.removeItem\(['"]cn_device_security_setup_pending/);
 });
 test('successful PIN and fingerprint setup continues into the authenticated portal without restarting login',()=>{
  assert.match(js,/close\('continue'\)/);
