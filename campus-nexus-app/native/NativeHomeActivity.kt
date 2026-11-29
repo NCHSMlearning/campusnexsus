@@ -154,7 +154,7 @@ private fun NativeCampusWorkspace(role: String, user: String, institution: Strin
                             }
                         },
                         actions = {
-                            Icon(Icons.Filled.Notifications, "Notifications", tint = CnNavy, modifier = Modifier.padding(horizontal = 17.dp))
+                            Icon(Icons.Filled.Notifications, "Notifications", tint = CnNavy, modifier = Modifier.padding(horizontal = 17.dp).clickable { selected = "notifications" })
                         },
                         colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
                     )
@@ -177,6 +177,7 @@ private fun NativeCampusWorkspace(role: String, user: String, institution: Strin
                     "learning" -> NativeModule("Learning", Icons.Filled.Book, roleLabel, "Your units, course materials, learning resources and academic activities.", Modifier.padding(inner))
                     "exams" -> NativeModule("Examinations", Icons.Filled.Assignment, roleLabel, "Your examination timetable, assessments, exam instructions and released results.", Modifier.padding(inner))
                     "services" -> NativeModule("Campus services", Icons.Filled.Work, roleLabel, "Access the services enabled by your institution.", Modifier.padding(inner))
+                    "notifications" -> NativeModule("Notifications", Icons.Filled.Notifications, roleLabel, "Institutional updates and account notifications.", Modifier.padding(inner))
                     else -> NativeMore(roleLabel, institution, Modifier.padding(inner))
                 }
             }
