@@ -68,3 +68,9 @@ test('Android first-login setup is offered after secure session persistence and 
  assert.match(login,/setupResult === 'restart'/);
  assert.match(login,/CampusNexusSecureLogout/);
 });
+
+test('normal Supabase sign-out preserves the encrypted Android refresh token',()=>{
+ const auth=fs.readFileSync(path.join(root,'www/native-auth.js'),'utf8');
+ assert.match(auth,/if \(event === 'SIGNED_OUT'\) \{\s*\/\/ A normal portal logout must preserve the encrypted Android refresh token/);
+ assert.doesNotMatch(auth,/if \(event === 'SIGNED_OUT'\) \{\s*plugin\.clearSession\(/);
+});
