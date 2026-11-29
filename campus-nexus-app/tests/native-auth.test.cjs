@@ -74,3 +74,31 @@ test('normal Supabase sign-out preserves the encrypted Android refresh token',()
  assert.match(auth,/if \(event === 'SIGNED_OUT'\) \{\s*\/\/ A normal portal logout must preserve the encrypted Android refresh token/);
  assert.doesNotMatch(auth,/if \(event === 'SIGNED_OUT'\) \{\s*plugin\.clearSession\(/);
 });
+
+const loginSource=fs.readFileSync(path.join(root,'..','platform/login-script.js'),'utf8');
+const studentUi=fs.readFileSync(path.join(root,'..','js/ui.js'),'utf8');
+const lecturerUi=fs.readFileSync(path.join(root,'..','platform/js/lecturer-ui.js'),'utf8');
+test('Android app shell keeps the student hamburger available and makes sidebar navigation independently scrollable',()=>{
+ assert.doesNotMatch(appShell,/#mobile-menu-toggle,body\\.cn-native-app \\.mobile-nav-toggle\\{display:none!important\\}/);
+ assert.match(appShell,/mobileToggle\\.addEventListener\\('click'/);
+ assert.match(appShell,/scrollRegion\\.style\\.overflowY = 'auto'/);
+ assert.match(appShell,/scrollRegion\\.style\\.minHeight = '0'/);
+});
+test('staff login establishes a real Supabase Auth refresh-token session before quick unlock',()=>{
+ assert.match(loginSource,/this\\.supabase\\.auth\\.signInWithPassword\\(\\{\\s*email: staffProfile\\.email/);
+ assert.match(loginSource,/staffAuth\\.data\\?\\.session\\?\\.refresh_token/);
+ assert.match(loginSource,/staff account is not yet linked to a secure Campus Nexus sign-in/);
+});
+test('student logout ends the local Supabase session and always returns to login after confirmation',()=>{
+ assert.match(studentUi,/auth\\.signOut\\(\\{ scope: 'local' \\}\\)/);
+ assert.match(studentUi,/window\\.location\\.replace\\('\\/login'\\)/);
+});
+test('lecturer logout awaits its secure logout path and has a shared login fallback',()=>{
+ assert.match(lecturerUi,/await window\\.lecturerDB\\.logout\\(\\)/);
+ assert.match(lecturerUi,/window\\.location\\.replace\\('\\/login'\\)/);
+});
+test('native secure logout saves Keystore token before ending the in-memory Supabase session locally',()=>{
+ const saveAt=js.indexOf('await plugin.saveSession({ refreshToken: savedRefreshToken })');
+ const signOutAt=js.indexOf("activeClient.auth.signOut({ scope: 'local' })");
+ assert.ok(saveAt>=0 && signOutAt>saveAt);
+});
