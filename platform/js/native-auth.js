@@ -82,7 +82,7 @@
             const current = await client.auth.getSession();
             const token = current && current.data && current.data.session &&
               current.data.session.refresh_token;
-            if (typeof token === 'string' && token.trim().length >= 20) {
+            if (typeof token === 'string' && token.trim().length > 0) {
               requestOptions.refreshToken = token;
             }
           }
@@ -287,7 +287,7 @@
       // while the auth storage adapter finishes committing the new session.
       let session = authenticatedSession || window.__CN_AUTHENTICATED_SESSION || null;
       const hasRefreshToken = value => !!value &&
-        typeof value.refresh_token === 'string' && value.refresh_token.trim().length >= 20;
+        typeof value.refresh_token === 'string' && value.refresh_token.trim().length > 0;
       if (!hasRefreshToken(session)) {
         let lastError = null;
         for (let attempt = 0; attempt < 20; attempt++) {
