@@ -131,3 +131,5 @@ test('student profile loads a native device security controller for profile secu
  assert.match(fs.readFileSync(path.join(root,'..','platform/js/student-device-security.js'),'utf8'),/profile-security-section/);
  assert.match(fs.readFileSync(path.join(root,'..','platform/js/student-device-security.js'),'utf8'),/Require PIN for Android sign-in/);
 });
+
+test('native auth script cache is busted for enforced device security release',()=>{const login=fs.readFileSync(path.join(root,'..','platform/login.html'),'utf8');assert.match(login,/native-auth\.js\?v=20261129-enforced-device-security-v6/);});
