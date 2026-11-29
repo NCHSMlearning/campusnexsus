@@ -435,7 +435,7 @@ jobs:
             echo "::warning::Campus Nexus mirror is not currently reachable; official signed release download remains verified."
           fi
       - name: Verify deployed app update manifest and APK mirror
-        if: steps.deployment.outcome == 'success' || steps.deployment_retry_1.outcome == 'success' || steps.deployment_retry_2.outcome == 'success'
+        if: steps.latest_check.outputs.deploy == 'true' && (steps.deployment.outcome == 'success' || steps.deployment_retry_1.outcome == 'success' || steps.deployment_retry_2.outcome == 'success')
         run: |
           set -euo pipefail
           manifest_url="https://campusnexus.co.ke/app-update.json?verify=$(date +%s)"
