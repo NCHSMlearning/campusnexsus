@@ -128,7 +128,7 @@
   function renderModuleOptions(selected = []) {
     const host = $("cnModuleOptions");
     if (!host) return;
-    const examEnabled = ["examinations","admin_exams","proctoring"].some(key => selected.includes(key));
+    const examEnabled = ["examinations","admin_exams","proctoring"].every(key => selected.includes(key));
     const lmsEnabled = selected.includes("learning_management");
     host.innerHTML =
       '<style id="cn-module-inline-styles">' +
@@ -169,12 +169,12 @@
     };
     const syncProductChoices = () => {
       const keys = [...host.querySelectorAll('input[name="cnModule"]:checked')].map(input => input.value);
-      $("cnProductExam").checked = ["examinations","admin_exams","proctoring"].some(key => keys.includes(key));
+      $("cnProductExam").checked = ["examinations","admin_exams","proctoring"].every(key => keys.includes(key));
       $("cnProductLms").checked = keys.includes("learning_management");
       updateCount();
     };
     $("cnProductExam").addEventListener("change", event => {
-      ["academic_management","examinations","admin_exams","proctoring"].forEach(key => {
+      ["examinations","admin_exams","proctoring"].forEach(key => {
         const input = host.querySelector('input[name="cnModule"][value="' + key + '"]');
         if (input) input.checked = event.target.checked;
       });
@@ -1047,10 +1047,10 @@
         '<td>' + esc(i._subscription?.plan_name || "—") + '<small class="cn-subline">' +
         (i._subscription ? esc(i._subscription.currency) + " " + Number(i._subscription.amount).toLocaleString() + " / " + esc(i._subscription.billing_cycle) : "Not configured") + '</small></td>' +
         '<td><div class="cn-product-badges">' +
-        ((i._modules || []).some(key => ["examinations","admin_exams","proctoring"].includes(key)) ? '<span class="cn-product-badge cn-product-exam">Exam Dashboard</span>' : '') +
+        ((["examinations","admin_exams","proctoring"].every(key => (i._modules || []).includes(key))) ? '<span class="cn-product-badge cn-product-exam">Exam Dashboard</span>' : '') +
         ((i._modules || []).includes("learning_management") ? '<span class="cn-product-badge cn-product-lms">LMS</span>' : '') +
         '<span class="cn-product-badge cn-product-none">' + (i._modules || []).length + ' modules enabled</span>' +
-        (!((i._modules || []).some(key => ["examinations","admin_exams","proctoring"].includes(key)) || (i._modules || []).includes("learning_management")) ? '<span class="cn-product-badge cn-product-none">No product selected</span>' : '') +
+        (!((["examinations","admin_exams","proctoring"].every(key => (i._modules || []).includes(key))) || (i._modules || []).includes("learning_management")) ? '<span class="cn-product-badge cn-product-none">No product selected</span>' : '') +
         '<div class="cn-product-controls">' +
         '<button type="button" class="cn-product-toggle ' + (["examinations","admin_exams","proctoring"].every(key => (i._modules || []).includes(key)) ? "is-enabled" : "") + '" data-product="' + esc(i.id) + '" data-kind="exams" data-enabled="' + (["examinations","admin_exams","proctoring"].every(key => (i._modules || []).includes(key)) ? "true" : "false") + '">' +
         (["examinations","admin_exams","proctoring"].every(key => (i._modules || []).includes(key)) ? "Disable Exam Login" : "Enable Exam Login") + '</button>' +
