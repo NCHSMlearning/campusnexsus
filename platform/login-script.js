@@ -1,6 +1,25 @@
 // Remove any previously exposed Brevo key cached by older login versions.
 try { sessionStorage.removeItem('brevo_api_key'); } catch (_) {}
  
+// Detect the Android app launch context before completeLogin uses it.
+// The native shell persists this marker because institution-code redirects may
+// remove the original query string before the login page is loaded.
+const androidAppLaunch = (() => {
+    try {
+        const params = new URLSearchParams(window.location.search);
+        const cap = window.Capacitor;
+        return params.get('source') === 'android-app' ||
+            params.get('cn_android_app_mode') === '1' ||
+            !!(cap && ((typeof cap.isNativePlatform === 'function' && cap.isNativePlatform()) ||
+                (typeof cap.getPlatform === 'function' && cap.getPlatform() === 'android'))) ||
+            localStorage.getItem('cn_android_app_mode') === '1' ||
+            document.cookie.split(';').some(value => value.trim() === 'cn_android_app_mode=1');
+    } catch (error) {
+        console.warn('Android app launch detection unavailable:', error);
+        return false;
+    }
+})();
+
 // ============================================
 // NCHSM SECURE LOGIN SYSTEM - ULTIMATE
 // Version: 5.3 - HOD ROLE ROUTING / VERIFIED SESSION
