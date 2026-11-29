@@ -23,11 +23,10 @@
     // The WebView copy is removed; the native Keystore copy remains for PIN/biometric restore.
     if (!window.CampusNexusSecureLogout) {
       window.CampusNexusSecureLogout = async function (client) {
-        if (!appMode || window.parent === window) return false;
         if (!client || !client.auth) return false;
         var current = await client.auth.getSession();
         var session = current && current.data && current.data.session;
-        if (session && session.refresh_token) {
+        if (appMode && window.parent !== window && session && session.refresh_token) {
           await new Promise(function(resolve,reject){
             var id='cn-save-session-'+Date.now()+'-'+Math.random().toString(36).slice(2);
             var timer=setTimeout(function(){window.removeEventListener('message',onMessage);reject(new Error('Native secure session save timed out.'));},10000);
