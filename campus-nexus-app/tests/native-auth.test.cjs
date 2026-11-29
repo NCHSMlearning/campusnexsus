@@ -193,6 +193,15 @@ test('two-factor completion restores and passes the active Supabase session into
  assert.match(login,/authenticatedSession = currentAuth && currentAuth\.data && currentAuth\.data\.session/);
 });
 
+test('student and lecturer sign-in do not wait on the institution-admin invitation claim',()=>{
+ const login=fs.readFileSync(path.join(root,'..','platform/login-script.js'),'utf8');
+ const start=login.indexOf('// This invitation-claim RPC is only relevant');
+ const end=login.indexOf('localStorage.setItem(\'userProfile\'',start);
+ assert.ok(start>=0 && end>start);
+ const claimBlock=login.slice(start,end);
+ assert.match(claimBlock,/roleMayClaimInstitution = \/admin\/i/);
+ assert.match(claimBlock,/if \(this\.supabase\?\.rpc && roleMayClaimInstitution\)/);
+});
 test('successful Supabase authentication redirects without waiting for Android PIN or biometric setup',()=>{
  const login=fs.readFileSync(path.join(root,'..','platform/login-script.js'),'utf8');
  const start=login.indexOf('Device security is enrolled from Profile > Security Settings.');
