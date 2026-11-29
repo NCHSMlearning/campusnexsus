@@ -53,3 +53,5 @@ test('PIN and biometric restore use the same secure self-profile RPC as password
  assert.match(js,/is_current_user_superadmin/);
  assert.match(js,/institution_users/);
 });
+
+test('native quick unlock binds after the login client is ready and persists before dashboard redirect',()=>{assert.match(fs.readFileSync(path.join(root,'www/native-auth.js'),'utf8'),/bindLoginClient/);assert.match(fs.readFileSync(path.join(root,'www/native-auth.js'),'utf8'),/CampusNexusPersistSecureSession/);assert.match(fs.readFileSync(path.join(root,'..','..','platform/login-script.js'),'utf8'),/await window\.CampusNexusPersistSecureSession\(\)/);});
