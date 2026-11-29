@@ -111,13 +111,42 @@
 
     const panel = document.createElement('section');
     panel.id = PANEL_ID;
-    panel.innerHTML = '<h3>Quick, secure sign-in</h3><p id="cn-auth-intro">Use a four-digit device PIN or fingerprint to return securely.</p><div id="cn-auth-setup"><input id="cn-auth-pin" inputmode="numeric" autocomplete="new-password" maxlength="4" placeholder="••••" aria-label="Four digit PIN"><input id="cn-auth-confirm" inputmode="numeric" autocomplete="new-password" maxlength="4" placeholder="Confirm PIN" aria-label="Confirm four digit PIN"><button type="button" id="cn-auth-save">Set up PIN</button></div><div id="cn-auth-unlock" hidden><button type="button" id="cn-auth-fingerprint">Unlock with fingerprint</button><button type="button" class="secondary" id="cn-auth-use-pin">Use PIN</button><div id="cn-auth-pin-entry" hidden><input id="cn-auth-enter-pin" inputmode="numeric" autocomplete="one-time-code" maxlength="4" placeholder="••••" aria-label="Enter PIN"><button type="button" id="cn-auth-verify-pin">Unlock</button></div></div><p id="' + STATUS_ID + '" role="status" aria-live="polite"></p>';
+    panel.hidden = true;
+    panel.innerHTML = '<h3>Quick, secure sign-in</h3><p id="cn-auth-intro">Use your device PIN or fingerprint to return securely.</p><div id="cn-auth-unlock"><button type="button" id="cn-auth-fingerprint" hidden>Unlock with fingerprint</button><button type="button" class="secondary" id="cn-auth-use-pin">Use PIN</button><div id="cn-auth-pin-entry" hidden><input id="cn-auth-enter-pin" inputmode="numeric" autocomplete="one-time-code" maxlength="4" placeholder="••••" aria-label="Enter PIN"><button type="button" id="cn-auth-verify-pin">Unlock</button></div></div><p id="' + STATUS_ID + '" role="status" aria-live="polite"></p>';
     host.append(panel);
 
     const $ = id => document.getElementById(id);
     const status = message => { $(STATUS_ID).textContent = message || ''; };
     const digits = id => { $(id).value = $(id).value.replace(/\D/g, '').slice(0, 4); };
-    ['cn-auth-pin', 'cn-auth-confirm', 'cn-auth-enter-pin'].forEach(id => $(id).addEventListener('input', () => digits(id)));
+    $('cn-auth-enter-pin').addEventListener('input', () => digits('cn-auth-enter-pin'));
+
+    function showSetupDialog() {
+      return new Promise(resolve => {
+        if (document.getElementById('cn-post-login-setup')) return resolve('continue');
+        const dialog = document.createElement('div');
+        dialog.id = 'cn-post-login-setup';
+        dialog.setAttribute('role','dialog');
+        dialog.setAttribute('aria-modal','true');
+        dialog.setAttribute('aria-labelledby','cn-setup-title');
+        dialog.innerHTML = '<div class="cn-setup-card"><div class="cn-setup-mark">🔐</div><h2 id="cn-setup-title">Make your next sign-in faster</h2><p class="cn-setup-copy">Would you like to create a four-digit PIN for this device?</p><div id="cn-setup-choice"><button type="button" id="cn-setup-yes">Set up PIN</button><button type="button" class="cn-setup-secondary" id="cn-setup-later">Not now</button></div><div id="cn-setup-pin-step" hidden><label for="cn-setup-pin">Create a four-digit PIN</label><input id="cn-setup-pin" inputmode="numeric" autocomplete="new-password" maxlength="4" placeholder="••••"><label for="cn-setup-confirm">Confirm your PIN</label><input id="cn-setup-confirm" inputmode="numeric" autocomplete="new-password" maxlength="4" placeholder="••••"><p id="cn-setup-error" role="status"></p><button type="button" id="cn-setup-next">Save PIN and continue</button></div><div id="cn-setup-fingerprint-step" hidden><h3>Enable fingerprint?</h3><p class="cn-setup-copy">Use your fingerprint for faster sign-in on this device.</p><p id="cn-fingerprint-error" role="status"></p><button type="button" id="cn-fingerprint-yes">Enable fingerprint</button><button type="button" class="cn-setup-secondary" id="cn-fingerprint-skip">Skip fingerprint</button></div></div>';
+        const css=document.createElement('style');css.id='cn-post-login-setup-style';css.textContent='#cn-post-login-setup{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(8,25,43,.72);font-family:Inter,system-ui,sans-serif}#cn-post-login-setup[hidden],[hidden]{display:none!important}.cn-setup-card{box-sizing:border-box;width:min(100%,440px);padding:26px;border-radius:22px;background:#fff;color:#17324a;box-shadow:0 24px 80px #00152b55}.cn-setup-mark{font-size:32px}.cn-setup-card h2{margin:10px 0;font-size:23px}.cn-setup-card h3{margin:12px 0;font-size:20px}.cn-setup-copy{color:#607386;line-height:1.55}.cn-setup-card label{display:block;margin:14px 0 5px;font-size:13px;font-weight:700}.cn-setup-card input{box-sizing:border-box;width:100%;height:52px;margin:0 0 8px;border:1px solid #cad7e2;border-radius:12px;text-align:center;font-size:24px;letter-spacing:12px}.cn-setup-card button{width:100%;min-height:48px;margin-top:10px;border:0;border-radius:12px;background:#0b4965;color:white;font-weight:750}.cn-setup-card button.cn-setup-secondary{background:#edf2f6;color:#17324a}#cn-setup-error,#cn-fingerprint-error{color:#b42318;font-size:13px}';
+        document.head.append(css);document.body.append(dialog);
+        const $d=id=>dialog.querySelector('#'+id);
+        const close=result=>{dialog.remove();css.remove();resolve(result);};
+        $d('cn-setup-later').onclick=()=>{try{localStorage.setItem('cn_native_quick_setup_skipped','1')}catch(_){}close('continue')};
+        $d('cn-setup-yes').onclick=()=>{$d('cn-setup-choice').hidden=true;$d('cn-setup-pin-step').hidden=false;$d('cn-setup-pin').focus()};
+        ['cn-setup-pin','cn-setup-confirm'].forEach(id=>$d(id).addEventListener('input',()=>{$d(id).value=$d(id).value.replace(/\\D/g,'').slice(0,4)}));
+        $d('cn-setup-next').onclick=async()=>{const pin=$d('cn-setup-pin').value,confirm=$d('cn-setup-confirm').value;if(!/^\\d{4}$/.test(pin)||pin!==confirm){$d('cn-setup-error').textContent='Enter and confirm the same four-digit PIN.';return}try{await plugin.enrollPin({pin});$d('cn-setup-pin-step').hidden=true;$d('cn-setup-fingerprint-step').hidden=false;const cap=await plugin.capability();if(!cap.available){$d('cn-fingerprint-yes').hidden=true;$d('cn-fingerprint-error').textContent='Fingerprint is not available on this device. Continue with PIN.'}}catch(error){$d('cn-setup-error').textContent=error.message||'Could not save your PIN securely.'}};
+        $d('cn-fingerprint-yes').onclick=async()=>{try{await plugin.setBiometricEnabled({enabled:true});await plugin.authenticateBiometric();close('restart')}catch(error){await plugin.setBiometricEnabled({enabled:false}).catch(()=>{});$d('cn-fingerprint-error').textContent=(error.message||'Fingerprint setup could not be completed.')+' You can continue with your PIN.';$d('cn-fingerprint-yes').hidden=true;$d('cn-fingerprint-skip').textContent='Continue with PIN'}};
+        $d('cn-fingerprint-skip').onclick=()=>{plugin.setBiometricEnabled({enabled:false}).catch(()=>{});close('restart')};
+      });
+    }
+    window.CampusNexusPostLoginSetup = async function(){
+      const cap=await plugin.capability();
+      if(cap.hasPin)return 'continue';
+      try{if(localStorage.getItem('cn_native_quick_setup_skipped')==='1')return 'continue'}catch(_){}
+      return showSetupDialog();
+    };
 
     async function restoreSession() {
       const saved = await plugin.getSavedSession();
@@ -169,24 +198,6 @@
         two_factor_verified: !!profile.two_factor_verified, institution_id: profile.institution_id || null
       });
     }
-    $('cn-auth-save').addEventListener('click', async () => {
-      const pin = $('cn-auth-pin').value;
-      if (!/^\d{4}$/.test(pin) || pin !== $('cn-auth-confirm').value) {
-        status('Enter and confirm the same four-digit PIN.');
-        return;
-      }
-      try {
-        await plugin.enrollPin({ pin });
-        const capability = await plugin.capability();
-        if (capability.available) {
-          const enable = window.confirm('Enable fingerprint unlock on this device?');
-          await plugin.setBiometricEnabled({ enabled: enable });
-        }
-        $('cn-auth-setup').hidden = true;
-        status('PIN saved securely. Now sign in once with your username and password to save this device session.');
-      } catch (error) { status(error.message || 'PIN enrollment failed.'); }
-    });
-
     $('cn-auth-fingerprint').addEventListener('click', async () => {
       try { await plugin.authenticateBiometric(); await restoreSession(); }
       catch (error) { status(error.message || 'Fingerprint verification failed.'); }
@@ -215,14 +226,14 @@
       const capability = await plugin.capability();
       const hasPin = !!capability.hasPin;
       const hasSession = !!capability.hasSession;
-      $('cn-auth-setup').hidden = hasPin;
+      panel.hidden = !hasPin;
       $('cn-auth-unlock').hidden = !hasPin;
       $('cn-auth-fingerprint').hidden = !(hasPin && hasSession && capability.available && capability.biometricEnabled);
       $('cn-auth-use-pin').disabled = !(hasPin && hasSession);
       $('cn-auth-use-pin').textContent = hasPin && hasSession ? 'Use PIN' : 'PIN saved — sign in once first';
       if (hasPin && hasSession) status('Secure quick sign-in is ready on this device.');
       else if (hasPin) status('Your PIN is saved. Sign in once with your password to finish enabling PIN and fingerprint quick unlock.');
-      else status('Set up a four-digit PIN. Fingerprint unlock can be enabled during setup.');
+      else status('Sign in with your password to activate this device PIN.');
     }
     async function persistCurrentSession() {
       const client = getLoginClient();
