@@ -1183,6 +1183,17 @@ function ensureNyanchwaSemesterControl() {
         (yearSelect?.parentElement || section).appendChild(field);
     }
     const select = document.getElementById('nyanchwa_semester');
+    if (select) {
+        const selectedSemester = select.value;
+        select.innerHTML = '<option value="">-- Select Semester --</option>' +
+            [1, 2, 3, 4, 5, 6].map(number =>
+                '<option value="' + number + '">Semester ' + number + '</option>'
+            ).join('');
+        if (selectedSemester && Number(selectedSemester) >= 1 && Number(selectedSemester) <= 6) {
+            select.value = selectedSemester;
+        }
+        select.setAttribute('aria-label', 'Select semester, 1 to 6');
+    }
     if (select && !select.dataset.bound) {
         select.addEventListener('change', updateIntakePreview);
         select.dataset.bound = 'true';
