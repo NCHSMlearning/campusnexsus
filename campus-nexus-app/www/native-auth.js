@@ -82,7 +82,7 @@
             const current = await client.auth.getSession();
             const token = current && current.data && current.data.session &&
               current.data.session.refresh_token;
-            if (typeof token === 'string' && token.trim().length >= 20) {
+            if (typeof token === 'string' && token.trim().length > 0) {
               requestOptions.refreshToken = token;
             }
           }
