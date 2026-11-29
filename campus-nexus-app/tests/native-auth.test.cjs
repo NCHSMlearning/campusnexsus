@@ -61,8 +61,9 @@ test('Android first-login setup is offered after secure session persistence and 
  const login=fs.readFileSync(path.join(root,'..','platform','login-script.js'),'utf8');
  assert.match(auth,/CampusNexusPostLoginSetup/);
  assert.match(auth,/Set up PIN/);
- assert.match(auth,/Not now/);
+ assert.doesNotMatch(auth,/Not now|cn-setup-later/);
  assert.match(auth,/Enable fingerprint/);
+ assert.doesNotMatch(auth,/\$d\('cn-setup-later'\)/);
  assert.match(auth,/Skip fingerprint/);
  assert.match(login,/typeof window\.CampusNexusPostLoginSetup === 'function'/);
  assert.match(auth,/panel\.hidden = false/);

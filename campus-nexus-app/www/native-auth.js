@@ -140,8 +140,7 @@
           $d('cn-setup-fingerprint-step').querySelector('.cn-setup-copy').textContent = 'Your device PIN is already saved. You can now enable fingerprint sign-in for this device.';
         }
         const close=result=>{dialog.remove();css.remove();resolve(result);};
-        // Android device PIN enrollment is mandatory before the authenticated dashboard is opened.
-        $d('cn-setup-later').onclick=()=>close('continue');
+        // PIN enrollment is mandatory; there is no skip handler in this dialog.
         $d('cn-setup-yes').onclick=()=>{$d('cn-setup-choice').hidden=true;$d('cn-setup-pin-step').hidden=false;$d('cn-setup-pin').focus()};
         ['cn-setup-pin','cn-setup-confirm'].forEach(id=>$d(id).addEventListener('input',()=>{$d(id).value=$d(id).value.replace(/\D/g,'').slice(0,4)}));
         $d('cn-setup-next').onclick=async()=>{const pin=$d('cn-setup-pin').value,confirm=$d('cn-setup-confirm').value;if(!/^\\d{4}$/.test(pin)||pin!==confirm){$d('cn-setup-error').textContent='Enter and confirm the same four-digit PIN.';return}try{await plugin.enrollPin({pin});$d('cn-setup-pin-step').hidden=true;$d('cn-setup-fingerprint-step').hidden=false;const cap=await plugin.capability();if(!cap.available){$d('cn-fingerprint-yes').hidden=true;$d('cn-fingerprint-skip').textContent='Continue with PIN';$d('cn-fingerprint-skip').classList.remove('cn-setup-secondary');$d('cn-fingerprint-skip').textContent='Continue with PIN';$d('cn-fingerprint-error').textContent='This device has no enrolled fingerprint. Your mandatory device PIN will protect quick sign-in.'}}catch(error){$d('cn-setup-error').textContent=error.message||'Could not save your PIN securely.'}};
