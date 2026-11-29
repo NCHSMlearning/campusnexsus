@@ -1295,24 +1295,39 @@ function updateIntakePreview() {
     }
 
     const year = document.getElementById('krchn_intake_year')?.value || '';
-    const preview = nursingSection?.querySelector('.intake-preview:last-child');
     const yearDisplay = document.getElementById('krchnDisplay');
+    const semesterPreview = semesterField?.querySelector('.intake-preview');
+    const allIntakePreviews = nursingSection ? Array.from(nursingSection.querySelectorAll('.intake-preview')) : [];
     if (isSemester) {
-        // Hide only the March-specific preview; retain the academic year selector.
-        if (preview) {
-            preview.style.setProperty('display', 'none', 'important');
-            preview.hidden = true;
-        }
+        // Remove all legacy March intake previews from the semester-based academic section.
+        allIntakePreviews.forEach(node => {
+            if (!semesterField?.contains(node)) {
+                node.hidden = true;
+                node.style.setProperty('display', 'none', 'important');
+            }
+        });
         if (yearDisplay) yearDisplay.textContent = year || 'Choose academic year';
+        const selectedValue = String(semesterSelect?.value || '');
+        const selectedOptionText = semesterSelect?.selectedOptions?.[0]?.textContent?.trim() || '';
+        const periodLabel = selectedAcademicStructure?.period_label || 'Semester';
         const semDisplay = document.getElementById('nyanchwaSemesterDisplay');
-        if (semDisplay) semDisplay.textContent = semesterSelect?.value ? (selectedAcademicStructure?.period_label || 'Semester') + ' ' + semesterSelect.value : 'Choose a period';
-    } else if (isNursing) {
-        if (preview) {
-            preview.hidden = false;
-            preview.style.removeProperty('display');
+        if (semDisplay) {
+            semDisplay.textContent = selectedValue
+                ? periodLabel + ' ' + selectedValue
+                : (selectedOptionText && !selectedOptionText.startsWith('--') ? selectedOptionText : 'Choose a semester');
         }
+        if (semesterPreview) {
+            semesterPreview.hidden = false;
+            semesterPreview.style.removeProperty('display');
+        }
+    } else if (isNursing) {
+        allIntakePreviews.forEach(node => {
+            node.hidden = false;
+            node.style.removeProperty('display');
+        });
         if (yearDisplay) yearDisplay.textContent = 'March ' + (year || '2026');
-        if (preview) preview.textContent = '📅 Selected intake: March ' + (year || '2026');
+        const legacyPreview = allIntakePreviews.find(node => !semesterField?.contains(node));
+        if (legacyPreview) legacyPreview.textContent = '📅 Selected intake: March ' + (year || '2026');
     }
     if (typeof feather !== 'undefined') feather.replace();
 }
