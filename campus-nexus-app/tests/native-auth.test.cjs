@@ -54,7 +54,7 @@ test('PIN and biometric restore use the same secure self-profile RPC as password
  assert.match(js,/institution_users/);
 });
 
-test('native quick unlock binds after the login client is ready and persists before dashboard redirect',()=>{assert.match(fs.readFileSync(path.join(root,'www/native-auth.js'),'utf8'),/bindLoginClient/);assert.match(fs.readFileSync(path.join(root,'www/native-auth.js'),'utf8'),/CampusNexusPersistSecureSession/);assert.match(fs.readFileSync(path.join(root,'..','platform','login-script.js'),'utf8'),/await window\.CampusNexusPersistSecureSession\(\)/);});
+test('native quick unlock binds after the login client is ready and persists before dashboard redirect',()=>{assert.match(fs.readFileSync(path.join(root,'www/native-auth.js'),'utf8'),/bindLoginClient/);assert.match(fs.readFileSync(path.join(root,'www/native-auth.js'),'utf8'),/CampusNexusPersistSecureSession/);assert.match(fs.readFileSync(path.join(root,'..','platform','login-script.js'),'utf8'),/await window\.CampusNexusPersistSecureSession\([^)]*\)/);});
 
 test('Android first-login setup is offered after secure session persistence and PIN setup restarts into quick login',()=>{
  const auth=fs.readFileSync(path.join(root,'www/native-auth.js'),'utf8');
@@ -146,7 +146,7 @@ test('native session persistence receives the exact Supabase session returned by
 });
 test('native refresh token bridge rejects empty tokens before calling Android Keystore',()=>{
  const app=fs.readFileSync(path.join(root,'www/index.html'),'utf8');
- const plugin=fs.readFileSync(path.join(root,'..','native-plugins/CampusNexusAuthPlugin.java'),'utf8');
+ const plugin=fs.readFileSync(path.join(root,'native-plugins/CampusNexusAuthPlugin.java'),'utf8');
  assert.match(app,/data\.method==="saveSession"/);
  assert.match(app,/data\.options\.refreshToken\|\|data\.options\.refresh_token/);
  assert.match(plugin,/call\.getString\("refresh_token"\)/);
