@@ -793,31 +793,39 @@ window.NCHSMLogin = {
                 'is_staff': isStaff
             });
 
-            // Device security is enrolled from Profile > Security Settings.
-            // Never hold an already-authenticated user on the login page while an
-            // Android iframe/Keystore bridge starts or PIN/biometric setup runs.
-            // Persist the refresh token opportunistically; portal navigation is
-            // independent of this best-effort native operation.
-            const nativeSessionSaver = window.CampusNexusPersistSecureSession;
-            if (typeof nativeSessionSaver === 'function') {
-                Promise.resolve()
-                    .then(() => nativeSessionSaver(authenticatedSession))
-                    .then(saved => {
-                        if (saved) {
-                            try { sessionStorage.removeItem('cn_device_security_setup_pending'); } catch (_) {}
-                        } else {
-                            try { sessionStorage.setItem('cn_device_security_setup_pending', '1'); } catch (_) {}
+            // Android first sign-in must finish secure device enrollment before
+            // leaving the login page. Wait briefly for the iframe/native bridge to
+            // attach; if the bridge is genuinely unavailable, never strand a valid
+            // Supabase login — mark setup pending and continue to the dashboard.
+            if (androidAppLaunch) {
+                try {
+                    const waitForNativeSetup = async () => {
+                        const started = Date.now();
+                        while (typeof window.CampusNexusPostLoginSetup !== 'function' &&
+                               Date.now() - started < 3500) {
+                            await new Promise(resolve => setTimeout(resolve, 100));
                         }
-                    })
-                    .catch(error => {
-                        console.warn('Device quick-unlock enrollment deferred to Profile > Security Settings:', error);
-                        try { sessionStorage.setItem('cn_device_security_setup_pending', '1'); } catch (_) {}
-                    });
-            } else if (androidAppLaunch) {
-                try { sessionStorage.setItem('cn_device_security_setup_pending', '1'); } catch (_) {}
+                        if (typeof window.CampusNexusPostLoginSetup !== 'function') {
+                            throw new Error('Android secure setup bridge is unavailable.');
+                        }
+                        return window.CampusNexusPostLoginSetup(authenticatedSession);
+                    };
+                    await waitForNativeSetup();
+                    try { sessionStorage.removeItem('cn_device_security_setup_pending'); } catch (_) {}
+                } catch (deviceSetupError) {
+                    console.warn('Android device setup deferred to Profile > Security Settings:', deviceSetupError);
+                    try { sessionStorage.setItem('cn_device_security_setup_pending', '1'); } catch (_) {}
+                }
+            } else {
+                const nativeSessionSaver = window.CampusNexusPersistSecureSession;
+                if (typeof nativeSessionSaver === 'function') {
+                    Promise.resolve()
+                        .then(() => nativeSessionSaver(authenticatedSession))
+                        .catch(error => console.warn('Secure session persistence deferred:', error));
+                }
             }
 
-            // Immediate role-based navigation — no artificial delay.
+            // Navigate only after Android setup completes or is safely deferred.
             this.redirectToDashboard(safeProfile);
         } catch (error) {
             console.error('❌ Complete login error:', error);
