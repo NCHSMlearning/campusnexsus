@@ -32,8 +32,10 @@ permissions:
   pages: write
   id-token: write
 
+# Give each run its own group so a newer push cannot cancel an older run while it waits.
+# A freshness check below allows only the latest main commit to publish.
 concurrency:
-  group: campusnexus-pages
+  group: campusnexus-pages-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:
@@ -345,21 +347,38 @@ jobs:
       # GitHub Pages occasionally returns a transient artifact-metadata 404
       # immediately after upload. Keep the artifact in this run and retry the
       # deployment rather than failing a good build.
+      - name: Check that this build is still the latest main commit
+        id: latest_check
+        shell: bash
+        run: |
+          set -euo pipefail
+          BUILT_SHA="$(git rev-parse HEAD)"
+          LATEST_SHA="$(git ls-remote origin refs/heads/main | awk '{print $1}')"
+          echo "Built commit:  $BUILT_SHA"
+          echo "Latest main:   $LATEST_SHA"
+          if [[ -n "$LATEST_SHA" && "$BUILT_SHA" == "$LATEST_SHA" ]]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+            echo "This build is current and may be deployed."
+          else
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            echo "This build is outdated; skipping deployment without failing the workflow."
+          fi
       - name: Deploy to GitHub Pages
         id: deployment
+        if: steps.latest_check.outputs.deploy == 'true'
         continue-on-error: true
         uses: actions/deploy-pages@v4
       - name: Retry GitHub Pages deployment (1)
         id: deployment_retry_1
-        if: steps.deployment.outcome == 'failure'
+        if: steps.latest_check.outputs.deploy == 'true' && steps.deployment.outcome == 'failure'
         continue-on-error: true
         uses: actions/deploy-pages@v4
       - name: Retry GitHub Pages deployment (2)
         id: deployment_retry_2
-        if: steps.deployment_retry_1.outcome == 'failure'
+        if: steps.latest_check.outputs.deploy == 'true' && steps.deployment_retry_1.outcome == 'failure'
         uses: actions/deploy-pages@v4
       - name: Verify official signed Android APK download
-        if: steps.deployment.outcome == 'success' || steps.deployment_retry_1.outcome == 'success' || steps.deployment_retry_2.outcome == 'success'
+        if: steps.latest_check.outputs.deploy == 'true' && (steps.deployment.outcome == 'success' || steps.deployment_retry_1.outcome == 'success' || steps.deployment_retry_2.outcome == 'success')
         run: |
           set -euo pipefail
           python3 - <<'PY'
