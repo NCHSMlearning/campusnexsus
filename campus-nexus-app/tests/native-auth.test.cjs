@@ -210,7 +210,9 @@ test('successful Supabase authentication waits for first-time Android device enr
  const block=login.slice(start,redirect);
  assert.match(block,/Promise\.resolve\(\)/);
  assert.match(block,/nativeSessionSaver\(authenticatedSession\)/);
- assert.match(block,/await waitForNativeSetup\(\)/);\n assert.match(block,/window\.CampusNexusPostLoginSetup\(authenticatedSession\)/);\n assert.match(block,/3500/);
+ assert.match(block,/await waitForNativeSetup\(\)/);
+ assert.match(block,/window\.CampusNexusPostLoginSetup\(authenticatedSession\)/);
+ assert.match(block,/3500/);
 });
 test('login page cache key refreshes the no-refresh-required login flow',()=>{
  const html=fs.readFileSync(path.join(root,'..','platform/login.html'),'utf8');
