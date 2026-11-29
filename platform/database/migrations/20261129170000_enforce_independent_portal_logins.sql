@@ -1,7 +1,6 @@
--- Enforce the independently controlled LMS and Examination login entry points.
--- This public RPC reveals only whether a portal is enabled; it returns no institution
--- profile, user, subscription, or module data.
-create or replace function public.check_institution_portal_login(
+-- Keep privileged institution/module reads in the non-exposed private schema.
+-- The public RPC is SECURITY INVOKER and returns only the enabled state/message.
+create or replace function private.check_institution_portal_login(
   p_school_code text,
   p_product text
 ) returns jsonb
@@ -55,6 +54,21 @@ begin
     end
   );
 end;
+$$;
+
+revoke all on function private.check_institution_portal_login(text,text) from public;
+grant execute on function private.check_institution_portal_login(text,text) to anon, authenticated;
+
+create or replace function public.check_institution_portal_login(
+  p_school_code text,
+  p_product text
+) returns jsonb
+language sql
+stable
+security invoker
+set search_path = pg_catalog, public, private
+as $$
+  select private.check_institution_portal_login(p_school_code,p_product);
 $$;
 
 revoke all on function public.check_institution_portal_login(text,text) from public;
