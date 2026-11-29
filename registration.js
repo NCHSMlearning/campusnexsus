@@ -1360,16 +1360,19 @@ function getIntakeData() {
     const year = isNursing
         ? (document.getElementById('krchn_intake_year')?.value || '')
         : (document.getElementById('tvet_intake_year')?.value || '');
-    if (selectedAcademicStructure && String(selectedAcademicStructure.structure_type || selectedAcademicStructure.period_label || '').toLowerCase().includes('semester')) {
-        const semester = document.getElementById('nyanchwa_semester')?.value || '';
-        return { intake_year: year, intake_month: semester ? 'SEM' + semester : '', semester: semester, current_semester: semester, period_label: selectedAcademicStructure.period_label || 'Semester', display: year && semester ? 'Academic Year ' + year + ' · ' + (selectedAcademicStructure.period_label || 'Semester') + ' ' + semester : '' };
-    }
-    if (isNursing) return { intake_year: year, intake_month: 'MAR', semester: '', current_semester: '', display: 'March ' + year };
-    const month = document.getElementById('tvet_intake_month')?.value || '03';
-    const codes = {'01':'JAN','02':'FEB','03':'MAR','04':'APR','05':'MAY','06':'JUN','07':'JUL','08':'AUG','09':'SEP','10':'OCT','11':'NOV','12':'DEC'};
-    return { intake_year: document.getElementById('tvet_intake_year')?.value || '', intake_month: month, semester: '', current_semester: '', display: (codes[month] || month) + ' ' + (document.getElementById('tvet_intake_year')?.value || '') };
+    const month = document.getElementById('registration_intake_month')?.value || '';
+    const monthNames = {'01':'January','02':'February','03':'March','04':'April','05':'May','06':'June','07':'July','08':'August','09':'September','10':'October','11':'November','12':'December'};
+    const semesterStructure = selectedAcademicStructure && String(selectedAcademicStructure.structure_type || selectedAcademicStructure.period_label || '').toLowerCase().includes('semester');
+    const semester = semesterStructure ? (document.getElementById('nyanchwa_semester')?.value || '') : '';
+    return {
+        intake_year: year,
+        intake_month: month,
+        semester,
+        current_semester: semester,
+        period_label: semesterStructure ? (selectedAcademicStructure.period_label || 'Semester') : '',
+        display: year && month ? (monthNames[month] || month) + ' ' + year + (semester ? ' · ' + (selectedAcademicStructure.period_label || 'Semester') + ' ' + semester : '') : ''
+    };
 }
-
 // ============================================
 // ============================================
 // DOCUMENT HANDLING
