@@ -133,7 +133,7 @@ test('student profile loads a native device security controller for profile secu
  assert.match(fs.readFileSync(path.join(root,'..','platform/js/student-device-security.js'),'utf8'),/Require PIN for Android sign-in/);
 });
 
-test('native auth script cache is busted for enforced device security release',()=>{const login=fs.readFileSync(path.join(root,'..','platform/login.html'),'utf8');assert.match(login,/native-auth\.js\?v=20261129-enforced-device-security-v6/);});
+test('native auth script cache is busted for enforced device security release',()=>{const login=fs.readFileSync(path.join(root,'..','platform/login.html'),'utf8');assert.match(login,/native-auth\.js\?v=20261129-preserve-2fa-session-v8/);});
 
 test('native session persistence receives the exact Supabase session returned by password authentication',()=>{
  const login=fs.readFileSync(path.join(root,'..','platform/login-script.js'),'utf8');
@@ -184,4 +184,11 @@ test('parent-frame saveSession fallback reads the Supabase client from the outer
  const bridge=auth.indexOf('function getParentBridge()');
  const fallback=auth.indexOf('window.NCHSMLogin && window.NCHSMLogin.supabase',bridge);
  assert.ok(bridge>=0 && fallback>bridge);
+});
+
+test('two-factor completion restores and passes the active Supabase session into device security setup',()=>{
+ const login=fs.readFileSync(path.join(root,'..','platform/login-script.js'),'utf8');
+ assert.match(login,/verifiedAuthState, error: verifiedAuthError/);
+ assert.match(login,/verifiedAuthState\.session/);
+ assert.match(login,/authenticatedSession = currentAuth && currentAuth\.data && currentAuth\.data\.session/);
 });
