@@ -358,11 +358,11 @@ jobs:
           if not match or not code:
               raise SystemExit("Latest signed Android release has no valid semantic version/versionCode.")
           major, minor, patch = map(int, match.groups())
-          version = f"{major}.{minor}.{patch+1}"
+          version = f"{major}.{minor+1}.0"
           version_code = int(code.group(1)) + 1
           with open(os.environ["GITHUB_OUTPUT"],"a") as output:
               output.write(f"version={version}\nversion_code={version_code}\n")
-          print(f"Next Android release: {version} (versionCode {version_code})")
+          print(f"Next Android release: {version} (versionCode {version_code}); minor version increments reset patch to zero")
           PY
 
       - name: Set Android application version
