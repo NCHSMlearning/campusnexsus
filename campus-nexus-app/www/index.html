@@ -54,7 +54,7 @@ button,select{font:inherit}.primary{width:100%;height:53px;margin-top:16px;borde
    const logo=$("schoolLogo");logo.replaceChildren();
    if(found.logo_url&&/^https:\/\//i.test(found.logo_url)){const img=document.createElement("img");img.src=found.logo_url;img.alt=$("schoolName").textContent+" logo";logo.append(img)}
    else{const mark=document.createElement("span");mark.className="monogram";mark.textContent=String(found.institution_name||"IN").split(/\\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase();mark.style.cssText="display:grid;place-items:center;background:#0b4965;color:#fff;font-weight:800";logo.append(mark)}
-   $("schoolCard").classList.add("show");$("portalPicker").classList.add("show");say("Institution verified. Select the portal you want to open.");
+   $("schoolCard").classList.add("show");$("portalPicker").classList.add("show");say("Institution verified. Choose your portal; you will not be asked for this code again.");
    try{localStorage.setItem("campus_nexus_school_code",String(found.school_code));localStorage.setItem("campus_nexus_institution_context",JSON.stringify({institution_id:found.institution_id,institution_name:found.institution_name,school_code:found.school_code}))}catch(_){}
   }catch(err){selected=null;$("schoolCard").classList.remove("show");$("portalPicker").classList.remove("show");say(err.message||"Verification failed.",true)}
   finally{busy=false;btn.disabled=false;btn.classList.remove('is-busy');btn.innerHTML='Verify institution <span aria-hidden="true">→</span>'}
@@ -64,6 +64,7 @@ button,select{font:inherit}.primary{width:100%;height:53px;margin-top:16px;borde
   const type=$("portalType").value;if(!type){say("Choose LMS or Examination Portal to continue.",true);return}
   const continueBtn=$("openPortal");if(continueBtn.disabled)return;continueBtn.disabled=true;continueBtn.classList.add('is-busy');continueBtn.textContent='Preparing your portal…';say('Connecting you to your institution. Please wait.');
   const code=encodeURIComponent(String(selected.school_code));
+  // The selected portal receives the verified code and performs only its own product-specific access check.
   const target=type==="exam"?"https://campusnexus.co.ke/examlogin.html?school_code="+code+"&source=android-app":"https://campusnexus.co.ke/platform/login.html?school_code="+code+"&source=android-app";
   try{localStorage.setItem("cn_android_app_mode","1");}catch(_){}
   const frame=$("cn-portal-frame");
