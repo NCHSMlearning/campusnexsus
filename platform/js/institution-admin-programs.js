@@ -75,10 +75,13 @@ async function createProgram(){
  const editId=form.dataset.editId;
  const payload={program_code:code,program_name:name,category:$("program_category").value,program_type:$("program_type").value,structure_type:$("program_structure_type")?.value||"Block",duration_months:parseInt($("program_duration").value)||0,total_credits:parseInt($("program_credits").value)||0,description:$("program_description").value.trim(),status:$("program_status").value,updated_at:new Date().toISOString()};
  try{
+  const duplicateQuery=programQuery().select("id").eq("program_code",code).eq("institution_id",tenant());
+  if(editId)duplicateQuery.neq("id",editId);
+  const {data:duplicate,error:check}=await duplicateQuery.maybeSingle();
+  if(check)throw check;
+  if(duplicate)throw new Error('Programme code "'+code+'" is already in use by another programme in this institution.');
   if(editId){const {error}=await programQuery().update(payload).eq("id",editId).eq("institution_id",tenant());if(error)throw error;notify("Programme updated successfully.","success");}
   else {
-   const {data:duplicate,error:check}=await programQuery().select("id").eq("program_code",code).eq("institution_id",tenant()).maybeSingle();
-   if(check)throw check;if(duplicate)throw new Error('Programme code "'+code+'" already exists in this institution.');
    payload.institution_id=tenant();payload.created_at=new Date().toISOString();
    const {data,error}=await programQuery().insert(payload).select("id,category").single();if(error)throw error;
    notify("Programme created successfully. Add its actual curriculum blocks and intakes below; no assumed template blocks were added.","success");
