@@ -440,16 +440,54 @@ jobs:
         if: steps.latest_check.outputs.deploy == 'true' && (steps.deployment.outcome == 'success' || steps.deployment_retry_1.outcome == 'success' || steps.deployment_retry_2.outcome == 'success')
         run: |
           set -euo pipefail
-          manifest_url="https://campusnexus.co.ke/downloads/app-update.json?verify=$(date +%s)"
-          curl --fail --location --silent --show-error --retry 5 --retry-delay 5 "$manifest_url" -o /tmp/cn-app-update.json
+          set -euo pipefail
+          # Compare the public manifest with the manifest generated from the
+          # latest signed release in this very build. Pages/CDN edges can serve
+          # the previous JSON briefly after a successful deployment.
           python3 - <<'PY'
-          import hashlib, json, pathlib, re
+          import json, pathlib
+          local = json.loads(pathlib.Path("app-update.json").read_text())
+          pathlib.Path("/tmp/cn-expected-release.json").write_text(json.dumps({
+              "version": str(local["version"]),
+              "releaseTag": str(local["releaseTag"]),
+              "sha256": str(local["sha256"]).lower()
+          }))
+          print("Expected public release:", local["releaseTag"])
+          PY
+          published=false
+          for attempt in $(seq 1 18); do
+            manifest_url="https://campusnexus.co.ke/downloads/app-update.json?verify=$(date +%s)-$attempt"
+            if curl --fail --location --silent --show-error --max-time 20 "$manifest_url" -o /tmp/cn-app-update.json; then
+              if python3 - <<'PY'
+          import json, pathlib
+          expected = json.loads(pathlib.Path("/tmp/cn-expected-release.json").read_text())
+          try:
+              actual = json.loads(pathlib.Path("/tmp/cn-app-update.json").read_text())
+          except Exception:
+              raise SystemExit(1)
+          if str(actual.get("version")) != expected["version"] or actual.get("releaseTag") != expected["releaseTag"] or str(actual.get("sha256", "")).lower() != expected["sha256"]:
+              raise SystemExit(1)
+          PY
+              then
+                published=true
+                break
+              fi
+            fi
+            echo "Public CDN has not propagated the new release yet (attempt $attempt/18)."
+            sleep 10
+          done
+          if [[ "$published" != "true" ]]; then
+            echo "::error::The custom domain is still serving an old/missing app-update.json after 3 minutes. Check Pages custom-domain/CDN routing."
+            exit 1
+          fi
+          python3 - <<'PY'
+          import json, pathlib, re
           data = json.loads(pathlib.Path("/tmp/cn-app-update.json").read_text())
           required = ("version", "versionCode", "apkUrl", "sha256", "releaseTag")
           missing = [key for key in required if not data.get(key)]
           if missing:
               raise SystemExit("Public update manifest is missing: " + ", ".join(missing))
-          if not re.fullmatch(r"\d+\.\d+\.\d+", str(data["version"])):
+          if not re.fullmatch(r"\\d+\\.\\d+\\.\\d+", str(data["version"])):
               raise SystemExit("Public update manifest has an invalid version.")
           if not re.fullmatch(r"[0-9a-fA-F]{64}", str(data["sha256"])):
               raise SystemExit("Public update manifest has an invalid SHA-256 checksum.")
@@ -461,10 +499,21 @@ jobs:
           pathlib.Path("/tmp/cn-expected-sha256").write_text(str(data["sha256"]).lower())
           pathlib.Path("/tmp/cn-apk-url").write_text("https://campusnexus.co.ke" + str(data["apkUrl"]))
           PY
-          curl --fail --location --silent --show-error --retry 5 --retry-delay 5 "$(cat /tmp/cn-apk-url)" -o /tmp/cn-public-update.apk
-          actual_sha="$(sha256sum /tmp/cn-public-update.apk | awk '{print $1}')"
-          expected_sha="$(cat /tmp/cn-expected-sha256)"
-          test "$actual_sha" = "$expected_sha"
-          test "$(stat -c%s /tmp/cn-public-update.apk)" -gt 1000000
-          test "$(head -c 2 /tmp/cn-public-update.apk | od -An -tx1 | tr -d ' \n')" = "504b"
+          apk_verified=false
+          for attempt in $(seq 1 12); do
+            if curl --fail --location --silent --show-error --max-time 45 "$(cat /tmp/cn-apk-url)&verify=$(date +%s)-$attempt" -o /tmp/cn-public-update.apk; then
+              actual_sha="$(sha256sum /tmp/cn-public-update.apk | awk '{print $1}')"
+              expected_sha="$(cat /tmp/cn-expected-sha256)"
+              if [[ "$actual_sha" == "$expected_sha" ]] && [[ "$(stat -c%s /tmp/cn-public-update.apk)" -gt 1000000 ]] && [[ "$(head -c 2 /tmp/cn-public-update.apk | od -An -tx1 | tr -d ' \\n')" == "504b" ]]; then
+                apk_verified=true
+                break
+              fi
+            fi
+            echo "Versioned APK is not available at the custom domain yet (attempt $attempt/12)."
+            sleep 10
+          done
+          if [[ "$apk_verified" != "true" ]]; then
+            echo "::error::The public versioned APK URL is not serving the checksum-matching signed APK."
+            exit 1
+          fi
           echo "PUBLIC UPDATE APK VERIFIED: Campus Nexus domain, valid APK payload and matching SHA-256."
