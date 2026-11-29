@@ -511,6 +511,7 @@
     document.head.appendChild(style);
 
     var sidebar = document.querySelector('.sidebar-premium.sidebar,.sidebar,[role="navigation"].sidebar');
+    var portalOverlay = document.getElementById('overlay');
     var links = sidebar ? Array.from(sidebar.querySelectorAll('a')) : [];
     function labelOf(a) {
       var n = a.querySelector('.nav-text') || a.querySelector('[class*="nav-text"]');
@@ -683,6 +684,7 @@
           ev.preventDefault(); ev.stopImmediatePropagation();
           var open = !sidebar.classList.contains('active');
           sidebar.classList.toggle('active', open);
+          if (portalOverlay) portalOverlay.classList.toggle('active', open);
           document.body.classList.toggle('nchsm-nav-open', open);
           scrim.classList.toggle('show', open);
           mobileToggle.setAttribute('aria-expanded', String(open));
@@ -693,6 +695,7 @@
     document.addEventListener('click',function(e){
       if(e.target.closest('.sidebar-premium a,.sidebar a')) {
         if(sidebar) sidebar.classList.remove('active');
+        if(portalOverlay) portalOverlay.classList.remove('active');
         document.body.classList.remove('nchsm-nav-open');
         scrim.classList.remove('show');
       }
