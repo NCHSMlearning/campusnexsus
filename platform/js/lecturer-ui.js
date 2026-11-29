@@ -37,27 +37,30 @@ window.closeLogoutModal = function() {
 };
 
 // Perform actual logout
-window.performLogout = function() {
-    // Show loading
-    if (typeof window.showLoading === 'function') {
-        window.showLoading('Logging out...');
-    }
-    
-    // Clear storage
-    localStorage.removeItem('lecturerEmail');
-    sessionStorage.removeItem('lecturerEmail');
-    localStorage.removeItem('user');
-    sessionStorage.removeItem('user');
-    localStorage.removeItem('supabase.auth.token');
-    
-    // Use lecturerDB if available
-    if (window.lecturerDB && typeof window.lecturerDB.logout === 'function') {
-        window.lecturerDB.logout();
-    } else {
-        if (typeof window.hideLoading === 'function') {
-            window.hideLoading();
+window.performLogout = async function() {
+    if (typeof window.showLoading === 'function') window.showLoading('Logging out...');
+    const client = window.lecturerDB?.supabase || window.sb || window.supabaseClient;
+    try {
+        if (window.lecturerDB && typeof window.lecturerDB.logout === 'function') {
+            await window.lecturerDB.logout();
+            return;
         }
-        window.location.href = 'login.html';
+        if (client?.auth) {
+            if (typeof window.CampusNexusSecureLogout === 'function') await window.CampusNexusSecureLogout(client);
+            else {
+                const result = await client.auth.signOut({scope:'local'});
+                if (result?.error) throw result.error;
+            }
+        }
+    } catch (error) {
+        console.error('Lecturer logout error:', error);
+        try { if (client?.auth) await client.auth.signOut({scope:'local'}); } catch (_) {}
+    } finally {
+        ['lecturerEmail','user','staffSession','userProfile','currentUserId','lecturerActiveTab'].forEach(key => {
+            localStorage.removeItem(key);
+            sessionStorage.removeItem(key);
+        });
+        window.location.replace('/login');
     }
 };
 
