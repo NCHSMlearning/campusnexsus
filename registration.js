@@ -361,7 +361,7 @@ function renderInstitutionContextBanner(context, form) {
         logoFrame.replaceChildren(mark);
     };
 
-    if (context.logo_url && /^https:\/\/\//i.test(context.logo_url)) {
+    if (typeof context.logo_url === 'string' && context.logo_url.trim().toLowerCase().startsWith('https://')) {
         const logo = document.createElement('img');
         logo.src = context.logo_url;
         logo.alt = name + ' logo';
