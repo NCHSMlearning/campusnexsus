@@ -2346,8 +2346,18 @@ executeLogin: async function(identifier, password) {
 
         // Ensure the password-auth session is fully present before calling the
         // authenticated self-profile RPC (important on slower mobile connections).
-        let { data: sessionState, error: sessionReadError } = await this.supabase.auth.getSession();
-        if (sessionReadError) throw new Error('Could not establish your login session: ' + sessionReadError.message);
+        // Treat getSession as a best-effort storage read only. Android WebView
+        // and mobile browsers can reject or lag this read even after Supabase
+        // has returned a valid password-grant session. Never discard that grant
+        // because the secondary storage lookup failed.
+        let sessionState = null;
+        try {
+            const sessionRead = await this.supabase.auth.getSession();
+            if (!sessionRead.error) sessionState = sessionRead.data || null;
+            else console.warn('Post-auth session storage read failed; checking the password-grant response:', sessionRead.error.message);
+        } catch (sessionReadError) {
+            console.warn('Post-auth session storage read threw; checking the password-grant response:', sessionReadError?.message || sessionReadError);
+        }
 
         // A stale/incomplete local session can have the correct user ID but
         // still lack its refresh token. Do not accept that session for Android
