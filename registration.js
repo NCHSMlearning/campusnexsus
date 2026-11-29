@@ -1136,23 +1136,29 @@ function updateProgress() {
 // ============================================
 // ============================================
 function isNyanchwaSemesterProgramme(programCode) {
-    const institutionId = resolvedInstitutionContext?.institution_id || '';
-    const schoolCode = String(resolvedInstitutionContext?.school_code || '');
-    const isNyanchwa = institutionId === '2b11a73a-6634-4a86-abfe-b712a4e222f9' || schoolCode === '102';
-    return isNyanchwa && ['DCHN','KRCHN'].includes(String(programCode || '').toUpperCase());
+    const context = resolvedInstitutionContext || {};
+    const institutionId = String(context.institution_id || context.id || document.documentElement?.dataset?.institutionId || '');
+    const schoolCode = String(context.school_code || context.code || document.documentElement?.dataset?.schoolCode || '').trim().toUpperCase();
+    const institutionName = String(context.institution_name || context.name || document.documentElement?.dataset?.institutionName || '').toUpperCase();
+    const isNyanchwa = institutionId === '2b11a73a-6634-4a86-abfe-b712a4e222f9' ||
+        schoolCode === '102' || schoolCode === 'NASHS' || institutionName.includes('NYANCHWA');
+    const option = document.getElementById('program_type')?.selectedOptions?.[0];
+    const category = String(option?.dataset?.category || '').toLowerCase();
+    const code = String(programCode || '').toUpperCase();
+    const name = String(option?.textContent || '').toLowerCase();
+    const isNursing = ['DCHN','KRCHN'].includes(code) || /nurs/.test(category) ||
+        /community health nursing|registered community health nursing|diploma in community health nursing/.test(name);
+    return isNyanchwa && isNursing;
 }
 
 function ensureNyanchwaSemesterControl() {
-    const section = document.getElementById('krchn-intake');
-    if (!section || document.getElementById('nyanchwa-semester-field')) return;
-    const field = document.createElement('div');
-    field.id = 'nyanchwa-semester-field';
-    field.className = 'form-group';
-    field.style.marginTop = '12px';
-    field.innerHTML = '<label for="nyanchwa_semester">Semester <span aria-hidden="true">*</span></label><select id="nyanchwa_semester" name="semester" required><option value="">-- Select Semester --</option><option value="1">Semester 1</option><option value="2">Semester 2</option></select><div class="help-text">Nyanchwa nursing programmes follow the semester academic calendar.</div><div class="intake-preview">Selected: <strong id="nyanchwaSemesterDisplay">Choose a semester</strong></div>';
-    section.querySelector('.form-group')?.appendChild(field);
-    const select = field.querySelector('select');
-    select.addEventListener('change', updateIntakePreview);
+    const field = document.getElementById('nyanchwa-semester-field');
+    if (!field) return;
+    const select = document.getElementById('nyanchwa_semester');
+    if (select && !select.dataset.bound) {
+        select.addEventListener('change', updateIntakePreview);
+        select.dataset.bound = 'true';
+    }
 }
 
 function updateIntakePreview() {
