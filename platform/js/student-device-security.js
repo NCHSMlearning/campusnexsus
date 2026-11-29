@@ -77,7 +77,9 @@
       const card = el('div',{class:'cn-device-security','data-cn-device-security':String(index)});
       card.innerHTML = '<div class="cn-device-security-head"><div><h5><i class="fas fa-mobile-alt" aria-hidden="true"></i> Require PIN for Android sign-in</h5><p>Device security is required for Campus Nexus Android. Your four-digit PIN is stored securely on this device. Fingerprint is enabled when supported.</p></div><span class="cn-device-security-status" data-cn-security-status>Checking device…</span></div><div class="cn-device-security-actions"><button type="button" data-action="pin">Set up device PIN</button><button type="button" class="secondary" data-action="biometric" hidden>Enable fingerprint</button><button type="button" class="secondary" data-action="refresh">Refresh status</button></div><p data-cn-security-message role="status" aria-live="polite"></p>';
       const heading = section.querySelector('h4');
-      if (heading && heading.parentElement) heading.insertAdjacentElement('afterend',card);
+      const summary = section.querySelector('summary');
+      if (heading) heading.insertAdjacentElement('afterend',card);
+      else if (summary) summary.insertAdjacentElement('afterend',card);
       else section.prepend(card);
     });
 

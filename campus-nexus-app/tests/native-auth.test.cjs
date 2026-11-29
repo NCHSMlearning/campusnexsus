@@ -151,3 +151,17 @@ test('native refresh token bridge rejects empty tokens before calling Android Ke
  assert.match(app,/data\.options\.refreshToken\|\|data\.options\.refresh_token/);
  assert.match(plugin,/call\.getString\("refresh_token"\)/);
 });
+
+test('student mobile profile exposes Android PIN and fingerprint controls inside its Security Settings accordion',()=>{
+ const student=fs.readFileSync(path.join(root,'..','platform/student.html'),'utf8');
+ const security=fs.readFileSync(path.join(root,'..','platform/js/student-device-security.js'),'utf8');
+ assert.match(student,/class="profile-security-section profile-security-section-mobile"/);
+ assert.match(student,/student-device-security\.js\?v=20261129-device-security-v2/);
+ assert.match(security,/summary\.insertAdjacentElement\('afterend',card\)/);
+});
+test('Android login explains username/password and PIN/fingerprint as distinct sign-in methods',()=>{
+ const auth=fs.readFileSync(path.join(root,'www/native-auth.js'),'utf8');
+ assert.match(auth,/Choose your sign-in method/);
+ assert.match(auth,/username, email or staff ID with your password/);
+ assert.match(auth,/Set up PIN after password sign-in/);
+});
