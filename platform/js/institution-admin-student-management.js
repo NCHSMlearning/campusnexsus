@@ -10,6 +10,21 @@
   const api = () => window.CampusInstitutionAdmin;
   const db = () => api()?.db;
   const tenant = () => api()?.institutionId;
+  let sessionReadyPromise = null;
+  function waitForInstitutionSession(timeoutMs=20000) {
+    if (db() && tenant()) return Promise.resolve();
+    if (sessionReadyPromise) return sessionReadyPromise;
+    sessionReadyPromise = new Promise((resolve,reject) => {
+      const started = Date.now();
+      const check = () => {
+        if (db() && tenant()) { sessionReadyPromise=null; resolve(); return; }
+        if (Date.now()-started >= timeoutMs) { sessionReadyPromise=null; reject(new Error("Institution session is still initializing. Please refresh the dashboard.")); return; }
+        setTimeout(check,150);
+      };
+      check();
+    });
+    return sessionReadyPromise;
+  }
   const notify = (message, type="success") => {
     if (typeof window.showNotification === "function") window.showNotification(message, type);
     else if (typeof window.showFeedback === "function") window.showFeedback(message, type);
@@ -280,7 +295,7 @@
     }catch(e){console.error("[Institution Student Management] History:",e);body.innerHTML='<tr><td colspan="8" style="padding:35px;text-align:center;color:#b91c1c">Could not load institution history: '+esc(e.message)+'</td></tr>';}
   }
   window.loadSMHistory=loadSMHistory;
-  window.refreshStudentManagement=async()=>{await Promise.all([loadAdmissions(),loadRequests("change_program"),loadRequests("readmission"),loadSessionReportsAdmin()]);};
+  window.refreshStudentManagement=async()=>{await waitForInstitutionSession();await Promise.all([loadAdmissions(),loadRequests("change_program"),loadRequests("readmission"),loadSessionReportsAdmin()]);};
   window.exportStudentRequests=()=>{const table=$("view-students")?.querySelector(".sm-tab-content:not([style*='display: none']) table");if(!table)return notify("Open a Student Management tab before exporting.","warning");const csv=[...table.querySelectorAll("tr")].map(tr=>[...tr.children].map(td=>'"'+(td.innerText||"").replace(/"/g,'""').replace(/\s+/g," ").trim()+'"').join(",")).join("\r\n");const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="institution-student-management.csv";a.click();URL.revokeObjectURL(url);};
   window.showSMSubTab=id=>{
     const map={"admissions":"smAdmissionsTab","change-program":"smChangeProgramTab","readmission":"smReadmissionTab","session-reports":"smSessionReportsTab","history":"smHistoryTab","new-request":"smNewRequestTab"};
@@ -296,7 +311,7 @@
   window.filterSMRequests=type=>{const bodyId=type==="admissions"?"smAdmissionsBody":type==="change-program"?"smChangeProgramBody":type==="readmission"?"smReadmissionBody":"smSessionReportsBody";if(type==="admissions")loadAdmissions();else if(type==="change-program")loadRequests("change_program");else if(type==="readmission")loadRequests("readmission");else loadSessionReportsAdmin();};
   window.toggleAllSMCheckboxes=type=>{const suffix=type==="admissions"?"Admissions":type==="change-program"?"Change":type==="readmission"?"Readmission":"SessionReports";const master=$("smSelectAll"+suffix);const bodyId=type==="admissions"?"smAdmissionsBody":type==="change-program"?"smChangeProgramBody":type==="readmission"?"smReadmissionBody":"smSessionReportsBody";$(bodyId)?.querySelectorAll('input[type="checkbox"]').forEach(cb=>cb.checked=!!master?.checked);};
   window.refreshStudentDirectory=()=>{window.CampusInstitutionAdmin?.refresh?.();};
-  const bootStudentManagement=()=>{if($("smAdmissionsBody"))window.refreshStudentManagement();};
-  document.querySelectorAll('#iaNav [data-view="students"],[data-open-view="students"]').forEach(link=>link.addEventListener("click",()=>{window.refreshStudentManagement();}));
+  const bootStudentManagement=()=>{if($("smAdmissionsBody"))window.refreshStudentManagement().catch(e=>console.warn("[Student Management] Initial load deferred:",e.message));};
+  document.querySelectorAll('#iaNav [data-view="students"],[data-open-view="students"]').forEach(link=>link.addEventListener("click",()=>{window.refreshStudentManagement().catch(e=>notify(e.message,"warning"));}));
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",bootStudentManagement,{once:true});else bootStudentManagement();
 })();
