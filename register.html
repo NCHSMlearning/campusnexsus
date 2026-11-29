@@ -9,14 +9,17 @@
     <link rel="icon" type="image/png" href="/favicon.svg" sizes="32x32"> 
     
     <!-- Feather Icons & Fonts -->
-    <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://irahplkvocaakjxuisto.supabase.co">
+    <script defer src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     
     <!-- Supabase JS -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     
     <!-- External CSS -->
-    <link rel="stylesheet" href="registration.css?v=20261129-institution-brand-v11">
+    <link rel="stylesheet" href="registration.css?v=20261129-registration-ux-v12">
 </head>
 <body>
 
@@ -64,20 +67,20 @@
 
             <div class="form-group">
                 <label><i data-feather="user"></i> Full Name</label>
-                <input type="text" id="full_name" name="full_name" placeholder="Enter your full name" required>
+                <input type="text" id="full_name" name="full_name" autocomplete="name" placeholder="Enter your full name" required>
             </div>
 
             <div class="form-group">
                 <label><i data-feather="mail"></i> Email Address <span style="color: red;">*</span></label>
-                <input type="email" id="email" name="email" placeholder="Enter your email address" required>
-                <div id="email-status" class="help-text" style="font-weight: 600; margin-top: 4px; min-height: 20px;"></div>
+                <input type="email" id="email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="Enter your email address" required>
+                <div id="email-status" class="help-text" role="status" aria-live="polite" style="font-weight: 600; margin-top: 4px; min-height: 20px;"></div>
                 <div class="help-text">We will check if this email is already registered</div>
             </div>
 
             <div class="two-columns">
                 <div class="form-group">
                     <label><i data-feather="phone"></i> Phone Number</label>
-                    <input type="tel" id="phone" name="phone" placeholder="07XXXXXXXX" required>
+                    <input type="tel" id="phone" name="phone" autocomplete="tel" inputmode="tel" placeholder="07XXXXXXXX" required>
                 </div>
                 <div class="form-group">
                     <label><i data-feather="phone-call"></i> Alternative Phone</label>
@@ -183,7 +186,7 @@
                     <input type="text" id="student_id_number" name="student_id_number" 
                            placeholder="e.g., KRCHN/0032/MAR/2024 or DCHN/0001/MAR/2026 or DPOTT/00001/05/26" required>
                     
-                    <div id="student-id-status" class="help-text" style="font-weight: 600; margin-top: 4px; min-height: 20px;"></div>
+                    <div id="student-id-status" class="help-text" role="status" aria-live="polite" style="font-weight: 600; margin-top: 4px; min-height: 20px;"></div>
                     
                     <!-- Program Required Message (for New Students) -->
                     <div class="program-required-msg" id="programRequiredMsg">
@@ -649,7 +652,7 @@
 <!-- ============================================ -->
 <!-- JAVASCRIPT - registration.js -->
 <!-- ============================================ -->
-<script src="registration.js?v=20261129-global-admission-check-v21"></script>
+<script src="registration.js?v=20261129-registration-ux-v22"></script>
 <script src="code-protection.js"></script>
 
 <!-- ============================================ -->
