@@ -1139,28 +1139,6 @@ function acceptTerms() {
     closeTermsModal();
 }
 
-function handleDocumentUpload(event, docType) {
-    const file = event.target.files[0];
-    if (!file) return;
-    const statusEl = document.getElementById(`doc_${docType}_status`);
-    const filenameEl = document.getElementById(`doc_${docType}_filename`);
-    const cardEl = document.getElementById(`doc_${docType}`);
-    if (statusEl) statusEl.textContent = '✅ Uploaded';
-    if (filenameEl) filenameEl.textContent = file.name;
-    if (cardEl) cardEl.classList.add('uploaded');
-}
-
-function removeDocument(docType) {
-    const statusEl = document.getElementById(`doc_${docType}_status`);
-    const filenameEl = document.getElementById(`doc_${docType}_filename`);
-    const cardEl = document.getElementById(`doc_${docType}`);
-    const inputEl = document.getElementById(`doc_${docType}_input`);
-    if (statusEl) statusEl.textContent = 'Not uploaded';
-    if (filenameEl) filenameEl.textContent = '';
-    if (cardEl) cardEl.classList.remove('uploaded');
-    if (inputEl) inputEl.value = '';
-}
-
 function saveDraft() {
     alert('Draft saved successfully!');
 }
