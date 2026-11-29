@@ -1684,46 +1684,60 @@ class UIModule {
     // ============================================================
     
     async logout() {
-        if (typeof Swal !== 'undefined') {
-            const result = await Swal.fire({
-                title: 'Ready to Leave?',
-                text: 'Are you sure you want to logout from NCHSM Student Portal?',
-                icon: 'question',
-                showCancelButton: true,
-                confirmButtonColor: '#4C1D95',
-                cancelButtonColor: '#6b7280',
-                confirmButtonText: 'Yes, Logout',
-                cancelButtonText: 'Cancel',
-                background: 'white'
-            });
-            
-            if (result.isConfirmed) {
-                localStorage.removeItem(this.storageKey);
-                localStorage.removeItem('userProfilePhoto');
-                localStorage.removeItem('currentUserProfile');
-                sessionStorage.clear();
-                
-                if (this.supabase?.auth) {
-                    if (window.CampusNexusSecureLogout) await window.CampusNexusSecureLogout(this.supabase);
-                    else await this.supabase.auth.signOut();
-                }
-                
-                await this.delay(500);
-                window.location.href = '/login';
+        let confirmed = false;
+        try {
+            if (typeof Swal !== 'undefined') {
+                const result = await Swal.fire({
+                    title: 'Ready to Leave?',
+                    text: 'Are you sure you want to logout from Campus Nexus?',
+                    icon: 'question',
+                    showCancelButton: true,
+                    confirmButtonColor: '#0b4965',
+                    cancelButtonColor: '#6b7280',
+                    confirmButtonText: 'Yes, Logout',
+                    cancelButtonText: 'Cancel',
+                    background: 'white'
+                });
+                confirmed = !!result.isConfirmed;
+            } else {
+                confirmed = window.confirm('Are you sure you want to logout?');
             }
-        } else {
-            if (confirm('Are you sure you want to logout?')) {
-                localStorage.removeItem(this.storageKey);
-                localStorage.removeItem('userProfilePhoto');
-                localStorage.removeItem('currentUserProfile');
-                sessionStorage.clear();
-                if (this.supabase?.auth) if (window.CampusNexusSecureLogout) await window.CampusNexusSecureLogout(this.supabase);
-                    else await this.supabase.auth.signOut();
-                window.location.href = '/login';
+        } catch (confirmError) {
+            console.warn('Logout confirmation unavailable; cancelling safely:', confirmError);
+            return;
+        }
+        if (!confirmed) return;
+
+        const client = this.supabase || window.sb || window.supabaseClient;
+        try {
+            // Preserve the encrypted Android refresh token, then end the local web session.
+            if (client && client.auth && typeof window.CampusNexusSecureLogout === 'function') {
+                await window.CampusNexusSecureLogout(client);
+            } else if (client && client.auth) {
+                const result = await client.auth.signOut({ scope: 'local' });
+                if (result && result.error) throw result.error;
             }
+        } catch (logoutError) {
+            console.error('Campus Nexus secure logout failed:', logoutError);
+            // Never leave the portal visibly authenticated after the user confirms logout.
+            try {
+                if (client && client.auth) await client.auth.signOut({ scope: 'local' });
+            } catch (fallbackError) {
+                console.error('Supabase local logout fallback failed:', fallbackError);
+            }
+        } finally {
+            try {
+                [this.storageKey, 'userProfilePhoto', 'currentUserProfile',
+                 'currentUserId', 'userProfile', 'session_id', 'session_expires',
+                 'staffSession', 'lecturerEmail', 'campusnexus_admin'].forEach(key => {
+                    if (key) localStorage.removeItem(key);
+                    sessionStorage.removeItem(key);
+                });
+            } catch (_) {}
+            window.location.replace('/login?source=android-app');
         }
     }
-    
+
     // ============================================================
     // 🛠️ UTILITY FUNCTIONS
     // ============================================================
