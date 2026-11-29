@@ -2101,6 +2101,42 @@ executeLogin: async function(identifier, password) {
     // One targeted staff lookup instead of loading every staff record twice.
     const staffProfile = await this.verifyStaffLogin(identifier, password);
     if (staffProfile) {
+        // A legacy staff_records password match is not a Supabase Auth session.
+        // Android PIN/biometric unlock requires a real, refreshable Auth session.
+        // Authenticate the same staff identity before completing portal login.
+        let staffAuth = await this.supabase.auth.signInWithPassword({
+            email: staffProfile.email,
+            password: password
+        });
+        if (staffAuth.error || !staffAuth.data?.session?.refresh_token || !staffAuth.data?.user?.id) {
+            // Some staff accounts are provisioned through the server-side username resolver.
+            // Ask it for a short-lived Supabase Auth session; never store the staff password.
+            try {
+                const resolved = await this.supabase.functions.invoke('username-login', {
+                    body: { username: staffProfile.email, password: password }
+                });
+                if (!resolved.error && resolved.data?.access_token && resolved.data?.refresh_token) {
+                    staffAuth = await this.supabase.auth.setSession({
+                        access_token: resolved.data.access_token,
+                        refresh_token: resolved.data.refresh_token
+                    });
+                }
+            } catch (resolverError) {
+                console.warn('Staff Auth session resolver unavailable:', resolverError);
+            }
+        }
+        const authenticatedStaffUser = staffAuth.data?.user || staffAuth.data?.session?.user;
+        const authenticatedStaffSession = staffAuth.data?.session;
+        if (staffAuth.error || !authenticatedStaffUser?.id || !authenticatedStaffSession?.refresh_token) {
+            throw new Error('Your staff password was accepted by the legacy staff directory, but this account is not yet linked to a secure Campus Nexus sign-in. Ask your institution administrator to complete staff account migration before using this login.');
+        }
+        if (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(staffProfile.user_id || '')) &&
+            String(staffProfile.user_id).toLowerCase() !== String(authenticatedStaffUser.id).toLowerCase()) {
+            await this.supabase.auth.signOut({scope:'local'});
+            throw new Error('The staff directory record is linked to a different Campus Nexus account. Contact your institution administrator.');
+        }
+        staffProfile.user_id = authenticatedStaffUser.id;
+
         // Resolve linked staff accounts through their authenticated Campus Nexus UUID.
         // Staff-record IDs are text IDs, so never use them as auth UUIDs.
         if (staffProfile.user_id && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(staffProfile.user_id))) {
