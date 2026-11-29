@@ -298,7 +298,7 @@ window.NCHSMLogin = {
                 .from('consolidated_user_profiles_table')
                 .select('two_factor_enabled')
                 .eq('user_id', profile.user_id)
-                .single();
+                .maybeSingle();
             
             if (error) return;
             
@@ -2344,32 +2344,44 @@ executeLogin: async function(identifier, password) {
         // successful password authentication first.
         const sessionHasRefreshToken = value =>
             !!value && typeof value.refresh_token === 'string' && value.refresh_token.trim().length >= 20;
+
+        // The password grant response is the authoritative source for this login.
+        // Some embedded Android WebViews return the authenticated user and tokens
+        // before the storage-backed getSession() snapshot has caught up; in a few
+        // SDK response shapes session.user is omitted even though data.user exists.
+        // Bind that response to the exact user returned by the same password grant.
+        const passwordGrantSession = authData.session &&
+            sessionHasRefreshToken(authData.session) &&
+            authData.user?.id
+                ? { ...authData.session, user: authData.session.user || authData.user }
+                : null;
+
         if ((!sessionState?.session ||
              sessionState.session.user?.id !== authData.user.id ||
              !sessionHasRefreshToken(sessionState.session)) &&
-            authData.session?.access_token && sessionHasRefreshToken(authData.session)) {
+            passwordGrantSession?.access_token) {
             const restored = await this.supabase.auth.setSession({
-                access_token: authData.session.access_token,
-                refresh_token: authData.session.refresh_token
+                access_token: passwordGrantSession.access_token,
+                refresh_token: passwordGrantSession.refresh_token
             });
-            if (restored.error) throw new Error('Could not restore your login session: ' + restored.error.message);
-            // Supabase can successfully accept setSession while its returned
-            // data.session is briefly null in embedded WebViews. The password
-            // response itself is authoritative and already contains both tokens.
+            if (restored.error) {
+                console.warn('Embedded WebView session persistence lagged; retaining the verified password-grant session:', restored.error.message);
+            }
             sessionState = {
-                session: restored.data?.session ||
-                    (authData.session?.user?.id === authData.user.id ? authData.session : null)
+                session: restored.data?.session?.user?.id === authData.user.id &&
+                    sessionHasRefreshToken(restored.data.session)
+                    ? restored.data.session
+                    : passwordGrantSession
             };
         }
 
-        // Prefer the complete password-auth response when the storage-backed
-        // getSession snapshot is stale, provided its user and refresh token match.
+        // Never discard a valid refresh token issued by this exact successful
+        // password grant just because the WebView's local storage read is stale.
         if ((!sessionState?.session ||
              sessionState.session.user?.id !== authData.user.id ||
              !sessionHasRefreshToken(sessionState.session)) &&
-            authData.session?.user?.id === authData.user.id &&
-            sessionHasRefreshToken(authData.session)) {
-            sessionState = { session: authData.session };
+            passwordGrantSession) {
+            sessionState = { session: passwordGrantSession };
         }
 
         if (!sessionState?.session ||
