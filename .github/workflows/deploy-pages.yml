@@ -341,7 +341,7 @@ jobs:
           echo "Native app navigation injection verified."
 
       - name: Upload complete static website
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v4
         with:
           path: .
       # GitHub Pages occasionally returns a transient artifact-metadata 404
