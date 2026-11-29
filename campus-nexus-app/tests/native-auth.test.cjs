@@ -214,7 +214,7 @@ test('successful Supabase authentication waits for first-time Android device enr
 });
 test('login page cache key refreshes the no-refresh-required login flow',()=>{
  const html=fs.readFileSync(path.join(root,'..','platform/login.html'),'utf8');
- assert.match(html,/login-script\.js\?v=20261129-immediate-auth-redirect-v11/);
+ assert.match(html,/login-script\.js\?v=20261129-android-secure-enrollment-v12/);
 });
 
 test('Android password login waits briefly for native setup bridge then safely falls back',()=>{
