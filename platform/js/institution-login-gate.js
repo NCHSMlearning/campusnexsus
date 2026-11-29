@@ -161,8 +161,10 @@
     if(!selected){say("Enter a valid school code first.",true);return;}
     const code=String(selected.school_code||$("cnGateCode").value).trim();
     try{sessionStorage.setItem("campus_nexus_school_code",code);sessionStorage.setItem("campus_nexus_institution_context",JSON.stringify({institution_id:selected.institution_id,institution_name:selected.institution_name,school_code:code,logo_url:selected.logo_url||null,primary_color:selected.primary_color||null,secondary_color:selected.secondary_color||null}));}catch(_){}
+    // Keep the selected institution in sessionStorage for login scoping, but
+    // remove the code from the URL so a later reload does not repeat verification.
     const nextUrl = new window.URL(window.location.href);
-    nextUrl.searchParams.set("school_code", code);
+    nextUrl.searchParams.delete("school_code");
     nextUrl.searchParams.delete("institution_code");
     window.history.replaceState({}, document.title, nextUrl.pathname + nextUrl.search + nextUrl.hash);
 
@@ -194,9 +196,14 @@
   function init(){
     mount();
     document.addEventListener("submit",event=>{if(event.target?.id==="loginForm"&&!selected){event.preventDefault();event.stopImmediatePropagation();say("Enter your school code to continue.",true);}},true);
-    const params=new URLSearchParams(location.search);let code=(params.get("school_code")||params.get("institution_code")||"").trim();
-    if(!code){try{code=sessionStorage.getItem("campus_nexus_school_code")||"";}catch(_){}}
-    if(/^\d{3}$/.test(code)){$("cnGateCode").value=code;verify();}
+    const params=new URLSearchParams(location.search);
+    const urlCode=(params.get("school_code")||params.get("institution_code")||"").trim();
+    let savedCode="";
+    try{savedCode=sessionStorage.getItem("campus_nexus_school_code")||"";}catch(_){}
+    const code=/^\d{3}$/.test(urlCode)?urlCode:(/^\d{3}$/.test(savedCode)?savedCode:"");
+    if(code)$("cnGateCode").value=code;
+    // Auto-verify only explicit deep links; restored session codes are prefilled.
+    if(/^\d{3}$/.test(urlCode))verify();
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
 })();
