@@ -282,7 +282,15 @@ jobs:
             echo "::error::Public /app route contains a repository reference."
             exit 1
           fi
-          grep -Fq 'href="/downloads/Campus-Nexus-App.apk"' app/index.html
+          python3 - <<'PY'
+          import pathlib, re
+          html = pathlib.Path('app/index.html').read_text(encoding='utf-8')
+          if re.search(r'href=["\']/downloads/Campus-Nexus-App-\d+\.\d+\.\d+\.apk', html) is None:
+              raise SystemExit('Public /app route does not point to a versioned Campus Nexus APK.')
+          if 'XMLHttpRequest' in html or 'createObjectURL' in html:
+              raise SystemExit('Public /app route still contains the legacy XHR/blob download handler.')
+          print('Public /app route points to a versioned APK and uses direct browser download.')
+          PY
           echo "Public /app route exists, is repository-neutral, and points to the Campus Nexus APK mirror."
 
       - name: Inject native Campus Nexus app navigation
@@ -385,7 +393,15 @@ jobs:
             echo "::error::Public app-download page exposes a repository reference."
             exit 1
           fi
-          grep -Eq 'href="/downloads/Campus-Nexus-App-[0-9]+\\.[0-9]+\\.[0-9]+\\.apk' /tmp/cn-app-download.html
+          python3 - <<'PY'
+          import pathlib, re
+          html = pathlib.Path('/tmp/cn-app-download.html').read_text(encoding='utf-8')
+          if re.search(r'href=["\']/downloads/Campus-Nexus-App-\d+\.\d+\.\d+\.apk', html) is None:
+              raise SystemExit('Public download page does not point to a versioned APK.')
+          if 'XMLHttpRequest' in html or 'createObjectURL' in html:
+              raise SystemExit('Public download page still contains legacy XHR/blob logic.')
+          print('Public download page uses a direct versioned APK link.')
+          PY
           echo "PUBLIC DOWNLOAD PAGE VERIFIED: no GitHub/repository references; download points to Campus Nexus domain."
 
           # The custom-domain mirror is optional. A Pages/CDN 404 must not
