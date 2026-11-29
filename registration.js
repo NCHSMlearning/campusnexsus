@@ -1298,8 +1298,13 @@ function updateIntakePreview() {
     const yearDisplay = document.getElementById('krchnDisplay');
     const semesterPreview = semesterField?.querySelector('.intake-preview');
     const allIntakePreviews = nursingSection ? Array.from(nursingSection.querySelectorAll('.intake-preview')) : [];
+    const legacyMarchPreview = document.getElementById('krchnDisplay')?.closest('.intake-preview');
+    if (isNyanchwa && legacyMarchPreview) {
+        legacyMarchPreview.hidden = true;
+        legacyMarchPreview.style.setProperty('display', 'none', 'important');
+    }
     if (isSemester) {
-        // Remove all legacy March intake previews from the semester-based academic section.
+        // Hide the legacy March intake preview for semester-based programmes.
         allIntakePreviews.forEach(node => {
             if (!semesterField?.contains(node)) {
                 node.hidden = true;
@@ -1321,13 +1326,15 @@ function updateIntakePreview() {
             semesterPreview.style.removeProperty('display');
         }
     } else if (isNursing) {
-        allIntakePreviews.forEach(node => {
-            node.hidden = false;
-            node.style.removeProperty('display');
-        });
-        if (yearDisplay) yearDisplay.textContent = 'March ' + (year || '2026');
-        const legacyPreview = allIntakePreviews.find(node => !semesterField?.contains(node));
-        if (legacyPreview) legacyPreview.textContent = '📅 Selected intake: March ' + (year || '2026');
+        if (!isNyanchwa) {
+            allIntakePreviews.forEach(node => {
+                node.hidden = false;
+                node.style.removeProperty('display');
+            });
+            if (yearDisplay) yearDisplay.textContent = 'March ' + (year || '2026');
+            const legacyPreview = allIntakePreviews.find(node => !semesterField?.contains(node));
+            if (legacyPreview) legacyPreview.textContent = '📅 Selected intake: March ' + (year || '2026');
+        }
     }
     if (typeof feather !== 'undefined') feather.replace();
 }
