@@ -2339,7 +2339,7 @@ executeLogin: async function(identifier, password) {
                     console.warn('Supabase password-grant tokens retained after WebView persistence exception:', sessionPersistError?.message || sessionPersistError);
                 }
             }
-        }        } else {
+        } else {
             // First try the existing staff ID flow above. Otherwise authenticate a
             // username through the server-side resolver using the same password.
             const usernameResult = await this.supabase.functions.invoke('username-login', {
