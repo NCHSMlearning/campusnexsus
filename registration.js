@@ -1200,7 +1200,17 @@ function updateIntakePreview() {
             : 'Nursing intake (March intake each year)';
     }
     const semesterField = document.getElementById('nyanchwa-semester-field');
+    const semesterSelect = document.getElementById('nyanchwa_semester');
     if (semesterField) semesterField.style.display = isSemester ? 'block' : 'none';
+    if (semesterSelect) {
+        // Do not let native browser validation block navigation when this
+        // optional institution-specific field is hidden on another calendar.
+        semesterSelect.required = false;
+        semesterSelect.removeAttribute('required');
+        semesterSelect.disabled = !isSemester;
+        if (!isSemester) semesterSelect.value = '';
+        semesterSelect.setAttribute('aria-required', isSemester ? 'true' : 'false');
+    }
 
     if (isSemester) {
         const semester = document.getElementById('nyanchwa_semester')?.value || '';
