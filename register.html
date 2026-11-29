@@ -125,7 +125,7 @@
                     </div>
                     <div class="photo-upload-controls">
                         <input type="file" id="profile_photo" name="profile_photo" accept="image/*" style="display: none;" onchange="handlePhotoUpload(event)">
-                        <div class="help-text">Upload a clear passport-style photo (JPEG, PNG) - Max 5MB</div>
+                        <div class="help-text">Upload a clear passport-style photo (JPEG, PNG or WebP) - Max 2MB</div>
                         <div class="photo-status" id="photoStatus">No photo selected</div>
                         <div class="upload-progress" id="photoProgress">
                             <div class="progress-bar-inner" id="photoProgressBar"></div>
@@ -678,7 +678,7 @@
 <!-- ============================================ -->
 <!-- JAVASCRIPT - registration.js -->
 <!-- ============================================ -->
-<script src="registration.js?v=20261130-photo-gender-v51"></script>
+<script src="registration.js?v=20261130-photo-handoff-v52"></script>
 <script src="code-protection.js"></script>
 
 <!-- ============================================ -->
@@ -1137,24 +1137,6 @@ function acceptTerms() {
     const checkbox = document.getElementById('terms');
     if (checkbox) checkbox.checked = true;
     closeTermsModal();
-}
-
-// Placeholder functions
-function handlePhotoUpload(event) {
-    const file = event.target.files[0];
-    if (!file) return;
-    const preview = document.getElementById('photoPreview');
-    const status = document.getElementById('photoStatus');
-    if (preview) {
-        const reader = new FileReader();
-        reader.onload = function(e) {
-            preview.innerHTML = `<img src="${e.target.result}" alt="Profile Photo" style="width:100%;height:100%;object-fit:cover;">`;
-        };
-        reader.readAsDataURL(file);
-    }
-    if (status) {
-        status.textContent = `📸 ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
-    }
 }
 
 function handleDocumentUpload(event, docType) {
