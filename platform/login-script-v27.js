@@ -2290,7 +2290,7 @@ executeLogin: async function(identifier, password) {
             // user response while the SDK storage snapshot omitted the session.
             const appConfig = window.APP_CONFIG || window.CAMPUS_NEXUS_CONFIG || {};
             const authBase = String(appConfig.SUPABASE_URL || this.supabase.supabaseUrl ||
-                'https://irahplkvocaakjxuisto.supabase.co').replace(/\\/+$/, '');
+                'https://irahplkvocaakjxuisto.supabase.co').replace(/\/+$/, '');
             // Supabase JS does not expose supabaseKey as a stable public property.
             // Use the exact anon/publishable key loaded by the canonical app config.
             const publicKey = appConfig.SUPABASE_ANON_KEY ||
