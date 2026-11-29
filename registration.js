@@ -1148,24 +1148,25 @@ function updateProgress() {
 // ============================================
 // ============================================
 function isNyanchwaSemesterProgramme(programCode) {
-    const context = resolvedInstitutionContext || window.CN_REGISTRATION_INSTITUTION || {};
+    // School code in the registration URL is authoritative and available
+    // before the asynchronous institution resolver completes.
     const params = new URLSearchParams(window.location.search);
-    const explicitCodes = [
-        params.get('school_code'), params.get('institution_code'),
-        resolvedRegistrationCode, window.CN_REGISTRATION_SCHOOL_CODE,
-        context.school_code, context.short_code, context.admission_prefix
-    ].map(value => String(value || '').trim().toUpperCase());
-    const institutionId = String(context.institution_id || context.id || window.CN_REGISTRATION_INSTITUTION_ID || '').toLowerCase();
-    const isNyanchwa = window.CN_IS_NYANCHWA === true || institutionId === '2b11a73a-6634-4a86-abfe-b712a4e222f9' ||
-        explicitCodes.some(code => ['102','NASHS','NYANCHWA'].includes(code)) ||
+    const context = resolvedInstitutionContext || window.CN_REGISTRATION_INSTITUTION || {};
+    const urlSchoolCode = String(params.get('school_code') || '').trim().toUpperCase();
+    const resolvedCodes = [context.school_code, context.short_code, context.admission_prefix,
+        resolvedRegistrationCode, window.CN_REGISTRATION_SCHOOL_CODE]
+        .map(value => String(value || '').trim().toUpperCase());
+    const isNyanchwa = urlSchoolCode === '102' ||
+        String(context.institution_id || context.id || '').toLowerCase() === '2b11a73a-6634-4a86-abfe-b712a4e222f9' ||
+        resolvedCodes.some(code => ['102','NYANCHWA','NASHS'].includes(code)) ||
         String(context.institution_name || context.name || '').toUpperCase().includes('NYANCHWA');
     const option = document.getElementById('program_type')?.selectedOptions?.[0];
     const code = String(programCode || '').trim().toUpperCase();
-    const category = String(option?.dataset?.category || '').toLowerCase();
     const name = String(option?.textContent || option?.dataset?.desc || '').toLowerCase();
-    const isNursing = ['DCHN','KRCHN'].includes(code) || /nurs|krchn/.test(category) ||
-        /community health nursing|registered community health nursing/.test(name);
-    return isNyanchwa && isNursing;
+    const category = String(option?.dataset?.category || '').toLowerCase();
+    const nursing = ['DCHN','KRCHN'].includes(code) || /nurs|krchn/.test(category) ||
+        /community health nursing/.test(name);
+    return isNyanchwa && nursing;
 }
 
 function ensureNyanchwaSemesterControl() {
@@ -1205,8 +1206,10 @@ function updateIntakePreview() {
     const semesterField = document.getElementById('nyanchwa-semester-field');
     const semesterSelect = document.getElementById('nyanchwa_semester');
     if (semesterField) {
+        semesterField.classList.toggle('hidden', !isSemester);
         semesterField.hidden = !isSemester;
         semesterField.style.display = isSemester ? 'block' : 'none';
+        semesterField.style.visibility = isSemester ? 'visible' : 'hidden';
     }
     if (semesterSelect) {
         // Do not let native browser validation block navigation when this
@@ -1231,7 +1234,8 @@ function updateIntakePreview() {
         const yearDisplay = document.getElementById('krchnDisplay');
         if (yearDisplay) yearDisplay.textContent = intakeYear ? 'Academic Year ' + intakeYear : 'Select academic year';
         const preview = nursingSection?.querySelector('.intake-preview:last-child');
-        if (preview) preview.innerHTML = '📅 Will display as: <strong id="krchnDisplay">' + (intakeYear ? 'Academic Year ' + intakeYear : 'Select academic year') + '</strong>';
+        if (preview) preview.innerHTML = '📅 Selected academic year: <strong id="krchnDisplay">' + (intakeYear || 'Choose year') + '</strong>';
+        if (nursingSection) nursingSection.querySelector('.intake-preview:last-child')?.classList.remove('hidden');
     } else if (isNursing) {
         const year = document.getElementById('krchn_intake_year')?.value || '2026';
         const display = document.getElementById('krchnDisplay');
