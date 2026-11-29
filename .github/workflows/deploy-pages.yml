@@ -269,6 +269,7 @@ jobs:
           digest = hashlib.sha256(target.read_bytes()).hexdigest()
           metadata = {"version": version, "versionCode": version_code, "apkUrl": f"/downloads/{expected_name}", "sha256": digest, "releaseTag": tag}
           (workspace / "app-update.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
+          (target_dir / "app-update.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
           print(f"Staged {tag}: {expected_name} ({versioned_target.stat().st_size} bytes), SHA-256 {digest}")
           PY
           test -s "$GITHUB_WORKSPACE/downloads/Campus-Nexus-App.apk"
@@ -434,7 +435,7 @@ jobs:
         if: steps.latest_check.outputs.deploy == 'true' && (steps.deployment.outcome == 'success' || steps.deployment_retry_1.outcome == 'success' || steps.deployment_retry_2.outcome == 'success')
         run: |
           set -euo pipefail
-          manifest_url="https://campusnexus.co.ke/app-update.json?verify=$(date +%s)"
+          manifest_url="https://campusnexus.co.ke/downloads/app-update.json?verify=$(date +%s)"
           curl --fail --location --silent --show-error --retry 5 --retry-delay 5 "$manifest_url" -o /tmp/cn-app-update.json
           python3 - <<'PY'
           import hashlib, json, pathlib, re

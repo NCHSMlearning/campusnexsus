@@ -48,7 +48,7 @@
     if (meta) meta.textContent = 'Latest verified release: ' + safeVersion + ' · Android application ID: co.ke.campusnexus.app · Official signed APK.';
   }
   setDownload(fallbackVersion);
-  fetch('/app-update.json?check=' + Date.now(), { cache: 'no-store' })
+  fetch('/downloads/app-update.json?check=' + Date.now(), { cache: 'no-store' })
     .then(function (response) {
       if (!response.ok) throw new Error('Update manifest HTTP ' + response.status);
       return response.json();

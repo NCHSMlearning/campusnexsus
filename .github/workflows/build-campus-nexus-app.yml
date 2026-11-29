@@ -116,7 +116,7 @@ jobs:
                   new Thread(() -> {
                       HttpURLConnection connection = null;
                       try {
-                          URL endpoint = new URL("https://campusnexus.co.ke/app-update.json?native=" + System.currentTimeMillis());
+                          URL endpoint = new URL("https://campusnexus.co.ke/downloads/app-update.json?native=" + System.currentTimeMillis());
                           connection = (HttpURLConnection) endpoint.openConnection();
                           connection.setConnectTimeout(15000);
                           connection.setReadTimeout(20000);
