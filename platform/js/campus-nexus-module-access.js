@@ -66,8 +66,8 @@
   };
 
   function routeAllowed(moduleKey, enabled) {
-    if (moduleKey === "student_portal") return enabled.has("student_management") || enabled.has("examinations") || enabled.has("learning_management");
-    if (moduleKey === "lecturer_portal") return enabled.has("lecturer_portal") || enabled.has("admin_exams") || enabled.has("examinations") || enabled.has("learning_management");
+    if (moduleKey === "student_portal") return enabled.has("learning_management");
+    if (moduleKey === "lecturer_portal") return enabled.has("learning_management");
     if (moduleKey === "administrator_portal") return enabled.has("administrator_portal");
     return enabled.has(moduleKey);
   }
