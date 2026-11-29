@@ -1897,25 +1897,24 @@ document.getElementById('register-form').addEventListener('submit', async functi
         const userId = authData.user.id;
         const uploadPromises = [];
         
-        // Upload profile photo
+        // Persist profile photos in private storage and save a stable object path.
         if (uploadedDocs.profile_photo) {
             const photoFile = uploadedDocs.profile_photo;
-            const photoExt = photoFile.name.split('.').pop();
+            if (!['image/jpeg','image/png','image/webp'].includes(photoFile.type)) throw new Error('Profile photo must be JPG, PNG or WebP.');
+            if (photoFile.size > 2 * 1024 * 1024) throw new Error('Profile photo must be 2 MB or smaller.');
+            const photoExt = photoFile.type === 'image/png' ? 'png' : photoFile.type === 'image/webp' ? 'webp' : 'jpg';
             const photoPath = `profiles/${userId}/photo.${photoExt}`;
-            const uploadPromise = sb.storage
-                .from('user-documents')
-                .upload(photoPath, photoFile, { upsert: true })
-                .then(() => {
-                    console.log('✅ Profile photo uploaded');
-                    return sb.from('consolidated_user_profiles_table')
-                        .update({ profile_photo_url: photoPath, passport_url: photoPath, updated_at: new Date().toISOString() })
-                        .eq('user_id', userId)
-                        .eq('institution_id', resolvedInstitutionContext.institution_id);
-                })
-                .catch(err => console.error('❌ Failed to upload profile photo:', err));
-            uploadPromises.push(uploadPromise);
+            const { error: photoUploadError } = await sb.storage.from('user-documents').upload(photoPath, photoFile, { upsert: true, cacheControl: '31536000', contentType: photoFile.type });
+            if (photoUploadError) throw new Error('Profile photo upload failed: ' + photoUploadError.message);
+            const { data: savedPhoto, error: photoUpdateError } = await sb.from('consolidated_user_profiles_table')
+                .update({ profile_photo_url: photoPath, passport_url: photoPath, avatar_url: photoPath, updated_at: new Date().toISOString() })
+                .eq('user_id', userId).eq('institution_id', resolvedInstitutionContext.institution_id)
+                .select('user_id').maybeSingle();
+            if (photoUpdateError) throw new Error('Photo uploaded but profile reference could not be saved: ' + photoUpdateError.message);
+            if (!savedPhoto) throw new Error('Photo uploaded but the matching institutional profile was not updated.');
+            console.log('✅ Profile photo stored and linked:', photoPath);
         }
-        
+
         // Upload student documents
         if (role === 'student') {
             const studentDocTypes = ['kcse', 'id'];
