@@ -347,15 +347,15 @@ jobs:
               headers={"Accept":"application/vnd.github+json","Authorization":"Bearer "+os.environ["GH_TOKEN"],"User-Agent":"CampusNexus-Android-Build"})
           with urllib.request.urlopen(request, timeout=30) as response:
               release = json.load(response)
-          match = re.fullmatch(r"campus-nexus-app-v(\\d+)\\.(\\d+)\\.(\\d+)", release.get("tag_name",""))
-          code = re.search(r"versionCode:\\s*(\\d+)", release.get("body") or "")
+          match = re.fullmatch(r"campus-nexus-app-v(\d+)\.(\d+)\.(\d+)", release.get("tag_name",""))
+          code = re.search(r"versionCode:\s*(\d+)", release.get("body") or "")
           if not match or not code:
               raise SystemExit("Latest signed Android release has no valid semantic version/versionCode.")
           major, minor, patch = map(int, match.groups())
           version = f"{major}.{minor}.{patch+1}"
           version_code = int(code.group(1)) + 1
           with open(os.environ["GITHUB_OUTPUT"],"a") as output:
-              output.write(f"version={version}\\nversion_code={version_code}\\n")
+              output.write(f"version={version}\nversion_code={version_code}\n")
           print(f"Next Android release: {version} (versionCode {version_code})")
           PY
 
@@ -373,9 +373,9 @@ jobs:
           marker = "    defaultConfig {"
           if marker not in gradle:
               raise SystemExit("Android defaultConfig block not found")
-          gradle = re.sub(r"\\n\\s*versionCode\\s+\\d+", "", gradle)
-          gradle = re.sub(r'\\n\\s*versionName\\s+"[^"]+"', "", gradle)
-          gradle = gradle.replace(marker, marker + f'\\n        versionCode {int(os.environ["APP_VERSION_CODE"])}\\n        versionName "{os.environ["APP_VERSION"]}"', 1)
+          gradle = re.sub(r"\n\s*versionCode\s+\d+", "", gradle)
+          gradle = re.sub(r'\n\s*versionName\s+"[^"]+"', "", gradle)
+          gradle = gradle.replace(marker, marker + f'\n        versionCode {int(os.environ["APP_VERSION_CODE"])}\n        versionName "{os.environ["APP_VERSION"]}"', 1)
           path.write_text(gradle)
           if f'versionCode {os.environ["APP_VERSION_CODE"]}' not in gradle or f'versionName "{os.environ["APP_VERSION"]}"' not in gradle:
               raise SystemExit("Dynamic Android version injection failed.")
