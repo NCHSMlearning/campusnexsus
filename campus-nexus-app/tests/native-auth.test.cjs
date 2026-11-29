@@ -221,9 +221,9 @@ test('login page cache key refreshes the no-refresh-required login flow',()=>{
 
 test('Android restored Supabase sessions require device PIN setup before dashboard redirect',()=>{
  const login=fs.readFileSync(path.join(root,'..','platform/login-script.js'),'utf8');
- const restore=login.indexOf('Existing Supabase session must pass');
+ const restore=login.indexOf('Existing Supabase sessions must pass the same mandatory Android');
  const setup=login.indexOf('CampusNexusPostLoginSetup(session)',restore);
- const redirect=login.indexOf('redirectToDashboard({',setup);
+ const redirect=login.indexOf('window.NCHSMLogin.redirectToDashboard({',setup);
  assert.ok(restore>0 && setup>restore && redirect>setup);
  assert.match(login.slice(restore,redirect),/Android device setup bridge unavailable/);
  assert.match(login.slice(restore,redirect),/Android device PIN setup was not completed/);
