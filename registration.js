@@ -348,7 +348,7 @@ function renderInstitutionContextBanner(context, form) {
     const identity = document.createElement('div');
     identity.className = 'institution-identity';
 
-    const initials = name.split(/\\s+/).filter(Boolean).slice(0, 2).map(part => part.charAt(0)).join('').toUpperCase() || 'IN';
+    const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part.charAt(0)).join('').toUpperCase() || 'IN';
     const logoFrame = document.createElement('div');
     logoFrame.className = 'institution-logo-frame';
     logoFrame.style.borderColor = accent1;
@@ -361,7 +361,7 @@ function renderInstitutionContextBanner(context, form) {
         logoFrame.replaceChildren(mark);
     };
 
-    if (context.logo_url && /^https:\\/\\//i.test(context.logo_url)) {
+    if (context.logo_url && /^https:\/\/\//i.test(context.logo_url)) {
         const logo = document.createElement('img');
         logo.src = context.logo_url;
         logo.alt = name + ' logo';
