@@ -794,8 +794,15 @@ window.NCHSMLogin = {
             // Choosing PIN setup stores the refresh token in Android Keystore, then
             // removes the WebView session and returns to the login screen so the
             // user can immediately use the new PIN/fingerprint sign-in.
-            if (nativeSessionSaved && typeof window.CampusNexusPostLoginSetup === 'function') {
-                const setupResult = await window.CampusNexusPostLoginSetup();
+            if (typeof window.CampusNexusPostLoginSetup === 'function') {
+                let setupResult = 'continue';
+                try {
+                    // The native setup routine performs its own final secure-session
+                    // persistence check, rather than silently skipping setup after a race.
+                    setupResult = await window.CampusNexusPostLoginSetup();
+                } catch (setupError) {
+                    console.warn('Campus Nexus PIN/biometric setup could not start:', setupError);
+                }
                 if (setupResult === 'restart') {
                     if (typeof window.CampusNexusSecureLogout === 'function') {
                         await window.CampusNexusSecureLogout(this.supabase);

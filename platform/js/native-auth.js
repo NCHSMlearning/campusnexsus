@@ -133,7 +133,8 @@
         document.head.append(css);document.body.append(dialog);
         const $d=id=>dialog.querySelector('#'+id);
         const close=result=>{dialog.remove();css.remove();resolve(result);};
-        $d('cn-setup-later').onclick=()=>{try{localStorage.setItem('cn_native_quick_setup_skipped','1')}catch(_){}close('continue')};
+        // Not now dismisses this prompt only; it must not permanently disable setup.
+        $d('cn-setup-later').onclick=()=>close('continue');
         $d('cn-setup-yes').onclick=()=>{$d('cn-setup-choice').hidden=true;$d('cn-setup-pin-step').hidden=false;$d('cn-setup-pin').focus()};
         ['cn-setup-pin','cn-setup-confirm'].forEach(id=>$d(id).addEventListener('input',()=>{$d(id).value=$d(id).value.replace(/\D/g,'').slice(0,4)}));
         $d('cn-setup-next').onclick=async()=>{const pin=$d('cn-setup-pin').value,confirm=$d('cn-setup-confirm').value;if(!/^\\d{4}$/.test(pin)||pin!==confirm){$d('cn-setup-error').textContent='Enter and confirm the same four-digit PIN.';return}try{await plugin.enrollPin({pin});$d('cn-setup-pin-step').hidden=true;$d('cn-setup-fingerprint-step').hidden=false;const cap=await plugin.capability();if(!cap.available){$d('cn-fingerprint-yes').hidden=true;$d('cn-fingerprint-error').textContent='Fingerprint is not available on this device. Continue with PIN.'}}catch(error){$d('cn-setup-error').textContent=error.message||'Could not save your PIN securely.'}};
@@ -144,7 +145,14 @@
     window.CampusNexusPostLoginSetup = async function(){
       const cap=await plugin.capability();
       if(cap.hasPin)return 'continue';
-      try{if(localStorage.getItem('cn_native_quick_setup_skipped')==='1')return 'continue'}catch(_){}
+      // Re-check and persist the authenticated refresh token immediately before
+      // offering enrollment. This closes the race between password login and
+      // the iframe/native bridge becoming ready.
+      const saved = await persistCurrentSession();
+      if(!saved){
+        status('Your password sign-in succeeded, but secure device setup is not ready yet. Please retry PIN setup after signing in again.');
+        return 'continue';
+      }
       return showSetupDialog();
     };
 
@@ -226,14 +234,16 @@
       const capability = await plugin.capability();
       const hasPin = !!capability.hasPin;
       const hasSession = !!capability.hasSession;
-      panel.hidden = !hasPin;
+      // Always show the quick-unlock area in the Android app. Before PIN
+      // enrollment, explain that the first password sign-in is required.
+      panel.hidden = false;
       $('cn-auth-unlock').hidden = !hasPin;
       $('cn-auth-fingerprint').hidden = !(hasPin && hasSession && capability.available && capability.biometricEnabled);
       $('cn-auth-use-pin').disabled = !(hasPin && hasSession);
       $('cn-auth-use-pin').textContent = hasPin && hasSession ? 'Use PIN' : 'PIN saved — sign in once first';
       if (hasPin && hasSession) status('Secure quick sign-in is ready on this device.');
       else if (hasPin) status('Your PIN is saved. Sign in once with your password to finish enabling PIN and fingerprint quick unlock.');
-      else status('Sign in with your password to activate this device PIN.');
+      else status('First sign in with your password. We will then ask you to create a device PIN and optionally enable fingerprint.');
     }
     async function persistCurrentSession() {
       const client = getLoginClient();

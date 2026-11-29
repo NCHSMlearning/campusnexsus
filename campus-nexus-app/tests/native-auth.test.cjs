@@ -64,7 +64,9 @@ test('Android first-login setup is offered after secure session persistence and 
  assert.match(auth,/Not now/);
  assert.match(auth,/Enable fingerprint/);
  assert.match(auth,/Skip fingerprint/);
- assert.match(login,/nativeSessionSaved && typeof window\.CampusNexusPostLoginSetup/);
+ assert.match(login,/typeof window\.CampusNexusPostLoginSetup === 'function'/);
+ assert.match(auth,/panel\.hidden = false/);
+ assert.doesNotMatch(auth,/cn_native_quick_setup_skipped/);
  assert.match(login,/setupResult === 'restart'/);
  assert.match(login,/CampusNexusSecureLogout/);
 });
@@ -88,6 +90,11 @@ test('staff login establishes a real Supabase Auth refresh-token session before 
  assert.match(loginSource,/this\.supabase\.auth\.signInWithPassword\(\{\s*email: staffProfile\.email/);
  assert.match(loginSource,/staffAuth\.data\?\.session\?\.refresh_token/);
  assert.match(loginSource,/staff account is not yet linked to a secure Campus Nexus sign-in/);
+});
+test('student shell binds the mobile hamburger only once to prevent open-close cancellation',()=>{
+ const boot=fs.readFileSync(path.join(root,'..','platform','js','student-auth-boot.js'),'utf8');
+ assert.match(boot,/setupEventListeners\?\.\(\)/);
+ assert.doesNotMatch(boot,/menuButton\.addEventListener\('click'/);
 });
 test('student logout ends the local Supabase session and always returns to login after confirmation',()=>{
  assert.match(studentUi,/auth\.signOut\(\{ scope: 'local' \}\)/);

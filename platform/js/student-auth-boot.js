@@ -551,13 +551,8 @@ async function initializeApp() {
             window.ui.setupMobileMenuVisibility?.();
             window.ui.startReviewsBadgeUpdater?.();
 
-            const menuButton = document.getElementById('mobile-menu-toggle');
-            const menuOverlay = document.getElementById('overlay');
-            if (menuButton) menuButton.addEventListener('click', (event) => {
-                event.preventDefault();
-                window.ui.toggleMenu?.();
-            }, { once: false });
-            if (menuOverlay) menuOverlay.addEventListener('click', () => window.ui.closeMenu?.(), { once: false });
+            // setupEventListeners() above already binds the hamburger and overlay.
+            // Do not attach a second toggle here: two toggles cancel each other on mobile.
         }
 
         // Authenticated shell is ready: restore the tab before module loaders run.
