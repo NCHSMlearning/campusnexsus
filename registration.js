@@ -1288,6 +1288,10 @@ function updateIntakePreview() {
         semesterField.style.setProperty('display', isSemester ? 'block' : 'none', 'important');
     }
     if (semesterSelect) {
+        if (!semesterSelect.dataset.previewBound) {
+            semesterSelect.addEventListener('change', updateIntakePreview);
+            semesterSelect.dataset.previewBound = 'true';
+        }
         semesterSelect.disabled = !isSemester;
         semesterSelect.required = false;
         semesterSelect.removeAttribute('required');
@@ -1299,7 +1303,7 @@ function updateIntakePreview() {
     const semesterPreview = semesterField?.querySelector('.intake-preview');
     const allIntakePreviews = nursingSection ? Array.from(nursingSection.querySelectorAll('.intake-preview')) : [];
     const legacyMarchPreview = document.getElementById('krchnDisplay')?.closest('.intake-preview');
-    if (isNyanchwa && legacyMarchPreview) {
+    if ((isNyanchwa || isSemester) && legacyMarchPreview) {
         legacyMarchPreview.hidden = true;
         legacyMarchPreview.style.setProperty('display', 'none', 'important');
     }
