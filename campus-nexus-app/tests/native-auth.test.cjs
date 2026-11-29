@@ -54,7 +54,7 @@ test('PIN and biometric restore use the same secure self-profile RPC as password
  assert.match(js,/institution_users/);
 });
 
-test('native quick unlock binds after the login client is ready and persists before dashboard redirect',()=>{assert.match(fs.readFileSync(path.join(root,'www/native-auth.js'),'utf8'),/bindLoginClient/);assert.match(fs.readFileSync(path.join(root,'www/native-auth.js'),'utf8'),/CampusNexusPersistSecureSession/);assert.match(fs.readFileSync(path.join(root,'..','platform','login-script.js'),'utf8'),/await window\.CampusNexusPersistSecureSession\([^)]*\)/);});
+test('native quick unlock binds after the login client is ready and persists before dashboard redirect',()=>{assert.match(fs.readFileSync(path.join(root,'www/native-auth.js'),'utf8'),/bindLoginClient/);assert.match(fs.readFileSync(path.join(root,'www/native-auth.js'),'utf8'),/CampusNexusPersistSecureSession/);assert.match(fs.readFileSync(path.join(root,'..','platform','login-script.js'),'utf8'),/nativeSessionSaver\(authenticatedSession\)/);});
 
 test('Android first-login setup is offered after secure session persistence and PIN setup restarts into quick login',()=>{
  const auth=fs.readFileSync(path.join(root,'www/native-auth.js'),'utf8');
@@ -65,7 +65,7 @@ test('Android first-login setup is offered after secure session persistence and 
  assert.match(auth,/Enable fingerprint/);
  assert.doesNotMatch(auth,/\$d\('cn-setup-later'\)/);
  assert.match(auth,/Skip fingerprint/);
- assert.match(login,/typeof window\.CampusNexusPostLoginSetup === 'function'/);
+ assert.doesNotMatch(login,/CampusNexusPostLoginSetup\(authenticatedSession\)/);
  assert.match(auth,/panel\.hidden = false/);
  assert.doesNotMatch(auth,/cn_native_quick_setup_skipped/);
  assert.match(auth,/const needsBiometric = !!capability\.hasPin && !!capability\.available && !capability\.biometricEnabled/);
@@ -73,9 +73,9 @@ test('Android first-login setup is offered after secure session persistence and 
  assert.match(auth,/Enable fingerprint sign-in/);
  assert.doesNotMatch(auth,/if\(cap\.hasPin\)return 'continue'/);
  assert.match(auth,/campusnexus:native-auth-ready/);
- assert.match(login,/setTimeout\(finish, 18000\)/);
- assert.match(login,/setupResult === 'restart'/);
- assert.match(login,/CampusNexusSecureLogout/);
+ assert.doesNotMatch(login,/setTimeout\(finish, 18000\)/);
+ assert.match(auth,/setupResult === 'restart'/);
+ assert.match(auth,/CampusNexusSecureLogout/);
 });
 
 test('normal Supabase sign-out preserves the encrypted Android refresh token',()=>{
@@ -120,9 +120,9 @@ test('native secure logout saves Keystore token before ending the in-memory Supa
 
 test('Android login continues to the dashboard when optional native PIN or biometric enrollment is unavailable',()=>{
  const login=fs.readFileSync(path.join(root,'..','platform/login-script.js'),'utf8');
- assert.match(login,/Native device-security setup is pending/);
+ assert.match(login,/Device security is enrolled from Profile > Security Settings/);
  assert.match(login,/sessionStorage\.setItem\('cn_device_security_setup_pending', '1'\)/);
- assert.match(login,/device-security enrollment deferred/);
+ assert.match(login,/Device security is enrolled from Profile > Security Settings/);
  assert.doesNotMatch(login,/dashboard has not been opened/);
  assert.doesNotMatch(login,/Complete device security setup before continuing/);
 });
@@ -141,7 +141,7 @@ test('native session persistence receives the exact Supabase session returned by
  assert.match(login,/authSession: sessionState\.session/);
  assert.match(login,/authSession: authenticatedStaffSession/);
  assert.match(login,/CampusNexusPersistSecureSession\(authenticatedSession\)/);
- assert.match(login,/CampusNexusPostLoginSetup\(authenticatedSession\)/);
+ assert.doesNotMatch(login,/CampusNexusPostLoginSetup\(authenticatedSession\)/);
  assert.match(auth,/persistCurrentSession\(authenticatedSession\)/);
 });
 test('native refresh token bridge rejects empty tokens before calling Android Keystore',()=>{
