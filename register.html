@@ -146,64 +146,6 @@
 
             <!-- STUDENT FIELDS -->
             <div id="student-fields" class="role-fields" style="display: block;">
-                <!-- Student Type Selection -->
-                <div class="form-group">
-                    <label><i data-feather="users"></i> Student Type <span style="color:red;">*</span></label>
-                    <div class="student-type-selector" id="studentTypeSelector">
-                        <div class="student-type-card selected" data-type="continuing" onclick="selectStudentType('continuing')">
-                            <input type="radio" name="student_type" value="continuing" id="student_type_continuing" checked>
-                            <span class="type-icon">🔄</span>
-                            <div class="type-name">Continuing Student</div>
-                            <div class="type-desc">Already has a student ID/Reg number</div>
-                            <span class="check-mark">✓</span>
-                        </div>
-                        <div class="student-type-card" data-type="new" onclick="selectStudentType('new')">
-                            <input type="radio" name="student_type" value="new" id="student_type_new">
-                            <span class="type-icon">✨</span>
-                            <div class="type-name">New Student</div>
-                            <div class="type-desc">New admission - Generate registration number</div>
-                            <span class="check-mark">✓</span>
-                        </div>
-                    </div>
-                    <!-- HIDDEN INPUT FOR VALIDATION -->
-                    <input type="hidden" id="student_type_hidden" name="student_type" value="continuing">
-                    <div id="studentTypeError" style="color: #DC2626; font-size: 0.75rem; margin-top: 6px; display: none;">
-                        ⚠️ Please select whether you are a Continuing or New student.
-                    </div>
-                </div>
-
-                <!-- Student ID / Registration Number -->
-                <div class="form-group" id="studentIdGroup">
-                    <label>
-                        <i data-feather="user-check"></i> 
-                        <span id="studentIdLabel">Student ID / Registration Number</span>
-                        <span style="color:red;">*</span>
-                        <span style="font-weight:400;color:#64748B;font-size:0.7rem;" id="studentIdHint">
-                            (Enter your existing Student ID)
-                        </span>
-                    </label>
-                    
-                    <input type="text" id="student_id_number" name="student_id_number" 
-                           placeholder="e.g., KRCHN/0032/MAR/2024 or DCHN/0001/MAR/2026 or DPOTT/00001/05/26" required>
-                    
-                    <div id="student-id-status" class="help-text" role="status" aria-live="polite" style="font-weight: 600; margin-top: 4px; min-height: 20px;"></div>
-                    
-                    <!-- Program Required Message (for New Students) -->
-                    <div class="program-required-msg" id="programRequiredMsg">
-                        ⚠️ Please select your <strong>Program</strong> first to generate your registration number.
-                    </div>
-                </div>
-
-                <!-- Auto-generated Registration Number Display -->
-                <div class="reg-number-display" id="regNumberDisplay" style="display: none;">
-                    <div class="reg-label">📋 Your New Registration Number</div>
-                    <div class="reg-value" id="generatedRegNumber">DCHN/0001/MAR/2026</div>
-                    <div class="reg-hint">This number will be assigned to you as a new student. Please save it.</div>
-                    <button type="button" class="regenerate-btn" onclick="regenerateStudentId()" style="margin-top:8px;padding:8px 16px;font-size:0.75rem;width:auto;background:#6b7280;color:white;border:none;border-radius:40px;cursor:pointer;">
-                        🔄 Generate New Number
-                    </button>
-                </div>
-
                 <!-- PROGRAM SELECTION -->
                 <div class="form-group">
                     <label><i data-feather="book"></i> Program <span style="color: red;">*</span></label>
@@ -213,6 +155,7 @@
                     </div>
                 </div>
                 
+
                 <div id="intake-container">
                     <!-- Nursing Intake -->
                     <div id="krchn-intake" class="intake-section">
@@ -289,6 +232,66 @@
                         <input type="tel" id="guardian_phone" name="guardian_phone" placeholder="e.g., 07XXXXXXXX">
                     </div>
                 </div>
+
+                <!-- Student Type Selection -->
+                <div class="form-group">
+                    <label><i data-feather="users"></i> Student Type <span style="color:red;">*</span></label>
+                    <div class="student-type-selector" id="studentTypeSelector">
+                        <div class="student-type-card selected" data-type="continuing" onclick="selectStudentType('continuing')">
+                            <input type="radio" name="student_type" value="continuing" id="student_type_continuing" checked>
+                            <span class="type-icon">🔄</span>
+                            <div class="type-name">Continuing Student</div>
+                            <div class="type-desc">Already has a student ID/Reg number</div>
+                            <span class="check-mark">✓</span>
+                        </div>
+                        <div class="student-type-card" data-type="new" onclick="selectStudentType('new')">
+                            <input type="radio" name="student_type" value="new" id="student_type_new">
+                            <span class="type-icon">✨</span>
+                            <div class="type-name">New Student</div>
+                            <div class="type-desc">New admission - Generate registration number</div>
+                            <span class="check-mark">✓</span>
+                        </div>
+                    </div>
+                    <!-- HIDDEN INPUT FOR VALIDATION -->
+                    <input type="hidden" id="student_type_hidden" name="student_type" value="continuing">
+                    <div id="studentTypeError" style="color: #DC2626; font-size: 0.75rem; margin-top: 6px; display: none;">
+                        ⚠️ Please select whether you are a Continuing or New student.
+                    </div>
+                </div>
+
+                <!-- Student ID / Registration Number -->
+                <div class="form-group" id="studentIdGroup">
+                    <label>
+                        <i data-feather="user-check"></i> 
+                        <span id="studentIdLabel">Student ID / Registration Number</span>
+                        <span style="color:red;">*</span>
+                        <span style="font-weight:400;color:#64748B;font-size:0.7rem;" id="studentIdHint">
+                            (Enter your existing Student ID)
+                        </span>
+                    </label>
+                    
+                    <input type="text" id="student_id_number" name="student_id_number" 
+                           placeholder="e.g., KRCHN/0032/MAR/2024 or DCHN/0001/MAR/2026 or DPOTT/00001/05/26" required>
+                    
+                    <div id="student-id-status" class="help-text" role="status" aria-live="polite" style="font-weight: 600; margin-top: 4px; min-height: 20px;"></div>
+                    
+                    <!-- Program Required Message (for New Students) -->
+                    <div class="program-required-msg" id="programRequiredMsg">
+                        ⚠️ Please select your <strong>Program</strong> first to generate your registration number.
+                    </div>
+                </div>
+
+                <!-- Auto-generated Registration Number Display -->
+                <div class="reg-number-display" id="regNumberDisplay" style="display: none;">
+                    <div class="reg-label">📋 Your New Registration Number</div>
+                    <div class="reg-value" id="generatedRegNumber">DCHN/0001/MAR/2026</div>
+                    <div class="reg-hint">This number will be assigned to you as a new student. Please save it.</div>
+                    <button type="button" class="regenerate-btn" onclick="regenerateStudentId()" style="margin-top:8px;padding:8px 16px;font-size:0.75rem;width:auto;background:#6b7280;color:white;border:none;border-radius:40px;cursor:pointer;">
+                        🔄 Generate New Number
+                    </button>
+                </div>
+
+
                 
                 <div class="help-text">📌 Block will be set by Admin after approval</div>
 
