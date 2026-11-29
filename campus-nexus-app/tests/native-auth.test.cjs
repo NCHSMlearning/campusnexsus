@@ -55,3 +55,16 @@ test('PIN and biometric restore use the same secure self-profile RPC as password
 });
 
 test('native quick unlock binds after the login client is ready and persists before dashboard redirect',()=>{assert.match(fs.readFileSync(path.join(root,'www/native-auth.js'),'utf8'),/bindLoginClient/);assert.match(fs.readFileSync(path.join(root,'www/native-auth.js'),'utf8'),/CampusNexusPersistSecureSession/);assert.match(fs.readFileSync(path.join(root,'..','platform','login-script.js'),'utf8'),/await window\.CampusNexusPersistSecureSession\(\)/);});
+
+test('Android first-login setup is offered after secure session persistence and PIN setup restarts into quick login',()=>{
+ const auth=fs.readFileSync(path.join(root,'www/native-auth.js'),'utf8');
+ const login=fs.readFileSync(path.join(root,'..','platform','login-script.js'),'utf8');
+ assert.match(auth,/CampusNexusPostLoginSetup/);
+ assert.match(auth,/Set up PIN/);
+ assert.match(auth,/Not now/);
+ assert.match(auth,/Enable fingerprint/);
+ assert.match(auth,/Skip fingerprint/);
+ assert.match(login,/nativeSessionSaved && typeof window\.CampusNexusPostLoginSetup/);
+ assert.match(login,/setupResult === 'restart'/);
+ assert.match(login,/CampusNexusSecureLogout/);
+});
