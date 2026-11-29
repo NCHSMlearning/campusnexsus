@@ -77,7 +77,7 @@
         if (method === 'saveSession' &&
             ![requestOptions.refreshToken, requestOptions.refresh_token, requestOptions.token]
               .some(value => typeof value === 'string' && value.trim().length >= 20)) {
-          const client = getLoginClient();
+          const client = window.NCHSMLogin && window.NCHSMLogin.supabase || null;
           if (client && client.auth && typeof client.auth.getSession === 'function') {
             const current = await client.auth.getSession();
             const token = current && current.data && current.data.session &&
