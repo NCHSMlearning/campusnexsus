@@ -8,7 +8,7 @@
   const SUPABASE_URL = "https://irahplkvocaakjxuisto.supabase.co";
   const KEY = "sb_publishable_5Cg5FFudf03UnmOXGNGMHQ_uK9S-uQX";
   const $ = id => document.getElementById(id);
-  let selected = null, busy = false;
+  let selected = null, busy = false, autoContinueAfterVerify = false;
 
   function mount() {
     if ($("cnSchoolGate")) return;
@@ -158,7 +158,7 @@
       $("cnSchoolGate").style.setProperty("--cn-gate-secondary",secondary);
       $("cnGateSchool").classList.add("show");$("cnGateContinue").classList.add("show");button.textContent="Verified";$("cnGateLoader").classList.remove("busy");$("cnGateLoaderTitle").textContent="Institution verified";$("cnGateLoaderText").textContent="Your secure sign-in is ready.";say("");
     }catch(error){selected=null;$("cnGateSchool").classList.remove("show");$("cnGateContinue").classList.remove("show");button.textContent="Continue →";$("cnGateLoader").classList.remove("busy");$("cnGateLoaderTitle").textContent="Ready when you are";$("cnGateLoaderText").textContent="Check the code and try again.";say(error?.message||"School code verification failed.",true);}
-    finally{busy=false;button.disabled=false;}
+    finally{busy=false;button.disabled=false;if(autoContinueAfterVerify&&selected){autoContinueAfterVerify=false;continueLogin();}}
   }
   function continueLogin(){
     if(!selected){say("Enter a valid school code first.",true);return;}
@@ -205,8 +205,14 @@
     try{savedCode=sessionStorage.getItem("campus_nexus_school_code")||"";}catch(_){}
     const code=/^\d{3}$/.test(urlCode)?urlCode:(/^\d{3}$/.test(savedCode)?savedCode:"");
     if(code)$("cnGateCode").value=code;
-    // Auto-verify only explicit deep links; restored session codes are prefilled.
-    if(/^\d{3}$/.test(urlCode))verify();
+    // The native app has already shown institution confirmation and portal choice.
+    // Silently validate LMS entitlement, then reveal sign-in without a second code screen.
+    const nativeAppLaunch=params.get("source")==="android-app";
+    if(nativeAppLaunch&&/^\d{3}$/.test(urlCode)){
+      autoContinueAfterVerify=true;
+      const gate=$("cnSchoolGate");if(gate)gate.style.visibility="hidden";
+      verify();
+    } else if(/^\d{3}$/.test(urlCode)){verify();}
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
 })();
