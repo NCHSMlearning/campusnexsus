@@ -85,6 +85,7 @@ test('normal Supabase sign-out preserves the encrypted Android refresh token',()
 });
 
 const loginSource=fs.readFileSync(path.join(root,'..','platform/login-script.js'),'utf8');
+test('login defines Android app launch detection before completeLogin uses it',()=>{assert.match(loginSource,/const androidAppLaunch = \(\(\) => \{/);assert.match(loginSource,/localStorage.getItem\('cn_android_app_mode'\) === '1'/);assert.match(loginSource,/params.get\('source'\) === 'android-app'/);});
 const studentUi=fs.readFileSync(path.join(root,'..','js/ui.js'),'utf8');
 const lecturerUi=fs.readFileSync(path.join(root,'..','platform/js/lecturer-ui.js'),'utf8');
 test('Android app shell keeps the student hamburger available and makes sidebar navigation independently scrollable',()=>{
@@ -133,7 +134,7 @@ test('student profile loads a native device security controller for profile secu
  assert.match(fs.readFileSync(path.join(root,'..','platform/js/student-device-security.js'),'utf8'),/Require PIN for Android sign-in/);
 });
 
-test('native auth script cache is busted for enforced device security release',()=>{const login=fs.readFileSync(path.join(root,'..','platform/login.html'),'utf8');assert.match(login,/native-auth\.js\?v=20261129-android-secure-enrollment-v12/);});
+test('native auth script cache is busted for enforced device security release',()=>{const login=fs.readFileSync(path.join(root,'..','platform/login.html'),'utf8');assert.match(login,/native-auth\.js\?v=20261129-android-secure-enrollment-v13/);});
 
 test('native session persistence receives the exact Supabase session returned by password authentication',()=>{
  const login=fs.readFileSync(path.join(root,'..','platform/login-script.js'),'utf8');
@@ -216,7 +217,7 @@ test('successful Supabase authentication waits for first-time Android device enr
 });
 test('login page cache key refreshes the no-refresh-required login flow',()=>{
  const html=fs.readFileSync(path.join(root,'..','platform/login.html'),'utf8');
- assert.match(html,/login-script\.js\?v=20261129-android-secure-enrollment-v12/);
+ assert.match(html,/login-script\.js\?v=20261129-android-secure-enrollment-v13/);
 });
 
 test('Android password login waits briefly for native setup bridge then safely falls back',()=>{
