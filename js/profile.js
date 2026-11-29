@@ -978,7 +978,7 @@ class ProfileModule {
             
             
             const { error: updateError } = await supabase.from('consolidated_user_profiles_table')
-                .update({ profile_photo_url: filePath, passport_url: filePath, avatar_url: filePath, updated_at: new Date().toISOString() })
+                .update({ profile_photo_url: filePath, passport_url: filePath, updated_at: new Date().toISOString() })
                 .eq('user_id', this.userId).eq('institution_id', this.userProfile?.institution_id || window.CURRENT_INSTITUTION_ID);
             if (updateError) throw updateError;
             
