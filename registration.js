@@ -1270,7 +1270,7 @@ function updateIntakePreview() {
     const semesterField = ensureNyanchwaSemesterControl();
     const semesterSelect = document.getElementById('nyanchwa_semester');
 
-    if (nursingSection) nursingSection.classList.toggle('hidden', !isNursing);
+    if (nursingSection) nursingSection.classList.toggle('hidden', !(isNursing || isSemester));
     if (tvetSection) tvetSection.classList.toggle('hidden', !program || isNursing);
     const label = nursingSection?.querySelector('label');
     const help = nursingSection?.querySelector('.help-text');
