@@ -32,8 +32,10 @@ permissions:
   contents: write
 
 concurrency:
-  group: campus-nexus-android-${{ github.ref }}
-  cancel-in-progress: true
+  # One release pipeline at a time across branches. Never cancel a signed APK build
+  # just because another website/app change was pushed.
+  group: campus-nexus-android-release
+  cancel-in-progress: false
 
 jobs:
   build-android:
