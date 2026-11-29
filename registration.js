@@ -717,34 +717,42 @@ function normalizeStudentIdInput(value) {
 
 function validateStudentId(studentId) {
     if (!studentId || String(studentId).trim() === '') {
-        return { valid: false, message: 'Student ID is required' };
+        return { valid: false, message: 'Registration number is required.' };
     }
 
     const cleaned = normalizeStudentIdInput(studentId);
     if (containsSQLInjection(cleaned)) {
-        return { valid: false, message: 'Invalid characters detected' };
+        return { valid: false, message: 'Invalid characters detected.' };
     }
 
-    // Institutional admission format: PREFIX/PROGRAM/INTAKE/SERIAL.
-    // Example: NASHS/NUR/S26/001.
-    const match = cleaned.match(/^([A-Z][A-Z0-9]{1,15})\/([A-Z][A-Z0-9]{1,11})\/([A-Z][0-9]{2})\/(\d{3,6})$/);
-    if (!match) return { valid: false, message: 'Use your institution admission format, e.g. NASHS/NUR/S26/001.' };
-
-    const prefix = match[1], program = match[2], intake = match[3], serial = match[4];
-    // A number returned by the institution-scoped database generator is authoritative.
-    // The registration-context RPC can be stale or omit admission_prefix on older deployments;
-    // do not reject the exact number generated for this form because of that metadata mismatch.
-    const isCurrentGeneratedNumber = selectedStudentType === 'new' &&
-        generatedStudentNumber &&
-        cleaned === normalizeStudentIdInput(generatedStudentNumber);
-    const expectedPrefix = String(resolvedInstitutionContext?.admission_prefix ||
-        (normalizeSchoolCode(resolvedInstitutionContext?.school_code) === '102' ? 'NASHS' : '')).toUpperCase();
-    if (!isCurrentGeneratedNumber && expectedPrefix && prefix !== expectedPrefix) {
-        return { valid: false, message: 'The admission prefix does not match your institution. Please contact the institution administrator to verify its admission prefix.' };
+    // Flexible institutional formats: accepts legacy and current IDs, for example
+    // NASHS/NUR/S26/001, DCHN/0001/MAR/2026, 2024/KRCHN/0012.
+    // The institution/programme prefix is not enforced here; uniqueness is enforced
+    // globally by check_registration_number_exists and again at submission.
+    if (cleaned.length < 3 || cleaned.length > 48 ||
+        !/^[A-Z0-9]+(?:\/[A-Z0-9]+){0,5}$/.test(cleaned) ||
+        cleaned.split('/').some(part => part.length > 20)) {
+        return {
+            valid: false,
+            message: 'Enter a valid registration number (letters and numbers; separators such as / or - are accepted).'
+        };
     }
-    if (!/^[A-Z][0-9]{2}$/.test(intake)) return { valid: false, message: 'Use an intake code such as S26.' };
-    const canonical = `${prefix}/${program}/${intake}/${serial.padStart(3,'0')}`;
-    return { valid: true, canonical, normalized: canonical, program, serial, intake };
+
+    const parts = cleaned.split('/');
+    const isNewFormat = parts.length === 4 &&
+        /^[A-Z][A-Z0-9]{1,15}$/.test(parts[0]) &&
+        /^[A-Z][A-Z0-9]{1,11}$/.test(parts[1]) &&
+        /^[A-Z][0-9]{2}$/.test(parts[2]) &&
+        /^\d{3,6}$/.test(parts[3]);
+
+    return {
+        valid: true,
+        canonical: cleaned,
+        normalized: cleaned,
+        program: isNewFormat ? parts[1] : null,
+        serial: isNewFormat ? parts[3] : null,
+        intake: isNewFormat ? parts[2] : null
+    };
 }
 
 // ============================================
@@ -1744,13 +1752,8 @@ document.getElementById('register-form').addEventListener('submit', async functi
             if (!validation.valid) {
                 throw new Error(validation.message);
             }
-            const isCurrentGeneratedNumber = selectedStudentType === 'new' &&
-                generatedStudentNumber &&
-                normalizeStudentIdInput(student_id_number) === normalizeStudentIdInput(generatedStudentNumber);
-            // Generated programme codes may be normalized (e.g. all nursing awards use NUR).
-            if (validation.program && validation.program !== program_type && !isCurrentGeneratedNumber) {
-                throw new Error('Your student ID programme code does not match the programme selected above.');
-            }
+            // Registration IDs are institution-defined and may use legacy formats or programme aliases.
+            // Do not reject an otherwise valid ID based on the selected programme code.
             
             // Mandatory global duplicate check: fail closed if the database cannot verify uniqueness.
             const registrationNumberExists = await checkStudentIdExists(student_id_number);
