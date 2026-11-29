@@ -610,14 +610,20 @@ window.NCHSMLogin = {
                 // the refresh token by passing only the profile into completeLogin.
                 const { data: verifiedAuthState, error: verifiedAuthError } =
                     await this.supabase.auth.getSession();
-                if (verifiedAuthError || !verifiedAuthState?.session?.refresh_token) {
+                const verifiedSession = verifiedAuthState?.session?.refresh_token
+                    ? verifiedAuthState.session
+                    : pendingData.authSession;
+                if (verifiedAuthError && !verifiedSession) {
+                    throw new Error('Your verification succeeded, but the secure sign-in session is missing. Please sign in again.');
+                }
+                if (!verifiedSession?.refresh_token) {
                     throw new Error('Your verification succeeded, but the secure sign-in session is missing. Please sign in again.');
                 }
                 await this.completeLogin(
                     pendingData.profile,
                     secureToken,
                     pendingData.isStaff,
-                    verifiedAuthState.session
+                    verifiedSession
                 );
                 
                 sessionStorage.removeItem('pending_login_data');
@@ -2283,8 +2289,13 @@ executeLogin: async function(identifier, password) {
                 email: identifier,
                 password
             });
-            authData = authResult.data;
+            authData = authResult.data || {};
             authError = authResult.error;
+            // Keep the exact session returned by the password grant. Do not rely
+            // on a later WebView storage read to reconstruct this one-time result.
+            if (authData.session?.refresh_token && authData.user?.id) {
+                authData.session = { ...authData.session, user: authData.session.user || authData.user };
+            }
         } else {
             // First try the existing staff ID flow above. Otherwise authenticate a
             // username through the server-side resolver using the same password.
@@ -2630,7 +2641,8 @@ executeLogin: async function(identifier, password) {
             if (has2FA) {
                 sessionStorage.setItem('pending_login_data', JSON.stringify({
                     profile: result.profileData,
-                    isStaff: result.isStaff
+                    isStaff: result.isStaff,
+                    authSession: result.authSession || null
                 }));
                 
                 // ✅ Track 2FA required
