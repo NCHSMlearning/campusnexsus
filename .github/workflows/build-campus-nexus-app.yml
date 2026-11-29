@@ -343,7 +343,7 @@ jobs:
           set -euo pipefail
           python3 - <<'PY'
           import json, os, re, urllib.request
-          request = urllib.request.Request("https://api.github.com/repos/NCHSMlearning/campusnexus/releases/latest",
+          request = urllib.request.Request("https://api.github.com/repos/NCHSMlearning/campusnexsus/releases/latest",
               headers={"Accept":"application/vnd.github+json","Authorization":"Bearer "+os.environ["GH_TOKEN"],"User-Agent":"CampusNexus-Android-Build"})
           with urllib.request.urlopen(request, timeout=30) as response:
               release = json.load(response)
