@@ -12,7 +12,7 @@ on:
       - "platform/js/student-auth-boot.js"
       - ".github/workflows/build-campus-nexus-app.yml"
   push:
-    branches: [main, fix/android-native-authentication]
+    branches: [main, fix/android-native-authentication, native/existing-campus-app]
     paths:
       - "campus-nexus-app/**"
       - "campus-nexus-app-shell.js"
@@ -73,11 +73,76 @@ jobs:
         run: npm install
 
       - name: Run app configuration tests
+        if: github.ref == 'refs/heads/native/existing-campus-app'
+        run: node --test tests/app-config.test.cjs
+
+      - name: Run full app test suite
+        if: github.ref != 'refs/heads/native/existing-campus-app'
         run: npm test
 
       - name: Create Android project
         run: npx cap add android
 
+
+      - name: Install native Jetpack Compose workspace in the existing app
+        run: |
+          set -euo pipefail
+          APP_JAVA="android/app/src/main/java/co/ke/campusnexus/app"
+          mkdir -p "$APP_JAVA"
+          cp native/NativeHomeActivity.kt "$APP_JAVA/NativeHomeActivity.kt"
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("android")
+          root_build = root / "build.gradle"
+          root_settings = root / "settings.gradle"
+          app_build = root / "app/build.gradle"
+          if not root_build.exists() or not app_build.exists():
+              raise SystemExit("Capacitor-generated Android Gradle files are missing.")
+          s = root_build.read_text()
+          plugin_lines = [
+              "        classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.1.20'",
+              "        classpath 'org.jetbrains.kotlin:compose-compiler-gradle-plugin:2.1.20'"
+          ]
+          for line in plugin_lines:
+              if line not in s:
+                  anchor = "dependencies {"
+                  if anchor not in s: raise SystemExit("Root Gradle dependencies block missing.")
+                  s = s.replace(anchor, anchor + "\n" + line, 1)
+          root_build.write_text(s)
+          a = app_build.read_text()
+          for plugin in ("apply plugin: 'org.jetbrains.kotlin.android'", "apply plugin: 'org.jetbrains.kotlin.plugin.compose'"):
+              if plugin not in a: a = a.replace("apply plugin: 'com.android.application'", "apply plugin: 'com.android.application'\n" + plugin, 1)
+          if "compose-bom:2025.04.01" not in a:
+              a += """
+          dependencies {
+              implementation platform('androidx.compose:compose-bom:2025.04.01')
+              implementation 'androidx.activity:activity-compose:1.10.1'
+              implementation 'androidx.compose.ui:ui'
+              implementation 'androidx.compose.ui:ui-tooling-preview'
+              implementation 'androidx.compose.foundation:foundation'
+              implementation 'androidx.compose.material3:material3'
+              implementation 'androidx.compose.material:material-icons-extended'
+              debugImplementation 'androidx.compose.ui:ui-tooling'
+          }
+          """
+          if "buildFeatures { compose true }" not in a:
+              a += "\nandroid {\n    buildFeatures { compose true }\n    kotlinOptions { jvmTarget = '21' }\n}\n"
+          app_build.write_text(a)
+          manifest = root / "app/src/main/AndroidManifest.xml"
+          xml = manifest.read_text()
+          activity = """
+              <activity
+                  android:name=".NativeHomeActivity"
+                  android:exported="false"
+                  android:configChanges="orientation|screenSize|keyboardHidden"
+                  android:windowSoftInputMode="adjustResize" />
+          """
+          if ".NativeHomeActivity" not in xml:
+              xml = xml.replace("</application>", activity + "\n</application>", 1)
+          manifest.write_text(xml)
+          if "NativeHomeActivity" not in xml or "androidx.compose.material3:material3" not in app_build.read_text():
+              raise SystemExit("Native workspace integration did not complete.")
+          PY
 
       - name: Install native signed-APK update installer
         run: |

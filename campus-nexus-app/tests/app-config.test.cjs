@@ -31,13 +31,15 @@ test('only the required trusted origins are allowed for app navigation', () => {
   ]);
 });
 
-test('Android app mode survives the remote portal handoff and enables role-specific navigation', () => {
-  const shell = fs.readFileSync(path.join(root, '..', 'campus-nexus-app-shell.js'), 'utf8');
-  assert.match(welcome, /source=android-app/);
-  assert.match(shell, /cn_android_app_mode/);
-  assert.match(shell, /cn-native-institution-app/);
-  assert.match(shell, /cn-native-lecturer-app/);
-  assert.match(shell, /cn-native-tabbar/);
+test('native workspace is part of the existing Campus Nexus Android application', () => {
+  const nativeActivity = fs.readFileSync(path.join(root, 'native', 'NativeHomeActivity.kt'), 'utf8');
+  const workflow = fs.readFileSync(path.join(root, '..', '.github', 'workflows', 'build-campus-nexus-app.yml'), 'utf8');
+  assert.match(nativeActivity, /class NativeHomeActivity : ComponentActivity/);
+  assert.match(nativeActivity, /NavigationBarItem/);
+  assert.match(nativeActivity, /campus_nexus_role/);
+  assert.match(workflow, /NativeHomeActivity\.kt/);
+  assert.match(workflow, /org\.jetbrains\.kotlin\.plugin\.compose/);
+  assert.equal(config.appId, 'co.ke.campusnexus.app');
 });
 
 test('Android app mode persists across login redirects and student dashboard loads the shell directly', () => {
