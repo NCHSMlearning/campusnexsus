@@ -2,7 +2,8 @@
 (function () {
   "use strict";
   const params = new URLSearchParams(window.location.search);
-  const code = (params.get("school_code") || "").trim();
+  let code = (params.get("school_code") || "").trim();
+  if (!code) { try { code = (sessionStorage.getItem("campus_nexus_school_code") || "").trim(); } catch (_) {} }
   if (!code) return;
 
   const SUPABASE_URL = "https://irahplkvocaakjxuisto.supabase.co";
