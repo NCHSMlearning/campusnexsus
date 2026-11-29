@@ -2353,7 +2353,23 @@ executeLogin: async function(identifier, password) {
                 refresh_token: authData.session.refresh_token
             });
             if (restored.error) throw new Error('Could not restore your login session: ' + restored.error.message);
-            sessionState = { session: restored.data?.session || null };
+            // Supabase can successfully accept setSession while its returned
+            // data.session is briefly null in embedded WebViews. The password
+            // response itself is authoritative and already contains both tokens.
+            sessionState = {
+                session: restored.data?.session ||
+                    (authData.session?.user?.id === authData.user.id ? authData.session : null)
+            };
+        }
+
+        // Prefer the complete password-auth response when the storage-backed
+        // getSession snapshot is stale, provided its user and refresh token match.
+        if ((!sessionState?.session ||
+             sessionState.session.user?.id !== authData.user.id ||
+             !sessionHasRefreshToken(sessionState.session)) &&
+            authData.session?.user?.id === authData.user.id &&
+            sessionHasRefreshToken(authData.session)) {
+            sessionState = { session: authData.session };
         }
 
         if (!sessionState?.session ||
