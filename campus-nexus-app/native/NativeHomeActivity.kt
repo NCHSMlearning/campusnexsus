@@ -117,7 +117,8 @@ class NativeHomeActivity : ComponentActivity() {
 @Composable
 private fun NativeCampusWorkspace(role: String, user: String, institution: String, profile: CampusProfile?, profileError: String?) {
     var selected by rememberSaveable { mutableStateOf("home") }
-    val roleLabel = when (role.lowercase().replace("-", "").replace("_", "").replace(" ", "")) {
+    val effectiveRole = profile?.role ?: role
+    val roleLabel = when (effectiveRole.lowercase().replace("-", "").replace("_", "").replace(" ", "")) {
         "lecturer", "teacher", "staff" -> "Lecturer"
         "institutionadmin", "admin" -> "Institution Admin"
         "superadmin", "superadministrator" -> "Superadmin"
