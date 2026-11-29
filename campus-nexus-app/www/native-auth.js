@@ -279,7 +279,7 @@
     async function persistCurrentSession(authenticatedSession) {
       const client = getLoginClient();
       if (!client || !client.auth || !client.auth.getSession) return false;
-      let session = authenticatedSession || null;
+      let session = authenticatedSession || window.__CN_AUTHENTICATED_SESSION || null;
       if (!session || typeof session.refresh_token !== 'string' || session.refresh_token.length < 20) {
         const current = await client.auth.getSession();
         session = current && current.data && current.data.session;
