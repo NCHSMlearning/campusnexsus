@@ -124,8 +124,17 @@
                         <div class="upload-hover">Click to change</div>
                     </div>
                     <div class="photo-upload-controls">
-                        <input type="file" id="profile_photo" name="profile_photo" accept="image/*" style="display: none;" onchange="handlePhotoUpload(event)">
-                        <div class="help-text">Upload a clear passport-style photo (JPEG, PNG or WebP) - Max 2MB</div>
+                        <input type="file" id="profile_photo" name="profile_photo" accept="image/jpeg,image/png,image/webp" style="display: none;" onchange="handlePhotoUpload(event)">
+                        <input type="file" id="profile_photo_camera" accept="image/*" capture="user" style="display: none;" onchange="handlePhotoUpload(event)" aria-label="Take passport photo with camera">
+                        <div class="photo-action-buttons" style="display:flex;flex-wrap:wrap;gap:10px;margin:10px 0;">
+                            <button type="button" class="btn-success" onclick="document.getElementById('profile_photo').click()" style="width:auto;padding:10px 16px;margin:0;">
+                                <i data-feather="upload"></i> Upload Photo
+                            </button>
+                            <button type="button" class="btn-success" onclick="document.getElementById('profile_photo_camera').click()" style="width:auto;padding:10px 16px;margin:0;">
+                                <i data-feather="camera"></i> Take Photo
+                            </button>
+                        </div>
+                        <div class="help-text">Upload an existing passport-style photo or take one using your device camera. JPEG, PNG or WebP - Max 2MB.</div>
                         <div class="photo-status" id="photoStatus">No photo selected</div>
                         <div class="upload-progress" id="photoProgress">
                             <div class="progress-bar-inner" id="photoProgressBar"></div>
@@ -678,7 +687,7 @@
 <!-- ============================================ -->
 <!-- JAVASCRIPT - registration.js -->
 <!-- ============================================ -->
-<script src="registration.js?v=20261130-photo-handoff-v52"></script>
+<script src="registration.js?v=20261130-camera-upload-v53"></script>
 <script src="code-protection.js"></script>
 
 <!-- ============================================ -->
