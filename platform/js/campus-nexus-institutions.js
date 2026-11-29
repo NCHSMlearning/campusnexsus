@@ -93,12 +93,16 @@
       try {
         const client = window.sb || window.supabaseClient || window.supabase;
         if (!client?.auth?.signOut) throw new Error("Secure sign-out is unavailable. Please reload and try again.");
-        const {error} = await client.auth.signOut({scope:"global"});
-        if (error) throw error;
-        ["userProfile","profileData","currentUser","campusnexus_admin","campusnexus_remember"].forEach(key => {
+        if (typeof window.CampusNexusSecureLogout === "function") {
+          await window.CampusNexusSecureLogout(client);
+        } else {
+          const {error} = await client.auth.signOut({scope:"local"});
+          if (error) throw error;
+        }
+        ["userProfile","profileData","currentUser","currentUserId","campusnexus_admin","campusnexus_remember","staffSession"].forEach(key => {
           try { localStorage.removeItem(key); sessionStorage.removeItem(key); } catch (_) {}
         });
-        window.location.replace("/platform/login.html?logged_out=1");
+        window.location.replace("/login");
       } catch (error) {
         console.error("[Campus Nexus] Logout failed:",error);
         notify(error.message || "Unable to sign out. Please try again.","error");
