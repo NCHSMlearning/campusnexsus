@@ -1202,6 +1202,8 @@ function updateIntakePreview() {
         const intakeYear = document.getElementById('krchn_intake_year')?.value || '';
         const yearDisplay = document.getElementById('krchnDisplay');
         if (yearDisplay) yearDisplay.textContent = intakeYear ? 'Academic Year ' + intakeYear : 'Select academic year';
+        const preview = nursingSection?.querySelector('.intake-preview:last-child');
+        if (preview) preview.innerHTML = '📅 Will display as: <strong id="krchnDisplay">' + (intakeYear ? 'Academic Year ' + intakeYear : 'Select academic year') + '</strong>';
     } else if (isNursing) {
         const year = document.getElementById('krchn_intake_year')?.value || '2026';
         const display = document.getElementById('krchnDisplay');
