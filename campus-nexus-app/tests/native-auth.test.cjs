@@ -133,7 +133,7 @@ test('student profile loads a native device security controller for profile secu
  assert.match(fs.readFileSync(path.join(root,'..','platform/js/student-device-security.js'),'utf8'),/Require PIN for Android sign-in/);
 });
 
-test('native auth script cache is busted for enforced device security release',()=>{const login=fs.readFileSync(path.join(root,'..','platform/login.html'),'utf8');assert.match(login,/native-auth\.js\?v=20261129-android-secure-enrollment-v15/);});
+test('native auth script cache is busted for enforced device security release',()=>{const login=fs.readFileSync(path.join(root,'..','platform/login.html'),'utf8');assert.match(login,/native-auth\.js\?v=20261129-android-secure-enrollment-v16/);});
 
 test('native session persistence receives the exact Supabase session returned by password authentication',()=>{
  const login=fs.readFileSync(path.join(root,'..','platform/login-script.js'),'utf8');
@@ -216,7 +216,17 @@ test('successful Supabase authentication requires first-time Android device enro
 });
 test('login page cache key refreshes the no-refresh-required login flow',()=>{
  const html=fs.readFileSync(path.join(root,'..','platform/login.html'),'utf8');
- assert.match(html,/login-script\.js\?v=20261129-lms-enforcement-v17/);
+ assert.match(html,/login-script\.js\?v=20261129-android-pin-restore-v18/);
+});
+
+test('Android restored Supabase sessions require device PIN setup before dashboard redirect',()=>{
+ const login=fs.readFileSync(path.join(root,'..','platform/login-script.js'),'utf8');
+ const restore=login.indexOf('Existing Supabase session must pass');
+ const setup=login.indexOf('CampusNexusPostLoginSetup(session)',restore);
+ const redirect=login.indexOf('redirectToDashboard({',setup);
+ assert.ok(restore>0 && setup>restore && redirect>setup);
+ assert.match(login.slice(restore,redirect),/Android device setup bridge unavailable/);
+ assert.match(login.slice(restore,redirect),/Android device PIN setup was not completed/);
 });
 
 test('Android password login does not silently fall back when the native security bridge is missing',()=>{
