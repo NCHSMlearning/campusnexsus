@@ -770,8 +770,9 @@ window.NCHSMLogin = {
             // Save the authenticated refresh token into Android Keystore before leaving
             // the login page, so the next launch can offer PIN/fingerprint quick unlock.
             window.dispatchEvent(new CustomEvent('campusnexus:login-success'));
+            let nativeSessionSaved = false;
             if (typeof window.CampusNexusPersistSecureSession === 'function') {
-                try { await window.CampusNexusPersistSecureSession(); }
+                try { nativeSessionSaved = await window.CampusNexusPersistSecureSession(); }
                 catch (secureSessionError) { console.warn('Native quick-unlock session save deferred:', secureSessionError); }
             }
 
@@ -779,7 +780,7 @@ window.NCHSMLogin = {
             // Choosing PIN setup stores the refresh token in Android Keystore, then
             // removes the WebView session and returns to the login screen so the
             // user can immediately use the new PIN/fingerprint sign-in.
-            if (typeof window.CampusNexusPostLoginSetup === 'function') {
+            if (nativeSessionSaved && typeof window.CampusNexusPostLoginSetup === 'function') {
                 const setupResult = await window.CampusNexusPostLoginSetup();
                 if (setupResult === 'restart') {
                     if (typeof window.CampusNexusSecureLogout === 'function') {
