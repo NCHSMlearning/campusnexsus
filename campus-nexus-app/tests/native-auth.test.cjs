@@ -202,6 +202,15 @@ test('student and lecturer sign-in do not wait on the institution-admin invitati
  assert.match(claimBlock,/roleMayClaimInstitution = \/admin\/i/);
  assert.match(claimBlock,/if \(this\.supabase\?\.rpc && roleMayClaimInstitution\)/);
 });
+test('password login restores a same-user Supabase session when its refresh token is missing',()=>{
+ const login=fs.readFileSync(path.join(root,'..','platform/login-script.js'),'utf8');
+ const guard=login.indexOf('const sessionHasRefreshToken = value =>');
+ const restore=login.indexOf('this.supabase.auth.setSession({',guard);
+ const fail=login.indexOf('Campus Nexus did not receive a secure refresh token',restore);
+ assert.ok(guard>0 && restore>guard && fail>restore);
+ assert.match(login.slice(guard,fail),/!sessionHasRefreshToken\(sessionState\.session\)/);
+ assert.match(login.slice(guard,fail),/authData\.session\.refresh_token/);
+});
 test('successful Supabase authentication requires first-time Android device enrollment before dashboard redirect',()=>{
  const login=fs.readFileSync(path.join(root,'..','platform/login-script.js'),'utf8');
  const start=login.indexOf('Android device security is fail-closed');
@@ -216,7 +225,7 @@ test('successful Supabase authentication requires first-time Android device enro
 });
 test('login page cache key refreshes the no-refresh-required login flow',()=>{
  const html=fs.readFileSync(path.join(root,'..','platform/login.html'),'utf8');
- assert.match(html,/login-script\.js\?v=20261129-android-pin-restore-v18/);
+ assert.match(html,/login-script\.js\?v=20261129-android-refresh-token-restore-v19/);
 });
 
 test('Android restored Supabase sessions require device PIN setup before dashboard redirect',()=>{
