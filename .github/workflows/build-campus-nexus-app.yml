@@ -90,6 +90,7 @@ jobs:
           APP_JAVA="android/app/src/main/java/co/ke/campusnexus/app"
           mkdir -p "$APP_JAVA"
           cp native/NativeHomeActivity.kt "$APP_JAVA/NativeHomeActivity.kt"
+          cp native/CampusNexusData.kt "$APP_JAVA/CampusNexusData.kt"
           python3 - <<'PY'
           from pathlib import Path
           root = Path("android")

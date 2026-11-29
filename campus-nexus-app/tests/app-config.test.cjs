@@ -37,6 +37,11 @@ test('native workspace is part of the existing Campus Nexus Android application'
   assert.match(nativeActivity, /class NativeHomeActivity : ComponentActivity/);
   assert.match(nativeActivity, /NavigationBarItem/);
   assert.match(nativeActivity, /campus_nexus_role/);
+  const nativeData = fs.readFileSync(path.join(root, 'native', 'CampusNexusData.kt'), 'utf8');
+  assert.match(nativeData, /consolidated_user_profiles_table/);
+  assert.match(nativeData, /Authorization/);
+  assert.match(nativeData, /user_id=eq/);
+
   assert.match(workflow, /NativeHomeActivity\.kt/);
   assert.match(workflow, /org\.jetbrains\.kotlin\.plugin\.compose/);
   assert.equal(config.appId, 'co.ke.campusnexus.app');

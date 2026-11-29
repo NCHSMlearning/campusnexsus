@@ -85,6 +85,9 @@ private val cnTabs = listOf(
  * campus_nexus_role, campus_nexus_user_name, campus_nexus_institution_name.
  */
 class NativeHomeActivity : ComponentActivity() {
+    private var liveProfile by mutableStateOf<CampusProfile?>(null)
+    private var profileError by mutableStateOf<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.statusBarColor = android.graphics.Color.rgb(7, 31, 59)
@@ -92,13 +95,27 @@ class NativeHomeActivity : ComponentActivity() {
         val role = intent.getStringExtra("campus_nexus_role") ?: "student"
         val user = intent.getStringExtra("campus_nexus_user_name") ?: "Welcome"
         val institution = intent.getStringExtra("campus_nexus_institution_name") ?: "Campus Nexus"
-        setContent { NativeCampusWorkspace(role, user, institution) }
+        val accessToken = intent.getStringExtra("campus_nexus_access_token")
+        val userId = intent.getStringExtra("campus_nexus_user_id")
+        if (!accessToken.isNullOrBlank() && !userId.isNullOrBlank()) {
+            Thread {
+                try {
+                    val profile = CampusNexusData.loadProfile(userId, accessToken)
+                    runOnUiThread { liveProfile = profile }
+                } catch (error: Exception) {
+                    runOnUiThread { profileError = error.message ?: "Unable to load your campus profile." }
+                }
+            }.start()
+        } else {
+            profileError = "Waiting for the secure sign-in handoff. Your sign-in process is managed separately."
+        }
+        setContent { NativeCampusWorkspace(role, user, institution, liveProfile, profileError) }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun NativeCampusWorkspace(role: String, user: String, institution: String) {
+private fun NativeCampusWorkspace(role: String, user: String, institution: String, profile: CampusProfile?, profileError: String?) {
     var selected by rememberSaveable { mutableStateOf("home") }
     val roleLabel = when (role.lowercase().replace("-", "").replace("_", "").replace(" ", "")) {
         "lecturer", "teacher", "staff" -> "Lecturer"
@@ -155,7 +172,7 @@ private fun NativeCampusWorkspace(role: String, user: String, institution: Strin
                 }
             ) { inner ->
                 when (selected) {
-                    "home" -> NativeHome(user, roleLabel, institution, onOpen = { selected = it }, modifier = Modifier.padding(inner))
+                    "home" -> NativeHome(profile?.fullName?.takeIf { it.isNotBlank() } ?: user, roleLabel, institution, profile, profileError, onOpen = { selected = it }, modifier = Modifier.padding(inner))
                     "learning" -> NativeModule("Learning", Icons.Filled.Book, roleLabel, "Your units, course materials, learning resources and academic activities.", Modifier.padding(inner))
                     "exams" -> NativeModule("Examinations", Icons.Filled.Assignment, roleLabel, "Your examination timetable, assessments, exam instructions and released results.", Modifier.padding(inner))
                     "services" -> NativeModule("Campus services", Icons.Filled.Work, roleLabel, "Access the services enabled by your institution.", Modifier.padding(inner))
@@ -167,7 +184,7 @@ private fun NativeCampusWorkspace(role: String, user: String, institution: Strin
 }
 
 @Composable
-private fun NativeHome(user: String, role: String, institution: String, onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
+private fun NativeHome(user: String, role: String, institution: String, profile: CampusProfile?, profileError: String?, onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 18.dp),
@@ -206,9 +223,18 @@ private fun NativeHome(user: String, role: String, institution: String, onOpen: 
                         }
                         Spacer(Modifier.width(11.dp))
                         Column {
-                            Text("Connected account", color = CnInk, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                            Text("Account details supplied by secure sign-in", color = CnMuted, fontSize = 11.sp)
+                            Text("My campus profile", color = CnInk, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            Text(profile?.role?.replaceFirstChar { it.uppercase() } ?: "Secure account handoff", color = CnMuted, fontSize = 11.sp)
                         }
+                    }
+                    Spacer(Modifier.height(13.dp))
+                    if (profile != null) {
+                        ProfileLine("Admission / Student ID", profile.admissionNumber ?: profile.studentId ?: "Not assigned")
+                        ProfileLine("Programme", profile.program ?: "Not assigned")
+                        ProfileLine("Current block", profile.block ?: "Not assigned")
+                        ProfileLine("Academic status", profile.status ?: "Not available")
+                    } else {
+                        Text(profileError ?: "Loading your live profile from Campus Nexus…", color = CnMuted, fontSize = 11.sp, lineHeight = 17.sp)
                     }
                 }
             }
@@ -300,5 +326,14 @@ private fun NativeQuickAction(title: String, detail: String, icon: ImageVector, 
             }
             Icon(Icons.Filled.ChevronRight, null, tint = CnMuted)
         }
+    }
+}
+
+@Composable
+private fun ProfileLine(label: String, value: String) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(label, color = CnMuted, fontSize = 11.sp)
+        Spacer(Modifier.width(12.dp))
+        Text(value, color = CnInk, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
     }
 }
