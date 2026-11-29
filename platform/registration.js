@@ -1036,7 +1036,28 @@ function isNyanchwaSemesterProgramme(programCode) {
         /community health nursing|registered community health nursing/.test(name));
 }
 
+function ensureNyanchwaSemesterField() {
+    const section = document.getElementById('krchn-intake');
+    if (!section) return;
+    let field = document.getElementById('nyanchwa-semester-field');
+    if (!field) {
+        field = document.createElement('div');
+        field.className = 'form-group';
+        field.id = 'nyanchwa-semester-field';
+        field.style.cssText = 'display:none;margin-top:12px;';
+        field.innerHTML = '<label for="nyanchwa_semester">Semester <span style="color:#dc2626">*</span></label><select id="nyanchwa_semester" name="semester"><option value="">-- Select Semester --</option><option value="1">Semester 1</option><option value="2">Semester 2</option></select><div class="help-text">Nyanchwa DCHN and KRCHN programmes follow a semester academic calendar.</div><div class="intake-preview">Selected: <strong id="nyanchwaSemesterDisplay">Choose a semester</strong></div>';
+        const help = section.querySelector('.help-text');
+        (help?.parentElement || section).appendChild(field);
+    }
+    const select = document.getElementById('nyanchwa_semester');
+    if (select && !select.dataset.bound) {
+        select.addEventListener('change', updateIntakePreview);
+        select.dataset.bound = 'true';
+    }
+}
+
 function updateIntakePreview() {
+    ensureNyanchwaSemesterField();
     const program = document.getElementById('program_type')?.value || '';
     const selected = document.getElementById('program_type')?.selectedOptions?.[0];
     const isNursing = ['DCHN','KRCHN'].includes(String(program).toUpperCase()) ||
