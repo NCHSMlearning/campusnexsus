@@ -446,6 +446,7 @@ async function initializeInstitutionRegistration() {
         window.CN_REGISTRATION_INSTITUTION = context;
         window.CN_REGISTRATION_INSTITUTION_ID = context.institution_id || '';
         window.CN_REGISTRATION_SCHOOL_CODE = context.school_code || resolvedRegistrationCode || '';
+        window.CN_IS_NYANCHWA = String(context.school_code || resolvedRegistrationCode || '').trim() === '102' || String(context.short_code || '').toUpperCase() === 'NYANCHWA' || String(context.admission_prefix || '').toUpperCase() === 'NASHS';
         renderInstitutionContextBanner(context, form);
         updateRegistrationSchoolCodeUrl(context.school_code);
         document.documentElement.dataset.institutionId = context.institution_id || '';
@@ -1155,7 +1156,7 @@ function isNyanchwaSemesterProgramme(programCode) {
         context.school_code, context.short_code, context.admission_prefix
     ].map(value => String(value || '').trim().toUpperCase());
     const institutionId = String(context.institution_id || context.id || window.CN_REGISTRATION_INSTITUTION_ID || '').toLowerCase();
-    const isNyanchwa = institutionId === '2b11a73a-6634-4a86-abfe-b712a4e222f9' ||
+    const isNyanchwa = window.CN_IS_NYANCHWA === true || institutionId === '2b11a73a-6634-4a86-abfe-b712a4e222f9' ||
         explicitCodes.some(code => ['102','NASHS','NYANCHWA'].includes(code)) ||
         String(context.institution_name || context.name || '').toUpperCase().includes('NYANCHWA');
     const option = document.getElementById('program_type')?.selectedOptions?.[0];
@@ -2298,6 +2299,8 @@ document.getElementById('password').addEventListener('input', function() {
         
         if (isStudent) {
             studentFields.style.display = 'block';
+            // Reapply conditional intake visibility after generic required-field handling.
+            updateIntakePreview();
             studentFields.classList.add('active');
             studentFields.querySelectorAll('input, select').forEach(input => {
                 if (input.id !== 'student_id_number' &&
