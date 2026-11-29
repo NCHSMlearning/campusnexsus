@@ -43,7 +43,7 @@ jobs:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry_1.outputs.page_url || steps.deployment_retry_2.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry_1.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository and complete Digital Campus source
@@ -372,10 +372,6 @@ jobs:
         id: deployment_retry_1
         if: steps.latest_check.outputs.deploy == 'true' && steps.deployment.outcome == 'failure'
         continue-on-error: true
-        uses: actions/deploy-pages@v4
-      - name: Retry GitHub Pages deployment (2)
-        id: deployment_retry_2
-        if: steps.latest_check.outputs.deploy == 'true' && steps.deployment_retry_1.outcome == 'failure'
         uses: actions/deploy-pages@v4
       - name: Verify official signed Android APK download
         if: steps.latest_check.outputs.deploy == 'true' && (steps.deployment.outcome == 'success' || steps.deployment_retry_1.outcome == 'success' || steps.deployment_retry_2.outcome == 'success')
