@@ -727,6 +727,14 @@ window.NCHSMLogin = {
             }
         }
 
+        // Preserve the exact password-grant session across the login/native-auth
+        // handoff in the same WebView. The native security bridge may initialize
+        // after the login handler has completed its asynchronous work.
+        if (authenticatedSession && typeof authenticatedSession.refresh_token === 'string' &&
+            authenticatedSession.refresh_token.length >= 20) {
+            window.__CN_AUTHENTICATED_SESSION = authenticatedSession;
+        }
+
         trackGALogin('login_attempt', {
             'event_category': 'Authentication',
             'event_label': profileData.email,
