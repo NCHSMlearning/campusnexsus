@@ -13,8 +13,6 @@ on:
       - 'js/nchsm-mobile-enhancements.js'
       - 'sw.js'
       - 'platform/student.html'
-      - 'platform/login.html'
-      - 'platform/login-script.js'
       - 'platform/js/native-auth.js'
       - 'platform/js/student-device-security.js'
       - 'platform/js/student-auth-boot.js'
