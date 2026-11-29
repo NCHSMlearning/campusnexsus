@@ -2293,10 +2293,13 @@ executeLogin: async function(identifier, password) {
                 'https://irahplkvocaakjxuisto.supabase.co').replace(/\/+$/, '');
             // Supabase JS does not expose supabaseKey as a stable public property.
             // Use the exact anon/publishable key loaded by the canonical app config.
+            // Match the publishable key used by initSupabase() above.
+            // Supabase JS v2 does not expose the API key through a stable
+            // public client property, and login.html intentionally does not
+            // load the legacy portal config.js.
             const publicKey = appConfig.SUPABASE_ANON_KEY ||
                 appConfig.SUPABASE_PUBLISHABLE_KEY ||
-                this.supabase.rest?.headers?.apikey ||
-                this.supabase.headers?.apikey;
+                'sb_publishable_5Cg5FFudf03UnmOXGNGMHQ_uK9S-uQX';
             if (!publicKey) {
                 throw new Error('Campus Nexus sign-in configuration is incomplete. Reload the page or contact support.');
             }
