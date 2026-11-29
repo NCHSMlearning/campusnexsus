@@ -76,7 +76,7 @@ button,select{font:inherit}.primary{width:100%;height:53px;margin-top:16px;borde
   // while the institutional website runs in a cross-origin iframe.
   (function installNativeAuthFrameBridge(){
     const allowedOrigins=new Set(["https://campusnexus.co.ke","https://www.campusnexus.co.ke"]);
-    const allowedMethods=new Set(["capability","enrollPin","verifyPin","setBiometricEnabled","authenticateBiometric","saveSession","getSavedSession","clearSession","clear"]);
+    const allowedMethods=new Set(["capability","enrollPin","verifyPin","setBiometricEnabled","authenticateBiometric","saveSession","getSavedSession","clearSession","clear","openNativeWorkspace"]);
     window.addEventListener("message",async event=>{
       const frame=document.getElementById("cn-portal-frame");
       if(!frame||event.source!==frame.contentWindow||!allowedOrigins.has(event.origin))return;
@@ -85,6 +85,10 @@ button,select{font:inherit}.primary{width:100%;height:53px;margin-top:16px;borde
       const plugin=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.CampusNexusAuth;
       try{
         if(!plugin||typeof plugin[data.method]!=="function")throw new Error("The native authentication service is unavailable. Please update Campus Nexus.");
+        if(data.method==="openNativeWorkspace"){
+          const options=data.options||{};
+          if(typeof options.accessToken!=="string"||options.accessToken.length<20||typeof options.userId!=="string"||!options.userId)throw new Error("The authenticated account details are missing. Please sign in again.");
+        }
         if(data.method==="saveSession"){
           const token=data.options&&(data.options.refreshToken||data.options.refresh_token||data.options.token);
           if(typeof token!=="string"||token.trim().length<20)throw new Error("The signed-in account did not return a refresh token. Please retry password sign-in.");
