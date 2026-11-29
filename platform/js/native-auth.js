@@ -285,7 +285,7 @@
       // the authenticated session supplied by password login, and briefly retry
       // Supabase session reads to avoid a false "missing refresh token" failure
       // while the auth storage adapter finishes committing the new session.
-      let session = authenticatedSession || null;
+      let session = authenticatedSession || window.__CN_AUTHENTICATED_SESSION || null;
       const hasRefreshToken = value => !!value &&
         typeof value.refresh_token === 'string' && value.refresh_token.trim().length >= 20;
       if (!hasRefreshToken(session)) {
