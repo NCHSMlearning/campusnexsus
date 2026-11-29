@@ -144,75 +144,21 @@ const LecturerProfile = {
         if (nameEl) nameEl.textContent = 'Profile unavailable';
         const avatar = document.getElementById('profileImg');
         if (avatar) {
-            avatar.onerror = null;
-            avatar.src = 'https://ui-avatars.com/api/?name=Lecturer&background=4C1D95&color=fff&size=120';
-        }
-        ['profileEmail','profilePhone','profileDept'].forEach(id => {
-            const el = document.getElementById(id);
-            if (el) el.textContent = '—';
-        });
-        ['profileId','profileJoinDate'].forEach(id => {
-            const el = document.getElementById(id);
-            if (el) el.value = '—';
-        });
-        ['editFullName','editEmail','editPhone','editDepartment'].forEach(id => {
-            const el = document.getElementById(id);
-            if (el) el.value = '';
-        });
-        this.showReadOnly();
-    },
-
-    getMockProfile() {
-        const isTVET = this.isTVETProgram();
-        const programType = this.getProgramTypeLabel();
-        
-        return {
-            user_id: 'mock-user-1',
-            full_name: 'Dr. Jane Lecturer',
-            email: 'jane.lecturer@nchsm.ac.ke',
-            phone: '+254 700 123 456',
-            department: isTVET ? 'TVET Department' : 'Nursing',
-            program: isTVET ? 'DPOTT' : 'KRCHN',
-            role: 'Lecturer',
-            staff_id: 'LEC-2025-001',
-            join_date: '2024-01-15',
-            avatar_url: 'https://ui-avatars.com/api/?name=Jane+Lecturer&background=4C1D95&color=fff&size=120',
-            program_type: programType,
-            is_tvet: isTVET
-        };
-    },
-    
-    // ─── RENDER PROFILE ───
-    renderProfile() {
-        const p = this.profile;
-        if (!p) return;
-        
-        const typeLabel = this.getProgramTypeLabel();
-        const emoji = this.getProgramEmoji();
-        
-        // ✅ FIX: Determine display department
-        // For TVET lecturers, show program name instead of department
-        let displayDepartment = p.department || 'N/A';
-        let displayProgram = p.program || p.department || 'N/A';
-        
-        // If this is a TVET program (DPOTT, CPOTT, etc.), show program as department
-        if (this.isTVET || displayProgram === 'DPOTT' || displayProgram === 'CPOTT' || displayProgram === 'TVET') {
-            displayDepartment = displayProgram; // Show DPOTT, CPOTT, etc.
-        }
-        
-        // Avatar
-        const avatar = document.getElementById('profileImg');
-        if (avatar) {
             const name = p.full_name || 'Lecturer';
             const fallbackUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=${this.isTVET ? '8b5cf6' : '4C1D95'}&color=fff&size=120`;
-            const url = p.avatar_url || p.profile_photo_url || p.passport_url || fallbackUrl;
-            avatar.onerror = () => {
-                avatar.onerror = null;
-                avatar.src = fallbackUrl;
-            };
-            avatar.src = url;
+            avatar.onerror = () => { avatar.onerror = null; avatar.src = fallbackUrl; };
+            const photoValue = p.profile_photo_url || p.avatar_url || p.passport_url || '';
+            if (/^https?:\\/\\//i.test(String(photoValue))) avatar.src = photoValue;
+            else if (photoValue) {
+                const objectPath = String(photoValue).replace(/^user-documents\\//, '');
+                const storage = window.lecturerDB?.supabase?.storage;
+                if (storage?.from) storage.from('user-documents').createSignedUrl(objectPath, 3600)
+                    .then(({ data, error }) => { if (error) throw error; avatar.src = data?.signedUrl || fallbackUrl; })
+                    .catch(error => { console.warn('Lecturer photo could not be resolved:', error); avatar.src = fallbackUrl; });
+                else avatar.src = fallbackUrl;
+            } else avatar.src = fallbackUrl;
         }
-        
+
         // Name and role
         const nameEl = document.getElementById('profileNameDisplay');
         if (nameEl) nameEl.textContent = p.full_name || 'N/A';
@@ -784,32 +730,25 @@ const LecturerProfile = {
             
             const supabase = window.lecturerDB?.supabase;
             if (supabase && this.profile) {
-                const fileExt = file.name.split('.').pop();
-                const fileName = `avatar-${this.profile.user_id}-${Date.now()}.${fileExt}`;
-                const filePath = `avatars/${fileName}`;
-                
-                const { error: uploadError } = await supabase.storage
-                    .from('avatars')
-                    .upload(filePath, file, { upsert: true });
-                
+                const userId = this.profile.user_id || this.profile.id;
+                if (!userId) throw new Error('Lecturer profile user ID is missing.');
+                const fileExt = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
+                const filePath = `profiles/${userId}/photo.${fileExt}`;
+                const { error: uploadError } = await supabase.storage.from('user-documents').upload(filePath, file, { upsert: true, cacheControl: '31536000', contentType: file.type });
                 if (uploadError) throw uploadError;
-                
-                const { data: urlData } = supabase.storage
-                    .from('avatars')
-                    .getPublicUrl(filePath);
-                
-                const { error: updateError } = await supabase
-                    .from('consolidated_user_profiles_table')
-                    .update({ avatar_url: urlData.publicUrl, profile_photo_url: urlData.publicUrl })
-                    .eq('user_id', this.profile.user_id);
-
+                const { data: saved, error: updateError } = await supabase.from('consolidated_user_profiles_table')
+                    .update({ profile_photo_url: filePath, passport_url: filePath, avatar_url: filePath, updated_at: new Date().toISOString() })
+                    .eq('user_id', userId).eq('institution_id', this.profile.institution_id || window.CURRENT_INSTITUTION_ID)
+                    .select('user_id').maybeSingle();
                 if (updateError) throw updateError;
-
-                this.profile.avatar_url = urlData.publicUrl;
-                this.profile.profile_photo_url = urlData.publicUrl;
+                if (!saved) throw new Error('Photo uploaded but lecturer profile row was not updated.');
+                this.profile.profile_photo_url = filePath;
+                this.profile.passport_url = filePath;
+                this.profile.avatar_url = filePath;
                 this.renderProfile();
                 window.hideLoading();
-                window.showNotification('✅ Photo updated successfully!', 'success');
+                window.showNotification('✅ Photo permanently saved to your lecturer profile.', 'success');
+                document.dispatchEvent(new CustomEvent('photoUpdated', { detail: { userId } }));
             } else {
                 throw new Error('Your authenticated profile is not ready. Refresh the page and try again.');
             }
