@@ -442,9 +442,14 @@ async function initializeInstitutionRegistration() {
 
     const showContext = async (context) => {
         resolvedInstitutionContext = context;
-        resolvedRegistrationCode = normalizeSchoolCode(context.school_code || '');
+        resolvedRegistrationCode = normalizeSchoolCode(context.school_code || resolvedRegistrationCode || new URLSearchParams(window.location.search).get('school_code') || '');
         renderInstitutionContextBanner(context, form);
         updateRegistrationSchoolCodeUrl(context.school_code);
+        document.documentElement.dataset.institutionId = context.institution_id || '';
+        document.documentElement.dataset.schoolCode = context.school_code || resolvedRegistrationCode || '';
+        document.documentElement.dataset.institutionName = context.institution_name || '';
+        // Re-evaluate intake after institution resolution and programme loading.
+        updateIntakePreview();
 
         // Do not expose the form as ready until the institution-specific
         // programme list has finished loading. This prevents users reaching
@@ -1137,17 +1142,22 @@ function updateProgress() {
 // ============================================
 function isNyanchwaSemesterProgramme(programCode) {
     const context = resolvedInstitutionContext || {};
-    const institutionId = String(context.institution_id || context.id || document.documentElement?.dataset?.institutionId || '');
-    const schoolCode = String(context.school_code || context.code || document.documentElement?.dataset?.schoolCode || '').trim().toUpperCase();
+    const params = new URLSearchParams(window.location.search);
+    const institutionId = String(context.institution_id || context.id || document.documentElement?.dataset?.institutionId || '').toLowerCase();
+    const codes = [
+        context.school_code, context.registration_code, context.institution_code,
+        resolvedRegistrationCode, params.get('school_code'), params.get('institution_code')
+    ].map(value => String(value || '').trim().toUpperCase());
     const institutionName = String(context.institution_name || context.name || document.documentElement?.dataset?.institutionName || '').toUpperCase();
     const isNyanchwa = institutionId === '2b11a73a-6634-4a86-abfe-b712a4e222f9' ||
-        schoolCode === '102' || schoolCode === 'NASHS' || institutionName.includes('NYANCHWA');
+        codes.some(code => ['102','NASHS','NYANCHWA'].includes(code)) ||
+        institutionName.includes('NYANCHWA');
     const option = document.getElementById('program_type')?.selectedOptions?.[0];
     const category = String(option?.dataset?.category || '').toLowerCase();
-    const code = String(programCode || '').toUpperCase();
-    const name = String(option?.textContent || '').toLowerCase();
+    const name = String(option?.textContent || option?.dataset?.desc || '').toLowerCase();
+    const code = String(programCode || '').trim().toUpperCase();
     const isNursing = ['DCHN','KRCHN'].includes(code) || /nurs/.test(category) ||
-        /community health nursing|registered community health nursing|diploma in community health nursing/.test(name);
+        /community health nursing|registered community health nursing/.test(name);
     return isNyanchwa && isNursing;
 }
 
