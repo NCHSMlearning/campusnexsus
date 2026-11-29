@@ -234,6 +234,7 @@
       await updateQuickUnlockState();
       return true;
     }
+    window.CampusNexusPersistSecureSession = persistCurrentSession;
     const client = getLoginClient();
     if (client && client.auth && client.auth.onAuthStateChange) {
       client.auth.onAuthStateChange((event, session) => {
