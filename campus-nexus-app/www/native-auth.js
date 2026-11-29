@@ -159,12 +159,12 @@
           $d('cn-setup-fingerprint-step').querySelector('.cn-setup-copy').textContent = 'Your device PIN is already saved. You can now enable fingerprint sign-in for this device.';
         }
         const close=result=>{dialog.remove();css.remove();resolve(result);};
-        // PIN enrollment is mandatory; there is no skip handler in this dialog.
+        // PIN enrollment is mandatory; biometric enrollment remains optional.
         $d('cn-setup-yes').onclick=()=>{$d('cn-setup-choice').hidden=true;$d('cn-setup-pin-step').hidden=false;$d('cn-setup-pin').focus()};
         ['cn-setup-pin','cn-setup-confirm'].forEach(id=>$d(id).addEventListener('input',()=>{$d(id).value=$d(id).value.replace(/\D/g,'').slice(0,4)}));
         $d('cn-setup-next').onclick=async()=>{const pin=$d('cn-setup-pin').value,confirm=$d('cn-setup-confirm').value;if(!/^\\d{4}$/.test(pin)||pin!==confirm){$d('cn-setup-error').textContent='Enter and confirm the same four-digit PIN.';return}try{await plugin.enrollPin({pin});$d('cn-setup-pin-step').hidden=true;$d('cn-setup-fingerprint-step').hidden=false;const cap=await plugin.capability();if(!cap.available){$d('cn-fingerprint-yes').hidden=true;$d('cn-fingerprint-skip').textContent='Continue with PIN';$d('cn-fingerprint-skip').classList.remove('cn-setup-secondary');$d('cn-fingerprint-skip').textContent='Continue with PIN';$d('cn-fingerprint-error').textContent='This device has no enrolled fingerprint. Your mandatory device PIN will protect quick sign-in.'}}catch(error){$d('cn-setup-error').textContent=error.message||'Could not save your PIN securely.'}};
-        $d('cn-fingerprint-yes').onclick=async()=>{const button=$d('cn-fingerprint-yes');button.disabled=true;button.textContent='Waiting for fingerprint…';try{await plugin.setBiometricEnabled({enabled:true});await plugin.authenticateBiometric();close('restart')}catch(error){await plugin.setBiometricEnabled({enabled:false}).catch(()=>{});$d('cn-fingerprint-error').textContent=(error.message||'Fingerprint verification was not completed.')+' Please try again to finish device security setup.';button.disabled=false;button.textContent='Try fingerprint again'}};
-        $d('cn-fingerprint-skip').onclick=async()=>{const capability=await plugin.capability();if(capability.available){$d('cn-fingerprint-error').textContent='Fingerprint setup is required on this device. Please complete fingerprint verification.';return}close('restart')};
+        $d('cn-fingerprint-yes').onclick=async()=>{const button=$d('cn-fingerprint-yes');button.disabled=true;button.textContent='Waiting for fingerprint…';try{await plugin.setBiometricEnabled({enabled:true});await plugin.authenticateBiometric();close('continue')}catch(error){await plugin.setBiometricEnabled({enabled:false}).catch(()=>{});$d('cn-fingerprint-error').textContent=(error.message||'Fingerprint verification was not completed.')+' Please try again to finish device security setup.';button.disabled=false;button.textContent='Try fingerprint again'}};
+        $d('cn-fingerprint-skip').onclick=()=>close('continue');
       });
     }
     window.CampusNexusPostLoginSetup = async function(authenticatedSession){
@@ -267,7 +267,7 @@
       $('cn-auth-unlock').hidden = !hasPin;
       $('cn-auth-fingerprint').hidden = !(hasPin && hasSession && capability.available && capability.biometricEnabled);
       $('cn-auth-use-pin').disabled = !(hasPin && hasSession);
-      $('cn-auth-use-pin').textContent = hasPin && hasSession ? 'Use PIN' : (hasPin ? 'PIN saved — sign in once first' : 'Set up PIN after password sign-in');
+      $('cn-auth-use-pin').textContent = hasPin && hasSession ? 'Use PIN' : (hasPin ? 'PIN saved — sign in once first' : 'Complete secure setup after password sign-in');
       if (hasPin && hasSession) status('Secure quick sign-in is ready on this device.');
       else if (hasPin) status('Your PIN is saved. Sign in once with your password to finish enabling PIN and fingerprint quick unlock.');
       else status('First sign in with your password. We will then ask you to create a device PIN and optionally enable fingerprint.');
