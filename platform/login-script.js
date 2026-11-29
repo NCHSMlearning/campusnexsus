@@ -770,6 +770,19 @@ window.NCHSMLogin = {
             // Save the authenticated refresh token into Android Keystore before leaving
             // the login page, so the next launch can offer PIN/fingerprint quick unlock.
             window.dispatchEvent(new CustomEvent('campusnexus:login-success'));
+            // The native bridge may still be completing its first capability handshake.
+            // Wait for its setup API instead of silently skipping PIN/fingerprint setup.
+            const androidAppLaunch = new URLSearchParams(window.location.search).get('source') === 'android-app' ||
+                (() => { try { return localStorage.getItem('cn_android_app_mode') === '1'; } catch (_) { return false; } })();
+            if (androidAppLaunch && typeof window.CampusNexusPostLoginSetup !== 'function') {
+                await new Promise(resolve => {
+                    let finished = false;
+                    const finish = () => { if (!finished) { finished = true; window.removeEventListener('campusnexus:native-auth-ready', finish); resolve(); } };
+                    window.addEventListener('campusnexus:native-auth-ready', finish, { once: true });
+                    setTimeout(finish, 18000);
+                    if (typeof window.CampusNexusPostLoginSetup === 'function') finish();
+                });
+            }
             let nativeSessionSaved = false;
             if (typeof window.CampusNexusPersistSecureSession === 'function') {
                 // The Android iframe bridge and Supabase auth client can finish binding

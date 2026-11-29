@@ -120,7 +120,7 @@
     const digits = id => { $(id).value = $(id).value.replace(/\D/g, '').slice(0, 4); };
     $('cn-auth-enter-pin').addEventListener('input', () => digits('cn-auth-enter-pin'));
 
-    function showSetupDialog() {
+    function showSetupDialog(options = {}) {
       return new Promise(resolve => {
         if (document.getElementById('cn-post-login-setup')) return resolve('continue');
         const dialog = document.createElement('div');
@@ -132,6 +132,13 @@
         const css=document.createElement('style');css.id='cn-post-login-setup-style';css.textContent='#cn-post-login-setup{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(8,25,43,.72);font-family:Inter,system-ui,sans-serif}#cn-post-login-setup[hidden],[hidden]{display:none!important}.cn-setup-card{box-sizing:border-box;width:min(100%,440px);padding:26px;border-radius:22px;background:#fff;color:#17324a;box-shadow:0 24px 80px #00152b55}.cn-setup-mark{font-size:32px}.cn-setup-card h2{margin:10px 0;font-size:23px}.cn-setup-card h3{margin:12px 0;font-size:20px}.cn-setup-copy{color:#607386;line-height:1.55}.cn-setup-card label{display:block;margin:14px 0 5px;font-size:13px;font-weight:700}.cn-setup-card input{box-sizing:border-box;width:100%;height:52px;margin:0 0 8px;border:1px solid #cad7e2;border-radius:12px;text-align:center;font-size:24px;letter-spacing:12px}.cn-setup-card button{width:100%;min-height:48px;margin-top:10px;border:0;border-radius:12px;background:#0b4965;color:white;font-weight:750}.cn-setup-card button.cn-setup-secondary{background:#edf2f6;color:#17324a}#cn-setup-error,#cn-fingerprint-error{color:#b42318;font-size:13px}';
         document.head.append(css);document.body.append(dialog);
         const $d=id=>dialog.querySelector('#'+id);
+        if (options.pinAlreadyEnrolled) {
+          $d('cn-setup-title').textContent = 'Enable fingerprint sign-in';
+          $d('cn-setup-choice').hidden = true;
+          $d('cn-setup-pin-step').hidden = true;
+          $d('cn-setup-fingerprint-step').hidden = false;
+          $d('cn-setup-fingerprint-step').querySelector('.cn-setup-copy').textContent = 'Your device PIN is already saved. You can now enable fingerprint sign-in for this device.';
+        }
         const close=result=>{dialog.remove();css.remove();resolve(result);};
         // Not now dismisses this prompt only; it must not permanently disable setup.
         $d('cn-setup-later').onclick=()=>close('continue');
@@ -143,8 +150,10 @@
       });
     }
     window.CampusNexusPostLoginSetup = async function(){
-      const cap=await plugin.capability();
-      if(cap.hasPin)return 'continue';
+      const capability = await plugin.capability();
+      const needsPin = !capability.hasPin;
+      const needsBiometric = !!capability.hasPin && !!capability.available && !capability.biometricEnabled;
+      if (!needsPin && !needsBiometric) return 'continue';
       // Re-check and persist the authenticated refresh token immediately before
       // offering enrollment. This closes the race between password login and
       // the iframe/native bridge becoming ready.
@@ -153,8 +162,9 @@
         status('Your password sign-in succeeded, but secure device setup is not ready yet. Please retry PIN setup after signing in again.');
         return 'continue';
       }
-      return showSetupDialog();
+      return showSetupDialog({ pinAlreadyEnrolled: !needsPin });
     };
+    window.dispatchEvent(new CustomEvent('campusnexus:native-auth-ready'));
 
     async function restoreSession() {
       const saved = await plugin.getSavedSession();

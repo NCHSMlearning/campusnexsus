@@ -67,6 +67,12 @@ test('Android first-login setup is offered after secure session persistence and 
  assert.match(login,/typeof window\.CampusNexusPostLoginSetup === 'function'/);
  assert.match(auth,/panel\.hidden = false/);
  assert.doesNotMatch(auth,/cn_native_quick_setup_skipped/);
+ assert.match(auth,/const needsBiometric = !!capability\.hasPin && !!capability\.available && !capability\.biometricEnabled/);
+ assert.match(auth,/showSetupDialog\(\{ pinAlreadyEnrolled: !needsPin \}\)/);
+ assert.match(auth,/Enable fingerprint sign-in/);
+ assert.doesNotMatch(auth,/if\(cap\.hasPin\)return 'continue'/);
+ assert.match(auth,/campusnexus:native-auth-ready/);
+ assert.match(login,/setTimeout\(finish, 18000\)/);
  assert.match(login,/setupResult === 'restart'/);
  assert.match(login,/CampusNexusSecureLogout/);
 });
