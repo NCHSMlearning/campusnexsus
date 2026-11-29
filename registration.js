@@ -1906,6 +1906,7 @@ document.getElementById('register-form').addEventListener('submit', async functi
             
             const intakeData = getIntakeData();
             if (!intakeData.intake_year) throw new Error('Please select your academic/intake year.');
+            if (!intakeData.intake_month) throw new Error('Please select your intake month.');
             if (selectedAcademicStructure && String(selectedAcademicStructure.structure_type || selectedAcademicStructure.period_label || '').toLowerCase().includes('semester') && !intakeData.semester) throw new Error('Please select your ' + (selectedAcademicStructure.period_label || 'semester') + '.');
         }
         
