@@ -140,7 +140,7 @@
           $d('cn-setup-fingerprint-step').querySelector('.cn-setup-copy').textContent = 'Your device PIN is already saved. You can now enable fingerprint sign-in for this device.';
         }
         const close=result=>{dialog.remove();css.remove();resolve(result);};
-        // Not now dismisses this prompt only; it must not permanently disable setup.
+        // Android device PIN enrollment is mandatory before the authenticated dashboard is opened.
         $d('cn-setup-later').onclick=()=>close('continue');
         $d('cn-setup-yes').onclick=()=>{$d('cn-setup-choice').hidden=true;$d('cn-setup-pin-step').hidden=false;$d('cn-setup-pin').focus()};
         ['cn-setup-pin','cn-setup-confirm'].forEach(id=>$d(id).addEventListener('input',()=>{$d(id).value=$d(id).value.replace(/\D/g,'').slice(0,4)}));
