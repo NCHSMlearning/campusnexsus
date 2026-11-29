@@ -3587,6 +3587,29 @@ document.addEventListener('DOMContentLoaded', () => {
                 event_category: 'Authentication',
                 user_id: session.user.id
             });
+
+            // Existing Supabase sessions must pass the same mandatory Android
+            // device enrollment gate as password sign-ins. Without this, a
+            // previously authenticated session can jump straight to the dashboard.
+            if (androidAppLaunch) {
+                const started = Date.now();
+                while (typeof window.CampusNexusPostLoginSetup !== 'function' &&
+                       Date.now() - started < 15000) {
+                    await new Promise(resolve => setTimeout(resolve, 100));
+                }
+                if (typeof window.CampusNexusPostLoginSetup !== 'function') {
+                    await client.auth.signOut();
+                    console.error('Android device setup bridge unavailable; restored dashboard access blocked.');
+                    return;
+                }
+                const setupResult = await window.CampusNexusPostLoginSetup(session);
+                if (setupResult !== 'continue') {
+                    await client.auth.signOut();
+                    console.error('Android device PIN setup was not completed; restored dashboard access blocked.');
+                    return;
+                }
+            }
+
             window.NCHSMLogin.redirectToDashboard({
                 ...profile,
                 user_id: profile.user_id || session.user.id
