@@ -50,7 +50,7 @@
   }
 
   function setDownload(manifest) {
-    if (!manifest || !/^\\d+\\.\\d+\\.\\d+$/.test(String(manifest.version || '')) ||
+    if (!manifest || !/^\d+\.\d+\.\d+$/.test(String(manifest.version || '')) ||
         !Number.isSafeInteger(Number(manifest.versionCode)) || Number(manifest.versionCode) < 1 ||
         !/^([a-f0-9]{64})$/i.test(String(manifest.sha256 || '')) ||
         typeof manifest.apkUrl !== 'string') {
@@ -58,7 +58,7 @@
     }
     var url = new URL(manifest.apkUrl, window.location.origin);
     if (url.origin !== window.location.origin ||
-        !/^\\/downloads\\/Campus-Nexus-App-\\d+\\.\\d+\\.\\d+\\.apk$/.test(url.pathname)) {
+        !/^\/downloads\/Campus-Nexus-App-\d+\.\d+\.\d+\.apk$/.test(url.pathname)) {
       throw new Error('The published APK location is not trusted.');
     }
     button.href = url.pathname + '?v=' + encodeURIComponent(manifest.version) +
