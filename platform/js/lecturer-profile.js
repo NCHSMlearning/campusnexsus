@@ -737,14 +737,13 @@ const LecturerProfile = {
                 const { error: uploadError } = await supabase.storage.from('user-documents').upload(filePath, file, { upsert: true, cacheControl: '31536000', contentType: file.type });
                 if (uploadError) throw uploadError;
                 const { data: saved, error: updateError } = await supabase.from('consolidated_user_profiles_table')
-                    .update({ profile_photo_url: filePath, passport_url: filePath, avatar_url: filePath, updated_at: new Date().toISOString() })
+                    .update({ profile_photo_url: filePath, passport_url: filePath, updated_at: new Date().toISOString() })
                     .eq('user_id', userId).eq('institution_id', this.profile.institution_id || window.CURRENT_INSTITUTION_ID)
                     .select('user_id').maybeSingle();
                 if (updateError) throw updateError;
                 if (!saved) throw new Error('Photo uploaded but lecturer profile row was not updated.');
                 this.profile.profile_photo_url = filePath;
                 this.profile.passport_url = filePath;
-                this.profile.avatar_url = filePath;
                 this.renderProfile();
                 window.hideLoading();
                 window.showNotification('✅ Photo permanently saved to your lecturer profile.', 'success');
