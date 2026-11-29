@@ -714,9 +714,15 @@ window.NCHSMLogin = {
     completeLogin: async function(profileData, sessionToken, isStaff = false, authenticatedSession = null) {
         console.log('🎉 Completing login for:', profileData.email);
 
-        // Always take the native quick-login token from the authenticated Supabase
-        // client. The 2FA completion path may not carry the original login result
-        // object, even though Supabase still owns the signed-in session.
+        // Prefer the exact password-grant session captured during this login.
+        // In the embedded WebView, completeLogin can be invoked after the SDK's
+        // storage-backed getSession() snapshot has briefly returned null.
+        authenticatedSession = authenticatedSession ||
+            window.__CN_AUTHENTICATED_SESSION || null;
+
+        // Only fall back to Supabase storage when neither caller nor password
+        // grant supplied the session. Never overwrite a valid grant with a null
+        // or stale WebView storage snapshot.
         if (!authenticatedSession || typeof authenticatedSession.refresh_token !== 'string' ||
             authenticatedSession.refresh_token.length === 0) {
             try {
