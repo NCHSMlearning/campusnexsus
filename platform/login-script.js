@@ -767,6 +767,14 @@ window.NCHSMLogin = {
                 'is_staff': isStaff
             });
 
+            // Save the authenticated refresh token into Android Keystore before leaving
+            // the login page, so the next launch can offer PIN/fingerprint quick unlock.
+            window.dispatchEvent(new CustomEvent('campusnexus:login-success'));
+            if (typeof window.CampusNexusPersistSecureSession === 'function') {
+                try { await window.CampusNexusPersistSecureSession(); }
+                catch (secureSessionError) { console.warn('Native quick-unlock session save deferred:', secureSessionError); }
+            }
+
             // Immediate role-based navigation — no artificial delay.
             this.redirectToDashboard(safeProfile);
         } catch (error) {
