@@ -1137,29 +1137,20 @@ function getDisplayIntake(program, year, month) {
 }
 
 function getIntakeData() {
-    const program = document.getElementById('program_type').value;
-    const isDCHN = program === 'DCHN';
-    const isTVET = program && program !== '' && program !== 'DCHN';
-    let intakeYear = '';
-    let intakeMonth = '';
-    let intakeDisplay = '';
-    if (isDCHN) {
-        intakeYear = document.getElementById('krchn_intake_year').value || '';
-        intakeMonth = 'MAR';
-        intakeDisplay = `March ${intakeYear}`;
-    } else if (isTVET) {
-        const year = document.getElementById('tvet_intake_year').value || '';
-        const month = document.getElementById('tvet_intake_month').value || '03';
-        intakeYear = year;
-        intakeMonth = month;
-        const monthNames = {
-            '01': 'JAN', '02': 'FEB', '03': 'MAR', '04': 'APR',
-            '05': 'MAY', '06': 'JUN', '07': 'JUL', '08': 'AUG',
-            '09': 'SEP', '10': 'OCT', '11': 'NOV', '12': 'DEC'
-        };
-        intakeDisplay = `${monthNames[month] || month} ${year}`;
+    const program = document.getElementById('program_type')?.value || '';
+    const isNursing = ['DCHN','KRCHN'].includes(String(program).toUpperCase()) ||
+        /community health nursing/.test(String(document.getElementById('program_type')?.selectedOptions?.[0]?.textContent || '').toLowerCase());
+    const year = isNursing
+        ? (document.getElementById('krchn_intake_year')?.value || '')
+        : (document.getElementById('tvet_intake_year')?.value || '');
+    if (isNyanchwaSemesterProgramme(program)) {
+        const semester = document.getElementById('nyanchwa_semester')?.value || '';
+        return { intake_year: year, intake_month: semester ? 'SEM' + semester : '', semester, current_semester: semester, display: year && semester ? 'Academic Year ' + year + ' · Semester ' + semester : '' };
     }
-    return { intake_year: intakeYear, intake_month: intakeMonth, display: intakeDisplay };
+    if (isNursing) return { intake_year: year, intake_month: 'MAR', semester: '', current_semester: '', display: 'March ' + year };
+    const month = document.getElementById('tvet_intake_month')?.value || '03';
+    const codes = {'01':'JAN','02':'FEB','03':'MAR','04':'APR','05':'MAY','06':'JUN','07':'JUL','08':'AUG','09':'SEP','10':'OCT','11':'NOV','12':'DEC'};
+    return { intake_year: document.getElementById('tvet_intake_year')?.value || '', intake_month: month, semester: '', current_semester: '', display: (codes[month] || month) + ' ' + (document.getElementById('tvet_intake_year')?.value || '') };
 }
 
 // ============================================
@@ -1790,6 +1781,7 @@ document.getElementById('register-form').addEventListener('submit', async functi
             
             const intakeData = getIntakeData();
             if (!intakeData.intake_year) throw new Error('Please select your intake year.');
+            if (isNyanchwaSemesterProgramme(program_type) && !intakeData.semester) throw new Error('Please select Semester 1 or Semester 2.');
         }
         
         // 12. Lecturer-specific validation
@@ -1831,6 +1823,8 @@ document.getElementById('register-form').addEventListener('submit', async functi
                 program: program_type,
                 intake_year: intakeData.intake_year,
                 intake_month: intakeData.intake_month,
+                semester: intakeData.semester || null,
+                current_semester: intakeData.current_semester || null,
                 current_block: defaultBlock,
                 guardian_name: guardian_name,
                 guardian_phone: guardian_phone,
