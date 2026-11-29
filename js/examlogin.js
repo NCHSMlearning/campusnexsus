@@ -92,6 +92,9 @@ async function loadSchool(){
   if(rows.length>1)throw new Error('This code matches more than one institution. Contact Campus Nexus support.');
   const institution=rows[0];
   if(String(institution.status||'').toLowerCase()==='suspended')throw new Error('This institution portal is currently suspended. Contact your institution administrator.');
+  const {data:portalAccess,error:portalAccessError}=await client.rpc('check_institution_portal_login',{p_school_code:code,p_product:'exams'});
+  if(portalAccessError)throw new Error('Examination login availability could not be verified. Please try again.');
+  if(!portalAccess?.enabled)throw new Error(portalAccess?.message||'Examination login is currently disabled for this institution. Use the LMS Login if it is enabled, or contact your institution administrator.');
   paintInstitution(institution);
  }catch(error){
   const detail=String(error?.message||error||'');
