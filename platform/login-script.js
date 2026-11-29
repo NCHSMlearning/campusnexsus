@@ -587,10 +587,18 @@ window.NCHSMLogin = {
                 this.showSuccess('✅ 2FA verified successfully!');
                 
                 const secureToken = this.generateSecureToken();
+                // Re-read the active session after 2FA verification; do not lose
+                // the refresh token by passing only the profile into completeLogin.
+                const { data: verifiedAuthState, error: verifiedAuthError } =
+                    await this.supabase.auth.getSession();
+                if (verifiedAuthError || !verifiedAuthState?.session?.refresh_token) {
+                    throw new Error('Your verification succeeded, but the secure sign-in session is missing. Please sign in again.');
+                }
                 await this.completeLogin(
                     pendingData.profile,
                     secureToken,
-                    pendingData.isStaff
+                    pendingData.isStaff,
+                    verifiedAuthState.session
                 );
                 
                 sessionStorage.removeItem('pending_login_data');
@@ -680,6 +688,19 @@ window.NCHSMLogin = {
     // ============================================
     completeLogin: async function(profileData, sessionToken, isStaff = false, authenticatedSession = null) {
         console.log('🎉 Completing login for:', profileData.email);
+
+        // Always take the native quick-login token from the authenticated Supabase
+        // client. The 2FA completion path may not carry the original login result
+        // object, even though Supabase still owns the signed-in session.
+        if (!authenticatedSession || typeof authenticatedSession.refresh_token !== 'string' ||
+            authenticatedSession.refresh_token.length < 20) {
+            try {
+                const currentAuth = await this.supabase.auth.getSession();
+                authenticatedSession = currentAuth && currentAuth.data && currentAuth.data.session || null;
+            } catch (sessionError) {
+                console.error('Could not read active Supabase session before device enrollment:', sessionError);
+            }
+        }
 
         trackGALogin('login_attempt', {
             'event_category': 'Authentication',
