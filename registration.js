@@ -1170,83 +1170,83 @@ function isNyanchwaSemesterProgramme(programCode) {
 }
 
 function ensureNyanchwaSemesterControl() {
-    const field = document.getElementById('nyanchwa-semester-field');
-    if (!field) return;
+    const section = document.getElementById('krchn-intake');
+    if (!section) return null;
+    let field = document.getElementById('nyanchwa-semester-field');
+    if (!field) {
+        field = document.createElement('div');
+        field.id = 'nyanchwa-semester-field';
+        field.className = 'form-group';
+        field.style.cssText = 'display:none;margin-top:12px;';
+        field.innerHTML = '<label for="nyanchwa_semester">Semester <span style="color:#dc2626">*</span></label><select id="nyanchwa_semester" name="semester"><option value="">-- Select Semester --</option><option value="1">Semester 1</option><option value="2">Semester 2</option></select><div class="help-text">Select the semester for this academic year.</div><div class="intake-preview">Selected: <strong id="nyanchwaSemesterDisplay">Choose a semester</strong></div>';
+        const yearSelect = document.getElementById('krchn_intake_year');
+        (yearSelect?.parentElement || section).appendChild(field);
+    }
     const select = document.getElementById('nyanchwa_semester');
     if (select && !select.dataset.bound) {
         select.addEventListener('change', updateIntakePreview);
         select.dataset.bound = 'true';
     }
+    return field;
 }
 
 function updateIntakePreview() {
-    const program = document.getElementById('program_type')?.value || '';
-    const selectedProgram = document.getElementById('program_type')?.selectedOptions?.[0];
-    const selectedProgramName = String(selectedProgram?.textContent || selectedProgram?.dataset?.desc || '').toLowerCase();
-    const isNursing = ['DCHN','KRCHN'].includes(String(program).toUpperCase()) ||
-        /nurs|krchn/.test(String(selectedProgram?.dataset?.category || '').toLowerCase()) ||
-        /community health nursing|registered community health nursing/.test(selectedProgramName);
-    const isSemester = isNyanchwaSemesterProgramme(program);
-    const isTVET = program && !isNursing;
+    const programSelect = document.getElementById('program_type');
+    const program = String(programSelect?.value || '').trim();
+    const option = programSelect?.selectedOptions?.[0];
+    const name = String(option?.textContent || option?.dataset?.desc || '').trim().toLowerCase();
+    const category = String(option?.dataset?.category || '').toLowerCase();
+    const isNursing = ['DCHN','KRCHN'].includes(program.toUpperCase()) ||
+        /nurs|krchn/.test(category) || /community health nursing/.test(name);
+    const params = new URLSearchParams(window.location.search);
+    const ctx = resolvedInstitutionContext || window.CN_REGISTRATION_INSTITUTION || {};
+    const schoolCode = String(params.get('school_code') || ctx.school_code ||
+        window.CN_REGISTRATION_SCHOOL_CODE || resolvedRegistrationCode || '').trim().toUpperCase();
+    const isNyanchwa = schoolCode === '102' || schoolCode === 'NASHS' || schoolCode === 'NYANCHWA' ||
+        String(ctx.short_code || '').toUpperCase() === 'NYANCHWA' ||
+        String(ctx.admission_prefix || '').toUpperCase() === 'NASHS' ||
+        String(ctx.institution_id || ctx.id || '').toLowerCase() === '2b11a73a-6634-4a86-abfe-b712a4e222f9';
+    const isSemester = Boolean(program && isNursing && isNyanchwa);
     const nursingSection = document.getElementById('krchn-intake');
     const tvetSection = document.getElementById('tvet-intake');
-    ensureNyanchwaSemesterControl();
+    const semesterField = ensureNyanchwaSemesterControl();
+    const semesterSelect = document.getElementById('nyanchwa_semester');
 
     if (nursingSection) nursingSection.classList.toggle('hidden', !isNursing);
-    if (tvetSection) tvetSection.classList.toggle('hidden', !isTVET);
+    if (tvetSection) tvetSection.classList.toggle('hidden', !program || isNursing);
+    const label = nursingSection?.querySelector('label');
+    const help = nursingSection?.querySelector('.help-text');
+    if (label) label.innerHTML = '<i data-feather="calendar"></i> ' + (isSemester ? 'Academic Year' : 'Intake Year');
+    if (help) help.textContent = isSemester
+        ? 'Select the academic year, then choose Semester 1 or Semester 2.'
+        : 'Nursing intake (March intake each year)';
 
-    const yearLabel = nursingSection?.querySelector('label');
-    const yearHelp = nursingSection?.querySelector('.help-text');
-    if (isNursing) {
-        if (yearLabel) yearLabel.innerHTML = '<i data-feather="calendar"></i> ' + (isSemester ? 'Academic Year' : 'Intake Year');
-        if (yearHelp) yearHelp.textContent = isSemester
-            ? 'Select the academic year, then choose the semester.'
-            : 'Nursing intake (March intake each year)';
-    }
-    const semesterField = document.getElementById('nyanchwa-semester-field');
-    const semesterSelect = document.getElementById('nyanchwa_semester');
     if (semesterField) {
-        semesterField.classList.toggle('hidden', !isSemester);
-        semesterField.hidden = !isSemester;
+        semesterField.hidden = false;
+        semesterField.classList.remove('hidden');
         semesterField.style.display = isSemester ? 'block' : 'none';
         semesterField.style.visibility = isSemester ? 'visible' : 'hidden';
     }
     if (semesterSelect) {
-        // Do not let native browser validation block navigation when this
-        // optional institution-specific field is hidden on another calendar.
+        semesterSelect.disabled = !isSemester;
         semesterSelect.required = false;
         semesterSelect.removeAttribute('required');
-        semesterSelect.disabled = !isSemester;
-        if (isSemester) {
-            semesterSelect.setCustomValidity('');
-        } else {
-            semesterSelect.setCustomValidity('');
-        }
         if (!isSemester) semesterSelect.value = '';
-        semesterSelect.setAttribute('aria-required', isSemester ? 'true' : 'false');
     }
 
+    const year = document.getElementById('krchn_intake_year')?.value || '';
+    const preview = nursingSection?.querySelector('.intake-preview:last-child');
+    const yearDisplay = document.getElementById('krchnDisplay');
     if (isSemester) {
-        const semester = document.getElementById('nyanchwa_semester')?.value || '';
-        const display = document.getElementById('nyanchwaSemesterDisplay');
-        if (display) display.textContent = semester ? 'Semester ' + semester : 'Choose a semester';
-        const intakeYear = document.getElementById('krchn_intake_year')?.value || '';
-        const yearDisplay = document.getElementById('krchnDisplay');
-        if (yearDisplay) yearDisplay.textContent = intakeYear ? 'Academic Year ' + intakeYear : 'Select academic year';
-        const preview = nursingSection?.querySelector('.intake-preview:last-child');
-        if (preview) preview.innerHTML = '📅 Selected academic year: <strong id="krchnDisplay">' + (intakeYear || 'Choose year') + '</strong>';
-        if (nursingSection) nursingSection.querySelector('.intake-preview:last-child')?.classList.remove('hidden');
+        if (yearDisplay) yearDisplay.textContent = year || 'Choose academic year';
+        if (preview) preview.textContent = '📅 Selected academic year: ' + (year || 'Choose year');
+        const semDisplay = document.getElementById('nyanchwaSemesterDisplay');
+        if (semDisplay) semDisplay.textContent = semesterSelect?.value ? 'Semester ' + semesterSelect.value : 'Choose a semester';
     } else if (isNursing) {
-        const year = document.getElementById('krchn_intake_year')?.value || '2026';
-        const display = document.getElementById('krchnDisplay');
-        if (display) display.textContent = 'March ' + year;
-    } else if (isTVET) {
-        const month = document.getElementById('tvet_intake_month')?.value || '03';
-        const year = document.getElementById('tvet_intake_year')?.value || '2026';
-        const monthNames = {'01':'January','02':'February','03':'March','04':'April','05':'May','06':'June','07':'July','08':'August','09':'September','10':'October','11':'November','12':'December'};
-        const display = document.getElementById('tvetDisplay');
-        if (display) display.textContent = (monthNames[month] || month) + ' ' + year + ' Intake';
+        if (yearDisplay) yearDisplay.textContent = 'March ' + (year || '2026');
+        if (preview) preview.textContent = '📅 Selected intake: March ' + (year || '2026');
     }
+    if (typeof feather !== 'undefined') feather.replace();
 }
 
 function getDisplayIntake(program, year, month) {
