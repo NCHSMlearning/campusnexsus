@@ -2338,7 +2338,16 @@ executeLogin: async function(identifier, password) {
         let { data: sessionState, error: sessionReadError } = await this.supabase.auth.getSession();
         if (sessionReadError) throw new Error('Could not establish your login session: ' + sessionReadError.message);
 
-        if ((!sessionState?.session || sessionState.session.user?.id !== authData.user.id) && authData.session?.access_token && authData.session?.refresh_token) {
+        // A stale/incomplete local session can have the correct user ID but
+        // still lack its refresh token. Do not accept that session for Android
+        // device enrollment: restore the complete session returned by the
+        // successful password authentication first.
+        const sessionHasRefreshToken = value =>
+            !!value && typeof value.refresh_token === 'string' && value.refresh_token.trim().length >= 20;
+        if ((!sessionState?.session ||
+             sessionState.session.user?.id !== authData.user.id ||
+             !sessionHasRefreshToken(sessionState.session)) &&
+            authData.session?.access_token && sessionHasRefreshToken(authData.session)) {
             const restored = await this.supabase.auth.setSession({
                 access_token: authData.session.access_token,
                 refresh_token: authData.session.refresh_token
@@ -2347,8 +2356,10 @@ executeLogin: async function(identifier, password) {
             sessionState = { session: restored.data?.session || null };
         }
 
-        if (!sessionState?.session || sessionState.session.user?.id !== authData.user.id) {
-            throw new Error('Your login session was not established. Please try signing in again.');
+        if (!sessionState?.session ||
+            sessionState.session.user?.id !== authData.user.id ||
+            !sessionHasRefreshToken(sessionState.session)) {
+            throw new Error('Your login session was not fully established. Campus Nexus did not receive a secure refresh token. Please sign in again.');
         }
 
         // Read only this authenticated user's own profile through a secure RPC.
