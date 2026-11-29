@@ -204,7 +204,7 @@ test('student and lecturer sign-in do not wait on the institution-admin invitati
 });
 test('successful Supabase authentication waits for first-time Android device enrollment',()=>{
  const login=fs.readFileSync(path.join(root,'..','platform/login-script.js'),'utf8');
- const start=login.indexOf('Device security is enrolled from Profile > Security Settings.');
+ const start=login.indexOf('Android first sign-in must finish secure device enrollment');
  const redirect=login.indexOf('this.redirectToDashboard(safeProfile)',start);
  assert.ok(start>0 && redirect>start);
  const block=login.slice(start,redirect);
