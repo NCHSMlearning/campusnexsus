@@ -157,6 +157,10 @@
           $d('cn-setup-pin-step').hidden = true;
           $d('cn-setup-fingerprint-step').hidden = false;
           $d('cn-setup-fingerprint-step').querySelector('.cn-setup-copy').textContent = 'Your device PIN is already saved. You can now enable fingerprint sign-in for this device.';
+        } else {
+          // The choice container is hidden in the static dialog markup. Reveal
+          // its mandatory PIN-enrolment action on every first-time device setup.
+          $d('cn-setup-choice').hidden = false;
         }
         const close=result=>{dialog.remove();css.remove();resolve(result);};
         // PIN enrollment is mandatory; biometric enrollment remains optional.
