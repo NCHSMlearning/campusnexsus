@@ -295,43 +295,95 @@ function renderInstitutionContextBanner(context, form) {
     const masthead = document.getElementById('campus-nexus-registration-brand');
     if (!masthead) return;
 
+    const name = context.institution_name || 'Your institution';
+    const code = context.school_code || '';
+    const validColor = value => /^#[0-9a-f]{6}$/i.test(String(value || '')) ? value : null;
+    const defaults = ['#082f49', '#0f766e', '#d4a017', '#2563eb', '#7c3aed', '#db2777'];
+    const supplied = Array.isArray(context.brand_colors) ? context.brand_colors : [];
+    const colors = defaults.map((fallback, index) =>
+        validColor(index === 0 ? context.primary_color : index === 1 ? context.secondary_color : supplied[index]) ||
+        validColor(supplied[index]) || fallback
+    );
+    const [primary, secondary, accent1, accent2, accent3, accent4] = colors;
+
+    // Apply all six institution colours to registration controls and accents.
+    const root = document.documentElement;
+    colors.forEach((color, index) => root.style.setProperty('--cn-institution-color-' + (index + 1), color));
+    root.style.setProperty('--primary-900', primary);
+    root.style.setProperty('--primary-800', primary);
+    root.style.setProperty('--primary-700', primary);
+    root.style.setProperty('--primary-600', accent2);
+    root.style.setProperty('--primary-500', accent3);
+    root.style.setProperty('--success-700', secondary);
+    root.style.setProperty('--success-600', secondary);
+    root.style.setProperty('--success-500', accent1);
+    root.style.setProperty('--success-400', accent1);
+    root.style.setProperty('--institution-primary', primary);
+    root.style.setProperty('--institution-secondary', secondary);
+    root.dataset.institutionName = name;
+    root.dataset.schoolCode = code;
+    root.dataset.institutionId = context.institution_id || '';
+    document.title = name + ' | Registration';
+
+    let theme = document.getElementById('cn-registration-institution-theme');
+    if (!theme) {
+        theme = document.createElement('style');
+        theme.id = 'cn-registration-institution-theme';
+        document.head.appendChild(theme);
+    }
+    theme.textContent = `
+      .register-container{--gradient-primary:linear-gradient(135deg,${primary} 0%,${secondary} 58%,${accent1} 100%);--gradient-success:linear-gradient(135deg,${secondary} 0%,${accent1} 100%);--gradient-hero:linear-gradient(135deg,${primary} 0%,${secondary} 100%)}
+      .register-container .institution-name{color:${primary}}
+      .register-container .institution-portal-label{background:linear-gradient(120deg,${primary},${secondary})}
+      .register-container .progress-step.active{background:linear-gradient(135deg,${primary},${secondary})}
+      .register-container label i{color:${secondary}}
+      .register-container input:focus,.register-container select:focus{border-color:${accent1};box-shadow:0 0 0 4px ${accent1}22}
+      .register-container .intake-section{border-left-color:${accent2}}
+      .register-container .program-description{border-left-color:${accent3}}
+      .register-container .institution-masthead{border-bottom-color:${accent1}55}
+    `;
+
     masthead.replaceChildren();
     masthead.classList.add('institution-masthead');
-
     const identity = document.createElement('div');
     identity.className = 'institution-identity';
 
-    if (context.logo_url && /^https:\/\//i.test(context.logo_url)) {
-        const logoFrame = document.createElement('div');
-        logoFrame.className = 'institution-logo-frame';
+    const initials = name.split(/\\s+/).filter(Boolean).slice(0, 2).map(part => part.charAt(0)).join('').toUpperCase() || 'IN';
+    const logoFrame = document.createElement('div');
+    logoFrame.className = 'institution-logo-frame';
+    logoFrame.style.borderColor = accent1;
+    const showMonogram = () => {
+        const mark = document.createElement('span');
+        mark.textContent = initials;
+        mark.setAttribute('role', 'img');
+        mark.setAttribute('aria-label', name + ' initials');
+        mark.style.cssText = 'display:grid;place-items:center;width:100%;height:100%;border-radius:12px;background:' + primary + ';color:#fff;font-size:25px;font-weight:800;letter-spacing:.04em;';
+        logoFrame.replaceChildren(mark);
+    };
+
+    if (context.logo_url && /^https:\\/\\//i.test(context.logo_url)) {
         const logo = document.createElement('img');
         logo.src = context.logo_url;
-        logo.alt = (context.institution_name || 'Institution') + ' logo';
+        logo.alt = name + ' logo';
         logo.referrerPolicy = 'no-referrer';
         logo.loading = 'eager';
-        logo.onerror = () => logoFrame.remove();
+        logo.decoding = 'async';
+        logo.onerror = showMonogram;
         logoFrame.appendChild(logo);
-        identity.appendChild(logoFrame);
+    } else {
+        showMonogram();
     }
+    identity.appendChild(logoFrame);
 
     const title = document.createElement('h1');
     title.className = 'institution-name';
-    title.textContent = context.institution_name || 'Your institution';
+    title.textContent = name;
     identity.appendChild(title);
 
     const schoolCode = document.createElement('small');
     schoolCode.className = 'institution-school-code';
-    schoolCode.textContent = 'School Code: ' + context.school_code;
+    schoolCode.textContent = 'School Code: ' + code;
     identity.appendChild(schoolCode);
-
-    document.documentElement.dataset.institutionName = context.institution_name || 'Your institution';
-    document.documentElement.dataset.schoolCode = context.school_code || '';
-    document.title = (context.institution_name || 'Institution') + ' | Registration';
-    const validColor = value => /^#[0-9a-f]{6}$/i.test(String(value || '')) ? value : null;
-    const primary = validColor(context.primary_color);
-    const secondary = validColor(context.secondary_color);
-    if (primary) document.documentElement.style.setProperty('--primary-700', primary);
-    if (secondary) document.documentElement.style.setProperty('--success-600', secondary);
 
     const addresses = document.createElement('div');
     addresses.className = 'institution-addresses';
@@ -351,7 +403,6 @@ function renderInstitutionContextBanner(context, form) {
 
     masthead.append(identity, portal, powered);
 }
-
 async function initializeInstitutionRegistration() {
     const form = document.getElementById('register-form');
     if (!form || !form.parentNode) return;
