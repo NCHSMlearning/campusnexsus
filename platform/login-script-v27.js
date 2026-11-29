@@ -2343,6 +2343,9 @@ executeLogin: async function(identifier, password) {
                     user: tokenPayload.user,
                     session: { ...tokenPayload, user: tokenPayload.user }
                 };
+                // Make the provider-issued session immediately available to the
+                // deferred Android native-auth script in this same login WebView.
+                window.__CN_AUTHENTICATED_SESSION = authData.session;
                 // Keep the untouched password-grant tokens until the common
                 // secure-session handoff. Calling setSession here can rotate the
                 // refresh token before native storage has persisted it.
