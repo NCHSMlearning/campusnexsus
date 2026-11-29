@@ -278,14 +278,33 @@
     }
     async function persistCurrentSession(authenticatedSession) {
       const client = getLoginClient();
-      if (!client || !client.auth || !client.auth.getSession) return false;
-      let session = authenticatedSession || null;
-      if (!session || typeof session.refresh_token !== 'string' || session.refresh_token.length < 20) {
-        const current = await client.auth.getSession();
-        session = current && current.data && current.data.session;
+      if (!client || !client.auth || !client.auth.getSession) {
+        throw new Error('Campus Nexus sign-in is still initializing. Please wait a moment and try again.');
       }
-      if (!session || typeof session.refresh_token !== 'string' || session.refresh_token.length < 20) {
-        throw new Error('Campus Nexus could not retrieve the active Supabase refresh token. Please sign in again before enabling PIN or fingerprint.');
+      // The login form and native iframe bridge initialize asynchronously. Keep
+      // the authenticated session supplied by password login, and briefly retry
+      // Supabase session reads to avoid a false "missing refresh token" failure
+      // while the auth storage adapter finishes committing the new session.
+      let session = authenticatedSession || null;
+      const hasRefreshToken = value => !!value &&
+        typeof value.refresh_token === 'string' && value.refresh_token.trim().length >= 20;
+      if (!hasRefreshToken(session)) {
+        let lastError = null;
+        for (let attempt = 0; attempt < 20; attempt++) {
+          try {
+            const current = await client.auth.getSession();
+            session = current && current.data && current.data.session || null;
+            if (hasRefreshToken(session)) break;
+            lastError = current && current.error || null;
+          } catch (error) {
+            lastError = error;
+          }
+          await new Promise(resolve => window.setTimeout(resolve, 250));
+        }
+        if (!hasRefreshToken(session)) {
+          const detail = lastError && lastError.message ? ' ' + lastError.message : '';
+          throw new Error('Campus Nexus could not retrieve the active Supabase refresh token after waiting for sign-in to finish.' + detail + ' Please sign in again.');
+        }
       }
       await plugin.saveSession({ refreshToken: session.refresh_token });
       await updateQuickUnlockState();
