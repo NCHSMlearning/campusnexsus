@@ -1381,23 +1381,34 @@ function getIntakeData() {
 // ============================================
 // ============================================
 function handlePhotoUpload(event) {
-    const file = event.target.files[0];
+    const file = event.target.files && event.target.files[0];
     if (!file) return;
-    
+
     const validation = validateFile(file);
     if (!validation.valid) {
         showFeedback(`❌ ${validation.message}`, 'error');
         event.target.value = '';
         return;
     }
-    
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 2 * 1024 * 1024) {
+        showFeedback('Please choose a JPG, PNG or WebP image no larger than 2 MB.', 'error');
+        event.target.value = '';
+        return;
+    }
+
     const preview = document.getElementById('photoPreview');
-    const reader = new FileReader();
-    
+    const statusEl = document.getElementById('photoStatus');
     const progressEl = document.getElementById('photoProgress');
     const progressBar = document.getElementById('photoProgressBar');
+
+    // Store the File immediately so the submit flow always receives the selected image.
+    uploadedDocs.profile_photo = file;
+    statusEl.textContent = 'Photo selected — ready to save to secure storage when you submit registration.';
+    statusEl.className = 'photo-status uploaded';
     progressEl.classList.add('active');
-    
+    progressBar.style.width = '0%';
+
+    const reader = new FileReader();
     reader.onload = function(e) {
         const oldImg = preview.querySelector('img');
         if (oldImg) oldImg.remove();
@@ -1405,37 +1416,24 @@ function handlePhotoUpload(event) {
         const placeholderText = preview.querySelector('.placeholder-text');
         if (placeholderIcon) placeholderIcon.style.display = 'none';
         if (placeholderText) placeholderText.style.display = 'none';
-        
+
         const img = document.createElement('img');
         img.src = e.target.result;
-        img.alt = 'Profile photo';
+        img.alt = 'Selected profile photo preview';
         preview.prepend(img);
-        
-        const statusEl = document.getElementById('photoStatus');
-        statusEl.textContent = `📸 ${sanitizeInput(file.name)} (${(file.size / 1024).toFixed(1)} KB)`;
-        statusEl.className = 'photo-status uploaded';
-        
-        setTimeout(() => {
-            progressEl.classList.remove('active');
-            progressBar.style.width = '0%';
-        }, 500);
-        
-        uploadedDocs.profile_photo = file;
-        console.log('✅ Photo selected for upload:', file.name);
+        statusEl.textContent = `✓ ${sanitizeInput(file.name)} (${(file.size / 1024).toFixed(1)} KB) — saved locally and ready for secure storage upload`;
+        progressBar.style.width = '100%';
+        setTimeout(() => progressEl.classList.remove('active'), 450);
+        console.log('Photo selected and queued for secure storage:', file.name);
     };
-    
-    reader.onprogress = function(e) {
-        if (e.lengthComputable) {
-            const progress = (e.loaded / e.total) * 100;
-            progressBar.style.width = progress + '%';
-        }
-    };
-    
     reader.onerror = function() {
-        showFeedback('❌ Failed to read photo file.', 'error');
+        uploadedDocs.profile_photo = null;
+        statusEl.textContent = 'Could not read this photo. Please choose it again.';
+        statusEl.className = 'photo-status';
         progressEl.classList.remove('active');
+        event.target.value = '';
+        showFeedback('❌ Failed to read photo file.', 'error');
     };
-    
     reader.readAsDataURL(file);
 }
 
@@ -2067,24 +2065,47 @@ document.getElementById('register-form').addEventListener('submit', async functi
                 binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
             }
             const photoDataUrl = 'data:' + photoFile.type + ';base64,' + btoa(binary);
-            const photoResponse = await fetch(SUPABASE_URL + '/functions/v1/registration-profile-photo', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'apikey': SUPABASE_PUBLISHABLE_KEY
-                },
-                body: JSON.stringify({
+            const photoStatus = document.getElementById('photoStatus');
+            const photoProgress = document.getElementById('photoProgress');
+            const photoProgressBar = document.getElementById('photoProgressBar');
+            if (photoStatus) photoStatus.textContent = 'Uploading photo securely to Campus Nexus storage…';
+            if (photoProgress) photoProgress.classList.add('active');
+            if (photoProgressBar) photoProgressBar.style.width = '0%';
+
+            // XMLHttpRequest exposes real request-upload progress; the edge function
+            // performs the authenticated-token check and writes the object to Storage.
+            const photoResult = await new Promise((resolve, reject) => {
+                const xhr = new XMLHttpRequest();
+                xhr.open('POST', SUPABASE_URL + '/functions/v1/registration-profile-photo');
+                xhr.setRequestHeader('Content-Type', 'application/json');
+                xhr.setRequestHeader('apikey', SUPABASE_PUBLISHABLE_KEY);
+                xhr.upload.onprogress = (event) => {
+                    if (event.lengthComputable && photoProgressBar) {
+                        photoProgressBar.style.width = Math.round((event.loaded / event.total) * 100) + '%';
+                    }
+                };
+                xhr.onload = () => {
+                    let result = {};
+                    try { result = JSON.parse(xhr.responseText || '{}'); } catch (_) {}
+                    if (xhr.status >= 200 && xhr.status < 300 && result.success) resolve(result);
+                    else reject(new Error(result.error || 'Profile photo could not be securely saved. Please upload it again.'));
+                };
+                xhr.onerror = () => reject(new Error('Network error while saving the profile photo. Please try again.'));
+                xhr.onabort = () => reject(new Error('Profile photo upload was interrupted. Please try again.'));
+                xhr.send(JSON.stringify({
                     user_id: userId,
                     token: registrationPhotoToken,
                     content_type: photoFile.type,
                     data_url: photoDataUrl
-                })
+                }));
             });
-            const photoResult = await photoResponse.json().catch(() => ({}));
-            if (!photoResponse.ok || !photoResult.success) {
-                throw new Error(photoResult.error || 'Profile photo could not be securely saved. Please upload it again.');
+            if (photoStatus) {
+                photoStatus.textContent = '✓ Photo saved to secure storage and linked to your profile.';
+                photoStatus.className = 'photo-status uploaded';
             }
-            console.log('✅ Profile photo stored and linked:', photoResult.path);
+            if (photoProgressBar) photoProgressBar.style.width = '100%';
+            if (photoProgress) setTimeout(() => photoProgress.classList.remove('active'), 600);
+            console.log('Profile photo stored and linked:', photoResult.path);
         }
 
         // Upload student documents
