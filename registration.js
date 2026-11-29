@@ -1148,7 +1148,8 @@ function isNyanchwaSemesterProgramme(programCode) {
     const params = new URLSearchParams(window.location.search);
     const institutionId = String(context.institution_id || context.id || document.documentElement?.dataset?.institutionId || '').toLowerCase();
     const codes = [
-        context.school_code, context.registration_code, context.institution_code,
+        context.school_code, context.short_code, context.admission_prefix,
+        context.registration_code, context.institution_code,
         resolvedRegistrationCode, params.get('school_code'), params.get('institution_code')
     ].map(value => String(value || '').trim().toUpperCase());
     const institutionName = String(context.institution_name || context.name || document.documentElement?.dataset?.institutionName || '').toUpperCase();
@@ -1177,7 +1178,10 @@ function ensureNyanchwaSemesterControl() {
 function updateIntakePreview() {
     const program = document.getElementById('program_type')?.value || '';
     const selectedProgram = document.getElementById('program_type')?.selectedOptions?.[0];
-    const isNursing = program === 'DCHN' || program === 'KRCHN' || /nurs/i.test(selectedProgram?.dataset?.category || '');
+    const selectedProgramName = String(selectedProgram?.textContent || selectedProgram?.dataset?.desc || '').toLowerCase();
+    const isNursing = ['DCHN','KRCHN'].includes(String(program).toUpperCase()) ||
+        /nurs|krchn/.test(String(selectedProgram?.dataset?.category || '').toLowerCase()) ||
+        /community health nursing|registered community health nursing/.test(selectedProgramName);
     const isSemester = isNyanchwaSemesterProgramme(program);
     const isTVET = program && !isNursing;
     const nursingSection = document.getElementById('krchn-intake');
