@@ -336,10 +336,13 @@
         attendance: async () => (await Promise.all([countMetric("geo_attendance_logs"),countMetric("exam_attendance")])).reduce((a,b)=>a+b,0),
         resources: () => countMetric("resources")
       };
-      await Promise.all(Object.entries(metricTasks).map(async ([key, task]) => {
-        try { setPlatform(key, fmt(await task()), "Live NCHSMlearning database count"); }
-        catch (error) { console.warn("[Campus Nexus platform metric]", key, error.message); setPlatform(key, "—", "Unavailable · check database permissions"); }
-      }));
+      const platformMetricTasks=Object.entries(metricTasks);
+      for (let i=0; i<platformMetricTasks.length; i+=4) {
+        await Promise.all(platformMetricTasks.slice(i,i+4).map(async ([key, task]) => {
+          try { setPlatform(key, fmt(await task()), "Live NCHSMlearning database count"); }
+          catch (error) { console.warn("[Campus Nexus platform metric]", key, error.message); setPlatform(key, "—", "Unavailable · check database permissions"); }
+        }));
+      }
       try {
         const storage = await client.rpc("get_superadmin_storage_metrics");
         if (storage.error) throw storage.error;
@@ -619,17 +622,24 @@
     const userIds=[...new Set(members.map(x=>x.user_id).filter(Boolean))];
     const totalUsers=profileResult.count ?? members.length;
     const profileCount=(apply)=>apply(scopeQuery(client.from("consolidated_user_profiles_table").select("id",{count:"exact",head:true}),id));
-    const [studentCount,pendingCount,activeCount,krchnCount,tvetCount,lecturerCount,staffCount,maleCount,femaleCount] = await Promise.all([
-      profileCount(q=>q.ilike("role","student")),
-      profileCount(q=>q.ilike("status","pending")),
-      profileCount(q=>q.ilike("status","active")),
-      profileCount(q=>q.ilike("role","student").ilike("program_type","krchn")),
-      profileCount(q=>q.ilike("role","student").ilike("program_type","tvet")),
-      profileCount(q=>q.ilike("role","lecturer")),
-      profileCount(q=>q.not("role","in",'("student","applicant","superadmin","super_admin")')),
-      profileCount(q=>q.ilike("role","student").in("gender",["male","m"])),
-      profileCount(q=>q.ilike("role","student").in("gender",["female","f"]))
-    ]);
+    // Bound concurrent PostgREST requests to avoid exhausting the database
+    // connection pool when a dashboard scope is refreshed.
+    const profileCountTasks = [
+      ()=>profileCount(q=>q.ilike("role","student")),
+      ()=>profileCount(q=>q.ilike("status","pending")),
+      ()=>profileCount(q=>q.ilike("status","active")),
+      ()=>profileCount(q=>q.ilike("role","student").ilike("program_type","krchn")),
+      ()=>profileCount(q=>q.ilike("role","student").ilike("program_type","tvet")),
+      ()=>profileCount(q=>q.ilike("role","lecturer")),
+      ()=>profileCount(q=>q.not("role","in",'("student","applicant","superadmin","super_admin")')),
+      ()=>profileCount(q=>q.ilike("role","student").in("gender",["male","m"])),
+      ()=>profileCount(q=>q.ilike("role","student").in("gender",["female","f"]))
+    ];
+    const profileCountResults = [];
+    for (let i=0; i<profileCountTasks.length; i+=4) {
+      profileCountResults.push(...await Promise.all(profileCountTasks.slice(i,i+4).map(run=>run())));
+    }
+    const [studentCount,pendingCount,activeCount,krchnCount,tvetCount,lecturerCount,staffCount,maleCount,femaleCount] = profileCountResults;
     [studentCount,pendingCount,activeCount,krchnCount,tvetCount,lecturerCount,staffCount,maleCount,femaleCount].forEach(result=>{if(result.error) throw result.error;});
 
     const nairobiDate=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Nairobi",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
@@ -675,7 +685,13 @@
     if(id && userIds.length) add("sessions",client.from("user_sessions").select("id",{count:"exact",head:true}).in("user_id",userIds).eq("is_active",true));
     else if(!id) add("sessions",client.from("user_sessions").select("id",{count:"exact",head:true}).eq("is_active",true));
     const results={};
-    const settled=await Promise.all(jobs.map(async ([key,promise])=>[key,await promise]));
+    const settled=[];
+    // Execute dashboard reads in small waves. A large Promise.all here was
+    // opening many simultaneous exact-count and list requests per refresh.
+    for (let i=0; i<jobs.length; i+=4) {
+      const batch=jobs.slice(i,i+4);
+      settled.push(...await Promise.all(batch.map(async ([key,promise])=>[key,await promise])));
+    }
     for(const [key,result] of settled){
       if(result.error){console.warn("[Campus Nexus dashboard filter]",key,result.error.message);results[key]={unavailable:true};}
       else results[key]=result;
