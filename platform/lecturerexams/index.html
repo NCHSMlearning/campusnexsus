@@ -635,7 +635,7 @@
             .lecturer-edit-overlay.open{display:flex}
             .lecturer-edit-card{width:min(850px,100%);max-height:calc(100dvh - 32px);margin:0 auto;display:flex;flex-direction:column;background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 24px 80px rgba(0,0,0,.28);animation:lecturerEditIn .2s ease;min-height:0}
             .lecturer-edit-header{flex-shrink:0}
-            .lecturer-edit-form{overflow-y:auto;min-height:0;overscroll-behavior:contain}
+            .lecturer-edit-form{flex:1 1 auto;overflow-y:auto;min-height:0;overscroll-behavior:contain}
             .lecturer-edit-footer{position:sticky;bottom:0;background:#fff;z-index:2;}
             @keyframes lecturerEditIn{from{opacity:0;transform:translateY(10px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
             .lecturer-edit-header{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;padding:22px 26px;background:linear-gradient(125deg,#065f46,#059669);color:#fff}
