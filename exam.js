@@ -4799,6 +4799,7 @@ async function sendHeartbeat() {
         await sb.from('exam_heartbeats').insert({
             student_id: AppState.studentId,
             exam_id: parseInt(AppState.examId),
+            institution_id: AppState.institutionId || AppState.examData?.institution_id || null,
             current_question: AppState.currentIndex + 1,
             answered_count: Object.keys(AppState.answers).length,
             total_questions: AppState.questions.length,
@@ -5932,6 +5933,7 @@ class StealthProctor {
             await sb.from('exam_heartbeats').insert({
                 student_id: studentId,
                 exam_id: parseInt(examId),
+                institution_id: AppState.institutionId || AppState.examData?.institution_id || null,
                 current_question: AppState.currentIndex + 1 || 0,
                 answered_count: Object.keys(AppState.answers).length || 0,
                 total_questions: AppState.questions.length || 0,
