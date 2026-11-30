@@ -44,7 +44,7 @@ Deno.serve(async(req:Request)=>{
 
   const program=String(exam.program_type||exam.target_program||"").trim(),block=String(exam.block_term||exam.block||"").trim();
   const scope=["block","intake","program","institution"].includes(String(exam.notification_scope||""))?String(exam.notification_scope):"block";
-  const norm=(v:unknown)=>String(v??"").trim().toLowerCase().replace(/[_-]+/g," ").replace(/\\s+/g," ");
+  const norm=(v:unknown)=>String(v??"").trim().toLowerCase().replace(/[_-]+/g," ").replace(/\s+/g," ");
   let query=admin.from("consolidated_user_profiles_table").select("user_id,email,full_name,program,block,current_block,intake_year,intake_month").eq("institution_id",exam.institution_id).eq("role","student").in("status",["approved","active"]);
   const students:any[]=[];
   for(let offset=0;offset<50000;offset+=1000){
