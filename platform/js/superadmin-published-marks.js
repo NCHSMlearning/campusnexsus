@@ -896,7 +896,7 @@ async function loadPublishedMarks() {
             console.log('📥 Loading all marks with pagination...');
             
             let page = 0;
-            const pageSize = 1000;
+            const pageSize = 500;
             let hasMore = true;
             let totalLoaded = 0;
             
@@ -906,10 +906,15 @@ async function loadPublishedMarks() {
                 
                 console.log(`📥 Fetching batch ${page + 1} (${from}-${to})...`);
                 
+                // This workspace only displays approved results. Filter at the
+                // database instead of downloading drafts and rejected rows.
+                // The composite index keeps this paginated feed bounded as marks grow.
                 const result = await window.sb
                     .from('student_marks')
                     .select('*')
+                    .eq('approval_status', 'approved')
                     .order('created_at', { ascending: false })
+                    .order('id', { ascending: false })
                     .range(from, to);
                 
                 if (result.error) {
