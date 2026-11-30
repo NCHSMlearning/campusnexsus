@@ -20,18 +20,32 @@ const nextPath=(role)=>{
 };
 function clientReady(){const c=window.examSupabase;if(c&&typeof c.auth?.signInWithPassword==='function')return c;throw new Error(window.__EXAM_CONFIG_ERROR__||'The examination sign-in service is unavailable. Refresh and try again.')}
 function initials(name){return String(name||'School').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()||'SC'}
+function setInstitutionFavicon(institution,name){
+ const logoUrl=String(institution.logo_url||institution.logo||institution.logo_path||'').trim();
+ const validLogo=/^https:\/\//i.test(logoUrl)?logoUrl:'';
+ const iconUrl=validLogo||'/images/campus-nexus-original-logo.webp';
+ ['icon','shortcut icon','apple-touch-icon'].forEach(rel=>{
+  let link=document.querySelector('link[rel="'+rel+'"]');
+  if(!link){link=document.createElement('link');link.rel=rel;document.head.appendChild(link)}
+  link.href=iconUrl;
+  if(rel==='icon')link.type=iconUrl.toLowerCase().endsWith('.svg')?'image/svg+xml':'image/webp';
+ });
+ document.title=name+' | Examination Login';
+}
 function paintInstitution(institution){
  selectedInstitution=institution;
- const name=String(institution.name||'Your Institution');
+ const name=String(institution.institution_name||institution.name||institution.school_name||'Your Institution');
+ setInstitutionFavicon(institution,name);
  $('schoolName').textContent=name;
  $('schoolPortalLabel').textContent='Examination Portal';
  $('schoolCodeBadge').textContent='SCHOOL CODE: '+(institution.school_code||institution.short_code||schoolCode.value.trim().toUpperCase());
  $('schoolCodeBadge').hidden=false;
  const logo=$('schoolLogo');
  logo.replaceChildren();
- if(institution.logo_url&&/^https:\/\//i.test(institution.logo_url)){
-  const img=document.createElement('img');img.src=institution.logo_url;img.alt=name+' logo';
-  img.onerror=()=>{logo.textContent=initials(name)};logo.appendChild(img);
+ const institutionLogo=String(institution.logo_url||institution.logo||institution.logo_path||'').trim();
+ if(/^https:\/\//i.test(institutionLogo)){
+  const img=document.createElement('img');img.src=institutionLogo;img.alt=name+' logo';
+  img.onerror=()=>{logo.textContent=initials(name);setInstitutionFavicon({},name)};logo.appendChild(img);
  }else{logo.textContent=initials(name)}
  const source=institution.brand_colors&&typeof institution.brand_colors==='object'?institution.brand_colors:[];
  const named=!Array.isArray(source)?source:{};
