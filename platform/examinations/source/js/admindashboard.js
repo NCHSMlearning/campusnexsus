@@ -75,6 +75,39 @@ const ZERO_QUESTION_ID = '00000000-0000-0000-0000-000000000000';
     let liveFeedPage = 1;
     const LIVE_FEED_PER_PAGE = 24;
 
+    // Canonical secure-browser session source for the Admin Exams monitors.
+    // CN-SEB writes live_exam_sessions, not exam_heartbeats. Use the
+    // server-authorised, institution-scoped monitor RPC and only accept
+    // sessions whose heartbeat is inside its 90-second live window.
+    async function getAdminCnsebLiveSessions() {
+        try {
+            const authResult = await sb.auth.getUser();
+            const user = authResult?.data?.user;
+            if (!user) return { institutionId: null, role: '', sessions: [], error: authResult?.error || new Error('No authenticated administrator') };
+            const profileResult = await sb.from('consolidated_user_profiles_table')
+                .select('institution_id, role').eq('user_id', user.id).maybeSingle();
+            if (profileResult.error) return { institutionId: null, role: '', sessions: [], error: profileResult.error };
+            const cached = window.adminSessionData || {};
+            const role = String(profileResult.data?.role || cached.role || cached.user_role || '').trim().toLowerCase();
+            const institutionId = profileResult.data?.institution_id || cached.institution_id || null;
+            const isSuperAdmin = ['superadmin', 'super_admin', 'platform_admin'].includes(role);
+            if (!isSuperAdmin && !institutionId) return { institutionId: null, role, sessions: [], error: new Error('Administrator institution is unavailable') };
+            const rpcName = isSuperAdmin ? 'get_cnseb_superadmin_monitor' : 'get_cnseb_institution_monitor';
+            const result = await sb.rpc(rpcName, { p_institution_id: institutionId });
+            if (result.error) return { institutionId, role, sessions: [], error: result.error };
+            const now = Date.now();
+            const sessions = (Array.isArray(result.data?.sessions) ? result.data.sessions : []).filter(session => {
+                const at = new Date(session.last_heartbeat || 0).getTime();
+                return session.is_active === true && Number.isFinite(at) && at <= now + 5000 && now - at <= 90000;
+            });
+            return { institutionId, role, sessions };
+        } catch (error) {
+            console.warn('CN-SEB live session lookup failed:', error);
+            return { institutionId: null, role: '', sessions: [], error };
+        }
+    }
+
+
     // Camera Variables
     let cameraInterval = null;
     let cameraAutoRefresh = true;
@@ -4678,7 +4711,7 @@ window.closeCameraModal = function() {
 
         // Do not rely on proctoring logs alone: heartbeat writes can succeed
         // while an audit-log insert fails, which previously hid active students.
-        const [heartbeatResult, attemptResult, logsResult] = await Promise.all([
+        const [heartbeatResult, attemptResult, logsResult, cnsebMonitor] = await Promise.all([
             sb.from('exam_heartbeats')
                 .select('student_id, exam_id, current_question, answered_count, total_questions, face_detected, timestamp')
                 .gte('timestamp', heartbeatCutoff)
@@ -4686,14 +4719,16 @@ window.closeCameraModal = function() {
                 .limit(2000),
             sb.from('exam_attempts')
                 .select('id, student_id, exam_id, status, started_at, submitted_at, updated_at, attempt_number')
-                .gte('started_at', attemptCutoff)
+                .is('submitted_at', null)
+                .gte('updated_at', heartbeatCutoff)
                 .order('updated_at', { ascending: false })
                 .limit(2000),
             sb.from('exam_proctoring_logs')
                 .select('student_id, exam_id, timestamp, event_type, details')
                 .gte('timestamp', activityCutoff)
                 .order('timestamp', { ascending: false })
-                .limit(2000)
+                .limit(2000),
+            getAdminCnsebLiveSessions()
         ]);
 
         const heartbeatRows = heartbeatResult.error ? [] : (heartbeatResult.data || []);
@@ -4727,10 +4762,20 @@ window.closeCameraModal = function() {
             upsertSession(row.student_id, row.exam_id, { heartbeat: row, source: 'heartbeat' }, row.timestamp);
         });
 
+        (cnsebMonitor.sessions || []).forEach(row => {
+            if (!row.student_id || !row.exam_id || !row.last_heartbeat) return;
+            upsertSession(row.student_id, row.exam_id, {
+                heartbeat: { timestamp: row.last_heartbeat, face_detected: null, answered_count: 0, total_questions: 0, cnseb: true },
+                cnsebSession: row,
+                source: 'cnseb'
+            }, row.last_heartbeat);
+        });
+
         attemptRows.forEach(attempt => {
             const status = normalizeAttemptStatus(attempt.status);
             if (!attempt.student_id || !attempt.exam_id) return;
             const isTerminal = !!attempt.submitted_at || terminalAttemptStatuses.has(status);
+            if (!activeStatuses.has(status)) return;
             // Retain submitted attempts for 12 hours as locked rows.
             if (isTerminal && (!attempt.submitted_at || new Date(attempt.submitted_at).getTime() < now - 12 * 60 * 60 * 1000)) return;
             const key = sessionKey(attempt.student_id, attempt.exam_id);
@@ -5101,14 +5146,14 @@ window.loadLiveFeed = async function() {
     if (!isAutoRefresh) {
         loadingDiv.style.display = 'block';
         loadingDiv.style.color = '#475569';
-        loadingDiv.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Checking active exam heartbeats...';
+        loadingDiv.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Checking active browser and Secure Exam Browser sessions...';
         gridDiv.innerHTML = '';
         statsDiv.style.display = 'none';
     }
 
     try {
-        const cutoff = new Date(Date.now() - 2 * 60 * 1000).toISOString();
-        const [heartbeatResult, logsResult] = await Promise.all([
+        const cutoff = new Date(Date.now() - 90 * 1000).toISOString();
+        const [heartbeatResult, logsResult, cnsebMonitor] = await Promise.all([
             sb.from('exam_heartbeats')
                 .select('student_id, exam_id, current_question, answered_count, total_questions, face_detected, timestamp')
                 .gte('timestamp', cutoff)
@@ -5116,9 +5161,10 @@ window.loadLiveFeed = async function() {
                 .limit(1500),
             sb.from('exam_proctoring_logs')
                 .select('student_id, exam_id, event_type, timestamp, snapshot_url, screenshot_data, details, severity')
-                .gte('timestamp', new Date(Date.now() - 30 * 60 * 1000).toISOString())
+                .gte('timestamp', new Date(Date.now() - 5 * 60 * 1000).toISOString())
                 .order('timestamp', { ascending: false })
-                .limit(2000)
+                .limit(2000),
+            getAdminCnsebLiveSessions()
         ]);
 
         if (heartbeatResult.error) throw new Error('Could not read live exam heartbeats: ' + heartbeatResult.error.message);
@@ -5129,6 +5175,20 @@ window.loadLiveFeed = async function() {
         const latestByPair = new Map();
         heartbeats.forEach(row => {
             if (!row.student_id || !row.exam_id || !row.timestamp) return;
+            const key = String(row.student_id) + '_' + String(row.exam_id);
+            const previous = latestByPair.get(key);
+            if (!previous || new Date(row.timestamp) > new Date(previous.timestamp)) latestByPair.set(key, row);
+        });
+
+        // CN-SEB heartbeats live in live_exam_sessions, not exam_heartbeats.
+        (cnsebMonitor.sessions || []).forEach(session => {
+            if (!session.student_id || !session.exam_id || !session.last_heartbeat) return;
+            const row = {
+                student_id: session.student_id, exam_id: session.exam_id,
+                current_question: 0, answered_count: 0, total_questions: 0,
+                face_detected: null, timestamp: session.last_heartbeat,
+                cnseb: true, user_agent: session.user_agent || ''
+            };
             const key = String(row.student_id) + '_' + String(row.exam_id);
             const previous = latestByPair.get(key);
             if (!previous || new Date(row.timestamp) > new Date(previous.timestamp)) latestByPair.set(key, row);
@@ -5153,9 +5213,11 @@ window.loadLiveFeed = async function() {
         } else {
             (activeAttempts || []).forEach(attempt => {
                 if (!attempt.student_id || !attempt.exam_id || !attempt.started_at || attempt.submitted_at) return;
-                const status = String(attempt.status || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
-                const terminalStatuses = new Set(['submitted', 'completed', 'finished', 'graded', 'passed', 'failed', 'cancelled', 'canceled', 'abandoned', 'expired']);
-                if (terminalStatuses.has(status)) return;
+                const status = String(attempt.status || '').trim().toLowerCase().replace(/[\\s-]+/g, '_');
+                const activeStatuses = new Set(['in_progress', 'started', 'active', 'inprogress', 'in_progress_exam', 'in_exam', 'taking_exam', 'ongoing', 'resumed', 'attempting']);
+                if (!activeStatuses.has(status)) return;
+                const lastActivity = new Date(attempt.updated_at || attempt.started_at).getTime();
+                if (!Number.isFinite(lastActivity) || Date.now() - lastActivity > 3 * 60 * 1000) return;
                 const key = String(attempt.student_id) + '_' + String(attempt.exam_id);
                 if (latestByPair.has(key)) return;
                 latestByPair.set(key, {
@@ -5210,7 +5272,12 @@ window.loadLiveFeed = async function() {
             const key = String(heartbeat.student_id) + '_' + String(heartbeat.exam_id);
             const auditLogs = recentLogs.filter(log => String(log.student_id) === String(heartbeat.student_id) && String(log.exam_id) === String(heartbeat.exam_id));
             const latestAudit = auditLogs[0] || {};
-            const snapshotLog = auditLogs.find(log => log.snapshot_url || log.screenshot_data) || null;
+            const snapshotLog = auditLogs.find(log => {
+                if (!log.snapshot_url && !log.screenshot_data) return false;
+                const capturedAt = new Date(log.timestamp || 0).getTime();
+                const ageMs = Date.now() - capturedAt;
+                return Number.isFinite(capturedAt) && ageMs >= -5000 && ageMs <= 45000;
+            }) || null;
             const profile = profileMap[String(heartbeat.student_id)] || {};
             const exam = examMap[String(heartbeat.exam_id)] || {};
             const isViolation = auditLogs.some(log => ['multiple_faces_detected','face_missing','tab_switched','fullscreen_exit_attempt'].includes(log.event_type));
@@ -5234,8 +5301,8 @@ window.loadLiveFeed = async function() {
                 examName: exam.exam_name || 'Exam ' + heartbeat.exam_id,
                 hasCamera, snapshot: snapshotLog || log, hasViolations: isViolation,
                 progress, answered, total, timeDisplay: heartbeat.heartbeatMissing ? 'No recent heartbeat' : 'Live heartbeat',
-                timeLeftMs: 0, status: isViolation ? 'violation' : (heartbeat.heartbeatMissing ? 'heartbeat-missing' : (!heartbeat.face_detected ? 'warning' : (hasCamera ? 'active' : 'no-camera'))),
-                statusLabel: isViolation ? '🚨 Violation' : (heartbeat.heartbeatMissing ? '⚠️ Attempt found · heartbeat missing' : (!heartbeat.face_detected ? '⚠️ Face check' : (hasCamera ? '🟢 Active' : '🟢 Active · no snapshot'))),
+                timeLeftMs: 0, status: isViolation ? 'violation' : (heartbeat.heartbeatMissing ? 'heartbeat-missing' : (heartbeat.face_detected === false ? 'warning' : (hasCamera ? 'active' : 'no-camera'))),
+                statusLabel: isViolation ? '🚨 Violation' : (heartbeat.heartbeatMissing ? '⚠️ Attempt found · heartbeat missing' : (heartbeat.face_detected === false ? '⚠️ Face check' : (hasCamera ? '🟢 Active · recent snapshot' : '🟢 Active · camera snapshot unavailable'))),
                 statusClass: isViolation ? 'status-critical' : ((heartbeat.heartbeatMissing || !heartbeat.face_detected) ? 'status-pending' : 'status-active'),
                 startedAt: new Date(heartbeat.timestamp), user_id: heartbeat.student_id,
                 exam_id: heartbeat.exam_id, isPast: false, lastHeartbeat: heartbeat.timestamp
