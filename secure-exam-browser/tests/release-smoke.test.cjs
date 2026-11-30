@@ -122,3 +122,12 @@ test('CN-SEB exit waits for the exam page to acknowledge the submission request 
   assert.match(exam, /cnseb:submission-request-accepted/);
   assert.match(exam, /cnseb:exam-submission-failed/);
 });
+
+
+test('CN-SEB reconciles an already-submitted attempt before issuing another submission RPC', () => {
+  const exam = read('exam.js');
+  const body = exam.slice(exam.indexOf('async function executeSubmissionWithLoading'), exam.indexOf('function showSubmissionProgress'));
+  assert.ok(body.indexOf('getConfirmedSubmittedAttempt()') < body.indexOf('await calculateAndSaveGrade()'));
+  assert.match(body, /skipping duplicate submission RPC/);
+  assert.match(body, /finishAlreadySubmittedAttempt\(\)/);
+});
