@@ -4,7 +4,7 @@
  */
 (function () {
   'use strict';
-  const params = new URLSearchParams(window.location.search);
+  // Load the shared inactivity controller on every page using this global guard.\n  // It initializes only after a Supabase-authenticated session is detected.\n  if (!document.querySelector('script[data-cn-inactivity-timeout]')) {\n    const idleScript = document.createElement('script');\n    idleScript.src = '/js/campus-nexus-inactivity-timeout.js?v=20261130-idle-5m-v1';\n    idleScript.async = true;\n    idleScript.dataset.cnInactivityTimeout = 'true';\n    document.head.appendChild(idleScript);\n  }\n  const params = new URLSearchParams(window.location.search);
   const debugEnabled = params.get('debug') === 'true';
   if (debugEnabled) {
     document.documentElement.dataset.cnDebug = 'true';
