@@ -1554,12 +1554,8 @@ function getInstitutionLoginUrl(accountRole) {
         new URLSearchParams(window.location.search).get('school_code') ||
         ''
     );
-    // Student registrations enter through the dedicated examination login.
-    // Lecturer registrations continue to the standard institutional login.
-    const destination = String(accountRole || document.getElementById('role')?.value || '').toLowerCase() === 'student'
-        ? '/examlogin.html'
-        : '/login.html';
-    const url = new URL(destination, window.location.origin);
+    // Both student and lecturer accounts use the institution-scoped Exams Login.
+    const url = new URL('/examlogin.html', window.location.origin);
     if (/^[a-z0-9]{3,64}$/i.test(code)) url.searchParams.set('school_code', code);
     return url.toString();
 }
