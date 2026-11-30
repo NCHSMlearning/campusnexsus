@@ -14,11 +14,6 @@
       "permanent": true
     },
     {
-      "source": "/examlogin",
-      "destination": "/examlogin.html",
-      "permanent": true
-    },
-    {
       "source": "/exams/",
       "destination": "/exams.html",
       "permanent": true
@@ -44,26 +39,6 @@
       "permanent": true
     },
     {
-      "source": "/adminexams/login/",
-      "destination": "/examlogin.html",
-      "permanent": true
-    },
-    {
-      "source": "/adminexams/login/index.html",
-      "destination": "/examlogin.html",
-      "permanent": true
-    },
-    {
-      "source": "/examlogin/",
-      "destination": "/examlogin.html",
-      "permanent": true
-    },
-    {
-      "source": "/examlogin/index.html",
-      "destination": "/examlogin.html",
-      "permanent": true
-    },
-    {
       "source": "/lecturerexams",
       "destination": "/platform/lecturerexams/",
       "permanent": true
@@ -79,17 +54,41 @@
       "permanent": true
     },
     {
+      "source": "/examlogin/",
+      "destination": "/examlogin",
+      "permanent": true
+    },
+    {
+      "source": "/examlogin/index.html",
+      "destination": "/examlogin",
+      "permanent": true
+    },
+    {
+      "source": "/adminexams/login/",
+      "destination": "/examlogin",
+      "permanent": true
+    },
+    {
+      "source": "/adminexams/login/index.html",
+      "destination": "/examlogin",
+      "permanent": true
+    },
+    {
       "source": "/adminexams/login",
-      "destination": "/examlogin.html",
+      "destination": "/examlogin",
       "permanent": true
     },
     {
       "source": "/adminexams/login.html",
-      "destination": "/examlogin.html",
+      "destination": "/examlogin",
       "permanent": true
     }
   ],
   "rewrites": [
+    {
+      "source": "/examlogin",
+      "destination": "/examlogin.html"
+    },
     {
       "source": "/app",
       "destination": "/app-download.html"
