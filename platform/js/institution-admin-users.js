@@ -344,7 +344,7 @@
       ['program','Programme','select',[['DCHN','DCHN'],['KCHN','KCHN'],['TVET','TVET course'],['KRCHN','KRCHN (legacy)']]],
       ['program_type','Programme type','select',[['Nursing','Nursing'],['TVET','TVET'],['Other','Other']]],
       ['department','Department','text'],['intake_year','Intake year','select',[]],['intake_month','Intake month','select',[['','Select intake month'],...['January','February','March','April','May','June','July','August','September','October','November','December'].map(x=>[x,x])]],
-      ['block','Block / Term','select',[]],['current_block','Current Block / Term','select',[]],['semester','Semester','select',[['','Select semester'],['1','Semester 1'],['2','Semester 2'],['3','Semester 3']]],['current_semester','Current semester','select',[['','Select current semester'],['1','Semester 1'],['2','Semester 2'],['3','Semester 3']]],['current_term','Current academic term','select',[['','Select academic term'],['Semester 1','Semester 1'],['Semester 2','Semester 2'],['Semester 3','Semester 3']]],['year_of_study','Year of study','select',[['','Select year of study'],['Year 1','Year 1'],['Year 2','Year 2'],['Year 3','Year 3'],['Year 4','Year 4']]],['admission_date','Admission date','date'],['admission_year','Admission year','select',[]],['employment_date','Employment date','date'],
+      ['block','Block / Term','select',[]],['current_block','Current Block / Term','select',[]],['year_of_study','Year of study','select',[['','Select year of study'],['Year 1','Year 1'],['Year 2','Year 2'],['Year 3','Year 3'],['Year 4','Year 4']]],['admission_date','Admission date','date'],['admission_year','Admission year','select',[]],['employment_date','Employment date','date'],
       ['doc_kcse','KCSE document status','select',[['pending','Pending'],['uploaded','Uploaded'],['verified','Verified'],['rejected','Rejected']]],
       ['doc_id','ID / passport document status','select',[['pending','Pending'],['uploaded','Uploaded'],['verified','Verified'],['rejected','Rejected']]],
       ['profile_photo_url','Profile photo URL','url'],['passport_url','Passport / ID document URL','url'],
@@ -353,8 +353,8 @@
     const groups=[
       ['Personal information',profileFields.slice(0,8)],
       ['Guardian / parent information',profileFields.slice(8,12)],
-      ['Academic & employment information',profileFields.slice(12,29)],
-      ['Documents & professional profile',profileFields.slice(29)]
+      ['Academic & employment information',profileFields.slice(12,26)],
+      ['Documents & professional profile',profileFields.slice(26)]
     ];
     const currentStatus=statusOf(u);
     const statusValue=['approved','active'].includes(currentStatus)?'approved':(['pending','pending_application','submitted','awaiting_approval'].includes(currentStatus)?'pending':(currentStatus==='blocked'?'blocked':'inactive'));
@@ -539,7 +539,9 @@
     setOptions('iaEdit_year_of_study',['Year 1','Year 2','Year 3','Year 4'].map(value=>({value,label:value})),u.year_of_study,'Select year of study');
     const updateAcademicChoices=async(preferred)=>{
       const code=String(programme?.value||'').trim();
-      const selected=preferred??(block?.value||currentBlock?.value||u.current_block||u.block||'');
+      const savedPeriod=u.current_semester||u.semester||u.current_term||u.current_block||u.block||'';
+      const normalizedSavedPeriod=/^\\d+$/.test(String(savedPeriod))?'Semester '+savedPeriod:savedPeriod;
+      const selected=preferred??(block?.value||currentBlock?.value||normalizedSavedPeriod);
       let structure=null,levels=[];
       const client=state.api?.db||window.CampusInstitutionAdmin?.db;
       const institutionId=state.api?.institutionId||window.CampusInstitutionAdmin?.institutionId;
@@ -710,13 +712,22 @@
         national_id:get('national_id'),address:get('address'),guardian_name:get('guardian_name'),guardian_phone:get('guardian_phone'),
         parent_email:get('parent_email'),parent_address:get('parent_address'),student_id:get('student_id'),admission_number:get('admission_number'),
         staff_id:get('staff_id'),program:get('program'),program_type:get('program_type'),department:get('department'),
-        intake_year:get('intake_year'),intake_month:get('intake_month'),block:get('block'),current_block:get('current_block')||get('block'),semester:get('semester'),current_semester:get('current_semester'),current_term:get('current_term'),
+        intake_year:get('intake_year'),intake_month:get('intake_month'),block:get('block'),current_block:get('current_block')||get('block'),
         year_of_study:get('year_of_study'),admission_date:get('admission_date')||null,admission_year:get('admission_year'),
         employment_date:get('employment_date')||null,doc_kcse:get('doc_kcse'),doc_id:get('doc_id'),
         profile_photo_url:get('profile_photo_url')||user.profile_photo_url||null,passport_url:get('passport_url')||user.passport_url||null,qualifications:get('qualifications'),
         specialization:get('specialization'),professional_bio:get('professional_bio'),role:get('role'),status:get('status'),
         login_enabled:get('login_enabled')==='true',updated_at:new Date().toISOString()
       };
+      const periodLabel=$('iaEdit_block')?.closest('.ia-users-edit-field')?.querySelector('span')?.textContent||'';
+      if(/semester/i.test(periodLabel)){
+        const semesterNumber=value=>String(value||'').replace(/^semester\\s*/i,'').trim();
+        payload.semester=semesterNumber(payload.block)||null;
+        payload.current_semester=semesterNumber(payload.current_block)||null;
+        payload.current_term=payload.current_block||null;
+      }else if(/term/i.test(periodLabel)){
+        payload.current_term=payload.current_block||payload.block||null;
+      }
       if(!payload.full_name?.trim())throw new Error('Full name is required.');
       if(['blocked','inactive'].includes(payload.status))payload.login_enabled=false;
       const approving = requestedStatus === 'approved' && !['approved','active'].includes(currentStatus);
