@@ -4367,23 +4367,13 @@ function startFullscreenExitWarning() {
 }
 
 function handleWindowBlur() {
-    // A blur can be caused by mobile notifications, permission prompts,
-    // incoming calls or browser chrome. Visibility changes are tracked
-    // separately so one interruption is never counted twice.
+    // Window blur is not reliable evidence of a tab switch. Browsers fire it
+    // for permission prompts, mobile notifications, camera dialogs and focus
+    // moving between controls. Persist/count only the deduplicated
+    // document.visibilitychange event in handleVisibilityChange().
     if (!AppState.isExamActive || AppState.isExamPaused || AppState.isSubmitting) return;
-    AppState.blurCount = (AppState.blurCount || 0) + 1;
     AppState.pendingFocusReturnNotice = true;
-    const now = Date.now();
-    if (!AppState.lastFocusWarningAt || now - AppState.lastFocusWarningAt > CONFIG.VIOLATION_COOLDOWN) {
-        AppState.lastFocusWarningAt = now;
-        showToast('⚠️ Keep the examination window active. Do not minimize or switch away from the exam.', 'warning', 5000);
-    }
-    console.info('ℹ️ Exam window lost focus; awaiting visibility state.');
-    logProctoringEvent(
-        'window_blur',
-        'Window focus lost. No violation counted until document visibility confirms a tab switch.',
-        'info'
-    );
+    console.info('ℹ️ Exam window lost focus; waiting for document visibility state.');
 }
 
 function handleWindowFocus() {
