@@ -13,7 +13,7 @@
   const path = (location.pathname || '').toLowerCase();
 
   // Do not interrupt a student who is inside the live examination runtime.
-  if (/\/(exam\.html|secure-exam-browser(?:\/|$))/.test(path) ||
+  if (/\/(?:exam(?:\.html)?|secure-exam-browser)(?:\/|$)/.test(path) ||
       document.documentElement.dataset.cnExamInProgress === 'true') return;
 
   // Login, registration and password recovery pages are not authenticated workspaces.
