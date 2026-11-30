@@ -96,3 +96,18 @@ test('CN-SEB stores attempt-scoped local answer backups using operating-system e
   assert.match(exam, /Restore the encrypted desktop vault before reading the browser-local fallback/);
   assert.match(exam, /clearEncryptedDraft/);
 });
+
+
+test('already-submitted exam attempts complete the CN-SEB exit without duplicate submission', () => {
+  const exam = read('exam.js');
+  assert.match(exam, /getConfirmedSubmittedAttempt/);
+  assert.match(exam, /submitted_at/);
+  assert.match(exam, /finishAlreadySubmittedAttempt/);
+  assert.match(exam, /Server confirms this attempt is already submitted/);
+});
+
+test('Windows Meta shell-switch shortcuts are blocked when delivered to the Electron exam window', () => {
+  const main = read('secure-exam-browser/src/main.js');
+  assert.match(main, /input\.meta && \['tab','escape','d','e','l','r','m','i','s','x'\]/);
+  assert.match(main, /Windows-reserved shortcuts still require an institution-managed kiosk policy/);
+});
