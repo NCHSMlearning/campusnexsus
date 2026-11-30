@@ -19,7 +19,17 @@
 <script src="/platform/js/institution-admin-activity.js?v=20261122-activity-v1" defer></script>
 <script src="/platform/js/institution-admin-finance.js?v=20261128-finance-v3" defer></script>
 <script src="/platform/js/institution-admin-settings.js?v=20261122-settings-v2" defer></script>
-<script src="/platform/js/institution-admin-users.js?v=20261130-academic-photo-v7" defer></script>
+<style id="ia-users-document-preview-styles">
+.ia-users-document-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:14px 0}
+.ia-users-document-card{display:flex;flex-direction:column;gap:9px;min-width:0;padding:14px;border:1px solid #dbe4ee;border-radius:14px;background:#fff}
+.ia-users-document-card strong{font-size:13px;color:#17324d}
+.ia-users-document-card small{font-size:11px;color:#64748b;overflow-wrap:anywhere}
+.ia-users-document-preview-link{display:block;max-width:100%;overflow:hidden;border-radius:10px;background:#f1f5f9}
+.ia-users-document-preview-link img{display:block;width:100%;height:180px;object-fit:contain}
+.ia-users-document-card>a:not(.ia-users-document-preview-link){align-self:flex-start;color:#075985;font-weight:700;font-size:12px;text-decoration:underline}
+.ia-users-document-host{margin-top:14px}
+</style>
+<script src="/platform/js/institution-admin-users.js?v=20261130-profile-files-v8" defer></script>
 <script src="/platform/js/institution-admin-parity-bridge.js?v=20261128-filter-wiring-v4" defer></script>
 <script src="/platform/js/institution-admin-student-management.js?v=20261129-session-actions-email-v12" defer></script>
 <script src="/platform/js/institution-admin-marks-entry.js?v=20261128-effective-type-fix-v15" defer></script>
