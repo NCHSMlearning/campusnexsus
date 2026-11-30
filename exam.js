@@ -5889,7 +5889,10 @@ class StealthProctor {
             this.mediaRecorder.start(10000);
             this.recordingStartTime = new Date().toISOString();
             this.isRecording = true;
-            this.heartbeatInterval = setInterval(() => this.sendHeartbeat(this.studentId, this.examId), 15000);
+            // The main exam heartbeat already persists resume progress and the
+            // session-lock RPC runs every 15 seconds. Avoid a second recorder
+            // heartbeat loop that duplicates database writes for each candidate.
+            this.heartbeatInterval = null;
             console.info('Campus Nexus examination video recording started.');
             await logProctoringEvent('video_recording_started', 'Examination video recording started.', 'info');
             return true;
