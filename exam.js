@@ -1660,6 +1660,45 @@ function updateStartButton() {
 // ============================================================
 // testCamera - NO RECURSION
 // ============================================================
+// Persistent lobby camera/face status shown at the bottom while the student moves through setup steps.
+function updateLobbyCameraPresence() {
+    const bar = document.getElementById('cnCameraPresence');
+    if (!bar) return;
+    const stream = AppState.cameraStream;
+    const tracks = stream && stream.getVideoTracks ? stream.getVideoTracks() : [];
+    const liveTrack = tracks.some(track => track.readyState === 'live' && track.enabled !== false);
+    const cameraLabel = document.getElementById('cnCameraPresenceCamera');
+    const faceLabel = document.getElementById('cnCameraPresenceFace');
+    const cameraDot = document.getElementById('cnCameraPresenceCameraDot');
+    const faceDot = document.getElementById('cnCameraPresenceFaceDot');
+    if (cameraLabel) cameraLabel.textContent = liveTrack ? 'Camera active' : 'Camera disconnected';
+    if (cameraDot) cameraDot.className = 'cn-presence-dot ' + (liveTrack ? 'good' : 'bad');
+    if (faceLabel) faceLabel.textContent = AppState.faceVerified ? 'Face verified' : 'Face not verified';
+    if (faceDot) faceDot.className = 'cn-presence-dot ' + (AppState.faceVerified ? 'good' : 'waiting');
+    bar.classList.toggle('camera-lost', !liveTrack);
+}
+function watchLobbyCameraStream(stream) {
+    if (!stream || !stream.getVideoTracks) return;
+    stream.getVideoTracks().forEach(track => {
+        track.addEventListener('ended', () => {
+            if (AppState.cameraStream !== stream) return;
+            AppState.cameraWorking = false;
+            AppState.faceVerified = false;
+            updateLobbyCameraPresence();
+            updateStartButton();
+            const message = document.getElementById('cameraStatusMessage');
+            if (message) {
+                message.className = 'camera-status-text error';
+                message.textContent = 'Camera disconnected. Return to Camera Check and retry.';
+            }
+            const next = document.getElementById('cameraNextBtn');
+            if (next) next.disabled = true;
+            showToast('Camera disconnected. Please retry the camera check.', 'error', 7000);
+        }, { once: true });
+    });
+    updateLobbyCameraPresence();
+}
+
 window.testCamera = async function() {
     console.log('📷 testCamera called');
     
@@ -1690,6 +1729,7 @@ window.testCamera = async function() {
         console.log('📷 Camera stream obtained');
         
         AppState.cameraStream = stream;
+        watchLobbyCameraStream(stream);
 
         const cameraVideo = document.getElementById('cameraVideo');
         const cameraStatusText = document.getElementById('cameraStatusText');
@@ -1750,6 +1790,7 @@ window.testCamera = async function() {
 
         if (faceDetected) {
             AppState.faceVerified = true;
+            updateLobbyCameraPresence();
             
             if (faceCountDisplay) faceCountDisplay.textContent = '👤 1 face ✅';
             if (cameraPreview) cameraPreview.className = 'camera-preview camera-status-good';
@@ -1780,6 +1821,7 @@ window.testCamera = async function() {
             
         } else {
             AppState.faceVerified = false;
+            updateLobbyCameraPresence();
             
             if (cameraPreview) cameraPreview.className = 'camera-preview camera-status-warning';
             if (cameraStatusDot) cameraStatusDot.className = 'status-dot warning';
@@ -1830,6 +1872,7 @@ window.testCamera = async function() {
         
         AppState.cameraWorking = false;
         AppState.faceVerified = false;
+        updateLobbyCameraPresence();
         
         const cameraNextBtn = document.getElementById('cameraNextBtn');
         if (cameraNextBtn) {
@@ -1846,63 +1889,6 @@ window.testCamera = async function() {
     const testBtn2 = document.getElementById('testCameraBtn');
     if (testBtn2) testBtn2.disabled = false;
 };
-
-// Revalidate the same live camera stream immediately before starting.
-// The lobby test can pass on a single frame; camera startup/auto-exposure may
-// briefly produce empty frames when the student presses Start. Require two
-// consecutive single-face frames, with a bounded wait, rather than failing
-// on one transient detection.
-async function verifyLobbyCameraBeforeStart(videoElement) {
-    const stream = AppState.cameraStream;
-    if (!stream || !stream.getVideoTracks().some(track => track.readyState === 'live')) {
-        return { ok: false, reason: 'The camera stream has stopped. Return to Camera Check and retry.' };
-    }
-    if (!videoElement) return { ok: false, reason: 'The camera preview is unavailable. Return to Camera Check and retry.' };
-
-    if (videoElement.srcObject !== stream) videoElement.srcObject = stream;
-    try { await videoElement.play(); } catch (error) {
-        console.warn('[Camera] Could not resume preview before exam:', error);
-    }
-
-    await loadFaceDetectionModels();
-    const readyDeadline = Date.now() + 4000;
-    while ((videoElement.readyState < HTMLMediaElement.HAVE_CURRENT_DATA ||
-            !videoElement.videoWidth || !videoElement.videoHeight) && Date.now() < readyDeadline) {
-        await new Promise(resolve => setTimeout(resolve, 150));
-    }
-    if (videoElement.readyState < HTMLMediaElement.HAVE_CURRENT_DATA ||
-        !videoElement.videoWidth || !videoElement.videoHeight) {
-        return { ok: false, reason: 'The camera is active but no video frames are arriving. Check camera permission and retry.' };
-    }
-
-    let consecutiveSingleFaceFrames = 0;
-    let lastFaceCount = 0;
-    for (let attempt = 0; attempt < 12; attempt++) {
-        if (!stream.getVideoTracks().some(track => track.readyState === 'live')) {
-            return { ok: false, reason: 'The camera disconnected during verification. Return to Camera Check and retry.' };
-        }
-        try {
-            const detections = await fastDetectFace(videoElement);
-            lastFaceCount = detections ? detections.length : 0;
-            if (lastFaceCount === 1) {
-                consecutiveSingleFaceFrames++;
-                if (consecutiveSingleFaceFrames >= 2) return { ok: true, faceCount: 1 };
-            } else {
-                consecutiveSingleFaceFrames = 0;
-            }
-        } catch (error) {
-            console.warn('[Camera] Start verification frame failed:', error);
-            consecutiveSingleFaceFrames = 0;
-        }
-        await new Promise(resolve => setTimeout(resolve, 250));
-    }
-    return {
-        ok: false,
-        reason: lastFaceCount > 1
-            ? 'More than one face is visible. Ensure only the student is in the camera frame.'
-            : 'Your face was not consistently detected. Face the camera, improve lighting, and try again.'
-    };
-}
 
 // ============================================================
 // START EXAM
@@ -1939,17 +1925,20 @@ window.startExam = async function() {
     // prepare_exam_attempt is itself authenticated and checks
     // student identity, exam publication and retake authorization.
     // ========================================================
-    const cameraVideo = document.getElementById('cameraVideo');
-    const cameraVerification = await verifyLobbyCameraBeforeStart(cameraVideo);
-    if (!cameraVerification.ok) {
+    // Reuse the successful lobby face check. Do not run another face/frame detection here.
+    // Only confirm that the already-authorised camera stream still has a live video track.
+    const cameraStream = AppState.cameraStream;
+    const cameraTracks = cameraStream && cameraStream.getVideoTracks ? cameraStream.getVideoTracks() : [];
+    const liveCameraTrack = cameraTracks.some(track => track.readyState === 'live' && track.enabled !== false);
+    if (!liveCameraTrack) {
+        AppState.cameraWorking = false;
         AppState.faceVerified = false;
+        updateLobbyCameraPresence();
         updateStartButton();
-        showToast('Camera verification failed: ' + cameraVerification.reason, 'error', 7000);
+        showToast('Camera disconnected. Return to Camera Check and retry.', 'error', 7000);
         return;
     }
-    AppState.cameraWorking = true;
-    AppState.faceVerified = true;
-    updateStartButton();
+    updateLobbyCameraPresence();
 
     try {
         await getOrCreateCurrentAttempt();
