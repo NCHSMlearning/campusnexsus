@@ -86,11 +86,40 @@ button,select{font:inherit}.primary{width:100%;height:53px;margin-top:16px;borde
       const plugin=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.CampusNexusAuth;
       try{
         if(!plugin||typeof plugin[data.method]!=="function")throw new Error("The native authentication service is unavailable. Please update Campus Nexus.");
+        let requestOptions=data.options&&typeof data.options==="object"?{...data.options}:{};
         if(data.method==="saveSession"){
-          const token=data.options&&(data.options.refreshToken||data.options.refresh_token||data.options.token);
+          // Recover the provider-issued token from this verified portal iframe if
+          // the initial bridge payload raced the login session handoff.
+          let token=requestOptions.refreshToken||requestOptions.refresh_token||requestOptions.token;
+          if(typeof token!=="string"||token.trim().length===0){
+            try{
+              const portal=frame.contentWindow;
+              const preserved=portal.__CN_AUTHENTICATED_SESSION;
+              token=preserved&&preserved.refresh_token;
+              if(typeof token!=="string"||token.trim().length===0){
+                const client=portal.NCHSMLogin&&portal.NCHSMLogin.supabase;
+                if(client&&client.auth&&typeof client.auth.getSession==="function"){
+                  const current=await client.auth.getSession();
+                  token=current&&current.data&&current.data.session&&current.data.session.refresh_token;
+                }
+              }
+              if((typeof token!=="string"||token.trim().length===0)&&portal.localStorage){
+                const client=portal.NCHSMLogin&&portal.NCHSMLogin.supabase;
+                const storageKey=client&&client.auth&&client.auth.storageKey;
+                if(storageKey){
+                  const raw=portal.localStorage.getItem(storageKey);
+                  const stored=raw?JSON.parse(raw):null;
+                  token=stored&&stored.refresh_token;
+                }
+              }
+            }catch(recoveryError){
+              console.warn("[Campus Nexus] Could not recover refresh token from portal frame:",recoveryError);
+            }
+          }
           if(typeof token!=="string"||token.trim().length===0)throw new Error("The signed-in account did not return a refresh token. Please retry password sign-in.");
+          requestOptions.refreshToken=token;
         }
-        const result=await plugin[data.method](data.options||{});
+        const result=await plugin[data.method](requestOptions);
         frame.contentWindow.postMessage({type:"CN_NATIVE_AUTH_RESPONSE",id:data.id,ok:true,result:result||{}},event.origin);
       }catch(error){
         frame.contentWindow.postMessage({type:"CN_NATIVE_AUTH_RESPONSE",id:data.id,ok:false,error:error&&error.message||"Native authentication failed."},event.origin);
