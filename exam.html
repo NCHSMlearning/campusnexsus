@@ -448,6 +448,24 @@ button{cursor:pointer}
 .camera-actions{display:flex;gap:7px;margin-top:10px}
 .camera-actions .btn{flex:1}
 
+/* Persistent camera/face status along the lower edge of each lobby step */
+#cnCameraPresence{
+  position:fixed;z-index:1000;left:50%;bottom:12px;transform:translateX(-50%);
+  display:flex;align-items:center;justify-content:center;gap:18px;flex-wrap:wrap;
+  width:max-content;max-width:calc(100% - 24px);padding:9px 16px;
+  border:1px solid #cfe7da;border-radius:999px;background:rgba(255,255,255,.97);
+  box-shadow:0 8px 28px rgba(7,29,51,.16);color:#164b35;font-size:11px;font-weight:700
+}
+#cnCameraPresence .cn-presence-item{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+#cnCameraPresence .cn-presence-dot{width:8px;height:8px;border-radius:50%;background:#cbd5df;flex:none}
+#cnCameraPresence .cn-presence-dot.good{background:#16a66a;box-shadow:0 0 0 3px #dff7eb}
+#cnCameraPresence .cn-presence-dot.waiting{background:#f59e0b}
+#cnCameraPresence .cn-presence-dot.bad{background:#e5484d;box-shadow:0 0 0 3px #ffe4e4}
+#cnCameraPresence.camera-lost{border-color:#f3c5c5;color:#a52d32}
+@media(max-width:600px){
+  #cnCameraPresence{bottom:8px;gap:12px;padding:8px 12px;font-size:10px}
+}
+
 /* ================= READY ================= */
 .ready-card{text-align:center;max-width:680px;margin:auto;padding:9px}
 .ready-icon{
@@ -2414,6 +2432,10 @@ body{
 
     <!-- STEP 1 -->
     <section id="stepContent1" class="step-content">
+      <div id="cnCameraPresence" role="status" aria-live="polite">
+        <span class="cn-presence-item"><span id="cnCameraPresenceCameraDot" class="cn-presence-dot"></span><span id="cnCameraPresenceCamera">Camera not checked</span></span>
+        <span class="cn-presence-item"><span id="cnCameraPresenceFaceDot" class="cn-presence-dot waiting"></span><span id="cnCameraPresenceFace">Face not verified</span></span>
+      </div>
       <h3>Terms & Instructions</h3>
       <p>Read the examination requirements carefully before proceeding.</p>
       <div class="instructions">
