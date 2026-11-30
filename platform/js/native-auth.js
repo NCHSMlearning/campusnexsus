@@ -77,14 +77,23 @@
         if (method === 'saveSession' &&
             ![requestOptions.refreshToken, requestOptions.refresh_token, requestOptions.token]
               .some(value => typeof value === 'string' && value.trim().length > 0)) {
-          const client = window.NCHSMLogin && window.NCHSMLogin.supabase || null;
-          if (client && client.auth && typeof client.auth.getSession === 'function') {
-            const current = await client.auth.getSession();
-            const token = current && current.data && current.data.session &&
-              current.data.session.refresh_token;
-            if (typeof token === 'string' && token.trim().length > 0) {
-              requestOptions.refreshToken = token;
+          // First use the exact password-grant session captured by the login
+          // handler. The embedded iframe's storage-backed getSession() can lag
+          // behind a successful password grant and return an empty snapshot.
+          const preserved = window.__CN_AUTHENTICATED_SESSION;
+          let token = preserved && preserved.refresh_token;
+          if (typeof token !== 'string' || token.trim().length === 0) {
+            const client = window.NCHSMLogin && window.NCHSMLogin.supabase || null;
+            if (client && client.auth && typeof client.auth.getSession === 'function') {
+              const current = await client.auth.getSession();
+              token = current && current.data && current.data.session &&
+                current.data.session.refresh_token;
             }
+          }
+          if (typeof token === 'string' && token.trim().length > 0) {
+            requestOptions.refreshToken = token;
+          } else {
+            throw new Error('Campus Nexus could not find the refresh token from this password sign-in. The native session was not changed. Please retry sign-in.');
           }
         }
         return new Promise((resolve, reject) => {
