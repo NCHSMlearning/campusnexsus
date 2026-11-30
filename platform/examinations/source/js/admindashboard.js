@@ -8564,20 +8564,22 @@ window.publishApprovedAssessment = async function(examId) {
         if (!form) return;
         form.reset();
         const byId = id => document.getElementById(id);
-        byId('examModalTitle').innerHTML = examId
+        const setField = (id, value) => { const node = byId(id); if (node) node.value = value == null ? '' : String(value); };
+        const titleNode = byId('examModalTitle');
+        if (titleNode) titleNode.innerHTML = examId
             ? '<i class="fas fa-edit"></i> Edit Assessment'
             : '<i class="fas fa-plus-circle"></i> Create Assessment';
-        byId('editingExamId').value = examId || '';
-        byId('examType').value = 'EXAM';
-        byId('examTotalMarks').value = 100;
-        byId('examPassMark').value = 60;
-        byId('examDuration').value = 120;
-        byId('examStartTime').value = '09:00';
-        byId('examStatus').value = 'draft';
-        byId('examMinFee').value = 0;
+        setField('editingExamId', examId || '');
+        setField('examType', 'EXAM');
+        setField('examTotalMarks', 100);
+        setField('examPassMark', 60);
+        setField('examDuration', 120);
+        setField('examStartTime', '09:00');
+        setField('examStatus', 'draft');
+        setField('examMinFee', 0);
         const today = new Date();
         const localDate = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0,10);
-        byId('examDate').value = localDate;
+        setField('examDate', localDate);
 
         let exam = null;
         if (examId) {
@@ -8704,7 +8706,7 @@ window.publishApprovedAssessment = async function(examId) {
                 end_time:examEndDateTime.toISOString(),
                 marks_entry_deadline:document.getElementById('examDeadline').value || null,
                 description:document.getElementById('examVenue').value.trim() ? 'Venue: ' + document.getElementById('examVenue').value.trim() : null,
-                status:examId ? document.getElementById('examStatus').value : 'draft',
+                status:examId ? (document.getElementById('examStatus')?.value || exam?.status || 'draft') : 'draft',
                 institution_id:institutionId, updated_at:now
             };
             let result;
