@@ -5217,7 +5217,7 @@ window.loadLiveFeed = async function() {
         } else {
             (activeAttempts || []).forEach(attempt => {
                 if (!attempt.student_id || !attempt.exam_id || !attempt.started_at || attempt.submitted_at) return;
-                const status = String(attempt.status || '').trim().toLowerCase().replace(/[\\s-]+/g, '_');
+                const status = String(attempt.status || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
                 const activeStatuses = new Set(['in_progress', 'started', 'active', 'inprogress', 'in_progress_exam', 'in_exam', 'taking_exam', 'ongoing', 'resumed', 'attempting']);
                 if (!activeStatuses.has(status)) return;
                 const lastActivity = new Date(attempt.updated_at || attempt.started_at).getTime();
