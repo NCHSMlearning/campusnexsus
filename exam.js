@@ -122,6 +122,10 @@ const AppState = {
     sessionToken: null,
     sessionClaimed: false,
     sessionHeartbeatFailures: 0,
+    heartbeatInFlight: false,
+    progressHeartbeatCounter: 0,
+    snapshotInFlight: false,
+    lastSnapshotAt: 0,
     sessionLost: false,
 
     // ✅ NEW: built once after questions load, used by saveAnswerToDatabase()
@@ -4687,7 +4691,11 @@ function resetInactivityTimer() {
 async function captureSnapshot() {
     const video = document.getElementById('face-video');
     if (!video || !video.srcObject || video.paused || video.ended) return;
+    if (AppState.snapshotInFlight || Date.now() - (AppState.lastSnapshotAt || 0) < 10000) return;
+    AppState.snapshotInFlight = true;
+    AppState.lastSnapshotAt = Date.now();
 
+    try {
     const canvas = document.createElement('canvas');
     canvas.width = 320;
     canvas.height = 240;
@@ -4754,38 +4762,40 @@ async function captureSnapshot() {
             timestamp: new Date().toISOString(),
             is_read: false,
             device_info: navigator.userAgent,
-            ip_address: await getIPAddress()
         });
     } catch (e) {}
+    } finally {
+        AppState.snapshotInFlight = false;
+    }
 }
 
+// Evidence snapshots are event-driven, not periodic. This avoids generating
+// continuous Storage uploads and RLS-denied "face_detected" rows for every
+// active candidate. Violations, pauses, auto-submission and final submission
+// still capture evidence.
 function startSnapshotCapture() {
     if (AppState.snapshotInterval) clearInterval(AppState.snapshotInterval);
-    AppState.snapshotInterval = setInterval(() => {
-        if (AppState.isExamActive && !AppState.isExamPaused) captureSnapshot();
-    }, CONFIG.SNAPSHOT_INTERVAL);
+    AppState.snapshotInterval = null;
 }
 
 // ============================================================
 // HEARTBEAT
 // ============================================================
 async function sendHeartbeat() {
-    if (!AppState.isExamActive) return;
+    if (!AppState.isExamActive || AppState.heartbeatInFlight) return;
+    AppState.heartbeatInFlight = true;
 
-    // ------------------------------------------------------------
-    // PRIMARY SESSION LOCK HEARTBEAT
-    // ------------------------------------------------------------
-    // This is the authoritative heartbeat for the one-tab/device lock.
-    // If the RPC returns false, the server says this tab no longer owns
-    // the exam session and the exam is immediately locked.
-    await sendLiveExamSessionHeartbeat();
-
-    if (AppState.sessionLost) return;
-
-    // ------------------------------------------------------------
-    // EXISTING PROCTORING / PROGRESS HEARTBEAT
-    // ------------------------------------------------------------
     try {
+        // Keep the authoritative single-session lock heartbeat at 15 seconds.
+        // Never allow slow network responses to stack overlapping RPC calls.
+        await sendLiveExamSessionHeartbeat();
+        if (AppState.sessionLost) return;
+
+        // Progress/resume telemetry changes much less frequently than the
+        // session lock. Persist it once per minute instead of every 15 seconds.
+        AppState.progressHeartbeatCounter = (AppState.progressHeartbeatCounter || 0) + 1;
+        if (AppState.progressHeartbeatCounter % 4 !== 0) return;
+
         await sb.from('exam_heartbeats').insert({
             student_id: AppState.studentId,
             exam_id: parseInt(AppState.examId),
@@ -4795,7 +4805,11 @@ async function sendHeartbeat() {
             face_detected: !AppState.isExamPaused,
             timestamp: new Date().toISOString()
         });
-    } catch (e) {}
+    } catch (e) {
+        console.warn('Exam heartbeat could not be persisted:', e?.message || e);
+    } finally {
+        AppState.heartbeatInFlight = false;
+    }
 }
 
 // ============================================================
@@ -4914,6 +4928,7 @@ async function startExamFaceDetection() {
                     if (DOM.examStatusText) DOM.examStatusText.textContent = message;
                     console.log(`⚠️ Face violation ${count}/5 recovery opportunities`);
                     logProctoringEvent('face_violation', `Violation ${count}/5 recovery opportunities: ${message}`, 'warning');
+                    void captureSnapshot();
                 },
                 onPause: (reason, timer) => {
                     const overlay = DOM.faceBlockOverlay;
@@ -4937,6 +4952,7 @@ async function startExamFaceDetection() {
                     DOM.cameraContainer.classList.remove('face-verified');
                     AppState.isExamPaused = true;
                     logProctoringEvent('exam_paused', `Exam paused: ${reason}`, 'warning');
+                    void captureSnapshot();
                 },
                 onResume: () => {
                     const overlay = DOM.faceBlockOverlay;
@@ -4968,6 +4984,7 @@ async function startExamFaceDetection() {
                         if (DOM.faceRecoveryCountdown) DOM.faceRecoveryCountdown.textContent = '0';
                     }
                     logProctoringEvent('auto_submit', 'Auto-submitted due to face violations', 'critical');
+                    void captureSnapshot();
                     setTimeout(() => executeSubmissionWithLoading(), 1000);
                 }
             });
@@ -5960,7 +5977,6 @@ async function logProctoringEvent(eventType, details, severity = 'info') {
             event_type: eventType,
             details: details,
             severity: severity,
-            ip_address: await getIPAddress(),
             device_info: navigator.userAgent,
             timestamp: new Date().toISOString()
         });
