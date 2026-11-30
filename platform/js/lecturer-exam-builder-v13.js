@@ -1,0 +1,448 @@
+/* Lecturer-owned examination creation and question import */
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)},S={db:null,user:null,owners:[],institution:null,program:'',exams:[],exam:null,paste:[],file:[],busy:false};
+var esc=function(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+function say(m,t){if(window.showNotification){window.showNotification(m,t||'info');return}alert(m)}
+function session(){var candidates=[];if(window.__CN_LECTURER_SESSION__)candidates.push(window.__CN_LECTURER_SESSION__);var keys=['campusNexusExamLecturerAuth','adminSession','userProfile','lecturerSession'];for(var i=0;i<keys.length;i++){for(var store of [sessionStorage,localStorage]){try{var raw=store.getItem(keys[i]);if(!raw)continue;var value=JSON.parse(raw);if(!value||typeof value!=='object')continue;candidates.push(value)}catch(e){}}}candidates.sort(function(a,b){var score=function(v){return (validUuid(v.institution_id)?1000:0)+(v.email?20:0)+(v.staff_id?10:0)+(v.user_id||v.auth_user_id?5:0)};return score(b)-score(a)});return candidates.length?candidates[0]:{}}
+function validUuid(v){var x=String(v==null?'':v).trim();return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(x)}
+function uuidOrNull(v){var x=String(v==null?'':v).trim();return validUuid(x)?x:null}
+function styles(){if($('lebStyles'))return;var s=document.createElement('style');s.id='lebStyles';s.textContent=`.leb-exam-modal{position:fixed;inset:0;z-index:100001;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(4,20,38,.68);overflow-y:auto}.leb-exam-modal:not([hidden]){display:flex!important}.leb-exam-modal .modal-card{position:relative;width:min(900px,100%);max-height:94vh;overflow-y:auto;background:#fff;border-radius:16px;padding:22px;box-shadow:0 24px 70px rgba(0,0,0,.28)}.leb-exam-modal .modal-backdrop{position:fixed;inset:0;z-index:-1}.leb-exam-modal .modal-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:14px}.leb-exam-modal .modal-heading h2{margin:3px 0 5px;color:#0b3552}.leb-exam-modal .modal-heading p{margin:0;color:#64748b;font-size:12px}.leb-exam-modal .cn-exam-form-section{margin:12px 0;padding:14px;border:1px solid #e2e8f0;border-radius:11px;background:#fff}.leb-exam-modal .cn-exam-form-section h3{margin:0 0 12px;color:#0a3d62;font-size:14px}.leb-exam-modal .cn-exam-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.leb-exam-modal .cn-exam-grid .field{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;color:#334155}.leb-exam-modal .cn-exam-grid .field input,.leb-exam-modal .cn-exam-grid .field select{width:100%;min-height:40px;box-sizing:border-box;padding:9px 10px;border:1px solid #cbd5e1;border-radius:8px;font:13px Inter,sans-serif}.leb-exam-modal .form-actions{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap;padding-top:12px}.leb-exam-modal button:disabled{opacity:.55;cursor:not-allowed}@media(max-width:600px){.leb-exam-modal{align-items:flex-start;padding:8px}.leb-exam-modal .modal-card{width:100%;max-height:96vh;padding:13px;border-radius:13px}.leb-exam-modal .cn-exam-grid{grid-template-columns:1fr}.leb-exam-modal .form-actions button{flex:1;min-height:42px}}.cn-exam-form-section{margin:14px 0;padding:14px;border:1px solid #e2e8f0;border-radius:10px;background:#fff}.cn-exam-form-section h3{margin:0 0 12px;color:#0a3d62;font-size:14px}.cn-exam-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.cn-exam-grid .field{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;color:#334155}.cn-exam-grid .field input,.cn-exam-grid .field select{width:100%;box-sizing:border-box;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font:13px Inter,sans-serif}@media(max-width:600px){.cn-exam-grid{grid-template-columns:1fr}}.leb-panel{background:#fff;border:1px solid #e2e8f0;border-radius:15px;padding:18px;margin:16px 0;box-shadow:0 4px 16px #0f172a08}.leb-panel h3{margin:0 0 6px;color:#0a3d62}.leb-muted{font-size:12px;color:#64748b;line-height:1.5}.leb-btn{border:0;border-radius:9px;padding:10px 14px;background:#0a3d62;color:#fff;font-weight:700;cursor:pointer;font-size:12px}.leb-btn.alt{background:#eef2f7;color:#17324d;border:1px solid #cbd5e1}.leb-btn:disabled{opacity:.5;cursor:not-allowed}.leb-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.leb-modal{position:fixed;inset:0;z-index:100001;background:#0f172a99;display:none;align-items:center;justify-content:center;padding:14px;overflow:auto}.leb-modal.open{display:flex}.leb-dialog{background:#fff;border-radius:16px;padding:20px;width:min(900px,100%);max-height:92vh;overflow:auto}.leb-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.leb-head h2{margin:0;color:#0a3d62}.leb-close{border:0;border-radius:8px;background:#f1f5f9;font-size:21px;width:34px;height:34px;cursor:pointer}.leb-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.leb-field{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:700;color:#334155}.leb-field.full{grid-column:1/-1}.leb-field input,.leb-field select,.leb-field textarea{width:100%;box-sizing:border-box;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font:13px Inter,sans-serif}.leb-field textarea{min-height:90px}.leb-tabs{display:flex;gap:7px;flex-wrap:wrap;margin:15px 0}.leb-tab{padding:9px 12px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;cursor:pointer;font-weight:700;font-size:12px}.leb-tab.active{background:#0a3d62;color:#fff}.leb-pane{display:none}.leb-pane.active{display:block}.leb-preview{max-height:300px;overflow:auto;border:1px solid #e2e8f0;border-radius:9px;padding:10px;margin-top:10px}.leb-q{padding:10px;border-bottom:1px solid #e2e8f0;font-size:13px}.leb-q small{display:block;color:#64748b;margin-top:5px}.leb-table{width:100%;border-collapse:collapse;font-size:12px}.leb-table th,.leb-table td{text-align:left;padding:10px;border-bottom:1px solid #e2e8f0;vertical-align:top}.leb-table th{background:#f8fafc;color:#475569}.leb-status{padding:10px;border-radius:8px;background:#f1f5f9;font-size:12px;margin-top:10px}@media(max-width:600px){.leb-grid{grid-template-columns:1fr}.leb-field.full{grid-column:auto}.leb-dialog{padding:14px}.leb-panel{padding:13px}}
+#lebBuilder{padding:0;overflow:hidden;border:1px solid #dce6f0;border-radius:18px;box-shadow:0 8px 28px rgba(15,42,67,.07)}
+#lebBuilder>.leb-builder-head{padding:20px 22px;background:linear-gradient(120deg,#f8fbff,#fff);border-bottom:1px solid #e6edf4}
+#lebBuilder .leb-builder-title{display:flex;align-items:center;gap:9px;font-size:17px;font-weight:800;color:#123b5a}
+#lebBuilder .leb-builder-title i{color:#0e7490}
+#lebBuilder .leb-builder-description{max-width:720px;margin:5px 0 0;color:#64748b;font-size:12px;line-height:1.55}
+#lebBuilder .leb-builder-actions{display:flex;gap:8px;flex-wrap:wrap}
+#lebBuilder .leb-builder-actions .leb-btn{min-height:40px;padding:10px 15px}
+#lebBuilder .leb-list-content{padding:16px 18px 18px}
+#lebBuilder .leb-exam-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+#lebBuilder .leb-exam-stat{padding:11px 13px;border:1px solid #e2eaf2;border-radius:12px;background:#f8fbfe}
+#lebBuilder .leb-exam-stat span{display:block;color:#64748b;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+#lebBuilder .leb-exam-stat strong{display:block;margin-top:3px;color:#123b5a;font-size:20px;font-weight:800}
+#lebBuilder .leb-table-wrap{overflow:auto;border:1px solid #e2eaf2;border-radius:13px;background:#fff}
+#lebBuilder .leb-table{width:100%;min-width:760px;border-collapse:separate;border-spacing:0;font-size:12px}
+#lebBuilder .leb-table th{position:sticky;top:0;z-index:1;padding:12px 14px;background:#f3f7fb;color:#536b80;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.055em;border-bottom:1px solid #dfe8f0;white-space:nowrap}
+#lebBuilder .leb-table td{padding:14px;border-bottom:1px solid #edf1f5;vertical-align:middle;color:#29445c;line-height:1.45}
+#lebBuilder .leb-table tbody tr:last-child td{border-bottom:0}
+#lebBuilder .leb-table tbody tr:hover{background:#f8fbff}
+#lebBuilder .leb-exam-name{display:block;color:#153c5a;font-size:12px;font-weight:800}
+#lebBuilder .leb-exam-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px;color:#75879a;font-size:10px}
+#lebBuilder .leb-type-chip,#lebBuilder .leb-program-chip{display:inline-flex;align-items:center;padding:4px 7px;border-radius:6px;background:#eef5fb;color:#285675;font-size:10px;font-weight:750}
+#lebBuilder .leb-period{display:block;margin-top:5px;color:#71859a;font-size:11px}
+#lebBuilder .leb-schedule-date{display:block;color:#294a66;font-weight:750;white-space:nowrap}
+#lebBuilder .leb-schedule-meta{display:block;margin-top:4px;color:#71859a;font-size:10px;white-space:nowrap}
+#lebBuilder .leb-approval{display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border-radius:999px;font-size:10px;font-weight:800;white-space:nowrap;text-transform:capitalize}
+#lebBuilder .leb-approval:before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
+#lebBuilder .leb-approval.approved{background:#e8f7ef;color:#16834a}
+#lebBuilder .leb-approval.pending,#lebBuilder .leb-approval.submitted{background:#fff5df;color:#a76508}
+#lebBuilder .leb-approval.rejected,#lebBuilder .leb-approval.returned{background:#fff0f0;color:#b42318}
+#lebBuilder .leb-approval.draft{background:#eef2f6;color:#64748b}
+#lebBuilder .leb-question-action{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:8px 12px;border:0;border-radius:9px;background:linear-gradient(110deg,#0b4167,#126b8a);color:#fff;font-size:11px;font-weight:800;white-space:nowrap;box-shadow:0 3px 9px rgba(11,65,103,.15);cursor:pointer}
+#lebBuilder .leb-question-action:hover{filter:brightness(1.08);transform:translateY(-1px)}
+#lebBuilder .leb-empty{padding:30px 16px;text-align:center;color:#718096}
+#lebBuilder .leb-empty i{display:block;margin-bottom:9px;color:#94a3b8;font-size:24px}
+@media(max-width:760px){#lebBuilder>.leb-builder-head{padding:16px}#lebBuilder .leb-list-content{padding:12px}#lebBuilder .leb-exam-stats{gap:7px}#lebBuilder .leb-exam-stat{padding:9px}#lebBuilder .leb-exam-stat strong{font-size:18px}}
+@media(max-width:520px){#lebBuilder .leb-exam-stats{grid-template-columns:1fr 1fr}#lebBuilder .leb-exam-stat:last-child{grid-column:1/-1}#lebBuilder .leb-builder-actions{width:100%}#lebBuilder .leb-builder-actions button{flex:1}}
+`;document.head.append(s)}
+function mount(){styles();var sec=$('myExams');if(!sec||$('lebBuilder'))return;var p=document.createElement('div');p.id='lebBuilder';p.className='leb-panel';p.innerHTML='<div class="leb-builder-head"><div style="display:flex;justify-content:space-between;gap:14px;align-items:center;flex-wrap:wrap"><div><h3 class="leb-builder-title"><i class="fas fa-file-circle-plus"></i> My examinations & question builder</h3><p class="leb-builder-description">Create a CAT or examination, then add questions manually, paste a question set, or import a Word/PDF document. Questions can only be added to exams you created.</p></div><div class="leb-builder-actions"><button class="leb-btn" id="lebCreate" type="button"><i class="fas fa-plus"></i> Create exam / CAT</button><button class="leb-btn alt" id="lebRefresh" type="button"><i class="fas fa-rotate"></i> Refresh</button></div></div></div><div class="leb-list-content"><div id="lebList">Loading your examinations…</div></div>';var anchor=sec.querySelector('.exam-filter-panel');if(anchor)anchor.parentNode.insertBefore(p,anchor);else sec.prepend(p);
+var m=document.createElement('div');m.id='lebExamModal';m.className='leb-exam-modal';m.hidden=true;m.innerHTML='<div class="modal-backdrop" data-leb-close></div><div class="modal-card"><div class="modal-heading"><div><div class="eyebrow">NEW ASSESSMENT</div><h2>Create examination</h2><p>Matches the Institution Admin assessment form. Lecturer submissions are always saved as draft and sent for approval.</p></div><button class="icon-button" type="button" id="lebExamClose" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div><form id="lebExamForm"><div class="cn-exam-form-section"><h3>Assessment details</h3><div class="cn-exam-grid"><label class="field span-2"><span>Exam / Assessment Title</span><input id="lebTitle" required maxlength="180" placeholder="e.g. Community Health Nursing I"></label><label class="field"><span>Assessment Type</span><select id="lebType" required><option value="EXAM">EXAM</option><option value="END_TERM">END_TERM</option><option value="CAT">CAT</option><option value="CAT_1">CAT_1</option><option value="CAT_2">CAT_2</option><option value="OSCE">OSCE</option><option value="PRACTICAL">PRACTICAL</option><option value="QUIZ">QUIZ</option><option value="ASSIGNMENT">ASSIGNMENT</option><option value="SUPPLEMENTARY">SUPPLEMENTARY</option><option value="SPECIAL">SPECIAL</option></select></label><label class="field"><span>Assessment Basis</span><select id="lebBasis"><option value="ordinary">Ordinary</option><option value="consolidated">Consolidated</option><option value="supplementary">Supplementary</option><option value="special">Special</option></select></label><label class="field"><span>Programme <b style="color:#dc2626">*</b></span><select id="lebProgram" required><option value="">Select programme first</option></select></label><label class="field"><span>Course / Unit</span><select id="lebCourse" disabled><option value="">Select a programme first</option></select></label><label class="field"><span>Unit name or code</span><input id="lebCode" maxlength="120" placeholder="Select a programme first" disabled></label><label class="field"><span>Written-answer marking</span><select id="lebMarkingMode"><option value="lecturer">Lecturer marking</option><option value="ai_assisted">AI-assisted draft + lecturer approval</option></select></label><label class="field"><span>Publication status</span><input value="Draft — pending institutional approval" disabled></label></div></div><div class="cn-exam-form-section"><h3>Student cohort</h3><div class="cn-exam-grid"><label class="field"><span>Intake year</span><select id="lebYear" required><option value="">Loading intake years…</option></select></label><label class="field"><span>Intake month</span><select id="lebMonth"><option value="">All months / not specified</option><option>January</option><option>February</option><option>March</option><option>April</option><option>May</option><option>June</option><option>July</option><option>August</option><option>September</option><option>October</option><option>November</option><option>December</option></select></label><label class="field"><span id="lebPeriodLabel">Academic period</span><select id="lebBlock" required><option value="">Select academic period</option></select></label></div></div><div class="cn-exam-form-section" id="lebNotificationSection"><h3>Email notification audience</h3><div class="cn-exam-grid"><label class="field span-2"><span>Who should receive the exam notification?</span><select id="lebNotifyScope"><option value="block">Selected programme + intake + block/semester</option><option value="intake">Entire selected intake (all blocks/semesters)</option><option value="program">All students in selected programme (all intakes)</option><option value="institution">All students in this institution (all programmes and intakes)</option></select></label><div class="field span-2" style="padding:12px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc"><div id="lebNotifyPreview" aria-live="polite" style="font-size:13px;font-weight:800;color:#0a3d62">Counting eligible student recipients…</div><small style="font-weight:500;color:#64748b">Only approved/active student accounts with a valid email address are counted. Emails are sent after the institution approves and publishes the examination.</small></div><label class="field span-2" style="display:flex;flex-direction:row;align-items:center;gap:9px"><input id="lebNotifyEnabled" type="checkbox" checked style="width:17px;height:17px"><span>Send email notifications when this examination is published</span></label></div></div><div class="cn-exam-form-section"><h3>Marks and duration</h3><div class="cn-exam-grid"><label class="field"><span>Total marks</span><input id="lebTotal" type="number" min="1" max="1000" value="100" required></label><label class="field"><span>Pass mark</span><input id="lebPass" type="number" min="0" max="1000" value="60" required></label><label class="field"><span>Duration (minutes)</span><input id="lebDuration" type="number" min="1" max="600" value="120" required></label><label class="field"><span>Minimum fee balance (%)</span><input id="lebMinFee" type="number" min="0" max="100" value="0" required></label></div></div><div class="cn-exam-form-section"><h3>Schedule and access</h3><div class="cn-exam-grid"><label class="field"><span>Assessment date</span><input id="lebDate" type="date" required></label><label class="field"><span>Start time</span><input id="lebTime" type="time" value="09:00" required></label><label class="field"><span>Marks entry deadline</span><input id="lebDeadline" type="date"></label><label class="field"><span>Venue</span><input id="lebVenue" maxlength="180" placeholder="Assessment venue"></label><label class="field span-2"><span>Online examination link (optional)</span><input id="lebLink" type="url" inputmode="url" placeholder="https://…" autocomplete="url"></label></div></div><div class="form-actions cn-exam-form-actions"><button type="button" class="secondary-button" id="lebExamCancel">Cancel</button><button type="submit" class="primary-button" id="lebExamSave">Save assessment</button></div></form></div>';document.body.append(m);
+var q=document.createElement('div');q.id='lebQuestionModal';q.className='leb-modal';q.innerHTML='<div class="leb-dialog"><div class="leb-head"><div><div class="leb-muted">QUESTION BUILDER · <span id="lebExamName"></span></div><h2>Add examination questions</h2><p class="leb-muted">Questions are saved to this exam only and submitted as pending review.</p></div><button class="leb-close" id="lebQClose">×</button></div><div class="leb-tabs"><button class="leb-tab active" data-pane="manual">Manual entry</button><button class="leb-tab" data-pane="paste">Paste questions</button><button class="leb-tab" data-pane="upload">Upload document</button><button class="leb-tab" data-pane="myquestions">My Questions</button></div><section class="leb-pane active" id="lebManualPane"><form id="lebManualForm"><div class="leb-status"><b>Manual entry instructions</b><ol style="margin:7px 0 0 18px;padding:0;line-height:1.7"><li>Enter one clear question stem.</li><li>Select the correct question type.</li><li>For MCQ, complete all four options (A–D) and enter the correct answer.</li><li>Set the marks, then save. Incomplete MCQs cannot be saved.</li></ol></div><div class="leb-grid"><label class="leb-field full">Question<textarea id="lebStem" required></textarea></label><label class="leb-field full">Marking key / model answer<textarea id="lebMarkingKey" placeholder="Expected points, acceptable alternatives and mark allocation"></textarea></label><label class="leb-field">Type<select id="lebKind"><option value="mcq">Multiple choice (MCQ)</option><option value="short_answer">Short answer</option><option value="essay">Essay</option><option value="fill_blank">Fill in the blank</option></select></label><label class="leb-field">Marks<input id="lebMarks" type="number" min="1" step="1" value="1"></label><label class="leb-field">Option A<input id="lebA"></label><label class="leb-field">Option B<input id="lebB"></label><label class="leb-field">Option C<input id="lebC"></label><label class="leb-field">Option D<input id="lebD"></label><label class="leb-field">Correct answer<input id="lebAnswer" placeholder="A, B, C, D or expected answer"></label></div><div class="leb-actions" style="justify-content:flex-end;margin-top:12px"><button class="leb-btn" id="lebManualSave">Save question</button></div></form></section><section class="leb-pane" id="lebPastePane"><div class="leb-status"><b>How to paste questions</b><ol style="margin:7px 0 0 18px;padding:0;line-height:1.7"><li>Start every question with a number, e.g. <b>1.</b></li><li>For MCQs, put each option on its own line: <b>A.</b>, <b>B.</b>, <b>C.</b> and <b>D.</b></li><li>Add the correct key as <b>Answer: B</b>. MCQs missing any option or answer will be blocked.</li><li>For short-answer or essay questions, enter only the numbered question stem.</li><li>Use a separate numbered line for every new question, then select <b>Extract questions</b> and review the preview.</li></ol></div><label class="leb-field">Paste question paper<textarea id="lebPasteText" style="min-height:190px" placeholder="1. Which of the following…?&#10;A. Option one&#10;B. Option two&#10;C. Option three&#10;D. Option four&#10;Answer: B"></textarea></label><button class="leb-btn alt" type="button" id="lebParse">Extract questions</button><div class="leb-preview" id="lebPastePreview" hidden></div><div class="leb-actions" style="justify-content:flex-end;margin-top:10px"><button class="leb-btn" id="lebPasteSave" type="button" disabled>Save extracted questions</button></div></section><section class="leb-pane" id="lebUploadPane"><div class="leb-status"><b>Document upload instructions</b><ol style="margin:7px 0 0 18px;padding:0;line-height:1.7"><li>Upload a selectable-text PDF, DOCX or TXT file.</li><li>Number each question and place MCQ options A–D on separate lines.</li><li>Include answer keys as <b>Answer: A</b> where available.</li><li>Choose <b>Extract document questions</b>, inspect all warnings, and correct the source before saving.</li><li>Scanned/image-only PDFs need OCR first; they are not readable as selectable text.</li></ol></div><label class="leb-field">Question document<input id="lebFile" type="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"></label><button class="leb-btn alt" type="button" id="lebExtract">Extract document questions</button><div class="leb-status" id="lebFileStatus">Select a PDF, DOCX or TXT file.</div><div class="leb-preview" id="lebFilePreview" hidden></div><div class="leb-actions" style="justify-content:flex-end;margin-top:10px"><button class="leb-btn" id="lebFileSave" type="button" disabled>Save extracted questions</button></div></section><section class="leb-pane" id="lebMyquestionsPane"><div class="leb-status"><b>My saved questions</b><br>View, edit or delete questions belonging to this examination. Editing a question sends it back for institutional review.</div><div class="leb-actions" style="justify-content:flex-end;margin:10px 0"><button class="leb-btn alt" type="button" id="lebMyQuestionsRefresh">Refresh questions</button></div><div id="lebMyQuestionsList" class="leb-preview">Select this tab to load your saved questions.</div><div id="lebQuestionEditArea" style="margin-top:12px"></div></section><div class="leb-status" id="lebFeedback">Ready.</div></div>';document.body.append(q);
+$('lebCreate').onclick=openExam;$('lebRefresh').onclick=loadExams;$('lebExamClose').onclick=$('lebExamCancel').onclick=function(){$('lebExamModal').hidden=true;document.body.classList.remove('modal-open')};$('lebExamModal').querySelector('[data-leb-close]').onclick=function(){$('lebExamModal').hidden=true;document.body.classList.remove('modal-open')};$('lebQClose').onclick=function(){$('lebQuestionModal').classList.remove('open')};$('lebExamForm').onsubmit=createExam;$('lebNotifyScope').onchange=refreshNotificationPreview;['lebProgram','lebYear','lebMonth','lebBlock'].forEach(function(id){var el=$(id);if(el)el.addEventListener('change',refreshNotificationPreview)});$('lebManualForm').onsubmit=manualSave;$('lebParse').onclick=function(){S.paste=parse($('lebPasteText').value);preview('lebPastePreview',S.paste);$('lebPasteSave').disabled=!S.paste.length||S.paste.some(function(q){return q.validation_errors&&q.validation_errors.length})};$('lebPasteSave').onclick=function(){saveBatch(S.paste,$('lebPasteSave'))};$('lebExtract').onclick=extractFile;$('lebFileSave').onclick=function(){saveBatch(S.file,$('lebFileSave'))};$('lebMyQuestionsRefresh').onclick=loadMyQuestions;$('lebKind').onchange=toggleOptions;
+document.querySelectorAll('.leb-tab').forEach(function(b){b.onclick=function(){document.querySelectorAll('.leb-tab').forEach(function(x){x.classList.toggle('active',x===b)});document.querySelectorAll('.leb-pane').forEach(function(x){x.classList.toggle('active',x.id==='leb'+b.dataset.pane.charAt(0).toUpperCase()+b.dataset.pane.slice(1)+'Pane')});if(b.dataset.pane==='myquestions')loadMyQuestions()}});
+if(S.program)$('lebProgram').value=S.program;toggleOptions();loadLecturerExamOptions()}
+async function loadLecturerExamOptions(resetDependent){
+ var prog=$('lebProgram'),year=$('lebYear'),block=$('lebBlock');if(!prog||!year)return;
+ if(!validUuid(S.institution)){var message='Your institution link is missing or invalid. Please sign out and sign in again, or ask your institution administrator to verify your staff account.';prog.innerHTML='<option value="">Institution link unavailable</option>';year.innerHTML='<option value="">Institution link unavailable</option>';if(block)block.innerHTML='<option value="">Institution link unavailable</option>';console.error('[Lecturer exam builder] Refusing programme lookup with invalid institution_id:',S.institution);say(message,'error');return;}
+ var selected=resetDependent?'':(prog.value||''),selectedYear=resetDependent?'':year.value,selectedBlock=resetDependent?'':(block?block.value:'');
+ prog.innerHTML='<option value="">Loading programmes…</option>';year.innerHTML='<option value="">Loading intake years…</option>';
+ try{
+  var results=await Promise.all([
+   S.db.from('programs').select('id,program_code,program_name,structure_type,status').eq('institution_id',S.institution).eq('status','active').order('program_code'),
+   S.db.from('consolidated_user_profiles_table').select('program,intake_year,intake_month').eq('institution_id',S.institution).eq('role','student').not('program','is',null).limit(10000)
+  ]);
+  if(results[0].error)throw results[0].error;if(results[1].error)throw results[1].error;
+  var catalog=results[0].data||[],students=results[1].data||[];
+  var programs=[...new Set(catalog.map(function(x){return String(x.program_code||'').trim()}).concat(students.map(function(x){return String(x.program||'').trim()})).filter(Boolean))].sort();
+  if(selected&&!programs.some(function(x){return x.toLowerCase()===String(selected).toLowerCase()}))programs.push(selected);
+  prog.innerHTML='<option value="">Select programme</option>'+programs.map(function(x){return '<option value="'+esc(x)+'">'+esc(x)+'</option>'}).join('');
+  if(selected)prog.value=programs.find(function(x){return x.toLowerCase()===String(selected).toLowerCase()})||'';
+  var row=catalog.find(function(x){return String(x.program_code)===String(prog.value)}),intakes=[],periods=[],structure=null;
+   if(row){
+    var intakeResult=await S.db.from('program_intakes').select('intake_year,intake_month,intake_name').eq('program_id',row.id).eq('institution_id',S.institution);
+    if(intakeResult.error)throw intakeResult.error;intakes=intakeResult.data||[];
+    // Resolve the configured Block / Semester / Term list without allowing
+    // stale cached metadata or resolver errors to block the form.
+    if(window.CampusAcademicStructure){
+     try{structure=await window.CampusAcademicStructure.resolve(S.db,S.institution,prog.value,{refresh:true});}
+     catch(structureError){console.warn('Academic structure resolver failed; using programme periods directly.',structureError);}
+    }
+    periods=structure?.periods?.map(function(x){return typeof x==='string'?x:x.name}).filter(Boolean)||[];
+    // program_blocks stores Blocks, Semesters and Terms. Include legacy rows
+    // with NULL or differently-cased status values.
+    if(!periods.length){
+     var periodResult=await S.db.from('program_blocks').select('block_name,block_sequence,status').eq('program_id',row.id).eq('institution_id',S.institution).order('block_sequence',{ascending:true});
+     if(periodResult.error)throw periodResult.error;
+     periods=(periodResult.data||[]).filter(function(x){return !x.status||String(x.status).toLowerCase()==='active'}).map(function(x){return x.block_name}).filter(Boolean);
+    }
+   }
+   var matching=students.filter(function(x){return !prog.value||String(x.program||'').trim()===String(prog.value)});
+  var years=[...new Set(intakes.map(function(x){return String(x.intake_year||'').trim()}).concat(matching.map(function(x){return String(x.intake_year||'').trim()})).filter(function(x){return /^\d{4}$/.test(x)}))].sort();
+  year.innerHTML='<option value="">Select intake year</option>'+years.map(function(x){return '<option value="'+esc(x)+'">'+esc(x)+'</option>'}).join('');
+  if(!years.length){var y=new Date().getFullYear();year.innerHTML+='<option value="'+y+'">'+y+'</option>'}
+  if(selectedYear)year.value=selectedYear;else if(years.includes(String(new Date().getFullYear())))year.value=String(new Date().getFullYear());
+  if(!periods.length&&prog.value){
+    var legacy=await S.db.from('units_catalog').select('block').eq('institution_id',S.institution).eq('program',prog.value).limit(3000);
+    if(legacy.error)throw legacy.error;
+    periods=(legacy.data||[]).map(function(x){return x.block}).filter(Boolean);
+   }
+  var type=structure?.type||row?.structure_type||'Block',singular=type.toLowerCase(),plural=type==='Block'?'Blocks':type==='Semester'?'Semesters':'Terms';
+  var label=$('lebPeriodLabel');if(label)label.textContent=singular.charAt(0).toUpperCase()+singular.slice(1);
+  if(block){periods=[...new Set(periods.map(String))].sort(function(a,b){return a.localeCompare(b,undefined,{numeric:true})});block.innerHTML='<option value="">Select '+singular+'</option>'+periods.map(function(x){return '<option value="'+esc(x)+'">'+esc(x)+'</option>'}).join('');if(selectedBlock&&!periods.includes(selectedBlock))block.add(new Option(selectedBlock,selectedBlock));if(selectedBlock)block.value=selectedBlock;block.setAttribute('aria-label',singular);}
+  if(!prog.dataset.catalogBound){prog.dataset.catalogBound='1';prog.addEventListener('change',function(){if(year)year.value='';if(block)block.value='';loadLecturerExamOptions(false)})}
+  if(block&&!block.dataset.unitPeriodBound){block.dataset.unitPeriodBound='1';block.addEventListener('change',function(){loadLecturerUnits()})}
+  if(!programs.length)prog.innerHTML='<option value="">No programmes found for this institution</option>';
+  await loadLecturerUnits();await refreshNotificationPreview();
+ }catch(e){console.warn('Institution programme/intake lookup failed',e);prog.innerHTML='<option value="">Unable to load programmes</option>';year.innerHTML='<option value="">Unable to load intake years</option>';if(block)block.innerHTML='<option value="">Unable to load academic periods</option>';say('Could not load programme and academic period options: '+e.message,'error')}
+}
+async function loadLecturerUnits(){
+ var select=$('lebCourse'),program=$('lebProgram')?.value||'',period=$('lebBlock')?.value||'',unitCode=$('lebCode');
+ if(!select||!S.db||!S.institution)return;
+ if(!program){
+  select.disabled=true;
+  select.innerHTML='<option value="">Select a programme first</option>';
+  if(unitCode){unitCode.disabled=true;unitCode.placeholder='Select a programme first';unitCode.value='';}
+  return;
+ }
+ select.disabled=false;
+ if(unitCode){unitCode.disabled=false;unitCode.placeholder='Optional unit name or code';}
+ var previous=select.value;
+ select.innerHTML='<option value="">Loading units…</option>';
+ try{
+  var result=await S.db.from('units_catalog').select('*').eq('institution_id',S.institution).eq('status','active').order('unit_name',{ascending:true}).limit(5000);
+  if(result.error)throw result.error;
+  var units=(result.data||[]).filter(function(u){return String(u.institution_id||'')===String(S.institution)});
+  var norm=function(v){return String(v||'').trim().toUpperCase().replace(/\s+/g,' ')};
+  if(program){
+   units=units.filter(function(u){var p=u.program||u.program_code||u.target_program||'';return !String(p).trim()||norm(p)===norm(program)});
+  }
+  if(period){
+   var periodUnits=units.filter(function(u){var b=u.block||u.block_name||u.semester||u.term||'';return !String(b).trim()||norm(b)===norm(period)});
+   units=periodUnits;
+  }
+  units.sort(function(a,b){return String(a.unit_name||a.course_name||a.name||'').localeCompare(String(b.unit_name||b.course_name||b.name||''))});
+  select.innerHTML='<option value="">Select course / unit</option><option value="other">Other / enter unit below</option>';
+  units.forEach(function(u){
+   var code=String(u.unit_code||u.course_code||u.code||'').trim();
+   var name=String(u.unit_name||u.course_name||u.name||u.title||'').trim();
+   var value=code||String(u.id||'');
+   if(!value||(!code&&!name))return;
+   var opt=document.createElement('option');opt.value=value;opt.textContent=(code?code+' — ':'')+(name||'Unnamed unit');
+   opt.dataset.code=code;opt.dataset.name=name;select.appendChild(opt);
+  });
+  if(previous&&Array.from(select.options).some(function(o){return o.value===previous}))select.value=previous;
+  if(!select.dataset.unitBound){
+   select.dataset.unitBound='1';
+   select.addEventListener('change',function(){
+    var option=select.options[select.selectedIndex];
+    if(select.value==='other'){$('lebCode').value='';$('lebCode').focus();return}
+    if(option&&select.value){$('lebCode').value=option.dataset.code||select.value}
+   });
+  }
+  if(!units.length){
+   var opt=document.createElement('option');opt.value='';opt.textContent=program?'No active units found for this programme / period':'No active units found for this institution';select.appendChild(opt);
+  }
+  console.info('[Lecturer Exam Builder] Loaded institution units:',units.length,'Institution:',S.institution,'Programme:',program,'Period:',period);
+ }catch(err){
+  console.error('Lecturer unit catalogue load failed:',err);
+  select.innerHTML='<option value="">Unable to load units — check institution unit catalogue</option><option value="other">Other / enter unit below</option>';
+  say('Could not load course / unit options: '+(err.message||err),'error');
+ }
+}
+async function refreshNotificationPreview(){
+ var box=$('lebNotifyPreview');if(!box||!S.db||!S.institution)return;
+ var scope=$('lebNotifyScope')?.value||'block',program=$('lebProgram')?.value||'',year=$('lebYear')?.value||'',month=$('lebMonth')?.value||'',block=$('lebBlock')?.value||'';
+ if(scope!=='institution'&&!program){box.textContent='Select a programme to calculate recipients.';return}
+ if((scope==='block'||scope==='intake')&&!year){box.textContent='Select an intake year to calculate recipients.';return}
+ if(scope==='block'&&!block){box.textContent='Select a block/semester to calculate recipients.';return}
+ box.textContent='Counting eligible student recipients…';
+ try{
+  var rows=[],pageSize=1000;
+  for(var offset=0;offset<50000;offset+=pageSize){
+   var q=S.db.from('consolidated_user_profiles_table').select('user_id,email,full_name,program,block,current_block,current_semester,semester,current_term,term,intake_year,intake_month,status').eq('institution_id',S.institution).eq('role','student').in('status',['approved','active']).order('full_name',{ascending:true}).range(offset,offset+pageSize-1);
+   var r=await q;if(r.error)throw r.error;var page=r.data||[];rows=rows.concat(page);if(page.length<pageSize)break;
+  }
+  var norm=function(v){return String(v||'').trim().toLowerCase().replace(/[_-]+/g,' ').replace(/\s+/g,' ')};
+  if(scope!=='institution')rows=rows.filter(function(s){return norm(s.program)===norm(program)});
+  if(scope==='block'||scope==='intake')rows=rows.filter(function(s){return String(s.intake_year||'').trim()===String(year).trim()&&(!month||norm(s.intake_month)===norm(month))});
+  if(scope==='block')rows=rows.filter(function(s){return norm(s.current_block||s.current_semester||s.current_term||s.block||s.semester||s.term)===norm(block)});
+  var validRows=rows.filter(function(s){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(s.email||'').trim())});
+  var recipientMap=new Map();
+  validRows.forEach(function(s){var email=String(s.email||'').trim().toLowerCase();if(!recipientMap.has(email))recipientMap.set(email,[]);recipientMap.get(email).push(s)});
+  var recipients=[...recipientMap.entries()];
+  var noEmail=rows.length-validRows.length;
+  var escapeHtml=function(v){return String(v??'').replace(/[&<>"']/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]})};
+  var listHtml=recipients.length?recipients.map(function(entry,index){
+   var email=entry[0],students=entry[1],names=students.map(function(s){return s.full_name||'Student'}).join(', ');
+   var s=students[0],cohort=[s.program,s.intake_month,s.intake_year,s.current_block||s.current_semester||s.current_term||s.block||s.semester||s.term].filter(Boolean).join(' · ');
+   return '<tr><td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;color:#64748b">'+(index+1)+'</td><td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;font-weight:700;color:#17324d">'+escapeHtml(names)+'</td><td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;color:#334155">'+escapeHtml(email)+'</td><td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;color:#64748b">'+escapeHtml(cohort)+'</td></tr>';
+  }).join(''):'<tr><td colspan="4" style="padding:14px;color:#64748b">No eligible students match this audience yet.</td></tr>';
+  box.innerHTML='<div style="font-size:15px;font-weight:800;color:#0a3d62">'+recipients.length.toLocaleString()+' email recipient(s)</div><div style="font-size:12px;font-weight:600;color:#64748b;margin-top:3px">From '+rows.length.toLocaleString()+' eligible student account(s); '+noEmail.toLocaleString()+' missing/invalid email address(es)</div><details style="margin-top:12px;border-top:1px solid #dbe4ee;padding-top:10px"><summary style="cursor:pointer;font-weight:800;color:#0a3d62">Preview students who will receive this email ('+recipients.length.toLocaleString()+')</summary><div style="max-height:280px;overflow:auto;margin-top:9px;border:1px solid #e2e8f0;border-radius:8px;background:#fff"><table style="width:100%;border-collapse:collapse;font-size:12px;text-align:left"><thead style="position:sticky;top:0;background:#f1f5f9;z-index:1"><tr><th style="padding:8px 10px">#</th><th style="padding:8px 10px">Student name</th><th style="padding:8px 10px">Email</th><th style="padding:8px 10px">Programme / intake / block</th></tr></thead><tbody>'+listHtml+'</tbody></table></div></details>';
+  box.dataset.recipientCount=String(recipients.length);
+  box.dataset.studentAccountCount=String(rows.length);
+ }catch(err){console.error('Exam notification recipient preview failed',err);box.textContent='Could not count recipients: '+(err.message||err)}
+}
+function openExam(){var modal=$('lebExamModal');if(!modal)return say('The assessment form could not be loaded. Refresh the page and try again.','error');if(!$('lebDate').value)$('lebDate').value=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Nairobi'}).format(new Date());modal.hidden=false;modal.setAttribute('aria-modal','true');modal.setAttribute('role','dialog');document.body.classList.add('modal-open');refreshNotificationPreview();var first=$('lebTitle');if(first)setTimeout(function(){first.focus()},40)}
+async function createExam(e){e.preventDefault();if(S.busy)return;var total=Number($('lebTotal').value),pass=Number($('lebPass').value),dur=Number($('lebDuration').value),fee=Number($('lebMinFee').value),date=$('lebDate').value,time=$('lebTime').value,title=$('lebTitle').value.trim(),program=$('lebProgram').value.trim(),intake=$('lebYear').value,block=$('lebBlock').value;if(!title||!program||!intake||!block||!date||!time)return say('Complete the title, programme, intake year, academic period, date and start time.','error');if(!Number.isInteger(total)||total<1||!Number.isInteger(pass)||pass<0||pass>total||!Number.isInteger(dur)||dur<1||dur>600||!Number.isFinite(fee)||fee<0||fee>100)return say('Check total marks, pass mark, duration and minimum fee balance.','error');var link=null;if($('lebLink').value.trim()){try{var u=new URL($('lebLink').value.trim());if(!['http:','https:'].includes(u.protocol))throw 0;link=u.href}catch(_){return say('Enter a valid HTTP/HTTPS online examination link.','error')}}var startDateTime=new Date(date+'T'+time+':00'),endDateTime=new Date(startDateTime.getTime()+dur*60000);if(Number.isNaN(startDateTime.getTime()))return say('Invalid assessment date or start time.','error');var unit=$('lebCode').value.trim(),courseSelect=$('lebCourse'),courseOption=courseSelect&&courseSelect.options[courseSelect.selectedIndex],course=courseSelect&&courseSelect.value!=='other'&&courseOption?courseOption.dataset.name||courseOption.textContent:'',courseCode=courseSelect&&courseSelect.value!=='other'&&courseOption?courseOption.dataset.code||courseSelect.value:unit;var payload={institution_id:S.institution,notification_scope:$('lebNotifyScope')?.value||'block',notification_enabled:!!$('lebNotifyEnabled')?.checked,marking_mode:$('lebMarkingMode')?$('lebMarkingMode').value:'lecturer',title:title,exam_name:title,exam_type:$('lebType').value,exam_basis:$('lebBasis').value,course_name:course||unit||null,course_code:courseCode||null,duration_minutes:dur,total_marks:total,marks_out_of:total,MARKS:String(total),pass_mark:pass,min_fee_balance:fee,online_link:link,exam_link:link,program_type:program,target_program:program,block:block,block_term:block,intake_year:Number(intake),intake_month:$('lebMonth').value||null,exam_date:date,exam_start_time:time,start_time:startDateTime.toISOString(),end_time:endDateTime.toISOString(),marks_entry_deadline:$('lebDeadline').value||null,description:$('lebVenue').value.trim()?'Venue: '+$('lebVenue').value.trim():null,status:'draft',approval_status:'pending',approved_by:null,approved_at:null,rejection_reason:null,is_active:true,is_published:false,created_by:S.user,created_by_actor:S.user};var b=$('lebExamSave');S.busy=true;b.disabled=true;b.textContent='Saving assessment…';try{var res=await S.db.from('exams').insert(payload).select('*').single();if(res.error)throw res.error;$('lebExamModal').hidden=true;document.body.classList.remove('modal-open');$('lebExamForm').reset();$('lebTime').value='09:00';$('lebTotal').value='100';$('lebPass').value='60';$('lebDuration').value='120';$('lebMinFee').value='0';say('Assessment saved as draft and submitted for institutional approval.','success');await loadExams();var ex=S.exams.find(function(x){return String(x.id)===String(res.data.id)})||res.data;openQuestions(ex)}catch(err){console.error('Lecturer assessment create failed',err);say('Could not save assessment: '+(err.message||err),'error')}finally{S.busy=false;b.disabled=false;b.textContent='Save assessment'}}
+async function loadExams(){
+ var box=$('lebList');box.textContent='Loading your examinations…';
+ try{
+  var res=await S.db.from('exams').select('*').eq('institution_id',S.institution).order('created_at',{ascending:false}).limit(1000);
+  if(res.error)throw res.error;
+  S.exams=(res.data||[]).filter(function(x){return S.owners.includes(String(x.created_by||''))||S.owners.includes(String(x.lecturer_id||''))||S.owners.includes(String(x.created_by_user_id||''))});
+  if(!S.exams.length){box.innerHTML='<div class="leb-empty"><i class="fas fa-folder-open"></i><b>No examinations created yet</b><p class="leb-muted">Select “Create exam / CAT” to create your first assessment.</p></div>';return}
+  var approved=0,pending=0,draft=0;
+  S.exams.forEach(function(x){var st=String(x.approval_status||x.status||'pending').toLowerCase().replace(/[ -]+/g,'_');if(['approved','released','published'].includes(st))approved++;else if(['draft'].includes(st))draft++;else pending++});
+  var rows=S.exams.map(function(x){
+   var title=x.title||x.exam_name||'Untitled assessment',type=x.exam_type||'Assessment';
+   var status=String(x.approval_status||x.status||'pending').toLowerCase().replace(/[ -]+/g,'_');
+   var statusClass=['approved','released','published'].includes(status)?'approved':['rejected','returned'].includes(status)?status:status==='draft'?'draft':status==='submitted'?'submitted':'pending';
+   var statusLabel=status.replace(/_/g,' ');
+   var period=x.block_term||x.block||x.semester||x.term||'Academic period not set';
+   var dateValue=x.exam_date||x.scheduled_date||'Date not set';
+   var timeValue=x.exam_start_time||x.start_time||'Time not set';
+   var duration=x.duration_minutes?esc(x.duration_minutes)+' min':'Duration not set';
+   var unit=x.course_code||x.course_name||x.unit_name||'Unit not specified';
+   return '<tr><td><span class="leb-exam-name">'+esc(title)+'</span><div class="leb-exam-meta"><span class="leb-type-chip">'+esc(type)+'</span><span>'+esc(unit)+'</span></div></td><td><span class="leb-program-chip">'+esc(x.target_program||x.program_type||'Programme not set')+'</span><span class="leb-period">'+esc(period)+'</span></td><td><span class="leb-schedule-date">'+esc(dateValue)+'</span><span class="leb-schedule-meta">'+esc(timeValue)+' · '+duration+'</span></td><td><span class="leb-approval '+statusClass+'">'+esc(statusLabel)+'</span></td><td><button class="leb-question-action" type="button" data-qexam="'+esc(x.id)+'"><i class="fas fa-list-check"></i> Manage questions</button></td></tr>';
+  }).join('');
+  box.innerHTML='<div class="leb-exam-stats"><div class="leb-exam-stat"><span>My assessments</span><strong>'+S.exams.length+'</strong></div><div class="leb-exam-stat"><span>Approved</span><strong>'+approved+'</strong></div><div class="leb-exam-stat"><span>Awaiting review / draft</span><strong>'+(pending+draft)+'</strong></div></div><div class="leb-table-wrap"><table class="leb-table"><thead><tr><th>Examination</th><th>Programme / Academic period</th><th>Schedule</th><th>Approval</th><th>Actions</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+  box.querySelectorAll('[data-qexam]').forEach(function(b){b.onclick=function(){var ex=S.exams.find(function(x){return String(x.id)===b.dataset.qexam});if(ex)openQuestions(ex)}});
+ }catch(err){box.textContent='Unable to load your exams: '+err.message}
+}
+function openQuestions(ex){S.exam=ex;$('lebExamName').textContent=ex.title||ex.exam_name||'';$('lebQuestionModal').classList.add('open')}
+function toggleOptions(){var show=$('lebKind').value==='mcq';['lebA','lebB','lebC','lebD','lebAnswer'].forEach(function(id){$(id).closest('label').style.display=show?'flex':'none'})}
+function parse(src){
+ var lines=String(src||'').replace(/\r\n?/g,'\n').split('\n'),parts=[],cur=[];
+ var start=/^\s*(?:Q(?:uestion)?\s*)?\d{1,3}\s*[).:-]\s+/i;
+ lines.forEach(function(line){if(start.test(line)&&cur.some(function(x){return x.trim()})){parts.push(cur.join('\n'));cur=[]}cur.push(line)});
+ if(cur.length)parts.push(cur.join('\n'));
+ var out=[];
+ parts.forEach(function(part){
+  var stem=[],options={},answer='',marks=1,keyLines=[],inKey=false,declaredType='';
+  part.split('\n').map(function(x){return x.trim()}).filter(Boolean).forEach(function(line,index){
+   var option=line.match(/^([A-D])\s*[).:-]\s*(.*)$/i);
+   var ans=line.match(/^(?:correct\s*)?answer\s*[:=-]\s*(.*)$/i);
+   var key=line.match(/^(?:marking\s*(?:key|scheme)|marking\s*guide|rubric|expected\s*answer|model\s*answer)\s*[:=-]?\s*(.*)$/i);
+   var mark=line.match(/^\[?\s*(\d+)\s*(?:marks?|pts?)\s*\]?$/i);
+   var inline=line.match(/\((\d+)\s*(?:marks?|pts?)\)/i);
+   var type=line.match(/^(?:type|question\s*type)\s*[:=-]\s*(mcq|multiple\s*choice|short\s*answer|essay|long\s*answer|written)\s*$/i);
+   if(key){inKey=true;if(key[1])keyLines.push(key[1])}
+   else if(inKey)keyLines.push(line);
+   else if(option)options[option[1].toUpperCase()]=option[2].trim();
+   else if(ans)answer=ans[1].trim();
+   else if(mark)marks=Number(mark[1]);
+   else if(type)declaredType=type[1].toLowerCase().replace(/\s+/g,'_');
+   else{var clean=line;if(index===0)clean=clean.replace(/^(?:Q(?:uestion)?\s*)?\d{1,3}\s*[).:-]\s*/i,'');if(inline){marks=Number(inline[1]);clean=clean.replace(inline[0],'').trim()}if(clean)stem.push(clean)}
+  });
+  var question=stem.join(' ').trim();if(!question)return;
+  var isMcq=!!options.A||!!options.B||!!options.C||!!options.D||/^[A-D]$/i.test(answer);
+  var qt=declaredType==='essay'||declaredType==='long_answer'||declaredType==='written'?'essay':declaredType==='short_answer'?'short_answer':isMcq?'mcq':keyLines.length?'essay':'short_answer';
+  var errors=[];
+  if(qt==='mcq'){['A','B','C','D'].forEach(function(k){if(!options[k])errors.push('Missing option '+k+'.')});if(!answer)errors.push('Missing answer key.');else if(!options[answer.toUpperCase()])errors.push('Answer key must match option A–D.')}
+  if(qt!=='mcq'&&!keyLines.length)errors.push('Add a marking key using “Marking key:” or “Expected answer:”.');
+  out.push({question_text:question,question_type:qt,marks:Math.max(1,Math.round(Number(marks)||1)),option_a:options.A||'',option_b:options.B||'',option_c:options.C||'',option_d:options.D||'',correct_answer:qt==='mcq'?answer.toUpperCase():'',marking_key:keyLines.join('\n').trim(),validation_errors:errors});
+ });
+ return out;
+}
+function preview(id,qs){var el=$(id);el.hidden=false;var invalid=qs.filter(function(q){return q.validation_errors&&q.validation_errors.length});el.innerHTML=qs.length?'<p class="leb-muted"><b>'+qs.length+' question(s) extracted.</b> '+(invalid.length?'<span style="color:#b91c1c;font-weight:700">'+invalid.length+' need correction before saving.</span>':'All detected questions passed format checks.')+'</p>'+qs.map(function(q,i){return '<div class="leb-q" style="'+(q.validation_errors&&q.validation_errors.length?'border:1px solid #fecaca;background:#fff7f7;border-radius:8px;margin:7px 0':'')+'"><b>'+(i+1)+'. '+esc(q.question_text)+'</b><small>'+esc(q.question_type)+' · '+q.marks+' mark(s)'+(q.correct_answer?' · Answer: '+esc(q.correct_answer):'')+'</small>'+(q.question_type==='mcq'?'<small>A. '+esc(q.option_a||'MISSING')+' · B. '+esc(q.option_b||'MISSING')+' · C. '+esc(q.option_c||'MISSING')+' · D. '+esc(q.option_d||'MISSING')+'</small>':'')+(q.validation_errors&&q.validation_errors.length?'<small style="color:#b91c1c;font-weight:700">'+q.validation_errors.map(esc).join(' ')+'</small>':'')+'</div>'}).join(''):'<p class="leb-muted">No numbered questions detected. Check the format and try again.</p>'}
+async function manualSave(e){e.preventDefault();var type=$('lebKind').value,q={question_text:$('lebStem').value.trim(),question_type:type,marks:+$('lebMarks').value||1,option_a:$('lebA').value.trim()||null,option_b:$('lebB').value.trim()||null,option_c:$('lebC').value.trim()||null,option_d:$('lebD').value.trim()||null,correct_answer:type==='mcq'?$('lebAnswer').value.trim():'',marking_key:type==='mcq'?'':$('lebMarkingKey').value.trim()};if(!q.question_text)return say('Enter a question.','error');if(type==='mcq'&&(!q.option_a||!q.option_b||!q.option_c||!q.option_d||!q.correct_answer))return say('MCQs require four options and the correct answer.','error');if(type!=='mcq'&&!q.marking_key)return say('Add a marking key for written questions.','error');await saveBatch([q],$('lebManualSave'));$('lebStem').value=''}
+async function nextNumber(){var r=await S.db.from('exam_questions').select('question_number').eq('exam_id',S.exam.id).order('question_number',{ascending:false}).limit(1);if(r.error)throw r.error;return +(r.data&&r.data[0]&&r.data[0].question_number||0)+1}
+async function saveBatch(qs,b){if(!S.exam||!qs||!qs.length)return say('Select one of your own exams and add questions first.','error');if(S.busy)return;S.busy=true;var old=b.textContent;b.disabled=true;b.textContent='Saving…';try{var n=await nextNumber(),rows=qs.map(function(q,i){if(!q.question_text)throw Error('A question is empty.');if(q.validation_errors&&q.validation_errors.length)throw Error('Question '+(i+1)+': '+q.validation_errors.join(' '));if(q.question_type==='mcq'&&(!q.option_a||!q.option_b||!q.option_c||!q.option_d||!q.correct_answer))throw Error('Question '+(i+1)+': MCQs require options A–D and a correct answer.');if(q.question_type!=='mcq'&&!String(q.marking_key||'').trim())throw Error('Question '+(i+1)+': add a marking key.');return {exam_id:S.exam.id,question_number:n+i,question_text:q.question_text,question_type:q.question_type||'short_answer',option_a:q.option_a||'',option_b:q.option_b||'',option_c:q.option_c||'',option_d:q.option_d||'',correct_answer:q.correct_answer||'',marking_key:q.marking_key||null,marks:Number(q.marks)||1,status:'pending',created_by:S.user,lecturer_id:S.user}});var r=await S.db.from('exam_questions').insert(rows);if(r.error)throw r.error;$('lebFeedback').textContent=rows.length+' question(s) submitted for institutional review.';say(rows.length+' question(s) saved to your examination and submitted for review.','success');if(b.id==='lebPasteSave'){$('lebPasteText').value='';$('lebPastePreview').hidden=true;S.paste=[]}if(b.id==='lebFileSave'){$('lebFilePreview').hidden=true;$('lebFileStatus').textContent='Questions saved.';S.file=[]}if(b.id==='lebManualSave')$('lebManualForm').reset()}catch(err){console.error(err);say('Could not save questions: '+err.message,'error');$('lebFeedback').textContent=err.message}finally{S.busy=false;b.disabled=false;b.textContent=old}}
+async function loadMyQuestions(){
+ var box=$('lebMyQuestionsList'),edit=$('lebQuestionEditArea');
+ if(!S.exam||!box)return;
+ box.textContent='Loading your saved questions…';if(edit)edit.innerHTML='';
+ try{
+  var r=await S.db.from('exam_questions').select('id,exam_id,question_number,question_text,question_type,option_a,option_b,option_c,option_d,correct_answer,marking_key,marks,status,created_by,lecturer_id,rejection_reason').eq('exam_id',S.exam.id).eq('lecturer_id',S.user).order('question_number',{ascending:true});
+  if(r.error)throw r.error;
+  var rows=r.data||[];
+  if(!rows.length){box.innerHTML='<p class="leb-muted">No saved questions found for this examination yet.</p>';return}
+  box.innerHTML='<div class="leb-muted"><b>'+rows.length+' saved question(s)</b></div>'+rows.map(function(q){return '<div class="leb-q"><div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap"><div style="flex:1;min-width:180px"><b>'+q.question_number+'. '+esc(q.question_text)+'</b><small>'+esc(q.question_type||'short_answer')+' · '+Number(q.marks||1)+' mark(s) · '+esc(q.status||'pending')+(q.rejection_reason?' · '+esc(q.rejection_reason):'')+'</small>'+(q.question_type==='mcq'?'<small>A. '+esc(q.option_a)+' · B. '+esc(q.option_b)+' · C. '+esc(q.option_c)+' · D. '+esc(q.option_d)+'</small>':'')+'</div><div class="leb-actions"><button type="button" class="leb-btn alt" data-edit-question="'+esc(q.id)+'">Edit</button><button type="button" class="leb-btn" style="background:#b91c1c" data-delete-question="'+esc(q.id)+'">Delete</button></div></div></div>'}).join('');
+  box.querySelectorAll('[data-edit-question]').forEach(function(b){b.onclick=function(){var q=rows.find(function(x){return String(x.id)===b.dataset.editQuestion});if(q)renderQuestionEditor(q)}});
+  box.querySelectorAll('[data-delete-question]').forEach(function(b){b.onclick=async function(){var q=rows.find(function(x){return String(x.id)===b.dataset.deleteQuestion});if(!q)return;if(!confirm('Delete question '+q.question_number+'? This cannot be undone.'))return;b.disabled=true;try{var d=await S.db.from('exam_questions').delete().eq('id',q.id).eq('exam_id',S.exam.id).eq('lecturer_id',S.user).select('id');if(d.error)throw d.error;if(!d.data||!d.data.length)throw Error('No question was deleted. Check ownership or permissions.');say('Question deleted.','success');await loadMyQuestions()}catch(e){console.error(e);say('Could not delete question: '+e.message,'error');b.disabled=false}}});
+ }catch(e){console.error('Load lecturer-owned questions failed',e);box.textContent='Could not load your questions: '+e.message}
+}
+function renderQuestionEditor(q){
+ var area=$('lebQuestionEditArea');if(!area)return;
+ var mcq=q.question_type==='mcq';
+ area.innerHTML='<form id="lebQuestionEditForm" class="leb-panel"><h3>Edit question '+q.question_number+'</h3><label class="leb-field">Question<textarea id="lebEditStem" required>'+esc(q.question_text)+'</textarea></label><div class="leb-grid" style="margin-top:10px"><label class="leb-field">Question type<select id="lebEditType"><option value="mcq">MCQ</option><option value="short_answer">Short answer</option><option value="essay">Essay</option><option value="fill_blank">Fill in the blank</option></select></label><label class="leb-field">Marks<input id="lebEditMarks" type="number" min="1" step="1" value="'+Number(q.marks||1)+'" required></label><label class="leb-field">Option A<input id="lebEditA" value="'+esc(q.option_a||'')+'"></label><label class="leb-field">Option B<input id="lebEditB" value="'+esc(q.option_b||'')+'"></label><label class="leb-field">Option C<input id="lebEditC" value="'+esc(q.option_c||'')+'"></label><label class="leb-field">Option D<input id="lebEditD" value="'+esc(q.option_d||'')+'"></label><label class="leb-field">Correct answer<input id="lebEditAnswer" value="'+esc(q.correct_answer||'')+'"></label></div><div class="leb-actions" style="justify-content:flex-end;margin-top:12px"><button class="leb-btn alt" type="button" id="lebEditCancel">Cancel</button><button class="leb-btn" type="submit" id="lebEditSave">Save changes & resubmit</button></div></form>';
+ var form=$('lebQuestionEditForm');$('lebEditType').value=q.question_type||'short_answer';
+ function toggleEdit(){var show=$('lebEditType').value==='mcq';['lebEditA','lebEditB','lebEditC','lebEditD','lebEditAnswer'].forEach(function(id){$(id).closest('label').style.display=show?'flex':'none'})}
+ $('lebEditType').onchange=toggleEdit;toggleEdit();$('lebEditCancel').onclick=function(){area.innerHTML=''};
+ form.onsubmit=async function(e){e.preventDefault();var type=$('lebEditType').value,stem=$('lebEditStem').value.trim(),a=$('lebEditA').value.trim(),b=$('lebEditB').value.trim(),cc=$('lebEditC').value.trim(),d=$('lebEditD').value.trim(),answer=$('lebEditAnswer').value.trim(),marks=Number($('lebEditMarks').value);if(!stem||!Number.isInteger(marks)||marks<1)return say('Enter a question and valid marks.','error');if(type==='mcq'&&(!a||!b||!cc||!d||!answer||!['A','B','C','D'].includes(answer.toUpperCase())))return say('MCQs require options A–D and a correct answer key.','error');var btn=$('lebEditSave');btn.disabled=true;btn.textContent='Saving…';try{var payload={question_text:stem,question_type:type,marks:marks,option_a:type==='mcq'?a:'',option_b:type==='mcq'?b:'',option_c:type==='mcq'?cc:'',option_d:type==='mcq'?d:'',correct_answer:answer,status:'pending',rejection_reason:null,submitted_at:new Date().toISOString(),approved_at:null,approved_by:null,rejected_at:null,rejected_by:null};var u=await S.db.from('exam_questions').update(payload).eq('id',q.id).eq('exam_id',S.exam.id).eq('created_by',S.user).eq('lecturer_id',S.user).select('id');if(u.error)throw u.error;if(!u.data||!u.data.length)throw Error('No question was updated. Check ownership or permissions.');say('Question updated and resubmitted for institutional review.','success');area.innerHTML='';await loadMyQuestions()}catch(err){console.error(err);say('Could not update question: '+err.message,'error');btn.disabled=false;btn.textContent='Save changes & resubmit'}}
+}
+function loadLib(url){return new Promise(function(resolve,reject){var s=document.createElement('script');s.src=url;s.onload=resolve;s.onerror=function(){reject(Error('Could not load document extraction library.'))};document.head.append(s)})}
+async function extractFile(){var f=$('lebFile').files[0];if(!f)return say('Choose a PDF, DOCX or TXT file.','warning');var b=$('lebExtract');b.disabled=true;b.textContent='Extracting…';try{var text='';if(/\.txt$/i.test(f.name))text=await f.text();else if(/\.docx$/i.test(f.name)){if(!window.mammoth)await loadLib('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js');text=(await window.mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()})).value||''}else if(/\.pdf$/i.test(f.name)||f.type==='application/pdf'){if(!window.pdfjsLib)await loadLib('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';var pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise,pg=[];for(var i=1;i<=pdf.numPages;i++){var page=await pdf.getPage(i),tc=await page.getTextContent();pg.push(tc.items.map(function(x){return x.str+(x.hasEOL?'\n':' ')}).join(''))}text=pg.join('\n')}else throw Error('Upload a PDF, DOCX or TXT file.');if(!text.trim())throw Error('No selectable text found. Scanned PDFs require OCR.');S.file=parse(text);preview('lebFilePreview',S.file);$('lebFileStatus').textContent='Extracted '+S.file.length+' question(s) from '+f.name+'. Review before saving.';$('lebFileSave').disabled=!S.file.length||S.file.some(function(q){return q.validation_errors&&q.validation_errors.length});if(!S.file.length)say('No numbered questions detected.','warning')}catch(err){$('lebFileStatus').textContent=err.message;say(err.message,'error')}finally{b.disabled=false;b.textContent='Extract document questions'}}
+async function boot(){try{var s=session();S.db=window.sb||window.supabaseClient;if(!S.db)throw Error('Database client unavailable.');var auth=await S.db.auth.getUser().catch(function(){return {data:{user:null}}}),u=auth.data&&auth.data.user;if(u&&u.email&&!s.email)s.email=u.email;S.user=u&&u.id||s.user_id||s.auth_user_id||s.id||s.profile_id;if(!S.user)throw Error('Could not verify lecturer identity. Sign in again.');S.owners=[S.user,s.user_id,s.auth_user_id,s.id,s.profile_id,s.staff_id].filter(Boolean).map(String);S.institution=uuidOrNull(window.CURRENT_INSTITUTION_ID)||uuidOrNull(window.__CN_LECTURER_SESSION__&&window.__CN_LECTURER_SESSION__.institution_id)||uuidOrNull(s.institution_id)||uuidOrNull(s.institutionId)||uuidOrNull(window.currentInstitutionId)||uuidOrNull(typeof lecturerInstitutionId!=='undefined'?lecturerInstitutionId:null);S.program=s.program||s.department||s.course||'';var profileQuery=S.db.from('consolidated_user_profiles_table').select('user_id,staff_id,institution_id,program,department,email');if(S.user)profileQuery=profileQuery.eq('user_id',S.user);var p=await profileQuery.maybeSingle();if((p.error||!p.data)&&s.email){var byEmail=await S.db.from('consolidated_user_profiles_table').select('user_id,staff_id,institution_id,program,department,email').ilike('email',String(s.email).trim()).limit(2);if(!byEmail.error&&byEmail.data&&byEmail.data.length===1)p={data:byEmail.data[0],error:null};else if(byEmail.data&&byEmail.data.length>1)console.warn('Lecturer profile email matched multiple records; refusing ambiguous institution resolution.')}if((p.error||!p.data)&&s.staff_id){var byStaff=await S.db.from('consolidated_user_profiles_table').select('user_id,staff_id,institution_id,program,department,email').eq('staff_id',s.staff_id).limit(2);if(!byStaff.error&&byStaff.data&&byStaff.data.length===1)p={data:byStaff.data[0],error:null}}if(p.error)console.warn('Lecturer profile lookup warning:',p.error.message);if(p.data){S.institution=uuidOrNull(p.data.institution_id)||S.institution;S.program=S.program||p.data.program||p.data.department||'';S.user=p.data.user_id||S.user;S.owners.push(p.data.user_id,p.data.staff_id)}if(!S.institution){var membership=await S.db.from('institution_users').select('institution_id').eq('user_id',S.user).eq('status','active');if(membership.error)throw membership.error;var ids=[...new Set((membership.data||[]).map(function(x){return uuidOrNull(x.institution_id)}).filter(Boolean))];if(ids.length===1)S.institution=ids[0]}S.owners=[...new Set(S.owners.filter(Boolean).map(String))];if(!S.institution)throw Error('Your lecturer account is not linked to an institution.');window.CURRENT_INSTITUTION_ID=S.institution;window.__CN_LECTURER_SESSION__=Object.assign({},s,{user_id:S.user,institution_id:S.institution});mount();await loadExams()}catch(err){console.error('Lecturer exam builder boot failed',err);var list=$('lebList');if(list)list.innerHTML='<div class="leb-empty"><b>My examinations could not load</b><p>'+esc(err.message||err)+'</p><button class="leb-btn" type="button" id="lebRetryBoot">Retry</button></div>';var retry=$('lebRetryBoot');if(retry)retry.onclick=function(){boot()}}}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+})();
+
+// ============================================================
+// WRITTEN-ANSWER MARKING — lecturer review, save and remark
+// Loaded on lecturerexams.html after the dashboard's progress viewer.
+// Uses the existing exam_grades question rows; does not replace attempts
+// or publish results when a lecturer saves a mark.
+// ============================================================
+(function () {
+  'use strict';
+  if (window.__cnWrittenMarkingInstalled) return;
+  window.__cnWrittenMarkingInstalled = true;
+
+  const getDb = () => window.sb || window.supabaseClient || window.lecturerDB?.supabase || null;
+  const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  const written = q => ['short_answer','essay','long_answer','written','text','fill_blank'].includes(String(q.question_type || '').toLowerCase());
+  const toast = (message, type) => {
+    if (typeof window.showToast === 'function') window.showToast(message, type || 'info');
+    else if (typeof window.showNotification === 'function') window.showNotification(message, type || 'info');
+    else alert(message);
+  };
+
+  async function addMarkingPanel(studentId, studentName, examId) {
+    const host = document.getElementById('lecturerProgressContent');
+    const db = getDb();
+    if (!host || !db || !studentId || !examId) return;
+    const panelId = 'cnWrittenMarkingPanel';
+    document.getElementById(panelId)?.remove();
+
+    const panel = document.createElement('section');
+    panel.id = panelId;
+    panel.style.cssText = 'margin-top:16px;padding:16px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;';
+    panel.innerHTML = '<div style="color:#475569;text-align:center;padding:12px;"><i class="fas fa-spinner fa-spin"></i> Loading written-answer marking…</div>';
+    host.appendChild(panel);
+
+    try {
+      const numericExamId = Number(examId);
+      const [attemptResult, questionResult] = await Promise.all([
+        db.from('exam_attempts')
+          .select('id,attempt_number,status,score,percentage,total_marks')
+          .eq('student_id', String(studentId)).eq('exam_id', numericExamId)
+          .order('attempt_number', {ascending:false}).limit(1),
+        db.from('exam_questions').select('id,question_number,question_text,question_type,marks,marking_key')
+          .eq('exam_id', numericExamId).order('question_number', {ascending:true})
+      ]);
+      if (questionResult.error) throw questionResult.error;
+      const attempt = !attemptResult.error ? (attemptResult.data || [])[0] : null;
+      let attemptId = attempt?.id || null;
+      const sentinel = '00000000-0000-0000-0000-000000000000';
+      if (!attemptId) {
+        const summary = await db.from('exam_grades').select('attempt_id')
+          .eq('student_id', String(studentId)).eq('exam_id', numericExamId)
+          .eq('question_id', sentinel).order('updated_at', {ascending:false}).limit(1);
+        if (summary.error) throw summary.error;
+        attemptId = summary.data?.[0]?.attempt_id || null;
+      }
+      if (!attemptId) throw new Error('No submitted attempt could be identified for this student.');
+      const answerQuery = db.from('exam_grades').select('id,question_id,marks,selected_answer,attempt_id')
+        .eq('student_id', String(studentId)).eq('exam_id', numericExamId).eq('attempt_id', attemptId)
+        .neq('question_id', sentinel);
+      const answerResult = await answerQuery;
+      if (answerResult.error) throw answerResult.error;
+      const answers = new Map((answerResult.data || []).map(row => [String(row.question_id), row]));
+      const questions = (questionResult.data || []).filter(written);
+      if (!questions.length) {
+        panel.innerHTML = '<strong style="color:#0f3b5b;">Written-answer marking</strong><p style="color:#64748b;margin:8px 0 0;">This assessment has no short-answer or long-answer questions requiring manual marking.</p>';
+        return;
+      }
+      const answerText = row => row?.selected_answer != null ? String(row.selected_answer) : '';
+      panel.innerHTML = '<div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px;"><div><h3 style="margin:0;color:#0f3b5b;">Written-answer marking & remarking</h3><p style="margin:4px 0;color:#64748b;font-size:12px;">Review the lecturer key, award marks, and save. Saving does not publish revised results.</p></div><span style="font-size:11px;color:#64748b;">Attempt #' + esc(attempt?.attempt_number || 1) + '</span></div>';
+      questions.forEach((q, index) => {
+        const row = answers.get(String(q.id));
+        const response = answerText(row);
+        const max = Math.max(0, Number(q.marks) || 0);
+        const existing = Number(row?.marks ?? 0);
+        const hasResponse = !!row && String(response).trim() !== '';
+        const card = document.createElement('div');
+        card.style.cssText = 'padding:13px 0;border-top:1px solid #e2e8f0;';
+        card.innerHTML = '<div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap;"><strong style="color:#0f172a;">Q' + esc(q.question_number || index + 1) + ' · ' + esc(q.question_type === 'short_answer' ? 'Short answer' : 'Long answer') + '</strong><strong style="color:#0f3b5b;">Max ' + esc(max) + ' marks</strong></div>' +
+          '<p style="margin:8px 0;color:#334155;white-space:pre-wrap;">' + esc(q.question_text || '') + '</p>' +
+          '<div style="padding:11px;background:#f8fafc;border-radius:8px;margin:8px 0;"><small style="display:block;color:#64748b;font-weight:700;margin-bottom:5px;">STUDENT RESPONSE</small><div style="white-space:pre-wrap;overflow-wrap:anywhere;color:#0f172a;">' + (hasResponse ? esc(response) : '<em style="color:#94a3b8;">No written response recorded</em>') + '</div></div>' +
+          '<div style="padding:10px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;margin:8px 0;"><small style="display:block;color:#92400e;font-weight:700;margin-bottom:5px;">LECTURER MARKING KEY</small><div style="white-space:pre-wrap;color:#78350f;">' + esc(q.marking_key || 'No marking key supplied for this question.') + '</div></div>' +
+          '<div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap;"><label style="display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:700;color:#475569;">Awarded marks<input type="number" class="cn-written-mark" data-question-id="' + esc(q.id) + '" data-grade-id="' + esc(row?.id || '') + '" min="0" max="' + esc(max) + '" step="1" value="' + esc(existing) + '" ' + (hasResponse ? '' : 'disabled') + ' style="width:130px;padding:9px;border:1px solid #cbd5e1;border-radius:8px;"></label><span style="font-size:11px;color:#64748b;">' + (hasResponse ? (row?.id ? 'Previously saved mark · editable after grading' : 'Answer row unavailable for marking') : 'No response to mark') + '</span></div>';
+        panel.appendChild(card);
+      });
+      const actions = document.createElement('div');
+      actions.style.cssText = 'display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid #e2e8f0;';
+      actions.innerHTML = '<button type="button" id="cnSaveWrittenMarks" style="padding:10px 15px;border:0;border-radius:8px;background:#0b4774;color:#fff;font-weight:700;cursor:pointer;">Save marks / save remarking</button>';
+      panel.appendChild(actions);
+      document.getElementById('cnSaveWrittenMarks').addEventListener('click', async function () {
+        const button = this;
+        const fields = [...panel.querySelectorAll('.cn-written-mark:not(:disabled)')];
+        const updates = fields.map(input => ({ input, id: input.dataset.gradeId, questionId: input.dataset.questionId, value: Number(input.value), previous: Number(input.defaultValue || 0) }));
+        if (updates.some(item => !item.id || !item.questionId || !Number.isInteger(item.value) || item.value < 0 || item.value > Number(item.input.max))) {
+          toast('Every mark must be a whole number between zero and the question maximum. Refresh if an answer row is missing.', 'warning');
+          return;
+        }
+        if (!updates.length) { toast('There are no submitted written answers available to mark.', 'warning'); return; }
+        button.disabled = true; button.textContent = 'Saving marks…';
+        try {
+          const actorResult = await db.auth.getUser();
+          const actorId = actorResult.data?.user?.id || null;
+          const marks = Object.fromEntries(updates.map(item => [item.questionId, item.value]));
+          const feedback = {};
+          // Use the database's authorized marking RPC. It validates institution,
+          // lecturer role, submitted attempt, question maxima, and marks each row
+          // as lecturer-reviewed before recalculating the attempt and pending status.
+          const saved = await db.rpc('grade_subjective_exam_attempt', {
+            p_student_id: String(studentId),
+            p_exam_id: numericExamId,
+            p_attempt_id: attemptId,
+            p_marks: marks,
+            p_feedback: feedback
+          });
+          if (saved.error) throw saved.error;
+          const summary = saved.data || {};
+          // Best-effort audit entry; the grading RPC remains the source of truth.
+          try {
+            await db.from('exam_proctoring_logs').insert({
+              student_id: String(studentId), exam_id: numericExamId,
+              event_type: 'written_answer_marks_saved',
+              details: JSON.stringify({ attempt_id: attemptId, lecturer_id: actorId, changes: updates.map(item => ({ question_id: item.questionId, previous_marks: item.previous, revised_marks: item.value })) }),
+              severity: 'info', timestamp: new Date().toISOString()
+            });
+          } catch (auditError) {
+            console.warn('Written-answer mark audit entry could not be recorded:', auditError);
+          }
+          toast('Written marks saved: ' + (summary.totalScore ?? '—') + '/' + (summary.totalMarks ?? '—') + ' (' + (summary.percentage ?? '—') + '%). ' + (summary.pendingQuestions ?? 0) + ' written question(s) remain pending. Results remain unpublished.', 'success');
+          await addMarkingPanel(studentId, studentName, examId);
+        } catch (error) {
+          console.error('Written-answer marking save failed:', error);
+          toast('Could not save written marks: ' + (error?.message || error), 'error');
+          button.disabled = false; button.textContent = 'Save marks / save remarking';
+        }
+      });
+    } catch (error) {
+      console.error('Written-answer marking panel failed:', error);
+      panel.innerHTML = '<div style="color:#991b1b;padding:10px;">Unable to load marking workspace: ' + esc(error?.message || error) + '</div>';
+    }
+  }
+
+  function installViewerHook() {
+    const original = window.viewLecturerStudentProgress;
+    if (typeof original !== 'function' || original.__cnWrittenMarkingWrapped) return false;
+    const wrapped = async function (studentId, studentName, examId) {
+      const result = await original.apply(this, arguments);
+      await addMarkingPanel(studentId, studentName, examId);
+      return result;
+    };
+    wrapped.__cnWrittenMarkingWrapped = true;
+    window.viewLecturerStudentProgress = wrapped;
+    return true;
+  }
+  if (!installViewerHook()) {
+    let attempts = 0;
+    const timer = setInterval(() => {
+      attempts++;
+      if (installViewerHook() || attempts >= 30) clearInterval(timer);
+    }, 200);
+  }
+})();
