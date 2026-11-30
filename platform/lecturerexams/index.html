@@ -1000,13 +1000,24 @@
     window.setInterval(() => updateLecturerTimeGreeting(), 60 * 1000);
 
     function checkAuth() {
-        const session = sessionStorage.getItem('campusNexusExamLecturerAuth')
-            || localStorage.getItem('campusNexusExamLecturerAuth')
-            || localStorage.getItem('adminSession')
-            || localStorage.getItem('userProfile');
-        if (!session) { window.location.replace('/examlogin.html'); return false; }
+        const sessionKeys = ['campusNexusExamLecturerAuth','adminSession','userProfile','lecturerSession'];
+        const sessionCandidates = [];
+        sessionKeys.forEach((key, priority) => [sessionStorage, localStorage].forEach(store => {
+            try {
+                const raw = store.getItem(key);
+                if (!raw) return;
+                const value = JSON.parse(raw);
+                if (!value || typeof value !== 'object') return;
+                const hasInstitution = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(value.institution_id || ''));
+                const roleValue = String(value.role || value.user_role || '').toLowerCase();
+                const isLecturer = ['lecturer','instructor','teacher'].includes(roleValue);
+                sessionCandidates.push({value, score:(hasInstitution?1000:0)+(isLecturer?100:0)+(value.email?10:0)+(value.user_id?5:0)-priority});
+            } catch (error) { console.warn('Ignoring unreadable lecturer session:', key); }
+        }));
+        sessionCandidates.sort((a,b) => b.score-a.score);
+        const data = sessionCandidates[0]?.value;
+        if (!data) { window.location.replace('/examlogin.html'); return false; }
         try {
-            const data = JSON.parse(session);
             lecturerSessionData = data;
             const role = String(data.role || data.user_role || '').toLowerCase();
             if (!['lecturer','instructor','teacher'].includes(role)) {
@@ -1025,6 +1036,13 @@
             [data.user_id, data.id, data.staff_id, data.auth_user_id, data.profile_id].filter(Boolean).forEach(v => lecturerOwnerIds.add(String(v).trim().toLowerCase()));
             lecturerProgram = data.program || data.department || data.course || null;
             lecturerInstitutionId = data.institution_id || null;
+            window.__CN_LECTURER_SESSION__ = data;
+            window.CURRENT_INSTITUTION_ID = lecturerInstitutionId;
+            if (lecturerInstitutionId) {
+                const canonical = JSON.stringify(data);
+                sessionStorage.setItem('campusNexusExamLecturerAuth', canonical);
+                localStorage.setItem('campusNexusExamLecturerAuth', canonical);
+            }
 
             document.querySelectorAll('#adminName, #lecturerName, #profileName').forEach(el => { if (el) el.textContent = name; });
             document.querySelectorAll('#adminEmail, #profileEmail').forEach(el => { if (el) el.textContent = email; });
