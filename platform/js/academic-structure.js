@@ -18,7 +18,9 @@
    if(error)throw error;
    // Nyanchwa's older user-facing code KCHN is an alias for the canonical
    // KRCHN programme code stored in the institution's programme catalogue.
-   if(!program && code.toUpperCase()==='KCHN'){
+   // Institution 102 (Nyanchwa) only: legacy KCHN profile values map
+   // to the canonical KRCHN programme in this institution's catalogue.
+   if(!program && institution==='2b11a73a-6634-4a86-abfe-b712a4e222f9' && code.toUpperCase()==='KCHN'){
     const aliasResult=await client.from('programs')
       .select('id,institution_id,program_code,program_name,structure_type,status')
       .eq('institution_id',institution).ilike('program_code','KRCHN').maybeSingle();
