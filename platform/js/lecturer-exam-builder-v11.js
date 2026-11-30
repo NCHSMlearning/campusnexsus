@@ -129,13 +129,13 @@ async function refreshNotificationPreview(){
  try{
   var rows=[],pageSize=1000;
   for(var offset=0;offset<50000;offset+=pageSize){
-   var q=S.db.from('consolidated_user_profiles_table').select('user_id,email,full_name,program,block,current_block,intake_year,intake_month,status').eq('institution_id',S.institution).eq('role','student').in('status',['approved','active']).order('full_name',{ascending:true}).range(offset,offset+pageSize-1);
+   var q=S.db.from('consolidated_user_profiles_table').select('user_id,email,full_name,program,block,current_block,current_semester,semester,current_term,term,intake_year,intake_month,status').eq('institution_id',S.institution).eq('role','student').in('status',['approved','active']).order('full_name',{ascending:true}).range(offset,offset+pageSize-1);
    var r=await q;if(r.error)throw r.error;var page=r.data||[];rows=rows.concat(page);if(page.length<pageSize)break;
   }
   var norm=function(v){return String(v||'').trim().toLowerCase().replace(/[_-]+/g,' ').replace(/\s+/g,' ')};
   if(scope!=='institution')rows=rows.filter(function(s){return norm(s.program)===norm(program)});
   if(scope==='block'||scope==='intake')rows=rows.filter(function(s){return String(s.intake_year||'').trim()===String(year).trim()&&(!month||norm(s.intake_month)===norm(month))});
-  if(scope==='block')rows=rows.filter(function(s){return norm(s.current_block||s.block)===norm(block)});
+  if(scope==='block')rows=rows.filter(function(s){return norm(s.current_block||s.current_semester||s.current_term||s.block||s.semester||s.term)===norm(block)});
   var recipients=[...new Set(rows.map(function(s){return String(s.email||'').trim().toLowerCase()}).filter(function(e){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)}))];
   var noEmail=rows.length-recipients.length;
   box.innerHTML='<strong>'+recipients.length.toLocaleString()+' email recipient(s)</strong> <span style="font-weight:600;color:#64748b">from '+rows.length.toLocaleString()+' eligible student account(s); '+noEmail.toLocaleString()+' missing/invalid email</span>';
