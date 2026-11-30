@@ -79,22 +79,12 @@ const ZERO_QUESTION_ID = '00000000-0000-0000-0000-000000000000';
     // CN-SEB writes live_exam_sessions, not exam_heartbeats. Use the
     // server-authorised, institution-scoped monitor RPC and only accept
     // sessions whose heartbeat is inside its 90-second live window.
-    window.openLiveCameraViewer = async function(studentId, examId, studentName, examName) {
-        try {
-            if (!window.CNSEBLiveViewer?.open) {
-                throw new Error('The live video viewer has not loaded. Refresh the Exam Command Centre and try again.');
-            }
-            await window.CNSEBLiveViewer.open({
-                client: sb,
-                studentId: String(studentId),
-                examId: Number(examId),
-                studentName: String(studentName || 'Student'),
-                examName: String(examName || 'Examination')
-            });
-        } catch (error) {
-            console.error('Live WebRTC camera viewer failed:', error);
-            showToast(error.message || 'Unable to open the live student camera.', 'error');
+    window.openLiveCameraViewer = function(studentId, examId, studentName, examName) {
+        if (typeof window.openCameraView !== 'function') {
+            showToast('The live camera viewer is unavailable. Refresh and try again.', 'error');
+            return;
         }
+        return window.openCameraView(studentId, examId, studentName, examName);
     };
 
     async function getAdminCnsebLiveSessions() {
@@ -5337,7 +5327,7 @@ window.loadLiveFeed = async function() {
                 hasCamera, snapshot: snapshotLog || log, hasViolations: isViolation,
                 progress, answered, total, timeDisplay: heartbeat.heartbeatMissing ? 'No recent heartbeat' : 'Live heartbeat',
                 timeLeftMs: 0, status: isViolation ? 'violation' : (heartbeat.heartbeatMissing ? 'heartbeat-missing' : (heartbeat.face_detected === false ? 'warning' : (hasCamera ? 'active' : 'no-camera'))),
-                statusLabel: isViolation ? '🚨 Violation' : (heartbeat.heartbeatMissing ? '⚠️ Attempt found · heartbeat missing' : (heartbeat.face_detected === false ? '⚠️ Face check' : (hasCamera ? '🟢 Active · video available on demand' : '🟢 Active · camera snapshot unavailable'))),
+                statusLabel: isViolation ? '🚨 Violation' : (heartbeat.heartbeatMissing ? '⚠️ Attempt found · heartbeat missing' : (heartbeat.face_detected === false ? '⚠️ Face check' : (hasCamera ? '🟢 Active · connecting camera' : '🟢 Active · camera snapshot unavailable'))),
                 statusClass: isViolation ? 'status-critical' : ((heartbeat.heartbeatMissing || !heartbeat.face_detected) ? 'status-pending' : 'status-active'),
                 startedAt: new Date(heartbeat.timestamp), user_id: heartbeat.student_id,
                 exam_id: heartbeat.exam_id, isPast: false, lastHeartbeat: heartbeat.timestamp
@@ -5441,7 +5431,7 @@ window.displayLiveFeed = function() {
                 ? `<span class="overlay-badge camera-on">📁 Saved evidence</span>`
                 : `<span class="overlay-badge camera-off">📁 No saved snapshot</span>`;
         } else {
-            cameraBadge = `<span class="overlay-badge camera-on">🎥 Live video on demand</span>`;
+            cameraBadge = `<span class="overlay-badge camera-off">🟡 Connecting to live video</span>`;
         }
         
         // Violation badge
@@ -5469,10 +5459,13 @@ window.displayLiveFeed = function() {
             `;
         } else {
             cameraContent = `
-                <div class="no-camera">
-                    <i class="fas fa-video"></i>
-                    <p>Live camera available</p>
-                    <p style="font-size:0.8rem; opacity:0.75;">Open the live video viewer to connect to this examination</p>
+                <video class="nchsm-card-live-video" autoplay muted playsinline
+                       style="display:none;width:100%;height:250px;object-fit:cover;background:#050b14;"></video>
+                <div class="no-camera nchsm-card-camera-placeholder"
+                     style="display:flex;min-height:250px;align-items:center;justify-content:center;flex-direction:column;gap:10px;text-align:center;color:#cbd5e1;background:#0f172a;padding:18px;">
+                    <i class="fas fa-video" style="font-size:2.2rem;"></i>
+                    <p style="margin:0;">Connecting to live camera…</p>
+                    <p style="font-size:0.8rem;opacity:0.75;margin:0;">Live video is streamed on demand; saved snapshots are in Past</p>
                 </div>
             `;
         }
@@ -11551,15 +11544,31 @@ window.addEventListener('beforeunload', () => nchsmCloseAdminWebRTC(false));
         });
     }
 
+    const MAX_EMBEDDED_LIVE_PREVIEWS = 4;
     function scan() {
         const cards = [...document.querySelectorAll('.live-feed-card[data-nchsm-live-card="true"]')];
         const visibleKeys = new Set();
+        let started = 0;
         cards.forEach(card => {
             const studentId = card.dataset.studentId, examId = card.dataset.examId;
-            if (studentId && examId) visibleKeys.add(String(examId) + ':' + String(studentId));
-            start(card);
+            if (!studentId || !examId) return;
+            const key = String(examId) + ':' + String(studentId);
+            visibleKeys.add(key);
+            if (started < MAX_EMBEDDED_LIVE_PREVIEWS) {
+                started++;
+                start(card);
+            } else {
+                // Keep the candidate visible in the list, but don't open
+                // dozens of camera peers simultaneously on mobile/slow links.
+                if (peers.has(key) || channels.has(key)) stop(key);
+                const placeholder = card.querySelector('.nchsm-card-camera-placeholder');
+                if (placeholder) {
+                    placeholder.style.display = 'flex';
+                    const label = placeholder.querySelector('p');
+                    if (label) label.textContent = 'Open Live Video to connect (preview limit reached)';
+                }
+            }
         });
-        // Release peers for sessions that disappeared from the active view.
         for (const key of Array.from(activeCards.keys())) {
             if (!visibleKeys.has(key)) stop(key);
         }
