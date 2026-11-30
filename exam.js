@@ -3592,7 +3592,22 @@ async function executeSubmissionWithLoading() {
         console.log('⚠️ Submission already in progress, skipping...');
         return;
     }
-    
+
+    // Reconcile with the authoritative attempt row BEFORE sending another
+    // submission RPC. CN-SEB exit can be clicked after the exam was already
+    // submitted (including when the RPC response was lost or the UI stayed open).
+    // A confirmed submission is a successful exit, never a second submission.
+    try {
+        const alreadySubmitted = await getConfirmedSubmittedAttempt();
+        if (alreadySubmitted) {
+            console.info('[CN-SEB] Server already marks this attempt submitted; skipping duplicate submission RPC.');
+            await finishAlreadySubmittedAttempt();
+            return;
+        }
+    } catch (preflightError) {
+        console.warn('[CN-SEB] Could not preflight submission status; continuing with guarded submission:', preflightError);
+    }
+
     if (!AppState.isExamActive) {
         try {
             const submittedAttempt = await getConfirmedSubmittedAttempt();
