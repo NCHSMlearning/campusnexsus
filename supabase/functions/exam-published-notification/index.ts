@@ -45,7 +45,7 @@ Deno.serve(async(req:Request)=>{
   const program=String(exam.program_type||exam.target_program||"").trim(),block=String(exam.block_term||exam.block||"").trim();
   const scope=["block","intake","program","institution"].includes(String(exam.notification_scope||""))?String(exam.notification_scope):"block";
   const norm=(v:unknown)=>String(v??"").trim().toLowerCase().replace(/[_-]+/g," ").replace(/\s+/g," ");
-  let query=admin.from("consolidated_user_profiles_table").select("user_id,email,full_name,program,block,current_block,intake_year,intake_month").eq("institution_id",exam.institution_id).eq("role","student").in("status",["approved","active"]);
+  let query=admin.from("consolidated_user_profiles_table").select("user_id,email,full_name,program,block,current_block,current_semester,semester,current_term,term,intake_year,intake_month").eq("institution_id",exam.institution_id).eq("role","student").in("status",["approved","active"]);
   const students:any[]=[];
   for(let offset=0;offset<50000;offset+=1000){
    let pageQuery=query;
@@ -56,7 +56,7 @@ Deno.serve(async(req:Request)=>{
   let eligibleStudents=students;
   if(scope!=="institution")eligibleStudents=eligibleStudents.filter(s=>norm(s.program)===norm(program));
   if(scope==="block"||scope==="intake")eligibleStudents=eligibleStudents.filter(s=>String(s.intake_year||"").trim()===String(exam.intake_year||"").trim()&&(!exam.intake_month||norm(s.intake_month)===norm(exam.intake_month)));
-  if(scope==="block")eligibleStudents=eligibleStudents.filter(s=>norm(s.current_block||s.block)===norm(block));
+  if(scope==="block")eligibleStudents=eligibleStudents.filter(s=>norm(s.current_block||s.current_semester||s.current_term||s.block||s.semester||s.term)===norm(block));
   let portal="https://campusnexus.co.ke/studentexam";
   const candidate=String(exam.exam_link||exam.online_link||"").trim();
   if(candidate){try{const u=new URL(candidate,portal);if(["https:","http:"].includes(u.protocol))portal=u.href;}catch{}}
