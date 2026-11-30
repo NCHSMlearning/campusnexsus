@@ -531,9 +531,10 @@
     const studyYear=$('iaEdit_year_of_study');
     const intakeYear=$('iaEdit_intake_year');
     const admissionYear=$('iaEdit_admission_year');
-    const programmeOptions=[['DCHN','DCHN'],['KCHN','KCHN'],['TVET','TVET course']];
-    if(u.program&&!programmeOptions.some(x=>x[0]===String(u.program)))programmeOptions.push([String(u.program),String(u.program)+' (current)']);
-    setOptions('iaEdit_program',programmeOptions.map(([value,label])=>({value,label})),u.program,'Select programme');
+    const programmeOptions=[['DCHN','DCHN'],['KRCHN','KRCHN'],['TVET','TVET course']];
+    const selectedProgramme=String(u.program||'').trim().toUpperCase()==='KCHN'?'KRCHN':u.program;
+    if(selectedProgramme&&!programmeOptions.some(x=>x[0]===String(selectedProgramme)))programmeOptions.push([String(selectedProgramme),String(selectedProgramme)+' (current)']);
+    setOptions('iaEdit_program',programmeOptions.map(([value,label])=>({value,label})),selectedProgramme,'Select programme');
     setOptions('iaEdit_intake_year',yearOptions.map(value=>({value,label:value})),u.intake_year,'Select intake year');
     setOptions('iaEdit_admission_year',yearOptions.map(value=>({value,label:value})),u.admission_year,'Select admission year');
     setOptions('iaEdit_year_of_study',['Year 1','Year 2','Year 3','Year 4'].map(value=>({value,label:value})),u.year_of_study,'Select year of study');
