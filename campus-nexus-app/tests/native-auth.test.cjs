@@ -148,7 +148,11 @@ test('native refresh token bridge rejects empty tokens before calling Android Ke
  const app=fs.readFileSync(path.join(root,'www/index.html'),'utf8');
  const plugin=fs.readFileSync(path.join(root,'native-plugins/CampusNexusAuthPlugin.java'),'utf8');
  assert.match(app,/data\.method==="saveSession"/);
- assert.match(app,/data\.options\.refreshToken\|\|data\.options\.refresh_token/);
+ assert.match(app,/requestOptions\.refreshToken=token/);
+ assert.match(app,/portal\.NCHSMLogin&&portal\.NCHSMLogin\.supabase/);
+ assert.match(app,/portal\.auth\.getSession|client\.auth\.getSession/);
+ assert.match(app,/portal\.localStorage\.getItem\(storageKey\)/);
+ assert.match(app,/signed-in account did not return a refresh token/);
  assert.match(plugin,/call\.getString\("refresh_token"\)/);
 });
 
