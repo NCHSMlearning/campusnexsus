@@ -3480,6 +3480,46 @@ function syncPendingAnswers() {
 }
 
 
+// A previous request may have reached the database even when the client lost
+// the response. Confirm the attempt row before asking the student to submit again.
+async function getConfirmedSubmittedAttempt() {
+    if (!AppState.attemptId || !AppState.studentId || !AppState.examId) return null;
+    const { data, error } = await sb.from('exam_attempts')
+        .select('id,status,submitted_at')
+        .eq('id', AppState.attemptId)
+        .eq('student_id', AppState.studentId)
+        .eq('exam_id', parseInt(AppState.examId, 10))
+        .maybeSingle();
+    if (error) throw error;
+    if (!data) return null;
+    const status = String(data.status || '').trim().toUpperCase();
+    return data.submitted_at || ['SUBMITTED', 'COMPLETED', 'GRADED'].includes(status) ? data : null;
+}
+
+// Finish the desktop exit path when the server has already committed the attempt.
+// Never re-run grading or overwrite a completed attempt merely to close CN-SEB.
+async function finishAlreadySubmittedAttempt() {
+    AppState.isSubmitting = true;
+    AppState.isExamActive = false;
+    ['timerInterval', 'countdownInterval', 'saveProgressInterval', 'snapshotInterval',
+     'questionTimerInterval', 'heartbeatInterval'].forEach(name => {
+        if (AppState[name]) { clearInterval(AppState[name]); AppState[name] = null; }
+    });
+    if (AppState.inactivityTimer) { clearTimeout(AppState.inactivityTimer); AppState.inactivityTimer = null; }
+    if (window.CNSEB && typeof window.CNSEB.clearEncryptedDraft === 'function') {
+        try {
+            await window.CNSEB.clearEncryptedDraft({
+                examId: String(AppState.examId), studentId: String(AppState.studentId),
+                attemptId: String(AppState.attemptId)
+            });
+        } catch (error) { console.warn('[CN-SEB] Submitted draft cleanup deferred:', error); }
+    }
+    if (CONFIG.CLEANUP_ON_COMPLETE) cleanupExamData();
+    if (DOM.submissionProgress) DOM.submissionProgress.classList.remove('active');
+    showCompletionCertificate();
+    document.dispatchEvent(new Event('cnseb:exam-submission-complete'));
+}
+
 // ============================================================
 // EXECUTE SUBMISSION
 // ============================================================
@@ -3490,7 +3530,19 @@ async function executeSubmissionWithLoading() {
     }
     
     if (!AppState.isExamActive) {
-        console.log('⚠️ Exam not active, skipping submission...');
+        try {
+            const submittedAttempt = await getConfirmedSubmittedAttempt();
+            if (submittedAttempt) {
+                console.info('[CN-SEB] Attempt was already submitted on the server; completing exit without resubmitting.');
+                await finishAlreadySubmittedAttempt();
+                return;
+            }
+        } catch (statusError) {
+            console.warn('[CN-SEB] Could not verify the previous submission state:', statusError);
+        }
+        console.warn('[CN-SEB] Exam is not active and no submitted attempt was confirmed.');
+        document.dispatchEvent(new Event('cnseb:exam-submission-failed'));
+        showToast('Could not verify the exam submission. Your attempt has not been resubmitted; contact the examination administrator if it already appears as submitted.', 'warning', 10000);
         return;
     }
     
@@ -3598,6 +3650,19 @@ async function executeSubmissionWithLoading() {
 
     } catch (error) {
         console.error('❌ Submission error:', error);
+        // The RPC can commit successfully while its response is lost, or a previous
+        // submission can have completed before this exit click. Check the owned
+        // attempt before displaying a retry that would submit it a second time.
+        try {
+            const submittedAttempt = await getConfirmedSubmittedAttempt();
+            if (submittedAttempt) {
+                console.info('[CN-SEB] Server confirms this attempt is already submitted; treating exit as successful.');
+                await finishAlreadySubmittedAttempt();
+                return;
+            }
+        } catch (statusError) {
+            console.warn('[CN-SEB] Could not reconcile submission state after error:', statusError);
+        }
         document.dispatchEvent(new Event('cnseb:exam-submission-failed'));
         if (DOM.submissionProgress) DOM.submissionProgress.classList.remove('active');
         showToast('❌ Submission failed: ' + (error && error.message ? error.message : 'Please try again or contact the academic office.'), 'error', 9000);
