@@ -5327,8 +5327,8 @@ window.loadLiveFeed = async function() {
                 hasCamera, snapshot: snapshotLog || log, hasViolations: isViolation,
                 progress, answered, total, timeDisplay: heartbeat.heartbeatMissing ? 'No recent heartbeat' : 'Live heartbeat',
                 timeLeftMs: 0, status: isViolation ? 'violation' : (heartbeat.heartbeatMissing ? 'heartbeat-missing' : (heartbeat.face_detected === false ? 'warning' : (hasCamera ? 'active' : 'no-camera'))),
-                statusLabel: isViolation ? '🚨 Violation' : (heartbeat.heartbeatMissing ? '⚠️ Attempt found · heartbeat missing' : (heartbeat.face_detected === false ? '⚠️ Face check' : (hasCamera ? '🟢 Active · connecting camera' : '🟢 Active · camera snapshot unavailable'))),
-                statusClass: isViolation ? 'status-critical' : ((heartbeat.heartbeatMissing || !heartbeat.face_detected) ? 'status-pending' : 'status-active'),
+                statusLabel: isViolation ? '🚨 Violation' : (heartbeat.heartbeatMissing ? '⚠️ Attempt found · heartbeat missing' : (heartbeat.face_detected === false ? '⚠️ Face check' : '🟢 Active · connecting camera')),
+                statusClass: isViolation ? 'status-critical' : ((heartbeat.heartbeatMissing || heartbeat.face_detected === false) ? 'status-pending' : 'status-active'),
                 startedAt: new Date(heartbeat.timestamp), user_id: heartbeat.student_id,
                 exam_id: heartbeat.exam_id, isPast: false, lastHeartbeat: heartbeat.timestamp
             });
