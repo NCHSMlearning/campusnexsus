@@ -507,12 +507,12 @@ app.whenReady().then(() => {
       return { ok: true, action: 'exit-app' };
     }
 
-    // "Exit examination" ends the attempt but leaves CN-SEB available for
-    // the next authorised exam. It does not sign the student out.
-    quitting = false;
-    exitInProgress = false;
-    showWelcome('Your examination has been submitted successfully. You may close the app or wait for your next examination.');
-    return { ok: true, action: 'exit-exam' };
+    // The student's explicit "Exit examination" action means close the
+    // Secure Exam Browser after the server has confirmed the submission.
+    // Do not return to the welcome screen or leave a kiosk window running.
+    quitting = true;
+    setTimeout(() => app.exit(0), 350);
+    return { ok: true, action: 'exit-app' };
   });
   ipcMain.handle('cnseb:request-exit', async () => {
     if (examMode) return { ok: false, reason: 'exam-active', message: 'Submit or complete the examination before exiting the secure browser.' };
