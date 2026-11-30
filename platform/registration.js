@@ -1158,106 +1158,123 @@ function getIntakeData() {
 // DOCUMENT HANDLING
 // ============================================
 // ============================================
-function handlePhotoUpload(event) {
-    const file = event.target.files[0];
-    if (!file) return;
-    
-    const validation = validateFile(file);
-    if (!validation.valid) {
-        showFeedback(`❌ ${validation.message}`, 'error');
-        event.target.value = '';
-        return;
+// Android document providers may return temporary content references. Snapshot
+// each selected file immediately while the picker permission is still active.
+async function snapshotRegistrationFile(file) {
+    if (!file || typeof file.arrayBuffer !== 'function') {
+        throw new Error('The selected file is no longer readable. Please choose it again from your device storage.');
     }
-    
-    const preview = document.getElementById('photoPreview');
-    const reader = new FileReader();
-    
-    const progressEl = document.getElementById('photoProgress');
-    const progressBar = document.getElementById('photoProgressBar');
-    progressEl.classList.add('active');
-    
-    reader.onload = function(e) {
-        const oldImg = preview.querySelector('img');
-        if (oldImg) oldImg.remove();
-        const placeholderIcon = preview.querySelector('.placeholder-icon');
-        const placeholderText = preview.querySelector('.placeholder-text');
-        if (placeholderIcon) placeholderIcon.style.display = 'none';
-        if (placeholderText) placeholderText.style.display = 'none';
-        
-        const img = document.createElement('img');
-        img.src = e.target.result;
-        img.alt = 'Profile photo';
-        preview.prepend(img);
-        
-        const statusEl = document.getElementById('photoStatus');
-        statusEl.textContent = `📸 ${sanitizeInput(file.name)} (${(file.size / 1024).toFixed(1)} KB)`;
-        statusEl.className = 'photo-status uploaded';
-        
-        setTimeout(() => {
-            progressEl.classList.remove('active');
-            progressBar.style.width = '0%';
-        }, 500);
-        
-        uploadedDocs.profile_photo = file;
-        console.log('✅ Photo selected for upload:', file.name);
-    };
-    
-    reader.onprogress = function(e) {
-        if (e.lengthComputable) {
-            const progress = (e.loaded / e.total) * 100;
-            progressBar.style.width = progress + '%';
-        }
-    };
-    
-    reader.onerror = function() {
-        showFeedback('❌ Failed to read photo file.', 'error');
-        progressEl.classList.remove('active');
-    };
-    
-    reader.readAsDataURL(file);
+    const bytes = await file.arrayBuffer();
+    if (!bytes || !bytes.byteLength) throw new Error('The selected file is empty or could not be read.');
+    return new File([bytes], file.name || 'upload', {
+        type: file.type || 'application/octet-stream',
+        lastModified: file.lastModified || Date.now()
+    });
 }
 
-function handleDocumentUpload(event, docType) {
-    const file = event.target.files[0];
-    if (!file) return;
-    
-    const validation = validateFile(file);
+async function handlePhotoUpload(event) {
+    const input = event.currentTarget || event.target;
+    const selected = input.files && input.files[0];
+    if (!selected) return;
+
+    const validation = validateFile(selected);
     if (!validation.valid) {
         showFeedback(`❌ ${validation.message}`, 'error');
-        event.target.value = '';
+        input.value = '';
         return;
     }
-    
-    uploadedDocs[docType] = file;
-    
-    const card = document.getElementById(`doc_${docType}`);
-    const statusEl = document.getElementById(`doc_${docType}_status`);
-    const filenameEl = document.getElementById(`doc_${docType}_filename`);
-    
-    if (card) card.classList.add('uploaded');
-    if (statusEl) {
-        statusEl.textContent = '✅ Uploaded';
-        statusEl.className = 'doc-status uploaded-text';
-    }
-    if (filenameEl) {
-        const safeFileName = sanitizeInput(file.name);
-        filenameEl.textContent = `${safeFileName} (${(file.size / 1024).toFixed(1)} KB)`;
-    }
-    
-    showFeedback(`✅ ${getDocLabel(docType)} uploaded successfully!`, 'success');
-    
-    const progressEl = document.getElementById('docUploadProgress');
-    const progressBar = document.getElementById('docProgressBar');
-    if (progressEl) {
-        progressEl.classList.add('active');
-        if (progressBar) progressBar.style.width = '100%';
-    }
-    setTimeout(() => {
-        if (progressEl) {
-            progressEl.classList.remove('active');
+
+    const progressEl = document.getElementById('photoProgress');
+    const progressBar = document.getElementById('photoProgressBar');
+    if (progressEl) progressEl.classList.add('active');
+    try {
+        // Copy the bytes now; do not retain a temporary Android content URI.
+        const file = await snapshotRegistrationFile(selected);
+        const preview = document.getElementById('photoPreview');
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            if (preview) {
+                const oldImg = preview.querySelector('img');
+                if (oldImg) oldImg.remove();
+                const placeholderIcon = preview.querySelector('.placeholder-icon');
+                const placeholderText = preview.querySelector('.placeholder-text');
+                if (placeholderIcon) placeholderIcon.style.display = 'none';
+                if (placeholderText) placeholderText.style.display = 'none';
+                const img = document.createElement('img');
+                img.src = e.target.result;
+                img.alt = 'Profile photo';
+                preview.prepend(img);
+            }
+            const statusEl = document.getElementById('photoStatus');
+            if (statusEl) {
+                statusEl.textContent = `📸 ${sanitizeInput(file.name)} (${(file.size / 1024).toFixed(1)} KB)`;
+                statusEl.className = 'photo-status uploaded';
+            }
+            uploadedDocs.profile_photo = file;
+            console.log('✅ Photo copied and queued for upload:', file.name);
+            if (progressEl) progressEl.classList.remove('active');
             if (progressBar) progressBar.style.width = '0%';
+        };
+        reader.onerror = function() {
+            uploadedDocs.profile_photo = null;
+            if (progressEl) progressEl.classList.remove('active');
+            showFeedback('❌ The photo preview could not be read. Please choose the photo again.', 'error');
+            input.value = '';
+        };
+        reader.readAsDataURL(file);
+    } catch (error) {
+        uploadedDocs.profile_photo = null;
+        if (progressEl) progressEl.classList.remove('active');
+        input.value = '';
+        showFeedback('❌ ' + (error.message || 'Could not read the selected photo. Please choose it again.'), 'error');
+    }
+}
+
+async function handleDocumentUpload(event, docType) {
+    const input = event.currentTarget || event.target;
+    const selected = input.files && input.files[0];
+    if (!selected) return;
+
+    const validation = validateFile(selected);
+    if (!validation.valid) {
+        showFeedback(`❌ ${validation.message}`, 'error');
+        input.value = '';
+        return;
+    }
+
+    try {
+        // Snapshot bytes immediately so upload still works after signup/network waits.
+        const file = await snapshotRegistrationFile(selected);
+        uploadedDocs[docType] = file;
+
+        const card = document.getElementById(`doc_${docType}`);
+        const statusEl = document.getElementById(`doc_${docType}_status`);
+        const filenameEl = document.getElementById(`doc_${docType}_filename`);
+        if (card) card.classList.add('uploaded');
+        if (statusEl) {
+            statusEl.textContent = '✅ Ready to upload';
+            statusEl.className = 'doc-status uploaded-text';
         }
-    }, 800);
+        if (filenameEl) {
+            filenameEl.textContent = `${sanitizeInput(file.name)} (${(file.size / 1024).toFixed(1)} KB)`;
+        }
+        showFeedback(`✅ ${getDocLabel(docType)} selected and safely prepared.`, 'success');
+
+        const progressEl = document.getElementById('docUploadProgress');
+        const progressBar = document.getElementById('docProgressBar');
+        if (progressEl) {
+            progressEl.classList.add('active');
+            if (progressBar) progressBar.style.width = '100%';
+            setTimeout(() => {
+                progressEl.classList.remove('active');
+                if (progressBar) progressBar.style.width = '0%';
+            }, 800);
+        }
+    } catch (error) {
+        uploadedDocs[docType] = null;
+        input.value = '';
+        showFeedback('❌ ' + (error.message || 'The selected document could not be read. Please choose it again.'), 'error');
+    }
 }
 
 function removeDocument(docType) {
