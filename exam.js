@@ -1847,6 +1847,63 @@ window.testCamera = async function() {
     if (testBtn2) testBtn2.disabled = false;
 };
 
+// Revalidate the same live camera stream immediately before starting.
+// The lobby test can pass on a single frame; camera startup/auto-exposure may
+// briefly produce empty frames when the student presses Start. Require two
+// consecutive single-face frames, with a bounded wait, rather than failing
+// on one transient detection.
+async function verifyLobbyCameraBeforeStart(videoElement) {
+    const stream = AppState.cameraStream;
+    if (!stream || !stream.getVideoTracks().some(track => track.readyState === 'live')) {
+        return { ok: false, reason: 'The camera stream has stopped. Return to Camera Check and retry.' };
+    }
+    if (!videoElement) return { ok: false, reason: 'The camera preview is unavailable. Return to Camera Check and retry.' };
+
+    if (videoElement.srcObject !== stream) videoElement.srcObject = stream;
+    try { await videoElement.play(); } catch (error) {
+        console.warn('[Camera] Could not resume preview before exam:', error);
+    }
+
+    await loadFaceDetectionModels();
+    const readyDeadline = Date.now() + 4000;
+    while ((videoElement.readyState < HTMLMediaElement.HAVE_CURRENT_DATA ||
+            !videoElement.videoWidth || !videoElement.videoHeight) && Date.now() < readyDeadline) {
+        await new Promise(resolve => setTimeout(resolve, 150));
+    }
+    if (videoElement.readyState < HTMLMediaElement.HAVE_CURRENT_DATA ||
+        !videoElement.videoWidth || !videoElement.videoHeight) {
+        return { ok: false, reason: 'The camera is active but no video frames are arriving. Check camera permission and retry.' };
+    }
+
+    let consecutiveSingleFaceFrames = 0;
+    let lastFaceCount = 0;
+    for (let attempt = 0; attempt < 12; attempt++) {
+        if (!stream.getVideoTracks().some(track => track.readyState === 'live')) {
+            return { ok: false, reason: 'The camera disconnected during verification. Return to Camera Check and retry.' };
+        }
+        try {
+            const detections = await fastDetectFace(videoElement);
+            lastFaceCount = detections ? detections.length : 0;
+            if (lastFaceCount === 1) {
+                consecutiveSingleFaceFrames++;
+                if (consecutiveSingleFaceFrames >= 2) return { ok: true, faceCount: 1 };
+            } else {
+                consecutiveSingleFaceFrames = 0;
+            }
+        } catch (error) {
+            console.warn('[Camera] Start verification frame failed:', error);
+            consecutiveSingleFaceFrames = 0;
+        }
+        await new Promise(resolve => setTimeout(resolve, 250));
+    }
+    return {
+        ok: false,
+        reason: lastFaceCount > 1
+            ? 'More than one face is visible. Ensure only the student is in the camera frame.'
+            : 'Your face was not consistently detected. Face the camera, improve lighting, and try again.'
+    };
+}
+
 // ============================================================
 // START EXAM
 // ============================================================
@@ -1883,11 +1940,16 @@ window.startExam = async function() {
     // student identity, exam publication and retake authorization.
     // ========================================================
     const cameraVideo = document.getElementById('cameraVideo');
-    const detections = await fastDetectFace(cameraVideo);
-    if (!detections || detections.length !== 1) {
-        showToast('❌ Face verification failed. Please try again.', 'error');
+    const cameraVerification = await verifyLobbyCameraBeforeStart(cameraVideo);
+    if (!cameraVerification.ok) {
+        AppState.faceVerified = false;
+        updateStartButton();
+        showToast('Camera verification failed: ' + cameraVerification.reason, 'error', 7000);
         return;
     }
+    AppState.cameraWorking = true;
+    AppState.faceVerified = true;
+    updateStartButton();
 
     try {
         await getOrCreateCurrentAttempt();
