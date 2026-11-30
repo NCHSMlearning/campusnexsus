@@ -129,7 +129,7 @@ async function refreshNotificationPreview(){
  try{
   var rows=[],pageSize=1000;
   for(var offset=0;offset<50000;offset+=pageSize){
-   var q=S.db.from('consolidated_user_profiles_table').select('user_id,email,program,block,current_block,intake_year,intake_month,status').eq('institution_id',S.institution).eq('role','student').in('status',['approved','active']).order('full_name',{ascending:true}).range(offset,offset+pageSize-1);
+   var q=S.db.from('consolidated_user_profiles_table').select('user_id,email,full_name,program,block,current_block,intake_year,intake_month,status').eq('institution_id',S.institution).eq('role','student').in('status',['approved','active']).order('full_name',{ascending:true}).range(offset,offset+pageSize-1);
    var r=await q;if(r.error)throw r.error;var page=r.data||[];rows=rows.concat(page);if(page.length<pageSize)break;
   }
   var norm=function(v){return String(v||'').trim().toLowerCase().replace(/[_-]+/g,' ').replace(/\s+/g,' ')};
