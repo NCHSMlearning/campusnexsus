@@ -1,5 +1,179 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Campus Nexus Login</title>
-<script>window.location.replace("/platform/login.html"+window.location.search+window.location.hash);</script></head>
-<body><p>Redirecting to <a href="/platform/login.html">Campus Nexus Login</a>…</p><script src="/js/campus-nexus-code-guard.js?v=20261124-global-guard-v1" defer></script>
-</body></html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#082b46">
+<meta name="robots" content="noindex,nofollow">
+<title>Super Administrator Login | Campus Nexus</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--navy:#082b46;--blue:#087db5;--gold:#f5b82e;--ink:#15364e;--muted:#698195;--line:#d9e5ed;--soft:#f2f7fa}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;font-family:Inter,system-ui,sans-serif;color:var(--ink);background:#eaf2f7}
+.page{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(410px,.82fr);background:#fff}
+.hero{position:relative;isolation:isolate;overflow:hidden;min-height:100vh;padding:clamp(26px,5vw,70px);display:flex;flex-direction:column;justify-content:space-between;color:#fff;background:linear-gradient(135deg,rgba(3,31,51,.94),rgba(5,78,111,.83)),url('/images/campus-header.jpg') center/cover no-repeat}
+.hero:after{content:"";position:absolute;z-index:-1;inset:35% -15% -30% 10%;background:radial-gradient(ellipse,rgba(245,184,46,.24),transparent 65%)}
+.brand{display:flex;align-items:center;gap:15px}.brand img{width:66px;height:66px;object-fit:contain;background:#fff;border-radius:17px;padding:7px}.brand strong{display:block;font-size:clamp(17px,2vw,25px);line-height:1.15;letter-spacing:-.04em}.brand small{display:block;margin-top:6px;color:#d3e5ef;font-size:11px}
+.hero-main{max-width:700px;margin:60px 0}.eyebrow{display:inline-flex;gap:8px;align-items:center;padding:8px 12px;border:1px solid #ffffff45;border-radius:30px;background:#ffffff12;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}.eyebrow:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 4px #f5b82e24}
+h1{margin:22px 0 14px;font-size:clamp(42px,5.4vw,76px);line-height:.98;letter-spacing:-.065em}h1 span{color:var(--gold)}.intro{max-width:570px;color:#e1edf4;font-size:15px;line-height:1.7}
+.features{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin-top:32px}.feature{padding:15px;border:1px solid #ffffff2b;border-radius:14px;background:#ffffff0c;backdrop-filter:blur(8px)}.feature b{display:block;font-size:11px;margin-bottom:6px}.feature small{display:block;color:#c5d8e4;font-size:9px;line-height:1.55}
+.hero-foot{display:flex;justify-content:space-between;gap:16px;color:#c4d7e2;font-size:10px}
+.auth{min-height:100vh;padding:24px clamp(20px,4vw,58px);display:flex;flex-direction:column;background:#fff}.top{display:flex;justify-content:flex-end}.top a{color:#527087;text-decoration:none;font-size:11px;font-weight:700}.wrap{width:100%;max-width:430px;margin:auto}.logo{width:66px;height:66px;margin:0 auto 18px;padding:8px;border:1px solid var(--line);border-radius:18px;background:#fff;box-shadow:0 8px 24px #082b4610}.logo img{width:100%;height:100%;object-fit:contain}.heading{text-align:center}.heading h2{margin:0;color:var(--navy);font-size:28px;letter-spacing:-.05em}.heading p{margin:8px 0 0;color:var(--muted);font-size:11px;line-height:1.5}
+.warning{display:flex;gap:10px;margin:22px 0;padding:12px 14px;border:1px solid #f0d89e;border-radius:12px;background:#fff9e9;color:#795b19;font-size:10px;line-height:1.55}.warning b{display:block;margin-bottom:2px}
+form{margin-top:22px}.field{margin-bottom:16px}.field label{display:block;margin-bottom:7px;color:#284c65;font-size:11px;font-weight:800}.input{position:relative}.input input{width:100%;height:49px;padding:0 45px 0 14px;border:1.5px solid #c9d8e2;border-radius:11px;background:#fbfdfe;color:#15364e;font:500 13px Inter;outline:none}.input input:focus{border-color:#0b82bd;box-shadow:0 0 0 4px #0b82bd17}.toggle{position:absolute;right:8px;top:7px;width:35px;height:35px;border:0;border-radius:8px;background:transparent;color:#6b8496;cursor:pointer}.remember{display:flex;align-items:center;gap:8px;margin:2px 0 18px;color:#60798b;font-size:10px}.remember input{accent-color:#087db5}
+.submit{width:100%;height:50px;border:0;border-radius:11px;background:linear-gradient(135deg,#07577f,#0b8bc6);color:#fff;font:800 13px Inter;cursor:pointer;box-shadow:0 10px 22px #087db52a}.submit:disabled{opacity:.65;cursor:wait}.message{display:none;margin-top:14px;padding:11px 12px;border-radius:10px;font-size:10px;line-height:1.5}.message.error{display:block;background:#fff0ef;color:#9c2c24;border:1px solid #f1c2bd}.message.success{display:block;background:#effaf3;color:#17663a;border:1px solid #b9e1c7}.foot{margin-top:24px;padding-top:17px;border-top:1px solid var(--line);text-align:center;color:#8093a1;font-size:9px;line-height:1.7}.foot a{color:#087db5;text-decoration:none;font-weight:700}
+.otp-panel{display:none;position:fixed;inset:0;z-index:10;align-items:center;justify-content:center;padding:18px;background:#061d30b8;backdrop-filter:blur(8px)}.otp-panel.open{display:flex}.otp-card{width:min(400px,100%);padding:26px;border:1px solid var(--line);border-radius:20px;background:#fff;box-shadow:0 25px 80px #00111f55;text-align:center}.otp-card h3{margin:0;color:var(--navy);font-size:21px}.otp-card p{color:var(--muted);font-size:11px;line-height:1.6}.otp-card input{width:100%;height:54px;margin:10px 0 14px;border:1.5px solid #c9d8e2;border-radius:11px;text-align:center;letter-spacing:9px;font:800 22px Inter;color:var(--navy)}.cancel{margin-top:10px;border:0;background:transparent;color:#647d90;font-size:11px;font-weight:700;cursor:pointer}
+.honey{position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important;opacity:0!important}
+@media(max-width:900px){.page{grid-template-columns:1fr}.hero{min-height:330px;padding:25px 7vw}.hero-main{margin:35px 0 25px}.features{display:none}.hero-foot{font-size:9px}.auth{min-height:620px;padding:20px 18px 28px}.wrap{margin:24px auto}.top{min-height:20px}}
+@media(max-width:480px){.hero{min-height:250px;padding:19px}.brand img{width:48px;height:48px}.brand strong{font-size:14px}.brand small{font-size:9px}.hero-main{margin:27px 0 18px}h1{font-size:39px;margin:14px 0 8px}.intro{font-size:11px}.eyebrow{font-size:8px}.hero-foot{font-size:8px}.auth{min-height:590px}.heading h2{font-size:24px}.warning{font-size:9px}}
+</style>
+</head>
+<body>
+<div class="page">
+<section class="hero">
+ <div class="brand"><img src="/images/campus-nexus-original-logo.webp" alt="Campus Nexus"><div><strong>CAMPUS <span style="color:#f5b82e">NEXUS</span></strong><small>Digital Campus Management Platform</small></div></div>
+ <div class="hero-main">
+  <div class="eyebrow">Restricted platform access</div>
+  <h1>Super <span>Administrator</span><br>Console</h1>
+  <p class="intro">Centralized access to platform operations, institution management, system oversight and security administration.</p>
+  <div class="features">
+   <div class="feature"><b>Platform control</b><small>Manage institutions, platform services and global settings.</small></div>
+   <div class="feature"><b>Access governance</b><small>Review privileged access and account permissions.</small></div>
+   <div class="feature"><b>Secure sessions</b><small>Authenticator verification for accounts with 2FA enabled.</small></div>
+  </div>
+ </div>
+ <div class="hero-foot"><span>Protected administrative environment</span><span>Campus Nexus • Super Admin</span></div>
+</section>
+<section class="auth">
+ <div class="top"><a href="/platform/login.html">← Return to standard sign in</a></div>
+ <main class="wrap">
+  <div class="logo"><img src="/images/campus-nexus-original-logo.webp" alt="Campus Nexus"></div>
+  <div class="heading"><h2>Administrator sign in</h2><p>Use your authorized platform administrator credentials.</p></div>
+  <div class="warning"><span aria-hidden="true">🔐</span><div><b>Restricted access</b>This sign-in accepts platform Super Administrator accounts only. Institution administrators, lecturers and students must use their designated portal.</div></div>
+  <form id="superAdminLoginForm" novalidate>
+   <div class="field"><label for="adminEmail">Administrator email</label><div class="input"><input id="adminEmail" name="email" type="email" autocomplete="username" placeholder="name@company.com" required maxlength="254"></div></div>
+   <div class="field"><label for="adminPassword">Password</label><div class="input"><input id="adminPassword" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required minlength="8"><button class="toggle" id="passwordToggle" type="button" aria-label="Show password">◉</button></div></div>
+   <div class="honey" aria-hidden="true"><label for="website">Leave blank</label><input id="website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
+   <label class="remember"><input id="rememberEmail" type="checkbox"> Remember administrator email on this device</label>
+   <button class="submit" id="superAdminLoginButton" type="submit">Sign in to Super Admin Console →</button>
+   <div id="loginMessage" class="message" role="alert" aria-live="polite"></div>
+  </form>
+  <div class="foot">Campus Nexus platform security<br><a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a> · <a href="/platform/login.html">Standard portal login</a></div>
+ </main>
+</section>
+</div>
+<div id="twoFactorPanel" class="otp-panel" role="dialog" aria-modal="true" aria-labelledby="otpTitle">
+ <div class="otp-card"><h3 id="otpTitle">Two-factor verification</h3><p>Enter the six-digit code from your authenticator app to finish signing in.</p><input id="superAdminOTP" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" aria-label="Authenticator code"><button id="verifySuperAdmin2FA" class="submit" type="button">Verify and continue →</button><button id="cancelSuperAdmin2FA" class="cancel" type="button">Cancel sign in</button></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(function(){
+"use strict";
+const SUPABASE_URL="https://irahplkvocaakjxuisto.supabase.co";
+const SUPABASE_KEY="sb_publishable_5Cg5FFudf03UnmOXGNGMHQ_uK9S-uQX";
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false},db:{schema:"public"}});
+const $=id=>document.getElementById(id);
+let pendingProfile=null,verifiedFactor=null;
+const normalizeRole=v=>String(v||"").normalize("NFKC").trim().toLowerCase().replace(/[\s-]+/g,"_").replace(/_+/g,"_");
+function message(text,type){const el=$("loginMessage");el.textContent=text;el.className="message "+(type||"error");}
+function clearMessage(){const el=$("loginMessage");el.textContent="";el.className="message";}
+function busy(on){const b=$("superAdminLoginButton");b.disabled=!!on;b.textContent=on?"Verifying secure administrator access…":"Sign in to Super Admin Console →";}
+function statusAllowed(p){return ["approved","active"].includes(String(p?.status||"").trim().toLowerCase())&&p?.login_enabled!==false;}
+async function getVerifiedProfile(userId){
+ if(!userId)throw new Error("Your authenticated account could not be identified.");
+ const {data:profile,error}=await sb.rpc("get_my_login_profile");
+ if(error)throw new Error("Could not securely load your Campus Nexus profile: "+error.message);
+ if(!profile||profile.user_id!==userId)throw new Error("Your account profile could not be verified.");
+ const {data:isSuperadmin,error:roleError}=await sb.rpc("is_current_user_superadmin");
+ if(roleError)throw new Error("Super Administrator authorization could not be verified. Please contact platform support.");
+ const authorized=isSuperadmin===true||isSuperadmin?.is_superadmin===true;
+ if(!authorized)throw new Error("Access denied. This account is not registered as a platform Super Administrator.");
+ if(!statusAllowed(profile))throw new Error("Your Super Administrator account is not active or approved.");
+ return {...profile,role:"superadmin"};
+}
+function persistProfile(profile){
+ const safe={user_id:profile.user_id,email:profile.email||"",full_name:profile.full_name||"Super Administrator",role:"superadmin",institution_id:null,program:profile.program||"",department:profile.department||"",is_staff:true,two_factor_enabled:!!profile.two_factor_enabled,two_factor_verified:!!profile.two_factor_verified};
+ localStorage.setItem("userProfile",JSON.stringify(safe));
+ localStorage.setItem("currentUserId",safe.user_id);
+ localStorage.setItem("userEmail",safe.email);
+ localStorage.setItem("cn_last_superadmin_login",new Date().toISOString());
+}
+async function finishLogin(profile){
+ const {data:sessionData,error:sessionError}=await sb.auth.getSession();
+ if(sessionError||!sessionData?.session?.access_token||sessionData.session.user?.id!==profile.user_id)throw new Error("Your secure login session could not be confirmed. Please sign in again.");
+ persistProfile(profile);
+ sessionStorage.removeItem("superadmin_pending_profile");
+ message("Access verified. Opening the Super Admin Console…","success");
+ window.location.replace("/platform/superadmin/");
+}
+async function showMfa(profile){
+ const {data,error}=await sb.auth.mfa.listFactors();
+ if(error)throw new Error("Could not check authenticator security: "+error.message);
+ verifiedFactor=(data?.totp||[]).find(f=>f.status==="verified")||null;
+ if(!verifiedFactor){await finishLogin(profile);return;}
+ const {data:aal,error:aalError}=await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+ if(aalError)throw aalError;
+ if(aal?.currentLevel==="aal2"){profile.two_factor_enabled=true;profile.two_factor_verified=true;await finishLogin(profile);return;}
+ pendingProfile=profile;
+ sessionStorage.setItem("superadmin_pending_profile",JSON.stringify({user_id:profile.user_id,email:profile.email,role:"superadmin"}));
+ $("twoFactorPanel").classList.add("open");$("superAdminOTP").value="";$("superAdminOTP").focus();
+}
+async function handleLogin(e){
+ e.preventDefault();clearMessage();
+ const email=$("adminEmail").value.trim().toLowerCase(),password=$("adminPassword").value;
+ if($("website").value){message("Security validation failed. Please try again.");return;}
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){message("Enter a valid administrator email address.");$("adminEmail").focus();return;}
+ if(password.length<8){message("Enter your administrator password.");$("adminPassword").focus();return;}
+ busy(true);
+ try{
+  const {data,error}=await sb.auth.signInWithPassword({email,password});
+  if(error||!data?.user)throw new Error("The email or password is incorrect.");
+  const profile=await getVerifiedProfile(data.user.id);
+  if($("rememberEmail").checked)localStorage.setItem("cn_superadmin_email",email);else localStorage.removeItem("cn_superadmin_email");
+  $("adminPassword").value="";
+  await showMfa(profile);
+ }catch(err){
+  try{await sb.auth.signOut();}catch(_){}
+  pendingProfile=null;verifiedFactor=null;$("twoFactorPanel").classList.remove("open");
+  message(err?.message||"Super Administrator sign-in failed. Please try again.");
+ }finally{busy(false);}
+}
+async function verifyMfa(){
+ const code=$("superAdminOTP").value.trim();
+ if(!/^\d{6}$/.test(code)){message("Enter the six-digit authenticator code.");return;}
+ if(!pendingProfile||!verifiedFactor){message("Your verification session has expired. Sign in again.");return;}
+ const b=$("verifySuperAdmin2FA");b.disabled=true;b.textContent="Verifying code…";
+ try{
+  const {error}=await sb.auth.mfa.challengeAndVerify({factorId:verifiedFactor.id,code});
+  if(error)throw error;
+  pendingProfile.two_factor_enabled=true;pendingProfile.two_factor_verified=true;
+  $("twoFactorPanel").classList.remove("open");
+  await finishLogin(pendingProfile);
+ }catch(err){message(err?.message||"The authenticator code was not accepted.");$("superAdminOTP").value="";$("superAdminOTP").focus();}
+ finally{b.disabled=false;b.textContent="Verify and continue →";}
+}
+async function restoreSession(){
+ try{
+  const {data,error}=await sb.auth.getSession();if(error||!data?.session?.user)return;
+  const profile=await getVerifiedProfile(data.session.user.id);
+  const {data:aal}=await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+  const {data:factors}=await sb.auth.mfa.listFactors();
+  const factor=(factors?.totp||[]).find(f=>f.status==="verified");
+  if(factor&&aal?.currentLevel!=="aal2"){pendingProfile=profile;verifiedFactor=factor;$("twoFactorPanel").classList.add("open");message("Complete authenticator verification to continue.");return;}
+  if(factor){profile.two_factor_enabled=true;profile.two_factor_verified=true;}
+  await finishLogin(profile);
+ }catch(err){console.warn("Existing Super Administrator session not auto-restored:",err?.message||err);}
+}
+$("superAdminLoginForm").addEventListener("submit",handleLogin);
+$("passwordToggle").addEventListener("click",()=>{const p=$("adminPassword"),show=p.type==="password";p.type=show?"text":"password";$("passwordToggle").textContent=show?"◎":"◉";$("passwordToggle").setAttribute("aria-label",show?"Hide password":"Show password");});
+$("verifySuperAdmin2FA").addEventListener("click",verifyMfa);
+$("superAdminOTP").addEventListener("input",e=>{e.target.value=e.target.value.replace(/\D/g,"").slice(0,6);if(e.target.value.length===6)verifyMfa();});
+$("cancelSuperAdmin2FA").addEventListener("click",async()=>{pendingProfile=null;verifiedFactor=null;sessionStorage.removeItem("superadmin_pending_profile");$("twoFactorPanel").classList.remove("open");try{await sb.auth.signOut();}catch(_){}clearMessage();});
+const saved=localStorage.getItem("cn_superadmin_email");if(saved){$("adminEmail").value=saved;$("rememberEmail").checked=true;}
+restoreSession();
+})();
+</script>
+</body>
+</html>
