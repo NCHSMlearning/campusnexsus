@@ -121,7 +121,7 @@
     }
   }
 
-  const humanEvents = ['pointerdown','keydown','touchstart','wheel','scroll','click'];
+  const humanEvents = ['pointerdown','pointermove','mousemove','keydown','touchstart','wheel','scroll','click'];
   humanEvents.forEach(type => document.addEventListener(type, () => resetActivity(true), { passive: true, capture: true }));
   window.addEventListener('storage', event => {
     if (event.key !== ACTIVITY_KEY || !event.newValue) return;
