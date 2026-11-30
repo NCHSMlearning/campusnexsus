@@ -4817,7 +4817,7 @@ window.closeCameraModal = function() {
                 .select('user_id, full_name, student_id, email, program, block')
                 .in('student_id', studentIds),
             sb.from('exams')
-                .select('id, exam_name, title, duration_minutes, total_marks')
+                .select('id, exam_name, title, duration_minutes, total_marks, institution_id')
                 .in('id', examIds),
             sb.from('exam_questions')
                 .select('id, exam_id')
@@ -4834,6 +4834,10 @@ window.closeCameraModal = function() {
             if (profile.student_id != null) profileMap[String(profile.student_id)] = profile;
         });
         const examMap = Object.fromEntries((examsResult.data || []).map(exam => [String(exam.id), exam]));
+        const isPlatformAdmin = ['superadmin', 'super_admin', 'platform_admin'].includes(cnsebMonitor.role);
+        const scopedSessionRows = cnsebMonitor.institutionId
+            ? sessionRows.filter(row => String(examMap[String(row.exam_id)]?.institution_id || '') === String(cnsebMonitor.institutionId))
+            : (isPlatformAdmin ? sessionRows : []);
         const questionCounts = {};
         (questionResult.data || []).forEach(question => {
             const key = String(question.exam_id);
@@ -4850,7 +4854,7 @@ window.closeCameraModal = function() {
         const cameraEvents = new Set(['face_detected', 'face_missing', 'multiple_faces_detected']);
         const alertEvents = new Set(['multiple_faces_detected', 'tab_switched', 'fullscreen_exit_attempt']);
         const progressData = [];
-        for (const session of sessionRows) {
+        for (const session of scopedSessionRows) {
             const studentRecord = profileMap[String(session.student_id)];
             const examRecord = examMap[String(session.exam_id)];
             // Never hide a detected attempt because profile/exam metadata is missing
@@ -5197,14 +5201,14 @@ window.loadLiveFeed = async function() {
         // Heartbeats are sent every 15 seconds, but network/RLS failures can
         // temporarily hide an otherwise active attempt. Keep those attempts
         // visible as "heartbeat missing" instead of silently omitting students.
-        const activeAttemptCutoff = new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString();
+        const activeAttemptCutoff = new Date(Date.now() - 3 * 60 * 1000).toISOString();
         const { data: activeAttempts, error: activeAttemptsError } = await sb
             .from('exam_attempts')
             .select('id, student_id, exam_id, status, started_at, submitted_at, updated_at')
             // Query broadly, then normalize status in JavaScript. Exact .in()
             // filters missed legacy values such as "in-progress" and "ongoing".
             .is('submitted_at', null)
-            .gte('started_at', activeAttemptCutoff)
+            .gte('updated_at', activeAttemptCutoff)
             .order('started_at', { ascending: false })
             .limit(2000);
 
@@ -5262,9 +5266,21 @@ window.loadLiveFeed = async function() {
         const examIds = [...new Set([...latestByPair.values()].map(x => x.exam_id).filter(Boolean).map(String))];
         let examMap = {};
         if (examIds.length) {
-            const { data: exams, error: examError } = await sb.from('exams').select('id, exam_name, duration_minutes, total_marks').in('id', examIds);
+            let examQuery = sb.from('exams')
+                .select('id, exam_name, duration_minutes, total_marks, institution_id')
+                .in('id', examIds);
+            if (cnsebMonitor.institutionId) examQuery = examQuery.eq('institution_id', cnsebMonitor.institutionId);
+            const { data: exams, error: examError } = await examQuery;
             if (examError) console.warn('Live feed exam lookup failed:', examError.message);
             examMap = Object.fromEntries((exams || []).map(exam => [String(exam.id), exam]));
+            const isPlatformAdmin = ['superadmin', 'super_admin', 'platform_admin'].includes(cnsebMonitor.role);
+            if (!cnsebMonitor.institutionId && !isPlatformAdmin) latestByPair.clear();
+            else {
+                const allowedExamIds = new Set((exams || []).map(exam => String(exam.id)));
+                for (const [key, heartbeat] of latestByPair.entries()) {
+                    if (!allowedExamIds.has(String(heartbeat.exam_id))) latestByPair.delete(key);
+                }
+            }
         }
 
         liveFeedData = [];
