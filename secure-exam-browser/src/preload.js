@@ -145,8 +145,14 @@ sessionStatus.title = 'App-level kiosk presentation only. Institution-managed Wi
         exitExamButton.style.display = 'inline-flex';
         exitAppButton.style.display = 'inline-flex';
       });
-      exitExamButton.addEventListener('click', () => openConfirm('submit-exam'));
-      exitAppButton.addEventListener('click', () => openConfirm('submit-close-app'));
+      exitExamButton.addEventListener('click', () => {
+        pendingExitAction = 'exit-app';
+        openConfirm('submit-exam');
+      });
+      exitAppButton.addEventListener('click', () => {
+        pendingExitAction = 'exit-app';
+        openConfirm('submit-close-app');
+      });
       document.addEventListener('cnseb:exam-submission-complete', async () => {
         [exitExamButton, exitAppButton].forEach(button => {
           button.textContent = 'Submission saved · Finishing…';
@@ -209,7 +215,7 @@ sessionStatus.title = 'App-level kiosk presentation only. Institution-managed Wi
       message.textContent = nextMode === 'logout'
         ? 'This clears the saved sign-in for this app and closes it. Any unfinished examination will not be submitted.'
         : nextMode === 'submit-exam'
-          ? 'Your answers and result will be submitted, then the examination will close and the Secure Exam Browser will return to its welcome screen.'
+          ? 'Your answers and result will be submitted. Once the server confirms submission, the Secure Exam Browser will close and return you to the desktop.'
           : nextMode === 'submit-close-app'
             ? 'Your answers and result will be submitted first. Only after the server confirms submission will the entire Secure Exam Browser close.'
             : nextMode === 'exit'
