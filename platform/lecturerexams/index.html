@@ -239,7 +239,7 @@
 
         <section id="dashboard" class="tab-content active">
             <div class="cn-lecturer-welcome">
-                <div class="cn-welcome-copy"><span class="cn-welcome-kicker">LECTURER WORKSPACE</span><h2>Good to see you, <span id="lecturerOverviewGreeting">Lecturer</span> <span aria-hidden="true">👋</span></h2><p>Manage your examinations, marking and student performance.</p></div>
+                <div class="cn-welcome-copy"><span class="cn-welcome-kicker">LECTURER WORKSPACE</span><h2><span id="lecturerGreetingText">Good afternoon</span>, <span id="lecturerOverviewGreeting">Lecturer</span> <span aria-hidden="true">👋</span></h2><p>Manage your examinations, marking and student performance.</p></div>
                 <div class="cn-welcome-art" aria-hidden="true"><i class="fas fa-graduation-cap"></i><i class="fas fa-book-open"></i><i class="fas fa-award"></i></div>
             </div>
 
@@ -972,6 +972,27 @@
     // ============================================================
     // AUTH
     // ============================================================
+    function updateLecturerTimeGreeting(name) {
+        const greetingEl = document.getElementById('lecturerGreetingText');
+        const nameEl = document.getElementById('lecturerOverviewGreeting');
+        if (nameEl && name) nameEl.textContent = String(name).trim().split(/\\s+/)[0];
+        if (!greetingEl) return;
+        const hour = Number(new Intl.DateTimeFormat('en-GB', {
+            timeZone: 'Africa/Nairobi',
+            hour: '2-digit',
+            hourCycle: 'h23'
+        }).format(new Date()));
+        const greeting = hour >= 5 && hour < 12 ? 'Good morning'
+            : hour >= 12 && hour < 17 ? 'Good afternoon'
+            : hour >= 17 && hour < 21 ? 'Good evening'
+            : 'Good night';
+        greetingEl.textContent = greeting;
+    }
+
+    // Update on page load and periodically in case the page stays open.
+    updateLecturerTimeGreeting();
+    window.setInterval(() => updateLecturerTimeGreeting(), 60 * 1000);
+
     function checkAuth() {
         const session = sessionStorage.getItem('campusNexusExamLecturerAuth')
             || localStorage.getItem('campusNexusExamLecturerAuth')
@@ -990,6 +1011,7 @@
                 localStorage.setItem('currentUserId', data.user_id || data.id || '');
             }
             const name = data.name || data.full_name || 'Lecturer';
+            updateLecturerTimeGreeting(name);
             const email = data.email || 'lecturer@nchsm.ac.ke';
             const initial = name.charAt(0).toUpperCase();
 
