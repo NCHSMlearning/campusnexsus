@@ -142,3 +142,16 @@ test('Exit examination closes CN-SEB after confirmed submission', () => {
   assert.match(main, /setTimeout\(\(\) => app\.exit\(0\), 350\)/);
   assert.doesNotMatch(main, /showWelcome\('Your examination has been submitted successfully/);
 });
+
+
+test('Exit examination preserves the close-app action through confirmation and submission', () => {
+  const preload = read('secure-exam-browser/src/preload.js');
+  const main = read('secure-exam-browser/src/main.js');
+  const exitClick = preload.slice(preload.indexOf("exitExamButton.addEventListener('click'"), preload.indexOf("document.addEventListener('cnseb:exam-submission-complete'"));
+  const confirmFlow = preload.slice(preload.indexOf("confirm.addEventListener('click'"), preload.indexOf("const shade =", preload.indexOf("confirm.addEventListener('click'")));
+  assert.match(exitClick, /pendingExitAction = 'exit-app'/);
+  assert.match(confirmFlow, /pendingExitAction = 'exit-app'/);
+  assert.doesNotMatch(confirmFlow, /pendingExitAction = mode ===/);
+  assert.match(main, /if \(exitAction === 'exit-app'\)[\s\S]*?app\.exit\(0\)/);
+  assert.match(main, /The student's explicit "Exit examination" action means close the/);
+});
