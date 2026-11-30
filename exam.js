@@ -5728,6 +5728,12 @@ retryCamera() {
             this.state.retryInProgress = false;
             this.state.lastSuccessfulCameraRetry = Date.now();
 
+            // Camera recovery replaces the MediaStream. Rebuild the student
+            // signaling channel so administrators can request a fresh stream.
+            if (AppState.isExamActive) {
+                scheduleNchsmWebRTCRecovery('camera-reconnected');
+            }
+
             this.startDetection(this.video, this.canvas);
             if (this.state.isPaused || AppState.isExamPaused) {
                 this.state.isPaused = true;
@@ -6460,6 +6466,38 @@ window.getLiveExamSessionStatus = function() {
         heartbeatFailures: AppState.sessionHeartbeatFailures
     };
 };
+
+// Restart the student signaling channel after the camera or network recovers.
+// A healthy channel is left alone during normal operation; recovery is debounced
+// so multiple online/visibility events cannot create competing channels.
+let nchsmWebRTCRecoveryTimer = null;
+function scheduleNchsmWebRTCRecovery(reason) {
+    if (!AppState.isExamActive || AppState.sessionLost) return;
+    const tracks = AppState.cameraStream?.getVideoTracks?.() || [];
+    if (!tracks.some(track => track.readyState === 'live' && track.enabled !== false)) {
+        console.warn('🎥 WebRTC recovery deferred; no live camera track:', reason);
+        return;
+    }
+    if (nchsmWebRTCRecoveryTimer) clearTimeout(nchsmWebRTCRecoveryTimer);
+    nchsmWebRTCRecoveryTimer = setTimeout(async () => {
+        nchsmWebRTCRecoveryTimer = null;
+        if (!AppState.isExamActive || AppState.sessionLost) return;
+        try {
+            closeNchsmWebRTCSignaling();
+            const started = await startNchsmWebRTCSignaling();
+            console.info('🎥 WebRTC recovery:', reason, started ? 'restarted' : 'not ready');
+        } catch (error) {
+            console.warn('🎥 WebRTC recovery failed:', reason, error);
+        }
+    }, 1200);
+}
+
+window.addEventListener('online', () => scheduleNchsmWebRTCRecovery('network-online'));
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+        scheduleNchsmWebRTCRecovery('app-visible');
+    }
+});
 
 // Start signaling as soon as the exam becomes active.
 const nchsmOriginalInitExam = initExam;
