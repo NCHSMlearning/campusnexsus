@@ -2750,7 +2750,7 @@ async function saveAnswerToDatabase(questionId, answer) {
             console.warn('Server answer-draft sync will retry:', error);
             setAnswerSyncStatus('Saved on this device · server sync will retry', 'pending');
         }
-    }, 650);
+    }, 1200);
     answerDraftTimers.set(questionId, timer);
     return true;
 }
