@@ -1766,7 +1766,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
 </div>
 <div>
 <label style="font-weight:600;font-size:12px;color:#475569;display:block;margin-bottom:4px;">Intake month (optional)</label>
-<input type="text" id="examIntakeMonth" placeholder="e.g. March" style="width:100%;padding:8px 12px;border-radius:6px;border:1px solid #e2e8f0;font-size:13px;">
+<select id="examIntakeMonth" style="width:100%;padding:8px 12px;border-radius:6px;border:1px solid #e2e8f0;font-size:13px;"><option value="">All intake months</option></select>
 </div>
 <div>
 <label style="font-weight:600;font-size:12px;color:#475569;display:block;margin-bottom:4px;">Minimum fee balance (%)</label>
@@ -1825,18 +1825,15 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
                         </div>
                         <div>
                             <label style="font-weight: 600; font-size: 12px; color: #475569; display: block; margin-bottom: 4px;">Program (leave empty for all)</label>
-                            <input type="text" id="examProgram" placeholder="e.g., Nursing, Clinical Medicine" 
-                                   style="width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 13px;">
+                            <select id="examProgram" required style="width:100%;padding:8px 12px;border-radius:6px;border:1px solid #e2e8f0;font-size:13px;"><option value="">Select programme</option></select>
                         </div>
                         <div>
                             <label style="font-weight: 600; font-size: 12px; color: #475569; display: block; margin-bottom: 4px;">Block/Term</label>
-                            <input type="text" id="examBlock" placeholder="e.g., Block 1, Semester 1" 
-                                   style="width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 13px;">
+                            <select id="examBlock" required style="width:100%;padding:8px 12px;border-radius:6px;border:1px solid #e2e8f0;font-size:13px;"><option value="">Select block / term</option></select>
                         </div>
                         <div>
                             <label style="font-weight: 600; font-size: 12px; color: #475569; display: block; margin-bottom: 4px;">Intake Year</label>
-                            <input type="text" id="examIntakeYear" placeholder="e.g., 2024" 
-                                   style="width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 13px;">
+                            <select id="examIntakeYear" required style="width:100%;padding:8px 12px;border-radius:6px;border:1px solid #e2e8f0;font-size:13px;"><option value="">Select intake year</option></select>
                         </div>
                         <div>
                             <label style="font-weight: 600; font-size: 12px; color: #475569; display: block; margin-bottom: 4px;">Pass Mark (60% of total marks)</label>
@@ -2206,7 +2203,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
     <script src="/platform/examinations/source/js/admin-questions.js?v=20261124-written-marking-key-v4"></script>
     <script src="/platform/examinations/source/js/admin-question-paste-builder.js?v=20261124-paste-v1"></script>
 
-    <script src="/platform/examinations/source/js/admindashboard.js?v=20261130-adminexams-modal-guard-v5"></script>
+    <script src="/platform/examinations/source/js/admindashboard.js?v=20261130-adminexams-select-controls-v6"></script>
 
 <script src="/js/nchsm-mobile-enhancements.js?v=7" defer></script>
 <script src="/platform/examinations/source/js/admin-exams-access-audit.js?v=20261130-audit-route-v3" defer></script>
