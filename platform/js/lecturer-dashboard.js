@@ -163,8 +163,14 @@ const LecturerDashboard = {
     },
 
     updateTimeGreeting() {
-        const now = this.getKenyaNow();
-        const hour = now.getHours();
+        const now = new Date();
+        // Determine the greeting using Kenya local time, independent of the
+        // lecturer's device timezone.
+        const hour = Number(new Intl.DateTimeFormat('en-GB', {
+            timeZone: 'Africa/Nairobi',
+            hour: '2-digit',
+            hourCycle: 'h23'
+        }).format(now));
 
         let greeting = 'Good Morning';
         let emoji = '☀️';
