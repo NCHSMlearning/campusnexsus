@@ -79,6 +79,24 @@ const ZERO_QUESTION_ID = '00000000-0000-0000-0000-000000000000';
     // CN-SEB writes live_exam_sessions, not exam_heartbeats. Use the
     // server-authorised, institution-scoped monitor RPC and only accept
     // sessions whose heartbeat is inside its 90-second live window.
+    window.openLiveCameraViewer = async function(studentId, examId, studentName, examName) {
+        try {
+            if (!window.CNSEBLiveViewer?.open) {
+                throw new Error('The live video viewer has not loaded. Refresh the Exam Command Centre and try again.');
+            }
+            await window.CNSEBLiveViewer.open({
+                client: sb,
+                studentId: String(studentId),
+                examId: Number(examId),
+                studentName: String(studentName || 'Student'),
+                examName: String(examName || 'Examination')
+            });
+        } catch (error) {
+            console.error('Live WebRTC camera viewer failed:', error);
+            showToast(error.message || 'Unable to open the live student camera.', 'error');
+        }
+    };
+
     async function getAdminCnsebLiveSessions() {
         try {
             const authResult = await sb.auth.getUser();
@@ -5319,7 +5337,7 @@ window.loadLiveFeed = async function() {
                 hasCamera, snapshot: snapshotLog || log, hasViolations: isViolation,
                 progress, answered, total, timeDisplay: heartbeat.heartbeatMissing ? 'No recent heartbeat' : 'Live heartbeat',
                 timeLeftMs: 0, status: isViolation ? 'violation' : (heartbeat.heartbeatMissing ? 'heartbeat-missing' : (heartbeat.face_detected === false ? 'warning' : (hasCamera ? 'active' : 'no-camera'))),
-                statusLabel: isViolation ? '🚨 Violation' : (heartbeat.heartbeatMissing ? '⚠️ Attempt found · heartbeat missing' : (heartbeat.face_detected === false ? '⚠️ Face check' : (hasCamera ? '🟢 Active · recent snapshot' : '🟢 Active · camera snapshot unavailable'))),
+                statusLabel: isViolation ? '🚨 Violation' : (heartbeat.heartbeatMissing ? '⚠️ Attempt found · heartbeat missing' : (heartbeat.face_detected === false ? '⚠️ Face check' : (hasCamera ? '🟢 Active · video available on demand' : '🟢 Active · camera snapshot unavailable'))),
                 statusClass: isViolation ? 'status-critical' : ((heartbeat.heartbeatMissing || !heartbeat.face_detected) ? 'status-pending' : 'status-active'),
                 startedAt: new Date(heartbeat.timestamp), user_id: heartbeat.student_id,
                 exam_id: heartbeat.exam_id, isPast: false, lastHeartbeat: heartbeat.timestamp
@@ -5375,7 +5393,7 @@ window.displayLiveFeed = function() {
         grid.innerHTML = `
             <div style="grid-column:1/-1; text-align:center; padding:60px; color:#94A3B8;">
                 <i class="fas fa-video-slash fa-3x" style="display:block; margin-bottom:16px;"></i>
-                <p>No active students to display</p>
+                <p>No active examination sessions to display</p>
             </div>
         `;
         renderLiveFeedPagination();
@@ -5385,18 +5403,20 @@ window.displayLiveFeed = function() {
     grid.innerHTML = pageData.map(item => {
         const log = item.log || {};
         const hasCamera = item.hasCamera;
-        
-        // Get image URL
+
+        // Stored still images belong to Past/Evidence only. Live cards open
+        // the existing WebRTC viewer and never present snapshots as video.
         let imageUrl = null;
-        if (log.snapshot_url) {
-            imageUrl = String(log.snapshot_url);
-        } else if (log.screenshot_data) {
-            imageUrl = String(log.screenshot_data).startsWith('data:') ?
-                String(log.screenshot_data) :
-                'data:image/jpeg;base64,' + String(log.screenshot_data);
+        if (item.isPast) {
+            if (log.snapshot_url) imageUrl = String(log.snapshot_url);
+            else if (log.screenshot_data) {
+                imageUrl = String(log.screenshot_data).startsWith('data:')
+                    ? String(log.screenshot_data)
+                    : 'data:image/jpeg;base64,' + String(log.screenshot_data);
+            }
+            if (imageUrl && !(/^https?:\/\//i.test(imageUrl) || /^data:image\/(?:jpeg|png|webp);base64,[a-z0-9+/=\s]+$/i.test(imageUrl))) imageUrl = null;
+            if (imageUrl) imageUrl = escapeAdminHtml(imageUrl);
         }
-        if (imageUrl && !(/^https?:\/\//i.test(imageUrl) || /^data:image\/(?:jpeg|png|webp);base64,[a-z0-9+/=\s]+$/i.test(imageUrl))) imageUrl = null;
-        if (imageUrl) imageUrl = escapeAdminHtml(imageUrl);
         
         // Use the data from the item object
         const studentName = escapeAdminHtml(item.studentName || 'Unknown Student');
@@ -5416,14 +5436,12 @@ window.displayLiveFeed = function() {
         
         // Camera status badge
         let cameraBadge = '';
-        if (imageUrl) {
-            cameraBadge = item.isPast
-                ? `<span class="overlay-badge camera-on">📁 Saved snapshot</span>`
-                : `<span class="overlay-badge camera-on">📷 Snapshot available</span>`;
+        if (item.isPast) {
+            cameraBadge = imageUrl
+                ? `<span class="overlay-badge camera-on">📁 Saved evidence</span>`
+                : `<span class="overlay-badge camera-off">📁 No saved snapshot</span>`;
         } else {
-            cameraBadge = item.isPast
-                ? `<span class="overlay-badge camera-off">📁 No saved snapshot</span>`
-                : `<span class="overlay-badge camera-off">📷 Preview on request</span>`;
+            cameraBadge = `<span class="overlay-badge camera-on">🎥 Live video on demand</span>`;
         }
         
         // Violation badge
@@ -5433,21 +5451,28 @@ window.displayLiveFeed = function() {
             violationBadge = `<span class="overlay-badge violation">${critical ? '🚨 CRITICAL' : '⚠️ Alert'}</span>`;
         }
         
-        // Camera image or placeholder
+        // Past mode displays stored still evidence. Live mode never does:
+        // it opens a real WebRTC stream from the active student's camera.
         let cameraContent = '';
-        if (imageUrl) {
+        if (item.isPast && imageUrl) {
             cameraContent = `
-                <img src="${escapeAdminHtml(imageUrl)}" 
-                     alt="Camera feed for ${safeStudentName}" 
-                     style="width:100%; height:250px; object-fit:cover;"
-                     onerror="this.parentElement.innerHTML='<div class=\\'no-camera\\' style=\\'display:flex; align-items:center; justify-content:center; height:250px; color:white; flex-direction:column; gap:12px; background:#1a1a2e;\\'><i class=\\'fas fa-camera-slash\\' style=\\'font-size:3rem; opacity:0.5;\\'></i><p>Image failed to load</p><p style=\\'font-size:0.8rem; opacity:0.6;\\'>Please check the URL</p></div>'">
+                <img src="${escapeAdminHtml(imageUrl)}"
+                     alt="Saved camera evidence for ${safeStudentName}"
+                     style="width:100%; height:250px; object-fit:cover;">
+            `;
+        } else if (item.isPast) {
+            cameraContent = `
+                <div class="no-camera">
+                    <i class="fas fa-camera-slash"></i>
+                    <p>No saved camera snapshot</p>
+                </div>
             `;
         } else {
             cameraContent = `
                 <div class="no-camera">
-                    <i class="fas fa-user-slash"></i>
-                    <p>No camera feed</p>
-                    <p style="font-size:0.8rem; opacity:0.6;">Student hasn't shared camera</p>
+                    <i class="fas fa-video"></i>
+                    <p>Live camera available</p>
+                    <p style="font-size:0.8rem; opacity:0.75;">Open the live video viewer to connect to this examination</p>
                 </div>
             `;
         }
@@ -5455,7 +5480,7 @@ window.displayLiveFeed = function() {
         // Actions
         const userId = String(log.student_id || '');
         const examId = Number(log.exam_id) || 0;
-        const openCameraHandler = escapeAdminHtml(`openCameraView(${JSON.stringify(userId)}, ${examId}, ${JSON.stringify(studentName)}, ${JSON.stringify(examName)})`);
+        const openCameraHandler = escapeAdminHtml(`openLiveCameraViewer(${JSON.stringify(userId)}, ${examId}, ${JSON.stringify(studentName)}, ${JSON.stringify(examName)})`);
         const pastResultHandler = escapeAdminHtml(`viewPastResult(${JSON.stringify(userId)}, ${examId})`);
         const violationsHandler = escapeAdminHtml(`viewViolations(${JSON.stringify(userId)}, ${examId})`);
         
@@ -5496,7 +5521,7 @@ window.displayLiveFeed = function() {
                     <div class="actions">
                         ${item.isPast
                             ? `<button class="btn-view-cam" onclick="viewPastSnapshot('${userId}', ${examId})" ${imageUrl ? '' : 'disabled'} title="${imageUrl ? 'Open saved snapshot' : 'No saved snapshot available'}"><i class="fas fa-image"></i> View Evidence</button>`
-                            : `<button class="btn-view-cam" onclick="${openCameraHandler}"><i class="fas fa-expand"></i> Request Live Preview</button>`}
+                            : `<button class="btn-view-cam" onclick="${openCameraHandler}"><i class="fas fa-video"></i> Open Live Video</button>`}
                         ${item.hasViolations ? `<button class="btn-alert" onclick="${violationsHandler}">🚨 Review alert</button>` : ''}
                     </div>
                 </div>
