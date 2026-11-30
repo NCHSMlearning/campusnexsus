@@ -6151,7 +6151,14 @@ window.nextQuestion = nextQuestion;
 // Submission
 window.submitExam = submitExam;
 document.addEventListener('cnseb:request-submit-exam', () => {
-    if (typeof submitExam === 'function') submitExam(true);
+    // Acknowledge immediately so CN-SEB knows the current exam page has a
+    // live submission handler before the asynchronous save/grade pipeline runs.
+    document.dispatchEvent(new Event('cnseb:submission-request-accepted'));
+    if (typeof submitExam === 'function') {
+        submitExam(true);
+    } else {
+        document.dispatchEvent(new Event('cnseb:exam-submission-failed'));
+    }
 });
 
 // Review & Flagging
