@@ -47,7 +47,7 @@ async function loadLecturerExamOptions(resetDependent){
     }
    }
    var matching=students.filter(function(x){return !prog.value||String(x.program||'').trim()===String(prog.value)});
-  var years=[...new Set(intakes.map(function(x){return String(x.intake_year||'').trim()}).concat(matching.map(function(x){return String(x.intake_year||'').trim()})).filter(function(x){return /^\\d{4}$/.test(x)}))].sort();
+  var years=[...new Set(intakes.map(function(x){return String(x.intake_year||'').trim()}).concat(matching.map(function(x){return String(x.intake_year||'').trim()})).filter(function(x){return /^\d{4}$/.test(x)}))].sort();
   year.innerHTML='<option value="">Select intake year</option>'+years.map(function(x){return '<option value="'+esc(x)+'">'+esc(x)+'</option>'}).join('');
   if(!years.length){var y=new Date().getFullYear();year.innerHTML+='<option value="'+y+'">'+y+'</option>'}
   if(selectedYear)year.value=selectedYear;else if(years.includes(String(new Date().getFullYear())))year.value=String(new Date().getFullYear());
