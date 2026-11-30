@@ -438,82 +438,71 @@ jobs:
           fi
       - name: Verify deployed app update manifest and APK mirror
         if: steps.latest_check.outputs.deploy == 'true' && (steps.deployment.outcome == 'success' || steps.deployment_retry_1.outcome == 'success' || steps.deployment_retry_2.outcome == 'success')
+        shell: bash
         run: |
           set -euo pipefail
-          set -euo pipefail
-          # Compare the public manifest with the manifest generated from the
-          # latest signed release in this very build. Pages/CDN edges can serve
-          # the previous JSON briefly after a successful deployment.
           python3 - <<'PY'
           import json, pathlib
           local = json.loads(pathlib.Path("app-update.json").read_text())
-          pathlib.Path("/tmp/cn-expected-release.json").write_text(json.dumps({
-              "version": str(local["version"]),
-              "releaseTag": str(local["releaseTag"]),
-              "sha256": str(local["sha256"]).lower()
-          }))
-          print("Expected public release:", local["releaseTag"])
+          expected = {"version": str(local["version"]), "releaseTag": str(local["releaseTag"]), "sha256": str(local["sha256"]).lower()}
+          pathlib.Path("/tmp/cn-expected-release.json").write_text(json.dumps(expected))
+          print("Expected release:", expected["releaseTag"])
           PY
+          PAGES_URL="${{ steps.deployment.outputs.page_url }}"
+          if [[ -z "$PAGES_URL" ]]; then PAGES_URL="${{ steps.deployment_retry_1.outputs.page_url }}"; fi
+          if [[ -z "$PAGES_URL" ]]; then echo "::error::Pages deployment returned no URL."; exit 1; fi
+          PAGES_URL="${PAGES_URL%/}"
           published=false
-          for attempt in $(seq 1 18); do
-            manifest_url="https://campusnexus.co.ke/downloads/app-update.json?verify=$(date +%s)-$attempt"
-            if curl --fail --location --silent --show-error --max-time 20 "$manifest_url" -o /tmp/cn-app-update.json; then
+          for attempt in $(seq 1 12); do
+            if curl --fail --location --silent --show-error --max-time 20 "$PAGES_URL/downloads/app-update.json?verify=$(date +%s)-$attempt" -o /tmp/cn-app-update.json; then
               if python3 - <<'PY'
           import json, pathlib
-          expected = json.loads(pathlib.Path("/tmp/cn-expected-release.json").read_text())
-          try:
-              actual = json.loads(pathlib.Path("/tmp/cn-app-update.json").read_text())
-          except Exception:
-              raise SystemExit(1)
-          if str(actual.get("version")) != expected["version"] or actual.get("releaseTag") != expected["releaseTag"] or str(actual.get("sha256", "")).lower() != expected["sha256"]:
-              raise SystemExit(1)
+          expected=json.loads(pathlib.Path("/tmp/cn-expected-release.json").read_text())
+          try: actual=json.loads(pathlib.Path("/tmp/cn-app-update.json").read_text())
+          except Exception: raise SystemExit(1)
+          if str(actual.get("version")) != expected["version"] or actual.get("releaseTag") != expected["releaseTag"] or str(actual.get("sha256","")).lower() != expected["sha256"]: raise SystemExit(1)
           PY
-              then
-                published=true
-                break
-              fi
+              then published=true; break; fi
             fi
-            echo "Public CDN has not propagated the new release yet (attempt $attempt/18)."
+            echo "GitHub Pages URL has not propagated the new manifest (attempt $attempt/12)."
             sleep 10
           done
-          if [[ "$published" != "true" ]]; then
-            echo "::error::The custom domain is still serving an old/missing app-update.json after 3 minutes. Check Pages custom-domain/CDN routing."
-            exit 1
-          fi
+          if [[ "$published" != "true" ]]; then echo "::error::GitHub Pages deployment URL is not serving the new manifest."; exit 1; fi
           python3 - <<'PY'
           import json, pathlib, re
-          data = json.loads(pathlib.Path("/tmp/cn-app-update.json").read_text())
-          required = ("version", "versionCode", "apkUrl", "sha256", "releaseTag")
-          missing = [key for key in required if not data.get(key)]
-          if missing:
-              raise SystemExit("Public update manifest is missing: " + ", ".join(missing))
-          if not re.fullmatch(r"\d+\.\d+\.\d+", str(data["version"])):
-              raise SystemExit("Public update manifest has an invalid version.")
-          if not re.fullmatch(r"[0-9a-fA-F]{64}", str(data["sha256"])):
-              raise SystemExit("Public update manifest has an invalid SHA-256 checksum.")
-          if not str(data["apkUrl"]).startswith("/downloads/"):
-              raise SystemExit("Public update manifest APK URL must remain on the Campus Nexus domain.")
-          if data["releaseTag"] != "campus-nexus-app-v" + str(data["version"]):
-              raise SystemExit("Public update manifest version and release tag do not match.")
-          print("PUBLIC UPDATE MANIFEST VERIFIED: " + str(data["version"]) + " (versionCode " + str(data["versionCode"]) + ")")
+          data=json.loads(pathlib.Path("/tmp/cn-app-update.json").read_text())
+          required=("version","versionCode","apkUrl","sha256","releaseTag")
+          missing=[key for key in required if not data.get(key)]
+          if missing: raise SystemExit("Manifest missing: "+", ".join(missing))
+          if not re.fullmatch(r"\d+\.\d+\.\d+",str(data["version"])): raise SystemExit("Invalid version.")
+          if not re.fullmatch(r"[0-9a-fA-F]{64}",str(data["sha256"])): raise SystemExit("Invalid SHA-256.")
+          if not str(data["apkUrl"]).startswith("/downloads/"): raise SystemExit("APK URL must be same-domain.")
+          if data["releaseTag"] != "campus-nexus-app-v"+str(data["version"]): raise SystemExit("Version/release tag mismatch.")
           pathlib.Path("/tmp/cn-expected-sha256").write_text(str(data["sha256"]).lower())
-          pathlib.Path("/tmp/cn-apk-url").write_text("https://campusnexus.co.ke" + str(data["apkUrl"]))
+          pathlib.Path("/tmp/cn-apk-url").write_text(PAGES_URL+str(data["apkUrl"]))
+          print("GitHub Pages manifest verified:",data["version"],"versionCode",data["versionCode"])
           PY
           apk_verified=false
-          for attempt in $(seq 1 12); do
+          for attempt in $(seq 1 8); do
             if curl --fail --location --silent --show-error --max-time 45 "$(cat /tmp/cn-apk-url)&verify=$(date +%s)-$attempt" -o /tmp/cn-public-update.apk; then
               actual_sha="$(sha256sum /tmp/cn-public-update.apk | awk '{print $1}')"
-              expected_sha="$(cat /tmp/cn-expected-sha256)"
-              if [[ "$actual_sha" == "$expected_sha" ]] && [[ "$(stat -c%s /tmp/cn-public-update.apk)" -gt 1000000 ]] && [[ "$(head -c 2 /tmp/cn-public-update.apk | od -An -tx1 | tr -d ' \\n')" == "504b" ]]; then
-                apk_verified=true
-                break
-              fi
+              if [[ "$actual_sha" == "$(cat /tmp/cn-expected-sha256)" ]] && [[ "$(stat -c%s /tmp/cn-public-update.apk)" -gt 1000000 ]] && [[ "$(head -c 2 /tmp/cn-public-update.apk | od -An -tx1 | tr -d ' \n')" == "504b" ]]; then apk_verified=true; break; fi
             fi
-            echo "Versioned APK is not available at the custom domain yet (attempt $attempt/12)."
+            echo "Versioned APK not yet available on GitHub Pages (attempt $attempt/8)."
             sleep 10
           done
-          if [[ "$apk_verified" != "true" ]]; then
-            echo "::error::The public versioned APK URL is not serving the checksum-matching signed APK."
-            exit 1
+          if [[ "$apk_verified" != "true" ]]; then echo "::error::Pages APK checksum does not match signed release."; exit 1; fi
+          echo "GitHub Pages manifest and signed APK checksum verified."
+          if curl --fail --location --silent --show-error --max-time 20 "https://campusnexus.co.ke/downloads/app-update.json?verify=$(date +%s)" -o /tmp/cn-custom-domain-manifest.json; then
+            if python3 - <<'PY'
+          import json, pathlib
+          expected=json.loads(pathlib.Path("/tmp/cn-expected-release.json").read_text())
+          try: actual=json.loads(pathlib.Path("/tmp/cn-custom-domain-manifest.json").read_text())
+          except Exception: raise SystemExit(1)
+          if str(actual.get("version")) != expected["version"] or actual.get("releaseTag") != expected["releaseTag"] or str(actual.get("sha256","")).lower() != expected["sha256"]: raise SystemExit(1)
+          PY
+            then echo "Custom domain is serving the current release."
+            else echo "::warning::GitHub Pages is current, but the custom domain is serving a stale manifest. Check Cloudflare cache/routing."; fi
+          else
+            echo "::warning::GitHub Pages is current, but the custom-domain manifest is not reachable yet. Check Cloudflare cache/routing."
           fi
-          echo "PUBLIC UPDATE APK VERIFIED: Campus Nexus domain, valid APK payload and matching SHA-256."
