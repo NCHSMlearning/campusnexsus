@@ -754,7 +754,9 @@ async function getOrCreateCurrentAttempt() {
 
     // Admin reset is a continuation of the same attempt.
     // Never wipe existing answers, flags or question position.
-    AppState.isContinuation = created.continuation === true || retakeRequestedByUrl === true;
+    // The server is authoritative: a stale retake URL may reopen an already-active
+    // attempt after the one-time reset token was consumed, but must not reset its timer.
+    AppState.isContinuation = created.continuation === true;
     AppState.isRetake = !!created.is_retake || AppState.isContinuation;
 
     if (retakeRequestedByUrl) {
