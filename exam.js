@@ -4715,10 +4715,13 @@ async function captureSnapshot() {
     const examName = AppState.examData ? AppState.examData.exam_name || AppState.examData.title || 'Exam' : 'Exam';
 
     let snapshotUrl = null;
+    let snapshotFilePath = null;
     try {
         const response = await fetch(base64Image);
         const blob = await response.blob();
-        const fileName = `snapshots/${AppState.studentId}/${AppState.examId}/${Date.now()}.jpg`;
+        // Storage RLS scopes each candidate to their own top-level folder.
+        // Keep the bucket private; lecturers receive short-lived signed URLs.
+        const fileName = `${AppState.studentId}/snapshots/${AppState.examId}/${Date.now()}.jpg`;
 
         const { error } = await sb.storage
             .from('proctoring')
@@ -4728,13 +4731,19 @@ async function captureSnapshot() {
                 upsert: false
             });
 
-        if (!error) {
-            const urlData = sb.storage
+        if (error) {
+            console.warn('[Proctoring] Snapshot upload failed:', error.message);
+        } else {
+            snapshotFilePath = fileName;
+            const { data: signedData, error: signedError } = await sb.storage
                 .from('proctoring')
-                .getPublicUrl(fileName);
-            snapshotUrl = urlData.publicUrl;
+                .createSignedUrl(fileName, 60 * 60);
+            if (signedError) console.warn('[Proctoring] Snapshot signing failed:', signedError.message);
+            else snapshotUrl = signedData?.signedUrl || null;
         }
-    } catch (uploadError) {}
+    } catch (uploadError) {
+        console.warn('[Proctoring] Snapshot capture/upload failed:', uploadError?.message || uploadError);
+    }
 
     try {
         const { error } = await sb.from('exam_proctoring_logs').insert({
@@ -4749,6 +4758,7 @@ async function captureSnapshot() {
             severity: eventType === 'multiple_faces_detected' ? 'critical' :
                 eventType === 'face_missing' ? 'warning' : 'info',
             snapshot_url: snapshotUrl,
+            file_path: snapshotFilePath,
             timestamp: new Date().toISOString(),
             is_read: false,
             device_info: navigator.userAgent,
