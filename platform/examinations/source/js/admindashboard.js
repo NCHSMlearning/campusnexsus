@@ -11285,7 +11285,7 @@ window.addEventListener('beforeunload', () => nchsmCloseAdminWebRTC(false));
 
 /* NCHSM LIVE CAMERA THUMBNAILS: independent WebRTC viewer per active card. */
 (function initNchsmCardLivePreviews() {
-    const peers = new Map(), channels = new Map(), pendingIce = new Map(), timers = new Map(), previewTimers = new Map();
+    const peers = new Map(), channels = new Map(), pendingIce = new Map(), timers = new Map(), previewTimers = new Map(), reconnectTimers = new Map();
     const streams = new Map(), activeCards = new Map();
     const offersInProgress = new Set();
     const prefix = 'nchsm-proctor-live';
@@ -11298,6 +11298,9 @@ window.addEventListener('beforeunload', () => nchsmCloseAdminWebRTC(false));
         const previewTimer = previewTimers.get(key);
         if (previewTimer) clearTimeout(previewTimer);
         previewTimers.delete(key);
+        const reconnectTimer = reconnectTimers.get(key);
+        if (reconnectTimer) clearTimeout(reconnectTimer);
+        reconnectTimers.delete(key);
         const pc = peers.get(key);
         if (pc) { try { pc.close(); } catch (_) {} }
         peers.delete(key);
@@ -11489,10 +11492,33 @@ window.addEventListener('beforeunload', () => nchsmCloseAdminWebRTC(false));
                         const retryTimer = timers.get(key);
                         if (retryTimer) clearTimeout(retryTimer);
                         timers.delete(key);
+                        const reconnectTimer = reconnectTimers.get(key);
+                        if (reconnectTimer) clearTimeout(reconnectTimer);
+                        reconnectTimers.delete(key);
                     }
-                    if (pc.connectionState === 'failed') {
-                        const placeholder = card.querySelector('.nchsm-card-camera-placeholder');
-                        if (placeholder) { placeholder.style.display = 'flex'; const p = placeholder.querySelector('p'); if (p) p.textContent = 'Connection failed — check camera/network'; }
+                    if (['failed', 'disconnected'].includes(pc.connectionState) && !reconnectTimers.has(key)) {
+                        const targetCard = activeCards.get(key) || card;
+                        const placeholder = targetCard.querySelector('.nchsm-card-camera-placeholder');
+                        if (placeholder) {
+                            placeholder.style.display = 'flex';
+                            const p = placeholder.querySelector('p');
+                            if (p) p.textContent = 'Camera connection interrupted — reconnecting…';
+                        }
+                        // A disconnected ICE path can recover on its own; allow
+                        // a short grace period before replacing the peer/channel.
+                        const delay = pc.connectionState === 'failed' ? 2500 : 5000;
+                        const reconnectTimer = setTimeout(() => {
+                            reconnectTimers.delete(key);
+                            if (peers.get(key) !== pc ||
+                                !['failed', 'disconnected'].includes(pc.connectionState)) return;
+                            const cardToRestart = activeCards.get(key) || targetCard;
+                            stop(key);
+                            if (cardToRestart?.isConnected) {
+                                delete cardToRestart.dataset.nchsmPreviewStarted;
+                                start(cardToRestart);
+                            }
+                        }, delay);
+                        reconnectTimers.set(key, reconnectTimer);
                     }
                     console.info('📡 Admin camera peer state:', key, pc.connectionState,
                         'ICE:', pc.iceConnectionState, 'signaling:', pc.signalingState);
