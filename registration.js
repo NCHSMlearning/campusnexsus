@@ -2058,18 +2058,25 @@ document.getElementById('register-form').addEventListener('submit', async functi
                     const uploadPromise = sb.storage
                         .from('user-documents')
                         .upload(docPath, file, { upsert: true })
-                        .then(() => {
+                        .then(async uploadResult => {
+                            if (uploadResult.error) throw uploadResult.error;
                             console.log(`✅ ${docType} document uploaded`);
-                            return sb.from('user_documents')
+                            const { error: metadataError } = await sb.from('user_documents')
                                 .insert({
                                     user_id: userId,
+                                    institution_id: resolvedInstitutionContext?.institution_id || null,
                                     document_type: docType,
                                     file_path: docPath,
                                     file_name: file.name,
                                     upload_date: new Date().toISOString()
                                 });
+                            if (metadataError) throw metadataError;
+                            return true;
                         })
-                        .catch(err => console.error(`❌ Failed to upload ${docType}:`, err));
+                        .catch(err => {
+                            console.error(`❌ Failed to upload or register ${docType}:`, err);
+                            return false;
+                        });
                     uploadPromises.push(uploadPromise);
                 }
             }
