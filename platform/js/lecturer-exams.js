@@ -534,7 +534,7 @@ const FROM_ADDRESS =
                     const { data, error } = await sb.from('program_intakes')
                         .select('intake_year').eq('institution_id', institutionId).in('program_id', ids);
                     if (error) throw error;
-                    (data || []).forEach(row => { const value = String(row.intake_year || '').trim(); if (/^\\d{4}$/.test(value)) years.add(value); });
+                    (data || []).forEach(row => { const value = String(row.intake_year || '').trim(); if (/^\d{4}$/.test(value)) years.add(value); });
                 }
                 let studentsQuery = sb.from('consolidated_user_profiles_table')
                     .select('intake_year').eq('institution_id', institutionId).eq('role', 'student')
@@ -542,11 +542,11 @@ const FROM_ADDRESS =
                 if (program) studentsQuery = studentsQuery.eq('program', program);
                 const { data: students, error: studentError } = await studentsQuery;
                 if (studentError) throw studentError;
-                (students || []).forEach(row => { const value = String(row.intake_year || '').trim(); if (/^\\d{4}$/.test(value)) years.add(value); });
+                (students || []).forEach(row => { const value = String(row.intake_year || '').trim(); if (/^\d{4}$/.test(value)) years.add(value); });
             } catch (error) {
                 console.warn('[Lecturer exams] Intake year catalogue lookup failed:', error.message);
             }
-            if (previous && /^\\d{4}$/.test(String(previous))) years.add(String(previous));
+            if (previous && /^\d{4}$/.test(String(previous))) years.add(String(previous));
             const sorted = [...years].sort((a,b) => Number(b) - Number(a));
             el.innerHTML = '<option value="">-- Select Intake Year --</option>' +
                 sorted.map(year => '<option value="' + this.esc(year) + '">' + this.esc(year) + '</option>').join('');
