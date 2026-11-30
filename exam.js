@@ -4839,51 +4839,60 @@ async function checkAttendanceBeforeSubmit() {
 async function markExamAttendance(status) {
     try {
         const today = new Date().toDateString();
-        
-        const { data: existing, error: checkError } = await sb
-            .from('exam_attendance')
-            .select('*')
-            .eq('student_id', AppState.studentId)
-            .eq('exam_id', parseInt(AppState.examId))
-            .eq('date', today)
-            .single();
-
+        const now = new Date().toISOString();
         const studentName = AppState.studentProfile ? AppState.studentProfile.full_name || 'Unknown' : 'Unknown';
         const studentReg = AppState.studentProfile ? AppState.studentProfile.student_id || 'N/A' : 'N/A';
 
-        if (existing) {
-            const { error: updateError } = await sb
-                .from('exam_attendance')
-                .update({
-                    status: status,
-                    submission_time: status === 'completed' ? new Date().toISOString() : existing.submission_time,
-                    updated_at: new Date().toISOString()
-                })
-                .eq('id', existing.id);
+        // Insert once using the table's unique (student_id, exam_id, date)
+        // key. ON CONFLICT DO NOTHING prevents simultaneous tabs/retries
+        // from producing duplicate-key 500 errors.
+        const { data: inserted, error: insertError } = await sb
+            .from('exam_attendance')
+            .upsert({
+                student_id: AppState.studentId,
+                exam_id: parseInt(AppState.examId),
+                student_name: studentName,
+                student_reg_number: studentReg,
+                status,
+                date: today,
+                sign_in_time: now,
+                submission_time: status === 'completed' ? now : null
+            }, {
+                onConflict: 'student_id,exam_id,date',
+                ignoreDuplicates: true
+            })
+            .select('id')
+            .maybeSingle();
 
-            if (updateError) throw updateError;
-            return existing.id;
-        } else {
-            const { data: newRecord, error: insertError } = await sb
-                .from('exam_attendance')
-                .insert({
-                    student_id: AppState.studentId,
-                    exam_id: parseInt(AppState.examId),
-                    student_name: studentName,
-                    student_reg_number: studentReg,
-                    status: status,
-                    date: today,
-                    sign_in_time: new Date().toISOString(),
-                    submission_time: status === 'completed' ? new Date().toISOString() : null
-                })
-                .select()
-                .single();
+        if (insertError) throw insertError;
+        if (inserted?.id) return inserted.id;
 
-            if (insertError) throw insertError;
-            return newRecord.id;
-        }
+        // The row already existed. Preserve its original sign-in time while
+        // updating the status without racing a second INSERT.
+        const { data: existing, error: readError } = await sb
+            .from('exam_attendance')
+            .select('id,submission_time')
+            .eq('student_id', AppState.studentId)
+            .eq('exam_id', parseInt(AppState.examId))
+            .eq('date', today)
+            .maybeSingle();
+
+        if (readError) throw readError;
+        if (!existing?.id) throw new Error('Attendance row could not be retrieved after conflict-safe upsert.');
+
+        const { error: updateError } = await sb
+            .from('exam_attendance')
+            .update({
+                status,
+                submission_time: status === 'completed' ? now : existing.submission_time,
+                updated_at: now
+            })
+            .eq('id', existing.id);
+
+        if (updateError) throw updateError;
+        return existing.id;
     } catch (e) {
-        console.error('Error marking attendance:', e);
+        console.error('Error marking exam attendance:', e);
         throw e;
     }
 }
