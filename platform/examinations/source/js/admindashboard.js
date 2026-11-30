@@ -8546,7 +8546,7 @@ window.publishApprovedAssessment = async function(examId) {
                     ...legacyRows.map(x => String(x.intake_month || '').trim())
                 ].filter(Boolean))];
                 months.forEach(month => {
-                    if (![...intakeMonth.options].some(option => option.value.toLowerCase() === month.toLowerCase())) {
+                    if (!Array.from(intakeMonth.options || []).some(option => String(option.value).toLowerCase() === month.toLowerCase())) {
                         intakeMonth.add(new Option(month, month));
                     }
                 });
@@ -8623,10 +8623,14 @@ window.publishApprovedAssessment = async function(examId) {
         }
         // Preserve existing values even when their legacy value is not in the current dropdown list.
         const ensureOption = (id, value) => {
-            const select=byId(id); if(!select || value===undefined || value===null || value==='') return;
-            const text=String(value);
-            if(![...select.options].some(option=>option.value===text)) select.add(new Option(text,text));
-            select.value=text;
+            const select = byId(id);
+            if (!select || value === undefined || value === null || value === '') return;
+            const text = String(value);
+            if (select.tagName === 'SELECT') {
+                const options = Array.from(select.options || []);
+                if (!options.some(option => option.value === text)) select.add(new Option(text, text));
+            }
+            select.value = text;
         };
         if (exam) {
             ensureOption('examType',exam.exam_type || 'EXAM');
