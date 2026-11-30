@@ -5240,7 +5240,8 @@ window.loadLiveFeed = async function() {
 
         if (latestByPair.size === 0) {
             liveFeedData = [];
-            gridDiv.innerHTML = '<div class="no-results" style="grid-column:1/-1;text-align:center;padding:55px 20px;color:#64748b;"><i class="fas fa-video-slash" style="font-size:2.4rem;display:block;margin-bottom:14px;"></i><p style="font-weight:700;">No students currently active</p><p style="font-size:.9rem;">No recent heartbeat or active attempt was found. If a student is sitting an exam, check the exam session and database permissions.</p></div>';
+            liveFeedPage = 1;
+            gridDiv.innerHTML = '<div class="no-results" style="grid-column:1/-1;text-align:center;padding:55px 20px;color:#64748b;"><i class="fas fa-video-slash" style="font-size:2.4rem;display:block;margin-bottom:14px;"></i><p style="font-weight:700;">No active examination sessions right now</p><p style="font-size:.9rem;">Students appear here only while an exam session is sending a current heartbeat. Historical snapshots and completed sessions are shown in the Past view, never as live candidates.</p></div>';
             loadingDiv.style.display = 'none';
             statsDiv.style.display = 'flex';
             ['liveFeedCount','liveFeedWithCamera','liveFeedNoCamera','liveFeedViolations','liveFeedBadge'].forEach(id => { const el=document.getElementById(id); if(el) el.textContent='0'; });
@@ -5345,16 +5346,18 @@ window.loadLiveFeed = async function() {
         loadingDiv.style.display = 'block';
         loadingDiv.style.color = '#DC2626';
         loadingDiv.innerHTML = '❌ ' + String(error.message || error) + '<br><small>Live camera list requires readable exam_heartbeats rows and current student sessions.</small>';
-        if (!isAutoRefresh) {
-            liveFeedData = [];
-            gridDiv.innerHTML = '';
-        }
+        // Fail closed: never leave old or Past-view snapshots visible as
+        // if they were current live candidates when a live refresh fails.
+        liveFeedData = [];
+        liveFeedPage = 1;
+        gridDiv.innerHTML = '<div class="no-results" style="grid-column:1/-1;text-align:center;padding:40px 18px;color:#64748b;"><i class="fas fa-triangle-exclamation" style="font-size:2rem;display:block;margin-bottom:12px;"></i><p style="font-weight:700;">Live monitoring could not refresh</p><p style="font-size:.9rem;">No cached snapshots are being shown as live. Retry after checking the session connection.</p></div>';
     }
 };
 
 window.refreshLiveFeed = function() {
-        loadLiveFeed();
-        showToast('Refreshing camera feeds...', 'info');
+        if (liveFeedViewMode === 'past') loadPastStudents();
+        else loadLiveFeed();
+        showToast(liveFeedViewMode === 'past' ? 'Refreshing saved evidence...' : 'Refreshing active exam sessions...', 'info');
     };
 
 
@@ -5642,7 +5645,14 @@ let filteredLiveFeedData = [];
 // ========== SET VIEW MODE ==========
 window.setLiveFeedView = function(mode) {
     liveFeedViewMode = mode;
-    
+    // Never carry saved Past evidence into the Live view.
+    liveFeedData = [];
+    liveFeedPage = 1;
+    const grid = document.getElementById('liveFeedGrid');
+    const stats = document.getElementById('liveFeedStats');
+    if (grid) grid.replaceChildren();
+    if (stats) stats.style.display = 'none';
+
     // Update toggle buttons
     const liveBtn = document.getElementById('liveViewBtn');
     const pastBtn = document.getElementById('pastViewBtn');
