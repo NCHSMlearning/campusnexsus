@@ -385,6 +385,9 @@
     editForm.noValidate=true;
     const formSections=[...editForm.querySelectorAll(':scope > .ia-users-edit-section')];
     
+    const historySection=formSections.find(section=>section.querySelector('#iaUsersAcademicHistory'))||null;
+    const accessSection=formSections.find(section=>section.classList.contains('ia-users-access-section'))||null;
+    const ordinarySections=formSections.filter(section=>section!==historySection&&section!==accessSection);
     const documentSection=ordinarySections[3]||null;
     if(documentSection){
       const documentHost=document.createElement('div');documentHost.className='ia-users-document-host';
@@ -392,9 +395,6 @@
       documentSection.append(documentHeading,documentHost);
       renderUserDocuments(documentHost,u).catch(error=>{documentHost.textContent=error.message||'Unable to load uploaded files.';});
     }
-    const historySection=formSections.find(section=>section.querySelector('#iaUsersAcademicHistory'))||null;
-    const accessSection=formSections.find(section=>section.classList.contains('ia-users-access-section'))||null;
-    const ordinarySections=formSections.filter(section=>section!==historySection&&section!==accessSection);
     const stageDefinitions=[
       {title:'Personal Information',sub:'Identity and personal details',icon:'fa-user'},
       {title:'Guardian & Contact',sub:'Emergency and family contacts',icon:'fa-address-book'},
