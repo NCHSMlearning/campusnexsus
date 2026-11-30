@@ -111,3 +111,14 @@ test('Windows Meta shell-switch shortcuts are blocked when delivered to the Elec
   assert.match(main, /input\.meta && \['tab','escape','d','e','l','r','m','i','s','x'\]/);
   assert.match(main, /Windows-reserved shortcuts still require an institution-managed kiosk policy/);
 });
+
+
+test('CN-SEB exit waits for the exam page to acknowledge the submission request and remains retryable', () => {
+  const preload = read('secure-exam-browser/src/preload.js');
+  const exam = read('exam.js');
+  assert.match(preload, /cnseb:submission-request-accepted/);
+  assert.match(preload, /did not respond to the submission request/);
+  assert.match(preload, /Your exam remains open and your saved answers are preserved/);
+  assert.match(exam, /cnseb:submission-request-accepted/);
+  assert.match(exam, /cnseb:exam-submission-failed/);
+});
