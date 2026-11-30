@@ -150,6 +150,11 @@ Deno.serve(async (req: Request) => {
     const adminEmail = [institution.admin_email, institution.contact_email]
       .map(value => String(value || "").trim().toLowerCase())
       .find(validEmail) || "";
+    // Applicant-facing account-created emails use the dedicated exam login URL.
+    // The account is still pending approval, so the email clearly explains that
+    // access becomes available only after the institution approves the account.
+    const examLoginUrl = "https://campusnexus.co.ke/examlogin.html";
+    // Institution administrators continue to receive the institution portal link.
     const reviewUrl = "https://campusnexus.co.ke/platform/login";
     const programOrDepartment = role === "student"
       ? String(profile.program || authUser.user_metadata?.program || "Not provided")
@@ -177,7 +182,10 @@ Deno.serve(async (req: Request) => {
               <tr><td style="padding:9px;border-bottom:1px solid #edf1f5;color:#718096">${role === "student" ? "Student ID" : "Staff ID"}</td><td style="padding:9px;border-bottom:1px solid #edf1f5">${esc(identifier)}</td></tr>
               <tr><td style="padding:9px;border-bottom:1px solid #edf1f5;color:#718096">${role === "student" ? "Programme" : "Department"}</td><td style="padding:9px;border-bottom:1px solid #edf1f5">${esc(programOrDepartment)}</td></tr>
             </table>
-            <p style="margin:22px 0 0;font-size:12px;color:#718096">If email verification is requested on the registration page, please complete that step as well.</p>
+            <div style="text-align:center;margin:24px 0 18px">
+              <a href="${esc(examLoginUrl)}" style="display:inline-block;padding:14px 24px;border-radius:10px;background:#0b4562;color:#fff;text-decoration:none;font-weight:bold;font-size:14px">Open Exam Login &rarr;</a>
+            </div>
+            <p style="margin:0;font-size:12px;line-height:1.7;color:#718096;text-align:center">Your account is currently pending institutional approval. You can use the Exam Login page after your institution approves and activates your account. If email verification is requested on the registration page, please complete that step as well.</p>
           </div>
           <div style="padding:16px 30px;background:#f8fafc;color:#7b8b9a;font-size:11px">Campus Nexus · Secure institution registration</div>
         </div>
