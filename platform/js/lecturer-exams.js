@@ -323,7 +323,7 @@ const FROM_ADDRESS =
             if (term) return 'term ' + Number(term[1]);
             const block = raw.match(/\\bblock\\s*0*(\\d+)/) || raw.match(/^b(?:lock)?0*(\\d+)$/);
             if (block) return 'block ' + Number(block[1]);
-            return raw.replace(/[_-]+/g, ' ').replace(/\\s+/g, ' ').trim();
+            return raw.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
         },
 
         async getNotificationStudents(target, exam = null) {
