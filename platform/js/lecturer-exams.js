@@ -406,7 +406,7 @@ const FROM_ADDRESS =
             await this.resolveId();
             try { await this.resolveInstitutionId(); }
             catch (institutionError) { console.error('Lecturer institution resolution failed:', institutionError); this.notify('Could not verify your institution. Student and exam data will remain unavailable until your account is linked.', 'error'); }
-            this.populateForm();
+            await this.populateForm();
             this.bind();
 
             await Promise.allSettled([
@@ -456,146 +456,143 @@ const FROM_ADDRESS =
         // FORM POPULATION
         // --------------------------------------------------------
 
-        populateForm() {
+        async populateForm() {
             const p = this.profile();
-            const program = p.program || p.department || '';
+            const assignedProgram = p.program || p.department || '';
+            const programEl = this.firstEl(['exam_program', 'examProgram']);
+            const sb = this.sb();
+            const institutionId = this.institutionId || p.institution_id;
 
-            const programEl = this.firstEl([
-                'exam_program',
-                'examProgram'
-            ]);
-
-            if (programEl) {
-                if (program) {
-                    const existing = Array.from(programEl.options)
-                        .find(o => o.value === program);
-
-                    if (existing) {
-                        programEl.value = program;
-                    } else {
-                        programEl.innerHTML =
-                            '<option value="' + this.esc(program) + '">' +
-                            this.esc(program) +
-                            '</option>';
-                        programEl.value = program;
-                    }
-
-                    programEl.disabled = true;
-                } else if (programEl.options.length <= 1) {
-                    programEl.innerHTML =
-                        '<option value="">-- Select Program --</option>' +
-                        STATIC_PROGRAMS.map(x =>
-                            '<option value="' + this.esc(x.value) + '">' +
-                            this.esc(x.label) +
-                            '</option>'
+            // Load programme options from this institution's live catalogue.
+            if (programEl && sb && institutionId) {
+                try {
+                    const { data, error } = await sb.from('programs')
+                        .select('program_code,program_name,status')
+                        .eq('institution_id', institutionId)
+                        .eq('status', 'active')
+                        .order('program_code');
+                    if (error) throw error;
+                    const rows = data || [];
+                    const current = programEl.value || assignedProgram;
+                    const unique = new Map();
+                    rows.forEach(row => {
+                        const code = String(row.program_code || '').trim();
+                        if (code && !unique.has(code)) unique.set(code, row.program_name || code);
+                    });
+                    if (assignedProgram && !unique.has(assignedProgram)) unique.set(assignedProgram, assignedProgram);
+                    programEl.innerHTML = '<option value="">-- Select Programme --</option>' +
+                        [...unique.entries()].map(([code, name]) =>
+                            '<option value="' + this.esc(code) + '">' + this.esc(code + (name && name !== code ? ' — ' + name : '')) + '</option>'
                         ).join('');
+                    if (current && unique.has(current)) programEl.value = current;
+                    programEl.disabled = false;
+                } catch (error) {
+                    console.warn('[Lecturer exams] Programme catalogue lookup failed:', error.message);
+                    // Keep existing configured options; do not invent programmes.
+                    if (assignedProgram && !Array.from(programEl.options || []).some(o => o.value === assignedProgram)) {
+                        programEl.add(new Option(assignedProgram, assignedProgram));
+                    }
                 }
+            } else if (programEl && assignedProgram) {
+                programEl.value = assignedProgram;
             }
 
-            this.populateIntakeYears();
-            this.populateBlocks();
+            await this.populateIntakeYears();
+            await this.populateIntakeMonths();
+            await this.populateBlocks();
             this.bindDynamicProgramEvents();
             this.updateNotificationTargetVisibility();
 
             const dateEl = this.firstEl(['exam_date', 'examDate']);
-
-            if (dateEl && !dateEl.value) {
-                dateEl.value = this.kenyaDateInput(7);
-            }
-
-            const duration = this.firstEl([
-                'exam_duration_minutes',
-                'examDurationMinutes'
-            ]);
-
+            if (dateEl && !dateEl.value) dateEl.value = this.kenyaDateInput(7);
+            const duration = this.firstEl(['exam_duration_minutes', 'examDurationMinutes']);
             if (duration && !duration.value) duration.value = '120';
-
             const outOf = this.$('exam_out_of');
             if (outOf && !outOf.value) outOf.value = '100';
-
             const pass = this.$('exam_pass_mark');
             if (pass && !pass.value) pass.value = '50';
-
             const fee = this.$('exam_min_fee');
             if (fee && !fee.value) fee.value = '0';
         },
 
-        populateIntakeYears() {
-            const el = this.firstEl([
-                'exam_intake',
-                'examIntake'
-            ]);
-
+        async populateIntakeYears(selectedValue = '') {
+            const el = this.firstEl(['exam_intake', 'examIntake']);
             if (!el) return;
-
-            const current = new Date().getFullYear();
-            const existing = el.value;
-
-            if (el.options.length <= 1) {
-                el.innerHTML = '<option value="">-- Select --</option>';
-
-                for (let y = current - 2; y <= current + 3; y++) {
-                    el.insertAdjacentHTML(
-                        'beforeend',
-                        '<option value="' + y + '">' + y + '</option>'
-                    );
+            const sb = this.sb(), institutionId = this.institutionId || this.profile()?.institution_id;
+            const program = this.value(['exam_program', 'examProgram']) || this.profile()?.program || this.profile()?.department || '';
+            const previous = selectedValue || el.value;
+            const years = new Set();
+            try {
+                if (!sb || !institutionId) throw new Error('Institution database context unavailable');
+                let intakeQuery = sb.from('programs').select('id,program_code')
+                    .eq('institution_id', institutionId);
+                if (program) intakeQuery = intakeQuery.eq('program_code', program);
+                const { data: programs, error: programError } = await intakeQuery;
+                if (programError) throw programError;
+                const ids = (programs || []).map(row => row.id).filter(Boolean);
+                if (ids.length) {
+                    const { data, error } = await sb.from('program_intakes')
+                        .select('intake_year').eq('institution_id', institutionId).in('program_id', ids);
+                    if (error) throw error;
+                    (data || []).forEach(row => { const value = String(row.intake_year || '').trim(); if (/^\\d{4}$/.test(value)) years.add(value); });
                 }
+                let studentsQuery = sb.from('consolidated_user_profiles_table')
+                    .select('intake_year').eq('institution_id', institutionId).eq('role', 'student')
+                    .not('intake_year', 'is', null).limit(10000);
+                if (program) studentsQuery = studentsQuery.eq('program', program);
+                const { data: students, error: studentError } = await studentsQuery;
+                if (studentError) throw studentError;
+                (students || []).forEach(row => { const value = String(row.intake_year || '').trim(); if (/^\\d{4}$/.test(value)) years.add(value); });
+            } catch (error) {
+                console.warn('[Lecturer exams] Intake year catalogue lookup failed:', error.message);
             }
-
-            if (existing) el.value = existing;
+            if (previous && /^\\d{4}$/.test(String(previous))) years.add(String(previous));
+            const sorted = [...years].sort((a,b) => Number(b) - Number(a));
+            el.innerHTML = '<option value="">-- Select Intake Year --</option>' +
+                sorted.map(year => '<option value="' + this.esc(year) + '">' + this.esc(year) + '</option>').join('');
+            if (previous && years.has(String(previous))) el.value = String(previous);
         },
 
-        async populateBlocks() {
-            const el = this.firstEl(['exam_block_term', 'examBlockTerm']);
+        async populateIntakeMonths(selectedValue = '') {
+            const el = this.$('exam_intake_month');
             if (!el) return;
-            const existing = el.value;
-            const sb = this.sb();
+            const sb = this.sb(), institutionId = this.institutionId || this.profile()?.institution_id;
             const program = this.value(['exam_program', 'examProgram']) || this.profile()?.program || this.profile()?.department || '';
-            let periods = [], structure = null, hasCanonicalProgram = false;
+            const previous = selectedValue || el.value;
+            const months = new Map();
+            const addMonth = value => {
+                const raw = String(value || '').trim();
+                if (!raw) return;
+                const key = raw.toLowerCase();
+                if (!months.has(key)) months.set(key, raw);
+            };
             try {
-                if (sb && program && this.institutionId) {
-                    const { data: programRow, error: programError } = await sb.from('programs')
-                        .select('id,structure_type').eq('program_code', program).eq('institution_id', this.institutionId).maybeSingle();
-                    if (programError) throw programError;
-                    hasCanonicalProgram = !!programRow?.id;
-                    if (window.CampusAcademicStructure && hasCanonicalProgram) {
-                        structure = await window.CampusAcademicStructure.resolve(sb, this.institutionId, program);
-                    }
-                    if (structure?.periods?.length) {
-                        periods = structure.periods.map(x => x.name);
-                    } else if (programRow?.id) {
-                        const { data, error } = await sb.from('program_blocks').select('block_name')
-                            .eq('program_id', programRow.id).eq('institution_id', this.institutionId)
-                            .eq('status', 'active').order('block_sequence');
-                        if (error) throw error;
-                        periods = (data || []).map(x => x.block_name).filter(Boolean);
-                    }
-                    if (!periods.length) {
-                        const { data, error } = await sb.from('units_catalog').select('block')
-                            .eq('institution_id', this.institutionId).eq('program', program)
-                            .eq('status', 'active').limit(3000);
-                        if (error) throw error;
-                        periods = (data || []).map(x => x.block).filter(Boolean);
-                    }
-                    const type = structure?.type || programRow?.structure_type || 'Block';
-                    const singular = type.toLowerCase();
-                    const label = this.$('exam_block_label');
-                    const hint = this.$('exam_block_hint');
-                    if (label) label.textContent = type;
-                    if (hint) hint.textContent = 'Select a programme ' + singular + ' from its institution curriculum.';
-                    el.setAttribute('aria-label', type);
+                if (!sb || !institutionId) throw new Error('Institution database context unavailable');
+                let q = sb.from('programs').select('id,program_code').eq('institution_id', institutionId);
+                if (program) q = q.eq('program_code', program);
+                const { data: programs, error: pError } = await q;
+                if (pError) throw pError;
+                const ids = (programs || []).map(row => row.id).filter(Boolean);
+                if (ids.length) {
+                    const { data, error } = await sb.from('program_intakes')
+                        .select('intake_month').eq('institution_id', institutionId).in('program_id', ids);
+                    if (error) throw error;
+                    (data || []).forEach(row => addMonth(row.intake_month));
                 }
+                let sq = sb.from('consolidated_user_profiles_table')
+                    .select('intake_month').eq('institution_id', institutionId).eq('role', 'student').limit(10000);
+                if (program) sq = sq.eq('program', program);
+                const { data: students, error: sError } = await sq;
+                if (sError) throw sError;
+                (students || []).forEach(row => addMonth(row.intake_month));
             } catch (error) {
-                console.warn('[Lecturer exams] Institution academic period lookup failed:', error.message);
+                console.warn('[Lecturer exams] Intake month catalogue lookup failed:', error.message);
             }
-            if (!periods.length && !hasCanonicalProgram) periods = STATIC_BLOCKS;
-            periods = [...new Set(periods.map(String))].sort((a,b) => a.localeCompare(b, undefined, {numeric:true}));
-            const type = structure?.type || 'Block';
-            el.innerHTML = '<option value="">' + (periods.length ? '-- Select ' + type.toLowerCase() + ' --' : 'No academic periods configured') + '</option>' + periods.map(b =>
-                '<option value="' + this.esc(b) + '">' + this.esc(b) + '</option>'
-            ).join('');
-            if (existing && !periods.includes(existing)) el.add(new Option(existing, existing));
-            if (existing) el.value = existing;
+            addMonth(previous);
+            const ordered = [...months.values()].sort((a,b) => a.localeCompare(b, undefined, {numeric:true}));
+            el.innerHTML = '<option value="">All months / not specified</option>' +
+                ordered.map(month => '<option value="' + this.esc(month) + '">' + this.esc(month) + '</option>').join('');
+            if (previous) el.value = previous;
         },
 
         bindDynamicProgramEvents() {
@@ -605,7 +602,13 @@ const FROM_ADDRESS =
             const intakeMonth = this.$('exam_intake_month');
 
             const onFilterChange = async () => {
-                if (program && program === document.activeElement) await this.populateBlocks();
+                if (program && program === document.activeElement) {
+                    if (intake) intake.value = '';
+                    if (intakeMonth) intakeMonth.value = '';
+                    await this.populateIntakeYears();
+                    await this.populateIntakeMonths();
+                    await this.populateBlocks();
+                }
                 await this.loadClasses();
                 const input = this.$('createCourseSearchInput');
                 this.searchCourses(input ? input.value : '');
@@ -2088,14 +2091,23 @@ const FROM_ADDRESS =
             setValue(['exam_start_time', 'examStartTime'], ex.exam_start_time || '');
             setValue(['exam_deadline'], ex.marks_entry_deadline || '');
             setValue(['exam_link', 'examLink'], ex.exam_link || ex.online_link || '');
+            const program = this.firstEl(['exam_program', 'examProgram']);
+            const selectedProgram = ex.target_program || ex.program_type || '';
+            if (program) {
+                if (selectedProgram && !Array.from(program.options || []).some(option => option.value === selectedProgram)) {
+                    program.add(new Option(selectedProgram, selectedProgram));
+                }
+                program.value = selectedProgram;
+            }
+
+            // Populate each cohort dropdown from this institution's configured
+            // programme/intake records before restoring the assessment values.
+            await this.populateIntakeYears(ex.intake_year || '');
+            await this.populateIntakeMonths(ex.intake_month || '');
+            await this.populateBlocks();
             setValue(['exam_intake', 'examIntake'], ex.intake_year || '');
             setValue(['exam_intake_month'], ex.intake_month || '');
             setValue(['exam_block_term', 'examBlockTerm'], ex.block_term || ex.block || '');
-
-            const program = this.firstEl(['exam_program', 'examProgram']);
-            if (program) {
-                program.value = ex.target_program || ex.program_type || '';
-            }
 
             await this.loadClasses();
 
