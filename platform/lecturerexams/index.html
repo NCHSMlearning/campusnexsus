@@ -574,17 +574,20 @@
                                 <option value="closed">Closed</option>
                             </select>
                         </label>
-                        <label class="lecturer-edit-field">Program
-                            <input id="lecturerEditProgram" type="text" maxlength="120">
+                        <label class="lecturer-edit-field">Programme
+                            <select id="lecturerEditProgram" required><option value="">Loading programmes...</option></select>
                         </label>
                         <label class="lecturer-edit-field">Unit code
                             <input id="lecturerEditUnitCode" type="text" maxlength="80">
                         </label>
                         <label class="lecturer-edit-field">Intake year
-                            <input id="lecturerEditIntake" type="text" maxlength="20">
+                            <select id="lecturerEditIntake"><option value="">Select intake year</option></select>
+                        </label>
+                        <label class="lecturer-edit-field">Intake month
+                            <select id="lecturerEditIntakeMonth"><option value="">All months / not specified</option></select>
                         </label>
                         <label class="lecturer-edit-field">Block / Semester
-                            <input id="lecturerEditBlock" type="text" maxlength="50">
+                            <select id="lecturerEditBlock"><option value="">Select academic period</option></select>
                         </label>
                     </div>
                     <div class="lecturer-edit-section-title"><i class="fas fa-calendar-alt"></i> Schedule and marks</div>
@@ -628,9 +631,12 @@
             </div>
         </div>
         <style>
-            .lecturer-edit-overlay{display:none;position:fixed;inset:0;z-index:10050;background:rgba(15,23,42,.62);padding:22px;overflow-y:auto;align-items:center;justify-content:center}
+            .lecturer-edit-overlay{display:none;position:fixed;inset:0;z-index:10050;background:rgba(15,23,42,.62);padding:16px;overflow-y:auto;align-items:flex-start;justify-content:center;overscroll-behavior:contain}
             .lecturer-edit-overlay.open{display:flex}
-            .lecturer-edit-card{width:min(850px,100%);background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 24px 80px rgba(0,0,0,.28);animation:lecturerEditIn .2s ease}
+            .lecturer-edit-card{width:min(850px,100%);max-height:calc(100dvh - 32px);margin:0 auto;display:flex;flex-direction:column;background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 24px 80px rgba(0,0,0,.28);animation:lecturerEditIn .2s ease;min-height:0}
+            .lecturer-edit-header{flex-shrink:0}
+            .lecturer-edit-form{overflow-y:auto;min-height:0;overscroll-behavior:contain}
+            .lecturer-edit-footer{position:sticky;bottom:0;background:#fff;z-index:2;}
             @keyframes lecturerEditIn{from{opacity:0;transform:translateY(10px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
             .lecturer-edit-header{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;padding:22px 26px;background:linear-gradient(125deg,#065f46,#059669);color:#fff}
             .lecturer-edit-kicker{font-size:10px;font-weight:800;letter-spacing:1.2px;color:#bbf7d0}
@@ -1358,8 +1364,13 @@
             const duration = e.duration_minutes ? e.duration_minutes+' min' : 'Duration —';
             const marks = e.total_marks ?? e.marks_out_of ?? '—';
             const creator = mine ? 'You' : 'Other lecturer';
+            const deleteAllowed = mine &&
+                !published &&
+                String(e.approval_status || 'pending').toLowerCase() !== 'approved' &&
+                e.is_published !== true;
             const actions = mine
-                ? '<button type="button" class="lx-exam-action lx-exam-edit" data-exam-id="'+safe(e.id)+'"><i class="fas fa-pen"></i><span>Edit</span></button>'
+                ? '<button type="button" class="lx-exam-action lx-exam-edit" data-exam-id="'+safe(e.id)+'"><i class="fas fa-pen"></i><span>Edit</span></button>' +
+                  (deleteAllowed ? '<button type="button" class="lx-exam-action lx-exam-delete" data-exam-id="'+safe(e.id)+'" style="border-color:#fecaca;color:#b91c1c"><i class="fas fa-trash"></i><span>Delete</span></button>' : '')
                 : '<span class="btn-view-only"><i class="fas fa-eye"></i> View only</span>';
             const detail = '<button type="button" class="lx-exam-action lx-exam-details" data-exam-id="'+safe(e.id)+'"><i class="fas fa-arrow-up-right-from-square"></i><span>Details</span></button>';
             return '<tr data-exam-id="'+safe(e.id)+'">' +
@@ -1372,6 +1383,7 @@
                 '<td class="lx-center lx-actions">'+detail+actions+'</td></tr>';
         }).join('');
         tbody.querySelectorAll('.lx-exam-edit').forEach(button => button.addEventListener('click', () => openLecturerExamEdit(button.dataset.examId)));
+        tbody.querySelectorAll('.lx-exam-delete').forEach(button => button.addEventListener('click', () => deleteLecturerOwnExam(button.dataset.examId)));
         tbody.querySelectorAll('.lx-exam-details').forEach(button => button.addEventListener('click', () => openLecturerExamDetails(button.dataset.examId)));
     }
 
@@ -1396,6 +1408,162 @@
     function closeLecturerExamDetails() {
         const modal=document.getElementById('lecturerExamDetailsModal');
         if(modal){modal.classList.remove('open');modal.setAttribute('aria-hidden','true');}
+    }
+
+    function editSelectOption(el, value, label) {
+        if (!el || value === null || value === undefined || value === '') return;
+        const text = String(value);
+        if (!Array.from(el.options || []).some(option => option.value === text)) {
+            const option = document.createElement('option');
+            option.value = text;
+            option.textContent = label || text;
+            el.appendChild(option);
+        }
+    }
+
+    async function populateLecturerEditCohortOptions(exam) {
+        const programEl = document.getElementById('lecturerEditProgram');
+        const yearEl = document.getElementById('lecturerEditIntake');
+        const monthEl = document.getElementById('lecturerEditIntakeMonth');
+        const blockEl = document.getElementById('lecturerEditBlock');
+        if (!programEl || !yearEl || !monthEl || !blockEl) return;
+        const institutionId = lecturerInstitutionId || lecturerSessionData?.institution_id;
+        const currentProgram = String(exam.target_program || exam.program_type || lecturerProgram || '');
+        const currentYear = String(exam.intake_year || '');
+        const currentMonth = String(exam.intake_month || '');
+        const currentBlock = String(exam.block_term || exam.block || '');
+        const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+        programEl.innerHTML = '<option value="">Select programme</option>';
+        yearEl.innerHTML = '<option value="">Select intake year</option>';
+        monthEl.innerHTML = '<option value="">All months / not specified</option>';
+        blockEl.innerHTML = '<option value="">Select academic period</option>';
+        if (!institutionId) {
+            showToast('Your institution is not linked to this lecturer session. Please sign in again.', 'error');
+            return;
+        }
+        try {
+            const {data: programs, error: programError} = await sb.from('programs')
+                .select('id,program_code,program_name,program_type,structure_type,status')
+                .eq('institution_id', institutionId)
+                .order('program_code');
+            if (programError) throw programError;
+            const rows = (programs || []).filter(row => !row.status || String(row.status).toLowerCase() === 'active');
+            rows.forEach(row => editSelectOption(programEl, row.program_code,
+                row.program_code + (row.program_name && row.program_name !== row.program_code ? ' — ' + row.program_name : '')));
+            editSelectOption(programEl, currentProgram);
+            programEl.value = currentProgram;
+
+            let selectedProgram = rows.find(row => row.program_code === currentProgram) || rows[0] || null;
+            if (selectedProgram) {
+                const {data: intakes, error: intakeError} = await sb.from('program_intakes')
+                    .select('intake_year,intake_month,intake_name,status')
+                    .eq('institution_id', institutionId)
+                    .eq('program_id', selectedProgram.id)
+                    .order('intake_year', {ascending:false});
+                if (intakeError) throw intakeError;
+                const years = new Set(), months = new Set();
+                (intakes || []).forEach(row => {
+                    if (row.intake_year) years.add(String(row.intake_year));
+                    if (row.intake_month) months.add(String(row.intake_month));
+                });
+                let studentQuery = sb.from('consolidated_user_profiles_table')
+                    .select('intake_year,intake_month')
+                    .eq('institution_id', institutionId)
+                    .eq('role', 'student')
+                    .eq('program', selectedProgram.program_code)
+                    .limit(10000);
+                const {data: students, error: studentError} = await studentQuery;
+                if (studentError) console.warn('Edit form student intake lookup:', studentError.message);
+                (students || []).forEach(row => {
+                    if (row.intake_year) years.add(String(row.intake_year));
+                    if (row.intake_month) months.add(String(row.intake_month));
+                });
+                if (currentYear) years.add(currentYear);
+                if (currentMonth) months.add(currentMonth);
+                [...years].sort((a,b) => Number(b)-Number(a)).forEach(year => editSelectOption(yearEl, year));
+                [...months].sort((a,b) => a.localeCompare(b,undefined,{numeric:true})).forEach(month => editSelectOption(monthEl, month));
+                yearEl.value = currentYear;
+                monthEl.value = currentMonth;
+
+                const periodValues = new Map();
+                const addPeriod = (value, sequence = 9999) => {
+                    const label = String(value || '').trim();
+                    if (label && !periodValues.has(label.toLowerCase())) periodValues.set(label.toLowerCase(), {label,sequence});
+                };
+                const {data: blocks, error: blockError} = await sb.from('program_blocks')
+                    .select('block_name,block_sequence,status')
+                    .eq('institution_id', institutionId)
+                    .eq('program_id', selectedProgram.id)
+                    .order('block_sequence');
+                if (blockError) console.warn('Edit form programme blocks:', blockError.message);
+                (blocks || []).filter(row => !row.status || String(row.status).toLowerCase() === 'active')
+                    .forEach(row => addPeriod(row.block_name, Number(row.block_sequence || 9999)));
+                const {data: configs, error: configError} = await sb.from('program_config')
+                    .select('program_type,period_label,total_periods,is_active')
+                    .eq('institution_id', institutionId)
+                    .eq('is_active', true);
+                if (configError) console.warn('Edit form academic configuration:', configError.message);
+                const config = (configs || []).find(row => !row.program_type || row.program_type === selectedProgram.program_type);
+                if (config && Number(config.total_periods) > 0 && Number(config.total_periods) <= 30) {
+                    for (let n=1;n<=Number(config.total_periods);n++) addPeriod(config.period_label + ' ' + n,n);
+                }
+                if (currentBlock) addPeriod(currentBlock);
+                [...periodValues.values()].sort((a,b)=>a.sequence-b.sequence||a.label.localeCompare(b.label,undefined,{numeric:true}))
+                    .forEach(item=>editSelectOption(blockEl,item.label));
+                blockEl.value = currentBlock;
+            }
+        } catch (error) {
+            console.error('Lecturer edit cohort options failed:', error);
+            showToast('Could not load programme/intake settings: ' + (error.message || error), 'error');
+            editSelectOption(programEl, currentProgram);
+            editSelectOption(yearEl, currentYear);
+            editSelectOption(monthEl, currentMonth);
+            editSelectOption(blockEl, currentBlock);
+            programEl.value = currentProgram; yearEl.value = currentYear; monthEl.value = currentMonth; blockEl.value = currentBlock;
+        }
+        programEl.onchange = async () => {
+            const selected = lecturerExams.find(item => String(item.id) === String(document.getElementById('lecturerEditExamId').value)) || exam;
+            selected.target_program = programEl.value;
+            selected.program_type = programEl.value;
+            selected.intake_year = '';
+            selected.intake_month = '';
+            selected.block = '';
+            selected.block_term = '';
+            await populateLecturerEditCohortOptions({...selected, intake_year:'', intake_month:'', block:''});
+        };
+    }
+
+    async function deleteLecturerOwnExam(examId) {
+        const exam = lecturerExams.find(item => String(item.id) === String(examId));
+        if (!exam || !isLecturerOwnExam(exam)) {
+            showToast('You can only delete examinations created by your lecturer account.', 'warning');
+            return;
+        }
+        const status = String(exam.status || 'draft').toLowerCase();
+        const approved = String(exam.approval_status || 'pending').toLowerCase() === 'approved';
+        const published = exam.is_published === true || ['published','released'].includes(status);
+        if (approved || published) {
+            showToast('Only your own exams that are not approved and not published can be deleted.', 'warning');
+            return;
+        }
+        const confirmed = window.confirm('Delete "' + (exam.exam_name || exam.title || 'this examination') + '"? This cannot be undone.');
+        if (!confirmed) return;
+        try {
+            let query = sb.from('exams').delete().eq('id', exam.id);
+            if (exam.created_by) query = query.eq('created_by', exam.created_by);
+            query = query.or('status.is.null,status.neq.published')
+                .or('approval_status.is.null,approval_status.neq.approved')
+                .or('is_published.is.null,is_published.eq.false');
+            const {data, error} = await query.select('id').maybeSingle();
+            if (error) throw error;
+            if (!data) throw new Error('The exam was not deleted. It may have been approved/published, or the database ownership policy denied this action.');
+            lecturerExams = lecturerExams.filter(item => String(item.id) !== String(exam.id));
+            displayExams();
+            showToast('Your unpublished examination has been deleted.', 'success');
+        } catch (error) {
+            console.error('Lecturer exam deletion failed:', error);
+            showToast('Could not delete this examination: ' + (error.message || error), 'error');
+        }
     }
 
     function openLecturerExamEdit(examId) {
@@ -1427,9 +1595,10 @@
             statusField.appendChild(statusOption);
         }
         set('lecturerEditStatus', statusValue);
-        set('lecturerEditProgram', exam.target_program || exam.program_type || lecturerProgram || '');
         set('lecturerEditUnitCode', exam.course_code || exam.unit_code || '');
+        set('lecturerEditProgram', exam.target_program || exam.program_type || lecturerProgram || '');
         set('lecturerEditIntake', exam.intake_year || '');
+        set('lecturerEditIntakeMonth', exam.intake_month || '');
         set('lecturerEditBlock', exam.block_term || exam.block || '');
         set('lecturerEditDate', dateValue);
         set('lecturerEditTime', exam.exam_start_time || exam.start_time || '');
@@ -1446,7 +1615,18 @@
             modal.classList.add('open');
             modal.setAttribute('aria-hidden', 'false');
             document.body.style.overflow = 'hidden';
-            setTimeout(() => document.getElementById('lecturerEditTitle')?.focus(), 50);
+            const overlay = modal;
+            const form = document.getElementById('lecturerExamEditForm');
+            if (overlay) overlay.scrollTop = 0;
+            if (form) form.scrollTop = 0;
+            requestAnimationFrame(() => { if (overlay) overlay.scrollTop = 0; });
+            populateLecturerEditCohortOptions(exam).finally(() => {
+                set('lecturerEditProgram', exam.target_program || exam.program_type || lecturerProgram || '');
+                set('lecturerEditIntake', exam.intake_year || '');
+                set('lecturerEditIntakeMonth', exam.intake_month || '');
+                set('lecturerEditBlock', exam.block_term || exam.block || '');
+            });
+            setTimeout(() => document.getElementById('lecturerEditTitle')?.focus({preventScroll:true}), 50);
         }
     }
 
@@ -1507,11 +1687,12 @@
                 title,
                 exam_type: document.getElementById('lecturerEditType').value,
                 status: document.getElementById('lecturerEditStatus').value,
-                target_program: document.getElementById('lecturerEditProgram').value.trim() || null,
-                program_type: document.getElementById('lecturerEditProgram').value.trim() || null,
+                target_program: document.getElementById('lecturerEditProgram').value || null,
+                program_type: document.getElementById('lecturerEditProgram').value || null,
                 course_code: document.getElementById('lecturerEditUnitCode').value.trim() || null,
                 intake_year: Number(document.getElementById('lecturerEditIntake').value) || null,
-                block: document.getElementById('lecturerEditBlock').value.trim() || null,
+                intake_month: document.getElementById('lecturerEditIntakeMonth').value || null,
+                block: document.getElementById('lecturerEditBlock').value || null,
                 block_term: document.getElementById('lecturerEditBlock').value.trim() || null,
                 exam_date: examDate,
                 exam_start_time: examTime,
