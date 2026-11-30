@@ -256,6 +256,9 @@ function createWindow() {
     if (!examMode || input.type !== 'keyDown') return;
     const key = String(input.key || '').toLowerCase();
     const ctrlOrMeta = !!(input.control || input.meta);
+    // Electron reports the Windows key as the Meta modifier on Windows.
+    // Block common shell/task-switch combinations when they reach this window;
+    // Windows-reserved shortcuts still require an institution-managed kiosk policy.
     const blockedCtrlKeys = [
       'r','w','t','n','l','p','s','c','v','x','u','o','j','d',
       'f','g','h','q','e','+','=','-','0','insert','delete'
@@ -264,6 +267,7 @@ function createWindow() {
       (ctrlOrMeta && blockedCtrlKeys.includes(key)) ||
       (ctrlOrMeta && input.shift && ['i','j','c','k','n','escape'].includes(key)) ||
       (input.alt && ['left','right','f4','f','tab','space','escape'].includes(key)) ||
+      (input.meta && ['tab','escape','d','e','l','r','m','i','s','x'].includes(key)) ||
       (input.control && input.alt) ||
       ['f1','f3','f5','f6','f10','f11','f12','printscreen'].includes(key) ||
       ['meta','super','os'].includes(key);
