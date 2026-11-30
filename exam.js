@@ -1042,7 +1042,13 @@ async function sendLiveExamSessionHeartbeat() {
         let heartbeat;
         if (window.CNSEB) {
             const clientInfo = await window.CNSEB.getDeviceInfo();
-            if (!clientInfo?.deviceRegistrationId) return false;
+            if (!clientInfo?.deviceRegistrationId) {
+                AppState.sessionHeartbeatFailures++;
+                console.warn(
+                    `⚠️ CN-SEB heartbeat skipped (${AppState.sessionHeartbeatFailures}): device registration is unavailable; secure-session binding was not bypassed.`
+                );
+                return false;
+            }
             heartbeat = await sb.rpc('cnseb_heartbeat_exam_session', {
                 p_exam_id: parseInt(AppState.examId, 10),
                 p_session_token: AppState.sessionToken,
