@@ -243,7 +243,7 @@
     avatar.textContent=initials;
     resolveUserPhoto(u.profile_photo_url||u.passport_url,u.user_id).then(url=>{
       if(!url||!avatar.isConnected)return;
-      const img=document.createElement('img');img.src=url;img.alt='Profile photo';img.referrerPolicy='no-referrer';
+      const img=document.createElement('img');img.src=url;img.alt='Profile photo';img.referrerPolicy='no-referrer';img.style.cursor='zoom-in';img.title='Click to view full image';img.addEventListener('click',()=>window.open(img.src,'_blank','noopener,noreferrer'));
       img.onerror=()=>{img.remove();avatar.textContent=initials;};avatar.replaceChildren(img);
     }).catch(()=>{});
     summary.classList.add('ia-users-profile-hero');
@@ -344,7 +344,7 @@
       ['program','Programme','select',[['DCHN','DCHN'],['KCHN','KCHN'],['TVET','TVET course'],['KRCHN','KRCHN (legacy)']]],
       ['program_type','Programme type','select',[['Nursing','Nursing'],['TVET','TVET'],['Other','Other']]],
       ['department','Department','text'],['intake_year','Intake year','select',[]],['intake_month','Intake month','select',[['','Select intake month'],...['January','February','March','April','May','June','July','August','September','October','November','December'].map(x=>[x,x])]],
-      ['block','Block / Term','select',[]],['current_block','Current Block / Term','select',[]],['semester','Semester','text'],['current_semester','Current semester','text'],['current_term','Current academic term','text'],['year_of_study','Year of study','select',[['','Select year of study'],['Year 1','Year 1'],['Year 2','Year 2'],['Year 3','Year 3'],['Year 4','Year 4']]],['admission_date','Admission date','date'],['admission_year','Admission year','select',[]],['employment_date','Employment date','date'],
+      ['block','Block / Term','select',[]],['current_block','Current Block / Term','select',[]],['semester','Semester','select',[['','Select semester'],['1','Semester 1'],['2','Semester 2'],['3','Semester 3']]],['current_semester','Current semester','select',[['','Select current semester'],['1','Semester 1'],['2','Semester 2'],['3','Semester 3']]],['current_term','Current academic term','select',[['','Select academic term'],['Semester 1','Semester 1'],['Semester 2','Semester 2'],['Semester 3','Semester 3']]],['year_of_study','Year of study','select',[['','Select year of study'],['Year 1','Year 1'],['Year 2','Year 2'],['Year 3','Year 3'],['Year 4','Year 4']]],['admission_date','Admission date','date'],['admission_year','Admission year','select',[]],['employment_date','Employment date','date'],
       ['doc_kcse','KCSE document status','select',[['pending','Pending'],['uploaded','Uploaded'],['verified','Verified'],['rejected','Rejected']]],
       ['doc_id','ID / passport document status','select',[['pending','Pending'],['uploaded','Uploaded'],['verified','Verified'],['rejected','Rejected']]],
       ['profile_photo_url','Profile photo URL','url'],['passport_url','Passport / ID document URL','url'],
