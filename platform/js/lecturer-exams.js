@@ -456,10 +456,31 @@ const FROM_ADDRESS =
         // FORM POPULATION
         // --------------------------------------------------------
 
+        ensureSelectField(ids, placeholder) {
+            let el = this.firstEl(ids);
+            if (!el) return null;
+            if (el.tagName === 'SELECT') return el;
+            const select = document.createElement('select');
+            select.id = el.id;
+            select.name = el.name || el.id;
+            select.className = el.className || '';
+            select.required = el.required;
+            select.disabled = el.disabled;
+            select.style.cssText = el.style.cssText;
+            select.dataset.examDynamicSelect = '1';
+            select.setAttribute('aria-label', el.getAttribute('aria-label') || placeholder || el.id);
+            select.innerHTML = '<option value="">' + this.esc(placeholder || 'Select') + '</option>';
+            el.replaceWith(select);
+            return select;
+        },
+
         async populateForm() {
             const p = this.profile();
             const assignedProgram = p.program || p.department || '';
-            const programEl = this.firstEl(['exam_program', 'examProgram']);
+            const programEl = this.ensureSelectField(['exam_program', 'examProgram'], 'Select programme');
+            this.ensureSelectField(['exam_intake', 'examIntake'], 'Select intake year');
+            this.ensureSelectField(['exam_intake_month'], 'All months / not specified');
+            this.ensureSelectField(['exam_block_term', 'examBlockTerm'], 'Select semester / block');
             const sb = this.sb();
             const institutionId = this.institutionId || p.institution_id;
 
@@ -2080,18 +2101,18 @@ const FROM_ADDRESS =
                 style.textContent = `
                     #lecturerAssessmentEditModal{position:fixed;inset:0;z-index:100050;display:none}
                     #lecturerAssessmentEditModal.is-open{display:block}
-                    #lecturerAssessmentEditModal .la-edit-backdrop{position:absolute;inset:0;background:rgba(15,23,42,.72);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:18px;overflow-y:auto}
-                    #lecturerAssessmentEditModal .la-edit-dialog{width:min(980px,100%);max-height:94vh;display:flex;flex-direction:column;background:var(--card-bg,#fff);color:var(--text-color,#172033);border-radius:18px;box-shadow:0 24px 80px rgba(0,0,0,.35);overflow:hidden}
-                    #lecturerAssessmentEditModal .la-edit-header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:20px 24px;border-bottom:1px solid #e2e8f0;background:linear-gradient(135deg,#0a3d62,#164e75);color:#fff}
+                    #lecturerAssessmentEditModal .la-edit-backdrop{position:absolute;inset:0;background:rgba(15,23,42,.72);backdrop-filter:blur(4px);display:flex;align-items:flex-start;justify-content:center;padding:20px 18px;overflow-y:auto;overscroll-behavior:contain}
+                    #lecturerAssessmentEditModal .la-edit-dialog{width:min(980px,100%);max-height:calc(100dvh - 40px);margin:0 auto;display:flex;flex-direction:column;background:var(--card-bg,#fff);color:var(--text-color,#172033);border-radius:18px;box-shadow:0 24px 80px rgba(0,0,0,.35);overflow:hidden;min-height:0;flex-shrink:0}
+                    #lecturerAssessmentEditModal .la-edit-header{flex-shrink:0;display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:20px 24px;border-bottom:1px solid #e2e8f0;background:linear-gradient(135deg,#0a3d62,#164e75);color:#fff}
                     #lecturerAssessmentEditModal .la-edit-header h2{margin:4px 0;font-size:21px;font-weight:800}
                     #lecturerAssessmentEditModal .la-edit-header p{margin:0;font-size:13px;opacity:.85}
                     #lecturerAssessmentEditModal .la-edit-kicker{font-size:10px;letter-spacing:1.5px;font-weight:800;opacity:.8}
                     #lecturerAssessmentEditModal .la-edit-close{border:0;background:rgba(255,255,255,.16);color:#fff;width:36px;height:36px;border-radius:10px;font-size:25px;cursor:pointer}
-                    #lecturerAssessmentEditModal .la-edit-body{padding:20px 24px;overflow:auto}
+                    #lecturerAssessmentEditModal .la-edit-body{padding:20px 24px;overflow-y:auto;overflow-x:hidden;min-height:0;overscroll-behavior:contain;scrollbar-gutter:stable}
                     #lecturerAssessmentEditModal #addExamForm{margin:0!important;width:100%}
                     #lecturerAssessmentEditModal #addExamForm .form-actions{position:sticky;bottom:-20px;background:var(--card-bg,#fff);padding:14px 0 4px;z-index:2}
                     body.la-edit-modal-open{overflow:hidden}
-                    @media(max-width:640px){#lecturerAssessmentEditModal .la-edit-backdrop{padding:0;align-items:flex-end}#lecturerAssessmentEditModal .la-edit-dialog{max-height:96vh;border-radius:18px 18px 0 0}#lecturerAssessmentEditModal .la-edit-header{padding:16px}#lecturerAssessmentEditModal .la-edit-body{padding:14px}}
+                    #lecturerAssessmentEditModal .la-edit-dialog{width:min(980px,calc(100% - 24px))}@media(max-width:640px){#lecturerAssessmentEditModal .la-edit-backdrop{padding:10px 8px;align-items:flex-start}#lecturerAssessmentEditModal .la-edit-dialog{width:100%;max-height:calc(100dvh - 20px);border-radius:18px 18px 0 0}#lecturerAssessmentEditModal .la-edit-header{padding:16px}#lecturerAssessmentEditModal .la-edit-body{padding:14px}}
                 `;
                 document.head.appendChild(style);
                 document.body.appendChild(modal);
@@ -2117,7 +2138,15 @@ const FROM_ADDRESS =
             if (form.parentNode !== host) host.appendChild(form);
             modal.classList.add('is-open');
             document.body.classList.add('la-edit-modal-open');
-            modal.querySelector('.la-edit-close')?.focus();
+            const backdrop = modal.querySelector('.la-edit-backdrop');
+            const body = modal.querySelector('.la-edit-body');
+            if (backdrop) backdrop.scrollTop = 0;
+            if (body) body.scrollTop = 0;
+            requestAnimationFrame(() => {
+                if (backdrop) backdrop.scrollTop = 0;
+                if (body) body.scrollTop = 0;
+            });
+            modal.querySelector('.la-edit-close')?.focus({ preventScroll: true });
             return true;
         },
 
@@ -2177,7 +2206,10 @@ const FROM_ADDRESS =
             setValue(['exam_start_time', 'examStartTime'], ex.exam_start_time || '');
             setValue(['exam_deadline'], ex.marks_entry_deadline || '');
             setValue(['exam_link', 'examLink'], ex.exam_link || ex.online_link || '');
-            const program = this.firstEl(['exam_program', 'examProgram']);
+            const program = this.ensureSelectField(['exam_program', 'examProgram'], 'Select programme');
+            this.ensureSelectField(['exam_intake', 'examIntake'], 'Select intake year');
+            this.ensureSelectField(['exam_intake_month'], 'All months / not specified');
+            this.ensureSelectField(['exam_block_term', 'examBlockTerm'], 'Select semester / block');
             const selectedProgram = ex.target_program || ex.program_type || '';
             if (program) {
                 if (selectedProgram && !Array.from(program.options || []).some(option => option.value === selectedProgram)) {
