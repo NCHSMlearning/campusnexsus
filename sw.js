@@ -54,6 +54,7 @@ self.addEventListener('fetch', event => {
     url.pathname === '/exam.js' ||
     url.pathname === '/js/exam-supabase.js' ||
     url.pathname === '/platform/js/lecturer-exam-builder-v11.js' ||
+    url.pathname === '/platform/js/lecturer-exam-builder-v12.js' ||
     url.pathname === '/js/campus-nexus-code-guard.js' ||
     url.pathname === '/code-protection.js' ||
     url.pathname === '/js/exam-coordinator.js' ||
