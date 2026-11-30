@@ -16,8 +16,17 @@
   const task=(async()=>{
    let {data:program,error}=await client.from('programs').select('id,institution_id,program_code,program_name,structure_type,status').eq('institution_id',institution).ilike('program_code',code).maybeSingle();
    if(error)throw error;
-   // Legacy student profiles may use an older programme code (e.g. KRCHN)
-   // while this institution's catalogue uses its sole configured code (e.g. DCHN).
+   // Nyanchwa's older user-facing code KCHN is an alias for the canonical
+   // KRCHN programme code stored in the institution's programme catalogue.
+   if(!program && code.toUpperCase()==='KCHN'){
+    const aliasResult=await client.from('programs')
+      .select('id,institution_id,program_code,program_name,structure_type,status')
+      .eq('institution_id',institution).ilike('program_code','KRCHN').maybeSingle();
+    if(aliasResult.error)throw aliasResult.error;
+    program=aliasResult.data||null;
+   }
+   // Legacy student profiles may use an older programme code while this
+   // institution's catalogue contains the canonical code.
    // Only apply this fallback when exactly one active programme exists for the tenant.
    if(!program){
     const {data:activePrograms,error:fallbackError}=await client.from('programs').select('id,institution_id,program_code,program_name,structure_type,status').eq('institution_id',institution).eq('status','active');
