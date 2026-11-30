@@ -46,6 +46,11 @@
       #cnSchoolGate .school img,#cnSchoolGate .school .monogram{width:48px;height:48px;flex:0 0 48px;border-radius:10px;object-fit:contain;background:#fff;padding:4px}
       #cnSchoolGate .school strong{display:block;color:#102a43;font-size:13px;line-height:1.35}
       #cnSchoolGate .school small{display:block;margin-top:4px;color:#64748b;font-size:10px}
+      #cnSchoolGate .portal-picker{display:none;margin-top:18px;text-align:left}
+      #cnSchoolGate .portal-picker.show{display:block}
+      #cnSchoolGate .portal-picker label{display:block;position:static;width:auto;height:auto;overflow:visible;clip:auto;margin:0 0 8px;color:#24385f;font-size:12px;font-weight:800}
+      #cnSchoolGate .portal-picker select{width:100%;height:54px;padding:0 14px;border:1px solid #cbd5e1;border-radius:13px;background:#fff;color:#172554;font:650 15px Inter,system-ui,sans-serif;outline:none}
+      #cnSchoolGate .portal-picker select:focus{border-color:#6c38ed;box-shadow:0 0 0 3px #6c38ed22}
       #cnSchoolGate .continue{display:none}
       #cnSchoolGate .continue.show{display:block}
       #cnSchoolGate .roles{display:grid;grid-template-columns:repeat(4,1fr);margin-top:34px;padding-top:26px;border-top:1px solid rgba(70,88,145,.18)}
@@ -95,7 +100,7 @@
     const gate = document.createElement("section");
     gate.id = "cnSchoolGate";
     gate.setAttribute("role","dialog");gate.setAttribute("aria-modal","true");gate.setAttribute("aria-labelledby","cnGateTitle");
-    gate.innerHTML = '<div class="shell"><div class="brand"><img src="/images/campus-nexus-original-logo.webp?v=1" alt="Campus Nexus"><div><div class="brand-name">Campus <span>Nexus</span></div><small>Academic Management Platform</small></div></div><div class="layout"><div class="card"><h1 id="cnGateTitle">Welcome to <span>Campus Nexus</span></h1><p class="intro">Login to your institutional portal</p><form id="cnGateForm" novalidate><label for="cnGateCode">Institution code</label><div class="entry"><span class="building" aria-hidden="true">⌂</span><input id="cnGateCode" name="school_code" type="text" inputmode="numeric" autocomplete="off" maxlength="3" pattern="[0-9]{3}" placeholder="Enter your institution code" required></div><button id="cnGateVerify" type="submit">Continue <span aria-hidden="true">→</span></button></form><div class="school" id="cnGateSchool"><div id="cnGateLogo"></div><div><strong id="cnGateName"></strong><small id="cnGateCodeLabel"></small></div></div><p class="status" id="cnGateStatus" role="status" aria-live="polite"></p><button type="button" class="continue" id="cnGateContinue">Continue to sign in →</button><div class="roles"><div class="role"><b>♧</b>Students</div><div class="role"><b>♙</b>Lecturers</div><div class="role"><b>⚙</b>Administrators</div><div class="role"><b>▥</b>Institutions</div></div></div><aside class="loader" id="cnGateLoader"><div class="loader-mark">🎓</div><strong id="cnGateLoaderTitle">Your campus, one secure portal</strong><div class="spinner"></div><small id="cnGateLoaderText">Ready when you are</small><div class="loader-copy">Protected institutional access</div></aside></div><div class="powered">Powered by <strong>Campus Nexus</strong></div></div>';
+    gate.innerHTML = '<div class="shell"><div class="brand"><img src="/images/campus-nexus-original-logo.webp?v=1" alt="Campus Nexus"><div><div class="brand-name">Campus <span>Nexus</span></div><small>Academic Management Platform</small></div></div><div class="layout"><div class="card"><h1 id="cnGateTitle">Welcome to <span>Campus Nexus</span></h1><p class="intro">Login to your institutional portal</p><form id="cnGateForm" novalidate><label for="cnGateCode">Institution code</label><div class="entry"><span class="building" aria-hidden="true">⌂</span><input id="cnGateCode" name="school_code" type="text" inputmode="numeric" autocomplete="off" maxlength="3" pattern="[0-9]{3}" placeholder="Enter your institution code" required></div><button id="cnGateVerify" type="submit">Continue <span aria-hidden="true">→</span></button></form><div class="school" id="cnGateSchool"><div id="cnGateLogo"></div><div><strong id="cnGateName"></strong><small id="cnGateCodeLabel"></small></div></div><p class="status" id="cnGateStatus" role="status" aria-live="polite"></p><div class="portal-picker" id="cnGatePortalPicker"><label for="cnGatePortal">Choose the portal you want to access</label><select id="cnGatePortal"><option value="">Select portal</option><option value="exams">Examination Portal</option><option value="lms">Learning Management System (LMS)</option></select></div><button type="button" class="continue" id="cnGateContinue">Continue to selected portal →</button><div class="roles"><div class="role"><b>♧</b>Students</div><div class="role"><b>♙</b>Lecturers</div><div class="role"><b>⚙</b>Administrators</div><div class="role"><b>▥</b>Institutions</div></div></div><aside class="loader" id="cnGateLoader"><div class="loader-mark">🎓</div><strong id="cnGateLoaderTitle">Your campus, one secure portal</strong><div class="spinner"></div><small id="cnGateLoaderText">Ready when you are</small><div class="loader-copy">Protected institutional access</div></aside></div><div class="powered">Powered by <strong>Campus Nexus</strong></div></div>';
     document.body.append(gate);
     document.body.style.overflow="hidden";
     $("cnGateCode").addEventListener("input",()=>{
@@ -103,6 +108,8 @@
       selected=null;
       $("cnGateSchool").classList.remove("show");
       $("cnGateContinue").classList.remove("show");
+      $("cnGatePortalPicker").classList.remove("show");
+      $("cnGatePortal").value="";
       $("cnGateVerify").disabled=false;
       $("cnGateVerify").textContent="Continue →";
       say("");
@@ -123,11 +130,6 @@
       if(error)throw new Error("We could not verify that school code. Please try again.");
       const found=Array.isArray(data)?data[0]:data;
       if(!found?.institution_id||!found?.school_code)throw new Error("That school code was not recognised or the institution is inactive. Check the code with your school.");
-      // This page is the LMS sign-in destination. Check entitlement here,
-      // after the native app user has selected LMS in the portal picker.
-      const {data:portalAccess,error:portalAccessError}=await client.rpc("check_institution_portal_login",{p_school_code:code,p_product:"lms"});
-      if(portalAccessError)throw new Error("LMS login availability could not be verified. Please try again.");
-      if(!portalAccess?.enabled)throw new Error(portalAccess?.message||"LMS login is currently disabled for this institution. Use the Examination Login if it is enabled, or contact your institution administrator.");
       selected=found;const name=String(found.institution_name||"Your Institution");
       $("cnGateName").textContent=name;$("cnGateCodeLabel").textContent="School code: "+found.school_code;
       const logo=$("cnGateLogo");
@@ -157,13 +159,25 @@
       $("cnSchoolGate").style.background="linear-gradient(135deg,"+primary+"ed,"+secondary+"e8)";
       $("cnSchoolGate").style.setProperty("--cn-gate-primary",primary);
       $("cnSchoolGate").style.setProperty("--cn-gate-secondary",secondary);
-      $("cnGateSchool").classList.add("show");$("cnGateContinue").classList.add("show");button.textContent="Verified";$("cnGateLoader").classList.remove("busy");$("cnGateLoaderTitle").textContent="Institution verified";$("cnGateLoaderText").textContent="Your secure sign-in is ready.";say("");
+      $("cnGateSchool").classList.add("show");$("cnGatePortalPicker").classList.add("show");$("cnGateContinue").classList.add("show");button.textContent="Verified";$("cnGateLoader").classList.remove("busy");$("cnGateLoaderTitle").textContent="Institution verified";$("cnGateLoaderText").textContent="Your secure sign-in is ready.";say("");
     }catch(error){selected=null;$("cnGateSchool").classList.remove("show");$("cnGateContinue").classList.remove("show");button.textContent="Continue →";$("cnGateLoader").classList.remove("busy");$("cnGateLoaderTitle").textContent="Ready when you are";$("cnGateLoaderText").textContent="Check the code and try again.";say(error?.message||"School code verification failed.",true);}
     finally{busy=false;button.disabled=false;if(autoContinueAfterVerify&&selected){autoContinueAfterVerify=false;continueLogin();}}
   }
-  function continueLogin(){
+  async function continueLogin(){
     if(!selected){say("Enter a valid school code first.",true);return;}
+    const product=$("cnGatePortal").value;
+    if(!["lms","exams"].includes(product)){say("Choose either the Examination Portal or the Learning Management System.",true);$("cnGatePortal").focus();return;}
     const code=String(selected.school_code||$("cnGateCode").value).trim();
+    const continueButton=$("cnGateContinue");
+    if(continueButton.disabled)return;
+    continueButton.disabled=true;continueButton.textContent="Checking portal access…";
+    try{
+      const client=window.cnSchoolGateClient;
+      const {data:portalAccess,error:portalAccessError}=await client.rpc("check_institution_portal_login",{p_school_code:code,p_product:product});
+      if(portalAccessError)throw new Error("Portal availability could not be verified. Please try again.");
+      if(!portalAccess?.enabled)throw new Error(portalAccess?.message||(product==="exams"?"Examination login is not enabled for this institution.":"LMS login is not enabled for this institution."));
+    }catch(error){say(error?.message||"Portal access could not be verified.",true);continueButton.disabled=false;continueButton.textContent="Continue to selected portal →";return;}
+    continueButton.disabled=false;continueButton.textContent="Continue to selected portal →";
     try{sessionStorage.setItem("campus_nexus_school_code",code);sessionStorage.setItem("campus_nexus_institution_context",JSON.stringify({institution_id:selected.institution_id,institution_name:selected.institution_name,school_code:code,logo_url:selected.logo_url||null,primary_color:selected.primary_color||null,secondary_color:selected.secondary_color||null}));}catch(_){}
     // Keep the selected institution in sessionStorage for login scoping, but
     // remove the code from the URL so a later reload does not repeat verification.
@@ -172,6 +186,12 @@
     nextUrl.searchParams.delete("institution_code");
     window.history.replaceState({}, document.title, nextUrl.pathname + nextUrl.search + nextUrl.hash);
 
+    if(product==="exams"){
+      const examUrl=new URL("/examlogin.html",window.location.origin);
+      examUrl.searchParams.set("school_code",code);
+      window.location.replace(examUrl.toString());
+      return;
+    }
     const gate = $("cnSchoolGate");
     if (gate) gate.remove();
     const gateStyles = $("cnSchoolGateStyles");
