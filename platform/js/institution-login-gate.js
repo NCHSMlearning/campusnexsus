@@ -160,7 +160,7 @@
       $("cnSchoolGate").style.setProperty("--cn-gate-primary",primary);
       $("cnSchoolGate").style.setProperty("--cn-gate-secondary",secondary);
       $("cnGateSchool").classList.add("show");$("cnGatePortalPicker").classList.add("show");$("cnGateContinue").classList.add("show");button.textContent="Verified";$("cnGateLoader").classList.remove("busy");$("cnGateLoaderTitle").textContent="Institution verified";$("cnGateLoaderText").textContent="Your secure sign-in is ready.";say("");
-    }catch(error){selected=null;$("cnGateSchool").classList.remove("show");$("cnGateContinue").classList.remove("show");button.textContent="Continue →";$("cnGateLoader").classList.remove("busy");$("cnGateLoaderTitle").textContent="Ready when you are";$("cnGateLoaderText").textContent="Check the code and try again.";say(error?.message||"School code verification failed.",true);}
+    }catch(error){selected=null;$("cnGateSchool").classList.remove("show");$("cnGatePortalPicker").classList.remove("show");$("cnGatePortal").value="";$("cnGateContinue").classList.remove("show");button.textContent="Continue →";$("cnGateLoader").classList.remove("busy");$("cnGateLoaderTitle").textContent="Ready when you are";$("cnGateLoaderText").textContent="Check the code and try again.";say(error?.message||"School code verification failed.",true);}
     finally{busy=false;button.disabled=false;if(autoContinueAfterVerify&&selected){autoContinueAfterVerify=false;continueLogin();}}
   }
   async function continueLogin(){
@@ -230,6 +230,8 @@
     // Silently validate LMS entitlement, then reveal sign-in without a second code screen.
     const nativeAppLaunch=params.get("source")==="android-app";
     if(nativeAppLaunch&&/^\d{3}$/.test(urlCode)){
+      // The Android app has already asked the user to choose LMS before opening this page.
+      $("cnGatePortal").value="lms";
       autoContinueAfterVerify=true;
       const gate=$("cnSchoolGate");if(gate)gate.style.visibility="hidden";
       verify();
