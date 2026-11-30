@@ -114,6 +114,14 @@ jobs:
           HTML
           test -s platform/superadmin/index.html
           echo "The clean Super Admin route now opens the canonical platform/superadmin.html dashboard."
+      - name: Generate canonical Lecturer Exams clean route
+        run: |
+          test -s platform/lecturerexams.html
+          mkdir -p platform/lecturerexams
+          cp platform/lecturerexams.html platform/lecturerexams/index.html
+          test -s platform/lecturerexams/index.html
+          grep -q 'id="dashboard"' platform/lecturerexams/index.html
+          echo "Canonical Lecturer Exams dashboard copied to /platform/lecturerexams/."
       - name: Generate clean URLs and inject global code protection
         run: |
           python3 - <<'PY'
