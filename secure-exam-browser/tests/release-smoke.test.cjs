@@ -131,3 +131,14 @@ test('CN-SEB reconciles an already-submitted attempt before issuing another subm
   assert.match(body, /skipping duplicate submission RPC/);
   assert.match(body, /finishAlreadySubmittedAttempt\(\)/);
 });
+
+
+test('Exit examination closes CN-SEB after confirmed submission', () => {
+  const preload = read('secure-exam-browser/src/preload.js');
+  const main = read('secure-exam-browser/src/main.js');
+  assert.match(preload, /pendingExitAction = 'exit-app'/);
+  assert.match(preload, /Secure Exam Browser will close and return you to the desktop/);
+  assert.match(main, /The student's explicit "Exit examination" action means close the/);
+  assert.match(main, /setTimeout\(\(\) => app\.exit\(0\), 350\)/);
+  assert.doesNotMatch(main, /showWelcome\('Your examination has been submitted successfully/);
+});
