@@ -616,3 +616,111 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 @media(max-width:1000px){
  .sidebar-header{height:104px!important;min-height:104px!important;max-height:104px!important;flex-basis:104px!important}
 }
+
+
+/* Campus Nexus Exam Command Centre — phone viewport repair (Nov 30, 2026)
+   Keep the command centre within the viewport and avoid floating controls
+   obscuring the filters. The Live Feed section already has its own Refresh action. */
+@media (max-width: 720px) {
+  html, body {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+  .main-content,
+  .tab-content,
+  #livefeed,
+  #students,
+  #liveStudents {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  .command-welcome {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  .command-welcome > *,
+  .welcome-copy,
+  .welcome-date {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  .welcome-date {
+    flex: 0 1 auto !important;
+    white-space: normal !important;
+  }
+  #livefeed {
+    width: 100% !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+  #livefeed > div,
+  #livefeed .live-feed-card,
+  #livefeed .card-header,
+  #livefeed .card-footer {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  #livefeed > div[style*="linear-gradient"] {
+    width: 100% !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    padding: 16px !important;
+    border-radius: 16px !important;
+    box-sizing: border-box !important;
+  }
+  #livefeed > div[style*="linear-gradient"] h1,
+  #livefeed > div[style*="linear-gradient"] h2 {
+    font-size: clamp(20px, 5.5vw, 28px) !important;
+    line-height: 1.2 !important;
+    overflow-wrap: anywhere !important;
+  }
+  #livefeed > div[style*="linear-gradient"] button {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    min-height: 42px !important;
+  }
+  #livefeed #liveFeedStats {
+    position: static !important;
+    top: auto !important;
+    flex-wrap: wrap !important;
+    min-width: 0 !important;
+  }
+  #livefeed #liveFeedGrid {
+    width: 100% !important;
+    min-width: 0 !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  #filtersContainer {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 10px !important;
+    min-width: 0 !important;
+  }
+  #filtersContainer > * {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  /* The page has an in-section Refresh button and supports pull-to-refresh.
+     Remove the global floating FAB here so it cannot cover filters or counts. */
+  body:has(#livefeed) .nchsm-refresh-button {
+    display: none !important;
+  }
+}
+@media (max-width: 380px) {
+  .command-topbar { gap: 8px !important; }
+  .command-brand-copy h1 { font-size: 15px !important; }
+  .command-topbar .mobile-toggle { flex-basis: 38px !important; width: 38px !important; }
+  .command-welcome { gap: 8px !important; }
+  .welcome-date { flex-basis: 100% !important; }
+  #livefeed > div[style*="linear-gradient"] { padding: 13px !important; }
+}
