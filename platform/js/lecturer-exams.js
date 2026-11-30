@@ -2587,8 +2587,8 @@ const FROM_ADDRESS =
                     .eq('id', id)
                     .eq('institution_id', this.institutionId)
                     .eq('created_by', this.lecturerUuid)
-                    .neq('status', 'published')
-                    .neq('approval_status', 'approved');
+                    .or('status.is.null,status.neq.published')
+                    .or('approval_status.is.null,approval_status.neq.approved');
 
                 if (error) throw error;
 
