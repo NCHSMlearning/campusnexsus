@@ -244,7 +244,10 @@ sessionStatus.title = 'App-level kiosk presentation only. Institution-managed Wi
           : 'Campus Nexus Secure Exam Browser is closing.';
       if (mode === 'submit-exam' || mode === 'submit-close-app') {
         try {
-          pendingExitAction = mode === 'submit-close-app' ? 'exit-app' : 'exit-exam';
+          // Both visible exit controls intentionally close the desktop app
+          // after confirmed submission. Do not downgrade Exit examination
+          // to a return-to-welcome action based only on the dialog mode.
+          pendingExitAction = 'exit-app';
           // Confirm the exam page has actually received the request before leaving
           // the student in a permanent "service not ready" / retry state.
           let acknowledged = false;
