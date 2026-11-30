@@ -6,8 +6,8 @@
     <script>
       (function () {
         var path = window.location.pathname;
-        if (/\\.html$/i.test(path)) {
-          var cleanPath = path.replace(/\\.html$/i, '') + '/';
+        if (/\.html$/i.test(path)) {
+          var cleanPath = path.replace(/\.html$/i, '') + '/';
           window.history.replaceState(window.history.state, '', cleanPath + window.location.search + window.location.hash);
         }
       })();
