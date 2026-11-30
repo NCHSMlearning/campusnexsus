@@ -166,7 +166,7 @@ sessionStatus.title = 'App-level kiosk presentation only. Institution-managed Wi
           button.disabled = false;
           button.textContent = index === 0 ? 'Exit examination' : 'Exit app';
         });
-        message.textContent = 'Submission could not be completed. Your exam remains open; please retry. The app will not close until your submission is confirmed.';
+        message.textContent = 'Submission was not confirmed by the server. Your exam remains open and your saved answers are preserved. Check the connection, then retry. The app will not close until submission is confirmed.';
         confirm.disabled = false;
         cancel.disabled = false;
         confirm.textContent = 'Retry submission';
@@ -239,7 +239,24 @@ sessionStatus.title = 'App-level kiosk presentation only. Institution-managed Wi
       if (mode === 'submit-exam' || mode === 'submit-close-app') {
         try {
           pendingExitAction = mode === 'submit-close-app' ? 'exit-app' : 'exit-exam';
+          // Confirm the exam page has actually received the request before leaving
+          // the student in a permanent "service not ready" / retry state.
+          let acknowledged = false;
+          const acknowledge = () => { acknowledged = true; };
+          document.addEventListener('cnseb:submission-request-accepted', acknowledge, { once: true });
           document.dispatchEvent(new Event('cnseb:request-submit-exam'));
+          confirm.textContent = 'Checking exam submission…';
+          message.textContent = 'Connecting to the exam submission process. Keep this window open.';
+          await new Promise(resolve => setTimeout(resolve, 1200));
+          document.removeEventListener('cnseb:submission-request-accepted', acknowledge);
+          if (!acknowledged) {
+            busy = false;
+            confirm.disabled = false;
+            cancel.disabled = false;
+            confirm.textContent = 'Retry submission';
+            message.textContent = 'The exam page did not respond to the submission request. Your exam has not been closed. Reopen the exam page and retry.';
+            return;
+          }
           confirm.textContent = 'Submission in progress…';
           message.textContent = 'Your answers are being saved and your result is being recorded. The app will close only after successful submission.';
           return;
