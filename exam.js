@@ -1905,6 +1905,17 @@ window.startExam = async function() {
         return;
     }
 
+    // Browser exams must enter real browser fullscreen from the Start button
+    // gesture BEFORE any network/database await can consume user activation.
+    // CN-SEB uses its native kiosk lock and is exempt from DOM fullscreen.
+    if (!(window.CNSEB && typeof window.CNSEB.isKiosk === 'function' && window.CNSEB.isKiosk())) {
+        const fullscreenEntered = isExamFullscreen() || await enterSecureFullscreen();
+        if (!fullscreenEntered || !isExamFullscreen()) {
+            showToast('Fullscreen is required. Reopen the exam in a full-screen browser window and press Continue My Exam again.', 'error', 8000);
+            return;
+        }
+    }
+
     try {
         await ensureStudentInstitutionContext();
         if (!AppState.examData || String(AppState.examData.institution_id) !== String(AppState.institutionId)) {
