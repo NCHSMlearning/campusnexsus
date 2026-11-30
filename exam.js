@@ -3911,6 +3911,15 @@ function updateSubmissionProgress(message) {
 
 
 function cleanupExamData() {
+    // Stop all administrator camera peers and the signaling channel as soon
+    // as the attempt is completed; historical snapshots remain untouched.
+    try { closeNchsmWebRTCSignaling(); } catch (error) {
+        console.warn('Could not close live camera signaling during exam cleanup:', error);
+    }
+    if (typeof nchsmWebRTCRecoveryTimer !== 'undefined' && nchsmWebRTCRecoveryTimer) {
+        clearTimeout(nchsmWebRTCRecoveryTimer);
+        nchsmWebRTCRecoveryTimer = null;
+    }
     sessionStorage.removeItem(CONFIG.EXAM_SESSION_KEY);
     sessionStorage.removeItem('examInProgress');
     sessionStorage.removeItem('examId');
@@ -6364,6 +6373,9 @@ nchsmWebRTCChannel = sb.channel(channelName, {
         })
         .subscribe((status) => {
             console.log('🎥 Student WebRTC signaling:', status, channelName);
+            if (['CHANNEL_ERROR', 'TIMED_OUT', 'CLOSED'].includes(status)) {
+                scheduleNchsmWebRTCRecovery('realtime-' + String(status).toLowerCase());
+            }
         });
 
     console.log('🎥 Student WebRTC signaling ready:', channelName);
