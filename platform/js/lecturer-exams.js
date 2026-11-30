@@ -1422,8 +1422,13 @@ const FROM_ADDRESS =
 
             tbody.innerHTML = list.map(ex => {
                 const owner =
-                    !me ||
+                    Boolean(me) &&
+                    Boolean(ex.created_by) &&
                     String(ex.created_by) === String(me);
+                const canDelete =
+                    owner &&
+                    String(ex.status || 'draft').toLowerCase() !== 'published' &&
+                    String(ex.approval_status || 'pending').toLowerCase() !== 'approved';
 
                 const title =
                     ex.exam_name ||
@@ -1487,14 +1492,16 @@ const FROM_ADDRESS =
                         'title="Edit">' +
                         '<i class="fas fa-edit"></i>' +
                         '</button>' +
-                        '<button type="button" ' +
-                        'onclick="LecturerExams.del(\'' +
-                        this.esc(ex.id) +
-                        '\')" ' +
-                        'style="background:#fee2e2;color:#dc2626;border:0;padding:6px 10px;border-radius:6px;cursor:pointer;font-size:11px;" ' +
-                        'title="Delete">' +
-                        '<i class="fas fa-trash"></i>' +
-                        '</button>';
+                        (canDelete
+                            ? '<button type="button" ' +
+                              'onclick="LecturerExams.del(\\'' +
+                              this.esc(ex.id) +
+                              '\\')" ' +
+                              'style="background:#fee2e2;color:#dc2626;border:0;padding:6px 10px;border-radius:6px;cursor:pointer;font-size:11px;margin-left:4px;" ' +
+                              'title="Delete unpublished, unapproved assessment">' +
+                              '<i class="fas fa-trash"></i>' +
+                              '</button>'
+                            : '');            '</button>';
                 } else {
                     actions =
                         '<span style="color:#94a3b8;font-size:10px;">Other</span>';
@@ -2538,11 +2545,22 @@ const FROM_ADDRESS =
             if (!ex) return;
 
             if (
-                this.lecturerUuid &&
+                !this.lecturerUuid ||
+                !ex.created_by ||
                 String(ex.created_by) !== String(this.lecturerUuid)
             ) {
                 this.notify(
-                    'You can only delete your own assessments.',
+                    'You can only delete assessments created by your lecturer account.',
+                    'warning'
+                );
+                return;
+            }
+
+            const isPublished = String(ex.status || 'draft').toLowerCase() === 'published';
+            const isApproved = String(ex.approval_status || 'pending').toLowerCase() === 'approved';
+            if (isPublished || isApproved) {
+                this.notify(
+                    'Only your own assessments that are not yet published and not yet approved can be deleted.',
                     'warning'
                 );
                 return;
@@ -2568,7 +2586,9 @@ const FROM_ADDRESS =
                     .delete()
                     .eq('id', id)
                     .eq('institution_id', this.institutionId)
-                    .eq('created_by', this.lecturerUuid);
+                    .eq('created_by', this.lecturerUuid)
+                    .neq('status', 'published')
+                    .neq('approval_status', 'approved');
 
                 if (error) throw error;
 
