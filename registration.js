@@ -1380,104 +1380,47 @@ function getIntakeData() {
 // DOCUMENT HANDLING
 // ============================================
 // ============================================
-function handlePhotoUpload(event) {
-    const file = event.target.files && event.target.files[0];
-    if (!file) return;
-
-    const validation = validateFile(file);
-    if (!validation.valid) {
-        showFeedback(`❌ ${validation.message}`, 'error');
-        event.target.value = '';
-        return;
-    }
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 2 * 1024 * 1024) {
-        showFeedback('Please choose a JPG, PNG or WebP image no larger than 2 MB.', 'error');
-        event.target.value = '';
-        return;
-    }
-
-    const preview = document.getElementById('photoPreview');
-    const statusEl = document.getElementById('photoStatus');
-    const progressEl = document.getElementById('photoProgress');
-    const progressBar = document.getElementById('photoProgressBar');
-
-    // Store the File immediately so the submit flow always receives the selected image.
-    uploadedDocs.profile_photo = file;
-    statusEl.textContent = 'Photo selected — ready to save to secure storage when you submit registration.';
-    statusEl.className = 'photo-status uploaded';
-    progressEl.classList.add('active');
-    progressBar.style.width = '0%';
-
-    const reader = new FileReader();
-    reader.onload = function(e) {
-        const oldImg = preview.querySelector('img');
-        if (oldImg) oldImg.remove();
-        const placeholderIcon = preview.querySelector('.placeholder-icon');
-        const placeholderText = preview.querySelector('.placeholder-text');
-        if (placeholderIcon) placeholderIcon.style.display = 'none';
-        if (placeholderText) placeholderText.style.display = 'none';
-
-        const img = document.createElement('img');
-        img.src = e.target.result;
-        img.alt = 'Selected profile photo preview';
-        preview.prepend(img);
-        statusEl.textContent = `✓ ${sanitizeInput(file.name)} (${(file.size / 1024).toFixed(1)} KB) — saved locally and ready for secure storage upload`;
-        progressBar.style.width = '100%';
-        setTimeout(() => progressEl.classList.remove('active'), 450);
-        console.log('Photo selected and queued for secure storage:', file.name);
-    };
-    reader.onerror = function() {
-        uploadedDocs.profile_photo = null;
-        statusEl.textContent = 'Could not read this photo. Please choose it again.';
-        statusEl.className = 'photo-status';
-        progressEl.classList.remove('active');
-        event.target.value = '';
-        showFeedback('❌ Failed to read photo file.', 'error');
-    };
-    reader.readAsDataURL(file);
+async function snapshotRegistrationFile(file) {
+    if (!file || typeof file.arrayBuffer !== 'function') throw new Error('The selected file is no longer readable. Please choose it again from device storage.');
+    const bytes = await file.arrayBuffer();
+    if (!bytes || !bytes.byteLength) throw new Error('The selected file is empty or could not be read.');
+    return new File([bytes], file.name || 'upload', {type:file.type || 'application/octet-stream',lastModified:file.lastModified || Date.now()});
 }
 
-function handleDocumentUpload(event, docType) {
-    const file = event.target.files[0];
-    if (!file) return;
-    
-    const validation = validateFile(file);
-    if (!validation.valid) {
-        showFeedback(`❌ ${validation.message}`, 'error');
-        event.target.value = '';
-        return;
-    }
-    
-    uploadedDocs[docType] = file;
-    
-    const card = document.getElementById(`doc_${docType}`);
-    const statusEl = document.getElementById(`doc_${docType}_status`);
-    const filenameEl = document.getElementById(`doc_${docType}_filename`);
-    
-    if (card) card.classList.add('uploaded');
-    if (statusEl) {
-        statusEl.textContent = '✅ Uploaded';
-        statusEl.className = 'doc-status uploaded-text';
-    }
-    if (filenameEl) {
-        const safeFileName = sanitizeInput(file.name);
-        filenameEl.textContent = `${safeFileName} (${(file.size / 1024).toFixed(1)} KB)`;
-    }
-    
-    showFeedback(`✅ ${getDocLabel(docType)} uploaded successfully!`, 'success');
-    
-    const progressEl = document.getElementById('docUploadProgress');
-    const progressBar = document.getElementById('docProgressBar');
-    if (progressEl) {
-        progressEl.classList.add('active');
-        if (progressBar) progressBar.style.width = '100%';
-    }
-    setTimeout(() => {
-        if (progressEl) {
-            progressEl.classList.remove('active');
-            if (progressBar) progressBar.style.width = '0%';
-        }
-    }, 800);
+async function handlePhotoUpload(event) {
+    const input=event.currentTarget||event.target, selected=input.files&&input.files[0];
+    if(!selected)return;
+    const validation=validateFile(selected);
+    if(!validation.valid){showFeedback(`❌ ${validation.message}`,'error');input.value='';return;}
+    const progressEl=document.getElementById('photoProgress'),progressBar=document.getElementById('photoProgressBar');
+    if(progressEl)progressEl.classList.add('active');
+    try{
+        const file=await snapshotRegistrationFile(selected);
+        const preview=document.getElementById('photoPreview'),reader=new FileReader();
+        reader.onload=function(e){
+            if(preview){const old=preview.querySelector('img');if(old)old.remove();const pi=preview.querySelector('.placeholder-icon'),pt=preview.querySelector('.placeholder-text');if(pi)pi.style.display='none';if(pt)pt.style.display='none';const img=document.createElement('img');img.src=e.target.result;img.alt='Profile photo';preview.prepend(img);}
+            const status=document.getElementById('photoStatus');if(status){status.textContent=`📸 ${sanitizeInput(file.name)} (${(file.size/1024).toFixed(1)} KB)`;status.className='photo-status uploaded';}
+            uploadedDocs.profile_photo=file;if(progressEl)progressEl.classList.remove('active');if(progressBar)progressBar.style.width='0%';
+            console.log('✅ Photo copied and queued for upload:',file.name);
+        };
+        reader.onerror=function(){uploadedDocs.profile_photo=null;if(progressEl)progressEl.classList.remove('active');input.value='';showFeedback('❌ The photo preview could not be read. Please choose it again.','error');};
+        reader.readAsDataURL(file);
+    }catch(error){uploadedDocs.profile_photo=null;if(progressEl)progressEl.classList.remove('active');input.value='';showFeedback('❌ '+(error.message||'Could not read the selected photo.'),'error');}
+}
+
+async function handleDocumentUpload(event,docType) {
+    const input=event.currentTarget||event.target,selected=input.files&&input.files[0];if(!selected)return;
+    const validation=validateFile(selected);
+    if(!validation.valid){showFeedback(`❌ ${validation.message}`,'error');input.value='';return;}
+    try{
+        const file=await snapshotRegistrationFile(selected);uploadedDocs[docType]=file;
+        const card=document.getElementById(`doc_${docType}`),status=document.getElementById(`doc_${docType}_status`),filename=document.getElementById(`doc_${docType}_filename`);
+        if(card)card.classList.add('uploaded');if(status){status.textContent='✅ Ready to upload';status.className='doc-status uploaded-text';}
+        if(filename)filename.textContent=`${sanitizeInput(file.name)} (${(file.size/1024).toFixed(1)} KB)`;
+        showFeedback(`✅ ${getDocLabel(docType)} selected and safely prepared.`,'success');
+        const progress=document.getElementById('docUploadProgress'),bar=document.getElementById('docProgressBar');
+        if(progress){progress.classList.add('active');if(bar)bar.style.width='100%';setTimeout(()=>{progress.classList.remove('active');if(bar)bar.style.width='0%';},800);}
+    }catch(error){uploadedDocs[docType]=null;input.value='';showFeedback('❌ '+(error.message||'The selected document could not be read. Please choose it again.'),'error');}
 }
 
 function removeDocument(docType) {
