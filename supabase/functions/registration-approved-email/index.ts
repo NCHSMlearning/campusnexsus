@@ -104,13 +104,11 @@ Deno.serve(async (req: Request) => {
       .eq("id",profile.institution_id).maybeSingle();
     if(instError || !inst) return reply({success:false,error:"Institution details could not be loaded."},409,origin);
 
-    let portalUrl="https://campusnexus.co.ke/platform/login";
-    const custom=String(inst.custom_login_url||"").trim();
-    const domain=String(inst.portal_domain||"").trim();
-    const candidate=custom || (domain ? (domain.startsWith("https://") ? domain : "https://"+domain) : "");
-    if(candidate) {
-      try { const u=new URL(candidate); if(u.protocol==="https:" && !u.username && !u.password) portalUrl=u.toString(); } catch { /* safe default */ }
-    }
+    // Account-approval emails must direct users to the dedicated examination
+    // authentication page, never the general student/institution portal login.
+    // Use the canonical route so institution custom-login settings cannot redirect
+    // an approved learner or lecturer to the wrong authentication flow.
+    const portalUrl = "https://campusnexus.co.ke/examlogin.html";
     const name=String(profile.full_name||authUser.user_metadata?.full_name||"there").slice(0,120);
     const institution=String(inst.name||"your institution").slice(0,160);
     const role=String(profile.role).toLowerCase();
@@ -143,7 +141,7 @@ Deno.serve(async (req: Request) => {
               </table>
             </div>
             <div style="text-align:center;margin:28px 0 22px">
-              <a href="${esc(portalUrl)}" style="display:inline-block;padding:16px 30px;border-radius:11px;background:#0b3b59;color:#fff;text-decoration:none;font-weight:700;font-size:14px">Access Your Portal&nbsp; →</a>
+              <a href="${esc(portalUrl)}" style="display:inline-block;padding:16px 30px;border-radius:11px;background:#0b3b59;color:#fff;text-decoration:none;font-weight:700;font-size:14px">Open Exam Login&nbsp; →</a>
             </div>
             <p style="font-size:12px;line-height:1.7;color:#748397;text-align:center">Use the email address you registered with to sign in. If you have not set a password or cannot sign in, use the password reset option on the login page.</p>
             <div style="border-top:1px solid #edf1f5;margin-top:26px;padding-top:18px;font-size:12px;line-height:1.7;color:#718096">Welcome aboard. We look forward to supporting your learning and professional journey.</div>
@@ -151,7 +149,7 @@ Deno.serve(async (req: Request) => {
           <div style="padding:18px 30px;background:#f7f9fb;text-align:center;color:#8a98a8;font-size:11px">Campus Nexus · Secure digital campus platform<br>Automated account notification — please do not reply to this email.</div>
         </div>
       </div>`;
-    const textContent=`Hello ${name}, your ${role} account at ${institution} has been approved. Your login access is enabled. Programme/Department: ${program}. Account number: ${identifier}. Access your portal: ${portalUrl}`;
+    const textContent=`Hello ${name}, your ${role} account at ${institution} has been approved. Your login access is enabled. Programme/Department: ${program}. Account number: ${identifier}. Open Exam Login: ${portalUrl}`;
     failureStage = "brevo_delivery";
     const messageId=await send(recipientEmail,subject,html,textContent);
     failureStage = "delivery_record";
