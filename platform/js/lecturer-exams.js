@@ -553,6 +553,92 @@ const FROM_ADDRESS =
             if (previous && years.has(String(previous))) el.value = String(previous);
         },
 
+        async populateBlocks(selectedValue = '') {
+            const el = this.firstEl(['exam_block_term', 'examBlockTerm']);
+            if (!el) return;
+            const sb = this.sb();
+            const institutionId = this.institutionId || this.profile()?.institution_id;
+            const program = this.value(['exam_program', 'examProgram']) || this.profile()?.program || this.profile()?.department || '';
+            const previous = selectedValue || el.value;
+            const periods = new Map();
+            const add = (value, sequence = 9999) => {
+                const raw = String(value || '').trim();
+                if (!raw) return;
+                const key = raw.toLowerCase().replace(/[_-]+/g, ' ').replace(/\\s+/g, ' ').trim();
+                if (!periods.has(key)) periods.set(key, { label: raw, sequence });
+            };
+            try {
+                if (!sb || !institutionId) throw new Error('Institution database context unavailable');
+                let programQuery = sb.from('programs')
+                    .select('id,program_code,program_type,structure_type')
+                    .eq('institution_id', institutionId);
+                if (program) programQuery = programQuery.eq('program_code', program);
+                const { data: programs, error: programError } = await programQuery;
+                if (programError) throw programError;
+                const programRows = programs || [];
+                const programIds = programRows.map(row => row.id).filter(Boolean);
+                for (const row of programRows) {
+                    const structure = String(row.structure_type || '').trim();
+                    let configQuery = sb.from('program_config')
+                        .select('period_label,total_periods,is_active')
+                        .eq('institution_id', institutionId)
+                        .eq('is_active', true);
+                    if (row.program_type) configQuery = configQuery.eq('program_type', row.program_type);
+                    const { data: configs, error: configError } = await configQuery.limit(10);
+                    if (configError) console.warn('[Lecturer exams] Academic period configuration lookup:', configError.message);
+                    const config = (configs || [])[0];
+                    const label = String(config?.period_label || structure || 'Block').trim();
+                    const count = Number(config?.total_periods || 0);
+                    if (count > 0 && count <= 30) {
+                        for (let n = 1; n <= count; n++) add(label + ' ' + n, n);
+                    }
+                    if (programIds.length) {
+                        const { data: blocks, error: blockError } = await sb.from('program_blocks')
+                            .select('block_name,block_sequence,status')
+                            .eq('institution_id', institutionId)
+                            .eq('program_id', row.id)
+                            .order('block_sequence', { ascending: true });
+                        if (blockError) console.warn('[Lecturer exams] Program block lookup:', blockError.message);
+                        (blocks || []).filter(block => !block.status || String(block.status).toLowerCase() === 'active')
+                            .forEach(block => add(block.block_name, Number(block.block_sequence || 9999)));
+                    }
+                }
+                let studentsQuery = sb.from('consolidated_user_profiles_table')
+                    .select('current_block,current_semester,current_term,block,semester,term')
+                    .eq('institution_id', institutionId)
+                    .eq('role', 'student');
+                if (program) studentsQuery = studentsQuery.eq('program', program);
+                const { data: students, error: studentError } = await studentsQuery.limit(10000);
+                if (studentError) throw studentError;
+                (students || []).forEach(student => {
+                    const raw = student.current_semester || student.current_term || student.current_block ||
+                        student.semester || student.term || student.block;
+                    if (!raw) return;
+                    const value = String(raw).trim();
+                    const numeric = value.match(/^\\d+$/);
+                    if (numeric) {
+                        const row = programRows[0] || {};
+                        const configQueryLabel = String(row.structure_type || 'Block').trim();
+                        add(configQueryLabel + ' ' + Number(value), Number(value));
+                    } else {
+                        add(value);
+                    }
+                });
+            } catch (error) {
+                console.warn('[Lecturer exams] Academic period dropdown lookup failed:', error.message);
+            }
+            if (previous) add(previous);
+            const options = [...periods.values()].sort((a, b) =>
+                a.sequence - b.sequence || a.label.localeCompare(b.label, undefined, { numeric: true })
+            );
+            el.innerHTML = '<option value="">-- Select Block / Semester --</option>' +
+                options.map(item => '<option value="' + this.esc(item.label) + '">' + this.esc(item.label) + '</option>').join('');
+            if (previous) {
+                const match = options.find(item => item.label.toLowerCase() === String(previous).toLowerCase());
+                if (match) el.value = match.label;
+            }
+        },
+
         async populateIntakeMonths(selectedValue = '') {
             const el = this.$('exam_intake_month');
             if (!el) return;
