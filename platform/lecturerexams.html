@@ -114,6 +114,55 @@
 @media(max-width:640px){.lecturer-overview-heading{padding:14px;gap:11px}.lecturer-overview-context{display:none}.lecturer-overview-mark{width:39px;height:39px;flex-basis:39px}}
 </style>
 
+    <style id="cn-lecturer-visual-refresh-v1">
+      :root{--cnlx-navy:#101b3c;--cnlx-purple:#5735df;--cnlx-line:#e2e8f0;--cnlx-muted:#64748b;--cnlx-bg:#f4f7fc}
+      body{background:var(--cnlx-bg)!important;color:#172554!important}
+      #sidebar{background:linear-gradient(180deg,#111b3b 0%,#14264b 100%)!important;border-right:1px solid #24365c!important;box-shadow:8px 0 28px rgba(15,23,42,.12)!important}
+      #sidebar .sidebar-header{padding:22px 18px!important;border-bottom:1px solid rgba(255,255,255,.1)!important}
+      #sidebar .brand-crest{background:linear-gradient(145deg,#6e4cff,#3b27ad)!important;border-radius:13px!important;box-shadow:0 8px 22px #5735df55}
+      #sidebar .brand-text h2{font-size:17px!important;letter-spacing:-.3px}
+      #sidebar .sidebar-menu a{margin:4px 9px!important;padding:12px 13px!important;border-radius:11px!important;color:#dbe5ff!important;font-weight:600!important}
+      #sidebar .sidebar-menu a.active,#sidebar .sidebar-menu a:hover{background:linear-gradient(100deg,#6547ed,#4b36d6)!important;color:#fff!important;box-shadow:0 7px 18px #3825b344!important}
+      #sidebar .menu-label{color:#8798c3!important;letter-spacing:1.2px!important;font-size:10px!important}
+      .main-content{background:var(--cnlx-bg)!important;padding:20px 24px!important}
+      .command-topbar{min-height:68px!important;background:#fff!important;border:1px solid var(--cnlx-line)!important;border-radius:15px!important;box-shadow:0 4px 16px rgba(25,42,80,.045)!important;padding:12px 18px!important;margin-bottom:18px!important}
+      .command-cap{background:#ede9ff!important;color:#5735df!important;border-radius:12px!important}
+      .command-brand-copy h1{color:#18234a!important;font-size:19px!important;font-weight:800!important}
+      .command-brand-copy p{color:#71809a!important}
+      .admin-profile{border-left:1px solid #e7ebf3;padding-left:14px}
+      .admin-avatar{background:linear-gradient(135deg,#6e4cff,#3f2bb8)!important}
+      .cn-lecturer-welcome{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:18px;min-height:104px;padding:22px 26px;margin:0 0 17px;border-radius:17px;color:#fff;background:linear-gradient(105deg,#4c25b8 0%,#293fa9 55%,#0e7290 100%);box-shadow:0 12px 28px rgba(66,53,168,.18)}
+      .cn-lecturer-welcome:after{content:"";position:absolute;width:360px;height:220px;right:8%;top:-135px;border-radius:50%;border:1px solid #ffffff2b;box-shadow:0 0 0 28px #ffffff0c,0 0 0 58px #ffffff08}
+      .cn-welcome-copy{position:relative;z-index:1}.cn-welcome-kicker{font-size:10px;letter-spacing:1.8px;font-weight:800;color:#d9d1ff}
+      .cn-welcome-copy h2{margin:7px 0 4px;color:#fff;font-size:25px;line-height:1.2;font-weight:800}.cn-welcome-copy p{margin:0;color:#e8eaff;font-size:13px}
+      .cn-welcome-art{position:relative;z-index:1;display:flex;align-items:center;gap:13px;color:#ffffff9c;font-size:40px;transform:rotate(-7deg);padding-right:20px}
+      #dashboardStats{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:12px!important;margin:0 0 16px!important}
+      #dashboardStats .stat-card{display:flex!important;align-items:center!important;gap:13px!important;min-height:82px!important;padding:15px!important;background:#fff!important;border:1px solid #e1e7f2!important;border-radius:15px!important;box-shadow:0 5px 17px rgba(23,37,84,.045)!important;transition:transform .18s,box-shadow .18s!important}
+      #dashboardStats .stat-card:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(23,37,84,.09)!important}
+      #dashboardStats .stat-card .icon{width:48px!important;height:48px!important;display:grid!important;place-items:center!important;border-radius:13px!important;font-size:20px!important;background:#eeeaff!important;color:#6846e8!important;flex:0 0 48px}
+      #dashboardStats .stat-card .number{font-size:25px!important;font-weight:800!important;color:#121d3d!important;line-height:1.1}
+      #dashboardStats .stat-card .label{font-size:12px!important;font-weight:700!important;color:#394867!important}
+      #dashboardStats .stat-card small{font-size:10px!important;color:#8a96aa!important}
+      .lecturer-analytics-panels{display:grid!important;grid-template-columns:1.15fr 1fr!important;gap:14px!important;margin-bottom:16px!important}
+      .lecturer-analytics-panel,.cn-quick-actions{background:#fff!important;border:1px solid #e1e7f2!important;border-radius:16px!important;box-shadow:0 5px 18px rgba(23,37,84,.045)!important;padding:17px!important}
+      .lecturer-analytics-panel-heading h3,.cn-section-heading h3{color:#172554!important;font-size:15px!important;font-weight:800!important}
+      .lecturer-analytics-panel-heading>i,.cn-section-heading>i{color:#6745e8!important}
+      .cn-quick-actions{margin-bottom:16px}
+      .cn-section-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px}
+      .cn-section-heading h3{margin:3px 0 0}.cn-section-kicker{font-size:9px;letter-spacing:1.5px;font-weight:800;color:#8b96ad}
+      .cn-action-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+      .cn-action-card{display:flex;align-items:center;justify-content:center;gap:9px;min-height:58px;border:1px solid #dfe6f3;border-radius:12px;background:#eef4ff;color:#244c9b;font-weight:800;font-size:12px;cursor:pointer;transition:transform .18s,box-shadow .18s}
+      .cn-action-card:hover{transform:translateY(-2px);box-shadow:0 7px 17px #1d3e751c}
+      .cn-action-card i{font-size:17px}.cn-action-card.primary{background:linear-gradient(110deg,#6c43ed,#4d32cf);border-color:#5a3ad9;color:#fff}.cn-action-card.green{background:#dcfce9;color:#087746;border-color:#b8efd0}.cn-action-card.violet{background:#f0eaff;color:#5d39cb;border-color:#dfd2ff}
+      #recentExamsList{background:#fff;border:1px solid #e1e7f2;border-radius:15px;padding:16px;box-shadow:0 5px 18px rgba(23,37,84,.04)}
+      .main-content .tab-content:not(#dashboard)>div:first-child{border-radius:15px!important}
+      .main-content table{border-collapse:separate!important;border-spacing:0!important}
+      .main-content table thead th{background:#f3f5fb!important;color:#53617d!important;font-size:11px!important;letter-spacing:.2px}
+      .main-content table tbody tr:hover{background:#f7f8ff!important}
+      .main-content input,.main-content select,.main-content textarea{border-radius:9px!important}
+      @media(max-width:1100px){#dashboardStats{grid-template-columns:repeat(2,minmax(0,1fr))!important}.lecturer-analytics-panels{grid-template-columns:1fr!important}}
+      @media(max-width:680px){.main-content{padding:12px!important}.command-topbar{padding:10px 12px!important}.cn-lecturer-welcome{padding:18px;min-height:90px}.cn-welcome-copy h2{font-size:20px}.cn-welcome-art{font-size:25px;padding:0}.cn-action-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#dashboardStats .stat-card{min-height:74px!important;padding:11px!important}#dashboardStats .stat-card .number{font-size:22px!important}}
+    </style>
 </head>
 <body>
 
@@ -130,10 +179,11 @@
                 </ul>
             </div>
             <div class="menu-section">
-                <div class="menu-label">Exams</div>
+                <div class="menu-label">Examinations</div>
                 <ul class="sidebar-menu">
                     <li><a data-tab="myExams" onclick="switchTab('myExams')"><i class="fas fa-file-alt"></i> My Exams</a></li>
-                    <li><a data-tab="results" onclick="switchTab('results')"><i class="fas fa-graduation-cap"></i> Results</a></li>
+                    <li><a href="#create-exam" data-cn-create-exam><i class="fas fa-plus-square"></i> Create Exam</a></li>
+                    <li><a data-tab="results" onclick="switchTab('results')"><i class="fas fa-graduation-cap"></i> Marking &amp; Results</a></li>
                     <li><a data-tab="attendance" onclick="switchTab('attendance')"><i class="fas fa-clipboard-check"></i> Attendance <span class="badge-sidebar warning" id="attendanceBadge">0</span></a></li>
                 </ul>
             </div>
@@ -141,7 +191,7 @@
                 <div class="menu-label">Monitoring</div>
                 <ul class="sidebar-menu">
                     <li><a data-tab="liveStudents" onclick="switchTab('liveStudents')"><i class="fas fa-eye"></i> Live Students <span class="badge-sidebar success" id="liveBadge">0</span></a></li>
-                    <li><a data-tab="liveCameraFeed" onclick="switchTab('liveCameraFeed')"><i class="fas fa-video"></i> Live Camera Feed <span class="badge-sidebar warning" id="lecturerCameraBadge">0</span></a></li>
+                    <li><a data-tab="liveCameraFeed" onclick="switchTab('liveCameraFeed')"><i class="fas fa-video"></i> Live Proctoring <span class="badge-sidebar warning" id="lecturerCameraBadge">0</span></a></li>
                 </ul>
             </div>
             <div class="menu-section">
@@ -188,10 +238,9 @@
         </div>
 
         <section id="dashboard" class="tab-content active">
-            <div class="lecturer-overview-heading">
-                <div class="lecturer-overview-mark"><i class="fas fa-chart-line"></i></div>
-                <div><span class="lecturer-overview-eyebrow">OVERVIEW</span><h2>Good to see you, <span id="lecturerOverviewGreeting">Lecturer</span></h2><p>Your assessments, learner outcomes and live activity at a glance.</p></div>
-                <div class="lecturer-overview-context"><i class="fas fa-graduation-cap"></i><span>Teaching workspace</span></div>
+            <div class="cn-lecturer-welcome">
+                <div class="cn-welcome-copy"><span class="cn-welcome-kicker">LECTURER WORKSPACE</span><h2>Good to see you, <span id="lecturerOverviewGreeting">Lecturer</span> <span aria-hidden="true">👋</span></h2><p>Manage your examinations, marking and student performance.</p></div>
+                <div class="cn-welcome-art" aria-hidden="true"><i class="fas fa-graduation-cap"></i><i class="fas fa-book-open"></i><i class="fas fa-award"></i></div>
             </div>
 
             <div class="stats-grid lecturer-analytics-stats" id="dashboardStats">
@@ -215,13 +264,13 @@
                 </section>
             </div>
 
-            <div style="background: white; border-radius: 16px; padding: 20px; border: 1px solid #e5e7eb; box-shadow: 0 1px 3px rgba(0,0,0,0.04); margin-bottom: 20px;">
-                <h3 style="color: #0A3D62; margin: 0 0 12px 0; font-size: 0.9rem;"><i class="fas fa-bolt" style="color: #FDB913;"></i> Quick Actions</h3>
-                <div class="quick-actions">
-                    <div class="quick-action-btn" onclick="switchTab('myExams')"><i class="fas fa-file-alt"></i><span class="label">View Exams</span></div>
-                    <div class="quick-action-btn" onclick="switchTab('results')"><i class="fas fa-graduation-cap"></i><span class="label">View Results</span></div>
-                    <div class="quick-action-btn" onclick="switchTab('attendance')"><i class="fas fa-clipboard-check"></i><span class="label">Attendance</span></div>
-                    <div class="quick-action-btn" onclick="switchTab('liveStudents')"><i class="fas fa-eye"></i><span class="label">Live Students</span></div>
+            <div class="cn-quick-actions">
+                <div class="cn-section-heading"><div><span class="cn-section-kicker">GET THINGS DONE</span><h3>Quick Actions</h3></div><i class="fas fa-bolt"></i></div>
+                <div class="cn-action-grid">
+                    <button type="button" class="cn-action-card primary" data-cn-create-exam><i class="fas fa-plus"></i><span>Create Exam</span></button>
+                    <button type="button" class="cn-action-card" onclick="switchTab('myExams')"><i class="fas fa-file-import"></i><span>Manage Exams</span></button>
+                    <button type="button" class="cn-action-card green" onclick="switchTab('results')"><i class="fas fa-check-circle"></i><span>Mark &amp; Grade</span></button>
+                    <button type="button" class="cn-action-card violet" onclick="switchTab('results')"><i class="fas fa-chart-column"></i><span>View Results</span></button>
                 </div>
             </div>
 
@@ -3085,5 +3134,25 @@ document.addEventListener('DOMContentLoaded',function(){
 </script>
 
 <script src="/js/campus-nexus-scroll-repair.js?v=20261128-sidebar-scroll-v4" defer></script>
+<script id="cn-lecturer-dashboard-actions-v1">
+(function(){
+ function openCreateExam(){
+   if(typeof window.switchTab==='function')window.switchTab('myExams');
+   var attempts=0;
+   var timer=setInterval(function(){
+     attempts++;
+     var button=document.getElementById('lebCreate');
+     if(button){clearInterval(timer);button.click();}
+     if(attempts>30)clearInterval(timer);
+   },150);
+ }
+ document.addEventListener('click',function(event){
+   var trigger=event.target.closest('[data-cn-create-exam]');
+   if(!trigger)return;
+   event.preventDefault();
+   openCreateExam();
+ });
+})();
+</script>
 </body>
 </html>
