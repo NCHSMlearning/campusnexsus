@@ -146,6 +146,73 @@
     if(result.error){console.warn('[Institution users] Profile photo URL unavailable:',result.error.message);return null;}
     return result.data?.signedUrl||null;
   }
+
+  async function renderUserDocuments(host,user){
+    if(!host)return;
+    host.replaceChildren();
+    const client=state.api?.db||window.CampusInstitutionAdmin?.db;
+    const institutionId=(state.api||window.CampusInstitutionAdmin)?.institutionId;
+    if(!client||!user?.user_id){host.textContent='Uploaded files unavailable.';return;}
+    const files=[];
+    try{
+      const result=await client.from('user_documents')
+        .select('document_type,file_path,file_name,file_url,status,upload_date,created_at')
+        .eq('user_id',user.user_id).eq('institution_id',institutionId)
+        .order('upload_date',{ascending:false});
+      if(!result.error)(result.data||[]).forEach(x=>files.push({
+        type:x.document_type||'Document',name:x.file_name||x.document_type||'Uploaded document',
+        path:x.file_path||x.file_url,status:x.status||'Uploaded'
+      }));
+    }catch(error){console.warn('[Institution users] user_documents lookup failed:',error.message);}
+    // Older student registrations save files directly under documents/{user_id}.
+    try{
+      const listed=await client.storage.from('user-documents').list('documents/'+user.user_id,{limit:100});
+      if(!listed.error)(listed.data||[]).filter(x=>x?.name&&!x.name.startsWith('.')).forEach(x=>{
+        const path='documents/'+user.user_id+'/'+x.name;
+        if(!files.some(f=>f.path===path))files.push({type:x.name.split('.')[0].toUpperCase(),name:x.name,path,status:'Stored securely'});
+      });
+    }catch(error){console.warn('[Institution users] Storage listing failed:',error.message);}
+    if(user.passport_url&&!files.some(x=>x.path===user.passport_url))files.push({
+      type:'Passport / ID',name:'Passport / ID document',path:user.passport_url,status:user.doc_id||'Uploaded'
+    });
+    host.replaceChildren();
+    if(!files.length){
+      const empty=document.createElement('p');
+      empty.textContent='No uploaded files found. KCSE status: '+val(user.doc_kcse)+'; ID / passport status: '+val(user.doc_id)+'.';
+      host.append(empty);return;
+    }
+    const grid=document.createElement('div');grid.className='ia-users-document-grid';
+    for(const file of files){
+      const card=document.createElement('article');card.className='ia-users-document-card';
+      const heading=document.createElement('strong');heading.textContent=label(file.type);
+      const detail=document.createElement('small');detail.textContent=file.name+' · '+file.status;
+      card.append(heading,detail);
+      let bucket='user-documents',path=String(file.path||'');
+      const match=path.match(/\/storage\/v1\/object\/(?:public|sign)\/([^/]+)\/(.+?)(?:\?.*)?$/);
+      if(match){bucket=decodeURIComponent(match[1]);path=decodeURIComponent(match[2]);}
+      else if(path.startsWith('user-documents/'))path=path.slice('user-documents/'.length);
+      let url=/^https?:\/\//i.test(file.path||'')&&!match?file.path:null;
+      if(!url&&path){
+        const signed=await client.storage.from(bucket).createSignedUrl(path,3600);
+        if(!signed.error)url=signed.data?.signedUrl||null;
+        else console.warn('[Institution users] Signed document URL failed:',signed.error.message);
+      }
+      if(url){
+        const isImage=/\.(jpe?g|png|webp|gif|bmp|avif)$/i.test(file.name+' '+path);
+        if(isImage){
+          const preview=document.createElement('a');preview.href=url;preview.target='_blank';preview.rel='noopener noreferrer';
+          const image=document.createElement('img');image.src=url;image.alt=file.name;image.loading='lazy';preview.append(image);card.append(preview);
+        }
+        const open=document.createElement('a');open.href=url;open.target='_blank';open.rel='noopener noreferrer';
+        open.textContent=isImage?'View full image':'Open / view document';card.append(open);
+      }else{
+        const unavailable=document.createElement('small');unavailable.textContent='File exists, but a secure preview link could not be created.';card.append(unavailable);
+      }
+      grid.append(card);
+    }
+    host.append(grid);
+  }
+
   async function uploadUserProfilePhoto(file,user){
     const api=state.api||window.CampusInstitutionAdmin,client=api?.db;
     if(!client||!api?.institutionId||!user?.user_id)throw new Error('Institution session is not ready. Refresh and try again.');
@@ -233,12 +300,22 @@
     profileMain.append(profileHeading);
     const detailSections=[...body.querySelectorAll('.ia-users-detail-section')];
     detailSections.forEach(section=>profileMain.append(section));
+
+    const uploadedSection=document.createElement('section');uploadedSection.className='ia-users-detail-section';
+    const uploadedHeading=document.createElement('h3');uploadedHeading.textContent='Uploaded files & image previews';
+    const uploadedHost=document.createElement('div');uploadedHost.className='ia-users-document-host';
+    uploadedSection.append(uploadedHeading,uploadedHost);profileMain.append(uploadedSection);
+    renderUserDocuments(uploadedHost,u).catch(error=>{uploadedHost.textContent=error.message||'Unable to load uploaded files.';});
     const historySection=document.createElement('section');historySection.className='ia-users-detail-section ia-users-view-history';
     const historyHeading=document.createElement('h3');historyHeading.textContent='Academic history';historySection.append(historyHeading);
     const historyHost=document.createElement('div');historyHost.id='iaUsersAcademicHistory';historyHost.className='ia-users-history';historyHost.textContent='Loading academic history…';historySection.append(historyHost);profileMain.append(historySection);
     const historyNav=document.createElement('button');historyNav.type='button';historyNav.className='ia-users-view-nav-item';historyNav.innerHTML='<i class="fa-solid fa-clock-rotate-left"></i><span>Academic history</span>';
     historyNav.addEventListener('click',()=>{profileNav.querySelectorAll('button').forEach(x=>x.classList.toggle('is-active',x===historyNav));historySection.scrollIntoView({behavior:'smooth',block:'start'});});
     profileNav.append(historyNav);
+    const filesNav=document.createElement('button');filesNav.type='button';filesNav.className='ia-users-view-nav-item';
+    filesNav.innerHTML='<i class="fa-solid fa-images"></i><span>Uploaded files</span>';
+    filesNav.addEventListener('click',()=>{profileNav.querySelectorAll('button').forEach(x=>x.classList.toggle('is-active',x===filesNav));uploadedSection.scrollIntoView({behavior:'smooth',block:'start'});});
+    profileNav.append(filesNav);
     loadAcademicHistory(u).catch(error=>{historyHost.textContent=error.message||'Unable to load academic history.';});
     const editButton=document.createElement('button');editButton.type='button';editButton.className='ia-users-review-btn ia-users-edit-btn';editButton.innerHTML='<i class="fa-solid fa-user-pen"></i> Edit user details';editButton.addEventListener('click',()=>openEditForm(u));
     profileMain.append(editButton);profileShell.append(profileSide,profileMain);body.replaceChildren(profileShell);
@@ -267,7 +344,7 @@
       ['program','Programme','select',[['DCHN','DCHN'],['KCHN','KCHN'],['TVET','TVET course'],['KRCHN','KRCHN (legacy)']]],
       ['program_type','Programme type','select',[['Nursing','Nursing'],['TVET','TVET'],['Other','Other']]],
       ['department','Department','text'],['intake_year','Intake year','select',[]],['intake_month','Intake month','select',[['','Select intake month'],...['January','February','March','April','May','June','July','August','September','October','November','December'].map(x=>[x,x])]],
-      ['block','Block / Term','select',[]],['current_block','Current Block / Term','select',[]],['year_of_study','Year of study','select',[['','Select year of study'],['Year 1','Year 1'],['Year 2','Year 2'],['Year 3','Year 3'],['Year 4','Year 4']]],['admission_date','Admission date','date'],['admission_year','Admission year','select',[]],['employment_date','Employment date','date'],
+      ['block','Block / Term','select',[]],['current_block','Current Block / Term','select',[]],['semester','Semester','text'],['current_semester','Current semester','text'],['current_term','Current academic term','text'],['year_of_study','Year of study','select',[['','Select year of study'],['Year 1','Year 1'],['Year 2','Year 2'],['Year 3','Year 3'],['Year 4','Year 4']]],['admission_date','Admission date','date'],['admission_year','Admission year','select',[]],['employment_date','Employment date','date'],
       ['doc_kcse','KCSE document status','select',[['pending','Pending'],['uploaded','Uploaded'],['verified','Verified'],['rejected','Rejected']]],
       ['doc_id','ID / passport document status','select',[['pending','Pending'],['uploaded','Uploaded'],['verified','Verified'],['rejected','Rejected']]],
       ['profile_photo_url','Profile photo URL','url'],['passport_url','Passport / ID document URL','url'],
@@ -276,8 +353,8 @@
     const groups=[
       ['Personal information',profileFields.slice(0,8)],
       ['Guardian / parent information',profileFields.slice(8,12)],
-      ['Academic & employment information',profileFields.slice(12,26)],
-      ['Documents & professional profile',profileFields.slice(26)]
+      ['Academic & employment information',profileFields.slice(12,29)],
+      ['Documents & professional profile',profileFields.slice(29)]
     ];
     const currentStatus=statusOf(u);
     const statusValue=['approved','active'].includes(currentStatus)?'approved':(['pending','pending_application','submitted','awaiting_approval'].includes(currentStatus)?'pending':(currentStatus==='blocked'?'blocked':'inactive'));
@@ -307,6 +384,14 @@
     // firing the submit handler. Save is validated explicitly in saveUserEdit.
     editForm.noValidate=true;
     const formSections=[...editForm.querySelectorAll(':scope > .ia-users-edit-section')];
+    
+    const documentSection=ordinarySections[3]||null;
+    if(documentSection){
+      const documentHost=document.createElement('div');documentHost.className='ia-users-document-host';
+      const documentHeading=document.createElement('h4');documentHeading.textContent='Existing uploaded files';
+      documentSection.append(documentHeading,documentHost);
+      renderUserDocuments(documentHost,u).catch(error=>{documentHost.textContent=error.message||'Unable to load uploaded files.';});
+    }
     const historySection=formSections.find(section=>section.querySelector('#iaUsersAcademicHistory'))||null;
     const accessSection=formSections.find(section=>section.classList.contains('ia-users-access-section'))||null;
     const ordinarySections=formSections.filter(section=>section!==historySection&&section!==accessSection);
@@ -625,7 +710,7 @@
         national_id:get('national_id'),address:get('address'),guardian_name:get('guardian_name'),guardian_phone:get('guardian_phone'),
         parent_email:get('parent_email'),parent_address:get('parent_address'),student_id:get('student_id'),admission_number:get('admission_number'),
         staff_id:get('staff_id'),program:get('program'),program_type:get('program_type'),department:get('department'),
-        intake_year:get('intake_year'),intake_month:get('intake_month'),block:get('block'),current_block:get('current_block')||get('block'),
+        intake_year:get('intake_year'),intake_month:get('intake_month'),block:get('block'),current_block:get('current_block')||get('block'),semester:get('semester'),current_semester:get('current_semester'),current_term:get('current_term'),
         year_of_study:get('year_of_study'),admission_date:get('admission_date')||null,admission_year:get('admission_year'),
         employment_date:get('employment_date')||null,doc_kcse:get('doc_kcse'),doc_id:get('doc_id'),
         profile_photo_url:get('profile_photo_url')||user.profile_photo_url||null,passport_url:get('passport_url')||user.passport_url||null,qualifications:get('qualifications'),
@@ -702,6 +787,23 @@
         .eq('institution_id',api.institutionId).order('created_at',{ascending:false}).limit(2000);
       if(error)throw error;
       state.rows=Array.isArray(data)?data:[];
+      // Merge missing academic progression from the tenant-scoped students row.
+      try{
+        const studentResult=await api.db.from('students')
+          .select('user_id,current_year,current_term,current_block,block,intake_year,intake_month,course,admission_number')
+          .eq('institution_id',api.institutionId);
+        if(!studentResult.error){
+          const byUser=new Map((studentResult.data||[]).map(row=>[String(row.user_id),row]));
+          state.rows.forEach(user=>{
+            const student=byUser.get(String(user.user_id));if(!student)return;
+            ['current_year','current_term','current_block','block','intake_year','intake_month','admission_number'].forEach(key=>{
+              if((user[key]===null||user[key]===undefined||user[key]==='')&&student[key]!==null&&student[key]!==undefined)user[key]=student[key];
+            });
+            if(!user.program&&student.course)user.program=student.course;
+          });
+        }else console.warn('[Institution users] Student progression lookup unavailable:',studentResult.error.message);
+      }catch(studentError){console.warn('[Institution users] Student progression lookup failed:',studentError.message);}
+
       const institutionName=api.institution?.name||api.institution?.institution_name||'your institution';
       $('iaUsersInstitutionName').textContent=institutionName;
       state.selected.clear();renderStats();render();message('Directory refreshed '+new Date().toLocaleTimeString()+'.');
