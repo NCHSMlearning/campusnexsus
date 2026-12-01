@@ -5,20 +5,19 @@ const CONFIG = {
     SUPABASE_URL: 'https://irahplkvocaakjxuisto.supabase.co',
     SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_5Cg5FFudf03UnmOXGNGMHQ_uK9S-uQX',
     FACE_MODEL_URL: 'https://justadudewhohacks.github.io/face-api.js/models',
-    FACE_DETECTION_INTERVAL: 800,
+    FACE_DETECTION_INTERVAL: 650,
     // Adaptive low-light detection; multi-frame confirmation remains required.
-    FACE_SCORE_THRESHOLD: 0.045,
-    FACE_LOW_LIGHT_SCORE_THRESHOLD: 0.035,
-    FACE_INPUT_SIZE: 608,
+    FACE_SCORE_THRESHOLD: 0.25,
+    FACE_INPUT_SIZE: 320,
     // Approximate normalized head-pose thresholds; tune with real device testing.
-    FACE_YAW_THRESHOLD: 0.55,
-    FACE_PITCH_UPPER_THRESHOLD: 0.02,
-    FACE_PITCH_LOWER_THRESHOLD: 1.10,
-    FACE_CONFIRMATIONS_REQUIRED: 3,
+    FACE_YAW_THRESHOLD: 0.24,
+    FACE_PITCH_UPPER_THRESHOLD: 0.18,
+    FACE_PITCH_LOWER_THRESHOLD: 0.78,
+    FACE_CONFIRMATIONS_REQUIRED: 2,
     MAX_BLUR_COUNT: 3,
     MAX_TAB_SWITCHES: 2,
     MAX_TIME_PER_QUESTION: 120,
-    CONSECUTIVE_FACE_LOST_LIMIT: 12, // Allow about 9.6 seconds of brief detection/camera interruptions
+    CONSECUTIVE_FACE_LOST_LIMIT: 6, // Allow about 9.6 seconds of brief detection/camera interruptions
     TOTAL_VIOLATIONS_LIMIT: 6,
     RECOVERY_TIMER_SECONDS: 10,
     RETRY_COOLDOWN_SECONDS: 10,
@@ -357,25 +356,12 @@ async function getIPAddress() {
 // ============================================================
 // FACE DETECTION
 // ============================================================
-let faceModelsLoaded = false;
-let ssdFaceModelLoaded = false;
-let ssdFaceModelPromise = null;
-let faceDetectionCanvas = null;
-let faceDetectionContext = null;
-let faceLuminanceCanvas = null;
-let faceLuminanceContext = null;
-let latestFaceFrameLighting = { meanLuma: 128, level: 'normal', brightness: 1.18, scoreThreshold: CONFIG.FACE_SCORE_THRESHOLD };
-
 function getEnhancedFaceDetectionFrame(videoElement) {
     if (!videoElement || !videoElement.videoWidth || !videoElement.videoHeight) return videoElement;
     try {
         if (!faceDetectionCanvas) {
             faceDetectionCanvas = document.createElement('canvas');
             faceDetectionContext = faceDetectionCanvas.getContext('2d', { willReadFrequently: true });
-            faceLuminanceCanvas = document.createElement('canvas');
-            faceLuminanceCanvas.width = 32;
-            faceLuminanceCanvas.height = 24;
-            faceLuminanceContext = faceLuminanceCanvas.getContext('2d', { willReadFrequently: true });
         }
         const width = videoElement.videoWidth;
         const height = videoElement.videoHeight;
@@ -383,28 +369,17 @@ function getEnhancedFaceDetectionFrame(videoElement) {
             faceDetectionCanvas.width = width;
             faceDetectionCanvas.height = height;
         }
-        faceLuminanceContext.drawImage(videoElement, 0, 0, 32, 24);
-        const pixels = faceLuminanceContext.getImageData(0, 0, 32, 24).data;
-        let totalLuma = 0;
-        for (let i = 0; i < pixels.length; i += 4) {
-            totalLuma += 0.2126 * pixels[i] + 0.7152 * pixels[i + 1] + 0.0722 * pixels[i + 2];
-        }
-        const meanLuma = totalLuma / (pixels.length / 4);
-        const level = meanLuma < 55 ? 'very_dim' : meanLuma < 82 ? 'dim' : meanLuma < 112 ? 'low' : 'normal';
-        const brightness = meanLuma < 55 ? 1.95 : meanLuma < 82 ? 1.68 : meanLuma < 112 ? 1.38 : 1.12;
-        const contrast = meanLuma < 82 ? 1.08 : 1.14;
-        const scoreThreshold = meanLuma < 82 ? CONFIG.FACE_LOW_LIGHT_SCORE_THRESHOLD : CONFIG.FACE_SCORE_THRESHOLD;
-        latestFaceFrameLighting = { meanLuma: Math.round(meanLuma), level, brightness, scoreThreshold };
 
+        // Brighten and gently increase contrast for face detection only.
+        // The original camera feed remains unchanged and is still displayed.
         faceDetectionContext.save();
         faceDetectionContext.clearRect(0, 0, width, height);
-        faceDetectionContext.filter = `brightness(${brightness}) contrast(${contrast})`;
+        faceDetectionContext.filter = 'brightness(1.28) contrast(1.12)';
         faceDetectionContext.drawImage(videoElement, 0, 0, width, height);
         faceDetectionContext.restore();
         return faceDetectionCanvas;
     } catch (error) {
         console.warn('Enhanced camera frame unavailable; using original frame:', error);
-        latestFaceFrameLighting = { ...latestFaceFrameLighting, level: 'unknown' };
         return videoElement;
     }
 }
@@ -412,80 +387,87 @@ function getEnhancedFaceDetectionFrame(videoElement) {
 async function loadFaceDetectionModels() {
     if (faceModelsLoaded) return true;
     try {
-        await faceapi.nets.tinyFaceDetector.loadFromUri(CONFIG.FACE_MODEL_URL);
+        await Promise.all([
+            faceapi.nets.tinyFaceDetector.loadFromUri(CONFIG.FACE_MODEL_URL),
+            faceapi.nets.faceLandmark68Net.loadFromUri(CONFIG.FACE_MODEL_URL)
+        ]);
         faceModelsLoaded = true;
-        console.log('✅ Tiny face detector model loaded');
+        console.log('✅ Face detection models loaded');
         return true;
     } catch (error) {
-        console.warn('Tiny face detector model unavailable:', error);
+        console.warn('Face detection not available:', error);
         return false;
     }
 }
 
-async function loadSsdFaceDetectionModel() {
-    if (ssdFaceModelLoaded) return true;
-    if (!ssdFaceModelPromise) {
-        ssdFaceModelPromise = faceapi.nets.ssdMobilenetv1.loadFromUri(CONFIG.FACE_MODEL_URL)
-            .then(() => { ssdFaceModelLoaded = true; return true; })
-            .catch(error => {
-                console.warn('SSD face detector fallback unavailable:', error);
-                ssdFaceModelPromise = null;
-                return false;
-            });
+
+// Estimate relative head orientation from 68 facial landmarks.
+// This is a heuristic for proctoring assistance, not identity verification.
+function estimateHeadPose(landmarks) {
+    try {
+        const p = landmarks && typeof landmarks.positions !== 'undefined' ? landmarks.positions : null;
+        if (!p || p.length < 68) return { available: false, turned: false, reason: 'landmarks_unavailable' };
+        const avg = (indices) => {
+            const pts = indices.map(i => p[i]).filter(Boolean);
+            if (!pts.length) return null;
+            return pts.reduce((a, v) => ({ x: a.x + v.x / pts.length, y: a.y + v.y / pts.length }), { x: 0, y: 0 });
+        };
+        const leftEye = avg([36, 37, 38, 39, 40, 41]);
+        const rightEye = avg([42, 43, 44, 45, 46, 47]);
+        const noseBridge = avg([27, 28, 29, 30]);
+        const noseTip = avg([31, 32, 33, 34, 35]);
+        const mouth = avg([51, 52, 53, 54]);
+        if (!leftEye || !rightEye || !noseBridge || !noseTip || !mouth) {
+            return { available: false, turned: false, reason: 'incomplete_landmarks' };
+        }
+        const eyeDistance = Math.max(1, Math.abs(rightEye.x - leftEye.x));
+        const eyeMidX = (leftEye.x + rightEye.x) / 2;
+        const eyeMidY = (leftEye.y + rightEye.y) / 2;
+        const yaw = (noseBridge.x - eyeMidX) / eyeDistance;
+        const verticalSpan = Math.max(1, mouth.y - eyeMidY);
+        const pitch = (noseTip.y - eyeMidY) / verticalSpan;
+        const turned = Math.abs(yaw) > CONFIG.FACE_YAW_THRESHOLD
+            || pitch < CONFIG.FACE_PITCH_UPPER_THRESHOLD
+            || pitch > CONFIG.FACE_PITCH_LOWER_THRESHOLD;
+        let reason = 'facing_camera';
+        if (Math.abs(yaw) > CONFIG.FACE_YAW_THRESHOLD) reason = yaw < 0 ? 'head_turned_left' : 'head_turned_right';
+        else if (pitch < CONFIG.FACE_PITCH_UPPER_THRESHOLD) reason = 'head_tilted_up';
+        else if (pitch > CONFIG.FACE_PITCH_LOWER_THRESHOLD) reason = 'head_tilted_down';
+        return { available: true, turned, reason, yaw: Number(yaw.toFixed(3)), pitch: Number(pitch.toFixed(3)) };
+    } catch (error) {
+        return { available: false, turned: false, reason: 'pose_estimation_error' };
     }
-    return ssdFaceModelPromise;
 }
 
 async function fastDetectFace(videoElement) {
     if (!videoElement || !videoElement.srcObject) return null;
     if (videoElement.readyState < HTMLMediaElement.HAVE_CURRENT_DATA ||
         !videoElement.videoWidth || !videoElement.videoHeight) return null;
-
     try {
-        if (!faceModelsLoaded && !(await loadFaceDetectionModels())) return null;
-
-        // Prefer the untouched camera frame first. Brightness enhancement can
-        // flatten facial detail on some webcams, so it is only a secondary input.
-        const enhancedFrame = getEnhancedFaceDetectionFrame(videoElement);
-        const attempts = [
-            { input: videoElement, size: 608, score: 0.045 },
-            { input: videoElement, size: 416, score: 0.035 },
-            { input: videoElement, size: 320, score: 0.035 },
-            { input: enhancedFrame, size: 608, score: 0.04 },
-            { input: enhancedFrame, size: 416, score: 0.035 }
-        ];
-
-        let detections = [];
-        for (const attempt of attempts) {
-            const options = new faceapi.TinyFaceDetectorOptions({
-                inputSize: attempt.size,
-                scoreThreshold: attempt.score
-            });
-            detections = await faceapi.detectAllFaces(attempt.input, options);
-            if (Array.isArray(detections) && detections.length) break;
+        if (!faceModelsLoaded) {
+            const loaded = await loadFaceDetectionModels();
+            if (!loaded) return null;
         }
-
-        // TinyFaceDetector can miss a clearly framed face on some laptop webcams.
-        // Use SSD MobileNet as a second independent detector before declaring absence.
-        if (!Array.isArray(detections) || detections.length === 0) {
-            if (await loadSsdFaceDetectionModel()) {
-                detections = await faceapi.detectAllFaces(
-                    videoElement,
-                    new faceapi.SsdMobilenetv1Options({ minConfidence: 0.25, maxResults: 5 })
-                );
-            }
-        }
-
-        if (!Array.isArray(detections)) return null;
-        return detections.map(result => ({
-            ...result,
-            headPose: { available: false, turned: false, reason: 'not_used_for_presence' }
+        const options = new faceapi.TinyFaceDetectorOptions({
+            inputSize: CONFIG.FACE_INPUT_SIZE,
+            scoreThreshold: CONFIG.FACE_SCORE_THRESHOLD
+        });
+        // Run detection on a gently brightened copy to reduce false negatives in dim rooms.
+        // Keep the original video for the student's preview and proctoring snapshots.
+        const detectionFrame = getEnhancedFaceDetectionFrame(videoElement);
+        // Landmarks let us estimate head orientation; face presence alone is not enough.
+        const results = await faceapi.detectAllFaces(detectionFrame, options).withFaceLandmarks();
+        return results.map(result => ({
+            ...result.detection,
+            landmarks: result.landmarks,
+            headPose: estimateHeadPose(result.landmarks)
         }));
     } catch (error) {
         console.warn('Face detection frame failed:', error);
         return null;
     }
 }
+
 
 // The closest/largest face is treated as the candidate. Smaller faces in the
 // background must not block the lobby camera check.
@@ -5328,40 +5310,10 @@ class SecureFaceProctor {
                     if (this.state.detectionErrors >= 8) this.showCameraRecoveryState('Camera is not providing a live video feed. Please retry the camera.');
                     return;
                 }
-                // The pre-exam check verifies DOM.cameraVideo. Keep using that exact
-                // verified video element for live inference where possible; the exam
-                // preview (face-video) is a second element attached to the same stream
-                // and can report a different readiness state during the lobby transition.
-                const verifiedVideo = DOM.cameraVideo;
-                const primaryInput = verifiedVideo && verifiedVideo.srcObject &&
-                    verifiedVideo.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA &&
-                    verifiedVideo.videoWidth > 0 && verifiedVideo.videoHeight > 0
-                    ? verifiedVideo : this.video;
-
-                let detections = await fastDetectFace(primaryInput);
-                // If the verified lobby element is temporarily unavailable, retry
-                // against the visible live-proctor preview before recording a miss.
-                if (Array.isArray(detections) && detections.length === 0 && primaryInput !== this.video) {
-                    detections = await fastDetectFace(this.video);
-                }
+                const detections = await fastDetectFace(this.video);
                 if (!detections) {
-                    // Model/inference errors are not evidence that the student left
-                    // the camera. Never turn a failed inference frame into a face-loss
-                    // violation; retry quietly and only show recovery after repeated faults.
                     this.state.detectionErrors++;
-                    if (this.state.detectionErrors === 1) {
-                        console.warn('[Campus Nexus Proctor] Inference unavailable; camera diagnostics:', {
-                            source: primaryInput === verifiedVideo ? 'verified-lobby-camera' : 'live-preview',
-                            readyState: primaryInput?.readyState,
-                            videoWidth: primaryInput?.videoWidth,
-                            videoHeight: primaryInput?.videoHeight,
-                            streamActive: !!primaryInput?.srcObject,
-                            tracks: primaryInput?.srcObject?.getVideoTracks?.().map(track => ({
-                                readyState: track.readyState, enabled: track.enabled, muted: track.muted
-                            }))
-                        });
-                    }
-                    if (this.state.detectionErrors >= 20) this.showCameraRecoveryState('Face detection is temporarily unavailable. Please retry the camera.');
+                    if (this.state.detectionErrors >= 8) this.showCameraRecoveryState('Face detection is temporarily unavailable. Please retry the camera.');
                     return;
                 }
                 this.state.detectionErrors = 0;
