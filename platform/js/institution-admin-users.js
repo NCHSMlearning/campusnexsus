@@ -676,7 +676,14 @@
       const {data,error}=await api.db.functions.invoke('delete-institution-student',{
         body:{user_id:user.user_id,institution_id:api.institutionId,confirmation:String(typed).trim()}
       });
-      if(error)throw new Error(error.message||'Deletion service could not be reached.');
+      if(error){
+        let serverMessage='';
+        try{
+          const payload=await error.context?.json();
+          serverMessage=payload?.error||payload?.message||'';
+        }catch(_){}
+        throw new Error(serverMessage||error.message||'Deletion service could not be reached.');
+      }
       if(!data?.success)throw new Error(data?.error||'The server did not confirm deletion.');
       state.rows=state.rows.filter(row=>String(row.user_id)!==String(user.user_id));
       state.selected.delete(user.id);
