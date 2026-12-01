@@ -5445,10 +5445,14 @@ class SecureFaceProctor {
     // apparent size AND remains in one place. A person walking behind the
     // candidate therefore does not trigger a multiple-face warning.
     filterExamFaces(detections) {
-        if (!Array.isArray(detections) || !detections.length) {
+        const resetSecondaryCandidate = () => {
             this.state.secondaryFaceCenter = null;
             this.state.secondaryFaceStableSince = 0;
             this.state.secondaryFaceStableFrames = 0;
+        };
+
+        if (!Array.isArray(detections) || detections.length === 0) {
+            resetSecondaryCandidate();
             return [];
         }
 
@@ -5461,11 +5465,21 @@ class SecureFaceProctor {
             const b = getBox(det);
             return b ? Math.max(0, Number(b.width) || 0) * Math.max(0, Number(b.height) || 0) : 0;
         };
+
+        // Keep the detector's original primary-face signal authoritative. If a
+        // model frame returns a face without a usable bounding box, do not turn
+        // that positive detection into "no face" and penalize the student.
         const ordered = [...detections].filter(det => {
             const b = getBox(det);
-            return b && Number(b.width) > 0 && Number(b.height) > 0;
+            return b && Number.isFinite(Number(b.x)) && Number.isFinite(Number(b.y)) &&
+                Number.isFinite(Number(b.width)) && Number.isFinite(Number(b.height)) &&
+                Number(b.width) > 0 && Number(b.height) > 0;
         }).sort((a, b) => areaOf(b) - areaOf(a));
-        if (!ordered.length) return [];
+
+        if (!ordered.length) {
+            resetSecondaryCandidate();
+            return [detections[0]];
+        }
 
         const primary = ordered[0];
         const primaryBox = getBox(primary);
@@ -5482,9 +5496,7 @@ class SecureFaceProctor {
         });
 
         if (!candidates.length) {
-            this.state.secondaryFaceCenter = null;
-            this.state.secondaryFaceStableSince = 0;
-            this.state.secondaryFaceStableFrames = 0;
+            resetSecondaryCandidate();
             return [primary];
         }
 
@@ -5493,8 +5505,10 @@ class SecureFaceProctor {
             if (!prior) return areaOf(b) - areaOf(a);
             const center = det => {
                 const box = getBox(det);
-                return { x: (Number(box.x) + Number(box.width) / 2) / dimensions.width,
-                         y: (Number(box.y) + Number(box.height) / 2) / dimensions.height };
+                return {
+                    x: (Number(box.x) + Number(box.width) / 2) / dimensions.width,
+                    y: (Number(box.y) + Number(box.height) / 2) / dimensions.height
+                };
             };
             const ca = center(a), cb = center(b);
             return Math.hypot(ca.x - prior.x, ca.y - prior.y) -
@@ -5509,8 +5523,7 @@ class SecureFaceProctor {
         const movement = prior ? Math.hypot(center.x - prior.x, center.y - prior.y) : Infinity;
         const now = Date.now();
 
-        // Allow normal detector jitter, but restart the persistence window when
-        // the secondary face moves across the frame (typical of a passer-by).
+        // A moving passer-by resets the secondary-face persistence window.
         if (!prior || movement > 0.045) {
             this.state.secondaryFaceStableSince = now;
             this.state.secondaryFaceStableFrames = 1;
@@ -5519,6 +5532,8 @@ class SecureFaceProctor {
         }
         this.state.secondaryFaceCenter = center;
 
+        // Require both sustained presence and repeated frames before treating
+        // a second person as a real multiple-face event.
         const stableFor = now - Number(this.state.secondaryFaceStableSince || now);
         const confirmed = stableFor >= 6000 && this.state.secondaryFaceStableFrames >= 7;
         return confirmed ? [primary, candidate] : [primary];
