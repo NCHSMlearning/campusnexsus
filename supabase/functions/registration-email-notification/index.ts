@@ -153,7 +153,7 @@ Deno.serve(async (req: Request) => {
     // Applicant-facing account-created emails use the dedicated exam login URL.
     // The account is still pending approval, so the email clearly explains that
     // access becomes available only after the institution approves the account.
-    const examLoginUrl = "https://campusnexus.co.ke/examlogin.html";
+    const examLoginUrl = "https://campusnexus.co.ke/examlogin";
     // Institution administrators continue to receive the institution portal link.
     const reviewUrl = "https://campusnexus.co.ke/platform/login";
     const programOrDepartment = role === "student"
