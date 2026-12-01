@@ -65,7 +65,7 @@ button,select{font:inherit}.primary{width:100%;height:53px;margin-top:16px;borde
   const continueBtn=$("openPortal");if(continueBtn.disabled)return;continueBtn.disabled=true;continueBtn.classList.add('is-busy');continueBtn.textContent='Preparing your portal…';say('Connecting you to your institution. Please wait.');
   const code=encodeURIComponent(String(selected.school_code));
   // The selected portal receives the verified code and performs only its own product-specific access check.
-  const target=type==="exam"?"https://campusnexus.co.ke/examlogin.html?school_code="+code+"&source=android-app":"https://campusnexus.co.ke/platform/login.html?school_code="+code+"&source=android-app";
+  const target=type==="exam"?"https://campusnexus.co.ke/examlogin?school_code="+code+"&source=android-app":"https://campusnexus.co.ke/platform/login.html?school_code="+code+"&source=android-app";
   try{localStorage.setItem("cn_android_app_mode","1");}catch(_){}
   const frame=$("cn-portal-frame");
   if(!frame){say("The secure portal frame could not be opened. Please restart Campus Nexus.",true);continueBtn.disabled=false;return;}
