@@ -273,6 +273,10 @@ test('Android password login cannot defer mandatory PIN enrollment to profile se
 test('successful PIN and fingerprint setup continues into the authenticated portal without restarting login',()=>{
  assert.match(js,/close\('continue'\)/);
  assert.doesNotMatch(js,/close\('restart'\)/);
+ const fingerprint=js.slice(js.indexOf("$d('cn-fingerprint-yes').onclick"),js.indexOf("$d('cn-fingerprint-skip').onclick"));
+ assert.match(fingerprint,/setBiometricEnabled\(\{enabled:true\}\)/);
+ assert.doesNotMatch(fingerprint,/authenticateBiometric/);
+ assert.match(fingerprint,/close\('continue'\)/);
 });
 
 test('first-time Android setup visibly presents the Set up PIN action instead of an empty dialog',()=>{
