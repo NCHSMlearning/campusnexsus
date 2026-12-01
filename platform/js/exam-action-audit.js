@@ -1,4 +1,4 @@
-/* Campus Nexus — Global Examination Action Audit
+/* Campus Nexus — Global Examination Action Audit v2
  * Visible to global Admin/Super Admin accounts only. Database RLS is authoritative.
  */
 (() => {
