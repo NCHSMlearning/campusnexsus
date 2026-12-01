@@ -196,12 +196,75 @@ body{padding:0!important;display:block!important;min-height:100svh;background:#e
  .login-wrap .brand p{font-size:11px!important}
 }
 </style></head><body><div class="exam-login-shell">
-<aside class="exam-login-visual" aria-label="Campus Nexus platform information">
-  <div class="exam-visual-brand"><img class="exam-visual-logo" src="/images/campus-nexus-original-logo.webp" alt="Campus Nexus logo"><span><b>Campus Nexus</b><small>Academic Management Platform</small></span></div>
-  <div class="exam-visual-copy"><span class="exam-visual-kicker">ONE CONNECTED CAMPUS</span><h2>Examinations.<br><em>Made simpler.</em></h2><p>Secure examination access for students, lecturers and institution administrators.</p></div>
-  <div class="exam-visual-features"><span>✓ Secure access</span><span>✓ Institution-specific</span><span>✓ Mobile friendly</span></div>
-  <div class="exam-visual-footer">A connected learning experience for every institution.</div>
-</aside><main class="login-wrap"><header class="brand"><div class="brand-mark" id="schoolLogo"><img src="/images/campus-nexus-original-logo.webp" alt="Campus Nexus logo"></div><h1 id="schoolName">Campus Nexus</h1><p id="schoolPortalLabel">Examination Portal</p><span class="school-code" id="schoolCodeBadge" hidden></span></header><section class="card"><div class="login-eyebrow"><span></span> SECURE EXAMINATION ACCESS</div><h2 id="examLoginTitle">Welcome to your examination portal</h2><p class="intro" id="examLoginIntro">Enter your institution school code to securely load your school identity and continue to the correct examination sign-in.</p><div id="cnsebDevicePendingNotice" class="message info" role="status" style="display:none;margin-bottom:15px">This computer has been registered and is awaiting approval from your institution administrator. You can launch secure examinations after the device is approved.</div><div id="message" class="message" role="alert"></div><form id="examLoginForm"><div class="field" id="schoolCodeField"><label for="schoolCode">Institution school code</label><div class="school-lookup"><input id="schoolCode" name="schoolCode" type="text" autocomplete="organization" placeholder="Enter your institution school code" required><button type="button" id="loadSchoolBtn">Continue</button></div><div class="school-status" id="schoolStatus">Your institution name and logo will appear here after verification.</div></div><div id="loginCredentialsPanel" hidden><div class="field"><label for="email">Account email address</label><input id="email" name="email" type="email" autocomplete="username" placeholder="Enter your registered email" required></div><div class="field"><label for="password">Password</label><div class="password-row"><input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required><button class="toggle" type="button" id="togglePassword">Show</button></div></div><button class="submit" id="submitBtn" type="submit">Sign in to examinations</button></div></form><div class="security">▣ Secure sign-in · Role-based access</div></section><footer class="foot">Having trouble signing in? <a href="/login.html">Use the main Campus Nexus login</a><br><br>© 2026 Campus Nexus</footer></main></div>
+<aside class="exam-login-visual" aria-label="Campus Nexus examination platform">
+  <div class="exam-visual-brand">
+    <img class="exam-visual-logo" src="/images/campus-nexus-original-logo.webp" alt="Campus Nexus logo">
+    <span><b>Campus Nexus</b><small>Academic Management Platform</small></span>
+    <span class="exam-portal-chip"><span class="exam-shield">✓</span><span><b>Examination Portal</b><small>Secure · Proctored · Institution-based</small></span></span>
+  </div>
+  <div class="exam-visual-copy">
+    <span class="exam-visual-kicker">ONE CONNECTED CAMPUS</span>
+    <h2>Smart, Secure &amp;<br><em>Reliable Examinations</em></h2>
+    <p>A comprehensive examination platform for students, lecturers and institution administrators, with secure access and institution-specific controls.</p>
+    <div class="exam-visual-features">
+      <span><i>▣</i> Online examination access</span>
+      <span><i>◉</i> Examination integrity tools</span>
+      <span><i>▥</i> Real-time monitoring</span>
+      <span><i>♙</i> Role-based access</span>
+      <span><i>◇</i> Institution-specific identity</span>
+    </div>
+  </div>
+  <div class="exam-visual-showcase" aria-hidden="true">
+    <div class="showcase-glow"></div>
+    <div class="showcase-window">
+      <div class="showcase-top"><span></span><span></span><span></span><b>Campus Nexus · Examination</b></div>
+      <div class="showcase-content"><div class="showcase-side"></div><div class="showcase-main"><div class="showcase-title"></div><div class="showcase-line"></div><div class="showcase-line short"></div><div class="showcase-question"><b>Assessment overview</b><span>Secure examination session</span><i></i><i></i><i></i></div></div></div>
+    </div>
+    <div class="showcase-cap"><span>✦</span></div>
+  </div>
+  <div class="exam-visual-footer">
+    <span><b>⌑</b> Secure access</span><span><b>⚡</b> Reliable performance</span><span><b>▣</b> Web &amp; mobile ready</span><span><b>◉</b> Institution support</span>
+  </div>
+</aside><main class="login-wrap">
+  <div class="login-topline"><span class="login-topline-dot"></span><span id="examGreeting">WELCOME TO CAMPUS NEXUS</span><span class="login-topline-divider"></span><span>EXAMINATION ACCESS</span></div>
+  <header class="brand">
+    <div class="brand-mark" id="schoolLogo"><img src="/images/campus-nexus-original-logo.webp" alt="Campus Nexus logo"></div>
+    <h1 id="schoolName">Campus Nexus</h1><p id="schoolPortalLabel">Examination Portal</p>
+    <span class="school-code" id="schoolCodeBadge" hidden></span>
+  </header>
+  <section class="card">
+    <div class="login-eyebrow"><span></span> SECURE EXAMINATION ACCESS</div>
+    <div class="login-stepper" aria-label="Sign-in steps">
+      <div class="login-step active" id="institutionStep"><span>1</span><b>Verify institution</b></div>
+      <div class="login-step-connector"></div>
+      <div class="login-step" id="accountStep"><span>2</span><b>Secure sign in</b></div>
+    </div>
+    <h2 id="examLoginTitle">Identify your institution</h2>
+    <p class="intro" id="examLoginIntro">Enter your institution school code to load your school's identity and continue to the correct examination sign-in.</p>
+    <div id="cnsebDevicePendingNotice" class="message info" role="status" style="display:none;margin-bottom:15px">This computer has been registered and is awaiting approval from your institution administrator. You can launch secure examinations after the device is approved.</div>
+    <div id="message" class="message" role="alert"></div>
+    <form id="examLoginForm">
+      <div class="field" id="schoolCodeField">
+        <label for="schoolCode">INSTITUTION SCHOOL CODE</label>
+        <div class="school-lookup">
+          <span class="field-icon" aria-hidden="true">⌂</span>
+          <input id="schoolCode" name="schoolCode" type="text" autocomplete="organization" placeholder="Enter your institution school code" required>
+          <button type="button" id="loadSchoolBtn">Verify <span aria-hidden="true">→</span></button>
+        </div>
+        <div class="school-status" id="schoolStatus">Your institution name and logo will appear here after verification.</div>
+      </div>
+      <div id="loginCredentialsPanel" hidden>
+        <div class="verified-account-banner"><span class="verified-account-icon">✓</span><span><b>Institution verified</b><small>Enter your registered account details below.</small></span></div>
+        <div class="field"><label for="email">REGISTERED EMAIL ADDRESS</label><div class="credential-input-wrap"><span class="field-icon">＠</span><input id="email" name="email" type="email" autocomplete="username" placeholder="Enter your registered email" required></div></div>
+        <div class="field"><label for="password">PASSWORD</label><div class="password-row credential-input-wrap"><span class="field-icon">♙</span><input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required><button class="toggle" type="button" id="togglePassword">Show</button></div></div>
+        <div class="login-options"><label class="remember-option"><input type="checkbox" id="rememberExamLogin"> <span>Remember this device</span></label><a href="/forgot-password">Forgot password?</a></div>
+        <button class="submit" id="submitBtn" type="submit"><span>Sign in to examinations</span><b aria-hidden="true">→</b></button>
+      </div>
+    </form>
+    <div class="security"><span>♢</span> Secure sign-in <i></i> Role-based access <i></i> Protected sessions</div>
+  </section>
+  <footer class="foot">Having trouble signing in? <a href="/login">Visit Campus Nexus support</a><br><span>© 2026 Campus Nexus · Academic Management Platform</span></footer>
+</main></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="/js/exam-supabase.js?v=20261120-1"></script><script src="/js/examlogin.js?v=20261129-independent-login-gates-v1"></script><script src="/platform/js/institution-login-branding.js?v=20261124-responsive-login-v2" defer></script>
 <script>
 (function(){
@@ -223,4 +286,150 @@ body{padding:0!important;display:block!important;min-height:100svh;background:#e
 }
 </style>
 <div id="cn-app-download-entry"><span>Get the Campus Nexus Android App</span><a href="/app-download.html">Download APK</a><small>For student, lecturer and administrator portals · Separate from Secure Exam Browser</small></div>
+
+<style id="campus-nexus-premium-exam-redesign">
+:root{--cn-deep:#06243d;--cn-deep2:#083c50;--cn-teal:#0b887f;--cn-gold:#f3bd3f;--cn-ink:#102d49;--cn-muted:#6f8195}
+html,body{min-height:100%;background:#f4f8fb}
+body{font-family:Inter,Manrope,Arial,sans-serif!important;overflow-x:hidden}
+.exam-login-shell{min-height:100svh;grid-template-columns:minmax(0,1.08fr) minmax(510px,.92fr);background:#f5f8fc}
+.exam-login-visual{min-height:100svh;padding:clamp(26px,4.2vw,66px);background:radial-gradient(ellipse at 75% 55%,#0d796f 0%,transparent 43%),linear-gradient(145deg,#041d35 0%,#073c50 57%,#052d43 100%)!important}
+.exam-login-visual:before{width:650px;height:650px;right:-280px;top:8%;border-color:#ffffff19;box-shadow:0 0 0 48px #ffffff08,0 0 0 100px #ffffff05}
+.exam-login-visual:after{width:520px;height:520px;left:-290px;bottom:-270px;border-color:#ffffff15}
+.exam-visual-brand{gap:12px;flex-wrap:wrap}
+.exam-visual-logo{width:62px;height:62px;border-radius:16px}
+.exam-visual-brand>span:first-of-type b{font-size:clamp(20px,2.1vw,28px);letter-spacing:-1px}
+.exam-visual-brand>span:first-of-type small{font-size:11px;color:#d5e6ed}
+.exam-portal-chip{display:flex;align-items:center;gap:10px;margin-left:auto;padding:9px 13px;border-left:1px solid #ffffff38;color:#fff}
+.exam-shield{width:36px;height:36px;display:grid;place-items:center;border:2px solid #72d6c6;border-radius:12px;color:#72d6c6;font-size:20px}
+.exam-portal-chip b{display:block;font-size:13px}.exam-portal-chip small{display:block;margin-top:3px;color:#c5e0e6;font-size:9px}
+.exam-visual-copy{position:relative;z-index:2;max-width:670px;margin:clamp(35px,5vh,68px) 0 10px}
+.exam-visual-kicker{font-size:11px;letter-spacing:4px;color:#ffd15b}
+.exam-visual-copy h2{max-width:690px;margin:17px 0 18px;font-size:clamp(39px,4.35vw,66px);line-height:1.02;letter-spacing:-2.8px;font-weight:850}
+.exam-visual-copy h2 em{color:#ffc445}
+.exam-visual-copy p{max-width:510px;margin:0;color:#d7e7ed;font-size:clamp(13px,1.15vw,16px);line-height:1.75}
+.exam-visual-features{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:27px;max-width:550px}
+.exam-visual-features span{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid #ffffff25;border-radius:13px;background:linear-gradient(100deg,#ffffff12,#ffffff05);font-size:11px;color:#f4fbfd}
+.exam-visual-features i{width:25px;height:25px;display:grid;place-items:center;border-radius:8px;background:#0b938b;color:#fff;font-style:normal;font-size:14px}
+.exam-visual-showcase{position:absolute;right:4%;bottom:105px;width:min(38%,360px);height:190px;opacity:.9;pointer-events:none}
+.showcase-glow{position:absolute;inset:20px 0 0;border-radius:50%;background:#12b7a433;filter:blur(35px)}
+.showcase-window{position:absolute;inset:0 0 20px;border:1px solid #a5e7e855;border-radius:14px;background:linear-gradient(145deg,#f8fcff,#dcebf2);box-shadow:0 22px 50px #00152270;overflow:hidden;transform:perspective(900px) rotateY(-10deg) rotateX(3deg)}
+.showcase-top{height:28px;display:flex;align-items:center;gap:5px;padding:0 10px;background:#092c49;color:#fff;font-size:8px}
+.showcase-top>span{width:5px;height:5px;border-radius:50%;background:#f3bd3f}.showcase-top b{margin-left:7px;font-weight:600}
+.showcase-content{display:flex;height:calc(100% - 28px);padding:12px;gap:10px}.showcase-side{width:22%;border-radius:5px;background:linear-gradient(#0b536c 0 16%,#d8e5ed 16% 24%,#e8eff4 24% 34%,#d8e5ed 34% 42%,#e8eff4 42% 100%)}
+.showcase-main{flex:1}.showcase-title{width:58%;height:9px;border-radius:4px;background:#173c5c;margin:2px 0 10px}.showcase-line{height:5px;width:92%;border-radius:5px;background:#c5d6e1;margin:6px 0}.showcase-line.short{width:65%}
+.showcase-question{position:relative;margin-top:12px;padding:9px;border:1px solid #d8e4eb;border-radius:7px;background:#fff;color:#173c5c;font-size:8px}.showcase-question span{display:block;margin:4px 0;color:#71869a;font-size:7px}.showcase-question i{display:block;height:5px;width:80%;margin:5px 0;border-radius:4px;background:#e3edf2}.showcase-cap{position:absolute;right:8px;bottom:0;width:56px;height:30px;border-radius:50% 50% 8px 8px;background:linear-gradient(135deg,#f4c348,#c28a18);display:grid;place-items:center;color:#092b46;font-size:18px;box-shadow:0 8px 18px #001a2d66}
+.exam-visual-footer{position:relative;z-index:2;display:flex;flex-wrap:wrap;gap:15px 23px;margin-top:auto;padding-top:20px;border-top:1px solid #ffffff26;color:#d9e8ee;font-size:10px}
+.exam-visual-footer span{display:flex;align-items:center;gap:7px}.exam-visual-footer b{font-size:17px;color:#ffca4e}
+.login-wrap{width:min(100%,650px);padding:28px clamp(25px,4vw,58px);align-self:center}
+.login-topline{display:flex;align-items:center;justify-content:center;gap:9px;margin:0 0 19px;color:#8b9aaa;font-size:9px;font-weight:800;letter-spacing:1.4px}
+.login-topline-dot{width:7px;height:7px;border-radius:50%;background:#0d9a86;box-shadow:0 0 0 4px #0d9a8618}
+.login-topline-divider{height:13px;width:1px;background:#d7e1e9}
+.login-wrap .brand{margin:0 0 24px!important;padding:0 10px!important}
+.login-wrap .brand-mark{width:68px;height:68px;margin:0 auto 10px;border-radius:19px;overflow:hidden;background:#fff!important;border:1px solid #e0e9f0!important;box-shadow:0 12px 28px #0b345019!important}
+.login-wrap .brand-mark img{width:100%;height:100%;object-fit:contain;padding:6px!important}
+.login-wrap .brand h1{font-family:Manrope,Inter,sans-serif!important;font-size:clamp(22px,2.2vw,29px)!important;letter-spacing:-.8px!important;color:#102f4b!important}
+.login-wrap .brand p{font-size:12px!important;color:#728398!important;margin-top:5px!important}
+.login-wrap .card{padding:clamp(23px,3vw,36px);border:1px solid #e4ebf1;border-top:4px solid #e8ad32;border-radius:24px;background:rgba(255,255,255,.97);box-shadow:0 24px 70px #102f4915}
+.login-eyebrow{margin-bottom:17px;color:#087e78;font-size:9px;letter-spacing:1.5px}
+.login-stepper{display:flex;align-items:center;gap:10px;margin:0 0 23px;padding:7px;border-radius:999px;background:#f0f4f8}
+.login-step{display:flex;align-items:center;justify-content:center;gap:9px;flex:1;min-width:0;padding:9px 12px;border-radius:999px;color:#73869b;font-size:11px;transition:background .2s,color .2s}
+.login-step span{width:24px;height:24px;display:grid;place-items:center;border-radius:50%;background:#dce5ed;color:#516a80;font-size:11px;font-weight:800}
+.login-step b{font-size:11px;white-space:nowrap}
+.login-step.active{background:linear-gradient(110deg,#0c7776,#0b9385);color:#fff;box-shadow:0 5px 14px #0b827c2a}
+.login-step.active span{background:#fff;color:#087d76}
+.login-step.complete span{background:#dcf5ed;color:#087b66}
+.login-step-connector{width:14px;height:2px;background:#d4dfe8}
+.login-wrap .card h2{font-family:Manrope,Inter,sans-serif;font-size:clamp(22px,2.4vw,28px);font-weight:850;letter-spacing:-.8px;color:#102e4b;margin:0 0 8px}
+.login-wrap .intro{font-size:12px;line-height:1.7;color:#718398;margin:0 0 23px}
+.login-wrap .field{margin:17px 0}
+.login-wrap .field label{display:block;margin-bottom:9px;color:#344c64;font-size:10px;font-weight:850;letter-spacing:.7px}
+.school-lookup{position:relative;display:flex;align-items:center;gap:8px}
+.field-icon{flex:0 0 40px;display:grid;place-items:center;height:52px;border:1px solid #dbe5ed;border-right:0;border-radius:12px 0 0 12px;background:#f7fafc;color:#0c7778;font-size:18px}
+.school-lookup input{height:52px!important;flex:1;min-width:0;border-radius:0 12px 12px 0!important;margin-left:-8px;padding-left:8px!important;border-color:#dbe5ed!important;background:#fbfdff!important;font-size:13px!important}
+.school-lookup button{height:52px;min-width:112px;padding:0 16px;border:0;border-radius:12px;background:linear-gradient(110deg,#0a4772,#0d9488);color:#fff;font-size:11px;font-weight:850;box-shadow:0 7px 17px #0b6f7b26}
+.school-lookup button:disabled{opacity:.65;cursor:wait}
+.school-status{min-height:22px;margin-top:9px;color:#7b8c9e;font-size:10px;line-height:1.55}
+#schoolCodeField.is-verified{margin:0 0 15px;padding:13px 14px;border:1px solid #bfe8d8;border-radius:15px;background:#f2fbf7}
+#schoolCodeField.is-verified .school-lookup input,#schoolCodeField.is-verified .field-icon{background:#fff!important}
+.verified-account-banner{display:flex;align-items:center;gap:11px;margin:0 0 18px;padding:12px 14px;border:1px solid #c6eadb;border-radius:12px;background:#f0faf5;color:#155f4c}
+.verified-account-icon{width:28px;height:28px;display:grid;place-items:center;border-radius:50%;background:#d5f3e5;color:#087e60;font-weight:900}
+.verified-account-banner b,.verified-account-banner small{display:block}.verified-account-banner b{font-size:11px}.verified-account-banner small{margin-top:3px;color:#648477;font-size:10px}
+.credential-input-wrap{display:flex;align-items:center}
+.credential-input-wrap .field-icon{border-right:0;border-radius:12px 0 0 12px}
+.credential-input-wrap input{height:52px!important;min-width:0;flex:1;border-radius:0 12px 12px 0!important;border-left:0!important;padding-left:5px!important}
+.password-row.credential-input-wrap{gap:0}
+.password-row.credential-input-wrap .toggle{height:52px;border:1px solid #dbe5ed;border-left:0;border-radius:0 12px 12px 0;background:#f7fafc;color:#0b6270;font-size:10px}
+.login-options{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 17px;font-size:10px}
+.remember-option{display:flex;align-items:center;gap:6px;color:#65788c}.remember-option input{accent-color:#0d827c}
+.login-options a{color:#087e80;text-decoration:none;font-weight:800}
+.login-wrap .submit{display:flex;align-items:center;justify-content:space-between;width:100%;height:53px;padding:0 18px;border:0;border-radius:13px;background:linear-gradient(105deg,#0a8c7e,#083e70)!important;color:#fff;font-size:12px;font-weight:850;box-shadow:0 9px 20px #0b607e28}
+.login-wrap .submit b{font-size:20px}
+.login-wrap .security{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:20px;color:#75889b;font-size:9px}
+.login-wrap .security span{color:#0d8b7e;font-size:15px}.login-wrap .security i{height:12px;width:1px;background:#d8e1e9}
+.login-wrap .foot{margin-top:19px;color:#8493a2;font-size:10px;line-height:1.8}
+.login-wrap .foot a{color:#087e80;font-weight:800;text-decoration:none}
+.login-wrap .foot>span{color:#a0adba}
+#message{margin:0 0 14px}
+#loginCredentialsPanel[hidden]{display:none!important}
+#cn-app-download-entry{margin:13px auto 8px!important;max-width:500px!important;border-radius:12px!important;background:#f4f8fb!important;font-size:10px!important}
+@media(max-width:1050px){
+ .exam-login-shell{grid-template-columns:minmax(0,1fr) minmax(460px,.95fr)}
+ .exam-visual-showcase{width:34%;right:2%;opacity:.55}
+ .exam-visual-copy h2{font-size:clamp(36px,4vw,48px)}
+ .exam-portal-chip{display:none}
+}
+@media(max-width:760px){
+ .exam-login-shell{display:flex;flex-direction:column;min-height:100svh}
+ .exam-login-visual{min-height:310px;height:auto;padding:22px 20px 25px}
+ .exam-visual-brand{gap:10px}.exam-visual-logo{width:47px;height:47px}
+ .exam-visual-brand>span:first-of-type b{font-size:19px}
+ .exam-visual-copy{margin:27px 0 0}
+ .exam-visual-kicker{font-size:9px;letter-spacing:2.5px}
+ .exam-visual-copy h2{font-size:clamp(30px,8vw,42px);letter-spacing:-1.5px;margin:10px 0}
+ .exam-visual-copy p{font-size:11px;line-height:1.55;max-width:460px}
+ .exam-visual-features{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:17px}
+ .exam-visual-features span{padding:8px 9px;font-size:9px}
+ .exam-visual-features i{width:21px;height:21px;font-size:11px}
+ .exam-visual-showcase{display:none}
+ .exam-visual-footer{display:none}
+ .login-wrap{width:100%;max-width:620px;padding:0 15px 18px;margin:-14px auto 0;position:relative;z-index:3}
+ .login-topline{display:none}
+ .login-wrap .brand{margin-bottom:15px!important}
+ .login-wrap .brand-mark{width:55px;height:55px}
+ .login-wrap .brand h1{font-size:20px!important}
+ .login-wrap .card{padding:22px 18px;border-radius:19px}
+ .login-step{padding:8px 5px;gap:6px}.login-step b{font-size:9px}.login-step span{width:21px;height:21px}
+ .login-wrap .card h2{font-size:22px}
+ .login-wrap .intro{font-size:11px;margin-bottom:18px}
+ .login-wrap .security{font-size:8px;gap:7px}
+ .login-wrap .foot{font-size:9px}
+}
+@media(max-width:390px){
+ .exam-login-visual{min-height:330px;padding:20px 15px}
+ .exam-visual-features{grid-template-columns:1fr}
+ .exam-visual-features span:nth-child(n+4){display:none}
+ .login-wrap .card{padding:20px 14px}
+ .school-lookup button{min-width:86px;padding:0 10px}
+ .login-step b{font-size:8px}
+}
+@media(prefers-reduced-motion:reduce){.login-step,.login-wrap *{transition:none!important;animation:none!important}}
+</style>
+<script id="cn-exam-login-premium-behaviour">
+(function(){
+ const greeting=document.getElementById('examGreeting');
+ if(greeting){
+  const hour=new Date().getHours();
+  greeting.textContent=hour<12?'GOOD MORNING · WELCOME TO CAMPUS NEXUS':hour<17?'GOOD AFTERNOON · WELCOME TO CAMPUS NEXUS':'GOOD EVENING · WELCOME TO CAMPUS NEXUS';
+ }
+ const first=document.getElementById('institutionStep'),second=document.getElementById('accountStep');
+ const codeField=document.getElementById('schoolCodeField'),panel=document.getElementById('loginCredentialsPanel');
+ const sync=()=>{
+  const verified=codeField?.classList.contains('is-verified')&&!panel?.hidden;
+  if(first){first.classList.toggle('active',!verified);first.classList.toggle('complete',verified);first.querySelector('span').textContent=verified?'✓':'1';}
+  if(second){second.classList.toggle('active',verified);}
+  const icon=document.querySelector('.login-step-connector');if(icon)icon.style.background=verified?'#0d9a86':'#d4dfe8';
+ };
+ if(codeField&&panel){new MutationObserver(sync).observe(codeField,{attributes:true,attributeFilter:['class']});new MutationObserver(sync).observe(panel,{attributes:true,attributeFilter:['hidden']});sync();}
+})();
+</script>
 </body></html>
