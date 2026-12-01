@@ -173,7 +173,7 @@ Deno.serve(async (req: Request) => {
     // Auth-linked records: UUIDs are globally unique, so tenant filtering is not needed where the schema has no institution_id.
     const userTables = [
       ["application_documents",false],["application_logs",false],["applications",false],["chatbot_conversations",false],
-      ["cms_admins",false],["drms_reviewers",false],["hod_profiles",false],["hod_tracker_data",false],
+      ["cms_admins",false],["consolidated_users_kenya",false],["drms_reviewers",false],["hod_profiles",false],["hod_tracker_data",false],
       ["login_history",false],["mark_entry_logs",false],["newsletter_reads",false],["newsletter_subscribers",false],
       ["notifications",true],["research_document_comments",true],["research_document_draft_versions",true],
       ["research_document_drafts",true],["research_document_suggestions",true],["review_helpful",false],
