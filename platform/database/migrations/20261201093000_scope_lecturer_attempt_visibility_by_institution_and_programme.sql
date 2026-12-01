@@ -27,7 +27,17 @@ BEGIN
   IF NOT FOUND THEN RETURN false; END IF;
   v_exam_program := lower(trim(coalesce(v_exam.target_program,v_exam.program_type,'')));
   IF v_exam_program IS NULL OR v_exam_program='' THEN
-    RETURN v_exam.created_by=auth.uid() OR v_exam.created_by_actor=auth.uid();
+    RETURN v_exam.created_by=auth.uid()
+      OR v_exam.created_by_actor=auth.uid()
+      OR EXISTS (
+        SELECT 1 FROM public.lecturers l
+        JOIN public.lecturer_subject_assignments a
+          ON lower(trim(a.lecturer_id)) IN (lower(l.id::text),lower(coalesce(l.staff_id,'')),lower(coalesce(l.user_id::text,'')))
+        WHERE (l.user_id=auth.uid() OR lower(trim(coalesce(l.email,'')))=lower(coalesce(auth.jwt()->>'email','')))
+          AND l.institution_id=p_institution_id
+          AND (a.institution_id=p_institution_id OR a.institution_id IS NULL)
+          AND lower(coalesce(a.program,''))=lower(coalesce(v_exam.program_type,v_exam.target_program,''))
+      );
   END IF;
   RETURN v_student_program=v_exam_program;
 END;
