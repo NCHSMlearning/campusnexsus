@@ -1999,7 +1999,7 @@
         currentPage.results = 1;
         displayResults(filtered);
         const summary = document.getElementById('resultsFilterSummary');
-        if (summary) { const ownerLabel = ownerFilter === 'mine' ? 'your exams only' : ownerFilter === 'others' ? 'other lecturers’ exams' : 'all department exams'; summary.textContent = `Showing ${filtered.length} of ${lecturerResults.length} results • View: ${ownerLabel} • Export: only your filtered exams`; }
+        if (summary) { const ownerLabel = ownerFilter === 'mine' ? 'your exams only' : ownerFilter === 'others' ? 'other lecturers’ exams' : 'all accessible assigned exams'; summary.textContent = `Showing ${filtered.length} of ${lecturerResults.length} results • View: ${ownerLabel} • Export: only your filtered exams`; }
     }
 
     function populateLecturerExamFilter(exams) {
