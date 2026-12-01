@@ -5149,9 +5149,29 @@ async function startExamFaceDetection() {
             });
         }
         
-        const video = document.getElementById('face-video');
+        // Use the exact video element that passed the pre-exam camera check.
+        // The visible live preview remains #face-video; both elements receive the
+        // same MediaStream, but inference stays attached to the verified source.
+        const video = document.getElementById('cameraVideo') || document.getElementById('face-video');
+        const previewVideo = document.getElementById('face-video');
         const canvas = document.getElementById('face-canvas');
+        if (video && AppState.cameraStream && video.srcObject !== AppState.cameraStream) {
+            video.srcObject = AppState.cameraStream;
+        }
+        if (video && video.paused) {
+            try { await video.play(); } catch (error) { console.warn('Verified camera video could not resume playback:', error); }
+        }
+        if (previewVideo && AppState.cameraStream && previewVideo.srcObject !== AppState.cameraStream) {
+            previewVideo.srcObject = AppState.cameraStream;
+            try { await previewVideo.play(); } catch (error) { console.warn('Live camera preview could not resume playback:', error); }
+        }
         if (AppState.secureProctor && video) {
+            console.info('[Campus Nexus Proctor] Using pre-exam verified video source for live detection:', {
+                source: video.id,
+                width: video.videoWidth,
+                height: video.videoHeight,
+                streamTracks: video.srcObject?.getVideoTracks?.().length || 0
+            });
             AppState.secureProctor.startDetection(video, canvas);
         }
         
@@ -5993,7 +6013,17 @@ retryCamera() {
                 lobbyVideo.playsInline = true;
                 lobbyVideo.srcObject = newStream;
                 try { await lobbyVideo.play(); } catch (previewError) {
-                    console.warn('Secondary camera preview could not play:', previewError);
+                    console.warn('Lobby camera preview could not play:', previewError);
+                }
+            }
+            // Keep the visible exam preview on the exact same replacement stream.
+            const livePreview = document.getElementById('face-video');
+            if (livePreview && livePreview !== this.video && livePreview !== lobbyVideo) {
+                livePreview.muted = true;
+                livePreview.playsInline = true;
+                livePreview.srcObject = newStream;
+                try { await livePreview.play(); } catch (previewError) {
+                    console.warn('Live exam camera preview could not play:', previewError);
                 }
             }
 
