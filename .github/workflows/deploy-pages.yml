@@ -248,13 +248,13 @@ jobs:
           candidates = []
           for candidate in releases:
               tag_name = candidate.get("tag_name", "")
-              match = re.fullmatch(r"campus-nexus-app-v(\\d+\\.\\d+\\.\\d+)", tag_name)
+              match = re.fullmatch(r"campus-nexus-app-v(\d+\.\d+\.\d+)", tag_name)
               if not match:
                   continue
               candidate_version = match.group(1)
               candidate_asset_name = f"Campus-Nexus-App-{candidate_version}.apk"
               candidate_apk = next((item for item in candidate.get("assets", []) if item.get("name") == candidate_asset_name), None)
-              candidate_code = re.search(r"versionCode:\\s*(\\d+)", candidate.get("body") or "")
+              candidate_code = re.search(r"versionCode:\s*(\d+)", candidate.get("body") or "")
               if not candidate_apk or not candidate_code:
                   continue
               candidates.append((tuple(int(part) for part in candidate_version.split(".")), candidate, candidate_version, candidate_asset_name, candidate_apk, int(candidate_code.group(1))))
