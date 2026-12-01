@@ -356,6 +356,11 @@ async function getIPAddress() {
 // ============================================================
 // FACE DETECTION
 // ============================================================
+// State required by the restored NCHSM face-detection pipeline.
+let faceModelsLoaded = false;
+let faceDetectionCanvas = null;
+let faceDetectionContext = null;
+
 function getEnhancedFaceDetectionFrame(videoElement) {
     if (!videoElement || !videoElement.videoWidth || !videoElement.videoHeight) return videoElement;
     try {
