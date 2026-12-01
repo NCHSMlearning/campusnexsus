@@ -2891,7 +2891,63 @@ body{
 })();
 </script>
 <script src="/js/exam-supabase.js?v=20261122-shared-client"></script>
-<script src="/exam.js?v=20261201-live-video-source-v13"></script>
+<script src="/exam.js?v=20261202-camera-recovery-and-version-prompt-v1"></script>
+<style id="cn-version-update-style">
+#cnVersionUpdate{position:fixed;z-index:2147483000;top:12px;left:50%;transform:translateX(-50%);width:min(620px,calc(100% - 24px));display:none;align-items:center;gap:12px;padding:13px 15px;border:1px solid #9bc9e8;border-radius:14px;background:#eff8ff;color:#123b59;box-shadow:0 12px 35px rgba(0,25,50,.24);font:600 13px/1.45 Inter,Arial,sans-serif}
+#cnVersionUpdate.show{display:flex}#cnVersionUpdate .cn-version-copy{flex:1;min-width:0}#cnVersionUpdate strong{display:block;font-size:13px}#cnVersionUpdate small{display:block;font-size:11px;font-weight:500;margin-top:2px}#cnVersionReload{border:0;border-radius:9px;padding:10px 13px;background:#0879d1;color:#fff;font-weight:800;white-space:nowrap}#cnVersionReload:disabled{opacity:.6;cursor:not-allowed}
+@media(max-width:520px){#cnVersionUpdate{align-items:flex-start;flex-wrap:wrap}#cnVersionReload{width:100%}}
+</style>
+<div id="cnVersionUpdate" role="alert" aria-live="assertive">
+  <div class="cn-version-copy"><strong>New examination version available</strong><small id="cnVersionMessage">Reload this page to get the latest version before starting your examination.</small></div>
+  <button id="cnVersionReload" type="button">Reload page</button>
+</div>
+<script>
+(function(){
+  'use strict';
+  var PAGE_BUILD_ID='20261202-camera-recovery-and-version-prompt-v1';
+  var banner, message, button, updateFound=false;
+  function examInProgress(){
+    try{return !!(window.AppState && (AppState.examStarted || AppState.isExamActive || AppState.isSubmitting));}
+    catch(_){return false;}
+  }
+  function showUpdate(){
+    if(!banner)return;
+    updateFound=true;
+    banner.classList.add('show');
+    if(examInProgress()){
+      message.textContent='A newer version is available. For exam safety, finish or submit this attempt before reloading.';
+      button.textContent='Reload after exam';
+      button.disabled=true;
+    }else{
+      message.textContent='A newer version is available. Reload now before starting your examination.';
+      button.textContent='Reload page';
+      button.disabled=false;
+    }
+  }
+  async function checkVersion(){
+    try{
+      var response=await fetch('/version.json?check='+Date.now(),{cache:'no-store',credentials:'same-origin'});
+      if(!response.ok)return;
+      var data=await response.json();
+      if(data && data.build && data.build!==PAGE_BUILD_ID)showUpdate();
+    }catch(error){console.warn('[Campus Nexus] Version check unavailable:',error);}
+  }
+  function init(){
+    banner=document.getElementById('cnVersionUpdate');
+    message=document.getElementById('cnVersionMessage');
+    button=document.getElementById('cnVersionReload');
+    if(!banner||!message||!button)return;
+    button.addEventListener('click',function(){
+      if(examInProgress()){showUpdate();return;}
+      if(updateFound)window.location.reload();
+    });
+    checkVersion();
+    window.setInterval(checkVersion,45000);
+    document.addEventListener('visibilitychange',function(){if(!document.hidden)checkVersion();});
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>
 
 <script>
 /* ============================================================
