@@ -4,6 +4,11 @@
   "trailingSlash": true,
   "redirects": [
     {
+      "source": "/examlogin.html",
+      "destination": "/examlogin",
+      "permanent": true
+    },
+    {
       "source": "/app-download",
       "destination": "/app",
       "permanent": true
