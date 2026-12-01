@@ -1840,30 +1840,40 @@ window.testCamera = async function() {
 
         let faceDetected = false;
         let attempts = 0;
-        const maxAttempts = 5;
-        
-        while (attempts < maxAttempts && !faceDetected) {
-            await new Promise(r => setTimeout(r, 200));
+        let consecutiveFaceFrames = 0;
+        const maxAttempts = 24; // allow models/webcam to settle for up to ~12 seconds
+
+        setExamFaceIndicator('unknown', 'Checking face…');
+        if (faceCountDisplay) faceCountDisplay.textContent = 'Checking face…';
+
+        while (attempts < maxAttempts && consecutiveFaceFrames < 3) {
+            await new Promise(r => setTimeout(r, 500));
             attempts++;
-            
+
             try {
                 const detections = await fastDetectFace(cameraVideo);
                 const primaryFace = selectPrimaryCandidateFace(detections);
                 if (primaryFace) {
-                    faceDetected = true;
-                    console.log('Candidate face detected; background faces are ignored during camera positioning.');
-                    if (faceCountDisplay) faceCountDisplay.textContent = '👤 1 candidate face';
-                    break;
+                    consecutiveFaceFrames++;
+                    setExamFaceIndicator('visible', 'Face visible');
+                    if (faceCountDisplay) faceCountDisplay.textContent = '👤 Face detected';
+                    console.log('Candidate face detected during pre-exam camera check.');
                 } else {
-                    if (faceCountDisplay) faceCountDisplay.textContent = '👤 0 faces';
+                    consecutiveFaceFrames = 0;
+                    setExamFaceIndicator('missing', 'Face not visible');
+                    if (faceCountDisplay) faceCountDisplay.textContent = '👤 No face detected';
                 }
             } catch (e) {
-                console.warn('Face detection attempt', attempts, 'failed:', e);
+                consecutiveFaceFrames = 0;
+                setExamFaceIndicator('unknown', 'Detection retrying…');
+                console.warn('Camera check detection attempt', attempts, 'failed:', e);
             }
         }
+        faceDetected = consecutiveFaceFrames >= 3;
 
         if (faceDetected) {
             AppState.faceVerified = true;
+            setExamFaceIndicator('visible', 'Face visible');
             updateLobbyCameraPresence();
             
             if (faceCountDisplay) faceCountDisplay.textContent = '👤 1 face ✅';
@@ -1895,6 +1905,7 @@ window.testCamera = async function() {
             
         } else {
             AppState.faceVerified = false;
+            setExamFaceIndicator('missing', 'Face not visible');
             updateLobbyCameraPresence();
             
             if (cameraPreview) cameraPreview.className = 'camera-preview camera-status-warning';
