@@ -5183,6 +5183,21 @@ async function startExamFaceDetection() {
     }
 }
 
+function setExamFaceIndicator(state, label) {
+    const visible = state === 'visible';
+    const unknown = state === 'unknown';
+    ['cnFaceIndicatorLobby', 'cnFaceIndicatorLive'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.toggle('face-visible', visible);
+        el.classList.toggle('face-missing', !visible && !unknown);
+        el.classList.toggle('face-unknown', unknown);
+        const text = el.querySelector('.cn-face-label');
+        if (text) text.textContent = label || (visible ? 'Face visible' : unknown ? 'Checking face' : 'Face not visible');
+        el.setAttribute('aria-label', label || (visible ? 'Face visible' : unknown ? 'Checking face' : 'Face not visible'));
+    });
+}
+
 function updateCameraStatus(status, text, faceCount) {
     if (DOM.examStatusDot) {
         DOM.examStatusDot.className = 'status-dot ' + status;
@@ -5566,6 +5581,7 @@ class SecureFaceProctor {
         if (this.state.isSubmitting) return;
 
         if (faceCount === 1) {
+            setExamFaceIndicator('visible', 'Face visible');
             // A confidently detected face counts as present. Landmark-based head
             // pose is too sensitive to camera angle, glasses, facial movement and
             // webcam perspective; it must not lock or penalize the candidate.
@@ -5591,6 +5607,7 @@ class SecureFaceProctor {
         }
 
         if (faceCount > 1) {
+            setExamFaceIndicator('visible', 'Face detected · others present');
             this.state.headTurnStartedAt = 0;
             this.state.lastFaceCount = faceCount;
             this.state.faceConfirmations = 0;
@@ -5607,6 +5624,7 @@ class SecureFaceProctor {
             return;
         }
 
+        setExamFaceIndicator('missing', 'Face not visible');
         this.state.headTurnStartedAt = 0;
         this.state.lastFaceCount = 0;
         this.state.faceConfirmations = 0;
