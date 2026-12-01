@@ -4903,6 +4903,11 @@ class SecureFaceProctor {
         this.video = null;
         this.canvas = null;
         this.ctx = null;
+        this.primaryFaceCenter = null;
+        this.secondaryFaceCenter = null;
+        this.secondaryFaceStableSince = 0;
+        this.secondaryFaceStableFrames = 0;
+        this.renderFaceBoxes = {};
     }
     
     startDetection(video, canvas) {
@@ -4971,8 +4976,15 @@ class SecureFaceProctor {
                     return;
                 }
                 this.state.detectionErrors = 0;
-                this.drawDetections(detections);
-                this.handleDetectionResult(detections.length, detections);
+                const filteredDetections = this.filterExamFaces(detections);
+                console.debug('[Campus Nexus Face]', {
+                    rawFaces: detections.length,
+                    acceptedFaces: filteredDetections.length,
+                    videoWidth: this.video.videoWidth,
+                    videoHeight: this.video.videoHeight
+                });
+                this.drawDetections(filteredDetections);
+                this.handleDetectionResult(filteredDetections.length, filteredDetections);
             } catch (error) {
                 this.state.detectionErrors++;
                 console.warn('Face detection frame error:', error);
@@ -5070,25 +5082,72 @@ class SecureFaceProctor {
         AppState.isExamPaused = true;
     }
 
-    drawDetections(detections) {
-        if (!this.ctx) return;
-        const ctx = this.ctx;
-        ctx.clearRect(0, 0, 320, 240);
-        
-        if (!detections || detections.length === 0) return;
-        
-        detections.forEach((det) => {
-            const box = det && (det.box || det.detection?.box);
-            if (!box || !Number.isFinite(Number(box.x)) || !Number.isFinite(Number(box.y)) ||
-                !Number.isFinite(Number(box.width)) || !Number.isFinite(Number(box.height))) return;
-            const color = detections.length === 1 ? '#16A34A' : '#DC2626';
-            ctx.strokeStyle = color;
-            ctx.lineWidth = 2;
-            ctx.shadowColor = color;
-            ctx.shadowBlur = 10;
-            ctx.strokeRect(Number(box.x) * 0.5, Number(box.y) * 0.5, Number(box.width) * 0.5, Number(box.height) * 0.5);
-            ctx.shadowBlur = 0;
+    filterExamFaces(detections) {
+        if (!Array.isArray(detections) || !detections.length) {
+            this.secondaryFaceCenter = null;
+            this.secondaryFaceStableSince = 0;
+            this.secondaryFaceStableFrames = 0;
+            return [];
+        }
+        const width = Number(this.video?.videoWidth || 480);
+        const height = Number(this.video?.videoHeight || 360);
+        const boxOf = face => face && (face.box || face.detection?.box);
+        const areaOf = face => { const b = boxOf(face); return b ? Math.max(0, Number(b.width) || 0) * Math.max(0, Number(b.height) || 0) : 0; };
+        const valid = detections.filter(face => {
+            const b = boxOf(face);
+            return b && [b.x,b.y,b.width,b.height].every(v => Number.isFinite(Number(v))) && Number(b.width)>0 && Number(b.height)>0;
         });
+        if (!valid.length) return [detections[0]];
+        const ordered = [...valid].sort((a,b)=>areaOf(b)-areaOf(a));
+        let primary = ordered[0];
+        if (this.primaryFaceCenter && ordered.length > 1) {
+            const dist = face => { const b=boxOf(face); return Math.hypot((Number(b.x)+Number(b.width)/2)/width-this.primaryFaceCenter.x,(Number(b.y)+Number(b.height)/2)/height-this.primaryFaceCenter.y); };
+            const tracked=[...ordered].sort((a,b)=>dist(a)-dist(b))[0];
+            if (areaOf(tracked)>=areaOf(primary)*0.35) primary=tracked;
+        }
+        const pb=boxOf(primary);
+        this.primaryFaceCenter={x:(Number(pb.x)+Number(pb.width)/2)/width,y:(Number(pb.y)+Number(pb.height)/2)/height};
+        const candidates=ordered.filter(face=>{
+            if(face===primary)return false;
+            const b=boxOf(face), ratio=areaOf(face)/Math.max(1,areaOf(primary));
+            const cx=(Number(b.x)+Number(b.width)/2)/width, cy=(Number(b.y)+Number(b.height)/2)/height;
+            return ratio>=0.30 && Number(b.width)/Math.max(1,Number(pb.width))>=0.55 &&
+                Number(b.height)/Math.max(1,Number(pb.height))>=0.55 && cx>=0.08 && cx<=0.92 && cy>=0.05 && cy<=0.95;
+        });
+        if(!candidates.length){this.secondaryFaceCenter=null;this.secondaryFaceStableSince=0;this.secondaryFaceStableFrames=0;return [primary];}
+        const candidate=candidates.sort((a,b)=>areaOf(b)-areaOf(a))[0], b=boxOf(candidate);
+        const center={x:(Number(b.x)+Number(b.width)/2)/width,y:(Number(b.y)+Number(b.height)/2)/height};
+        const movement=this.secondaryFaceCenter?Math.hypot(center.x-this.secondaryFaceCenter.x,center.y-this.secondaryFaceCenter.y):Infinity;
+        const now=Date.now();
+        if(!this.secondaryFaceCenter||movement>0.045){this.secondaryFaceStableSince=now;this.secondaryFaceStableFrames=1;}
+        else this.secondaryFaceStableFrames++;
+        this.secondaryFaceCenter=center;
+        return now-this.secondaryFaceStableSince>=6000 && this.secondaryFaceStableFrames>=7 ? [primary,candidate] : [primary];
+    }
+
+    drawDetections(detections) {
+        if (!this.ctx || !this.canvas) return;
+        const ctx=this.ctx, canvas=this.canvas, cw=canvas.width||320, ch=canvas.height||240;
+        ctx.clearRect(0,0,cw,ch);
+        if(!Array.isArray(detections)||!detections.length){this.renderFaceBoxes={};return;}
+        const sx=cw/Number(this.video?.videoWidth||640), sy=ch/Number(this.video?.videoHeight||480);
+        const previous=this.renderFaceBoxes||{}, next={};
+        detections.slice(0,2).forEach((det,index)=>{
+            const b=det&&(det.box||det.detection?.box);
+            if(!b||![b.x,b.y,b.width,b.height].every(v=>Number.isFinite(Number(v))))return;
+            const key=index===0?'primary':'secondary';
+            const raw={x:Number(b.x)*sx,y:Number(b.y)*sy,width:Number(b.width)*sx,height:Number(b.height)*sy};
+            const p=previous[key], jump=p?Math.hypot(raw.x-p.x,raw.y-p.y):Infinity;
+            const r=p&&jump<Math.max(cw,ch)*0.22?{x:p.x*0.62+raw.x*0.38,y:p.y*0.62+raw.y*0.38,width:p.width*0.62+raw.width*0.38,height:p.height*0.62+raw.height*0.38}:raw;
+            next[key]=r;
+            const color=index===0?'#2563EB':'#DC2626';
+            ctx.save();ctx.strokeStyle=color;ctx.lineWidth=index===0?3:2.5;ctx.shadowColor=color;ctx.shadowBlur=7;
+            ctx.strokeRect(r.x,r.y,r.width,r.height);ctx.shadowBlur=0;
+            const label=index===0?'YOU':'SECOND PERSON';ctx.font='bold 11px Arial, sans-serif';
+            const labelWidth=ctx.measureText(label).width+12,labelY=Math.max(0,r.y-19);
+            ctx.fillStyle=color;ctx.fillRect(r.x,labelY,labelWidth,17);ctx.fillStyle='#fff';ctx.textBaseline='middle';ctx.fillText(label,r.x+6,labelY+8.5);ctx.restore();
+        });
+        this.renderFaceBoxes=next;
     }
     
     handleDetectionResult(faceCount, detections = []) {
@@ -5118,6 +5177,7 @@ class SecureFaceProctor {
                 this.config.FACE_CONFIRMATIONS_REQUIRED || 2
             );
             this.state.consecutiveLost = 0;
+            this.state.missingGraceFrames = 0;
             this.state.multipleFacesStartTime = 0;
 
             if (this.state.faceConfirmations >= (this.config.FACE_CONFIRMATIONS_REQUIRED || 2)) {
@@ -5153,6 +5213,11 @@ class SecureFaceProctor {
         this.state.lastFaceCount = 0;
         this.state.faceConfirmations = 0;
         this.state.consecutiveLost++;
+        this.state.missingGraceFrames = (this.state.missingGraceFrames || 0) + 1;
+        if (this.state.faceStable && this.state.missingGraceFrames <= 4) {
+            updateCameraStatus('warning', '🔎 Reacquiring face…', 'Checking face');
+            return;
+        }
         this.state.faceStable = false;
         this.state.multipleFacesStartTime = 0;
         const warning = DOM.multipleFacesWarning;
