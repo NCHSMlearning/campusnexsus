@@ -2518,7 +2518,8 @@ function renderQuestion(index) {
                 // Auto-save with debounce (500ms)
                 if (saveTimeout) clearTimeout(saveTimeout);
                 saveTimeout = setTimeout(() => {
-                    AppState.answers[q.id] = value;
+                    if (value.trim()) AppState.answers[q.id] = value;
+                    else delete AppState.answers[q.id];
                     saveAnswerToDatabase(q.id, value);
                     saveProgressLocally();
                     // Show saved indicator
@@ -2532,12 +2533,13 @@ function renderQuestion(index) {
             
             // Save on blur (when user leaves the textarea)
             textarea.addEventListener('blur', function() {
-                const value = this.value;
-                if (value !== AppState.answers[q.id]) {
-                    AppState.answers[q.id] = value;
-                    saveAnswerToDatabase(q.id, value);
-                    saveProgressLocally();
-                }
+                const value = String(this.value || '');
+                if (value.trim()) AppState.answers[q.id] = value;
+                else delete AppState.answers[q.id];
+                // Always flush on blur, even when the value is blank or matches
+                // the in-memory value; the server may still hold an older draft.
+                saveAnswerToDatabase(q.id, value);
+                saveProgressLocally();
             });
         }
     }
@@ -2647,18 +2649,17 @@ function saveCurrentAnswer() {
     const q = AppState.questions[AppState.currentIndex];
     if (!q) return;
 
-    // Flush the currently focused written-answer field synchronously before
-    // submission/navigation; do not depend on blur or the debounce timer.
+    // Flush the active field into durable local storage immediately and queue
+    // the exact value (including an intentional blank) for server persistence.
     const textarea = document.getElementById(`text-answer-${q.id}`);
     if (textarea) {
         const answer = String(textarea.value || '');
         if (answer.trim()) AppState.answers[q.id] = answer;
         else delete AppState.answers[q.id];
         saveToLocalStorage(`draft_${q.id}`, {
-            answer,
-            timestamp: Date.now(),
-            attemptId: AppState.attemptId
+            answer, timestamp: Date.now(), attemptId: AppState.attemptId
         });
+        saveAnswerToDatabase(q.id, answer);
         AppState.hasAnsweredAtLeastOne = Object.values(AppState.answers)
             .some(value => String(value == null ? '' : value).trim().length > 0);
         if (DOM.submitBtn) {
@@ -2816,6 +2817,7 @@ async function saveAnswerToDatabase(questionId, answer) {
 }
 
 let answerDraftSyncInFlight = false;
+let answerDraftSyncPromise = null;
 let answerDraftRetryTimer = null;
 let answerDraftRetryAttempt = 0;
 
@@ -2824,48 +2826,74 @@ function scheduleAnswerDraftSyncRetry() {
         AppState.sessionLost || !AppState.isExamActive || !AppState.attemptId) return;
     const delay = Math.min(30000, 1500 * (2 ** Math.min(answerDraftRetryAttempt, 5)));
     answerDraftRetryAttempt++;
-    answerDraftRetryTimer = setTimeout(async () => {
+    answerDraftRetryTimer = setTimeout(() => {
         answerDraftRetryTimer = null;
-        await flushAnswerDraftsToServer();
+        flushAnswerDraftsToServer();
     }, delay);
+}
+
+function collectAttemptDraftsForSync() {
+    const drafts = new Map();
+    // Start with in-memory state, then merge every draft for this exact attempt.
+    Object.entries(AppState.answers || {}).forEach(([id, answer]) => drafts.set(String(id), answer == null ? '' : String(answer)));
+    const prefix = `${CONFIG.STORAGE_PREFIX}${AppState.examId}_draft_`;
+    const suffix = `_${AppState.studentId}_attempt_${AppState.attemptId}`;
+    for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (!key || !key.startsWith(prefix) || !key.endsWith(suffix)) continue;
+        const questionId = key.slice(prefix.length, key.length - suffix.length);
+        if (!/^[0-9a-f-]{36}$/i.test(questionId)) continue;
+        try {
+            const draft = JSON.parse(localStorage.getItem(key) || 'null');
+            if (draft && String(draft.attemptId) === String(AppState.attemptId) && draft.answer != null) {
+                // A timestamped local draft is the latest device-side value,
+                // including an empty string when the student cleared an answer.
+                drafts.set(questionId, String(draft.answer));
+            }
+        } catch (error) {
+            console.warn('Ignoring unreadable local answer draft:', key, error);
+        }
+    }
+    return [...drafts.entries()];
 }
 
 async function flushAnswerDraftsToServer() {
     if (!navigator.onLine || !AppState.sessionClaimed || AppState.sessionLost) return false;
-    if (answerDraftSyncInFlight) return false;
+    if (answerDraftSyncInFlight) return answerDraftSyncPromise || false;
+
     answerDraftSyncInFlight = true;
-    for (const [questionId, timer] of answerDraftTimers.entries()) {
-        clearTimeout(timer);
-        answerDraftTimers.delete(questionId);
-    }
-    const entries = Object.entries(AppState.answers || {});
-    if (!entries.length) {
-        answerDraftSyncInFlight = false;
-        return true;
-    }
-    let allSaved = true;
-    try {
-        for (const [questionId, answer] of entries) {
-            try {
-                await persistAnswerDraft(questionId, answer);
-            } catch (error) {
-                allSaved = false;
-                console.warn('Could not flush answer draft; it remains in the local recovery queue:', questionId, error);
+    answerDraftSyncPromise = (async () => {
+        for (const [questionId, timer] of answerDraftTimers.entries()) {
+            clearTimeout(timer);
+            answerDraftTimers.delete(questionId);
+        }
+        const entries = collectAttemptDraftsForSync();
+        let allSaved = true;
+        try {
+            for (const [questionId, answer] of entries) {
+                try {
+                    await persistAnswerDraft(questionId, answer);
+                } catch (error) {
+                    allSaved = false;
+                    console.warn('Could not flush answer draft; it remains in the local recovery queue:', questionId, error);
+                }
             }
+            if (allSaved) {
+                answerDraftRetryAttempt = 0;
+                if (answerDraftRetryTimer) clearTimeout(answerDraftRetryTimer);
+                answerDraftRetryTimer = null;
+                setAnswerSyncStatus('All answers saved to Campus Nexus', 'saved');
+            } else {
+                setAnswerSyncStatus('Some answers are still waiting to sync · keep this exam open', 'error');
+            }
+            return allSaved;
+        } finally {
+            answerDraftSyncInFlight = false;
+            answerDraftSyncPromise = null;
+            if (!allSaved) scheduleAnswerDraftSyncRetry();
         }
-        if (allSaved) {
-            answerDraftRetryAttempt = 0;
-            if (answerDraftRetryTimer) clearTimeout(answerDraftRetryTimer);
-            answerDraftRetryTimer = null;
-            setAnswerSyncStatus('All answers saved to Campus Nexus', 'saved');
-        } else {
-            setAnswerSyncStatus('Answers are safe on this device · retrying server sync', 'pending');
-        }
-        return allSaved;
-    } finally {
-        answerDraftSyncInFlight = false;
-        if (!allSaved) scheduleAnswerDraftSyncRetry();
-    }
+    })();
+    return answerDraftSyncPromise;
 }
 
 // A restored connection immediately drains the local answer queue. A short
@@ -3109,7 +3137,7 @@ function updateStatusTable() {
 // ============================================================
 function updateExamStats() {
     const total = AppState.questions.length;
-    const answered = Object.keys(AppState.answers).length;
+    const answered = Object.values(AppState.answers).filter(value => String(value == null ? '' : value).trim().length > 0).length;
     const flagged = Object.keys(AppState.flaggedQuestions).length;
     const progress = total > 0 ? Math.round((answered / total) * 100) : 0;
     const unanswered = total - answered;
