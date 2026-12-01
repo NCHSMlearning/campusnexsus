@@ -7,13 +7,13 @@ const CONFIG = {
     FACE_MODEL_URL: 'https://justadudewhohacks.github.io/face-api.js/models',
     FACE_DETECTION_INTERVAL: 800,
     // Adaptive low-light detection; multi-frame confirmation remains required.
-    FACE_SCORE_THRESHOLD: 0.34,
-    FACE_LOW_LIGHT_SCORE_THRESHOLD: 0.26,
-    FACE_INPUT_SIZE: 320,
+    FACE_SCORE_THRESHOLD: 0.16,
+    FACE_LOW_LIGHT_SCORE_THRESHOLD: 0.10,
+    FACE_INPUT_SIZE: 416,
     // Approximate normalized head-pose thresholds; tune with real device testing.
-    FACE_YAW_THRESHOLD: 0.38,
-    FACE_PITCH_UPPER_THRESHOLD: 0.10,
-    FACE_PITCH_LOWER_THRESHOLD: 0.94,
+    FACE_YAW_THRESHOLD: 0.55,
+    FACE_PITCH_UPPER_THRESHOLD: 0.02,
+    FACE_PITCH_LOWER_THRESHOLD: 1.10,
     FACE_CONFIRMATIONS_REQUIRED: 3,
     MAX_BLUR_COUNT: 3,
     MAX_TAB_SWITCHES: 2,
@@ -469,12 +469,24 @@ async function fastDetectFace(videoElement) {
             if (!loaded) return null;
         }
         const detectionFrame = getEnhancedFaceDetectionFrame(videoElement);
-        const options = new faceapi.TinyFaceDetectorOptions({
+        const primaryOptions = new faceapi.TinyFaceDetectorOptions({
             inputSize: CONFIG.FACE_INPUT_SIZE,
             scoreThreshold: latestFaceFrameLighting.scoreThreshold
         });
-        const results = await faceapi.detectAllFaces(detectionFrame, options).withFaceLandmarks();
-        return results.map(result => ({
+        let results = await faceapi.detectAllFaces(detectionFrame, primaryOptions).withFaceLandmarks();
+
+        // Brightness enhancement can occasionally wash out a face on webcams.
+        // If the processed frame finds nothing, retry the untouched camera frame
+        // at a permissive threshold before reporting face absence.
+        if ((!results || results.length === 0) && detectionFrame !== videoElement) {
+            const fallbackOptions = new faceapi.TinyFaceDetectorOptions({
+                inputSize: 416,
+                scoreThreshold: 0.10
+            });
+            results = await faceapi.detectAllFaces(videoElement, fallbackOptions).withFaceLandmarks();
+        }
+
+        return (results || []).map(result => ({
             ...result.detection,
             landmarks: result.landmarks,
             headPose: estimateHeadPose(result.landmarks)
@@ -5554,22 +5566,9 @@ class SecureFaceProctor {
         if (this.state.isSubmitting) return;
 
         if (faceCount === 1) {
-            const pose = detections[0] && detections[0].headPose;
-            if (pose && pose.available && pose.turned) {
-                this.state.faceConfirmations = 0;
-                this.state.consecutiveLost++;
-                this.state.faceStable = false;
-                if (!this.state.headTurnStartedAt) this.state.headTurnStartedAt = Date.now();
-                const direction = {
-                    head_turned_left: 'turned left',
-                    head_turned_right: 'turned right',
-                    head_tilted_up: 'tilted up',
-                    head_tilted_down: 'looking down'
-                }[pose.reason] || 'not facing the camera';
-                updateCameraStatus('warning', `⚠️ Head ${direction}`, 'Face turned');
-                if (Date.now() - this.state.headTurnStartedAt >= 10000 || this.state.consecutiveLost >= this.config.CONSECUTIVE_LOST_LIMIT) this.handleViolation();
-                return;
-            }
+            // A confidently detected face counts as present. Landmark-based head
+            // pose is too sensitive to camera angle, glasses, facial movement and
+            // webcam perspective; it must not lock or penalize the candidate.
             this.state.headTurnStartedAt = 0;
             this.state.lastFaceCount = 1;
             this.state.faceConfirmations = Math.min(
