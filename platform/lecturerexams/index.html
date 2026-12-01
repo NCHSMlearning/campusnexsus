@@ -703,7 +703,7 @@
                     <div class="results-filter-field">
                         <label for="resultOwnerFilter">Exam creator</label>
                         <select id="resultOwnerFilter" onchange="applyLecturerResultFilters()">
-                            <option value="all">All department exams</option><option value="mine" selected>My exams only</option><option value="others">Other lecturers</option>
+                            <option value="all" selected>All accessible assigned exams</option><option value="mine">My exams only</option><option value="others">Other lecturers</option>
                         </select>
                     </div>
                     <div class="results-filter-field">
@@ -1947,7 +1947,7 @@
         const examFilter = document.getElementById('resultExamFilter')?.value || '';
         const statusFilter = document.getElementById('resultStatusFilter')?.value || '';
         const typeFilter = document.getElementById('resultTypeFilter')?.value || '';
-        const ownerFilter = document.getElementById('resultOwnerFilter')?.value || 'mine';
+        const ownerFilter = document.getElementById('resultOwnerFilter')?.value || 'all';
         const sortFilter = document.getElementById('resultSortFilter')?.value || 'newest';
         const ownerId = String(lecturerId || '').trim();
 
@@ -2093,7 +2093,7 @@
             if (el) el.value = '';
         });
         const owner = document.getElementById('resultOwnerFilter');
-        if (owner) owner.value = 'mine';
+        if (owner) owner.value = 'all';
         const sort = document.getElementById('resultSortFilter');
         if (sort) sort.value = 'newest';
         applyLecturerResultFilters();
