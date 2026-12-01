@@ -78,6 +78,7 @@ const AppState = {
     isExamActive: false,
     isExamPaused: false,
     isSubmitting: false,
+    submissionRetryCount: 0,
     termsAgreed: false,
     cameraWorking: false,
     faceVerified: false,
@@ -787,6 +788,7 @@ async function getOrCreateCurrentAttempt() {
     AppState.attemptNumber = Number(created.attempt_number || 1);
     AppState.attemptStartedAt = created.started_at || AppState.attemptStartedAt || null;
     AppState.attemptPrepared = true;
+    AppState.submissionRetryCount = 0;
 
     // Admin reset is a continuation of the same attempt.
     // Never wipe existing answers, flags or question position.
@@ -3766,18 +3768,17 @@ async function executeSubmissionWithLoading() {
         await new Promise(r => setTimeout(r, 1000));
 
         if (DOM.submissionProgress) DOM.submissionProgress.classList.remove('active');
+        AppState.submissionRetryCount = 0;
         showCompletionCertificate();
         document.dispatchEvent(new Event('cnseb:exam-submission-complete'));
 
     } catch (error) {
         console.error('❌ Submission error:', error);
-        // The RPC can commit successfully while its response is lost, or a previous
-        // submission can have completed before this exit click. Check the owned
-        // attempt before displaying a retry that would submit it a second time.
+        // A lost response may still mean the server committed successfully.
         try {
             const submittedAttempt = await getConfirmedSubmittedAttempt();
             if (submittedAttempt) {
-                console.info('[CN-SEB] Server confirms this attempt is already submitted; treating exit as successful.');
+                console.info('[CN-SEB] Server confirms this attempt is already submitted; treating the exit as successful.');
                 await finishAlreadySubmittedAttempt();
                 return;
             }
@@ -3786,26 +3787,34 @@ async function executeSubmissionWithLoading() {
         }
         document.dispatchEvent(new Event('cnseb:exam-submission-failed'));
         if (DOM.submissionProgress) DOM.submissionProgress.classList.remove('active');
-        showToast('❌ Submission failed: ' + (error && error.message ? error.message : 'Please try again or contact the academic office.'), 'error', 9000);
-
-        if (DOM.submitBtn) {
-            DOM.submitBtn.disabled = false;
-            DOM.submitBtn.classList.remove('submitting');
+        AppState.submissionRetryCount = Number(AppState.submissionRetryCount || 0) + 1;
+        if (AppState.submissionRetryCount <= 1) {
+            // Retry one time automatically while the live heartbeat remains valid.
+            AppState.isExamActive = true;
+            AppState.examStarted = true;
+            AppState.isSubmitting = false;
+            if (DOM.submitBtn) { DOM.submitBtn.disabled = true; DOM.submitBtn.classList.remove('submitting'); }
+            if (DOM.submitText) DOM.submitText.textContent = 'Retrying submission automatically...';
+            if (DOM.submitSpinner) DOM.submitSpinner.style.display = 'inline';
+            showToast('Submission did not complete. Your saved answers are safe. Campus Nexus is retrying automatically.', 'warning', 9000);
+            const retryNumber = AppState.submissionRetryCount;
+            setTimeout(() => {
+                if (AppState.submissionRetryCount === retryNumber) executeSubmissionWithLoading();
+            }, 5000);
+            return;
         }
-        if (DOM.submitText) DOM.submitText.textContent = 'Submit Exam';
-        if (DOM.submitSpinner) DOM.submitSpinner.style.display = 'none';
-        // Keep the current attempt available for a controlled retry.
-        AppState.isExamActive = true;
-        AppState.examStarted = true;
+        // After the automatic retry also fails, stop the heartbeat. The server
+        // cron will close this inactive attempt after 5 minutes and retain drafts
+        // so the lecturer can choose Retake (preserve) or Reset (clear).
+        if (AppState.heartbeatInterval) { clearInterval(AppState.heartbeatInterval); AppState.heartbeatInterval = null; }
+        AppState.isExamActive = false;
+        AppState.examStarted = false;
         AppState.isSubmitting = false;
-        if (DOM.submitBtn) DOM.submitBtn.style.display = '';
-        try {
-            if (!isExamFullscreen()) {
-                await enterSecureFullscreen();
-            }
-        } catch (retryFsError) {
-            console.warn('Could not restore fullscreen for retry:', retryFsError);
-        }
+        if (DOM.submitBtn) { DOM.submitBtn.disabled = true; DOM.submitBtn.classList.remove('submitting'); DOM.submitBtn.style.display = ''; }
+        if (DOM.submitText) DOM.submitText.textContent = 'Submission pending — lecturer action required';
+        if (DOM.submitSpinner) DOM.submitSpinner.style.display = 'none';
+        showToast('Submission is still unavailable. Your saved answers have been preserved. This attempt will be automatically closed after 5 minutes without a heartbeat and will appear on the lecturer dashboard with Retake and Reset options.', 'warning', 15000);
+        console.warn('[Exam Submission] Automatic retry exhausted; awaiting server-side stale-attempt closure.');
     }
 }
 
