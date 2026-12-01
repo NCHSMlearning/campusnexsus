@@ -112,7 +112,16 @@
       } else if(['student','lecturer'].includes(roleOf(u)) && ['approved','active'].includes(statusOf(u))){
         const resend=document.createElement('button');resend.type='button';resend.className='ia-users-review-btn ia-users-edit-btn';resend.textContent='Send approval email';resend.addEventListener('click',()=>sendApprovalEmail(u,resend));actions.append(resend);
       }
-      actions.append(view,edit);tr.append(actions);
+      actions.append(view,edit);
+      if(roleOf(u)==='student'){
+        const remove=document.createElement('button');
+        remove.type='button';remove.className='ia-users-review-btn';remove.textContent='Delete permanently';
+        remove.style.background='#b42318';remove.style.borderColor='#b42318';remove.style.color='#fff';
+        remove.disabled=!u.user_id;remove.title='Permanently delete this student and linked records';
+        remove.addEventListener('click',()=>deleteStudentAccount(u,remove));
+        actions.append(remove);
+      }
+      tr.append(actions);
       body.append(tr);
     });
     const count=data.length;
@@ -645,6 +654,40 @@
       message(data.alreadySent?'An approval email was already accepted for this account.':'Approval email accepted for delivery.');
     }catch(error){console.error('[Institution approval email]',error);message('Account remains unchanged. Approval email failed: '+(error.message||'Unknown error'),true);}
     finally{button.disabled=false;button.textContent=old;}
+  }
+  async function deleteStudentAccount(user,button){
+    const api=state.api||window.CampusInstitutionAdmin;
+    if(!api?.db||!api?.institutionId){message('Institution administrator session expired. Sign in again.',true);return;}
+    if(roleOf(user)!=='student'||!user?.user_id){message('Only a linked student account can be permanently deleted.',true);return;}
+    const admission=String(user.admission_number||user.student_id||'').trim();
+    const expected=admission||String(user.email||'').trim();
+    if(!expected){message('This student has no admission number or email for safe confirmation. Contact support.',true);return;}
+    const who=user.full_name||user.email||'this student';
+    const ok=window.confirm(
+      'PERMANENTLY DELETE '+who+'?\n\nThis removes the student from Supabase Auth and deletes their linked records in this institution, including academic, attendance, examination, LMS, clinical, finance and uploaded-file data. This cannot be undone.'
+    );
+    if(!ok)return;
+    const typed=window.prompt('To confirm permanent deletion, type this exact '+(admission?'admission number':'email address')+':\n'+expected);
+    if(typed===null)return;
+    if(String(typed).trim().toLowerCase()!==expected.toLowerCase()){message('Confirmation did not match. Nothing was deleted.',true);return;}
+    const old=button?.textContent;
+    if(button){button.disabled=true;button.textContent='Deleting…';}
+    try{
+      const {data,error}=await api.db.functions.invoke('delete-institution-student',{
+        body:{user_id:user.user_id,institution_id:api.institutionId,confirmation:String(typed).trim()}
+      });
+      if(error)throw new Error(error.message||'Deletion service could not be reached.');
+      if(!data?.success)throw new Error(data?.error||'The server did not confirm deletion.');
+      state.rows=state.rows.filter(row=>String(row.user_id)!==String(user.user_id));
+      state.selected.delete(user.id);
+      renderStats();render();
+      message('Permanently deleted '+who+'. '+(data.deleted_rows||0)+' linked database rows were removed; Auth account '+(data.auth_deleted?'deleted':'was already absent')+'.');
+    }catch(error){
+      console.error('[Institution student deletion]',error);
+      message('Student deletion was not confirmed: '+(error.message||'Unknown error')+'. Refresh the directory before retrying.',true);
+    }finally{
+      if(button){button.disabled=false;button.textContent=old||'Delete permanently';}
+    }
   }
   async function approvePendingUser(user,button){
     const api=state.api||window.CampusInstitutionAdmin;
