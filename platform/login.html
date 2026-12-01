@@ -1776,6 +1776,17 @@ body .right-panel,body .right-panel .main-content,body .right-panel .login-card{
 body .right-panel{flex:0 0 auto!important}body .right-panel .main-content{flex:0 0 auto!important}body .right-panel .login-card{flex:0 0 auto!important}
 body .turnstile-wrapper,body .cf-turnstile{max-width:100%!important}
 }
+</style><style id="cn-login-scroll-hard-reset-v2">
+@media(max-width:900px){
+ html,html body{height:auto!important;min-height:0!important;max-height:none!important;overflow-x:hidden!important;overflow-y:scroll!important;overscroll-behavior-y:auto!important;touch-action:pan-y!important}
+ body{position:relative!important;display:block!important;width:100%!important;height:auto!important;min-height:100vh!important;max-height:none!important;margin:0!important;overflow:visible!important;overflow-y:visible!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-y!important}
+ body .container{display:flex!important;flex-direction:column!important;position:relative!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important}
+ body .container>.right-panel{display:flex!important;position:relative!important;flex:0 0 auto!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important}
+ body .right-panel>.main-content{display:block!important;position:relative!important;flex:0 0 auto!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;padding-bottom:24px!important}
+ body .main-content>.login-card{display:block!important;position:relative!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;margin-bottom:0!important}
+ body .footer{position:relative!important;display:block!important;height:auto!important;min-height:0!important;overflow:visible!important;padding-bottom:calc(24px + env(safe-area-inset-bottom))!important}
+ body .mobile-header{flex:0 0 auto!important}
+}
 </style></head>
 <body>
     <!-- Skip to content -->
@@ -2335,5 +2346,39 @@ body .turnstile-wrapper,body .cf-turnstile{max-width:100%!important}
   }
 })();
 </script>
-</body>
+<script id="cn-login-scroll-runtime-v2">
+(function(){
+ function restoreDocumentScroll(){
+  if(window.matchMedia && !window.matchMedia('(max-width: 900px)').matches) return;
+  var html=document.documentElement, body=document.body;
+  if(!html||!body)return;
+  [html,body].forEach(function(node){
+   node.style.setProperty('height','auto','important');
+   node.style.setProperty('max-height','none','important');
+   node.style.setProperty('overflow-x','hidden','important');
+   node.style.setProperty('overflow-y','auto','important');
+   node.style.setProperty('touch-action','pan-y','important');
+   node.style.setProperty('-webkit-overflow-scrolling','touch','important');
+  });
+  var container=document.querySelector('.container');
+  var right=document.querySelector('.right-panel');
+  var main=document.querySelector('.right-panel .main-content');
+  [container,right,main,document.querySelector('.login-card'),document.querySelector('.footer')].forEach(function(node){
+   if(!node)return;
+   node.style.setProperty('height','auto','important');
+   node.style.setProperty('max-height','none','important');
+   node.style.setProperty('overflow','visible','important');
+   node.style.setProperty('touch-action','pan-y','important');
+  });
+  if(container)container.style.setProperty('min-height','0','important');
+  if(main){main.style.setProperty('flex','0 0 auto','important');main.style.setProperty('min-height','0','important')}
+  if(right){right.style.setProperty('flex','0 0 auto','important');right.style.setProperty('min-height','0','important')}
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',restoreDocumentScroll,{once:true});
+ else restoreDocumentScroll();
+ window.addEventListener('load',restoreDocumentScroll,{once:true});
+ window.addEventListener('resize',restoreDocumentScroll,{passive:true});
+ window.addEventListener('orientationchange',function(){setTimeout(restoreDocumentScroll,100)},{passive:true});
+})();
+</script></body>
 </html>
