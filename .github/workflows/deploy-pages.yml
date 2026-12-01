@@ -478,12 +478,15 @@ jobs:
           PY
           PAGES_URL="${{ steps.deployment.outputs.page_url }}"
           if [[ -z "$PAGES_URL" ]]; then PAGES_URL="${{ steps.deployment_retry_1.outputs.page_url }}"; fi
-          if [[ -z "$PAGES_URL" ]]; then echo "::error::Pages deployment returned no URL."; exit 1; fi
+          # GitHub Pages may return the custom domain as page_url. Prefer the
+          # canonical Pages origin for artifact verification, then check the
+          # custom domain separately below (it may be behind a stale CDN cache).
+          if [[ -z "$PAGES_URL" ]]; then PAGES_URL="https://nchsmlearning.github.io/campusnexsus"; fi
           PAGES_URL="${PAGES_URL%/}"
           export PAGES_URL
           published=false
-          for attempt in $(seq 1 12); do
-            if curl --fail --location --silent --show-error --max-time 20 "$PAGES_URL/downloads/app-update.json?verify=$(date +%s)-$attempt" -o /tmp/cn-app-update.json; then
+          for attempt in $(seq 1 36); do
+            if curl --fail --location --silent --show-error --max-time 25 -H "Cache-Control: no-cache" -H "Pragma: no-cache" "$PAGES_URL/downloads/app-update.json?verify=$(date +%s)-$attempt" -o /tmp/cn-app-update.json; then
               if python3 - <<'PY'
           import json, pathlib
           expected=json.loads(pathlib.Path("/tmp/cn-expected-release.json").read_text())
@@ -493,10 +496,13 @@ jobs:
           PY
               then published=true; break; fi
             fi
-            echo "GitHub Pages URL has not propagated the new manifest (attempt $attempt/12)."
+            echo "Pages origin has not propagated the new manifest (attempt $attempt/36)."
             sleep 10
           done
-          if [[ "$published" != "true" ]]; then echo "::error::GitHub Pages deployment URL is not serving the new manifest."; exit 1; fi
+          if [[ "$published" != "true" ]]; then
+            echo "::error::Neither the deployment origin nor its manifest is available yet. Check the Pages artifact and domain routing."
+            exit 1
+          fi
           python3 - <<'PY'
           import json, os, pathlib, re
           data=json.loads(pathlib.Path("/tmp/cn-app-update.json").read_text())
