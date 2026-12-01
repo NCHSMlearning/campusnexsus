@@ -108,7 +108,7 @@ Deno.serve(async (req: Request) => {
     // authentication page, never the general student/institution portal login.
     // Use the canonical route so institution custom-login settings cannot redirect
     // an approved learner or lecturer to the wrong authentication flow.
-    const portalUrl = "https://campusnexus.co.ke/examlogin.html";
+    const portalUrl = "https://campusnexus.co.ke/examlogin";
     const name=String(profile.full_name||authUser.user_metadata?.full_name||"there").slice(0,120);
     const institution=String(inst.name||"your institution").slice(0,160);
     const role=String(profile.role).toLowerCase();
