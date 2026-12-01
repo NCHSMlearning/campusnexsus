@@ -285,6 +285,20 @@
       else if (hasPin) status('Your PIN is saved. Sign in once with your password to finish enabling PIN and fingerprint quick unlock.');
       else status('First sign in with your password. We will then ask you to create a device PIN and optionally enable fingerprint.');
     }
+    // Serialize Android Keystore refresh-token writes. Supabase rotates refresh tokens;
+    // overlapping auth-state callbacks must never let an older token finish last.
+    let secureSessionSaveQueue = Promise.resolve();
+    function saveSecureRefreshToken(refreshToken) {
+      if (typeof refreshToken !== 'string' || !refreshToken.trim()) {
+        return Promise.reject(new Error('A valid Supabase refresh token is required.'));
+      }
+      const next = secureSessionSaveQueue.catch(() => {}).then(() =>
+        plugin.saveSession({ refreshToken: refreshToken.trim() })
+      );
+      secureSessionSaveQueue = next;
+      return next;
+    }
+
     async function persistCurrentSession(authenticatedSession) {
       const client = getLoginClient();
       if (!client || !client.auth || !client.auth.getSession) {
@@ -338,7 +352,7 @@
           throw new Error('Campus Nexus could not retrieve the active Supabase refresh token after checking the live session and its configured storage.' + detail + ' Please sign in again.');
         }
       }
-      await plugin.saveSession({ refreshToken: session.refresh_token });
+      await saveSecureRefreshToken(session.refresh_token);
       await updateQuickUnlockState();
       return true;
     }
@@ -352,7 +366,7 @@
           updateQuickUnlockState().catch(() => {});
         } else if (session && session.refresh_token &&
           ['SIGNED_IN', 'TOKEN_REFRESHED', 'USER_UPDATED', 'INITIAL_SESSION'].includes(event)) {
-          Promise.resolve().then(() => plugin.saveSession({ refreshToken: session.refresh_token }))
+          saveSecureRefreshToken(session.refresh_token)
             .then(() => updateQuickUnlockState())
             .catch(error => console.warn('Campus Nexus secure session update failed:', error));
         }
@@ -371,7 +385,7 @@
         savedRefreshToken = session && session.refresh_token || null;
         if (savedRefreshToken) {
           // Save the refresh token in Android Keystore BEFORE ending the web session.
-          await plugin.saveSession({ refreshToken: savedRefreshToken });
+          await saveSecureRefreshToken(savedRefreshToken);
         }
       } catch (error) {
         console.error('Could not preserve Android quick-login session:', error);
@@ -416,7 +430,7 @@
               return;
             }
             if (session && session.refresh_token && ['SIGNED_IN','TOKEN_REFRESHED','USER_UPDATED','INITIAL_SESSION'].includes(event)) {
-              plugin.saveSession({refreshToken:session.refresh_token}).then(updateQuickUnlockState)
+              saveSecureRefreshToken(session.refresh_token).then(updateQuickUnlockState)
                 .catch(error => console.warn('Campus Nexus secure session update failed:', error));
             }
           });
