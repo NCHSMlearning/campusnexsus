@@ -59,7 +59,7 @@
     const overlay = document.createElement('div');
     overlay.id = 'cnExamAuditOverlay';
     overlay.className = 'cn-audit-overlay';
-    overlay.innerHTML = '<section class="cn-audit-panel" role="dialog" aria-modal="true" aria-labelledby="cnExamAuditTitle"><header class="cn-audit-head"><div><div id="cnExamAuditTitle" style="font-size:20px;font-weight:900">Examination Action Audit</div><div style="font-size:12px;opacity:.8;margin-top:4px">Global record of Retake, Reset and automatic submission events</div></div><button id="cnExamAuditClose" aria-label="Close audit" style="background:transparent;color:#fff;border-color:#64748b;font-size:20px">×</button></header><div class="cn-audit-controls"><select id="cnExamAuditAction"><option value="ALL">All actions</option><option value="RETAKE">Retakes</option><option value="RESET">Resets</option><option value="AUTO_SUBMIT">Automatic submissions</option></select><input id="cnExamAuditSearch" type="search" placeholder="Search this page: exam, student, actor…"><button id="cnExamAuditRefresh" class="cn-primary">↻ Refresh</button><button id="cnExamAuditCsv">Export CSV</button></div><div id="cnExamAuditNotice" class="cn-audit-muted" style="padding:12px 20px">Loading examination audit history…</div><div class="cn-audit-table-wrap"><table><thead><tr><th>Date &amp; time (EAT)</th><th>Action</th><th>Examination</th><th>Student</th><th>Actor</th><th>Role</th><th>Attempt</th><th>State change</th><th>Deleted answer rows</th><th>Details</th></tr></thead><tbody id="cnExamAuditRows"><tr><td colspan="10">Loading…</td></tr></tbody></table></div><footer class="cn-audit-foot"><span id="cnExamAuditPageInfo" class="cn-audit-muted"></span><div style="display:flex;gap:8px"><button id="cnExamAuditPrev">Previous</button><button id="cnExamAuditNext">Next</button></div></footer></section>';
+    overlay.innerHTML = '<section class="cn-audit-panel" role="dialog" aria-modal="true" aria-labelledby="cnExamAuditTitle"><header class="cn-audit-head"><div><div id="cnExamAuditTitle" style="font-size:20px;font-weight:900">Examination Action Audit</div><div style="font-size:12px;opacity:.8;margin-top:4px">Global record of Retake, Reset and automatic submission events</div></div><button id="cnExamAuditClose" aria-label="Close audit" style="background:transparent;color:#fff;border-color:#64748b;font-size:20px">×</button></header><div class="cn-audit-controls"><select id="cnExamAuditAction"><option value="ALL">All actions</option><option value="RETAKE">Retakes</option><option value="RESET">Resets</option><option value="AUTO_SUBMIT">Automatic submissions</option></select><input id="cnExamAuditSearch" type="search" placeholder="Filter this page: exam, student, actor…"><button id="cnExamAuditRefresh" class="cn-primary">↻ Refresh</button><button id="cnExamAuditCsv">Export all matching CSV</button></div><div id="cnExamAuditNotice" class="cn-audit-muted" style="padding:12px 20px">Loading examination audit history…</div><div class="cn-audit-table-wrap"><table><thead><tr><th>Date &amp; time (EAT)</th><th>Action</th><th>Examination</th><th>Institution ID</th><th>Student</th><th>Actor</th><th>Role</th><th>Attempt</th><th>State change</th><th>Deleted answer rows</th><th>Details</th></tr></thead><tbody id="cnExamAuditRows"><tr><td colspan="11">Loading…</td></tr></tbody></table></div><footer class="cn-audit-foot"><span id="cnExamAuditPageInfo" class="cn-audit-muted"></span><div style="display:flex;gap:8px"><button id="cnExamAuditPrev">Previous</button><button id="cnExamAuditNext">Next</button></div></footer></section>';
     overlay.addEventListener('click', event => { if (event.target === overlay) close(); });
     document.body.appendChild(overlay);
     document.getElementById('cnExamAuditClose').addEventListener('click', close);
@@ -88,7 +88,7 @@
     notice.textContent = 'Loading audit history…';
     rows.innerHTML = '<tr><td colspan="10">Loading…</td></tr>';
     try {
-      let query = db.from('exam_action_audit_logs').select('id,created_at,action_type,exam_id,exam_name,student_id,student_name,actor_id,actor_name,actor_email,actor_role,attempt_id,attempt_number,previous_status,new_status,deleted_answer_rows,deleted_grade_rows,metadata', { count: 'exact' }).order('created_at', { ascending: false });
+      let query = db.from('exam_action_audit_logs').select('id,created_at,action_type,exam_id,exam_name,institution_id,student_id,student_name,actor_id,actor_name,actor_email,actor_role,attempt_id,attempt_number,previous_status,new_status,deleted_answer_rows,deleted_grade_rows,metadata', { count: 'exact' }).order('created_at', { ascending: false });
       if (state.action !== 'ALL') query = query.eq('action_type', state.action);
       const from = state.page * state.size;
       const { data, error, count } = await query.range(from, from + state.size - 1);
@@ -119,7 +119,7 @@
       return '<tr><td style="white-space:nowrap">' + esc(time(row.created_at)) +
         '</td><td><strong>' + esc(actionName(row.action_type)) + '</strong>' +
         '</td><td>' + esc(row.exam_name || 'Exam') + '<div class="cn-audit-muted">ID ' + esc(row.exam_id) + '</div>' +
-        '</td><td>' + esc(row.student_name || 'Student') + '<div class="cn-audit-muted">' + esc(row.student_id) + '</div>' +
+        '</td><td title="' + esc(row.institution_id || '') + '">' + esc(row.institution_id ? String(row.institution_id).slice(0,8) : '—') + '</td><td>' + esc(row.student_name || 'Student') + '<div class="cn-audit-muted">' + esc(row.student_id) + '</div>' +
         '</td><td>' + esc(row.actor_name || 'Automated system') + '<div class="cn-audit-muted">' + esc(row.actor_email || '—') + '</div>' +
         '</td><td>' + esc(row.actor_role || 'System') +
         '</td><td>' + esc(row.attempt_number ?? '—') +
@@ -133,16 +133,43 @@
     if (prev) prev.disabled = state.page <= 0;
     if (next) next.disabled = (state.page + 1) * state.size >= state.count;
   }
-  function exportCsv() {
-    const cols = ['created_at','action_type','exam_name','exam_id','student_name','student_id','actor_name','actor_email','actor_role','attempt_number','previous_status','new_status','deleted_answer_rows','deleted_grade_rows','metadata'];
-    const lines = [cols.join(','), ...visibleRows().map(row => cols.map(col => {
-      const value = col === 'metadata' ? JSON.stringify(row.metadata || {}) : (row[col] ?? '');
-      return '"' + String(value).replace(/"/g,'""') + '"';
-    }).join(','))];
-    const blob = new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a'); a.href = url; a.download = 'campus-nexus-exam-action-audit-page-' + (state.page + 1) + '.csv'; a.click();
-    URL.revokeObjectURL(url);
+  async function exportCsv() {
+    const button = document.getElementById('cnExamAuditCsv');
+    const notice = document.getElementById('cnExamAuditNotice');
+    if (button) { button.disabled = true; button.textContent = 'Preparing full export…'; }
+    try {
+      const db = client();
+      if (!db) throw new Error('Secure database connection is unavailable.');
+      const all = [];
+      for (let from = 0; from < state.count; from += 500) {
+        let query = db.from('exam_action_audit_logs')
+          .select('id,created_at,action_type,exam_id,exam_name,institution_id,student_id,student_name,actor_id,actor_name,actor_email,actor_role,attempt_id,attempt_number,previous_status,new_status,deleted_answer_rows,deleted_grade_rows,metadata')
+          .order('created_at', { ascending: false });
+        if (state.action !== 'ALL') query = query.eq('action_type', state.action);
+        const { data, error } = await query.range(from, from + 499);
+        if (error) throw error;
+        all.push(...(data || []));
+        if (!data || data.length < 500) break;
+      }
+      const records = state.search ? all.filter(row =>
+        [row.exam_name,row.exam_id,row.institution_id,row.student_name,row.student_id,row.actor_name,row.actor_email,row.actor_role,row.action_type]
+          .join(' ').toLowerCase().includes(state.search)
+      ) : all;
+      const cols = ['created_at','action_type','exam_name','exam_id','institution_id','student_name','student_id','actor_name','actor_email','actor_role','attempt_number','previous_status','new_status','deleted_answer_rows','deleted_grade_rows','metadata'];
+      const lines = [cols.join(','), ...records.map(row => cols.map(col => {
+        const value = col === 'metadata' ? JSON.stringify(row.metadata || {}) : (row[col] ?? '');
+        return '"' + String(value).replace(/"/g,'""') + '"';
+      }).join(','))];
+      const blob = new Blob([lines.join('\\r\\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'campus-nexus-exam-action-audit-all-' + state.action.toLowerCase() + '.csv'; a.click();
+      URL.revokeObjectURL(url);
+      if (notice) notice.textContent = 'Exported ' + records.length + ' matching audit record(s).';
+    } catch (error) {
+      if (notice) notice.textContent = 'CSV export failed: ' + (error.message || error);
+    } finally {
+      if (button) { button.disabled = false; button.textContent = 'Export all matching CSV'; }
+    }
   }
   async function init() {
     const db = client();
