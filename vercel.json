@@ -4,6 +4,21 @@
   "trailingSlash": true,
   "redirects": [
     {
+      "source": "/studentexam/",
+      "destination": "/examination-portal",
+      "permanent": true
+    },
+    {
+      "source": "/studentexam",
+      "destination": "/examination-portal",
+      "permanent": true
+    },
+    {
+      "source": "/studentexam.html",
+      "destination": "/examination-portal",
+      "permanent": true
+    },
+    {
       "source": "/examlogin.html",
       "destination": "/examlogin",
       "permanent": true
@@ -90,6 +105,10 @@
     }
   ],
   "rewrites": [
+    {
+      "source": "/examination-portal",
+      "destination": "/studentexam.html"
+    },
     {
       "source": "/examlogin",
       "destination": "/examlogin.html"
