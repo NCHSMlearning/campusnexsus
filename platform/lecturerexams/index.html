@@ -2319,7 +2319,7 @@
             if (snapshotsResult.error) throw snapshotsResult.error;
             if (alertsResult.error) throw alertsResult.error;
             const signedSnapshotRows = await Promise.all((snapshotsResult.data || []).map(async row => {
-                if (row.snapshot_url || !row.file_path) return row;
+                if (!row.file_path) return row; // Stored snapshot_url values are signed URLs and may have expired; always refresh from the private storage path.
                 const { data, error } = await sb.storage.from('proctoring').createSignedUrl(row.file_path, 60 * 60);
                 if (error) { console.warn('[Proctoring] Could not sign snapshot:', error.message); return row; }
                 return { ...row, snapshot_url: data?.signedUrl || null };
@@ -2413,7 +2413,7 @@
             if (snapshotsResult.error) throw snapshotsResult.error;
             if (alertsResult.error) throw alertsResult.error;
             const snapshots = await Promise.all((snapshotsResult.data || []).map(async row => {
-                if (row.snapshot_url || !row.file_path) return row;
+                if (!row.file_path) return row; // Stored snapshot_url values are signed URLs and may have expired; always refresh from the private storage path.
                 const { data, error } = await sb.storage.from('proctoring').createSignedUrl(row.file_path, 60 * 60);
                 if (error) { console.warn('[Proctoring] Could not sign evidence snapshot:', error.message); return row; }
                 return { ...row, snapshot_url: data?.signedUrl || null };
