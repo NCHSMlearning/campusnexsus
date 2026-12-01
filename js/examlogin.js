@@ -11,9 +11,9 @@ const show=(text,type='error')=>{message.textContent=text;message.className='mes
 const nextPath=(role)=>{
  const params=new URLSearchParams(location.search),p=params.get('redirect');
  if(role==='student'&&p&&p.startsWith('/')&&!p.startsWith('//')&&!p.includes('\\\\')){
-  try{const target=new URL(p,location.origin);if(target.origin===location.origin&&['/studentexam','/studentexam.html','/exam.html','/exam','/exam/'].includes(target.pathname))return target.pathname+target.search;}catch(_){}
+  try{const target=new URL(p,location.origin);if(target.origin===location.origin&&['/studentexam','/examination-portal','/exam.html','/exam','/exam/'].includes(target.pathname))return target.pathname+target.search;}catch(_){}
  }
- if(role==='student')return '/studentexam.html';
+ if(role==='student')return '/examination-portal';
  if(['lecturer','instructor','teacher'].includes(role))return '/platform/lecturerexams.html';
  // Institution and platform administrators use the existing Admin Exams dashboard.
  return '/adminexams';
