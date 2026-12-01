@@ -5341,13 +5341,17 @@ class SecureFaceProctor {
                 this.state.recoveryTimerId = null;
                 this.state.recoveryTimer = null;
 
-                // Do not auto-submit after the first five opportunities expire.
-                // Resume monitoring so the next face loss becomes the next violation.
+                // The recovery countdown is not permission to resume without a face.
+                // Keep the exam locked until handleDetectionResult confirms a stable face.
                 if (this.state.totalViolations >= this.config.TOTAL_VIOLATIONS_LIMIT) {
                     this.autoSubmitExam();
-                } else {
-                    console.warn(`⏰ Recovery window expired for opportunity ${this.state.totalViolations}/5. Continuing monitoring.`);
+                } else if (this.state.faceStable && !this.state.cameraRecoveryShown) {
                     this.resumeExam();
+                } else {
+                    console.warn(`⏰ Recovery window expired for warning ${this.state.totalViolations}/${this.config.TOTAL_VIOLATIONS_LIMIT}; exam remains locked until face reacquisition.`);
+                    this.state.remainingTime = 0;
+                    if (DOM.examStatusText) DOM.examStatusText.textContent = '🔒 Exam remains locked — return to the camera to resume.';
+                    if (DOM.faceRecoveryCountdown) DOM.faceRecoveryCountdown.textContent = 'WAIT';
                 }
             }
         }, 1000);
@@ -5357,11 +5361,16 @@ class SecureFaceProctor {
                 clearInterval(this.state.recoveryTimerId);
                 this.state.recoveryTimerId = null;
             }
+            this.state.recoveryTimer = null;
             if (this.state.isPaused) {
                 if (this.state.totalViolations >= this.config.TOTAL_VIOLATIONS_LIMIT) {
                     this.autoSubmitExam();
-                } else {
+                } else if (this.state.faceStable && !this.state.cameraRecoveryShown) {
                     this.resumeExam();
+                } else {
+                    this.state.remainingTime = 0;
+                    if (DOM.examStatusText) DOM.examStatusText.textContent = '🔒 Exam remains locked — return to the camera to resume.';
+                    if (DOM.faceRecoveryCountdown) DOM.faceRecoveryCountdown.textContent = 'WAIT';
                 }
             }
         }, (seconds + 2) * 1000);
