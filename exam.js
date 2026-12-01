@@ -455,10 +455,7 @@ async function fastDetectFace(videoElement) {
             inputSize: CONFIG.FACE_INPUT_SIZE,
             scoreThreshold: CONFIG.FACE_SCORE_THRESHOLD
         });
-        // Run detection on a gently brightened copy to reduce false negatives in dim rooms.
-        // Keep the original video for the student's preview and proctoring snapshots.
         const detectionFrame = getEnhancedFaceDetectionFrame(videoElement);
-        // Landmarks let us estimate head orientation; face presence alone is not enough.
         const results = await faceapi.detectAllFaces(detectionFrame, options).withFaceLandmarks();
         return results.map(result => ({
             ...result.detection,
@@ -469,6 +466,17 @@ async function fastDetectFace(videoElement) {
         console.warn('Face detection frame failed:', error);
         return null;
     }
+}
+
+// The closest/largest face is treated as the candidate. Smaller faces in the
+// background must not block the lobby camera check.
+function selectPrimaryCandidateFace(detections) {
+    if (!Array.isArray(detections) || !detections.length) return null;
+    const areaOf = det => {
+        const b = det && (det.box || det.detection?.box);
+        return b ? Math.max(0, Number(b.width) || 0) * Math.max(0, Number(b.height) || 0) : 0;
+    };
+    return [...detections].sort((a, b) => areaOf(b) - areaOf(a))[0] || null;
 }
 
 // ============================================================
@@ -1815,17 +1823,12 @@ window.testCamera = async function() {
             
             try {
                 const detections = await fastDetectFace(cameraVideo);
-                if (detections && detections.length === 1) {
+                const primaryFace = selectPrimaryCandidateFace(detections);
+                if (primaryFace) {
                     faceDetected = true;
-                    console.log('“· Face detected!');
+                    console.log('Candidate face detected; background faces are ignored during camera positioning.');
+                    if (faceCountDisplay) faceCountDisplay.textContent = '👤 1 candidate face';
                     break;
-                } else if (detections && detections.length > 1) {
-                    if (faceCountDisplay) faceCountDisplay.textContent = `👤 ${detections.length} faces ⚠️`;
-                    if (cameraStatusMessage) {
-                        cameraStatusMessage.className = 'camera-status-text warning';
-                        cameraStatusMessage.innerHTML = `<i class="fas fa-exclamation-triangle"></i> ${detections.length} faces detected - only 1 allowed`;
-                    }
-                    await new Promise(r => setTimeout(r, 500));
                 } else {
                     if (faceCountDisplay) faceCountDisplay.textContent = '👤 0 faces';
                 }
@@ -5126,6 +5129,9 @@ class SecureFaceProctor {
             remainingTime: 0,
             lastViolationTime: 0,
             multipleFacesStartTime: 0,
+            secondaryFaceCenter: null,
+            secondaryFaceStableSince: 0,
+            secondaryFaceStableFrames: 0,
         };
         this.video = null;
         this.canvas = null;
@@ -5198,8 +5204,9 @@ class SecureFaceProctor {
                     return;
                 }
                 this.state.detectionErrors = 0;
-                this.drawDetections(detections);
-                this.handleDetectionResult(detections.length, detections);
+                const relevantFaces = this.filterExamFaces(detections);
+                this.drawDetections(relevantFaces);
+                this.handleDetectionResult(relevantFaces.length, relevantFaces);
             } catch (error) {
                 this.state.detectionErrors++;
                 console.warn('Face detection frame error:', error);
@@ -5295,6 +5302,89 @@ class SecureFaceProctor {
             DOM.faceBlockOverlay.classList.add('active');
         }
         AppState.isExamPaused = true;
+    }
+
+    // A second face counts only when it is reasonably close to the candidate's
+    // apparent size AND remains in one place. A person walking behind the
+    // candidate therefore does not trigger a multiple-face warning.
+    filterExamFaces(detections) {
+        if (!Array.isArray(detections) || !detections.length) {
+            this.state.secondaryFaceCenter = null;
+            this.state.secondaryFaceStableSince = 0;
+            this.state.secondaryFaceStableFrames = 0;
+            return [];
+        }
+
+        const dimensions = {
+            width: Number(this.video?.videoWidth || 480),
+            height: Number(this.video?.videoHeight || 360)
+        };
+        const getBox = det => det && (det.box || det.detection?.box);
+        const areaOf = det => {
+            const b = getBox(det);
+            return b ? Math.max(0, Number(b.width) || 0) * Math.max(0, Number(b.height) || 0) : 0;
+        };
+        const ordered = [...detections].filter(det => {
+            const b = getBox(det);
+            return b && Number(b.width) > 0 && Number(b.height) > 0;
+        }).sort((a, b) => areaOf(b) - areaOf(a));
+        if (!ordered.length) return [];
+
+        const primary = ordered[0];
+        const primaryBox = getBox(primary);
+        const primaryArea = areaOf(primary);
+        const candidates = ordered.slice(1).filter(det => {
+            const b = getBox(det);
+            const ratio = areaOf(det) / Math.max(1, primaryArea);
+            const widthRatio = Number(b.width) / Math.max(1, Number(primaryBox.width));
+            const heightRatio = Number(b.height) / Math.max(1, Number(primaryBox.height));
+            const cx = (Number(b.x) + Number(b.width) / 2) / dimensions.width;
+            const cy = (Number(b.y) + Number(b.height) / 2) / dimensions.height;
+            return ratio >= 0.30 && widthRatio >= 0.55 && heightRatio >= 0.55 &&
+                cx >= 0.08 && cx <= 0.92 && cy >= 0.05 && cy <= 0.95;
+        });
+
+        if (!candidates.length) {
+            this.state.secondaryFaceCenter = null;
+            this.state.secondaryFaceStableSince = 0;
+            this.state.secondaryFaceStableFrames = 0;
+            return [primary];
+        }
+
+        const prior = this.state.secondaryFaceCenter;
+        const candidate = candidates.sort((a, b) => {
+            if (!prior) return areaOf(b) - areaOf(a);
+            const center = det => {
+                const box = getBox(det);
+                return { x: (Number(box.x) + Number(box.width) / 2) / dimensions.width,
+                         y: (Number(box.y) + Number(box.height) / 2) / dimensions.height };
+            };
+            const ca = center(a), cb = center(b);
+            return Math.hypot(ca.x - prior.x, ca.y - prior.y) -
+                   Math.hypot(cb.x - prior.x, cb.y - prior.y);
+        })[0];
+
+        const box = getBox(candidate);
+        const center = {
+            x: (Number(box.x) + Number(box.width) / 2) / dimensions.width,
+            y: (Number(box.y) + Number(box.height) / 2) / dimensions.height
+        };
+        const movement = prior ? Math.hypot(center.x - prior.x, center.y - prior.y) : Infinity;
+        const now = Date.now();
+
+        // Allow normal detector jitter, but restart the persistence window when
+        // the secondary face moves across the frame (typical of a passer-by).
+        if (!prior || movement > 0.045) {
+            this.state.secondaryFaceStableSince = now;
+            this.state.secondaryFaceStableFrames = 1;
+        } else {
+            this.state.secondaryFaceStableFrames = (this.state.secondaryFaceStableFrames || 0) + 1;
+        }
+        this.state.secondaryFaceCenter = center;
+
+        const stableFor = now - Number(this.state.secondaryFaceStableSince || now);
+        const confirmed = stableFor >= 6000 && this.state.secondaryFaceStableFrames >= 7;
+        return confirmed ? [primary, candidate] : [primary];
     }
 
     drawDetections(detections) {
