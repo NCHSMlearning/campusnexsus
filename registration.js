@@ -1555,7 +1555,7 @@ function getInstitutionLoginUrl(accountRole) {
         ''
     );
     // Both student and lecturer accounts use the institution-scoped Exams Login.
-    const url = new URL('/examlogin.html', window.location.origin);
+    const url = new URL('/examlogin', window.location.origin);
     if (/^[a-z0-9]{3,64}$/i.test(code)) url.searchParams.set('school_code', code);
     return url.toString();
 }
