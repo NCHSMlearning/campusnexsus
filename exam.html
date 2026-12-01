@@ -2907,7 +2907,7 @@ body{
   var PAGE_BUILD_ID='20261202-camera-recovery-and-version-prompt-v1';
   var banner, message, button, updateFound=false;
   function examInProgress(){
-    try{return !!(window.AppState && (AppState.examStarted || AppState.isExamActive || AppState.isSubmitting));}
+    try{return !!(typeof AppState !== 'undefined' && (AppState.examStarted || AppState.isExamActive || AppState.isSubmitting));}
     catch(_){return false;}
   }
   function showUpdate(){
@@ -2916,8 +2916,8 @@ body{
     banner.classList.add('show');
     if(examInProgress()){
       message.textContent='A newer version is available. For exam safety, finish or submit this attempt before reloading.';
-      button.textContent='Reload after exam';
-      button.disabled=true;
+      button.textContent='Reload page';
+      button.disabled=false;
     }else{
       message.textContent='A newer version is available. Reload now before starting your examination.';
       button.textContent='Reload page';
@@ -2938,7 +2938,7 @@ body{
     button=document.getElementById('cnVersionReload');
     if(!banner||!message||!button)return;
     button.addEventListener('click',function(){
-      if(examInProgress()){showUpdate();return;}
+      if(examInProgress()){message.textContent='Please finish or submit your current examination before reloading this page.';return;}
       if(updateFound)window.location.reload();
     });
     checkVersion();
