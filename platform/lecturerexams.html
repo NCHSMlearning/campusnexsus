@@ -1684,12 +1684,12 @@
                     total_score: score,
                     total_marks: totalMarks,
                     percentage,
-                    result_status: gradeStatus || (attemptStatus === 'IN_PROGRESS' ? 'IN_PROGRESS' : 'PENDING'),
+                    result_status: gradeStatus || (attemptStatus || 'PENDING'),
                     attempt_id: attempt?.id || grade?.attempt_id || null,
                     attempt_number: attempt?.attempt_number || 1,
                     attempt_info: attempt,
                     student, exam_name: exam.exam_name || `Exam ${examId}`, exam_info: exam,
-                    _status: gradeStatus || (attemptStatus === 'IN_PROGRESS' ? 'IN_PROGRESS' : 'PENDING')
+                    _status: gradeStatus || (attemptStatus || 'PENDING')
                 });
             }
 
@@ -1803,8 +1803,10 @@
 
         tbody.innerHTML = page.map(r => {
             const totalMarks = Number(r.exam_info?.total_marks || r.total_marks || r.attempt_info?.total_marks || 100);
-            const score = Number(r.marks ?? r.score ?? r.attempt_info?.score ?? 0) || 0;
-            const pct = totalMarks > 0 ? Number(r.percentage ?? r.attempt_info?.percentage ?? ((score / totalMarks) * 100)).toFixed(1) : '0.0';
+            const rawScore = r.marks ?? r.score ?? r.attempt_info?.score ?? null;
+            const score = rawScore == null ? null : (Number(rawScore) || 0);
+            const rawPct = r.percentage ?? r.attempt_info?.percentage ?? (score != null && totalMarks > 0 ? (score / totalMarks) * 100 : null);
+            const pct = rawPct == null ? null : Number(rawPct).toFixed(1);
             const status = String(r.result_status || r.attempt_info?.status || 'PENDING_REVIEW').toUpperCase();
 
             const isReset = status === 'RESET_FOR_RETAKE' && r.allow_retake === true && r.retake_unlocked === true;
@@ -1813,6 +1815,7 @@
             let statusHtml = '';
             if (isReset) statusHtml = '<span class="status-badge pending">🔄 RETAKE AUTHORIZED</span>';
             else if (isInProgress) statusHtml = '<span class="status-badge active">🟢 IN PROGRESS</span>';
+            else if (status === 'SUBMITTED') statusHtml = '<span class="status-badge completed">SUBMITTED</span>';
             else if (status === 'PASS') statusHtml = '<span class="status-badge pass">PASS</span>';
             else if (status === 'FAIL') statusHtml = '<span class="status-badge fail">FAIL</span>';
             else statusHtml = '<span class="status-badge pending">PENDING</span>';
@@ -1822,8 +1825,8 @@
                     <td><span class="student-id-badge">${r.student?.student_id || 'N/A'}</span></td>
                     <td><strong>${r.student?.full_name || 'Unknown'}</strong>${r.student?.email ? `<br><small style="color:#64748B;">${r.student.email}</small>` : ''}</td>
                     <td>${r.exam_name}</td>
-                    <td style="text-align:center; font-weight:600; color:#0A3D62;">${score} / ${totalMarks}</td>
-                    <td style="text-align:center; font-weight:600; color:${parseFloat(pct) >= 60 ? '#059669' : '#DC2626'};">${pct}%</td>
+                    <td style="text-align:center; font-weight:600; color:#0A3D62;">${score == null ? 'Not graded' : `${score} / ${totalMarks}`}</td>
+                    <td style="text-align:center; font-weight:600; color:${pct != null && parseFloat(pct) >= 60 ? '#059669' : '#DC2626'};">${pct == null ? '—' : `${pct}%`}</td>
                     <td style="text-align:center;">${statusHtml}</td>
                     <td style="text-align:center;white-space:nowrap;">
                         ${isLecturerOwnExam(r.exam_info) ? `<button type="button" onclick="viewLecturerStudentProgress(${lecturerInlineArg(r.student_id)}, ${lecturerInlineArg(r.student?.full_name||'Unknown')}, ${Number(r.exam_id)})" style="background:#0A3D62;color:#fff;border:0;padding:6px 10px;border-radius:6px;cursor:pointer;font-size:.65rem;font-weight:700;margin:2px;"><i class="fas fa-chart-line"></i> View Progress</button>` : ''}
