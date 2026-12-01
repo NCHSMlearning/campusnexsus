@@ -982,13 +982,13 @@
             || localStorage.getItem('campusNexusExamLecturerAuth')
             || localStorage.getItem('adminSession')
             || localStorage.getItem('userProfile');
-        if (!session) { window.location.replace('/examlogin.html'); return false; }
+        if (!session) { window.location.replace('/examlogin'); return false; }
         try {
             const data = JSON.parse(session);
             lecturerSessionData = data;
             const role = String(data.role || data.user_role || '').toLowerCase();
             if (!['lecturer','instructor','teacher'].includes(role)) {
-                window.location.replace('/examlogin.html');
+                window.location.replace('/examlogin');
                 return false;
             }
             if (data.institution_id && localStorage.getItem('campusNexusExamLecturerAuth')) {
@@ -1009,7 +1009,7 @@
 
             console.log('👤 Lecturer:', lecturerId, '| Program:', lecturerProgram);
             return true;
-        } catch (e) { console.error('Lecturer exam authentication handoff failed:', e); window.location.replace('/examlogin.html'); return false; }
+        } catch (e) { console.error('Lecturer exam authentication handoff failed:', e); window.location.replace('/examlogin'); return false; }
     }
 
     function logout() {
@@ -1020,7 +1020,7 @@
             localStorage.removeItem('campusNexusExamLecturerAuth');
             sessionStorage.removeItem('campusNexusExamLecturerAuth');
         } catch (e) { console.warn('Session cleanup warning:', e); }
-        window.location.replace('/examlogin.html');
+        window.location.replace('/examlogin');
     }
 
     // ============================================================
