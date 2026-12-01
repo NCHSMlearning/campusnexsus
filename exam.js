@@ -407,10 +407,10 @@ function getEnhancedFaceDetectionFrame(videoElement) {
 async function loadFaceDetectionModels() {
     if (faceModelsLoaded) return true;
     try {
-        await Promise.all([
-            faceapi.nets.tinyFaceDetector.loadFromUri(CONFIG.FACE_MODEL_URL),
-            faceapi.nets.faceLandmark68Net.loadFromUri(CONFIG.FACE_MODEL_URL)
-        ]);
+        // Face presence only needs TinyFaceDetector. Do not load the landmark
+        // network: landmark inference was an unnecessary failure point and is no
+        // longer used for exam locking/head-pose decisions.
+        await faceapi.nets.tinyFaceDetector.loadFromUri(CONFIG.FACE_MODEL_URL);
         faceModelsLoaded = true;
         console.log('✅ Face detection models loaded');
         return true;
@@ -468,28 +468,24 @@ async function fastDetectFace(videoElement) {
             const loaded = await loadFaceDetectionModels();
             if (!loaded) return null;
         }
-        const detectionFrame = getEnhancedFaceDetectionFrame(videoElement);
-        const primaryOptions = new faceapi.TinyFaceDetectorOptions({
-            inputSize: CONFIG.FACE_INPUT_SIZE,
-            scoreThreshold: latestFaceFrameLighting.scoreThreshold
-        });
-        let results = await faceapi.detectAllFaces(detectionFrame, primaryOptions).withFaceLandmarks();
 
-        // Brightness enhancement can occasionally wash out a face on webcams.
-        // If the processed frame finds nothing, retry the untouched camera frame
-        // at a permissive threshold before reporting face absence.
-        if ((!results || results.length === 0) && detectionFrame !== videoElement) {
-            const fallbackOptions = new faceapi.TinyFaceDetectorOptions({
-                inputSize: 416,
-                scoreThreshold: 0.10
-            });
-            results = await faceapi.detectAllFaces(videoElement, fallbackOptions).withFaceLandmarks();
+        // Detect directly on the live video. Avoid a processed canvas here:
+        // image filters/resizing can reduce contrast and hide a perfectly visible face.
+        const attempts = [
+            new faceapi.TinyFaceDetectorOptions({ inputSize: 608, scoreThreshold: 0.08 }),
+            new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.06 })
+        ];
+        let detections = [];
+        for (const options of attempts) {
+            detections = await faceapi.detectAllFaces(videoElement, options);
+            if (Array.isArray(detections) && detections.length) break;
         }
 
-        return (results || []).map(result => ({
-            ...result.detection,
-            landmarks: result.landmarks,
-            headPose: estimateHeadPose(result.landmarks)
+        // Face landmarks are intentionally not part of presence detection.
+        // A landmark-model failure must never turn a detected face into "missing".
+        return (detections || []).map(result => ({
+            ...result,
+            headPose: { available: false, turned: false, reason: 'not_used_for_presence' }
         }));
     } catch (error) {
         console.warn('Face detection frame failed:', error);
