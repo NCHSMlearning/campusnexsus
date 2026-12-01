@@ -4075,13 +4075,53 @@ async function saveAllAnswersToDatabase() {
 }
 async function calculateAndSaveGrade() {
     if (!AppState.attemptId) throw new Error('No active exam attempt');
+    // Reconcile device memory with durable server drafts immediately before
+    // grading. A successful draft save must never be omitted from the final
+    // submission payload just because the in-memory UI state was stale.
+    if (!AppState.sessionToken || !AppState.sessionClaimed || AppState.sessionLost) {
+        throw new Error('The active exam session cannot be verified. Answers have been preserved; reconnect before submitting.');
+    }
+    if (navigator.onLine) {
+        const { data: serverDrafts, error: draftError } = await sb.rpc('get_exam_attempt_answer_drafts', {
+            p_attempt_id: AppState.attemptId,
+            p_exam_id: parseInt(AppState.examId, 10),
+            p_session_token: AppState.sessionToken
+        });
+        if (draftError) throw new Error('Could not reconcile saved answers before grading: ' + draftError.message);
+        for (const [questionId, draft] of Object.entries(serverDrafts || {})) {
+            const answer = draft && draft.answer != null ? String(draft.answer) : '';
+            if (answer.trim()) AppState.answers[String(questionId)] = answer;
+        }
+    }
+
+    // Persist every answer currently held by the exam UI, then reconcile once
+    // more so the grading RPC receives the union of UI answers and server drafts.
+    if (navigator.onLine) {
+        const flushed = await flushAnswerDraftsToServer();
+        if (!flushed) throw new Error('Some answers have not reached Campus Nexus yet. Please retry submission; do not close the exam.');
+        const { data: confirmedDrafts, error: confirmError } = await sb.rpc('get_exam_attempt_answer_drafts', {
+            p_attempt_id: AppState.attemptId,
+            p_exam_id: parseInt(AppState.examId, 10),
+            p_session_token: AppState.sessionToken
+        });
+        if (confirmError) throw new Error('Could not verify saved answers before grading: ' + confirmError.message);
+        for (const [questionId, draft] of Object.entries(confirmedDrafts || {})) {
+            const answer = draft && draft.answer != null ? String(draft.answer) : '';
+            if (answer.trim()) AppState.answers[String(questionId)] = answer;
+        }
+    }
+
     // Submission deliberately does not query student_unit_registrations or
-    // lecturer allocations. Server-side checks still enforce the student's
-    // identity, institution match and ownership of this in-progress attempt.
+    // lecturer allocations. Server-side checks still enforce identity,
+    // institution match and ownership of this in-progress attempt.
     const answers = {};
     Object.entries(AppState.answers || {}).forEach(([questionId, answer]) => {
-        answers[String(questionId)] = answer == null ? '' : String(answer);
+        const normalized = answer == null ? '' : String(answer);
+        if (normalized.trim()) answers[String(questionId)] = normalized;
     });
+    if (!Object.keys(answers).length) {
+        throw new Error('No saved answers were found. Submission is paused to prevent an accidental zero-score result.');
+    }
 
     const submitArgs = {
         p_student_id: AppState.studentId,
