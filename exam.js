@@ -6,10 +6,10 @@ const CONFIG = {
     SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_5Cg5FFudf03UnmOXGNGMHQ_uK9S-uQX',
     FACE_MODEL_URL: 'https://justadudewhohacks.github.io/face-api.js/models',
     FACE_DETECTION_INTERVAL: 650,
-    // Slightly more sensitive detection plus adaptive frame brightening improves
-    // reliability in dim rooms without relaxing the one-person requirement.
-    FACE_SCORE_THRESHOLD: 0.25,
-    FACE_INPUT_SIZE: 320,
+    // Adaptive low-light detection; multi-frame confirmation remains required.
+    FACE_SCORE_THRESHOLD: 0.22,
+    FACE_LOW_LIGHT_SCORE_THRESHOLD: 0.16,
+    FACE_INPUT_SIZE: 416,
     // Approximate normalized head-pose thresholds; tune with real device testing.
     FACE_YAW_THRESHOLD: 0.24,
     FACE_PITCH_UPPER_THRESHOLD: 0.18,
@@ -358,6 +358,9 @@ async function getIPAddress() {
 let faceModelsLoaded = false;
 let faceDetectionCanvas = null;
 let faceDetectionContext = null;
+let faceLuminanceCanvas = null;
+let faceLuminanceContext = null;
+let latestFaceFrameLighting = { meanLuma: 128, level: 'normal', brightness: 1.18, scoreThreshold: CONFIG.FACE_SCORE_THRESHOLD };
 
 function getEnhancedFaceDetectionFrame(videoElement) {
     if (!videoElement || !videoElement.videoWidth || !videoElement.videoHeight) return videoElement;
@@ -365,6 +368,10 @@ function getEnhancedFaceDetectionFrame(videoElement) {
         if (!faceDetectionCanvas) {
             faceDetectionCanvas = document.createElement('canvas');
             faceDetectionContext = faceDetectionCanvas.getContext('2d', { willReadFrequently: true });
+            faceLuminanceCanvas = document.createElement('canvas');
+            faceLuminanceCanvas.width = 32;
+            faceLuminanceCanvas.height = 24;
+            faceLuminanceContext = faceLuminanceCanvas.getContext('2d', { willReadFrequently: true });
         }
         const width = videoElement.videoWidth;
         const height = videoElement.videoHeight;
@@ -372,21 +379,31 @@ function getEnhancedFaceDetectionFrame(videoElement) {
             faceDetectionCanvas.width = width;
             faceDetectionCanvas.height = height;
         }
+        faceLuminanceContext.drawImage(videoElement, 0, 0, 32, 24);
+        const pixels = faceLuminanceContext.getImageData(0, 0, 32, 24).data;
+        let totalLuma = 0;
+        for (let i = 0; i < pixels.length; i += 4) {
+            totalLuma += 0.2126 * pixels[i] + 0.7152 * pixels[i + 1] + 0.0722 * pixels[i + 2];
+        }
+        const meanLuma = totalLuma / (pixels.length / 4);
+        const level = meanLuma < 55 ? 'very_dim' : meanLuma < 82 ? 'dim' : meanLuma < 112 ? 'low' : 'normal';
+        const brightness = meanLuma < 55 ? 1.95 : meanLuma < 82 ? 1.68 : meanLuma < 112 ? 1.38 : 1.12;
+        const contrast = meanLuma < 55 ? 1.08 : 1.14;
+        const scoreThreshold = meanLuma < 82 ? CONFIG.FACE_LOW_LIGHT_SCORE_THRESHOLD : CONFIG.FACE_SCORE_THRESHOLD;
+        latestFaceFrameLighting = { meanLuma: Math.round(meanLuma), level, brightness, scoreThreshold };
 
-        // Brighten and gently increase contrast for face detection only.
-        // The original camera feed remains unchanged and is still displayed.
         faceDetectionContext.save();
         faceDetectionContext.clearRect(0, 0, width, height);
-        faceDetectionContext.filter = 'brightness(1.28) contrast(1.12)';
+        faceDetectionContext.filter = `brightness(${brightness}) contrast(${contrast})`;
         faceDetectionContext.drawImage(videoElement, 0, 0, width, height);
         faceDetectionContext.restore();
         return faceDetectionCanvas;
     } catch (error) {
         console.warn('Enhanced camera frame unavailable; using original frame:', error);
+        latestFaceFrameLighting = { ...latestFaceFrameLighting, level: 'unknown' };
         return videoElement;
     }
 }
-
 async function loadFaceDetectionModels() {
     if (faceModelsLoaded) return true;
     try {
@@ -451,11 +468,11 @@ async function fastDetectFace(videoElement) {
             const loaded = await loadFaceDetectionModels();
             if (!loaded) return null;
         }
+        const detectionFrame = getEnhancedFaceDetectionFrame(videoElement);
         const options = new faceapi.TinyFaceDetectorOptions({
             inputSize: CONFIG.FACE_INPUT_SIZE,
-            scoreThreshold: CONFIG.FACE_SCORE_THRESHOLD
+            scoreThreshold: latestFaceFrameLighting.scoreThreshold
         });
-        const detectionFrame = getEnhancedFaceDetectionFrame(videoElement);
         const results = await faceapi.detectAllFaces(detectionFrame, options).withFaceLandmarks();
         return results.map(result => ({
             ...result.detection,
