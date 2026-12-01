@@ -198,14 +198,14 @@ Deno.serve(async (req: Request) => {
       ["online_learning_submissions",true],["online_submissions",true],["past_exam_records",true],
       ["released_exam_results",true],["research_comments",false],["research_submissions",true],
       ["research_topic_vault",true],["results",false],["score_publication_logs",false],["session_reports",true],
-      ["student_courses",false],["student_evaluations",false],["student_gamification",false],["student_marks",true],
+      ["student_courses",false],["student_gamification",false],["finance_student_payments",false],["finance_student_transactions",false],["student_marks",true],
       ["student_messages",true],["student_reviews",true],["student_unit_registrations",true],["student_uploads",false],
       ["support_tickets",true],["geo_attendance_logs",true]
     ];
     for (const [table, scoped] of uuidStudentTables as [string,boolean][]) await run(table, "student_id", studentUuids, scoped);
 
     const textStudentTables = [
-      ["admin_notifications",true],["attendance_logs",false],["clinical_supervision",true],["exam_answers",true],
+      ["admin_notifications",true],["attendance_details",false],["attendance_logs",false],["clinical_supervision",true],["drms_documents",false],["student_evaluations",false],["exam_answers",true],
       ["exam_attendance",true],["exam_heartbeats",true],["exam_proctoring_logs",true],["finance_stk_logs",false],
       ["student_requests",true],["transcript_verification_registry",false],["video_recordings",false],["nck_marks",false],["pending_student_uploads",false]
     ];
