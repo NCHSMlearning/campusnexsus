@@ -5132,6 +5132,7 @@ class SecureFaceProctor {
             secondaryFaceCenter: null,
             secondaryFaceStableSince: 0,
             secondaryFaceStableFrames: 0,
+            renderFaceBoxes: {},
         };
         this.video = null;
         this.canvas = null;
@@ -5388,24 +5389,74 @@ class SecureFaceProctor {
     }
 
     drawDetections(detections) {
-        if (!this.ctx) return;
+        if (!this.ctx || !this.canvas) return;
         const ctx = this.ctx;
-        ctx.clearRect(0, 0, 320, 240);
-        
-        if (!detections || detections.length === 0) return;
-        
-        detections.forEach((det) => {
+        const canvas = this.canvas;
+        const canvasWidth = canvas.width || 320;
+        const canvasHeight = canvas.height || 240;
+        ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+
+        if (!Array.isArray(detections) || detections.length === 0) {
+            this.state.renderFaceBoxes = {};
+            return;
+        }
+
+        // Face-api boxes are measured against the original camera frame. Map
+        // them to the actual overlay canvas rather than assuming a 50% scale.
+        const sourceWidth = Number(this.video?.videoWidth || 640);
+        const sourceHeight = Number(this.video?.videoHeight || 480);
+        const scaleX = canvasWidth / sourceWidth;
+        const scaleY = canvasHeight / sourceHeight;
+        const previous = this.state.renderFaceBoxes || {};
+        const next = {};
+
+        detections.slice(0, 2).forEach((det, index) => {
             const box = det && (det.box || det.detection?.box);
-            if (!box || !Number.isFinite(Number(box.x)) || !Number.isFinite(Number(box.y)) ||
-                !Number.isFinite(Number(box.width)) || !Number.isFinite(Number(box.height))) return;
-            const color = detections.length === 1 ? '#16A34A' : '#DC2626';
+            if (!box || ![box.x, box.y, box.width, box.height].every(value => Number.isFinite(Number(value)))) return;
+
+            const key = index === 0 ? 'primary' : 'secondary';
+            const raw = {
+                x: Number(box.x) * scaleX,
+                y: Number(box.y) * scaleY,
+                width: Number(box.width) * scaleX,
+                height: Number(box.height) * scaleY
+            };
+            const prior = previous[key];
+            // Light exponential smoothing removes detector jitter while
+            // allowing the box to follow normal head movement responsively.
+            const jump = prior ? Math.hypot(raw.x - prior.x, raw.y - prior.y) : Infinity;
+            const smoothed = prior && jump < Math.max(canvasWidth, canvasHeight) * 0.22
+                ? {
+                    x: prior.x * 0.62 + raw.x * 0.38,
+                    y: prior.y * 0.62 + raw.y * 0.38,
+                    width: prior.width * 0.62 + raw.width * 0.38,
+                    height: prior.height * 0.62 + raw.height * 0.38
+                }
+                : raw;
+            next[key] = smoothed;
+
+            const isPrimary = index === 0;
+            const color = isPrimary ? '#16A34A' : '#DC2626';
+            const label = isPrimary ? 'YOU' : 'SECOND PERSON';
+            ctx.save();
             ctx.strokeStyle = color;
-            ctx.lineWidth = 2;
+            ctx.lineWidth = isPrimary ? 3 : 2.5;
             ctx.shadowColor = color;
-            ctx.shadowBlur = 10;
-            ctx.strokeRect(Number(box.x) * 0.5, Number(box.y) * 0.5, Number(box.width) * 0.5, Number(box.height) * 0.5);
+            ctx.shadowBlur = isPrimary ? 8 : 6;
+            ctx.strokeRect(smoothed.x, smoothed.y, smoothed.width, smoothed.height);
             ctx.shadowBlur = 0;
+            ctx.font = 'bold 11px Arial, sans-serif';
+            const labelWidth = ctx.measureText(label).width + 12;
+            const labelY = Math.max(0, smoothed.y - 19);
+            ctx.fillStyle = color;
+            ctx.fillRect(smoothed.x, labelY, labelWidth, 17);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(label, smoothed.x + 6, labelY + 8.5);
+            ctx.restore();
         });
+
+        this.state.renderFaceBoxes = next;
     }
     
     handleDetectionResult(faceCount, detections = []) {
