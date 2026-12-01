@@ -23,7 +23,7 @@
     const state = active = {
       client, studentId:String(studentId), examId:Number(examId),
       viewerId:"campusnexus-"+Date.now()+"-"+Math.random().toString(36).slice(2,9),
-      channel:null, peer:null, timers:[], queuedIce:[], attempts:0,
+      channel:null, peer:null, timers:[], queuedIce:[], attempts:0, subscribed:false,
       modal:null, video:null, closed:false
     };
     const modal = document.createElement("div");
@@ -49,7 +49,8 @@
           try{await state.video.play();setStatus("LIVE · receiving student camera");}catch(_){setStatus("Camera connected. Select the video to start playback.");}
         };
         pc.onicecandidate=event=>{if(!event.candidate||active!==state)return;state.channel.send({type:"broadcast",event:"ice-candidate",payload:{studentId:state.studentId,examId:String(state.examId),viewerId:state.viewerId,candidate:event.candidate.toJSON()}}).catch(()=>{});};
-        pc.onconnectionstatechange=()=>{if(active!==state)return;setStatus(pc.connectionState==="connected"?"LIVE · receiving student camera":pc.connectionState==="failed"||pc.connectionState==="disconnected"?"Connection interrupted · retrying":"Connecting · "+pc.connectionState);};
+        pc.onconnectionstatechange=()=>{if(active!==state)return;setStatus(pc.connectionState==="connected"?"LIVE · receiving student camera":pc.connectionState==="failed"?"Peer connection failed · checking network path":pc.connectionState==="disconnected"?"Connection interrupted · retrying":"Connecting · "+pc.connectionState);};
+        pc.oniceconnectionstatechange=()=>{if(active!==state)return;const ice=pc.iceConnectionState;if(ice==="connected"||ice==="completed")setStatus("LIVE · secure video connected");else if(ice==="checking")setStatus("Connecting · establishing secure video path");else if(ice==="failed")setStatus("Video network path failed · retrying connection");};
         try{
           await pc.setRemoteDescription(new RTCSessionDescription(payload.offer));
           for(const candidate of state.queuedIce.splice(0)){try{await pc.addIceCandidate(candidate);}catch(_){}}
@@ -64,15 +65,17 @@
       })
       .subscribe(channelStatus=>{
         if(active!==state)return;
-        if(channelStatus!=="SUBSCRIBED"){if(["CHANNEL_ERROR","TIMED_OUT"].includes(channelStatus))setStatus("Secure signalling unavailable. Check connection and permissions.");return;}
+        if(channelStatus!=="SUBSCRIBED"){state.subscribed=false;if(["CHANNEL_ERROR","TIMED_OUT","CLOSED"].includes(channelStatus))setStatus("Secure signalling disconnected · reconnecting");return;}
+        state.subscribed=true;setStatus("Connected to signalling · requesting student camera…");
         const request=async()=>{
-          if(active!==state||state.attempts>=6||state.peer?.connectionState==="connected")return;
+          if(active!==state||!state.subscribed||state.attempts>=30||state.peer?.connectionState==="connected")return;
           state.attempts++;
           try{await state.channel.send({type:"broadcast",event:"viewer-request",payload:{studentId:state.studentId,examId:String(state.examId),viewerId:state.viewerId,requestedAt:new Date().toISOString()}});}catch(_){}
-          if(state.attempts<6)state.timers.push(setTimeout(request,2500));
+          if(state.attempts<30)state.timers.push(setTimeout(request,3000));
         };
         request();
-        state.timers.push(setTimeout(()=>{if(active===state&&!state.video.srcObject)setStatus("No live video response. The student may have closed the exam or camera permission may be unavailable.");},16000));
+        state.timers.push(setTimeout(()=>{if(active===state&&!state.video.srcObject)setStatus("Still waiting for the exam device. Confirm the student is in the active exam with camera enabled; retrying automatically…");},16000));
+        state.timers.push(setTimeout(()=>{if(active===state&&!state.video.srcObject&&state.attempts>=30)setStatus("No video response after 90 seconds. The student signalling channel may be offline, or the network may require a TURN relay.");},92000));
       });
   }
   window.CNSEBLiveViewer={open,close};
