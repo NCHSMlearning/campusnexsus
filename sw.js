@@ -37,6 +37,11 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin || request.method !== 'GET') return;
 
+  // The secure examination page, its runtime and build manifest must always be
+  // fetched from the current deployment; never fall back to an old cached exam.
+  if (url.pathname === '/exam' || url.pathname === '/exam.html' ||
+      url.pathname === '/exam.js' || url.pathname === '/version.json') return;
+
   // Authentication and idle-timeout controllers must always be fetched fresh.\n  if (url.pathname === '/js/campus-nexus-inactivity-timeout.js' ||\n      url.pathname === '/js/campus-nexus-code-guard.js') return;\n\n  // Admin Exams must always receive the current HTML and scripts from the
   // origin. Never serve a stale cached dashboard bundle or cached login route.
   // This route is an authenticated, data-sensitive workspace rather than an
