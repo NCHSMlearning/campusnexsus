@@ -1,3 +1,11 @@
+test('native refresh-token writes are serialized so an older rotating token cannot overwrite a newer one',()=>{
+ const auth=fs.readFileSync(path.join(root,'www/native-auth.js'),'utf8');
+ assert.match(auth,/let secureSessionSaveQueue = Promise\.resolve\(\)/);
+ assert.match(auth,/secureSessionSaveQueue\.catch\(\(\) => \{\}\)\.then\(\(\) =>/);
+ assert.match(auth,/saveSecureRefreshToken\(session\.refresh_token\)/);
+ assert.doesNotMatch(auth,/plugin\.saveSession\(\{\s*refreshToken:\s*session\.refresh_token/);
+});
+
 const test=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');
 const root=path.join(__dirname,'..');const java=fs.readFileSync(path.join(root,'native-plugins/CampusNexusAuthPlugin.java'),'utf8');const js=fs.readFileSync(path.join(root,'www/native-auth.js'),'utf8');
 test('native authentication uses Android strong biometric prompt and encrypted token storage',()=>{assert.match(java,/BiometricPrompt/);assert.match(java,/AndroidKeyStore/);assert.match(java,/AES\/GCM\/NoPadding/);assert.match(java,/PBKDF2WithHmacSHA256/);});
