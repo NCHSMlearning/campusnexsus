@@ -7,9 +7,9 @@ const CONFIG = {
     FACE_MODEL_URL: 'https://justadudewhohacks.github.io/face-api.js/models',
     FACE_DETECTION_INTERVAL: 800,
     // Adaptive low-light detection; multi-frame confirmation remains required.
-    FACE_SCORE_THRESHOLD: 0.16,
-    FACE_LOW_LIGHT_SCORE_THRESHOLD: 0.10,
-    FACE_INPUT_SIZE: 416,
+    FACE_SCORE_THRESHOLD: 0.045,
+    FACE_LOW_LIGHT_SCORE_THRESHOLD: 0.035,
+    FACE_INPUT_SIZE: 608,
     // Approximate normalized head-pose thresholds; tune with real device testing.
     FACE_YAW_THRESHOLD: 0.55,
     FACE_PITCH_UPPER_THRESHOLD: 0.02,
@@ -358,6 +358,8 @@ async function getIPAddress() {
 // FACE DETECTION
 // ============================================================
 let faceModelsLoaded = false;
+let ssdFaceModelLoaded = false;
+let ssdFaceModelPromise = null;
 let faceDetectionCanvas = null;
 let faceDetectionContext = null;
 let faceLuminanceCanvas = null;
@@ -390,7 +392,7 @@ function getEnhancedFaceDetectionFrame(videoElement) {
         const meanLuma = totalLuma / (pixels.length / 4);
         const level = meanLuma < 55 ? 'very_dim' : meanLuma < 82 ? 'dim' : meanLuma < 112 ? 'low' : 'normal';
         const brightness = meanLuma < 55 ? 1.95 : meanLuma < 82 ? 1.68 : meanLuma < 112 ? 1.38 : 1.12;
-        const contrast = meanLuma < 55 ? 1.08 : 1.14;
+        const contrast = meanLuma < 82 ? 1.08 : 1.14;
         const scoreThreshold = meanLuma < 82 ? CONFIG.FACE_LOW_LIGHT_SCORE_THRESHOLD : CONFIG.FACE_SCORE_THRESHOLD;
         latestFaceFrameLighting = { meanLuma: Math.round(meanLuma), level, brightness, scoreThreshold };
 
@@ -406,59 +408,32 @@ function getEnhancedFaceDetectionFrame(videoElement) {
         return videoElement;
     }
 }
+
 async function loadFaceDetectionModels() {
     if (faceModelsLoaded) return true;
     try {
-        // Face presence only needs TinyFaceDetector. Do not load the landmark
-        // network: landmark inference was an unnecessary failure point and is no
-        // longer used for exam locking/head-pose decisions.
         await faceapi.nets.tinyFaceDetector.loadFromUri(CONFIG.FACE_MODEL_URL);
         faceModelsLoaded = true;
-        console.log('✅ Face detection models loaded');
+        console.log('✅ Tiny face detector model loaded');
         return true;
     } catch (error) {
-        console.warn('Face detection not available:', error);
+        console.warn('Tiny face detector model unavailable:', error);
         return false;
     }
 }
 
-
-// Estimate relative head orientation from 68 facial landmarks.
-// This is a heuristic for proctoring assistance, not identity verification.
-function estimateHeadPose(landmarks) {
-    try {
-        const p = landmarks && typeof landmarks.positions !== 'undefined' ? landmarks.positions : null;
-        if (!p || p.length < 68) return { available: false, turned: false, reason: 'landmarks_unavailable' };
-        const avg = (indices) => {
-            const pts = indices.map(i => p[i]).filter(Boolean);
-            if (!pts.length) return null;
-            return pts.reduce((a, v) => ({ x: a.x + v.x / pts.length, y: a.y + v.y / pts.length }), { x: 0, y: 0 });
-        };
-        const leftEye = avg([36, 37, 38, 39, 40, 41]);
-        const rightEye = avg([42, 43, 44, 45, 46, 47]);
-        const noseBridge = avg([27, 28, 29, 30]);
-        const noseTip = avg([31, 32, 33, 34, 35]);
-        const mouth = avg([51, 52, 53, 54]);
-        if (!leftEye || !rightEye || !noseBridge || !noseTip || !mouth) {
-            return { available: false, turned: false, reason: 'incomplete_landmarks' };
-        }
-        const eyeDistance = Math.max(1, Math.abs(rightEye.x - leftEye.x));
-        const eyeMidX = (leftEye.x + rightEye.x) / 2;
-        const eyeMidY = (leftEye.y + rightEye.y) / 2;
-        const yaw = (noseBridge.x - eyeMidX) / eyeDistance;
-        const verticalSpan = Math.max(1, mouth.y - eyeMidY);
-        const pitch = (noseTip.y - eyeMidY) / verticalSpan;
-        const turned = Math.abs(yaw) > CONFIG.FACE_YAW_THRESHOLD
-            || pitch < CONFIG.FACE_PITCH_UPPER_THRESHOLD
-            || pitch > CONFIG.FACE_PITCH_LOWER_THRESHOLD;
-        let reason = 'facing_camera';
-        if (Math.abs(yaw) > CONFIG.FACE_YAW_THRESHOLD) reason = yaw < 0 ? 'head_turned_left' : 'head_turned_right';
-        else if (pitch < CONFIG.FACE_PITCH_UPPER_THRESHOLD) reason = 'head_tilted_up';
-        else if (pitch > CONFIG.FACE_PITCH_LOWER_THRESHOLD) reason = 'head_tilted_down';
-        return { available: true, turned, reason, yaw: Number(yaw.toFixed(3)), pitch: Number(pitch.toFixed(3)) };
-    } catch (error) {
-        return { available: false, turned: false, reason: 'pose_estimation_error' };
+async function loadSsdFaceDetectionModel() {
+    if (ssdFaceModelLoaded) return true;
+    if (!ssdFaceModelPromise) {
+        ssdFaceModelPromise = faceapi.nets.ssdMobilenetv1.loadFromUri(CONFIG.FACE_MODEL_URL)
+            .then(() => { ssdFaceModelLoaded = true; return true; })
+            .catch(error => {
+                console.warn('SSD face detector fallback unavailable:', error);
+                ssdFaceModelPromise = null;
+                return false;
+            });
     }
+    return ssdFaceModelPromise;
 }
 
 async function fastDetectFace(videoElement) {
@@ -467,23 +442,17 @@ async function fastDetectFace(videoElement) {
         !videoElement.videoWidth || !videoElement.videoHeight) return null;
 
     try {
-        if (!faceModelsLoaded) {
-            const loaded = await loadFaceDetectionModels();
-            if (!loaded) return null;
-        }
+        if (!faceModelsLoaded && !(await loadFaceDetectionModels())) return null;
 
-        // Use the same adaptive brightness/contrast enhancement that made the
-        // earlier NCHSM camera check reliable. This canvas is detection-only:
-        // the student always sees the untouched live camera preview.
+        // Prefer the untouched camera frame first. Brightness enhancement can
+        // flatten facial detail on some webcams, so it is only a secondary input.
         const enhancedFrame = getEnhancedFaceDetectionFrame(videoElement);
-        const threshold = Number(latestFaceFrameLighting?.scoreThreshold) ||
-            CONFIG.FACE_SCORE_THRESHOLD || 0.16;
         const attempts = [
-            { input: enhancedFrame, size: 416, score: threshold },
-            // A raw-frame retry protects against over-processing in already
-            // bright rooms and different webcam drivers.
-            { input: videoElement, size: 608, score: Math.max(0.07, threshold * 0.75) },
-            { input: videoElement, size: 320, score: Math.max(0.06, threshold * 0.65) }
+            { input: videoElement, size: 608, score: 0.045 },
+            { input: videoElement, size: 416, score: 0.035 },
+            { input: videoElement, size: 320, score: 0.035 },
+            { input: enhancedFrame, size: 608, score: 0.04 },
+            { input: enhancedFrame, size: 416, score: 0.035 }
         ];
 
         let detections = [];
@@ -496,9 +465,19 @@ async function fastDetectFace(videoElement) {
             if (Array.isArray(detections) && detections.length) break;
         }
 
-        // Presence detection deliberately does not depend on facial landmarks.
-        // A landmark-model failure must never make a clearly visible face vanish.
-        return (detections || []).map(result => ({
+        // TinyFaceDetector can miss a clearly framed face on some laptop webcams.
+        // Use SSD MobileNet as a second independent detector before declaring absence.
+        if (!Array.isArray(detections) || detections.length === 0) {
+            if (await loadSsdFaceDetectionModel()) {
+                detections = await faceapi.detectAllFaces(
+                    videoElement,
+                    new faceapi.SsdMobilenetv1Options({ minConfidence: 0.25, maxResults: 5 })
+                );
+            }
+        }
+
+        if (!Array.isArray(detections)) return null;
+        return detections.map(result => ({
             ...result,
             headPose: { available: false, turned: false, reason: 'not_used_for_presence' }
         }));
