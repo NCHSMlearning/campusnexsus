@@ -62,6 +62,17 @@ self.addEventListener('fetch', event => {
     url.pathname === '/platform/js/cnseb-live-viewer.js';
   if (isLecturerExamAsset) return;
 
+  const isInstitutionAdminRequest =
+    url.pathname === '/platform/institution-admin.html' ||
+    url.pathname === '/platform/institution-admin' ||
+    url.pathname === '/platform/institution-admin/' ||
+    url.pathname.startsWith('/platform/institution-admin/');
+  if (isInstitutionAdminRequest) return;
+
+  const isInstitutionUserManagementAsset =
+    url.pathname === '/platform/js/institution-admin-users.js';
+  if (isInstitutionUserManagementAsset) return;
+
   const isAdminExamsRequest =
     url.pathname === '/exams' ||
     url.pathname === '/exams.html' ||
