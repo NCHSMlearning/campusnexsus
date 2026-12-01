@@ -82,6 +82,8 @@ const AppState = {
     termsAgreed: false,
     cameraWorking: false,
     faceVerified: false,
+    faceDetectionState: 'unknown',
+    faceDetectionLabel: 'Checking face…',
     currentStep: 1,
     cameraStream: null,
     isCameraTesting: false,
@@ -3185,8 +3187,11 @@ function updateExamStats() {
         DOM.statsFlagged.style.color = flagged > 0 ? '#d97706' : '#94a3b8';
     }
     if (DOM.statsFace) {
-        DOM.statsFace.textContent = AppState.isExamPaused ? '⛔ Paused' : '✅ OK';
-        DOM.statsFace.style.color = AppState.isExamPaused ? '#DC2626' : '#38A169';
+        const faceState = AppState.faceDetectionState || 'unknown';
+        const faceLabels = { visible: '✅ OK', missing: '❌ Missing', unknown: 'Checking…', multiple: '⚠ Multiple' };
+        const faceColors = { visible: '#16835a', missing: '#dc2626', unknown: '#b7791f', multiple: '#b7791f' };
+        DOM.statsFace.textContent = AppState.isExamPaused ? '⛔ Paused' : (faceLabels[faceState] || 'Checking…');
+        DOM.statsFace.style.color = AppState.isExamPaused ? '#dc2626' : (faceColors[faceState] || '#b7791f');
     }
     if (DOM.statsProgress) {
         DOM.statsProgress.textContent = progress + '%';
@@ -5184,14 +5189,15 @@ async function startExamFaceDetection() {
             AppState.secureProctor.startDetection(video, canvas);
         }
         
-        updateCameraStatus('good', '✅ Face detection active', 'Detecting...');
+        setExamFaceIndicator('unknown', 'Checking face…');
+        updateCameraStatus('warning', '🔎 Confirming face detection…', 'Checking…');
         if (DOM.proctoringStatusText) {
             DOM.proctoringStatusText.textContent = 'Active';
             DOM.proctoringStatusText.className = 'status-value active';
         }
         if (DOM.statsFace) {
-            DOM.statsFace.textContent = '✅ OK';
-            DOM.statsFace.style.color = '#38A169';
+            DOM.statsFace.textContent = 'Checking…';
+            DOM.statsFace.style.color = '#b7791f';
         }
         
         console.log('✅ Face detection started');
@@ -5204,8 +5210,16 @@ async function startExamFaceDetection() {
 }
 
 function setExamFaceIndicator(state, label) {
-    const visible = state === 'visible';
+    const visible = state === 'visible' || state === 'multiple';
     const unknown = state === 'unknown';
+    AppState.faceDetectionState = state;
+    AppState.faceDetectionLabel = label || (visible ? 'Face visible' : unknown ? 'Checking face' : 'Face not visible');
+    if (DOM.statsFace) {
+        const labels = { visible: '✅ OK', missing: '❌ Missing', unknown: 'Checking…', multiple: '⚠ Multiple' };
+        const colors = { visible: '#16835a', missing: '#dc2626', unknown: '#b7791f', multiple: '#b7791f' };
+        DOM.statsFace.textContent = AppState.isExamPaused ? '⛔ Paused' : (labels[state] || 'Checking…');
+        DOM.statsFace.style.color = AppState.isExamPaused ? '#dc2626' : (colors[state] || '#b7791f');
+    }
     ['cnFaceIndicatorLobby', 'cnFaceIndicatorLive'].forEach(id => {
         const el = document.getElementById(id);
         if (!el) return;
@@ -5627,7 +5641,7 @@ class SecureFaceProctor {
         }
 
         if (faceCount > 1) {
-            setExamFaceIndicator('visible', 'Face detected · others present');
+            setExamFaceIndicator('multiple', 'Multiple faces detected');
             this.state.headTurnStartedAt = 0;
             this.state.lastFaceCount = faceCount;
             this.state.faceConfirmations = 0;
