@@ -29,7 +29,7 @@ const CONFIG = {
     INACTIVITY_TIMEOUT: 30 * 60 * 1000,
     MULTIPLE_FACES_TIMEOUT: 45,
     FULLSCREEN_EXIT_TIMEOUT: 3,
-    STUDENT_DASHBOARD_URL: '/examination-portal',
+    STUDENT_DASHBOARD_URL: 'https://campusnexus.co.ke/studentexam',
     STUDENT_LOGIN_URL: '/examlogin',
     VIOLATION_COOLDOWN: 15000,
     EXAM_SESSION_KEY: 'exam_session',
