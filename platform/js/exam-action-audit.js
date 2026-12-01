@@ -86,7 +86,7 @@
     const rows = document.getElementById('cnExamAuditRows');
     if (!db) { notice.textContent = 'Secure database connection is unavailable. Refresh the dashboard and try again.'; state.loading = false; return; }
     notice.textContent = 'Loading audit history…';
-    rows.innerHTML = '<tr><td colspan="10">Loading…</td></tr>';
+    rows.innerHTML = '<tr><td colspan="11">Loading…</td></tr>';
     try {
       let query = db.from('exam_action_audit_logs').select('id,created_at,action_type,exam_id,exam_name,institution_id,student_id,student_name,actor_id,actor_name,actor_email,actor_role,attempt_id,attempt_number,previous_status,new_status,deleted_answer_rows,deleted_grade_rows,metadata', { count: 'exact' }).order('created_at', { ascending: false });
       if (state.action !== 'ALL') query = query.eq('action_type', state.action);
@@ -100,7 +100,7 @@
     } catch (error) {
       console.error('[Exam Action Audit] Load failed:', error);
       notice.textContent = 'Could not load the audit history: ' + (error.message || error);
-      rows.innerHTML = '<tr><td colspan="10">Audit access is restricted to Global Admin / Super Admin accounts. No records have been changed.</td></tr>';
+      rows.innerHTML = '<tr><td colspan="11">Audit access is restricted to Global Admin / Super Admin accounts. No records have been changed.</td></tr>';
       state.rows = []; state.count = 0;
     } finally { state.loading = false; }
   }
@@ -112,7 +112,7 @@
     const rows = visibleRows();
     const body = document.getElementById('cnExamAuditRows');
     if (!body) return;
-    if (!rows.length) body.innerHTML = '<tr><td colspan="10">No matching examination actions on this page.</td></tr>';
+    if (!rows.length) body.innerHTML = '<tr><td colspan="11">No matching examination actions on this page.</td></tr>';
     else body.innerHTML = rows.map(row => {
       const meta = JSON.stringify(row.metadata || {}, null, 2);
       const stateChange = (row.previous_status || '—') + ' → ' + (row.new_status || '—');
@@ -160,7 +160,7 @@
         const value = col === 'metadata' ? JSON.stringify(row.metadata || {}) : (row[col] ?? '');
         return '"' + String(value).replace(/"/g,'""') + '"';
       }).join(','))];
-      const blob = new Blob([lines.join('\\r\\n')], { type: 'text/csv;charset=utf-8;' });
+      const blob = new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a'); a.href = url; a.download = 'campus-nexus-exam-action-audit-all-' + state.action.toLowerCase() + '.csv'; a.click();
       URL.revokeObjectURL(url);
