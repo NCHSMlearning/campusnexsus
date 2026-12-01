@@ -263,13 +263,14 @@ body{padding:0!important;display:block!important;min-height:100svh;background:#e
     </form>
     <div class="security"><span>♢</span> Secure sign-in <i></i> Role-based access <i></i> Protected sessions</div>
   </section>
-  <section class="cn-central-support" aria-label="Campus Nexus central support">
-    <div class="cn-support-heading"><span class="cn-support-icon" aria-hidden="true">?</span><div><b>Need assistance?</b><small>Contact the central Campus Nexus support desk</small></div></div>
+  <section class="cn-central-support" aria-label="Central Campus Nexus support desk">
+    <div class="cn-support-heading"><span class="cn-support-icon" aria-hidden="true">?</span><div><b>Need assistance?</b><small>One central support desk for all Campus Nexus institutions</small></div></div>
     <div class="cn-support-actions">
-      <a href="mailto:info.campusnexus@gmail.com" aria-label="Email Campus Nexus support"><span aria-hidden="true">✉</span><span><b>Email support</b><small>info.campusnexus@gmail.com</small></span></a>
-      <a href="https://wa.me/254790969743?text=Hello%20Campus%20Nexus%20Support%2C%20I%20need%20assistance%20with%20the%20examination%20portal." target="_blank" rel="noopener noreferrer" aria-label="Contact Campus Nexus support on WhatsApp"><span aria-hidden="true">◉</span><span><b>Call / WhatsApp</b><small>+254 790 969 743</small></span></a>
+      <a href="mailto:info.campusnexus@gmail.com?subject=Campus%20Nexus%20Examination%20Portal%20Support" aria-label="Email the central Campus Nexus support desk"><span class="cn-support-method-icon" aria-hidden="true">✉</span><span><b>Email support</b><small>info.campusnexus@gmail.com</small></span></a>
+      <a href="tel:+254790969743" aria-label="Call the central Campus Nexus support desk"><span class="cn-support-method-icon" aria-hidden="true">☎</span><span><b>Call support</b><small>+254 790 969 743</small></span></a>
+      <a href="https://wa.me/254790969743?text=Hello%20Campus%20Nexus%20Support%2C%20I%20need%20assistance%20with%20the%20examination%20portal." target="_blank" rel="noopener noreferrer" aria-label="Message the central Campus Nexus support desk on WhatsApp"><span class="cn-support-method-icon" aria-hidden="true">◉</span><span><b>WhatsApp</b><small>Chat with central support</small></span></a>
     </div>
-    <p class="cn-support-note">For login, institution verification, examination access and technical assistance. Please do not share your password or examination answers.</p>
+    <p class="cn-support-note">Support for sign-in, school-code verification, examination access and technical issues. Never share your password or examination answers with support.</p>
   </section>
   <footer class="foot"><span>© 2026 Campus Nexus · Academic Management Platform</span></footer>
 </main></div>
@@ -560,15 +561,17 @@ body{font-family:Inter,Manrope,Arial,sans-serif!important;overflow-x:hidden}
 .cn-support-heading b,.cn-support-heading small{display:block}
 .cn-support-heading b{color:#153550;font-size:12px;font-weight:850}
 .cn-support-heading small{margin-top:3px;color:#718498;font-size:10px}
-.cn-support-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.cn-support-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .cn-support-actions a{display:flex;align-items:center;gap:9px;min-width:0;padding:10px 11px;border:1px solid #e5edf2;border-radius:11px;background:#f8fbfd;color:#0b536b;text-decoration:none;transition:border-color .18s,background .18s,transform .18s}
 .cn-support-actions a:hover{border-color:#a8d8d1;background:#f0faf7;transform:translateY(-1px)}
-.cn-support-actions a>span:first-child{width:27px;height:27px;display:grid;place-items:center;flex:0 0 27px;border-radius:8px;background:#e5f4f1;color:#0b8378;font-size:14px}
+.cn-support-actions a:focus-visible{outline:3px solid rgba(13,148,136,.35);outline-offset:2px}
+.cn-support-method-icon{width:27px;height:27px;display:grid;place-items:center;flex:0 0 27px;border-radius:8px;background:#e5f4f1;color:#0b8378;font-size:14px}
 .cn-support-actions b,.cn-support-actions small{display:block;overflow-wrap:anywhere}
 .cn-support-actions b{font-size:10px;font-weight:850;color:#153b55}
 .cn-support-actions small{margin-top:3px;font-size:9px;color:#6e8295}
 .cn-support-note{margin:10px 0 0;color:#8997a5;font-size:9px;line-height:1.5}
 .login-wrap>.foot{margin-top:12px!important;text-align:center!important;color:#8a99a8!important;font-size:9px!important}
+@media(max-width:760px){.cn-support-actions{grid-template-columns:1fr}.cn-support-actions a{padding:10px 11px}}
 @media(max-width:520px){.cn-central-support{margin-top:14px;padding:14px 12px 11px;border-radius:14px}.cn-support-actions{grid-template-columns:1fr}.cn-support-actions a{padding:9px 10px}.cn-support-note{font-size:8px}}
 </style>
 
