@@ -69,6 +69,8 @@
         .btn-reset-exam { background:#DC2626; color:#fff; border:none; padding:4px 12px; border-radius:6px; cursor:pointer; font-size:.6rem; font-weight:600; transition:all .2s; }
         .btn-reset-exam:hover { background:#B91C1C; transform:scale(1.05); }
         .btn-reset-exam:disabled { opacity:.5; cursor:not-allowed; transform:none; }
+        .btn-retake-exam { background:#2563EB; color:#fff; border:0; padding:5px 11px; border-radius:6px; cursor:pointer; font-size:.65rem; font-weight:700; margin:2px; }
+        .btn-retake-exam:hover { background:#1D4ED8; }
         .btn-view-only { background:#E2E8F0; color:#475569; border:none; padding:4px 12px; border-radius:6px; font-size:.6rem; font-weight:600; cursor:default; }
 
         .status-badge { display:inline-block; padding:2px 10px; border-radius:20px; font-size:.6rem; font-weight:600; }
@@ -1552,6 +1554,7 @@
             let q = sb.from('exams')
                 .select('id, exam_name, exam_type, total_marks, pass_mark, created_at, updated_at, exam_date, exam_start_time, status, created_by')
                 .order('id', { ascending: false });
+            if (lecturerInstitutionId) q = q.eq('institution_id', lecturerInstitutionId);
             if (lecturerProgram) q = q.eq('target_program', lecturerProgram);
             const { data: exams, error: examError } = await q;
             if (examError) throw examError;
@@ -1581,7 +1584,7 @@
                     .order('updated_at', { ascending: false })
             ]);
 
-            if (attemptsError) console.warn('⚠️ attempt lookup warning:', attemptsError.message);
+            if (attemptsError) throw new Error('Unable to load examination attempts: ' + attemptsError.message);
             if (gradesError) throw gradesError;
 
             const allAttempts = attempts || [];
@@ -1824,10 +1827,11 @@
                     <td style="text-align:center;">${statusHtml}</td>
                     <td style="text-align:center;white-space:nowrap;">
                         ${isLecturerOwnExam(r.exam_info) ? `<button type="button" onclick="viewLecturerStudentProgress(${lecturerInlineArg(r.student_id)}, ${lecturerInlineArg(r.student?.full_name||'Unknown')}, ${Number(r.exam_id)})" style="background:#0A3D62;color:#fff;border:0;padding:6px 10px;border-radius:6px;cursor:pointer;font-size:.65rem;font-weight:700;margin:2px;"><i class="fas fa-chart-line"></i> View Progress</button>` : ''}
-                        ${isReset || isInProgress ? `
-                            <button class="btn-reset-exam" disabled><i class="fas fa-clock"></i> ${isReset ? 'Continue Ready' : 'In Progress'}</button>
+                        ${isInProgress ? `
+                            <button class="btn-reset-exam" disabled title="The student session is still active"><i class="fas fa-hourglass-half"></i> In Progress</button>
                         ` : `
-                            <button class="btn-reset-exam" onclick="openResetModal('${String(r.student_id).replace(/'/g,"\\'")}', '${String(r.exam_id).replace(/'/g,"\\'")}', '${String(r.student?.full_name||'Unknown').replace(/'/g,"\\'")}', '${String(r.exam_name||'Exam').replace(/'/g,"\\'")}')"><i class="fas fa-undo"></i> Reset / Continue</button>
+                            <button type="button" class="btn-retake-exam" onclick="openResetModal(${lecturerInlineArg(r.student_id)}, ${Number(r.exam_id)}, ${lecturerInlineArg(r.student?.full_name||'Unknown')}, ${lecturerInlineArg(r.exam_name||'Exam')})"><i class="fas fa-play-circle"></i> Retake</button>
+                            <button type="button" class="btn-reset-exam" onclick="clearLecturerExamAttempt(${lecturerInlineArg(r.student_id)}, ${Number(r.exam_id)}, ${lecturerInlineArg(r.student?.full_name||'Unknown')}, ${lecturerInlineArg(r.exam_name||'Exam')})"><i class="fas fa-trash-alt"></i> Reset</button>
                         `}
                     </td>
                 </tr>`;
@@ -2822,6 +2826,32 @@ window.viewLecturerStudentProgress = async function(studentId, studentName, exam
         }
     }
 
+    // Reset clears both saved answer rows and server-side drafts; Retake above preserves them.
+    window.clearLecturerExamAttempt = async function(studentId, examId, studentName = 'Student', examName = 'Exam') {
+        const parsedExamId = Number.parseInt(examId, 10);
+        if (!studentId || !Number.isInteger(parsedExamId)) { showToast('Student and exam are required.', 'error'); return; }
+        const confirmation = [
+            'RESET EXAM — CLEAR ALL SAVED ANSWERS', '',
+            'Student: ' + studentName, 'Exam: ' + examName, '',
+            'This permanently clears saved answer choices and draft progress for this attempt.',
+            'The student will start again with a clean answer sheet.', '', 'Continue with reset?'
+        ].join('\n');
+        if (!window.confirm(confirmation)) return;
+        const key = String(studentId) + '__' + parsedExamId;
+        if (lecturerRetakeInFlight.has(key)) { showToast('This student exam is already being updated.', 'warning'); return; }
+        lecturerRetakeInFlight.add(key);
+        try {
+            const { data, error } = await sb.rpc('admin_clear_exam_choices', { p_student_id: studentId, p_exam_id: parsedExamId });
+            if (error) throw error;
+            if (!data || data.reset_authorized !== true) throw new Error(data?.message || 'The server did not confirm that the answers were cleared.');
+            showToast(studentName + ' — saved answers cleared. The student can start again.', 'success');
+            await loadResults();
+            try { await loadDashboard(); } catch (refreshError) { console.warn('Dashboard refresh warning:', refreshError); }
+        } catch (error) {
+            console.error('Lecturer exam reset failed:', error);
+            showToast('Reset failed: ' + (error.message || error), 'error');
+        } finally { lecturerRetakeInFlight.delete(key); }
+    };
     // ============================================================
     // EXPORT
     // ============================================================
