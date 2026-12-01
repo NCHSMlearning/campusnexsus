@@ -420,6 +420,11 @@ button{cursor:pointer}
   font-size:8px;font-weight:700
 }
 .camera-chip i{color:#55e0a5}
+.cn-face-indicator{display:inline-flex;align-items:center;gap:6px;padding:5px 8px;border-radius:999px;background:rgba(7,29,51,.86);color:#fff;font-size:8px;font-weight:800;letter-spacing:.2px}
+.cn-face-indicator .cn-face-triangle{width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:13px solid #1687ff;filter:drop-shadow(0 0 4px rgba(22,135,255,.65))}
+.cn-face-indicator.face-missing .cn-face-triangle{border-bottom-color:#ef3340;filter:drop-shadow(0 0 4px rgba(239,51,64,.65))}
+.cn-face-indicator.face-unknown .cn-face-triangle{border-bottom-color:#f0ad28}
+.cn-face-indicator .cn-face-label{white-space:nowrap}
 .camera-info{
   border:1px solid var(--line);border-radius:14px;
   padding:13px;background:#fbfdff
@@ -2470,6 +2475,7 @@ body{
             <video id="cameraVideo" autoplay muted playsinline></video>
             <div class="camera-overlay">
               <span class="camera-chip"><i class="fa-solid fa-circle"></i> Camera Preview</span>
+              <span class="cn-face-indicator face-unknown" id="cnFaceIndicatorLobby" role="status" aria-live="polite"><span class="cn-face-triangle"></span><span class="cn-face-label">Checking face</span></span>
               <span class="camera-chip" id="faceCountDisplay">0 faces</span>
             </div>
           </div>
@@ -2605,6 +2611,7 @@ body{
           <div id="cameraContainer" class="camera-mini">
             <video id="face-video" autoplay muted playsinline></video>
             <canvas id="face-canvas"></canvas>
+            <span class="cn-face-indicator face-unknown" id="cnFaceIndicatorLive" role="status" aria-live="polite" style="position:absolute;right:6px;top:6px;z-index:4"><span class="cn-face-triangle"></span><span class="cn-face-label">Checking</span></span>
             <span class="live-pill"><i class="fa-solid fa-circle"></i> LIVE</span>
           </div>
           <div id="proctoringStatusText" class="proctor-status"><i class="fa-solid fa-shield-halved"></i> Proctoring active</div>
