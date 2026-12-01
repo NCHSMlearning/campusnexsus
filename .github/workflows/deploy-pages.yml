@@ -66,6 +66,22 @@ jobs:
                   html = html.replace("</html>", tag + "\n</html>", 1)
               path.write_text(html, encoding="utf-8")
           PY
+      - name: Inject Global Examination Action Audit into Super Admin
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("platform/superadmin.html")
+          html = path.read_text(encoding="utf-8")
+          tag = '<script src="/platform/js/exam-action-audit.js?v=20261201-global-exam-audit-v1" defer></script>'
+          if tag not in html:
+              if "</body>" not in html:
+                  raise SystemExit("Super Admin dashboard has no closing body tag; audit viewer was not injected.")
+              html = html.replace("</body>", tag + "\\n</body>", 1)
+              path.write_text(html, encoding="utf-8")
+          if tag not in path.read_text(encoding="utf-8"):
+              raise SystemExit("Exam Action Audit script tag verification failed.")
+          print("Global Exam Action Audit injected into Super Admin dashboard.")
+          PY
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Generate clean student portal routes
