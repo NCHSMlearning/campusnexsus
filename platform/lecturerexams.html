@@ -1204,7 +1204,7 @@
     }
 
     function isLecturerOwnExam(exam) {
-        const ownerValues = [exam?.created_by, exam?.lecturer_id, exam?.created_by_user_id, exam?.owner_id]
+        const ownerValues = [exam?.created_by, exam?.created_by_actor, exam?.lecturer_id, exam?.created_by_user_id, exam?.owner_id]
             .filter(v => v !== null && v !== undefined && String(v).trim() !== '')
             .map(v => String(v).trim().toLowerCase());
         return ownerValues.some(v => lecturerOwnerIds.has(v));
@@ -1555,7 +1555,7 @@
             await resolveLecturerOwnerIdentity();
             // Filter by program
             let q = sb.from('exams')
-                .select('id, exam_name, exam_type, total_marks, pass_mark, created_at, updated_at, exam_date, exam_start_time, status, created_by')
+                .select('id, exam_name, exam_type, total_marks, pass_mark, created_at, updated_at, exam_date, exam_start_time, status, created_by, created_by_actor')
                 .order('id', { ascending: false });
             if (lecturerInstitutionId) q = q.eq('institution_id', lecturerInstitutionId);
             if (lecturerProgram) q = q.eq('target_program', lecturerProgram);
@@ -1692,6 +1692,7 @@
                     attempt_number: attempt?.attempt_number || 1,
                     attempt_info: attempt,
                     student, exam_name: exam.exam_name || `Exam ${examId}`, exam_info: exam,
+                    can_manage_exam: isLecturerOwnExam(exam),
                     _status: gradeStatus || (attemptStatus || 'PENDING')
                 });
             }
@@ -1833,11 +1834,13 @@
                     <td style="text-align:center;">${statusHtml}</td>
                     <td style="text-align:center;white-space:nowrap;">
                         ${isLecturerOwnExam(r.exam_info) ? `<button type="button" onclick="viewLecturerStudentProgress(${lecturerInlineArg(r.student_id)}, ${lecturerInlineArg(r.student?.full_name||'Unknown')}, ${Number(r.exam_id)})" style="background:#0A3D62;color:#fff;border:0;padding:6px 10px;border-radius:6px;cursor:pointer;font-size:.65rem;font-weight:700;margin:2px;"><i class="fas fa-chart-line"></i> View Progress</button>` : ''}
-                        ${isInProgress ? `
+                        ${r.can_manage_exam ? (isInProgress ? `
                             <button class="btn-reset-exam" disabled title="The student session is still active"><i class="fas fa-hourglass-half"></i> In Progress</button>
                         ` : `
                             <button type="button" class="btn-retake-exam" onclick="openResetModal(${lecturerInlineArg(r.student_id)}, ${Number(r.exam_id)}, ${lecturerInlineArg(r.student?.full_name||'Unknown')}, ${lecturerInlineArg(r.exam_name||'Exam')})"><i class="fas fa-play-circle"></i> Retake</button>
                             <button type="button" class="btn-reset-exam" onclick="clearLecturerExamAttempt(${lecturerInlineArg(r.student_id)}, ${Number(r.exam_id)}, ${lecturerInlineArg(r.student?.full_name||'Unknown')}, ${lecturerInlineArg(r.exam_name||'Exam')})"><i class="fas fa-trash-alt"></i> Reset</button>
+                        `) : `
+                            <span class="btn-view-only" title="Only the lecturer who created this exam or a Global Admin can authorize recovery"><i class="fas fa-lock"></i> Creator / Admin only</span>
                         `}
                     </td>
                 </tr>`;
