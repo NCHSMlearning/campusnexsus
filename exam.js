@@ -463,26 +463,39 @@ async function fastDetectFace(videoElement) {
     if (!videoElement || !videoElement.srcObject) return null;
     if (videoElement.readyState < HTMLMediaElement.HAVE_CURRENT_DATA ||
         !videoElement.videoWidth || !videoElement.videoHeight) return null;
+
     try {
         if (!faceModelsLoaded) {
             const loaded = await loadFaceDetectionModels();
             if (!loaded) return null;
         }
 
-        // Detect directly on the live video. Avoid a processed canvas here:
-        // image filters/resizing can reduce contrast and hide a perfectly visible face.
+        // Use the same adaptive brightness/contrast enhancement that made the
+        // earlier NCHSM camera check reliable. This canvas is detection-only:
+        // the student always sees the untouched live camera preview.
+        const enhancedFrame = getEnhancedFaceDetectionFrame(videoElement);
+        const threshold = Number(latestFaceFrameLighting?.scoreThreshold) ||
+            CONFIG.FACE_SCORE_THRESHOLD || 0.16;
         const attempts = [
-            new faceapi.TinyFaceDetectorOptions({ inputSize: 608, scoreThreshold: 0.08 }),
-            new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.06 })
+            { input: enhancedFrame, size: 416, score: threshold },
+            // A raw-frame retry protects against over-processing in already
+            // bright rooms and different webcam drivers.
+            { input: videoElement, size: 608, score: Math.max(0.07, threshold * 0.75) },
+            { input: videoElement, size: 320, score: Math.max(0.06, threshold * 0.65) }
         ];
+
         let detections = [];
-        for (const options of attempts) {
-            detections = await faceapi.detectAllFaces(videoElement, options);
+        for (const attempt of attempts) {
+            const options = new faceapi.TinyFaceDetectorOptions({
+                inputSize: attempt.size,
+                scoreThreshold: attempt.score
+            });
+            detections = await faceapi.detectAllFaces(attempt.input, options);
             if (Array.isArray(detections) && detections.length) break;
         }
 
-        // Face landmarks are intentionally not part of presence detection.
-        // A landmark-model failure must never turn a detected face into "missing".
+        // Presence detection deliberately does not depend on facial landmarks.
+        // A landmark-model failure must never make a clearly visible face vanish.
         return (detections || []).map(result => ({
             ...result,
             headPose: { available: false, turned: false, reason: 'not_used_for_presence' }
