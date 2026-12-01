@@ -5328,12 +5328,39 @@ class SecureFaceProctor {
                     if (this.state.detectionErrors >= 8) this.showCameraRecoveryState('Camera is not providing a live video feed. Please retry the camera.');
                     return;
                 }
-                const detections = await fastDetectFace(this.video);
+                // The pre-exam check verifies DOM.cameraVideo. Keep using that exact
+                // verified video element for live inference where possible; the exam
+                // preview (face-video) is a second element attached to the same stream
+                // and can report a different readiness state during the lobby transition.
+                const verifiedVideo = DOM.cameraVideo;
+                const primaryInput = verifiedVideo && verifiedVideo.srcObject &&
+                    verifiedVideo.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA &&
+                    verifiedVideo.videoWidth > 0 && verifiedVideo.videoHeight > 0
+                    ? verifiedVideo : this.video;
+
+                let detections = await fastDetectFace(primaryInput);
+                // If the verified lobby element is temporarily unavailable, retry
+                // against the visible live-proctor preview before recording a miss.
+                if (Array.isArray(detections) && detections.length === 0 && primaryInput !== this.video) {
+                    detections = await fastDetectFace(this.video);
+                }
                 if (!detections) {
                     // Model/inference errors are not evidence that the student left
                     // the camera. Never turn a failed inference frame into a face-loss
                     // violation; retry quietly and only show recovery after repeated faults.
                     this.state.detectionErrors++;
+                    if (this.state.detectionErrors === 1) {
+                        console.warn('[Campus Nexus Proctor] Inference unavailable; camera diagnostics:', {
+                            source: primaryInput === verifiedVideo ? 'verified-lobby-camera' : 'live-preview',
+                            readyState: primaryInput?.readyState,
+                            videoWidth: primaryInput?.videoWidth,
+                            videoHeight: primaryInput?.videoHeight,
+                            streamActive: !!primaryInput?.srcObject,
+                            tracks: primaryInput?.srcObject?.getVideoTracks?.().map(track => ({
+                                readyState: track.readyState, enabled: track.enabled, muted: track.muted
+                            }))
+                        });
+                    }
                     if (this.state.detectionErrors >= 20) this.showCameraRecoveryState('Face detection is temporarily unavailable. Please retry the camera.');
                     return;
                 }
