@@ -11555,7 +11555,7 @@ window.addEventListener('beforeunload', () => nchsmCloseAdminWebRTC(false));
             // broadcast cannot leave the preview permanently black.
             let attempt = 0;
             const retryRequest = () => {
-                if (channels.get(key) !== channel || peers.get(key)?.connectionState === 'connected' || attempt >= 5) {
+                if (channels.get(key) !== channel || peers.get(key)?.connectionState === 'connected') {
                     const pending = timers.get(key);
                     if (pending) clearTimeout(pending);
                     timers.delete(key);
@@ -11563,7 +11563,10 @@ window.addEventListener('beforeunload', () => nchsmCloseAdminWebRTC(false));
                 }
                 request();
                 attempt++;
-                const timer = setTimeout(retryRequest, 3000);
+                // Keep retrying at a modest cadence while this live card is
+                // visible. This also recovers after long network interruptions;
+                // the student re-sends an outstanding offer on each request.
+                const timer = setTimeout(retryRequest, attempt < 6 ? 3000 : 8000);
                 timers.set(key, timer);
             };
             retryRequest();
