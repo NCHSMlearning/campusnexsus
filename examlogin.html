@@ -678,4 +678,112 @@ body{font-family:Inter,Manrope,Arial,sans-serif!important;overflow-x:hidden}
 </style>
 
 
+
+<style id="campus-nexus-exam-login-layout-v2">
+/* One authoritative layout layer: keeps the approved two-column desktop / stacked mobile composition. */
+html,body{width:100%;min-height:100%;margin:0}
+body{padding:0!important;display:block!important;overflow-x:hidden!important;background:#f3f7fa!important}
+.exam-login-shell{
+ width:100%;min-height:100svh;display:grid!important;
+ grid-template-columns:minmax(0,1fr) minmax(560px,.96fr)!important;
+ align-items:stretch;background:#f3f7fa!important
+}
+.exam-login-visual{
+ min-width:0;min-height:100svh;position:sticky;top:0;height:100svh;
+ padding:clamp(30px,4vw,64px)!important;display:flex;flex-direction:column;
+ justify-content:space-between;overflow:hidden;
+ background:radial-gradient(ellipse at 75% 48%,rgba(18,177,163,.32),transparent 38%),
+ linear-gradient(145deg,#041b31 0%,#07394e 57%,#07545a 100%)!important
+}
+.exam-visual-brand{display:flex!important;align-items:center;gap:14px!important;min-width:0}
+.exam-visual-logo{display:block!important;flex:0 0 64px;width:64px!important;height:64px!important;object-fit:contain!important}
+.exam-visual-brand>span:first-of-type{min-width:0}
+.exam-visual-brand>span:first-of-type b{color:#fff!important;font-size:clamp(21px,2vw,29px)!important}
+.exam-visual-brand>span:first-of-type small{color:#c8dce5!important}
+.exam-portal-chip{display:flex!important;margin-left:auto!important;min-width:0}
+.exam-visual-copy{position:relative;z-index:2;width:100%;max-width:650px!important;margin:clamp(35px,5vh,65px) 0!important}
+.exam-visual-copy h2{max-width:620px;font-size:clamp(39px,4.1vw,62px)!important;line-height:1.04!important;letter-spacing:-2.4px!important}
+.exam-visual-copy p{max-width:510px!important;font-size:clamp(13px,1.1vw,15px)!important;line-height:1.75!important}
+.exam-visual-features{display:grid!important;grid-template-columns:minmax(0,1fr)!important;max-width:440px!important;gap:8px!important}
+.exam-visual-features span{display:flex!important;align-items:center;min-height:43px;padding:8px 12px!important}
+.exam-visual-showcase{display:block!important;right:3%!important;bottom:128px!important;width:min(37%,330px)!important}
+.exam-visual-footer{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important;margin-top:auto!important}
+.login-wrap{
+ box-sizing:border-box;width:100%!important;max-width:800px!important;min-width:0;
+ justify-self:center;align-self:center;padding:28px clamp(24px,3.2vw,54px)!important
+}
+.login-topline{width:max-content;max-width:100%;margin:0 auto 17px!important}
+.login-wrap .brand{margin:0 0 20px!important}
+.login-wrap .card{width:100%;padding:clamp(24px,2.6vw,35px)!important}
+.login-wrap .card h2{line-height:1.2}
+.login-wrap .intro{max-width:580px}
+.login-stepper{width:100%;grid-template-columns:minmax(0,1fr) 36px minmax(0,1fr)!important}
+.cn-central-support{box-sizing:border-box;width:100%!important;max-width:none!important;margin:18px 0 0!important}
+.cn-support-heading{display:flex;align-items:center}
+.cn-support-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))!important}
+.cn-support-actions a{display:flex;align-items:center;gap:9px;min-width:0;text-decoration:none}
+.cn-support-actions a>span:last-child{min-width:0}
+.cn-support-actions small{overflow-wrap:anywhere}
+.login-wrap>.foot{padding:0 8px}
+@media(max-width:1100px) and (min-width:821px){
+ .exam-login-shell{grid-template-columns:minmax(0,1fr) minmax(490px,.98fr)!important}
+ .exam-portal-chip{display:none!important}
+ .exam-visual-showcase{opacity:.22!important}
+ .exam-visual-copy h2{font-size:clamp(36px,4vw,49px)!important}
+ .login-wrap{padding:24px!important}
+}
+@media(max-width:820px){
+ .exam-login-shell{display:flex!important;flex-direction:column!important;min-height:100svh}
+ .exam-login-visual{position:relative;top:auto;height:auto;min-height:0;padding:25px 24px 20px!important}
+ .exam-visual-copy{margin:28px 0!important}
+ .exam-visual-copy h2{font-size:clamp(35px,7vw,49px)!important}
+ .exam-visual-features{grid-template-columns:repeat(2,minmax(0,1fr))!important;max-width:none!important}
+ .exam-visual-showcase{display:none!important}
+ .exam-visual-footer{margin-top:8px!important}
+ .login-wrap{max-width:720px!important;padding:25px 22px 32px!important}
+}
+@media(max-width:560px){
+ .exam-login-visual{padding:20px 17px 18px!important}
+ .exam-visual-brand{gap:10px!important}
+ .exam-visual-logo{flex-basis:48px;width:48px!important;height:48px!important}
+ .exam-visual-brand>span:first-of-type b{font-size:20px!important}
+ .exam-visual-brand>span:first-of-type small{font-size:9px!important}
+ .exam-portal-chip{display:none!important}
+ .exam-visual-copy{margin:23px 0!important}
+ .exam-visual-copy h2{font-size:clamp(31px,8vw,42px)!important;letter-spacing:-1.5px!important}
+ .exam-visual-copy p{font-size:11px!important;line-height:1.6!important}
+ .exam-visual-features{grid-template-columns:1fr!important;gap:6px!important}
+ .exam-visual-features span{min-height:37px!important;padding:5px 9px!important;font-size:9px!important}
+ .exam-visual-footer{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
+ .exam-visual-footer span{border:0!important}
+ .login-wrap{padding:18px 14px 25px!important}
+ .login-topline{display:none!important}
+ .login-wrap .brand{margin-bottom:15px!important}
+ .login-wrap .brand-mark{width:59px!important;height:59px!important}
+ .login-wrap .brand h1{font-size:22px!important}
+ .login-wrap .card{padding:22px 17px!important;border-radius:19px!important}
+ .login-wrap .card h2{font-size:22px!important}
+ .login-wrap .intro{font-size:11px!important}
+ .login-step{padding:7px 4px!important;font-size:9px!important}
+ .login-step b{font-size:9px!important}
+ .school-lookup{gap:7px!important}
+ .school-lookup button{min-width:92px!important;padding:0 9px!important}
+ .cn-central-support{padding:16px 13px 12px!important}
+ .cn-support-actions{grid-template-columns:1fr!important}
+ .cn-support-actions a{justify-content:flex-start!important;min-height:49px!important;padding:8px 10px!important}
+ .cn-support-heading b{font-size:14px!important}
+ .cn-support-heading small{font-size:10px!important}
+ .cn-support-note{font-size:9px!important}
+}
+@media(max-width:360px){
+ .exam-visual-copy h2{font-size:29px!important}
+ .exam-visual-features span{font-size:8px!important}
+ .login-wrap .card{padding:19px 13px!important}
+ .login-step b{font-size:8px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ .exam-login-shell *,.exam-login-shell *:before,.exam-login-shell *:after{animation:none!important;transition:none!important}
+}
+</style>
+
 </body></html>
