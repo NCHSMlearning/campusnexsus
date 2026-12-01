@@ -85,28 +85,26 @@ BEGIN
  v_end:=position('  IF private.is_nchsm_superadmin()' in v_def);
  IF v_start=0 OR v_end=0 OR v_end<=v_start THEN RAISE EXCEPTION 'Could not safely locate Reset authorization block.'; END IF;
  v_new:=$auth$
-  -- Global administrator/superadministrator or the lecturer who created this exam.
+  -- Use the same tested server-side permission helper as Retake.
   v_is_admin:=public.is_admin_or_superadmin();
-  IF NOT v_is_admin THEN
-   SELECT p.staff_id INTO v_lecturer_staff_id
-   FROM public.consolidated_user_profiles_table p
-   WHERE p.user_id=auth.uid() AND p.institution_id=v_exam.institution_id
-     AND lower(trim(coalesce(p.role,'')))='lecturer'
-     AND lower(trim(coalesce(p.status,''))) IN ('active','approved')
-     AND coalesce(p.login_enabled,true)=true
-   LIMIT 1;
-   IF NOT FOUND THEN RAISE EXCEPTION 'Only a Global Admin/Super Admin or the lecturer who created this exam may reset it.' USING ERRCODE='42501'; END IF;
-   v_is_assigned_lecturer:=v_exam.created_by=auth.uid() OR v_exam.created_by_actor=auth.uid();
-   IF NOT v_is_assigned_lecturer THEN RAISE EXCEPTION 'You may reset only an examination that you created.' USING ERRCODE='42501'; END IF;
-   IF NOT EXISTS(
+  IF NOT private.can_manage_exam_attempt_action(p_exam_id) THEN
+    RAISE EXCEPTION 'Only a Global Admin/Super Admin or the lecturer who created this exam may reset it.'
+      USING ERRCODE='42501';
+  END IF;
+  IF NOT v_is_admin AND NOT EXISTS (
     SELECT 1 FROM public.consolidated_user_profiles_table s
     WHERE (s.user_id=p_student_id OR s.student_uuid=p_student_id)
       AND lower(trim(coalesce(s.role,'')))='student'
       AND lower(trim(coalesce(s.status,''))) IN ('active','approved')
       AND s.institution_id=v_exam.institution_id
-      AND (nullif(trim(coalesce(v_exam.target_program,v_exam.program_type,'')),'') IS NULL
-       OR lower(trim(coalesce(s.program,s.program_type,'')))=lower(trim(coalesce(v_exam.target_program,v_exam.program_type,''))))
-   ) THEN RAISE EXCEPTION 'This student does not belong to the exam''s institution and programme.' USING ERRCODE='42501'; END IF;
+      AND (
+        nullif(trim(coalesce(v_exam.target_program,v_exam.program_type,'')),'') IS NULL
+        OR lower(trim(coalesce(s.program,s.program_type,'')))=
+           lower(trim(coalesce(v_exam.target_program,v_exam.program_type,'')))
+      )
+  ) THEN
+    RAISE EXCEPTION 'This student does not belong to the exam creator''s institution and programme.'
+      USING ERRCODE='42501';
   END IF;
 
 $auth$;
