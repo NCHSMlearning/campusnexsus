@@ -239,25 +239,29 @@ jobs:
           import shutil
           import urllib.request
 
-          api = "https://api.github.com/repos/NCHSMlearning/campusnexsus/releases/latest"
+          api = "https://api.github.com/repos/NCHSMlearning/campusnexsus/releases?per_page=100"
           headers = {"Accept": "application/vnd.github+json", "User-Agent": "CampusNexus-Website-Deployment", "Authorization": "Bearer " + os.environ["GITHUB_TOKEN"]}
           request = urllib.request.Request(api, headers=headers)
           with urllib.request.urlopen(request, timeout=60) as response:
-              release = json.load(response)
-          tag = release.get("tag_name", "")
+              releases = json.load(response)
           import re
-          match = re.fullmatch(r"campus-nexus-app-v(\d+\.\d+\.\d+)", tag)
-          if not match:
-              raise SystemExit(f"Latest release tag is not a Campus Nexus Android version: {tag}")
-          version = match.group(1)
-          expected_name = f"Campus-Nexus-App-{version}.apk"
-          apk = next((item for item in release.get("assets", []) if item.get("name") == expected_name), None)
-          if not apk:
-              raise SystemExit(f"Latest release {tag} does not contain {expected_name}; refusing to publish a stale or missing APK.")
-          version_code_match = re.search(r"versionCode:\s*(\d+)", release.get("body") or "")
-          if not version_code_match:
-              raise SystemExit(f"Latest release {tag} does not declare an Android versionCode.")
-          version_code = int(version_code_match.group(1))
+          candidates = []
+          for candidate in releases:
+              tag_name = candidate.get("tag_name", "")
+              match = re.fullmatch(r"campus-nexus-app-v(\\d+\\.\\d+\\.\\d+)", tag_name)
+              if not match:
+                  continue
+              candidate_version = match.group(1)
+              candidate_asset_name = f"Campus-Nexus-App-{candidate_version}.apk"
+              candidate_apk = next((item for item in candidate.get("assets", []) if item.get("name") == candidate_asset_name), None)
+              candidate_code = re.search(r"versionCode:\\s*(\\d+)", candidate.get("body") or "")
+              if not candidate_apk or not candidate_code:
+                  continue
+              candidates.append((tuple(int(part) for part in candidate_version.split(".")), candidate, candidate_version, candidate_asset_name, candidate_apk, int(candidate_code.group(1))))
+          if not candidates:
+              raise SystemExit("No signed Campus Nexus Android release with a versioned APK and versionCode was found.")
+          _, release, version, expected_name, apk, version_code = max(candidates, key=lambda item: item[0])
+          tag = release.get("tag_name", "")
 
           workspace = pathlib.Path(os.environ["GITHUB_WORKSPACE"]).resolve()
           target_dir = workspace / "downloads"
