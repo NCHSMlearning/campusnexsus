@@ -5,20 +5,20 @@ const CONFIG = {
     SUPABASE_URL: 'https://irahplkvocaakjxuisto.supabase.co',
     SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_5Cg5FFudf03UnmOXGNGMHQ_uK9S-uQX',
     FACE_MODEL_URL: 'https://justadudewhohacks.github.io/face-api.js/models',
-    FACE_DETECTION_INTERVAL: 800,
-    // Adaptive low-light detection; multi-frame confirmation remains required.
-    FACE_SCORE_THRESHOLD: 0.045,
-    FACE_LOW_LIGHT_SCORE_THRESHOLD: 0.035,
-    FACE_INPUT_SIZE: 608,
+    FACE_DETECTION_INTERVAL: 650,
+    // Slightly more sensitive detection plus adaptive frame brightening improves
+    // reliability in dim rooms without relaxing the one-person requirement.
+    FACE_SCORE_THRESHOLD: 0.25,
+    FACE_INPUT_SIZE: 320,
     // Approximate normalized head-pose thresholds; tune with real device testing.
-    FACE_YAW_THRESHOLD: 0.55,
-    FACE_PITCH_UPPER_THRESHOLD: 0.02,
-    FACE_PITCH_LOWER_THRESHOLD: 1.10,
-    FACE_CONFIRMATIONS_REQUIRED: 3,
+    FACE_YAW_THRESHOLD: 0.24,
+    FACE_PITCH_UPPER_THRESHOLD: 0.18,
+    FACE_PITCH_LOWER_THRESHOLD: 0.78,
+    FACE_CONFIRMATIONS_REQUIRED: 2,
     MAX_BLUR_COUNT: 3,
     MAX_TAB_SWITCHES: 2,
     MAX_TIME_PER_QUESTION: 120,
-    CONSECUTIVE_FACE_LOST_LIMIT: 12, // Allow about 9.6 seconds of brief detection/camera interruptions
+    CONSECUTIVE_FACE_LOST_LIMIT: 6, // Allow about 3 seconds of brief camera/face detection interruptions
     TOTAL_VIOLATIONS_LIMIT: 6,
     RECOVERY_TIMER_SECONDS: 10,
     RETRY_COOLDOWN_SECONDS: 10,
@@ -29,9 +29,9 @@ const CONFIG = {
     INACTIVITY_TIMEOUT: 30 * 60 * 1000,
     MULTIPLE_FACES_TIMEOUT: 45,
     FULLSCREEN_EXIT_TIMEOUT: 3,
-    STUDENT_DASHBOARD_URL: 'https://campusnexus.co.ke/studentexam',
+    STUDENT_DASHBOARD_URL: '/studentexam.html',
     STUDENT_LOGIN_URL: '/examlogin',
-    VIOLATION_COOLDOWN: 15000,
+    VIOLATION_COOLDOWN: 5000,
     EXAM_SESSION_KEY: 'exam_session',
     MAX_SESSION_AGE: 5 * 60 * 1000,
     CLEANUP_ON_COMPLETE: true,
@@ -78,12 +78,9 @@ const AppState = {
     isExamActive: false,
     isExamPaused: false,
     isSubmitting: false,
-    submissionRetryCount: 0,
     termsAgreed: false,
     cameraWorking: false,
     faceVerified: false,
-    faceDetectionState: 'unknown',
-    faceDetectionLabel: 'Checking face…',
     currentStep: 1,
     cameraStream: null,
     isCameraTesting: false,
@@ -125,10 +122,6 @@ const AppState = {
     sessionToken: null,
     sessionClaimed: false,
     sessionHeartbeatFailures: 0,
-    heartbeatInFlight: false,
-    progressHeartbeatCounter: 0,
-    snapshotInFlight: false,
-    lastSnapshotAt: 0,
     sessionLost: false,
 
     // ✅ NEW: built once after questions load, used by saveAnswerToDatabase()
@@ -358,13 +351,8 @@ async function getIPAddress() {
 // FACE DETECTION
 // ============================================================
 let faceModelsLoaded = false;
-let ssdFaceModelLoaded = false;
-let ssdFaceModelPromise = null;
 let faceDetectionCanvas = null;
 let faceDetectionContext = null;
-let faceLuminanceCanvas = null;
-let faceLuminanceContext = null;
-let latestFaceFrameLighting = { meanLuma: 128, level: 'normal', brightness: 1.18, scoreThreshold: CONFIG.FACE_SCORE_THRESHOLD };
 
 function getEnhancedFaceDetectionFrame(videoElement) {
     if (!videoElement || !videoElement.videoWidth || !videoElement.videoHeight) return videoElement;
@@ -372,10 +360,6 @@ function getEnhancedFaceDetectionFrame(videoElement) {
         if (!faceDetectionCanvas) {
             faceDetectionCanvas = document.createElement('canvas');
             faceDetectionContext = faceDetectionCanvas.getContext('2d', { willReadFrequently: true });
-            faceLuminanceCanvas = document.createElement('canvas');
-            faceLuminanceCanvas.width = 32;
-            faceLuminanceCanvas.height = 24;
-            faceLuminanceContext = faceLuminanceCanvas.getContext('2d', { willReadFrequently: true });
         }
         const width = videoElement.videoWidth;
         const height = videoElement.videoHeight;
@@ -383,28 +367,17 @@ function getEnhancedFaceDetectionFrame(videoElement) {
             faceDetectionCanvas.width = width;
             faceDetectionCanvas.height = height;
         }
-        faceLuminanceContext.drawImage(videoElement, 0, 0, 32, 24);
-        const pixels = faceLuminanceContext.getImageData(0, 0, 32, 24).data;
-        let totalLuma = 0;
-        for (let i = 0; i < pixels.length; i += 4) {
-            totalLuma += 0.2126 * pixels[i] + 0.7152 * pixels[i + 1] + 0.0722 * pixels[i + 2];
-        }
-        const meanLuma = totalLuma / (pixels.length / 4);
-        const level = meanLuma < 55 ? 'very_dim' : meanLuma < 82 ? 'dim' : meanLuma < 112 ? 'low' : 'normal';
-        const brightness = meanLuma < 55 ? 1.95 : meanLuma < 82 ? 1.68 : meanLuma < 112 ? 1.38 : 1.12;
-        const contrast = meanLuma < 82 ? 1.08 : 1.14;
-        const scoreThreshold = meanLuma < 82 ? CONFIG.FACE_LOW_LIGHT_SCORE_THRESHOLD : CONFIG.FACE_SCORE_THRESHOLD;
-        latestFaceFrameLighting = { meanLuma: Math.round(meanLuma), level, brightness, scoreThreshold };
 
+        // Brighten and gently increase contrast for face detection only.
+        // The original camera feed remains unchanged and is still displayed.
         faceDetectionContext.save();
         faceDetectionContext.clearRect(0, 0, width, height);
-        faceDetectionContext.filter = `brightness(${brightness}) contrast(${contrast})`;
+        faceDetectionContext.filter = 'brightness(1.28) contrast(1.12)';
         faceDetectionContext.drawImage(videoElement, 0, 0, width, height);
         faceDetectionContext.restore();
         return faceDetectionCanvas;
     } catch (error) {
         console.warn('Enhanced camera frame unavailable; using original frame:', error);
-        latestFaceFrameLighting = { ...latestFaceFrameLighting, level: 'unknown' };
         return videoElement;
     }
 }
@@ -412,90 +385,85 @@ function getEnhancedFaceDetectionFrame(videoElement) {
 async function loadFaceDetectionModels() {
     if (faceModelsLoaded) return true;
     try {
-        await faceapi.nets.tinyFaceDetector.loadFromUri(CONFIG.FACE_MODEL_URL);
+        await Promise.all([
+            faceapi.nets.tinyFaceDetector.loadFromUri(CONFIG.FACE_MODEL_URL),
+            faceapi.nets.faceLandmark68Net.loadFromUri(CONFIG.FACE_MODEL_URL)
+        ]);
         faceModelsLoaded = true;
-        console.log('✅ Tiny face detector model loaded');
+        console.log('✅ Face detection models loaded');
         return true;
     } catch (error) {
-        console.warn('Tiny face detector model unavailable:', error);
+        console.warn('Face detection not available:', error);
         return false;
     }
 }
 
-async function loadSsdFaceDetectionModel() {
-    if (ssdFaceModelLoaded) return true;
-    if (!ssdFaceModelPromise) {
-        ssdFaceModelPromise = faceapi.nets.ssdMobilenetv1.loadFromUri(CONFIG.FACE_MODEL_URL)
-            .then(() => { ssdFaceModelLoaded = true; return true; })
-            .catch(error => {
-                console.warn('SSD face detector fallback unavailable:', error);
-                ssdFaceModelPromise = null;
-                return false;
-            });
+
+// Estimate relative head orientation from 68 facial landmarks.
+// This is a heuristic for proctoring assistance, not identity verification.
+function estimateHeadPose(landmarks) {
+    try {
+        const p = landmarks && typeof landmarks.positions !== 'undefined' ? landmarks.positions : null;
+        if (!p || p.length < 68) return { available: false, turned: false, reason: 'landmarks_unavailable' };
+        const avg = (indices) => {
+            const pts = indices.map(i => p[i]).filter(Boolean);
+            if (!pts.length) return null;
+            return pts.reduce((a, v) => ({ x: a.x + v.x / pts.length, y: a.y + v.y / pts.length }), { x: 0, y: 0 });
+        };
+        const leftEye = avg([36, 37, 38, 39, 40, 41]);
+        const rightEye = avg([42, 43, 44, 45, 46, 47]);
+        const noseBridge = avg([27, 28, 29, 30]);
+        const noseTip = avg([31, 32, 33, 34, 35]);
+        const mouth = avg([51, 52, 53, 54]);
+        if (!leftEye || !rightEye || !noseBridge || !noseTip || !mouth) {
+            return { available: false, turned: false, reason: 'incomplete_landmarks' };
+        }
+        const eyeDistance = Math.max(1, Math.abs(rightEye.x - leftEye.x));
+        const eyeMidX = (leftEye.x + rightEye.x) / 2;
+        const eyeMidY = (leftEye.y + rightEye.y) / 2;
+        const yaw = (noseBridge.x - eyeMidX) / eyeDistance;
+        const verticalSpan = Math.max(1, mouth.y - eyeMidY);
+        const pitch = (noseTip.y - eyeMidY) / verticalSpan;
+        const turned = Math.abs(yaw) > CONFIG.FACE_YAW_THRESHOLD
+            || pitch < CONFIG.FACE_PITCH_UPPER_THRESHOLD
+            || pitch > CONFIG.FACE_PITCH_LOWER_THRESHOLD;
+        let reason = 'facing_camera';
+        if (Math.abs(yaw) > CONFIG.FACE_YAW_THRESHOLD) reason = yaw < 0 ? 'head_turned_left' : 'head_turned_right';
+        else if (pitch < CONFIG.FACE_PITCH_UPPER_THRESHOLD) reason = 'head_tilted_up';
+        else if (pitch > CONFIG.FACE_PITCH_LOWER_THRESHOLD) reason = 'head_tilted_down';
+        return { available: true, turned, reason, yaw: Number(yaw.toFixed(3)), pitch: Number(pitch.toFixed(3)) };
+    } catch (error) {
+        return { available: false, turned: false, reason: 'pose_estimation_error' };
     }
-    return ssdFaceModelPromise;
 }
 
 async function fastDetectFace(videoElement) {
     if (!videoElement || !videoElement.srcObject) return null;
     if (videoElement.readyState < HTMLMediaElement.HAVE_CURRENT_DATA ||
         !videoElement.videoWidth || !videoElement.videoHeight) return null;
-
     try {
-        if (!faceModelsLoaded && !(await loadFaceDetectionModels())) return null;
-
-        // Prefer the untouched camera frame first. Brightness enhancement can
-        // flatten facial detail on some webcams, so it is only a secondary input.
-        const enhancedFrame = getEnhancedFaceDetectionFrame(videoElement);
-        const attempts = [
-            { input: videoElement, size: 608, score: 0.045 },
-            { input: videoElement, size: 416, score: 0.035 },
-            { input: videoElement, size: 320, score: 0.035 },
-            { input: enhancedFrame, size: 608, score: 0.04 },
-            { input: enhancedFrame, size: 416, score: 0.035 }
-        ];
-
-        let detections = [];
-        for (const attempt of attempts) {
-            const options = new faceapi.TinyFaceDetectorOptions({
-                inputSize: attempt.size,
-                scoreThreshold: attempt.score
-            });
-            detections = await faceapi.detectAllFaces(attempt.input, options);
-            if (Array.isArray(detections) && detections.length) break;
+        if (!faceModelsLoaded) {
+            const loaded = await loadFaceDetectionModels();
+            if (!loaded) return null;
         }
-
-        // TinyFaceDetector can miss a clearly framed face on some laptop webcams.
-        // Use SSD MobileNet as a second independent detector before declaring absence.
-        if (!Array.isArray(detections) || detections.length === 0) {
-            if (await loadSsdFaceDetectionModel()) {
-                detections = await faceapi.detectAllFaces(
-                    videoElement,
-                    new faceapi.SsdMobilenetv1Options({ minConfidence: 0.25, maxResults: 5 })
-                );
-            }
-        }
-
-        if (!Array.isArray(detections)) return null;
-        return detections.map(result => ({
-            ...result,
-            headPose: { available: false, turned: false, reason: 'not_used_for_presence' }
+        const options = new faceapi.TinyFaceDetectorOptions({
+            inputSize: CONFIG.FACE_INPUT_SIZE,
+            scoreThreshold: CONFIG.FACE_SCORE_THRESHOLD
+        });
+        // Run detection on a gently brightened copy to reduce false negatives in dim rooms.
+        // Keep the original video for the student's preview and proctoring snapshots.
+        const detectionFrame = getEnhancedFaceDetectionFrame(videoElement);
+        // Landmarks let us estimate head orientation; face presence alone is not enough.
+        const results = await faceapi.detectAllFaces(detectionFrame, options).withFaceLandmarks();
+        return results.map(result => ({
+            ...result.detection,
+            landmarks: result.landmarks,
+            headPose: estimateHeadPose(result.landmarks)
         }));
     } catch (error) {
         console.warn('Face detection frame failed:', error);
         return null;
     }
-}
-
-// The closest/largest face is treated as the candidate. Smaller faces in the
-// background must not block the lobby camera check.
-function selectPrimaryCandidateFace(detections) {
-    if (!Array.isArray(detections) || !detections.length) return null;
-    const areaOf = det => {
-        const b = det && (det.box || det.detection?.box);
-        return b ? Math.max(0, Number(b.width) || 0) * Math.max(0, Number(b.height) || 0) : 0;
-    };
-    return [...detections].sort((a, b) => areaOf(b) - areaOf(a))[0] || null;
 }
 
 // ============================================================
@@ -722,7 +690,7 @@ async function getAuthorizedRetake() {
     try {
         const { data, error } = await sb
             .from('exam_grades')
-            .select('id, result_status, reset_count, retake_count, allow_retake, retake_unlocked, attempt_id, clear_answers_on_retake')
+            .select('id, result_status, reset_count, retake_count, allow_retake, retake_unlocked, attempt_id')
             .eq('student_id', AppState.studentId)
             .eq('exam_id', parseInt(AppState.examId))
             .eq('question_id', '00000000-0000-0000-0000-000000000000')
@@ -739,34 +707,6 @@ async function getAuthorizedRetake() {
         console.warn('Could not check retake authorization:', e);
         return null;
     }
-}
-
-// A destructive Reset must clear every local copy for this exact attempt as well as
-// the server drafts. A Retake does not call this helper and preserves all saved work.
-async function clearLocalExamAttemptDrafts() {
-    const examId = String(AppState.examId || '');
-    const studentId = String(AppState.studentId || '');
-    const attemptId = String(AppState.attemptId || '');
-    if (!examId || !studentId || !attemptId) throw new Error('Cannot clear local drafts without a verified attempt.');
-    const prefix = String(CONFIG.STORAGE_PREFIX || '') + examId + '_';
-    const suffix = '_' + studentId + '_attempt_' + attemptId;
-    try {
-        for (let i = localStorage.length - 1; i >= 0; i--) {
-            const key = localStorage.key(i);
-            if (key && key.startsWith(prefix) && key.includes(suffix)) localStorage.removeItem(key);
-        }
-        sessionStorage.removeItem(CONFIG.EXAM_SESSION_KEY);
-    } catch (error) { console.warn('Could not clear browser-local exam drafts:', error); }
-    AppState.answers = {};
-    AppState.flaggedQuestions = {};
-    AppState.currentIndex = 0;
-    AppState.hasAnsweredAtLeastOne = false;
-    AppState.sessionRecovered = false;
-    if (window.CNSEB && typeof window.CNSEB.clearEncryptedDraft === 'function') {
-        const result = await window.CNSEB.clearEncryptedDraft({ examId, studentId, attemptId });
-        if (result && result.ok === false) throw new Error('The secure desktop answer vault could not be cleared (' + (result.reason || 'unknown') + ').');
-    }
-    console.info('[Exam Reset] Browser, session and secure desktop drafts cleared for the authorized clean restart.');
 }
 
 async function getOrCreateCurrentAttempt() {
@@ -808,20 +748,13 @@ async function getOrCreateCurrentAttempt() {
     }
 
     AppState.attemptId = created.id;
-    if (created.clear_answers === true) {
-        await clearLocalExamAttemptDrafts();
-        console.info('[Exam Reset] Server-authorized clean restart confirmed; saved answers were intentionally cleared.');
-    }
     AppState.attemptNumber = Number(created.attempt_number || 1);
     AppState.attemptStartedAt = created.started_at || AppState.attemptStartedAt || null;
     AppState.attemptPrepared = true;
-    AppState.submissionRetryCount = 0;
 
     // Admin reset is a continuation of the same attempt.
     // Never wipe existing answers, flags or question position.
-    // The server is authoritative: a stale retake URL may reopen an already-active
-    // attempt after the one-time reset token was consumed, but must not reset its timer.
-    AppState.isContinuation = created.continuation === true;
+    AppState.isContinuation = created.continuation === true || retakeRequestedByUrl === true;
     AppState.isRetake = !!created.is_retake || AppState.isContinuation;
 
     if (retakeRequestedByUrl) {
@@ -1103,13 +1036,7 @@ async function sendLiveExamSessionHeartbeat() {
         let heartbeat;
         if (window.CNSEB) {
             const clientInfo = await window.CNSEB.getDeviceInfo();
-            if (!clientInfo?.deviceRegistrationId) {
-                AppState.sessionHeartbeatFailures++;
-                console.warn(
-                    `⚠️ CN-SEB heartbeat skipped (${AppState.sessionHeartbeatFailures}): device registration is unavailable; secure-session binding was not bypassed.`
-                );
-                return false;
-            }
+            if (!clientInfo?.deviceRegistrationId) return false;
             heartbeat = await sb.rpc('cnseb_heartbeat_exam_session', {
                 p_exam_id: parseInt(AppState.examId, 10),
                 p_session_token: AppState.sessionToken,
@@ -1479,7 +1406,7 @@ async function loadLobbyData() {
         const startButton = document.getElementById('startExamBtn');
         if (startButton) startButton.disabled = true;
         if (/institution|student profile|approved|published|belong to/i.test(String(error.message || ''))) {
-            setTimeout(() => window.location.replace('/examination-portal'), 3500);
+            setTimeout(() => window.location.replace('/studentexam.html'), 3500);
         }
     }
 }
@@ -1733,45 +1660,6 @@ function updateStartButton() {
 // ============================================================
 // testCamera - NO RECURSION
 // ============================================================
-// Persistent lobby camera/face status shown at the bottom while the student moves through setup steps.
-function updateLobbyCameraPresence() {
-    const bar = document.getElementById('cnCameraPresence');
-    if (!bar) return;
-    const stream = AppState.cameraStream;
-    const tracks = stream && stream.getVideoTracks ? stream.getVideoTracks() : [];
-    const liveTrack = tracks.some(track => track.readyState === 'live' && track.enabled !== false);
-    const cameraLabel = document.getElementById('cnCameraPresenceCamera');
-    const faceLabel = document.getElementById('cnCameraPresenceFace');
-    const cameraDot = document.getElementById('cnCameraPresenceCameraDot');
-    const faceDot = document.getElementById('cnCameraPresenceFaceDot');
-    if (cameraLabel) cameraLabel.textContent = liveTrack ? 'Camera active' : 'Camera disconnected';
-    if (cameraDot) cameraDot.className = 'cn-presence-dot ' + (liveTrack ? 'good' : 'bad');
-    if (faceLabel) faceLabel.textContent = AppState.faceVerified ? 'Face verified' : 'Face not verified';
-    if (faceDot) faceDot.className = 'cn-presence-dot ' + (AppState.faceVerified ? 'good' : 'waiting');
-    bar.classList.toggle('camera-lost', !liveTrack);
-}
-function watchLobbyCameraStream(stream) {
-    if (!stream || !stream.getVideoTracks) return;
-    stream.getVideoTracks().forEach(track => {
-        track.addEventListener('ended', () => {
-            if (AppState.cameraStream !== stream) return;
-            AppState.cameraWorking = false;
-            AppState.faceVerified = false;
-            updateLobbyCameraPresence();
-            updateStartButton();
-            const message = document.getElementById('cameraStatusMessage');
-            if (message) {
-                message.className = 'camera-status-text error';
-                message.textContent = 'Camera disconnected. Return to Camera Check and retry.';
-            }
-            const next = document.getElementById('cameraNextBtn');
-            if (next) next.disabled = true;
-            showToast('Camera disconnected. Please retry the camera check.', 'error', 7000);
-        }, { once: true });
-    });
-    updateLobbyCameraPresence();
-}
-
 window.testCamera = async function() {
     console.log('📷 testCamera called');
     
@@ -1802,7 +1690,6 @@ window.testCamera = async function() {
         console.log('📷 Camera stream obtained');
         
         AppState.cameraStream = stream;
-        watchLobbyCameraStream(stream);
 
         const cameraVideo = document.getElementById('cameraVideo');
         const cameraStatusText = document.getElementById('cameraStatusText');
@@ -1834,41 +1721,35 @@ window.testCamera = async function() {
 
         let faceDetected = false;
         let attempts = 0;
-        let consecutiveFaceFrames = 0;
-        const maxAttempts = 24; // allow models/webcam to settle for up to ~12 seconds
-
-        setExamFaceIndicator('unknown', 'Checking face…');
-        if (faceCountDisplay) faceCountDisplay.textContent = 'Checking face…';
-
-        while (attempts < maxAttempts && consecutiveFaceFrames < 3) {
-            await new Promise(r => setTimeout(r, 500));
+        const maxAttempts = 5;
+        
+        while (attempts < maxAttempts && !faceDetected) {
+            await new Promise(r => setTimeout(r, 200));
             attempts++;
-
+            
             try {
                 const detections = await fastDetectFace(cameraVideo);
-                const primaryFace = selectPrimaryCandidateFace(detections);
-                if (primaryFace) {
-                    consecutiveFaceFrames++;
-                    setExamFaceIndicator('visible', 'Face visible');
-                    if (faceCountDisplay) faceCountDisplay.textContent = '👤 Face detected';
-                    console.log('Candidate face detected during pre-exam camera check.');
+                if (detections && detections.length === 1) {
+                    faceDetected = true;
+                    console.log('“· Face detected!');
+                    break;
+                } else if (detections && detections.length > 1) {
+                    if (faceCountDisplay) faceCountDisplay.textContent = `👤 ${detections.length} faces ⚠️`;
+                    if (cameraStatusMessage) {
+                        cameraStatusMessage.className = 'camera-status-text warning';
+                        cameraStatusMessage.innerHTML = `<i class="fas fa-exclamation-triangle"></i> ${detections.length} faces detected - only 1 allowed`;
+                    }
+                    await new Promise(r => setTimeout(r, 500));
                 } else {
-                    consecutiveFaceFrames = 0;
-                    setExamFaceIndicator('missing', 'Face not visible');
-                    if (faceCountDisplay) faceCountDisplay.textContent = '👤 No face detected';
+                    if (faceCountDisplay) faceCountDisplay.textContent = '👤 0 faces';
                 }
             } catch (e) {
-                consecutiveFaceFrames = 0;
-                setExamFaceIndicator('unknown', 'Detection retrying…');
-                console.warn('Camera check detection attempt', attempts, 'failed:', e);
+                console.warn('Face detection attempt', attempts, 'failed:', e);
             }
         }
-        faceDetected = consecutiveFaceFrames >= 3;
 
         if (faceDetected) {
             AppState.faceVerified = true;
-            setExamFaceIndicator('visible', 'Face visible');
-            updateLobbyCameraPresence();
             
             if (faceCountDisplay) faceCountDisplay.textContent = '👤 1 face ✅';
             if (cameraPreview) cameraPreview.className = 'camera-preview camera-status-good';
@@ -1899,8 +1780,6 @@ window.testCamera = async function() {
             
         } else {
             AppState.faceVerified = false;
-            setExamFaceIndicator('missing', 'Face not visible');
-            updateLobbyCameraPresence();
             
             if (cameraPreview) cameraPreview.className = 'camera-preview camera-status-warning';
             if (cameraStatusDot) cameraStatusDot.className = 'status-dot warning';
@@ -1951,7 +1830,6 @@ window.testCamera = async function() {
         
         AppState.cameraWorking = false;
         AppState.faceVerified = false;
-        updateLobbyCameraPresence();
         
         const cameraNextBtn = document.getElementById('cameraNextBtn');
         if (cameraNextBtn) {
@@ -1982,17 +1860,6 @@ window.startExam = async function() {
         return;
     }
 
-    // Browser exams must enter real browser fullscreen from the Start button
-    // gesture BEFORE any network/database await can consume user activation.
-    // CN-SEB uses its native kiosk lock and is exempt from DOM fullscreen.
-    if (!(window.CNSEB && typeof window.CNSEB.isKiosk === 'function' && window.CNSEB.isKiosk())) {
-        const fullscreenEntered = isExamFullscreen() || await enterSecureFullscreen();
-        if (!fullscreenEntered || !isExamFullscreen()) {
-            showToast('Fullscreen is required. Reopen the exam in a full-screen browser window and press Continue My Exam again.', 'error', 8000);
-            return;
-        }
-    }
-
     try {
         await ensureStudentInstitutionContext();
         if (!AppState.examData || String(AppState.examData.institution_id) !== String(AppState.institutionId)) {
@@ -2015,20 +1882,12 @@ window.startExam = async function() {
     // prepare_exam_attempt is itself authenticated and checks
     // student identity, exam publication and retake authorization.
     // ========================================================
-    // Reuse the successful lobby face check. Do not run another face/frame detection here.
-    // Only confirm that the already-authorised camera stream still has a live video track.
-    const cameraStream = AppState.cameraStream;
-    const cameraTracks = cameraStream && cameraStream.getVideoTracks ? cameraStream.getVideoTracks() : [];
-    const liveCameraTrack = cameraTracks.some(track => track.readyState === 'live' && track.enabled !== false);
-    if (!liveCameraTrack) {
-        AppState.cameraWorking = false;
-        AppState.faceVerified = false;
-        updateLobbyCameraPresence();
-        updateStartButton();
-        showToast('Camera disconnected. Return to Camera Check and retry.', 'error', 7000);
+    const cameraVideo = document.getElementById('cameraVideo');
+    const detections = await fastDetectFace(cameraVideo);
+    if (!detections || detections.length !== 1) {
+        showToast('❌ Face verification failed. Please try again.', 'error');
         return;
     }
-    updateLobbyCameraPresence();
 
     try {
         await getOrCreateCurrentAttempt();
@@ -2264,7 +2123,7 @@ async function initExam() {
             setupBeforeUnloadHandler();
             setupInactivityTimer();
 
-            AppState.saveProgressInterval = setInterval(() => { saveProgressLocally(); flushAnswerDraftsToServer(); }, CONFIG.SAVE_INTERVAL);
+            AppState.saveProgressInterval = setInterval(saveProgressLocally, CONFIG.SAVE_INTERVAL);
             AppState.heartbeatInterval = setInterval(sendHeartbeat, CONFIG.HEARTBEAT_INTERVAL);
             startSnapshotCapture();
 
@@ -2531,8 +2390,7 @@ function renderQuestion(index) {
                 // Auto-save with debounce (500ms)
                 if (saveTimeout) clearTimeout(saveTimeout);
                 saveTimeout = setTimeout(() => {
-                    if (value.trim()) AppState.answers[q.id] = value;
-                    else delete AppState.answers[q.id];
+                    AppState.answers[q.id] = value;
                     saveAnswerToDatabase(q.id, value);
                     saveProgressLocally();
                     // Show saved indicator
@@ -2546,13 +2404,12 @@ function renderQuestion(index) {
             
             // Save on blur (when user leaves the textarea)
             textarea.addEventListener('blur', function() {
-                const value = String(this.value || '');
-                if (value.trim()) AppState.answers[q.id] = value;
-                else delete AppState.answers[q.id];
-                // Always flush on blur, even when the value is blank or matches
-                // the in-memory value; the server may still hold an older draft.
-                saveAnswerToDatabase(q.id, value);
-                saveProgressLocally();
+                const value = this.value;
+                if (value !== AppState.answers[q.id]) {
+                    AppState.answers[q.id] = value;
+                    saveAnswerToDatabase(q.id, value);
+                    saveProgressLocally();
+                }
             });
         }
     }
@@ -2662,17 +2519,18 @@ function saveCurrentAnswer() {
     const q = AppState.questions[AppState.currentIndex];
     if (!q) return;
 
-    // Flush the active field into durable local storage immediately and queue
-    // the exact value (including an intentional blank) for server persistence.
+    // Flush the currently focused written-answer field synchronously before
+    // submission/navigation; do not depend on blur or the debounce timer.
     const textarea = document.getElementById(`text-answer-${q.id}`);
     if (textarea) {
         const answer = String(textarea.value || '');
         if (answer.trim()) AppState.answers[q.id] = answer;
         else delete AppState.answers[q.id];
         saveToLocalStorage(`draft_${q.id}`, {
-            answer, timestamp: Date.now(), attemptId: AppState.attemptId
+            answer,
+            timestamp: Date.now(),
+            attemptId: AppState.attemptId
         });
-        saveAnswerToDatabase(q.id, answer);
         AppState.hasAnsweredAtLeastOne = Object.values(AppState.answers)
             .some(value => String(value == null ? '' : value).trim().length > 0);
         if (DOM.submitBtn) {
@@ -2815,7 +2673,6 @@ async function saveAnswerToDatabase(questionId, answer) {
         answerDraftTimers.delete(questionId);
         if (!navigator.onLine || !AppState.sessionClaimed || AppState.sessionLost) {
             setAnswerSyncStatus('Saved on this device · server sync pending', 'pending');
-            scheduleAnswerDraftSyncRetry();
             return;
         }
         try {
@@ -2824,15 +2681,13 @@ async function saveAnswerToDatabase(questionId, answer) {
         } catch (error) {
             console.warn('Server answer-draft sync will retry:', error);
             setAnswerSyncStatus('Saved on this device · server sync will retry', 'pending');
-            scheduleAnswerDraftSyncRetry();
         }
-    }, 350);
+    }, 650);
     answerDraftTimers.set(questionId, timer);
     return true;
 }
 
 let answerDraftSyncInFlight = false;
-let answerDraftSyncPromise = null;
 let answerDraftRetryTimer = null;
 let answerDraftRetryAttempt = 0;
 
@@ -2841,74 +2696,48 @@ function scheduleAnswerDraftSyncRetry() {
         AppState.sessionLost || !AppState.isExamActive || !AppState.attemptId) return;
     const delay = Math.min(30000, 1500 * (2 ** Math.min(answerDraftRetryAttempt, 5)));
     answerDraftRetryAttempt++;
-    answerDraftRetryTimer = setTimeout(() => {
+    answerDraftRetryTimer = setTimeout(async () => {
         answerDraftRetryTimer = null;
-        flushAnswerDraftsToServer();
+        await flushAnswerDraftsToServer();
     }, delay);
-}
-
-function collectAttemptDraftsForSync() {
-    const drafts = new Map();
-    // Start with in-memory state, then merge every draft for this exact attempt.
-    Object.entries(AppState.answers || {}).forEach(([id, answer]) => drafts.set(String(id), answer == null ? '' : String(answer)));
-    const prefix = `${CONFIG.STORAGE_PREFIX}${AppState.examId}_draft_`;
-    const suffix = `_${AppState.studentId}_attempt_${AppState.attemptId}`;
-    for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (!key || !key.startsWith(prefix) || !key.endsWith(suffix)) continue;
-        const questionId = key.slice(prefix.length, key.length - suffix.length);
-        if (!/^[0-9a-f-]{36}$/i.test(questionId)) continue;
-        try {
-            const draft = JSON.parse(localStorage.getItem(key) || 'null');
-            if (draft && String(draft.attemptId) === String(AppState.attemptId) && draft.answer != null) {
-                // A timestamped local draft is the latest device-side value,
-                // including an empty string when the student cleared an answer.
-                drafts.set(questionId, String(draft.answer));
-            }
-        } catch (error) {
-            console.warn('Ignoring unreadable local answer draft:', key, error);
-        }
-    }
-    return [...drafts.entries()];
 }
 
 async function flushAnswerDraftsToServer() {
     if (!navigator.onLine || !AppState.sessionClaimed || AppState.sessionLost) return false;
-    if (answerDraftSyncInFlight) return answerDraftSyncPromise || false;
-
+    if (answerDraftSyncInFlight) return false;
     answerDraftSyncInFlight = true;
-    answerDraftSyncPromise = (async () => {
-        for (const [questionId, timer] of answerDraftTimers.entries()) {
-            clearTimeout(timer);
-            answerDraftTimers.delete(questionId);
-        }
-        const entries = collectAttemptDraftsForSync();
-        let allSaved = true;
-        try {
-            for (const [questionId, answer] of entries) {
-                try {
-                    await persistAnswerDraft(questionId, answer);
-                } catch (error) {
-                    allSaved = false;
-                    console.warn('Could not flush answer draft; it remains in the local recovery queue:', questionId, error);
-                }
+    for (const [questionId, timer] of answerDraftTimers.entries()) {
+        clearTimeout(timer);
+        answerDraftTimers.delete(questionId);
+    }
+    const entries = Object.entries(AppState.answers || {});
+    if (!entries.length) {
+        answerDraftSyncInFlight = false;
+        return true;
+    }
+    let allSaved = true;
+    try {
+        for (const [questionId, answer] of entries) {
+            try {
+                await persistAnswerDraft(questionId, answer);
+            } catch (error) {
+                allSaved = false;
+                console.warn('Could not flush answer draft; it remains in the local recovery queue:', questionId, error);
             }
-            if (allSaved) {
-                answerDraftRetryAttempt = 0;
-                if (answerDraftRetryTimer) clearTimeout(answerDraftRetryTimer);
-                answerDraftRetryTimer = null;
-                setAnswerSyncStatus('All answers saved to Campus Nexus', 'saved');
-            } else {
-                setAnswerSyncStatus('Some answers are still waiting to sync · keep this exam open', 'error');
-            }
-            return allSaved;
-        } finally {
-            answerDraftSyncInFlight = false;
-            answerDraftSyncPromise = null;
-            if (!allSaved) scheduleAnswerDraftSyncRetry();
         }
-    })();
-    return answerDraftSyncPromise;
+        if (allSaved) {
+            answerDraftRetryAttempt = 0;
+            if (answerDraftRetryTimer) clearTimeout(answerDraftRetryTimer);
+            answerDraftRetryTimer = null;
+            setAnswerSyncStatus('All answers saved to Campus Nexus', 'saved');
+        } else {
+            setAnswerSyncStatus('Answers are safe on this device · retrying server sync', 'pending');
+        }
+        return allSaved;
+    } finally {
+        answerDraftSyncInFlight = false;
+        if (!allSaved) scheduleAnswerDraftSyncRetry();
+    }
 }
 
 // A restored connection immediately drains the local answer queue. A short
@@ -3152,7 +2981,7 @@ function updateStatusTable() {
 // ============================================================
 function updateExamStats() {
     const total = AppState.questions.length;
-    const answered = Object.values(AppState.answers).filter(value => String(value == null ? '' : value).trim().length > 0).length;
+    const answered = Object.keys(AppState.answers).length;
     const flagged = Object.keys(AppState.flaggedQuestions).length;
     const progress = total > 0 ? Math.round((answered / total) * 100) : 0;
     const unanswered = total - answered;
@@ -3166,11 +2995,8 @@ function updateExamStats() {
         DOM.statsFlagged.style.color = flagged > 0 ? '#d97706' : '#94a3b8';
     }
     if (DOM.statsFace) {
-        const faceState = AppState.faceDetectionState || 'unknown';
-        const faceLabels = { visible: '✅ OK', missing: '❌ Missing', unknown: 'Checking…', multiple: '⚠ Multiple' };
-        const faceColors = { visible: '#16835a', missing: '#dc2626', unknown: '#b7791f', multiple: '#b7791f' };
-        DOM.statsFace.textContent = AppState.isExamPaused ? '⛔ Paused' : (faceLabels[faceState] || 'Checking…');
-        DOM.statsFace.style.color = AppState.isExamPaused ? '#dc2626' : (faceColors[faceState] || '#b7791f');
+        DOM.statsFace.textContent = AppState.isExamPaused ? '⛔ Paused' : '✅ OK';
+        DOM.statsFace.style.color = AppState.isExamPaused ? '#DC2626' : '#38A169';
     }
     if (DOM.statsProgress) {
         DOM.statsProgress.textContent = progress + '%';
@@ -3654,46 +3480,6 @@ function syncPendingAnswers() {
 }
 
 
-// A previous request may have reached the database even when the client lost
-// the response. Confirm the attempt row before asking the student to submit again.
-async function getConfirmedSubmittedAttempt() {
-    if (!AppState.attemptId || !AppState.studentId || !AppState.examId) return null;
-    const { data, error } = await sb.from('exam_attempts')
-        .select('id,status,submitted_at')
-        .eq('id', AppState.attemptId)
-        .eq('student_id', AppState.studentId)
-        .eq('exam_id', parseInt(AppState.examId, 10))
-        .maybeSingle();
-    if (error) throw error;
-    if (!data) return null;
-    const status = String(data.status || '').trim().toUpperCase();
-    return data.submitted_at || ['SUBMITTED', 'COMPLETED', 'GRADED'].includes(status) ? data : null;
-}
-
-// Finish the desktop exit path when the server has already committed the attempt.
-// Never re-run grading or overwrite a completed attempt merely to close CN-SEB.
-async function finishAlreadySubmittedAttempt() {
-    AppState.isSubmitting = true;
-    AppState.isExamActive = false;
-    ['timerInterval', 'countdownInterval', 'saveProgressInterval', 'snapshotInterval',
-     'questionTimerInterval', 'heartbeatInterval'].forEach(name => {
-        if (AppState[name]) { clearInterval(AppState[name]); AppState[name] = null; }
-    });
-    if (AppState.inactivityTimer) { clearTimeout(AppState.inactivityTimer); AppState.inactivityTimer = null; }
-    if (window.CNSEB && typeof window.CNSEB.clearEncryptedDraft === 'function') {
-        try {
-            await window.CNSEB.clearEncryptedDraft({
-                examId: String(AppState.examId), studentId: String(AppState.studentId),
-                attemptId: String(AppState.attemptId)
-            });
-        } catch (error) { console.warn('[CN-SEB] Submitted draft cleanup deferred:', error); }
-    }
-    if (CONFIG.CLEANUP_ON_COMPLETE) cleanupExamData();
-    if (DOM.submissionProgress) DOM.submissionProgress.classList.remove('active');
-    showCompletionCertificate();
-    document.dispatchEvent(new Event('cnseb:exam-submission-complete'));
-}
-
 // ============================================================
 // EXECUTE SUBMISSION
 // ============================================================
@@ -3702,36 +3488,9 @@ async function executeSubmissionWithLoading() {
         console.log('⚠️ Submission already in progress, skipping...');
         return;
     }
-
-    // Reconcile with the authoritative attempt row BEFORE sending another
-    // submission RPC. CN-SEB exit can be clicked after the exam was already
-    // submitted (including when the RPC response was lost or the UI stayed open).
-    // A confirmed submission is a successful exit, never a second submission.
-    try {
-        const alreadySubmitted = await getConfirmedSubmittedAttempt();
-        if (alreadySubmitted) {
-            console.info('[CN-SEB] Server already marks this attempt submitted; skipping duplicate submission RPC.');
-            await finishAlreadySubmittedAttempt();
-            return;
-        }
-    } catch (preflightError) {
-        console.warn('[CN-SEB] Could not preflight submission status; continuing with guarded submission:', preflightError);
-    }
-
+    
     if (!AppState.isExamActive) {
-        try {
-            const submittedAttempt = await getConfirmedSubmittedAttempt();
-            if (submittedAttempt) {
-                console.info('[CN-SEB] Attempt was already submitted on the server; completing exit without resubmitting.');
-                await finishAlreadySubmittedAttempt();
-                return;
-            }
-        } catch (statusError) {
-            console.warn('[CN-SEB] Could not verify the previous submission state:', statusError);
-        }
-        console.warn('[CN-SEB] Exam is not active and no submitted attempt was confirmed.');
-        document.dispatchEvent(new Event('cnseb:exam-submission-failed'));
-        showToast('Could not verify the exam submission. Your attempt has not been resubmitted; contact the examination administrator if it already appears as submitted.', 'warning', 10000);
+        console.log('⚠️ Exam not active, skipping submission...');
         return;
     }
     
@@ -3834,53 +3593,33 @@ async function executeSubmissionWithLoading() {
         await new Promise(r => setTimeout(r, 1000));
 
         if (DOM.submissionProgress) DOM.submissionProgress.classList.remove('active');
-        AppState.submissionRetryCount = 0;
         showCompletionCertificate();
         document.dispatchEvent(new Event('cnseb:exam-submission-complete'));
 
     } catch (error) {
         console.error('❌ Submission error:', error);
-        // A lost response may still mean the server committed successfully.
-        try {
-            const submittedAttempt = await getConfirmedSubmittedAttempt();
-            if (submittedAttempt) {
-                console.info('[CN-SEB] Server confirms this attempt is already submitted; treating the exit as successful.');
-                await finishAlreadySubmittedAttempt();
-                return;
-            }
-        } catch (statusError) {
-            console.warn('[CN-SEB] Could not reconcile submission state after error:', statusError);
-        }
         document.dispatchEvent(new Event('cnseb:exam-submission-failed'));
         if (DOM.submissionProgress) DOM.submissionProgress.classList.remove('active');
-        AppState.submissionRetryCount = Number(AppState.submissionRetryCount || 0) + 1;
-        if (AppState.submissionRetryCount <= 1) {
-            // Retry one time automatically while the live heartbeat remains valid.
-            AppState.isExamActive = true;
-            AppState.examStarted = true;
-            AppState.isSubmitting = false;
-            if (DOM.submitBtn) { DOM.submitBtn.disabled = true; DOM.submitBtn.classList.remove('submitting'); }
-            if (DOM.submitText) DOM.submitText.textContent = 'Retrying submission automatically...';
-            if (DOM.submitSpinner) DOM.submitSpinner.style.display = 'inline';
-            showToast('Submission did not complete. Your saved answers are safe. Campus Nexus is retrying automatically.', 'warning', 9000);
-            const retryNumber = AppState.submissionRetryCount;
-            setTimeout(() => {
-                if (AppState.submissionRetryCount === retryNumber) executeSubmissionWithLoading();
-            }, 5000);
-            return;
+        showToast('❌ Submission failed: ' + (error && error.message ? error.message : 'Please try again or contact the academic office.'), 'error', 9000);
+
+        if (DOM.submitBtn) {
+            DOM.submitBtn.disabled = false;
+            DOM.submitBtn.classList.remove('submitting');
         }
-        // After the automatic retry also fails, stop the heartbeat. The server
-        // cron will close this inactive attempt after 5 minutes and retain drafts
-        // so the lecturer can choose Retake (preserve) or Reset (clear).
-        if (AppState.heartbeatInterval) { clearInterval(AppState.heartbeatInterval); AppState.heartbeatInterval = null; }
-        AppState.isExamActive = false;
-        AppState.examStarted = false;
-        AppState.isSubmitting = false;
-        if (DOM.submitBtn) { DOM.submitBtn.disabled = true; DOM.submitBtn.classList.remove('submitting'); DOM.submitBtn.style.display = ''; }
-        if (DOM.submitText) DOM.submitText.textContent = 'Submission pending — lecturer action required';
+        if (DOM.submitText) DOM.submitText.textContent = 'Submit Exam';
         if (DOM.submitSpinner) DOM.submitSpinner.style.display = 'none';
-        showToast('Submission is still unavailable. Your saved answers have been preserved. This attempt will be automatically closed after 5 minutes without a heartbeat and will appear on the lecturer dashboard with Retake and Reset options.', 'warning', 15000);
-        console.warn('[Exam Submission] Automatic retry exhausted; awaiting server-side stale-attempt closure.');
+        // Keep the current attempt available for a controlled retry.
+        AppState.isExamActive = true;
+        AppState.examStarted = true;
+        AppState.isSubmitting = false;
+        if (DOM.submitBtn) DOM.submitBtn.style.display = '';
+        try {
+            if (!isExamFullscreen()) {
+                await enterSecureFullscreen();
+            }
+        } catch (retryFsError) {
+            console.warn('Could not restore fullscreen for retry:', retryFsError);
+        }
     }
 }
 
@@ -4024,15 +3763,6 @@ function updateSubmissionProgress(message) {
 
 
 function cleanupExamData() {
-    // Stop all administrator camera peers and the signaling channel as soon
-    // as the attempt is completed; historical snapshots remain untouched.
-    try { closeNchsmWebRTCSignaling(); } catch (error) {
-        console.warn('Could not close live camera signaling during exam cleanup:', error);
-    }
-    if (typeof nchsmWebRTCRecoveryTimer !== 'undefined' && nchsmWebRTCRecoveryTimer) {
-        clearTimeout(nchsmWebRTCRecoveryTimer);
-        nchsmWebRTCRecoveryTimer = null;
-    }
     sessionStorage.removeItem(CONFIG.EXAM_SESSION_KEY);
     sessionStorage.removeItem('examInProgress');
     sessionStorage.removeItem('examId');
@@ -4138,53 +3868,13 @@ async function saveAllAnswersToDatabase() {
 }
 async function calculateAndSaveGrade() {
     if (!AppState.attemptId) throw new Error('No active exam attempt');
-    // Reconcile device memory with durable server drafts immediately before
-    // grading. A successful draft save must never be omitted from the final
-    // submission payload just because the in-memory UI state was stale.
-    if (!AppState.sessionToken || !AppState.sessionClaimed || AppState.sessionLost) {
-        throw new Error('The active exam session cannot be verified. Answers have been preserved; reconnect before submitting.');
-    }
-    if (navigator.onLine) {
-        const { data: serverDrafts, error: draftError } = await sb.rpc('get_exam_attempt_answer_drafts', {
-            p_attempt_id: AppState.attemptId,
-            p_exam_id: parseInt(AppState.examId, 10),
-            p_session_token: AppState.sessionToken
-        });
-        if (draftError) throw new Error('Could not reconcile saved answers before grading: ' + draftError.message);
-        for (const [questionId, draft] of Object.entries(serverDrafts || {})) {
-            const answer = draft && draft.answer != null ? String(draft.answer) : '';
-            if (answer.trim()) AppState.answers[String(questionId)] = answer;
-        }
-    }
-
-    // Persist every answer currently held by the exam UI, then reconcile once
-    // more so the grading RPC receives the union of UI answers and server drafts.
-    if (navigator.onLine) {
-        const flushed = await flushAnswerDraftsToServer();
-        if (!flushed) throw new Error('Some answers have not reached Campus Nexus yet. Please retry submission; do not close the exam.');
-        const { data: confirmedDrafts, error: confirmError } = await sb.rpc('get_exam_attempt_answer_drafts', {
-            p_attempt_id: AppState.attemptId,
-            p_exam_id: parseInt(AppState.examId, 10),
-            p_session_token: AppState.sessionToken
-        });
-        if (confirmError) throw new Error('Could not verify saved answers before grading: ' + confirmError.message);
-        for (const [questionId, draft] of Object.entries(confirmedDrafts || {})) {
-            const answer = draft && draft.answer != null ? String(draft.answer) : '';
-            if (answer.trim()) AppState.answers[String(questionId)] = answer;
-        }
-    }
-
     // Submission deliberately does not query student_unit_registrations or
-    // lecturer allocations. Server-side checks still enforce identity,
-    // institution match and ownership of this in-progress attempt.
+    // lecturer allocations. Server-side checks still enforce the student's
+    // identity, institution match and ownership of this in-progress attempt.
     const answers = {};
     Object.entries(AppState.answers || {}).forEach(([questionId, answer]) => {
-        const normalized = answer == null ? '' : String(answer);
-        if (normalized.trim()) answers[String(questionId)] = normalized;
+        answers[String(questionId)] = answer == null ? '' : String(answer);
     });
-    if (!Object.keys(answers).length) {
-        throw new Error('No saved answers were found. Submission is paused to prevent an accidental zero-score result.');
-    }
 
     const submitArgs = {
         p_student_id: AppState.studentId,
@@ -4529,13 +4219,23 @@ function startFullscreenExitWarning() {
 }
 
 function handleWindowBlur() {
-    // Window blur is not reliable evidence of a tab switch. Browsers fire it
-    // for permission prompts, mobile notifications, camera dialogs and focus
-    // moving between controls. Persist/count only the deduplicated
-    // document.visibilitychange event in handleVisibilityChange().
+    // A blur can be caused by mobile notifications, permission prompts,
+    // incoming calls or browser chrome. Visibility changes are tracked
+    // separately so one interruption is never counted twice.
     if (!AppState.isExamActive || AppState.isExamPaused || AppState.isSubmitting) return;
+    AppState.blurCount = (AppState.blurCount || 0) + 1;
     AppState.pendingFocusReturnNotice = true;
-    console.info('ℹ️ Exam window lost focus; waiting for document visibility state.');
+    const now = Date.now();
+    if (!AppState.lastFocusWarningAt || now - AppState.lastFocusWarningAt > CONFIG.VIOLATION_COOLDOWN) {
+        AppState.lastFocusWarningAt = now;
+        showToast('⚠️ Keep the examination window active. Do not minimize or switch away from the exam.', 'warning', 5000);
+    }
+    console.info('ℹ️ Exam window lost focus; awaiting visibility state.');
+    logProctoringEvent(
+        'window_blur',
+        'Window focus lost. No violation counted until document visibility confirms a tab switch.',
+        'info'
+    );
 }
 
 function handleWindowFocus() {
@@ -4843,11 +4543,7 @@ function resetInactivityTimer() {
 async function captureSnapshot() {
     const video = document.getElementById('face-video');
     if (!video || !video.srcObject || video.paused || video.ended) return;
-    if (AppState.snapshotInFlight || Date.now() - (AppState.lastSnapshotAt || 0) < 10000) return;
-    AppState.snapshotInFlight = true;
-    AppState.lastSnapshotAt = Date.now();
 
-    try {
     const canvas = document.createElement('canvas');
     canvas.width = 320;
     canvas.height = 240;
@@ -4877,13 +4573,10 @@ async function captureSnapshot() {
     const examName = AppState.examData ? AppState.examData.exam_name || AppState.examData.title || 'Exam' : 'Exam';
 
     let snapshotUrl = null;
-    let snapshotFilePath = null;
     try {
         const response = await fetch(base64Image);
         const blob = await response.blob();
-        // Storage RLS scopes each candidate to their own top-level folder.
-        // Keep the bucket private; lecturers receive short-lived signed URLs.
-        const fileName = `${AppState.studentId}/snapshots/${AppState.examId}/${Date.now()}.jpg`;
+        const fileName = `snapshots/${AppState.studentId}/${AppState.examId}/${Date.now()}.jpg`;
 
         const { error } = await sb.storage
             .from('proctoring')
@@ -4893,19 +4586,13 @@ async function captureSnapshot() {
                 upsert: false
             });
 
-        if (error) {
-            console.warn('[Proctoring] Snapshot upload failed:', error.message);
-        } else {
-            snapshotFilePath = fileName;
-            const { data: signedData, error: signedError } = await sb.storage
+        if (!error) {
+            const urlData = sb.storage
                 .from('proctoring')
-                .createSignedUrl(fileName, 60 * 60);
-            if (signedError) console.warn('[Proctoring] Snapshot signing failed:', signedError.message);
-            else snapshotUrl = signedData?.signedUrl || null;
+                .getPublicUrl(fileName);
+            snapshotUrl = urlData.publicUrl;
         }
-    } catch (uploadError) {
-        console.warn('[Proctoring] Snapshot capture/upload failed:', uploadError?.message || uploadError);
-    }
+    } catch (uploadError) {}
 
     try {
         const { error } = await sb.from('exam_proctoring_logs').insert({
@@ -4920,59 +4607,51 @@ async function captureSnapshot() {
             severity: eventType === 'multiple_faces_detected' ? 'critical' :
                 eventType === 'face_missing' ? 'warning' : 'info',
             snapshot_url: snapshotUrl,
-            file_path: snapshotFilePath,
             timestamp: new Date().toISOString(),
             is_read: false,
             device_info: navigator.userAgent,
+            ip_address: await getIPAddress()
         });
     } catch (e) {}
-    } finally {
-        AppState.snapshotInFlight = false;
-    }
 }
 
-// Evidence snapshots are event-driven, not periodic. This avoids generating
-// continuous Storage uploads and RLS-denied "face_detected" rows for every
-// active candidate. Violations, pauses, auto-submission and final submission
-// still capture evidence.
 function startSnapshotCapture() {
     if (AppState.snapshotInterval) clearInterval(AppState.snapshotInterval);
-    AppState.snapshotInterval = null;
+    AppState.snapshotInterval = setInterval(() => {
+        if (AppState.isExamActive && !AppState.isExamPaused) captureSnapshot();
+    }, CONFIG.SNAPSHOT_INTERVAL);
 }
 
 // ============================================================
 // HEARTBEAT
 // ============================================================
 async function sendHeartbeat() {
-    if (!AppState.isExamActive || AppState.heartbeatInFlight) return;
-    AppState.heartbeatInFlight = true;
+    if (!AppState.isExamActive) return;
 
+    // ------------------------------------------------------------
+    // PRIMARY SESSION LOCK HEARTBEAT
+    // ------------------------------------------------------------
+    // This is the authoritative heartbeat for the one-tab/device lock.
+    // If the RPC returns false, the server says this tab no longer owns
+    // the exam session and the exam is immediately locked.
+    await sendLiveExamSessionHeartbeat();
+
+    if (AppState.sessionLost) return;
+
+    // ------------------------------------------------------------
+    // EXISTING PROCTORING / PROGRESS HEARTBEAT
+    // ------------------------------------------------------------
     try {
-        // Keep the authoritative single-session lock heartbeat at 15 seconds.
-        // Never allow slow network responses to stack overlapping RPC calls.
-        await sendLiveExamSessionHeartbeat();
-        if (AppState.sessionLost) return;
-
-        // Progress/resume telemetry changes much less frequently than the
-        // session lock. Persist it once per minute instead of every 15 seconds.
-        AppState.progressHeartbeatCounter = (AppState.progressHeartbeatCounter || 0) + 1;
-        if (AppState.progressHeartbeatCounter % 4 !== 0) return;
-
         await sb.from('exam_heartbeats').insert({
             student_id: AppState.studentId,
             exam_id: parseInt(AppState.examId),
-            institution_id: AppState.institutionId || AppState.examData?.institution_id || null,
             current_question: AppState.currentIndex + 1,
             answered_count: Object.keys(AppState.answers).length,
             total_questions: AppState.questions.length,
             face_detected: !AppState.isExamPaused,
             timestamp: new Date().toISOString()
         });
-    } catch (e) {
-        console.warn('Exam heartbeat could not be persisted:', e?.message || e);
-    } finally {
-        AppState.heartbeatInFlight = false;
-    }
+    } catch (e) {}
 }
 
 // ============================================================
@@ -5002,60 +4681,51 @@ async function checkAttendanceBeforeSubmit() {
 async function markExamAttendance(status) {
     try {
         const today = new Date().toDateString();
-        const now = new Date().toISOString();
-        const studentName = AppState.studentProfile ? AppState.studentProfile.full_name || 'Unknown' : 'Unknown';
-        const studentReg = AppState.studentProfile ? AppState.studentProfile.student_id || 'N/A' : 'N/A';
-
-        // Insert once using the table's unique (student_id, exam_id, date)
-        // key. ON CONFLICT DO NOTHING prevents simultaneous tabs/retries
-        // from producing duplicate-key 500 errors.
-        const { data: inserted, error: insertError } = await sb
+        
+        const { data: existing, error: checkError } = await sb
             .from('exam_attendance')
-            .upsert({
-                student_id: AppState.studentId,
-                exam_id: parseInt(AppState.examId),
-                student_name: studentName,
-                student_reg_number: studentReg,
-                status,
-                date: today,
-                sign_in_time: now,
-                submission_time: status === 'completed' ? now : null
-            }, {
-                onConflict: 'student_id,exam_id,date',
-                ignoreDuplicates: true
-            })
-            .select('id')
-            .maybeSingle();
-
-        if (insertError) throw insertError;
-        if (inserted?.id) return inserted.id;
-
-        // The row already existed. Preserve its original sign-in time while
-        // updating the status without racing a second INSERT.
-        const { data: existing, error: readError } = await sb
-            .from('exam_attendance')
-            .select('id,submission_time')
+            .select('*')
             .eq('student_id', AppState.studentId)
             .eq('exam_id', parseInt(AppState.examId))
             .eq('date', today)
-            .maybeSingle();
+            .single();
 
-        if (readError) throw readError;
-        if (!existing?.id) throw new Error('Attendance row could not be retrieved after conflict-safe upsert.');
+        const studentName = AppState.studentProfile ? AppState.studentProfile.full_name || 'Unknown' : 'Unknown';
+        const studentReg = AppState.studentProfile ? AppState.studentProfile.student_id || 'N/A' : 'N/A';
 
-        const { error: updateError } = await sb
-            .from('exam_attendance')
-            .update({
-                status,
-                submission_time: status === 'completed' ? now : existing.submission_time,
-                updated_at: now
-            })
-            .eq('id', existing.id);
+        if (existing) {
+            const { error: updateError } = await sb
+                .from('exam_attendance')
+                .update({
+                    status: status,
+                    submission_time: status === 'completed' ? new Date().toISOString() : existing.submission_time,
+                    updated_at: new Date().toISOString()
+                })
+                .eq('id', existing.id);
 
-        if (updateError) throw updateError;
-        return existing.id;
+            if (updateError) throw updateError;
+            return existing.id;
+        } else {
+            const { data: newRecord, error: insertError } = await sb
+                .from('exam_attendance')
+                .insert({
+                    student_id: AppState.studentId,
+                    exam_id: parseInt(AppState.examId),
+                    student_name: studentName,
+                    student_reg_number: studentReg,
+                    status: status,
+                    date: today,
+                    sign_in_time: new Date().toISOString(),
+                    submission_time: status === 'completed' ? new Date().toISOString() : null
+                })
+                .select()
+                .single();
+
+            if (insertError) throw insertError;
+            return newRecord.id;
+        }
     } catch (e) {
-        console.error('Error marking exam attendance:', e);
+        console.error('Error marking attendance:', e);
         throw e;
     }
 }
@@ -5100,7 +4770,6 @@ async function startExamFaceDetection() {
                     if (DOM.examStatusText) DOM.examStatusText.textContent = message;
                     console.log(`⚠️ Face violation ${count}/5 recovery opportunities`);
                     logProctoringEvent('face_violation', `Violation ${count}/5 recovery opportunities: ${message}`, 'warning');
-                    void captureSnapshot();
                 },
                 onPause: (reason, timer) => {
                     const overlay = DOM.faceBlockOverlay;
@@ -5124,7 +4793,6 @@ async function startExamFaceDetection() {
                     DOM.cameraContainer.classList.remove('face-verified');
                     AppState.isExamPaused = true;
                     logProctoringEvent('exam_paused', `Exam paused: ${reason}`, 'warning');
-                    void captureSnapshot();
                 },
                 onResume: () => {
                     const overlay = DOM.faceBlockOverlay;
@@ -5156,7 +4824,6 @@ async function startExamFaceDetection() {
                         if (DOM.faceRecoveryCountdown) DOM.faceRecoveryCountdown.textContent = '0';
                     }
                     logProctoringEvent('auto_submit', 'Auto-submitted due to face violations', 'critical');
-                    void captureSnapshot();
                     setTimeout(() => executeSubmissionWithLoading(), 1000);
                 }
             });
@@ -5168,15 +4835,14 @@ async function startExamFaceDetection() {
             AppState.secureProctor.startDetection(video, canvas);
         }
         
-        setExamFaceIndicator('unknown', 'Checking face…');
-        updateCameraStatus('warning', '🔎 Confirming face detection…', 'Checking…');
+        updateCameraStatus('good', '✅ Face detection active', 'Detecting...');
         if (DOM.proctoringStatusText) {
             DOM.proctoringStatusText.textContent = 'Active';
             DOM.proctoringStatusText.className = 'status-value active';
         }
         if (DOM.statsFace) {
-            DOM.statsFace.textContent = 'Checking…';
-            DOM.statsFace.style.color = '#b7791f';
+            DOM.statsFace.textContent = '✅ OK';
+            DOM.statsFace.style.color = '#38A169';
         }
         
         console.log('✅ Face detection started');
@@ -5186,29 +4852,6 @@ async function startExamFaceDetection() {
         updateCameraStatus('danger', '❌ Face detection unavailable', '0 faces');
         logProctoringEvent('face_detection_error', 'Face detection failed to start', 'critical');
     }
-}
-
-function setExamFaceIndicator(state, label) {
-    const visible = state === 'visible' || state === 'multiple';
-    const unknown = state === 'unknown';
-    AppState.faceDetectionState = state;
-    AppState.faceDetectionLabel = label || (visible ? 'Face visible' : unknown ? 'Checking face' : 'Face not visible');
-    if (DOM.statsFace) {
-        const labels = { visible: '✅ OK', missing: '❌ Missing', unknown: 'Checking…', multiple: '⚠ Multiple' };
-        const colors = { visible: '#16835a', missing: '#dc2626', unknown: '#b7791f', multiple: '#b7791f' };
-        DOM.statsFace.textContent = AppState.isExamPaused ? '⛔ Paused' : (labels[state] || 'Checking…');
-        DOM.statsFace.style.color = AppState.isExamPaused ? '#dc2626' : (colors[state] || '#b7791f');
-    }
-    ['cnFaceIndicatorLobby', 'cnFaceIndicatorLive'].forEach(id => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        el.classList.toggle('face-visible', visible);
-        el.classList.toggle('face-missing', !visible && !unknown);
-        el.classList.toggle('face-unknown', unknown);
-        const text = el.querySelector('.cn-face-label');
-        if (text) text.textContent = label || (visible ? 'Face visible' : unknown ? 'Checking face' : 'Face not visible');
-        el.setAttribute('aria-label', label || (visible ? 'Face visible' : unknown ? 'Checking face' : 'Face not visible'));
-    });
 }
 
 function updateCameraStatus(status, text, faceCount) {
@@ -5239,8 +4882,6 @@ class SecureFaceProctor {
         };
         this.state = {
             consecutiveLost: 0,
-            consecutiveMissingFrames: 0,
-            lastFaceSeenAt: 0,
             detectionErrors: 0,
             headTurnStartedAt: 0,
             cameraRecoveryShown: false,
@@ -5258,10 +4899,6 @@ class SecureFaceProctor {
             remainingTime: 0,
             lastViolationTime: 0,
             multipleFacesStartTime: 0,
-            secondaryFaceCenter: null,
-            secondaryFaceStableSince: 0,
-            secondaryFaceStableFrames: 0,
-            renderFaceBoxes: {},
         };
         this.video = null;
         this.canvas = null;
@@ -5276,9 +4913,8 @@ class SecureFaceProctor {
 
         // Keep a visible, non-interactive identity watermark over the exam page.
         addExamScreenWatermark(this.examId, this.studentId);
-        // Optional COCO-SSD phone detection is disabled here. Loading a second
-        // TensorFlow runtime after face-api can replace shared TF globals and break
-        // face inference (face-api.min.js: TypeError: n is not a function).
+        // Load phone detector independently so a CDN/model failure cannot stop face proctoring.
+        this.startPhoneDetection();
 
         this.video.setAttribute('playsinline', 'true');
         this.video.setAttribute('autoplay', 'true');
@@ -5328,46 +4964,15 @@ class SecureFaceProctor {
                     if (this.state.detectionErrors >= 8) this.showCameraRecoveryState('Camera is not providing a live video feed. Please retry the camera.');
                     return;
                 }
-                // The pre-exam check verifies DOM.cameraVideo. Keep using that exact
-                // verified video element for live inference where possible; the exam
-                // preview (face-video) is a second element attached to the same stream
-                // and can report a different readiness state during the lobby transition.
-                const verifiedVideo = DOM.cameraVideo;
-                const primaryInput = verifiedVideo && verifiedVideo.srcObject &&
-                    verifiedVideo.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA &&
-                    verifiedVideo.videoWidth > 0 && verifiedVideo.videoHeight > 0
-                    ? verifiedVideo : this.video;
-
-                let detections = await fastDetectFace(primaryInput);
-                // If the verified lobby element is temporarily unavailable, retry
-                // against the visible live-proctor preview before recording a miss.
-                if (Array.isArray(detections) && detections.length === 0 && primaryInput !== this.video) {
-                    detections = await fastDetectFace(this.video);
-                }
+                const detections = await fastDetectFace(this.video);
                 if (!detections) {
-                    // Model/inference errors are not evidence that the student left
-                    // the camera. Never turn a failed inference frame into a face-loss
-                    // violation; retry quietly and only show recovery after repeated faults.
                     this.state.detectionErrors++;
-                    if (this.state.detectionErrors === 1) {
-                        console.warn('[Campus Nexus Proctor] Inference unavailable; camera diagnostics:', {
-                            source: primaryInput === verifiedVideo ? 'verified-lobby-camera' : 'live-preview',
-                            readyState: primaryInput?.readyState,
-                            videoWidth: primaryInput?.videoWidth,
-                            videoHeight: primaryInput?.videoHeight,
-                            streamActive: !!primaryInput?.srcObject,
-                            tracks: primaryInput?.srcObject?.getVideoTracks?.().map(track => ({
-                                readyState: track.readyState, enabled: track.enabled, muted: track.muted
-                            }))
-                        });
-                    }
-                    if (this.state.detectionErrors >= 20) this.showCameraRecoveryState('Face detection is temporarily unavailable. Please retry the camera.');
+                    if (this.state.detectionErrors >= 8) this.showCameraRecoveryState('Face detection is temporarily unavailable. Please retry the camera.');
                     return;
                 }
                 this.state.detectionErrors = 0;
-                const relevantFaces = this.filterExamFaces(detections);
-                this.drawDetections(relevantFaces);
-                this.handleDetectionResult(relevantFaces.length, relevantFaces);
+                this.drawDetections(detections);
+                this.handleDetectionResult(detections.length, detections);
             } catch (error) {
                 this.state.detectionErrors++;
                 console.warn('Face detection frame error:', error);
@@ -5465,170 +5070,47 @@ class SecureFaceProctor {
         AppState.isExamPaused = true;
     }
 
-    // A second face counts only when it is reasonably close to the candidate's
-    // apparent size AND remains in one place. A person walking behind the
-    // candidate therefore does not trigger a multiple-face warning.
-    filterExamFaces(detections) {
-        if (!Array.isArray(detections) || !detections.length) {
-            this.state.secondaryFaceCenter = null;
-            this.state.secondaryFaceStableSince = 0;
-            this.state.secondaryFaceStableFrames = 0;
-            return [];
-        }
-
-        const dimensions = {
-            width: Number(this.video?.videoWidth || 480),
-            height: Number(this.video?.videoHeight || 360)
-        };
-        const getBox = det => det && (det.box || det.detection?.box);
-        const areaOf = det => {
-            const b = getBox(det);
-            return b ? Math.max(0, Number(b.width) || 0) * Math.max(0, Number(b.height) || 0) : 0;
-        };
-        const ordered = [...detections].filter(det => {
-            const b = getBox(det);
-            return b && Number(b.width) > 0 && Number(b.height) > 0;
-        }).sort((a, b) => areaOf(b) - areaOf(a));
-        if (!ordered.length) return [];
-
-        const primary = ordered[0];
-        const primaryBox = getBox(primary);
-        const primaryArea = areaOf(primary);
-        const candidates = ordered.slice(1).filter(det => {
-            const b = getBox(det);
-            const ratio = areaOf(det) / Math.max(1, primaryArea);
-            const widthRatio = Number(b.width) / Math.max(1, Number(primaryBox.width));
-            const heightRatio = Number(b.height) / Math.max(1, Number(primaryBox.height));
-            const cx = (Number(b.x) + Number(b.width) / 2) / dimensions.width;
-            const cy = (Number(b.y) + Number(b.height) / 2) / dimensions.height;
-            return ratio >= 0.30 && widthRatio >= 0.55 && heightRatio >= 0.55 &&
-                cx >= 0.08 && cx <= 0.92 && cy >= 0.05 && cy <= 0.95;
-        });
-
-        if (!candidates.length) {
-            this.state.secondaryFaceCenter = null;
-            this.state.secondaryFaceStableSince = 0;
-            this.state.secondaryFaceStableFrames = 0;
-            return [primary];
-        }
-
-        const prior = this.state.secondaryFaceCenter;
-        const candidate = candidates.sort((a, b) => {
-            if (!prior) return areaOf(b) - areaOf(a);
-            const center = det => {
-                const box = getBox(det);
-                return { x: (Number(box.x) + Number(box.width) / 2) / dimensions.width,
-                         y: (Number(box.y) + Number(box.height) / 2) / dimensions.height };
-            };
-            const ca = center(a), cb = center(b);
-            return Math.hypot(ca.x - prior.x, ca.y - prior.y) -
-                   Math.hypot(cb.x - prior.x, cb.y - prior.y);
-        })[0];
-
-        const box = getBox(candidate);
-        const center = {
-            x: (Number(box.x) + Number(box.width) / 2) / dimensions.width,
-            y: (Number(box.y) + Number(box.height) / 2) / dimensions.height
-        };
-        const movement = prior ? Math.hypot(center.x - prior.x, center.y - prior.y) : Infinity;
-        const now = Date.now();
-
-        // Allow normal detector jitter, but restart the persistence window when
-        // the secondary face moves across the frame (typical of a passer-by).
-        if (!prior || movement > 0.045) {
-            this.state.secondaryFaceStableSince = now;
-            this.state.secondaryFaceStableFrames = 1;
-        } else {
-            this.state.secondaryFaceStableFrames = (this.state.secondaryFaceStableFrames || 0) + 1;
-        }
-        this.state.secondaryFaceCenter = center;
-
-        const stableFor = now - Number(this.state.secondaryFaceStableSince || now);
-        const confirmed = stableFor >= 6000 && this.state.secondaryFaceStableFrames >= 7;
-        return confirmed ? [primary, candidate] : [primary];
-    }
-
     drawDetections(detections) {
-        if (!this.ctx || !this.canvas) return;
+        if (!this.ctx) return;
         const ctx = this.ctx;
-        const canvas = this.canvas;
-        const canvasWidth = canvas.width || 320;
-        const canvasHeight = canvas.height || 240;
-        ctx.clearRect(0, 0, canvasWidth, canvasHeight);
-
-        if (!Array.isArray(detections) || detections.length === 0) {
-            this.state.renderFaceBoxes = {};
-            return;
-        }
-
-        // Face-api boxes are measured against the original camera frame. Map
-        // them to the actual overlay canvas rather than assuming a 50% scale.
-        const sourceWidth = Number(this.video?.videoWidth || 640);
-        const sourceHeight = Number(this.video?.videoHeight || 480);
-        const scaleX = canvasWidth / sourceWidth;
-        const scaleY = canvasHeight / sourceHeight;
-        const previous = this.state.renderFaceBoxes || {};
-        const next = {};
-
-        detections.slice(0, 2).forEach((det, index) => {
+        ctx.clearRect(0, 0, 320, 240);
+        
+        if (!detections || detections.length === 0) return;
+        
+        detections.forEach((det) => {
             const box = det && (det.box || det.detection?.box);
-            if (!box || ![box.x, box.y, box.width, box.height].every(value => Number.isFinite(Number(value)))) return;
-
-            const key = index === 0 ? 'primary' : 'secondary';
-            const raw = {
-                x: Number(box.x) * scaleX,
-                y: Number(box.y) * scaleY,
-                width: Number(box.width) * scaleX,
-                height: Number(box.height) * scaleY
-            };
-            const prior = previous[key];
-            // Light exponential smoothing removes detector jitter while
-            // allowing the box to follow normal head movement responsively.
-            const jump = prior ? Math.hypot(raw.x - prior.x, raw.y - prior.y) : Infinity;
-            const smoothed = prior && jump < Math.max(canvasWidth, canvasHeight) * 0.22
-                ? {
-                    x: prior.x * 0.62 + raw.x * 0.38,
-                    y: prior.y * 0.62 + raw.y * 0.38,
-                    width: prior.width * 0.62 + raw.width * 0.38,
-                    height: prior.height * 0.62 + raw.height * 0.38
-                }
-                : raw;
-            next[key] = smoothed;
-
-            const isPrimary = index === 0;
-            const color = isPrimary ? '#16A34A' : '#DC2626';
-            const label = isPrimary ? 'YOU' : 'SECOND PERSON';
-            ctx.save();
+            if (!box || !Number.isFinite(Number(box.x)) || !Number.isFinite(Number(box.y)) ||
+                !Number.isFinite(Number(box.width)) || !Number.isFinite(Number(box.height))) return;
+            const color = detections.length === 1 ? '#16A34A' : '#DC2626';
             ctx.strokeStyle = color;
-            ctx.lineWidth = isPrimary ? 3 : 2.5;
+            ctx.lineWidth = 2;
             ctx.shadowColor = color;
-            ctx.shadowBlur = isPrimary ? 8 : 6;
-            ctx.strokeRect(smoothed.x, smoothed.y, smoothed.width, smoothed.height);
+            ctx.shadowBlur = 10;
+            ctx.strokeRect(Number(box.x) * 0.5, Number(box.y) * 0.5, Number(box.width) * 0.5, Number(box.height) * 0.5);
             ctx.shadowBlur = 0;
-            ctx.font = 'bold 11px Arial, sans-serif';
-            const labelWidth = ctx.measureText(label).width + 12;
-            const labelY = Math.max(0, smoothed.y - 19);
-            ctx.fillStyle = color;
-            ctx.fillRect(smoothed.x, labelY, labelWidth, 17);
-            ctx.fillStyle = '#FFFFFF';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(label, smoothed.x + 6, labelY + 8.5);
-            ctx.restore();
         });
-
-        this.state.renderFaceBoxes = next;
     }
     
     handleDetectionResult(faceCount, detections = []) {
         if (this.state.isSubmitting) return;
 
         if (faceCount === 1) {
-            this.state.consecutiveMissingFrames = 0;
-            this.state.lastFaceSeenAt = Date.now();
-            setExamFaceIndicator('visible', 'Face visible');
-            // A confidently detected face counts as present. Landmark-based head
-            // pose is too sensitive to camera angle, glasses, facial movement and
-            // webcam perspective; it must not lock or penalize the candidate.
+            const pose = detections[0] && detections[0].headPose;
+            if (pose && pose.available && pose.turned) {
+                this.state.faceConfirmations = 0;
+                this.state.consecutiveLost++;
+                this.state.faceStable = false;
+                if (!this.state.headTurnStartedAt) this.state.headTurnStartedAt = Date.now();
+                const direction = {
+                    head_turned_left: 'turned left',
+                    head_turned_right: 'turned right',
+                    head_tilted_up: 'tilted up',
+                    head_tilted_down: 'looking down'
+                }[pose.reason] || 'not facing the camera';
+                updateCameraStatus('warning', `⚠️ Head ${direction}`, 'Face turned');
+                if (Date.now() - this.state.headTurnStartedAt >= 10000 || this.state.consecutiveLost >= this.config.CONSECUTIVE_LOST_LIMIT) this.handleViolation();
+                return;
+            }
             this.state.headTurnStartedAt = 0;
             this.state.lastFaceCount = 1;
             this.state.faceConfirmations = Math.min(
@@ -5651,7 +5133,6 @@ class SecureFaceProctor {
         }
 
         if (faceCount > 1) {
-            setExamFaceIndicator('multiple', 'Multiple faces detected');
             this.state.headTurnStartedAt = 0;
             this.state.lastFaceCount = faceCount;
             this.state.faceConfirmations = 0;
@@ -5668,20 +5149,10 @@ class SecureFaceProctor {
             return;
         }
 
-        // Tiny-Face-Detector can miss individual frames even while the candidate
-        // remains clearly visible. Treat short gaps as reacquisition, not absence.
-        this.state.consecutiveMissingFrames = (this.state.consecutiveMissingFrames || 0) + 1;
         this.state.headTurnStartedAt = 0;
         this.state.lastFaceCount = 0;
         this.state.faceConfirmations = 0;
         this.state.consecutiveLost++;
-        const missingGraceFrames = 4;
-        if (this.state.faceStable && this.state.consecutiveMissingFrames < missingGraceFrames) {
-            setExamFaceIndicator('unknown', 'Reacquiring face…');
-            updateCameraStatus('warning', `🔎 Reacquiring face (${this.state.consecutiveMissingFrames}/${missingGraceFrames - 1})…`, 'Checking…');
-            return;
-        }
-        setExamFaceIndicator('missing', 'Face not visible');
         this.state.faceStable = false;
         this.state.multipleFacesStartTime = 0;
         const warning = DOM.multipleFacesWarning;
@@ -5837,9 +5308,6 @@ class SecureFaceProctor {
 resumeExam() {
     if (!this.state.isPaused) return;
     if (!this.state.faceStable) return;
-    this.state.consecutiveMissingFrames = 0;
-    this.state.lastFaceSeenAt = Date.now();
-    setExamFaceIndicator('visible', 'Face visible');
     
     console.log('✅ Resuming exam...');
     
@@ -6086,18 +5554,9 @@ retryCamera() {
             this.state.headTurnStartedAt = 0;
             this.state.multipleFacesStartTime = 0;
             this.state.faceStable = true;
-            this.state.consecutiveMissingFrames = 0;
-            this.state.lastFaceSeenAt = Date.now();
             this.state.retryInProgress = false;
             this.state.lastSuccessfulCameraRetry = Date.now();
 
-            // Camera recovery replaces the MediaStream. Rebuild the student
-            // signaling channel so administrators can request a fresh stream.
-            if (AppState.isExamActive) {
-                scheduleNchsmWebRTCRecovery('camera-reconnected');
-            }
-
-            setExamFaceIndicator('visible', 'Face visible');
             this.startDetection(this.video, this.canvas);
             if (this.state.isPaused || AppState.isExamPaused) {
                 this.state.isPaused = true;
@@ -6259,10 +5718,7 @@ class StealthProctor {
             this.mediaRecorder.start(10000);
             this.recordingStartTime = new Date().toISOString();
             this.isRecording = true;
-            // The main exam heartbeat already persists resume progress and the
-            // session-lock RPC runs every 15 seconds. Avoid a second recorder
-            // heartbeat loop that duplicates database writes for each candidate.
-            this.heartbeatInterval = null;
+            this.heartbeatInterval = setInterval(() => this.sendHeartbeat(this.studentId, this.examId), 15000);
             console.info('Campus Nexus examination video recording started.');
             await logProctoringEvent('video_recording_started', 'Examination video recording started.', 'info');
             return true;
@@ -6306,7 +5762,6 @@ class StealthProctor {
             await sb.from('exam_heartbeats').insert({
                 student_id: studentId,
                 exam_id: parseInt(examId),
-                institution_id: AppState.institutionId || AppState.examData?.institution_id || null,
                 current_question: AppState.currentIndex + 1 || 0,
                 answered_count: Object.keys(AppState.answers).length || 0,
                 total_questions: AppState.questions.length || 0,
@@ -6361,6 +5816,7 @@ async function logProctoringEvent(eventType, details, severity = 'info') {
             event_type: eventType,
             details: details,
             severity: severity,
+            ip_address: await getIPAddress(),
             device_info: navigator.userAgent,
             timestamp: new Date().toISOString()
         });
@@ -6566,14 +6022,7 @@ window.nextQuestion = nextQuestion;
 // Submission
 window.submitExam = submitExam;
 document.addEventListener('cnseb:request-submit-exam', () => {
-    // Acknowledge immediately so CN-SEB knows the current exam page has a
-    // live submission handler before the asynchronous save/grade pipeline runs.
-    document.dispatchEvent(new Event('cnseb:submission-request-accepted'));
-    if (typeof submitExam === 'function') {
-        submitExam(true);
-    } else {
-        document.dispatchEvent(new Event('cnseb:exam-submission-failed'));
-    }
+    if (typeof submitExam === 'function') submitExam(true);
 });
 
 // Review & Flagging
@@ -6728,9 +6177,6 @@ nchsmWebRTCChannel = sb.channel(channelName, {
         })
         .subscribe((status) => {
             console.log('🎥 Student WebRTC signaling:', status, channelName);
-            if (['CHANNEL_ERROR', 'TIMED_OUT', 'CLOSED'].includes(status)) {
-                scheduleNchsmWebRTCRecovery('realtime-' + String(status).toLowerCase());
-            }
         });
 
     console.log('🎥 Student WebRTC signaling ready:', channelName);
@@ -6745,27 +6191,6 @@ async function createNchsmWebRTCOffer(viewerId) {
     // and media tracks the admin is already trying to receive.
     const existingPc = nchsmWebRTCPeers.get(viewerId);
     if (existingPc && !['failed', 'closed'].includes(existingPc.connectionState)) {
-        // If the original offer/answer broadcast was lost, resend the same
-        // outstanding offer on admin retry. Never create a competing peer.
-        if (!existingPc.remoteDescription &&
-            existingPc.localDescription?.type === 'offer' &&
-            nchsmWebRTCChannel) {
-            try {
-                await nchsmWebRTCChannel.send({
-                    type: 'broadcast',
-                    event: 'offer',
-                    payload: {
-                        studentId: String(AppState.studentId),
-                        examId: String(AppState.examId),
-                        viewerId,
-                        offer: existingPc.localDescription
-                    }
-                });
-                console.info('🎥 Re-sent outstanding WebRTC offer to admin:', viewerId);
-            } catch (retryError) {
-                console.warn('🎥 Could not resend outstanding WebRTC offer:', retryError);
-            }
-        }
         return;
     }
     if (nchsmWebRTCOffersInProgress.has(viewerId)) return;
@@ -6805,16 +6230,10 @@ async function createNchsmWebRTCOffer(viewerId) {
 
     pc.onconnectionstatechange = () => {
         console.log(`🎥 WebRTC viewer ${viewerId}:`, pc.connectionState);
-        if (pc.connectionState === 'failed') {
-            try { pc.restartIce(); } catch (e) {}
-            // Permit the next admin retry to create a fresh peer if ICE failed.
-            setTimeout(() => {
-                if (nchsmWebRTCPeers.get(viewerId) === pc &&
-                    ['failed', 'closed'].includes(pc.connectionState)) {
-                    try { pc.close(); } catch (e) {}
-                    nchsmWebRTCPeers.delete(viewerId);
-                }
-            }, 1800);
+        if (['failed', 'closed', 'disconnected'].includes(pc.connectionState)) {
+            if (pc.connectionState === 'failed') {
+                try { pc.restartIce(); } catch (e) {}
+            }
         }
     };
 
@@ -6860,38 +6279,6 @@ window.getLiveExamSessionStatus = function() {
         heartbeatFailures: AppState.sessionHeartbeatFailures
     };
 };
-
-// Restart the student signaling channel after the camera or network recovers.
-// A healthy channel is left alone during normal operation; recovery is debounced
-// so multiple online/visibility events cannot create competing channels.
-let nchsmWebRTCRecoveryTimer = null;
-function scheduleNchsmWebRTCRecovery(reason) {
-    if (!AppState.isExamActive || AppState.sessionLost) return;
-    const tracks = AppState.cameraStream?.getVideoTracks?.() || [];
-    if (!tracks.some(track => track.readyState === 'live' && track.enabled !== false)) {
-        console.warn('🎥 WebRTC recovery deferred; no live camera track:', reason);
-        return;
-    }
-    if (nchsmWebRTCRecoveryTimer) clearTimeout(nchsmWebRTCRecoveryTimer);
-    nchsmWebRTCRecoveryTimer = setTimeout(async () => {
-        nchsmWebRTCRecoveryTimer = null;
-        if (!AppState.isExamActive || AppState.sessionLost) return;
-        try {
-            closeNchsmWebRTCSignaling();
-            const started = await startNchsmWebRTCSignaling();
-            console.info('🎥 WebRTC recovery:', reason, started ? 'restarted' : 'not ready');
-        } catch (error) {
-            console.warn('🎥 WebRTC recovery failed:', reason, error);
-        }
-    }, 1200);
-}
-
-window.addEventListener('online', () => scheduleNchsmWebRTCRecovery('network-online'));
-document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') {
-        scheduleNchsmWebRTCRecovery('app-visible');
-    }
-});
 
 // Start signaling as soon as the exam becomes active.
 const nchsmOriginalInitExam = initExam;
