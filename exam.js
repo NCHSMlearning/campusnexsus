@@ -2251,7 +2251,7 @@ async function initExam() {
             setupBeforeUnloadHandler();
             setupInactivityTimer();
 
-            AppState.saveProgressInterval = setInterval(saveProgressLocally, CONFIG.SAVE_INTERVAL);
+            AppState.saveProgressInterval = setInterval(() => { saveProgressLocally(); flushAnswerDraftsToServer(); }, CONFIG.SAVE_INTERVAL);
             AppState.heartbeatInterval = setInterval(sendHeartbeat, CONFIG.HEARTBEAT_INTERVAL);
             startSnapshotCapture();
 
@@ -2802,6 +2802,7 @@ async function saveAnswerToDatabase(questionId, answer) {
         answerDraftTimers.delete(questionId);
         if (!navigator.onLine || !AppState.sessionClaimed || AppState.sessionLost) {
             setAnswerSyncStatus('Saved on this device · server sync pending', 'pending');
+            scheduleAnswerDraftSyncRetry();
             return;
         }
         try {
@@ -2810,8 +2811,9 @@ async function saveAnswerToDatabase(questionId, answer) {
         } catch (error) {
             console.warn('Server answer-draft sync will retry:', error);
             setAnswerSyncStatus('Saved on this device · server sync will retry', 'pending');
+            scheduleAnswerDraftSyncRetry();
         }
-    }, 1200);
+    }, 350);
     answerDraftTimers.set(questionId, timer);
     return true;
 }
