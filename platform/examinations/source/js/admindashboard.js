@@ -609,16 +609,39 @@ window.logout = async function() {
         }
     }
 
+    // Bound dashboard data requests so a stalled PostgREST/network request
+    // cannot leave the Results workspace spinning forever. Abort the underlying
+    // fetch where supported, then surface a retryable error to the administrator.
+    async function runAdminResultsQuery(query, label, timeoutMs = 25000) {
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        let timeoutId;
+        const request = controller && query && typeof query.abortSignal === 'function'
+            ? query.abortSignal(controller.signal)
+            : query;
+        const timeout = new Promise((_, reject) => {
+            timeoutId = setTimeout(() => {
+                try { controller?.abort(); } catch (_) {}
+                reject(new Error(label + ' timed out after ' + Math.round(timeoutMs / 1000) + ' seconds. Check your connection and retry.'));
+            }, timeoutMs);
+        });
+        try {
+            return await Promise.race([Promise.resolve(request), timeout]);
+        } finally {
+            clearTimeout(timeoutId);
+        }
+    }
+
     async function loadExamsMap() {
-    const { data } = await sb.from('exams').select('*');
-    if (data) { 
+    const result = await runAdminResultsQuery(
+        sb.from('exams').select('*'),
+        'Examinations lookup'
+    );
+    if (result.error) throw result.error;
+    if (result.data) {
         examsMap = {};
-        data.forEach(e => { 
-            examsMap[e.id] = {
-                ...e,
-                status: e.status || 'published'  // ✅ Default status
-            }; 
-        }); 
+        result.data.forEach(e => {
+            examsMap[e.id] = { ...e, status: e.status || 'published' };
+        });
     }
     return examsMap;
 }
@@ -777,15 +800,24 @@ window.loadStudentsWithResults = async function(options = {}) {
         // Its sentinel exam_grade is the canonical final result.
         // Older attempts/results are NOT displayed in the main table.
         // ============================================================
-        const [{ data: attempts, error: attemptsError }, { data: grades, error: gradesError }] = await Promise.all([
-            sb.from('exam_attempts')
-                .select('id, student_id, exam_id, attempt_number, status, is_retake, started_at, submitted_at, score, percentage, total_marks, updated_at')
-                .order('updated_at', { ascending: false }),
-            sb.from('exam_grades')
-                .select('*')
-                .eq('question_id', ZERO_QUESTION_ID)
-                .order('updated_at', { ascending: false })
+        if (loadingDiv && !silent) loadingDiv.textContent = 'Loading examination attempts and grades…';
+        const [attemptsResult, gradesResult] = await Promise.all([
+            runAdminResultsQuery(
+                sb.from('exam_attempts')
+                    .select('id, student_id, exam_id, attempt_number, status, is_retake, started_at, submitted_at, score, percentage, total_marks, updated_at')
+                    .order('updated_at', { ascending: false }),
+                'Student attempts'
+            ),
+            runAdminResultsQuery(
+                sb.from('exam_grades')
+                    .select('*')
+                    .eq('question_id', ZERO_QUESTION_ID)
+                    .order('updated_at', { ascending: false }),
+                'Student grades'
+            )
         ]);
+        const { data: attempts, error: attemptsError } = attemptsResult;
+        const { data: grades, error: gradesError } = gradesResult;
 
         if (attemptsError) throw attemptsError;
         if (gradesError) throw gradesError;
@@ -859,10 +891,13 @@ window.loadStudentsWithResults = async function(options = {}) {
 
         let profiles = [];
         if (studentIds.length) {
-            const { data, error } = await sb
-                .from('consolidated_user_profiles_table')
-                .select('user_id, full_name, student_id, email, program, block, intake_year')
-                .in('user_id', studentIds);
+            if (loadingDiv && !silent) loadingDiv.textContent = 'Loading student profiles…';
+            const { data, error } = await runAdminResultsQuery(
+                sb.from('consolidated_user_profiles_table')
+                    .select('user_id, full_name, student_id, email, program, block, intake_year')
+                    .in('user_id', studentIds),
+                'Student profile lookup'
+            );
             if (error) console.warn('⚠️ Profile lookup warning:', error.message);
             profiles = data || [];
         }
@@ -1053,9 +1088,24 @@ window.loadStudentsWithResults = async function(options = {}) {
     } catch (err) {
         console.error('❌ Error in loadStudentsWithResults:', err);
         if (loadingDiv) {
-            loadingDiv.innerHTML = '❌ Error: ' + err.message;
-            loadingDiv.style.color = '#DC2626';
+            const message = String(err?.message || err || 'Unknown error');
+            loadingDiv.replaceChildren();
             loadingDiv.style.display = 'block';
+            loadingDiv.style.color = '#991B1B';
+            loadingDiv.style.background = '#FFF7F7';
+            loadingDiv.style.border = '1px solid #FECACA';
+            const title = document.createElement('div');
+            title.style.cssText = 'font-weight:700;margin-bottom:8px;';
+            title.textContent = 'Student results could not be loaded';
+            const detail = document.createElement('div');
+            detail.style.cssText = 'font-size:13px;margin-bottom:14px;overflow-wrap:anywhere;';
+            detail.textContent = message;
+            const retry = document.createElement('button');
+            retry.type = 'button';
+            retry.className = 'btn btn-primary';
+            retry.textContent = 'Retry loading results';
+            retry.addEventListener('click', () => window.loadStudentsWithResults());
+            loadingDiv.append(title, detail, retry);
         }
     }
 };
