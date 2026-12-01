@@ -263,7 +263,15 @@ body{padding:0!important;display:block!important;min-height:100svh;background:#e
     </form>
     <div class="security"><span>♢</span> Secure sign-in <i></i> Role-based access <i></i> Protected sessions</div>
   </section>
-  <footer class="foot">Having trouble signing in? <a href="/login">Visit Campus Nexus support</a><br><span>© 2026 Campus Nexus · Academic Management Platform</span></footer>
+  <section class="cn-central-support" aria-label="Campus Nexus central support">
+    <div class="cn-support-heading"><span class="cn-support-icon" aria-hidden="true">?</span><div><b>Need assistance?</b><small>Contact the central Campus Nexus support desk</small></div></div>
+    <div class="cn-support-actions">
+      <a href="mailto:info.campusnexus@gmail.com" aria-label="Email Campus Nexus support"><span aria-hidden="true">✉</span><span><b>Email support</b><small>info.campusnexus@gmail.com</small></span></a>
+      <a href="https://wa.me/254790969743?text=Hello%20Campus%20Nexus%20Support%2C%20I%20need%20assistance%20with%20the%20examination%20portal." target="_blank" rel="noopener noreferrer" aria-label="Contact Campus Nexus support on WhatsApp"><span aria-hidden="true">◉</span><span><b>Call / WhatsApp</b><small>+254 790 969 743</small></span></a>
+    </div>
+    <p class="cn-support-note">For login, institution verification, examination access and technical assistance. Please do not share your password or examination answers.</p>
+  </section>
+  <footer class="foot"><span>© 2026 Campus Nexus · Academic Management Platform</span></footer>
 </main></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="/js/exam-supabase.js?v=20261120-1"></script><script src="/js/examlogin.js?v=20261129-independent-login-gates-v1"></script><script src="/platform/js/institution-login-branding.js?v=20261124-responsive-login-v2" defer></script>
 <script>
@@ -542,6 +550,26 @@ body{font-family:Inter,Manrope,Arial,sans-serif!important;overflow-x:hidden}
 @media(prefers-reduced-motion:reduce){
  .exam-login-visual *,.login-wrap *{animation:none!important;transition:none!important}
 }
+</style>
+
+
+<style id="cn-central-support-footer">
+.cn-central-support{width:100%;max-width:570px;margin:18px auto 0;padding:16px 18px 13px;border:1px solid #e0e9f0;border-radius:17px;background:rgba(255,255,255,.9);box-shadow:0 10px 28px rgba(12,43,68,.055);text-align:left}
+.cn-support-heading{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.cn-support-icon{width:31px;height:31px;display:grid;place-items:center;flex:0 0 31px;border-radius:10px;background:#e8f6f3;color:#087f76;font-size:17px;font-weight:850}
+.cn-support-heading b,.cn-support-heading small{display:block}
+.cn-support-heading b{color:#153550;font-size:12px;font-weight:850}
+.cn-support-heading small{margin-top:3px;color:#718498;font-size:10px}
+.cn-support-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.cn-support-actions a{display:flex;align-items:center;gap:9px;min-width:0;padding:10px 11px;border:1px solid #e5edf2;border-radius:11px;background:#f8fbfd;color:#0b536b;text-decoration:none;transition:border-color .18s,background .18s,transform .18s}
+.cn-support-actions a:hover{border-color:#a8d8d1;background:#f0faf7;transform:translateY(-1px)}
+.cn-support-actions a>span:first-child{width:27px;height:27px;display:grid;place-items:center;flex:0 0 27px;border-radius:8px;background:#e5f4f1;color:#0b8378;font-size:14px}
+.cn-support-actions b,.cn-support-actions small{display:block;overflow-wrap:anywhere}
+.cn-support-actions b{font-size:10px;font-weight:850;color:#153b55}
+.cn-support-actions small{margin-top:3px;font-size:9px;color:#6e8295}
+.cn-support-note{margin:10px 0 0;color:#8997a5;font-size:9px;line-height:1.5}
+.login-wrap>.foot{margin-top:12px!important;text-align:center!important;color:#8a99a8!important;font-size:9px!important}
+@media(max-width:520px){.cn-central-support{margin-top:14px;padding:14px 12px 11px;border-radius:14px}.cn-support-actions{grid-template-columns:1fr}.cn-support-actions a{padding:9px 10px}.cn-support-note{font-size:8px}}
 </style>
 
 </body></html>
