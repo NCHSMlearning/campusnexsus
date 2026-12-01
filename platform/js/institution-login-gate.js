@@ -187,7 +187,7 @@
     window.history.replaceState({}, document.title, nextUrl.pathname + nextUrl.search + nextUrl.hash);
 
     if(product==="exams"){
-      const examUrl=new URL("/examlogin.html",window.location.origin);
+      const examUrl=new URL("/examlogin",window.location.origin);
       examUrl.searchParams.set("school_code",code);
       window.location.replace(examUrl.toString());
       return;
