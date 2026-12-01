@@ -5,20 +5,20 @@ const CONFIG = {
     SUPABASE_URL: 'https://irahplkvocaakjxuisto.supabase.co',
     SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_5Cg5FFudf03UnmOXGNGMHQ_uK9S-uQX',
     FACE_MODEL_URL: 'https://justadudewhohacks.github.io/face-api.js/models',
-    FACE_DETECTION_INTERVAL: 650,
+    FACE_DETECTION_INTERVAL: 800,
     // Adaptive low-light detection; multi-frame confirmation remains required.
-    FACE_SCORE_THRESHOLD: 0.22,
-    FACE_LOW_LIGHT_SCORE_THRESHOLD: 0.16,
-    FACE_INPUT_SIZE: 416,
+    FACE_SCORE_THRESHOLD: 0.34,
+    FACE_LOW_LIGHT_SCORE_THRESHOLD: 0.26,
+    FACE_INPUT_SIZE: 320,
     // Approximate normalized head-pose thresholds; tune with real device testing.
-    FACE_YAW_THRESHOLD: 0.24,
-    FACE_PITCH_UPPER_THRESHOLD: 0.18,
-    FACE_PITCH_LOWER_THRESHOLD: 0.78,
-    FACE_CONFIRMATIONS_REQUIRED: 2,
+    FACE_YAW_THRESHOLD: 0.38,
+    FACE_PITCH_UPPER_THRESHOLD: 0.10,
+    FACE_PITCH_LOWER_THRESHOLD: 0.94,
+    FACE_CONFIRMATIONS_REQUIRED: 3,
     MAX_BLUR_COUNT: 3,
     MAX_TAB_SWITCHES: 2,
     MAX_TIME_PER_QUESTION: 120,
-    CONSECUTIVE_FACE_LOST_LIMIT: 6, // Allow about 3 seconds of brief camera/face detection interruptions
+    CONSECUTIVE_FACE_LOST_LIMIT: 12, // Allow about 9.6 seconds of brief detection/camera interruptions
     TOTAL_VIOLATIONS_LIMIT: 6,
     RECOVERY_TIMER_SECONDS: 10,
     RETRY_COOLDOWN_SECONDS: 10,
@@ -31,7 +31,7 @@ const CONFIG = {
     FULLSCREEN_EXIT_TIMEOUT: 3,
     STUDENT_DASHBOARD_URL: '/studentexam.html',
     STUDENT_LOGIN_URL: '/examlogin',
-    VIOLATION_COOLDOWN: 5000,
+    VIOLATION_COOLDOWN: 15000,
     EXAM_SESSION_KEY: 'exam_session',
     MAX_SESSION_AGE: 5 * 60 * 1000,
     CLEANUP_ON_COMPLETE: true,
@@ -5234,8 +5234,9 @@ class SecureFaceProctor {
 
         // Keep a visible, non-interactive identity watermark over the exam page.
         addExamScreenWatermark(this.examId, this.studentId);
-        // Load phone detector independently so a CDN/model failure cannot stop face proctoring.
-        this.startPhoneDetection();
+        // Optional COCO-SSD phone detection is disabled here. Loading a second
+        // TensorFlow runtime after face-api can replace shared TF globals and break
+        // face inference (face-api.min.js: TypeError: n is not a function).
 
         this.video.setAttribute('playsinline', 'true');
         this.video.setAttribute('autoplay', 'true');
@@ -5287,8 +5288,11 @@ class SecureFaceProctor {
                 }
                 const detections = await fastDetectFace(this.video);
                 if (!detections) {
+                    // Model/inference errors are not evidence that the student left
+                    // the camera. Never turn a failed inference frame into a face-loss
+                    // violation; retry quietly and only show recovery after repeated faults.
                     this.state.detectionErrors++;
-                    if (this.state.detectionErrors >= 8) this.showCameraRecoveryState('Face detection is temporarily unavailable. Please retry the camera.');
+                    if (this.state.detectionErrors >= 20) this.showCameraRecoveryState('Face detection is temporarily unavailable. Please retry the camera.');
                     return;
                 }
                 this.state.detectionErrors = 0;
