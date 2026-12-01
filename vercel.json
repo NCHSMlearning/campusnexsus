@@ -4,18 +4,8 @@
   "trailingSlash": true,
   "redirects": [
     {
-      "source": "/studentexam/",
-      "destination": "/examination-portal",
-      "permanent": true
-    },
-    {
-      "source": "/studentexam",
-      "destination": "/examination-portal",
-      "permanent": true
-    },
-    {
       "source": "/studentexam.html",
-      "destination": "/examination-portal",
+      "destination": "/studentexam/",
       "permanent": true
     },
     {
@@ -105,6 +95,10 @@
     }
   ],
   "rewrites": [
+    {
+      "source": "/studentexam/",
+      "destination": "/studentexam.html"
+    },
     {
       "source": "/examination-portal",
       "destination": "/studentexam.html"
