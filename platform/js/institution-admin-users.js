@@ -664,17 +664,19 @@
     if(!expected){message('This student has no admission number or email for safe confirmation. Contact support.',true);return;}
     const who=user.full_name||user.email||'this student';
     const ok=window.confirm(
-      'PERMANENTLY DELETE '+who+'?\n\nThis removes the student from Supabase Auth and deletes their linked records in this institution, including academic, attendance, examination, LMS, clinical, finance and uploaded-file data. This cannot be undone.'
+      'PERMANENTLY DELETE THIS STUDENT?\n\n' +
+      'Name: '+who+'\n' +
+      'Admission number: '+(admission||'Not available')+'\n' +
+      'Email: '+(user.email||'Not available')+'\n\n' +
+      'This permanently removes the student\'s Supabase Auth account and all linked records and uploaded files for this institution. This action cannot be undone.\n\n' +
+      'Click OK to permanently delete this student, or Cancel to keep the account.'
     );
     if(!ok)return;
-    const typed=window.prompt('To confirm permanent deletion, type this exact '+(admission?'admission number':'email address')+':\n'+expected);
-    if(typed===null)return;
-    if(String(typed).trim().toLowerCase()!==expected.toLowerCase()){message('Confirmation did not match. Nothing was deleted.',true);return;}
     const old=button?.textContent;
     if(button){button.disabled=true;button.textContent='Deleting…';}
     try{
       const {data,error}=await api.db.functions.invoke('delete-institution-student',{
-        body:{user_id:user.user_id,institution_id:api.institutionId,confirmation:String(typed).trim()}
+        body:{user_id:user.user_id,institution_id:api.institutionId,confirmation:expected}
       });
       if(error){
         let serverMessage='';
