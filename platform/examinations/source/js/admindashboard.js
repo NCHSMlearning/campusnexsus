@@ -98,7 +98,8 @@ const ZERO_QUESTION_ID = '00000000-0000-0000-0000-000000000000';
             const cached = window.adminSessionData || {};
             const role = String(profileResult.data?.role || cached.role || cached.user_role || '').trim().toLowerCase();
             const institutionId = profileResult.data?.institution_id || cached.institution_id || null;
-            const isSuperAdmin = ['superadmin', 'super_admin', 'platform_admin'].includes(role);
+            const normalizedRole = role.replace(/[\s-]+/g, '_');
+            const isSuperAdmin = ['superadmin', 'super_admin', 'super_administrator', 'platform_admin', 'platform_administrator'].includes(normalizedRole);
             if (!isSuperAdmin && !institutionId) return { institutionId: null, role, sessions: [], error: new Error('Administrator institution is unavailable') };
             const rpcName = isSuperAdmin ? 'get_cnseb_superadmin_monitor' : 'get_cnseb_institution_monitor';
             const result = await sb.rpc(rpcName, { p_institution_id: institutionId });
@@ -4842,7 +4843,7 @@ window.closeCameraModal = function() {
             if (profile.student_id != null) profileMap[String(profile.student_id)] = profile;
         });
         const examMap = Object.fromEntries((examsResult.data || []).map(exam => [String(exam.id), exam]));
-        const isPlatformAdmin = ['superadmin', 'super_admin', 'platform_admin'].includes(cnsebMonitor.role);
+        const isPlatformAdmin = ['superadmin', 'super_admin', 'super_administrator', 'platform_admin', 'platform_administrator'].includes(String(cnsebMonitor.role || '').trim().toLowerCase().replace(/[\s-]+/g, '_'));
         const scopedSessionRows = cnsebMonitor.institutionId
             ? sessionRows.filter(row => String(examMap[String(row.exam_id)]?.institution_id || '') === String(cnsebMonitor.institutionId))
             : (isPlatformAdmin ? sessionRows : []);
@@ -5278,7 +5279,8 @@ window.loadLiveFeed = async function() {
             let examQuery = sb.from('exams')
                 .select('id, exam_name, duration_minutes, total_marks, institution_id')
                 .in('id', examIds);
-            if (cnsebMonitor.institutionId) examQuery = examQuery.eq('institution_id', cnsebMonitor.institutionId);
+            const isPlatformAdmin = ['superadmin', 'super_admin', 'super_administrator', 'platform_admin', 'platform_administrator'].includes(String(cnsebMonitor.role || '').trim().toLowerCase().replace(/[\s-]+/g, '_'));
+            if (cnsebMonitor.institutionId && !isPlatformAdmin) examQuery = examQuery.eq('institution_id', cnsebMonitor.institutionId);
             const { data: exams, error: examError } = await examQuery;
             if (examError) console.warn('Live feed exam lookup failed:', examError.message);
             examMap = Object.fromEntries((exams || []).map(exam => [String(exam.id), exam]));
@@ -5566,29 +5568,15 @@ function startLiveFeedAutoRefresh() {
         const grid = document.getElementById('liveFeedGrid');
         if (!grid) return;
         
-        // ✅ Save current filter values
-        const searchValue = document.getElementById('liveFeedSearch')?.value || '';
-        const examValue = document.getElementById('liveFeedExamFilter')?.value || '';
-        const statusValue = document.getElementById('liveFeedStatusFilter')?.value || '';
+        // Live view always renders every active session; stale UI filters must
+        // never hide students after an automatic refresh.
         const currentView = liveFeedViewMode || 'live';
-        
-        // ✅ Reload based on current view
         if (currentView === 'live') {
             if (typeof loadLiveFeed === 'function') {
-                loadLiveFeed().then(() => {
-                    if (typeof restoreFilters === 'function') {
-                        restoreFilters(searchValue, examValue, statusValue);
-                    }
-                }).catch(err => console.warn('Auto-refresh live feed error:', err));
+                loadLiveFeed().catch(err => console.warn('Auto-refresh live feed error:', err));
             }
-        } else {
-            if (typeof loadPastStudents === 'function') {
-                loadPastStudents().then(() => {
-                    if (typeof restoreFilters === 'function') {
-                        restoreFilters(searchValue, examValue, statusValue);
-                    }
-                }).catch(err => console.warn('Auto-refresh past students error:', err));
-            }
+        } else if (typeof loadPastStudents === 'function') {
+            loadPastStudents().catch(err => console.warn('Auto-refresh past students error:', err));
         }
     }, 10000);
 }
@@ -5897,37 +5885,11 @@ function populateExamFilter() {
 
 // ========== FILTER LIVE FEED ==========
 window.filterLiveFeed = function() {
+    // Live monitoring is intentionally unfiltered: every active student session
+    // returned by the institution/platform-scoped query must remain visible.
     liveFeedPage = 1;
-    const searchTerm = document.getElementById('liveFeedSearch')?.value?.trim().toLowerCase() || '';
-    const examFilter = document.getElementById('liveFeedExamFilter')?.value || '';
-    const statusFilter = document.getElementById('liveFeedStatusFilter')?.value || '';
-    
-    // Store filtered data
-    filteredLiveFeedData = liveFeedData.filter(item => {
-        // Search filter
-        if (searchTerm) {
-            const nameMatch = item.studentName?.toLowerCase().includes(searchTerm);
-            const regMatch = item.studentRegNumber?.toLowerCase().includes(searchTerm);
-            if (!nameMatch && !regMatch) return false;
-        }
-        
-        // Exam filter
-        if (examFilter && item.examName !== examFilter) return false;
-        
-        // Status filter
-        if (statusFilter) {
-            const status = item.status || 'active';
-            if (statusFilter === 'active' && status !== 'active') return false;
-            if (statusFilter === 'violation' && status !== 'violation') return false;
-            if (statusFilter === 'warning' && status !== 'warning') return false;
-            if (statusFilter === 'no-camera' && status !== 'no-camera') return false;
-        }
-        
-        return true;
-    });
-    
-    // Re-render with filtered data
-    displayFilteredLiveFeed();
+    filteredLiveFeedData = liveFeedData.slice();
+    displayLiveFeed();
 };
 
 // ========== DISPLAY FILTERED LIVE FEED ==========
