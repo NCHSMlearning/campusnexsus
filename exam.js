@@ -29,7 +29,7 @@ const CONFIG = {
     INACTIVITY_TIMEOUT: 30 * 60 * 1000,
     MULTIPLE_FACES_TIMEOUT: 45,
     FULLSCREEN_EXIT_TIMEOUT: 3,
-    STUDENT_DASHBOARD_URL: '/studentexam.html',
+    STUDENT_DASHBOARD_URL: '/examination-portal',
     STUDENT_LOGIN_URL: '/examlogin',
     VIOLATION_COOLDOWN: 15000,
     EXAM_SESSION_KEY: 'exam_session',
@@ -1498,7 +1498,7 @@ async function loadLobbyData() {
         const startButton = document.getElementById('startExamBtn');
         if (startButton) startButton.disabled = true;
         if (/institution|student profile|approved|published|belong to/i.test(String(error.message || ''))) {
-            setTimeout(() => window.location.replace('/studentexam.html'), 3500);
+            setTimeout(() => window.location.replace('/examination-portal'), 3500);
         }
     }
 }
