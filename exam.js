@@ -5260,6 +5260,8 @@ class SecureFaceProctor {
         };
         this.state = {
             consecutiveLost: 0,
+            consecutiveMissingFrames: 0,
+            lastFaceSeenAt: 0,
             detectionErrors: 0,
             headTurnStartedAt: 0,
             cameraRecoveryShown: false,
@@ -5615,6 +5617,8 @@ class SecureFaceProctor {
         if (this.state.isSubmitting) return;
 
         if (faceCount === 1) {
+            this.state.consecutiveMissingFrames = 0;
+            this.state.lastFaceSeenAt = Date.now();
             setExamFaceIndicator('visible', 'Face visible');
             // A confidently detected face counts as present. Landmark-based head
             // pose is too sensitive to camera angle, glasses, facial movement and
@@ -5658,11 +5662,20 @@ class SecureFaceProctor {
             return;
         }
 
-        setExamFaceIndicator('missing', 'Face not visible');
+        // Tiny-Face-Detector can miss individual frames even while the candidate
+        // remains clearly visible. Treat short gaps as reacquisition, not absence.
+        this.state.consecutiveMissingFrames = (this.state.consecutiveMissingFrames || 0) + 1;
         this.state.headTurnStartedAt = 0;
         this.state.lastFaceCount = 0;
         this.state.faceConfirmations = 0;
         this.state.consecutiveLost++;
+        const missingGraceFrames = 4;
+        if (this.state.faceStable && this.state.consecutiveMissingFrames < missingGraceFrames) {
+            setExamFaceIndicator('unknown', 'Reacquiring face…');
+            updateCameraStatus('warning', `🔎 Reacquiring face (${this.state.consecutiveMissingFrames}/${missingGraceFrames - 1})…`, 'Checking…');
+            return;
+        }
+        setExamFaceIndicator('missing', 'Face not visible');
         this.state.faceStable = false;
         this.state.multipleFacesStartTime = 0;
         const warning = DOM.multipleFacesWarning;
@@ -5818,6 +5831,9 @@ class SecureFaceProctor {
 resumeExam() {
     if (!this.state.isPaused) return;
     if (!this.state.faceStable) return;
+    this.state.consecutiveMissingFrames = 0;
+    this.state.lastFaceSeenAt = Date.now();
+    setExamFaceIndicator('visible', 'Face visible');
     
     console.log('✅ Resuming exam...');
     
@@ -6064,6 +6080,8 @@ retryCamera() {
             this.state.headTurnStartedAt = 0;
             this.state.multipleFacesStartTime = 0;
             this.state.faceStable = true;
+            this.state.consecutiveMissingFrames = 0;
+            this.state.lastFaceSeenAt = Date.now();
             this.state.retryInProgress = false;
             this.state.lastSuccessfulCameraRetry = Date.now();
 
@@ -6073,6 +6091,7 @@ retryCamera() {
                 scheduleNchsmWebRTCRecovery('camera-reconnected');
             }
 
+            setExamFaceIndicator('visible', 'Face visible');
             this.startDetection(this.video, this.canvas);
             if (this.state.isPaused || AppState.isExamPaused) {
                 this.state.isPaused = true;
