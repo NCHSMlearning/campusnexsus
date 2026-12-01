@@ -72,7 +72,7 @@ jobs:
           from pathlib import Path
           path = Path("platform/superadmin.html")
           html = path.read_text(encoding="utf-8")
-          tag = '<script src="/platform/js/exam-action-audit.js?v=20261201-global-exam-audit-v1" defer></script>'
+          tag = '<script src="/platform/js/exam-action-audit.js?v=20261201-global-exam-audit-v2" defer></script>'
           if tag not in html:
               if "</body>" not in html:
                   raise SystemExit("Super Admin dashboard has no closing body tag; audit viewer was not injected.")
