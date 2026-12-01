@@ -226,7 +226,7 @@ SELECT
       THEN substring(l.details from 'Actor: ([0-9a-fA-F-]{36})')::uuid ELSE NULL END,
  coalesce(actor.full_name,CASE WHEN l.event_type='exam_auto_submitted_stale_session' THEN 'Campus Nexus Automatic Recovery' ELSE 'Legacy action — actor not recorded' END),
  actor.email,coalesce(actor.role,CASE WHEN l.event_type='exam_auto_submitted_stale_session' THEN 'system' ELSE 'not_recorded' END),
- e.institution_id,e.id,coalesce(e.exam_name,e.title,'Exam'),
+ e.institution_id,l.exam_id,coalesce(e.exam_name,e.title,'Exam #'||l.exam_id),
  CASE WHEN l.student_id ~* '^[0-9a-f-]{36}$' THEN l.student_id::uuid ELSE NULL END,
  student.full_name,a.id,a.attempt_number,
  CASE l.event_type WHEN 'exam_retake_authorized' THEN 'RETAKE'
@@ -237,7 +237,7 @@ SELECT
  jsonb_build_object('legacy',true,'source','exam_proctoring_logs','source_log_id',l.id,'original_details',l.details),
  l.timestamp AT TIME ZONE 'UTC'
 FROM public.exam_proctoring_logs l
-JOIN public.exams e ON e.id=l.exam_id
+LEFT JOIN public.exams e ON e.id=l.exam_id
 LEFT JOIN public.consolidated_user_profiles_table student
   ON student.user_id::text=l.student_id
 LEFT JOIN public.consolidated_user_profiles_table actor
