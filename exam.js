@@ -694,7 +694,7 @@ async function getAuthorizedRetake() {
     try {
         const { data, error } = await sb
             .from('exam_grades')
-            .select('id, result_status, reset_count, retake_count, allow_retake, retake_unlocked, attempt_id')
+            .select('id, result_status, reset_count, retake_count, allow_retake, retake_unlocked, attempt_id, clear_answers_on_retake')
             .eq('student_id', AppState.studentId)
             .eq('exam_id', parseInt(AppState.examId))
             .eq('question_id', '00000000-0000-0000-0000-000000000000')
@@ -711,6 +711,34 @@ async function getAuthorizedRetake() {
         console.warn('Could not check retake authorization:', e);
         return null;
     }
+}
+
+// A destructive Reset must clear every local copy for this exact attempt as well as
+// the server drafts. A Retake does not call this helper and preserves all saved work.
+async function clearLocalExamAttemptDrafts() {
+    const examId = String(AppState.examId || '');
+    const studentId = String(AppState.studentId || '');
+    const attemptId = String(AppState.attemptId || '');
+    if (!examId || !studentId || !attemptId) throw new Error('Cannot clear local drafts without a verified attempt.');
+    const prefix = String(CONFIG.STORAGE_PREFIX || '') + examId + '_';
+    const suffix = '_' + studentId + '_attempt_' + attemptId;
+    try {
+        for (let i = localStorage.length - 1; i >= 0; i--) {
+            const key = localStorage.key(i);
+            if (key && key.startsWith(prefix) && key.includes(suffix)) localStorage.removeItem(key);
+        }
+        sessionStorage.removeItem(CONFIG.EXAM_SESSION_KEY);
+    } catch (error) { console.warn('Could not clear browser-local exam drafts:', error); }
+    AppState.answers = {};
+    AppState.flaggedQuestions = {};
+    AppState.currentIndex = 0;
+    AppState.hasAnsweredAtLeastOne = false;
+    AppState.sessionRecovered = false;
+    if (window.CNSEB && typeof window.CNSEB.clearEncryptedDraft === 'function') {
+        const result = await window.CNSEB.clearEncryptedDraft({ examId, studentId, attemptId });
+        if (result && result.ok === false) throw new Error('The secure desktop answer vault could not be cleared (' + (result.reason || 'unknown') + ').');
+    }
+    console.info('[Exam Reset] Browser, session and secure desktop drafts cleared for the authorized clean restart.');
 }
 
 async function getOrCreateCurrentAttempt() {
@@ -752,6 +780,10 @@ async function getOrCreateCurrentAttempt() {
     }
 
     AppState.attemptId = created.id;
+    if (created.clear_answers === true) {
+        await clearLocalExamAttemptDrafts();
+        console.info('[Exam Reset] Server-authorized clean restart confirmed; saved answers were intentionally cleared.');
+    }
     AppState.attemptNumber = Number(created.attempt_number || 1);
     AppState.attemptStartedAt = created.started_at || AppState.attemptStartedAt || null;
     AppState.attemptPrepared = true;
