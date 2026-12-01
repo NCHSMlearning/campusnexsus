@@ -24,23 +24,23 @@ const ZERO_QUESTION_ID = '00000000-0000-0000-0000-000000000000';
         }[character]));
     }
 
-    // Reuse the exact client initialized by /config.js. Exam Login stores its
-    // session under campus-nexus-exam-auth; creating another client here can
-    // race refreshes and previously connected this dashboard to the old project.
-    const sb = window.sb || window.supabaseClient || (
-        window.supabase && typeof window.supabase.createClient === 'function'
-            ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-                auth: {
-                    persistSession: true,
-                    autoRefreshToken: true,
-                    detectSessionInUrl: true,
-                    storageKey: 'campus-nexus-exam-auth'
-                }
-            })
-            : null
-    );
+    // Use only the examination singleton created by exam-supabase.js and
+    // exposed by config.js. Never create a second auth client in this dashboard:
+    // parallel refresh-token owners can invalidate each other's session.
+    const sb = window.sb || window.supabaseClient || window.examSupabase || null;
     if (!sb || !sb.auth || typeof sb.auth.getSession !== 'function') {
-        throw new Error('Campus Nexus examination authentication is not initialized. Reload the page.');
+        const message = window.__EXAM_CONFIG_ERROR__ ||
+            'The examination service did not initialize. Reload the page; if this persists, check the Supabase CDN and configuration scripts.';
+        console.error('[Admin Exams] Supabase singleton unavailable:', message);
+        document.addEventListener('DOMContentLoaded', () => {
+            const host = document.querySelector('.main-content') || document.body;
+            const notice = document.createElement('div');
+            notice.setAttribute('role', 'alert');
+            notice.style.cssText = 'margin:24px;padding:18px;border:1px solid #fecaca;border-radius:12px;background:#fff1f2;color:#991b1b;font:600 14px/1.5 system-ui';
+            notice.textContent = message;
+            host.prepend(notice);
+        }, { once: true });
+        throw new Error(message);
     }
     window.sb = sb;
     window.examSupabase = sb;
@@ -9135,26 +9135,31 @@ document.addEventListener('DOMContentLoaded', async function() {
     try { updateTotalMarksHint(); }
     catch (error) { console.error('[Admin Exams] Marks hint startup failed:', error); }
 
-    // Load dashboard data independently; failures in one module do not stop others.
+    // Load secondary dashboard modules independently. The initial
+    // switchTab('students') above already starts the results request; do not
+    // start it a second time (duplicate full-table reads caused request races
+    // and unnecessary load on Supabase).
     const safeLoad = (label, loader) => {
-        try {
-            const result = loader();
-            if (result && typeof result.catch === 'function') {
-                result.catch(error => console.error('[Admin Exams] ' + label + ' failed:', error));
-            }
-        } catch (error) {
+        Promise.resolve().then(() => loader()).catch(error => {
             console.error('[Admin Exams] ' + label + ' failed:', error);
-        }
+            const targets = {
+                'Students directory': ['allStudentsLoading'],
+                'Exams': ['examsLoading']
+            };
+            (targets[label] || []).forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.style.display = 'block';
+                    el.style.color = '#b91c1c';
+                    el.textContent = 'Unable to load ' + label.toLowerCase() + '. Use Refresh to retry.';
+                }
+            });
+        });
     };
-    safeLoad('Students', loadAllStudents);
+    safeLoad('Students directory', loadAllStudents);
     safeLoad('Exams', loadAllExams);
     safeLoad('Proctoring', loadProctoringLogs);
     safeLoad('Assessment approvals', loadAssessmentApprovals);
-    
-    // Then load results after exams map is ready
-    setTimeout(() => {
-        loadStudentsWithResults();
-    }, 500);
     
     // ✅ Update stats after data is loaded (with delay to ensure data is populated)
     setTimeout(() => {
@@ -9189,16 +9194,9 @@ document.addEventListener('DOMContentLoaded', async function() {
         setDefaultAttendanceDate();
     }
 
-    // ✅ Load live feed in background
-    setTimeout(function() {
-        if (typeof loadLiveFeed === 'function') {
-            loadLiveFeed();
-            if (typeof startLiveFeedAutoRefresh === 'function') {
-                startLiveFeedAutoRefresh();
-            }
-            console.log('📹 Live Feed initialized');
-        }
-    }, 2000);
+    // Live video previews are deliberately lazy-loaded when the administrator
+    // opens the Live Feed tab. Starting WebRTC viewers during page bootstrap
+    // competes with the results and approvals requests, especially on mobile.
 
     // ✅ Auto-refresh live data every 30 seconds
     setInterval(function() {
