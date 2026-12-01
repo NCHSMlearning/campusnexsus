@@ -6578,6 +6578,27 @@ async function createNchsmWebRTCOffer(viewerId) {
     // and media tracks the admin is already trying to receive.
     const existingPc = nchsmWebRTCPeers.get(viewerId);
     if (existingPc && !['failed', 'closed'].includes(existingPc.connectionState)) {
+        // If the original offer/answer broadcast was lost, resend the same
+        // outstanding offer on admin retry. Never create a competing peer.
+        if (!existingPc.remoteDescription &&
+            existingPc.localDescription?.type === 'offer' &&
+            nchsmWebRTCChannel) {
+            try {
+                await nchsmWebRTCChannel.send({
+                    type: 'broadcast',
+                    event: 'offer',
+                    payload: {
+                        studentId: String(AppState.studentId),
+                        examId: String(AppState.examId),
+                        viewerId,
+                        offer: existingPc.localDescription
+                    }
+                });
+                console.info('🎥 Re-sent outstanding WebRTC offer to admin:', viewerId);
+            } catch (retryError) {
+                console.warn('🎥 Could not resend outstanding WebRTC offer:', retryError);
+            }
+        }
         return;
     }
     if (nchsmWebRTCOffersInProgress.has(viewerId)) return;
@@ -6617,10 +6638,16 @@ async function createNchsmWebRTCOffer(viewerId) {
 
     pc.onconnectionstatechange = () => {
         console.log(`🎥 WebRTC viewer ${viewerId}:`, pc.connectionState);
-        if (['failed', 'closed', 'disconnected'].includes(pc.connectionState)) {
-            if (pc.connectionState === 'failed') {
-                try { pc.restartIce(); } catch (e) {}
-            }
+        if (pc.connectionState === 'failed') {
+            try { pc.restartIce(); } catch (e) {}
+            // Permit the next admin retry to create a fresh peer if ICE failed.
+            setTimeout(() => {
+                if (nchsmWebRTCPeers.get(viewerId) === pc &&
+                    ['failed', 'closed'].includes(pc.connectionState)) {
+                    try { pc.close(); } catch (e) {}
+                    nchsmWebRTCPeers.delete(viewerId);
+                }
+            }, 1800);
         }
     };
 
