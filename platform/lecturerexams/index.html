@@ -2113,48 +2113,177 @@
     async function loadAttendance() {
         const loading = document.getElementById('attendanceLoading');
         const tbody = document.getElementById('attendanceBody');
+        const examFilter = document.getElementById('attendanceExamFilter')?.value || '';
+        if (!loading || !tbody) return;
         loading.style.display = 'block';
+        loading.textContent = 'Loading examination attendance and sitting times…';
         try {
-            let q = sb.from('exams').select('id').order('id', { ascending: false });
-            if (lecturerProgram) q = q.eq('target_program', lecturerProgram);
-            const { data: exams } = await q;
-            const examIds = exams?.map(e => e.id) || [];
-            if (!examIds.length) { loading.innerHTML = 'No exams found'; return; }
-
-            const { data: logs } = await sb
-                .from('exam_proctoring_logs')
-                .select('*')
-                .in('exam_id', examIds)
-                .in('event_type', ['exam_started', 'exam_submitted'])
-                .order('timestamp', { ascending: false });
-
-            const studentIds = [...new Set(logs?.map(l => l.student_id).filter(Boolean))];
+            await resolveLecturerOwnerIdentity();
+            if (!lecturerInstitutionId) throw new Error('Institution context is missing. Please sign in again.');
+            let examQuery = sb.from('exams')
+                .select('id, exam_name, title, attendance_session_id, institution_id, target_program')
+                .eq('institution_id', lecturerInstitutionId)
+                .order('id', { ascending: false });
+            // Attendance is institution-wide for the lecturer dashboard: include both KRCHN and DCHN.
+            // Tenant isolation remains mandatory; only the programme filter is intentionally omitted.
+            if (examFilter) examQuery = examQuery.eq('id', Number(examFilter));
+            const { data: exams, error: examError } = await examQuery;
+            if (examError) throw examError;
+            const examRows = exams || [];
+            const examIds = examRows.map(e => Number(e.id)).filter(Number.isFinite);
+            if (!examIds.length) {
+                lecturerAttendance = [];
+                tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:30px;color:#94A3B8;">No examinations found for this filter.</td></tr>';
+                loading.style.display = 'none';
+                document.getElementById('attendanceBadge').textContent = '0';
+                return;
+            }
+            const sessionIds = [...new Set(examRows.map(e => e.attendance_session_id).filter(Boolean))];
+            const [attemptResult, legacyResult, geoResult] = await Promise.all([
+                sb.from('exam_attempts')
+                    .select('id, student_id, exam_id, attempt_number, status, started_at, submitted_at, updated_at, last_seen_at, duration_seconds, last_event_type')
+                    .in('exam_id', examIds)
+                    .order('attempt_number', { ascending: false }),
+                sb.from('exam_attendance')
+                    .select('student_id, exam_id, student_name, student_reg_number, status, sign_in_time, submission_time, institution_id')
+                    .in('exam_id', examIds),
+                sessionIds.length
+                    ? sb.from('geo_attendance_logs')
+                        .select('id, user_id, student_id, session_id, check_in_time, attendance_status, is_verified, latitude, longitude, accuracy_meters, verified_distance_m, location_name')
+                        .eq('institution_id', lecturerInstitutionId)
+                        .in('session_id', sessionIds)
+                        .neq('role', 'lecturer')
+                    : Promise.resolve({ data: [], error: null })
+            ]);
+            if (attemptResult.error) throw attemptResult.error;
+            if (legacyResult.error) console.warn('Legacy exam attendance could not be loaded:', legacyResult.error.message);
+            if (geoResult.error) console.warn('GPS attendance register could not be loaded:', geoResult.error.message);
+            const attempts = attemptResult.data || [];
+            const legacy = legacyResult.data || [];
+            const geo = geoResult.data || [];
+            const attemptIds = attempts.map(a => a.id).filter(Boolean);
+            let lifecycleEvents = [];
+            if (attemptIds.length) {
+                const { data: eventRows, error: eventError } = await sb.from('exam_proctoring_logs')
+                    .select('attempt_id,event_type,details,timestamp,severity')
+                    .in('attempt_id', attemptIds)
+                    .order('timestamp', { ascending: true });
+                if (eventError) console.warn('Exam sitting timeline could not be loaded:', eventError.message);
+                else lifecycleEvents = eventRows || [];
+            }
+            const eventsByAttempt = new Map();
+            lifecycleEvents.forEach(event => {
+                const list = eventsByAttempt.get(String(event.attempt_id)) || [];
+                list.push(event);
+                eventsByAttempt.set(String(event.attempt_id), list);
+            });
+            const examMap = new Map(examRows.map(e => [String(e.id), e]));
+            const latestByStudentExam = new Map();
+            attempts.forEach(a => {
+                const key = String(a.student_id) + '__' + String(a.exam_id);
+                const prior = latestByStudentExam.get(key);
+                if (!prior || Number(a.attempt_number || 0) > Number(prior.attempt_number || 0)) latestByStudentExam.set(key, a);
+            });
+            const attendanceByStudentExam = new Map();
+            legacy.forEach(a => {
+                const key = String(a.student_id) + '__' + String(a.exam_id);
+                const old = attendanceByStudentExam.get(key);
+                if (!old || new Date(a.sign_in_time || 0) > new Date(old.sign_in_time || 0)) attendanceByStudentExam.set(key, a);
+            });
+            const geoByStudentExam = new Map();
+            const sessionToExam = new Map(examRows.filter(e => e.attendance_session_id).map(e => [String(e.attendance_session_id), String(e.id)]));
+            geo.forEach(a => {
+                const examId = sessionToExam.get(String(a.session_id));
+                const studentId = String(a.user_id || a.student_id || '');
+                if (!examId || !studentId) return;
+                const key = studentId + '__' + examId;
+                const old = geoByStudentExam.get(key);
+                if (!old || new Date(a.check_in_time || 0) > new Date(old.check_in_time || 0)) geoByStudentExam.set(key, a);
+            });
+            const studentIds = [...new Set([
+                ...[...latestByStudentExam.values()].map(a => String(a.student_id)),
+                ...[...geoByStudentExam.values()].map(a => String(a.user_id || a.student_id)),
+                ...legacy.map(a => String(a.student_id))
+            ].filter(Boolean))];
             let profiles = [];
             if (studentIds.length) {
-                const { data: p } = await sb.from('consolidated_user_profiles_table').select('user_id, full_name, student_id').in('user_id', studentIds);
-                profiles = p || [];
+                const { data, error } = await sb.from('consolidated_user_profiles_table')
+                    .select('user_id, full_name, student_id, email')
+                    .in('user_id', studentIds);
+                if (error) console.warn('Attendance profile lookup warning:', error.message);
+                else profiles = data || [];
             }
-            const profileMap = Object.fromEntries(profiles.map(p => [p.user_id, p]));
-            const examMap = Object.fromEntries((await sb.from('exams').select('id, exam_name').in('id', examIds))?.data?.map(e => [e.id, e]) || []);
-
-            lecturerAttendance = logs?.map(l => ({ ...l, student: profileMap[l.student_id] || {}, exam_name: examMap[l.exam_id]?.exam_name || 'Exam' })) || [];
-
-            const examFilter = document.getElementById('attendanceExamFilter')?.value;
-            let filtered = lecturerAttendance;
-            if (examFilter) filtered = filtered.filter(a => a.exam_id == examFilter);
-
-            tbody.innerHTML = filtered.slice(0, 50).map((a, i) => `
-                <tr>
-                    <td style="text-align:center;">${i + 1}</td>
-                    <td><strong>${a.student?.full_name || 'Unknown'}</strong></td>
-                    <td><span class="student-id-badge">${a.student?.student_id || 'N/A'}</span></td>
-                    <td>${a.exam_name}</td>
-                    <td style="text-align:center;"><span class="status-badge ${a.event_type === 'exam_started' ? 'active' : 'completed'}">${a.event_type === 'exam_started' ? '⏳ In Progress' : '✅ Completed'}</span></td>
-                </tr>
-            `).join('') || '<tr><td colspan="5" style="text-align:center; padding:30px; color:#94A3B8;">No attendance records</td></tr>';
+            const profileMap = new Map(profiles.map(p => [String(p.user_id), p]));
+            const baseKeys = new Set([...latestByStudentExam.keys(), ...geoByStudentExam.keys(), ...attendanceByStudentExam.keys()]);
+            const keys = new Set();
+            baseKeys.forEach(baseKey => {
+                const matchingAttempts = attempts.filter(a => String(a.student_id) + '__' + String(a.exam_id) === baseKey);
+                if (matchingAttempts.length) matchingAttempts.forEach(a => keys.add(baseKey + '__' + String(a.id)));
+                else keys.add(baseKey);
+            });
+            const rows = [];
+            keys.forEach(key => {
+                const parts = key.split('__');
+                const studentId = parts[0];
+                const examId = parts[1];
+                const attemptId = parts[2] || null;
+                const baseKey = studentId + '__' + examId;
+                const attempt = attemptId ? attempts.find(a => String(a.id) === attemptId) : (latestByStudentExam.get(baseKey) || null);
+                const gps = geoByStudentExam.get(baseKey) || null;
+                const old = attendanceByStudentExam.get(baseKey) || null;
+                const student = profileMap.get(studentId) || {};
+                const exam = examMap.get(examId) || {};
+                const startedAt = attempt?.started_at || null;
+                const submittedAt = attempt?.submitted_at || old?.submission_time || null;
+                const checkInAt = gps?.check_in_time || old?.sign_in_time || null;
+                const statusValue = String(attempt?.status || old?.status || (gps ? 'SIGNED_IN' : 'NOT_STARTED')).toUpperCase();
+                const submitted = !!submittedAt || ['SUBMITTED','COMPLETED','GRADED'].includes(statusValue);
+                const inProgress = !submitted && !!startedAt && ['IN_PROGRESS','STARTED','ACTIVE'].includes(statusValue);
+                const status = submitted ? 'Submitted successfully' : inProgress ? 'In progress' : startedAt ? 'Interrupted / incomplete' : checkInAt ? 'Signed in — not started' : 'No attendance check-in';
+                const endTime = submittedAt || attempt?.last_seen_at || null;
+                const durationEnd = submittedAt ? new Date(submittedAt).getTime() :
+                    (inProgress ? Date.now() : (attempt?.last_seen_at ? new Date(attempt.last_seen_at).getTime() : null));
+                const elapsedMs = startedAt && durationEnd != null ? Math.max(0, durationEnd - new Date(startedAt).getTime()) : null;
+                const seconds = submitted && Number.isFinite(Number(attempt?.duration_seconds)) ? Number(attempt.duration_seconds) : (elapsedMs == null ? null : Math.floor(elapsedMs / 1000));
+                const duration = seconds == null ? '—' : Math.floor(seconds / 60) + ' min';
+                const timeline = attempt ? (eventsByAttempt.get(String(attempt.id)) || []) : [];
+                rows.push({
+                    studentId, student, exam, attempt, gps, old, checkInAt, startedAt, endTime, duration, status, timeline,
+                    sortTime: startedAt || checkInAt || attempt?.updated_at || old?.sign_in_time || ''
+                });
+            });
+            rows.sort((a,b) => new Date(b.sortTime || 0) - new Date(a.sortTime || 0));
+            lecturerAttendance = rows;
+            const fmt = value => value ? new Date(value).toLocaleString('en-KE', {timeZone:'Africa/Nairobi', day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:true}) : '—';
+            const safe = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+            tbody.innerHTML = rows.slice(0, 300).map((r,i) => {
+                const name = r.student.full_name || r.old?.student_name || 'Unknown';
+                const reg = r.student.student_id || r.old?.student_reg_number || 'N/A';
+                const examName = r.exam.exam_name || r.exam.title || 'Exam';
+                const gpsText = r.checkInAt ? fmt(r.checkInAt) + (r.gps?.is_verified ? ' · Verified' : ' · Recorded') : '—';
+                const badgeClass = r.status === 'Submitted successfully' ? 'completed' : r.status === 'In progress' ? 'active' : 'pending';
+                const timelineSummary = r.timeline?.length ? r.timeline.slice(-3).map(ev => safe(String(ev.event_type || '').replace(/_/g,' ')) + ' · ' + safe(fmt(ev.timestamp))).join('<br>') : (r.attempt?.last_event_type ? safe(String(r.attempt.last_event_type).replace(/_/g,' ')) : 'No lifecycle events');
+                const endLabel = r.attempt?.submitted_at ? fmt(r.endTime) + ' · Submitted' : r.attempt?.last_seen_at ? fmt(r.endTime) + ' · Last seen' : fmt(r.endTime);
+                return '<tr>' +
+                    '<td style="text-align:center;">'+(i+1)+'</td>' +
+                    '<td><strong>'+safe(name)+'</strong></td>' +
+                    '<td><span class="student-id-badge">'+safe(reg)+'</span></td>' +
+                    '<td>'+safe(examName)+'</td>' +
+                    '<td style="text-align:center;">'+safe(gpsText)+'</td>' +
+                    '<td style="text-align:center;">'+safe(fmt(r.startedAt))+'</td>' +
+                    '<td style="text-align:center;">'+safe(endLabel)+'</td>' +
+                    '<td style="text-align:center;font-weight:700;">'+safe(r.duration)+'</td>' +
+                    '<td style="text-align:center;"><span class="status-badge '+badgeClass+'">'+safe(r.status)+'</span><div style="font-size:10px;line-height:1.45;color:#64748b;margin-top:5px;text-align:left;">'+timelineSummary+'</div></td>' +
+                '</tr>';
+            }).join('') || '<tr><td colspan="9" style="text-align:center;padding:30px;color:#94A3B8;">No exam attendance or attempt records found.</td></tr>';
             loading.style.display = 'none';
-            document.getElementById('attendanceBadge').textContent = filtered.length;
-        } catch (e) { console.error(e); loading.innerHTML = 'Error loading attendance'; }
+            const attendanceBadge = document.getElementById('attendanceBadge');
+            if (attendanceBadge) attendanceBadge.textContent = String(rows.length);
+        } catch (e) {
+            console.error('Exam attendance register failed:', e);
+            loading.textContent = 'Unable to load examination attendance: ' + (e.message || e);
+            tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:25px;color:#b91c1c;">Attendance data could not be loaded. Check institution permissions and try again.</td></tr>';
+        }
     }
 
     // ============================================================
