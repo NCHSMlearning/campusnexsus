@@ -27,6 +27,7 @@ let exitInProgress = false;
 let examMode = false;
 let deviceInstallId = null;
 let deviceRegistration = null;
+let deviceHeartbeatTimer = null;
 let encryptedDraftWriteQueue = Promise.resolve();
 
 function encryptedDraftPath(examId, studentId, attemptId) {
@@ -122,7 +123,10 @@ function saveDeviceRegistration(registration) {
     record.heartbeatSecretEncrypted = safeStorage.encryptString(registration.heartbeatSecret).toString('base64');
   }
   fs.writeFileSync(identityPath, JSON.stringify(record, null, 2), { mode: 0o600 });
-  if (registration.heartbeatSecret) sendDeviceHeartbeat();
+  if (registration.heartbeatSecret) {
+    sendDeviceHeartbeat();
+    if (!deviceHeartbeatTimer) deviceHeartbeatTimer = setInterval(sendDeviceHeartbeat, 30000);
+  }
 }
 
 async function sendDeviceHeartbeat() {
