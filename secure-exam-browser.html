@@ -94,7 +94,7 @@
  const examUrl=resolveExamUrl(raw);
  const openButton=document.getElementById('open-app'), browserButton=document.getElementById('browser-fallback');
  const feedback=document.getElementById('secure-feedback'), downloadButton=document.getElementById('download-link');
- if(examUrl)showStatus('Verifying your examination…','Please wait while Campus Nexus checks your sign-in, examination attendance and institution access settings. This should only take a few seconds.');
+ if(examUrl)showStatus('Verifying your examination…','Please wait while Campus Nexus checks your sign-in and institution access settings. This should only take a few seconds.');
  if(!examUrl){
   document.querySelector('h1').textContent='Exam link unavailable';
   document.querySelector('.lead').textContent='We could not verify this examination link. Return to your student examination centre and open the assessment again.';
@@ -119,17 +119,9 @@
   if(requestedUser&&String(requestedUser)!==String(authUser.id))throw new Error('The signed-in account does not match this examination. Sign in with the correct student account.');
   const examResult=await withTimeout(()=>db.from('exams').select('id,attendance_session_id,institution_id').eq('id',Number(examId)).single(),'Examination verification');
   if(examResult.error||!examResult.data)throw new Error('This examination could not be verified for your account.');
-  if(examResult.data.attendance_session_id){
-   const sessionCheck=await withTimeout(()=>db.from('scheduled_sessions').select('id,status,is_active').eq('id',examResult.data.attendance_session_id).single(),'Exam attendance session check');
-   if(sessionCheck.error||!sessionCheck.data||sessionCheck.data.is_active!==true||String(sessionCheck.data.status).toLowerCase()!=='active'){
-    throw new Error('Exam attendance is not open yet. Return to your student examination centre and wait for your lecturer to open attendance.');
-   }
-   const attendanceCheck=await withTimeout(()=>db.from('geo_attendance_logs').select('id,attendance_status,is_verified,check_in_time').eq('session_id',examResult.data.attendance_session_id).eq('user_id',authUser.id).order('check_in_time',{ascending:false}).limit(1),'GPS attendance verification');
-   if(attendanceCheck.error)throw attendanceCheck.error;
-   if(!attendanceCheck.data?.length||['absent','rejected'].includes(String(attendanceCheck.data[0].attendance_status||'').toLowerCase())){
-    throw new Error('GPS attendance sign-in is required before you can enter this examination. Return to your student dashboard and select Sign in for exam.');
-   }
-  }
+  // TEMPORARY: GPS attendance is not a prerequisite for exam launch.
+  // Attendance can still be recorded independently; do not block exam access
+  // while the attendance session workflow is being stabilised.
   const policyResult=await withTimeout(()=>db.rpc('get_institution_exam_access_policy'),'Institution examination policy check');
   if(policyResult.error||!policyResult.data)throw new Error(policyResult.error?.message||'The institution examination policy could not be verified.');
   const allowSecure=policyResult.data.allow_secure_browser!==false;
