@@ -2234,7 +2234,14 @@
                 const statusValue = String(attempt?.status || old?.status || (gps ? 'SIGNED_IN' : 'NOT_STARTED')).toUpperCase();
                 const submitted = !!submittedAt || ['SUBMITTED','COMPLETED','GRADED'].includes(statusValue);
                 const terminalStatus = ['INTERRUPTED','ABANDONED','TIMED_OUT','TIMEOUT','CANCELLED','CANCELED','EXPIRED','RESET'].includes(statusValue);
-                const inProgress = !submitted && !terminalStatus && !!startedAt;
+                // A historical IN_PROGRESS status is not proof that a student is
+                // still sitting the exam. The server lifecycle RPC refreshes
+                // last_seen_at on every heartbeat/event; require recent activity
+                // before showing the student as currently in progress.
+                const lastSeenMs = attempt?.last_seen_at ? new Date(attempt.last_seen_at).getTime() : 0;
+                const hasRecentActivity = Number.isFinite(lastSeenMs) && lastSeenMs > 0 &&
+                    (Date.now() - lastSeenMs) <= 120000;
+                const inProgress = !submitted && !terminalStatus && !!startedAt && hasRecentActivity;
                 const status = submitted ? 'Submitted successfully' : inProgress ? 'In progress' : startedAt ? 'Interrupted / incomplete' : checkInAt ? 'Signed in — not started' : 'No attendance check-in';
                 const endTime = submittedAt || attempt?.last_seen_at || null;
                 const durationEnd = submittedAt ? new Date(submittedAt).getTime() :
@@ -2289,7 +2296,7 @@
         } catch (e) {
             console.error('Exam attendance register failed:', e);
             loading.textContent = 'Unable to load examination attendance: ' + (e.message || e);
-            tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:25px;color:#b91c1c;">Attendance data could not be loaded. Check institution permissions and try again.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:25px;color:#b91c1c;">Attendance data could not be loaded. Check institution permissions and try again.</td></tr>';
         }
     }
 
