@@ -2892,6 +2892,32 @@ body{
 </script>
 <script src="/js/exam-supabase.js?v=20261122-shared-client"></script>
 <script src="/exam.js?v=20261202-remove-geo-attendance-v1"></script>
+<script id="cn-disable-mandatory-geo-attendance">
+/* Attendance is recorded separately; it must never gate exam start or submission. */
+(function(){
+  'use strict';
+  window.checkAttendanceBeforeSubmit = async function(){ return {signedIn:true,record:null}; };
+  window.verifySignInAttendance = async function(){ return true; };
+  window.showAttendanceRequiredModal = function(){
+    var modal=document.getElementById('attendance-required-modal');
+    if(modal){modal.style.display='none';modal.classList.add('hidden');}
+  };
+  var originalToast=window.showToast;
+  if(typeof originalToast==='function' && !originalToast.__cnAttendanceFiltered){
+    var filtered=function(message,type,duration){
+      if(/gps attendance|attendance sign-in is required|attendance verification required/i.test(String(message||''))){
+        console.warn('[Campus Nexus] Ignored legacy mandatory attendance gate; attendance is optional for exam access.');
+        return;
+      }
+      return originalToast.apply(this,arguments);
+    };
+    filtered.__cnAttendanceFiltered=true;
+    window.showToast=filtered;
+  }
+  var modal=document.getElementById('attendance-required-modal');
+  if(modal){modal.style.display='none';modal.classList.add('hidden');}
+})();
+</script>
 <style id="cn-version-update-style">
 #cnVersionUpdate{position:fixed;z-index:2147483000;top:12px;left:50%;transform:translateX(-50%);width:min(620px,calc(100% - 24px));display:none;align-items:center;gap:12px;padding:13px 15px;border:1px solid #9bc9e8;border-radius:14px;background:#eff8ff;color:#123b59;box-shadow:0 12px 35px rgba(0,25,50,.24);font:600 13px/1.45 Inter,Arial,sans-serif}
 #cnVersionUpdate.show{display:flex}#cnVersionUpdate .cn-version-copy{flex:1;min-width:0}#cnVersionUpdate strong{display:block;font-size:13px}#cnVersionUpdate small{display:block;font-size:11px;font-weight:500;margin-top:2px}#cnVersionReload{border:0;border-radius:9px;padding:10px 13px;background:#0879d1;color:#fff;font-weight:800;white-space:nowrap}#cnVersionReload:disabled{opacity:.6;cursor:not-allowed}
