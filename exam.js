@@ -3503,7 +3503,17 @@ async function executeSubmissionWithLoading() {
 
     try {
         if (AppState.stealthProctor) {
-            await AppState.stealthProctor.finishRecording();
+            // Stop recording immediately, but do not hold exam submission
+            // hostage while a potentially large video file uploads.
+            try {
+                AppState.stealthProctor.stopRecording();
+                const recordingUpload = AppState.stealthProctor.uploadPromise;
+                if (recordingUpload && typeof recordingUpload.catch === 'function') {
+                    recordingUpload.catch(error => console.warn('[Proctoring] Recording upload continues/fails independently of exam submission:', error));
+                }
+            } catch (recordingError) {
+                console.warn('[Proctoring] Could not stop recording cleanly:', recordingError);
+            }
         }
 
         if (AppState.secureProctor) {
@@ -3533,11 +3543,17 @@ async function executeSubmissionWithLoading() {
         document.removeEventListener('visibilitychange', handleVisibilityChange);
         window.removeEventListener('beforeunload', handleBeforeUnload);
 
-        await captureSnapshot();
+        // Snapshot capture is supplemental proctoring evidence. Run it in the
+        // background so image upload latency cannot delay the authoritative answer RPC.
+        Promise.resolve().then(() => captureSnapshot()).catch(error =>
+            console.warn('[Proctoring] Final snapshot could not be saved:', error)
+        );
 
         updateSubmissionProgress('💾 Saving your answers...');
         await yieldToBrowser();
-        await saveAllAnswersToDatabase();
+        // AppState.answers contains the complete answer map and is submitted in
+        // one secure RPC. Do not serially re-upload every draft before that RPC.
+        console.log('Submitting ' + Object.keys(AppState.answers || {}).length + ' answers in one secure request.');
 
         updateSubmissionProgress('📊 Calculating your results...');
         await yieldToBrowser();
@@ -3581,7 +3597,6 @@ async function executeSubmissionWithLoading() {
         updateSubmissionProgress('✅ Exam submitted successfully!');
         setSubmissionProgressValue(100);
         await yieldToBrowser();
-        await new Promise(r => setTimeout(r, 1000));
 
         if (DOM.submissionProgress) DOM.submissionProgress.classList.remove('active');
         showCompletionCertificate();
