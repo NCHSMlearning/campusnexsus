@@ -174,7 +174,7 @@ jobs:
               created += 1
 
           protection = '<script src="/code-protection.js" defer></script>'
-          clean_urls = '<script src="/js/clean-url.js?v=20261202-global-clean-urls-v2" defer></script>'
+          clean_urls = '<script src="/js/clean-url.js?v=20261202-global-clean-urls-v3" defer></script>'
           injected = 0
           for page in root.rglob("*.html"):
               if ".git" in page.parts or "node_modules" in page.parts:
