@@ -8982,6 +8982,7 @@ window.publishApprovedAssessment = async function(examId) {
                 sessionSave = await sb.from('scheduled_sessions').insert(sessionPayload).select('id').single();
             }
             if (sessionSave.error) throw new Error('Examination saved, but its attendance session could not be saved: ' + sessionSave.error.message);
+            if (linkedSessionId && !sessionSave.data?.id) throw new Error('The existing attendance session could not be updated. Check administrator permissions and try again.');
             const attendanceSessionId = sessionSave.data?.id || linkedSessionId;
             const linkSave = await sb.from('exams').update({attendance_session_id:attendanceSessionId}).eq('id', savedExamId).select('id');
             if (linkSave.error || !linkSave.data?.length) throw new Error('The attendance session was created but could not be linked to the examination: ' + (linkSave.error?.message || 'permission denied'));
