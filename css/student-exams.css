@@ -538,3 +538,6 @@ html[data-institution-portal="true"] #dashboard .dashboard-exam-tabs button.acti
 .notification-read-btn,.document-open-link{align-self:center;flex:0 0 auto;border:1px solid #d8e5ef;border-radius:8px;padding:8px 10px;background:#fff;color:#235779;font:700 9px Inter;text-decoration:none;white-space:nowrap;cursor:pointer}
 .notification-read-btn:hover,.document-open-link:hover{background:#edf6fc}
 @media(max-width:680px){.student-notification{flex-wrap:wrap}.student-notification .portal-list-copy{min-width:calc(100% - 52px)}.notification-read-btn,.document-open-link{margin-left:48px}.nav-count{margin-left:auto}}
+
+/* The sidebar assistance card was removed to reclaim navigation space. */
+.sidebar-help{display:none!important}
