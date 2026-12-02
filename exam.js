@@ -3438,16 +3438,11 @@ function showCustomConfirm(message, title, isWarning, onConfirm, onCancel) {
 }
 
 function proceedWithSubmission() {
-    verifySignInAttendance().then(canSubmit => {
-        if (!canSubmit) return;
-
-        saveCurrentAnswer();
-        syncPendingAnswers();
-        executeSubmissionWithLoading();
-    }).catch(err => {
-        console.error('Attendance check failed:', err);
-        showToast('Error checking attendance. Please try again.', 'error');
-    });
+    // GPS / physical attendance is not a prerequisite for submitting an exam.
+    // Keep attendance reporting separate from the examination submission flow.
+    saveCurrentAnswer();
+    syncPendingAnswers();
+    executeSubmissionWithLoading();
 }
 
 function syncPendingAnswers() {
@@ -4739,17 +4734,9 @@ async function markExamAttendance(status) {
 }
 
 async function verifySignInAttendance() {
-    try {
-        const result = await checkAttendanceBeforeSubmit();
-        if (!result.signedIn) {
-            showAttendanceRequiredModal();
-            return false;
-        }
-        return true;
-    } catch (e) {
-        console.error('Error verifying attendance:', e);
-        return false;
-    }
+    // Retained as a compatibility shim for older callers. Attendance must
+    // never block starting, continuing, or submitting an examination.
+    return true;
 }
 
 function showAttendanceRequiredModal() {
