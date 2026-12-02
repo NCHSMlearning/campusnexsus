@@ -18,8 +18,9 @@
 
   function examIsActive() {
     try {
-      return !!(window.AppState && (AppState.isExamActive || AppState.isSubmitting ||
-        (AppState.examStarted && !AppState.examAutoSubmitted)));
+      return !!((window.AppState && (AppState.isExamActive || AppState.isSubmitting ||
+        (AppState.examStarted && !AppState.examAutoSubmitted))) ||
+        document.documentElement.classList.contains('cn-exam-in-progress'));
     } catch (_) { return document.documentElement.classList.contains('cn-exam-in-progress'); }
   }
   function record(type, detail) {
@@ -49,7 +50,8 @@
     if (!active) return;
     const key = String(event.key || '').toLowerCase();
     const ctrlOrMeta = event.ctrlKey || event.metaKey;
-    const blocked =
+    const windowsKey = key === 'meta' || event.code === 'MetaLeft' || event.code === 'MetaRight';
+    const blocked = windowsKey ||
       (ctrlOrMeta && blockedCtrl.has(key)) ||
       (ctrlOrMeta && event.shiftKey && ['i','j','c','k','n','escape','tab'].includes(key)) ||
       (event.altKey && ['f4','tab','escape','space','arrowleft','arrowright','arrowup','arrowdown','f'].includes(key)) ||
@@ -65,6 +67,19 @@
     });
   }
   document.addEventListener('keydown', onKeyDown, true);
+  // Some Chromium/Edge builds expose the Windows key as MetaLeft/MetaRight.
+  // Suppress the browser default when the event reaches the page, and record
+  // the attempt. Windows may consume the key before the page receives it.
+  document.addEventListener('keyup', function onMetaKeyUp(event) {
+    syncState();
+    if (!active) return;
+    const key = String(event.key || '').toLowerCase();
+    if (key !== 'meta' && event.code !== 'MetaLeft' && event.code !== 'MetaRight') return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    record('windows_key_attempt', { code: event.code || null, key });
+  }, true);
   document.addEventListener('visibilitychange', () => {
     syncState();
     if (active && document.hidden) record('exam_tab_hidden');
