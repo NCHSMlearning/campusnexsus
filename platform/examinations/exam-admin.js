@@ -138,7 +138,7 @@ async function refreshAll(){
   await Promise.all([loadAttempts(),loadProctoring(),loadAttendance(),loadStudentDirectory(),loadRetakes(),loadLiveStudents(),loadLiveFeed(),loadLecturerQuestions()]);
 }
 async function loadExams(){
-  const {data,error}=await scopeInstitution(sb.from("exams").select("id,institution_id,title,exam_name,exam_type,program_type,target_program,block,block_term,intake_year,intake_month,course_id,course_code,exam_date,start_time,exam_start_time,end_time,duration_minutes,total_marks,marks_out_of,pass_mark,instructions,status,approval_status,is_published,is_active,created_at,created_by,approved_by,approved_at,rejection_reason")).order("created_at",{ascending:false}).limit(1000);
+  const {data,error}=await scopeInstitution(sb.from("exams").select("id,institution_id,title,exam_name,exam_type,program_type,target_program,block,block_term,intake_year,intake_month,course_id,course_code,exam_date,start_time,exam_start_time,end_time,duration_minutes,total_marks,marks_out_of,pass_mark,instructions,status,approval_status,is_published,is_active,created_at,created_by,approved_by,approved_at,rejection_reason,attendance_session_id,location_mode,location_latitude,location_longitude,location_radius_m,location_label")).order("created_at",{ascending:false}).limit(1000);
   if(error) throw error;exams=data||[];
   const published=exams.filter(e=>e.is_published||String(e.status||"").toLowerCase()==="published").length;
   document.querySelectorAll(".stat-foot").forEach(el=>{if(allInstitutionsView)el.textContent="Across all institutions";});
@@ -246,7 +246,72 @@ function loadAdminProfile(){
 }
 async function changePassword(){const password=window.prompt("Enter a new password (minimum 8 characters):");if(password===null)return;if(password.length<8){notice("Password must contain at least 8 characters.",true);return}const {error}=await sb.auth.updateUser({password});if(error)notice(error.message,true);else notice("Password updated.");}
 
-function openExamModal(){ $("examModal").hidden=false;document.body.classList.add("modal-open")}
+function readExamVenue(prefix){
+ const mode=$(prefix+"AttendanceMode").value==="flexible"?"flexible":"static";
+ const name=$(prefix+"VenueName").value.trim(),latText=$(prefix+"VenueLat").value,lonText=$(prefix+"VenueLon").value,radius=Number($(prefix+"VenueRadius").value||150);
+ let venue=null;
+ if(name||latText||lonText){
+  const lat=Number(latText),lon=Number(lonText);
+  if(!name||!latText||!lonText||!Number.isFinite(lat)||lat < -90||lat > 90||!Number.isFinite(lon)||lon < -180||lon > 180||!Number.isFinite(radius)||radius<10||radius>5000)throw new Error("Enter a valid venue name, latitude, longitude and radius between 10 and 5,000 metres.");
+  venue={venue_name:name,latitude:lat,longitude:lon,radius_meters:Math.round(radius)};
+ }
+ if(mode==="static"&&!venue)throw new Error("Fixed-venue attendance requires a venue name, GPS coordinates and permitted radius.");
+ return {mode,venue};
+}
+function pickExamVenue(prefix){
+ const status=$(prefix+"VenueGpsStatus"),button=$(prefix+"PickVenueGps");
+ if(!navigator.geolocation){if(status)status.textContent="GPS is not supported. Enter coordinates manually.";return;}
+ if(button)button.disabled=true;if(status)status.textContent="Requesting current GPS location…";
+ navigator.geolocation.getCurrentPosition(position=>{
+  $(prefix+"VenueLat").value=position.coords.latitude.toFixed(7);$(prefix+"VenueLon").value=position.coords.longitude.toFixed(7);
+  if(status)status.textContent="GPS captured (accuracy about "+Math.round(position.coords.accuracy)+" m). Confirm venue name and radius.";
+  if(button)button.disabled=false;
+ },error=>{
+  if(status)status.textContent=error.code===1?"Location permission denied. Enter coordinates manually.":error.code===3?"GPS timed out. Try again.":"Location unavailable. Enter coordinates manually.";
+  if(button)button.disabled=false;
+ },{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+}
+function examAttendanceSessionPayload(examPayload,venueConfig){
+ const v=venueConfig.venue,start=new Date(examPayload.exam_date+"T"+examPayload.exam_start_time+":00+03:00"),end=new Date(start.getTime()+Number(examPayload.duration_minutes||60)*60000);
+ return {
+  session_title:(examPayload.title||examPayload.exam_name)+" — Exam attendance",
+  title:(examPayload.title||examPayload.exam_name)+" — Exam attendance",
+  session_date:start.toISOString(),session_time:examPayload.exam_start_time+":00",
+  session_end_time:end.toISOString(),session_end_date:end.toISOString().slice(0,10),
+  target_program:examPayload.target_program||examPayload.program_type,
+  program_type:examPayload.program_type||examPayload.target_program,
+  target_block:examPayload.block_term||examPayload.block||null,
+  block_term:examPayload.block_term||examPayload.block||null,
+  intake_year:examPayload.intake_year?String(examPayload.intake_year):null,
+  intake_month:examPayload.intake_month||null,session_type:"EXAMINATION",
+  unit_name:examPayload.course_name||null,unit_code:examPayload.course_code||null,
+  location_name:v?.venue_name||"Flexible / Remote",
+  target_latitude:v?.latitude??null,target_longitude:v?.longitude??null,
+  target_radius:v?.radius_meters??150,allowed_venues:v?[v]:[],
+  attendance_mode:venueConfig.mode,created_by:authUser.id,lecturer_id:null,
+  institution_id:examPayload.institution_id,approval_status:"approved",status:"scheduled",
+  is_active:false,capacity:0,updated_at:new Date().toISOString()
+ };
+}
+async function saveExamAttendanceSession(examId,examPayload,venueConfig,existingSessionId){
+ const payload=examAttendanceSessionPayload(examPayload,venueConfig);
+ let saved;
+ if(existingSessionId){
+  saved=await sb.from("scheduled_sessions").update(payload).eq("id",existingSessionId).eq("institution_id",examPayload.institution_id).select("id").maybeSingle();
+  if(saved.error)throw saved.error;
+  if(!saved.data?.id)throw new Error("The existing attendance session could not be updated in this institution.");
+ }else{
+  saved=await sb.from("scheduled_sessions").insert(payload).select("id").single();
+  if(saved.error)throw saved.error;
+ }
+ const linked=await sb.from("exams").update({attendance_session_id:saved.data.id}).eq("id",examId).eq("institution_id",examPayload.institution_id).select("id").single();
+ if(linked.error||!linked.data)throw linked.error||new Error("Could not link the attendance policy to this examination.");
+ return saved.data.id;
+}
+function openExamModal(){
+ $("examForm").reset();$("examAttendanceMode").value="static";$("examVenueRadius").value="150";$("examVenueGpsStatus").textContent="";
+ $("examModal").hidden=false;document.body.classList.add("modal-open");
+}
 function closeExamModal(){ $("examModal").hidden=true;document.body.classList.remove("modal-open")}
 async function saveExam(event){
  event.preventDefault();if(!requireInstitution())return;const total=Number($("totalMarks").value),pass=Number($("passMark").value),duration=Number($("examDuration").value);
@@ -262,9 +327,9 @@ async function saveExam(event){
  const pad=n=>String(n).padStart(2,"0");
  const end=endDate.getUTCFullYear()+"-"+pad(endDate.getUTCMonth()+1)+"-"+pad(endDate.getUTCDate())+"T"+pad(endDate.getUTCHours())+":"+pad(endDate.getUTCMinutes())+":00";
  const title=$("examTitle").value.trim();
- const payload={institution_id:institution.id,title,exam_name:title,exam_type:$("examType").value,exam_basis:"ordinary",program_type:$("examProgram").value.trim(),target_program:$("examProgram").value.trim(),intake_year:Number($("examIntake").value)||null,intake_month:$("examIntakeMonth").value||null,block:$("examBlock").value.trim()||null,block_term:$("examBlock").value.trim()||null,course_code:$("courseCode").value.trim()||null,exam_date:date,exam_start_time:time,start_time:start,end_time:end,duration_minutes:duration,total_marks:total,marks_out_of:total,pass_mark:pass,instructions:$("examInstructions").value.trim()||null,exam_link:examLink,online_link:examLink,status:"draft",approval_status:"approved",approved_by:authUser.id,approved_at:new Date().toISOString(),is_published:false,is_active:true,created_by:authUser.id,created_by_actor:authUser.id};
+ const venueConfig=readExamVenue("exam"),firstVenue=venueConfig.venue;const payload={institution_id:institution.id,title,exam_name:title,exam_type:$("examType").value,exam_basis:"ordinary",program_type:$("examProgram").value.trim(),target_program:$("examProgram").value.trim(),intake_year:Number($("examIntake").value)||null,intake_month:$("examIntakeMonth").value||null,block:$("examBlock").value.trim()||null,block_term:$("examBlock").value.trim()||null,course_code:$("courseCode").value.trim()||null,exam_date:date,exam_start_time:time,start_time:start,end_time:end,duration_minutes:duration,total_marks:total,marks_out_of:total,pass_mark:pass,instructions:$("examInstructions").value.trim()||null,exam_link:examLink,online_link:examLink,location_mode:venueConfig.mode==="flexible"?"flexible":"fixed",location_latitude:firstVenue?.latitude??null,location_longitude:firstVenue?.longitude??null,location_radius_m:firstVenue?.radius_meters??null,location_label:firstVenue?.venue_name||null,status:"draft",approval_status:"approved",approved_by:authUser.id,approved_at:new Date().toISOString(),is_published:false,is_active:true,created_by:authUser.id,created_by_actor:authUser.id};
  const button=$("saveExamBtn");button.disabled=true;button.textContent="Saving…";
- try{const {data,error}=await sb.from("exams").insert(payload).select("id").single();if(error)throw error;closeExamModal();$("examForm").reset();$("examDuration").value=60;$("totalMarks").value=100;$("passMark").value=60;notice("Examination created and automatically approved. It remains unpublished until you publish it. Reference #"+data.id);await loadExams();switchView("exams")}
+ try{const {data,error}=await sb.from("exams").insert(payload).select("id").single();if(error)throw error;try{await saveExamAttendanceSession(data.id,payload,venueConfig,null);}catch(sessionError){await sb.from("exams").delete().eq("id",data.id).eq("institution_id",institution.id);throw new Error("Exam location policy could not be saved: "+(sessionError.message||sessionError));}closeExamModal();$("examForm").reset();$("examAttendanceMode").value="static";$("examVenueRadius").value=150;$("examDuration").value=60;$("totalMarks").value=100;$("passMark").value=60;notice("Examination created with its attendance location policy. It remains unpublished until you publish it. Reference #"+data.id);await loadExams();switchView("exams")}
  catch(error){notice(error.message||"Unable to save examination.",true)}
  finally{button.disabled=false;button.textContent="Create approved examination"}
 }
@@ -289,6 +354,7 @@ function openEditExam(id){
  $("editPassMark").value=exam.pass_mark??60;
  $("editExamInstructions").value=exam.instructions||"";
  $("editExamLink").value=exam.exam_link||exam.online_link||"";
+ $("editAttendanceMode").value=exam.location_mode==="fixed"?"static":"flexible";$("editVenueName").value=exam.location_label||"";$("editVenueLat").value=exam.location_latitude??"";$("editVenueLon").value=exam.location_longitude??"";$("editVenueRadius").value=exam.location_radius_m||150;$("editVenueGpsStatus").textContent="";
  const scope=$("editExamScope");if(scope)scope.textContent=(platformSuperadmin?institutionNameMap.get(String(exam.institution_id))||"Selected institution":institution?.name||"Your institution")+" · "+(exam.title||exam.exam_name||"Examination");
  $("editExamModal").hidden=false;document.body.classList.add("modal-open");
 }
@@ -312,7 +378,7 @@ async function saveEditedExam(event){
  const end=endDate.getUTCFullYear()+"-"+pad(endDate.getUTCMonth()+1)+"-"+pad(endDate.getUTCDate())+"T"+pad(endDate.getUTCHours())+":"+pad(endDate.getUTCMinutes())+":00";
  const title=$("editExamTitle").value.trim(),program=$("editExamProgram").value.trim();
  if(!title||!program){notice("Examination title and programme are required.",true);return;}
- const payload={title,exam_name:title,exam_type:$("editExamType").value,program_type:program,target_program:program,block:$("editExamBlock").value.trim()||null,block_term:$("editExamBlock").value.trim()||null,intake_year:Number($("editExamIntake").value)||null,intake_month:$("editExamIntakeMonth").value.trim()||null,course_code:$("editCourseCode").value.trim()||null,exam_date:date,exam_start_time:time,start_time:start,end_time:end,duration_minutes:duration,total_marks:total,marks_out_of:total,pass_mark:pass,instructions:$("editExamInstructions").value.trim()||null,exam_link:examLink,online_link:examLink,updated_at:new Date().toISOString()};
+ const venueConfig=readExamVenue("edit"),firstVenue=venueConfig.venue;const payload={title,exam_name:title,exam_type:$("editExamType").value,program_type:program,target_program:program,block:$("editExamBlock").value.trim()||null,block_term:$("editExamBlock").value.trim()||null,intake_year:Number($("editExamIntake").value)||null,intake_month:$("editExamIntakeMonth").value.trim()||null,course_code:$("editCourseCode").value.trim()||null,exam_date:date,exam_start_time:time,start_time:start,end_time:end,duration_minutes:duration,total_marks:total,marks_out_of:total,pass_mark:pass,instructions:$("editExamInstructions").value.trim()||null,exam_link:examLink,online_link:examLink,location_mode:venueConfig.mode==="flexible"?"flexible":"fixed",location_latitude:firstVenue?.latitude??null,location_longitude:firstVenue?.longitude??null,location_radius_m:firstVenue?.radius_meters??null,location_label:firstVenue?.venue_name||null,updated_at:new Date().toISOString()};
  const button=$("editExamSaveBtn"),label=button.textContent;button.disabled=true;button.textContent="Saving changes…";
  try{
   // Always constrain by the record's own institution_id. This supports system-wide
@@ -320,6 +386,7 @@ async function saveEditedExam(event){
   const {data,error}=await sb.from("exams").update(payload).eq("id",id).eq("institution_id",targetInstitutionId).select("id,institution_id,exam_date,exam_start_time,duration_minutes,title").single();
   if(error)throw error;
   if(!data)throw new Error("No examination was updated. Verify the account's edit permissions and try again.");
+  await saveExamAttendanceSession(id,{...exam,...payload,institution_id:targetInstitutionId},venueConfig,exam.attendance_session_id||null);
   closeEditExamModal();notice("Examination changes saved successfully.");
   await loadExams();
  }catch(error){notice("Could not save examination: "+(error.message||"Unknown database error"),true);}
@@ -390,7 +457,7 @@ function bind(){
  document.querySelectorAll("[data-open-view]").forEach(b=>b.addEventListener("click",()=>switchView(b.dataset.openView)));
  $("newExamBtn").addEventListener("click",openExamModal);$("quickCreate").addEventListener("click",openExamModal);$("listCreateBtn").addEventListener("click",openExamModal);
  document.querySelectorAll("[data-close-modal]").forEach(b=>b.addEventListener("click",closeExamModal));
- $("examForm").addEventListener("submit",saveExam);$("refreshBtn").addEventListener("click",()=>refreshAll().catch(e=>notice(e.message,true)));
+ $("examForm").addEventListener("submit",saveExam);$("examPickVenueGps").addEventListener("click",()=>pickExamVenue("exam"));$("editPickVenueGps").addEventListener("click",()=>pickExamVenue("edit"));$("refreshBtn").addEventListener("click",()=>refreshAll().catch(e=>notice(e.message,true)));
  $("examsTable").addEventListener("click",e=>{const b=e.target.closest("[data-exam-action]");if(!b)return;if(b.dataset.examAction==="edit"){openEditExam(b.dataset.id);return;}updateExamDecision(b.dataset.id,b.dataset.examAction).catch(err=>notice(err.message,true));});$("approvalQueueTable").addEventListener("click",e=>{const b=e.target.closest("[data-exam-action]");if(b)updateExamDecision(b.dataset.id,b.dataset.examAction).catch(err=>notice(err.message,true));});$("refreshExamApprovals").addEventListener("click",()=>loadExams().catch(err=>notice(err.message,true)));$("editExamForm").addEventListener("submit",saveEditedExam);$("closeEditExam").addEventListener("click",closeEditExamModal);$("cancelEditExam").addEventListener("click",closeEditExamModal);$("cancelEditExamButton").addEventListener("click",closeEditExamModal);
  ["questionsTable","lecturerQuestionsTable"].forEach(id=>$(id).addEventListener("click",e=>{const b=e.target.closest("[data-question-action]");if(b)updateQuestionDecision(b.dataset.id,b.dataset.questionAction).catch(err=>notice(err.message,true))}));
  $("questionExam").addEventListener("change",loadQuestions);$("addQuestionBtn").addEventListener("click",()=>{$("questionComposer").hidden=false});
