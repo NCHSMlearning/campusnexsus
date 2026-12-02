@@ -8758,7 +8758,10 @@ window.publishApprovedAssessment = async function(examId) {
         setField('examDuration', 120);
         setField('examStartTime', '09:00');
         setField('examStatus', 'draft');
-        setField('examMinFee', 0);\n        setField('examAttendanceMode', 'static');\n        setField('examVenueRadius', 150);\n        setField('examStartTime', '09:00');
+        setField('examMinFee', 0);
+        setField('examAttendanceMode', 'static');
+        setField('examVenueRadius', 150);
+        setField('examStartTime', '09:00');
         const today = new Date();
         const localDate = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0,10);
         setField('examDate', localDate);
@@ -8789,7 +8792,19 @@ window.publishApprovedAssessment = async function(examId) {
             set('examStartTime', String(exam.exam_start_time || '09:00').slice(0,5));
             set('examDeadline', String(exam.marks_entry_deadline || '').slice(0,10));
             set('examVenueName', (exam.description || '').replace(/^Venue:\\s*/i,''));
-            set('examMinFee', exam.min_fee_balance ?? 0);\n            set('examAttendanceMode', exam.attendance_mode || 'static');\n            if (exam.attendance_session_id) {\n                const sessionLookup = await sb.from('scheduled_sessions').select('*').eq('id', exam.attendance_session_id).maybeSingle();\n                if (sessionLookup.error) throw sessionLookup.error;\n                const sessionRow = sessionLookup.data;\n                if (sessionRow) {\n                    set('examAttendanceMode', sessionRow.attendance_mode || exam.attendance_mode || 'static');\n                    window.cnAdminExamVenues = Array.isArray(sessionRow.allowed_venues) ? sessionRow.allowed_venues.slice() : [];\n                    if (!window.cnAdminExamVenues.length && sessionRow.target_latitude != null && sessionRow.target_longitude != null) window.cnAdminExamVenues.push({venue_name:sessionRow.location_name || 'Examination venue',venue_type:'Approved Examination Centre',latitude:Number(sessionRow.target_latitude),longitude:Number(sessionRow.target_longitude),radius_meters:Number(sessionRow.target_radius || 150)});\n                    set('examVenueName', sessionRow.location_name || '');\n                }\n            }
+            set('examMinFee', exam.min_fee_balance ?? 0);
+            set('examAttendanceMode', exam.attendance_mode || 'static');
+            if (exam.attendance_session_id) {
+                const sessionLookup = await sb.from('scheduled_sessions').select('*').eq('id', exam.attendance_session_id).maybeSingle();
+                if (sessionLookup.error) throw sessionLookup.error;
+                const sessionRow = sessionLookup.data;
+                if (sessionRow) {
+                    set('examAttendanceMode', sessionRow.attendance_mode || exam.attendance_mode || 'static');
+                    window.cnAdminExamVenues = Array.isArray(sessionRow.allowed_venues) ? sessionRow.allowed_venues.slice() : [];
+                    if (!window.cnAdminExamVenues.length && sessionRow.target_latitude != null && sessionRow.target_longitude != null) window.cnAdminExamVenues.push({venue_name:sessionRow.location_name || 'Examination venue',venue_type:'Approved Examination Centre',latitude:Number(sessionRow.target_latitude),longitude:Number(sessionRow.target_longitude),radius_meters:Number(sessionRow.target_radius || 150)});
+                    set('examVenueName', sessionRow.location_name || '');
+                }
+            }
         }
 
         await loadExamFormOptions(exam?.target_program || exam?.program_type || exam?.program || '', exam?.intake_year || exam?.intake || '', exam?.block_term || exam?.block || exam?.term || '');
