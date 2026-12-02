@@ -104,13 +104,46 @@ function loadDeviceIdentity() {
   try { saved = JSON.parse(fs.readFileSync(identityPath, 'utf8')); } catch (_) {}
   deviceInstallId = /^[0-9a-f-]{36}$/i.test(saved.installId || '') ? saved.installId : crypto.randomUUID();
   deviceRegistration = saved.registration && typeof saved.registration.id === 'string' ? saved.registration : null;
+  if (deviceRegistration && saved.heartbeatSecretEncrypted && safeStorage.isEncryptionAvailable()) {
+    try { deviceRegistration.heartbeatSecret = safeStorage.decryptString(Buffer.from(saved.heartbeatSecretEncrypted, 'base64')); } catch (_) {}
+  }
   fs.writeFileSync(identityPath, JSON.stringify({ installId: deviceInstallId, registration: deviceRegistration }, null, 2), { mode: 0o600 });
 }
 
 function saveDeviceRegistration(registration) {
   deviceRegistration = registration;
   const identityPath = path.join(app.getPath('userData'), 'device-identity.json');
-  fs.writeFileSync(identityPath, JSON.stringify({ installId: deviceInstallId, registration: deviceRegistration }, null, 2), { mode: 0o600 });
+  const persisted = { ...registration };
+  delete persisted.heartbeatSecret;
+  const record = { installId: deviceInstallId, registration: persisted };
+  if (registration.heartbeatSecret && safeStorage.isEncryptionAvailable()) {
+    record.heartbeatSecretEncrypted = safeStorage.encryptString(registration.heartbeatSecret).toString('base64');
+  }
+  fs.writeFileSync(identityPath, JSON.stringify(record, null, 2), { mode: 0o600 });
+}
+
+async function sendDeviceHeartbeat() {
+  const registration = deviceRegistration;
+  if (!registration?.id || !registration?.heartbeatSecret || quitting) return;
+  try {
+    const response = await fetch(HANDOFF_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY },
+      body: JSON.stringify({
+        action: 'device_heartbeat',
+        device_registration_id: registration.id,
+        heartbeat_secret: registration.heartbeatSecret
+      }),
+      signal: AbortSignal.timeout(8000)
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (response.status === 403 && /not approved/i.test(payload.error || '')) {
+      deviceRegistration.status = 'suspended';
+      saveDeviceRegistration(deviceRegistration);
+    }
+  } catch (error) {
+    console.warn('[CN-SEB] Device heartbeat unavailable:', error.message);
+  }
 }
 
 function isValidExamUrl(value) {
@@ -425,7 +458,7 @@ app.whenReady().then(() => {
           : (reason || 'This activation key could not be verified. Return to the student examination centre and request a new key.');
         return { ok: false, error: message };
       }
-      saveDeviceRegistration({ id: payload.device_registration_id, status: payload.device_approval_status || 'pending', institutionId: payload.institution_id || null });
+      saveDeviceRegistration({ id: payload.device_registration_id, status: payload.device_approval_status || 'pending', institutionId: payload.institution_id || null, heartbeatSecret: payload.heartbeat_secret || null });
       if (payload.device_approval_status !== 'approved') {
         return { ok: false, pendingApproval: true, error: 'This computer has been registered and is awaiting institution administrator approval. Please try again after approval.' };
       }
