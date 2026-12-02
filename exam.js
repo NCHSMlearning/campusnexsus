@@ -3587,6 +3587,14 @@ async function executeSubmissionWithLoading() {
             cleanupExamData();
         }
 
+        try {
+            await recordExamLifecycleEvent('submission_success', 'Student successfully submitted the examination.', {
+                attempt_number: AppState.attemptNumber || null,
+                answer_count: Object.keys(AppState.answers || {}).length
+            });
+        } catch (lifecycleError) {
+            console.error('[Exam lifecycle] Submission was saved but timeline update failed:', lifecycleError);
+        }
         updateSubmissionProgress('✅ Exam submitted successfully!');
         setSubmissionProgressValue(100);
         await yieldToBrowser();
@@ -6376,3 +6384,81 @@ initExam = async function(...args) {
 // SAFETY: closing, refreshing, or navigating away must NOT submit an exam.
 // The active attempt and locally saved answers remain recoverable; only an
 // explicit submission, exam timeout, or confirmed proctoring policy submits it.
+
+
+// ============================================================
+// CAMPUS NEXUS — AUTHORITATIVE EXAM SITTING TIMELINE
+// Records lifecycle events against the server-prepared attempt.
+// This does not change or replace the existing camera/proctoring logic.
+// ============================================================
+let cnExamLifecycleHeartbeat = null;
+let cnExamLifecycleBound = false;
+const cnExamLifecycleSent = new Set();
+
+async function recordExamLifecycleEvent(eventType, details, metadata = {}) {
+    if (!sb || !AppState.attemptId || !AppState.examId || !AppState.studentId) return null;
+    const dedupeKey = eventType + ':' + String(AppState.attemptId);
+    if (eventType === 'exam_started' && cnExamLifecycleSent.has(dedupeKey)) return null;
+    try {
+        const { data, error } = await sb.rpc('record_exam_attempt_event', {
+            p_attempt_id: AppState.attemptId,
+            p_event_type: eventType,
+            p_details: details || eventType,
+            p_metadata: {
+                ...metadata,
+                attempt_number: AppState.attemptNumber || null,
+                client_time: new Date().toISOString(),
+                visibility: document.visibilityState || 'unknown',
+                online: navigator.onLine !== false,
+                user_agent: navigator.userAgent
+            }
+        });
+        if (error) throw error;
+        if (eventType === 'exam_started') cnExamLifecycleSent.add(dedupeKey);
+        return data;
+    } catch (error) {
+        console.warn('[Exam lifecycle] Could not record', eventType, error);
+        return null;
+    }
+}
+
+function startCnExamLifecycleTracking() {
+    if (cnExamLifecycleBound || !AppState.attemptId) return;
+    cnExamLifecycleBound = true;
+    recordExamLifecycleEvent('exam_started', 'Examination sitting started.');
+    if (cnExamLifecycleHeartbeat) clearInterval(cnExamLifecycleHeartbeat);
+    cnExamLifecycleHeartbeat = setInterval(() => {
+        if (AppState.isExamActive && !AppState.isSubmitting) {
+            recordExamLifecycleEvent('heartbeat', 'Exam session heartbeat.');
+        }
+    }, 30000);
+
+    document.addEventListener('visibilitychange', () => {
+        recordExamLifecycleEvent(document.hidden ? 'tab_hidden' : 'tab_visible',
+            document.hidden ? 'Exam tab became hidden.' : 'Student returned to the exam tab.');
+    });
+    window.addEventListener('blur', () => recordExamLifecycleEvent('window_blur','Exam window lost focus.'));
+    window.addEventListener('focus', () => recordExamLifecycleEvent('window_focus','Exam window regained focus.'));
+    window.addEventListener('offline', () => recordExamLifecycleEvent('offline','Network connection was lost.'));
+    window.addEventListener('online', () => recordExamLifecycleEvent('online','Network connection was restored.'));
+    document.addEventListener('fullscreenchange', () => {
+        const active = !!document.fullscreenElement;
+        recordExamLifecycleEvent(active ? 'fullscreen_restored' : 'fullscreen_exit',
+            active ? 'Full-screen mode restored.' : 'Full-screen mode exited.');
+    });
+    window.addEventListener('pagehide', () => {
+        recordExamLifecycleEvent('secure_browser_exit','Exam page is being closed or moved to background.');
+    });
+    window.addEventListener('pageshow', () => {
+        if (AppState.attemptId && AppState.isExamActive) {
+            recordExamLifecycleEvent('exam_recovered','Exam page was restored.');
+        }
+    });
+}
+
+const cnLifecycleOriginalInitExam = initExam;
+initExam = async function(...args) {
+    const result = await cnLifecycleOriginalInitExam.apply(this,args);
+    if (AppState.attemptId && AppState.isExamActive) startCnExamLifecycleTracking();
+    return result;
+};
