@@ -6299,6 +6299,78 @@ let cnExamLifecycleHeartbeat = null;
 let cnExamLifecycleBound = false;
 const cnExamLifecycleSent = new Set();
 
+// Privacy-aware exam geolocation: request only when an authenticated attempt
+// actually starts. A denied/unavailable location is recorded as a status, never
+// fabricated from IP address or device locale.
+const cnExamLocation = { status: 'not_requested', latitude: null, longitude: null, accuracy_m: null, captured_at: null, address: null, lastAttemptAt: 0 };
+let cnExamLocationWatch = null;
+let cnExamLocationRefresh = null;
+
+function cnGetExamLocation(options = {}) {
+    if (!navigator.geolocation) {
+        cnExamLocation.status = 'unavailable';
+        return Promise.resolve({ ...cnExamLocation });
+    }
+    return new Promise(resolve => {
+        navigator.geolocation.getCurrentPosition(async position => {
+            const coords = position.coords || {};
+            cnExamLocation.status = 'captured';
+            cnExamLocation.latitude = Number(coords.latitude);
+            cnExamLocation.longitude = Number(coords.longitude);
+            cnExamLocation.accuracy_m = Number.isFinite(coords.accuracy) ? Math.round(coords.accuracy) : null;
+            cnExamLocation.captured_at = new Date(position.timestamp || Date.now()).toISOString();
+            cnExamLocation.address = null;
+            // One reverse-geocode request per successful location refresh.
+            try {
+                const url = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=' +
+                    encodeURIComponent(cnExamLocation.latitude) + '&lon=' +
+                    encodeURIComponent(cnExamLocation.longitude) + '&zoom=16&addressdetails=1';
+                const response = await fetch(url, { headers: { 'Accept': 'application/json' } });
+                if (response.ok) {
+                    const place = await response.json();
+                    cnExamLocation.address = place.display_name || null;
+                }
+            } catch (error) {
+                console.info('[Exam location] Reverse geocoding unavailable; coordinates retained.', error);
+            }
+            resolve({ ...cnExamLocation });
+        }, error => {
+            cnExamLocation.status = error && error.code === 1 ? 'permission_denied' :
+                error && error.code === 3 ? 'timeout' : 'unavailable';
+            cnExamLocation.latitude = null;
+            cnExamLocation.longitude = null;
+            cnExamLocation.accuracy_m = null;
+            cnExamLocation.captured_at = new Date().toISOString();
+            resolve({ ...cnExamLocation });
+        }, {
+            enableHighAccuracy: true,
+            timeout: 12000,
+            maximumAge: options.maximumAge === undefined ? 0 : options.maximumAge
+        });
+    });
+}
+
+function cnExamLocationMetadata() {
+    return {
+        location_status: cnExamLocation.status,
+        latitude: cnExamLocation.latitude,
+        longitude: cnExamLocation.longitude,
+        accuracy_m: cnExamLocation.accuracy_m,
+        location_captured_at: cnExamLocation.captured_at,
+        location_address: cnExamLocation.address,
+        location_source: 'browser_geolocation'
+    };
+}
+
+async function cnRefreshExamLocation() {
+    if (!AppState.isExamActive || AppState.isSubmitting) return;
+    const now = Date.now();
+    if (now - cnExamLocation.lastAttemptAt < 55000) return;
+    cnExamLocation.lastAttemptAt = now;
+    await cnGetExamLocation();
+    await recordExamLifecycleEvent('heartbeat', 'Exam location and session heartbeat.', cnExamLocationMetadata());
+}
+
 async function recordExamLifecycleEvent(eventType, details, metadata = {}) {
     if (!sb || !AppState.attemptId || !AppState.examId || !AppState.studentId) return null;
     const dedupeKey = eventType + ':' + String(AppState.attemptId);
@@ -6350,13 +6422,24 @@ bindCnKeyboardGuardAudit();
 function startCnExamLifecycleTracking() {
     if (cnExamLifecycleBound || !AppState.attemptId) return;
     cnExamLifecycleBound = true;
-    recordExamLifecycleEvent('exam_started', 'Examination sitting started.');
+    // Capture location at the start of the sitting without blocking the exam.
+    // Browser permission is explicit; failure is visible in the attendance audit.
+    cnExamLocation.lastAttemptAt = Date.now();
+    cnGetExamLocation().then(location => {
+        recordExamLifecycleEvent('exam_started', 'Examination sitting started.', cnExamLocationMetadata());
+    }).catch(() => {
+        recordExamLifecycleEvent('exam_started', 'Examination sitting started.', cnExamLocationMetadata());
+    });
     if (cnExamLifecycleHeartbeat) clearInterval(cnExamLifecycleHeartbeat);
+    if (cnExamLocationRefresh) clearInterval(cnExamLocationRefresh);
     cnExamLifecycleHeartbeat = setInterval(() => {
         if (AppState.isExamActive && !AppState.isSubmitting) {
-            recordExamLifecycleEvent('heartbeat', 'Exam session heartbeat.');
+            recordExamLifecycleEvent('heartbeat', 'Exam session heartbeat.', cnExamLocationMetadata());
         }
     }, 30000);
+    cnExamLocationRefresh = setInterval(() => {
+        if (AppState.isExamActive && !AppState.isSubmitting) cnRefreshExamLocation();
+    }, 120000);
 
     document.addEventListener('visibilitychange', () => {
         recordExamLifecycleEvent(document.hidden ? 'tab_hidden' : 'tab_visible',
