@@ -19,7 +19,7 @@
 
     <!-- CSS -->
     <link rel="stylesheet" href="/platform/examinations/source/css/admindashboard.css?v=20261122-admin-layout-v3" />
-    <link rel="stylesheet" href="/platform/examinations/source/css/admin-exams-modern.css?v=20261130-live-monitoring-fix-v2" />
+    <link rel="stylesheet" href="/platform/examinations/source/css/admin-exams-modern.css?v=20261202-cnseb-mobile-v1" />
 
 
 <style>
@@ -1595,7 +1595,8 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
           <div class="cnseb-metric-grid">
             <article class="cnseb-metric"><span>Registered devices</span><strong id="cnsebRegisteredDevices">—</strong><small>Awaiting device registry service</small></article>
             <article class="cnseb-metric"><span>Active sessions</span><strong id="cnsebActiveSessions">—</strong><small>Awaiting live session telemetry</small></article>
-            <article class="cnseb-metric"><span>App installations</span><strong id="cnsebInstallations">—</strong><small>Counted after first device registration</small></article>
+            <article class="cnseb-metric"><span>App installations</span><strong id="cnsebInstallations">—</strong><small>Registered CN-SEB clients, not installer downloads</small></article>
+            <article class="cnseb-metric"><span>Apps running now</span><strong id="cnsebRunningApps">—</strong><small>Authenticated heartbeat within 90 seconds</small></article>
             <article class="cnseb-metric"><span>Open security events</span><strong id="cnsebOpenEvents">—</strong><small>Awaiting secure event feed</small></article>
           </div>
           <div class="cnseb-panel"><h3><i class="fas fa-circle-info"></i> Monitoring readiness</h3><p>The dashboard interface is connected to the existing Admin Exams workspace. Live device counts, IP addresses, app versions and session states will appear after the device registry and server-side heartbeat/event services are deployed. Installer downloads will not be counted as installations.</p></div>
@@ -1627,8 +1628,8 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
           <div class="cnseb-panel" style="max-width:900px;margin-top:14px"><h3><i class="fas fa-circle-info"></i> Important</h3><p>These settings govern the method-selection screen. Disabling the website option removes the browser choice; disabling the desktop option removes the CN-SEB launch and installer choice. This does not replace Windows kiosk management on institution-owned computers.</p></div>
         </section>
         <section id="cnsebDevices" class="tab-content" style="display:none;">
-          <div class="cnseb-section-heading"><div><h2>Devices &amp; Installations</h2><p>Registered computers, app versions, last check-in and device enrollment state.</p></div></div>
-          <div class="cnseb-panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px"><p>Review new installations and approve, suspend or revoke a student's computer. Only approved registrations can claim a CN-SEB exam session.</p><button id="cnsebDevicesRefresh" type="button" class="cnseb-action">Refresh devices</button></div><div id="cnsebDeviceTableHost"><div class="cnseb-empty"><i class="fas fa-spinner fa-spin"></i><strong>Connecting to device registry…</strong></div></div></div>
+          <div class="cnseb-section-heading"><div><h2>Devices &amp; Installations</h2><p>Registered computers, app presence, last known IP address and approximate network location.</p></div></div>
+          <div class="cnseb-panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px"><p>Review installations, current app heartbeat, last known IP and approximate network location. Approve, suspend or revoke a student's computer. Only approved registrations can claim a CN-SEB exam session.</p><button id="cnsebDevicesRefresh" type="button" class="cnseb-action">Refresh devices</button></div><div id="cnsebDeviceTableHost"><div class="cnseb-empty"><i class="fas fa-spinner fa-spin"></i><strong>Connecting to device registry…</strong></div></div></div>
         </section>
         <section id="cnsebSessions" class="tab-content" style="display:none;">
           <div class="cnseb-section-heading"><div><h2>Live Exam Sessions</h2><p>Monitor candidates, exam progress, connection status and device health.</p></div></div>
@@ -2273,7 +2274,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
 <script>(function(){function updateCommandClock(){const now=new Date();const d=document.getElementById('commandDate');const t=document.getElementById('commandTime');if(d)d.textContent=new Intl.DateTimeFormat('en-KE',{weekday:'short',day:'2-digit',month:'short',year:'numeric'}).format(now);if(t)t.textContent=new Intl.DateTimeFormat('en-KE',{hour:'numeric',minute:'2-digit',hour12:true,timeZone:'Africa/Nairobi'}).format(now)+' (EAT)';}updateCommandClock();window.setInterval(updateCommandClock,60000);})();</script>
 <script src="/platform/js/institution-portal-branding.js?v=20261126-fresh-tenant-brand-v5" defer></script>
 <script src="/js/campus-nexus-code-guard.js?v=20261124-global-guard-v1" defer></script>
-<script src="/platform/examinations/source/js/cnseb-admin-workspace.js?v=20261126-session-release-v3"></script>
+<script src="/platform/examinations/source/js/cnseb-admin-workspace.js?v=20261202-device-presence-v1"></script>
 <script src="/platform/examinations/source/js/exam-access-policy.js?v=20261202-institution-method-policy-v1"></script>
 </body>
 </html>
