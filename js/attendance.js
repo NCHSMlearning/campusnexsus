@@ -2484,7 +2484,7 @@
                 latitude: location.lat,
                 longitude: location.lon,
                 accuracy_m: location.accuracy,
-                distance_meters: distance,
+                distance_meters: remoteCheckIn ? null : distance,
                 is_verified: status === 'Present',
                 attendance_status: status,
                 target_latitude: selectedTarget.latitude,
