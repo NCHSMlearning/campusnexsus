@@ -724,3 +724,27 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
   .welcome-date { flex-basis: 100% !important; }
   #livefeed > div[style*="linear-gradient"] { padding: 13px !important; }
 }
+
+
+/* CN-SEB admin mobile controls and install-prompt cleanup */
+body:has(#cnseb-menu-section) .nchsm-pwa-install,
+body:has(#cnseb-menu-section) [data-install-prompt],
+body:has(#cnseb-menu-section) .install-app-sidebar,
+body:has(#cnseb-menu-section) #installAppSidebar,
+body:has(#cnseb-menu-section) #pwaInstallPrompt{display:none!important}
+@media(max-width:1000px){
+  .sidebar-footer{padding:16px 14px calc(18px + env(safe-area-inset-bottom))!important;z-index:25!important}
+  .user-card{min-height:48px!important}
+  .logout-btn-sidebar{display:flex!important;align-items:center!important;justify-content:center!important;gap:10px!important;
+    min-height:48px!important;width:100%!important;padding:12px 16px!important;margin:10px 0 0!important;
+    border:1px solid rgba(255,255,255,.24)!important;border-radius:12px!important;background:#b42332!important;
+    color:#fff!important;font-size:14px!important;font-weight:800!important;line-height:1.2!important;
+    opacity:1!important;visibility:visible!important;box-shadow:0 5px 14px rgba(0,0,0,.2)!important;
+    -webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  .logout-btn-sidebar i{font-size:16px!important}
+  .logout-btn-sidebar:focus-visible{outline:3px solid #facc15!important;outline-offset:3px!important}
+}
+@media(max-width:480px){
+  .sidebar-footer{padding:14px 12px calc(20px + env(safe-area-inset-bottom))!important}
+  .logout-btn-sidebar{min-height:50px!important;font-size:15px!important}
+}
