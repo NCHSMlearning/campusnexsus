@@ -83,12 +83,12 @@
     },
     {
       "source": "/lecturerexams",
-      "destination": "/platform/lecturerexams/",
+      "destination": "/platform/lecturerexams.html",
       "permanent": true
     },
     {
       "source": "/lecturerexams/",
-      "destination": "/platform/lecturerexams/",
+      "destination": "/platform/lecturerexams.html",
       "permanent": true
     },
     {
@@ -181,6 +181,15 @@
     },
     {
       "source": "/exam.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store, no-cache, must-revalidate, max-age=0"
+        }
+      ]
+    },
+    {
+      "source": "/platform/lecturerexams.html",
       "headers": [
         {
           "key": "Cache-Control",
