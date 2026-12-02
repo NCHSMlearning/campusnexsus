@@ -9666,7 +9666,12 @@ async function loadAttendanceSheet() {
         }
         const profileMap=new Map(profiles.map(p=>[String(p.user_id),p]));
         const examMap=new Map(examRows.map(e=>[String(e.id),e]));
-        const legacyByAttempt=new Map(),legacyByStudentExam=new Map();
+        const legacyByAttempt=new Map(),legacyByStudentExam=new Map(),latestAttemptByStudentExam=new Map();
+        attempts.forEach(a=>{
+            const key=String(a.student_id)+'__'+String(a.exam_id);
+            const prior=latestAttemptByStudentExam.get(key);
+            if(!prior||Number(a.attempt_number||0)>Number(prior.attempt_number||0))latestAttemptByStudentExam.set(key,a);
+        });
         legacy.forEach(row=>{
             if(row.attempt_id) legacyByAttempt.set(String(row.attempt_id),row);
             const key=String(row.student_id)+'__'+String(row.exam_id);
@@ -9676,7 +9681,8 @@ async function loadAttendanceSheet() {
 
         const rows=[];
         attempts.forEach(a=>{
-            const old=legacyByAttempt.get(String(a.id))||legacyByStudentExam.get(String(a.student_id)+'__'+String(a.exam_id))||null;
+            const key=String(a.student_id)+'__'+String(a.exam_id);
+            const old=legacyByAttempt.get(String(a.id))||(latestAttemptByStudentExam.get(key)?.id===a.id?legacyByStudentExam.get(key):null)||null;
             const profile=profileMap.get(String(a.student_id))||{};
             const exam=examMap.get(String(a.exam_id))||{};
             const submitted=!!a.submitted_at||['SUBMITTED','COMPLETED','GRADED'].includes(String(a.status||'').toUpperCase());
@@ -10633,7 +10639,7 @@ function updateAttendanceStats(data) {
     const present = data.filter(r => r.status === 'present' || r.status === 'completed').length;
     const inProgress = data.filter(r => r.status === 'in_progress').length;
     const signedIn = data.filter(r => r.status === 'signed_in').length;
-    const absent = total - present - inProgress - signedIn;
+    const absent = Math.max(0,total - present - inProgress - signedIn);
     const rate = total > 0 ? Math.round(((present + signedIn) / total) * 100) : 0;
 
     const statPresent = document.getElementById('attStatPresent');
@@ -10654,8 +10660,9 @@ function updateAttendanceSummary(data) {
     const total = data.length;
     const present = data.filter(r => r.status === 'present' || r.status === 'completed').length;
     const inProgress = data.filter(r => r.status === 'in_progress').length;
-    const absent = total - present - inProgress;
-    const rate = total > 0 ? Math.round((present / total) * 100) : 0;
+    const signedIn = data.filter(r => r.status === 'signed_in').length;
+    const absent = Math.max(0,total - present - inProgress - signedIn);
+    const rate = total > 0 ? Math.round(((present + signedIn) / total) * 100) : 0;
 
     const totalEl = document.getElementById('attTotalStudents');
     const presentEl = document.getElementById('attSummaryPresent');
