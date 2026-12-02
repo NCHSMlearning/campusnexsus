@@ -153,8 +153,8 @@ test('Exit examination closes CN-SEB after confirmed submission', () => {
 test('Exit examination preserves the close-app action through confirmation and submission', () => {
   const preload = read('secure-exam-browser/src/preload.js');
   const main = read('secure-exam-browser/src/main.js');
-  const exitClick = preload.slice(preload.indexOf("exitExamButton.addEventListener('click'"), preload.indexOf("document.addEventListener('cnseb:exam-submission-complete'"));
-  const confirmFlow = preload.slice(preload.indexOf("confirm.addEventListener('click'"), preload.indexOf("const shade =", preload.indexOf("confirm.addEventListener('click'")));
+  const exitClick = preload.slice(preload.indexOf('function requestSafeExit()'), preload.indexOf("document.addEventListener('cnseb:exam-submission-complete'", preload.indexOf('function requestSafeExit()')));
+  const confirmFlow = preload.slice(preload.indexOf("confirm.addEventListener('click'"));
   assert.match(exitClick, /pendingExitAction = 'exit-app'/);
   assert.match(confirmFlow, /pendingExitAction = 'exit-app'/);
   assert.doesNotMatch(confirmFlow, /pendingExitAction = mode ===/);
@@ -225,4 +225,22 @@ test('CN-SEB exit controls recover visibility from exam state even if the start 
   assert.match(preload, /window\.setInterval\(syncExamControls, 500\)/);
   assert.match(preload, /sessionStorage\.getItem\('examInProgress'\)/);
   assert.match(preload, /exitExamButton\.style\.display = active \? 'inline-flex' : 'none'/);
+});
+
+test('CN-SEB blocks delivered Windows-key down/up events and expanded Windows shell shortcuts', () => {
+  const main = read('secure-exam-browser/src/main.js');
+  const handler = main.slice(main.indexOf('before-input-event'), main.indexOf('render-process-gone'));
+  assert.match(handler, /\['keyDown', 'keyUp'\]/);
+  assert.match(handler, /windows_key_attempt/);
+  assert.match(handler, /metaleft/);
+  assert.match(handler, /windowsCombos/);
+  assert.match(handler, /printscreen/);
+  assert.match(handler, /event\.preventDefault\(\)/);
+  assert.match(handler, /if \(!examMode/);
+});
+
+test('CN-SEB does not block every Ctrl+Alt combination, preserving AltGr character entry', () => {
+  const main = read('secure-exam-browser/src/main.js');
+  const handler = main.slice(main.indexOf('before-input-event'), main.indexOf('render-process-gone'));
+  assert.doesNotMatch(handler, /\(input\.control && input\.alt\)\s*\|\|/);
 });

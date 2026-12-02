@@ -288,42 +288,48 @@ function createWindow() {
   });
   mainWindow.webContents.on('will-attach-webview', event => event.preventDefault());
   mainWindow.webContents.on('before-input-event', (event, input) => {
-    // Keep the normal login/admin window usable. Apply exam restrictions only
-    // after a verified exam URL has activated native kiosk mode.
-    if (!examMode || input.type !== 'keyDown') return;
+    // Keep the normal login/admin window usable. Apply restrictions only in
+    // the verified exam window. Handle key-down and key-up so delivered
+    // Windows/Meta events are suppressed at the Electron main-process layer.
+    if (!examMode || !['keyDown', 'keyUp'].includes(input.type)) return;
     const key = String(input.key || '').toLowerCase();
+    const code = String(input.code || '').toLowerCase();
     const ctrlOrMeta = !!(input.control || input.meta);
-    // Electron reports the Windows key as the Meta modifier on Windows.
-    // Block common shell/task-switch combinations when they reach this window;
-    // Windows-reserved shortcuts still require an institution-managed kiosk policy.
+    const windowsKey = ['meta', 'super', 'os', 'left meta', 'right meta'].includes(key) ||
+      ['metaleft','metaright','osleft','osright','superleft','superright'].includes(code);
+    const windowsCombos = new Set([
+      'tab','escape','d','e','l','r','m','i','s','x','p','b','c','v','f','g','h','k',
+      'a','n','o','t','w','z','space','enter','comma','period','arrowleft','arrowright',
+      'arrowup','arrowdown','home','1','2','3','4','5','6','7','8','9','0','printscreen'
+    ]);
     const blockedCtrlKeys = [
-      'r','w','t','n','l','p','s','c','v','x','u','o','j','d',
-      'f','g','h','q','e','+','=','-','0','insert','delete'
+      'r','w','t','n','l','p','s','c','v','x','u','o','j','d','f','g','h','q','e',
+      '+','=','-','0','insert','delete','home','end','pageup','pagedown'
     ];
+    const isKeyUp = input.type === 'keyUp';
     const blocked =
-      (ctrlOrMeta && blockedCtrlKeys.includes(key)) ||
-      (ctrlOrMeta && input.shift && ['i','j','c','k','n','escape','tab'].includes(key)) ||
-      (input.control && input.shift && key === 'escape') ||
-      (input.alt && ['left','right','f4','f','tab','space','escape'].includes(key)) ||
-      // Block common Windows shell, task-switch, Snap and projection shortcuts
-      // when Electron receives them. OS-reserved shortcuts still require
-      // institution-managed Windows Assigned Access / Shell Launcher policy.
-      (input.meta && ['tab','escape','d','e','l','r','m','i','s','x','p','arrowleft','arrowright','arrowup','arrowdown','home','b','c','v','f','space'].includes(key)) ||
-      (input.control && input.alt) ||
-      ['f1','f3','f5','f6','f10','f11','f12','printscreen'].includes(key) ||
-      ['meta','super','os'].includes(key);
-    if (blocked) {
-      event.preventDefault();
-      mainWindow.webContents.send('cnseb:device-event', {
-        eventType: ['f12'].includes(key) ? 'developer_shortcut_blocked'
-          : ['printscreen'].includes(key) ? 'screenshot_shortcut_blocked'
-          : 'keyboard_shortcut_blocked',
-        details: { key: input.key, modifiers: {
-          control: !!input.control, alt: !!input.alt, shift: !!input.shift, meta: !!input.meta
-        } },
-        timestamp: new Date().toISOString()
-      });
-    }
+      windowsKey ||
+      (!!input.meta && windowsCombos.has(key)) ||
+      (!isKeyUp && ctrlOrMeta && blockedCtrlKeys.includes(key)) ||
+      (!isKeyUp && ctrlOrMeta && input.shift && ['i','j','c','k','n','escape','tab'].includes(key)) ||
+      (!isKeyUp && input.alt && ['left','right','f4','f','tab','space','escape'].includes(key)) ||
+      (!isKeyUp && input.control && input.shift && key === 'escape') ||
+      (!isKeyUp && ['f1','f3','f5','f6','f10','f11','f12','printscreen'].includes(key)) ||
+      (!isKeyUp && input.alt && input.control && ['delete','tab','escape'].includes(key));
+    if (!blocked) return;
+    event.preventDefault();
+    if (isKeyUp) return;
+    const eventType = windowsKey ? 'windows_key_attempt'
+      : key === 'f12' ? 'developer_shortcut_blocked'
+      : key === 'printscreen' ? 'screenshot_shortcut_blocked'
+      : 'keyboard_shortcut_blocked';
+    mainWindow.webContents.send('cnseb:device-event', {
+      eventType,
+      details: { key: input.key, code: input.code || null, modifiers: {
+        control: !!input.control, alt: !!input.alt, shift: !!input.shift, meta: !!input.meta
+      } },
+      timestamp: new Date().toISOString()
+    });
   });
   mainWindow.webContents.on('render-process-gone', (_event, details) => {
     console.error('[CN-SEB] Renderer process ended:', details.reason);
