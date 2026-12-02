@@ -9050,6 +9050,7 @@ window.publishApprovedAssessment = async function(examId) {
             const isInstitutionAdmin = ['admin','institution_admin','superadmin','super_admin','administrator','platform_admin'].includes(role);
             const attendanceMode = document.getElementById('examAttendanceMode')?.value === 'flexible' ? 'flexible' : 'static';
             const allowedVenues = (window.cnAdminExamVenues || []).slice();
+            const firstVenue = allowedVenues[0] || null;
             if (attendanceMode === 'static' && !allowedVenues.length) throw new Error('Static attendance requires at least one approved GPS venue. Add a venue manually or capture your current location.');
             const now = new Date().toISOString();
             const row = {
@@ -9125,7 +9126,6 @@ window.publishApprovedAssessment = async function(examId) {
                 : {data:null,error:null};
             if (existingExamLink.error) throw existingExamLink.error;
             const linkedSessionId = existingExamLink.data?.attendance_session_id || null;
-            const firstVenue = allowedVenues[0] || null;
             const sessionPayload = {
                 session_title: title + ' — Exam attendance', title: title + ' — Exam attendance',
                 session_date: new Date(`${examDate}T${startTime}:00`).toISOString(),
