@@ -751,6 +751,12 @@ async function getOrCreateCurrentAttempt() {
     }
 
     AppState.attemptId = created.id;
+    AppState.examLocationVerification = {
+        location_mode: created.location_mode || null,
+        location_verified: created.location_verified ?? null,
+        verified_venue: created.verified_venue || null,
+        distance_to_venue_m: created.distance_to_venue_m ?? null
+    };
     AppState.attemptNumber = Number(created.attempt_number || 1);
     AppState.attemptStartedAt = created.started_at || AppState.attemptStartedAt || null;
     AppState.attemptPrepared = true;
@@ -6372,10 +6378,13 @@ function cnExamLocationMetadata() {
         const a = Math.sin(dLat/2)**2 + Math.cos(rad(cnExamLocation.latitude)) *
             Math.cos(rad(Number(exam.location_latitude))) * Math.sin(dLon/2)**2;
         distance = Math.round(6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)));
-        inside = distance <= Number(exam.location_radius_m || 200) + Number(cnExamLocation.accuracy_m || 0);
+        inside = distance <= Number(exam.location_radius_m || 200);
     }
     return {
         location_status: cnExamLocation.status,
+        server_location_verified: AppState.examLocationVerification?.location_verified ?? null,
+        server_verified_venue: AppState.examLocationVerification?.verified_venue || null,
+        server_distance_to_venue_m: AppState.examLocationVerification?.distance_to_venue_m ?? null,
         latitude: cnExamLocation.latitude,
         longitude: cnExamLocation.longitude,
         accuracy_m: cnExamLocation.accuracy_m,
