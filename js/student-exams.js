@@ -461,7 +461,7 @@ async function loadHistory(){
 async function loadStudentNotifications(){
  const panel=$('notifications-panel');if(!panel)return;
  panel.innerHTML='<div class="loading-state"><span class="spinner"></span><p>Loading notifications…</p></div>';
- const {data,error}=await state.client.from('notifications').select('id,title,message,subject,message_type,message_content,is_read,read_at,created_at').eq('user_id',state.user.id).order('created_at',{ascending:false}).limit(50);
+ const {data,error}=await state.client.from('notifications').select('id,title,message,subject,message_type,message_content,is_read,read_at,created_at').or('user_id.eq.'+state.user.id+',recipient_id.eq.'+state.user.id).order('created_at',{ascending:false}).limit(50);
  if(error)throw error;
  state.studentNotifications=data||[];
  const unread=state.studentNotifications.filter(n=>!n.is_read).length,badge=$('notification-count');
@@ -469,7 +469,7 @@ async function loadStudentNotifications(){
  panel.innerHTML=state.studentNotifications.length?'<div class="portal-list">'+state.studentNotifications.map(n=>'<article class="portal-list-item student-notification '+(n.is_read?'is-read':'is-unread')+'"><div class="portal-list-icon"><i class="fa-solid '+(n.is_read?'fa-envelope-open':'fa-bell')+'"></i></div><div class="portal-list-copy"><b>'+esc(val(n.title,n.subject,'Campus Nexus notification'))+'</b><p>'+esc(val(n.message,n.message_content,'There is an update on your account.'))+'</p><small>'+esc(n.created_at?new Date(n.created_at).toLocaleString('en-KE',{dateStyle:'medium',timeStyle:'short',timeZone:'Africa/Nairobi'}):'')+'</small></div>'+(n.is_read?'':'<button class="notification-read-btn" type="button" data-notification-read="'+esc(n.id)+'">Mark read</button>')+'</article>').join('')+'</div>':'<div class="empty-state"><i class="fa-regular fa-bell-slash"></i><p>You have no notifications yet.</p></div>';
 }
 async function markStudentNotificationRead(id){
- const {error}=await state.client.from('notifications').update({is_read:true,read_at:new Date().toISOString()}).eq('id',id).eq('user_id',state.user.id);
+ const {error}=await state.client.from('notifications').update({is_read:true,read_at:new Date().toISOString()}).eq('id',id).or('user_id.eq.'+state.user.id+',recipient_id.eq.'+state.user.id);
  if(error)throw error;
  await loadStudentNotifications();
 }
