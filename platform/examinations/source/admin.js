@@ -1684,7 +1684,7 @@ async function loadScheduledSessions() {
     var tbody = document.getElementById('sessions-list');
     if (!tbody) return;
     
-    tbody.innerHTML = '<tr><td colspan="4"><div class="loading-spinner"></div> Loading sessions...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="5"><div class="loading-spinner"></div> Loading sessions...</td></tr>';
     
     if (!db) return;
     
@@ -1694,7 +1694,7 @@ async function loadScheduledSessions() {
         if (error) throw error;
         
         if (!data || data.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="4">No sessions found</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="5">No sessions found</td></tr>';
             return;
         }
         
@@ -1706,6 +1706,7 @@ async function loadScheduledSessions() {
             html += '<td>' + escapeHtml(s.session_title) + '</td>';
             html += '<td>' + formatDate(s.session_date) + '</td>';
             html += '<td><span class="badge badge-primary">' + escapeHtml(s.target_program) + '</span></td>';
+            html += '<td><span class="badge ' + (s.attendance_mode === 'flexible' ? 'badge-success' : 'badge-primary') + '">' + (s.attendance_mode === 'flexible' ? 'Flexible / Remote' : 'Static / Venue') + '</span></td>';
             html += '<td><button class="btn-sm btn-delete" onclick="deleteSessionItem(\'' + s.id + '\')"><i class="fas fa-trash"></i></button></td>';
             html += '</tr>';
         }
@@ -1713,7 +1714,7 @@ async function loadScheduledSessions() {
         tbody.innerHTML = html;
         
     } catch(err) {
-        tbody.innerHTML = '<tr><td colspan="4">Error: ' + err.message + '</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="5">Error: ' + err.message + '</td></tr>';
     }
 }
 
