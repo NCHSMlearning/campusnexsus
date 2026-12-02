@@ -24,6 +24,24 @@
 </style>
 </head>
 <body>
+
+<div class="shell">
+ <header class="topbar"><div class="brand"><span class="brand-mark"><i class="fa-solid fa-shield-halved"></i></span><span>CAMPUS NEXUS<small>SECURE EXAMINATION ACCESS</small></span></div><div class="secure-pill"><i class="fa-solid fa-lock"></i> Protected exam launch</div></header>
+ <main class="card">
+  <section class="hero"><div class="hero-copy"><span class="eyebrow"><i class="fa-solid fa-circle-check"></i> Secure assessment portal</span><h1>Your examination is ready.</h1><p class="lead">You’re one step away from your assessment. Launch it in Campus Nexus Secure Exam Browser for a focused examination experience with supported proctoring.</p></div>
+   <div class="hero-art" aria-hidden="true"><div class="orb"></div><div class="visual-chip chip-one"><i class="fa-solid fa-check-circle"></i> Secure session</div><div class="security-visual"><div class="shield"><i class="fa-solid fa-shield-halved"></i></div><strong>EXAM MODE</strong><span>Focused · Protected · Ready</span></div><div class="visual-chip chip-two"><i class="fa-solid fa-lock"></i> Protected launch</div></div>
+  </section>
+  <section class="content">
+   <div class="choice-intro"><span class="choice-kicker">CHOOSE HOW TO TAKE YOUR EXAM</span><h2>How would you like to continue?</h2><p>Select one of the available examination methods. Your exam details will be carried forward automatically.</p></div>
+   <div class="exam-options" hidden>
+    <article class="exam-option secure-option"><div class="option-icon"><i class="fa-solid fa-shield-halved"></i></div><div class="option-copy"><span class="option-label">RECOMMENDED ON WINDOWS</span><h3>Secure Exam Browser</h3><p>Open your assessment in the Campus Nexus desktop application for a controlled examination environment.</p></div><button class="choice-button secure-button" id="open-app" type="button">Open Secure Exam Browser <i class="fa-solid fa-arrow-up-right-from-square"></i></button><a class="download-link" id="download-link" href="https://github.com/NCHSMlearning/campusnexsus/releases/download/cnseb-latest/Campus-Nexus-Secure-Exam-Browser-Setup.exe"><i class="fa-brands fa-windows"></i> Don’t have the app? Download Windows installer</a><p class="option-feedback" id="secure-feedback" aria-live="polite">Available on supported Windows computers with the app installed.</p></article>
+    <article class="exam-option web-option"><div class="option-icon"><i class="fa-solid fa-globe"></i></div><div class="option-copy"><span class="option-label">BROWSER EXAMINATION</span><h3>Continue on this website</h3><p>Take the examination in your current web browser, if this option is permitted by your institution.</p></div><a class="choice-button web-button" id="browser-fallback" href="#">Continue in browser <i class="fa-solid fa-arrow-right"></i></a><p class="option-feedback">Use this option only when your institution allows browser-based examinations.</p></article>
+   </div>
+   <div class="simple-note"><i class="fa-solid fa-circle-info"></i><span><strong>Not sure which to choose?</strong> Follow your institution’s examination instructions. If the secure application is required, use the first option.</span></div>
+  </section>
+ </main>
+ <footer class="footer"><span>© Campus Nexus · Learn • Prepare • Excel</span><span><i class="fa-solid fa-shield-halved"></i> SECURE EXAM ACCESS</span></footer>
+</div>
 <script>
 // Fail visibly if a third-party script or browser dependency prevents the launch flow from starting.
 (function(){
@@ -44,23 +62,6 @@
  window.__CNSEB_CLEAR_LAUNCH_WATCHDOG__=function(){window.clearTimeout(timer);};
 })();
 </script>
-<div class="shell">
- <header class="topbar"><div class="brand"><span class="brand-mark"><i class="fa-solid fa-shield-halved"></i></span><span>CAMPUS NEXUS<small>SECURE EXAMINATION ACCESS</small></span></div><div class="secure-pill"><i class="fa-solid fa-lock"></i> Protected exam launch</div></header>
- <main class="card">
-  <section class="hero"><div class="hero-copy"><span class="eyebrow"><i class="fa-solid fa-circle-check"></i> Secure assessment portal</span><h1>Your examination is ready.</h1><p class="lead">You’re one step away from your assessment. Launch it in Campus Nexus Secure Exam Browser for a focused examination experience with supported proctoring.</p></div>
-   <div class="hero-art" aria-hidden="true"><div class="orb"></div><div class="visual-chip chip-one"><i class="fa-solid fa-check-circle"></i> Secure session</div><div class="security-visual"><div class="shield"><i class="fa-solid fa-shield-halved"></i></div><strong>EXAM MODE</strong><span>Focused · Protected · Ready</span></div><div class="visual-chip chip-two"><i class="fa-solid fa-lock"></i> Protected launch</div></div>
-  </section>
-  <section class="content">
-   <div class="choice-intro"><span class="choice-kicker">CHOOSE HOW TO TAKE YOUR EXAM</span><h2>How would you like to continue?</h2><p>Select one of the available examination methods. Your exam details will be carried forward automatically.</p></div>
-   <div class="exam-options" hidden>
-    <article class="exam-option secure-option"><div class="option-icon"><i class="fa-solid fa-shield-halved"></i></div><div class="option-copy"><span class="option-label">RECOMMENDED ON WINDOWS</span><h3>Secure Exam Browser</h3><p>Open your assessment in the Campus Nexus desktop application for a controlled examination environment.</p></div><button class="choice-button secure-button" id="open-app" type="button">Open Secure Exam Browser <i class="fa-solid fa-arrow-up-right-from-square"></i></button><a class="download-link" id="download-link" href="https://github.com/NCHSMlearning/campusnexsus/releases/download/cnseb-latest/Campus-Nexus-Secure-Exam-Browser-Setup.exe"><i class="fa-brands fa-windows"></i> Don’t have the app? Download Windows installer</a><p class="option-feedback" id="secure-feedback" aria-live="polite">Available on supported Windows computers with the app installed.</p></article>
-    <article class="exam-option web-option"><div class="option-icon"><i class="fa-solid fa-globe"></i></div><div class="option-copy"><span class="option-label">BROWSER EXAMINATION</span><h3>Continue on this website</h3><p>Take the examination in your current web browser, if this option is permitted by your institution.</p></div><a class="choice-button web-button" id="browser-fallback" href="#">Continue in browser <i class="fa-solid fa-arrow-right"></i></a><p class="option-feedback">Use this option only when your institution allows browser-based examinations.</p></article>
-   </div>
-   <div class="simple-note"><i class="fa-solid fa-circle-info"></i><span><strong>Not sure which to choose?</strong> Follow your institution’s examination instructions. If the secure application is required, use the first option.</span></div>
-  </section>
- </main>
- <footer class="footer"><span>© Campus Nexus · Learn • Prepare • Excel</span><span><i class="fa-solid fa-shield-halved"></i> SECURE EXAM ACCESS</span></footer>
-</div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/config.js?v=20261125-cnseb-handoff"></script>
 <script src="/js/exam-supabase.js?v=20261126-cnseb-auto-launch-v4"></script>
