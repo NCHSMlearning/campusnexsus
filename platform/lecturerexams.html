@@ -1781,7 +1781,7 @@
       lecturerReleaseRows=[];btn.disabled=true;if(!examId)return;
       body.innerHTML='<tr><td colspan="4" style="padding:20px;text-align:center">Loading eligible results…</td></tr>';
       try{
-        const ex=lecturerResults.find(r=>Number(r.exam_id)===examId)?.exam_info;
+        const ex=lecturerReleaseExamMap.get(String(examId))||lecturerResults.find(r=>Number(r.exam_id)===examId)?.exam_info;
         if(!ex||!isLecturerOwnExam(ex))throw new Error('You can release results only for examinations you created.');
         if(lecturerReleaseRestricted(ex))throw new Error('Final / End-of-Block results cannot be released through this tool.');
         const {data:grades,error}=await sb.from('exam_grades').select('id,student_id,exam_id,marks,total_score,total_marks,completed,released').eq('exam_id',examId).eq('question_id',ZERO_QUESTION_ID).eq('completed',true);
