@@ -2230,7 +2230,7 @@
                 const exam = examMap.get(examId) || {};
                 const startedAt = attempt?.started_at || null;
                 const submittedAt = attempt?.submitted_at || old?.submission_time || null;
-                const checkInAt = gps?.check_in_time || old?.sign_in_time || null;
+                const checkInAt = gps?.check_in_time || old?.sign_in_time || attempt?.started_at || null;
                 const statusValue = String(attempt?.status || old?.status || (gps ? 'SIGNED_IN' : 'NOT_STARTED')).toUpperCase();
                 const submitted = !!submittedAt || ['SUBMITTED','COMPLETED','GRADED'].includes(statusValue);
                 const terminalStatus = ['INTERRUPTED','ABANDONED','TIMED_OUT','TIMEOUT','CANCELLED','CANCELED','EXPIRED','RESET'].includes(statusValue);
@@ -2261,7 +2261,7 @@
                 const name = r.student.full_name || r.old?.student_name || 'Unknown';
                 const reg = r.student.student_id || r.old?.student_reg_number || 'N/A';
                 const examName = r.exam.exam_name || r.exam.title || 'Exam';
-                const gpsText = r.checkInAt ? fmt(r.checkInAt) + (r.gps?.is_verified ? ' · Verified' : ' · Recorded') : '—';
+                const gpsText = r.checkInAt ? fmt(r.checkInAt) + (r.gps?.is_verified ? ' · GPS verified' : r.gps ? ' · GPS recorded' : r.old?.sign_in_time ? ' · Register entry' : ' · Automatic exam start') : '—';
                 const badgeClass = r.status === 'Submitted successfully' ? 'completed' : r.status === 'In progress' ? 'active' : 'pending';
                 const timelineSummary = r.timeline?.length ? r.timeline.slice(-3).map(ev => safe(String(ev.event_type || '').replace(/_/g,' ')) + ' · ' + safe(fmt(ev.timestamp))).join('<br>') : (r.attempt?.last_event_type ? safe(String(r.attempt.last_event_type).replace(/_/g,' ')) : 'No lifecycle events');
                 const endLabel = r.attempt?.submitted_at ? fmt(r.endTime) + ' · Submitted' : r.attempt?.last_seen_at ? fmt(r.endTime) + ' · Last seen' : fmt(r.endTime);
