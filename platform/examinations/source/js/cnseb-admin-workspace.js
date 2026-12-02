@@ -68,6 +68,7 @@
       registered_devices: 'cnsebRegisteredDevices',
       active_sessions: 'cnsebActiveSessions',
       app_installations: 'cnsebInstallations',
+      running_apps: 'cnsebRunningApps',
       open_security_events: 'cnsebOpenEvents'
     };
     Object.values(values).forEach(id => {
@@ -114,8 +115,8 @@
       host.innerHTML = '<div class="cnseb-empty"><i class="fas fa-laptop"></i><strong>No registered computers yet</strong><span>When a student launches CN-SEB from the signed-in portal, the installation will appear here for approval.</span></div>';
       return;
     }
-    host.innerHTML = '<div style="overflow:auto"><table style="width:100%;min-width:850px;border-collapse:collapse"><thead><tr>' +
-      ['Student','Computer','Platform','Version','Status','Last seen','Actions'].map(x=>'<th style="padding:11px;text-align:left;background:#f5f8fb;color:#476174;font-size:11px">'+x+'</th>').join('') +
+    host.innerHTML = '<div style="overflow:auto"><table style="width:100%;min-width:1250px;border-collapse:collapse"><thead><tr>' +
+      ['Student','Computer','Platform','Version','Approval','App status','Last IP','Approx. location','Last check-in','Actions'].map(x=>'<th style="padding:11px;text-align:left;background:#f5f8fb;color:#476174;font-size:11px">'+x+'</th>').join('') +
       '</tr></thead><tbody>' + rows.map(d => {
         const status = String(d.approval_status || 'pending');
         const action = status === 'pending'
@@ -123,10 +124,16 @@
           : status === 'approved'
             ? '<button data-device-action="suspended" data-device-id="'+esc(d.id)+'" class="cnseb-action cnseb-warning">Suspend</button> <button data-device-action="revoked" data-device-id="'+esc(d.id)+'" class="cnseb-action cnseb-danger">Revoke</button>'
             : '<button data-device-action="approved" data-device-id="'+esc(d.id)+'" class="cnseb-action">Approve</button>';
+        const location = [d.ip_city, d.ip_region, d.ip_country].filter(Boolean).join(', ') || 'Not available';
+        const appState = d.app_running ? '<b style="color:#047857">Running now</b>' : '<b style="color:#64748b">Offline / stale</b>';
         return '<tr><td style="padding:11px;border-bottom:1px solid #e8eef4"><b>'+esc(d.student_name||'Student')+'</b><small style="display:block;color:#8191a2">'+esc(d.student_id)+'</small></td>' +
           '<td style="padding:11px;border-bottom:1px solid #e8eef4">'+esc(d.device_name||'Windows computer')+'<small style="display:block;color:#8191a2">'+esc(d.device_details?.architecture||'')+'</small></td>' +
           '<td style="padding:11px;border-bottom:1px solid #e8eef4">'+esc(d.platform||'—')+'</td><td style="padding:11px;border-bottom:1px solid #e8eef4">'+esc(d.app_version||'—')+'</td>' +
-          '<td style="padding:11px;border-bottom:1px solid #e8eef4"><b>'+esc(status.replace('_',' '))+'</b></td><td style="padding:11px;border-bottom:1px solid #e8eef4">'+esc(d.last_seen_at||d.first_registered||'—')+'</td>' +
+          '<td style="padding:11px;border-bottom:1px solid #e8eef4"><b>'+esc(status.replace('_',' '))+'</b></td>' +
+          '<td style="padding:11px;border-bottom:1px solid #e8eef4">'+appState+'<small style="display:block;color:#8191a2">'+esc(d.app_heartbeat_at||'No app heartbeat')+'</small></td>' +
+          '<td style="padding:11px;border-bottom:1px solid #e8eef4">'+esc(d.last_ip||'—')+'</td>' +
+          '<td style="padding:11px;border-bottom:1px solid #e8eef4">'+esc(location)+'<small style="display:block;color:#8191a2">'+esc(d.ip_timezone||'')+'</small></td>' +
+          '<td style="padding:11px;border-bottom:1px solid #e8eef4">'+esc(d.last_seen_at||d.first_registered||'—')+'</td>' +
           '<td style="padding:11px;border-bottom:1px solid #e8eef4;white-space:nowrap">'+action+'</td></tr>';
       }).join('') + '</tbody></table></div>';
   }
@@ -147,7 +154,7 @@
       host.innerHTML = '<div class="cnseb-empty"><i class="fas fa-desktop"></i><strong>No active or recent sessions</strong><span>Validated exam sessions will appear here while candidates are sitting examinations.</span></div>';
       return;
     }
-    host.innerHTML = '<div style="overflow:auto"><table style="width:100%;min-width:650px;border-collapse:collapse"><thead><tr><th>Student</th><th>Exam</th><th>Started</th><th>Last heartbeat</th><th>Status</th><th>Action</th></tr></thead><tbody>' +
+    host.innerHTML = '<div style="overflow:auto"><table style="width:100%;min-width:650px;border-collapse:collapse"><thead><tr><th>Student</th><th>Exam</th><th>Started</th><th>Last heartbeat</th><th>IP address</th><th>Status</th><th>Action</th></tr></thead><tbody>' +
       rows.map(s=>'<tr><td>'+esc(s.student_id)+'</td><td>'+esc(s.exam_title||s.exam_id)+'</td><td>'+esc(s.claimed_at||'—')+'</td><td>'+esc(s.last_heartbeat||'—')+'</td><td><b>'+(s.is_active?'Active':'Stale')+'</b></td><td><button class="cnseb-action cnseb-danger" data-release-session="1" data-student-id="'+esc(s.student_id)+'" data-exam-id="'+esc(s.exam_id)+'">Release</button></td></tr>').join('') +
       '</tbody></table></div>';
   }
