@@ -6422,6 +6422,27 @@ async function recordExamLifecycleEvent(eventType, details, metadata = {}) {
     }
 }
 
+// Persist browser keyboard-guard incidents against the active exam attempt.
+// The page-level guard is only best-effort for OS-reserved keys, but every
+// event that reaches the browser is forwarded to the server-side attempt log.
+let cnKeyboardGuardAuditBound = false;
+function bindCnKeyboardGuardAudit() {
+    if (cnKeyboardGuardAuditBound) return;
+    cnKeyboardGuardAuditBound = true;
+    document.addEventListener('cnseb:keyboard-violation', (event) => {
+        if (!AppState.isExamActive || AppState.isSubmitting || !AppState.attemptId) return;
+        const payload = event && event.detail ? event.detail : {};
+        const type = String(payload.type || 'keyboard_shortcut_blocked');
+        if (!['windows_key_attempt', 'keyboard_shortcut_blocked', 'keyboard_lockdown_activated'].includes(type)) return;
+        recordExamLifecycleEvent(type, 'Browser keyboard security event detected.', {
+            source: 'web_exam_keyboard_guard',
+            guard_event_at: payload.at || null,
+            key_details: payload.detail && typeof payload.detail === 'object' ? payload.detail : {}
+        });
+    }, true);
+}
+bindCnKeyboardGuardAudit();
+
 function startCnExamLifecycleTracking() {
     if (cnExamLifecycleBound || !AppState.attemptId) return;
     cnExamLifecycleBound = true;
