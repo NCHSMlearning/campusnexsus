@@ -666,6 +666,7 @@
                 </div>
                 <div style="display: flex; gap: 10px; flex-wrap: wrap;">
                     <button onclick="exportMyData()" style="background: rgba(255,255,255,0.2); color: white; border: 1px solid rgba(255,255,255,0.3); padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: 600;"><i class="fas fa-download"></i> Export</button>
+                    <button type="button" onclick="openLecturerReleaseModal()" style="background:#16a34a;color:#fff;border:1px solid rgba(255,255,255,.35);padding:10px 20px;border-radius:8px;cursor:pointer;font-weight:700;"><i class="fas fa-paper-plane"></i> Release Results</button>
                 </div>
             </div>
 
@@ -1728,6 +1729,80 @@
             if (loading) loading.style.display = 'none';
         }
     }
+
+
+    // Lecturer-owned exam result release. Shares the Admin Exams release ledger.
+    function lecturerReleaseEsc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+    function lecturerReleaseRestricted(e){
+      const n=v=>String(v||'').trim().toUpperCase().replace(/[\s-]+/g,'_').replace(/[^A-Z0-9_]/g,'_').replace(/_+/g,'_');
+      return [e?.exam_type,e?.exam_name,e?.title].some(x=>{const v=n(x);return v.includes('FINAL')||/(^|_)END_?OF_?BLOCK(_|$)/.test(v)||/(^|_)END_?BLOCK(_|$)/.test(v)||/(^|_)END_?TERM(_|$)/.test(v)||/(^|_)END_?OF_?TERM(_|$)/.test(v);});
+    }
+    let lecturerReleaseRows=[];
+    function ensureLecturerReleaseModal(){
+      if(document.getElementById('lecturerReleaseModal'))return;
+      const m=document.createElement('div');m.id='lecturerReleaseModal';m.style.cssText='display:none;position:fixed;inset:0;z-index:12000;background:rgba(15,23,42,.72);padding:16px;align-items:center;justify-content:center;';
+      m.innerHTML='<div style="width:min(760px,100%);max-height:90vh;overflow:auto;background:#fff;border-radius:16px;padding:20px"><div style="display:flex;justify-content:space-between;gap:12px"><div><h2 style="margin:0;color:#0A3D62"><i class="fas fa-paper-plane"></i> Release Results</h2><p style="color:#64748b;font-size:13px">Release completed results for examinations you created.</p></div><button type="button" onclick="closeLecturerReleaseModal()" style="border:0;background:#f1f5f9;border-radius:8px;padding:8px 12px;font-size:20px">&times;</button></div><label style="font-size:12px;font-weight:700">Select examination</label><select id="lecturerReleaseExam" onchange="loadLecturerReleasePreview()" style="width:100%;min-height:42px;border:1px solid #cbd5e1;border-radius:9px;padding:8px;margin:6px 0 12px"><option value="">Choose examination…</option></select><div id="lecturerReleaseSummary" style="font-size:12px;color:#64748b;margin:8px 0">Select an examination.</div><div style="display:flex;gap:8px;margin:10px 0"><button type="button" onclick="selectLecturerReleaseStudents(true)">Select all</button><button type="button" onclick="selectLecturerReleaseStudents(false)">Deselect all</button></div><div style="max-height:42vh;overflow:auto;border:1px solid #e2e8f0;border-radius:10px"><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="background:#f8fafc"><th>Select</th><th>Student</th><th>Admission no.</th><th>Score</th></tr></thead><tbody id="lecturerReleaseRows"><tr><td colspan="4">Choose an examination.</td></tr></tbody></table></div><label style="display:flex;gap:8px;margin:14px 0;font-size:13px"><input type="checkbox" id="lecturerReleaseEmail" checked> Send email notifications</label><div style="display:flex;justify-content:flex-end;gap:9px"><button type="button" onclick="closeLecturerReleaseModal()">Cancel</button><button type="button" id="lecturerConfirmRelease" onclick="confirmLecturerReleaseResults()" disabled style="background:#16a34a;color:white;border:0;border-radius:8px;padding:10px 16px;font-weight:800"><i class="fas fa-paper-plane"></i> Release selected results</button></div></div>';
+      m.addEventListener('click',e=>{if(e.target===m)closeLecturerReleaseModal();});document.body.appendChild(m);
+    }
+    window.openLecturerReleaseModal=async function(){
+      try{await resolveLecturerOwnerIdentity();ensureLecturerReleaseModal();
+        const owned=[...new Map(lecturerResults.filter(r=>r.exam_info&&isLecturerOwnExam(r.exam_info)&&!lecturerReleaseRestricted(r.exam_info)).map(r=>[String(r.exam_id),r.exam_info])).values()];
+        document.getElementById('lecturerReleaseExam').innerHTML='<option value="">Choose examination…</option>'+owned.map(e=>'<option value="'+lecturerReleaseEsc(e.id)+'">'+lecturerReleaseEsc(e.exam_name||('Exam '+e.id))+'</option>').join('');
+        document.getElementById('lecturerReleaseRows').innerHTML='<tr><td colspan="4" style="padding:20px;text-align:center">Choose an examination.</td></tr>';
+        document.getElementById('lecturerReleaseSummary').textContent=owned.length+' eligible examination(s) created by you.';
+        document.getElementById('lecturerConfirmRelease').disabled=true;document.getElementById('lecturerReleaseModal').style.display='flex';
+      }catch(e){showToast('Could not open result release: '+(e.message||e),'error');}
+    };
+    window.closeLecturerReleaseModal=function(){const m=document.getElementById('lecturerReleaseModal');if(m)m.style.display='none';};
+    window.loadLecturerReleasePreview=async function(){
+      const examId=Number(document.getElementById('lecturerReleaseExam').value),body=document.getElementById('lecturerReleaseRows'),summary=document.getElementById('lecturerReleaseSummary'),btn=document.getElementById('lecturerConfirmRelease');
+      lecturerReleaseRows=[];btn.disabled=true;if(!examId)return;
+      body.innerHTML='<tr><td colspan="4" style="padding:20px;text-align:center">Loading eligible results…</td></tr>';
+      try{
+        const ex=lecturerResults.find(r=>Number(r.exam_id)===examId)?.exam_info;
+        if(!ex||!isLecturerOwnExam(ex))throw new Error('You can release results only for examinations you created.');
+        if(lecturerReleaseRestricted(ex))throw new Error('Final / End-of-Block results cannot be released through this tool.');
+        const {data:grades,error}=await sb.from('exam_grades').select('id,student_id,exam_id,marks,total_score,total_marks,completed,released').eq('exam_id',examId).eq('question_id',ZERO_QUESTION_ID).eq('completed',true);
+        if(error)throw error;
+        const gs=grades||[],ids=gs.map(g=>g.id);let ledger=[];
+        if(ids.length){const x=await sb.from('released_exam_results').select('result_id').in('result_id',ids);if(x.error)throw x.error;ledger=x.data||[];}
+        const released=new Set(ledger.map(x=>String(x.result_id)));
+        const pids=[...new Set(gs.map(g=>g.student_id).filter(Boolean))];let profiles=[];
+        if(pids.length){const x=await sb.from('consolidated_user_profiles_table').select('user_id,full_name,student_id,email').in('user_id',pids);if(x.error)throw x.error;profiles=x.data||[];}
+        const pm=new Map(profiles.map(p=>[String(p.user_id),p]));
+        lecturerReleaseRows=gs.map(g=>({...g,profile:pm.get(String(g.student_id))})).filter(g=>g.profile&&!g.released&&!released.has(String(g.id))&&g.marks!==null&&g.marks!==undefined);
+        body.innerHTML=lecturerReleaseRows.length?lecturerReleaseRows.map(g=>'<tr style="border-top:1px solid #e2e8f0"><td style="padding:9px"><input type="checkbox" class="lecturer-release-check" value="'+lecturerReleaseEsc(g.id)+'" checked></td><td style="padding:9px"><strong>'+lecturerReleaseEsc(g.profile.full_name||'Student')+'</strong><br><small>'+lecturerReleaseEsc(g.profile.email||'')+'</small></td><td style="padding:9px">'+lecturerReleaseEsc(g.profile.student_id||'—')+'</td><td style="padding:9px;text-align:right">'+Number(g.marks??g.total_score??0)+' / '+Number(g.total_marks||100)+'</td></tr>').join(''):'<tr><td colspan="4" style="padding:20px;text-align:center">No completed, graded and unreleased results available.</td></tr>';
+        summary.textContent=lecturerReleaseRows.length+' completed, graded result(s) available to release.';btn.disabled=!lecturerReleaseRows.length;
+      }catch(e){body.innerHTML='<tr><td colspan="4" style="padding:20px;color:#b91c1c">'+lecturerReleaseEsc(e.message||e)+'</td></tr>';summary.textContent='Could not load release preview.';}
+    };
+    window.selectLecturerReleaseStudents=function(v){document.querySelectorAll('#lecturerReleaseRows .lecturer-release-check').forEach(x=>x.checked=!!v);};
+    window.confirmLecturerReleaseResults=async function(){
+      const examId=Number(document.getElementById('lecturerReleaseExam').value),ids=[...document.querySelectorAll('#lecturerReleaseRows .lecturer-release-check:checked')].map(x=>x.value);
+      const ex=lecturerResults.find(r=>Number(r.exam_id)===examId)?.exam_info;
+      if(!examId||!ids.length){showToast('Select at least one completed result.','warning');return;}
+      if(!ex||!isLecturerOwnExam(ex)||lecturerReleaseRestricted(ex)){showToast('You are not authorised to release this examination.','error');return;}
+      if(!confirm('Release '+ids.length+' selected result(s) for '+(ex.exam_name||'this examination')+'?'))return;
+      const btn=document.getElementById('lecturerConfirmRelease');btn.disabled=true;btn.textContent='Releasing…';
+      try{
+        const x=await sb.from('exam_grades').select('id,student_id,exam_id,marks,total_score,total_marks,completed').in('id',ids).eq('exam_id',examId).eq('question_id',ZERO_QUESTION_ID).eq('completed',true);
+        if(x.error)throw x.error;if((x.data||[]).length!==ids.length)throw new Error('Some selected results are no longer eligible. Refresh and try again.');
+        const led=await sb.from('released_exam_results').select('result_id').in('result_id',ids);if(led.error)throw led.error;
+        const existing=new Set((led.data||[]).map(v=>String(v.result_id))),pass=Number(ex.pass_mark??Math.round(Number(ex.total_marks||100)*.6)),newIds=[];
+        for(const g of x.data){
+          const id=String(g.id),now=new Date().toISOString(),score=Number(g.marks??g.total_score??0);
+          if(!existing.has(id)){const ins=await sb.from('released_exam_results').insert({result_id:g.id,student_id:String(g.student_id),exam_id:examId,institution_id:lecturerInstitutionId||null});if(ins.error)throw ins.error;newIds.push(id);}
+          const upd=await sb.from('exam_grades').update({result_status:score>=pass?'PASS':'FAIL',released:true,released_at:now,released_by:lecturerId}).eq('id',g.id).eq('exam_id',examId);
+          if(upd.error)throw upd.error;
+        }
+        showToast('Released '+newIds.length+' result(s).','success');
+        if(document.getElementById('lecturerReleaseEmail').checked&&newIds.length){
+          try{const n=await sb.functions.invoke('exam-results-released-notification',{body:{result_ids:newIds}});if(n.error)throw n.error;if(!n.data?.success)throw new Error(n.data?.error||'Notification delivery was not confirmed.');showToast('Email notices accepted: '+Number(n.data.sent||0)+'; failed: '+Number(n.data.failed||0)+'.',Number(n.data.failed||0)?'warning':'success');}
+          catch(e){showToast('Results released, but email notification failed: '+(e.message||e),'warning');}
+        }
+        await loadResults();await loadLecturerReleasePreview();
+      }catch(e){console.error('Lecturer result release failed:',e);showToast('Could not release results: '+(e.message||e),'error');}
+      finally{btn.disabled=false;btn.innerHTML='<i class="fas fa-paper-plane"></i> Release selected results';}
+    };
 
     function applyLecturerResultFilters() {
         const search = (document.getElementById('resultSearch')?.value || '').trim().toLowerCase();
