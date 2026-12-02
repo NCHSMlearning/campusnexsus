@@ -176,6 +176,15 @@ sessionStatus.title = 'App-level kiosk presentation only. Institution-managed Wi
       top: '0', zIndex: '2147483644', minHeight: '64px',
       boxSizing: 'border-box', flex: '0 0 64px'
     });
+    function examIsActive() {
+      try {
+        return !!(typeof AppState !== 'undefined' &&
+          (AppState.isExamActive || AppState.isSubmitting ||
+           (AppState.examStarted && !AppState.examAutoSubmitted))) ||
+          sessionStorage.getItem('examInProgress') === 'true' ||
+          document.documentElement.classList.contains('cn-exam-in-progress');
+      } catch (_) { return document.documentElement.classList.contains('cn-exam-in-progress'); }
+    }
     if (info.kioskRuntime) {
       const exitExamButton = makeButton('Exit examination', '#9b3b32');
       exitExamButton.id = 'cnseb-exam-exit';
@@ -195,15 +204,6 @@ sessionStatus.title = 'App-level kiosk presentation only. Institution-managed Wi
       exitExamButton.style.right = '160px';
       exitAppButton.style.right = '18px';
       let pendingExitAction = 'exit-app';
-      function examIsActive() {
-        try {
-          return !!(typeof AppState !== 'undefined' &&
-            (AppState.isExamActive || AppState.isSubmitting ||
-             (AppState.examStarted && !AppState.examAutoSubmitted))) ||
-            sessionStorage.getItem('examInProgress') === 'true' ||
-            document.documentElement.classList.contains('cn-exam-in-progress');
-        } catch (_) { return document.documentElement.classList.contains('cn-exam-in-progress'); }
-      }
       function syncExamControls() {
         const active = examIsActive();
         exitExamButton.style.display = active ? 'inline-flex' : 'none';
@@ -305,11 +305,11 @@ sessionStatus.title = 'App-level kiosk presentation only. Institution-managed Wi
       if (event.target === shade && !busy) shade.style.display = 'none';
     });
     logout.addEventListener('click', () => {
-      if (typeof examIsActive === 'function' && examIsActive()) return;
+      if (examIsActive()) return;
       openConfirm('logout');
     });
     exit.addEventListener('click', () => {
-      const active = typeof examIsActive === 'function' && examIsActive();
+      const active = examIsActive();
       openConfirm(active ? 'submit-close-app' : 'exit');
     });
     refresh.addEventListener('click', () => {
