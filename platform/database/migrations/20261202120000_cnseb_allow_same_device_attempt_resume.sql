@@ -12,7 +12,7 @@ declare
       return query select false,'Another tab already owns this examination session.',v_existing.last_heartbeat;
       return;
     end if;$old$;
-  v_new text := $new$-- Same approved device + same active attempt may rotate its
+  v_new text := $new$-- Same approved device and same active attempt may rotate its
     -- session token after an app restart. The Electron single-instance lock
     -- prevents a second CN-SEB process on this computer.$new$;
 begin
