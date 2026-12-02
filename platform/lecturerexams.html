@@ -1994,13 +1994,23 @@
                 else profiles = data || [];
             }
             const profileMap = new Map(profiles.map(p => [String(p.user_id), p]));
-            const keys = new Set([...latestByStudentExam.keys(), ...geoByStudentExam.keys(), ...attendanceByStudentExam.keys()]);
+            const baseKeys = new Set([...latestByStudentExam.keys(), ...geoByStudentExam.keys(), ...attendanceByStudentExam.keys()]);
+            const keys = new Set();
+            baseKeys.forEach(baseKey => {
+                const matchingAttempts = attempts.filter(a => String(a.student_id) + '__' + String(a.exam_id) === baseKey);
+                if (matchingAttempts.length) matchingAttempts.forEach(a => keys.add(baseKey + '__' + String(a.id)));
+                else keys.add(baseKey);
+            });
             const rows = [];
             keys.forEach(key => {
-                const [studentId, examId] = key.split('__');
-                const attempt = latestByStudentExam.get(key) || null;
-                const gps = geoByStudentExam.get(key) || null;
-                const old = attendanceByStudentExam.get(key) || null;
+                const parts = key.split('__');
+                const studentId = parts[0];
+                const examId = parts[1];
+                const attemptId = parts[2] || null;
+                const baseKey = studentId + '__' + examId;
+                const attempt = attemptId ? attempts.find(a => String(a.id) === attemptId) : (latestByStudentExam.get(baseKey) || null);
+                const gps = geoByStudentExam.get(baseKey) || null;
+                const old = attendanceByStudentExam.get(baseKey) || null;
                 const student = profileMap.get(studentId) || {};
                 const exam = examMap.get(examId) || {};
                 const startedAt = attempt?.started_at || null;
