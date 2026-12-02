@@ -8692,6 +8692,29 @@ window.publishApprovedAssessment = async function(examId) {
         }
     }
 
+    async function loadAdminExamCourseOptions(programCode, blockName, selectedCode) {
+        const select = document.getElementById('examCourse');
+        if (!select) return;
+        select.innerHTML = '<option value="">Select course (optional)</option>';
+        if (!programCode || !window.cnAdminExamInstitutionId) return;
+        const result = await sb.from('units_catalog')
+            .select('id,unit_code,unit_name,block,term')
+            .eq('institution_id', window.cnAdminExamInstitutionId)
+            .eq('program', programCode).eq('status', 'active').limit(3000);
+        if (result.error) throw result.error;
+        const rows = (result.data || []).filter(unit => !blockName ||
+            String(unit.block || unit.term || '').trim().toLowerCase() === String(blockName).trim().toLowerCase());
+        rows.sort((a,b) => String(a.unit_code || a.unit_name).localeCompare(String(b.unit_code || b.unit_name)));
+        rows.forEach(unit => {
+            const option = new Option((unit.unit_code ? unit.unit_code + ' — ' : '') + (unit.unit_name || 'Unnamed unit'), unit.unit_code || unit.unit_name);
+            option.dataset.name = unit.unit_name || '';
+            option.dataset.code = unit.unit_code || '';
+            option.dataset.id = unit.id || '';
+            select.add(option);
+        });
+        if (selectedCode) select.value = String(selectedCode);
+    }
+
     // Admin exam creator venue state and GPS helpers.
     window.cnAdminExamVenues = window.cnAdminExamVenues || [];
     window.renderAdminExamVenues = function() {
@@ -8815,9 +8838,15 @@ window.publishApprovedAssessment = async function(examId) {
                 if (byId('examBlock')) byId('examBlock').value = '';
                 if (byId('examIntakeYear')) byId('examIntakeYear').value = '';
                 if (byId('examIntakeMonth')) byId('examIntakeMonth').value = '';
-                loadExamFormOptions(programmeSelect.value, '', '');
+                loadExamFormOptions(programmeSelect.value, '', '').then(() => loadAdminExamCourseOptions(programmeSelect.value, byId('examBlock')?.value || ''));
             });
         }
+        const blockSelect = byId('examBlock');
+        if (blockSelect && !blockSelect.dataset.courseCatalogBound) {
+            blockSelect.dataset.courseCatalogBound = 'true';
+            blockSelect.addEventListener('change', () => loadAdminExamCourseOptions(programmeSelect?.value || '', blockSelect.value));
+        }
+        await loadAdminExamCourseOptions(programmeSelect?.value || '', byId('examBlock')?.value || '', exam?.course_code || '');
         // Preserve existing values even when their legacy value is not in the current dropdown list.
         const ensureOption = (id, value) => {
             const select = byId(id);
