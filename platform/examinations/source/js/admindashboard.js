@@ -8692,6 +8692,55 @@ window.publishApprovedAssessment = async function(examId) {
         }
     }
 
+    // Admin exam creator venue state and GPS helpers.
+    window.cnAdminExamVenues = window.cnAdminExamVenues || [];
+    window.renderAdminExamVenues = function() {
+        const box = document.getElementById('adminExamVenueList');
+        if (!box) return;
+        box.innerHTML = (window.cnAdminExamVenues || []).map((v, i) =>
+            '<div style="display:flex;justify-content:space-between;gap:10px;padding:9px;border:1px solid #cbd5e1;border-radius:8px;background:#fff"><span><b>' +
+            String(v.venue_name).replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch])) +
+            '</b><small style="display:block;color:#64748b">' + Number(v.latitude).toFixed(6) + ', ' + Number(v.longitude).toFixed(6) + ' · ' + Number(v.radius_meters) + ' m</small></span><button type="button" class="btn btn-danger" data-admin-remove-venue="' + i + '">Remove</button></div>'
+        ).join('') || '<small style="color:#64748b">No approved venues added yet.</small>';
+        box.querySelectorAll('[data-admin-remove-venue]').forEach(button => button.addEventListener('click', () => {
+            window.cnAdminExamVenues.splice(Number(button.dataset.adminRemoveVenue), 1);
+            window.renderAdminExamVenues();
+        }));
+    };
+    window.addAdminExamVenue = function() {
+        const name = document.getElementById('examVenueName')?.value.trim();
+        const lat = Number(document.getElementById('examVenueLat')?.value);
+        const lon = Number(document.getElementById('examVenueLon')?.value);
+        const radius = Number(document.getElementById('examVenueRadius')?.value || 150);
+        if (!name || !document.getElementById('examVenueLat')?.value || !document.getElementById('examVenueLon')?.value) return alert('Enter a venue name, latitude and longitude.');
+        if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lon) || lon < -180 || lon > 180) return alert('Enter valid GPS coordinates.');
+        if (!Number.isFinite(radius) || radius < 10 || radius > 5000) return alert('Venue radius must be between 10 and 5,000 metres.');
+        if (window.cnAdminExamVenues.some(v => v.venue_name.toLowerCase() === name.toLowerCase())) return alert('This venue has already been added.');
+        window.cnAdminExamVenues.push({venue_name:name,venue_type:document.getElementById('examVenueType')?.value || 'Other',latitude:lat,longitude:lon,radius_meters:Math.round(radius)});
+        window.renderAdminExamVenues();
+        document.getElementById('adminExamLocationStatus').textContent = 'Approved venue added.';
+        document.getElementById('examVenueLat').value = '';
+        document.getElementById('examVenueLon').value = '';
+    };
+    window.pickAdminExamLocation = function() {
+        const status = document.getElementById('adminExamLocationStatus');
+        if (!navigator.geolocation) { if(status)status.textContent='GPS is not supported by this browser. Enter coordinates manually.'; return; }
+        const button = document.getElementById('adminPickExamLocation');
+        if(button)button.disabled=true;
+        if(status)status.textContent='Requesting your current GPS location…';
+        navigator.geolocation.getCurrentPosition(position => {
+            document.getElementById('examVenueLat').value = position.coords.latitude.toFixed(7);
+            document.getElementById('examVenueLon').value = position.coords.longitude.toFixed(7);
+            if(status)status.textContent='Location captured (accuracy approximately '+Math.round(position.coords.accuracy)+' m). Confirm the venue name and add it.';
+            if(button)button.disabled=false;
+        }, error => {
+            if(status)status.textContent=error.code===1?'Location permission denied. Enter coordinates manually.':error.code===3?'GPS timed out. Try again or enter coordinates manually.':'Location unavailable. Enter coordinates manually.';
+            if(button)button.disabled=false;
+        }, {enableHighAccuracy:true,timeout:20000,maximumAge:0});
+    };
+    document.getElementById('adminAddExamVenue')?.addEventListener('click', window.addAdminExamVenue);
+    document.getElementById('adminPickExamLocation')?.addEventListener('click', window.pickAdminExamLocation);
+
     window.openCreateExamModal = async function(examId = null) {
         const form = document.getElementById('examForm');
         if (!form) return;
@@ -8709,7 +8758,7 @@ window.publishApprovedAssessment = async function(examId) {
         setField('examDuration', 120);
         setField('examStartTime', '09:00');
         setField('examStatus', 'draft');
-        setField('examMinFee', 0);
+        setField('examMinFee', 0);\n        setField('examAttendanceMode', 'static');\n        setField('examVenueRadius', 150);\n        setField('examStartTime', '09:00');
         const today = new Date();
         const localDate = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0,10);
         setField('examDate', localDate);
@@ -8740,7 +8789,7 @@ window.publishApprovedAssessment = async function(examId) {
             set('examStartTime', String(exam.exam_start_time || '09:00').slice(0,5));
             set('examDeadline', String(exam.marks_entry_deadline || '').slice(0,10));
             set('examVenue', (exam.description || '').replace(/^Venue:\\s*/i,''));
-            set('examMinFee', exam.min_fee_balance ?? 0);
+            set('examMinFee', exam.min_fee_balance ?? 0);\n            set('examAttendanceMode', exam.attendance_mode || 'static');\n            if (exam.attendance_session_id) {\n                const sessionLookup = await sb.from('scheduled_sessions').select('*').eq('id', exam.attendance_session_id).maybeSingle();\n                if (sessionLookup.error) throw sessionLookup.error;\n                const sessionRow = sessionLookup.data;\n                if (sessionRow) {\n                    set('examAttendanceMode', sessionRow.attendance_mode || exam.attendance_mode || 'static');\n                    window.cnAdminExamVenues = Array.isArray(sessionRow.allowed_venues) ? sessionRow.allowed_venues.slice() : [];\n                    if (!window.cnAdminExamVenues.length && sessionRow.target_latitude != null && sessionRow.target_longitude != null) window.cnAdminExamVenues.push({venue_name:sessionRow.location_name || 'Examination venue',venue_type:'Approved Examination Centre',latitude:Number(sessionRow.target_latitude),longitude:Number(sessionRow.target_longitude),radius_meters:Number(sessionRow.target_radius || 150)});\n                    set('examVenueName', sessionRow.location_name || '');\n                }\n            }
         }
 
         await loadExamFormOptions(exam?.target_program || exam?.program_type || exam?.program || '', exam?.intake_year || exam?.intake || '', exam?.block_term || exam?.block || exam?.term || '');
