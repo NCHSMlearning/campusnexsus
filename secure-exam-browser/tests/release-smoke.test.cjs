@@ -98,12 +98,16 @@ test('CN-SEB stores attempt-scoped local answer backups using operating-system e
 });
 
 
-test('already-submitted exam attempts complete the CN-SEB exit without duplicate submission', () => {
+test('submission rejects concurrent duplicate requests before changing exam state', () => {
   const exam = read('exam.js');
-  assert.match(exam, /getConfirmedSubmittedAttempt/);
-  assert.match(exam, /submitted_at/);
-  assert.match(exam, /finishAlreadySubmittedAttempt/);
-  assert.match(exam, /Server confirms this attempt is already submitted/);
+  const start = exam.indexOf('async function executeSubmissionWithLoading');
+  const end = exam.indexOf('function showSubmissionProgress', start);
+  assert.notEqual(start, -1);
+  assert.notEqual(end, -1);
+  const body = exam.slice(start, end);
+  assert.ok(body.indexOf('if (AppState.isSubmitting)') < body.indexOf('AppState.isSubmitting = true'));
+  assert.match(body, /Submission already in progress, skipping/);
+  assert.match(body, /if \(!AppState\.isExamActive\)/);
 });
 
 test('Windows Meta shell-switch shortcuts are blocked when delivered to the Electron exam window', () => {
@@ -124,12 +128,14 @@ test('CN-SEB exit waits for the exam page to acknowledge the submission request 
 });
 
 
-test('CN-SEB reconciles an already-submitted attempt before issuing another submission RPC', () => {
+test('failed submissions keep the attempt retryable and never report completion', () => {
   const exam = read('exam.js');
   const body = exam.slice(exam.indexOf('async function executeSubmissionWithLoading'), exam.indexOf('function showSubmissionProgress'));
-  assert.ok(body.indexOf('getConfirmedSubmittedAttempt()') < body.indexOf('await calculateAndSaveGrade()'));
-  assert.match(body, /skipping duplicate submission RPC/);
-  assert.match(body, /finishAlreadySubmittedAttempt\(\)/);
+  assert.match(body, /cnseb:exam-submission-failed/);
+  assert.match(body, /AppState\.isExamActive = true/);
+  assert.match(body, /AppState\.examStarted = true/);
+  assert.match(body, /AppState\.isSubmitting = false/);
+  assert.ok(body.indexOf('await calculateAndSaveGrade()') < body.indexOf('cnseb:exam-submission-complete'));
 });
 
 
