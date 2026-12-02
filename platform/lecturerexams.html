@@ -1747,9 +1747,63 @@
     let lecturerReleaseExamMap=new Map();
     function ensureLecturerReleaseModal(){
       if(document.getElementById('lecturerReleaseModal'))return;
-      const m=document.createElement('div');m.id='lecturerReleaseModal';m.style.cssText='display:none;position:fixed;inset:0;z-index:12000;background:rgba(15,23,42,.72);padding:16px;align-items:center;justify-content:center;';
-      m.innerHTML='<div style="width:min(760px,100%);max-height:90vh;overflow:auto;background:#fff;border-radius:16px;padding:20px"><div style="display:flex;justify-content:space-between;gap:12px"><div><h2 style="margin:0;color:#0A3D62"><i class="fas fa-paper-plane"></i> Release Results</h2><p style="color:#64748b;font-size:13px">Release completed results for examinations you created.</p></div><button type="button" onclick="closeLecturerReleaseModal()" style="border:0;background:#f1f5f9;border-radius:8px;padding:8px 12px;font-size:20px">&times;</button></div><label style="font-size:12px;font-weight:700">Select examination</label><select id="lecturerReleaseExam" onchange="loadLecturerReleasePreview()" style="width:100%;min-height:42px;border:1px solid #cbd5e1;border-radius:9px;padding:8px;margin:6px 0 12px"><option value="">Choose examination…</option></select><div id="lecturerReleaseSummary" style="font-size:12px;color:#64748b;margin:8px 0">Select an examination.</div><div style="display:flex;gap:8px;margin:10px 0"><button type="button" onclick="selectLecturerReleaseStudents(true)">Select all</button><button type="button" onclick="selectLecturerReleaseStudents(false)">Deselect all</button></div><div style="max-height:42vh;overflow:auto;border:1px solid #e2e8f0;border-radius:10px"><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="background:#f8fafc"><th>Select</th><th>Student</th><th>Admission no.</th><th>Score</th></tr></thead><tbody id="lecturerReleaseRows"><tr><td colspan="4">Choose an examination.</td></tr></tbody></table></div><label style="display:flex;gap:8px;margin:14px 0;font-size:13px"><input type="checkbox" id="lecturerReleaseEmail" checked> Send email notifications</label><div style="display:flex;justify-content:flex-end;gap:9px"><button type="button" onclick="closeLecturerReleaseModal()">Cancel</button><button type="button" id="lecturerConfirmRelease" onclick="confirmLecturerReleaseResults()" disabled style="background:#16a34a;color:white;border:0;border-radius:8px;padding:10px 16px;font-weight:800"><i class="fas fa-paper-plane"></i> Release selected results</button></div></div>';
-      m.addEventListener('click',e=>{if(e.target===m)closeLecturerReleaseModal();});document.body.appendChild(m);
+      const m=document.createElement('div');
+      m.id='lecturerReleaseModal';
+      m.style.cssText='display:none;position:fixed;inset:0;z-index:12000;background:rgba(15,23,42,.68);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);padding:14px;align-items:center;justify-content:center;';
+      m.innerHTML=`
+        <style>
+          #lecturerReleaseModal .lr-card{width:min(760px,100%);max-height:92vh;overflow:auto;background:#fff;border:1px solid #e2e8f0;border-radius:20px;padding:clamp(16px,3vw,26px);box-shadow:0 24px 70px rgba(15,23,42,.28);color:#172554}
+          #lecturerReleaseModal .lr-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:18px}
+          #lecturerReleaseModal .lr-title{margin:0;color:#0A3D62;font-size:clamp(21px,4vw,28px);font-weight:800;letter-spacing:-.03em}
+          #lecturerReleaseModal .lr-subtitle{margin:7px 0 0;color:#64748b;font-size:14px;line-height:1.5}
+          #lecturerReleaseModal .lr-close{width:42px;height:42px;flex:0 0 42px;border:1px solid #e2e8f0;border-radius:12px;background:#f8fafc;color:#475569;display:grid;place-items:center;font-size:18px;cursor:pointer;transition:.18s}
+          #lecturerReleaseModal .lr-close:hover{background:#eaf1f7;color:#0A3D62}
+          #lecturerReleaseModal .lr-label{display:block;margin:0 0 7px;color:#334155;font-size:13px;font-weight:750}
+          #lecturerReleaseModal .lr-select{width:100%;min-height:50px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;color:#0f172a;padding:10px 14px;font-size:15px;outline:none}
+          #lecturerReleaseModal .lr-select:focus{border-color:#0A7EA4;box-shadow:0 0 0 3px rgba(10,126,164,.14)}
+          #lecturerReleaseModal .lr-summary{margin:12px 0;color:#64748b;font-size:13px;line-height:1.5}
+          #lecturerReleaseModal .lr-tools{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+          #lecturerReleaseModal .lr-btn{min-height:42px;padding:10px 15px;border-radius:11px;border:1px solid transparent;font-size:13px;font-weight:750;line-height:1.2;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:background .18s,border-color .18s,box-shadow .18s,transform .18s}
+          #lecturerReleaseModal .lr-btn:active{transform:translateY(1px)}
+          #lecturerReleaseModal .lr-btn:focus-visible{outline:3px solid rgba(14,116,144,.25);outline-offset:2px}
+          #lecturerReleaseModal .lr-btn:disabled{opacity:.48;cursor:not-allowed;transform:none;box-shadow:none}
+          #lecturerReleaseModal .lr-btn-soft{background:#f8fafc;color:#334155;border-color:#cbd5e1}
+          #lecturerReleaseModal .lr-btn-soft:hover{background:#eef4f8;border-color:#94a3b8}
+          #lecturerReleaseModal .lr-btn-primary{background:linear-gradient(135deg,#087f5b,#059669);color:#fff;border-color:#047857;box-shadow:0 5px 12px rgba(5,150,105,.18)}
+          #lecturerReleaseModal .lr-btn-primary:hover:not(:disabled){background:linear-gradient(135deg,#066b4d,#047857);box-shadow:0 7px 16px rgba(5,150,105,.24)}
+          #lecturerReleaseModal .lr-btn-outline{background:#fff;color:#0A3D62;border-color:#cbd5e1}
+          #lecturerReleaseModal .lr-btn-outline:hover{background:#eff6ff;border-color:#93c5fd}
+          #lecturerReleaseModal .lr-table-wrap{max-height:42vh;overflow:auto;border:1px solid #e2e8f0;border-radius:13px}
+          #lecturerReleaseModal .lr-table{width:100%;border-collapse:collapse;font-size:13px}
+          #lecturerReleaseModal .lr-table thead{position:sticky;top:0;z-index:1;background:#f1f5f9;color:#334155}
+          #lecturerReleaseModal .lr-table th{padding:12px 10px;text-align:left;font-weight:750;white-space:nowrap}
+          #lecturerReleaseModal .lr-table td{padding:11px 10px;border-top:1px solid #eef2f7}
+          #lecturerReleaseModal .lr-footer{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:18px;padding-top:14px;border-top:1px solid #eef2f7}
+          #lecturerReleaseModal .lr-email{display:flex;align-items:center;gap:9px;margin:15px 0;color:#334155;font-size:13px;font-weight:550}
+          #lecturerReleaseModal .lr-email input{width:18px;height:18px;accent-color:#059669}
+          @media(max-width:520px){#lecturerReleaseModal{padding:8px!important}#lecturerReleaseModal .lr-card{max-height:94vh;border-radius:16px;padding:16px}#lecturerReleaseModal .lr-footer{display:grid;grid-template-columns:1fr 1.5fr}#lecturerReleaseModal .lr-footer .lr-btn{width:100%;padding:10px 8px;font-size:12px}#lecturerReleaseModal .lr-table th,#lecturerReleaseModal .lr-table td{padding:9px 7px;font-size:12px}}
+        </style>
+        <div class="lr-card">
+          <div class="lr-head">
+            <div><h2 class="lr-title"><i class="fas fa-paper-plane"></i> Release Results</h2><p class="lr-subtitle">Release completed results for examinations you created.</p></div>
+            <button type="button" class="lr-close" aria-label="Close release results" title="Close" onclick="closeLecturerReleaseModal()"><i class="fas fa-times"></i></button>
+          </div>
+          <label class="lr-label" for="lecturerReleaseExam">Select examination</label>
+          <select id="lecturerReleaseExam" class="lr-select" onchange="loadLecturerReleasePreview()"><option value="">Choose examination…</option></select>
+          <div id="lecturerReleaseSummary" class="lr-summary">Select an examination.</div>
+          <div class="lr-tools">
+            <button type="button" class="lr-btn lr-btn-outline" onclick="selectLecturerReleaseStudents(true)"><i class="fas fa-check-double"></i> Select all</button>
+            <button type="button" class="lr-btn lr-btn-soft" onclick="selectLecturerReleaseStudents(false)"><i class="fas fa-times"></i> Deselect all</button>
+          </div>
+          <div class="lr-table-wrap"><table class="lr-table"><thead><tr><th>Select</th><th>Student</th><th>Admission no.</th><th>Score</th></tr></thead><tbody id="lecturerReleaseRows"><tr><td colspan="4" style="padding:20px;text-align:center;color:#64748b">Choose an examination.</td></tr></tbody></table></div>
+          <label class="lr-email"><input type="checkbox" id="lecturerReleaseEmail" checked> Send email notifications</label>
+          <div class="lr-footer">
+            <button type="button" class="lr-btn lr-btn-soft" onclick="closeLecturerReleaseModal()">Cancel</button>
+            <button type="button" class="lr-btn lr-btn-primary" id="lecturerConfirmRelease" onclick="confirmLecturerReleaseResults()" disabled><i class="fas fa-paper-plane"></i> Release selected results</button>
+          </div>
+        </div>`;
+      m.addEventListener('click',e=>{if(e.target===m)closeLecturerReleaseModal();});
+      document.body.appendChild(m);
     }
     window.openLecturerReleaseModal=async function(){
       try{
