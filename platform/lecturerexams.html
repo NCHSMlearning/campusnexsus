@@ -3610,6 +3610,25 @@ document.addEventListener('DOMContentLoaded',function(){
 #lebQuestionModal .leb-btn.alt{border-color:#d6dcea!important;background:#fff!important;color:var(--leb-brand)!important;box-shadow:none!important}
 #lebQuestionModal button:focus-visible{outline-color:var(--leb-brand-accent)!important}
 @media(max-width:560px){#myExams #examsTable{min-width:760px}}
+
+/* Create Exam modal and launch actions: tenant colours, including dynamically mounted form. */
+#dashboard .cn-action-card.primary{background:linear-gradient(120deg,var(--cn-institution-primary,#0b4167),var(--cn-institution-secondary,#0f766e))!important;border-color:var(--cn-institution-primary,#0b4167)!important;color:#fff!important}
+#dashboard .cn-action-card.primary i{color:var(--cn-institution-gold,var(--cn-institution-color-3,#d6a83e))!important}
+#dashboard .cn-action-card.primary:hover{filter:brightness(1.06)}
+#lebExamModal .modal-heading{background:linear-gradient(115deg,var(--cn-institution-primary,#0b4167),var(--cn-institution-secondary,#0f766e))!important;color:#fff!important}
+#lebExamModal .modal-heading h2,#lebExamModal .modal-heading p{color:#fff!important}
+#lebExamModal .modal-heading .eyebrow{color:var(--cn-institution-gold,var(--cn-institution-color-3,#d6a83e))!important}
+#lebExamModal .icon-button{border-color:#ffffff55!important;background:#ffffff18!important;color:#fff!important}
+#lebExamModal .cn-exam-form-section h3{color:var(--cn-institution-primary,#0b4167)!important;border-color:color-mix(in srgb,var(--cn-institution-primary,#0b4167) 18%,#e5edf4)!important}
+#lebExamModal .cn-exam-grid .field{color:#334155}
+#lebExamModal .cn-exam-grid .field input:focus,#lebExamModal .cn-exam-grid .field select:focus,#lebExamModal input:focus,#lebExamModal select:focus,#lebExamModal textarea:focus{outline:none;border-color:var(--cn-institution-secondary,#0f766e)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--cn-institution-secondary,#0f766e) 14%,transparent)!important}
+#lebExamModal .leb-btn,#lebExamModal button[type=submit]{background:linear-gradient(120deg,var(--cn-institution-primary,#0b4167),var(--cn-institution-secondary,#0f766e))!important;border-color:var(--cn-institution-primary,#0b4167)!important;color:#fff!important}
+#lebExamModal .leb-btn.alt{background:#fff!important;color:var(--cn-institution-primary,#0b4167)!important;border-color:color-mix(in srgb,var(--cn-institution-primary,#0b4167) 24%,#dbe4ed)!important}
+#lebExamModal .leb-status{border-left:3px solid var(--cn-institution-secondary,#0f766e)!important;background:color-mix(in srgb,var(--cn-institution-primary,#0b4167) 5%,#fff)!important}
+#lebExamModal .leb-tab.active{background:var(--cn-institution-primary,#0b4167)!important;border-color:var(--cn-institution-primary,#0b4167)!important;color:#fff!important}
+#lebExamModal .leb-tab:hover{border-color:var(--cn-institution-secondary,#0f766e)!important}
+#lebExamModal .modal-backdrop{backdrop-filter:blur(5px)}
+
 </style>
 </body>
 </html>
