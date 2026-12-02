@@ -278,8 +278,11 @@ test('CN-SEB exit toolbar always uses the exam-aware close handshake', () => {
 test('CN-SEB same-device session resume relies on Electron single-instance protection', () => {
   const main = read('secure-exam-browser/src/main.js');
   const migration = read('platform/database/migrations/20261202120000_cnseb_allow_same_device_attempt_resume.sql');
-  assert.match(main, /app\.requestSingleInstanceLock\(\)/);
-  assert.match(migration, /same approved device and same active attempt/i);
-  assert.match(migration, /v_old text := \\$old\\$/);\n  assert.match(migration, /v_new text := \\$new\\$-- Same approved device and same active attempt/);\n  assert.match(migration, /v_definition := replace\\(v_definition, v_old, v_new\\)/);\n  assert.match(migration, /v_existing\.device_registration_id is distinct from p_device_registration_id/);
-  assert.match(migration, /v_existing\.attempt_id is distinct from p_attempt_id/);
+  assert.ok(main.includes('app.requestSingleInstanceLock()'));
+  assert.ok(migration.includes('same approved device and same active attempt'));
+  assert.ok(migration.includes('v_old text :='));
+  assert.ok(migration.includes('v_new text :='));
+  assert.ok(migration.includes('v_definition := replace(v_definition, v_old, v_new)'));
+  assert.ok(migration.includes('v_existing.device_registration_id is distinct from p_device_registration_id'));
+  assert.ok(migration.includes('v_existing.attempt_id is distinct from p_attempt_id'));
 });
