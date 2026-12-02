@@ -8583,7 +8583,7 @@ window.publishApprovedAssessment = async function(examId) {
         }
     }
 };
-    async function loadExamFormOptions(selectedProgram = '', selectedIntake = '', selectedBlock = '') {
+    async function loadExamFormOptions(selectedProgram = '', selectedIntake = '', selectedBlock = '', selectedIntakeMonth = '') {
         const program = document.getElementById('examProgram');
         const intake = document.getElementById('examIntakeYear');
         const block = document.getElementById('examBlock');
@@ -8686,15 +8686,26 @@ window.publishApprovedAssessment = async function(examId) {
                 block.value = oldBlock || '';
             }
             if (intakeMonth) {
+                const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+                const normalizeMonth = value => {
+                    const raw = String(value || '').trim();
+                    if (!raw) return '';
+                    const numeric = Number(raw);
+                    if (/^\\d{1,2}$/.test(raw) && numeric >= 1 && numeric <= 12) return monthNames[numeric - 1];
+                    const match = monthNames.find(name => name.toLowerCase().startsWith(raw.toLowerCase()) || raw.toLowerCase().startsWith(name.toLowerCase()));
+                    return match || raw;
+                };
                 const months = [...new Set([
-                    ...intakeRows.map(x => String(x.intake_month || '').trim()),
-                    ...legacyRows.map(x => String(x.intake_month || '').trim())
+                    ...intakeRows.map(x => normalizeMonth(x.intake_month)),
+                    ...legacyRows.map(x => normalizeMonth(x.intake_month))
                 ].filter(Boolean))];
                 months.forEach(month => {
                     if (!Array.from(intakeMonth.options || []).some(option => String(option.value).toLowerCase() === month.toLowerCase())) {
                         intakeMonth.add(new Option(month, month));
                     }
                 });
+                const existingMonth = normalizeMonth(selectedIntakeMonth || intakeMonth.value);
+                if (existingMonth) intakeMonth.value = existingMonth;
             }
         } catch (error) {
             console.error('Unable to load institution exam options:', error);
@@ -8842,7 +8853,7 @@ window.publishApprovedAssessment = async function(examId) {
             }
         }
 
-        await loadExamFormOptions(exam?.target_program || exam?.program_type || exam?.program || '', exam?.intake_year || exam?.intake || '', exam?.block_term || exam?.block || exam?.term || '');
+        await loadExamFormOptions(exam?.target_program || exam?.program_type || exam?.program || '', exam?.intake_year || exam?.intake || '', exam?.block_term || exam?.block || exam?.term || '', exam?.intake_month || '');
         const programmeSelect = byId('examProgram');
         if (programmeSelect && !programmeSelect.dataset.academicCatalogBound) {
             programmeSelect.dataset.academicCatalogBound = 'true';
@@ -8901,7 +8912,14 @@ window.publishApprovedAssessment = async function(examId) {
                     .eq('program',programCode)
                     .eq('intake_year',Number(intakeYear))
                     .eq('block',academicBlock);
-                if (intakeMonth) query = query.ilike('intake_month', intakeMonth);
+                if (intakeMonth) {
+                    const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+                    const monthIndex = monthNames.findIndex(name => name.toLowerCase() === intakeMonth.toLowerCase());
+                    const variants = monthIndex >= 0
+                        ? [monthNames[monthIndex], String(monthIndex + 1).padStart(2,'0'), String(monthIndex + 1), monthNames[monthIndex].slice(0,3).toUpperCase()]
+                        : [intakeMonth];
+                    query = query.in('intake_month', [...new Set(variants)]);
+                }
                 const result = await query;
                 if (result.error) throw result.error;
                 countNode.textContent = String(result.count ?? 0);
