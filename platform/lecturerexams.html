@@ -1677,7 +1677,7 @@
 
                 const exam = examMap[examId] || {};
                 const student = profileMap[studentId] || {};
-                const normalizeProgram = value => String(value || '').trim().toUpperCase().replace(/\\s+/g, '');
+                const normalizeProgram = value => String(value || '').trim().toUpperCase().replace(/\s+/g, '');
                 const lecturerProgramKey = normalizeProgram(lecturerProgram);
                 const studentProgramKey = normalizeProgram(student.program);
                 const examProgramKey = normalizeProgram(exam.target_program);
