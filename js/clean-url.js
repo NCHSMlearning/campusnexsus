@@ -62,3 +62,5 @@
 })();
 
 // Build marker: 2026-12-02 global clean URL rollout, including index.html paths.
+
+// Cache generation: global clean URL enforcement v3.
