@@ -1844,7 +1844,11 @@
         const ex=lecturerReleaseExamMap.get(String(examId))||lecturerResults.find(r=>Number(r.exam_id)===examId)?.exam_info;
         if(!ex||!isLecturerOwnExam(ex))throw new Error('You can release results only for examinations you created.');
         if(lecturerReleaseRestricted(ex))throw new Error('Final / End-of-Block results cannot be released through this tool.');
-        const {data:grades,error}=await sb.from('exam_grades').select('id,student_id,exam_id,marks,total_score,total_marks,completed,released').eq('exam_id',examId).eq('question_id',ZERO_QUESTION_ID).eq('completed',true);
+        // Fetch all summary rows, including retake-reset records, so students remain visible.
+        // Only genuinely completed summaries are selectable for release.
+        const {data:grades,error}=await sb.from('exam_grades')
+          .select('id,student_id,exam_id,marks,total_score,total_marks,completed,released,result_status,allow_retake,retake_unlocked')
+          .eq('exam_id',examId).eq('question_id',ZERO_QUESTION_ID);
         if(error)throw error;
         const gs=grades||[],ids=gs.map(g=>g.id);let ledger=[];
         if(ids.length){const x=await sb.from('released_exam_results').select('result_id').in('result_id',ids);if(x.error)throw x.error;ledger=x.data||[];}
@@ -1852,12 +1856,23 @@
         const pids=[...new Set(gs.map(g=>g.student_id).filter(Boolean))];let profiles=[];
         if(pids.length){const x=await sb.from('consolidated_user_profiles_table').select('user_id,full_name,student_id,email').in('user_id',pids);if(x.error)throw x.error;profiles=x.data||[];}
         const pm=new Map(profiles.map(p=>[String(p.user_id),p]));
-        const previewRows=gs.map(g=>({...g,profile:pm.get(String(g.student_id)),alreadyReleased:Boolean(g.released)||released.has(String(g.id))}))
-          .filter(g=>g.profile&&(g.marks!==null&&g.marks!==undefined||g.total_score!==null&&g.total_score!==undefined));
-        lecturerReleaseRows=previewRows.filter(g=>!g.alreadyReleased);
-        body.innerHTML=previewRows.length?previewRows.map(g=>'<tr style="border-top:1px solid #e2e8f0"><td style="padding:9px"><input type="checkbox" class="lecturer-release-check" value="'+lecturerReleaseEsc(g.id)+'" '+(g.alreadyReleased?'disabled':'checked')+'></td><td style="padding:9px"><strong>'+lecturerReleaseEsc(g.profile.full_name||'Student')+'</strong><br><small>'+lecturerReleaseEsc(g.profile.email||'')+'</small></td><td style="padding:9px">'+lecturerReleaseEsc(g.profile.student_id||'—')+'</td><td style="padding:9px;text-align:right">'+Number(g.marks??g.total_score??0)+' / '+Number(g.total_marks||100)+'</td><td style="padding:9px"><span style="display:inline-flex;padding:5px 9px;border-radius:999px;font-size:11px;font-weight:750;background:'+(g.alreadyReleased?'#dcfce7':'#fef3c7')+';color:'+(g.alreadyReleased?'#166534':'#92400e')+'">'+(g.alreadyReleased?'Already released':'Ready to release')+'</span></td></tr>').join(''):'<tr><td colspan="5" style="padding:20px;text-align:center">No completed graded results were found for this examination.</td></tr>';
+        const previewRows=gs.map(g=>{
+          const status=String(g.result_status||'').toUpperCase();
+          const isRetake=status==='RESET_FOR_RETAKE'||(g.allow_retake===true&&g.retake_unlocked===true);
+          const alreadyReleased=Boolean(g.released)||released.has(String(g.id));
+          const eligible=g.completed===true&&!isRetake&&!alreadyReleased;
+          return {...g,profile:pm.get(String(g.student_id)),alreadyReleased,isRetake,eligible};
+        }).filter(g=>g.profile&&(g.marks!==null&&g.marks!==undefined||g.total_score!==null&&g.total_score!==undefined));
+        lecturerReleaseRows=previewRows.filter(g=>g.eligible);
+        body.innerHTML=previewRows.length?previewRows.map(g=>{
+          const statusLabel=g.alreadyReleased?'Already released':g.isRetake?'Retake authorised · not eligible for release':g.completed===true?'Ready to release':'Awaiting completion';
+          const statusStyle=g.alreadyReleased?'background:#dcfce7;color:#166534':g.eligible?'background:#fef3c7;color:#92400e':'background:#e0e7ff;color:#3730a3';
+          return '<tr style="border-top:1px solid #e2e8f0"><td style="padding:9px"><input type="checkbox" class="lecturer-release-check" value="'+lecturerReleaseEsc(g.id)+'" '+(g.eligible?'checked':'disabled')+'></td><td style="padding:9px"><strong>'+lecturerReleaseEsc(g.profile.full_name||'Student')+'</strong><br><small>'+lecturerReleaseEsc(g.profile.email||'')+'</small></td><td style="padding:9px">'+lecturerReleaseEsc(g.profile.student_id||'—')+'</td><td style="padding:9px;text-align:right">'+Number(g.marks??g.total_score??0)+' / '+Number(g.total_marks||100)+'</td><td style="padding:9px"><span style="display:inline-flex;padding:5px 9px;border-radius:999px;font-size:11px;font-weight:750;'+statusStyle+'">'+statusLabel+'</span></td></tr>';
+        }).join(''):'<tr><td colspan="5" style="padding:20px;text-align:center">No student result records were found for this examination.</td></tr>';
         const alreadyReleasedCount=previewRows.filter(g=>g.alreadyReleased).length;
-        summary.textContent=lecturerReleaseRows.length+' result(s) ready to release · '+alreadyReleasedCount+' already released.';
+        const retakeCount=previewRows.filter(g=>g.isRetake&&!g.alreadyReleased).length;
+        const awaitingCount=previewRows.filter(g=>!g.completed&&!g.isRetake&&!g.alreadyReleased).length;
+        summary.textContent=lecturerReleaseRows.length+' result(s) ready to release · '+alreadyReleasedCount+' already released · '+retakeCount+' retake-authorised · '+awaitingCount+' awaiting completion.';
         btn.disabled=!lecturerReleaseRows.length;
       }catch(e){body.innerHTML='<tr><td colspan="4" style="padding:20px;color:#b91c1c">'+lecturerReleaseEsc(e.message||e)+'</td></tr>';summary.textContent='Could not load release preview.';}
     };
