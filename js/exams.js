@@ -820,6 +820,7 @@ applyDataFilter() {
                 if (!examGroups.has(groupKey)) {
                     examGroups.set(groupKey, {
                         id: exam.id,
+                        attendance_session_id: exam.attendance_session_id || null,
                         exam_name: exam.exam_name || exam.title || 'Untitled Exam',
                         title: exam.title || exam.exam_name || 'Untitled Exam',
                         exam_type: exam.exam_type,
@@ -1247,6 +1248,7 @@ applyDataFilter() {
                     actionMessage: finalMessage,
                     buttonText: buttonText,
                     examLink: group.exam_link,
+                    attendanceSessionId: group.attendance_session_id || null,
                     marks_out_of: totalMarks,
                     examStartDateTime: examStartDateTime,
                     examEndDateTime: examEndDateTime,
@@ -1334,12 +1336,10 @@ applyDataFilter() {
                 let statusClass = 'upcoming';
                 let statusText = exam.gradeText || 'Upcoming';
                 if (isRetake && exam.canTakeExam && exam.hasValidLink) {
-                    const fullUrl = exam.examLink.split('?')[0] + '?' + new URLSearchParams({user_id:userId,exam_id:exam.id,retake:'true'}).toString();
-                    actionHtml = '<a href="' + fullUrl + '" target="_blank" class="exam-action-btn btn-retake" onclick="sessionStorage.setItem(\'returningFromExam\',\'true\');sessionStorage.setItem(\'examUserId\',\'' + this.escapeHtml(userId) + '\');"><i class="fas fa-rotate-right"></i> Continue</a>';
+                    actionHtml = '<button type="button" class="exam-action-btn btn-retake" onclick="window.launchExamAfterAttendance(\'' + this.escapeHtml(String(exam.id)) + '\',\'' + this.escapeHtml(String(exam.attendanceSessionId || '')) + '\',\'' + this.escapeHtml(exam.examLink) + '\',\'' + this.escapeHtml(userId) + '\',true)"><i class="fas fa-rotate-right"></i> Continue</button>';
                     statusClass = 'retake'; statusText = 'Retake Available';
                 } else if (exam.actionState === 'available' && exam.canTakeExam && exam.hasValidLink) {
-                    const fullUrl = exam.examLink.split('?')[0] + '?' + new URLSearchParams({user_id:userId,exam_id:exam.id}).toString();
-                    actionHtml = '<a href="' + fullUrl + '" target="_blank" class="exam-action-btn btn-start" onclick="sessionStorage.setItem(\'returningFromExam\',\'true\');sessionStorage.setItem(\'examUserId\',\'' + this.escapeHtml(userId) + '\');"><i class="fas fa-play"></i> Start Assessment</a>';
+                    actionHtml = '<button type="button" class="exam-action-btn btn-start" onclick="window.launchExamAfterAttendance(\'' + this.escapeHtml(String(exam.id)) + '\',\'' + this.escapeHtml(String(exam.attendanceSessionId || '')) + '\',\'' + this.escapeHtml(exam.examLink) + '\',\'' + this.escapeHtml(userId) + '\',false)"><i class="fas fa-play"></i> Start Assessment</button>';
                     statusClass = 'available'; statusText = 'Open';
                 } else if (isActuallyExpired) {
                     actionHtml = '<span class="exam-action-btn btn-missed">Missed</span>';
@@ -2021,3 +2021,56 @@ window.__examsData = {
 };
 
 console.log('✅ Exams module fully loaded and ready');
+
+// Attendance is enforced twice: this dashboard handles the GPS workflow,
+// while prepare_exam_attempt on the server independently blocks un-attended exams.
+window.launchExamAfterAttendance = async function(examId, sessionId, examLink, userId, isRetake) {
+    const supabase = window.db?.supabase || window.supabaseClient;
+    if (!supabase || !examId || !examLink) {
+        alert('The examination service is unavailable. Please refresh and try again.');
+        return;
+    }
+    try {
+        if (sessionId) {
+            const { data: session, error: sessionError } = await supabase
+                .from('scheduled_sessions')
+                .select('id,status,is_active')
+                .eq('id', sessionId).single();
+            if (sessionError || !session || session.is_active !== true || String(session.status).toLowerCase() !== 'active') {
+                alert('Exam attendance is not open yet. Please wait for your lecturer to open attendance.');
+                return;
+            }
+            const authResult = await supabase.auth.getUser();
+            const authUser = authResult?.data?.user;
+            if (!authUser?.id || String(authUser.id) !== String(userId)) {
+                alert('Your signed-in student account could not be verified. Please sign in again.');
+                return;
+            }
+            let { data: attendance, error: attendanceError } = await supabase
+                .from('geo_attendance_logs')
+                .select('id,attendance_status,is_verified,check_in_time')
+                .eq('session_id', sessionId)
+                .eq('user_id', authUser.id)
+                .order('check_in_time', { ascending: false })
+                .limit(1);
+            if (attendanceError) throw attendanceError;
+            if (!attendance?.length || ['absent','rejected'].includes(String(attendance[0].attendance_status || '').toLowerCase())) {
+                if (typeof window.checkInExamSession !== 'function') {
+                    alert('GPS attendance is still loading. Refresh the dashboard and try again.');
+                    return;
+                }
+                const result = await window.checkInExamSession(sessionId);
+                if (!result?.success) throw new Error('GPS attendance could not be confirmed.');
+            }
+        }
+        sessionStorage.setItem('returningFromExam','true');
+        sessionStorage.setItem('examUserId',String(userId));
+        const params = new URLSearchParams({user_id:String(userId),exam_id:String(examId)});
+        if (isRetake) params.set('retake','true');
+        const target = String(examLink).split('?')[0] + '?' + params.toString();
+        window.open(target,'_blank','noopener');
+    } catch (error) {
+        console.error('[Exam attendance gate]',error);
+        alert(error?.message || 'Unable to verify exam attendance. Please retry.');
+    }
+};
