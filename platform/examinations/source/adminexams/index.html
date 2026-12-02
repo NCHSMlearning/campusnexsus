@@ -712,6 +712,19 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
 @media(max-width:360px){#examModal #examForm>div:last-of-type{grid-template-columns:1fr!important}}
 </style>
 
+
+<style id="campus-nexus-admin-exam-workflow">
+#examModal #examForm .cn-admin-exam-section{margin:0 0 16px;padding:17px;background:#fff;border:1px solid #e5e7eb;border-radius:13px;box-shadow:0 2px 8px rgba(15,23,42,.035)}
+#examModal #examForm .cn-admin-exam-section h4{display:flex;align-items:center;gap:10px;margin:0 0 5px;padding:0 0 11px;border-bottom:1px solid #eef0f2;color:#0a3d62;font-size:15px;font-weight:800}
+#examModal #examForm .cn-admin-exam-section h4 i{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:#eef4fa;color:#0a3d62}
+#examModal #examForm .cn-admin-exam-help{margin:0 0 14px;color:#64748b;font-size:12px;line-height:1.5}
+#examModal #examForm .cn-admin-exam-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 16px}
+#examModal #examForm .cn-admin-exam-grid label{display:block;min-width:0;color:#475569;font-size:11px;font-weight:750;line-height:1.4}
+#examModal #examForm .cn-admin-exam-grid input,#examModal #examForm .cn-admin-exam-grid select{display:block;width:100%;min-width:0;min-height:44px;box-sizing:border-box;margin-top:6px;padding:10px 12px;border:1px solid #dbe3ec;border-radius:10px;background:#fff;color:#172033;font:500 14px Inter,system-ui,sans-serif}
+#examModal #examForm .cn-admin-exam-grid input:focus,#examModal #examForm .cn-admin-exam-grid select:focus{outline:none;border-color:#0a3d62;box-shadow:0 0 0 3px rgba(10,61,98,.1)}
+#examModal #examForm .cn-admin-exam-grid select:disabled,#examModal #examForm .cn-admin-exam-grid input:disabled{background:#f1f5f9;color:#94a3b8;cursor:not-allowed}
+@media(max-width:640px){#examModal #examForm .cn-admin-exam-section{padding:13px}#examModal #examForm .cn-admin-exam-grid{grid-template-columns:minmax(0,1fr);gap:12px}}
+</style>
 </head>
 <body>
 
@@ -2320,18 +2333,38 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
             </div>
             
             <form id="examForm">
-<div style="background:#f8fafc;border-radius:12px;padding:20px;margin-bottom:16px;border:1px solid #e5e7eb"><h4 style="color:#4C1D95;margin:0 0 15px"><i class="fas fa-info-circle"></i> Exam information</h4><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
-<label>Exam name *<input type="text" id="examName" required maxlength="180" placeholder="e.g. OSCE Final Examination"></label>
+<!-- STEP 1: ACADEMIC TARGETING — always choose the student cohort first -->
+<div class="cn-admin-exam-section cn-admin-exam-cohort">
+<h4><i class="fas fa-users"></i> 1. Student group</h4>
+<p class="cn-admin-exam-help">Choose the programme and academic group that this assessment is intended for.</p>
+<div class="cn-admin-exam-grid">
+<label>Programme *<select id="examProgram" required><option value="">Loading programmes…</option></select></label>
+<label>Academic block / semester *<select id="examBlock" required disabled><option value="">Select programme first</option></select></label>
+<label>Intake year *<select id="examIntakeYear" required disabled><option value="">Select programme first</option></select></label>
+<label>Intake month<select id="examIntakeMonth" disabled><option value="">All months / not specified</option><option>January</option><option>February</option><option>March</option><option>April</option><option>May</option><option>June</option><option>July</option><option>August</option><option>September</option><option>October</option><option>November</option><option>December</option></select></label>
+<label>Course catalogue<select id="examCourse" disabled><option value="">Select programme first</option></select></label>
+<label>Course / subject<input type="text" id="examCourseOther" placeholder="Select a course above or enter a subject" disabled></label>
+</div>
+</div>
+<!-- STEP 2: ASSESSMENT DETAILS -->
+<div class="cn-admin-exam-section cn-admin-exam-details">
+<h4><i class="fas fa-clipboard-list"></i> 2. Assessment details</h4>
+<p class="cn-admin-exam-help">Set the assessment title, type, schedule and marking requirements.</p>
+<div class="cn-admin-exam-grid">
+<label>Exam name *<input type="text" id="examName" required maxlength="180" placeholder="e.g. Human Anatomy CAT 1"></label>
 <label>Exam type *<select id="examType" required onchange="updateTotalMarksHint()"><option value="EXAM">Final examination</option><option value="CAT_1">CAT 1</option><option value="CAT_2">CAT 2</option><option value="CAT">CAT</option><option value="QUIZ">Quiz</option><option value="OSCE">OSCE</option><option value="PRACTICAL">Practical</option><option value="ASSIGNMENT">Assignment</option></select></label>
-<label>Course / subject<input type="text" id="examCourseOther" placeholder="Course or unit name"></label><label>Course catalogue<select id="examCourse"><option value="">Select course (optional)</option></select></label>
-<label>Programme *<select id="examProgram" required><option value="">Loading programmes…</option></select></label><label>Academic block / semester *<select id="examBlock" required><option value="">Select programme first</option></select></label>
-<label>Intake year *<select id="examIntakeYear" required><option value="">Select programme first</option></select></label>
-<label>Intake month<select id="examIntakeMonth"><option value="">All months / not specified</option><option>January</option><option>February</option><option>March</option><option>April</option><option>May</option><option>June</option><option>July</option><option>August</option><option>September</option><option>October</option><option>November</option><option>December</option></select></label>
-<label>Assessment date *<input type="date" id="examDate" required></label><label>Start time *<input type="time" id="examStartTime" value="09:00" required></label>
-<label>Duration (minutes) *<input type="number" id="examDuration" min="1" max="600" value="120" required></label><label>Total marks *<input type="number" id="examTotalMarks" min="1" max="1000" value="100" required></label>
-<label>Pass mark *<input type="number" id="examPassMark" min="0" max="1000" value="60" required></label><label>Minimum fee balance (%)<input type="number" id="examMinFee" min="0" max="100" value="0"></label>
-<label>Marks entry deadline<input type="date" id="examDeadline"></label><label>Online exam link (optional)<input type="url" id="examLink" placeholder="https://…"></label>
-<label>Assessment basis<select id="examBasis"><option value="ordinary">Ordinary</option><option value="consolidated">Consolidated</option><option value="supplementary">Supplementary</option><option value="special">Special</option></select></label><label>Draft status<select id="examStatus"><option value="draft">Draft</option><option value="scheduled">Scheduled</option></select></label></div></div>
+<label>Assessment date *<input type="date" id="examDate" required></label>
+<label>Start time *<input type="time" id="examStartTime" value="09:00" required></label>
+<label>Duration (minutes) *<input type="number" id="examDuration" min="1" max="600" value="120" required></label>
+<label>Total marks *<input type="number" id="examTotalMarks" min="1" max="1000" value="100" required></label>
+<label>Pass mark *<input type="number" id="examPassMark" min="0" max="1000" value="60" required></label>
+<label>Minimum fee balance (%)<input type="number" id="examMinFee" min="0" max="100" value="0"></label>
+<label>Marks entry deadline<input type="date" id="examDeadline"></label>
+<label>Online exam link (optional)<input type="url" id="examLink" placeholder="https://…"></label>
+<label>Assessment basis<select id="examBasis"><option value="ordinary">Ordinary</option><option value="consolidated">Consolidated</option><option value="supplementary">Supplementary</option><option value="special">Special</option></select></label>
+<label>Draft status<select id="examStatus"><option value="draft">Draft</option><option value="scheduled">Scheduled</option></select></label>
+</div>
+</div>
 <div style="background:#f0f7ff;border:1px solid #cfe3f7;border-radius:12px;padding:18px;margin-bottom:16px"><h4 style="margin:0 0 12px;color:#0A3D62"><i class="fas fa-location-dot"></i> Examination attendance location</h4>
 <label style="display:block;margin-bottom:12px">Attendance policy<select id="examAttendanceMode" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px"><option value="static">Static — approved examination venue(s) only</option><option value="flexible">Flexible — remote / home locations allowed</option></select></label>
 <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px"><label>Venue type<select id="examVenueType"><option>Main Campus</option><option>Clinical Placement Site</option><option>Approved Examination Centre</option><option>Other</option></select></label><label>Venue name<input id="examVenueName" placeholder="e.g. Main Campus"></label>
