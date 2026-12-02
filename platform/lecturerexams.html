@@ -1554,7 +1554,8 @@
 
         try {
             await resolveLecturerOwnerIdentity();
-            // Filter by program
+            if (!lecturerInstitutionId) throw new Error('Institution context is missing. Please sign in again.');
+            // Results are scoped to the authenticated lecturer institution; both KRCHN and DCHN are included.
             let q = sb.from('exams')
                 .select('id, exam_name, exam_type, total_marks, pass_mark, created_at, updated_at, exam_date, exam_start_time, status, created_by, created_by_actor, target_program')
                 .order('id', { ascending: false });
@@ -1673,11 +1674,12 @@
 
                 const exam = examMap[examId] || {};
                 const student = profileMap[studentId] || {};
+                // Results are institution-scoped, not restricted to the lecturer's own programme.
+                // A candidate's real submitted attempt must remain visible even when the exam's
+                // target_program differs from the candidate profile or lecturer programme.
                 const normalizeProgram = value => String(value || '').trim().toUpperCase().replace(/\s+/g, '');
-                const lecturerProgramKey = normalizeProgram(lecturerProgram);
                 const studentProgramKey = normalizeProgram(student.program);
                 const examProgramKey = normalizeProgram(exam.target_program);
-                if (lecturerProgramKey && studentProgramKey !== lecturerProgramKey && examProgramKey !== lecturerProgramKey) continue;
                 const programmeMismatch = Boolean(studentProgramKey && examProgramKey && studentProgramKey !== examProgramKey);
                 const score = attempt?.score ?? grade?.marks ?? grade?.total_score ?? null;
                 const totalMarks = attempt?.total_marks ?? grade?.total_marks ?? exam.total_marks ?? 100;
