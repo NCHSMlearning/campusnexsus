@@ -8861,6 +8861,22 @@ window.publishApprovedAssessment = async function(examId) {
         }
         const blockSelect = byId('examBlock');
         const courseSelect = byId('examCourse');
+        const updateExamReviewSummary = () => {
+            const countNode = byId('adminExamTargetCount');
+            const setReview = (id,value,fallback='Not selected') => { const node=byId(id); if(node) node.textContent=String(value || fallback); };
+            const programCode = byId('examProgram')?.value || '';
+            const intakeYear = byId('examIntakeYear')?.value || '';
+            const intakeMonth = byId('examIntakeMonth')?.value || '';
+            const academicBlock = byId('examBlock')?.value || '';
+            const courseOption = byId('examCourse')?.selectedOptions?.[0];
+            const courseLabel = byId('examCourseOther')?.value?.trim() || (byId('examCourse')?.value ? (courseOption?.dataset.name || courseOption?.textContent?.trim()) : '');
+            setReview('adminReviewProgram',programCode);
+            setReview('adminReviewIntake',[intakeMonth,intakeYear].filter(Boolean).join(' ') || '', 'Not selected');
+            setReview('adminReviewBlock',academicBlock);
+            setReview('adminReviewCourse',courseLabel);
+            setReview('adminReviewAssessment',byId('examName')?.value?.trim() || '');
+            if(countNode) setReview('adminReviewStudents',countNode.textContent === '—' ? '' : countNode.textContent === '!' ? 'Count unavailable' : countNode.textContent + ' students', 'Not verified');
+        };
         const refreshTargetPreview = async () => {
             const countNode = byId('adminExamTargetCount');
             const textNode = byId('adminExamTargetText');
@@ -8869,15 +8885,7 @@ window.publishApprovedAssessment = async function(examId) {
             const intakeMonth = byId('examIntakeMonth')?.value || '';
             const academicBlock = byId('examBlock')?.value || '';
             if (!countNode || !textNode) return;
-            const setReview = (id,value,fallback='Not selected') => { const node=byId(id); if(node) node.textContent=String(value || fallback); };
-            const courseOption = byId('examCourse')?.selectedOptions?.[0];
-            const courseLabel = byId('examCourseOther')?.value?.trim() || (byId('examCourse')?.value ? (courseOption?.dataset.name || courseOption?.textContent?.trim()) : '');
-            setReview('adminReviewProgram',programCode);
-            setReview('adminReviewIntake',[intakeMonth,intakeYear].filter(Boolean).join(' ') || '', 'Not selected');
-            setReview('adminReviewBlock',academicBlock);
-            setReview('adminReviewCourse',courseLabel);
-            setReview('adminReviewAssessment',byId('examName')?.value?.trim() || '');
-            setReview('adminReviewStudents',countNode.textContent === '—' ? 'Not verified' : countNode.textContent + ' students');
+            updateExamReviewSummary();
             if (!programCode || !intakeYear || !academicBlock || !window.cnAdminExamInstitutionId) {
                 countNode.textContent = '—';
                 textNode.textContent = 'Select a programme, intake year and academic block / semester to preview the student group.';
@@ -8935,8 +8943,8 @@ window.publishApprovedAssessment = async function(examId) {
         const examForm = byId('examForm');
         if (examForm && !examForm.dataset.reviewSummaryBound) {
             examForm.dataset.reviewSummaryBound = 'true';
-            examForm.addEventListener('input', refreshTargetPreview);
-            examForm.addEventListener('change', refreshTargetPreview);
+            examForm.addEventListener('input', updateExamReviewSummary);
+            examForm.addEventListener('change', updateExamReviewSummary);
         }
         await loadAdminExamCourseOptions(programmeSelect?.value || '', byId('examBlock')?.value || '', exam?.course_code || '');
         await refreshTargetPreview();
