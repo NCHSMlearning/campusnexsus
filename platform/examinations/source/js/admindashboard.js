@@ -10695,7 +10695,7 @@ async function viewStudentAttendance(studentId, examId) {
         // Load the full attempt event timeline as well as the limited snapshot gallery.
         const { data: allLogs, error: timelineError } = await sb
             .from('exam_proctoring_logs')
-            .select('id,attempt_id,event_type,details,timestamp,event_source,severity,screenshot_data')
+            .select('id,attempt_id,event_type,details,timestamp,event_source,severity,screenshot_data,event_metadata')
             .eq('student_id', studentId)
             .eq('exam_id', parseInt(examId))
             .order('timestamp', { ascending: true })
@@ -10784,14 +10784,27 @@ function showAttendanceDetailModal(studentId, records, snapshots, timeline = [])
         <h3 style="color:#0A3D62;margin:18px 0 10px;">🕒 Exam Sitting Timeline (${timeline.length})</h3>
         <div style="max-height:360px;overflow:auto;border:1px solid #E2E8F0;border-radius:10px;">
           <table style="width:100%;border-collapse:collapse;font-size:.82rem;">
-            <thead><tr style="position:sticky;top:0;background:#F8FAFC;"><th style="padding:9px;text-align:left;">Time</th><th style="padding:9px;text-align:left;">Event</th><th style="padding:9px;text-align:left;">Details</th><th style="padding:9px;text-align:left;">Source</th></tr></thead>
-            <tbody>${timeline.map(event => `
+            <thead><tr style="position:sticky;top:0;background:#F8FAFC;"><th style="padding:9px;text-align:left;">Time</th><th style="padding:9px;text-align:left;">Event</th><th style="padding:9px;text-align:left;">Details</th><th style="padding:9px;text-align:left;">Reported location</th><th style="padding:9px;text-align:left;">Source</th></tr></thead>
+            <tbody>${timeline.map(event => {
+              const meta = event.event_metadata && typeof event.event_metadata === 'object' ? event.event_metadata : {};
+              const hasCoords = Number.isFinite(Number(meta.latitude)) && Number.isFinite(Number(meta.longitude)) &&
+                meta.latitude !== null && meta.longitude !== null;
+              const locationText = hasCoords
+                ? (meta.location_address || (Number(meta.latitude).toFixed(5) + ', ' + Number(meta.longitude).toFixed(5))) +
+                  (meta.accuracy_m ? ' (±' + Number(meta.accuracy_m) + ' m)' : '')
+                : (meta.location_status ? String(meta.location_status).replace(/_/g,' ') : '—');
+              const locationCell = hasCoords
+                ? '<a href="https://www.google.com/maps?q=' + encodeURIComponent(meta.latitude + ',' + meta.longitude) + '" target="_blank" rel="noopener noreferrer">' + escapeAdminHtml(locationText) + '</a>'
+                : escapeAdminHtml(locationText);
+              return `
               <tr style="border-top:1px solid #E2E8F0;">
                 <td style="padding:8px;white-space:nowrap;">${escapeAdminHtml(formatKenyaTime(event.timestamp))}</td>
                 <td style="padding:8px;font-weight:600;">${escapeAdminHtml(String(event.event_type||'event').replace(/_/g,' '))}</td>
                 <td style="padding:8px;">${escapeAdminHtml(event.details||'—')}</td>
+                <td style="padding:8px;min-width:180px;">${locationCell}</td>
                 <td style="padding:8px;">${escapeAdminHtml(event.event_source||'proctoring')}</td>
-              </tr>`).join('')}</tbody>
+              </tr>`;
+            }).join('')}</tbody>
           </table>
         </div>` : `
         <div style="margin-top:16px;padding:14px;border:1px dashed #CBD5E1;border-radius:10px;color:#64748B;">No lifecycle events are available for this sitting.</div>`;
