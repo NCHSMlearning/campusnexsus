@@ -107,7 +107,9 @@ function loadDeviceIdentity() {
   if (deviceRegistration && saved.heartbeatSecretEncrypted && safeStorage.isEncryptionAvailable()) {
     try { deviceRegistration.heartbeatSecret = safeStorage.decryptString(Buffer.from(saved.heartbeatSecretEncrypted, 'base64')); } catch (_) {}
   }
-  fs.writeFileSync(identityPath, JSON.stringify({ installId: deviceInstallId, registration: deviceRegistration }, null, 2), { mode: 0o600 });
+  const persisted = deviceRegistration ? { ...deviceRegistration } : null;
+  if (persisted) delete persisted.heartbeatSecret;
+  fs.writeFileSync(identityPath, JSON.stringify({ installId: deviceInstallId, registration: persisted, heartbeatSecretEncrypted: saved.heartbeatSecretEncrypted || null }, null, 2), { mode: 0o600 });
 }
 
 function saveDeviceRegistration(registration) {
@@ -120,6 +122,7 @@ function saveDeviceRegistration(registration) {
     record.heartbeatSecretEncrypted = safeStorage.encryptString(registration.heartbeatSecret).toString('base64');
   }
   fs.writeFileSync(identityPath, JSON.stringify(record, null, 2), { mode: 0o600 });
+  if (registration.heartbeatSecret) sendDeviceHeartbeat();
 }
 
 async function sendDeviceHeartbeat() {
@@ -506,7 +509,7 @@ app.whenReady().then(() => {
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok || !payload.token_hash || !payload.exam_id || !payload.device_registration_id) return { ok: false, error: payload.error || 'Secure sign-in could not be completed. Return to the student portal and launch again.' };
-      saveDeviceRegistration({ id: payload.device_registration_id, status: payload.device_approval_status || 'pending', institutionId: payload.institution_id || null });
+      saveDeviceRegistration({ id: payload.device_registration_id, status: payload.device_approval_status || 'pending', institutionId: payload.institution_id || null, heartbeatSecret: payload.heartbeat_secret || null });
       if (payload.device_approval_status !== 'approved') {
         showWelcome('This computer has been registered and is awaiting institution administrator approval. Please try launching your examination again after approval.');
         return { ok: false, error: 'This computer is awaiting institution administrator approval.' };
