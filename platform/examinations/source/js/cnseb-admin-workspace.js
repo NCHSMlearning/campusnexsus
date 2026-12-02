@@ -154,8 +154,8 @@
       host.innerHTML = '<div class="cnseb-empty"><i class="fas fa-desktop"></i><strong>No active or recent sessions</strong><span>Validated exam sessions will appear here while candidates are sitting examinations.</span></div>';
       return;
     }
-    host.innerHTML = '<div style="overflow:auto"><table style="width:100%;min-width:650px;border-collapse:collapse"><thead><tr><th>Student</th><th>Exam</th><th>Started</th><th>Last heartbeat</th><th>IP address</th><th>Status</th><th>Action</th></tr></thead><tbody>' +
-      rows.map(s=>'<tr><td>'+esc(s.student_id)+'</td><td>'+esc(s.exam_title||s.exam_id)+'</td><td>'+esc(s.claimed_at||'—')+'</td><td>'+esc(s.last_heartbeat||'—')+'</td><td><b>'+(s.is_active?'Active':'Stale')+'</b></td><td><button class="cnseb-action cnseb-danger" data-release-session="1" data-student-id="'+esc(s.student_id)+'" data-exam-id="'+esc(s.exam_id)+'">Release</button></td></tr>').join('') +
+    host.innerHTML = '<div style="overflow:auto"><table style="width:100%;min-width:900px;border-collapse:collapse"><thead><tr><th>Student</th><th>Exam</th><th>Started</th><th>Last heartbeat</th><th>IP address</th><th>Approx. location</th><th>Status</th><th>Action</th></tr></thead><tbody>' +
+      rows.map(s=>'<tr><td>'+esc(s.student_id)+'</td><td>'+esc(s.exam_title||s.exam_id)+'</td><td>'+esc(s.claimed_at||'—')+'</td><td>'+esc(s.last_heartbeat||'—')+'</td><td>'+esc(s.ip_address||'—')+'</td><td>'+esc([s.ip_city,s.ip_region,s.ip_country].filter(Boolean).join(', ')||'—')+'</td><td><b>'+(s.is_active?'Active':'Stale')+'</b></td><td><button class="cnseb-action cnseb-danger" data-release-session="1" data-student-id="'+esc(s.student_id)+'" data-exam-id="'+esc(s.exam_id)+'">Release</button></td></tr>').join('') +
       '</tbody></table></div>';
   }
 
@@ -256,6 +256,7 @@
       loadSessions();
       const activeTab = document.querySelector('[data-tab].active, .tab-button.active');
       const tabName = activeTab?.dataset?.tab || '';
+      if (tabName === 'cnsebDevices') loadDevices();
       if (tabName === 'cnsebAlerts') loadAlerts();
       if (tabName === 'cnsebAudit') loadAudit();
     }, 15000);
