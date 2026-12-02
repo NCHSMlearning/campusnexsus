@@ -1921,7 +1921,7 @@
             const sessionIds = [...new Set(examRows.map(e => e.attendance_session_id).filter(Boolean))];
             const [attemptResult, legacyResult, geoResult] = await Promise.all([
                 sb.from('exam_attempts')
-                    .select('id, student_id, exam_id, attempt_number, status, started_at, submitted_at, updated_at')
+                    .select('id, student_id, exam_id, attempt_number, status, started_at, submitted_at, updated_at, last_seen_at, duration_seconds, last_event_type')
                     .in('exam_id', examIds)
                     .order('attempt_number', { ascending: false }),
                 sb.from('exam_attendance')
@@ -1941,6 +1941,22 @@
             const attempts = attemptResult.data || [];
             const legacy = legacyResult.data || [];
             const geo = geoResult.data || [];
+            const attemptIds = attempts.map(a => a.id).filter(Boolean);
+            let lifecycleEvents = [];
+            if (attemptIds.length) {
+                const { data: eventRows, error: eventError } = await sb.from('exam_proctoring_logs')
+                    .select('attempt_id,event_type,details,timestamp,severity')
+                    .in('attempt_id', attemptIds)
+                    .order('timestamp', { ascending: true });
+                if (eventError) console.warn('Exam sitting timeline could not be loaded:', eventError.message);
+                else lifecycleEvents = eventRows || [];
+            }
+            const eventsByAttempt = new Map();
+            lifecycleEvents.forEach(event => {
+                const list = eventsByAttempt.get(String(event.attempt_id)) || [];
+                list.push(event);
+                eventsByAttempt.set(String(event.attempt_id), list);
+            });
             const examMap = new Map(examRows.map(e => [String(e.id), e]));
             const latestByStudentExam = new Map();
             attempts.forEach(a => {
@@ -1994,11 +2010,13 @@
                 const submitted = !!submittedAt || ['SUBMITTED','COMPLETED','GRADED'].includes(statusValue);
                 const inProgress = !submitted && !!startedAt && ['IN_PROGRESS','STARTED','ACTIVE'].includes(statusValue);
                 const status = submitted ? 'Submitted successfully' : inProgress ? 'In progress' : startedAt ? 'Interrupted / incomplete' : checkInAt ? 'Signed in — not started' : 'No attendance check-in';
-                const endTime = submittedAt;
+                const endTime = submittedAt || attempt?.last_seen_at || null;
                 const elapsedMs = startedAt ? Math.max(0, new Date(endTime || Date.now()).getTime() - new Date(startedAt).getTime()) : null;
-                const duration = elapsedMs == null || !Number.isFinite(elapsedMs) ? '—' : Math.floor(elapsedMs / 60000) + ' min';
+                const seconds = submitted && Number.isFinite(Number(attempt?.duration_seconds)) ? Number(attempt.duration_seconds) : (elapsedMs == null ? null : Math.floor(elapsedMs / 1000));
+                const duration = seconds == null ? '—' : Math.floor(seconds / 60) + ' min';
+                const timeline = attempt ? (eventsByAttempt.get(String(attempt.id)) || []) : [];
                 rows.push({
-                    studentId, student, exam, attempt, gps, old, checkInAt, startedAt, endTime, duration, status,
+                    studentId, student, exam, attempt, gps, old, checkInAt, startedAt, endTime, duration, status, timeline,
                     sortTime: startedAt || checkInAt || attempt?.updated_at || old?.sign_in_time || ''
                 });
             });
@@ -2012,6 +2030,8 @@
                 const examName = r.exam.exam_name || r.exam.title || 'Exam';
                 const gpsText = r.checkInAt ? fmt(r.checkInAt) + (r.gps?.is_verified ? ' · Verified' : ' · Recorded') : '—';
                 const badgeClass = r.status === 'Submitted successfully' ? 'completed' : r.status === 'In progress' ? 'active' : 'pending';
+                const timelineSummary = r.timeline?.length ? r.timeline.slice(-3).map(ev => safe(String(ev.event_type || '').replace(/_/g,' ')) + ' · ' + safe(fmt(ev.timestamp))).join('<br>') : (r.attempt?.last_event_type ? safe(String(r.attempt.last_event_type).replace(/_/g,' ')) : 'No lifecycle events');
+                const endLabel = r.attempt?.submitted_at ? fmt(r.endTime) + ' · Submitted' : r.attempt?.last_seen_at ? fmt(r.endTime) + ' · Last seen' : fmt(r.endTime);
                 return '<tr>' +
                     '<td style="text-align:center;">'+(i+1)+'</td>' +
                     '<td><strong>'+safe(name)+'</strong></td>' +
@@ -2019,9 +2039,9 @@
                     '<td>'+safe(examName)+'</td>' +
                     '<td style="text-align:center;">'+safe(gpsText)+'</td>' +
                     '<td style="text-align:center;">'+safe(fmt(r.startedAt))+'</td>' +
-                    '<td style="text-align:center;">'+safe(fmt(r.endTime))+'</td>' +
+                    '<td style="text-align:center;">'+safe(endLabel)+'</td>' +
                     '<td style="text-align:center;font-weight:700;">'+safe(r.duration)+'</td>' +
-                    '<td style="text-align:center;"><span class="status-badge '+badgeClass+'">'+safe(r.status)+'</span></td>' +
+                    '<td style="text-align:center;"><span class="status-badge '+badgeClass+'">'+safe(r.status)+'</span><div style="font-size:10px;line-height:1.45;color:#64748b;margin-top:5px;text-align:left;">'+timelineSummary+'</div></td>' +
                 '</tr>';
             }).join('') || '<tr><td colspan="9" style="text-align:center;padding:30px;color:#94A3B8;">No exam attendance or attempt records found.</td></tr>';
             loading.style.display = 'none';
