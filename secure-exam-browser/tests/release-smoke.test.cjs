@@ -5,9 +5,9 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..', '..');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 
-test('release version is 1.3.x', () => {
+test('release version is 1.4.x', () => {
   const pkg = JSON.parse(read('secure-exam-browser/package.json'));
-  assert.match(pkg.version, /^1\.3\.\d+$/);
+  assert.match(pkg.version, /^1\.4\.\d+$/);
 });
 
 test('active exam exposes separate submit-exam and close-app actions', () => {
@@ -160,4 +160,21 @@ test('Exit examination preserves the close-app action through confirmation and s
   assert.doesNotMatch(confirmFlow, /pendingExitAction = mode ===/);
   assert.match(main, /if \(exitAction === 'exit-app'\)[\s\S]*?app\.exit\(0\)/);
   assert.match(main, /The student's explicit "Exit examination" action means close the/);
+});
+
+
+test('desktop app automatically checks, downloads and presents a one-click update installer', () => {
+  const pkg = JSON.parse(read('secure-exam-browser/package.json'));
+  const main = read('secure-exam-browser/src/main.js');
+  const preload = read('secure-exam-browser/src/preload.js');
+  assert.match(pkg.version, /^1\\.4\\.0$/);
+  assert.match(main, /autoUpdater\.autoDownload = true/);
+  assert.match(main, /checkForUpdates\(\);/);
+  assert.match(main, /autoUpdater\.on\('update-downloaded'/);
+  assert.match(main, /autoUpdater\.quitAndInstall\(true, true\)/);
+  assert.match(preload, /A new version is available/);
+  assert.match(preload, /Update app and restart/);
+  assert.match(preload, /cnseb:install-update/);
+  assert.match(preload, /Downloading update · /);
+  assert.match(preload, /Update ready to install/);
 });
