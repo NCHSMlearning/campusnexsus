@@ -141,22 +141,21 @@ jobs:
       - name: Stamp deployment version and inject global update prompt
         env:
           SITE_BUILD_ID: ${{ github.sha }}
-          SITE_BUILD_DATE: ${{ github.run_started_at }}
         run: |
           set -euo pipefail
           python3 - <<'PY'
           import json, os, re
+          from datetime import datetime, timezone
           from pathlib import Path
 
           root = Path(".")
           build = os.environ["SITE_BUILD_ID"]
-          updated = os.environ.get("SITE_BUILD_DATE", "")
           manifest = {
               "build": build,
               "application": "Campus Nexus",
-              "updated": updated,
+              "updated": datetime.now(timezone.utc).isoformat(),
           }
-          (root / "site-version.json").write_text(json.dumps(manifest, indent=2) + "\\n", encoding="utf-8")
+          (root / "site-version.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
           tag = f'<script src="/js/global-version-check.js?v={build}" data-build="{build}" defer></script>'
           changed = 0
@@ -166,14 +165,14 @@ jobs:
               html = page.read_text(encoding="utf-8")
               if "global-version-check.js" in html:
                   html = re.sub(
-                      r'<script\\b(?=[^>]*global-version-check\\.js)[^>]*></script>',
+                      r'<script\b(?=[^>]*global-version-check\.js)[^>]*></script>',
                       tag,
                       html,
                       count=1,
                       flags=re.I,
                   )
               elif re.search(r"</head>", html, re.I):
-                  html = re.sub(r"</head>", tag + "\\n</head>", html, count=1, flags=re.I)
+                  html = re.sub(r"</head>", tag + "\n</head>", html, count=1, flags=re.I)
               else:
                   html = tag + html
               page.write_text(html, encoding="utf-8")
