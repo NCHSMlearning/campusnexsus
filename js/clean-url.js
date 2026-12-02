@@ -6,9 +6,12 @@
   'use strict';
 
   var path = window.location.pathname || '/';
-  if (/\.html$/i.test(path) && !/\/index\.html$/i.test(path)) {
-    var cleanPath = path.replace(/\.html$/i, '');
-    if (!cleanPath.endsWith('/')) cleanPath += '/';
+  if (/\.html$/i.test(path)) {
+    var cleanPath = /\/index\.html$/i.test(path)
+      ? path.replace(/index\.html$/i, '')
+      : path.replace(/\.html$/i, '/') ;
+    if (!cleanPath) cleanPath = '/';
+    if (!cleanPath.startsWith('/')) cleanPath = '/' + cleanPath;
     window.location.replace(cleanPath + window.location.search + window.location.hash);
     return;
   }
@@ -21,9 +24,10 @@
     try {
       var target = new URL(raw, window.location.href);
       if (target.origin !== window.location.origin ||
-          !/\.html$/i.test(target.pathname) ||
-          /\/index\.html$/i.test(target.pathname)) return;
-      var clean = target.pathname.replace(/\.html$/i, '') + '/';
+          !/\.html$/i.test(target.pathname)) return;
+      var clean = /\/index\.html$/i.test(target.pathname)
+        ? target.pathname.replace(/index\.html$/i, '')
+        : target.pathname.replace(/\.html$/i, '/') ;
       anchor.setAttribute('href', clean + target.search + target.hash);
     } catch (_) {}
   }
@@ -57,4 +61,4 @@
   }
 })();
 
-// Build marker: 2026-12-02 global clean URL rollout.
+// Build marker: 2026-12-02 global clean URL rollout, including index.html paths.
