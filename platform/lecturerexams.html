@@ -1738,6 +1738,7 @@
       return [e?.exam_type,e?.exam_name,e?.title].some(x=>{const v=n(x);return v.includes('FINAL')||/(^|_)END_?OF_?BLOCK(_|$)/.test(v)||/(^|_)END_?BLOCK(_|$)/.test(v)||/(^|_)END_?TERM(_|$)/.test(v)||/(^|_)END_?OF_?TERM(_|$)/.test(v);});
     }
     let lecturerReleaseRows=[];
+    let lecturerReleaseExamMap=new Map();
     function ensureLecturerReleaseModal(){
       if(document.getElementById('lecturerReleaseModal'))return;
       const m=document.createElement('div');m.id='lecturerReleaseModal';m.style.cssText='display:none;position:fixed;inset:0;z-index:12000;background:rgba(15,23,42,.72);padding:16px;align-items:center;justify-content:center;';
@@ -1763,6 +1764,7 @@
             byId.set(String(e.id),e);
           });
         const owned=[...byId.values()];
+        lecturerReleaseExamMap=new Map(owned.map(e=>[String(e.id),e]));
         const select=document.getElementById('lecturerReleaseExam');
         select.innerHTML='<option value="">Choose examination…</option>'+owned.map(e=>'<option value="'+lecturerReleaseEsc(e.id)+'">'+lecturerReleaseEsc(e.exam_name||e.title||('Exam '+e.id))+'</option>').join('');
         document.getElementById('lecturerReleaseRows').innerHTML='<tr><td colspan="4" style="padding:20px;text-align:center">Choose an examination.</td></tr>';
@@ -1797,31 +1799,40 @@
     };
     window.selectLecturerReleaseStudents=function(v){document.querySelectorAll('#lecturerReleaseRows .lecturer-release-check').forEach(x=>x.checked=!!v);};
     window.confirmLecturerReleaseResults=async function(){
-      const examId=Number(document.getElementById('lecturerReleaseExam').value),ids=[...document.querySelectorAll('#lecturerReleaseRows .lecturer-release-check:checked')].map(x=>x.value);
-      const ex=lecturerResults.find(r=>Number(r.exam_id)===examId)?.exam_info;
+      const examId=Number(document.getElementById('lecturerReleaseExam').value);
+      const ids=[...document.querySelectorAll('#lecturerReleaseRows .lecturer-release-check:checked')].map(x=>x.value);
+      const ex=lecturerReleaseExamMap.get(String(examId));
       if(!examId||!ids.length){showToast('Select at least one completed result.','warning');return;}
       if(!ex||!isLecturerOwnExam(ex)||lecturerReleaseRestricted(ex)){showToast('You are not authorised to release this examination.','error');return;}
-      if(!confirm('Release '+ids.length+' selected result(s) for '+(ex.exam_name||'this examination')+'?'))return;
-      const btn=document.getElementById('lecturerConfirmRelease');btn.disabled=true;btn.textContent='Releasing…';
+      if(!confirm('Release '+ids.length+' selected result(s) for '+(ex.exam_name||ex.title||'this examination')+'?'))return;
+      const btn=document.getElementById('lecturerConfirmRelease');
+      btn.disabled=true;btn.textContent='Releasing…';
       try{
-        const x=await sb.from('exam_grades').select('id,student_id,exam_id,marks,total_score,total_marks,completed').in('id',ids).eq('exam_id',examId).eq('question_id',ZERO_QUESTION_ID).eq('completed',true);
-        if(x.error)throw x.error;if((x.data||[]).length!==ids.length)throw new Error('Some selected results are no longer eligible. Refresh and try again.');
-        const led=await sb.from('released_exam_results').select('result_id').in('result_id',ids);if(led.error)throw led.error;
-        const existing=new Set((led.data||[]).map(v=>String(v.result_id))),pass=Number(ex.pass_mark??Math.round(Number(ex.total_marks||100)*.6)),newIds=[];
-        for(const g of x.data){
-          const id=String(g.id),now=new Date().toISOString(),score=Number(g.marks??g.total_score??0);
-          if(!existing.has(id)){const ins=await sb.from('released_exam_results').insert({result_id:g.id,student_id:String(g.student_id),exam_id:examId,institution_id:lecturerInstitutionId||null});if(ins.error)throw ins.error;newIds.push(id);}
-          const upd=await sb.from('exam_grades').update({result_status:score>=pass?'PASS':'FAIL',released:true,released_at:now}).eq('id',g.id).eq('exam_id',examId);
-          if(upd.error)throw upd.error;
+        // One server-side transaction validates ownership/eligibility, inserts the
+        // release ledger rows and updates all selected grade summaries atomically.
+        const result=await sb.rpc('lecturer_release_exam_results',{p_exam_id:examId,p_result_ids:ids});
+        if(result.error)throw result.error;
+        const payload=result.data||{};
+        if(payload.success!==true)throw new Error(payload.error||'The database did not confirm the release.');
+        const releasedIds=Array.isArray(payload.result_ids)?payload.result_ids.map(String):ids;
+        showToast('Successfully released '+Number(payload.newly_released||0)+' new result(s).','success');
+        if(document.getElementById('lecturerReleaseEmail').checked&&releasedIds.length){
+          try{
+            const n=await sb.functions.invoke('exam-results-released-notification',{body:{result_ids:releasedIds}});
+            if(n.error)throw n.error;
+            if(!n.data?.success)throw new Error(n.data?.error||'Notification delivery was not confirmed.');
+            showToast('Email notices accepted: '+Number(n.data.sent||0)+'; failed: '+Number(n.data.failed||0)+'.',Number(n.data.failed||0)?'warning':'success');
+          }catch(e){showToast('Results released, but email notification failed: '+(e.message||e),'warning');}
         }
-        showToast('Released '+newIds.length+' result(s).','success');
-        if(document.getElementById('lecturerReleaseEmail').checked&&newIds.length){
-          try{const n=await sb.functions.invoke('exam-results-released-notification',{body:{result_ids:newIds}});if(n.error)throw n.error;if(!n.data?.success)throw new Error(n.data?.error||'Notification delivery was not confirmed.');showToast('Email notices accepted: '+Number(n.data.sent||0)+'; failed: '+Number(n.data.failed||0)+'.',Number(n.data.failed||0)?'warning':'success');}
-          catch(e){showToast('Results released, but email notification failed: '+(e.message||e),'warning');}
-        }
-        await loadResults();await loadLecturerReleasePreview();
-      }catch(e){console.error('Lecturer result release failed:',e);showToast('Could not release results: '+(e.message||e),'error');}
-      finally{btn.disabled=false;btn.innerHTML='<i class="fas fa-paper-plane"></i> Release selected results';}
+        await loadResults();
+        await loadLecturerReleasePreview();
+      }catch(e){
+        console.error('Lecturer result release failed:',e);
+        showToast('Could not release results: '+(e.message||e),'error');
+      }finally{
+        btn.disabled=false;
+        btn.innerHTML='<i class="fas fa-paper-plane"></i> Release selected results';
+      }
     };
 
     function applyLecturerResultFilters() {
