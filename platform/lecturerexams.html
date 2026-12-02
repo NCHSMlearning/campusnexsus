@@ -2019,7 +2019,8 @@
                 .select('id, exam_name, title, attendance_session_id, institution_id, target_program')
                 .eq('institution_id', lecturerInstitutionId)
                 .order('id', { ascending: false });
-            if (lecturerProgram) examQuery = examQuery.eq('target_program', lecturerProgram);
+            // Attendance is institution-wide for the lecturer dashboard: include both KRCHN and DCHN.
+            // Tenant isolation remains mandatory; only the programme filter is intentionally omitted.
             if (examFilter) examQuery = examQuery.eq('id', Number(examFilter));
             const { data: exams, error: examError } = await examQuery;
             if (examError) throw examError;
@@ -2171,7 +2172,8 @@
                 '</tr>';
             }).join('') || '<tr><td colspan="9" style="text-align:center;padding:30px;color:#94A3B8;">No exam attendance or attempt records found.</td></tr>';
             loading.style.display = 'none';
-            document.getElementById('attendanceBadge').textContent = String(rows.length);
+            const attendanceBadge = document.getElementById('attendanceBadge');
+            if (attendanceBadge) attendanceBadge.textContent = String(rows.length);
         } catch (e) {
             console.error('Exam attendance register failed:', e);
             loading.textContent = 'Unable to load examination attendance: ' + (e.message || e);
