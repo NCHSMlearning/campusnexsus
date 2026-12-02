@@ -314,6 +314,237 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
 }
 </style>
 
+
+<style id="campus-nexus-ultramodern-assessment-form">
+/* Premium redesign for the Admin Exams create/edit assessment experience */
+#examModal{
+  background:rgba(7,16,35,.68)!important;
+  -webkit-backdrop-filter:blur(12px);
+  backdrop-filter:blur(12px);
+  padding:clamp(10px,2.4vw,28px)!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain;
+}
+#examModal>.modal-content{
+  width:min(100%,860px)!important;
+  max-width:860px!important;
+  max-height:min(94vh,1000px)!important;
+  max-height:min(94dvh,1000px)!important;
+  padding:0!important;
+  margin:auto;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  border:1px solid rgba(255,255,255,.72);
+  border-radius:24px!important;
+  background:#f7f9fd!important;
+  box-shadow:0 32px 100px rgba(2,8,23,.38),0 4px 16px rgba(2,8,23,.12);
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:thin;
+  scrollbar-color:#cbd5e1 transparent;
+}
+#examModal>.modal-content>div:first-child{
+  position:sticky!important;
+  top:0;
+  z-index:20;
+  display:flex;
+  align-items:center;
+  gap:18px;
+  margin:0!important;
+  padding:25px 30px 22px!important;
+  color:white;
+  background:linear-gradient(118deg,#20104c 0%,#43208a 54%,#2563a6 100%)!important;
+  border:0!important;
+  box-shadow:0 8px 24px rgba(30,20,75,.18);
+}
+#examModal>.modal-content>div:first-child:after{
+  content:"";
+  position:absolute;
+  left:30px;right:30px;bottom:0;height:1px;
+  background:rgba(255,255,255,.22);
+}
+#examModal>.modal-content>div:first-child h3{
+  display:flex;align-items:center;gap:10px;
+  margin:0!important;color:#fff!important;
+  font-size:clamp(20px,2.6vw,25px);
+  font-weight:800;letter-spacing:-.035em;line-height:1.2;
+}
+#examModal>.modal-content>div:first-child h3 i{
+  display:grid;place-items:center;
+  width:40px;height:40px;flex:0 0 40px;
+  border-radius:13px;background:rgba(255,255,255,.16);
+  color:#fff;font-size:18px;
+}
+#examModal>.modal-content>div:first-child p{
+  margin:7px 0 0!important;color:rgba(255,255,255,.76)!important;
+  font-size:12px!important;letter-spacing:.02em;
+}
+#examModal>.modal-content>div:first-child button{
+  display:grid;place-items:center;
+  width:40px;height:40px;flex:0 0 40px;
+  border:1px solid rgba(255,255,255,.24)!important;
+  border-radius:12px;background:rgba(255,255,255,.12)!important;
+  color:#fff!important;font-size:25px!important;
+  transition:background .18s ease,transform .18s ease;
+}
+#examModal>.modal-content>div:first-child button:hover{
+  background:rgba(255,255,255,.24)!important;transform:rotate(90deg);
+}
+#examModal #examForm{
+  display:block;
+  padding:22px 26px 26px;
+  color:#17243b;
+}
+#examModal #examForm>div:first-child,
+#examModal #examForm>div:nth-of-type(2){
+  position:relative;
+  margin:0 0 18px!important;
+  padding:22px!important;
+  overflow:hidden;
+  background:#fff!important;
+  border:1px solid #e4eaf3!important;
+  border-radius:18px!important;
+  box-shadow:0 5px 18px rgba(22,39,70,.045);
+}
+#examModal #examForm>div:first-child:before,
+#examModal #examForm>div:nth-of-type(2):before{
+  content:"";
+  position:absolute;left:0;top:0;bottom:0;width:4px;
+  background:linear-gradient(180deg,#7138d3,#3986d7);
+}
+#examModal #examForm h4{
+  display:flex;align-items:center;gap:10px;
+  margin:0 0 18px!important;
+  color:#172b4d!important;
+  font-size:15px!important;font-weight:800;
+  letter-spacing:-.01em;
+}
+#examModal #examForm h4 i{
+  display:grid;place-items:center;
+  width:34px;height:34px;
+  border-radius:11px;background:#f0eaff;color:#6536b4;
+}
+#examModal #examForm>div:first-child>div[style*="grid-template-columns"],
+#examModal #examForm>div:nth-of-type(2)>div[style*="grid-template-columns"]{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:15px 18px!important;
+}
+#examModal #examForm label{
+  display:block!important;
+  min-width:0!important;
+  margin:0!important;
+  color:#40516b!important;
+  font-size:12px!important;font-weight:750!important;
+  line-height:1.45!important;
+  letter-spacing:.01em;
+}
+#examModal #examForm label input:not([type=hidden]),
+#examModal #examForm label select,
+#examModal #examForm label textarea{
+  display:block!important;
+  width:100%!important;max-width:100%!important;min-width:0!important;
+  min-height:46px!important;
+  margin-top:7px!important;padding:11px 13px!important;
+  box-sizing:border-box!important;
+  border:1px solid #d9e1ed!important;
+  border-radius:11px!important;
+  background:#fbfcff!important;
+  color:#17243b!important;
+  font:500 14px/1.35 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;
+  box-shadow:inset 0 1px 2px rgba(15,23,42,.025);
+  transition:border-color .18s ease,box-shadow .18s ease,background .18s ease;
+}
+#examModal #examForm label input:hover,
+#examModal #examForm label select:hover{border-color:#aebbd0!important;background:#fff!important}
+#examModal #examForm label input:focus,
+#examModal #examForm label select:focus,
+#examModal #examForm label textarea:focus{
+  outline:none!important;border-color:#7041c5!important;
+  background:#fff!important;
+  box-shadow:0 0 0 4px rgba(112,65,197,.11)!important;
+}
+#examModal #examForm input::placeholder{color:#9aa8bb}
+#examModal #examForm>div:nth-of-type(2)>label{
+  margin-bottom:16px!important;
+}
+#examModal #examForm>div:nth-of-type(2)>small{
+  display:block;margin-top:12px!important;
+  padding:11px 13px;border-radius:10px;
+  color:#64748b!important;background:#f5f7fb;
+  line-height:1.55;
+}
+#examModal #adminExamLocationStatus{
+  padding:8px 10px;border-radius:9px;background:#f8fafc;
+}
+#examModal #adminExamVenueList>div{
+  border:1px solid #dce5f0;border-radius:12px;background:#f8fbff;
+}
+#examModal #examForm>div:last-of-type{
+  position:sticky;bottom:-1px;z-index:15;
+  display:flex!important;align-items:center;justify-content:flex-end;
+  gap:10px!important;flex-wrap:wrap;
+  margin:0 -26px -26px!important;
+  padding:16px 26px max(16px,env(safe-area-inset-bottom))!important;
+  background:rgba(255,255,255,.94);
+  border-top:1px solid #e5eaf2!important;
+  box-shadow:0 -8px 22px rgba(19,35,61,.055);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+}
+#examModal #examForm>div:last-of-type button{
+  min-height:46px!important;padding:11px 20px!important;
+  border:0!important;border-radius:11px!important;
+  font-size:13px!important;font-weight:750!important;
+  letter-spacing:.01em;
+  transition:transform .16s ease,box-shadow .16s ease,filter .16s ease;
+}
+#examModal #examForm>div:last-of-type button[type=submit]{
+  color:#fff!important;
+  background:linear-gradient(110deg,#5630a2,#2869b4)!important;
+  box-shadow:0 7px 16px rgba(73,49,151,.22);
+}
+#examModal #examForm>div:last-of-type button[type=button]{
+  color:#526178!important;background:#eef2f7!important;
+}
+#examModal #examForm>div:last-of-type button:hover{
+  transform:translateY(-1px);filter:brightness(1.04);
+}
+#examModal #examForm button:focus-visible,
+#examModal>.modal-content>div:first-child button:focus-visible{
+  outline:3px solid #fbbf24!important;outline-offset:3px;
+}
+@media(max-width:760px){
+  #examModal{align-items:flex-start!important;padding:8px!important}
+  #examModal>.modal-content{
+    width:100%!important;max-width:100%!important;
+    max-height:calc(100vh - 16px)!important;
+    max-height:calc(100dvh - 16px)!important;
+    margin:0 auto;border-radius:17px!important;
+  }
+  #examModal>.modal-content>div:first-child{padding:18px 16px 16px!important}
+  #examModal>.modal-content>div:first-child:after{left:16px;right:16px}
+  #examModal>.modal-content>div:first-child h3{font-size:19px}
+  #examModal>.modal-content>div:first-child h3 i{width:36px;height:36px;flex-basis:36px}
+  #examModal #examForm{padding:14px 12px 18px}
+  #examModal #examForm>div:first-child,
+  #examModal #examForm>div:nth-of-type(2){padding:16px!important;border-radius:14px!important;margin-bottom:13px!important}
+  #examModal #examForm>div:first-child>div[style*="grid-template-columns"],
+  #examModal #examForm>div:nth-of-type(2)>div[style*="grid-template-columns"]{
+    grid-template-columns:minmax(0,1fr)!important;gap:12px!important;
+  }
+  #examModal #examForm>div:last-of-type{
+    margin:0 -12px -18px!important;padding:12px!important;
+    display:grid!important;grid-template-columns:1fr 1.35fr;
+  }
+  #examModal #examForm>div:last-of-type button{width:100%;padding:10px 12px!important}
+}
+@media(max-width:360px){
+  #examModal #examForm>div:last-of-type{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){
+  #examModal *{scroll-behavior:auto!important;transition:none!important}
+}
+</style>
+
 </head>
 <body>
 
