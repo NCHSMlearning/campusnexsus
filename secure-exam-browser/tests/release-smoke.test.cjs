@@ -260,3 +260,27 @@ test('CN-SEB does not block every Ctrl+Alt combination, preserving AltGr charact
   const handler = main.slice(main.indexOf('before-input-event'), main.indexOf('render-process-gone'));
   assert.doesNotMatch(handler, /\(input\.control && input\.alt\)\s*\|\|/);
 });
+
+
+test('CN-SEB exit toolbar always uses the exam-aware close handshake', () => {
+  const preload = read('secure-exam-browser/src/preload.js');
+  const exam = read('exam.js');
+  const exitClick = preload.slice(preload.indexOf('function requestSafeExit()'), preload.indexOf('exitExamButton.addEventListener', preload.indexOf('function requestSafeExit()')));
+  assert.match(exitClick, /openConfirm\('submit-close-app'\)/);
+  assert.doesNotMatch(exitClick, /openConfirm\(examIsActive\(\) \?/);
+  const handler = exam.slice(exam.indexOf("document.addEventListener('cnseb:request-submit-exam'"), exam.indexOf('// Review & Flagging'));
+  assert.match(handler, /cnseb:submission-request-accepted/);
+  assert.match(handler, /if \(AppState\.isSubmitting\) return/);
+  assert.match(handler, /if \(!AppState\.isExamActive\)[\s\S]*?cnseb:exam-submission-complete/);
+  assert.match(handler, /submitExam\(true\)/);
+});
+
+test('CN-SEB same-device session resume relies on Electron single-instance protection', () => {
+  const main = read('secure-exam-browser/src/main.js');
+  const migration = read('platform/database/migrations/20261202120000_cnseb_allow_same_device_attempt_resume.sql');
+  assert.match(main, /app\.requestSingleInstanceLock\(\)/);
+  assert.match(migration, /same approved device and same active attempt/i);
+  assert.doesNotMatch(migration, /Another tab already owns this examination session/);
+  assert.match(migration, /v_existing\.device_registration_id is distinct from p_device_registration_id/);
+  assert.match(migration, /v_existing\.attempt_id is distinct from p_attempt_id/);
+});

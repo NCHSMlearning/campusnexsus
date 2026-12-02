@@ -223,8 +223,12 @@ sessionStatus.title = 'App-level kiosk presentation only. Institution-managed Wi
       window.setInterval(syncExamControls, 500);
       syncExamControls();
       function requestSafeExit() {
+        // This toolbar exists only in the trusted native exam window. Always
+        // use the exam-aware handshake; the main process rejects ordinary
+        // request-exit while examMode is true, even if isolated-world state
+        // cannot see the page's AppState.
         pendingExitAction = 'exit-app';
-        openConfirm(examIsActive() ? 'submit-close-app' : 'exit');
+        openConfirm('submit-close-app');
       }
       exitExamButton.addEventListener('click', requestSafeExit);
       exitAppButton.addEventListener('click', requestSafeExit);
