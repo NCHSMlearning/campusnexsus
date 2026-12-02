@@ -9714,7 +9714,7 @@ async function loadAttendanceSheet() {
               started_at:row.started_at||null,last_seen_at:row.last_seen_at||row.updated_at||null});
         });
 
-        const kenyaDate=value=>{if(!value)return '';const d=new Date(value);if(Number.isNaN(d.getTime()))return '';return new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Nairobi',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);};
+        const kenyaDate=value=>{if(!value)return '';const d=new Date(value);if(Number.isNaN(d.getTime()))return '';const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Nairobi',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d);const part=type=>parts.find(p=>p.type===type)?.value||'';return `${part('year')}-${part('month')}-${part('day')}`;};
         let filtered=rows.filter(r=>{
             const stamp=r.started_at||r.sign_in_time||r.date;
             if(dateFilter&&kenyaDate(stamp)!==dateFilter)return false;
@@ -10692,19 +10692,17 @@ async function viewStudentAttendance(studentId, examId) {
 
         if (attError) throw attError;
 
-        // Get proctoring logs with snapshots
-        const { data: logs, error: logError } = await sb
+        // Load the full attempt event timeline as well as the limited snapshot gallery.
+        const { data: allLogs, error: timelineError } = await sb
             .from('exam_proctoring_logs')
-            .select('*')
+            .select('id,attempt_id,event_type,details,timestamp,event_source,severity,screenshot_data')
             .eq('student_id', studentId)
             .eq('exam_id', parseInt(examId))
-            .not('screenshot_data', 'is', null)
-            .order('timestamp', { ascending: false })
-            .limit(20);
-
-        if (logError) throw logError;
-
-        showAttendanceDetailModal(studentId, attendance || [], logs || []);
+            .order('timestamp', { ascending: true })
+            .limit(1000);
+        if (timelineError) throw timelineError;
+        const logs = (allLogs || []).filter(row => row.screenshot_data).slice(-20);
+        showAttendanceDetailModal(studentId, attendance || [], logs, allLogs || []);
     } catch (error) {
         showToast('Error loading student details', 'error');
         console.error(error);
@@ -10712,7 +10710,7 @@ async function viewStudentAttendance(studentId, examId) {
 }
 
 // Show attendance detail modal - WITH SNAPSHOTS & EXAM NAME
-function showAttendanceDetailModal(studentId, records, snapshots) {
+function showAttendanceDetailModal(studentId, records, snapshots, timeline = []) {
     const modal = document.createElement('div');
     modal.id = 'attendanceDetailModal';
     modal.style.cssText = `
@@ -10782,6 +10780,21 @@ function showAttendanceDetailModal(studentId, records, snapshots) {
         `;
     }
 
+    const timelineHtml = timeline.length ? `
+        <h3 style="color:#0A3D62;margin:18px 0 10px;">🕒 Exam Sitting Timeline (${timeline.length})</h3>
+        <div style="max-height:360px;overflow:auto;border:1px solid #E2E8F0;border-radius:10px;">
+          <table style="width:100%;border-collapse:collapse;font-size:.82rem;">
+            <thead><tr style="position:sticky;top:0;background:#F8FAFC;"><th style="padding:9px;text-align:left;">Time</th><th style="padding:9px;text-align:left;">Event</th><th style="padding:9px;text-align:left;">Details</th><th style="padding:9px;text-align:left;">Source</th></tr></thead>
+            <tbody>${timeline.map(event => `
+              <tr style="border-top:1px solid #E2E8F0;">
+                <td style="padding:8px;white-space:nowrap;">${escapeAdminHtml(formatKenyaTime(event.timestamp))}</td>
+                <td style="padding:8px;font-weight:600;">${escapeAdminHtml(String(event.event_type||'event').replace(/_/g,' '))}</td>
+                <td style="padding:8px;">${escapeAdminHtml(event.details||'—')}</td>
+                <td style="padding:8px;">${escapeAdminHtml(event.event_source||'proctoring')}</td>
+              </tr>`).join('')}</tbody>
+          </table>
+        </div>` : `
+        <div style="margin-top:16px;padding:14px;border:1px dashed #CBD5E1;border-radius:10px;color:#64748B;">No lifecycle events are available for this sitting.</div>`;
     modal.innerHTML = `
         <div style="background: white; border-radius: 16px; max-width: 900px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 24px;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
@@ -10811,7 +10824,9 @@ function showAttendanceDetailModal(studentId, records, snapshots) {
                                 <th style="padding:8px 12px; text-align:left;">Date</th>
                                 <th style="padding:8px 12px; text-align:left;">Status</th>
                                 <th style="padding:8px 12px; text-align:left;">Sign In</th>
+                                <th style="padding:8px 12px; text-align:left;">Started</th>
                                 <th style="padding:8px 12px; text-align:left;">Submission</th>
+                                <th style="padding:8px 12px; text-align:left;">Duration</th>
                             </tr>
                         </thead>
                         <tbody>
