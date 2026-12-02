@@ -4,6 +4,21 @@
   "trailingSlash": false,
   "redirects": [
     {
+      "source": "/exam",
+      "destination": "/examlogin",
+      "permanent": false
+    },
+    {
+      "source": "/exam/",
+      "destination": "/examlogin",
+      "permanent": false
+    },
+    {
+      "source": "/exam.html",
+      "destination": "/examlogin",
+      "permanent": false
+    },
+    {
       "source": "/studentexam.html",
       "destination": "/studentexam",
       "permanent": true
@@ -149,7 +164,6 @@
       "source": "/version.json",
       "headers": [{"key":"Cache-Control","value":"no-store, no-cache, must-revalidate, max-age=0"}]
     },
-
     {
       "source": "/adminexams",
       "headers": [
