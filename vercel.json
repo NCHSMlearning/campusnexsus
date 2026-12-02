@@ -6,17 +6,35 @@
     {
       "source": "/exam",
       "destination": "/examlogin",
-      "permanent": false
+      "permanent": false,
+      "missing": [
+        {
+          "type": "query",
+          "key": "exam_id"
+        }
+      ]
     },
     {
       "source": "/exam/",
       "destination": "/examlogin",
-      "permanent": false
+      "permanent": false,
+      "missing": [
+        {
+          "type": "query",
+          "key": "exam_id"
+        }
+      ]
     },
     {
       "source": "/exam.html",
       "destination": "/examlogin",
-      "permanent": false
+      "permanent": false,
+      "missing": [
+        {
+          "type": "query",
+          "key": "exam_id"
+        }
+      ]
     },
     {
       "source": "/studentexam.html",
@@ -154,15 +172,30 @@
   "headers": [
     {
       "source": "/exam",
-      "headers": [{"key":"Cache-Control","value":"no-store, no-cache, must-revalidate, max-age=0"}]
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store, no-cache, must-revalidate, max-age=0"
+        }
+      ]
     },
     {
       "source": "/exam.html",
-      "headers": [{"key":"Cache-Control","value":"no-store, no-cache, must-revalidate, max-age=0"}]
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store, no-cache, must-revalidate, max-age=0"
+        }
+      ]
     },
     {
       "source": "/version.json",
-      "headers": [{"key":"Cache-Control","value":"no-store, no-cache, must-revalidate, max-age=0"}]
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store, no-cache, must-revalidate, max-age=0"
+        }
+      ]
     },
     {
       "source": "/adminexams",
