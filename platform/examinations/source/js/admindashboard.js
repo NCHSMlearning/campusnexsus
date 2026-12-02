@@ -9691,7 +9691,7 @@ async function loadAttendanceSheet() {
             const last=a.last_seen_at||a.updated_at||old?.last_seen_at||null;
             const end=a.submitted_at||old?.submission_time||null;
             const elapsed=start?(new Date(end||last||Date.now()).getTime()-new Date(start).getTime()):null;
-            const duration=a.duration_seconds!=null?Number(a.duration_seconds):(elapsed==null?null:Math.max(0,Math.floor(elapsed/1000)));
+            const duration=a.duration_seconds!=null&&Number(a.duration_seconds)<=14400?Number(a.duration_seconds):(elapsed==null||elapsed>14400000?null:Math.max(0,Math.floor(elapsed/1000)));
             rows.push({
               ...old,student_id:String(a.student_id),exam_id:a.exam_id,
               student_name:profile.full_name||old?.student_name||'Student',
