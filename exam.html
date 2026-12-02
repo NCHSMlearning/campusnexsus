@@ -2891,7 +2891,7 @@ body{
 })();
 </script>
 <script src="/js/exam-supabase.js?v=20261122-shared-client"></script>
-<script src="/exam.js?v=20261202-disable-legacy-geo-gate-v2"></script>
+<script src="/exam.js?v=20261202-exam-no-attendance-runtime-v3"></script>
 <script id="cn-disable-mandatory-geo-attendance">
 /* Attendance is recorded separately; it must never gate exam start or submission. */
 (function(){
@@ -2930,7 +2930,7 @@ body{
 <script>
 (function(){
   'use strict';
-  var PAGE_BUILD_ID='20261202-disable-legacy-geo-gate-v2';
+  var PAGE_BUILD_ID='20261202-exam-no-attendance-runtime-v3';
   var banner, message, button, updateFound=false;
   function examInProgress(){
     try{return !!(typeof AppState !== 'undefined' && (AppState.examStarted || AppState.isExamActive || AppState.isSubmitting));}
@@ -2965,7 +2965,7 @@ body{
     if(!banner||!message||!button)return;
     button.addEventListener('click',function(){
       if(examInProgress()){message.textContent='Please finish or submit your current examination before reloading this page.';return;}
-      if(updateFound){var target=new URL(window.location.href);target.searchParams.set('cn_force_update','20261202-disable-legacy-geo-gate-v2');window.location.replace(target.toString());}
+      if(updateFound){var target=new URL(window.location.href);target.searchParams.set('cn_force_update','20261202-exam-no-attendance-runtime-v3');window.location.replace(target.toString());}
     });
     checkVersion();
     window.setInterval(checkVersion,45000);
