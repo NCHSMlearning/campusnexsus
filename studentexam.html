@@ -96,7 +96,42 @@
 </section>
 <footer class="exam-footer"><span>© 2026 Campus Nexus</span><span><i class="fa-solid fa-lock"></i> Secure examination access</span><span>Learn <b>•</b> Prepare <b>•</b> Excel</span></footer>
 </main></div></div><div class="mobile-scrim" id="mobile-scrim"></div><div id="toast" class="toast" role="status"></div>
-<script src="/js/student-exams.js?v=20261202-student-portal-completion-v1"></script>
+<script src="/js/student-exams.js?v=20261202-direct-exam-launch-v1"></script>
+<style id="cn-student-exam-update-style">
+#cnStudentExamUpdate{position:fixed;z-index:2147483000;top:14px;left:50%;transform:translateX(-50%);width:min(650px,calc(100% - 24px));display:none;align-items:center;gap:12px;padding:13px 15px;border:1px solid #9bc9e8;border-radius:14px;background:#eff8ff;color:#123b59;box-shadow:0 12px 35px rgba(0,25,50,.20);font:600 13px/1.45 Inter,Arial,sans-serif}
+#cnStudentExamUpdate.show{display:flex}#cnStudentExamUpdate .copy{flex:1;min-width:0}#cnStudentExamUpdate strong{display:block;font-size:13px}#cnStudentExamUpdate small{display:block;font-size:11px;font-weight:500;margin-top:2px}#cnStudentExamReload{border:0;border-radius:9px;padding:10px 13px;background:#0879d1;color:#fff;font-weight:800;white-space:nowrap;cursor:pointer}
+@media(max-width:520px){#cnStudentExamUpdate{align-items:flex-start;flex-wrap:wrap}#cnStudentExamReload{width:100%}}
+</style>
+<div id="cnStudentExamUpdate" role="alert" aria-live="assertive"><div class="copy"><strong>Student examination centre updated</strong><small id="cnStudentExamUpdateMessage">Reload to get the latest exam launch improvements.</small></div><button id="cnStudentExamReload" type="button">Reload dashboard</button></div>
+<script>
+(()=> {
+ 'use strict';
+ const BUILD='20261202-secure-launch-no-preflight-v1';
+ const banner=document.getElementById('cnStudentExamUpdate');
+ const message=document.getElementById('cnStudentExamUpdateMessage');
+ const button=document.getElementById('cnStudentExamReload');
+ if(!banner||!message||!button)return;
+ let updateAvailable=false;
+ async function check(){
+  try{
+   const response=await fetch('/version.json?student-exams-check='+Date.now(),{cache:'no-store',credentials:'same-origin'});
+   if(!response.ok)return;
+   const version=await response.json();
+   if(version?.build&&version.build!==BUILD){
+    updateAvailable=true;banner.classList.add('show');
+    message.textContent='A new student examination dashboard is available. Reload to receive the latest exam launch flow.';
+   }
+  }catch(error){console.warn('[Student Exams] Version check unavailable:',error);}
+ }
+ button.addEventListener('click',()=>{
+  if(!updateAvailable)return;
+  button.disabled=true;button.textContent='Reloading…';
+  window.location.reload();
+ });
+ check();window.setInterval(check,30000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)check();});
+})();
+</script>
 <script>
 (()=> {
  const side=document.getElementById('exam-sidebar');
