@@ -777,6 +777,7 @@
                             <th style="padding:12px;text-align:center;">Time in exam</th>
                             <th style="padding:12px;text-align:center;">Time out / submitted</th>
                             <th style="padding:12px;text-align:center;">Duration</th>
+                            <th style="padding:12px;text-align:left;">Reported location</th>
                             <th style="padding:12px;text-align:center;">Status & timeline</th>
                         </tr></thead>
                         <tbody id="attendanceBody"><tr><td colspan="9" style="padding:28px;text-align:center;color:#64748b;">Loading examination attendance…</td></tr></tbody>
@@ -2127,7 +2128,7 @@
             const examIds = examRows.map(e => Number(e.id)).filter(Number.isFinite);
             if (!examIds.length) {
                 lecturerAttendance = [];
-                tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:30px;color:#94A3B8;">No examinations found for this filter.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:30px;color:#94A3B8;">No examinations found for this filter.</td></tr>';
                 loading.style.display = 'none';
                 const badge = document.getElementById('attendanceBadge'); if (badge) badge.textContent = '0';
                 return;
@@ -2159,7 +2160,7 @@
             let lifecycleEvents = [];
             if (attemptIds.length) {
                 const { data: eventRows, error: eventError } = await sb.from('exam_proctoring_logs')
-                    .select('attempt_id,event_type,details,timestamp,severity')
+                    .select('attempt_id,event_type,details,timestamp,severity,event_metadata')
                     .in('attempt_id', attemptIds)
                     .order('timestamp', { ascending: true });
                 if (eventError) console.warn('Exam sitting timeline could not be loaded:', eventError.message);
@@ -2243,8 +2244,12 @@
                 const seconds = storedDuration !== null && storedDuration !== undefined && storedDuration !== '' && Number.isFinite(Number(storedDuration)) && Number(storedDuration) <= 14400 ? Number(storedDuration) : (elapsedMs == null || elapsedMs > 14400000 ? null : Math.floor(elapsedMs / 1000));
                 const duration = seconds == null ? '—' : Math.floor(seconds / 60) + ' min';
                 const timeline = attempt ? (eventsByAttempt.get(String(attempt.id)) || []) : [];
+                const locationEvent = [...timeline].reverse().find(ev => ev.event_metadata &&
+                    (ev.event_metadata.latitude !== null && ev.event_metadata.latitude !== undefined ||
+                     ev.event_metadata.location_status));
+                const locationMeta = locationEvent?.event_metadata || {};
                 rows.push({
-                    studentId, student, exam, attempt, gps, old, checkInAt, startedAt, endTime, duration, status, timeline,
+                    studentId, student, exam, attempt, gps, old, checkInAt, startedAt, endTime, duration, status, timeline, locationMeta,
                     sortTime: startedAt || checkInAt || attempt?.updated_at || old?.sign_in_time || ''
                 });
             });
@@ -2260,6 +2265,11 @@
                 const badgeClass = r.status === 'Submitted successfully' ? 'completed' : r.status === 'In progress' ? 'active' : 'pending';
                 const timelineSummary = r.timeline?.length ? r.timeline.slice(-3).map(ev => safe(String(ev.event_type || '').replace(/_/g,' ')) + ' · ' + safe(fmt(ev.timestamp))).join('<br>') : (r.attempt?.last_event_type ? safe(String(r.attempt.last_event_type).replace(/_/g,' ')) : 'No lifecycle events');
                 const endLabel = r.attempt?.submitted_at ? fmt(r.endTime) + ' · Submitted' : r.attempt?.last_seen_at ? fmt(r.endTime) + ' · Last seen' : fmt(r.endTime);
+                const lm = r.locationMeta || {};
+                const hasLocation = Number.isFinite(Number(lm.latitude)) && Number.isFinite(Number(lm.longitude)) && lm.latitude !== null && lm.longitude !== null;
+                const locationName = hasLocation ? (lm.location_address || (Number(lm.latitude).toFixed(5)+', '+Number(lm.longitude).toFixed(5))) : (lm.location_status ? String(lm.location_status).replace(/_/g,' ') : 'Not recorded');
+                const geofenceLabel = lm.exam_location_mode === 'fixed' ? (lm.within_exam_location_radius === true ? ' · Within permitted radius' : lm.within_exam_location_radius === false ? ' · Outside permitted radius' : ' · Radius not verified') : ' · Flexible location';
+                const locationHtml = (hasLocation ? '<a href="https://www.google.com/maps?q='+encodeURIComponent(lm.latitude+','+lm.longitude)+'" target="_blank" rel="noopener noreferrer">'+safe(locationName)+'</a>' : safe(locationName)) + (lm.exam_location_mode ? '<div style="font-size:10px;color:#64748b;margin-top:3px;">'+safe((lm.exam_location_label || lm.exam_location_mode)+geofenceLabel)+'</div>' : '');
                 return '<tr>' +
                     '<td style="text-align:center;">'+(i+1)+'</td>' +
                     '<td><strong>'+safe(name)+'</strong></td>' +
@@ -2269,9 +2279,10 @@
                     '<td style="text-align:center;">'+safe(fmt(r.startedAt))+'</td>' +
                     '<td style="text-align:center;">'+safe(endLabel)+'</td>' +
                     '<td style="text-align:center;font-weight:700;">'+safe(r.duration)+'</td>' +
+                    '<td style="min-width:190px;">'+locationHtml+'</td>' +
                     '<td style="text-align:center;"><span class="status-badge '+badgeClass+'">'+safe(r.status)+'</span><div style="font-size:10px;line-height:1.45;color:#64748b;margin-top:5px;text-align:left;">'+timelineSummary+'</div></td>' +
                 '</tr>';
-            }).join('') || '<tr><td colspan="9" style="text-align:center;padding:30px;color:#94A3B8;">No exam attendance or attempt records found.</td></tr>';
+            }).join('') || '<tr><td colspan="10" style="text-align:center;padding:30px;color:#94A3B8;">No exam attendance or attempt records found.</td></tr>';
             loading.style.display = 'none';
             const attendanceBadge = document.getElementById('attendanceBadge');
             if (attendanceBadge) attendanceBadge.textContent = String(rows.length);
