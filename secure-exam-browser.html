@@ -157,11 +157,11 @@
 <script>
 (function(){
  'use strict';
- var PAGE_BUILD_ID='20261202-secure-launch-no-preflight-v1',banner=document.getElementById('cnAccessVersion'),message=document.getElementById('cnAccessVersionMessage'),button=document.getElementById('cnAccessReload'),found=false;
+ var PAGE_BUILD_ID='20261202-remove-geo-attendance-v1',banner=document.getElementById('cnAccessVersion'),message=document.getElementById('cnAccessVersionMessage'),button=document.getElementById('cnAccessReload'),found=false;
  if(!banner||!message||!button)return;
  function show(){found=true;banner.classList.add('show');message.textContent='A newer examination access page is available. Reload to continue with the latest version.';}
  async function check(){try{var r=await fetch('/version.json?check='+Date.now(),{cache:'no-store',credentials:'same-origin'});if(!r.ok)return;var v=await r.json();if(v&&v.build&&v.build!==PAGE_BUILD_ID)show();}catch(e){console.warn('[Campus Nexus] Access version check unavailable:',e);}}
- button.addEventListener('click',function(){if(found){button.disabled=true;button.textContent='Reloading…';window.location.reload();}});
+ button.addEventListener('click',function(){if(found){button.disabled=true;button.textContent='Reloading…';var target=new URL(window.location.href);target.searchParams.set('cn_force_update','20261202-remove-geo-attendance-v1');window.location.replace(target.toString());}});
  check();window.setInterval(check,30000);document.addEventListener('visibilitychange',function(){if(!document.hidden)check();});
 })();
 </script>
