@@ -45,9 +45,6 @@ self.addEventListener('fetch', event => {
     url.pathname === '/studentexam/' ||
     url.pathname === '/studentexam.html' ||
     url.pathname.startsWith('/studentexam/') ||
-    url.pathname === '/examination-portal' ||
-    url.pathname === '/examination-portal/' ||
-    url.pathname.startsWith('/examination-portal/') ||
     url.pathname === '/examlogin' ||
     url.pathname === '/examlogin/' ||
     url.pathname === '/examlogin.html' ||
