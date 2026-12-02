@@ -138,6 +138,54 @@ jobs:
           test -s platform/lecturerexams/index.html
           grep -q 'id="dashboard"' platform/lecturerexams/index.html
           echo "Canonical Lecturer Exams dashboard copied to /platform/lecturerexams/."
+      - name: Stamp deployment version and inject global update prompt
+        env:
+          SITE_BUILD_ID: ${{ github.sha }}
+          SITE_BUILD_DATE: ${{ github.run_started_at }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, re
+          from pathlib import Path
+
+          root = Path(".")
+          build = os.environ["SITE_BUILD_ID"]
+          updated = os.environ.get("SITE_BUILD_DATE", "")
+          manifest = {
+              "build": build,
+              "application": "Campus Nexus",
+              "updated": updated,
+          }
+          (root / "site-version.json").write_text(json.dumps(manifest, indent=2) + "\\n", encoding="utf-8")
+
+          tag = f'<script src="/js/global-version-check.js?v={build}" data-build="{build}" defer></script>'
+          changed = 0
+          for page in root.rglob("*.html"):
+              if ".git" in page.parts or "node_modules" in page.parts:
+                  continue
+              html = page.read_text(encoding="utf-8")
+              if "global-version-check.js" in html:
+                  html = re.sub(
+                      r'<script\\b(?=[^>]*global-version-check\\.js)[^>]*></script>',
+                      tag,
+                      html,
+                      count=1,
+                      flags=re.I,
+                  )
+              elif re.search(r"</head>", html, re.I):
+                  html = re.sub(r"</head>", tag + "\\n</head>", html, count=1, flags=re.I)
+              else:
+                  html = tag + html
+              page.write_text(html, encoding="utf-8")
+              changed += 1
+          print(f"Stamped deployment {build} and enabled the global reload prompt on {changed} HTML pages.")
+          PY
+          test -s js/global-version-check.js
+          test -s site-version.json
+          grep -q 'global-version-check.js' index.html
+          grep -q 'global-version-check.js' platform/student.html
+          grep -q 'global-version-check.js' examlogin.html
+          echo "Global version notification is present on all HTML pages in the deployment artifact."
       - name: Generate clean URLs and inject global code protection
         run: |
           python3 - <<'PY'
