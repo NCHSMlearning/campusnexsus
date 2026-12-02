@@ -46,7 +46,13 @@ Deno.serve(async (req: Request) => {
     }
     const forwarded = req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") ||
       (req.headers.get("x-forwarded-for") || "").split(",")[0].trim();
-    const ip = forwarded && /^[0-9a-fA-F:.]{3,64}$/.test(forwarded) ? forwarded : null;
+    let ip: string | null = null;
+    if (forwarded && /^[0-9a-fA-F:.]{3,64}$/.test(forwarded)) {
+      try {
+        const parsed = new URL(forwarded.includes(":") ? "http://[" + forwarded + "]" : "http://" + forwarded);
+        if (parsed.hostname) ip = forwarded;
+      } catch (_) { ip = null; }
+    }
     let geo: Record<string, unknown> = {};
     if (ip && !/^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|::1$|fc|fd|fe80)/i.test(ip)) {
       try {
