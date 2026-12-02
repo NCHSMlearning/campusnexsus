@@ -226,3 +226,21 @@ test('CN-SEB exit controls recover visibility from exam state even if the start 
   assert.match(preload, /sessionStorage\.getItem\('examInProgress'\)/);
   assert.match(preload, /exitExamButton\.style\.display = active \? 'inline-flex' : 'none'/);
 });
+
+test('CN-SEB blocks delivered Windows-key down/up events and expanded Windows shell shortcuts', () => {
+  const main = read('secure-exam-browser/src/main.js');
+  const handler = main.slice(main.indexOf('before-input-event'), main.indexOf('render-process-gone'));
+  assert.match(handler, /\['keyDown', 'keyUp'\]/);
+  assert.match(handler, /windows_key_attempt/);
+  assert.match(handler, /metaleft/);
+  assert.match(handler, /windowsCombos/);
+  assert.match(handler, /printscreen/);
+  assert.match(handler, /event\.preventDefault\(\)/);
+  assert.match(handler, /if \(!examMode/);
+});
+
+test('CN-SEB does not block every Ctrl+Alt combination, preserving AltGr character entry', () => {
+  const main = read('secure-exam-browser/src/main.js');
+  const handler = main.slice(main.indexOf('before-input-event'), main.indexOf('render-process-gone'));
+  assert.doesNotMatch(handler, /\(input\.control && input\.alt\)\s*\|\|/);
+});
