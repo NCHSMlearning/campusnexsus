@@ -207,9 +207,21 @@ test('browser Windows-key attempts are persisted to the active exam attempt audi
 
 test('desktop exam keyboard filter is active only in verified exam mode', () => {
   const main = read('secure-exam-browser/src/main.js');
-  assert.match(main, /if \(!examMode \|\| input\.type !== 'keyDown'\) return/);
-  assert.match(main, /input\.meta && \[/);
-  assert.match(main, /input\.alt && \[/);
+  const handlerStart = main.indexOf("mainWindow.webContents.on('before-input-event'");
+  const handlerEnd = main.indexOf("mainWindow.webContents.on('render-process-gone'", handlerStart);
+  assert.notEqual(handlerStart, -1, 'native keyboard handler must be registered');
+  assert.notEqual(handlerEnd, -1, 'native keyboard handler must end before renderer recovery handler');
+  const handler = main.slice(handlerStart, handlerEnd);
+  assert.match(handler, /if \(!examMode\) return/);
+  assert.match(handler, /\['keyDown', 'keyUp'\]/);
+  assert.match(handler, /const isKeyUp = input\.type === 'keyUp'/);
+  assert.match(handler, /const blocked =/);
+  assert.match(handler, /windowsKey/);
+  assert.match(handler, /windowsCombos/);
+  assert.match(handler, /blockedCtrlKeys/);
+  assert.match(handler, /event\.preventDefault\(\)/);
+  assert.match(handler, /windows_key_attempt/);
+  assert.match(handler, /keyboard_shortcut_blocked/);
 });
 
 
