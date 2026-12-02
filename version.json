@@ -1,5 +1,5 @@
 {
-  "build": "20261202-remove-geo-attendance-v1",
+  "build": "20261202-disable-legacy-geo-gate-v2",
   "application": "Campus Nexus Secure Examination",
   "updated": "2026-12-02"
 }
