@@ -5343,7 +5343,8 @@ window.loadLiveFeed = async function() {
             const { data: exams, error: examError } = await examQuery;
             if (examError) console.warn('Live feed exam lookup failed:', examError.message);
             examMap = Object.fromEntries((exams || []).map(exam => [String(exam.id), exam]));
-            const isPlatformAdmin = ['superadmin', 'super_admin', 'platform_admin'].includes(cnsebMonitor.role);
+            // Reuse the normalized platform-admin check above for consistent
+            // role handling and avoid redeclaring the same block-scoped const.
             if (!cnsebMonitor.institutionId && !isPlatformAdmin) latestByPair.clear();
             else {
                 const allowedExamIds = new Set((exams || []).map(exam => String(exam.id)));
