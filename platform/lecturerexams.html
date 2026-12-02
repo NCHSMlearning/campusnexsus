@@ -1745,13 +1745,33 @@
       m.addEventListener('click',e=>{if(e.target===m)closeLecturerReleaseModal();});document.body.appendChild(m);
     }
     window.openLecturerReleaseModal=async function(){
-      try{await resolveLecturerOwnerIdentity();ensureLecturerReleaseModal();
-        const owned=[...new Map(lecturerResults.filter(r=>r.exam_info&&isLecturerOwnExam(r.exam_info)&&!lecturerReleaseRestricted(r.exam_info)).map(r=>[String(r.exam_id),r.exam_info])).values()];
-        document.getElementById('lecturerReleaseExam').innerHTML='<option value="">Choose examination…</option>'+owned.map(e=>'<option value="'+lecturerReleaseEsc(e.id)+'">'+lecturerReleaseEsc(e.exam_name||('Exam '+e.id))+'</option>').join('');
+      try{
+        await resolveLecturerOwnerIdentity();
+        ensureLecturerReleaseModal();
+        // Do not derive the exam list from lecturerResults: that array only contains
+        // exams with a result/attempt/attendance row and can omit valid owned exams.
+        let q=sb.from('exams')
+          .select('id,exam_name,title,exam_type,total_marks,pass_mark,status,created_by,created_by_actor,institution_id,target_program')
+          .order('id',{ascending:false});
+        if(lecturerInstitutionId) q=q.eq('institution_id',lecturerInstitutionId);
+        const {data:ownedRows,error}=await q;
+        if(error) throw error;
+        const byId=new Map();
+        [...(lecturerExams||[]),...(ownedRows||[]),...(lecturerResults||[]).map(r=>r.exam_info).filter(Boolean)]
+          .forEach(e=>{
+            if(!e||e.id==null||!isLecturerOwnExam(e)||lecturerReleaseRestricted(e)) return;
+            byId.set(String(e.id),e);
+          });
+        const owned=[...byId.values()];
+        const select=document.getElementById('lecturerReleaseExam');
+        select.innerHTML='<option value="">Choose examination…</option>'+owned.map(e=>'<option value="'+lecturerReleaseEsc(e.id)+'">'+lecturerReleaseEsc(e.exam_name||e.title||('Exam '+e.id))+'</option>').join('');
         document.getElementById('lecturerReleaseRows').innerHTML='<tr><td colspan="4" style="padding:20px;text-align:center">Choose an examination.</td></tr>';
-        document.getElementById('lecturerReleaseSummary').textContent=owned.length+' eligible examination(s) created by you.';
-        document.getElementById('lecturerConfirmRelease').disabled=true;document.getElementById('lecturerReleaseModal').style.display='flex';
-      }catch(e){showToast('Could not open result release: '+(e.message||e),'error');}
+        document.getElementById('lecturerReleaseSummary').textContent=owned.length
+          ? owned.length+' examination(s) created by you. Select one to preview completed, unreleased results.'
+          : 'No examinations created by this lecturer were found in this institution. Check the signed-in lecturer account and exam ownership.';
+        document.getElementById('lecturerConfirmRelease').disabled=true;
+        document.getElementById('lecturerReleaseModal').style.display='flex';
+      }catch(e){console.error('[Lecturer Results Release] exam lookup failed:',e);showToast('Could not load examinations for release: '+(e.message||e),'error');}
     };
     window.closeLecturerReleaseModal=function(){const m=document.getElementById('lecturerReleaseModal');if(m)m.style.display='none';};
     window.loadLecturerReleasePreview=async function(){
