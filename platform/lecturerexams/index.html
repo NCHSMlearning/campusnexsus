@@ -2240,7 +2240,7 @@
                     (inProgress ? Date.now() : (attempt?.last_seen_at ? new Date(attempt.last_seen_at).getTime() : null));
                 const elapsedMs = startedAt && durationEnd != null ? Math.max(0, durationEnd - new Date(startedAt).getTime()) : null;
                 const storedDuration = attempt?.duration_seconds;
-                const seconds = storedDuration !== null && storedDuration !== undefined && storedDuration !== '' && Number.isFinite(Number(storedDuration)) ? Number(storedDuration) : (elapsedMs == null ? null : Math.floor(elapsedMs / 1000));
+                const seconds = storedDuration !== null && storedDuration !== undefined && storedDuration !== '' && Number.isFinite(Number(storedDuration)) && Number(storedDuration) <= 14400 ? Number(storedDuration) : (elapsedMs == null || elapsedMs > 14400000 ? null : Math.floor(elapsedMs / 1000));
                 const duration = seconds == null ? '—' : Math.floor(seconds / 60) + ' min';
                 const timeline = attempt ? (eventsByAttempt.get(String(attempt.id)) || []) : [];
                 rows.push({
