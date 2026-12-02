@@ -6104,14 +6104,24 @@ window.nextQuestion = nextQuestion;
 // Submission
 window.submitExam = submitExam;
 document.addEventListener('cnseb:request-submit-exam', () => {
-    // Acknowledge the native exit request only when the exam page can accept it.
-    // The preload UI waits for this signal before showing submission progress;
-    // without it, Exit examination remains stuck at "Checking exam submission".
-    if (typeof submitExam !== 'function' || !AppState.isExamActive) return;
+    if (typeof submitExam !== 'function') return;
+
+    // Acknowledge every valid request from the trusted desktop toolbar. When the
+    // student is still in the lobby (no live attempt), close safely without
+    // trying to submit a non-existent attempt. The native app is already in
+    // exam mode, so the ordinary request-exit IPC must not be used here.
     document.dispatchEvent(new Event('cnseb:submission-request-accepted'));
-    // If a normal submit is already underway, acknowledge the exit request and
-    // let that same guarded submission finish instead of starting a duplicate.
-    if (!AppState.isSubmitting) submitExam(true);
+
+    // A submission already in progress owns the completion event. Do not start
+    // a second submission or emit completion prematurely.
+    if (AppState.isSubmitting) return;
+
+    if (!AppState.isExamActive) {
+        document.dispatchEvent(new Event('cnseb:exam-submission-complete'));
+        return;
+    }
+
+    submitExam(true);
 });
 
 // Review & Flagging
