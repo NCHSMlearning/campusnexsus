@@ -80,7 +80,7 @@
   const examParams=new URL(examUrl).searchParams;
   const examId=examParams.get('exam_id');
   const requestedUser=examParams.get('user_id');
-  if(!examId||!/^\\d+$/.test(examId))throw new Error('The examination ID is invalid. Reopen the examination from your student portal.');
+  if(!examId||!/^\d+$/.test(examId))throw new Error('The examination ID is invalid. Reopen the examination from your student portal.');
   if(requestedUser&&String(requestedUser)!==String(authUser.id))throw new Error('The signed-in account does not match this examination. Sign in with the correct student account.');
   const examResult=await db.from('exams').select('id,attendance_session_id,institution_id').eq('id',Number(examId)).single();
   if(examResult.error||!examResult.data)throw new Error('This examination could not be verified for your account.');
