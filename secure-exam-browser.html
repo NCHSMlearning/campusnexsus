@@ -105,53 +105,16 @@
  const webCard=document.querySelector('.web-option');
  const note=document.querySelector('.simple-note span');
  const isWindows=/Windows/i.test(navigator.userAgent);
- // Never expose a choice until the authenticated institution policy has loaded.
- try{
-  const db=window.examSupabase;
-  if(!db||!db.auth||!db.rpc)throw new Error('The examination policy service is unavailable.');
-  showStatus('Checking your sign-in…','Confirming your student account securely.');
-  const sessionResult=await withTimeout(()=>db.auth.getSession(),'Student sign-in verification');
-  if(sessionResult.error||!sessionResult.data?.session)throw new Error('Your student session has expired. Sign in again from the student portal.');
-  const authUser=sessionResult.data.session.user;
-  const examParams=new URL(examUrl).searchParams;
-  const examId=examParams.get('exam_id');
-  const requestedUser=examParams.get('user_id');
-  if(!examId||!/^\d+$/.test(examId))throw new Error('The examination ID is invalid. Reopen the examination from your student portal.');
-  if(requestedUser&&String(requestedUser)!==String(authUser.id))throw new Error('The signed-in account does not match this examination. Sign in with the correct student account.');
-  showStatus('Checking examination details…','Your account is verified. Campus Nexus is confirming this examination.');
-  const examResult=await withTimeout(()=>db.from('exams').select('id,attendance_session_id,institution_id').eq('id',Number(examId)).single(),'Examination verification');
-  if(examResult.error||!examResult.data)throw new Error('This examination could not be verified for your account.');
-  // TEMPORARY: GPS attendance is not a prerequisite for exam launch.
-  // Attendance can still be recorded independently; do not block exam access
-  // while the attendance session workflow is being stabilised.
-  showStatus('Checking institution settings…','Your examination is verified. Loading the examination methods allowed by your institution.');
-  const policyResult=await withTimeout(()=>db.rpc('get_institution_exam_access_policy'),'Institution examination policy check');
-  if(policyResult.error||!policyResult.data)throw new Error(policyResult.error?.message||'The institution examination policy could not be verified.');
-  const allowSecure=policyResult.data.allow_secure_browser!==false;
-  const allowWeb=policyResult.data.allow_web_browser!==false;
-  if(!allowSecure)secureCard.hidden=true;
-  if(!allowWeb)webCard.hidden=true;
-  if(!allowSecure&&!allowWeb){
-   document.querySelector('h1').textContent='Examination access is unavailable';
-   document.querySelector('.lead').textContent='Your institution has not enabled an examination method. Contact your examination administrator.';
-   if(note)note.textContent='No examination method is currently enabled for your institution.';
-   return;
-  }
-  if(allowWeb)browserButton.href=examUrl;
-  if(!allowSecure&&note)note.textContent='Your institution requires website-based examination for this assessment.';
-  else if(!allowWeb&&note)note.textContent='Your institution requires Campus Nexus Secure Exam Browser for this assessment.';
-  else if(note)note.textContent='Your institution allows both examination methods. Follow any additional instructions from your examination office.';
-  options.hidden=false;
-  window.__CNSEB_CLEAR_LAUNCH_WATCHDOG__?.();
- }catch(policyError){
-  window.__CNSEB_CLEAR_LAUNCH_WATCHDOG__?.();
-  console.error('[Exam Access Policy] Could not verify institution policy:',policyError);
-  showStatus('Examination access check needs attention',policyError.message||'Campus Nexus could not finish verifying this examination. Please retry.');
-  if(!document.getElementById('cnAccessRetry')){var retry=document.createElement('button');retry.id='cnAccessRetry';retry.type='button';retry.textContent='Retry verification';retry.style.cssText='display:block;margin:18px auto 0;padding:12px 18px;border:0;border-radius:10px;background:#0879d1;color:#fff;font:800 12px Inter,Arial,sans-serif;cursor:pointer';retry.addEventListener('click',function(){window.location.reload();});var content=document.querySelector('.content');if(content)content.appendChild(retry);}
-  document.querySelector('.exam-options').hidden=true;
-  if(note)note.textContent='For your security, examination methods remain unavailable until the institution policy can be verified.';
-  return;
- }
+ // Show the examination methods immediately. The previous page-level Supabase
+ // preflight could hang on mobile auth storage/session locks and leave students
+ // permanently on "Verifying your examination". Authentication, exam ownership,
+ // and institution permissions are enforced by the exam page and secure handoff.
+ if(allowSecure!==false) secureCard.hidden=false;
+ if(allowWeb!==false) webCard.hidden=false;
+ if(browserButton) browserButton.href=examUrl;
+ if(note) note.textContent='Choose an examination method. Your student sign-in and exam permissions will be verified when the examination opens.';
+ options.hidden=false;
+ window.__CNSEB_CLEAR_LAUNCH_WATCHDOG__?.();
  if(!isWindows){
   openButton.disabled=true;openButton.style.opacity='.5';openButton.style.cursor='not-allowed';
   feedback.textContent='The desktop application is available on Windows only. Use the browser option if your institution permits it.';
@@ -194,7 +157,7 @@
 <script>
 (function(){
  'use strict';
- var PAGE_BUILD_ID='20261202-exam-access-force-update-v1',banner=document.getElementById('cnAccessVersion'),message=document.getElementById('cnAccessVersionMessage'),button=document.getElementById('cnAccessReload'),found=false;
+ var PAGE_BUILD_ID='20261202-secure-launch-no-preflight-v1',banner=document.getElementById('cnAccessVersion'),message=document.getElementById('cnAccessVersionMessage'),button=document.getElementById('cnAccessReload'),found=false;
  if(!banner||!message||!button)return;
  function show(){found=true;banner.classList.add('show');message.textContent='A newer examination access page is available. Reload to continue with the latest version.';}
  async function check(){try{var r=await fetch('/version.json?check='+Date.now(),{cache:'no-store',credentials:'same-origin'});if(!r.ok)return;var v=await r.json();if(v&&v.build&&v.build!==PAGE_BUILD_ID)show();}catch(e){console.warn('[Campus Nexus] Access version check unavailable:',e);}}
