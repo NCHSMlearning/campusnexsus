@@ -1044,13 +1044,16 @@
                 : ACCURACY_CONFIG.CLASSROOM_RADIUS;
         }
 
+        const allowedVenues = Array.isArray(session.allowed_venues) ? session.allowed_venues.filter(v => v && Number.isFinite(Number(v.latitude)) && Number.isFinite(Number(v.longitude)) && Number(v.latitude) >= -90 && Number(v.latitude) <= 90 && Number(v.longitude) >= -180 && Number(v.longitude) <= 180) : [];
+        const primaryVenue = allowedVenues[0] || null;
         selectedTarget = {
             id: `session_${session.id}`,
-            name: session.unit_name || session.session_title || session.title || unitName || 'Session',
+            name: primaryVenue?.venue_name || session.unit_name || session.session_title || session.title || unitName || 'Session',
             type: targetType_normalized,
-            latitude: lat,
-            longitude: lon,
-            radius: radius
+            latitude: primaryVenue ? Number(primaryVenue.latitude) : lat,
+            longitude: primaryVenue ? Number(primaryVenue.longitude) : lon,
+            radius: primaryVenue ? Number(primaryVenue.radius_meters || radius) : radius,
+            allowedVenues: allowedVenues
         };
 
         console.log('✅ Built target from session:', selectedTarget);
@@ -2291,10 +2294,25 @@
 
             await updateLocationDisplay(location);
 
-            const distance = ultraGPS.calculateDistance(
+            let distance = ultraGPS.calculateDistance(
                 location.lat, location.lon,
                 selectedTarget.latitude, selectedTarget.longitude
             );
+            let matchedVenue = null;
+            if (Array.isArray(selectedTarget.allowedVenues) && selectedTarget.allowedVenues.length) {
+                const venueDistances = selectedTarget.allowedVenues.map(venue => ({
+                    venue,
+                    distance: ultraGPS.calculateDistance(location.lat, location.lon, Number(venue.latitude), Number(venue.longitude))
+                })).sort((a, b) => a.distance - b.distance);
+                matchedVenue = venueDistances[0];
+                if (matchedVenue) {
+                    distance = matchedVenue.distance;
+                    selectedTarget.name = matchedVenue.venue.venue_name || selectedTarget.name;
+                    selectedTarget.latitude = Number(matchedVenue.venue.latitude);
+                    selectedTarget.longitude = Number(matchedVenue.venue.longitude);
+                    selectedTarget.radius = Number(matchedVenue.venue.radius_meters || selectedTarget.radius || 200);
+                }
+            }
 
             let radius = selectedTarget.radius || 200;
 
@@ -2453,6 +2471,7 @@
                 target_id: currentSession?.id || selectedTarget.id || null,
                 session_id: attendanceSessionId,
                 target_name: selectedTarget.name,
+                location_name: selectedTarget.name,
                 latitude: location.lat,
                 longitude: location.lon,
                 accuracy_m: location.accuracy,
