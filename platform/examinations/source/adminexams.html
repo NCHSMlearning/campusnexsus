@@ -1596,6 +1596,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
             <article class="cnseb-metric"><span>Registered devices</span><strong id="cnsebRegisteredDevices">—</strong><small>All registered student computers</small></article>
             <article class="cnseb-metric"><span>Active sessions</span><strong id="cnsebActiveSessions">—</strong><small>Heartbeat received within 90 seconds</small></article>
             <article class="cnseb-metric"><span>App installations</span><strong id="cnsebInstallations">—</strong><small>Registered CN-SEB clients, not downloads</small></article>
+            <article class="cnseb-metric"><span>Apps running now</span><strong id="cnsebRunningApps">—</strong><small>Authenticated heartbeat within 90 seconds</small></article>
             <article class="cnseb-metric"><span>Open security events</span><strong id="cnsebOpenEvents">—</strong><small>Unread examination security events</small></article>
           </div>
           <div class="cnseb-panel"><h3><i class="fas fa-circle-info"></i> Monitoring readiness</h3><p id="cnsebReadinessMessage" aria-live="polite">Connecting to the server-authorised monitoring service…</p></div>
@@ -1627,8 +1628,8 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
           <div class="cnseb-panel" style="max-width:900px;margin-top:14px"><h3><i class="fas fa-circle-info"></i> Important</h3><p>These settings govern the method-selection screen. Disabling the website option removes the browser choice; disabling the desktop option removes the CN-SEB launch and installer choice. This does not replace Windows kiosk management on institution-owned computers.</p></div>
         </section>
         <section id="cnsebDevices" class="tab-content" style="display:none;">
-          <div class="cnseb-section-heading"><div><h2>Devices &amp; Installations</h2><p>Registered computers, app versions, last check-in and device enrollment state.</p></div></div>
-          <div class="cnseb-panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px"><p>Review new installations and approve, suspend or revoke a student's computer. Only approved registrations can claim a CN-SEB exam session.</p><button id="cnsebDevicesRefresh" type="button" class="cnseb-action">Refresh devices</button></div><div id="cnsebDeviceTableHost"><div class="cnseb-empty"><i class="fas fa-spinner fa-spin"></i><strong>Connecting to device registry…</strong></div></div></div>
+          <div class="cnseb-section-heading"><div><h2>Devices &amp; Installations</h2><p>Registered computers, app presence, last known IP address and approximate network location.</p></div></div>
+          <div class="cnseb-panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px"><p>Review installations, current app heartbeat, last known IP and approximate network location. Approve, suspend or revoke a student's computer. Only approved registrations can claim a CN-SEB exam session.</p><button id="cnsebDevicesRefresh" type="button" class="cnseb-action">Refresh devices</button></div><div id="cnsebDeviceTableHost"><div class="cnseb-empty"><i class="fas fa-spinner fa-spin"></i><strong>Connecting to device registry…</strong></div></div></div>
         </section>
         <section id="cnsebSessions" class="tab-content" style="display:none;">
           <div class="cnseb-section-heading"><div><h2>Live Exam Sessions</h2><p>Monitor candidates, exam progress, connection status and device health.</p></div></div>
