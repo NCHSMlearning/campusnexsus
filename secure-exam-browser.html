@@ -32,7 +32,7 @@
   </section>
   <section class="content">
    <div class="choice-intro"><span class="choice-kicker">CHOOSE HOW TO TAKE YOUR EXAM</span><h2>How would you like to continue?</h2><p>Select one of the available examination methods. Your exam details will be carried forward automatically.</p></div>
-   <div class="exam-options">
+   <div class="exam-options" hidden>
     <article class="exam-option secure-option"><div class="option-icon"><i class="fa-solid fa-shield-halved"></i></div><div class="option-copy"><span class="option-label">RECOMMENDED ON WINDOWS</span><h3>Secure Exam Browser</h3><p>Open your assessment in the Campus Nexus desktop application for a controlled examination environment.</p></div><button class="choice-button secure-button" id="open-app" type="button">Open Secure Exam Browser <i class="fa-solid fa-arrow-up-right-from-square"></i></button><a class="download-link" id="download-link" href="https://github.com/NCHSMlearning/campusnexsus/releases/download/cnseb-latest/Campus-Nexus-Secure-Exam-Browser-Setup.exe"><i class="fa-brands fa-windows"></i> Don’t have the app? Download Windows installer</a><p class="option-feedback" id="secure-feedback" aria-live="polite">Available on supported Windows computers with the app installed.</p></article>
     <article class="exam-option web-option"><div class="option-icon"><i class="fa-solid fa-globe"></i></div><div class="option-copy"><span class="option-label">BROWSER EXAMINATION</span><h3>Continue on this website</h3><p>Take the examination in your current web browser, if this option is permitted by your institution.</p></div><a class="choice-button web-button" id="browser-fallback" href="#">Continue in browser <i class="fa-solid fa-arrow-right"></i></a><p class="option-feedback">Use this option only when your institution allows browser-based examinations.</p></article>
    </div>
@@ -65,8 +65,42 @@
   document.querySelector('.lead').textContent='We could not verify this examination link. Return to your student examination centre and open the assessment again.';
   document.querySelector('.exam-options').hidden=true;return;
  }
- browserButton.href=examUrl;
+ const options=document.querySelector('.exam-options');
+ const secureCard=document.querySelector('.secure-option');
+ const webCard=document.querySelector('.web-option');
+ const note=document.querySelector('.simple-note span');
  const isWindows=/Windows/i.test(navigator.userAgent);
+ // Never expose a choice until the authenticated institution policy has loaded.
+ try{
+  const db=window.examSupabase;
+  if(!db||!db.auth||!db.rpc)throw new Error('The examination policy service is unavailable.');
+  const sessionResult=await db.auth.getSession();
+  if(sessionResult.error||!sessionResult.data?.session)throw new Error('Your student session has expired. Sign in again from the student portal.');
+  const policyResult=await db.rpc('get_institution_exam_access_policy');
+  if(policyResult.error||!policyResult.data)throw new Error(policyResult.error?.message||'The institution examination policy could not be verified.');
+  const allowSecure=policyResult.data.allow_secure_browser!==false;
+  const allowWeb=policyResult.data.allow_web_browser!==false;
+  if(!allowSecure)secureCard.hidden=true;
+  if(!allowWeb)webCard.hidden=true;
+  if(!allowSecure&&!allowWeb){
+   document.querySelector('h1').textContent='Examination access is unavailable';
+   document.querySelector('.lead').textContent='Your institution has not enabled an examination method. Contact your examination administrator.';
+   if(note)note.textContent='No examination method is currently enabled for your institution.';
+   return;
+  }
+  if(allowWeb)browserButton.href=examUrl;
+  if(!allowSecure&&note)note.textContent='Your institution requires website-based examination for this assessment.';
+  else if(!allowWeb&&note)note.textContent='Your institution requires Campus Nexus Secure Exam Browser for this assessment.';
+  else if(note)note.textContent='Your institution allows both examination methods. Follow any additional instructions from your examination office.';
+  options.hidden=false;
+ }catch(policyError){
+  console.error('[Exam Access Policy] Could not verify institution policy:',policyError);
+  document.querySelector('h1').textContent='Unable to verify examination policy';
+  document.querySelector('.lead').textContent=policyError.message||'The institution examination policy could not be verified. Please return to your student portal and try again.';
+  document.querySelector('.exam-options').hidden=true;
+  if(note)note.textContent='For your security, examination methods remain unavailable until the institution policy can be verified.';
+  return;
+ }
  if(!isWindows){
   openButton.disabled=true;openButton.style.opacity='.5';openButton.style.cursor='not-allowed';
   feedback.textContent='The desktop application is available on Windows only. Use the browser option if your institution permits it.';
