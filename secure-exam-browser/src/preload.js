@@ -82,6 +82,61 @@ sessionStatus.title = 'App-level kiosk presentation only. Institution-managed Wi
     versionStatus.textContent = 'Installed v' + (info.appVersion || 'unknown');
     versionStatus.title = 'Version currently installed on this computer';
     versionStatus.style.cssText = 'color:#d9eaf2;font-size:11px;padding:5px 7px';
+    // Prominent startup updater: students see the new version and can install it
+    // with one click once the signed release has finished downloading.
+    const updateOverlay = document.createElement('div');
+    updateOverlay.id = 'cnseb-update-overlay';
+    updateOverlay.style.cssText = 'display:none;position:fixed;inset:0;z-index:2147483645;align-items:center;justify-content:center;padding:22px;background:rgba(3,15,28,.78);backdrop-filter:blur(7px);';
+    const updateCard = document.createElement('section');
+    updateCard.style.cssText = 'width:min(520px,100%);padding:30px;border:1px solid #d6e5ef;border-radius:22px;background:#fff;color:#12334d;box-shadow:0 28px 90px #0008;font:14px/1.55 Segoe UI,Arial,sans-serif;';
+    const updateEyebrow = document.createElement('div');
+    updateEyebrow.textContent = 'CAMPUS NEXUS · DESKTOP UPDATE';
+    updateEyebrow.style.cssText = 'font-size:11px;font-weight:900;letter-spacing:.12em;color:#07858d;';
+    const updateHeading = document.createElement('h2');
+    updateHeading.textContent = 'A new version is available';
+    updateHeading.style.cssText = 'margin:12px 0 8px;font-size:25px;line-height:1.2;color:#092b49;';
+    const updateDescription = document.createElement('p');
+    updateDescription.textContent = 'A new version of Campus Nexus Secure Exam Browser is being downloaded. Keep this window open; you will be able to install it as soon as it is ready.';
+    updateDescription.style.cssText = 'margin:0;color:#526a7e;font-size:14px;';
+    const updateProgress = document.createElement('div');
+    updateProgress.style.cssText = 'height:9px;margin:22px 0 9px;overflow:hidden;border-radius:99px;background:#e7eef3;';
+    const updateProgressFill = document.createElement('div');
+    updateProgressFill.style.cssText = 'height:100%;width:8%;border-radius:99px;background:linear-gradient(90deg,#0b8792,#17b6a4);transition:width .25s;';
+    updateProgress.appendChild(updateProgressFill);
+    const updateProgressLabel = document.createElement('div');
+    updateProgressLabel.textContent = 'Preparing update…';
+    updateProgressLabel.style.cssText = 'color:#61798d;font-size:12px;';
+    const updateInstall = document.createElement('button');
+    updateInstall.type = 'button';
+    updateInstall.textContent = 'Update app and restart';
+    updateInstall.style.cssText = 'display:none;width:100%;min-height:50px;margin-top:22px;border:0;border-radius:11px;background:#087f64;color:#fff;font:800 14px Segoe UI,Arial,sans-serif;cursor:pointer;';
+    const updateLater = document.createElement('button');
+    updateLater.type = 'button';
+    updateLater.textContent = 'Remind me later';
+    updateLater.style.cssText = 'display:none;width:100%;min-height:42px;margin-top:9px;border:1px solid #d5e1e9;border-radius:11px;background:#f7fafc;color:#35536a;font:700 13px Segoe UI,Arial,sans-serif;cursor:pointer;';
+    updateCard.append(updateEyebrow, updateHeading, updateDescription, updateProgress, updateProgressLabel, updateInstall, updateLater);
+    updateOverlay.appendChild(updateCard);
+    document.body.appendChild(updateOverlay);
+
+    let updateReady = false;
+    updateLater.addEventListener('click', () => {
+      if (!updateReady) return;
+      updateOverlay.style.display = 'none';
+    });
+    updateInstall.addEventListener('click', async () => {
+      updateInstall.disabled = true;
+      updateInstall.textContent = 'Installing update…';
+      updateDescription.textContent = 'The application is closing safely and installing the new version. It will restart automatically when installation is complete.';
+      try {
+        const result = await ipcRenderer.invoke('cnseb:install-update');
+        if (!result || !result.ok) throw new Error(result?.message || 'The update could not be started.');
+      } catch (error) {
+        updateInstall.disabled = false;
+        updateInstall.textContent = 'Retry update';
+        updateDescription.textContent = error.message || 'The update could not be installed. Please try again.';
+      }
+    });
+
     const updateStatus = document.createElement('span');
     updateStatus.textContent = 'Checking for updates…';
     updateStatus.style.cssText = 'color:#b8d7e5;font-size:10px;padding:5px 6px;max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
@@ -329,11 +384,36 @@ sessionStatus.title = 'App-level kiosk presentation only. Institution-managed Wi
         ? new Date(payload.lastCheckedAt).toLocaleString()
         : 'Not checked yet';
       if (payload.state === 'checking') updateStatus.textContent = 'Checking for updates… · Last successful check: ' + checked;
-      else if (payload.state === 'downloading') updateStatus.textContent = 'Downloading v' + (latest || 'update') + '… · Last check: ' + checked;
-      else if (payload.state === 'progress') updateStatus.textContent = 'Downloading update · ' + (payload.percent || 0) + '% · Last check: ' + checked;
-      else if (payload.state === 'ready') {
-        updateStatus.textContent = 'Update v' + (latest || '') + ' ready to install · Last check: ' + checked;
-        if (!info.kioskRuntime) update.style.display = 'inline-block';
+      else if (payload.state === 'downloading') {
+        updateStatus.textContent = 'New version ' + (latest || '') + ' found · Downloading…';
+        if (!info.kioskRuntime) {
+          updateOverlay.style.display = 'flex';
+          updateHeading.textContent = 'A new version is available';
+          updateDescription.textContent = 'Campus Nexus Secure Exam Browser v' + (latest || '') + ' is downloading automatically. You can install it as soon as the download finishes.';
+          updateProgressFill.style.width = '8%';
+          updateProgressLabel.textContent = 'Downloading update…';
+        }
+      } else if (payload.state === 'progress') {
+        const percent = Math.max(0, Math.min(100, Number(payload.percent) || 0));
+        updateStatus.textContent = 'Downloading update · ' + percent + '%';
+        if (!info.kioskRuntime) {
+          updateOverlay.style.display = 'flex';
+          updateProgressFill.style.width = percent + '%';
+          updateProgressLabel.textContent = 'Downloading update · ' + percent + '%';
+        }
+      } else if (payload.state === 'ready') {
+        updateStatus.textContent = 'Update v' + (latest || '') + ' ready to install';
+        if (!info.kioskRuntime) {
+          updateReady = true;
+          updateOverlay.style.display = 'flex';
+          updateHeading.textContent = 'Update ready to install';
+          updateDescription.textContent = 'Campus Nexus Secure Exam Browser v' + (latest || '') + ' has been downloaded. Select Update app and restart to install it automatically.';
+          updateProgressFill.style.width = '100%';
+          updateProgressLabel.textContent = 'Download complete · Ready to install';
+          updateInstall.style.display = 'block';
+          updateLater.style.display = 'block';
+          update.style.display = 'inline-block';
+        }
       } else if (payload.state === 'current') updateStatus.textContent = 'Up to date · Last successful check: ' + checked;
       else if (payload.state === 'error') updateStatus.textContent = (payload.message || 'Update check failed') + ' · Last successful check: ' + checked;
     };
