@@ -2541,6 +2541,7 @@
             await loadHistory();
             await updateStats();
             await renderActiveSessions();
+            return { success: true, status, session_id: attendanceSessionId, check_in_time: record.check_in_time, is_verified: status === 'Present' };
 
         } catch (error) {
             console.error('❌ Check-in error:', error);
@@ -2744,6 +2745,36 @@
     window.waitForProfile = waitForProfile;
     window.renderActiveSessions = renderActiveSessions;
     window.quickCheckIn = quickCheckIn;
+
+    // Exam-only GPS check-in. Returns only after the attendance insert succeeds.
+    window.checkInExamSession = async function(sessionId) {
+        const supabase = getSupabase();
+        if (!supabase || !sessionId) throw new Error('Attendance service is unavailable.');
+        const { data: session, error } = await supabase
+            .from('scheduled_sessions')
+            .select('*')
+            .eq('id', sessionId)
+            .single();
+        if (error || !session) throw new Error('The examination attendance session could not be found.');
+        if (session.is_active !== true || String(session.status || '').toLowerCase() !== 'active') {
+            throw new Error('Exam attendance is not open yet. Contact your lecturer.');
+        }
+        currentSession = session;
+        const type = String(session.session_type || 'EXAMINATION').toLowerCase();
+        selectedTarget = {
+            id: 'session_' + session.id,
+            name: session.location_name || session.unit_name || session.session_title || session.title || 'Examination venue',
+            type: type === 'clinical' ? 'clinical' : 'class',
+            latitude: Number(session.target_latitude) || CAMPUS_COORDINATES.latitude,
+            longitude: Number(session.target_longitude) || CAMPUS_COORDINATES.longitude,
+            radius: Number(session.target_radius) || ACCURACY_CONFIG.CLASSROOM_RADIUS
+        };
+        const result = await doCheckIn(session);
+        if (!result || result.success !== true) {
+            throw new Error('GPS check-in was not saved. Please retry before launching the exam.');
+        }
+        return result;
+    };
     window.getDeviceFingerprint = getDeviceFingerprint;
 
     // ============================================
