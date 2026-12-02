@@ -6351,6 +6351,19 @@ function cnGetExamLocation(options = {}) {
 }
 
 function cnExamLocationMetadata() {
+    const exam = AppState.examData || {};
+    const fixed = String(exam.location_mode || 'flexible').toLowerCase() === 'fixed';
+    let distance = null, inside = null;
+    if (fixed && Number.isFinite(cnExamLocation.latitude) && Number.isFinite(cnExamLocation.longitude) &&
+        Number.isFinite(Number(exam.location_latitude)) && Number.isFinite(Number(exam.location_longitude))) {
+        const rad = value => value * Math.PI / 180;
+        const dLat = rad(Number(exam.location_latitude) - cnExamLocation.latitude);
+        const dLon = rad(Number(exam.location_longitude) - cnExamLocation.longitude);
+        const a = Math.sin(dLat/2)**2 + Math.cos(rad(cnExamLocation.latitude)) *
+            Math.cos(rad(Number(exam.location_latitude))) * Math.sin(dLon/2)**2;
+        distance = Math.round(6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)));
+        inside = distance <= Number(exam.location_radius_m || 200) + Number(cnExamLocation.accuracy_m || 0);
+    }
     return {
         location_status: cnExamLocation.status,
         latitude: cnExamLocation.latitude,
@@ -6358,7 +6371,12 @@ function cnExamLocationMetadata() {
         accuracy_m: cnExamLocation.accuracy_m,
         location_captured_at: cnExamLocation.captured_at,
         location_address: cnExamLocation.address,
-        location_source: 'browser_geolocation'
+        location_source: 'browser_geolocation',
+        exam_location_mode: fixed ? 'fixed' : 'flexible',
+        exam_location_label: exam.location_label || null,
+        exam_location_radius_m: fixed ? Number(exam.location_radius_m || 200) : null,
+        distance_from_exam_location_m: distance,
+        within_exam_location_radius: inside
     };
 }
 
