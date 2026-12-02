@@ -8590,7 +8590,11 @@ window.publishApprovedAssessment = async function(examId) {
         const intakeMonth = document.getElementById('examIntakeMonth');
         if (!program || !intake) return;
         program.innerHTML = '<option value="">Loading programmes…</option>';
-        intake.innerHTML = '<option value="">Loading intakes…</option>';
+        [intake, block, intakeMonth, document.getElementById('examCourse'), document.getElementById('examCourseOther')].filter(Boolean).forEach(node => { node.disabled = true; });
+        intake.innerHTML = '<option value="">Select programme first</option>';
+        if (block) block.innerHTML = '<option value="">Select programme first</option>';
+        const courseSelect = document.getElementById('examCourse');
+        if (courseSelect) courseSelect.innerHTML = '<option value="">Select programme first</option>';
         try {
             const auth = await sb.auth.getUser();
             const user = auth.data?.user;
@@ -8629,6 +8633,14 @@ window.publishApprovedAssessment = async function(examId) {
                 program.insertAdjacentHTML('beforeend','<option value="' + escapeAdminHtml(selectedProgram) + '">' + escapeAdminHtml(selectedProgram) + '</option>');
             }
             program.value = selectedProgram || '';
+            const hasProgram = Boolean(program.value);
+            [intake, block, intakeMonth, courseSelect, document.getElementById('examCourseOther')].filter(Boolean).forEach(node => { node.disabled = !hasProgram; });
+            if (!hasProgram) {
+                intake.innerHTML = '<option value="">Select programme first</option>';
+                if (block) block.innerHTML = '<option value="">Select programme first</option>';
+                if (courseSelect) courseSelect.innerHTML = '<option value="">Select programme first</option>';
+                return;
+            }
 
             const selectedProgramRow = catalogPrograms.find(x => String(x.program_code) === String(program.value));
             let intakeRows = [];
