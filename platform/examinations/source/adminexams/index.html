@@ -545,6 +545,41 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
 }
 </style>
 
+
+<style id="campus-nexus-exam-management-button-polish">
+#exams>.exam-management-hero{position:relative;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;padding:24px 26px!important;border-radius:20px!important;background:linear-gradient(120deg,#102f50 0%,#124d70 58%,#153b65 100%)!important;box-shadow:0 12px 30px rgba(16,47,80,.18)!important}
+#exams>.exam-management-hero>div:first-child h2{font-size:clamp(22px,3vw,30px);letter-spacing:-.035em}
+#exams>.exam-management-hero>div:last-child{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+#exams .exam-status-toggle{gap:4px!important;padding:5px!important;border:1px solid rgba(255,255,255,.12);border-radius:12px!important;background:rgba(255,255,255,.13)!important}
+#exams .exam-status-toggle .status-toggle-btn{min-height:42px;padding:9px 16px!important;border-radius:9px!important;font-size:13px!important;transition:background .18s ease,color .18s ease,transform .18s ease}
+#exams .exam-status-toggle .status-toggle-btn.active{background:#fbbf24!important;color:#18334e!important;box-shadow:0 3px 8px rgba(0,0,0,.12)}
+#exams .exam-management-hero .cn-exam-primary-btn,#exams .exam-management-hero .cn-exam-attendance-btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:46px;padding:11px 18px!important;border:1px solid transparent!important;border-radius:12px!important;font-size:14px!important;font-weight:800!important;white-space:nowrap;box-shadow:0 6px 15px rgba(0,0,0,.13);transition:transform .18s ease,box-shadow .18s ease,filter .18s ease}
+#exams .exam-management-hero .cn-exam-primary-btn{background:linear-gradient(120deg,#ffc52f,#f5a900)!important;color:#18334e!important}
+#exams .exam-management-hero .cn-exam-attendance-btn{background:linear-gradient(120deg,#13a88b,#087e78)!important;color:#fff!important}
+#exams .exam-management-hero button:hover{transform:translateY(-2px);box-shadow:0 10px 20px rgba(0,0,0,.18);filter:brightness(1.04)}
+#exams .exam-management-hero button:focus-visible,#exams .cn-exam-row-actions button:focus-visible{outline:3px solid #fbbf24;outline-offset:3px}
+#exams .cn-exam-row-actions{display:grid;grid-template-columns:repeat(2,minmax(68px,1fr));gap:7px;min-width:158px;max-width:190px;margin:auto}
+#exams .cn-exam-row-actions .action-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:36px;margin:0!important;padding:7px 9px!important;border:0!important;border-radius:10px!important;font:700 11px/1 Inter,system-ui,sans-serif!important;box-shadow:0 2px 6px rgba(15,23,42,.10);transition:transform .16s ease,filter .16s ease,box-shadow .16s ease}
+#exams .cn-exam-row-actions .action-btn i{font-size:12px}
+#exams .cn-exam-row-actions .action-btn span{display:inline}
+#exams .cn-exam-row-actions .action-btn:hover{transform:translateY(-1px);filter:brightness(.96);box-shadow:0 4px 10px rgba(15,23,42,.14)}
+#exams .cn-exam-row-actions .btn-edit{background:#fff3cd!important;color:#8a5100!important}
+#exams .cn-exam-row-actions .btn-assign{background:#d9f8ec!important;color:#086447!important}
+#exams .cn-exam-row-actions .btn-reset{background:#eee7ff!important;color:#5b35a3!important}
+#exams .cn-exam-row-actions .btn-delete{background:#ffe2e2!important;color:#a32020!important}
+#exams #examsTable th:last-child,#exams #examsTable td:last-child{min-width:185px;text-align:center}
+#exams #examsTable td{vertical-align:middle}
+@media(max-width:760px){
+ #exams>.exam-management-hero{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:16px!important;padding:19px!important;margin-bottom:16px!important}
+ #exams>.exam-management-hero>div:last-child{display:grid!important;grid-template-columns:minmax(0,1fr)!important;justify-content:stretch;width:100%}
+ #exams .exam-status-toggle{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;box-sizing:border-box}
+ #exams .exam-status-toggle .status-toggle-btn{padding:9px 6px!important;min-width:0;font-size:12px!important}
+ #exams .exam-management-hero .cn-exam-primary-btn,#exams .exam-management-hero .cn-exam-attendance-btn{width:100%;box-sizing:border-box;min-height:48px}
+ #exams .cn-exam-row-actions{grid-template-columns:repeat(2,minmax(0,1fr));min-width:144px;gap:6px}
+ #exams .cn-exam-row-actions .action-btn{min-height:38px;font-size:10px!important}
+ #exams #examsTable{min-width:1120px}
+}
+</style>
 </head>
 <body>
 
@@ -920,7 +955,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
         <!-- TAB: EXAM MANAGEMENT                                          -->
         <!-- ============================================================ -->
         <section id="exams" class="tab-content" style="display:none;">
-            <div style="background: linear-gradient(135deg, #1e3a5f, #0A3D62); border-radius: 16px; padding: 20px 25px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; box-shadow: 0 4px 20px rgba(10,61,98,0.3);">
+            <div class="exam-management-hero" style="background: linear-gradient(135deg, #1e3a5f, #0A3D62); border-radius: 16px; padding: 20px 25px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; box-shadow: 0 4px 20px rgba(10,61,98,0.3);">
                 <div>
                     <h2 style="color: white; margin: 0; font-weight: 700; display: flex; align-items: center; gap: 12px;">
                         <i class="fas fa-file-alt" style="color: #FDB913;"></i> Exam Management
@@ -935,10 +970,10 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
                         <button class="status-toggle-btn" onclick="filterExamsByStatus('active', this)" style="padding: 6px 14px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 12px; background: transparent; color: rgba(255,255,255,0.7);">Active</button>
                         <button class="status-toggle-btn" onclick="filterExamsByStatus('completed', this)" style="padding: 6px 14px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 12px; background: transparent; color: rgba(255,255,255,0.7);">Completed</button>
                     </div>
-                    <button onclick="openCreateExamModal()" style="background: #FDB913; color: #0A3D62; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: 600; border: none;">
+                    <button class="cn-exam-primary-btn" onclick="openCreateExamModal()" style="background: #FDB913; color: #0A3D62; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: 600; border: none;">
                         <i class="fas fa-plus-circle"></i> Create Exam
                     </button>
-                    <button type="button" onclick="window.AdminAttendanceSessions?.open()" style="background:#0f766e;color:#fff;padding:10px 18px;border-radius:8px;cursor:pointer;font-weight:700;border:none;box-shadow:0 4px 12px rgba(15,118,110,.22)">
+                    <button type="button" class="cn-exam-attendance-btn" onclick="window.AdminAttendanceSessions?.open()" style="background:#0f766e;color:#fff;padding:10px 18px;border-radius:8px;cursor:pointer;font-weight:700;border:none;box-shadow:0 4px 12px rgba(15,118,110,.22)">
                         <i class="fas fa-clipboard-check"></i> Manage Attendance
                     </button>
                 </div>
