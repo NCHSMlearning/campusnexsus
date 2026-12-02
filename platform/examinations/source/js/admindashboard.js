@@ -8902,8 +8902,8 @@ window.publishApprovedAssessment = async function(examId) {
             const courseSelect = document.getElementById('examCourse');
             const selectedCourseOption = courseSelect?.selectedOptions?.[0] || null;
             const courseText = document.getElementById('examCourseOther').value.trim() ||
-                selectedCourseOption?.dataset.name || selectedCourseOption?.textContent?.trim() || courseSelect?.value?.trim() || '';
-            const courseCode = selectedCourseOption?.dataset.code || courseSelect?.value?.trim() || null;
+                (courseSelect?.value ? (selectedCourseOption?.dataset.name || selectedCourseOption?.textContent?.trim() || courseSelect.value.trim()) : '');
+            const courseCode = courseSelect?.value?.trim() || null;
             const onlineLink = document.getElementById('examLink').value.trim() || null;
             const fee = Number(document.getElementById('examMinFee').value || 0);
             if (!title || !type || !program || !intake || !block || !examDate || !startTime) {
