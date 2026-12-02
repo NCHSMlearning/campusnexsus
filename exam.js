@@ -86,7 +86,6 @@ const AppState = {
     isCameraTesting: false,
     timerWarningShown: false,
     fullscreenWarningActive: false,
-    attendanceRecorded: false,
     blurCount: 0,
     tabSwitchCount: 0,
     visibilityLossActive: false,
@@ -229,8 +228,6 @@ function initDomRefs() {
     DOM.reviewModeToggle = document.getElementById('review-mode-toggle');
     DOM.questionStatusTable = document.getElementById('question-status-table');
     
-    // Attendance
-    DOM.attendanceModal = document.getElementById('attendance-required-modal');
     DOM.timerProgressBar = document.getElementById('timerProgressBar');
 }
 
@@ -1910,13 +1907,6 @@ window.startExam = async function() {
         return;
     }
 
-    try {
-        await markExamAttendance('in_progress');
-        AppState.attendanceRecorded = true;
-    } catch (e) {
-        console.warn('Could not mark attendance:', e);
-    }
-
     if (AppState.isRetake) {
         console.log(`🔄 STARTING ADMIN-AUTHORIZED CONTINUATION OF ATTEMPT #${AppState.attemptNumber}`);
         showToast(`🔄 Exam reset authorized. Same Attempt #${AppState.attemptNumber} resumed with a full ${AppState.duration || 30}-minute timer.`, 'info', 5000);
@@ -3438,8 +3428,6 @@ function showCustomConfirm(message, title, isWarning, onConfirm, onCancel) {
 }
 
 function proceedWithSubmission() {
-    // GPS / physical attendance is not a prerequisite for submitting an exam.
-    // Keep attendance reporting separate from the examination submission flow.
     saveCurrentAnswer();
     syncPendingAnswers();
     executeSubmissionWithLoading();
@@ -4655,100 +4643,6 @@ async function sendHeartbeat() {
             timestamp: new Date().toISOString()
         });
     } catch (e) {}
-}
-
-// ============================================================
-// ATTENDANCE FUNCTIONS
-// ============================================================
-async function checkAttendanceBeforeSubmit() {
-    try {
-        const { data: attendance, error } = await sb
-            .from('exam_attendance')
-            .select('*')
-            .eq('student_id', AppState.studentId)
-            .eq('exam_id', parseInt(AppState.examId))
-            .eq('date', new Date().toDateString())
-            .single();
-
-        if (error) return { signedIn: false, record: null };
-        return { 
-            signedIn: attendance.status === 'signed_in' || attendance.status === 'present' || attendance.status === 'in_progress' || attendance.status === 'completed', 
-            record: attendance 
-        };
-    } catch (e) {
-        console.warn('Error checking attendance:', e);
-        return { signedIn: false, record: null };
-    }
-}
-
-async function markExamAttendance(status) {
-    try {
-        const today = new Date().toDateString();
-        
-        const { data: existing, error: checkError } = await sb
-            .from('exam_attendance')
-            .select('*')
-            .eq('student_id', AppState.studentId)
-            .eq('exam_id', parseInt(AppState.examId))
-            .eq('date', today)
-            .single();
-
-        const studentName = AppState.studentProfile ? AppState.studentProfile.full_name || 'Unknown' : 'Unknown';
-        const studentReg = AppState.studentProfile ? AppState.studentProfile.student_id || 'N/A' : 'N/A';
-
-        if (existing) {
-            const { error: updateError } = await sb
-                .from('exam_attendance')
-                .update({
-                    status: status,
-                    submission_time: status === 'completed' ? new Date().toISOString() : existing.submission_time,
-                    updated_at: new Date().toISOString()
-                })
-                .eq('id', existing.id);
-
-            if (updateError) throw updateError;
-            return existing.id;
-        } else {
-            const { data: newRecord, error: insertError } = await sb
-                .from('exam_attendance')
-                .insert({
-                    student_id: AppState.studentId,
-                    exam_id: parseInt(AppState.examId),
-                    student_name: studentName,
-                    student_reg_number: studentReg,
-                    status: status,
-                    date: today,
-                    sign_in_time: new Date().toISOString(),
-                    submission_time: status === 'completed' ? new Date().toISOString() : null
-                })
-                .select()
-                .single();
-
-            if (insertError) throw insertError;
-            return newRecord.id;
-        }
-    } catch (e) {
-        console.error('Error marking attendance:', e);
-        throw e;
-    }
-}
-
-async function verifySignInAttendance() {
-    // Retained as a compatibility shim for older callers. Attendance must
-    // never block starting, continuing, or submitting an examination.
-    return true;
-}
-
-function showAttendanceRequiredModal() {
-    if (DOM.attendanceModal) {
-        DOM.attendanceModal.style.display = 'flex';
-    }
-}
-
-function closeAttendanceModal() {
-    if (DOM.attendanceModal) {
-        DOM.attendanceModal.style.display = 'none';
-    }
 }
 
 // ============================================================
@@ -6117,7 +6011,6 @@ window.toggleFlagQuestion = toggleFlagQuestion;
 
 // Overlays & Modals
 window.returnToExam = returnToExam;
-window.closeAttendanceModal = closeAttendanceModal;
 
 // Lobby Functions
 window.startExam = startExam;
@@ -6168,7 +6061,6 @@ console.log('✅ All functions exposed to window!');
 console.log('📋 Available functions:');
 console.log('   renderQuestion, prevQuestion, nextQuestion, submitExam');
 console.log('   toggleReviewMode, toggleFlagQuestion, returnToExam');
-console.log('   closeAttendanceModal, retryCameraDuringExam, goToStep');
 console.log('   toggleTermsAgreed, testCamera, startExam, showToast');
 
 // ============================================================
