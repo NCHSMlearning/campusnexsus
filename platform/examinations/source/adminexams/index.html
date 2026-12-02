@@ -725,6 +725,13 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
 #examModal #examForm .cn-admin-exam-grid select:disabled,#examModal #examForm .cn-admin-exam-grid input:disabled{background:#f1f5f9;color:#94a3b8;cursor:not-allowed}
 @media(max-width:640px){#examModal #examForm .cn-admin-exam-section{padding:13px}#examModal #examForm .cn-admin-exam-grid{grid-template-columns:minmax(0,1fr);gap:12px}}
 </style>
+<style id="campus-nexus-admin-exam-cohort-preview">
+#examModal #examForm .cn-admin-exam-target-preview{display:flex;align-items:center;gap:12px;margin-top:14px;padding:13px 15px;border:1px solid #dbe7f3;border-radius:12px;background:#f5f9fd;color:#173653}
+#examModal #examForm .cn-admin-exam-target-icon{display:grid;place-items:center;width:38px;height:38px;flex:0 0 38px;border-radius:10px;background:#e4eff9;color:#0a3d62}
+#examModal #examForm .cn-admin-exam-target-preview strong{font-size:12px;font-weight:800}
+#examModal #examForm .cn-admin-exam-target-preview p{margin:3px 0 0;color:#64748b;font-size:11px;line-height:1.45}
+#examModal #examForm .cn-admin-exam-target-count{margin-left:auto;min-width:42px;text-align:center;font-size:22px;font-weight:850;color:#0a3d62}
+</style>
 </head>
 <body>
 
@@ -2339,11 +2346,16 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
 <p class="cn-admin-exam-help">Choose the programme and academic group that this assessment is intended for.</p>
 <div class="cn-admin-exam-grid">
 <label>Programme *<select id="examProgram" required><option value="">Loading programmes…</option></select></label>
-<label>Academic block / semester *<select id="examBlock" required disabled><option value="">Select programme first</option></select></label>
 <label>Intake year *<select id="examIntakeYear" required disabled><option value="">Select programme first</option></select></label>
 <label>Intake month<select id="examIntakeMonth" disabled><option value="">All months / not specified</option><option>January</option><option>February</option><option>March</option><option>April</option><option>May</option><option>June</option><option>July</option><option>August</option><option>September</option><option>October</option><option>November</option><option>December</option></select></label>
-<label>Course catalogue<select id="examCourse" disabled><option value="">Select programme first</option></select></label>
-<label>Course / subject<input type="text" id="examCourseOther" placeholder="Select a course above or enter a subject" disabled></label>
+<label>Academic block / semester *<select id="examBlock" required disabled><option value="">Select programme first</option></select></label>
+<label>Course / unit catalogue<select id="examCourse" disabled><option value="">Select programme first</option></select></label>
+<label>Course / subject<input type="text" id="examCourseOther" placeholder="Automatically filled from selected unit; or enter manually" disabled></label>
+</div>
+<div id="adminExamTargetPreview" class="cn-admin-exam-target-preview" aria-live="polite">
+  <div class="cn-admin-exam-target-icon"><i class="fas fa-users"></i></div>
+  <div><strong>Target students</strong><p id="adminExamTargetText">Select a programme, intake and academic level to preview the student group.</p></div>
+  <div class="cn-admin-exam-target-count" id="adminExamTargetCount">—</div>
 </div>
 </div>
 <!-- STEP 2: ASSESSMENT DETAILS -->
