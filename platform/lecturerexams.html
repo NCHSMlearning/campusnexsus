@@ -3284,9 +3284,23 @@ window.viewLecturerStudentProgress = async function(studentId, studentName, exam
             const { data: exams } = await q;
             if (exams) populateLecturerExamFilter(exams);
             const attSelect = document.getElementById('attendanceExamFilter');
-            if (attSelect && exams) {
-                attSelect.innerHTML = '<option value="">All Exams</option>' +
-                    exams.map(e => `<option value="${e.id}">${e.exam_name}</option>`).join('');
+            if (attSelect && lecturerInstitutionId) {
+                const { data: attendanceExams, error: attendanceExamError } = await sb
+                    .from('exams')
+                    .select('id, exam_name, title')
+                    .eq('institution_id', lecturerInstitutionId)
+                    .order('id', { ascending: false });
+                if (attendanceExamError) {
+                    console.warn('Could not populate institution-wide attendance exam filter:', attendanceExamError.message);
+                } else {
+                    attSelect.innerHTML = '<option value="">All examinations (KRCHN + DCHN)</option>' +
+                        (attendanceExams || []).map(e => {
+                            const label = e.exam_name || e.title || ('Exam ' + e.id);
+                            return '<option value="' + String(e.id) + '">' +
+                                String(label).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])) +
+                                '</option>';
+                        }).join('');
+                }
             }
         }, 500);
 
