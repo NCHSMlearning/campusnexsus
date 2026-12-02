@@ -56,3 +56,5 @@
     observer.observe(document.documentElement, { childList: true, subtree: true });
   }
 })();
+
+// Build marker: 2026-12-02 global clean URL rollout.
