@@ -1,6 +1,6 @@
  (function(){
 'use strict';
-const state={client:null,user:null,profile:null,exams:[],announcements:[],history:[],examResults:{},resultRealtimeChannel:null,dashboardStats:null,marks:[],supportTickets:[],academicSummary:null,academicStructure:null};
+const state={client:null,user:null,profile:null,exams:[],announcements:[],history:[],examResults:{},resultRealtimeChannel:null,dashboardStats:null,marks:[],supportTickets:[],studentNotifications:[],academicSummary:null,academicStructure:null};
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const val=(...xs)=>xs.find(x=>x!==undefined&&x!==null&&String(x).trim()!=='');
@@ -12,11 +12,11 @@ function withTimeout(task,ms,message){let timer;const work=Promise.resolve().the
 // Reuse the persistent Supabase client, never the CDN namespace.
 const client=()=>[window.examSupabase,window.sb,window.supabaseClient,window.db?.supabase].find(c=>c&&typeof c.from==='function'&&typeof c.auth?.getSession==='function')||null;
 function activateModule(id,updateHash=true){
- const allowed=['dashboard','examinations','timetable','announcements','exam-history','exam-support','profile'];
+ const allowed=['dashboard','examinations','timetable','announcements','exam-history','exam-support','notifications','documents','exam-security','profile'];
  const active=allowed.includes(id)?id:'examinations';
  document.querySelectorAll('.module-view').forEach(section=>{const on=section.id===active;section.classList.toggle('active',on);section.hidden=!on;});
 document.querySelectorAll('.exam-nav a[data-module]').forEach(link=>{const on=link.dataset.module===active;link.classList.toggle('active',on);if(on)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');});
- const labels={dashboard:'Student Dashboard',examinations:'Examination Centre',timetable:'Examination Timetable',announcements:'Institution Announcements','exam-history':'Examination History','exam-support':'Examination Support',profile:'My Student Profile'};
+ const labels={dashboard:'Student Dashboard',examinations:'Examination Centre',timetable:'Examination Timetable',announcements:'Institution Announcements','exam-history':'Examination History','exam-support':'Examination Support',notifications:'Notifications',documents:'Examination Documents','exam-security':'Exam Security & Device',profile:'My Student Profile'};
  const heading=document.querySelector('.header-left>div>b');if(heading)heading.textContent=labels[active];
  const hero=document.querySelector('.hero');if(hero)hero.hidden=true;
  if(updateHash&&location.hash!=='#'+active)history.replaceState(null,'','#'+active);
@@ -457,6 +457,45 @@ async function loadHistory(){
  panel.innerHTML=state.history.length?'<div class="portal-list">'+state.history.map(a=>{const e=state.exams.find(x=>String(x.id)===String(a.exam_id));return '<article class="portal-list-item"><div class="portal-list-icon"><i class="fa-solid fa-file-circle-check"></i></div><div class="portal-list-copy"><b>'+esc(val(e?.title,e?.exam_name,'Examination'))+'</b><small>Attempt '+esc(a.attempt_number)+' · '+esc(a.submitted_at?'Submitted':'In progress')+'</small></div><div class="portal-list-date">'+esc(a.submitted_at?new Date(a.submitted_at).toLocaleString('en-KE',{dateStyle:'medium',timeStyle:'short'}):a.started_at?new Date(a.started_at).toLocaleString('en-KE',{dateStyle:'medium',timeStyle:'short'}):'')+'</div></article>'}).join('')+'</div>':'<div class="empty-state"><i class="fa-regular fa-folder-open"></i><p>You have no examination attempts yet.</p></div>';
 }
 
+
+async function loadStudentNotifications(){
+ const panel=$('notifications-panel');if(!panel)return;
+ panel.innerHTML='<div class="loading-state"><span class="spinner"></span><p>Loading notifications…</p></div>';
+ const {data,error}=await state.client.from('notifications').select('id,title,message,subject,message_type,message_content,is_read,read_at,created_at').eq('user_id',state.user.id).order('created_at',{ascending:false}).limit(50);
+ if(error)throw error;
+ state.studentNotifications=data||[];
+ const unread=state.studentNotifications.filter(n=>!n.is_read).length,badge=$('notification-count');
+ if(badge){badge.textContent=String(unread);badge.hidden=!unread;}
+ panel.innerHTML=state.studentNotifications.length?'<div class="portal-list">'+state.studentNotifications.map(n=>'<article class="portal-list-item student-notification '+(n.is_read?'is-read':'is-unread')+'"><div class="portal-list-icon"><i class="fa-solid '+(n.is_read?'fa-envelope-open':'fa-bell')+'"></i></div><div class="portal-list-copy"><b>'+esc(val(n.title,n.subject,'Campus Nexus notification'))+'</b><p>'+esc(val(n.message,n.message_content,'There is an update on your account.'))+'</p><small>'+esc(n.created_at?new Date(n.created_at).toLocaleString('en-KE',{dateStyle:'medium',timeStyle:'short',timeZone:'Africa/Nairobi'}):'')+'</small></div>'+(n.is_read?'':'<button class="notification-read-btn" type="button" data-notification-read="'+esc(n.id)+'">Mark read</button>')+'</article>').join('')+'</div>':'<div class="empty-state"><i class="fa-regular fa-bell-slash"></i><p>You have no notifications yet.</p></div>';
+}
+async function markStudentNotificationRead(id){
+ const {error}=await state.client.from('notifications').update({is_read:true,read_at:new Date().toISOString()}).eq('id',id).eq('user_id',state.user.id);
+ if(error)throw error;
+ await loadStudentNotifications();
+}
+async function loadStudentDocuments(){
+ const panel=$('documents-panel');if(!panel)return;
+ panel.innerHTML='<div class="loading-state"><span class="spinner"></span><p>Loading approved documents…</p></div>';
+ const p=state.profile||{};
+ const {data,error}=await state.client.from('drms_documents').select('id,title,category,description,file_name,file_url,file_path,document_type,program,block,unit_name,unit_code,academic_year,term,status,created_at,approved_at,owner_id,student_id').eq('status','approved').order('created_at',{ascending:false}).limit(100);
+ if(error)throw error;
+ const docs=(data||[]).filter(d=>{
+  const own=String(d.owner_id||'')===String(state.user.id)||String(d.student_id||'')===String(state.user.id)||String(d.student_id||'')===String(val(p.admission_number,p.student_id,p.reg_no,''));
+  const program=!d.program||['all','general'].includes(norm(d.program))||norm(d.program)===norm(val(p.program,p.program_name,p.program_type,''));
+  const block=!d.block||['all','general'].includes(norm(d.block))||norm(d.block)===norm(studentBlock(p));
+  return own||(!d.student_id&&!d.owner_id&&program&&block);
+ });
+ panel.innerHTML=docs.length?'<div class="portal-list">'+docs.map(d=>'<article class="portal-list-item"><div class="portal-list-icon"><i class="fa-solid fa-file-pdf"></i></div><div class="portal-list-copy"><b>'+esc(val(d.title,d.file_name,'Academic document'))+'</b><small>'+esc(val(d.document_type,d.category,'Document'))+' · '+esc([d.unit_code,d.unit_name,d.block,d.academic_year].filter(Boolean).join(' · '))+'</small><p>'+esc(d.description||'Approved document shared by your institution.')+'</p></div>'+(d.file_url?'<a class="document-open-link" href="'+esc(d.file_url)+'" target="_blank" rel="noopener">Open <i class="fa-solid fa-arrow-up-right-from-square"></i></a>':'<span class="status upcoming">File unavailable</span>')+'</article>').join('')+'</div>':'<div class="empty-state"><i class="fa-regular fa-folder-open"></i><p>No approved examination documents are currently available for your account.</p></div>';
+}
+async function loadStudentExamSecurity(){
+ const panel=$('security-panel');if(!panel)return;
+ panel.innerHTML='<div class="loading-state"><span class="spinner"></span><p>Checking registered devices…</p></div>';
+ const {data,error}=await state.client.from('device_registrations').select('id,device_name,device_details,first_registered,last_used,last_seen_at,total_checkins,is_active,approval_status,approved_at,revoked_at,app_version,platform,registration_source').eq('student_id',state.user.id).eq('institution_id',state.profile?.institution_id).order('last_used',{ascending:false}).limit(10);
+ if(error)throw error;
+ const rows=data||[];
+ panel.innerHTML=rows.length?'<div class="portal-list">'+rows.map(d=>{const status=norm(d.approval_status||'pending'),label=status==='approved'&&d.is_active?'Approved and active':status==='revoked'||!d.is_active?'Revoked / inactive':status.charAt(0).toUpperCase()+status.slice(1);return '<article class="portal-list-item"><div class="portal-list-icon"><i class="fa-solid '+(/android/i.test(d.platform||'')?'fa-mobile-screen':'fa-laptop')+'"></i></div><div class="portal-list-copy"><b>'+esc(val(d.device_name,d.device_details?.device_name,d.platform,'Registered device'))+'</b><small>'+esc(val(d.platform,'Platform not reported'))+' · '+esc(val(d.app_version,'Version not reported'))+' · '+Number(d.total_checkins||0)+' check-ins</small><p>Last used: '+esc(d.last_seen_at||d.last_used?new Date(d.last_seen_at||d.last_used).toLocaleString('en-KE',{dateStyle:'medium',timeStyle:'short',timeZone:'Africa/Nairobi'}):'Not recorded')+'</p></div><span class="status '+(status==='approved'&&d.is_active?'open':status==='rejected'||status==='revoked'?'completed':'upcoming')+'">'+esc(label)+'</span></article>';}).join('')+'</div>':'<div class="empty-state"><i class="fa-solid fa-shield-halved"></i><p>No secure examination device is registered to this account yet. If your institution requires CN-SEB registration, follow the registration instructions provided by your administrator.</p></div>';
+}
+
 async function loadSupportTickets(){
  const panel=$('support-ticket-list');if(!panel)return;
  panel.innerHTML='<div class="loading-state"><span class="spinner"></span><p>Loading your support requests…</p></div>';
@@ -595,6 +634,9 @@ async function init(){
  subscribeStudentResultUpdates();
  await withTimeout(()=>loadStudentTimetable(),12000,'Timetable load timed out.').catch(e=>{console.error('Student timetable load failed:',e);$('timetable-panel').innerHTML='<div class="empty-state"><i class="fa-solid fa-triangle-exclamation"></i><p>Your timetable could not be loaded. Please refresh and try again.</p></div>';});renderDashboard();
  loadAnnouncements().catch(e=>{$('announcements-panel').innerHTML='<div class="empty-state"><p>Announcements are temporarily unavailable.</p></div>';console.warn(e)});
+ loadStudentNotifications().catch(e=>{$('notifications-panel').innerHTML='<div class="empty-state"><p>Notifications are temporarily unavailable.</p></div>';console.warn(e)});
+ loadStudentDocuments().catch(e=>{$('documents-panel').innerHTML='<div class="empty-state"><p>Documents are temporarily unavailable.</p></div>';console.warn(e)});
+ loadStudentExamSecurity().catch(e=>{$('security-panel').innerHTML='<div class="empty-state"><p>Device information is temporarily unavailable.</p></div>';console.warn(e)});
  loadHistory().catch(e=>{$('history-panel').innerHTML='<div class="empty-state"><p>Examination history is temporarily unavailable.</p></div>';console.warn(e)});
  loadSupportTickets().catch(e=>{const n=$('support-ticket-list');if(n)n.innerHTML='<div class="empty-state"><p>Your support tickets are temporarily unavailable.</p></div>';console.warn(e)});
 }
@@ -609,6 +651,10 @@ document.querySelectorAll('[data-open-module]').forEach(button=>button.addEventL
 $('refresh-btn').addEventListener('click',()=>loadExams().then(()=>{renderTimetable();return loadStudentTimetable();}).catch(e=>notify(e.message||'Could not refresh examinations.')));
 $('refresh-timetable')?.addEventListener('click',async()=>{const btn=$('refresh-timetable');if(btn)btn.disabled=true;try{await Promise.all([loadStudentTimetable(),loadExams()]);notify('Timetable refreshed.');}catch(e){notify(e.message||'Could not refresh timetable.');}finally{if(btn)btn.disabled=false;}});
 $('refresh-announcements').addEventListener('click',()=>loadAnnouncements().catch(e=>notify(e.message||'Could not load announcements.')));
+ $('refresh-notifications')?.addEventListener('click',()=>loadStudentNotifications().catch(e=>notify(e.message||'Could not load notifications.')));
+ $('notifications-panel')?.addEventListener('click',e=>{const b=e.target.closest('[data-notification-read]');if(b)markStudentNotificationRead(b.dataset.notificationRead).catch(err=>notify(err.message||'Could not update notification.'));});
+ $('refresh-documents')?.addEventListener('click',()=>loadStudentDocuments().catch(e=>notify(e.message||'Could not load documents.')));
+ $('refresh-security')?.addEventListener('click',()=>loadStudentExamSecurity().catch(e=>notify(e.message||'Could not load device status.')));
 $('refresh-history').addEventListener('click',()=>loadHistory().catch(e=>notify(e.message||'Could not load examination history.')));
  $('refresh-tickets')?.addEventListener('click',()=>loadSupportTickets().catch(e=>notify(e.message||'Could not load support tickets.')));
  $('profile-refresh')?.addEventListener('click',async()=>{const btn=$('profile-refresh');try{if(btn)btn.disabled=true;const query=state.client.from('consolidated_user_profiles_table').select('*').eq('user_id',state.user.id);if(state.profile?.institution_id)query.eq('institution_id',state.profile.institution_id);const {data,error}=await query.maybeSingle();if(error)throw error;if(!data)throw new Error('Your student profile record was not found for this institution.');state.profile=data;try{if(window.CampusAcademicStructure&&data.institution_id)state.academicStructure=await window.CampusAcademicStructure.resolve(state.client,data.institution_id,val(data.program,data.program_name,data.program_type));}catch(e){console.warn('Academic period refresh failed:',e.message);}await renderStudentProfile();notify('Profile refreshed from your institution record.');}catch(e){notify(e.message||'Could not refresh your profile.');}finally{if(btn)btn.disabled=false;}});
