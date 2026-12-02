@@ -9618,108 +9618,118 @@ document.addEventListener('DOMContentLoaded', async function() {
 // ============================================
 // Load attendance sheet - WITH EXAM NAMES
 async function loadAttendanceSheet() {
-    const examId = document.getElementById('attendanceExamFilter')?.value;
-    const date = document.getElementById('attendanceDateFilter')?.value;
-    const status = document.getElementById('attendanceStatusFilter')?.value;
+    const examId = document.getElementById('attendanceExamFilter')?.value || '';
+    const dateFilter = document.getElementById('attendanceDateFilter')?.value || '';
+    const statusFilter = String(document.getElementById('attendanceStatusFilter')?.value || '').toLowerCase();
     const showOnlyLive = document.getElementById('showOnlyLive')?.checked || false;
-
     const loadingDiv = document.getElementById('attendanceLoading');
     const table = document.getElementById('attendanceTable');
     const summaryBar = document.getElementById('attendanceSummaryBar');
-
-    if (loadingDiv) {
-        loadingDiv.style.display = 'block';
-        loadingDiv.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Loading attendance data...';
-    }
-    if (table) table.style.display = 'none';
-    if (summaryBar) summaryBar.style.display = 'none';
+    if (loadingDiv) { loadingDiv.style.display='block'; loadingDiv.innerHTML='<i class="fas fa-spinner fa-spin"></i> Loading exam attempts and attendance…'; }
+    if (table) table.style.display='none';
+    if (summaryBar) summaryBar.style.display='none';
 
     try {
-        // Build the query
-        let query = sb.from('exam_attendance').select('*');
-        
-        if (examId) {
-            query = query.eq('exam_id', parseInt(examId));
-        }
-        if (date) {
-            const dateObj = new Date(date);
-            const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-            const formattedDate = `${days[dateObj.getDay()]} ${months[dateObj.getMonth()]} ${dateObj.getDate()} ${dateObj.getFullYear()}`;
-            query = query.eq('date', formattedDate);
-        }
-        if (status) {
-            query = query.eq('status', status);
+        // RLS and the institution's exam visibility policies remain the source of tenant scope.
+        // Never retry with an unfiltered query: that would bypass the selected filters.
+        let examQuery = sb.from('exams').select('id,exam_name,title,total_marks,target_program,institution_id').order('id',{ascending:false});
+        if (examId) examQuery = examQuery.eq('id',Number(examId));
+        const {data: exams,error: examError} = await examQuery;
+        if (examError) throw examError;
+        const examRows = exams || [];
+        const examIds = examRows.map(e=>Number(e.id)).filter(Number.isFinite);
+        if (!examIds.length) {
+            attendanceData=[]; renderAttendanceTable([]); updateAttendanceStats([]); updateAttendanceSummary([]);
+            const badge=document.getElementById('attendanceBadge'); if(badge)badge.textContent='0';
+            if(loadingDiv)loadingDiv.style.display='none';
+            return;
         }
 
-        const { data, error } = await query.order('created_at', { ascending: false });
-
-        if (error) throw error;
-
-        let attendanceRecords = data || [];
-
-        // If no records with filters, get all records
-        if (attendanceRecords.length === 0 && (examId || date || status)) {
-            const { data: allData } = await sb
-                .from('exam_attendance')
-                .select('*')
-                .order('created_at', { ascending: false });
-            attendanceRecords = allData || [];
+        const [attemptResult,legacyResult] = await Promise.all([
+            sb.from('exam_attempts')
+              .select('id,student_id,exam_id,attempt_number,status,started_at,submitted_at,updated_at,last_seen_at,duration_seconds,last_event_type,institution_id')
+              .in('exam_id',examIds).order('attempt_number',{ascending:false}).limit(5000),
+            sb.from('exam_attendance')
+              .select('id,student_id,exam_id,student_name,student_reg_number,status,date,sign_in_time,submission_time,institution_id,attempt_id,started_at,last_seen_at,duration_seconds,updated_at')
+              .in('exam_id',examIds).limit(5000)
+        ]);
+        if(attemptResult.error) throw attemptResult.error;
+        if(legacyResult.error) throw legacyResult.error;
+        const attempts=attemptResult.data||[], legacy=legacyResult.data||[];
+        const ids=[...new Set([...attempts.map(a=>String(a.student_id)),...legacy.map(a=>String(a.student_id))].filter(Boolean))];
+        let profiles=[];
+        if(ids.length){
+            const pr=await sb.from('consolidated_user_profiles_table')
+              .select('user_id,full_name,student_id,email,program,institution_id').in('user_id',ids);
+            if(pr.error) throw pr.error;
+            profiles=pr.data||[];
         }
+        const profileMap=new Map(profiles.map(p=>[String(p.user_id),p]));
+        const examMap=new Map(examRows.map(e=>[String(e.id),e]));
+        const legacyByAttempt=new Map(),legacyByStudentExam=new Map();
+        legacy.forEach(row=>{
+            if(row.attempt_id) legacyByAttempt.set(String(row.attempt_id),row);
+            const key=String(row.student_id)+'__'+String(row.exam_id);
+            const prev=legacyByStudentExam.get(key);
+            if(!prev||new Date(row.sign_in_time||0)>new Date(prev.sign_in_time||0))legacyByStudentExam.set(key,row);
+        });
 
-        // ✅ FIX: Get exam names from the exams table
-        if (attendanceRecords.length > 0) {
-            const examIds = [...new Set(attendanceRecords.map(r => r.exam_id).filter(id => id))];
-            if (examIds.length > 0) {
-                const { data: exams } = await sb
-                    .from('exams')
-                    .select('id, exam_name')
-                    .in('id', examIds);
-                
-                const examMap = {};
-                exams?.forEach(e => { 
-                    examMap[e.id] = e.exam_name || 'Exam ' + e.id; 
-                });
-                
-                // ✅ Add exam_name to each record
-                attendanceRecords = attendanceRecords.map(r => ({
-                    ...r,
-                    exam_name: examMap[r.exam_id] || 'Exam ' + r.exam_id
-                }));
-            }
+        const rows=[];
+        attempts.forEach(a=>{
+            const old=legacyByAttempt.get(String(a.id))||legacyByStudentExam.get(String(a.student_id)+'__'+String(a.exam_id))||null;
+            const profile=profileMap.get(String(a.student_id))||{};
+            const exam=examMap.get(String(a.exam_id))||{};
+            const submitted=!!a.submitted_at||['SUBMITTED','COMPLETED','GRADED'].includes(String(a.status||'').toUpperCase());
+            const status=submitted?'completed':a.started_at?'in_progress':old?.status||'signed_in';
+            const start=a.started_at||old?.started_at||null;
+            const last=a.last_seen_at||a.updated_at||old?.last_seen_at||null;
+            const end=a.submitted_at||old?.submission_time||null;
+            const elapsed=start?(new Date(end||last||Date.now()).getTime()-new Date(start).getTime()):null;
+            const duration=a.duration_seconds!=null?Number(a.duration_seconds):(elapsed==null?null:Math.max(0,Math.floor(elapsed/1000)));
+            rows.push({
+              ...old,student_id:String(a.student_id),exam_id:a.exam_id,
+              student_name:profile.full_name||old?.student_name||'Student',
+              student_reg_number:profile.student_id||old?.student_reg_number||'N/A',
+              program:profile.program||'',exam_name:exam.exam_name||exam.title||'Exam '+a.exam_id,
+              status,sign_in_time:old?.sign_in_time||start,submission_time:end,
+              started_at:start,last_seen_at:last,updated_at:last||old?.updated_at,
+              duration_seconds:duration,attempt_id:a.id,attempt_number:a.attempt_number,
+              attempt_status:a.status,last_event_type:a.last_event_type
+            });
+        });
+        // Retain legacy check-ins that do not yet have an exam_attempt row.
+        legacy.forEach(row=>{
+            if(row.attempt_id&&attempts.some(a=>String(a.id)===String(row.attempt_id)))return;
+            if(attempts.some(a=>String(a.student_id)===String(row.student_id)&&String(a.exam_id)===String(row.exam_id)))return;
+            const exam=examMap.get(String(row.exam_id))||{},profile=profileMap.get(String(row.student_id))||{};
+            rows.push({...row,student_name:profile.full_name||row.student_name||'Student',
+              student_reg_number:profile.student_id||row.student_reg_number||'N/A',
+              program:profile.program||'',exam_name:exam.exam_name||exam.title||'Exam '+row.exam_id,
+              started_at:row.started_at||null,last_seen_at:row.last_seen_at||row.updated_at||null});
+        });
+
+        const kenyaDate=value=>{if(!value)return '';const d=new Date(value);if(Number.isNaN(d.getTime()))return '';return new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Nairobi',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);};
+        let filtered=rows.filter(r=>{
+            const stamp=r.started_at||r.sign_in_time||r.date;
+            if(dateFilter&&kenyaDate(stamp)!==dateFilter)return false;
+            if(statusFilter&&String(r.status||'').toLowerCase()!==statusFilter)return false;
+            return true;
+        });
+        if(showOnlyLive){
+            const cutoff=Date.now()-5*60*1000;
+            filtered=filtered.filter(r=>r.last_seen_at&&new Date(r.last_seen_at).getTime()>=cutoff&&!['completed','absent'].includes(String(r.status).toLowerCase()));
         }
-
-        // Filter for live only if checked
-        if (showOnlyLive && attendanceRecords.length > 0) {
-            const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
-            const { data: liveLogs } = await sb
-                .from('exam_proctoring_logs')
-                .select('student_id, exam_id')
-                .gte('timestamp', fiveMinutesAgo);
-            
-            const liveSet = new Set(liveLogs?.map(l => `${l.student_id}_${l.exam_id}`) || []);
-            attendanceRecords = attendanceRecords.filter(r => liveSet.has(`${r.student_id}_${r.exam_id}`));
-        }
-
-        // Update global and render
-        attendanceData = attendanceRecords;
-        renderAttendanceTable(attendanceData);
-        updateAttendanceStats(attendanceData);
-        updateAttendanceSummary(attendanceData);
-
-        const badge = document.getElementById('attendanceBadge');
-        if (badge) badge.textContent = attendanceData.length;
-
-    } catch (error) {
-        console.error('❌ Error loading attendance:', error);
-        showToast('Error loading attendance data', 'error');
-        if (loadingDiv) {
-            loadingDiv.innerHTML = '❌ Error loading attendance data';
-            loadingDiv.style.color = '#DC2626';
-        }
+        filtered.sort((a,b)=>new Date(b.started_at||b.sign_in_time||b.last_seen_at||0)-new Date(a.started_at||a.sign_in_time||a.last_seen_at||0));
+        attendanceData=filtered;
+        renderAttendanceTable(attendanceData); updateAttendanceStats(attendanceData); updateAttendanceSummary(attendanceData);
+        const badge=document.getElementById('attendanceBadge');if(badge)badge.textContent=String(attendanceData.length);
+    } catch(error) {
+        console.error('❌ Error loading exam attendance:',error);
+        if(loadingDiv){loadingDiv.innerHTML='❌ Unable to load exam attendance: '+escapeAdminHtml(error.message||String(error));loadingDiv.style.color='#DC2626';}
+        if(typeof showToast==='function')showToast('Unable to load exam attendance: '+(error.message||error),'error');
+        return;
     }
-
-    if (loadingDiv) loadingDiv.style.display = 'none';
+    if(loadingDiv)loadingDiv.style.display='none';
 }
 
 // Render attendance table - WITH KENYA TIME + RECORDINGS BUTTON
