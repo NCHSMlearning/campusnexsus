@@ -8788,7 +8788,7 @@ window.publishApprovedAssessment = async function(examId) {
             set('examDate', String(exam.exam_date || localDate).slice(0,10));
             set('examStartTime', String(exam.exam_start_time || '09:00').slice(0,5));
             set('examDeadline', String(exam.marks_entry_deadline || '').slice(0,10));
-            set('examVenue', (exam.description || '').replace(/^Venue:\\s*/i,''));
+            set('examVenueName', (exam.description || '').replace(/^Venue:\\s*/i,''));
             set('examMinFee', exam.min_fee_balance ?? 0);\n            set('examAttendanceMode', exam.attendance_mode || 'static');\n            if (exam.attendance_session_id) {\n                const sessionLookup = await sb.from('scheduled_sessions').select('*').eq('id', exam.attendance_session_id).maybeSingle();\n                if (sessionLookup.error) throw sessionLookup.error;\n                const sessionRow = sessionLookup.data;\n                if (sessionRow) {\n                    set('examAttendanceMode', sessionRow.attendance_mode || exam.attendance_mode || 'static');\n                    window.cnAdminExamVenues = Array.isArray(sessionRow.allowed_venues) ? sessionRow.allowed_venues.slice() : [];\n                    if (!window.cnAdminExamVenues.length && sessionRow.target_latitude != null && sessionRow.target_longitude != null) window.cnAdminExamVenues.push({venue_name:sessionRow.location_name || 'Examination venue',venue_type:'Approved Examination Centre',latitude:Number(sessionRow.target_latitude),longitude:Number(sessionRow.target_longitude),radius_meters:Number(sessionRow.target_radius || 150)});\n                    set('examVenueName', sessionRow.location_name || '');\n                }\n            }
         }
 
@@ -8885,7 +8885,7 @@ window.publishApprovedAssessment = async function(examId) {
                 exam_basis:document.getElementById('examBasis').value || 'ordinary',
                 course_name:courseText || null, course_code:courseText || null,
                 duration_minutes:duration, total_marks:totalMarks, marks_out_of:totalMarks, MARKS:String(totalMarks),
-                pass_mark:passMark, min_fee_balance:fee, attendance_mode:attendanceMode,
+                pass_mark:passMark, min_fee_balance:fee,
                 online_link:onlineLink, exam_link:onlineLink,
                 program_type:program, target_program:program,
                 block, block_term:block, intake_year:parseInt(intake,10),
@@ -8894,7 +8894,7 @@ window.publishApprovedAssessment = async function(examId) {
                 start_time:examStartDateTime.toISOString(),
                 end_time:examEndDateTime.toISOString(),
                 marks_entry_deadline:document.getElementById('examDeadline').value || null,
-                description:document.getElementById('examVenue').value.trim() ? 'Venue: ' + document.getElementById('examVenue').value.trim() : null,
+                description:document.getElementById('examVenueName').value.trim() ? 'Venue: ' + document.getElementById('examVenueName').value.trim() : null,
                 status:examId ? (document.getElementById('examStatus')?.value || exam?.status || 'draft') : 'draft',
                 institution_id:institutionId, updated_at:now
             };
@@ -8968,7 +8968,7 @@ window.publishApprovedAssessment = async function(examId) {
             }
             if (sessionSave.error) throw new Error('Examination saved, but its attendance session could not be saved: ' + sessionSave.error.message);
             const attendanceSessionId = sessionSave.data?.id || linkedSessionId;
-            const linkSave = await sb.from('exams').update({attendance_session_id:attendanceSessionId,attendance_mode:attendanceMode}).eq('id', savedExamId).select('id');
+            const linkSave = await sb.from('exams').update({attendance_session_id:attendanceSessionId}).eq('id', savedExamId).select('id');
             if (linkSave.error || !linkSave.data?.length) throw new Error('The attendance session was created but could not be linked to the examination: ' + (linkSave.error?.message || 'permission denied'));
             const questionSelect = document.getElementById('questionExamSelect');
             if (questionSelect) {
