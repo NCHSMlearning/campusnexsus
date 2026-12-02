@@ -165,12 +165,13 @@ function onlineHref(exam){
   const authorization=state.examResults[String(exam.id)]?.summary||{};
   const authorized=authorization.result_status==='RESET_FOR_RETAKE'&&authorization.allow_retake===true&&authorization.retake_unlocked===true;
   if(authorized)url.searchParams.set('retake','true');else url.searchParams.delete('retake');
-  // Inside CN-SEB, the student is already in the protected persistent
-  // Electron session. Navigate directly to this exact exam. main.js routes
-  // target=_blank links back into the same protected window.
-  if(window.CNSEB && typeof window.CNSEB.getDeviceInfo==='function') return url.href;
-  // Ordinary browsers still use the installation/protocol hand-off page.
-  return '/secure-exam-browser.html?exam_url='+encodeURIComponent(url.href);
+  // Open the exam page directly from the student examination centre.
+  // exam.html performs its own Supabase authentication, exam ownership,
+  // institution entitlement and attempt checks. The intermediate
+  // secure-exam-browser verification page is intentionally bypassed because
+  // its preflight has repeatedly left students stuck on "Verifying".
+  // CN-SEB keeps the same exam URL and handles the protected session in-app.
+  return url.href;
  }catch(_){return ''}
 }
 function dateLabel(exam){const d=startsAt(exam);return d?d.toLocaleString('en-KE',{timeZone:'Africa/Nairobi',dateStyle:'medium',timeStyle:'short'})+' Kenya time (UTC+3)':'Schedule to be confirmed'}
