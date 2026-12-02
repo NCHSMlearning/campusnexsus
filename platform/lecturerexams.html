@@ -780,7 +780,7 @@
                             <th style="padding:12px;text-align:left;">Reported location</th>
                             <th style="padding:12px;text-align:center;">Status & timeline</th>
                         </tr></thead>
-                        <tbody id="attendanceBody"><tr><td colspan="9" style="padding:28px;text-align:center;color:#64748b;">Loading examination attendance…</td></tr></tbody>
+                        <tbody id="attendanceBody"><tr><td colspan="10" style="padding:28px;text-align:center;color:#64748b;">Loading examination attendance…</td></tr></tbody>
                     </table>
                 </div>
                 <div id="attendanceLoading" class="loading" style="padding:14px 18px;text-align:center;color:#64748b;">Loading attendance…</div>
@@ -3393,28 +3393,28 @@ window.viewLecturerStudentProgress = async function(studentId, studentName, exam
 
         // Load exam dropdowns — filtered by program
         setTimeout(async () => {
-            let q = sb.from('exams').select('id, exam_name').order('id', { ascending: false });
-            if (lecturerProgram) q = q.eq('target_program', lecturerProgram);
-            const { data: exams } = await q;
-            if (exams) populateLecturerExamFilter(exams);
-            const attSelect = document.getElementById('attendanceExamFilter');
-            if (attSelect && lecturerInstitutionId) {
-                const { data: attendanceExams, error: attendanceExamError } = await sb
-                    .from('exams')
-                    .select('id, exam_name, title')
+            try {
+                await resolveLecturerOwnerIdentity();
+                if (!lecturerInstitutionId) throw new Error('Institution context is missing; exam filters were not loaded.');
+                const { data: exams, error: examsError } = await sb.from('exams')
+                    .select('id, exam_name, title, target_program')
                     .eq('institution_id', lecturerInstitutionId)
                     .order('id', { ascending: false });
-                if (attendanceExamError) {
-                    console.warn('Could not populate institution-wide attendance exam filter:', attendanceExamError.message);
-                } else {
+                if (examsError) throw examsError;
+                if (exams) populateLecturerExamFilter(lecturerProgram
+                    ? exams.filter(e => e.target_program === lecturerProgram) : exams);
+                const attSelect = document.getElementById('attendanceExamFilter');
+                if (attSelect) {
                     attSelect.innerHTML = '<option value="">All examinations (KRCHN + DCHN)</option>' +
-                        (attendanceExams || []).map(e => {
+                        (exams || []).map(e => {
                             const label = e.exam_name || e.title || ('Exam ' + e.id);
                             return '<option value="' + String(e.id) + '">' +
                                 String(label).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])) +
                                 '</option>';
                         }).join('');
                 }
+            } catch (filterError) {
+                console.warn('Could not load institution-scoped lecturer exam filters:', filterError.message);
             }
         }, 500);
 
