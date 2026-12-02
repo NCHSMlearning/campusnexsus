@@ -3577,5 +3577,39 @@ document.addEventListener('DOMContentLoaded',function(){
  });
 })();
 </script>
+
+<style id="cn-lecturer-my-exams-institution-theme-v1">
+/* My Exams: follow the active institution palette throughout the workspace. */
+#myExams{--lx-brand:var(--cn-institution-primary,#0b4167);--lx-brand-2:var(--cn-institution-secondary,#0f766e);--lx-brand-accent:var(--cn-institution-gold,var(--cn-institution-color-3,#d6a83e));--lx-brand-soft:color-mix(in srgb,var(--lx-brand) 7%,#fff);--lx-brand-line:color-mix(in srgb,var(--lx-brand) 18%,#e5edf4)}
+#myExams>div:first-child{background:linear-gradient(115deg,var(--lx-brand),color-mix(in srgb,var(--lx-brand) 76%,var(--lx-brand-2)) 58%,var(--lx-brand-2))!important}
+#myExams>div:first-child h2 i{color:var(--lx-brand-accent)!important}
+#myExams .exam-filter-stat{background:var(--lx-brand-soft)!important;border-color:var(--lx-brand-line)!important}
+#myExams .exam-filter-stat i{color:var(--lx-brand-2)!important}
+#myExams .exam-filter-stat strong{color:var(--lx-brand)!important}
+#myExams .exam-filter-field input:focus,#myExams .exam-filter-field select:focus{border-color:var(--lx-brand-2)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--lx-brand-2) 15%,transparent)!important}
+#myExams .exam-filter-reset:hover{background:var(--lx-brand-soft)!important;color:var(--lx-brand)!important;border-color:var(--lx-brand-line)!important}
+#myExams #examsTable thead th{background:var(--lx-brand-soft)!important;border-bottom-color:var(--lx-brand-line)!important}
+#myExams #examsTable tbody tr:hover{background:color-mix(in srgb,var(--lx-brand) 4%,#fff)!important}
+#myExams .lx-exam-action:hover{border-color:var(--lx-brand-2)!important;color:var(--lx-brand)!important;background:var(--lx-brand-soft)!important}
+#myExams .lx-exam-edit,#myExams .lx-details-foot button{background:var(--lx-brand)!important;border-color:var(--lx-brand)!important}
+#myExams .lx-details-head{background:linear-gradient(110deg,var(--lx-brand),var(--lx-brand-2))!important}
+#myExams #lebBuilder>div:first-child{background:linear-gradient(110deg,var(--lx-brand-soft),#fff)!important;border-bottom-color:var(--lx-brand-line)!important}
+#myExams #lebBuilder h3 i{color:var(--lx-brand-2)!important}
+#myExams #lebBuilder .leb-btn{background:linear-gradient(120deg,var(--lx-brand),var(--lx-brand-2))!important;box-shadow:0 4px 10px color-mix(in srgb,var(--lx-brand) 18%,transparent)!important}
+#myExams #lebBuilder .leb-btn.alt{background:#fff!important;color:var(--lx-brand)!important;border-color:var(--lx-brand-line)!important}
+#myExams .leb-table th{background:var(--lx-brand-soft)!important;border-bottom-color:var(--lx-brand-line)!important}
+#myExams .leb-table tbody tr:hover{background:color-mix(in srgb,var(--lx-brand) 4%,#fff)!important}
+#lebQuestionModal{--leb-brand:var(--cn-institution-primary,#0b4167);--leb-brand-2:var(--cn-institution-secondary,#0f766e);--leb-brand-accent:var(--cn-institution-gold,var(--cn-institution-color-3,#d6a83e))}
+#lebQuestionModal .leb-head{background:linear-gradient(118deg,var(--leb-brand),var(--leb-brand-2))!important}
+#lebQuestionModal .leb-tab:hover{border-color:var(--leb-brand-2)!important;background:color-mix(in srgb,var(--leb-brand-2) 7%,#fff)!important}
+#lebQuestionModal .leb-tab.active{border-color:var(--leb-brand)!important;background:linear-gradient(115deg,var(--leb-brand),var(--leb-brand-2))!important;box-shadow:0 7px 18px color-mix(in srgb,var(--leb-brand) 20%,transparent)!important}
+#lebQuestionModal .leb-status{border-left-color:var(--leb-brand-accent)!important;background:color-mix(in srgb,var(--leb-brand) 5%,#fff)!important}
+#lebQuestionModal .leb-status>b{color:var(--leb-brand)!important}
+#lebQuestionModal .leb-field input:focus,#lebQuestionModal .leb-field select:focus,#lebQuestionModal .leb-field textarea:focus{border-color:var(--leb-brand-2)!important;box-shadow:0 0 0 4px color-mix(in srgb,var(--leb-brand-2) 14%,transparent)!important}
+#lebQuestionModal .leb-btn{border-color:var(--leb-brand)!important;background:linear-gradient(115deg,var(--leb-brand),var(--leb-brand-2))!important;box-shadow:0 5px 13px color-mix(in srgb,var(--leb-brand) 20%,transparent)!important}
+#lebQuestionModal .leb-btn.alt{border-color:#d6dcea!important;background:#fff!important;color:var(--leb-brand)!important;box-shadow:none!important}
+#lebQuestionModal button:focus-visible{outline-color:var(--leb-brand-accent)!important}
+@media(max-width:560px){#myExams #examsTable{min-width:760px}}
+</style>
 </body>
 </html>
