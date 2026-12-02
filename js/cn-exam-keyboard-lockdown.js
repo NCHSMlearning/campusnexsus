@@ -50,7 +50,10 @@
     if (!active) return;
     const key = String(event.key || '').toLowerCase();
     const ctrlOrMeta = event.ctrlKey || event.metaKey;
-    const windowsKey = key === 'meta' || event.code === 'MetaLeft' || event.code === 'MetaRight';
+    const windowsKey = key === 'meta' || key === 'os' || key === 'super' ||
+      event.code === 'MetaLeft' || event.code === 'MetaRight' ||
+      event.keyCode === 91 || event.keyCode === 92 ||
+      (typeof event.getModifierState === 'function' && event.getModifierState('OS'));
     const blocked = windowsKey ||
       (ctrlOrMeta && blockedCtrl.has(key)) ||
       (ctrlOrMeta && event.shiftKey && ['i','j','c','k','n','escape','tab'].includes(key)) ||
@@ -67,14 +70,17 @@
     });
   }
   document.addEventListener('keydown', onKeyDown, true);
-  // Some Chromium/Edge builds expose the Windows key as MetaLeft/MetaRight.
-  // Suppress the browser default when the event reaches the page, and record
-  // the attempt. Windows may consume the key before the page receives it.
+  // Chromium/Edge may expose the Windows key as Meta, OS, Super, MetaLeft/
+  // MetaRight, or legacy key codes 91/92. Suppress it whenever the event
+  // reaches this page. Windows may consume it before the page receives it.
   document.addEventListener('keyup', function onMetaKeyUp(event) {
     syncState();
     if (!active) return;
     const key = String(event.key || '').toLowerCase();
-    if (key !== 'meta' && event.code !== 'MetaLeft' && event.code !== 'MetaRight') return;
+    const windowsKey = key === 'meta' || key === 'os' || key === 'super' ||
+      event.code === 'MetaLeft' || event.code === 'MetaRight' ||
+      event.keyCode === 91 || event.keyCode === 92;
+    if (!windowsKey) return;
     event.preventDefault();
     event.stopPropagation();
     event.stopImmediatePropagation();
