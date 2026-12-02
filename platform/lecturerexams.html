@@ -1749,7 +1749,7 @@
       if(document.getElementById('lecturerReleaseModal'))return;
       const m=document.createElement('div');
       m.id='lecturerReleaseModal';
-      m.style.cssText='display:none;position:fixed;inset:0;z-index:12000;background:rgba(15,23,42,.68);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);padding:14px;align-items:center;justify-content:center;';
+      m.style.cssText='display:none;position:fixed;inset:0;z-index:2147483000;background:rgba(15,23,42,.72);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);padding:14px;align-items:center;justify-content:center;';
       m.innerHTML=`
         <style>
           #lecturerReleaseModal .lr-card{width:min(760px,100%);max-height:92vh;overflow:auto;background:#fff;border:1px solid #e2e8f0;border-radius:20px;padding:clamp(16px,3vw,26px);box-shadow:0 24px 70px rgba(15,23,42,.28);color:#172554}
@@ -1781,7 +1781,7 @@
           #lecturerReleaseModal .lr-footer{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:18px;padding-top:14px;border-top:1px solid #eef2f7}
           #lecturerReleaseModal .lr-email{display:flex;align-items:center;gap:9px;margin:15px 0;color:#334155;font-size:13px;font-weight:550}
           #lecturerReleaseModal .lr-email input{width:18px;height:18px;accent-color:#059669}
-          @media(max-width:520px){#lecturerReleaseModal{padding:8px!important}#lecturerReleaseModal .lr-card{max-height:94vh;border-radius:16px;padding:16px}#lecturerReleaseModal .lr-footer{display:grid;grid-template-columns:1fr 1.5fr}#lecturerReleaseModal .lr-footer .lr-btn{width:100%;padding:10px 8px;font-size:12px}#lecturerReleaseModal .lr-table th,#lecturerReleaseModal .lr-table td{padding:9px 7px;font-size:12px}}
+          @media(max-width:520px){#lecturerReleaseModal{padding:8px!important}#lecturerReleaseModal .lr-card{max-height:94vh;border-radius:16px;padding:16px}#lecturerReleaseModal .lr-footer{display:grid;grid-template-columns:1fr;gap:9px}#lecturerReleaseModal .lr-footer .lr-btn{width:100%;min-width:0;min-height:48px;padding:12px 14px;font-size:13px;white-space:normal;text-align:center;line-height:1.35}#lecturerReleaseModal .lr-table th,#lecturerReleaseModal .lr-table td{padding:9px 7px;font-size:12px}}
         </style>
         <div class="lr-card">
           <div class="lr-head">
