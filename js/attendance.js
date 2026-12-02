@@ -2774,6 +2774,9 @@
         if (!result || result.success !== true) {
             throw new Error('GPS check-in was not saved. Please retry before launching the exam.');
         }
+        if (String(result.status || '').toLowerCase() === 'absent') {
+            throw new Error('Your GPS location is outside the permitted examination attendance area. Move to the approved venue and try again.');
+        }
         return result;
     };
     window.getDeviceFingerprint = getDeviceFingerprint;
