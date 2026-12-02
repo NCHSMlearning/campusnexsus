@@ -8981,6 +8981,7 @@ window.publishApprovedAssessment = async function(examId) {
             await Promise.all([loadAllExams(), loadStudentsWithResults()]);
             if (typeof loadExamsForQuestions === 'function') await loadExamsForQuestions();
             if (questionSelect) questionSelect.value = String(savedExamId);
+            if (typeof loadQuestionsForExam === 'function' && questionSelect) await loadQuestionsForExam();
         } catch (error) {
             console.error('Assessment save failed:', error);
             alert('Unable to save assessment: ' + (error.message || 'Unknown error'));
