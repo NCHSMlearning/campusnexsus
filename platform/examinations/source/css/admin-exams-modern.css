@@ -727,8 +727,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 
 
 /* CN-SEB admin mobile controls and install-prompt cleanup */
+.cnseb-metric-grid{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+@media(max-width:900px){.cnseb-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 body:has(#cnseb-menu-section) .nchsm-pwa-install,
 body:has(#cnseb-menu-section) [data-install-prompt],
+body:has(#cnseb-menu-section) [data-pwa-install],
+body:has(#cnseb-menu-section) #installBtn,
+body:has(#cnseb-menu-section) #installButton,
 body:has(#cnseb-menu-section) .install-app-sidebar,
 body:has(#cnseb-menu-section) #installAppSidebar,
 body:has(#cnseb-menu-section) #pwaInstallPrompt{display:none!important}
