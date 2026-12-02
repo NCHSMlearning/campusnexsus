@@ -152,9 +152,8 @@ jobs:
                   continue
               route_dir = page.parent / page.stem
               route_index = route_dir / "index.html"
-              if route_index.exists():
-                  continue
               route_dir.mkdir(parents=True, exist_ok=True)
+              # Always regenerate clean-route copies from canonical source.
               html = page.read_text(encoding="utf-8")
               # Rebase relative HTML resource/navigation attributes for the one-level-deeper clean route.
               def rebase(match):
@@ -169,10 +168,7 @@ jobs:
               created += 1
 
           protection = '<script src="/code-protection.js" defer></script>'
-          # Clean URLs are provided by the generated directory/index.html pages.
-          # Do not add client-side .html -> /folder/ redirects: they create
-          # redirect chains/loops for legacy aliases and nested dashboard routes.
-          clean_urls = ""
+          clean_urls = '<script src="/js/clean-url.js?v=20261202-global-clean-urls-v1" defer></script>'
           injected = 0
           for page in root.rglob("*.html"):
               if ".git" in page.parts or "node_modules" in page.parts:
@@ -182,6 +178,10 @@ jobs:
               has_protection = re.search(r'<script[^>]+src=["\'][^"\']*/code-protection\.js(?:\?[^"\']*)?["\']', html, re.I)
               if not has_protection:
                   html = re.sub(r"</head>", protection + "\n</head>", html, count=1, flags=re.I) if re.search(r"</head>", html, re.I) else protection + html
+                  changed = True
+              has_clean_urls = re.search(r'<script[^>]+src=["\\'][^"\\']*/js/clean-url\\.js(?:\\?[^"\\']*)?["\\']', html, re.I)
+              if not has_clean_urls:
+                  html = re.sub(r"</head>", clean_urls + "\\n</head>", html, count=1, flags=re.I) if re.search(r"</head>", html, re.I) else clean_urls + html
                   changed = True
               canonical_pages = {
                   "examlogin.html",
@@ -214,7 +214,11 @@ jobs:
           test -f platform/institution-admin/index.html
           test -f exams/index.html
           grep -Eq 'src="/[^"]*code-protection\.js' platform/institution-admin/index.html
-          echo "Clean URLs and global right-click protection are included in the Pages artifact."
+          test -s js/clean-url.js
+          grep -q 'clean-url.js' platform/institution-admin/index.html
+          grep -q 'clean-url.js' exams/index.html
+          grep -q 'clean-url.js' studentexam/index.html
+          echo "Global clean-URL redirects, rewritten internal links, generated routes, and code protection are included in the Pages artifact."
       - name: Apply official Campus Nexus logo throughout the website
         run: |
           test -s images/campus-nexus-original-logo.webp
