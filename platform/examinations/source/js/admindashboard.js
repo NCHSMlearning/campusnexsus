@@ -9743,7 +9743,7 @@ function renderAttendanceTable(data) {
     if (!data || data.length === 0) {
         tbody.innerHTML = `
             <tr>
-                <td colspan="8" class="attendance-empty">
+                <td colspan="11" class="attendance-empty">
                     <i class="fas fa-clipboard-list"></i>
                     No attendance records found
                 </td>
@@ -9770,8 +9770,16 @@ function renderAttendanceTable(data) {
 
         // ✅ Use Kenya time
         const signInTime = record.sign_in_time ? formatKenyaTime(record.sign_in_time) : '--';
-        
-        // ✅ Use exam_name from the record (already fetched)
+        const startedTime = record.started_at ? formatKenyaTime(record.started_at) : '--';
+        const submittedTime = record.submission_time ? formatKenyaTime(record.submission_time) : '--';
+        const durationSeconds = Number(record.duration_seconds);
+        const durationText = Number.isFinite(durationSeconds) && durationSeconds >= 0
+            ? Math.floor(durationSeconds/3600)>0
+                ? Math.floor(durationSeconds/3600)+'h '+Math.floor((durationSeconds%3600)/60)+'m'
+                : Math.floor(durationSeconds/60)+'m '+(durationSeconds%60)+'s'
+            : '--';
+
+        // Use exam_name from the attempt's examination record.
         const examName = escapeAdminHtml(record.exam_name || 'Exam ' + record.exam_id);
         const studentNameRaw = String(record.student_name || 'Student');
         const studentName = escapeAdminHtml(studentNameRaw);
@@ -9828,8 +9836,11 @@ function renderAttendanceTable(data) {
                 <td><strong>${studentName}</strong></td>
                 <td>${studentRegNumber}</td>
                 <td><strong>${examName}</strong></td>
-                <td><span class="status-badge-attendance ${statusClass}">${statusDisplay}</span></td>
+                <td><span class="status-badge-attendance ${statusClass}">${statusDisplay}</span><small style="display:block;color:#64748b;margin-top:4px;">Attempt ${escapeAdminHtml(record.attempt_number||'—')}</small></td>
                 <td>${escapeAdminHtml(signInTime)}</td>
+                <td>${escapeAdminHtml(startedTime)}</td>
+                <td>${escapeAdminHtml(submittedTime)}</td>
+                <td style="font-weight:700;white-space:nowrap;">${escapeAdminHtml(durationText)}</td>
                 <td>${videoHtml}</td>
                 <td>
                     <div style="display:flex; gap:4px; flex-wrap:wrap;">
