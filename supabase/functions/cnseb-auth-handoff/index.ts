@@ -41,9 +41,10 @@ Deno.serve(async (req: Request) => {
         await sha256(secret) !== device.heartbeat_secret_hash) {
       return json({ error: "Device authentication failed" }, 401);
     }
-    if (device.approval_status !== "approved" || device.is_active !== true) {
-      return json({ error: "Device is not approved" }, 403);
+    if (["suspended", "revoked"].includes(device.approval_status) || device.is_active !== true) {
+      return json({ error: "Device is suspended or revoked" }, 403);
     }
+    const deviceApproved = device.approval_status === "approved";
     const forwarded = req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") ||
       (req.headers.get("x-forwarded-for") || "").split(",")[0].trim();
     let ip: string | null = null;
@@ -65,10 +66,11 @@ Deno.serve(async (req: Request) => {
         }
       } catch (_) { /* Geolocation is best-effort; never block the heartbeat. */ }
     }
+    const checkedAt = new Date().toISOString();
     const update: Record<string, unknown> = {
-      app_heartbeat_at: new Date().toISOString(), last_seen_at: new Date().toISOString(),
-      last_used: new Date().toISOString()
+      last_seen_at: checkedAt, last_used: checkedAt
     };
+    if (deviceApproved) update.app_heartbeat_at = checkedAt;
     if (ip) update.last_ip = ip;
     if (geo.country) update.ip_country = String(geo.country).slice(0, 100);
     if (geo.region) update.ip_region = String(geo.region).slice(0, 100);
@@ -76,7 +78,7 @@ Deno.serve(async (req: Request) => {
     if (geo.timezone) update.ip_timezone = String(geo.timezone).slice(0, 100);
     const { error: updateError } = await admin.from("device_registrations").update(update).eq("id", deviceId);
     if (updateError) return json({ error: "Could not record device heartbeat" }, 500);
-    return json({ ok: true, checked_at: update.app_heartbeat_at, location: geo });
+    return json({ ok: true, approved: deviceApproved, checked_at: checkedAt, location: geo });
   }
 
   if (body.action === "issue") {
