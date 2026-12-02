@@ -784,6 +784,8 @@ window.loadStudentsWithResults = async function(options = {}) {
 
     if (!silent) {
         if (loadingDiv) {
+            loadingDiv.dataset.resultsLoaderState = 'loading';
+            loadingDiv.dataset.resultsLoaderStartedAt = String(Date.now());
             loadingDiv.style.display = 'block';
             loadingDiv.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Loading current student results...';
         }
@@ -1074,6 +1076,12 @@ window.loadStudentsWithResults = async function(options = {}) {
         filtered.sort(sortCurrentExamFirst);
 
         studentsResults = filtered;
+        if (loadingDiv) {
+            loadingDiv.dataset.resultsLoaderState = 'loaded';
+            loadingDiv.style.color = '';
+            loadingDiv.style.background = '';
+            loadingDiv.style.border = '';
+        }
         currentPage.students = 1;
 
         const countEl = document.getElementById('filteredCount');
@@ -1088,6 +1096,7 @@ window.loadStudentsWithResults = async function(options = {}) {
     } catch (err) {
         console.error('❌ Error in loadStudentsWithResults:', err);
         if (loadingDiv) {
+            loadingDiv.dataset.resultsLoaderState = 'error';
             const message = String(err?.message || err || 'Unknown error');
             loadingDiv.replaceChildren();
             loadingDiv.style.display = 'block';
