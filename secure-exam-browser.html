@@ -74,7 +74,7 @@
   if(pageTitle)pageTitle.textContent=title;
   if(pageLead)pageLead.textContent=message;
  }
- function withTimeout(task,label,ms=15000){
+ function withTimeout(task,label,ms=10000){
   let timer;
   return Promise.race([
    Promise.resolve().then(()=>typeof task==='function'?task():task),
@@ -109,6 +109,7 @@
  try{
   const db=window.examSupabase;
   if(!db||!db.auth||!db.rpc)throw new Error('The examination policy service is unavailable.');
+  showStatus('Checking your sign-in…','Confirming your student account securely.');
   const sessionResult=await withTimeout(()=>db.auth.getSession(),'Student sign-in verification');
   if(sessionResult.error||!sessionResult.data?.session)throw new Error('Your student session has expired. Sign in again from the student portal.');
   const authUser=sessionResult.data.session.user;
@@ -117,11 +118,13 @@
   const requestedUser=examParams.get('user_id');
   if(!examId||!/^\d+$/.test(examId))throw new Error('The examination ID is invalid. Reopen the examination from your student portal.');
   if(requestedUser&&String(requestedUser)!==String(authUser.id))throw new Error('The signed-in account does not match this examination. Sign in with the correct student account.');
+  showStatus('Checking examination details…','Your account is verified. Campus Nexus is confirming this examination.');
   const examResult=await withTimeout(()=>db.from('exams').select('id,attendance_session_id,institution_id').eq('id',Number(examId)).single(),'Examination verification');
   if(examResult.error||!examResult.data)throw new Error('This examination could not be verified for your account.');
   // TEMPORARY: GPS attendance is not a prerequisite for exam launch.
   // Attendance can still be recorded independently; do not block exam access
   // while the attendance session workflow is being stabilised.
+  showStatus('Checking institution settings…','Your examination is verified. Loading the examination methods allowed by your institution.');
   const policyResult=await withTimeout(()=>db.rpc('get_institution_exam_access_policy'),'Institution examination policy check');
   if(policyResult.error||!policyResult.data)throw new Error(policyResult.error?.message||'The institution examination policy could not be verified.');
   const allowSecure=policyResult.data.allow_secure_browser!==false;
@@ -143,7 +146,8 @@
  }catch(policyError){
   window.__CNSEB_CLEAR_LAUNCH_WATCHDOG__?.();
   console.error('[Exam Access Policy] Could not verify institution policy:',policyError);
-  showStatus('Unable to verify examination access',policyError.message||'The institution examination policy could not be verified. Please return to your student portal and try again.');
+  showStatus('Examination access check needs attention',policyError.message||'Campus Nexus could not finish verifying this examination. Please retry.');
+  if(!document.getElementById('cnAccessRetry')){var retry=document.createElement('button');retry.id='cnAccessRetry';retry.type='button';retry.textContent='Retry verification';retry.style.cssText='display:block;margin:18px auto 0;padding:12px 18px;border:0;border-radius:10px;background:#0879d1;color:#fff;font:800 12px Inter,Arial,sans-serif;cursor:pointer';retry.addEventListener('click',function(){window.location.reload();});var content=document.querySelector('.content');if(content)content.appendChild(retry);}
   document.querySelector('.exam-options').hidden=true;
   if(note)note.textContent='For your security, examination methods remain unavailable until the institution policy can be verified.';
   return;
