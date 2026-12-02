@@ -18,7 +18,7 @@ revoke all on public.institution_exam_access_policies from anon, authenticated;
 create or replace function public.get_institution_exam_access_policy()
 returns jsonb
 language plpgsql
-stable
+volatile
 security definer
 set search_path = pg_catalog, public, auth
 as $$
@@ -73,7 +73,6 @@ as $$
 declare
   v_user_id uuid := auth.uid();
   v_institution_id uuid;
-  v_role text;
   v_policy public.institution_exam_access_policies%rowtype;
 begin
   if v_user_id is null then
@@ -85,8 +84,8 @@ begin
       using errcode = '22023';
   end if;
 
-  select p.institution_id, lower(coalesce(p.role, ''))
-    into v_institution_id, v_role
+  select p.institution_id
+    into v_institution_id
     from public.consolidated_user_profiles_table p
    where p.user_id = v_user_id
      and lower(coalesce(p.status, '')) = 'active'
@@ -100,7 +99,6 @@ begin
   if not (
     public.is_current_user_superadmin()
     or private.has_active_institution_admin_access(v_institution_id)
-    or v_role in ('institution_admin', 'admin', 'superadmin', 'super_admin')
   ) then
     raise exception 'Only an institution administrator can change examination access policy'
       using errcode = '42501';
