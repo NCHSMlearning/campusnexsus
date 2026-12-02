@@ -242,6 +242,42 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
 #examModal #examForm > div:last-of-type {
   flex-wrap:wrap;
 }
+/* Tablet-sized Android browsers also need the compact layout: many report a
+   600–760 CSS-pixel viewport even when physically held as a phone. */
+@media(max-width:760px) {
+  #examModal { align-items:flex-start !important; }
+  #examModal > .modal-content {
+    width:100% !important;
+    max-width:100% !important;
+    max-height:calc(100vh - 16px) !important;
+    max-height:calc(100dvh - 16px) !important;
+    margin:0 auto;
+    border-radius:14px !important;
+    padding:14px !important;
+  }
+  #examModal #examForm > div:first-child > div[style*="grid-template-columns"],
+  #examModal #examForm > div:nth-of-type(2) > div[style*="grid-template-columns"] {
+    display:grid !important;
+    grid-template-columns:minmax(0,1fr) !important;
+    gap:12px !important;
+  }
+  #examModal #examForm label {
+    display:flex !important;
+    flex-direction:column !important;
+    align-items:stretch !important;
+    width:100% !important;
+    min-width:0 !important;
+    gap:3px;
+  }
+  #examModal #examForm label > input,
+  #examModal #examForm label > select,
+  #examModal #examForm label > textarea {
+    flex:0 0 auto !important;
+    width:100% !important;
+    max-width:100% !important;
+    min-width:0 !important;
+  }
+}
 @media(max-width:600px) {
   #examModal { align-items:flex-start !important; }
   #examModal > .modal-content {
