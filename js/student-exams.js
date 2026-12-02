@@ -355,7 +355,7 @@ function renderDashboard(){
 }
 function render(){
  const q=norm($('search-input').value),filter=$('status-filter').value;
- const rows=state.exams.map(exam=>({exam,status:examState(exam)})).filter(x=>(filter==='all'||filter===x.status)&&(!q||norm([x.exam.title,x.exam.exam_name,x.exam.course_name,x.exam.unit_name,x.exam.exam_type].join(' ')).includes(q)));
+ const rows=state.exams.map(exam=>({exam,status:examAttemptState(exam)})).filter(x=>(filter==='all'||filter===x.status||(filter==='closed'&&['pending_release','released','retake_authorized'].includes(x.status)))&&(!q||norm([x.exam.title,x.exam.exam_name,x.exam.course_name,x.exam.unit_name,x.exam.exam_type].join(' ')).includes(q)));
  renderDashboard();
  if(!rows.length){$('exam-panel').innerHTML='<div class="empty-state"><i class="fa-regular fa-calendar-xmark"></i><p>'+(state.exams.length?'No examinations match this filter.':'No approved and published examinations have been assigned to your programme, intake and academic period yet.')+'</p></div>';return}
  $('exam-panel').innerHTML='<div class="exam-grid">'+rows.map(({exam,status})=>{
