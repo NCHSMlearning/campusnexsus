@@ -1053,7 +1053,8 @@
             latitude: primaryVenue ? Number(primaryVenue.latitude) : lat,
             longitude: primaryVenue ? Number(primaryVenue.longitude) : lon,
             radius: primaryVenue ? Number(primaryVenue.radius_meters || radius) : radius,
-            allowedVenues: allowedVenues
+            allowedVenues: allowedVenues,
+            attendanceMode: String(session.attendance_mode || 'static').toLowerCase() === 'flexible' ? 'flexible' : 'static'
         };
 
         console.log('✅ Built target from session:', selectedTarget);
@@ -2315,6 +2316,13 @@
             }
 
             let radius = selectedTarget.radius || 200;
+            const flexibleAttendance = selectedTarget.attendanceMode === 'flexible';
+            const venueVerified = !!(matchedVenue && distance <= Number(matchedVenue.venue.radius_meters || radius));
+            const remoteCheckIn = flexibleAttendance && !venueVerified;
+            if (remoteCheckIn) {
+                selectedTarget.name = 'Remote / Flexible location';
+                selectedTarget.type = 'remote';
+            }
 
             if (selectedTarget.type === 'clinical') {
                 const lowerName = selectedTarget.name.toLowerCase();
@@ -2332,6 +2340,7 @@
 
             let status = 'Absent';
             if (accuracy > ACCURACY_CONFIG.MAX_ACCEPTABLE_ACCURACY) status = 'Pending';
+            else if (remoteCheckIn) status = 'Present';
             else if (distance <= radius) status = 'Present';
             else if (distance <= radius * 2) status = 'Pending';
             else status = 'Absent';
@@ -2488,6 +2497,8 @@
                 gps_std_dev: location.stdDev,
                 verification_checks: JSON.stringify(location.verification?.checks || []),
                 location_type: selectedTarget.type,
+                attendance_mode: selectedTarget.attendanceMode || 'static',
+                location_verification: remoteCheckIn ? 'remote_location_recorded_not_geofence_verified' : 'approved_venue_geofence',
                 clinical_radius: selectedTarget.type === 'clinical' ? radius : null,
                 device_fingerprint: deviceFingerprint,
                 created_at: new Date().toISOString()
