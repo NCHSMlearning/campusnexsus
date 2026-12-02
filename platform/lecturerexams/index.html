@@ -1773,10 +1773,11 @@
             await resolveLecturerOwnerIdentity();
             // Filter by program
             let q = sb.from('exams')
-                .select('id, exam_name, exam_type, total_marks, pass_mark, created_at, updated_at, exam_date, exam_start_time, status, created_by')
+                .select('id, exam_name, exam_type, total_marks, pass_mark, created_at, updated_at, exam_date, exam_start_time, status, created_by, target_program')
                 .order('id', { ascending: false });
             if (lecturerInstitutionId) q = q.eq('institution_id', lecturerInstitutionId);
-            if (lecturerProgram) q = q.eq('target_program', lecturerProgram);
+            // Keep institution scope, but evaluate programme against both the exam and candidate below.
+            // A mismatched exam target must not hide an actual attempt by this lecturer's student.
             const { data: exams, error: examError } = await q;
             if (examError) throw examError;
 
@@ -1889,6 +1890,12 @@
 
                 const exam = examMap[examId] || {};
                 const student = profileMap[studentId] || {};
+                const normalizeProgram = value => String(value || '').trim().toUpperCase().replace(/\\s+/g, '');
+                const lecturerProgramKey = normalizeProgram(lecturerProgram);
+                const studentProgramKey = normalizeProgram(student.program);
+                const examProgramKey = normalizeProgram(exam.target_program);
+                if (lecturerProgramKey && studentProgramKey !== lecturerProgramKey && examProgramKey !== lecturerProgramKey) continue;
+                const programmeMismatch = Boolean(studentProgramKey && examProgramKey && studentProgramKey !== examProgramKey);
                 const score = attempt?.score ?? grade?.marks ?? grade?.total_score ?? null;
                 const totalMarks = attempt?.total_marks ?? grade?.total_marks ?? exam.total_marks ?? 100;
                 const percentage = attempt?.percentage ?? grade?.percentage ?? (score != null && Number(totalMarks) > 0 ? (Number(score) / Number(totalMarks)) * 100 : null);
@@ -1910,6 +1917,7 @@
                     attempt_number: attempt?.attempt_number || 1,
                     attempt_info: attempt,
                     student, exam_name: exam.exam_name || `Exam ${examId}`, exam_info: exam,
+                    programme_mismatch: programmeMismatch,
                     _status: gradeStatus || (attemptStatus || 'PENDING')
                 });
             }
