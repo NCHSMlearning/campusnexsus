@@ -8904,7 +8904,6 @@ window.publishApprovedAssessment = async function(examId) {
             const courseText = document.getElementById('examCourseOther').value.trim() ||
                 selectedCourseOption?.dataset.name || selectedCourseOption?.textContent?.trim() || courseSelect?.value?.trim() || '';
             const courseCode = selectedCourseOption?.dataset.code || courseSelect?.value?.trim() || null;
-            const courseId = selectedCourseOption?.dataset.id || null;
             const onlineLink = document.getElementById('examLink').value.trim() || null;
             const fee = Number(document.getElementById('examMinFee').value || 0);
             if (!title || !type || !program || !intake || !block || !examDate || !startTime) {
@@ -9001,7 +9000,7 @@ window.publishApprovedAssessment = async function(examId) {
                 session_time: startTime + ':00', session_end_time: examEndDateTime.toISOString(), session_end_date: examDate,
                 target_program: program, program_type: program, target_block: block, block_term: block,
                 intake_year: String(intake), session_type: 'EXAMINATION',
-                unit_name: courseText || null, unit_code: courseCode || null, course_id: courseId || null,
+                unit_name: courseText || null, unit_code: courseCode || null,
                 location_name: firstVenue?.venue_name || document.getElementById('examVenueName')?.value.trim() || 'Flexible / Remote',
                 target_latitude: firstVenue?.latitude ?? null, target_longitude: firstVenue?.longitude ?? null,
                 target_radius: firstVenue?.radius_meters ?? 150, allowed_venues: allowedVenues,
