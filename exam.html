@@ -2904,7 +2904,7 @@ body{
 <script>
 (function(){
   'use strict';
-  var PAGE_BUILD_ID='20261202-camera-recovery-and-version-prompt-v1';
+  var PAGE_BUILD_ID='20261202-remove-geo-attendance-v1';
   var banner, message, button, updateFound=false;
   function examInProgress(){
     try{return !!(typeof AppState !== 'undefined' && (AppState.examStarted || AppState.isExamActive || AppState.isSubmitting));}
@@ -2939,7 +2939,7 @@ body{
     if(!banner||!message||!button)return;
     button.addEventListener('click',function(){
       if(examInProgress()){message.textContent='Please finish or submit your current examination before reloading this page.';return;}
-      if(updateFound)window.location.reload();
+      if(updateFound){var target=new URL(window.location.href);target.searchParams.set('cn_force_update','20261202-remove-geo-attendance-v1');window.location.replace(target.toString());}
     });
     checkVersion();
     window.setInterval(checkVersion,45000);
