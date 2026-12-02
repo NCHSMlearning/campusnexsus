@@ -8850,15 +8850,78 @@ window.publishApprovedAssessment = async function(examId) {
                 if (byId('examBlock')) byId('examBlock').value = '';
                 if (byId('examIntakeYear')) byId('examIntakeYear').value = '';
                 if (byId('examIntakeMonth')) byId('examIntakeMonth').value = '';
-                loadExamFormOptions(programmeSelect.value, '', '').then(() => loadAdminExamCourseOptions(programmeSelect.value, byId('examBlock')?.value || ''));
+                const subject = byId('examCourseOther');
+                if (subject) subject.value = '';
+                if (courseSelect) courseSelect.value = '';
+                loadExamFormOptions(programmeSelect.value, '', '').then(async () => {
+                    await loadAdminExamCourseOptions(programmeSelect.value, byId('examBlock')?.value || '');
+                    await refreshTargetPreview();
+                });
             });
         }
         const blockSelect = byId('examBlock');
+        const courseSelect = byId('examCourse');
+        const refreshTargetPreview = async () => {
+            const countNode = byId('adminExamTargetCount');
+            const textNode = byId('adminExamTargetText');
+            const programCode = byId('examProgram')?.value || '';
+            const intakeYear = byId('examIntakeYear')?.value || '';
+            const intakeMonth = byId('examIntakeMonth')?.value || '';
+            const academicBlock = byId('examBlock')?.value || '';
+            if (!countNode || !textNode) return;
+            if (!programCode || !intakeYear || !academicBlock || !window.cnAdminExamInstitutionId) {
+                countNode.textContent = '—';
+                textNode.textContent = 'Select a programme, intake year and academic block / semester to preview the student group.';
+                return;
+            }
+            countNode.textContent = '…';
+            textNode.textContent = 'Checking students matching this cohort…';
+            try {
+                let query = sb.from('consolidated_user_profiles_table')
+                    .select('user_id', {count:'exact', head:true})
+                    .eq('institution_id', window.cnAdminExamInstitutionId)
+                    .eq('role','student')
+                    .eq('program',programCode)
+                    .eq('intake_year',Number(intakeYear))
+                    .eq('block',academicBlock);
+                if (intakeMonth) query = query.ilike('intake_month', intakeMonth);
+                const result = await query;
+                if (result.error) throw result.error;
+                countNode.textContent = String(result.count ?? 0);
+                textNode.textContent = (result.count ?? 0) + ' student(s) match ' + programCode + ' · ' + (intakeMonth ? intakeMonth + ' ' : '') + intakeYear + ' · ' + academicBlock + '.';
+            } catch (error) {
+                console.warn('Admin exam target preview unavailable:',error);
+                countNode.textContent = '!';
+                textNode.textContent = 'Could not verify the student count. Check student programme, intake and block records before saving.';
+            }
+        };
         if (blockSelect && !blockSelect.dataset.courseCatalogBound) {
             blockSelect.dataset.courseCatalogBound = 'true';
-            blockSelect.addEventListener('change', () => loadAdminExamCourseOptions(programmeSelect?.value || '', blockSelect.value));
+            blockSelect.addEventListener('change', async () => {
+                await loadAdminExamCourseOptions(programmeSelect?.value || '', blockSelect.value);
+                await refreshTargetPreview();
+            });
+        }
+        const intakeYearSelect = byId('examIntakeYear');
+        const intakeMonthSelect = byId('examIntakeMonth');
+        if (intakeYearSelect && !intakeYearSelect.dataset.targetPreviewBound) {
+            intakeYearSelect.dataset.targetPreviewBound = 'true';
+            intakeYearSelect.addEventListener('change', refreshTargetPreview);
+        }
+        if (intakeMonthSelect && !intakeMonthSelect.dataset.targetPreviewBound) {
+            intakeMonthSelect.dataset.targetPreviewBound = 'true';
+            intakeMonthSelect.addEventListener('change', refreshTargetPreview);
+        }
+        if (courseSelect && !courseSelect.dataset.subjectAutofillBound) {
+            courseSelect.dataset.subjectAutofillBound = 'true';
+            courseSelect.addEventListener('change', () => {
+                const option = courseSelect.selectedOptions?.[0];
+                const subject = byId('examCourseOther');
+                if (subject && courseSelect.value) subject.value = option?.dataset.name || option?.textContent?.split(' — ').slice(1).join(' — ') || '';
+            });
         }
         await loadAdminExamCourseOptions(programmeSelect?.value || '', byId('examBlock')?.value || '', exam?.course_code || '');
+        await refreshTargetPreview();
         // Preserve existing values even when their legacy value is not in the current dropdown list.
         const ensureOption = (id, value) => {
             const select = byId(id);
