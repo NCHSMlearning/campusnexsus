@@ -279,7 +279,7 @@ test('CN-SEB same-device session resume relies on Electron single-instance prote
   const main = read('secure-exam-browser/src/main.js');
   const migration = read('platform/database/migrations/20261202120000_cnseb_allow_same_device_attempt_resume.sql');
   assert.ok(main.includes('app.requestSingleInstanceLock()'));
-  assert.ok(migration.includes('same approved device and same active attempt'));
+  assert.ok(migration.includes('Same approved device and same active attempt'));
   assert.ok(migration.includes('v_old text :='));
   assert.ok(migration.includes('v_new text :='));
   assert.ok(migration.includes('v_definition := replace(v_definition, v_old, v_new)'));
