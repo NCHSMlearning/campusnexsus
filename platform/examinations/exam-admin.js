@@ -270,7 +270,10 @@ async function saveExam(event){
 }
 function openEditExam(id){
  const exam=exams.find(e=>String(e.id)===String(id));
- if(!exam){notice("Examination not found in the current institution.",true);return;}
+ if(!exam){notice("Examination not found in the current view. Refresh and try again.",true);return;}
+ // Platform superadmins may edit from the all-institutions register. Institution
+ // administrators are strictly limited to their assigned institution.
+ if(!platformSuperadmin&&(!institution||String(exam.institution_id)!==String(institution.id))){notice("You can only edit examinations belonging to your institution.",true);return;}
  $("editExamId").value=exam.id;
  $("editExamTitle").value=exam.title||exam.exam_name||"";
  $("editExamType").value=exam.exam_type||"CAT";
@@ -286,19 +289,22 @@ function openEditExam(id){
  $("editPassMark").value=exam.pass_mark??60;
  $("editExamInstructions").value=exam.instructions||"";
  $("editExamLink").value=exam.exam_link||exam.online_link||"";
+ const scope=$("editExamScope");if(scope)scope.textContent=(platformSuperadmin?institutionNameMap.get(String(exam.institution_id))||"Selected institution":institution?.name||"Your institution")+" · "+(exam.title||exam.exam_name||"Examination");
  $("editExamModal").hidden=false;document.body.classList.add("modal-open");
 }
 function closeEditExamModal(){$("editExamModal").hidden=true;document.body.classList.remove("modal-open");}
 async function saveEditedExam(event){
- event.preventDefault();if(!requireInstitution())return;
+ event.preventDefault();
  const id=$("editExamId").value,exam=exams.find(e=>String(e.id)===String(id));
  if(!id||!exam){notice("The examination could not be identified. Refresh and try again.",true);return;}
+ const targetInstitutionId=String(exam.institution_id||"");
+ if(!targetInstitutionId){notice("This examination has no institution assignment; it cannot be edited safely.",true);return;}
+ if(!platformSuperadmin&&(!institution||targetInstitutionId!==String(institution.id))){notice("You can only edit examinations belonging to your institution.",true);return;}
  const total=Number($("editTotalMarks").value),pass=Number($("editPassMark").value),duration=Number($("editExamDuration").value);
  const date=$("editExamDate").value,time=$("editExamTime").value;
- if(!date||!time||!Number.isFinite(duration)||duration<1||duration>600||!Number.isFinite(total)||total<1||pass<0||pass>total){notice("Check the date, start time, duration and marks. Pass mark cannot exceed total marks.",true);return;}
+ if(!date||!time||!Number.isFinite(duration)||duration<1||duration>600||!Number.isFinite(total)||total<1||!Number.isFinite(pass)||pass<0||pass>total){notice("Check the date, start time, duration and marks. Pass mark cannot exceed total marks.",true);return;}
  const linkValue=$("editExamLink").value.trim();let examLink=null;if(linkValue){try{const parsed=new URL(linkValue);if(!["http:","https:"].includes(parsed.protocol))throw new Error();examLink=parsed.href;}catch(_){notice("Enter a valid online exam project URL beginning with https:// or http://.",true);return;}}
- // Persist the exact wall-clock time selected by the administrator as Kenya-local
- // timestamps without an offset. The student portal interprets these as UTC+3.
+ // Preserve the administrator's Kenya-local wall-clock schedule.
  const start=date+"T"+time+":00";
  const [year,month,day]=date.split("-").map(Number),[hour,minute]=time.split(":").map(Number);
  const endDate=new Date(Date.UTC(year,month-1,day,hour,minute)+duration*60000);
@@ -306,13 +312,15 @@ async function saveEditedExam(event){
  const end=endDate.getUTCFullYear()+"-"+pad(endDate.getUTCMonth()+1)+"-"+pad(endDate.getUTCDate())+"T"+pad(endDate.getUTCHours())+":"+pad(endDate.getUTCMinutes())+":00";
  const title=$("editExamTitle").value.trim(),program=$("editExamProgram").value.trim();
  if(!title||!program){notice("Examination title and programme are required.",true);return;}
- const payload={title,exam_name:title,exam_type:$("editExamType").value,program_type:program,target_program:program,block:$("editExamBlock").value.trim()||null,block_term:$("editExamBlock").value.trim()||null,intake_year:Number($("editExamIntake").value)||null,intake_month:$("editExamIntakeMonth").value||null,course_code:$("editCourseCode").value.trim()||null,exam_date:date,exam_start_time:time,start_time:start,end_time:end,duration_minutes:duration,total_marks:total,marks_out_of:total,pass_mark:pass,instructions:$("editExamInstructions").value.trim()||null,exam_link:examLink,online_link:examLink,updated_at:new Date().toISOString()};
+ const payload={title,exam_name:title,exam_type:$("editExamType").value,program_type:program,target_program:program,block:$("editExamBlock").value.trim()||null,block_term:$("editExamBlock").value.trim()||null,intake_year:Number($("editExamIntake").value)||null,intake_month:$("editExamIntakeMonth").value.trim()||null,course_code:$("editCourseCode").value.trim()||null,exam_date:date,exam_start_time:time,start_time:start,end_time:end,duration_minutes:duration,total_marks:total,marks_out_of:total,pass_mark:pass,instructions:$("editExamInstructions").value.trim()||null,exam_link:examLink,online_link:examLink,updated_at:new Date().toISOString()};
  const button=$("editExamSaveBtn"),label=button.textContent;button.disabled=true;button.textContent="Saving changes…";
  try{
-  const {data,error}=await sb.from("exams").update(payload).eq("id",id).eq("institution_id",institution.id).select("id,exam_date,exam_start_time,duration_minutes,title").single();
+  // Always constrain by the record's own institution_id. This supports system-wide
+  // superadmin editing without ever allowing a cross-tenant update from an institution admin.
+  const {data,error}=await sb.from("exams").update(payload).eq("id",id).eq("institution_id",targetInstitutionId).select("id,institution_id,exam_date,exam_start_time,duration_minutes,title").single();
   if(error)throw error;
-  if(!data)throw new Error("No examination was updated. Check your institution permissions and try again.");
-  closeEditExamModal();notice("Examination changes saved permanently.");
+  if(!data)throw new Error("No examination was updated. Verify the account's edit permissions and try again.");
+  closeEditExamModal();notice("Examination changes saved successfully.");
   await loadExams();
  }catch(error){notice("Could not save examination: "+(error.message||"Unknown database error"),true);}
  finally{button.disabled=false;button.textContent=label;}
