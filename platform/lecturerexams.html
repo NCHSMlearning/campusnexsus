@@ -285,14 +285,24 @@
         <section id="myExams" class="tab-content">
             <div style="background: linear-gradient(135deg, #0A3D62, #1a5a7a); border-radius: 16px; padding: 20px 25px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; box-shadow: 0 4px 20px rgba(10,61,98,0.3);">
                 <div>
-                    <h2 style="color: white; margin: 0; font-weight: 700; display: flex; align-items: center; gap: 12px;"><i class="fas fa-file-alt" style="color: #FDB913;"></i> Department Exams</h2>
-                    <p style="color: rgba(255,255,255,0.85); margin: 4px 0 0 0; font-size: 14px;"><i class="fas fa-list"></i> All exams in your program</p>
+                    <h2 style="color: white; margin: 0; font-weight: 800; display: flex; align-items: center; gap: 12px;"><i class="fas fa-layer-group" style="color: var(--cn-institution-gold,var(--cn-institution-color-3,#d6a83e));"></i> My Exams &amp; Department Assessments</h2>
+                    <p style="color: rgba(255,255,255,0.88); margin: 5px 0 0 0; font-size: 13px;"><i class="fas fa-circle-info"></i> Create and manage your assessments, or review exams assigned across your programme.</p>
                 </div>
                 <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                    <span style="background: rgba(255,255,255,0.15); color: white; padding: 8px 16px; border-radius: 8px; font-size: 0.8rem; border: 1px solid rgba(255,255,255,0.1);"><i class="fas fa-eye"></i> View Only</span>
+                    <span class="lx-my-exams-access"><i class="fas fa-shield-halved"></i> Lecturer workspace</span>
                 </div>
             </div>
 
+            <nav class="lx-exam-status-nav" aria-label="Quick filter assessments">
+                <div class="lx-exam-status-copy"><strong>Assessment workspace</strong><span>Choose a status to narrow your list</span></div>
+                <div class="lx-exam-status-chips">
+                    <button type="button" class="active" data-lx-exam-status="all" aria-pressed="true"><i class="fas fa-layer-group"></i> All</button>
+                    <button type="button" data-lx-exam-status="published" aria-pressed="false"><i class="fas fa-cloud-arrow-up"></i> Published</button>
+                    <button type="button" data-lx-exam-status="draft" aria-pressed="false"><i class="fas fa-file-pen"></i> Drafts</button>
+                    <button type="button" data-lx-exam-status="active" aria-pressed="false"><i class="fas fa-play-circle"></i> Active</button>
+                    <button type="button" data-lx-exam-status="completed" aria-pressed="false"><i class="fas fa-check-circle"></i> Completed</button>
+                </div>
+            </nav>
             <style>
                 .exam-filter-panel{background:#fff;border:1px solid #e5e7eb;border-radius:16px;padding:18px;margin:0 0 16px;box-shadow:0 4px 16px rgba(15,23,42,.04)}
                 .exam-filter-stats{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
@@ -3586,6 +3596,21 @@ document.addEventListener('DOMContentLoaded',function(){
 </script>
 
 <style id="cn-lecturer-my-exams-institution-theme-v1">
+/* My Exams workspace hierarchy and quick status controls. */
+#myExams .lx-my-exams-access{display:inline-flex;align-items:center;gap:8px;padding:9px 13px;border-radius:999px;background:#ffffff18;border:1px solid #ffffff38;color:#fff;font-size:11px;font-weight:800;white-space:nowrap}
+#myExams .lx-exam-status-nav{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:0 0 14px;padding:14px 16px;background:#fff;border:1px solid #dce6f0;border-radius:14px;box-shadow:0 5px 18px rgba(15,35,58,.04)}
+#myExams .lx-exam-status-copy{display:flex;flex-direction:column;gap:3px;min-width:150px}
+#myExams .lx-exam-status-copy strong{font-size:12px;color:#203b54;font-weight:850}
+#myExams .lx-exam-status-copy span{font-size:10px;color:#8192a4}
+#myExams .lx-exam-status-chips{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#myExams .lx-exam-status-chips button{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:7px 11px;border:1px solid #dce6ef;border-radius:9px;background:#fff;color:#52677c;font:700 10px Inter,Arial,sans-serif;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+#myExams .lx-exam-status-chips button:hover{border-color:var(--cn-institution-secondary,#0f766e);color:var(--cn-institution-primary,#0b4167)}
+#myExams .lx-exam-status-chips button.active{background:var(--cn-institution-primary,#0b4167);border-color:var(--cn-institution-primary,#0b4167);color:#fff}
+#myExams .lx-exam-status-chips button:focus-visible{outline:3px solid color-mix(in srgb,var(--cn-institution-gold,#d6a83e) 55%,transparent);outline-offset:2px}
+#myExams .exam-filter-panel{scroll-margin-top:16px}
+#myExams #examsTable thead th{position:sticky;top:0;z-index:2}
+#myExams #examsTable tbody tr:last-child td{border-bottom:0}
+@media(max-width:640px){#myExams .lx-exam-status-nav{align-items:flex-start;padding:12px}#myExams .lx-exam-status-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}#myExams .lx-exam-status-chips button{justify-content:center}#myExams .lx-my-exams-access{font-size:10px;padding:7px 9px}}
 /* My Exams: follow the active institution palette throughout the workspace. */
 #myExams{--lx-brand:var(--cn-institution-primary,#0b4167);--lx-brand-2:var(--cn-institution-secondary,#0f766e);--lx-brand-accent:var(--cn-institution-gold,var(--cn-institution-color-3,#d6a83e));--lx-brand-soft:color-mix(in srgb,var(--lx-brand) 7%,#fff);--lx-brand-line:color-mix(in srgb,var(--lx-brand) 18%,#e5edf4)}
 #myExams>div:first-child{background:linear-gradient(115deg,var(--lx-brand),color-mix(in srgb,var(--lx-brand) 76%,var(--lx-brand-2)) 58%,var(--lx-brand-2))!important}
@@ -3637,5 +3662,35 @@ document.addEventListener('DOMContentLoaded',function(){
 #lebExamModal .modal-backdrop{backdrop-filter:blur(5px)}
 
 </style>
+<script id="lx-my-exams-status-shortcuts-v1">
+(function(){
+  function init(){
+    const root=document.getElementById('myExams');
+    if(!root||root.dataset.lxStatusShortcuts==='1')return;
+    root.dataset.lxStatusShortcuts='1';
+    const select=root.querySelector('#examStatusFilter');
+    const buttons=root.querySelectorAll('[data-lx-exam-status]');
+    if(!select||!buttons.length)return;
+    function sync(){
+      const value=select.value||'all';
+      buttons.forEach(button=>{
+        const active=button.dataset.lxExamStatus===value;
+        button.classList.toggle('active',active);
+        button.setAttribute('aria-pressed',active?'true':'false');
+      });
+    }
+    buttons.forEach(button=>button.addEventListener('click',()=>{
+      select.value=button.dataset.lxExamStatus||'all';
+      select.dispatchEvent(new Event('change',{bubbles:true}));
+      sync();
+      root.querySelector('#examsTable')?.scrollIntoView({behavior:'smooth',block:'start'});
+    }));
+    select.addEventListener('change',sync);
+    sync();
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});
+  else init();
+})();
+</script>
 </body>
 </html>
