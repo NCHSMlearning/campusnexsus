@@ -280,7 +280,7 @@ test('CN-SEB same-device session resume relies on Electron single-instance prote
   const migration = read('platform/database/migrations/20261202120000_cnseb_allow_same_device_attempt_resume.sql');
   assert.match(main, /app\.requestSingleInstanceLock\(\)/);
   assert.match(migration, /same approved device and same active attempt/i);
-  assert.match(migration, /Another tab already owns this examination session/);
+  assert.doesNotMatch(migration, /Another tab already owns this examination session/);
   assert.match(migration, /v_existing\.device_registration_id is distinct from p_device_registration_id/);
   assert.match(migration, /v_existing\.attempt_id is distinct from p_attempt_id/);
 });
