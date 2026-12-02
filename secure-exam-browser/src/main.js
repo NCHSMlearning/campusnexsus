@@ -314,13 +314,15 @@ function createWindow() {
       ['meta','super','os'].includes(key);
     if (blocked) {
       event.preventDefault();
-      if (['f12','printscreen'].includes(key)) {
-        mainWindow.webContents.send('cnseb:device-event', {
-          eventType: key === 'printscreen' ? 'screenshot_shortcut_blocked' : 'developer_shortcut_blocked',
-          details: { key: input.key, modifiers: { control: !!input.control, alt: !!input.alt, shift: !!input.shift, meta: !!input.meta } },
-          timestamp: new Date().toISOString()
-        });
-      }
+      mainWindow.webContents.send('cnseb:device-event', {
+        eventType: ['f12'].includes(key) ? 'developer_shortcut_blocked'
+          : ['printscreen'].includes(key) ? 'screenshot_shortcut_blocked'
+          : 'keyboard_shortcut_blocked',
+        details: { key: input.key, modifiers: {
+          control: !!input.control, alt: !!input.alt, shift: !!input.shift, meta: !!input.meta
+        } },
+        timestamp: new Date().toISOString()
+      });
     }
   });
   mainWindow.webContents.on('render-process-gone', (_event, details) => {
