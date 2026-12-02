@@ -726,12 +726,18 @@ async function getOrCreateCurrentAttempt() {
     // a student_unit_registrations row or lecturer unit allocation here:
     // students may sit an institution-published exam without either record.
     // This page is not relying on direct exam_attempts inserts under RLS.
+    // Capture a fresh device GPS fix before the server creates or resumes
+    // the attempt. Skip reverse geocoding here: it is not part of verification.
+    await cnGetExamLocation({ reverseGeocode: false });
     const { data: attemptData, error: attemptError } = await sb.rpc(
         'prepare_exam_attempt',
         {
             p_student_id: AppState.studentId,
             p_exam_id: examId,
-            p_is_retake: !!AppState.isRetake
+            p_is_retake: !!AppState.isRetake,
+            p_latitude: Number.isFinite(cnExamLocation.latitude) ? cnExamLocation.latitude : null,
+            p_longitude: Number.isFinite(cnExamLocation.longitude) ? cnExamLocation.longitude : null,
+            p_accuracy_m: Number.isFinite(cnExamLocation.accuracy_m) ? cnExamLocation.accuracy_m : null
         }
     );
 
@@ -6320,18 +6326,22 @@ function cnGetExamLocation(options = {}) {
             cnExamLocation.accuracy_m = Number.isFinite(coords.accuracy) ? Math.round(coords.accuracy) : null;
             cnExamLocation.captured_at = new Date(position.timestamp || Date.now()).toISOString();
             cnExamLocation.address = null;
-            // One reverse-geocode request per successful location refresh.
-            try {
-                const url = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=' +
-                    encodeURIComponent(cnExamLocation.latitude) + '&lon=' +
-                    encodeURIComponent(cnExamLocation.longitude) + '&zoom=16&addressdetails=1';
-                const response = await fetch(url, { headers: { 'Accept': 'application/json' } });
-                if (response.ok) {
-                    const place = await response.json();
-                    cnExamLocation.address = place.display_name || null;
+            // Reverse geocoding is for the attendance display only. The
+            // authoritative geofence check needs raw coordinates and must not
+            // depend on a third-party address lookup being online.
+            if (options.reverseGeocode !== false) {
+                try {
+                    const url = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=' +
+                        encodeURIComponent(cnExamLocation.latitude) + '&lon=' +
+                        encodeURIComponent(cnExamLocation.longitude) + '&zoom=16&addressdetails=1';
+                    const response = await fetch(url, { headers: { 'Accept': 'application/json' } });
+                    if (response.ok) {
+                        const place = await response.json();
+                        cnExamLocation.address = place.display_name || null;
+                    }
+                } catch (error) {
+                    console.info('[Exam location] Reverse geocoding unavailable; coordinates retained.', error);
                 }
-            } catch (error) {
-                console.info('[Exam location] Reverse geocoding unavailable; coordinates retained.', error);
             }
             resolve({ ...cnExamLocation });
         }, error => {
