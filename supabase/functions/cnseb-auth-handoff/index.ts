@@ -61,7 +61,7 @@ Deno.serve(async (req: Request) => {
     }
     const update: Record<string, unknown> = {
       app_heartbeat_at: new Date().toISOString(), last_seen_at: new Date().toISOString(),
-      last_used: new Date().toISOString(), total_checkins: (Number(body.checkin_count) || 0) + 1
+      last_used: new Date().toISOString()
     };
     if (ip) update.last_ip = ip;
     if (geo.country) update.ip_country = String(geo.country).slice(0, 100);
