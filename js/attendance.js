@@ -2303,9 +2303,10 @@
                 radius = lowerName.includes('nakuru county referral hospital') ? 280 : 200;
             }
 
-            if (selectedTarget.type === 'class' ||
+            if ((selectedTarget.type === 'class' ||
                 selectedTarget.type === 'lab' ||
-                selectedTarget.type === 'tutorial') {
+                selectedTarget.type === 'tutorial') &&
+                String(currentSession?.session_type || '').toUpperCase() !== 'EXAMINATION') {
                 radius = ACCURACY_CONFIG.CLASSROOM_RADIUS; // Standard classroom geofence: 100 metres
             }
 
