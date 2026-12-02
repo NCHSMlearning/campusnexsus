@@ -6425,10 +6425,13 @@ function startCnExamLifecycleTracking() {
     // Capture location at the start of the sitting without blocking the exam.
     // Browser permission is explicit; failure is visible in the attendance audit.
     cnExamLocation.lastAttemptAt = Date.now();
-    cnGetExamLocation().then(location => {
-        recordExamLifecycleEvent('exam_started', 'Examination sitting started.', cnExamLocationMetadata());
+    cnExamLocation.status = 'requesting_permission';
+    // Never delay the authoritative start timestamp while waiting for a GPS prompt.
+    recordExamLifecycleEvent('exam_started', 'Examination sitting started.', cnExamLocationMetadata());
+    cnGetExamLocation().then(() => {
+        recordExamLifecycleEvent('heartbeat', 'Initial examination location captured.', cnExamLocationMetadata());
     }).catch(() => {
-        recordExamLifecycleEvent('exam_started', 'Examination sitting started.', cnExamLocationMetadata());
+        recordExamLifecycleEvent('heartbeat', 'Initial examination location status recorded.', cnExamLocationMetadata());
     });
     if (cnExamLifecycleHeartbeat) clearInterval(cnExamLifecycleHeartbeat);
     if (cnExamLocationRefresh) clearInterval(cnExamLocationRefresh);
