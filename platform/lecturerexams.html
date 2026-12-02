@@ -2021,7 +2021,9 @@
                 const inProgress = !submitted && !!startedAt && ['IN_PROGRESS','STARTED','ACTIVE'].includes(statusValue);
                 const status = submitted ? 'Submitted successfully' : inProgress ? 'In progress' : startedAt ? 'Interrupted / incomplete' : checkInAt ? 'Signed in — not started' : 'No attendance check-in';
                 const endTime = submittedAt || attempt?.last_seen_at || null;
-                const elapsedMs = startedAt ? Math.max(0, new Date(endTime || Date.now()).getTime() - new Date(startedAt).getTime()) : null;
+                const durationEnd = submittedAt ? new Date(submittedAt).getTime() :
+                    (inProgress ? Date.now() : (attempt?.last_seen_at ? new Date(attempt.last_seen_at).getTime() : null));
+                const elapsedMs = startedAt && durationEnd != null ? Math.max(0, durationEnd - new Date(startedAt).getTime()) : null;
                 const seconds = submitted && Number.isFinite(Number(attempt?.duration_seconds)) ? Number(attempt.duration_seconds) : (elapsedMs == null ? null : Math.floor(elapsedMs / 1000));
                 const duration = seconds == null ? '—' : Math.floor(seconds / 60) + ' min';
                 const timeline = attempt ? (eventsByAttempt.get(String(attempt.id)) || []) : [];
