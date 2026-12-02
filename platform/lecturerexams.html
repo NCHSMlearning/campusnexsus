@@ -1791,7 +1791,7 @@
         for(const g of x.data){
           const id=String(g.id),now=new Date().toISOString(),score=Number(g.marks??g.total_score??0);
           if(!existing.has(id)){const ins=await sb.from('released_exam_results').insert({result_id:g.id,student_id:String(g.student_id),exam_id:examId,institution_id:lecturerInstitutionId||null});if(ins.error)throw ins.error;newIds.push(id);}
-          const upd=await sb.from('exam_grades').update({result_status:score>=pass?'PASS':'FAIL',released:true,released_at:now,released_by:lecturerId}).eq('id',g.id).eq('exam_id',examId);
+          const upd=await sb.from('exam_grades').update({result_status:score>=pass?'PASS':'FAIL',released:true,released_at:now}).eq('id',g.id).eq('exam_id',examId);
           if(upd.error)throw upd.error;
         }
         showToast('Released '+newIds.length+' result(s).','success');
