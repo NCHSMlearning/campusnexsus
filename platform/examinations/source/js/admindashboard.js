@@ -9067,6 +9067,13 @@ window.publishApprovedAssessment = async function(examId) {
                 end_time:examEndDateTime.toISOString(),
                 marks_entry_deadline:document.getElementById('examDeadline').value || null,
                 description:document.getElementById('examVenueName').value.trim() ? 'Venue: ' + document.getElementById('examVenueName').value.trim() : null,
+                // Keep the exam-level location fields in sync with the linked
+                // attendance session for legacy readers and student exam UI.
+                location_mode:attendanceMode === 'flexible' ? 'flexible' : 'fixed',
+                location_latitude:firstVenue?.latitude ?? null,
+                location_longitude:firstVenue?.longitude ?? null,
+                location_radius_m:firstVenue?.radius_meters ?? null,
+                location_label:firstVenue?.venue_name || document.getElementById('examVenueName').value.trim() || null,
                 status:examId ? (document.getElementById('examStatus')?.value || exam?.status || 'draft') : 'draft',
                 institution_id:institutionId, updated_at:now
             };
