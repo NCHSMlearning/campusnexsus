@@ -159,25 +159,33 @@ sessionStatus.title = 'App-level kiosk presentation only. Institution-managed Wi
     update.style.display = 'none';
     const logout = makeButton('Log out', '#8b5319');
     const exit = makeButton('Exit app', '#8f3030');
-    // Do not expose controls that can interrupt an examination. Main-process
-    // IPC guards independently enforce this even if a page calls the bridge.
-    if (info.kioskRuntime) {
-      check.style.display = 'none';
-      update.style.display = 'none';
-      logout.style.display = 'none';
-      exit.style.display = 'none';
-    }
-    statusGroup.append(check, update, logout, exit);
+    // Keep the application controls visible in kiosk mode as well. Actions
+    // that could interrupt an active attempt are guarded below and in main.js.
+    const refresh = makeButton('Refresh', '#176b85');
+    refresh.id = 'cnseb-refresh';
+    refresh.title = 'Reload the current page when no examination is in progress';
+    statusGroup.append(check, update, refresh, logout, exit);
     bar.append(brand, statusGroup);
 
     // Insert a normal-flow application header. It is part of the page layout,
     // not a fixed/floating overlay over examination content.
     const mount = document.body || document.documentElement;
     mount.insertBefore(bar, mount.firstChild);
+    Object.assign(bar.style, {
+      position: info.kioskRuntime ? 'sticky' : 'relative',
+      top: '0', zIndex: '2147483644', minHeight: '64px',
+      boxSizing: 'border-box', flex: '0 0 64px'
+    });
+    function examIsActive() {
+      try {
+        return !!(typeof AppState !== 'undefined' &&
+          (AppState.isExamActive || AppState.isSubmitting ||
+           (AppState.examStarted && !AppState.examAutoSubmitted))) ||
+          sessionStorage.getItem('examInProgress') === 'true' ||
+          document.documentElement.classList.contains('cn-exam-in-progress');
+      } catch (_) { return document.documentElement.classList.contains('cn-exam-in-progress'); }
+    }
     if (info.kioskRuntime) {
-      // During an active exam, hide the ordinary application toolbar. Keep
-      // only the controlled bottom exit action visible to the candidate.
-      bar.style.display = 'none';
       const exitExamButton = makeButton('Exit examination', '#9b3b32');
       exitExamButton.id = 'cnseb-exam-exit';
       exitExamButton.setAttribute('aria-label', 'Submit examination and return to secure browser');
@@ -195,19 +203,31 @@ sessionStatus.title = 'App-level kiosk presentation only. Institution-managed Wi
       });
       exitExamButton.style.right = '160px';
       exitAppButton.style.right = '18px';
-      let pendingExitAction = 'exit-exam';
-      document.addEventListener('cnseb:exam-started', () => {
-        exitExamButton.style.display = 'inline-flex';
-        exitAppButton.style.display = 'inline-flex';
-      });
-      exitExamButton.addEventListener('click', () => {
+      let pendingExitAction = 'exit-app';
+      function syncExamControls() {
+        const active = examIsActive();
+        exitExamButton.style.display = active ? 'inline-flex' : 'none';
+        exitAppButton.style.display = active ? 'inline-flex' : 'none';
+        refresh.disabled = active;
+        refresh.style.opacity = active ? '.48' : '1';
+        refresh.title = active ? 'Refresh is disabled during an active examination to protect unsaved answers' : 'Refresh this page';
+        logout.disabled = active;
+        logout.style.opacity = active ? '.48' : '1';
+        update.disabled = active;
+        update.style.opacity = active ? '.48' : '1';
+        exit.textContent = active ? 'Submit & exit' : 'Exit app';
+      }
+      document.addEventListener('cnseb:exam-started', syncExamControls);
+      document.addEventListener('cnseb:exam-submission-complete', syncExamControls);
+      document.addEventListener('cnseb:exam-submission-failed', syncExamControls);
+      window.setInterval(syncExamControls, 500);
+      syncExamControls();
+      function requestSafeExit() {
         pendingExitAction = 'exit-app';
-        openConfirm('submit-exam');
-      });
-      exitAppButton.addEventListener('click', () => {
-        pendingExitAction = 'exit-app';
-        openConfirm('submit-close-app');
-      });
+        openConfirm(examIsActive() ? 'submit-close-app' : 'exit');
+      }
+      exitExamButton.addEventListener('click', requestSafeExit);
+      exitAppButton.addEventListener('click', requestSafeExit);
       document.addEventListener('cnseb:exam-submission-complete', async () => {
         [exitExamButton, exitAppButton].forEach(button => {
           button.textContent = 'Submission saved · Finishing…';
@@ -284,8 +304,24 @@ sessionStatus.title = 'App-level kiosk presentation only. Institution-managed Wi
     shade.addEventListener('click', event => {
       if (event.target === shade && !busy) shade.style.display = 'none';
     });
-    logout.addEventListener('click', () => openConfirm('logout'));
-    exit.addEventListener('click', () => openConfirm('exit'));
+    logout.addEventListener('click', () => {
+      if (examIsActive()) return;
+      openConfirm('logout');
+    });
+    exit.addEventListener('click', () => {
+      const active = examIsActive();
+      openConfirm(active ? 'submit-close-app' : 'exit');
+    });
+    refresh.addEventListener('click', () => {
+      const active = typeof examIsActive === 'function' && examIsActive();
+      if (active) {
+        updateStatus.textContent = 'Refresh is disabled during an active examination. Submit the exam first.';
+        return;
+      }
+      refresh.disabled = true;
+      refresh.textContent = 'Refreshing…';
+      window.location.reload();
+    });
     confirm.addEventListener('click', async () => {
       if (busy || !mode) return;
       busy = true;

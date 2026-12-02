@@ -307,20 +307,22 @@ function createWindow() {
       (input.alt && ['left','right','f4','f','tab','space','escape'].includes(key)) ||
       // Block common Windows shell, task-switch, Snap and projection shortcuts
       // when Electron receives them. OS-reserved shortcuts still require
-      // institution-managed Windows kiosk policy.
+      // institution-managed Windows Assigned Access / Shell Launcher policy.
       (input.meta && ['tab','escape','d','e','l','r','m','i','s','x','p','arrowleft','arrowright','arrowup','arrowdown','home','b','c','v','f','space'].includes(key)) ||
       (input.control && input.alt) ||
       ['f1','f3','f5','f6','f10','f11','f12','printscreen'].includes(key) ||
       ['meta','super','os'].includes(key);
     if (blocked) {
       event.preventDefault();
-      if (['f12','printscreen'].includes(key)) {
-        mainWindow.webContents.send('cnseb:device-event', {
-          eventType: key === 'printscreen' ? 'screenshot_shortcut_blocked' : 'developer_shortcut_blocked',
-          details: { key: input.key, modifiers: { control: !!input.control, alt: !!input.alt, shift: !!input.shift, meta: !!input.meta } },
-          timestamp: new Date().toISOString()
-        });
-      }
+      mainWindow.webContents.send('cnseb:device-event', {
+        eventType: ['f12'].includes(key) ? 'developer_shortcut_blocked'
+          : ['printscreen'].includes(key) ? 'screenshot_shortcut_blocked'
+          : 'keyboard_shortcut_blocked',
+        details: { key: input.key, modifiers: {
+          control: !!input.control, alt: !!input.alt, shift: !!input.shift, meta: !!input.meta
+        } },
+        timestamp: new Date().toISOString()
+      });
     }
   });
   mainWindow.webContents.on('render-process-gone', (_event, details) => {

@@ -167,7 +167,7 @@ test('desktop app automatically checks, downloads and presents a one-click updat
   const pkg = JSON.parse(read('secure-exam-browser/package.json'));
   const main = read('secure-exam-browser/src/main.js');
   const preload = read('secure-exam-browser/src/preload.js');
-  assert.match(pkg.version, /^1\.4\.0$/);
+  assert.match(pkg.version, /^1\.4\.2$/);
   assert.match(main, /autoUpdater\.autoDownload = true/);
   assert.match(main, /checkForUpdates\(\);/);
   assert.match(main, /autoUpdater\.on\('update-downloaded'/);
@@ -177,4 +177,42 @@ test('desktop app automatically checks, downloads and presents a one-click updat
   assert.match(preload, /cnseb:install-update/);
   assert.match(preload, /Downloading update · /);
   assert.match(preload, /Update ready to install/);
+});
+
+
+test('browser exam keyboard lockdown is loaded and preserves ordinary answer typing', () => {
+  const html = read('exam.html');
+  const guard = read('js/cn-exam-keyboard-lockdown.js');
+  assert.match(html, /cn-exam-keyboard-lockdown\.js/);
+  assert.match(guard, /blockedCtrl/);
+  assert.match(guard, /keyboard_shortcut_blocked/);
+  assert.match(guard, /exam_tab_hidden/);
+  assert.match(guard, /exam_fullscreen_exited/);
+  assert.match(guard, /Ordinary answer typing and navigation between fields remain usable/);
+});
+
+test('desktop exam keyboard filter is active only in verified exam mode', () => {
+  const main = read('secure-exam-browser/src/main.js');
+  assert.match(main, /if \(!examMode \|\| input\.type !== 'keyDown'\) return/);
+  assert.match(main, /input\.meta && \[/);
+  assert.match(main, /input\.alt && \[/);
+});
+
+
+test('CN-SEB application toolbar remains visible in kiosk mode with a safe refresh control', () => {
+  const preload = read('secure-exam-browser/src/preload.js');
+  assert.match(preload, /const refresh = makeButton\('Refresh'/);
+  assert.match(preload, /statusGroup\.append\(check, update, refresh, logout, exit\)/);
+  assert.doesNotMatch(preload, /bar\.style\.display = 'none'/);
+  assert.match(preload, /refresh\.disabled = active/);
+  assert.match(preload, /Refresh is disabled during an active examination/);
+  assert.match(preload, /openConfirm\(active \? 'submit-close-app' : 'exit'\)/);
+});
+
+test('CN-SEB exit controls recover visibility from exam state even if the start event was missed', () => {
+  const preload = read('secure-exam-browser/src/preload.js');
+  assert.match(preload, /function syncExamControls\(\)/);
+  assert.match(preload, /window\.setInterval\(syncExamControls, 500\)/);
+  assert.match(preload, /sessionStorage\.getItem\('examInProgress'\)/);
+  assert.match(preload, /exitExamButton\.style\.display = active \? 'inline-flex' : 'none'/);
 });
