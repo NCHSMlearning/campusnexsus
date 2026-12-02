@@ -1725,7 +1725,8 @@ document.getElementById('add-session-form')?.addEventListener('submit', async fu
         session_date: document.getElementById('session_date').value,
         session_time: document.getElementById('session_start_time').value,
         target_program: document.getElementById('session_program').value,
-        session_type: 'class'
+        session_type: 'class',
+        attendance_mode: document.getElementById('session_attendance_mode')?.value === 'flexible' ? 'flexible' : 'static'
     };
     
     if (!sessionData.session_title || !sessionData.session_date) {
