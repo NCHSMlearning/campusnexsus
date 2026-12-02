@@ -212,7 +212,7 @@ test('desktop exam keyboard filter is active only in verified exam mode', () => 
   assert.notEqual(handlerStart, -1, 'native keyboard handler must be registered');
   assert.notEqual(handlerEnd, -1, 'native keyboard handler must end before renderer recovery handler');
   const handler = main.slice(handlerStart, handlerEnd);
-  assert.match(handler, /if \(!examMode\) return/);
+  assert.match(handler, /if \(!examMode \|\| !\['keyDown', 'keyUp'\]\.includes\(input\.type\)\) return/);
   assert.match(handler, /\['keyDown', 'keyUp'\]/);
   assert.match(handler, /const isKeyUp = input\.type === 'keyUp'/);
   assert.match(handler, /const blocked =/);
