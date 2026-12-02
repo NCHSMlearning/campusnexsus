@@ -1779,105 +1779,26 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
             </div>
             
             <form id="examForm">
-                <div style="background: #f8fafc; border-radius: 12px; padding: 20px; margin-bottom: 20px; border: 1px solid #e5e7eb;">
-                    <h4 style="color: #4C1D95; margin: 0 0 15px 0; display: flex; align-items: center; gap: 10px;">
-                        <i class="fas fa-info-circle"></i> Exam Information
-                    </h4>
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;"><div>
-<label style="font-weight:600;font-size:12px;color:#475569;display:block;margin-bottom:4px;">Exam date *</label>
-<input type="date" id="examDate" required style="width:100%;padding:8px 12px;border-radius:6px;border:1px solid #e2e8f0;font-size:13px;">
-</div>
-<div>
-<label style="font-weight:600;font-size:12px;color:#475569;display:block;margin-bottom:4px;">Start time *</label>
-<input type="time" id="examStartTime" required value="09:00" style="width:100%;padding:8px 12px;border-radius:6px;border:1px solid #e2e8f0;font-size:13px;">
-</div>
-<div>
-<label style="font-weight:600;font-size:12px;color:#475569;display:block;margin-bottom:4px;">Intake month (optional)</label>
-<select id="examIntakeMonth" style="width:100%;padding:8px 12px;border-radius:6px;border:1px solid #e2e8f0;font-size:13px;"><option value="">All intake months</option></select>
-</div>
-<div>
-<label style="font-weight:600;font-size:12px;color:#475569;display:block;margin-bottom:4px;">Minimum fee balance (%)</label>
-<input type="number" id="examMinFee" min="0" max="100" value="0" style="width:100%;padding:8px 12px;border-radius:6px;border:1px solid #e2e8f0;font-size:13px;">
-</div>
-<div>
-<label style="font-weight:600;font-size:12px;color:#475569;display:block;margin-bottom:4px;">Marks entry deadline (optional)</label>
-<input type="date" id="examDeadline" style="width:100%;padding:8px 12px;border-radius:6px;border:1px solid #e2e8f0;font-size:13px;">
-</div>
-<div>
-<label style="font-weight:600;font-size:12px;color:#475569;display:block;margin-bottom:4px;">Venue (optional)</label>
-<input type="text" id="examVenue" placeholder="Examination venue" style="width:100%;padding:8px 12px;border-radius:6px;border:1px solid #e2e8f0;font-size:13px;">
-</div>
-<div>
-<label style="font-weight:600;font-size:12px;color:#475569;display:block;margin-bottom:4px;">Exam basis</label>
-<select id="examBasis" style="width:100%;padding:8px 12px;border-radius:6px;border:1px solid #e2e8f0;font-size:13px;"><option value="ordinary">Ordinary</option><option value="special">Special</option><option value="supplementary">Supplementary</option></select>
-</div>
-<input type="hidden" id="examStatus" value="draft"><input type="hidden" id="examCourseOther" value="">
-
-                        <div>
-                            <label style="font-weight: 600; font-size: 12px; color: #475569; display: block; margin-bottom: 4px;">Exam Name *</label>
-                            <input type="text" id="examName" required placeholder="e.g., OSCE Final Exam" 
-                                   style="width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 13px;">
-                        </div>
-                        <div>
-                            <label style="font-weight: 600; font-size: 12px; color: #475569; display: block; margin-bottom: 4px;">Exam Type *</label>
-                            <select id="examType" required onchange="updateTotalMarksHint()" 
-                                    style="width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 13px;">
-                                <option value="EXAM">Final Exam (70 marks)</option>
-                                <option value="CAT_1">CAT 1 (30 marks)</option>
-                                <option value="CAT_2">CAT 2 (30 marks)</option>
-                                <option value="CAT">CAT (30 marks)</option>
-                                <option value="QUIZ">Quiz</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label style="font-weight: 600; font-size: 12px; color: #475569; display: block; margin-bottom: 4px;">Course/Subject</label>
-                            <input type="text" id="examCourse" placeholder="e.g., Clinical Medicine" 
-                                   style="width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 13px;">
-                        </div>
-                        <div>
-                            <label style="font-weight: 600; font-size: 12px; color: #475569; display: block; margin-bottom: 4px;">Duration (minutes) *</label>
-                            <input type="number" id="examDuration" required value="30" min="1" max="180" 
-                                   style="width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 13px;">
-                        </div>
-                        <div>
-                            <label style="font-weight: 600; font-size: 12px; color: #475569; display: block; margin-bottom: 4px;">Total Marks</label>
-                            <input type="number" id="examTotalMarks" value="100" min="1" 
-                                   style="width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 13px;">
-                            <small style="display:block; color:#64748B; margin-top:4px; font-size: 11px;" id="totalMarksHint">📊 For CAT exams: 30 marks | For Final Exam: 70 marks</small>
-                        </div>
-                        <div>
-                            <label style="font-weight: 600; font-size: 12px; color: #475569; display: block; margin-bottom: 4px;">Exam Link / URL *</label>
-                            <input type="url" id="examLink" required placeholder="https://your-exam-platform.com/exam" 
-                                   style="width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 13px;">
-                        </div>
-                        <div>
-                            <label style="font-weight: 600; font-size: 12px; color: #475569; display: block; margin-bottom: 4px;">Program (leave empty for all)</label>
-                            <select id="examProgram" required style="width:100%;padding:8px 12px;border-radius:6px;border:1px solid #e2e8f0;font-size:13px;"><option value="">Select programme</option></select>
-                        </div>
-                        <div>
-                            <label style="font-weight: 600; font-size: 12px; color: #475569; display: block; margin-bottom: 4px;">Block/Term</label>
-                            <select id="examBlock" required style="width:100%;padding:8px 12px;border-radius:6px;border:1px solid #e2e8f0;font-size:13px;"><option value="">Select block / term</option></select>
-                        </div>
-                        <div>
-                            <label style="font-weight: 600; font-size: 12px; color: #475569; display: block; margin-bottom: 4px;">Intake Year</label>
-                            <select id="examIntakeYear" required style="width:100%;padding:8px 12px;border-radius:6px;border:1px solid #e2e8f0;font-size:13px;"><option value="">Select intake year</option></select>
-                        </div>
-                        <div>
-                            <label style="font-weight: 600; font-size: 12px; color: #475569; display: block; margin-bottom: 4px;">Pass Mark (60% of total marks)</label>
-                            <input type="number" id="examPassMark" value="60" min="1" max="100" 
-                                   style="width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 13px;">
-                            <small style="display:block; color:#64748B; margin-top:4px; font-size: 11px;">✅ Default: 60% of total marks</small>
-                        </div>
-                    </div>
-                </div>
-                <input type="hidden" id="editingExamId" value="">
-                <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; border-top: 1px solid #e5e7eb; padding-top: 20px;">
-                    <button type="button" class="btn btn-danger" onclick="closeExamModal()" style="padding: 8px 20px; border-radius: 6px; border: none; cursor: pointer; font-weight: 600;">Cancel</button>
-                    <button type="submit" class="btn btn-primary" style="background: #4C1D95; color: white; padding: 8px 24px; border-radius: 6px; border: none; cursor: pointer; font-weight: 600;">
-                        <i class="fas fa-save"></i> Save Exam
-                    </button>
-                </div>
-            </form>
+<div style="background:#f8fafc;border-radius:12px;padding:20px;margin-bottom:16px;border:1px solid #e5e7eb"><h4 style="color:#4C1D95;margin:0 0 15px"><i class="fas fa-info-circle"></i> Exam information</h4><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+<label>Exam name *<input type="text" id="examName" required maxlength="180" placeholder="e.g. OSCE Final Examination"></label>
+<label>Exam type *<select id="examType" required onchange="updateTotalMarksHint()"><option value="EXAM">Final examination</option><option value="CAT_1">CAT 1</option><option value="CAT_2">CAT 2</option><option value="CAT">CAT</option><option value="QUIZ">Quiz</option><option value="OSCE">OSCE</option><option value="PRACTICAL">Practical</option><option value="ASSIGNMENT">Assignment</option></select></label>
+<label>Course / subject<input type="text" id="examCourseOther" placeholder="Course or unit name"></label><label>Course catalogue<select id="examCourse"><option value="">Select course (optional)</option></select></label>
+<label>Programme *<select id="examProgram" required><option value="">Loading programmes…</option></select></label><label>Academic block / semester *<select id="examBlock" required><option value="">Select programme first</option></select></label>
+<label>Intake year *<select id="examIntakeYear" required><option value="">Select programme first</option></select></label>
+<label>Intake month<select id="examIntakeMonth"><option value="">All months / not specified</option><option>January</option><option>February</option><option>March</option><option>April</option><option>May</option><option>June</option><option>July</option><option>August</option><option>September</option><option>October</option><option>November</option><option>December</option></select></label>
+<label>Assessment date *<input type="date" id="examDate" required></label><label>Start time *<input type="time" id="examStartTime" value="09:00" required></label>
+<label>Duration (minutes) *<input type="number" id="examDuration" min="1" max="600" value="120" required></label><label>Total marks *<input type="number" id="examTotalMarks" min="1" max="1000" value="100" required></label>
+<label>Pass mark *<input type="number" id="examPassMark" min="0" max="1000" value="60" required></label><label>Minimum fee balance (%)<input type="number" id="examMinFee" min="0" max="100" value="0"></label>
+<label>Marks entry deadline<input type="date" id="examDeadline"></label><label>Online exam link (optional)<input type="url" id="examLink" placeholder="https://…"></label>
+<label>Assessment basis<select id="examBasis"><option value="ordinary">Ordinary</option><option value="consolidated">Consolidated</option><option value="supplementary">Supplementary</option><option value="special">Special</option></select></label><label>Draft status<select id="examStatus"><option value="draft">Draft</option><option value="scheduled">Scheduled</option></select></label></div></div>
+<div style="background:#f0f7ff;border:1px solid #cfe3f7;border-radius:12px;padding:18px;margin-bottom:16px"><h4 style="margin:0 0 12px;color:#0A3D62"><i class="fas fa-location-dot"></i> Examination attendance location</h4>
+<label style="display:block;margin-bottom:12px">Attendance policy<select id="examAttendanceMode" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px"><option value="static">Static — approved examination venue(s) only</option><option value="flexible">Flexible — remote / home locations allowed</option></select></label>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px"><label>Venue type<select id="examVenueType"><option>Main Campus</option><option>Clinical Placement Site</option><option>Approved Examination Centre</option><option>Other</option></select></label><label>Venue name<input id="examVenueName" placeholder="e.g. Main Campus"></label>
+<label>Latitude<input id="examVenueLat" type="number" step="any" placeholder="-0.3031"></label><label>Longitude<input id="examVenueLon" type="number" step="any" placeholder="36.0800"></label><label>Radius (metres)<input id="examVenueRadius" type="number" min="10" max="5000" value="150"></label>
+<div style="display:flex;align-items:end;gap:8px;flex-wrap:wrap"><button type="button" class="btn btn-primary" id="adminPickExamLocation">Use my current location</button><button type="button" class="btn btn-primary" id="adminAddExamVenue">Add approved venue</button></div></div>
+<p id="adminExamLocationStatus" role="status" style="font-size:12px;color:#475569;margin:9px 0"></p><div id="adminExamVenueList" style="display:grid;gap:8px"></div>
+<small style="display:block;color:#64748b;margin-top:10px">Static attendance requires at least one approved GPS venue. Flexible attendance records GPS without fixed geofence rejection.</small></div>
+<input type="hidden" id="editingExamId" value=""><div style="display:flex;gap:10px;justify-content:flex-end;margin-top:20px;border-top:1px solid #e5e7eb;padding-top:20px"><button type="button" class="btn btn-danger" onclick="closeExamModal()">Cancel</button><button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Save examination</button></div></form>
         </div>
     </div>
 
@@ -2230,7 +2151,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
     <script src="/platform/examinations/source/js/admin-questions.js?v=20261124-written-marking-key-v4"></script>
     <script src="/platform/examinations/source/js/admin-question-paste-builder.js?v=20261124-paste-v1"></script>
 
-    <script src="/platform/examinations/source/js/admindashboard.js?v=20261202-parse-error-fix-v4"></script>
+    <script src="/platform/examinations/source/js/admindashboard.js?v=20261202-admin-exam-builder-v1"></script>
 <script>
 (function () {
     // Independent bootstrap watchdog: this runs even if the dashboard's own
