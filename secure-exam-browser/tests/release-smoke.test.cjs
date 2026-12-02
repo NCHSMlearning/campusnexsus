@@ -191,6 +191,16 @@ test('browser exam keyboard lockdown is loaded and preserves ordinary answer typ
   assert.match(guard, /Ordinary answer typing and navigation between fields remain usable/);
 });
 
+test('browser Windows-key attempts are persisted to the active exam attempt audit log', () => {
+  const exam = read('exam.js');
+  const guard = read('js/cn-exam-keyboard-lockdown.js');
+  assert.match(guard, /windows_key_attempt/);
+  assert.match(exam, /cnseb:keyboard-violation/);
+  assert.match(exam, /recordExamLifecycleEvent\(type/);
+  assert.match(exam, /source: 'web_exam_keyboard_guard'/);
+  assert.match(exam, /key_details:/);
+});
+
 test('desktop exam keyboard filter is active only in verified exam mode', () => {
   const main = read('secure-exam-browser/src/main.js');
   assert.match(main, /if \(!examMode \|\| input\.type !== 'keyDown'\) return/);
