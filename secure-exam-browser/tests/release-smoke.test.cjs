@@ -112,8 +112,12 @@ test('submission rejects concurrent duplicate requests before changing exam stat
 
 test('Windows Meta shell-switch shortcuts are blocked when delivered to the Electron exam window', () => {
   const main = read('secure-exam-browser/src/main.js');
-  assert.match(main, /input\.meta && \[/);
-  assert.match(main, /Windows-reserved shortcuts still require an institution-managed kiosk policy/);
+  assert.match(main, /\['keyDown', 'keyUp'\]/);
+  assert.match(main, /windowsKey/);
+  assert.match(main, /windowsCombos/);
+  assert.match(main, /windows_key_attempt/);
+  assert.match(main, /if \(!examMode/);
+  assert.match(main, /event\.preventDefault\(\)/);
 });
 
 
