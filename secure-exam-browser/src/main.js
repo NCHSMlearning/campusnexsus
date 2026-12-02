@@ -265,9 +265,13 @@ function createWindow() {
     ];
     const blocked =
       (ctrlOrMeta && blockedCtrlKeys.includes(key)) ||
-      (ctrlOrMeta && input.shift && ['i','j','c','k','n','escape'].includes(key)) ||
+      (ctrlOrMeta && input.shift && ['i','j','c','k','n','escape','tab'].includes(key)) ||
+      (input.control && input.shift && key === 'escape') ||
       (input.alt && ['left','right','f4','f','tab','space','escape'].includes(key)) ||
-      (input.meta && ['tab','escape','d','e','l','r','m','i','s','x'].includes(key)) ||
+      // Block common Windows shell, task-switch, Snap and projection shortcuts
+      // when Electron receives them. OS-reserved shortcuts still require
+      // institution-managed Windows kiosk policy.
+      (input.meta && ['tab','escape','d','e','l','r','m','i','s','x','p','arrowleft','arrowright','arrowup','arrowdown','home','b','c','v','f','space'].includes(key)) ||
       (input.control && input.alt) ||
       ['f1','f3','f5','f6','f10','f11','f12','printscreen'].includes(key) ||
       ['meta','super','os'].includes(key);
@@ -322,7 +326,10 @@ function createWindow() {
     }
   });
   mainWindow.on('close', event => {
-    if (STRICT && !quitting) {
+    // The welcome/login window must always be closable so a student or
+    // administrator can exit CN-SEB or restart the computer normally.
+    // Only the active examination window is protected from accidental closure.
+    if (STRICT && examMode && !quitting) {
       event.preventDefault();
       mainWindow.webContents.send('cnseb:exit-blocked');
     }
