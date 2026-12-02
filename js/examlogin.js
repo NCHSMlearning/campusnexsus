@@ -14,9 +14,9 @@ const nextPath=(role)=>{
  // Preserve only known same-origin exam launch destinations; never send students
  // to the general examination portal/dashboard by default.
  if(role==='student'&&p&&p.startsWith('/')&&!p.startsWith('//')&&!p.includes('\\\\')){
-  try{const target=new URL(p,location.origin);if(target.origin===location.origin&&['/studentexam.html','/studentexam','/exam.html','/exam','/exam/'].includes(target.pathname))return target.pathname+target.search;}catch(_){}
+  try{const target=new URL(p,location.origin);if(target.origin===location.origin&&['/studentexam.html','/studentexam','/studentexam/','/exam.html','/exam','/exam/'].includes(target.pathname))return target.pathname+target.search;}catch(_){}
  }
- if(role==='student')return '/studentexam.html';
+ if(role==='student')return '/studentexam/';
  if(['lecturer','instructor','teacher'].includes(role))return '/platform/lecturerexams.html';
  // Institution and platform administrators use the existing Admin Exams dashboard.
  return '/adminexams';
