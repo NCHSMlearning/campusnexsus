@@ -167,7 +167,7 @@ test('desktop app automatically checks, downloads and presents a one-click updat
   const pkg = JSON.parse(read('secure-exam-browser/package.json'));
   const main = read('secure-exam-browser/src/main.js');
   const preload = read('secure-exam-browser/src/preload.js');
-  assert.match(pkg.version, /^1\.4\.0$/);
+  assert.match(pkg.version, /^1\.4\.1$/);
   assert.match(main, /autoUpdater\.autoDownload = true/);
   assert.match(main, /checkForUpdates\(\);/);
   assert.match(main, /autoUpdater\.on\('update-downloaded'/);
