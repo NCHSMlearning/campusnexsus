@@ -1,11 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "cleanUrls": true,
-  "trailingSlash": true,
+  "trailingSlash": false,
   "redirects": [
     {
       "source": "/studentexam.html",
-      "destination": "/studentexam/",
+      "destination": "/studentexam",
       "permanent": true
     },
     {
@@ -96,7 +96,7 @@
   ],
   "rewrites": [
     {
-      "source": "/studentexam/",
+      "source": "/studentexam",
       "destination": "/studentexam.html"
     },
     {
