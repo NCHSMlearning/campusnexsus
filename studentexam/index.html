@@ -1,21 +1,113 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex">
-<title>Campus Nexus | Student Examination Centre</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#082f55">
+<title>My Examinations | Campus Nexus</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+<link rel="stylesheet" href="/css/student-exams.css?v=20261127-profile-ui-v3">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="/js/exam-supabase.js?v=20261126-cnseb-key-issue-v3"></script><script src="/platform/js/academic-structure.js?v=20261123-tenant-structure-v1"></script>
+<script src="/platform/js/campus-nexus-module-access.js?v=20261120-entitlements-v3" defer></script>
+<script src="/code-protection.js?v=20261121-global-v4" defer></script>
+<style id="student-exam-profile-actions">.header-avatar.profile-link{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:inherit;cursor:pointer}.account-profile-link{display:flex;align-items:center;gap:10px;min-width:0;flex:1;color:inherit;text-decoration:none;border-radius:10px;padding:4px;transition:background .18s ease}.account-profile-link:hover,.account-profile-link:focus-visible{background:rgba(255,255,255,.09);outline:none}.profile-link-hint{display:block!important;font-size:10px!important;color:#9fc8e8!important;margin-top:3px}.account-profile-link .account-copy{min-width:0}</style><style id="student-profile-dashboard-style">
+#profile{overflow:hidden}
+#profile>.section-head{align-items:center;margin-bottom:22px}
+#profile .section-head .section-title-wrap h2{font-size:20px;color:#102b50}
+#profile .student-profile-hero{position:relative;display:flex;align-items:center;gap:24px;flex-wrap:wrap;padding:26px 30px;margin:0 0 18px;border-radius:18px;background:linear-gradient(115deg,#6538df 0%,#392ac5 48%,#1746b8 100%);color:#fff;overflow:hidden;min-height:150px}
+#profile .student-profile-hero:after{content:"";position:absolute;right:38px;top:14px;width:160px;height:130px;opacity:.12;background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 80'%3E%3Cpath fill='white' d='M50 4 2 25l48 21 39-17v25h6V25zM17 34v23c19 15 47 15 66 0V34L50 49z'/%3E%3C/svg%3E") center/contain no-repeat;pointer-events:none}
+#profile .student-profile-avatar{position:relative;z-index:1;width:104px;height:104px;flex:0 0 104px;display:grid;place-items:center;border-radius:17px;background:rgba(255,255,255,.18);border:3px solid rgba(255,255,255,.78);font-size:30px;font-weight:850;overflow:hidden}
+#profile .student-profile-hero>div:nth-child(2){position:relative;z-index:1;min-width:0}
+#profile .student-profile-hero .dashboard-eyebrow{color:#c9f7dc;font-weight:850;letter-spacing:.13em}
+#profile .student-profile-hero h2{margin:7px 0 5px;font-size:clamp(21px,2.5vw,30px);line-height:1.2;color:#fff}
+#profile .student-profile-hero p{margin:0;color:#e5eaff;font-size:14px}
+#profile .profile-account-status{position:relative;z-index:1;margin-left:auto;padding:8px 14px;border-radius:30px;background:rgba(255,255,255,.18);font-size:12px;font-weight:800;text-transform:capitalize}
+#profile .profile-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:7px;margin:0 0 16px;border:1px solid #e0e7f3;border-radius:15px;background:#fff}
+#profile .profile-tab{display:flex;align-items:center;justify-content:center;gap:10px;min-height:50px;padding:10px 12px;border:1px solid transparent;border-radius:10px;background:transparent;color:#18345a;font:600 13px Inter,sans-serif;cursor:pointer;transition:background .18s,border-color .18s,color .18s}
+#profile .profile-tab i{font-size:16px;color:#4934d4}
+#profile .profile-tab:hover{background:#f4f2ff}
+#profile .profile-tab.active{background:#ebe8ff;border-color:#bcb2ff;color:#3421b9;box-shadow:inset 0 -3px 0 #5b3be5}
+#profile .profile-tab-panel{padding:20px;border:1px solid #e1e8f3;border-radius:16px;background:#fff;box-shadow:0 5px 20px rgba(20,45,85,.04)}
+#profile .profile-tab-panel[hidden]{display:none}
+#profile .profile-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+#profile .profile-panel-heading h3{margin:0 0 4px;color:#142e54;font-size:16px}
+#profile .profile-panel-heading p{margin:0;color:#75849a;font-size:12px}
+#profile .profile-panel-count{white-space:nowrap;padding:6px 10px;border-radius:30px;background:#f0efff;color:#4934c7;font-size:11px;font-weight:800}
+#profile .student-profile-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#profile .student-profile-field{display:flex;align-items:center;gap:12px;min-width:0;min-height:68px;padding:13px;border:1px solid #e3eaf5;border-radius:12px;background:linear-gradient(145deg,#fff,#f9fbff)}
+#profile .profile-field-icon{width:36px;height:36px;flex:0 0 36px;display:grid;place-items:center;border-radius:10px;background:#f0edff;color:#5135d5;font-size:15px}
+#profile .student-profile-field small{display:block;margin:0 0 5px;color:#72829a;font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+#profile .student-profile-field strong{display:block;color:#142e54;font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+#profile .profile-privacy-note{margin-top:16px;padding:12px 14px;border-radius:10px;background:#f5f8fc;color:#64758c;font-size:12px}
+@media(max-width:900px){#profile .student-profile-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#profile .profile-tab{font-size:12px;gap:7px}}
+@media(max-width:620px){#profile>.section-head{align-items:flex-start}#profile .student-profile-hero{gap:14px;padding:18px;min-height:unset}#profile .student-profile-avatar{width:76px;height:76px;flex-basis:76px;border-radius:14px}#profile .profile-account-status{margin-left:0}#profile .profile-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}#profile .profile-tab{justify-content:flex-start;min-height:44px}#profile .profile-tab-panel{padding:14px}#profile .student-profile-grid{grid-template-columns:1fr}}
+@media(max-width:390px){#profile .student-profile-hero h2{font-size:19px}#profile .section-head>div:last-child{width:100%}#profile .section-head>div:last-child button{flex:1}}
+</style></head>
+<body>
+<div class="exam-app">
+<aside class="exam-sidebar" id="exam-sidebar">
+<a class="exam-brand" href="/student"><span class="brand-symbol" id="institution-logo-wrap"><i class="fa-solid fa-graduation-cap" id="institution-logo-fallback"></i><img id="institution-logo" alt="Institution logo" hidden></span><span><b id="institution-name">Campus Nexus</b><small id="institution-portal-label">STUDENT PORTAL</small></span></a>
+<div class="side-label">YOUR WORKSPACE</div>
+<nav class="exam-nav" aria-label="Student examination navigation">
+<a class="active" href="#dashboard" aria-current="page" data-module="dashboard"><i class="fa-solid fa-chart-pie"></i><span>Dashboard</span></a>
+<a href="#examinations" data-module="examinations"><i class="fa-solid fa-file-circle-check"></i><span>Examinations</span></a>
+<a href="#timetable" data-module="timetable"><i class="fa-solid fa-calendar-days"></i><span>Timetable</span></a>
+<a href="#announcements" data-module="announcements"><i class="fa-solid fa-bullhorn"></i><span>Announcements</span></a>
+<a href="#exam-history" data-module="exam-history"><i class="fa-solid fa-clock-rotate-left"></i><span>Exam History &amp; Results</span></a>
+<a href="#exam-support" data-module="exam-support"><i class="fa-solid fa-headset"></i><span>Support</span></a>
+<a href="#profile" data-module="profile"><i class="fa-solid fa-user-circle"></i><span>My Profile</span></a>
+</nav>
+<div class="sidebar-help"><span class="help-icon"><i class="fa-solid fa-headset"></i></span><b>Need assistance?</b><p>Contact your institution administrator if an assigned examination is missing.</p></div>
+<div class="sidebar-account"><a class="account-profile-link" href="#profile" aria-label="Open your student profile" title="View your profile"><div class="account-avatar" id="avatar">ST</div><div class="account-copy"><b id="side-name">Student</b><small id="side-admission">Loading profile…</small><small class="profile-link-hint">View profile <i class="fa-solid fa-arrow-up-right-from-square"></i></small></div></a><button id="logout-btn" title="Sign out" aria-label="Sign out"><i class="fa-solid fa-arrow-right-from-bracket"></i></button></div>
+</aside>
+<div class="exam-main-wrap">
+<header class="exam-header"><div class="header-left"><button class="mobile-toggle" id="mobile-toggle" aria-label="Open navigation" aria-controls="exam-sidebar" aria-expanded="false"><i class="fa-solid fa-bars"></i></button><div><span class="header-kicker" id="institution-header-name">CAMPUS NEXUS <i class="fa-solid fa-chevron-right"></i> STUDENT SPACE</span><b>Examination Centre</b></div></div><div class="header-right"><span class="secure-top"><i class="fa-solid fa-shield-halved"></i> Secure student access</span><a class="header-avatar profile-link" href="#profile" aria-label="Open student profile" title="My profile"><i class="fa-regular fa-user"></i></a></div></header>
+<main class="exam-main">
+
+
+<section class="module-view active" id="dashboard">
+<div class="dashboard-heading dashboard-welcome"><div class="dashboard-welcome-main"><span class="dashboard-eyebrow">STUDENT EXAMINATION CENTRE</span><h1><span id="greeting-label">Welcome</span>, <span id="welcome-name">Student</span></h1><p>Your examination dashboard is ready. Review your assessments, timetable and recent activity below.</p><div class="dashboard-quote"><span id="daily-quote">Small, consistent steps lead to meaningful progress.</span><small id="today-date"></small></div></div><span class="dashboard-live"><i class="fa-solid fa-circle"></i> Live overview</span><div class="dashboard-hero-art" aria-hidden="true"><span class="hero-art-glow"></span><img src="/assets/student-exam-hero.svg" alt="" class="dashboard-hero-image" loading="eager"></div></div>
+<section class="stats-grid dashboard-stats" aria-label="Examination overview"><article class="stat-card stat-total"><div class="stat-icon"><i class="fa-solid fa-layer-group"></i></div><div><small>Assigned Examinations</small><strong id="stat-total">—</strong><span>For your programme</span></div><i class="fa-solid fa-arrow-up-right-dots stat-watermark"></i></article><article class="stat-card stat-upcoming"><div class="stat-icon"><i class="fa-regular fa-calendar-check"></i></div><div><small>Upcoming Exams</small><strong id="stat-upcoming">—</strong><span>Scheduled assessments</span></div><i class="fa-regular fa-calendar stat-watermark"></i></article><article class="stat-card stat-open"><div class="stat-icon"><i class="fa-solid fa-circle-play"></i></div><div><small>Available Now</small><strong id="stat-open">—</strong><span>Open examinations</span></div><i class="fa-solid fa-bolt stat-watermark"></i></article><article class="stat-card stat-completed"><div class="stat-icon"><i class="fa-solid fa-circle-check"></i></div><div><small>Submitted Attempts</small><strong id="stat-completed">—</strong><span>Your exam activity</span></div><i class="fa-solid fa-chart-line stat-watermark"></i></article></section>
+<div class="dashboard-exams-head"><div><span class="dashboard-eyebrow">YOUR ASSESSMENTS</span><h2>Examination schedule</h2><p>Know what is coming up and when you can begin.</p></div><button class="dashboard-view-all" type="button" data-open-module="examinations">View all examinations <i class="fa-solid fa-arrow-right"></i></button></div>
+<div class="dashboard-exam-tabs" id="dashboard-exam-tabs"><button class="active" type="button" data-exam-filter="upcoming"><i class="fa-regular fa-calendar"></i> Upcoming Exams <b id="tab-upcoming-count">0</b></button><button type="button" data-exam-filter="open"><i class="fa-regular fa-circle-play"></i> Available Now <b id="tab-open-count">0</b></button><button type="button" data-exam-filter="closed"><i class="fa-regular fa-circle-check"></i> Completed <b id="tab-closed-count">0</b></button><button type="button" data-exam-filter="all"><i class="fa-solid fa-layer-group"></i> All Exams <b id="tab-all-count">0</b></button></div>
+<div id="dashboard-exams" class="dashboard-exam-grid" aria-live="polite"><div class="loading-state"><span class="spinner"></span><p>Preparing your examination schedule…</p></div></div>
+<div class="dashboard-lower-grid"><article class="dashboard-panel progress-panel"><div class="dashboard-panel-head"><div><h2>Examination Progress</h2><p>Your examination status at a glance</p></div><span class="dashboard-panel-icon"><i class="fa-solid fa-chart-column"></i></span></div><div id="status-chart" class="status-chart"></div></article><article class="dashboard-panel activity-panel"><div class="dashboard-panel-head"><div><h2>Recent Activity</h2><p>Your latest examination actions</p></div><span class="dashboard-panel-icon"><i class="fa-solid fa-clock-rotate-left"></i></span></div><div id="activity-chart" class="activity-chart"></div></article><article class="dashboard-panel calendar-panel"><div class="dashboard-panel-head"><div><h2>My Exam Calendar</h2><p id="calendar-month-label">Examination schedule</p></div><div class="calendar-nav"><button type="button" id="calendar-prev" aria-label="Previous month"><i class="fa-solid fa-chevron-left"></i></button><button type="button" id="calendar-next" aria-label="Next month"><i class="fa-solid fa-chevron-right"></i></button></div></div><div id="dashboard-calendar" class="dashboard-calendar"></div><div class="calendar-legend"><span><i class="legend-completed"></i> Completed</span><span><i class="legend-upcoming"></i> Upcoming</span><span><i class="legend-open"></i> Exam day</span></div></article></div>
+<section class="gpa-overview" aria-label="Academic performance"><div class="gpa-heading"><div><span class="dashboard-eyebrow">ACADEMIC PERFORMANCE</span><h2>Your cumulative progress</h2><p>Calculated from published and approved marks only.</p></div><span class="gpa-scale">4.0-point scale</span></div><div class="gpa-stats"><article class="gpa-stat gpa-primary"><small>Cumulative GPA</small><strong id="cumulative-gpa">—</strong><span id="gpa-credit-note">Awaiting published results</span></article><article class="gpa-stat"><small>Units completed</small><strong id="gpa-units">—</strong><span>Published results</span></article><article class="gpa-stat"><small>Average score</small><strong id="gpa-average">—</strong><span>Across completed units</span></article><article class="gpa-stat"><small>Grade points earned</small><strong id="gpa-points">—</strong><span>Weighted total</span></article></div><article class="chart-card gpa-trend-card"><div class="chart-heading"><div><h2>GPA by block / term</h2><p>Your academic progress over time</p></div><i class="fa-solid fa-chart-line"></i></div><div id="gpa-trend" class="gpa-trend"><p class="chart-empty">Loading your academic record…</p></div></article></section>
+</section><section class="content-card module-view" id="examinations">
+<div class="section-head"><div class="section-title-wrap"><span class="section-icon"><i class="fa-solid fa-clipboard-list"></i></span><div><h2>Your examinations</h2><p>Review your assigned assessments and launch an online examination when it opens.</p></div></div><button class="refresh-btn" id="refresh-btn"><i class="fa-solid fa-rotate"></i><span>Refresh</span></button></div>
+<div class="toolbar"><label class="search-box"><i class="fa-solid fa-magnifying-glass"></i><input id="search-input" type="search" placeholder="Search by examination or unit…"></label><label class="filter-wrap"><i class="fa-solid fa-filter"></i><select id="status-filter" aria-label="Filter examinations"><option value="all">All examinations</option><option value="open">Available now</option><option value="upcoming">Upcoming</option><option value="closed">Closed</option></select></label></div>
+<div id="exam-panel" aria-live="polite"><div class="loading-state"><span class="spinner"></span><p>Preparing your examination list…</p></div></div>
+</section>
+
+<section class="content-card portal-section module-view" id="timetable"><div class="section-head"><div class="section-title-wrap"><span class="section-icon"><i class="fa-solid fa-calendar-days"></i></span><div><h2>My academic timetable</h2><p>Published classes for your programme and current block, alongside your scheduled examinations.</p></div></div><button class="refresh-btn" id="refresh-timetable" type="button"><i class="fa-solid fa-rotate"></i><span>Refresh timetable</span></button></div><div id="timetable-panel"><div class="loading-state"><span class="spinner"></span><p>Loading your published timetable…</p></div></div></section>
+<section class="content-card portal-section module-view" id="announcements"><div class="section-head"><div class="section-title-wrap"><span class="section-icon"><i class="fa-solid fa-bullhorn"></i></span><div><h2>Announcements</h2><p>Official notices from your institution.</p></div></div><button class="refresh-btn" id="refresh-announcements"><i class="fa-solid fa-rotate"></i><span>Refresh</span></button></div><div id="announcements-panel"><div class="loading-state"><span class="spinner"></span><p>Loading announcements…</p></div></div></section>
+<section class="content-card portal-section module-view" id="exam-history"><div class="section-head"><div class="section-title-wrap"><span class="section-icon"><i class="fa-solid fa-clock-rotate-left"></i></span><div><h2>Examination history</h2><p>Track examinations you have started and submitted. Results appear only after official release.</p></div></div><button class="refresh-btn" id="refresh-history"><i class="fa-solid fa-rotate"></i><span>Refresh</span></button></div><div id="history-panel"><div class="loading-state"><span class="spinner"></span><p>Loading your examination history…</p></div></div></section>
+<section class="content-card portal-section module-view" id="exam-support"><div class="section-head"><div class="section-title-wrap"><span class="section-icon"><i class="fa-solid fa-headset"></i></span><div><h2>Examination support</h2><p>Report a missing examination, login issue or technical problem.</p></div></div></div><form id="exam-support-form" class="support-form"><label>Issue category<select id="support-category"><option>Missing examination</option><option>Login or access problem</option><option>Technical difficulty</option><option>Timetable clarification</option><option>Other</option></select></label><label>Subject<input id="support-subject" required minlength="5" maxlength="150" placeholder="Briefly describe the issue"></label><label>Details<textarea id="support-description" required minlength="10" maxlength="5000" rows="4" placeholder="Explain what happened and include the examination name if applicable"></textarea></label><button class="primary-btn" type="submit" id="support-submit"><i class="fa-solid fa-paper-plane"></i> Submit support request</button><p id="support-feedback" role="status"></p></form><div class="ticket-history"><div class="ticket-history-heading"><div><h3>Your support tickets</h3><p>Track requests you have sent to your institution.</p></div><button class="refresh-btn" id="refresh-tickets" type="button"><i class="fa-solid fa-rotate"></i><span>Refresh</span></button></div><div id="support-ticket-list"><div class="loading-state"><span class="spinner"></span><p>Loading your support requests…</p></div></div></div></section>
+<section class="content-card portal-section module-view" id="profile">
+<div class="section-head"><div class="section-title-wrap"><span class="section-icon"><i class="fa-solid fa-user-circle"></i></span><div><h2>My student profile</h2><p>Your registered identity and academic details held by your institution.</p></div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="refresh-btn" id="profile-refresh" type="button"><i class="fa-solid fa-rotate"></i><span>Refresh</span></button><button class="refresh-btn" type="button" id="profile-back"><i class="fa-solid fa-arrow-left"></i><span>Dashboard</span></button></div></div>
+<div class="student-profile-hero"><div class="student-profile-avatar" id="profile-avatar">ST</div><div><span class="dashboard-eyebrow">STUDENT ACCOUNT</span><h2 id="profile-full-name">Loading profile…</h2><p id="profile-subtitle">Loading your registered details</p></div><span class="profile-account-status" id="profile-status">Verified account</span></div>
+<div id="student-profile-content" aria-live="polite"><div class="loading-state"><span class="spinner"></span><p>Loading your profile details…</p></div></div>
+<p class="profile-privacy-note"><i class="fa-solid fa-shield-halved"></i> This profile is visible only to you in your authenticated student account. To correct registered details, contact your institution administrator.</p>
+</section>
+<footer class="exam-footer"><span>© 2026 Campus Nexus</span><span><i class="fa-solid fa-lock"></i> Secure examination access</span><span>Learn <b>•</b> Prepare <b>•</b> Excel</span></footer>
+</main></div></div><div class="mobile-scrim" id="mobile-scrim"></div><div id="toast" class="toast" role="status"></div>
+<script src="/js/student-exams.js?v=20261129-profile-photo-v5"></script>
 <script>
-(function () {
-  var target = new URL('/examination-portal', window.location.origin);
-  target.search = window.location.search;
-  target.hash = window.location.hash;
-  window.location.replace(target.toString());
+(()=> {
+ const side=document.getElementById('exam-sidebar');
+ const scrim=document.getElementById('mobile-scrim');
+ const toggle=document.getElementById('mobile-toggle');
+ if(!side||!scrim||!toggle)return;
+ const close=()=>{side.classList.remove('show');scrim.classList.remove('show');toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label','Open navigation');};
+ const open=()=>{side.classList.add('show');scrim.classList.add('show');toggle.setAttribute('aria-expanded','true');toggle.setAttribute('aria-label','Close navigation');};
+ toggle.addEventListener('click',()=>side.classList.contains('show')?close():open());
+ scrim.addEventListener('click',close);
+ side.querySelectorAll('.exam-nav a').forEach(a=>a.addEventListener('click',close));
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
+ window.addEventListener('resize',()=>{if(window.innerWidth>680)close();});
 })();
 </script>
-</head>
-<body>
-<p>Opening your <a href="/examination-portal">Student Examination Centre</a>…</p>
 <script src="/js/campus-nexus-code-guard.js?v=20261201-global-guard-v3" defer></script>
-</body>
-</html>
+<script src="/platform/js/institution-portal-branding.js?v=20261125-tenant-system-v2" defer></script>
+
+<script src="/js/campus-nexus-scroll-repair.js?v=20261128-unified-scroll-v2" defer></script>
+</body></html>
