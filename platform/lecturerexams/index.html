@@ -1781,7 +1781,24 @@
           #lecturerReleaseModal .lr-footer{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:18px;padding-top:14px;border-top:1px solid #eef2f7}
           #lecturerReleaseModal .lr-email{display:flex;align-items:center;gap:9px;margin:15px 0;color:#334155;font-size:13px;font-weight:550}
           #lecturerReleaseModal .lr-email input{width:18px;height:18px;accent-color:#059669}
-          @media(max-width:520px){#lecturerReleaseModal{padding:8px!important}#lecturerReleaseModal .lr-card{max-height:94vh;border-radius:16px;padding:16px}#lecturerReleaseModal .lr-footer{display:grid;grid-template-columns:1fr;gap:9px}#lecturerReleaseModal .lr-footer .lr-btn{width:100%;min-width:0;min-height:48px;padding:12px 14px;font-size:13px;white-space:normal;text-align:center;line-height:1.35}#lecturerReleaseModal .lr-table th,#lecturerReleaseModal .lr-table td{padding:9px 7px;font-size:12px}}
+          @media(max-width:520px){
+            #lecturerReleaseModal{padding:8px!important}
+            #lecturerReleaseModal .lr-card{max-height:94vh;border-radius:16px;padding:16px;overflow-y:auto}
+            #lecturerReleaseModal .lr-footer{display:grid;grid-template-columns:1fr;gap:9px}
+            #lecturerReleaseModal .lr-footer .lr-btn{width:100%;min-width:0;min-height:48px;padding:12px 14px;font-size:13px;white-space:normal;text-align:center;line-height:1.35}
+            #lecturerReleaseModal .lr-table-wrap{max-height:46vh;overflow:visible;border:0;border-radius:0}
+            #lecturerReleaseModal .lr-table{display:block;width:100%;border-collapse:separate;border-spacing:0}
+            #lecturerReleaseModal .lr-table thead{display:none}
+            #lecturerReleaseModal .lr-table tbody{display:grid;gap:10px}
+            #lecturerReleaseModal .lr-table tbody tr{display:grid;grid-template-columns:30px minmax(0,1fr);gap:0 8px;padding:12px;border:1px solid #e2e8f0;border-radius:14px;background:#fff}
+            #lecturerReleaseModal .lr-table tbody td{display:block;min-width:0;padding:5px 0!important;border:0!important;font-size:12px!important;overflow-wrap:anywhere;white-space:normal;text-align:left!important}
+            #lecturerReleaseModal .lr-table tbody td:first-child{grid-column:1;grid-row:1 / span 4;padding-top:8px!important}
+            #lecturerReleaseModal .lr-table tbody td:nth-child(n+2){grid-column:2}
+            #lecturerReleaseModal .lr-table tbody td:nth-child(2){font-size:14px!important;font-weight:700;color:#0f3550}
+            #lecturerReleaseModal .lr-table tbody td:nth-child(2) small{display:block;margin-top:3px;font-size:11px;font-weight:400;color:#64748b}
+            #lecturerReleaseModal .lr-table tbody td:nth-child(4){font-weight:750;color:#334155}
+            #lecturerReleaseModal .lr-table tbody td:nth-child(5) span{white-space:normal;line-height:1.35;border-radius:9px!important}
+          }
         </style>
         <div class="lr-card">
           <div class="lr-head">
@@ -1867,7 +1884,8 @@
         body.innerHTML=previewRows.length?previewRows.map(g=>{
           const statusLabel=g.alreadyReleased?'Already released':g.isRetake?'Retake authorised · not eligible for release':g.completed===true?'Ready to release':'Awaiting completion';
           const statusStyle=g.alreadyReleased?'background:#dcfce7;color:#166534':g.eligible?'background:#fef3c7;color:#92400e':'background:#e0e7ff;color:#3730a3';
-          return '<tr style="border-top:1px solid #e2e8f0"><td style="padding:9px"><input type="checkbox" class="lecturer-release-check" value="'+lecturerReleaseEsc(g.id)+'" '+(g.eligible?'checked':'disabled')+'></td><td style="padding:9px"><strong>'+lecturerReleaseEsc(g.profile.full_name||'Student')+'</strong><br><small>'+lecturerReleaseEsc(g.profile.email||'')+'</small></td><td style="padding:9px">'+lecturerReleaseEsc(g.profile.student_id||'—')+'</td><td style="padding:9px;text-align:right">'+Number(g.marks??g.total_score??0)+' / '+Number(g.total_marks||100)+'</td><td style="padding:9px"><span style="display:inline-flex;padding:5px 9px;border-radius:999px;font-size:11px;font-weight:750;'+statusStyle+'">'+statusLabel+'</span></td></tr>';
+          const examTotal=Number(g.total_marks)||Number(ex?.total_marks)||100;
+          return '<tr><td><input type="checkbox" class="lecturer-release-check" value="'+lecturerReleaseEsc(g.id)+'" '+(g.eligible?'checked':'disabled')+' aria-label="Select '+lecturerReleaseEsc(g.profile.full_name||'student')+'"></td><td><strong>'+lecturerReleaseEsc(g.profile.full_name||'Student')+'</strong><br><small>'+lecturerReleaseEsc(g.profile.email||'')+'</small></td><td>'+lecturerReleaseEsc(g.profile.student_id||'—')+'</td><td>'+Number(g.marks??g.total_score??0)+' / '+examTotal+'</td><td><span style="display:inline-flex;padding:5px 9px;border-radius:999px;font-size:11px;font-weight:750;'+statusStyle+'">'+statusLabel+'</span></td></tr>';
         }).join(''):'<tr><td colspan="5" style="padding:20px;text-align:center">No student result records were found for this examination.</td></tr>';
         const alreadyReleasedCount=previewRows.filter(g=>g.alreadyReleased).length;
         const retakeCount=previewRows.filter(g=>g.isRetake&&!g.alreadyReleased).length;
