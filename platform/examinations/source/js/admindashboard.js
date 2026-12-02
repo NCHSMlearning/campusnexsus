@@ -8876,13 +8876,16 @@ window.publishApprovedAssessment = async function(examId) {
             let role = '';
             try { const saved = JSON.parse(sessionRaw || '{}'); role = String(saved.role || saved.user_role || '').toLowerCase(); } catch (_) {}
             const isInstitutionAdmin = ['admin','institution_admin','superadmin','super_admin','administrator','platform_admin'].includes(role);
+            const attendanceMode = document.getElementById('examAttendanceMode')?.value === 'flexible' ? 'flexible' : 'static';
+            const allowedVenues = (window.cnAdminExamVenues || []).slice();
+            if (attendanceMode === 'static' && !allowedVenues.length) throw new Error('Static attendance requires at least one approved GPS venue. Add a venue manually or capture your current location.');
             const now = new Date().toISOString();
             const row = {
                 title, exam_name:title, exam_type:type,
                 exam_basis:document.getElementById('examBasis').value || 'ordinary',
                 course_name:courseText || null, course_code:courseText || null,
                 duration_minutes:duration, total_marks:totalMarks, marks_out_of:totalMarks, MARKS:String(totalMarks),
-                pass_mark:passMark, min_fee_balance:fee,
+                pass_mark:passMark, min_fee_balance:fee, attendance_mode:attendanceMode,
                 online_link:onlineLink, exam_link:onlineLink,
                 program_type:program, target_program:program,
                 block, block_term:block, intake_year:parseInt(intake,10),
@@ -8932,12 +8935,52 @@ window.publishApprovedAssessment = async function(examId) {
                 row.is_published = false;
                 row.status = 'draft';
                 row.created_at = now;
-                result = await sb.from('exams').insert([row]);
+                result = await sb.from('exams').insert([row]).select('id').single();
             }
             if (result.error) throw result.error;
-            alert(examId ? 'Assessment updated successfully.' : 'Assessment created and saved successfully.');
+            const savedExamId = examId ? Number(examId) : Number(result.data?.id);
+            if (!savedExamId) throw new Error('The examination was saved but its ID could not be confirmed.');
+            // Every admin-created assessment gets one linked attendance session.
+            const existingExamLink = examId
+                ? await sb.from('exams').select('attendance_session_id').eq('id', savedExamId).maybeSingle()
+                : {data:null,error:null};
+            if (existingExamLink.error) throw existingExamLink.error;
+            const linkedSessionId = existingExamLink.data?.attendance_session_id || null;
+            const firstVenue = allowedVenues[0] || null;
+            const sessionPayload = {
+                session_title: title + ' — Exam attendance', title: title + ' — Exam attendance',
+                session_date: new Date(`${examDate}T${startTime}:00`).toISOString(),
+                session_time: startTime + ':00', session_end_time: examEndDateTime.toISOString(), session_end_date: examDate,
+                target_program: program, program_type: program, target_block: block, block_term: block,
+                intake_year: String(intake), session_type: 'EXAMINATION',
+                location_name: firstVenue?.venue_name || document.getElementById('examVenueName')?.value.trim() || 'Flexible / Remote',
+                target_latitude: firstVenue?.latitude ?? null, target_longitude: firstVenue?.longitude ?? null,
+                target_radius: firstVenue?.radius_meters ?? 150, allowed_venues: allowedVenues,
+                attendance_mode: attendanceMode, created_by: user.id, lecturer_id: user.id,
+                institution_id: institutionId, approval_status: 'approved', status: 'scheduled',
+                is_active: false, capacity: 0, created_at: now
+            };
+            let sessionSave;
+            if (linkedSessionId) {
+                sessionSave = await sb.from('scheduled_sessions').update(sessionPayload).eq('id', linkedSessionId).select('id').maybeSingle();
+            } else {
+                sessionSave = await sb.from('scheduled_sessions').insert(sessionPayload).select('id').single();
+            }
+            if (sessionSave.error) throw new Error('Examination saved, but its attendance session could not be saved: ' + sessionSave.error.message);
+            const attendanceSessionId = sessionSave.data?.id || linkedSessionId;
+            const linkSave = await sb.from('exams').update({attendance_session_id:attendanceSessionId,attendance_mode:attendanceMode}).eq('id', savedExamId).select('id');
+            if (linkSave.error || !linkSave.data?.length) throw new Error('The attendance session was created but could not be linked to the examination: ' + (linkSave.error?.message || 'permission denied'));
+            const questionSelect = document.getElementById('questionExamSelect');
+            if (questionSelect) {
+                const option = Array.from(questionSelect.options).find(o => o.value === String(savedExamId));
+                if (!option) questionSelect.add(new Option(title, String(savedExamId)));
+                questionSelect.value = String(savedExamId);
+            }
+            alert(examId ? 'Assessment and attendance settings updated successfully.' : 'Assessment created with its linked attendance session. Open Question Bank to add questions.');
             closeExamModal();
             await Promise.all([loadAllExams(), loadStudentsWithResults()]);
+            if (typeof loadExamsForQuestions === 'function') await loadExamsForQuestions();
+            if (questionSelect) questionSelect.value = String(savedExamId);
         } catch (error) {
             console.error('Assessment save failed:', error);
             alert('Unable to save assessment: ' + (error.message || 'Unknown error'));
