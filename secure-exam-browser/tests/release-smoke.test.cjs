@@ -178,3 +178,22 @@ test('desktop app automatically checks, downloads and presents a one-click updat
   assert.match(preload, /Downloading update · /);
   assert.match(preload, /Update ready to install/);
 });
+
+
+test('browser exam keyboard lockdown is loaded and preserves ordinary answer typing', () => {
+  const html = read('exam.html');
+  const guard = read('js/cn-exam-keyboard-lockdown.js');
+  assert.match(html, /cn-exam-keyboard-lockdown\.js/);
+  assert.match(guard, /blockedCtrl/);
+  assert.match(guard, /keyboard_shortcut_blocked/);
+  assert.match(guard, /exam_tab_hidden/);
+  assert.match(guard, /exam_fullscreen_exited/);
+  assert.match(guard, /Ordinary answer typing and navigation between fields remain usable/);
+});
+
+test('desktop exam keyboard filter is active only in verified exam mode', () => {
+  const main = read('secure-exam-browser/src/main.js');
+  assert.match(main, /if \(!examMode \|\| input\.type !== 'keyDown'\) return/);
+  assert.match(main, /input\.meta && \[/);
+  assert.match(main, /input\.alt && \[/);
+});
