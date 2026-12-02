@@ -47,6 +47,19 @@
 <script>
 (async function(){
  'use strict';
+ const pageTitle=document.querySelector('h1');
+ const pageLead=document.querySelector('.lead');
+ function showStatus(title,message){
+  if(pageTitle)pageTitle.textContent=title;
+  if(pageLead)pageLead.textContent=message;
+ }
+ function withTimeout(task,label,ms=15000){
+  let timer;
+  return Promise.race([
+   Promise.resolve().then(()=>typeof task==='function'?task():task),
+   new Promise((_,reject)=>{timer=window.setTimeout(()=>reject(new Error(label+' timed out. Check your internet connection and try again.')),ms);})
+  ]).finally(()=>window.clearTimeout(timer));
+ }
  const params=new URLSearchParams(location.search);
  const raw=params.get('exam_url')||'';
  function resolveExamUrl(value){
@@ -60,6 +73,7 @@
  const examUrl=resolveExamUrl(raw);
  const openButton=document.getElementById('open-app'), browserButton=document.getElementById('browser-fallback');
  const feedback=document.getElementById('secure-feedback'), downloadButton=document.getElementById('download-link');
+ if(examUrl)showStatus('Verifying your examination…','Please wait while Campus Nexus checks your sign-in, examination attendance and institution access settings. This should only take a few seconds.');
  if(!examUrl){
   document.querySelector('h1').textContent='Exam link unavailable';
   document.querySelector('.lead').textContent='We could not verify this examination link. Return to your student examination centre and open the assessment again.';
@@ -74,7 +88,7 @@
  try{
   const db=window.examSupabase;
   if(!db||!db.auth||!db.rpc)throw new Error('The examination policy service is unavailable.');
-  const sessionResult=await db.auth.getSession();
+  const sessionResult=await withTimeout(()=>db.auth.getSession(),'Student sign-in verification');
   if(sessionResult.error||!sessionResult.data?.session)throw new Error('Your student session has expired. Sign in again from the student portal.');
   const authUser=sessionResult.data.session.user;
   const examParams=new URL(examUrl).searchParams;
@@ -82,20 +96,20 @@
   const requestedUser=examParams.get('user_id');
   if(!examId||!/^\d+$/.test(examId))throw new Error('The examination ID is invalid. Reopen the examination from your student portal.');
   if(requestedUser&&String(requestedUser)!==String(authUser.id))throw new Error('The signed-in account does not match this examination. Sign in with the correct student account.');
-  const examResult=await db.from('exams').select('id,attendance_session_id,institution_id').eq('id',Number(examId)).single();
+  const examResult=await withTimeout(()=>db.from('exams').select('id,attendance_session_id,institution_id').eq('id',Number(examId)).single(),'Examination verification');
   if(examResult.error||!examResult.data)throw new Error('This examination could not be verified for your account.');
   if(examResult.data.attendance_session_id){
-   const sessionCheck=await db.from('scheduled_sessions').select('id,status,is_active').eq('id',examResult.data.attendance_session_id).single();
+   const sessionCheck=await withTimeout(()=>db.from('scheduled_sessions').select('id,status,is_active').eq('id',examResult.data.attendance_session_id).single(),'Exam attendance session check');
    if(sessionCheck.error||!sessionCheck.data||sessionCheck.data.is_active!==true||String(sessionCheck.data.status).toLowerCase()!=='active'){
     throw new Error('Exam attendance is not open yet. Return to your student examination centre and wait for your lecturer to open attendance.');
    }
-   const attendanceCheck=await db.from('geo_attendance_logs').select('id,attendance_status,is_verified,check_in_time').eq('session_id',examResult.data.attendance_session_id).eq('user_id',authUser.id).order('check_in_time',{ascending:false}).limit(1);
+   const attendanceCheck=await withTimeout(()=>db.from('geo_attendance_logs').select('id,attendance_status,is_verified,check_in_time').eq('session_id',examResult.data.attendance_session_id).eq('user_id',authUser.id).order('check_in_time',{ascending:false}).limit(1),'GPS attendance verification');
    if(attendanceCheck.error)throw attendanceCheck.error;
    if(!attendanceCheck.data?.length||['absent','rejected'].includes(String(attendanceCheck.data[0].attendance_status||'').toLowerCase())){
     throw new Error('GPS attendance sign-in is required before you can enter this examination. Return to your student dashboard and select Sign in for exam.');
    }
   }
-  const policyResult=await db.rpc('get_institution_exam_access_policy');
+  const policyResult=await withTimeout(()=>db.rpc('get_institution_exam_access_policy'),'Institution examination policy check');
   if(policyResult.error||!policyResult.data)throw new Error(policyResult.error?.message||'The institution examination policy could not be verified.');
   const allowSecure=policyResult.data.allow_secure_browser!==false;
   const allowWeb=policyResult.data.allow_web_browser!==false;
@@ -114,8 +128,7 @@
   options.hidden=false;
  }catch(policyError){
   console.error('[Exam Access Policy] Could not verify institution policy:',policyError);
-  document.querySelector('h1').textContent='Unable to verify examination policy';
-  document.querySelector('.lead').textContent=policyError.message||'The institution examination policy could not be verified. Please return to your student portal and try again.';
+  showStatus('Unable to verify examination access',policyError.message||'The institution examination policy could not be verified. Please return to your student portal and try again.');
   document.querySelector('.exam-options').hidden=true;
   if(note)note.textContent='For your security, examination methods remain unavailable until the institution policy can be verified.';
   return;
