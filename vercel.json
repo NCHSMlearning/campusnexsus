@@ -100,10 +100,6 @@
       "destination": "/studentexam.html"
     },
     {
-      "source": "/examination-portal",
-      "destination": "/studentexam.html"
-    },
-    {
       "source": "/examlogin",
       "destination": "/examlogin.html"
     },
