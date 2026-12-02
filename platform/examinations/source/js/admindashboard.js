@@ -8869,6 +8869,15 @@ window.publishApprovedAssessment = async function(examId) {
             const intakeMonth = byId('examIntakeMonth')?.value || '';
             const academicBlock = byId('examBlock')?.value || '';
             if (!countNode || !textNode) return;
+            const setReview = (id,value,fallback='Not selected') => { const node=byId(id); if(node) node.textContent=String(value || fallback); };
+            const courseOption = byId('examCourse')?.selectedOptions?.[0];
+            const courseLabel = byId('examCourseOther')?.value?.trim() || (byId('examCourse')?.value ? (courseOption?.dataset.name || courseOption?.textContent?.trim()) : '');
+            setReview('adminReviewProgram',programCode);
+            setReview('adminReviewIntake',[intakeMonth,intakeYear].filter(Boolean).join(' ') || '', 'Not selected');
+            setReview('adminReviewBlock',academicBlock);
+            setReview('adminReviewCourse',courseLabel);
+            setReview('adminReviewAssessment',byId('examName')?.value?.trim() || '');
+            setReview('adminReviewStudents',countNode.textContent === '—' ? 'Not verified' : countNode.textContent + ' students');
             if (!programCode || !intakeYear || !academicBlock || !window.cnAdminExamInstitutionId) {
                 countNode.textContent = '—';
                 textNode.textContent = 'Select a programme, intake year and academic block / semester to preview the student group.';
@@ -8889,10 +8898,12 @@ window.publishApprovedAssessment = async function(examId) {
                 if (result.error) throw result.error;
                 countNode.textContent = String(result.count ?? 0);
                 textNode.textContent = (result.count ?? 0) + ' student(s) match ' + programCode + ' · ' + (intakeMonth ? intakeMonth + ' ' : '') + intakeYear + ' · ' + academicBlock + '.';
+                setReview('adminReviewStudents',String(result.count ?? 0) + ' students');
             } catch (error) {
                 console.warn('Admin exam target preview unavailable:',error);
                 countNode.textContent = '!';
                 textNode.textContent = 'Could not verify the student count. Check student programme, intake and block records before saving.';
+                setReview('adminReviewStudents','Count unavailable');
             }
         };
         if (blockSelect && !blockSelect.dataset.courseCatalogBound) {
@@ -8918,7 +8929,14 @@ window.publishApprovedAssessment = async function(examId) {
                 const option = courseSelect.selectedOptions?.[0];
                 const subject = byId('examCourseOther');
                 if (subject && courseSelect.value) subject.value = option?.dataset.name || option?.textContent?.split(' — ').slice(1).join(' — ') || '';
+                refreshTargetPreview();
             });
+        }
+        const examForm = byId('examForm');
+        if (examForm && !examForm.dataset.reviewSummaryBound) {
+            examForm.dataset.reviewSummaryBound = 'true';
+            examForm.addEventListener('input', refreshTargetPreview);
+            examForm.addEventListener('change', refreshTargetPreview);
         }
         await loadAdminExamCourseOptions(programmeSelect?.value || '', byId('examBlock')?.value || '', exam?.course_code || '');
         await refreshTargetPreview();
