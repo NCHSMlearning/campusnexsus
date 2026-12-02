@@ -112,7 +112,7 @@ test('submission rejects concurrent duplicate requests before changing exam stat
 
 test('Windows Meta shell-switch shortcuts are blocked when delivered to the Electron exam window', () => {
   const main = read('secure-exam-browser/src/main.js');
-  assert.match(main, /input\.meta && \['tab','escape','d','e','l','r','m','i','s','x'\]/);
+  assert.match(main, /input\\.meta && \\[\\s*'tab','escape','d','e','l','r','m','i','s','x'/);
   assert.match(main, /Windows-reserved shortcuts still require an institution-managed kiosk policy/);
 });
 
@@ -167,7 +167,7 @@ test('desktop app automatically checks, downloads and presents a one-click updat
   const pkg = JSON.parse(read('secure-exam-browser/package.json'));
   const main = read('secure-exam-browser/src/main.js');
   const preload = read('secure-exam-browser/src/preload.js');
-  assert.match(pkg.version, /^1\\.4\\.0$/);
+  assert.match(pkg.version, /^1\.4\.0$/);
   assert.match(main, /autoUpdater\.autoDownload = true/);
   assert.match(main, /checkForUpdates\(\);/);
   assert.match(main, /autoUpdater\.on\('update-downloaded'/);
