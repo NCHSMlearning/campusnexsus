@@ -832,13 +832,18 @@ const LecturerSessions = {
                         new_date: newDate
                     });
                 } else {
-                    const { error } = await supabase
+                    const { data: updatedSession, error } = await supabase
                         .from('scheduled_sessions')
                         .update(updateData)
                         .eq('id', sessionId)
-                        .eq('created_by', ownerId);
+                        .eq('created_by', ownerId)
+                        .select('id')
+                        .maybeSingle();
 
                     if (error) throw error;
+                    if (!updatedSession?.id) {
+                        throw new Error('No attendance session was updated. Verify that this session belongs to your lecturer account and that your institution permits session updates.');
+                    }
 
                     window.showNotification(
                         dateChanged
@@ -964,7 +969,7 @@ const LecturerSessions = {
             // This row has no previous attendance, so it is safe to open.
             // Keep the same UUID for this single occurrence and clear any stale
             // lifecycle timestamp from an earlier failed/open-close attempt.
-            const { error } = await supabase
+            const { data: openedSession, error } = await supabase
                 .from('scheduled_sessions')
                 .update({
                     status: 'active',
@@ -974,9 +979,12 @@ const LecturerSessions = {
                     opened_by: profile?.full_name || lecturerId
                 })
                 .eq('id', sessionId)
-                .eq('created_by', lecturerId);
+                .eq('created_by', lecturerId)
+                .select('id')
+                .maybeSingle();
 
             if (error) throw error;
+            if (!openedSession?.id) throw new Error('The attendance session was not updated. Confirm that you own this session and have permission to open it.');
 
             window.showNotification('✅ Session opened! Students can now sign in.', 'success');
             await this.loadSessions();
@@ -1033,7 +1041,7 @@ const LecturerSessions = {
                 }
             }
 
-            const { error } = await supabase
+            const { data: closedSession, error } = await supabase
                 .from('scheduled_sessions')
                 .update({
                     status: 'closed',
@@ -1043,9 +1051,12 @@ const LecturerSessions = {
                 .eq('id', sessionId)
                 // Use the actual owner UUID from the row after validating it above.
                 // This also supports profiles where lecturerUuid is not initialized.
-                .eq('created_by', session.created_by);
+                .eq('created_by', session.created_by)
+                .select('id')
+                .maybeSingle();
 
             if (error) throw error;
+            if (!closedSession?.id) throw new Error('The attendance session was not closed. Confirm ownership and institutional permissions.');
 
             window.showNotification('✅ Session closed. Full class attendance finalized.', 'success');
             await this.loadSessions();
@@ -1187,7 +1198,7 @@ const LecturerSessions = {
             }
 
             // Open only a clean session occurrence. Its UUID remains unique to this occurrence.
-            const { error: updateError } = await supabase
+            const { data: openedSession, error: updateError } = await supabase
                 .from('scheduled_sessions')
                 .update({
                     status: 'active',
@@ -1197,9 +1208,12 @@ const LecturerSessions = {
                     opened_by: profile?.full_name || lecturerId
                 })
                 .eq('id', session.id)
-                .eq('created_by', lecturerId);
+                .eq('created_by', lecturerId)
+                .select('id')
+                .maybeSingle();
 
             if (updateError) throw updateError;
+            if (!openedSession?.id) throw new Error('The attendance session was not opened. Confirm that you own this session and have permission to open it.');
 
             window.showNotification(`✅ Session "${session.session_title}" opened! Students can now sign in.`, 'success');
             await this.loadSessions();
@@ -1245,7 +1259,7 @@ const LecturerSessions = {
                 }
             }
 
-            const { error } = await supabase
+            const { data: closedSessions, error } = await supabase
                 .from('scheduled_sessions')
                 .update({
                     status: 'closed',
@@ -1253,9 +1267,15 @@ const LecturerSessions = {
                     closed_at: new Date().toISOString()
                 })
                 .eq('created_by', lecturerId)
-                .eq('status', 'active');
+                .eq('status', 'active')
+                .select('id');
 
             if (error) throw error;
+            if (!closedSessions?.length) {
+                window.showNotification('No active attendance sessions were found to close.', 'info');
+                this.isProcessing = false;
+                return;
+            }
 
             window.showNotification('✅ All your sessions closed and attendance finalized.', 'success');
             await this.loadSessions();
