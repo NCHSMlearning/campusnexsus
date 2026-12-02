@@ -24,6 +24,26 @@
 </style>
 </head>
 <body>
+<script>
+// Fail visibly if a third-party script or browser dependency prevents the launch flow from starting.
+(function(){
+ var timer=window.setTimeout(function(){
+  var title=document.querySelector('h1'),lead=document.querySelector('.lead'),options=document.querySelector('.exam-options');
+  if(title&&/ready|verifying/i.test(title.textContent))title.textContent='Secure exam service is taking too long';
+  if(lead&&/ready|please wait|verifying/i.test(lead.textContent))lead.textContent='Campus Nexus has not finished connecting to the examination service. Check your internet connection, then reload this page. Your examination will not be started or submitted by this page.';
+  if(options)options.hidden=true;
+  var note=document.querySelector('.simple-note span');
+  if(note)note.textContent='If this continues, return to your student portal and reopen the exam. Do not open multiple exam tabs.';
+  if(!document.getElementById('cnseb-launch-retry')){
+   var retry=document.createElement('button');retry.id='cnseb-launch-retry';retry.type='button';retry.textContent='Reload examination access';
+   retry.style.cssText='display:block;margin:18px auto 0;padding:12px 18px;border:0;border-radius:10px;background:#0879d1;color:#fff;font:800 12px Inter,Arial,sans-serif;cursor:pointer';
+   retry.addEventListener('click',function(){location.reload();});
+   var content=document.querySelector('.content');if(content)content.appendChild(retry);
+  }
+ },25000);
+ window.__CNSEB_CLEAR_LAUNCH_WATCHDOG__=function(){window.clearTimeout(timer);};
+})();
+</script>
 <div class="shell">
  <header class="topbar"><div class="brand"><span class="brand-mark"><i class="fa-solid fa-shield-halved"></i></span><span>CAMPUS NEXUS<small>SECURE EXAMINATION ACCESS</small></span></div><div class="secure-pill"><i class="fa-solid fa-lock"></i> Protected exam launch</div></header>
  <main class="card">
@@ -126,7 +146,9 @@
   else if(!allowWeb&&note)note.textContent='Your institution requires Campus Nexus Secure Exam Browser for this assessment.';
   else if(note)note.textContent='Your institution allows both examination methods. Follow any additional instructions from your examination office.';
   options.hidden=false;
+  window.__CNSEB_CLEAR_LAUNCH_WATCHDOG__?.();
  }catch(policyError){
+  window.__CNSEB_CLEAR_LAUNCH_WATCHDOG__?.();
   console.error('[Exam Access Policy] Could not verify institution policy:',policyError);
   showStatus('Unable to verify examination access',policyError.message||'The institution examination policy could not be verified. Please return to your student portal and try again.');
   document.querySelector('.exam-options').hidden=true;
