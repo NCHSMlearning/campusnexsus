@@ -2322,6 +2322,9 @@
             if (remoteCheckIn) {
                 selectedTarget.name = 'Remote / Flexible location';
                 selectedTarget.type = 'remote';
+                selectedTarget.latitude = null;
+                selectedTarget.longitude = null;
+                selectedTarget.radius = 0;
             }
 
             if (selectedTarget.type === 'clinical') {
@@ -2353,7 +2356,7 @@
                 'Block': studentBlock,
                 'Intake': studentIntakeYear,
                 'Target': selectedTarget.name,
-                'Type': selectedTarget.type === 'clinical' ? '🏥 Clinical' : '📚 Classroom',
+                'Type': selectedTarget.type === 'clinical' ? '🏥 Clinical' : selectedTarget.type === 'remote' ? '🌐 Remote / Flexible' : '📚 Classroom',
                 'Mode': isPathA ? 'Session' : 'Dropdown',
                 'Time': new Date().toLocaleTimeString('en-KE', { timeZone: 'Africa/Nairobi' })
             };
