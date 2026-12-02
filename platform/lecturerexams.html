@@ -1795,7 +1795,7 @@
             <button type="button" class="lr-btn lr-btn-outline" onclick="selectLecturerReleaseStudents(true)"><i class="fas fa-check-double"></i> Select all</button>
             <button type="button" class="lr-btn lr-btn-soft" onclick="selectLecturerReleaseStudents(false)"><i class="fas fa-times"></i> Deselect all</button>
           </div>
-          <div class="lr-table-wrap"><table class="lr-table"><thead><tr><th>Select</th><th>Student</th><th>Admission no.</th><th>Score</th></tr></thead><tbody id="lecturerReleaseRows"><tr><td colspan="4" style="padding:20px;text-align:center;color:#64748b">Choose an examination.</td></tr></tbody></table></div>
+          <div class="lr-table-wrap"><table class="lr-table"><thead><tr><th>Select</th><th>Student</th><th>Admission no.</th><th>Score</th><th>Release status</th></tr></thead><tbody id="lecturerReleaseRows"><tr><td colspan="4" style="padding:20px;text-align:center;color:#64748b">Choose an examination.</td></tr></tbody></table></div>
           <label class="lr-email"><input type="checkbox" id="lecturerReleaseEmail" checked> Send email notifications</label>
           <div class="lr-footer">
             <button type="button" class="lr-btn lr-btn-soft" onclick="closeLecturerReleaseModal()">Cancel</button>
@@ -1852,9 +1852,13 @@
         const pids=[...new Set(gs.map(g=>g.student_id).filter(Boolean))];let profiles=[];
         if(pids.length){const x=await sb.from('consolidated_user_profiles_table').select('user_id,full_name,student_id,email').in('user_id',pids);if(x.error)throw x.error;profiles=x.data||[];}
         const pm=new Map(profiles.map(p=>[String(p.user_id),p]));
-        lecturerReleaseRows=gs.map(g=>({...g,profile:pm.get(String(g.student_id))})).filter(g=>g.profile&&!g.released&&!released.has(String(g.id))&&(g.marks!==null&&g.marks!==undefined||g.total_score!==null&&g.total_score!==undefined));
-        body.innerHTML=lecturerReleaseRows.length?lecturerReleaseRows.map(g=>'<tr style="border-top:1px solid #e2e8f0"><td style="padding:9px"><input type="checkbox" class="lecturer-release-check" value="'+lecturerReleaseEsc(g.id)+'" checked></td><td style="padding:9px"><strong>'+lecturerReleaseEsc(g.profile.full_name||'Student')+'</strong><br><small>'+lecturerReleaseEsc(g.profile.email||'')+'</small></td><td style="padding:9px">'+lecturerReleaseEsc(g.profile.student_id||'—')+'</td><td style="padding:9px;text-align:right">'+Number(g.marks??g.total_score??0)+' / '+Number(g.total_marks||100)+'</td></tr>').join(''):'<tr><td colspan="4" style="padding:20px;text-align:center">No completed, graded and unreleased results available.</td></tr>';
-        summary.textContent=lecturerReleaseRows.length+' completed, graded result(s) available to release.';btn.disabled=!lecturerReleaseRows.length;
+        const previewRows=gs.map(g=>({...g,profile:pm.get(String(g.student_id)),alreadyReleased:Boolean(g.released)||released.has(String(g.id))}))
+          .filter(g=>g.profile&&(g.marks!==null&&g.marks!==undefined||g.total_score!==null&&g.total_score!==undefined));
+        lecturerReleaseRows=previewRows.filter(g=>!g.alreadyReleased);
+        body.innerHTML=previewRows.length?previewRows.map(g=>'<tr style="border-top:1px solid #e2e8f0"><td style="padding:9px"><input type="checkbox" class="lecturer-release-check" value="'+lecturerReleaseEsc(g.id)+'" '+(g.alreadyReleased?'disabled':'checked')+'></td><td style="padding:9px"><strong>'+lecturerReleaseEsc(g.profile.full_name||'Student')+'</strong><br><small>'+lecturerReleaseEsc(g.profile.email||'')+'</small></td><td style="padding:9px">'+lecturerReleaseEsc(g.profile.student_id||'—')+'</td><td style="padding:9px;text-align:right">'+Number(g.marks??g.total_score??0)+' / '+Number(g.total_marks||100)+'</td><td style="padding:9px"><span style="display:inline-flex;padding:5px 9px;border-radius:999px;font-size:11px;font-weight:750;background:'+(g.alreadyReleased?'#dcfce7':'#fef3c7')+';color:'+(g.alreadyReleased?'#166534':'#92400e')+'">'+(g.alreadyReleased?'Already released':'Ready to release')+'</span></td></tr>').join(''):'<tr><td colspan="5" style="padding:20px;text-align:center">No completed graded results were found for this examination.</td></tr>';
+        const alreadyReleasedCount=previewRows.filter(g=>g.alreadyReleased).length;
+        summary.textContent=lecturerReleaseRows.length+' result(s) ready to release · '+alreadyReleasedCount+' already released.';
+        btn.disabled=!lecturerReleaseRows.length;
       }catch(e){body.innerHTML='<tr><td colspan="4" style="padding:20px;color:#b91c1c">'+lecturerReleaseEsc(e.message||e)+'</td></tr>';summary.textContent='Could not load release preview.';}
     };
     window.selectLecturerReleaseStudents=function(v){document.querySelectorAll('#lecturerReleaseRows .lecturer-release-check').forEach(x=>x.checked=!!v);};
