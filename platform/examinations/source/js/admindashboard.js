@@ -8791,6 +8791,12 @@ window.publishApprovedAssessment = async function(examId) {
         const form = document.getElementById('examForm');
         if (!form) return;
         form.reset();
+        // Each create/edit session starts with an isolated venue collection.
+        // Prevent venues from a previously opened exam leaking into a new exam.
+        window.cnAdminExamVenues = [];
+        window.renderAdminExamVenues?.();
+        const locationStatus = document.getElementById('adminExamLocationStatus');
+        if (locationStatus) locationStatus.textContent = '';
         const byId = id => document.getElementById(id);
         const setField = (id, value) => { const node = byId(id); if (node) node.value = value == null ? '' : String(value); };
         const titleNode = byId('examModalTitle');
