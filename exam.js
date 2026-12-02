@@ -6099,9 +6099,11 @@ document.addEventListener('cnseb:request-submit-exam', () => {
     // Acknowledge the native exit request only when the exam page can accept it.
     // The preload UI waits for this signal before showing submission progress;
     // without it, Exit examination remains stuck at "Checking exam submission".
-    if (typeof submitExam !== 'function' || !AppState.isExamActive || AppState.isSubmitting) return;
+    if (typeof submitExam !== 'function' || !AppState.isExamActive) return;
     document.dispatchEvent(new Event('cnseb:submission-request-accepted'));
-    submitExam(true);
+    // If a normal submit is already underway, acknowledge the exit request and
+    // let that same guarded submission finish instead of starting a duplicate.
+    if (!AppState.isSubmitting) submitExam(true);
 });
 
 // Review & Flagging
