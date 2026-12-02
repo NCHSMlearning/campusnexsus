@@ -466,12 +466,7 @@ async function loadStudentNotifications(){
  state.studentNotifications=data||[];
  const unread=state.studentNotifications.filter(n=>!n.is_read).length,badge=$('notification-count');
  if(badge){badge.textContent=String(unread);badge.hidden=!unread;}
- panel.innerHTML=state.studentNotifications.length?'<div class="portal-list">'+state.studentNotifications.map(n=>'<article class="portal-list-item student-notification '+(n.is_read?'is-read':'is-unread')+'"><div class="portal-list-icon"><i class="fa-solid '+(n.is_read?'fa-envelope-open':'fa-bell')+'"></i></div><div class="portal-list-copy"><b>'+esc(val(n.title,n.subject,'Campus Nexus notification'))+'</b><p>'+esc(val(n.message,n.message_content,'There is an update on your account.'))+'</p><small>'+esc(n.created_at?new Date(n.created_at).toLocaleString('en-KE',{dateStyle:'medium',timeStyle:'short',timeZone:'Africa/Nairobi'}):'')+'</small></div>'+(n.is_read?'':'<button class="notification-read-btn" type="button" data-notification-read="'+esc(n.id)+'">Mark read</button>')+'</article>').join('')+'</div>':'<div class="empty-state"><i class="fa-regular fa-bell-slash"></i><p>You have no notifications yet.</p></div>';
-}
-async function markStudentNotificationRead(id){
- const {error}=await state.client.from('notifications').update({is_read:true,read_at:new Date().toISOString()}).eq('id',id).or('user_id.eq.'+state.user.id+',recipient_id.eq.'+state.user.id);
- if(error)throw error;
- await loadStudentNotifications();
+ panel.innerHTML=state.studentNotifications.length?'<div class="portal-list">'+state.studentNotifications.map(n=>'<article class="portal-list-item student-notification '+(n.is_read?'is-read':'is-unread')+'"><div class="portal-list-icon"><i class="fa-solid '+(n.is_read?'fa-envelope-open':'fa-bell')+'"></i></div><div class="portal-list-copy"><b>'+esc(val(n.title,n.subject,'Campus Nexus notification'))+'</b><p>'+esc(val(n.message,n.message_content,'There is an update on your account.'))+'</p><small>'+esc(n.created_at?new Date(n.created_at).toLocaleString('en-KE',{dateStyle:'medium',timeStyle:'short',timeZone:'Africa/Nairobi'}):'')+'</small></div>'+(n.is_read?'':'<span class="status upcoming">Unread</span>')+'</article>').join('')+'</div>':'<div class="empty-state"><i class="fa-regular fa-bell-slash"></i><p>You have no notifications yet.</p></div>';
 }
 async function loadStudentDocuments(){
  const panel=$('documents-panel');if(!panel)return;
@@ -652,7 +647,6 @@ $('refresh-btn').addEventListener('click',()=>loadExams().then(()=>{renderTimeta
 $('refresh-timetable')?.addEventListener('click',async()=>{const btn=$('refresh-timetable');if(btn)btn.disabled=true;try{await Promise.all([loadStudentTimetable(),loadExams()]);notify('Timetable refreshed.');}catch(e){notify(e.message||'Could not refresh timetable.');}finally{if(btn)btn.disabled=false;}});
 $('refresh-announcements').addEventListener('click',()=>loadAnnouncements().catch(e=>notify(e.message||'Could not load announcements.')));
  $('refresh-notifications')?.addEventListener('click',()=>loadStudentNotifications().catch(e=>notify(e.message||'Could not load notifications.')));
- $('notifications-panel')?.addEventListener('click',e=>{const b=e.target.closest('[data-notification-read]');if(b)markStudentNotificationRead(b.dataset.notificationRead).catch(err=>notify(err.message||'Could not update notification.'));});
  $('refresh-documents')?.addEventListener('click',()=>loadStudentDocuments().catch(e=>notify(e.message||'Could not load documents.')));
  $('refresh-security')?.addEventListener('click',()=>loadStudentExamSecurity().catch(e=>notify(e.message||'Could not load device status.')));
 $('refresh-history').addEventListener('click',()=>loadHistory().catch(e=>notify(e.message||'Could not load examination history.')));
