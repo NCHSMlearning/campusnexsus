@@ -144,10 +144,7 @@ async function sendDeviceHeartbeat() {
       signal: AbortSignal.timeout(8000)
     });
     const payload = await response.json().catch(() => ({}));
-    if (response.status === 403 && /not approved/i.test(payload.error || '')) {
-      deviceRegistration.status = 'suspended';
-      saveDeviceRegistration(deviceRegistration);
-    }
+    if (!response.ok) console.info('[CN-SEB] Presence check:', payload.error || response.status);
   } catch (error) {
     console.warn('[CN-SEB] Device heartbeat unavailable:', error.message);
   }
