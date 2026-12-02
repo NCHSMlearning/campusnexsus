@@ -1571,18 +1571,18 @@ function displayAllExams(exams, countMap, hasResultsMap) {
                 
                 <!-- Column 11: Actions -->
                 <td>
-                    <div style="display:flex; gap:3px; flex-wrap:wrap; justify-content:center;">
-                        <button class="action-btn btn-edit" onclick="openCreateExamModal(${e.id})" title="Edit Exam">
-                            <i class="fas fa-edit"></i>
+                    <div class="cn-exam-row-actions" role="group" aria-label="Actions for ${safeExamDisplayName}">
+                        <button type="button" class="action-btn btn-edit" onclick="openCreateExamModal(${e.id})" title="Edit exam" aria-label="Edit exam">
+                            <i class="fas fa-pen"></i><span>Edit</span>
                         </button>
-                        <button class="action-btn btn-assign" onclick="openAssignExamModal()" title="Assign to Students">
-                            <i class="fas fa-user-plus"></i>
+                        <button type="button" class="action-btn btn-assign" onclick="openAssignExamModal()" title="Assign to students" aria-label="Assign to students">
+                            <i class="fas fa-user-plus"></i><span>Assign</span>
                         </button>
-                        <button class="action-btn btn-reset" onclick="openResetModal(${Number(e.id)}, ${safeExamNameArgument})" title="Reset All Students">
-                            <i class="fas fa-undo"></i>
+                        <button type="button" class="action-btn btn-reset" onclick="openResetModal(${Number(e.id)}, ${safeExamNameArgument})" title="Reset all students" aria-label="Reset all students">
+                            <i class="fas fa-rotate-left"></i><span>Reset</span>
                         </button>
-                        <button class="action-btn btn-delete" onclick="deleteExam(${Number(e.id)}, ${safeExamNameArgument})" title="Delete Exam">
-                            <i class="fas fa-trash"></i>
+                        <button type="button" class="action-btn btn-delete" onclick="deleteExam(${Number(e.id)}, ${safeExamNameArgument})" title="Delete exam" aria-label="Delete exam">
+                            <i class="fas fa-trash"></i><span>Delete</span>
                         </button>
                     </div>
                 </td>
