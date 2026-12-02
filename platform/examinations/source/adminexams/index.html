@@ -349,7 +349,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
                         </thead>
                         <tbody id="studentsBody"></tbody>
                     </table>
-                    <div id="studentsLoading" class="loading" style="padding:40px; text-align:center;"><i class="fas fa-spinner fa-spin"></i> Loading student data...</div>
+                    <div id="studentsLoading" class="loading" data-results-loader-state="waiting" style="padding:40px; text-align:center;"><i class="fas fa-spinner fa-spin"></i> Starting results dashboard…</div>
                 </div>
                 <div class="pagination" id="studentsPagination"></div>
             </div>
@@ -2203,7 +2203,43 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
     <script src="/platform/examinations/source/js/admin-questions.js?v=20261124-written-marking-key-v4"></script>
     <script src="/platform/examinations/source/js/admin-question-paste-builder.js?v=20261124-paste-v1"></script>
 
-    <script src="/platform/examinations/source/js/admindashboard.js?v=20261202-results-timeout-retry-v2"></script>
+    <script src="/platform/examinations/source/js/admindashboard.js?v=20261202-results-startup-guard-v3"></script>
+<script>
+(function () {
+    // Independent bootstrap watchdog: this runs even if the dashboard's own
+    // DOMContentLoaded initialiser exits early or its main script fails.
+    window.setTimeout(function () {
+        var panel = document.getElementById('studentsLoading');
+        if (!panel || panel.dataset.resultsLoaderState === 'loaded' ||
+            panel.dataset.resultsLoaderState === 'loading' ||
+            panel.dataset.resultsLoaderState === 'error') return;
+
+        if (typeof window.loadStudentsWithResults === 'function') {
+            console.warn('[Admin Exams] Results bootstrap fallback activated.');
+            window.loadStudentsWithResults();
+            return;
+        }
+
+        panel.replaceChildren();
+        panel.style.display = 'block';
+        panel.style.color = '#991b1b';
+        panel.style.background = '#fff7f7';
+        panel.style.border = '1px solid #fecaca';
+        var heading = document.createElement('strong');
+        heading.textContent = 'Results dashboard script did not start';
+        var detail = document.createElement('p');
+        detail.style.cssText = 'margin:8px 0 14px;font-size:13px;';
+        detail.textContent = 'The Admin Exams JavaScript did not initialise. Check that the script deployed successfully, then reload the page.';
+        var retry = document.createElement('button');
+        retry.type = 'button';
+        retry.className = 'btn btn-primary';
+        retry.textContent = 'Reload dashboard';
+        retry.addEventListener('click', function () { window.location.reload(); });
+        panel.append(heading, detail, retry);
+        console.error('[Admin Exams] Main dashboard script failed to initialise.');
+    }, 5000);
+})();
+</script>
 
 <script src="/js/nchsm-mobile-enhancements.js?v=7" defer></script>
 <script src="/platform/examinations/source/js/admin-exams-access-audit.js?v=20261130-audit-route-v3" defer></script>
