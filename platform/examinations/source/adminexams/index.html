@@ -732,6 +732,17 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
 #examModal #examForm .cn-admin-exam-target-preview p{margin:3px 0 0;color:#64748b;font-size:11px;line-height:1.45}
 #examModal #examForm .cn-admin-exam-target-count{margin-left:auto;min-width:42px;text-align:center;font-size:22px;font-weight:850;color:#0a3d62}
 </style>
+<style id="campus-nexus-admin-exam-review-summary">
+#examModal #examForm .cn-admin-exam-review{margin:0 0 16px;padding:17px;border:1px solid #dbe7f3;border-radius:13px;background:#f7fafd}
+#examModal #examForm .cn-admin-exam-review h4{margin:0 0 5px;color:#0a3d62;font-size:15px;font-weight:800}
+#examModal #examForm .cn-admin-exam-review h4 i{margin-right:8px}
+#examModal #examForm .cn-admin-exam-review>p{margin:0 0 13px;color:#64748b;font-size:12px}
+#examModal #examForm .cn-admin-exam-review-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#examModal #examForm .cn-admin-exam-review-grid>div{min-width:0;padding:10px 12px;border:1px solid #e5edf5;border-radius:9px;background:#fff}
+#examModal #examForm .cn-admin-exam-review-grid span{display:block;margin-bottom:4px;color:#64748b;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+#examModal #examForm .cn-admin-exam-review-grid strong{display:block;color:#172b4d;font-size:12px;overflow-wrap:anywhere}
+@media(max-width:640px){#examModal #examForm .cn-admin-exam-review{padding:13px}#examModal #examForm .cn-admin-exam-review-grid{grid-template-columns:minmax(0,1fr)}}
+</style>
 </head>
 <body>
 
@@ -2377,13 +2388,25 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
 <label>Draft status<select id="examStatus"><option value="draft">Draft</option><option value="scheduled">Scheduled</option></select></label>
 </div>
 </div>
-<div style="background:#f0f7ff;border:1px solid #cfe3f7;border-radius:12px;padding:18px;margin-bottom:16px"><h4 style="margin:0 0 12px;color:#0A3D62"><i class="fas fa-location-dot"></i> Examination attendance location</h4>
+<div style="background:#f0f7ff;border:1px solid #cfe3f7;border-radius:12px;padding:18px;margin-bottom:16px"><h4 style="margin:0 0 12px;color:#0A3D62"><i class="fas fa-location-dot"></i> 3. Examination access and attendance</h4>
 <label style="display:block;margin-bottom:12px">Attendance policy<select id="examAttendanceMode" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px"><option value="static">Static — approved examination venue(s) only</option><option value="flexible">Flexible — remote / home locations allowed</option></select></label>
 <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px"><label>Venue type<select id="examVenueType"><option>Main Campus</option><option>Clinical Placement Site</option><option>Approved Examination Centre</option><option>Other</option></select></label><label>Venue name<input id="examVenueName" placeholder="e.g. Main Campus"></label>
 <label>Latitude<input id="examVenueLat" type="number" step="any" placeholder="-0.3031"></label><label>Longitude<input id="examVenueLon" type="number" step="any" placeholder="36.0800"></label><label>Radius (metres)<input id="examVenueRadius" type="number" min="10" max="5000" value="150"></label>
 <div style="display:flex;align-items:end;gap:8px;flex-wrap:wrap"><button type="button" class="btn btn-primary" id="adminPickExamLocation">Use my current location</button><button type="button" class="btn btn-primary" id="adminAddExamVenue">Add approved venue</button></div></div>
 <p id="adminExamLocationStatus" role="status" style="font-size:12px;color:#475569;margin:9px 0"></p><div id="adminExamVenueList" style="display:grid;gap:8px"></div>
 <small style="display:block;color:#64748b;margin-top:10px">Static attendance requires at least one approved GPS venue. Flexible attendance records GPS without fixed geofence rejection.</small></div>
+<div class="cn-admin-exam-review" id="adminExamReview">
+  <h4><i class="fas fa-clipboard-check"></i> 4. Review and save</h4>
+  <p>Confirm the selected student cohort and assessment details before saving.</p>
+  <div class="cn-admin-exam-review-grid">
+    <div><span>Programme</span><strong id="adminReviewProgram">Not selected</strong></div>
+    <div><span>Intake</span><strong id="adminReviewIntake">Not selected</strong></div>
+    <div><span>Academic level</span><strong id="adminReviewBlock">Not selected</strong></div>
+    <div><span>Course / unit</span><strong id="adminReviewCourse">Not selected</strong></div>
+    <div><span>Assessment</span><strong id="adminReviewAssessment">Not entered</strong></div>
+    <div><span>Target students</span><strong id="adminReviewStudents">Not verified</strong></div>
+  </div>
+</div>
 <input type="hidden" id="editingExamId" value=""><div style="display:flex;gap:10px;justify-content:flex-end;margin-top:20px;border-top:1px solid #e5e7eb;padding-top:20px"><button type="button" class="btn btn-danger" onclick="closeExamModal()">Cancel</button><button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Save examination</button></div></form>
         </div>
     </div>
