@@ -1,5 +1,5 @@
 // CampusNexus service worker — network-first navigation and versioned assets.
-const CACHE_NAME = 'campusnexus-v24';
+const CACHE_NAME = 'campusnexus-v25';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -41,6 +41,9 @@ self.addEventListener('fetch', event => {
   // network-only. This prevents a previously cached portal, login, exam page,
   // stylesheet or runtime from launching an outdated examination experience.
   const isStudentExamRequest =
+    url.pathname === '/secure-exam-browser' ||
+    url.pathname === '/secure-exam-browser/' ||
+    url.pathname === '/secure-exam-browser.html' ||
     url.pathname === '/studentexam' ||
     url.pathname === '/studentexam/' ||
     url.pathname === '/studentexam.html' ||
