@@ -38,15 +38,35 @@
     const prior=reviews.find(r=>String(r.attempt_id)+'|'+String(r.question_id)===key);
     return {...c,key,ai_status:prior?.status||c.ai_status||null};
    }).slice(0,250);
-   refreshFilterOptions();renderCandidates();
+   refreshFilterOptions();updateOverview();renderCandidates();
    setStatus(candidates.length+' submitted written answer(s), including previously marked responses.');
   }catch(e){console.error('AI marking candidate load failed',e);host.innerHTML='<div class="ai-empty ai-error">Could not load submitted answers: '+esc(e.message||e)+'</div>';setStatus('Check lecturer access to submitted exam answers.',true);}
  }
 
  function filterValue(id){return String($(id)?.value||'').trim();}
  function filteredRows(rows){
-  const year=filterValue('aiFilterIntakeYear'),exam=filterValue('aiFilterExam'),klass=filterValue('aiFilterClass');
-  return rows.filter(r=>(!year||String(r.intake_year||r.exam_intake_year||'')===year)&&(!exam||String(r.exam_id||'')===exam)&&(!klass||String(r.class_name||r.exam_class||r.program||'')===klass));
+  const year=filterValue('aiFilterIntakeYear'),exam=filterValue('aiFilterExam'),klass=filterValue('aiFilterClass'),status=filterValue('aiFilterStatus'),search=filterValue('aiFilterSearch').toLowerCase();
+  return rows.filter(r=>{
+   const state=String(r.status||r.ai_status||'').toLowerCase(),official=!!r.officially_marked;
+   const statusOK=!status||(status==='awaiting'&&!r.id&&!r.ai_status&&!official)||(status==='review'&&!!r.id&&!['approved','rejected'].includes(state))||(status==='approved'&&state==='approved')||(status==='rejected'&&state==='rejected')||(status==='official'&&official)||(status==='attention'&&(state==='rejected'||(Array.isArray(r.flags)&&r.flags.length>0)));
+   const hay=[r.student,r.student_label,r.exam,r.exam_label,r.question,r.question_text,r.question_number,r.answer,r.program,r.class_name,r.admission_number].join(' ').toLowerCase();
+   return (!year||String(r.intake_year||r.exam_intake_year||'')===year)&&(!exam||String(r.exam_id||'')===exam)&&(!klass||String(r.class_name||r.exam_class||r.program||'')===klass)&&statusOK&&(!search||hay.includes(search));
+  });
+ }
+ function updateOverview(){
+  const total=candidates.length,approved=reviews.filter(r=>r.status==='approved').length;
+  const pending=candidates.filter(c=>!c.officially_marked&&!['approved','rejected'].includes(String(c.ai_status||'').toLowerCase())).length;
+  const attention=reviews.filter(r=>r.status==='rejected'||(Array.isArray(r.flags)&&r.flags.length)).length;
+  [['aiKpiSubmitted',total],['aiKpiPending',pending],['aiKpiApproved',approved],['aiKpiAttention',attention]].forEach(([id,n])=>{const el=$(id);if(el)el.textContent=String(n);});
+ }
+ function exportMarkingList(){
+  const rows=[...candidates.map(c=>({...c,record_status:c.officially_marked?'Officially marked':c.ai_status||'Awaiting marking'})),...reviews.map(r=>({...r,student:r.student_label,exam:r.exam_label,record_status:r.status}))];
+  const filtered=filteredRows(rows);if(!filtered.length){notify('There are no records matching the current filters.','info');return;}
+  const cols=['student','exam','intake_year','program','class_name','question_number','type','marks','suggested_marks','approved_marks','official_marks','record_status'];
+  const csv=[cols.join(','),...filtered.map(r=>cols.map(k=>'"'+String(r[k]??'').replace(/"/g,'""')+'"').join(','))].join('\r\n');
+  const blob=new Blob(['\\ufeff'+csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='campus-nexus-ai-marking-'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+  notify('Filtered marking list exported.','success');
  }
  function refreshFilterOptions(){
   const all=[...candidates,...reviews];
@@ -94,7 +114,7 @@
    candidates=candidates.map(c=>{
     const prior=reviews.find(r=>String(r.attempt_id)+'|'+String(r.question_id)===String(c.key));
     return prior?{...c,ai_status:prior.status,ai_suggested_marks:prior.suggested_marks,ai_approved_marks:prior.approved_marks}:c;
-   });refreshFilterOptions();renderCandidates();renderReviews();
+   });refreshFilterOptions();updateOverview();renderCandidates();renderReviews();
    const pending=reviews.filter(x=>!['approved','rejected'].includes(x.status)).length;
    const el=$('aiReviewCount');if(el)el.textContent=String(pending);
   }catch(e){console.error(e);host.innerHTML='<div class="ai-empty ai-error">Review queue unavailable: '+esc(e.message||e)+'</div>';}
@@ -166,7 +186,11 @@
   $('aiMarkingRefresh')?.addEventListener('click',()=>Promise.all([loadCandidates(),loadReviews()]));
   $('aiMarkingRefreshCandidates')?.addEventListener('click',loadCandidates);
   $('aiMarkingRefreshReviews')?.addEventListener('click',loadReviews);
-  ['aiFilterIntakeYear','aiFilterExam','aiFilterClass'].forEach(id=>$(id)?.addEventListener('change',()=>{renderCandidates();renderReviews();}));
+  ['aiFilterIntakeYear','aiFilterExam','aiFilterClass','aiFilterStatus'].forEach(id=>$(id)?.addEventListener('change',()=>{renderCandidates();renderReviews();}));
+  $('aiFilterSearch')?.addEventListener('input',()=>{renderCandidates();renderReviews();});
+  $('aiClearFilters')?.addEventListener('click',()=>{['aiFilterIntakeYear','aiFilterExam','aiFilterClass','aiFilterStatus','aiFilterSearch'].forEach(id=>{const el=$(id);if(el)el.value='';});renderCandidates();renderReviews();});
+  $('aiMarkingRefreshOverview')?.addEventListener('click',()=>Promise.all([loadCandidates(),loadReviews()]));
+  $('aiMarkingExport')?.addEventListener('click',exportMarkingList);
   const original=window.switchTab;
   if(typeof original==='function'&&!original.__aiMarkingHooked){
    const wrapped=function(tab){const result=original.apply(this,arguments);if(tab==='aiMarking'){setTimeout(()=>Promise.all([loadCandidates(),loadReviews()]),80);}return result;};
