@@ -2994,7 +2994,7 @@ window.viewLecturerStudentProgress = async function(studentId, studentName, exam
                 const comparedCorrect = options.some(([letter, value]) =>
                     optionKeyMatches(selected, letter, value) && optionKeyMatches(correct, letter, value)
                 );
-                const isMcq = String(q.question_type || 'mcq').toLowerCase() === 'mcq' && options.length > 0;
+                const isMcq = ['mcq','multiple_choice'].includes(questionType) && options.length > 0;
                 const isCorrect = isAnswered && (isMcq ? comparedCorrect : explicitCorrect || (!explicitWrong && hasNumericMarks && Number.isFinite(numericMarks) && numericMarks > 0));
                 const selectedOption = options.find(([letter, value]) => optionKeyMatches(selected, letter, value));
                 const correctOption = options.find(([letter, value]) => optionKeyMatches(correct, letter, value));
