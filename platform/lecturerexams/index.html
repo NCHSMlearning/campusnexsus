@@ -1924,17 +1924,26 @@
         const payload=result.data||{};
         if(payload.success!==true)throw new Error(payload.error||'The database did not confirm the release.');
         const releasedIds=Array.isArray(payload.result_ids)?payload.result_ids.map(String):ids;
-        showToast('Successfully released '+Number(payload.newly_released||0)+' new result(s).','success');
+        let emailSummary='Email notifications were not requested.';
+        let emailTone='info';
         if(document.getElementById('lecturerReleaseEmail').checked&&releasedIds.length){
           try{
             const n=await sb.functions.invoke('exam-results-released-notification',{body:{result_ids:releasedIds}});
             if(n.error)throw n.error;
             if(!n.data?.success)throw new Error(n.data?.error||'Notification delivery was not confirmed.');
-            showToast('Email notices accepted: '+Number(n.data.sent||0)+'; failed: '+Number(n.data.failed||0)+'.',Number(n.data.failed||0)?'warning':'success');
-          }catch(e){showToast('Results released, but email notification failed: '+(e.message||e),'warning');}
+            const sent=Number(n.data.sent||0),failed=Number(n.data.failed||0);
+            emailSummary=failed?('Email notices: '+sent+' accepted, '+failed+' failed.'):('Email notifications accepted for '+sent+' recipient(s).');
+            emailTone=failed?'warning':'success';
+          }catch(e){emailSummary='Results are released, but email notification could not be completed: '+(e.message||e);emailTone='warning';}
         }
         await loadResults();
         await loadLecturerReleasePreview();
+        showLecturerReleaseSuccess({
+          released:Number(payload.newly_released||0),
+          selected:releasedIds.length,
+          emailSummary,
+          emailTone
+        });
       }catch(e){
         console.error('Lecturer result release failed:',e);
         showToast('Could not release results: '+(e.message||e),'error');
@@ -3278,6 +3287,55 @@ window.viewLecturerStudentProgress = async function(studentId, studentName, exam
             showToast('Results export failed: '+(e.message||e),'error');
         }
     }
+    // ============================================================
+    // RESULT RELEASE CONFIRMATION
+    // ============================================================
+    function showLecturerReleaseSuccess({released=0,selected=0,emailSummary='',emailTone='info'}={}){
+      document.getElementById('lecturer-release-success')?.remove();
+      const overlay=document.createElement('div');
+      overlay.id='lecturer-release-success';
+      overlay.setAttribute('role','status');
+      overlay.setAttribute('aria-live','polite');
+      overlay.style.cssText='position:fixed;inset:0;z-index:100200;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(15,23,42,.48);backdrop-filter:blur(5px);';
+      const panel=document.createElement('section');
+      panel.style.cssText='width:min(460px,100%);background:#fff;border:1px solid #dcfce7;border-radius:22px;padding:30px 26px 24px;box-shadow:0 24px 80px rgba(15,23,42,.28);text-align:center;font-family:Inter,system-ui,sans-serif;animation:lecturerReleasePop .28s ease-out;';
+      const style=document.createElement('style');
+      style.textContent='@keyframes lecturerReleasePop{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}@media(max-width:480px){#lecturer-release-success{padding:12px!important}#lecturer-release-success section{padding:24px 18px 18px!important}}';
+      const mark=document.createElement('div');
+      mark.innerHTML='<i class="fas fa-check"></i>';
+      mark.style.cssText='width:68px;height:68px;margin:0 auto 16px;border-radius:50%;display:grid;place-items:center;background:#dcfce7;color:#15803d;font-size:30px;box-shadow:0 0 0 8px #f0fdf4;';
+      const heading=document.createElement('h2');
+      heading.textContent='Results released successfully!';
+      heading.style.cssText='margin:0;color:#0f172a;font-size:21px;font-weight:800;letter-spacing:-.4px;';
+      const description=document.createElement('p');
+      description.textContent=released+' new result'+(released===1?' has':'s have')+' been published to students.';
+      description.style.cssText='margin:9px 0 18px;color:#475569;font-size:14px;line-height:1.55;';
+      const stats=document.createElement('div');
+      stats.style.cssText='display:flex;justify-content:center;gap:10px;margin:0 0 16px;';
+      const stat=document.createElement('div');
+      stat.style.cssText='flex:1;max-width:180px;padding:12px;border-radius:13px;background:#f8fafc;border:1px solid #e2e8f0;';
+      const value=document.createElement('strong');
+      value.textContent=String(released);
+      value.style.cssText='display:block;color:#0f172a;font-size:22px;font-weight:800;';
+      const label=document.createElement('span');
+      label.textContent='Newly released';
+      label.style.cssText='display:block;color:#64748b;font-size:11px;margin-top:3px;';
+      stat.append(value,label);stats.appendChild(stat);
+      const email=document.createElement('div');
+      email.textContent=emailSummary;
+      email.style.cssText='padding:12px 14px;border-radius:12px;text-align:left;font-size:12px;line-height:1.5;color:'+(emailTone==='warning'?'#92400e':'#166534')+';background:'+(emailTone==='warning'?'#fffbeb':'#f0fdf4')+';border:1px solid '+(emailTone==='warning'?'#fde68a':'#bbf7d0')+';';
+      const close=document.createElement('button');
+      close.type='button';close.textContent='Done';
+      close.style.cssText='width:100%;margin-top:18px;padding:12px 18px;border:0;border-radius:12px;background:#166534;color:#fff;font-weight:700;font-size:14px;cursor:pointer;';
+      const dismiss=()=>overlay.remove();
+      close.addEventListener('click',dismiss);
+      overlay.addEventListener('click',e=>{if(e.target===overlay)dismiss();});
+      panel.append(mark,heading,description,stats,email,close);
+      overlay.append(style,panel);
+      document.body.appendChild(overlay);
+      window.setTimeout(()=>{if(overlay.isConnected)overlay.remove();},10000);
+    }
+
     // ============================================================
     // TOAST
     // ============================================================
