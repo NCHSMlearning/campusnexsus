@@ -1348,32 +1348,96 @@
 
     async function resolveLecturerOwnerIdentity() {
         const session = lecturerSessionData || {};
-        [session.user_id,session.id,session.staff_id,session.auth_user_id,session.profile_id].filter(Boolean)
-            .forEach(v=>lecturerOwnerIds.add(String(v).trim().toLowerCase()));
-        const addIdentity = row => {
-            if(!row)return;
-            [row.id,row.user_id,row.staff_id,row.email].filter(Boolean).forEach(v=>lecturerOwnerIds.add(String(v).trim().toLowerCase()));
-            if(row.user_id)lecturerCanonicalUserId=row.user_id;
+        const add = value => {
+            if (value !== null && value !== undefined && String(value).trim()) {
+                lecturerOwnerIds.add(String(value).trim().toLowerCase());
+            }
         };
+        [session.user_id, session.id, session.staff_id, session.auth_user_id, session.profile_id, session.email]
+            .forEach(add);
+
+        const addIdentity = row => {
+            if (!row) return;
+            [row.id, row.user_id, row.staff_id, row.email].forEach(add);
+            if (row.user_id) lecturerCanonicalUserId = row.user_id;
+        };
+
+        if (!lecturerInstitutionId) {
+            console.warn('[Lecturer dashboard] Institution context is missing; identity lookup stopped.');
+            return;
+        }
+
+        // The exam creator is stored as the authentication UUID. In several
+        // lecturer handoffs, that UUID arrives as session.id rather than
+        // session.user_id. Resolve BOTH columns; looking up id alone silently
+        // misses the lecturer directory row and produces an all-zero dashboard.
+        const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+        const sessionUuid = [session.user_id, session.auth_user_id, session.profile_id, session.id]
+            .find(value => value && uuidPattern.test(String(value)));
+
         try {
-            let q=sb.from('lecturers').select('id,user_id,staff_id,email,full_name,institution_id').eq('institution_id',lecturerInstitutionId);
-            if(session.user_id||session.auth_user_id||session.profile_id)q=q.eq('user_id',session.user_id||session.auth_user_id||session.profile_id);
-            else if(session.id&&/^[0-9a-f-]{36}$/i.test(String(session.id)))q=q.eq('id',session.id);
-            else if(session.email)q=q.eq('email',session.email);
-            else if(session.staff_id)q=q.eq('staff_id',session.staff_id);
-            const {data,error}=await q.limit(5);
-            if(error)console.warn('Lecturer directory lookup warning:',error.message);else(data||[]).forEach(addIdentity);
-        } catch(e){console.warn('Lecturer directory lookup skipped:',e)}
+            let rows = [];
+            if (sessionUuid) {
+                const byUser = await sb.from('lecturers')
+                    .select('id,user_id,staff_id,email,full_name,institution_id')
+                    .eq('institution_id', lecturerInstitutionId)
+                    .eq('user_id', sessionUuid).limit(5);
+                if (byUser.error) console.warn('Lecturer user_id lookup warning:', byUser.error.message);
+                else rows = rows.concat(byUser.data || []);
+
+                // Some older records use the lecturer directory primary key as
+                // the handoff ID; retain this fallback without widening tenant scope.
+                if (!rows.length) {
+                    const byId = await sb.from('lecturers')
+                        .select('id,user_id,staff_id,email,full_name,institution_id')
+                        .eq('institution_id', lecturerInstitutionId)
+                        .eq('id', sessionUuid).limit(5);
+                    if (byId.error) console.warn('Lecturer directory id lookup warning:', byId.error.message);
+                    else rows = rows.concat(byId.data || []);
+                }
+            } else if (session.email) {
+                const byEmail = await sb.from('lecturers')
+                    .select('id,user_id,staff_id,email,full_name,institution_id')
+                    .eq('institution_id', lecturerInstitutionId)
+                    .ilike('email', String(session.email).trim()).limit(5);
+                if (byEmail.error) console.warn('Lecturer email lookup warning:', byEmail.error.message);
+                else rows = rows.concat(byEmail.data || []);
+            } else if (session.staff_id) {
+                const byStaff = await sb.from('lecturers')
+                    .select('id,user_id,staff_id,email,full_name,institution_id')
+                    .eq('institution_id', lecturerInstitutionId)
+                    .ilike('staff_id', String(session.staff_id).trim()).limit(5);
+                if (byStaff.error) console.warn('Lecturer staff lookup warning:', byStaff.error.message);
+                else rows = rows.concat(byStaff.data || []);
+            }
+            rows.forEach(addIdentity);
+        } catch (error) {
+            console.warn('Lecturer directory identity lookup failed:', error);
+        }
+
         try {
-            let q=sb.from('consolidated_user_profiles_table').select('user_id,staff_id,email').eq('institution_id',lecturerInstitutionId);
-            if(lecturerCanonicalUserId)q=q.eq('user_id',lecturerCanonicalUserId);
-            else if(session.user_id||session.auth_user_id)q=q.eq('user_id',session.user_id||session.auth_user_id);
-            else if(session.email)q=q.eq('email',session.email);
-            else if(session.staff_id)q=q.eq('staff_id',session.staff_id);
-            const {data,error}=await q.limit(5);
-            if(error)console.warn('Lecturer profile identity lookup warning:',error.message);else(data||[]).forEach(addIdentity);
-        } catch(e){console.warn('Lecturer identity resolution skipped:',e)}
-        lecturerCanonicalUserId=lecturerCanonicalUserId||session.user_id||session.auth_user_id||null;
+            let query = sb.from('consolidated_user_profiles_table')
+                .select('user_id,staff_id,email')
+                .eq('institution_id', lecturerInstitutionId);
+            if (lecturerCanonicalUserId) query = query.eq('user_id', lecturerCanonicalUserId);
+            else if (sessionUuid) query = query.eq('user_id', sessionUuid);
+            else if (session.email) query = query.ilike('email', String(session.email).trim());
+            else if (session.staff_id) query = query.eq('staff_id', session.staff_id);
+            else return;
+            const { data, error } = await query.limit(5);
+            if (error) console.warn('Lecturer profile identity lookup warning:', error.message);
+            else (data || []).forEach(addIdentity);
+        } catch (error) {
+            console.warn('Lecturer profile identity lookup failed:', error);
+        }
+
+        lecturerCanonicalUserId = lecturerCanonicalUserId || session.user_id || session.auth_user_id ||
+            (session.id && uuidPattern.test(String(session.id)) ? session.id : null);
+        console.info('[Lecturer dashboard] Identity resolved', {
+            institutionId: lecturerInstitutionId,
+            ownerIdentityCount: lecturerOwnerIds.size,
+            canonicalUserResolved: Boolean(lecturerCanonicalUserId)
+        });
     }
 
     function populateExamFacetFilters() {
