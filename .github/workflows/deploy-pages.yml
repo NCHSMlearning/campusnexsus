@@ -21,7 +21,6 @@ on:
       - 'images/logo-icon.png'
       - 'images/campus-nexus-original-logo.webp'
       - '.github/workflows/build-campus-nexus-app.yml'
-      - '.github/workflows/deploy-pages.yml'
   workflow_dispatch:
   workflow_run:
     workflows: ["Build Campus Nexus Android App"]
@@ -543,7 +542,7 @@ jobs:
               if str(data["version"]) != str(root_manifest["version"]) or data["releaseTag"] != root_manifest["releaseTag"] or str(data["sha256"]).lower() != str(root_manifest["sha256"]).lower():
                   raise SystemExit(f"{name} manifest does not match the staged root manifest")
           version = str(manifest["version"])
-          if not re.fullmatch(r"\\d+\\.\\d+\\.\\d+", version): raise SystemExit("Invalid Android version")
+          if not re.fullmatch(r"\d+\.\d+\.\d+", version): raise SystemExit("Invalid Android version")
           if manifest["releaseTag"] != "campus-nexus-app-v" + version: raise SystemExit("Android release tag/version mismatch")
           if not re.fullmatch(r"[0-9a-fA-F]{64}", str(manifest["sha256"])): raise SystemExit("Invalid APK SHA-256")
           if not str(manifest["apkUrl"]).startswith("/downloads/"): raise SystemExit("APK URL must be same-domain")
