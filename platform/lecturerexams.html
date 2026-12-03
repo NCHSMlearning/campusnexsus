@@ -1886,29 +1886,31 @@
         const gs=grades||[],ids=gs.map(g=>g.id);let ledger=[];
         if(ids.length){const x=await sb.from('released_exam_results').select('result_id').in('result_id',ids);if(x.error)throw x.error;ledger=x.data||[];}
         const released=new Set(ledger.map(x=>String(x.result_id)));
-        const pids=[...new Set(gs.map(g=>g.student_id).filter(Boolean))];let profiles=[],submittedAttempts=[];
+        const pids=[...new Set(gs.map(g=>g.student_id).filter(Boolean))];let profiles=[];
         if(pids.length){
-          const [px,ax]=await Promise.all([
-            sb.from('consolidated_user_profiles_table').select('user_id,full_name,student_id,email').in('user_id',pids),
-            sb.from('exam_attempts').select('id,student_id,exam_id,status').eq('exam_id',examId).in('student_id',pids).eq('status','SUBMITTED')
-          ]);
-          if(px.error)throw px.error;if(ax.error)throw ax.error;
-          profiles=px.data||[];submittedAttempts=ax.data||[];
+          // Lecturer RLS intentionally limits direct attempt reads to assigned exams.
+          // The release RPC is the authority for prior-sitting submission validation,
+          // so do not hide valid creator-owned results when attempt rows are RLS-filtered.
+          const px=await sb.from('consolidated_user_profiles_table')
+            .select('user_id,full_name,student_id,email').in('user_id',pids);
+          if(px.error)throw px.error;
+          profiles=px.data||[];
         }
         const pm=new Map(profiles.map(p=>[String(p.user_id),p]));
-        const submittedKeys=new Set(submittedAttempts.map(a=>String(a.student_id)+'__'+String(a.exam_id)));
         const previewRows=gs.map(g=>{
           const status=String(g.result_status||'').toUpperCase();
           const retakeUnlocked=status==='RESET_FOR_RETAKE'||(g.allow_retake===true&&g.retake_unlocked===true);
-          const hasSubmittedSitting=submittedKeys.has(String(g.student_id)+'__'+String(g.exam_id));
           const alreadyReleased=Boolean(g.released)||released.has(String(g.id));
-          const priorSittingEligible=status==='RESET_FOR_RETAKE'&&hasSubmittedSitting&&(g.marks!==null&&g.marks!==undefined||g.total_score!==null&&g.total_score!==undefined);
-          const eligible=!alreadyReleased&&(g.completed===true&&!retakeUnlocked||priorSittingEligible);
-          return {...g,profile:pm.get(String(g.student_id)),alreadyReleased,retakeUnlocked,priorSittingEligible,eligible};
+          const hasScore=g.marks!==null&&g.marks!==undefined||g.total_score!==null&&g.total_score!==undefined;
+          // Candidate only: the SECURITY DEFINER release RPC verifies that the
+          // matching prior attempt was actually submitted before committing release.
+          const priorSittingCandidate=status==='RESET_FOR_RETAKE'&&hasScore;
+          const eligible=!alreadyReleased&&(g.completed===true&&!retakeUnlocked||priorSittingCandidate);
+          return {...g,profile:pm.get(String(g.student_id)),alreadyReleased,retakeUnlocked,priorSittingCandidate,eligible};
         }).filter(g=>g.profile&&(g.marks!==null&&g.marks!==undefined||g.total_score!==null&&g.total_score!==undefined));
         lecturerReleaseRows=previewRows.filter(g=>g.eligible);
         body.innerHTML=previewRows.length?previewRows.map(g=>{
-          const statusLabel=g.alreadyReleased?'Already released':g.priorSittingEligible?'Prior submitted result · retake remains authorised':g.retakeUnlocked?'Retake authorised · awaiting submitted sitting':g.eligible?'Ready to release':'Awaiting completion';
+          const statusLabel=g.alreadyReleased?'Already released':g.priorSittingCandidate?'Prior result available · submission verified on release':g.retakeUnlocked?'Retake authorised · awaiting submitted sitting':g.eligible?'Ready to release':'Awaiting completion';
           const statusStyle=g.alreadyReleased?'background:#dcfce7;color:#166534':g.eligible?'background:#fef3c7;color:#92400e':'background:#e0e7ff;color:#3730a3';
           const examTotal=Number(g.total_marks)||Number(ex?.total_marks)||100;
           return '<tr><td><input type="checkbox" class="lecturer-release-check" value="'+lecturerReleaseEsc(g.id)+'" '+(g.eligible?'checked':'disabled')+' aria-label="Select '+lecturerReleaseEsc(g.profile.full_name||'student')+'"></td><td><strong>'+lecturerReleaseEsc(g.profile.full_name||'Student')+'</strong><br><small>'+lecturerReleaseEsc(g.profile.email||'')+'</small></td><td>'+lecturerReleaseEsc(g.profile.student_id||'—')+'</td><td>'+Number(g.marks??g.total_score??0)+' / '+examTotal+'</td><td><span style="display:inline-flex;padding:5px 9px;border-radius:999px;font-size:11px;font-weight:750;'+statusStyle+'">'+statusLabel+'</span></td></tr>';
@@ -1916,7 +1918,7 @@
         const alreadyReleasedCount=previewRows.filter(g=>g.alreadyReleased).length;
         const retakeCount=previewRows.filter(g=>g.retakeUnlocked&&!g.alreadyReleased).length;
         const awaitingCount=previewRows.filter(g=>!g.completed&&!g.isRetake&&!g.alreadyReleased).length;
-        summary.textContent=lecturerReleaseRows.length+' result(s) ready to release · '+alreadyReleasedCount+' already released · '+retakeCount+' retake-authorised · '+awaitingCount+' awaiting completion.';
+        summary.textContent=lecturerReleaseRows.length+' result(s) available to release · '+alreadyReleasedCount+' already released · '+retakeCount+' retake-authorised. Prior sitting submissions are verified securely when you release.';
         btn.disabled=!lecturerReleaseRows.length;
       }catch(e){body.innerHTML='<tr><td colspan="4" style="padding:20px;color:#b91c1c">'+lecturerReleaseEsc(e.message||e)+'</td></tr>';summary.textContent='Could not load release preview.';}
     };
