@@ -3416,8 +3416,7 @@ window.viewLecturerStudentProgress = async function(studentId, studentName, exam
         if(!win){showToast('Please allow pop-ups to export the official results form.','warning');return;}
         const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
         const dateFmt=v=>{if(!v)return '—';const d=new Date(v);return Number.isNaN(d.getTime())?'—':d.toLocaleDateString('en-KE',{timeZone:'Africa/Nairobi',day:'2-digit',month:'short',year:'numeric'});};
-        win.document.open();win.document.write('<title>Preparing official results</title><body style="font:14px Arial;padding:28px;color:#334155">Preparing your filtered examination results…
-</body>');win.document.close();
+        win.document.open();win.document.write('<title>Preparing official results</title><body style="font:14px Arial;padding:28px;color:#334155">Preparing your filtered examination results…</body>');win.document.close();
         try{
             if(!Array.isArray(lecturerResults)||!lecturerResults.length)throw new Error('No marks are available to export.');
             await resolveLecturerOwnerIdentity();
