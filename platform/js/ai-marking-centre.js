@@ -108,7 +108,17 @@
   setStatus('Sending the submitted answer and marking guidance to Gemini. No official grade will be changed.');
   try{
    const {data,error}=await client.functions.invoke('ai-mark-exam-attempt',{body:{exam_id:c.exam_id,attempt_id:c.attempt_id,question_id:c.question_id}});
-   if(error)throw new Error(error.message||'AI marking request failed');
+   if(error){
+    let detail='';
+    try{
+     const response=error.context;
+     if(response&&typeof response.clone==='function'){
+      const payload=await response.clone().json();
+      detail=[payload.error,payload.details,payload.provider_status?'Provider HTTP '+payload.provider_status:''].filter(Boolean).join(' — ');
+     }
+    }catch(_){}
+    throw new Error(detail||error.message||'AI marking request failed. Check Gemini API configuration and try again.');
+   }
    if(!data?.success)throw new Error(data?.error||'Gemini did not return a saved suggestion');
    notify('AI suggestion generated. Lecturer review is required.','success');
    await Promise.all([loadCandidates(),loadReviews()]);
