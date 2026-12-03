@@ -330,6 +330,11 @@
  <div class="ai-hero"><div><span style="font-size:9px;font-weight:850;letter-spacing:1.6px;color:#c7d2fe">INTELLIGENT ASSESSMENT WORKSPACE</span><h2><i class="fas fa-wand-magic-sparkles"></i> AI Marking Centre</h2><p>Gemini assists with SAQ and LAQ assessment against lecturer guidance. You retain full control over every mark, feedback and final approval.</p></div><div class="ai-mark"><i class="fas fa-brain"></i></div></div>
  <div class="ai-policy"><i class="fas fa-shield-halved"></i><div><strong>Lecturer-controlled marking.</strong> AI suggestions are not official results. Review and edit each mark before approval. Clinical safety flags require careful human review. Approval saves the official grade but does not release results to students.</div></div>
  <div class="ai-toolbar"><div><h3>Submitted answers awaiting marking</h3><p><strong id="aiCandidateCount">0</strong> eligible written responses found</p></div><button type="button" class="ai-refresh" id="aiMarkingRefreshCandidates"><i class="fas fa-rotate"></i> Refresh submissions</button></div>
+ <div class="ai-filter-bar" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:14px 0 16px;padding:14px;border:1px solid #dbe5f2;border-radius:16px;background:#f7faff">
+  <label style="display:grid;gap:6px;font-size:12px;font-weight:750;color:#34466b">Intake year<select id="aiFilterIntakeYear" data-ai-filter style="width:100%;min-height:44px;border:1px solid #cbd5e1;border-radius:10px;padding:9px;background:#fff"><option value="">All intake years</option></select></label>
+  <label style="display:grid;gap:6px;font-size:12px;font-weight:750;color:#34466b">Examination<select id="aiFilterExam" data-ai-filter style="width:100%;min-height:44px;border:1px solid #cbd5e1;border-radius:10px;padding:9px;background:#fff"><option value="">All exams</option></select></label>
+  <label style="display:grid;gap:6px;font-size:12px;font-weight:750;color:#34466b">Class / Programme<select id="aiFilterClass" data-ai-filter style="width:100%;min-height:44px;border:1px solid #cbd5e1;border-radius:10px;padding:9px;background:#fff"><option value="">All classes / programmes</option></select></label>
+ </div>
  <div id="aiMarkingCandidates" class="ai-grid ai-section"><div class="ai-empty"><i class="fas fa-spinner fa-spin"></i> Loading submitted written answers…</div></div>
  <div class="ai-toolbar"><div><h3>AI suggestions · Lecturer review queue</h3><p>Review criteria, flags, feedback and suggested marks before saving</p></div><button type="button" class="ai-refresh" id="aiMarkingRefreshReviews"><i class="fas fa-rotate"></i> Refresh review queue</button><button type="button" class="ai-refresh" data-ai-open-results><i class="fas fa-chart-line"></i> Open Results page</button></div>
  <p id="aiMarkingStatus" class="ai-statusline" role="status">Connecting to your secure lecturer session…</p>
@@ -4080,7 +4085,7 @@ document.addEventListener('DOMContentLoaded',function(){
  update();setInterval(update,60000);
 })();
 </script>
-<script src="/platform/js/ai-marking-centre.js?v=20261204-marked-history-v6" defer></script>
+<script src="/platform/js/ai-marking-centre.js?v=20261204-filtered-review-v7" defer></script>
 <script src="/platform/js/lecturer-questions.js?v=20261203-question-bank-v2"></script>
 </body>
 </html>
