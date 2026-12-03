@@ -60,7 +60,8 @@
       question_number:q.question_number,question:q.question_text,type:q.question_type,marks:q.marks,answer:answer.selected_answer});
     }
    }
-   const alreadyReviewed=new Set(reviews.map(r=>String(r.attempt_id)+'|'+String(r.question_id)));\n   candidates=candidates.filter(c=>!alreadyReviewed.has(String(c.attempt_id)+'|'+String(c.question_id))).slice(0,250);renderCandidates();
+   const alreadyReviewed=new Set(reviews.map(r=>String(r.attempt_id)+'|'+String(r.question_id)));
+   candidates=candidates.filter(c=>!alreadyReviewed.has(String(c.attempt_id)+'|'+String(c.question_id))).slice(0,250);renderCandidates();
    setStatus(candidates.length+' submitted written answer(s) available for AI-assisted marking.');
   }catch(e){console.error('AI marking candidate load failed',e);host.innerHTML='<div class="ai-empty ai-error">Could not load submitted answers: '+esc(e.message||e)+'</div>';setStatus('Check lecturer access to submitted exam answers.',true);}
  }
@@ -89,7 +90,9 @@
   try{
    const {data,error}=await client.functions.invoke('ai-marking-review',{body:{action:'list'}});
    if(error)throw error;if(!data?.success)throw new Error(data?.error||'Could not load reviews');
-   reviews=data.items||[];\n   const reviewedKeys=new Set(reviews.map(r=>String(r.attempt_id)+'|'+String(r.question_id)));\n   candidates=candidates.filter(c=>!reviewedKeys.has(String(c.attempt_id)+'|'+String(c.question_id)));renderCandidates();renderReviews();
+   reviews=data.items||[];
+   const reviewedKeys=new Set(reviews.map(r=>String(r.attempt_id)+'|'+String(r.question_id)));
+   candidates=candidates.filter(c=>!reviewedKeys.has(String(c.attempt_id)+'|'+String(c.question_id)));renderCandidates();renderReviews();
    const pending=reviews.filter(x=>!['approved','rejected'].includes(x.status)).length;
    const el=$('aiReviewCount');if(el)el.textContent=String(pending);
   }catch(e){console.error(e);host.innerHTML='<div class="ai-empty ai-error">Review queue unavailable: '+esc(e.message||e)+'</div>';}
