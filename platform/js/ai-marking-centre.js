@@ -146,6 +146,7 @@
   const approve=e.target.closest('[data-ai-approve]');if(approve){decide(approve.dataset.aiApprove,'approve',approve);return;}
   const reject=e.target.closest('[data-ai-reject]');if(reject){decide(reject.dataset.aiReject,'reject',reject);return;}
   const view=e.target.closest('[data-ai-view-results]');if(view){openApprovedResult(view.dataset.aiExam);return;}
+  const openResults=e.target.closest('[data-ai-open-results]');if(openResults){openApprovedResult('');return;}
  });
  document.addEventListener('DOMContentLoaded',()=>{
   if(!$('aiMarkingCentre'))return;
