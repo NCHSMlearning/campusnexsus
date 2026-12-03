@@ -675,7 +675,7 @@
                     <p style="color: rgba(255,255,255,0.85); margin: 4px 0 0 0; font-size: 14px;"><i class="fas fa-chart-bar"></i> Results across your department</p>
                 </div>
                 <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                    <button onclick="exportMyData()" style="background: rgba(255,255,255,0.2); color: white; border: 1px solid rgba(255,255,255,0.3); padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: 600;"><i class="fas fa-download"></i> Export</button>
+                    <button onclick="exportMyData()" style="background: rgba(255,255,255,0.2); color: white; border: 1px solid rgba(255,255,255,0.3); padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: 600;"><i class="fas fa-download"></i> Export Results</button>
                     <button type="button" onclick="openLecturerReleaseModal()" style="background:#16a34a;color:#fff;border:1px solid rgba(255,255,255,.35);padding:10px 20px;border-radius:8px;cursor:pointer;font-weight:700;"><i class="fas fa-paper-plane"></i> Release Results</button>
                 </div>
             </div>
@@ -3316,55 +3316,69 @@ window.viewLecturerStudentProgress = async function(studentId, studentName, exam
     // EXPORT
     // ============================================================
     async function exportMyData() {
-        if (!Array.isArray(lecturerResults) || lecturerResults.length === 0) {
-            showToast('⚠️ No marks are available to export.', 'warning');
-            return;
+        const win=window.open('','_blank');
+        if(!win){showToast('Please allow pop-ups to export the official results form.','warning');return;}
+        const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+        const dateFmt=v=>{if(!v)return '—';const d=new Date(v);return Number.isNaN(d.getTime())?'—':d.toLocaleDateString('en-KE',{timeZone:'Africa/Nairobi',day:'2-digit',month:'short',year:'numeric'});};
+        win.document.open();win.document.write('<title>Preparing official results</title><body style="font:14px Arial;padding:28px;color:#334155">Preparing your filtered examination results…</body>');win.document.close();
+        try{
+            if(!Array.isArray(lecturerResults)||!lecturerResults.length)throw new Error('No marks are available to export.');
+            await resolveLecturerOwnerIdentity();
+            if(!lecturerOwnerIds.size)throw new Error('Your lecturer identity could not be verified. Please sign in again.');
+            applyLecturerResultFilters();
+            const current=Array.isArray(window.lecturerFilteredResults)?window.lecturerFilteredResults:lecturerResults;
+            const rows=current.filter(r=>isLecturerOwnExam(r.exam_info));
+            if(!rows.length)throw new Error('No results match the current filters for examinations or CATs you created.');
+            const institutionId=lecturerInstitutionId||rows.find(r=>r.exam_info?.institution_id)?.exam_info?.institution_id;
+            let inst={};
+            if(institutionId){
+                const ir=await sb.from('institutions').select('name,short_code,school_code,logo_url,physical_address,postal_address').eq('id',institutionId).maybeSingle();
+                if(ir.error)console.warn('[Results export] Institution letterhead lookup:',ir.error.message);
+                inst=ir.data||{};
+            }
+            const examNames=[...new Set(rows.map(r=>r.exam_name||r.exam_info?.exam_name||r.exam_info?.title).filter(Boolean))];
+            const examFilter=document.getElementById('resultExamFilter');
+            const selectedExam=examFilter?.selectedOptions?.[0]?.textContent?.trim();
+            const examLabel=examFilter?.value?selectedExam:(examNames.length===1?examNames[0]:'Multiple examinations / CATs');
+            const typeLabel=document.getElementById('resultTypeFilter')?.selectedOptions?.[0]?.textContent?.trim()||'All types';
+            const statusLabel=document.getElementById('resultStatusFilter')?.selectedOptions?.[0]?.textContent?.trim()||'All statuses';
+            const programs=[...new Set(rows.map(r=>r.student?.program||r.exam_info?.target_program||r.exam_info?.program_type).filter(Boolean))].join(' / ')||'As recorded';
+            const total=rows.reduce((n,r)=>n+(Number(r.total_marks??r.exam_info?.total_marks??r.attempt_info?.total_marks??100)||100),0);
+            const scores=rows.map(r=>({score:Number(r.marks??r.score??r.attempt_info?.score??0)||0,total:Number(r.total_marks??r.exam_info?.total_marks??r.attempt_info?.total_marks??100)||100,status:String(r.result_status||r._status||r.attempt_info?.status||'PENDING').toUpperCase()}));
+            const average=scores.length?scores.reduce((n,x)=>n+(x.score/x.total*100),0)/scores.length:0;
+            const passMark=Number(rows[0]?.exam_info?.pass_mark??60);
+            const passCount=scores.filter(x=>x.score/x.total*100>=passMark).length;
+            const logo=inst.logo_url&&/^https:\/\//i.test(inst.logo_url)?'<img class="logo" src="'+esc(inst.logo_url)+'" alt="Institution logo">':'<div class="logo-fallback">'+esc((inst.short_code||inst.school_code||'CN').slice(0,4))+'</div>';
+            const body=rows.map((r,i)=>{
+                const totalMarks=Number(r.total_marks??r.exam_info?.total_marks??r.attempt_info?.total_marks??100)||100;
+                const score=Number(r.marks??r.score??r.attempt_info?.score??0)||0;
+                const pct=Number(r.percentage??r.attempt_info?.percentage??(score/totalMarks*100));
+                const st=String(r.result_status||r._status||r.attempt_info?.status||'PENDING').toUpperCase();
+                const exam=r.exam_name||r.exam_info?.exam_name||r.exam_info?.title||'Examination';
+                return '<tr><td class="c">'+(i+1)+'</td><td><b>'+esc(r.student?.full_name||'Student')+'</b></td><td class="mono">'+esc(r.student?.student_id||'—')+'</td><td>'+esc(exam)+'</td><td class="c">'+score+' / '+totalMarks+'</td><td class="c">'+(Number.isFinite(pct)?pct.toFixed(1):'0.0')+'%</td><td class="c">'+esc(st)+'</td><td class="sig"></td></tr>';
+            }).join('');
+            const generated=new Date().toLocaleString('en-KE',{timeZone:'Africa/Nairobi',dateStyle:'medium',timeStyle:'short'});
+            const html='<!doctype html><html><head><meta charset="utf-8"><title>Official Examination Results</title><style>'+
+            '@page{size:A4 landscape;margin:12mm}*{box-sizing:border-box}body{font:10px Arial,sans-serif;color:#172b3d;margin:0}.paper{background:#fff}'+
+            '.head{display:grid;grid-template-columns:72px 1fr 150px;gap:13px;align-items:center;border-bottom:4px solid #0A3D62;padding-bottom:10px}.logo{width:66px;height:66px;object-fit:contain}.logo-fallback{width:62px;height:62px;border:2px solid #0A3D62;border-radius:50%;display:grid;place-items:center;color:#0A3D62;font-size:16px;font-weight:bold}.school{font-size:19px;font-weight:800;color:#0A3D62;text-transform:uppercase;margin-bottom:5px}.address{font-size:9px;color:#64748b;line-height:1.5}.doctype{text-align:right;color:#0A3D62;font-weight:bold;text-transform:uppercase;letter-spacing:1px}.doctype small{display:block;color:#64748b;letter-spacing:0;font-weight:normal;margin-top:5px}.title{text-align:center;margin:13px 0}.title h1{font-size:18px;color:#0A3D62;margin:0 0 4px;text-transform:uppercase}.title p{color:#64748b;margin:0}.meta{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:7px;margin:12px 0}.meta div{border:1px solid #cbd5e1;padding:7px;min-height:36px}.meta b{display:block;color:#64748b;font-size:8px;text-transform:uppercase;margin-bottom:3px}.meta span{font-weight:bold}.summary{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.summary span{padding:7px 10px;border:1px solid #dbe4ee;background:#f8fafc}.summary b{color:#0A3D62}table{width:100%;border-collapse:collapse;table-layout:fixed}thead{display:table-header-group}th{background:#0A3D62;color:#fff;text-align:left;padding:8px 6px;font-size:8px;text-transform:uppercase;border:1px solid #0A3D62}td{border:1px solid #cbd5e1;padding:7px 6px;vertical-align:middle;font-size:9px;overflow-wrap:anywhere}tbody tr:nth-child(even){background:#f8fafc}.c{text-align:center}.mono{font-family:monospace}.sig{height:30px}.signatures{display:grid;grid-template-columns:repeat(3,1fr);gap:38px;margin:42px 15px 16px;page-break-inside:avoid}.sign{border-top:1px solid #334155;text-align:center;padding-top:7px;font-weight:bold}.sign small{display:block;color:#64748b;font-weight:normal;margin-top:4px}.notice{margin-top:12px;padding:8px 10px;background:#f8fafc;border-left:3px solid #0A3D62;color:#475569;font-size:8px}.foot{border-top:1px solid #cbd5e1;padding-top:7px;margin-top:12px;color:#64748b;display:flex;justify-content:space-between;font-size:8px}tr{page-break-inside:avoid}'+
+            '@media screen{body{background:#e2e8f0;padding:18px}.paper{max-width:1200px;margin:auto;padding:24px;box-shadow:0 5px 28px #0002}.actions{max-width:1200px;margin:0 auto 12px;text-align:right}.actions button{background:#0A3D62;color:#fff;border:0;border-radius:7px;padding:11px 18px;font-weight:bold;cursor:pointer}}@media print{.actions{display:none}}'+
+            '</style></head><body><div class="actions"><button onclick="window.print()">Print / Save as PDF</button></div><main class="paper">'+
+            '<header class="head">'+logo+'<div><div class="school">'+esc(inst.name||document.documentElement.dataset.institutionName||'Institution Name')+'</div><div class="address">'+esc([inst.physical_address,inst.postal_address].filter(Boolean).join(' · ')||'Official academic examination record')+'</div><div class="address">'+esc(inst.short_code||inst.school_code||'')+'</div></div><div class="doctype">Academic Registry<small>Confidential results record</small></div></header>'+
+            '<section class="title"><h1>Official Examination Results</h1><p>Student performance and result verification register</p></section>'+
+            '<section class="meta"><div><b>Examination / CAT</b><span>'+esc(examLabel||'All examinations')+'</span></div><div><b>Programme</b><span>'+esc(programs)+'</span></div><div><b>Result type</b><span>'+esc(typeLabel)+'</span></div><div><b>Status filter</b><span>'+esc(statusLabel)+'</span></div></section>'+
+            '<div class="summary"><span><b>Candidates:</b> '+rows.length+'</span><span><b>Average:</b> '+average.toFixed(1)+'%</span><span><b>At / above pass mark ('+passMark+'%):</b> '+passCount+'</span><span><b>Generated:</b> '+esc(generated)+' EAT</span></div>'+
+            '<table><colgroup><col style="width:4%"><col style="width:17%"><col style="width:13%"><col style="width:21%"><col style="width:9%"><col style="width:8%"><col style="width:12%"><col style="width:16%"></colgroup><thead><tr><th>#</th><th>Student name</th><th>Registration no.</th><th>Examination / CAT</th><th>Score</th><th>Percentage</th><th>Result status</th><th>Verification / signature</th></tr></thead><tbody>'+body+'</tbody></table>'+
+            '<div class="notice">CONFIDENTIAL: This document contains academic results. Verify entries against the approved marks register before publication or filing. Export includes only results from examinations created by the signed-in lecturer and matching the active filters.</div>'+
+            '<section class="signatures"><div class="sign">Prepared by – Lecturer<small>Name, signature & date</small></div><div class="sign">Verified by – Head of Department<small>Name, signature & date</small></div><div class="sign">Approved by – Academic Registrar<small>Name, signature & date</small></div></section>'+
+            '<footer class="foot"><span>Campus Nexus · Official academic results register</span><span>Generated '+esc(generated)+' · Confidential student information</span></footer></main></body></html>';
+            win.document.open();win.document.write(html);win.document.close();
+            showToast('Prepared official results form for '+rows.length+' filtered result(s).','success');
+        }catch(e){
+            console.error('[Results export]',e);
+            win.document.open();win.document.write('<title>Export failed</title><body style="font:14px Arial;padding:25px;color:#991b1b">Could not prepare results form: '+esc(e.message||e)+'</body>');win.document.close();
+            showToast('Results export failed: '+(e.message||e),'error');
         }
-
-        // Re-apply the live Results filters at export time so the spreadsheet
-        // matches the user's current exam, status, and search selections.
-        // Export permission is still independently restricted to exams created
-        // by this lecturer, even if the visible Results table shows department-wide data.
-        await resolveLecturerOwnerIdentity();
-        if (!lecturerOwnerIds.size) {
-            showToast('❌ Your lecturer identity could not be verified. Please sign in again.', 'error');
-            return;
-        }
-
-        applyLecturerResultFilters();
-        const currentlyFiltered = Array.isArray(window.lecturerFilteredResults)
-            ? window.lecturerFilteredResults
-            : lecturerResults;
-
-        const ownedFilteredResults = currentlyFiltered.filter(r => isLecturerOwnExam(r.exam_info));
-
-        if (!ownedFilteredResults.length) {
-            showToast('⚠️ No results match the current filters for exams or CATs you created.', 'warning');
-            return;
-        }
-
-        const data = ownedFilteredResults.map(r => {
-            const totalMarks = Number(r.total_marks ?? r.exam_info?.total_marks ?? r.attempt_info?.total_marks ?? 100) || 100;
-            const score = Number(r.marks ?? r.score ?? r.attempt_info?.score ?? 0) || 0;
-            const percentage = Number(r.percentage ?? r.attempt_info?.percentage ?? ((score / totalMarks) * 100));
-            return {
-                'Student ID': r.student?.student_id || 'N/A',
-                'Student Name': r.student?.full_name || 'Unknown',
-                'Exam / CAT': r.exam_name || r.exam_info?.exam_name || 'Exam',
-                'Score': score,
-                'Total Marks': totalMarks,
-                'Percentage': percentage.toFixed(1) + '%',
-                'Status': r.result_status || r._status || r.attempt_info?.status || 'PENDING'
-            };
-        });
-
-        const ws = XLSX.utils.json_to_sheet(data);
-        const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, 'Filtered Exam Marks');
-        XLSX.writeFile(wb, `My_Filtered_Exam_Marks_${new Date().toISOString().split('T')[0]}.xlsx`);
-        showToast(`✅ Exported ${data.length} filtered marks from your own exams/CATs only.`, 'success');
     }
-
     // ============================================================
     // TOAST
     // ============================================================
