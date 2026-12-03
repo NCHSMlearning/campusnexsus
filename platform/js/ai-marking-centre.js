@@ -35,7 +35,7 @@
    if(!mine.length){candidates=[];renderCandidates();setStatus('No examinations assigned to this account were found.');return;}
    const examIds=mine.map(e=>e.id);
    const [{data:attempts,error:ae},{data:questions,error:qe}]=await Promise.all([
-    client.from('exam_attempts').select('id,exam_id,student_id,status,submitted_at,institution_id').in('exam_id',examIds).eq('status','submitted').eq('institution_id',profile.institution_id).order('submitted_at',{ascending:false}).limit(800),
+    client.from('exam_attempts').select('id,exam_id,student_id,status,submitted_at,institution_id').in('exam_id',examIds).in('status',['submitted','SUBMITTED','Submitted']).eq('institution_id',profile.institution_id).order('submitted_at',{ascending:false}).limit(800),
     client.from('exam_questions').select('id,exam_id,question_number,question_text,question_type,marks,created_by,lecturer_id,institution_id').in('exam_id',examIds).eq('institution_id',profile.institution_id)
    ]);
    if(ae)throw ae;if(qe)throw qe;
@@ -104,8 +104,19 @@
    const flags=Array.isArray(r.flags)?r.flags:[];
    const state=r.status==='approved'?'Approved':r.status==='rejected'?'Rejected':flags.length?'Needs attention':'Ready for review';
    const criteria=Array.isArray(r.criterion_scores)?r.criterion_scores.map(x=>'<div class="ai-criterion"><span>'+esc(x.criterion||'Criterion')+'</span><strong>'+esc(x.marks_awarded??'—')+' / '+esc(x.max_marks??'—')+'</strong><small>'+esc(x.comment||'')+'</small></div>').join(''):'';
-   return '<article class="ai-review-card" data-ai-item="'+esc(r.id)+'"><div class="ai-card-top"><div><span class="ai-state '+(r.status==='approved'?'approved':flags.length?'attention':'pending')+'">'+esc(state)+'</span><h4>'+esc(r.exam_label||'Examination')+'</h4><p>'+esc(r.student_label||'Student')+' · Question '+esc(r.question?.question_number||'—')+'</p></div><div class="ai-score"><strong>'+esc(r.suggested_marks)+' / '+esc(r.maximum_marks)+'</strong><small>AI suggestion</small></div></div><p class="ai-question">'+esc(r.question?.question_text||'Written question')+'</p><div class="ai-answer">'+esc(r.answer||'Answer not available')+'</div><div class="ai-metrics"><span>Confidence: '+Math.round(Number(r.confidence||0)*100)+'% (AI estimate)</span><span>'+esc(r.status||'pending')+'</span></div>'+(flags.length?'<div class="ai-flags"><strong><i class="fas fa-triangle-exclamation"></i> Human review flags</strong><p>'+flags.map(esc).join(' · ')+'</p></div>':'')+'<div class="ai-criteria">'+criteria+'</div><div class="ai-rationale"><strong>AI rationale</strong><p>'+esc(r.rationale_summary||'No rationale provided')+'</p><strong>Suggested feedback</strong><p>'+esc(r.feedback||'—')+'</p></div>'+(r.status==='approved'||r.status==='rejected'?'<div class="ai-final-status">Lecturer decision: '+esc(state)+(r.approved_marks!=null?' · '+esc(r.approved_marks)+' marks':'')+'</div>':'<div class="ai-edit-grid"><label>Lecturer-approved mark<input type="number" min="0" max="'+esc(r.maximum_marks)+'" step="1" value="'+esc(r.suggested_marks)+'" data-ai-marks></label><label>Lecturer feedback<textarea rows="2" data-ai-feedback>'+esc(r.feedback||'')+'</textarea></label></div><div class="ai-review-actions"><button type="button" class="ai-approve" data-ai-approve="'+esc(r.id)+'"><i class="fas fa-check"></i> Approve &amp; save official mark</button><button type="button" class="ai-reject" data-ai-reject="'+esc(r.id)+'">Reject suggestion</button></div>')+'</article>';
+   return '<article class="ai-review-card" data-ai-item="'+esc(r.id)+'"><div class="ai-card-top"><div><span class="ai-state '+(r.status==='approved'?'approved':flags.length?'attention':'pending')+'">'+esc(state)+'</span><h4>'+esc(r.exam_label||'Examination')+'</h4><p>'+esc(r.student_label||'Student')+' · Question '+esc(r.question?.question_number||'—')+'</p></div><div class="ai-score"><strong>'+esc(r.suggested_marks)+' / '+esc(r.maximum_marks)+'</strong><small>AI suggestion</small></div></div><p class="ai-question">'+esc(r.question?.question_text||'Written question')+'</p><div class="ai-answer">'+esc(r.answer||'Answer not available')+'</div><div class="ai-metrics"><span>Confidence: '+Math.round(Number(r.confidence||0)*100)+'% (AI estimate)</span><span>'+esc(r.status||'pending')+'</span></div>'+(flags.length?'<div class="ai-flags"><strong><i class="fas fa-triangle-exclamation"></i> Human review flags</strong><p>'+flags.map(esc).join(' · ')+'</p></div>':'')+'<div class="ai-criteria">'+criteria+'</div><div class="ai-rationale"><strong>AI rationale</strong><p>'+esc(r.rationale_summary||'No rationale provided')+'</p><strong>Suggested feedback</strong><p>'+esc(r.feedback||'—')+'</p></div>'+(r.status==='approved'||r.status==='rejected'?'<div class="ai-final-status">Lecturer decision: '+esc(state)+(r.approved_marks!=null?' · '+esc(r.approved_marks)+' marks':'')+'</div>'+(r.status==='approved'?'<div class="ai-review-actions"><button type="button" class="ai-refresh" data-ai-view-results data-ai-exam="'+esc(r.exam_id)+'"><i class="fas fa-chart-line"></i> View this result in Results</button></div>':''):'<div class="ai-edit-grid"><label>Lecturer-approved mark<input type="number" min="0" max="'+esc(r.maximum_marks)+'" step="1" value="'+esc(r.suggested_marks)+'" data-ai-marks></label><label>Lecturer feedback<textarea rows="2" data-ai-feedback>'+esc(r.feedback||'')+'</textarea></label></div><div class="ai-review-actions"><button type="button" class="ai-approve" data-ai-approve="'+esc(r.id)+'"><i class="fas fa-check"></i> Approve &amp; save official mark</button><button type="button" class="ai-reject" data-ai-reject="'+esc(r.id)+'">Reject suggestion</button></div>')+'</article>';
   }).join('');
+ }
+ async function openApprovedResult(examId){
+  if(typeof window.switchTab==='function')window.switchTab('results');
+  const status=$('aiMarkingStatus');if(status)status.textContent='Opening the official Results page…';
+  try{
+   if(typeof window.loadResults==='function')await window.loadResults();
+   const filter=$('resultExamFilter');
+   if(filter&&examId){filter.value=String(examId);if(typeof window.applyLecturerResultFilters==='function')window.applyLecturerResultFilters();}
+   document.getElementById('results')?.scrollIntoView({behavior:'smooth',block:'start'});
+   notify('Official Results page opened. Approved marks are shown in the lecturer results register.','success');
+  }catch(e){console.error('Could not open approved result:',e);notify('Results page could not refresh: '+(e.message||e),'error');}
  }
  async function decide(id,action,button){
   const card=button.closest('[data-ai-item]');if(!card||busy)return;
@@ -133,7 +144,8 @@
  document.addEventListener('click',e=>{
   const gen=e.target.closest('[data-ai-generate]');if(gen){generate(gen.dataset.aiGenerate,gen);return;}
   const approve=e.target.closest('[data-ai-approve]');if(approve){decide(approve.dataset.aiApprove,'approve',approve);return;}
-  const reject=e.target.closest('[data-ai-reject]');if(reject)decide(reject.dataset.aiReject,'reject',reject);
+  const reject=e.target.closest('[data-ai-reject]');if(reject){decide(reject.dataset.aiReject,'reject',reject);return;}
+  const view=e.target.closest('[data-ai-view-results]');if(view){openApprovedResult(view.dataset.aiExam);return;}
  });
  document.addEventListener('DOMContentLoaded',()=>{
   if(!$('aiMarkingCentre'))return;
