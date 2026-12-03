@@ -168,6 +168,25 @@
       @media(max-width:1100px){#dashboardStats{grid-template-columns:repeat(2,minmax(0,1fr))!important}.lecturer-analytics-panels{grid-template-columns:1fr!important}}
       @media(max-width:680px){.main-content{padding:12px!important}.command-topbar{padding:10px 12px!important}.cn-lecturer-welcome{padding:18px;min-height:90px}.cn-welcome-copy h2{font-size:20px}.cn-welcome-art{font-size:25px;padding:0}.cn-action-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#dashboardStats .stat-card{min-height:74px!important;padding:11px!important}#dashboardStats .stat-card .number{font-size:22px!important}}
     </style>
+
+<style id="cn-lecturer-module-sidebar-v2">
+#sidebar .menu-section{margin:8px 0 14px!important}
+#sidebar .menu-label{display:flex!important;align-items:center!important;gap:8px!important;padding:9px 18px 5px!important;font-size:9px!important;font-weight:850!important;letter-spacing:.12em!important;text-transform:uppercase!important}
+#sidebar .menu-label i{width:13px;font-size:10px;opacity:.8}
+#sidebar .sidebar-menu{padding:0 7px!important;margin:0!important}
+#sidebar .sidebar-menu li{margin:3px 0!important;list-style:none!important}
+#sidebar .sidebar-menu a{display:flex!important;align-items:center!important;gap:11px!important;min-height:42px!important;padding:10px 12px!important;border-radius:11px!important;text-decoration:none!important;cursor:pointer!important;transition:background .18s ease,transform .18s ease!important}
+#sidebar .sidebar-menu a i{width:18px!important;text-align:center!important;font-size:14px!important;opacity:.92}
+#sidebar .sidebar-menu a:hover{transform:translateX(2px)}
+#sidebar .sidebar-menu a[hidden],#sidebar .sidebar-menu li[hidden]{display:none!important}
+#sidebar .menu-section[hidden]{display:none!important}
+#sidebar .sidebar-scroll{padding:12px 5px 18px!important}
+#sidebar .sidebar-footer{padding:14px!important;border-top:1px solid rgba(255,255,255,.1)!important}
+#sidebar .user-card{min-width:0}
+#sidebar .user-card .info{min-width:0}
+#sidebar .user-card .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:1000px){#sidebar{box-shadow:18px 0 48px rgba(2,14,28,.22)!important}#sidebar .sidebar-scroll{padding-bottom:30px!important}}
+</style>
 </head>
 <body>
 
@@ -178,29 +197,29 @@
 
         <div class="sidebar-scroll">
             <div class="menu-section">
-                <div class="menu-label">Dashboard</div>
+                <div class="menu-label"><i class="fas fa-home"></i> WORKSPACE</div>
                 <ul class="sidebar-menu">
                     <li><a class="active" data-tab="dashboard" onclick="switchTab('dashboard')"><i class="fas fa-th-large"></i> Overview</a></li>
                 </ul>
             </div>
             <div class="menu-section">
-                <div class="menu-label">Examinations</div>
+                <div class="menu-label"><i class="fas fa-file-signature"></i> ASSESSMENT MANAGEMENT</div>
                 <ul class="sidebar-menu">
-                    <li><a data-tab="myExams" onclick="switchTab('myExams')"><i class="fas fa-file-alt"></i> My Exams</a></li>
-                    <li><a href="#create-exam" data-cn-create-exam><i class="fas fa-plus-square"></i> Create Exam</a></li>
-                    <li><a data-tab="results" onclick="switchTab('results')"><i class="fas fa-graduation-cap"></i> Marking &amp; Results</a></li>
-                    <li><a data-tab="attendance" onclick="switchTab('attendance')"><i class="fas fa-clipboard-check"></i> Attendance <span class="badge-sidebar warning" id="attendanceBadge">0</span></a></li>
+                    <li><a data-cn-module="examinations" data-tab="myExams" onclick="switchTab('myExams')"><i class="fas fa-file-alt"></i> My Exams</a></li>
+                    <li><a href="#create-exam" data-cn-module="examinations" data-cn-create-exam><i class="fas fa-plus-square"></i> Create Exam</a></li>
+                    <li><a data-cn-module="examinations" data-tab="results" onclick="switchTab('results')"><i class="fas fa-graduation-cap"></i> Marking &amp; Results</a></li>
+                    <li><a data-cn-module="attendance" data-tab="attendance" onclick="switchTab('attendance')"><i class="fas fa-clipboard-check"></i> Attendance <span class="badge-sidebar warning" id="attendanceBadge">0</span></a></li>
                 </ul>
             </div>
             <div class="menu-section">
-                <div class="menu-label">Monitoring</div>
+                <div class="menu-label"><i class="fas fa-shield-alt"></i> EXAM MONITORING</div>
                 <ul class="sidebar-menu">
-                    <li><a data-tab="liveStudents" onclick="switchTab('liveStudents')"><i class="fas fa-eye"></i> Live Students <span class="badge-sidebar success" id="liveBadge">0</span></a></li>
-                    <li><a data-tab="liveCameraFeed" onclick="switchTab('liveCameraFeed')"><i class="fas fa-video"></i> Live Proctoring <span class="badge-sidebar warning" id="lecturerCameraBadge">0</span></a></li>
+                    <li><a data-cn-module="proctoring" data-tab="liveStudents" onclick="switchTab('liveStudents')"><i class="fas fa-eye"></i> Live Students <span class="badge-sidebar success" id="liveBadge">0</span></a></li>
+                    <li><a data-cn-module="proctoring" data-tab="liveCameraFeed" onclick="switchTab('liveCameraFeed')"><i class="fas fa-video"></i> Live Proctoring <span class="badge-sidebar warning" id="lecturerCameraBadge">0</span></a></li>
                 </ul>
             </div>
             <div class="menu-section">
-                <div class="menu-label">Settings</div>
+                <div class="menu-label"><i class="fas fa-user-cog"></i> ACCOUNT</div>
                 <ul class="sidebar-menu">
                     <li><a data-tab="profile" onclick="switchTab('profile')"><i class="fas fa-user-circle"></i> Profile</a></li>
                     <li><a data-tab="security" onclick="switchTab('security')"><i class="fas fa-shield-alt"></i> Security</a></li>
@@ -213,7 +232,7 @@
                 <div class="avatar" id="lecturerAvatar">L</div>
                 <div class="info">
                     <div class="name" id="lecturerName">Lecturer</div>
-                    <div class="role">Lecturer</div>
+                    <div class="role">Academic staff</div>
                 </div>
             </div>
             <button class="logout-btn-sidebar" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</button>
