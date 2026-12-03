@@ -2572,8 +2572,7 @@
         if (!win) { alert('Please allow pop-ups to export the attendance form.'); return; }
         const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
         const fmt = v => v ? new Date(v).toLocaleString('en-KE',{timeZone:'Africa/Nairobi',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true}) : '—';
-        win.document.write('<title>Preparing attendance form</title><body style="font:14px Arial;padding:25px">Preparing official attendance form…<script src="/platform/js/ai-marking-centre.js?v=20261204-gemini-review-v1" defer></script>
-</body>');
+        win.document.write('<title>Preparing attendance form</title><body style="font:14px Arial;padding:25px">Preparing official attendance form…</body>');
         try {
             const selectedId = document.getElementById('attendanceExamFilter')?.value || '';
             if (attendanceLoadedFilter !== selectedId) await loadAttendance();
