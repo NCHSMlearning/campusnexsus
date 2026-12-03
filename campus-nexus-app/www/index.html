@@ -130,7 +130,7 @@ button,select{font:inherit}.primary{width:100%;height:53px;margin-top:16px;borde
  const button=document.getElementById('appUpdateCheck'),status=document.getElementById('appUpdateStatus'),versionLine=document.getElementById('appVersionLine');
  const cap=window.Capacitor,plugin=cap&&cap.Plugins&&cap.Plugins.CampusNexusUpdater;
  if(!button||!plugin){if(button){button.disabled=true;button.textContent='Update service unavailable';}if(status)status.textContent='This installation does not include the native updater. Install the latest official Campus Nexus app package.';return;}
- let latest=null,busy=false,installed=null;
+ let latest=null,busy=false,installed=null,latestVersion='unknown';
  const setState=(message,kind)=>{status.textContent=message||'';button.classList.remove('available','current','error');if(kind)button.classList.add(kind);};
  async function getInstalledInfo(){
   installed=await plugin.getAppInfo();
@@ -157,11 +157,15 @@ button,select{font:inherit}.primary{width:100%;height:53px;margin-top:16px;borde
   if(busy)return;busy=true;button.disabled=true;button.textContent='Checking for updates…';setState('Checking the installed version and secure release service…');
   try{
    await getInstalledInfo();
-   latest=await getManifest();
+   latest=await getManifest();latestVersion=latest.version+' (code '+latest.versionCode+')';
    if(Number(latest.versionCode)>Number(installed.versionCode)){
     setState('A new version is available: '+latest.version+'. Installed version: '+installed.versionName+'.','available');
     button.textContent='Download update · v'+latest.version;button.dataset.available='1';
     if(show)window.alert('Campus Nexus '+latest.version+' is ready to download.');
+   }else if(Number(latest.versionCode)<Number(installed.versionCode) ||
+             (Number(latest.versionCode)===Number(installed.versionCode) && String(latest.version)!==String(installed.versionName))){
+    latest=null;button.dataset.available='0';button.textContent='⚠ Release information needs attention';
+    setState('The published update manifest does not match this installed app version. Installed: '+installed.versionName+' (code '+installed.versionCode+'); published: '+latestVersion+'. We will not offer a downgrade. Please retry after the release feed is corrected.','error');
    }else{
     setState('You are using the latest version. No download is needed.','current');
     button.textContent='✓ Up to date · v'+installed.versionName;button.dataset.available='0';
