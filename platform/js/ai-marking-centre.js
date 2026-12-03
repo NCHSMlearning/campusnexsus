@@ -99,7 +99,7 @@
  }
  async function readFunctionError(error){
   let detail='';
-  try{const response=error?.context;if(response&&typeof response.clone==='function'){const payload=await response.clone().json();detail=[payload.error,payload.details,payload.provider_status?'Provider HTTP '+payload.provider_status:''].filter(Boolean).join(' — ');}}catch(_){}
+  try{const response=error?.context;if(response&&typeof response.clone==='function'){const payload=await response.clone().json();detail=[payload.error,payload.details,payload.provider_status?'Provider HTTP '+payload.provider_status:'',payload.retryable?'Safe to retry this batch.':''].filter(Boolean).join(' — ');}}catch(_){}
   return detail||error?.message||'AI marking request failed.';
  }
  async function generateBatch(attemptId,button){
@@ -120,9 +120,9 @@
     completed+=Number(data.processed_items||chunk.length);
    }catch(err){failed.push({questions:chunk.length,message:err.message||String(err)});completed+=chunk.length;}
    button.innerHTML='<i class="fas fa-spinner fa-spin"></i> '+completed+' / '+rows.length+' processed';
-   setStatus('AI batch progress: '+completed+' of '+rows.length+' questions processed · '+failed.length+' failed batch(es).');
+   setStatus('AI batch progress: '+completed+' of '+rows.length+' questions processed · '+failed.length+' failed batch(es). Requests are sent one at a time to reduce provider overload.');
    }};
-   await Promise.all(Array.from({length:Math.min(3,chunks.length)},worker));
+   await worker();
    await Promise.all([loadCandidates(),loadReviews()]);
    if(failed.length){notify(failed.length+' batch(es) failed. Retry the student batch; successful suggestions have been retained. '+failed.map(x=>x.message).join(' | '),'error');setStatus('Batch completed with '+failed.length+' failed chunk(s). Retry the student batch; saved suggestions are retained.',true);}
    else{notify('AI marking completed for '+rows.length+' written answers. Open the review workspace to inspect every question.','success');setStatus('AI marking completed for '+rows.length+' questions. Lecturer review is now required.');}
