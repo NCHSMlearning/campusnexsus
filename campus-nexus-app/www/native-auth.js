@@ -177,7 +177,7 @@
       const input = $('cn-auth-enter-pin');
       if (value === 'back') input.value = input.value.slice(0, -1);
       else if (value === 'enter') $('cn-auth-verify-pin').click();
-      else if (/^\\d$/.test(value) && input.value.length < 4) input.value += value;
+      else if (/^\d$/.test(value) && input.value.length < 4) input.value += value;
       input.focus();
     });
 
