@@ -87,7 +87,18 @@
    const isDone=c.officially_marked||['approved','rejected'].includes(aiState);
    const stateLabel=c.officially_marked?'Officially marked':aiState==='approved'?'AI reviewed · Lecturer approved':aiState==='rejected'?'AI suggestion rejected':aiState?'AI suggestion · '+aiState.replace(/_/g,' '):'Awaiting marking';
    const markLabel=c.officially_marked?' · '+esc(c.official_marks??'')+' marks':aiState==='approved'?' · '+esc(c.ai_approved_marks??'')+' marks':'';
-   const action=isDone?'<span class="ai-final-status">'+stateLabel+markLabel+'</span>':aiState?'<span class="ai-final-status">'+stateLabel+'</span>':'<button class="ai-primary" type="button" data-ai-generate="'+esc(c.key)+'"><i class="fas fa-wand-magic-sparkles"></i> Generate AI suggestion</button>';
+   let action='';
+   if(c.ai_item_id&&aiState==='approved'){
+    action='<button class="ai-approve" type="button" data-ai-reopen="'+esc(c.ai_item_id)+'"><i class="fas fa-rotate"></i> Re-mark this answer</button>';
+   }else if(c.officially_marked&&!c.ai_item_id){
+    action='<button class="ai-primary" type="button" data-ai-generate="'+esc(c.key)+'"><i class="fas fa-wand-magic-sparkles"></i> Re-mark with AI</button><small class="ai-re-mark-note">Your current official mark remains until you approve the revised mark.</small>';
+   }else if(isDone){
+    action='<span class="ai-final-status">'+stateLabel+markLabel+'</span>';
+   }else if(aiState){
+    action='<span class="ai-final-status">'+stateLabel+'</span>';
+   }else{
+    action='<button class="ai-primary" type="button" data-ai-generate="'+esc(c.key)+'"><i class="fas fa-wand-magic-sparkles"></i> Generate AI suggestion</button>';
+   }
    return '<article class="ai-candidate"><div class="ai-card-top"><div><span class="ai-type">'+esc(String(c.type).toUpperCase())+'</span><h4>'+esc(c.exam)+'</h4><p>'+esc(c.student)+' · Question '+esc(c.question_number||'—')+'</p></div><span class="ai-max">'+esc(c.marks)+' marks</span></div><p class="ai-question">'+esc(c.question)+'</p><div class="ai-answer">'+esc(c.answer)+'</div><div class="ai-candidate-status">'+stateLabel+'</div>'+action+'</article>';
   }).join('');
  }
