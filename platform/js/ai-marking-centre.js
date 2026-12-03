@@ -37,7 +37,7 @@
     const key=String(c.attempt_id)+'|'+String(c.question_id);
     const prior=reviews.find(r=>String(r.attempt_id)+'|'+String(r.question_id)===key);
     return {...c,key,ai_status:prior?.status||c.ai_status||null};
-   }).slice(0,250);
+   }).slice(0,1000);
    refreshFilterOptions();updateOverview();renderCandidates();
    setStatus(candidates.length+' submitted written answer(s), including previously marked responses.');
   }catch(e){console.error('AI marking candidate load failed',e);host.innerHTML='<div class="ai-empty ai-error">Could not load submitted answers: '+esc(e.message||e)+'</div>';setStatus('Check lecturer access to submitted exam answers.',true);}
@@ -78,52 +78,56 @@
    if(values.some(v=>(id==='aiFilterExam'?v.split('|')[0]:v)===selected))el.value=selected;
   }
  }
+ function groupByAttempt(rows){
+  const map=new Map();
+  rows.forEach(r=>{const key=String(r.attempt_id);if(!map.has(key))map.set(key,[]);map.get(key).push(r);});
+  return [...map.entries()].map(([attempt_id,items])=>({attempt_id,items,first:items[0]}));
+ }
  function renderCandidates(){
   const host=$('aiMarkingCandidates'),count=$('aiCandidateCount');if(!host)return;
-  const visible=filteredRows(candidates);if(count)count.textContent=String(visible.length)+' / '+String(candidates.length);
-  if(!visible.length){host.innerHTML='<div class="ai-empty"><i class="fas fa-inbox"></i><strong>No unmarked written answers found</strong><span>Submitted SAQ/LAQ responses assigned to your account will appear here.</span></div>';return;}
-  host.innerHTML=visible.map(c=>{
-   const aiState=String(c.ai_status||'').toLowerCase();
-   const isDone=c.officially_marked||['approved','rejected'].includes(aiState);
-   const stateLabel=c.officially_marked?'Officially marked':aiState==='approved'?'AI reviewed · Lecturer approved':aiState==='rejected'?'AI suggestion rejected':aiState?'AI suggestion · '+aiState.replace(/_/g,' '):'Awaiting marking';
-   const markLabel=c.officially_marked?' · '+esc(c.official_marks??'')+' marks':aiState==='approved'?' · '+esc(c.ai_approved_marks??'')+' marks':'';
-   let action='';
-   if(c.ai_item_id&&aiState==='approved'){
-    action='<button class="ai-approve" type="button" data-ai-reopen="'+esc(c.ai_item_id)+'"><i class="fas fa-rotate"></i> Re-mark this answer</button>';
-   }else if(c.officially_marked&&!c.ai_item_id){
-    action='<button class="ai-primary" type="button" data-ai-generate="'+esc(c.key)+'"><i class="fas fa-wand-magic-sparkles"></i> Re-mark with AI</button><small class="ai-re-mark-note">Your current official mark remains until you approve the revised mark.</small>';
-   }else if(isDone){
-    action='<span class="ai-final-status">'+stateLabel+markLabel+'</span>';
-   }else if(aiState){
-    action='<span class="ai-final-status">'+stateLabel+'</span>';
-   }else{
-    action='<button class="ai-primary" type="button" data-ai-generate="'+esc(c.key)+'"><i class="fas fa-wand-magic-sparkles"></i> Generate AI suggestion</button>';
-   }
-   return '<article class="ai-candidate"><div class="ai-card-top"><div><span class="ai-type">'+esc(String(c.type).toUpperCase())+'</span><h4>'+esc(c.exam)+'</h4><p>'+esc(c.student)+' · Question '+esc(c.question_number||'—')+'</p></div><span class="ai-max">'+esc(c.marks)+' marks</span></div><p class="ai-question">'+esc(c.question)+'</p><div class="ai-answer">'+esc(c.answer)+'</div><div class="ai-candidate-status">'+stateLabel+'</div>'+action+'</article>';
+  const visible=filteredRows(candidates),groups=groupByAttempt(visible);
+  if(count)count.textContent=String(visible.length)+' / '+String(candidates.length)+' questions · '+groups.length+' student attempts';
+  if(!groups.length){host.innerHTML='<div class="ai-empty"><i class="fas fa-inbox"></i><strong>No submitted student answers found</strong><span>Submitted SAQ/LAQ responses assigned to your account will appear here.</span></div>';return;}
+  host.innerHTML=groups.map(g=>{
+   const f=g.first,answered=g.items.filter(x=>x.has_answer!==false&&String(x.answer||'').trim()),unanswered=g.items.length-answered.length;
+   const marked=answered.filter(x=>x.officially_marked||x.ai_status==='approved').length;
+   const pending=answered.length-marked;
+   const allReMark=answered.length>0&&marked===answered.length;
+   const list=g.items.slice().sort((x,y)=>Number(x.question_number)-Number(y.question_number)).map(q=>'<div class="ai-student-q"><span>Q'+esc(q.question_number||'—')+' · '+esc(q.type)+'</span><strong>'+(!q.has_answer?'Not answered':q.officially_marked?'Official mark saved':q.ai_status==='approved'?'AI reviewed':'Ready for AI')+'</strong></div>').join('');
+   return '<article class="ai-student-batch"><div class="ai-student-head"><div class="ai-student-avatar"><i class="fas fa-user-graduate"></i></div><div class="ai-student-identity"><h4>'+esc(f.student||'Student')+'</h4><p>'+esc(f.exam||'Examination')+' · '+esc(f.program||f.exam_program||'Programme')+' · '+esc(f.class_name||f.exam_class||'Class not set')+'</p><small>Intake '+esc(f.intake_year||'Not recorded')+' · '+esc(f.intake_month||'')+'</small></div><span class="ai-batch-state">'+(pending?'Awaiting marking':allReMark?'Previously marked':'In progress')+'</span></div><div class="ai-student-stats"><div><strong>'+g.items.length+'</strong><span>Assigned written</span></div><div><strong>'+answered.length+'</strong><span>Answered</span></div><div><strong>'+unanswered+'</strong><span>Unanswered</span></div><div><strong>'+marked+'</strong><span>Already marked</span></div></div><div class="ai-batch-progress"><span style="width:'+(g.items.length?Math.round(answered.length/g.items.length*100):0)+'%"></span></div><div class="ai-batch-actions"><button type="button" class="ai-primary" data-ai-batch="'+esc(g.attempt_id)+'" '+(!answered.length?'disabled':'')+'><i class="fas fa-wand-magic-sparkles"></i> '+(allReMark?'Re-mark all '+answered.length+' answers':'AI mark all '+answered.length+' answered questions')+'</button></div><details class="ai-student-details"><summary>View all '+g.items.length+' questions and marking status</summary><div class="ai-student-question-list">'+list+'</div></details></article>';
   }).join('');
  }
- async function generate(key,button){
-  const c=candidates.find(x=>x.key===key);if(!c||busy)return;
-  busy=true;button.disabled=true;button.innerHTML='<i class="fas fa-spinner fa-spin"></i> Gemini is assessing…';
-  setStatus('Sending the submitted answer and marking guidance to Gemini. No official grade will be changed.');
+ async function readFunctionError(error){
+  let detail='';
+  try{const response=error?.context;if(response&&typeof response.clone==='function'){const payload=await response.clone().json();detail=[payload.error,payload.details,payload.provider_status?'Provider HTTP '+payload.provider_status:''].filter(Boolean).join(' — ');}}catch(_){}
+  return detail||error?.message||'AI marking request failed.';
+ }
+ async function generateBatch(attemptId,button){
+  if(busy)return;
+  const rows=candidates.filter(x=>String(x.attempt_id)===String(attemptId)&&x.has_answer!==false&&String(x.answer||'').trim());
+  if(!rows.length){notify('This student has no answered written questions to mark.','info');return;}
+  if(!confirm('Run AI marking for '+rows.length+' written answers for '+(rows[0].student||'this student')+'? Existing official marks remain unchanged until lecturer approval.'))return;
+  busy=true;button.disabled=true;const original=button.innerHTML;let completed=0,failed=[];
+  const chunks=[];for(let i=0;i<rows.length;i+=10)chunks.push(rows.slice(i,i+10));
+  button.innerHTML='<i class="fas fa-spinner fa-spin"></i> Preparing batch…';
+  setStatus('AI batch started: 0 of '+rows.length+' questions processed. Up to 10 questions are assessed per Gemini request.');
   try{
-   const {data,error}=await client.functions.invoke('ai-mark-exam-attempt',{body:{exam_id:c.exam_id,attempt_id:c.attempt_id,question_id:c.question_id}});
-   if(error){
-    let detail='';
-    try{
-     const response=error.context;
-     if(response&&typeof response.clone==='function'){
-      const payload=await response.clone().json();
-      detail=[payload.error,payload.details,payload.provider_status?'Provider HTTP '+payload.provider_status:''].filter(Boolean).join(' — ');
-     }
-    }catch(_){}
-    throw new Error(detail||error.message||'AI marking request failed. Check Gemini API configuration and try again.');
-   }
-   if(!data?.success)throw new Error(data?.error||'Gemini did not return a saved suggestion');
-   notify('AI suggestion generated. Lecturer review is required.','success');
+   let next=0;
+   const worker=async()=>{while(next<chunks.length){const index=next++,chunk=chunks[index];try{
+    const {data,error}=await client.functions.invoke('ai-mark-exam-attempt',{body:{exam_id:chunk[0].exam_id,attempt_id:attemptId,question_ids:chunk.map(x=>x.question_id)}});
+    if(error)throw new Error(await readFunctionError(error));
+    if(!data?.success)throw new Error(data?.error||'Batch marking failed');
+    completed+=Number(data.processed_items||chunk.length);
+   }catch(err){failed.push({questions:chunk.length,message:err.message||String(err)});completed+=chunk.length;}
+   button.innerHTML='<i class="fas fa-spinner fa-spin"></i> '+completed+' / '+rows.length+' processed';
+   setStatus('AI batch progress: '+completed+' of '+rows.length+' questions processed · '+failed.length+' failed batch(es).');
+   }};
+   await Promise.all(Array.from({length:Math.min(3,chunks.length)},worker));
    await Promise.all([loadCandidates(),loadReviews()]);
-  }catch(e){console.error(e);notify(e.message||'AI marking failed','error');button.disabled=false;button.innerHTML='<i class="fas fa-wand-magic-sparkles"></i> Retry AI suggestion';setStatus(e.message||'AI marking failed.',true);}
-  finally{busy=false;}
+   if(failed.length){notify((rows.length-completed+failed.reduce((n,x)=>n+x.questions,0))+'? Some batches failed: '+failed.map(x=>x.message).join(' | '),'error');setStatus('Batch completed with '+failed.length+' failed chunk(s). Retry the student batch; saved suggestions are retained.',true);}
+   else{notify('AI marking completed for '+rows.length+' written answers. Open the review workspace to inspect every question.','success');setStatus('AI marking completed for '+rows.length+' questions. Lecturer review is now required.');}
+  }catch(e){console.error(e);notify(e.message||'AI batch marking failed','error');setStatus(e.message||'AI batch marking failed.',true);}
+  finally{busy=false;button.disabled=false;button.innerHTML=original;}
  }
  async function loadReviews(){
   const host=$('aiMarkingReviews');if(!host)return;
@@ -142,14 +146,37 @@
  }
  function renderReviews(){
   const host=$('aiMarkingReviews');if(!host)return;
-  if(!reviews.length){host.innerHTML='<div class="ai-empty"><i class="fas fa-clipboard-check"></i><strong>No AI suggestions yet</strong><span>Generate a suggestion from a submitted written answer to begin lecturer review.</span></div>';return;}
-  const visible=filteredRows(reviews);if(!visible.length){host.innerHTML='<div class="ai-empty"><i class="fas fa-filter"></i><strong>No records match these filters</strong><span>Change or clear the filters to see more marking records.</span></div>';return;}
-  host.innerHTML=visible.map(r=>{
-   const flags=Array.isArray(r.flags)?r.flags:[];
-   const state=r.status==='approved'?'Approved':r.status==='rejected'?'Rejected':flags.length?'Needs attention':'Ready for review';
-   const criteria=Array.isArray(r.criterion_scores)?r.criterion_scores.map(x=>'<div class="ai-criterion"><span>'+esc(x.criterion||'Criterion')+'</span><strong>'+esc(x.marks_awarded??'—')+' / '+esc(x.max_marks??'—')+'</strong><small>'+esc(x.comment||'')+'</small></div>').join(''):'';
-   return '<article class="ai-review-card" data-ai-item="'+esc(r.id)+'"><div class="ai-card-top"><div><span class="ai-state '+(r.status==='approved'?'approved':flags.length?'attention':'pending')+'">'+esc(state)+'</span><h4>'+esc(r.exam_label||'Examination')+'</h4><p>'+esc(r.student_label||'Student')+' · Question '+esc(r.question?.question_number||'—')+'</p></div><div class="ai-score"><strong>'+esc(r.suggested_marks)+' / '+esc(r.maximum_marks)+'</strong><small>AI suggestion</small></div></div><p class="ai-question">'+esc(r.question?.question_text||'Written question')+'</p><div class="ai-answer">'+esc(r.answer||'Answer not available')+'</div><div class="ai-metrics"><span>Confidence: '+Math.round(Number(r.confidence||0)*100)+'% (AI estimate)</span><span>'+esc(r.status||'pending')+'</span></div>'+(flags.length?'<div class="ai-flags"><strong><i class="fas fa-triangle-exclamation"></i> Human review flags</strong><p>'+flags.map(esc).join(' · ')+'</p></div>':'')+'<div class="ai-criteria">'+criteria+'</div><div class="ai-rationale"><strong>AI rationale</strong><p>'+esc(r.rationale_summary||'No rationale provided')+'</p><strong>Suggested feedback</strong><p>'+esc(r.feedback||'—')+'</p></div>'+(r.status==='approved'||r.status==='rejected'?'<div class="ai-final-status">Lecturer decision: '+esc(state)+(r.approved_marks!=null?' · '+esc(r.approved_marks)+' marks':'')+'</div>'+(r.status==='approved'?'<div class="ai-review-actions"><button type="button" class="ai-refresh" data-ai-view-results data-ai-exam="'+esc(r.exam_id)+'"><i class="fas fa-chart-line"></i> View this result in Results</button><button type="button" class="ai-approve" data-ai-reopen="'+esc(r.id)+'"><i class="fas fa-rotate"></i> Re-mark this answer</button></div>':''):'<div class="ai-edit-grid"><label>Lecturer-approved mark<input type="number" min="0" max="'+esc(r.maximum_marks)+'" step="1" value="'+esc(r.suggested_marks)+'" data-ai-marks></label><label>Lecturer feedback<textarea rows="2" data-ai-feedback>'+esc(r.feedback||'')+'</textarea></label></div><div class="ai-review-actions"><button type="button" class="ai-approve" data-ai-approve="'+esc(r.id)+'"><i class="fas fa-check"></i> Approve &amp; save official mark</button><button type="button" class="ai-reject" data-ai-reject="'+esc(r.id)+'">Reject suggestion</button></div>')+'</article>';
+  const visible=filteredRows(reviews);
+  if(!visible.length){host.innerHTML='<div class="ai-empty"><i class="fas fa-clipboard-check"></i><strong>No AI suggestions to review</strong><span>Run a student batch to generate question-level suggestions.</span></div>';return;}
+  host.innerHTML=groupByAttempt(visible).map(g=>{
+   const f=g.first,pending=g.items.filter(r=>!['approved','rejected'].includes(r.status));
+   const cards=g.items.map(r=>{
+    const flags=Array.isArray(r.flags)?r.flags:[],state=r.status==='approved'?'Approved':r.status==='rejected'?'Rejected':flags.length?'Needs attention':'Ready for review';
+    const criteria=Array.isArray(r.criterion_scores)?r.criterion_scores.map(x=>'<div class="ai-criterion"><span>'+esc(x.criterion||'Criterion')+'</span><strong>'+esc(x.marks_awarded??'—')+' / '+esc(x.max_marks??'—')+'</strong><small>'+esc(x.comment||'')+'</small></div>').join(''):'';
+    const final=r.status==='approved'||r.status==='rejected';
+    return '<article class="ai-review-card" data-ai-item="'+esc(r.id)+'"><div class="ai-card-top"><div><span class="ai-state '+(r.status==='approved'?'approved':flags.length?'attention':'pending')+'">'+esc(state)+'</span><h4>'+esc(r.exam_label||'Examination')+' · Q'+esc(r.question?.question_number||'—')+'</h4><p>'+esc(r.student_label||'Student')+'</p></div><div class="ai-score"><strong>'+esc(r.suggested_marks)+' / '+esc(r.maximum_marks)+'</strong><small>AI suggestion</small></div></div><p class="ai-question">'+esc(r.question?.question_text||'Written question')+'</p><div class="ai-answer">'+esc(r.answer||'Answer not available')+'</div><div class="ai-metrics"><span>Confidence: '+Math.round(Number(r.confidence||0)*100)+'% · AI estimate</span><span>'+esc(r.status||'pending')+'</span></div>'+(flags.length?'<div class="ai-flags"><strong><i class="fas fa-triangle-exclamation"></i> Human review flags</strong><p>'+flags.map(esc).join(' · ')+'</p></div>':'')+'<div class="ai-criteria">'+criteria+'</div><div class="ai-rationale"><strong>AI rationale</strong><p>'+esc(r.rationale_summary||'No rationale provided')+'</p><strong>Suggested feedback</strong><p>'+esc(r.feedback||'—')+'</p></div>'+(final?'<div class="ai-final-status">Lecturer decision: '+esc(state)+(r.approved_marks!=null?' · '+esc(r.approved_marks)+' marks':'')+'</div>'+(r.status==='approved'?'<div class="ai-review-actions"><button type="button" class="ai-refresh" data-ai-view-results data-ai-exam="'+esc(r.exam_id)+'">View Results</button><button type="button" class="ai-approve" data-ai-reopen="'+esc(r.id)+'">Re-mark this answer</button></div>':''):'<div class="ai-edit-grid"><label>Lecturer final mark<input type="number" min="0" max="'+esc(r.maximum_marks)+'" step="1" value="'+esc(r.suggested_marks)+'" data-ai-marks></label><label>Lecturer feedback<textarea rows="2" data-ai-feedback>'+esc(r.feedback||'')+'</textarea></label></div>')+'</article>';
+   }).join('');
+   const batchButton=pending.length?'<div class="ai-student-finalise"><div><strong>'+pending.length+' question(s) awaiting lecturer final marks</strong><small>Review and edit each question above, then submit this student’s marks together.</small></div><button type="button" class="ai-approve" data-ai-batch-approve="'+esc(g.attempt_id)+'"><i class="fas fa-check-double"></i> Submit '+pending.length+' final marks</button></div>':'<div class="ai-final-status">All displayed questions have a lecturer decision.</div>';
+   return '<section class="ai-review-student"><header><div><h3>'+esc(f.student_label||'Student')+'</h3><p>'+esc(f.exam_label||'Examination')+' · '+g.items.length+' AI-marked question(s)</p></div><span class="ai-batch-state">'+pending.length+' awaiting finalisation</span></header>'+cards+batchButton+'</section>';
   }).join('');
+ }
+ async function decideBatch(attemptId,button){
+  if(busy)return;
+  const section=button.closest('.ai-review-student');if(!section)return;
+  const cards=[...section.querySelectorAll('[data-ai-item]')].filter(card=>card.querySelector('[data-ai-marks]'));
+  if(!cards.length){notify('There are no pending marks to submit.','info');return;}
+  const items=cards.map(card=>({item_id:card.dataset.aiItem,marks:Number(card.querySelector('[data-ai-marks]').value),feedback:card.querySelector('[data-ai-feedback]')?.value||''}));
+  if(items.some(x=>!Number.isInteger(x.marks)||x.marks<0)){notify('Check every lecturer mark. Marks must be whole numbers within the question maximum.','error');return;}
+  if(!confirm('Submit '+items.length+' lecturer-reviewed question marks for this student? This saves official marks but does not approve or release the final examination result.'))return;
+  busy=true;button.disabled=true;
+  try{
+   const {data,error}=await client.functions.invoke('ai-marking-review',{body:{action:'approve_batch',items}});
+   if(error)throw new Error(await readFunctionError(error));
+   if(!data?.success)throw new Error(data?.error||'Could not save final marks');
+   notify(data.message||'Student question marks saved. Result approval and release remain separate.','success');
+   await Promise.all([loadReviews(),loadCandidates()]);
+  }catch(e){console.error(e);notify(e.message||'Unable to submit final marks','error');button.disabled=false;}
+  finally{busy=false;}
  }
  async function openApprovedResult(examId){
   if(typeof window.switchTab==='function')window.switchTab('results');
@@ -186,7 +213,8 @@
   finally{busy=false;}
  }
  document.addEventListener('click',e=>{
-  const gen=e.target.closest('[data-ai-generate]');if(gen){generate(gen.dataset.aiGenerate,gen);return;}
+  const batch=e.target.closest('[data-ai-batch]');if(batch){generateBatch(batch.dataset.aiBatch,batch);return;}
+  const finalise=e.target.closest('[data-ai-batch-approve]');if(finalise){decideBatch(finalise.dataset.aiBatchApprove,finalise);return;}
   const approve=e.target.closest('[data-ai-approve]');if(approve){decide(approve.dataset.aiApprove,'approve',approve);return;}
   const reject=e.target.closest('[data-ai-reject]');if(reject){decide(reject.dataset.aiReject,'reject',reject);return;}
   const reopen=e.target.closest('[data-ai-reopen]');if(reopen){
