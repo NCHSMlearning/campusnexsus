@@ -1827,17 +1827,33 @@
 
             const pairKeys = new Set([...currentAttemptMap.keys(), ...currentGradeMap.keys()]);
 
+            const attendanceRows = [];
             try {
                 const { data: attendanceParticipants, error: attendanceError } = await sb
-                    .from('exam_attendance').select('student_id, exam_id').in('exam_id', examIds);
+                    .from('exam_attendance')
+                    .select('student_id, exam_id, attempt_id, student_name, student_reg_number, sign_in_time, submission_time, started_at, duration_seconds, status')
+                    .in('exam_id', examIds);
                 if (attendanceError) {
                     console.warn('⚠️ attendance participant lookup skipped:', attendanceError.message);
                 } else {
-                    (attendanceParticipants || []).forEach(r => {
+                    attendanceRows.push(...(attendanceParticipants || []));
+                    attendanceRows.forEach(r => {
                         if (r?.student_id && r?.exam_id != null) pairKeys.add(`${r.student_id}__${r.exam_id}`);
                     });
                 }
             } catch (attErr) { console.warn('⚠️ attendance lookup failed:', attErr); }
+            const attendanceByAttempt = new Map();
+            const attendanceByPair = new Map();
+            attendanceRows.forEach(row => {
+                if (row.attempt_id) attendanceByAttempt.set(String(row.attempt_id), row);
+                if (row.student_id && row.exam_id != null) {
+                    const key = `${row.student_id}__${row.exam_id}`;
+                    const previous = attendanceByPair.get(key);
+                    const time = new Date(row.sign_in_time || row.started_at || row.updated_at || row.created_at || 0).getTime();
+                    const previousTime = previous ? new Date(previous.sign_in_time || previous.started_at || previous.updated_at || previous.created_at || 0).getTime() : -1;
+                    if (!previous || time >= previousTime) attendanceByPair.set(key, row);
+                }
+            });
 
             const studentIds = [...new Set([...pairKeys].map(k => String(k).split('__')[0]).filter(Boolean))];
 
@@ -1863,6 +1879,7 @@
 
                 const exam = examMap[examId] || {};
                 const student = profileMap[studentId] || {};
+                const attendanceInfo = (attempt?.id && attendanceByAttempt.get(String(attempt.id))) || attendanceByPair.get(`${studentId}__${examId}`) || null;
                 // Results are institution-scoped, not restricted to the lecturer's own programme.
                 // A candidate's real submitted attempt must remain visible even when the exam's
                 // target_program differs from the candidate profile or lecturer programme.
@@ -1890,6 +1907,7 @@
                     attempt_id: attempt?.id || grade?.attempt_id || null,
                     attempt_number: attempt?.attempt_number || 1,
                     attempt_info: attempt,
+                    attendance_info: attendanceInfo,
                     student, exam_name: exam.exam_name || `Exam ${examId}`, exam_info: exam,
                     can_manage_exam: isLecturerOwnExam(exam),
                     programme_mismatch: programmeMismatch,
@@ -2248,6 +2266,10 @@
                     <td>${r.exam_name}</td>
                     <td style="text-align:center; font-weight:600; color:#0A3D62;">${score == null ? 'Not graded' : `${score} / ${totalMarks}`}</td>
                     <td style="text-align:center; font-weight:600; color:${pct != null && parseFloat(pct) >= 60 ? '#059669' : '#DC2626'};">${pct == null ? '—' : `${pct}%`}</td>
+                    <td style="text-align:center;white-space:nowrap;">${r.attendance_info?.sign_in_time ? new Date(r.attendance_info.sign_in_time).toLocaleString('en-KE',{timeZone:'Africa/Nairobi',dateStyle:'medium',timeStyle:'short'}) : '<span style="color:#94a3b8">Not recorded</span>'}<br><small style="color:#94a3b8">${r.attendance_info?.sign_in_time ? 'Attendance check-in' : 'GPS check-in unavailable'}</small></td>
+                    <td style="text-align:center;white-space:nowrap;">${r.attempt_info?.started_at || r.attendance_info?.started_at ? new Date(r.attempt_info?.started_at || r.attendance_info?.started_at).toLocaleString('en-KE',{timeZone:'Africa/Nairobi',dateStyle:'medium',timeStyle:'short'}) : '—'}</td>
+                    <td style="text-align:center;white-space:nowrap;">${r.attempt_info?.submitted_at || r.attendance_info?.submission_time ? new Date(r.attempt_info?.submitted_at || r.attendance_info?.submission_time).toLocaleString('en-KE',{timeZone:'Africa/Nairobi',dateStyle:'medium',timeStyle:'short'}) : '—'}</td>
+                    <td style="text-align:center;white-space:nowrap;">${(() => { const seconds = Number(r.attempt_info?.duration_seconds ?? r.attendance_info?.duration_seconds); if (Number.isFinite(seconds) && seconds > 0) { const mins=Math.floor(seconds/60); return mins>=60 ? `${Math.floor(mins/60)}h ${mins%60}m` : `${mins}m`; } const start=r.attempt_info?.started_at || r.attendance_info?.started_at; const end=r.attempt_info?.submitted_at || r.attendance_info?.submission_time; if(start && end){const mins=Math.max(0,Math.round((new Date(end)-new Date(start))/60000));return mins>=60 ? `${Math.floor(mins/60)}h ${mins%60}m` : `${mins}m`;} return '—'; })()}</td>
                     <td style="text-align:center;">${statusHtml}</td>
                     <td style="text-align:center;white-space:nowrap;">
                         ${isLecturerOwnExam(r.exam_info) ? `<button type="button" onclick="viewLecturerStudentProgress(${lecturerInlineArg(r.student_id)}, ${lecturerInlineArg(r.student?.full_name||'Unknown')}, ${Number(r.exam_id)})" style="background:#0A3D62;color:#fff;border:0;padding:6px 10px;border-radius:6px;cursor:pointer;font-size:.65rem;font-weight:700;margin:2px;"><i class="fas fa-chart-line"></i> View Progress</button>` : ''}
