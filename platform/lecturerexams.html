@@ -241,7 +241,7 @@
 
         <section id="dashboard" class="tab-content active">
             <div class="cn-lecturer-welcome">
-                <div class="cn-welcome-copy"><span class="cn-welcome-kicker">LECTURER WORKSPACE</span><h2>Good to see you, <span id="lecturerOverviewGreeting">Lecturer</span> <span aria-hidden="true">👋</span></h2><p>Manage your examinations, marking and student performance.</p></div>
+                <div class="cn-welcome-copy"><span class="cn-welcome-kicker">LECTURER WORKSPACE</span><h2><span id="lecturerOverviewDaypart">Good Morning</span>, <span id="lecturerOverviewGreeting">Lecturer</span> <span aria-hidden="true">👋</span></h2><p>Manage your examinations, marking and student performance.</p></div>
                 <div class="cn-welcome-art" aria-hidden="true"><i class="fas fa-graduation-cap"></i><i class="fas fa-book-open"></i><i class="fas fa-award"></i></div>
             </div>
 
@@ -3787,6 +3787,12 @@ document.addEventListener('DOMContentLoaded',function(){
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});
   else init();
+})();
+</script>
+<script id="cn-lecturer-overview-daypart">
+(function(){
+ const update=()=>{const h=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Nairobi',hour:'2-digit',hourCycle:'h23'}).format(new Date()));const el=document.getElementById('lecturerOverviewDaypart');if(el)el.textContent=h>=5&&h<12?'Good Morning':h>=12&&h<17?'Good Afternoon':h>=17&&h<21?'Good Evening':'Good Night';};
+ update();setInterval(update,60000);
 })();
 </script>
 </body>
