@@ -124,13 +124,13 @@
     if(error)throw new Error(await readFunctionError(error));
     if(!data?.success)throw new Error(data?.error||'Batch marking failed');
     completed+=Number(data.processed_items||chunk.length);
-   }catch(err){failed.push({questions:chunk.length,message:err.message||String(err)});completed+=chunk.length;}
-   button.innerHTML='<i class="fas fa-spinner fa-spin"></i> '+completed+' / '+rows.length+' processed';
-   setStatus('AI batch progress: '+completed+' of '+rows.length+' questions processed · '+failed.length+' failed batch(es). Requests are sent one at a time to reduce provider overload.');
+   }catch(err){failed.push({questions:chunk.length,message:err.message||String(err)});}
+   button.innerHTML=failed.length?'<i class="fas fa-exclamation-triangle"></i> '+completed+' / '+rows.length+' done · '+failed.length+' retry':'<i class="fas fa-spinner fa-spin"></i> '+completed+' / '+rows.length+' processed';
+   setStatus('AI batch progress: '+completed+' of '+rows.length+' questions completed · '+failed.length+' failed chunk(s). Failed answers are not counted as processed.');
    }};
    await worker();
    await Promise.all([loadCandidates(),loadReviews()]);
-   if(failed.length){notify(failed.length+' batch(es) failed. Retry the student batch; successful suggestions have been retained. '+failed.map(x=>x.message).join(' | '),'error');setStatus('Batch completed with '+failed.length+' failed chunk(s). Retry the student batch; saved suggestions are retained.',true);}
+   if(failed.length){notify(failed.length+' batch(es) failed. Retry the student batch; successful suggestions have been retained. '+failed.map(x=>x.message).join(' | '),'error');setStatus('AI marking partially completed: '+completed+' of '+rows.length+' questions saved. '+failed.map(x=>x.message).join(' | ')+'. Retry only the failed questions; existing suggestions are retained.',true);}
    else{notify('AI marking completed for '+rows.length+' written answers. Open the review workspace to inspect every question.','success');setStatus('AI marking completed for '+rows.length+' questions. Lecturer review is now required.');}
   }catch(e){console.error(e);notify(e.message||'AI batch marking failed','error');setStatus(e.message||'AI batch marking failed.',true);}
   finally{clearInterval(progressTimer);busy=false;button.disabled=false;button.innerHTML=original;}
