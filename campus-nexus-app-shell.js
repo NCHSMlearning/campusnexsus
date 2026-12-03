@@ -5,19 +5,19 @@
     var nativeApp = !!(cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform());
     var query = new URLSearchParams(window.location.search);
     var standaloneMode = !!(window.matchMedia && (window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches)) || window.navigator.standalone === true;
-    var appMode = nativeApp || standaloneMode;
-    var appModeCookie = (document.cookie || '').split(';').some(function (value) { return value.trim() === 'cn_android_app_mode=1'; });
+    // App styling is enabled only when the current runtime proves it is an app:
+    // Capacitor native WebView, installed PWA/fullscreen, or explicit app entry.
+    // Do not reuse a persistent browser cookie/localStorage flag: it caused normal
+    // Chrome sessions to inherit the APK bottom navigation after visiting the app.
+    var appMode = nativeApp || standaloneMode || query.get('source') === 'android-app';
     try {
-      if (query.get('source') === 'android-app' || nativeApp || standaloneMode) {
+      if (appMode) {
         localStorage.setItem('cn_android_app_mode', '1');
-        document.cookie = 'cn_android_app_mode=1; Max-Age=31536000; Path=/; SameSite=Lax; Secure';
-        appMode = true;
-      } else if (localStorage.getItem('cn_android_app_mode') === '1' || appModeCookie) {
-        appMode = true;
+      } else {
+        localStorage.removeItem('cn_android_app_mode');
+        document.cookie = 'cn_android_app_mode=; Max-Age=0; Path=/; SameSite=Lax; Secure';
       }
-    } catch (_) {
-      appMode = nativeApp || query.get('source') === 'android-app' || appModeCookie;
-    }
+    } catch (_) { /* Runtime detection above remains authoritative. */ }
 
     // Keep the encrypted Android refresh token when the user signs out of the portal.
     // The WebView copy is removed; the native Keystore copy remains for PIN/biometric restore.
