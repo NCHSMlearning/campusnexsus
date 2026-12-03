@@ -1090,7 +1090,7 @@
             if (!lecturerInstitutionId) throw new Error('Institution context is missing; refusing to load cross-institution analytics. Please sign in again using your institution code.');
             await resolveLecturerOwnerIdentity();
             if (!lecturerOwnerIds.size) throw new Error('Your lecturer identity could not be verified. Please sign in again so your dashboard only displays your assessments.');
-            let q = sb.from('exams').select('id, exam_name, status, created_by, created_by_actor, lecturer_id, target_program, institution_id').order('id', { ascending: false });
+            let q = sb.from('exams').select('id, exam_name, status, created_by, created_by_actor, target_program, institution_id').order('id', { ascending: false });
             q = q.eq('institution_id', lecturerInstitutionId);
             if (lecturerProgram) q = q.eq('target_program', lecturerProgram);
             const { data: exams, error: examsError } = await q;
