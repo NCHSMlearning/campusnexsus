@@ -38,15 +38,31 @@
     const prior=reviews.find(r=>String(r.attempt_id)+'|'+String(r.question_id)===key);
     return {...c,key,ai_status:prior?.status||c.ai_status||null};
    }).slice(0,250);
-   renderCandidates();
+   refreshFilterOptions();renderCandidates();
    setStatus(candidates.length+' submitted written answer(s), including previously marked responses.');
   }catch(e){console.error('AI marking candidate load failed',e);host.innerHTML='<div class="ai-empty ai-error">Could not load submitted answers: '+esc(e.message||e)+'</div>';setStatus('Check lecturer access to submitted exam answers.',true);}
  }
+
+ function filterValue(id){return String($(id)?.value||'').trim();}
+ function filteredRows(rows){
+  const year=filterValue('aiFilterIntakeYear'),exam=filterValue('aiFilterExam'),klass=filterValue('aiFilterClass');
+  return rows.filter(r=>(!year||String(r.intake_year||r.exam_intake_year||'')===year)&&(!exam||String(r.exam_id||'')===exam)&&(!klass||String(r.class_name||r.exam_class||r.program||'')===klass));
+ }
+ function refreshFilterOptions(){
+  const all=[...candidates,...reviews];
+  const specs=[['aiFilterIntakeYear',r=>r.intake_year||r.exam_intake_year],['aiFilterExam',r=>r.exam_id?String(r.exam_id)+'|'+(r.exam||r.exam_label||('Exam '+r.exam_id)):null],['aiFilterClass',r=>r.class_name||r.exam_class||r.program]];
+  for(const [id,get] of specs){
+   const el=$(id);if(!el)continue;const selected=el.value;
+   const values=[...new Set(all.map(get).filter(v=>v!==null&&v!==undefined&&String(v).trim()).map(String))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+   el.innerHTML='<option value="">All '+(id==='aiFilterIntakeYear'?'intake years':id==='aiFilterExam'?'exams':'classes / programmes')+'</option>'+values.map(v=>'<option value="'+esc(id==='aiFilterExam'?v.split('|')[0]:v)+'">'+esc(v.includes('|')?v.split('|').slice(1).join('|'):v)+'</option>').join('');
+   if(values.some(v=>(id==='aiFilterExam'?v.split('|')[0]:v)===selected))el.value=selected;
+  }
+ }
  function renderCandidates(){
   const host=$('aiMarkingCandidates'),count=$('aiCandidateCount');if(!host)return;
-  if(count)count.textContent=String(candidates.length);
-  if(!candidates.length){host.innerHTML='<div class="ai-empty"><i class="fas fa-inbox"></i><strong>No unmarked written answers found</strong><span>Submitted SAQ/LAQ responses assigned to your account will appear here.</span></div>';return;}
-  host.innerHTML=candidates.map(c=>{
+  const visible=filteredRows(candidates);if(count)count.textContent=String(visible.length)+' / '+String(candidates.length);
+  if(!visible.length){host.innerHTML='<div class="ai-empty"><i class="fas fa-inbox"></i><strong>No unmarked written answers found</strong><span>Submitted SAQ/LAQ responses assigned to your account will appear here.</span></div>';return;}
+  host.innerHTML=visible.map(c=>{
    const aiState=String(c.ai_status||'').toLowerCase();
    const isDone=c.officially_marked||['approved','rejected'].includes(aiState);
    const stateLabel=c.officially_marked?'Officially marked':aiState==='approved'?'AI reviewed · Lecturer approved':aiState==='rejected'?'AI suggestion rejected':aiState?'AI suggestion · '+aiState.replace(/_/g,' '):'Awaiting marking';
@@ -78,7 +94,7 @@
    candidates=candidates.map(c=>{
     const prior=reviews.find(r=>String(r.attempt_id)+'|'+String(r.question_id)===String(c.key));
     return prior?{...c,ai_status:prior.status,ai_suggested_marks:prior.suggested_marks,ai_approved_marks:prior.approved_marks}:c;
-   });renderCandidates();renderReviews();
+   });refreshFilterOptions();renderCandidates();renderReviews();
    const pending=reviews.filter(x=>!['approved','rejected'].includes(x.status)).length;
    const el=$('aiReviewCount');if(el)el.textContent=String(pending);
   }catch(e){console.error(e);host.innerHTML='<div class="ai-empty ai-error">Review queue unavailable: '+esc(e.message||e)+'</div>';}
@@ -86,7 +102,8 @@
  function renderReviews(){
   const host=$('aiMarkingReviews');if(!host)return;
   if(!reviews.length){host.innerHTML='<div class="ai-empty"><i class="fas fa-clipboard-check"></i><strong>No AI suggestions yet</strong><span>Generate a suggestion from a submitted written answer to begin lecturer review.</span></div>';return;}
-  host.innerHTML=reviews.map(r=>{
+  const visible=filteredRows(reviews);if(!visible.length){host.innerHTML='<div class="ai-empty"><i class="fas fa-filter"></i><strong>No records match these filters</strong><span>Change or clear the filters to see more marking records.</span></div>';return;}
+  host.innerHTML=visible.map(r=>{
    const flags=Array.isArray(r.flags)?r.flags:[];
    const state=r.status==='approved'?'Approved':r.status==='rejected'?'Rejected':flags.length?'Needs attention':'Ready for review';
    const criteria=Array.isArray(r.criterion_scores)?r.criterion_scores.map(x=>'<div class="ai-criterion"><span>'+esc(x.criterion||'Criterion')+'</span><strong>'+esc(x.marks_awarded??'—')+' / '+esc(x.max_marks??'—')+'</strong><small>'+esc(x.comment||'')+'</small></div>').join(''):'';
@@ -139,6 +156,7 @@
   $('aiMarkingRefresh')?.addEventListener('click',()=>Promise.all([loadCandidates(),loadReviews()]));
   $('aiMarkingRefreshCandidates')?.addEventListener('click',loadCandidates);
   $('aiMarkingRefreshReviews')?.addEventListener('click',loadReviews);
+  ['aiFilterIntakeYear','aiFilterExam','aiFilterClass'].forEach(id=>$(id)?.addEventListener('change',()=>{renderCandidates();renderReviews();}));
   const original=window.switchTab;
   if(typeof original==='function'&&!original.__aiMarkingHooked){
    const wrapped=function(tab){const result=original.apply(this,arguments);if(tab==='aiMarking'){setTimeout(()=>Promise.all([loadCandidates(),loadReviews()]),80);}return result;};
