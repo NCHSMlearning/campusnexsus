@@ -1209,6 +1209,15 @@
                 '<p class="analytics-empty">No assessments have been created for this programme yet.</p>';
         } catch (e) {
             console.error('Lecturer dashboard analytics error:', e);
+            // Never leave the HTML placeholder zeroes in place when a request failed.
+            // A dash means unavailable; a genuine zero is only rendered after a successful query.
+            ['statTotalExams','statTotalStudents','statPassed','statLiveStudents','statPublishedExams',
+             'statDraftExams','statGradedRecords','statPassRate','statSubmittedAttempts',
+             'statAttemptsInProgress','statPendingMarking','statReleasedResults',
+             'statAttendanceRecords','statIntegrityAlerts'].forEach(id => {
+                const node = document.getElementById(id);
+                if (node) node.textContent = '—';
+            });
             const pipeline = document.getElementById('lecturerAssessmentPipeline');
             if (pipeline) pipeline.innerHTML = '<p class="analytics-empty">Unable to load assessment analytics: '+String(e.message||e).replace(/[&<>]/g,'')+'. Please check your institution access.</p>';
             const performance = document.getElementById('lecturerPerformanceSnapshot');
