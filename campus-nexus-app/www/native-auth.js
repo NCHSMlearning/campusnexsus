@@ -126,6 +126,38 @@
     const style = document.createElement('style');
     style.id = 'cn-native-auth-style';
     style.textContent = '#cn-native-auth{margin:18px 0 0;padding:17px;border:1px solid #dce8ed;border-radius:16px;background:#f7fafb;color:#16384d}#cn-native-auth .cn-quick-head{display:flex;align-items:center;gap:11px}#cn-native-auth .cn-quick-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:#e4f1f3;color:#08758a;font-size:22px}#cn-native-auth h3{margin:0 0 3px;font-size:14px;font-weight:800}#cn-native-auth p{margin:3px 0 0;font-size:11px;color:#718492;line-height:1.5}#cn-native-auth input{box-sizing:border-box;width:100%;height:43px;margin:0;border:1px solid #d7e3e9;border-radius:10px;padding:0 12px;font-size:18px;letter-spacing:8px;text-align:center}#cn-native-auth button{min-height:43px;margin:0;padding:0 13px;border:1px solid #d9e5ea;border-radius:10px;background:#07556b;color:#fff;font-weight:800;font-size:11px}#cn-native-auth button.secondary{background:#fff;color:#31556a}#cn-native-auth [hidden]{display:none!important}#cn-native-auth #cn-auth-unlock{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}#cn-native-auth #cn-auth-pin-entry{display:flex;gap:8px;width:100%}#cn-native-auth #cn-auth-pin-entry[hidden]{display:none!important}#cn-native-auth #cn-auth-enter-pin{flex:1;min-width:0}#cn-native-auth #cn-auth-status{min-height:16px;margin-top:9px;font-size:10px;color:#6d8190}';
+    document.body.classList.add('cn-android-app-login');
+    style.textContent += `
+      /* Native Android login: match the approved Campus Nexus dark mobile design. */
+      html,body{min-height:100%!important;background:#061a30!important;color:#fff!important}
+      body.cn-android-app-login:before{display:none!important}
+      body.cn-android-app-login .container{display:block!important;width:100%!important;max-width:560px!important;min-height:100svh!important;margin:0 auto!important;background:transparent!important;box-shadow:none!important;overflow:visible!important}
+      body.cn-android-app-login .left-panel,body.cn-android-app-login .mobile-header,body.cn-android-app-login .top-controls{display:none!important}
+      body.cn-android-app-login .right-panel{display:flex!important;min-height:100svh!important;background:radial-gradient(ellipse at 8% 0%,#0878ad55,transparent 38%),radial-gradient(ellipse at 100% 100%,#087f7950,transparent 38%),linear-gradient(145deg,#06172d,#0a3154 58%,#071d35)!important}
+      body.cn-android-app-login .main-content{width:100%!important;min-height:100svh!important;padding:24px 18px!important;align-items:center!important}
+      body.cn-android-app-login .login-card{width:100%!important;max-width:460px!important;padding:25px 21px!important;border:1px solid #ffffff26!important;border-radius:25px!important;background:linear-gradient(145deg,#ffffff19,#ffffff0b)!important;box-shadow:0 22px 70px #0006!important;backdrop-filter:blur(18px)!important}
+      body.cn-android-app-login .login-card>.welcome-section{margin:0 0 23px!important;text-align:center!important}
+      body.cn-android-app-login .welcome-icon{width:74px!important;height:74px!important;margin:0 auto 15px!important;background:#fff!important;border:2px solid #8bd7ff!important;box-shadow:0 0 30px #1688d455!important}
+      body.cn-android-app-login .welcome-title{color:#fff!important;font-size:25px!important;letter-spacing:-.7px!important}
+      body.cn-android-app-login .welcome-subtitle{color:#c2d7e8!important;font-size:12px!important}
+      body.cn-android-app-login .form-label{color:#e3eff8!important}
+      body.cn-android-app-login .form-input{height:52px!important;border:1px solid #9fc4df55!important;border-radius:13px!important;background:#061a30cc!important;color:#fff!important}
+      body.cn-android-app-login .form-input::placeholder{color:#91aabd!important}
+      body.cn-android-app-login .form-input:focus{border-color:#42c5f5!important;box-shadow:0 0 0 3px #1688d433!important}
+      body.cn-android-app-login .password-toggle{color:#9bc9e5!important}
+      body.cn-android-app-login .form-group{margin-bottom:16px!important}
+      body.cn-android-app-login button[type=submit],body.cn-android-app-login .login-btn,body.cn-android-app-login .primary-btn{min-height:51px!important;border:0!important;border-radius:13px!important;background:linear-gradient(100deg,#1688e5,#08b8a7)!important;color:#fff!important;font-weight:850!important;box-shadow:0 10px 26px #087f9c55!important}
+      body.cn-android-app-login .remember-me,body.cn-android-app-login .forgot-password,body.cn-android-app-login .form-options{color:#c3d8e8!important}
+      #cn-native-auth{margin:19px 0 0!important;padding:16px!important;border:1px solid #8fc5e755!important;border-radius:17px!important;background:linear-gradient(145deg,#0b3658,#092944)!important;color:#fff!important;box-shadow:inset 0 1px #ffffff12!important}
+      #cn-native-auth .cn-quick-icon{background:linear-gradient(145deg,#0b91dc,#08a99e)!important;color:#fff!important;box-shadow:0 0 18px #1688d455!important}
+      #cn-native-auth h3{color:#fff!important;font-size:14px!important}
+      #cn-native-auth p{color:#b8d0e3!important}
+      #cn-native-auth button{min-height:45px!important;border:1px solid #75b8dc66!important;border-radius:12px!important;background:linear-gradient(100deg,#116ca8,#087f86)!important;color:#fff!important;font-size:12px!important}
+      #cn-native-auth button.secondary{background:#ffffff0d!important;color:#d8efff!important}
+      #cn-native-auth input{height:47px!important;border:1px solid #76b7d966!important;border-radius:12px!important;background:#061a30!important;color:#fff!important}
+      #cn-native-auth #cn-auth-status{color:#a8d8ec!important}
+      @media(max-width:420px){body.cn-android-app-login .main-content{padding:16px 13px!important}body.cn-android-app-login .login-card{padding:22px 17px!important}}
+    `;
     document.head.append(style);
 
     const panel = document.createElement('section');
