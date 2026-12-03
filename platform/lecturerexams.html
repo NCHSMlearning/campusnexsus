@@ -254,6 +254,12 @@
                 <div class="stat-card"><div class="icon orange"><i class="fas fa-file-pen"></i></div><div><div class="number" id="statDraftExams">0</div><div class="label">Draft Exams</div><small>Still being prepared</small></div></div>
                 <div class="stat-card"><div class="icon indigo"><i class="fas fa-list-check"></i></div><div><div class="number" id="statGradedRecords">0</div><div class="label">Marked Scripts</div><small>Recorded final marks</small></div></div>
                 <div class="stat-card"><div class="icon rose"><i class="fas fa-chart-line"></i></div><div><div class="number" id="statPassRate">—</div><div class="label">Pass Percentage</div><small>Of decided outcomes</small></div></div>
+                <div class="stat-card"><div class="icon blue"><i class="fas fa-paper-plane"></i></div><div><div class="number" id="statSubmittedAttempts">—</div><div class="label">Submissions Received</div><small>Successfully submitted attempts</small></div></div>
+                <div class="stat-card"><div class="icon yellow"><i class="fas fa-hourglass-half"></i></div><div><div class="number" id="statAttemptsInProgress">—</div><div class="label">In Progress</div><small>Attempts not yet submitted</small></div></div>
+                <div class="stat-card"><div class="icon orange"><i class="fas fa-clipboard-check"></i></div><div><div class="number" id="statPendingMarking">—</div><div class="label">Pending Marking</div><small>Submitted scripts awaiting review</small></div></div>
+                <div class="stat-card"><div class="icon green"><i class="fas fa-bullhorn"></i></div><div><div class="number" id="statReleasedResults">—</div><div class="label">Results Released</div><small>Published to student accounts</small></div></div>
+                <div class="stat-card"><div class="icon teal"><i class="fas fa-clipboard-user"></i></div><div><div class="number" id="statAttendanceRecords">—</div><div class="label">Attendance Records</div><small>Recorded examination check-ins</small></div></div>
+                <div class="stat-card"><div class="icon rose"><i class="fas fa-shield-halved"></i></div><div><div class="number" id="statIntegrityAlerts">—</div><div class="label">Unreviewed Alerts</div><small>Critical and warning incidents</small></div></div>
             </div>
             <div class="lecturer-analytics-panels" id="lecturerAnalyticsPanels">
                 <section class="lecturer-analytics-panel">
@@ -1150,13 +1156,38 @@
 
             const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
             let liveCount = 0;
+            let operations = { submitted: null, inProgress: null, pendingMarking: null, released: null, attendance: null, alerts: null };
             if (examIds.length) {
-                const { data: liveLogs, error: liveError } = await sb.from('exam_proctoring_logs')
-                    .select('student_id').eq('institution_id', lecturerInstitutionId)
-                    .eq('event_type','exam_started')
-                    .gte('timestamp',fiveMinutesAgo).in('exam_id',examIds);
-                if (liveError) console.warn('Live candidate analytics unavailable:', liveError.message);
-                liveCount = new Set((liveLogs || []).map(l => l.student_id).filter(Boolean)).size;
+                const [liveResult, submittedResult, inProgressResult, pendingResult, releasedResult, attendanceResult, alertResult] = await Promise.all([
+                    sb.from('exam_proctoring_logs').select('student_id')
+                        .eq('institution_id', lecturerInstitutionId).eq('event_type','exam_started')
+                        .gte('timestamp',fiveMinutesAgo).in('exam_id',examIds),
+                    sb.from('exam_attempts').select('id', { count: 'exact', head: true })
+                        .eq('institution_id', lecturerInstitutionId).in('exam_id',examIds).eq('status','SUBMITTED'),
+                    sb.from('exam_attempts').select('id', { count: 'exact', head: true })
+                        .eq('institution_id', lecturerInstitutionId).in('exam_id',examIds).eq('status','IN_PROGRESS'),
+                    sb.from('exam_attempts').select('id', { count: 'exact', head: true })
+                        .eq('institution_id', lecturerInstitutionId).in('exam_id',examIds).eq('status','PENDING_REVIEW'),
+                    sb.from('released_exam_results').select('id', { count: 'exact', head: true })
+                        .eq('institution_id', lecturerInstitutionId).in('exam_id',examIds),
+                    sb.from('exam_attendance').select('id', { count: 'exact', head: true })
+                        .eq('institution_id', lecturerInstitutionId).in('exam_id',examIds).not('sign_in_time','is',null),
+                    sb.from('exam_proctoring_logs').select('id', { count: 'exact', head: true })
+                        .eq('institution_id', lecturerInstitutionId).in('exam_id',examIds)
+                        .in('severity',['critical','warning']).eq('is_read',false)
+                ]);
+                if (liveResult.error) console.warn('Live candidate analytics unavailable:', liveResult.error.message);
+                else liveCount = new Set((liveResult.data || []).map(l => l.student_id).filter(Boolean)).size;
+                const operationalResults = [
+                    ['submitted',submittedResult],['inProgress',inProgressResult],['pendingMarking',pendingResult],
+                    ['released',releasedResult],['attendance',attendanceResult],['alerts',alertResult]
+                ];
+                for (const [key,result] of operationalResults) {
+                    if (result.error) console.warn('Lecturer dashboard '+key+' metric unavailable:',result.error.message);
+                    else operations[key] = result.count ?? 0;
+                }
+            } else {
+                Object.keys(operations).forEach(key => operations[key] = 0);
             }
 
             if (dashboardRequest !== dashboardLoadSequence) return;
@@ -1167,6 +1198,12 @@
             setMetric('statDraftExams', drafts);
             setMetric('statGradedRecords', gradesWarning ? '—' : grades.length);
             setMetric('statPassRate', gradesWarning ? '—' : (passRate === null ? '—' : passRate.toFixed(1) + '%'));
+            setMetric('statSubmittedAttempts', operations.submitted === null ? '—' : operations.submitted);
+            setMetric('statAttemptsInProgress', operations.inProgress === null ? '—' : operations.inProgress);
+            setMetric('statPendingMarking', operations.pendingMarking === null ? '—' : operations.pendingMarking);
+            setMetric('statReleasedResults', operations.released === null ? '—' : operations.released);
+            setMetric('statAttendanceRecords', operations.attendance === null ? '—' : operations.attendance);
+            setMetric('statIntegrityAlerts', operations.alerts === null ? '—' : operations.alerts);
 
             const performance = document.getElementById('lecturerPerformanceSnapshot');
             if (performance && gradesWarning) {
