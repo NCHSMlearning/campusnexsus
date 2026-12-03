@@ -109,8 +109,14 @@
   if(!confirm('Run AI marking for '+rows.length+' written answers for '+(rows[0].student||'this student')+'? Existing official marks remain unchanged until lecturer approval.'))return;
   busy=true;button.disabled=true;const original=button.innerHTML;let completed=0,failed=[];
   const chunks=[];for(let i=0;i<rows.length;i+=10)chunks.push(rows.slice(i,i+10));
-  button.innerHTML='<i class="fas fa-spinner fa-spin"></i> Preparing batch…';
-  setStatus('AI batch started: 0 of '+rows.length+' questions processed. Up to 10 questions are assessed per Gemini request.');
+  const startedAt=Date.now();
+  button.innerHTML='<i class="fas fa-spinner fa-spin"></i> Sending '+rows.length+' answers to Gemini…';
+  setStatus('Sending '+rows.length+' answered questions for AI assessment. This can take a short while; keep this page open.');
+  const progressTimer=setInterval(()=>{
+   const seconds=Math.floor((Date.now()-startedAt)/1000);
+   button.innerHTML='<i class="fas fa-spinner fa-spin"></i> AI marking · '+seconds+'s';
+   setStatus('Gemini is assessing '+rows.length+' answers. '+seconds+' seconds elapsed; saved suggestions and official marks remain safe.');
+  },1000);
   try{
    let next=0;
    const worker=async()=>{while(next<chunks.length){const index=next++,chunk=chunks[index];try{
@@ -127,7 +133,7 @@
    if(failed.length){notify(failed.length+' batch(es) failed. Retry the student batch; successful suggestions have been retained. '+failed.map(x=>x.message).join(' | '),'error');setStatus('Batch completed with '+failed.length+' failed chunk(s). Retry the student batch; saved suggestions are retained.',true);}
    else{notify('AI marking completed for '+rows.length+' written answers. Open the review workspace to inspect every question.','success');setStatus('AI marking completed for '+rows.length+' questions. Lecturer review is now required.');}
   }catch(e){console.error(e);notify(e.message||'AI batch marking failed','error');setStatus(e.message||'AI batch marking failed.',true);}
-  finally{busy=false;button.disabled=false;button.innerHTML=original;}
+  finally{clearInterval(progressTimer);busy=false;button.disabled=false;button.innerHTML=original;}
  }
  async function loadReviews(){
   const host=$('aiMarkingReviews');if(!host)return;
