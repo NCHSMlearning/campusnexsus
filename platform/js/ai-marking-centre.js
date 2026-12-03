@@ -89,7 +89,7 @@
   try{
    const {data,error}=await client.functions.invoke('ai-marking-review',{body:{action:'list'}});
    if(error)throw error;if(!data?.success)throw new Error(data?.error||'Could not load reviews');
-   reviews=data.items||[];renderReviews();
+   reviews=data.items||[];\n   const reviewedKeys=new Set(reviews.map(r=>String(r.attempt_id)+'|'+String(r.question_id)));\n   candidates=candidates.filter(c=>!reviewedKeys.has(String(c.attempt_id)+'|'+String(c.question_id)));renderCandidates();renderReviews();
    const pending=reviews.filter(x=>!['approved','rejected'].includes(x.status)).length;
    const el=$('aiReviewCount');if(el)el.textContent=String(pending);
   }catch(e){console.error(e);host.innerHTML='<div class="ai-empty ai-error">Review queue unavailable: '+esc(e.message||e)+'</div>';}
