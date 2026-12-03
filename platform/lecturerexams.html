@@ -1905,12 +1905,12 @@
           // Candidate only: the SECURITY DEFINER release RPC verifies that the
           // matching prior attempt was actually submitted before committing release.
           const priorSittingCandidate=status==='RESET_FOR_RETAKE'&&hasScore;
-          const eligible=!alreadyReleased&&(g.completed===true&&!retakeUnlocked||priorSittingCandidate);
+          const eligible=!alreadyReleased&&(g.completed===true||priorSittingCandidate);
           return {...g,profile:pm.get(String(g.student_id)),alreadyReleased,retakeUnlocked,priorSittingCandidate,eligible};
         }).filter(g=>g.profile&&(g.marks!==null&&g.marks!==undefined||g.total_score!==null&&g.total_score!==undefined));
         lecturerReleaseRows=previewRows.filter(g=>g.eligible);
         body.innerHTML=previewRows.length?previewRows.map(g=>{
-          const statusLabel=g.alreadyReleased?'Already released':g.priorSittingCandidate?'Prior result available · submission verified on release':g.retakeUnlocked?'Retake authorised · awaiting submitted sitting':g.eligible?'Ready to release':'Awaiting completion';
+          const statusLabel=g.alreadyReleased?'Already released':g.priorSittingCandidate?'Prior result available · submission verified on release':g.completed===true&&g.retakeUnlocked?'Completed result · retake remains authorised':g.retakeUnlocked?'Retake authorised · awaiting submitted sitting':g.eligible?'Ready to release':'Awaiting completion';
           const statusStyle=g.alreadyReleased?'background:#dcfce7;color:#166534':g.eligible?'background:#fef3c7;color:#92400e':'background:#e0e7ff;color:#3730a3';
           const examTotal=Number(g.total_marks)||Number(ex?.total_marks)||100;
           return '<tr><td><input type="checkbox" class="lecturer-release-check" value="'+lecturerReleaseEsc(g.id)+'" '+(g.eligible?'checked':'disabled')+' aria-label="Select '+lecturerReleaseEsc(g.profile.full_name||'student')+'"></td><td><strong>'+lecturerReleaseEsc(g.profile.full_name||'Student')+'</strong><br><small>'+lecturerReleaseEsc(g.profile.email||'')+'</small></td><td>'+lecturerReleaseEsc(g.profile.student_id||'—')+'</td><td>'+Number(g.marks??g.total_score??0)+' / '+examTotal+'</td><td><span style="display:inline-flex;padding:5px 9px;border-radius:999px;font-size:11px;font-weight:750;'+statusStyle+'">'+statusLabel+'</span></td></tr>';
