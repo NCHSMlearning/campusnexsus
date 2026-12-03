@@ -187,6 +187,9 @@
 #sidebar .user-card .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:1000px){#sidebar{box-shadow:18px 0 48px rgba(2,14,28,.22)!important}#sidebar .sidebar-scroll{padding-bottom:30px!important}}
 </style>
+<style id="cn-lecturer-added-modules">
+ .lx-module-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin:0 0 18px}.lx-kicker{font-size:10px;font-weight:800;letter-spacing:1.4px;color:#64748b}.lx-module-heading h2{margin:5px 0;color:#0f2f4a;font-size:25px}.lx-module-heading p,.lx-module-card p{color:#64748b;font-size:13px;line-height:1.6}.lx-module-actions{display:flex;gap:8px;flex-wrap:wrap}.lx-module-actions button,.lx-module-heading>button,.lx-module-card button{border:1px solid #cbd5e1;background:#fff;border-radius:9px;padding:10px 13px;color:#0f3a5a;font-weight:700;cursor:pointer}.lx-module-card{background:#fff;border:1px solid #e2e8f0;border-radius:15px;padding:18px;margin-bottom:16px;box-shadow:0 4px 16px rgba(15,23,42,.04)}.lx-module-card label{display:block;font-size:12px;font-weight:700;color:#475569;margin-bottom:7px}.lx-module-card select{width:100%;max-width:520px;min-height:42px;padding:9px;border:1px solid #cbd5e1;border-radius:9px}.lx-table-heading{display:flex;justify-content:space-between;align-items:center;gap:10px}.lx-table-wrap{overflow:auto}.lx-table-wrap table{width:100%;border-collapse:collapse;min-width:680px}.lx-table-wrap th,.lx-table-wrap td{text-align:left;padding:11px;border-bottom:1px solid #e2e8f0;font-size:12px}.lx-table-wrap th{background:#f8fafc;color:#475569}.lx-report-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.lx-report-grid .lx-module-card>i{font-size:22px;color:#0a5b87}@media(max-width:850px){.lx-report-grid{grid-template-columns:1fr}}.lx-modal{position:fixed;inset:0;z-index:12000;background:#0f172acc;display:flex;align-items:center;justify-content:center;padding:16px}.lx-modal-card{background:#fff;border-radius:16px;padding:20px;width:min(760px,96vw);max-height:90vh;overflow:auto}.lx-modal-head{display:flex;justify-content:space-between;align-items:center}.lx-modal textarea{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:9px;margin:12px 0}
+ </style>
 </head>
 <body>
 
@@ -207,6 +210,7 @@
                 <ul class="sidebar-menu">
                     <li><a data-cn-module="examinations" data-tab="myExams" onclick="switchTab('myExams')"><i class="fas fa-folder-open"></i> My Exams</a></li>
                     <li><a href="#create-exam" data-cn-module="examinations" data-cn-create-exam><i class="fas fa-circle-plus"></i> Create Exam</a></li>
+                    <li><a data-cn-module="examinations" data-tab="questionBank" onclick="switchTab('questionBank')"><i class="fas fa-book-open"></i> Question Bank</a></li>
                 </ul>
             </div>
             <div class="menu-section">
@@ -221,11 +225,13 @@
                 <div class="menu-label"><i class="fas fa-chart-column"></i> MARKING &amp; RESULTS</div>
                 <ul class="sidebar-menu">
                     <li><a data-cn-module="examinations" data-tab="results" onclick="switchTab('results')"><i class="fas fa-marker"></i> Marking &amp; Grading</a></li>
+                    <li><a data-cn-module="examinations" data-tab="reports" onclick="switchTab('reports')"><i class="fas fa-chart-line"></i> Reports &amp; Analytics</a></li>
                 </ul>
             </div>
             <div class="menu-section">
                 <div class="menu-label"><i class="fas fa-user-cog"></i> ACCOUNT</div>
                 <ul class="sidebar-menu">
+                    <li><a data-tab="notifications" onclick="switchTab('notifications')"><i class="fas fa-bell"></i> Notifications</a></li>
                     <li><a data-tab="profile" onclick="switchTab('profile')"><i class="fas fa-user-circle"></i> Profile</a></li>
                     <li><a data-tab="security" onclick="switchTab('security')"><i class="fas fa-shield-halved"></i> Security</a></li>
                 </ul>
@@ -701,7 +707,22 @@
             @media(max-width:600px){.lecturer-edit-overlay{padding:10px;align-items:flex-start}.lecturer-edit-card{margin:auto 0}.lecturer-edit-header,.lecturer-edit-form{padding:17px}.lecturer-edit-grid{grid-template-columns:1fr}.lecturer-edit-span-2{grid-column:span 1}.lecturer-edit-footer{align-items:stretch;flex-direction:column}.lecturer-edit-actions{width:100%}.lecturer-edit-actions button{flex:1}}
         </style>
 
-        <section id="results" class="tab-content">
+        <section id="questionBank" class="tab-content">
+  <div class="lx-module-heading"><div><span class="lx-kicker">ASSESSMENT MANAGEMENT</span><h2>Question Bank</h2><p>Manage questions for examinations you created. Questions submitted by lecturers remain subject to institutional approval.</p></div><div class="lx-module-actions"><button type="button" onclick="LecturerQuestions.refresh()"><i class="fas fa-rotate"></i> Refresh</button><button type="button" onclick="LecturerQuestions.openPasteBulkModal()"><i class="fas fa-paste"></i> Paste questions</button><button type="button" onclick="LecturerQuestions.openBulkUploadModal()"><i class="fas fa-file-excel"></i> Import file</button><button type="button" onclick="LecturerQuestions.exportQuestions()"><i class="fas fa-download"></i> Export</button></div></div>
+  <div class="lx-module-card"><label for="lecQuestionExamSelect">Select your examination</label><select id="lecQuestionExamSelect" onchange="LecturerQuestions.loadQuestions()"><option value="">Loading your exams…</option></select><div id="lecQuestionStats" class="lx-question-stats"></div></div>
+  <div class="lx-module-card"><div class="lx-table-heading"><h3>Examination questions</h3><span id="lecQuestionCount">0 questions</span></div><div class="lx-table-wrap"><table><thead><tr><th>#</th><th>Question</th><th>Type</th><th>Marks</th><th>Status</th><th>Actions</th></tr></thead><tbody id="lecQuestionsTable"><tr><td colspan="6">Select an examination to load questions.</td></tr></tbody></table></div></div>
+  <div id="lecBulkPasteModal" class="lx-modal" style="display:none"><div class="lx-modal-card"><div class="lx-modal-head"><h3>Paste question paper</h3><button type="button" onclick="LecturerQuestions.closePasteBulkModal()">×</button></div><textarea id="lecBulkPasteText" rows="12" placeholder="Paste your questions here…"></textarea><div id="lecBulkPastePreview"></div><button type="button" onclick="LecturerQuestions.previewPastedQuestions()">Preview questions</button><button id="lecBulkPasteUploadBtn" type="button" disabled onclick="LecturerQuestions.uploadPastedQuestions()">Submit for approval</button></div></div>
+  <div id="lecBulkFileModal" class="lx-modal" style="display:none"><div class="lx-modal-card"><div class="lx-modal-head"><h3>Import question file</h3><button type="button" onclick="LecturerQuestions.closeBulkUploadModal()">×</button></div><input type="file" accept=".xlsx,.xls,.csv" onchange="LecturerQuestions.previewBulkFile(event)"><div id="lecBulkFilePreview"></div><button type="button" onclick="LecturerQuestions.downloadBulkTemplate()">Download template</button><button id="lecBulkFileUploadBtn" type="button" disabled onclick="LecturerQuestions.uploadBulkFileQuestions()">Submit for approval</button></div></div>
+ </section>
+ <section id="reports" class="tab-content">
+  <div class="lx-module-heading"><div><span class="lx-kicker">ACADEMIC PERFORMANCE</span><h2>Reports &amp; Analytics</h2><p>Review performance from your assigned assessments and use the verified results export.</p></div></div>
+  <div class="lx-report-grid"><article class="lx-module-card"><i class="fas fa-chart-column"></i><h3>Assessment performance</h3><p>Use the dashboard performance indicators and filters to review pass rates, pending marking, released results and submissions.</p><button type="button" onclick="switchTab('dashboard')">Open dashboard analytics</button></article><article class="lx-module-card"><i class="fas fa-file-export"></i><h3>Student results report</h3><p>Filter your accessible student results, then export the current result set using the official results export.</p><button type="button" onclick="switchTab('results')">Open results &amp; export</button></article><article class="lx-module-card"><i class="fas fa-clipboard-check"></i><h3>Attendance report</h3><p>Review exam check-ins, sitting duration, submission status and available location records.</p><button type="button" onclick="switchTab('attendance')">Open attendance</button></article></div>
+ </section>
+ <section id="notifications" class="tab-content">
+  <div class="lx-module-heading"><div><span class="lx-kicker">WORKSPACE UPDATES</span><h2>Notifications</h2><p>Recent exam activity and institutional updates available to your lecturer account.</p></div><button type="button" onclick="document.getElementById('notificationBell')?.click()">Open notification centre</button></div>
+  <div class="lx-module-card"><div id="lecturerNotificationsPanel"><p>Use the notification bell in the top bar to view live alerts, result-release updates and proctoring notifications delivered to this account.</p></div><button type="button" onclick="document.getElementById('notificationBell')?.click()">View live notifications</button></div>
+ </section>
+<section id="results" class="tab-content">
             <div style="background: linear-gradient(135deg, #0A3D62, #1a5a7a); border-radius: 16px; padding: 20px 25px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; box-shadow: 0 4px 20px rgba(10,61,98,0.3);">
                 <div>
                     <h2 style="color: white; margin: 0; font-weight: 700; display: flex; align-items: center; gap: 12px;"><i class="fas fa-graduation-cap" style="color: #FDB913;"></i> Student Results</h2>
@@ -2428,7 +2449,8 @@
         if (!win) { alert('Please allow pop-ups to export the attendance form.'); return; }
         const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
         const fmt = v => v ? new Date(v).toLocaleString('en-KE',{timeZone:'Africa/Nairobi',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true}) : '—';
-        win.document.write('<title>Preparing attendance form</title><body style="font:14px Arial;padding:25px">Preparing official attendance form…</body>');
+        win.document.write('<title>Preparing attendance form</title><body style="font:14px Arial;padding:25px">Preparing official attendance form…<script src="/platform/js/lecturer-questions.js?v=20261203-question-bank-v1" defer></script>
+</body>');
         try {
             const selectedId = document.getElementById('attendanceExamFilter')?.value || '';
             if (attendanceLoadedFilter !== selectedId) await loadAttendance();
