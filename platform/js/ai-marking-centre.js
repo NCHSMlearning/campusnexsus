@@ -60,7 +60,7 @@
       question_number:q.question_number,question:q.question_text,type:q.question_type,marks:q.marks,answer:answer.selected_answer});
     }
    }
-   candidates=candidates.slice(0,250);renderCandidates();
+   const alreadyReviewed=new Set(reviews.map(r=>String(r.attempt_id)+'|'+String(r.question_id)));\n   candidates=candidates.filter(c=>!alreadyReviewed.has(String(c.attempt_id)+'|'+String(c.question_id))).slice(0,250);renderCandidates();
    setStatus(candidates.length+' submitted written answer(s) available for AI-assisted marking.');
   }catch(e){console.error('AI marking candidate load failed',e);host.innerHTML='<div class="ai-empty ai-error">Could not load submitted answers: '+esc(e.message||e)+'</div>';setStatus('Check lecturer access to submitted exam answers.',true);}
  }
