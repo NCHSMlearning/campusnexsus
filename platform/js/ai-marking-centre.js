@@ -124,7 +124,7 @@
    }};
    await Promise.all(Array.from({length:Math.min(3,chunks.length)},worker));
    await Promise.all([loadCandidates(),loadReviews()]);
-   if(failed.length){notify((rows.length-completed+failed.reduce((n,x)=>n+x.questions,0))+'? Some batches failed: '+failed.map(x=>x.message).join(' | '),'error');setStatus('Batch completed with '+failed.length+' failed chunk(s). Retry the student batch; saved suggestions are retained.',true);}
+   if(failed.length){notify(failed.length+' batch(es) failed. Retry the student batch; successful suggestions have been retained. '+failed.map(x=>x.message).join(' | '),'error');setStatus('Batch completed with '+failed.length+' failed chunk(s). Retry the student batch; saved suggestions are retained.',true);}
    else{notify('AI marking completed for '+rows.length+' written answers. Open the review workspace to inspect every question.','success');setStatus('AI marking completed for '+rows.length+' questions. Lecturer review is now required.');}
   }catch(e){console.error(e);notify(e.message||'AI batch marking failed','error');setStatus(e.message||'AI batch marking failed.',true);}
   finally{busy=false;button.disabled=false;button.innerHTML=original;}
