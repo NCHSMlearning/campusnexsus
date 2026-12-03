@@ -1332,9 +1332,8 @@ class UIModule {
         
         const welcomeHeader = document.getElementById('welcome-header');
         if (welcomeHeader) {
-            const now = new Date();
-            const hour = now.getHours();
-            const greeting = hour < 12 ? 'Good Morning' : hour < 18 ? 'Good Afternoon' : 'Good Evening';
+            const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Nairobi', hour: '2-digit', hourCycle: 'h23' }).format(new Date()));
+            const greeting = hour >= 5 && hour < 12 ? 'Good Morning' : hour >= 12 && hour < 17 ? 'Good Afternoon' : hour >= 17 && hour < 21 ? 'Good Evening' : 'Good Night';
             welcomeHeader.textContent = `${greeting}, ${studentName}!`;
         }
         
@@ -1351,9 +1350,8 @@ class UIModule {
         if (this.headerLastLogin) this.headerLastLogin.textContent = 'Not available';
         const welcomeHeader = document.getElementById('welcome-header');
         if (welcomeHeader) {
-            const now = new Date();
-            const hour = now.getHours();
-            const greeting = hour < 12 ? 'Good Morning' : hour < 18 ? 'Good Afternoon' : 'Good Evening';
+            const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Nairobi', hour: '2-digit', hourCycle: 'h23' }).format(new Date()));
+            const greeting = hour >= 5 && hour < 12 ? 'Good Morning' : hour >= 12 && hour < 17 ? 'Good Afternoon' : hour >= 17 && hour < 21 ? 'Good Evening' : 'Good Night';
             welcomeHeader.textContent = `${greeting}, ${defaultName}!`;
         }
     }
