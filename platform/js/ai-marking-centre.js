@@ -18,9 +18,9 @@
   client=window.sb||window.supabaseClient;
   if(!client){setStatus('Secure database session is not ready. Reload this page after signing in.',true);return;}
   const {data:{user},error:ue}=await client.auth.getUser();
-  if(ue||!user){setStatus('Your lecturer session has expired. Sign in again.',true);return;}
+  if(ue||!user){setStatus('Your examination staff session has expired. Sign in again.',true);return;}
   const {data:p,error:pe}=await client.from('consolidated_user_profiles_table').select('user_id,role,status,login_enabled,institution_id,full_name').eq('user_id',user.id).maybeSingle();
-  if(pe||!p){setStatus('Unable to verify your lecturer profile: '+(pe?.message||'profile not found'),true);return;}
+  if(pe||!p){setStatus('Unable to verify your examination staff profile: '+(pe?.message||'profile not found'),true);return;}
   profile=p;
   await Promise.all([loadCandidates(),loadReviews()]);
  }
@@ -179,15 +179,17 @@
   finally{busy=false;}
  }
  async function openApprovedResult(examId){
-  if(typeof window.switchTab==='function')window.switchTab('results');
-  const status=$('aiMarkingStatus');if(status)status.textContent='Opening the official Results page…';
+  const adminDashboard=!!$('assessmentApprovals')&&!$('results');
+  const target=adminDashboard?'students':'results';
+  if(typeof window.switchTab==='function')window.switchTab(target);
+  const status=$('aiMarkingStatus');if(status)status.textContent='Opening the official results and approval workspace…';
   try{
-   if(typeof window.loadResults==='function')await window.loadResults();
-   const filter=$('resultExamFilter');
-   if(filter&&examId){filter.value=String(examId);if(typeof window.applyLecturerResultFilters==='function')window.applyLecturerResultFilters();}
-   document.getElementById('results')?.scrollIntoView({behavior:'smooth',block:'start'});
-   notify('Official Results page opened. Approved marks are shown in the lecturer results register.','success');
-  }catch(e){console.error('Could not open approved result:',e);notify('Results page could not refresh: '+(e.message||e),'error');}
+   if(!adminDashboard&&typeof window.loadResults==='function')await window.loadResults();
+   const filter=$(adminDashboard?'studentExamFilter':'resultExamFilter');
+   if(filter&&examId){filter.value=String(examId);filter.dispatchEvent(new Event('change',{bubbles:true}));}
+   document.getElementById(target)?.scrollIntoView({behavior:'smooth',block:'start'});
+   notify(adminDashboard?'Official Admin Exams results workspace opened. Continue with academic approval and release.':'Official Results page opened. Approved marks remain subject to result approval and release.','success');
+  }catch(e){console.error('Could not open official result workspace:',e);notify('Results workspace could not refresh: '+(e.message||e),'error');}
  }
  async function decide(id,action,button){
   const card=button.closest('[data-ai-item]');if(!card||busy)return;
