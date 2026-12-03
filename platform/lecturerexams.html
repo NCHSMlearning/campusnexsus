@@ -1098,14 +1098,18 @@
         const safeText = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
         try {
             if (!lecturerInstitutionId) throw new Error('Institution context is missing; refusing to load cross-institution analytics. Please sign in again using your institution code.');
-            let q = sb.from('exams').select('id, exam_name, status, created_by, target_program, institution_id').order('id', { ascending: false });
+            await resolveLecturerOwnerIdentity();
+            if (!lecturerOwnerIds.size) throw new Error('Your lecturer identity could not be verified. Please sign in again so your dashboard only displays your assessments.');
+            let q = sb.from('exams').select('id, exam_name, status, created_by, created_by_actor, lecturer_id, target_program, institution_id').order('id', { ascending: false });
             q = q.eq('institution_id', lecturerInstitutionId);
             if (lecturerProgram) q = q.eq('target_program', lecturerProgram);
             const { data: exams, error: examsError } = await q;
             if (examsError) throw examsError;
 
             if (dashboardRequest !== dashboardLoadSequence) return;
-            const examRows = exams || [];
+            // The lecturer dashboard is personal: include exams created by or explicitly
+            // assigned to this lecturer, not every colleague's exam in the same programme.
+            const examRows = (exams || []).filter(isLecturerOwnExam);
             const examIds = examRows.map(e => e.id).filter(Boolean);
             // Render assessment totals immediately. A separate grades/RLS problem must
             // never leave the whole dashboard looking as if the lecturer has no data.
@@ -1129,6 +1133,7 @@
             if (examIds.length) {
                 const { data, error } = await sb.from('exam_grades')
                     .select('exam_id, student_id, result_status, marks')
+                    .eq('institution_id', lecturerInstitutionId)
                     .eq('question_id', ZERO_QUESTION_ID)
                     .in('exam_id', examIds);
                 if (error) { console.warn('Lecturer grade analytics unavailable:', error); gradesWarning = error.message || 'Grade analytics unavailable'; }
@@ -1154,16 +1159,18 @@
             }
 
             if (dashboardRequest !== dashboardLoadSequence) return;
-            setMetric('statTotalStudents', uniqueStudents.size);
-            setMetric('statPassed', passRows.length);
+            setMetric('statTotalStudents', gradesWarning ? '—' : uniqueStudents.size);
+            setMetric('statPassed', gradesWarning ? '—' : passRows.length);
             setMetric('statLiveStudents', liveCount);
             setMetric('statPublishedExams', published);
             setMetric('statDraftExams', drafts);
-            setMetric('statGradedRecords', grades.length);
-            setMetric('statPassRate', passRate === null ? '—' : passRate.toFixed(1) + '%');
+            setMetric('statGradedRecords', gradesWarning ? '—' : grades.length);
+            setMetric('statPassRate', gradesWarning ? '—' : (passRate === null ? '—' : passRate.toFixed(1) + '%'));
 
             const performance = document.getElementById('lecturerPerformanceSnapshot');
-            if (performance) {
+            if (performance && gradesWarning) {
+                performance.innerHTML = '<p class="analytics-empty">Assessment totals loaded, but result analytics are temporarily unavailable. '+safeText(gradesWarning)+'</p>';
+            } else if (performance) {
                 const rateText = passRate === null ? '—' : passRate.toFixed(1) + '%';
                 const avgText = averageMarks === null ? '—' : averageMarks.toFixed(1);
                 performance.innerHTML =
