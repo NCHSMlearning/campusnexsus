@@ -773,6 +773,7 @@
                 <div style="display:flex;gap:10px;flex-wrap:wrap;">
                     <select id="attendanceExamFilter" style="flex:1;min-width:180px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;"><option value="">All examinations</option></select>
                     <button type="button" class="btn btn-primary" onclick="loadAttendance()" style="padding:9px 16px;"><i class="fas fa-sync"></i> Refresh attendance</button>
+                    <button type="button" class="btn btn-primary" onclick="exportExamAttendanceRegister()" style="padding:9px 16px;background:linear-gradient(135deg,#0A3D62,#065f46);"><i class="fas fa-file-pdf"></i> Export attendance form</button>
                 </div>
             </div>
             <div style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden;">
@@ -2309,6 +2310,61 @@
             tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:25px;color:#b91c1c;">Attendance data could not be loaded. Check institution permissions and try again.</td></tr>';
         }
     }
+
+
+    // Official, institution-branded exam attendance register (Print / Save as PDF).
+    async function exportExamAttendanceRegister() {
+        const win = window.open('', '_blank');
+        if (!win) { alert('Please allow pop-ups to export the attendance form.'); return; }
+        const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        const fmt = v => v ? new Date(v).toLocaleString('en-KE',{timeZone:'Africa/Nairobi',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true}) : '—';
+        win.document.write('<title>Preparing attendance form</title><body style="font:14px Arial;padding:25px">Preparing official attendance form…</body>');
+        try {
+            if (!lecturerAttendance.length) await loadAttendance();
+            const rows = Array.isArray(lecturerAttendance) ? lecturerAttendance : [];
+            if (!rows.length) throw new Error('No attendance records are available for export.');
+            let inst = {};
+            if (lecturerInstitutionId) {
+                const result = await sb.from('institutions').select('name,short_code,school_code,logo_url,physical_address,postal_address').eq('id',lecturerInstitutionId).maybeSingle();
+                if (result.error) console.warn('Institution letterhead lookup:',result.error.message);
+                inst = result.data || {};
+            }
+            const selectedId = document.getElementById('attendanceExamFilter')?.value || '';
+            const chosen = selectedId ? rows.find(r=>String(r.exam?.id)===String(selectedId))?.exam : null;
+            const examName = chosen ? (chosen.exam_name||chosen.title||'Examination') :
+                ([...new Set(rows.map(r=>r.exam?.exam_name||r.exam?.title).filter(Boolean))].join(', ') || 'All examinations');
+            const programs = [...new Set(rows.map(r=>r.student?.program||r.exam?.target_program).filter(Boolean))].join(' / ') || 'All programmes';
+            const logo = inst.logo_url && /^(https:\/\/|\/)/i.test(inst.logo_url)
+                ? '<img class="logo" src="'+esc(inst.logo_url)+'" alt="Institution logo">'
+                : '<div class="logo-fallback">CN</div>';
+            const body = rows.map((r,i)=>{
+                const meta=r.locationMeta||{}, hasGps=meta.latitude!=null&&meta.longitude!=null&&Number.isFinite(Number(meta.latitude))&&Number.isFinite(Number(meta.longitude));
+                const place=hasGps?(meta.location_address||Number(meta.latitude).toFixed(5)+', '+Number(meta.longitude).toFixed(5)):(meta.location_status||'Not recorded');
+                const gps=r.gps?.is_verified?'GPS verified':r.gps?'GPS recorded':r.old?.sign_in_time?'Register entry':r.checkInAt?'Exam start':'Not recorded';
+                return '<tr><td class="c">'+(i+1)+'</td><td><b>'+esc(r.student?.full_name||r.old?.student_name||'Unknown student')+'</b></td><td class="mono">'+esc(r.student?.student_id||r.old?.student_reg_number||'—')+'</td><td>'+esc(fmt(r.checkInAt))+'<small>'+esc(gps)+'</small></td><td>'+esc(fmt(r.startedAt))+'</td><td>'+esc(r.attempt?.submitted_at?fmt(r.endTime):'—')+'</td><td class="c">'+esc(r.duration)+'</td><td>'+esc(place)+'</td><td>'+esc(r.status)+'</td><td class="sig"></td></tr>';
+            }).join('');
+            const generated=new Date().toLocaleString('en-KE',{timeZone:'Africa/Nairobi',dateStyle:'medium',timeStyle:'short'});
+            const submitted=rows.filter(r=>r.status==='Submitted successfully').length;
+            const html='<!doctype html><html><head><meta charset="utf-8"><title>Examination Attendance Register</title><style>'+
+            '@page{size:A4 landscape;margin:11mm}*{box-sizing:border-box}body{font:9px Arial,sans-serif;color:#172b3d;margin:0}.paper{background:#fff}'+
+            '.head{display:grid;grid-template-columns:72px 1fr 145px;gap:13px;align-items:center;border-bottom:4px solid #0A3D62;padding-bottom:10px}.logo{width:66px;height:66px;object-fit:contain}.logo-fallback{width:62px;height:62px;border:2px solid #0A3D62;border-radius:50%;display:grid;place-items:center;color:#0A3D62;font-size:20px;font-weight:bold}.school{font-size:19px;font-weight:800;color:#0A3D62;text-transform:uppercase;margin-bottom:5px}.address{font-size:9px;color:#64748b;line-height:1.5}.doctype{text-align:right;color:#0A3D62;font-weight:bold;text-transform:uppercase;letter-spacing:1px}.doctype small{display:block;color:#64748b;letter-spacing:0;font-weight:normal;margin-top:5px}.title{text-align:center;margin:12px 0}.title h1{font-size:17px;color:#0A3D62;margin:0 0 4px;text-transform:uppercase}.title p{color:#64748b;margin:0}.meta{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:7px;margin:12px 0}.meta div{border:1px solid #cbd5e1;padding:7px;min-height:34px}.meta b{display:block;color:#64748b;font-size:8px;text-transform:uppercase;margin-bottom:3px}.meta span{font-weight:bold}.summary{display:flex;gap:8px;margin:10px 0}.summary span{padding:6px 9px;border:1px solid #dbe4ee;background:#f8fafc}table{width:100%;border-collapse:collapse;table-layout:fixed}thead{display:table-header-group}th{background:#0A3D62;color:#fff;text-align:left;padding:7px 5px;font-size:8px;text-transform:uppercase;border:1px solid #0A3D62}td{border:1px solid #cbd5e1;padding:6px 5px;vertical-align:middle;font-size:8px;overflow-wrap:anywhere}tbody tr:nth-child(even){background:#f8fafc}td small{display:block;color:#64748b;font-size:7px;margin-top:2px}.c{text-align:center}.mono{font-family:monospace}.sig{height:28px}.signatures{display:grid;grid-template-columns:repeat(3,1fr);gap:35px;margin:36px 12px 14px;page-break-inside:avoid}.sign{border-top:1px solid #334155;text-align:center;padding-top:6px;font-weight:bold}.sign small{display:block;color:#64748b;font-weight:normal;margin-top:4px}.foot{border-top:1px solid #cbd5e1;padding-top:7px;margin-top:12px;color:#64748b;display:flex;justify-content:space-between;font-size:8px}tr{page-break-inside:avoid}'+
+            '@media screen{body{background:#e2e8f0;padding:18px}.paper{max-width:1200px;margin:auto;padding:24px;box-shadow:0 5px 28px #0002}.actions{max-width:1200px;margin:0 auto 12px;text-align:right}.actions button{background:#0A3D62;color:#fff;border:0;border-radius:6px;padding:10px 16px;font-weight:bold}}@media print{.actions{display:none}}'+
+            '</style></head><body><div class="actions"><button onclick="window.print()">Print / Save as PDF</button></div><main class="paper">'+
+            '<header class="head">'+logo+'<div><div class="school">'+esc(inst.name||document.documentElement.dataset.institutionName||'Institution Name')+'</div><div class="address">'+esc([inst.physical_address,inst.postal_address].filter(Boolean).join(' · ')||'Official academic examination record')+'</div><div class="address">'+esc(inst.short_code||inst.school_code||document.documentElement.dataset.schoolCode||'')+'</div></div><div class="doctype">Academic Registry<small>Official attendance record</small></div></header>'+
+            '<section class="title"><h1>Examination Attendance Register</h1><p>Candidate sitting, check-in, submission and verification record</p></section>'+
+            '<section class="meta"><div><b>Examination</b><span>'+esc(examName)+'</span></div><div><b>Programme</b><span>'+esc(programs)+'</span></div><div><b>Academic session</b><span>________________</span></div><div><b>Examination date</b><span>________________</span></div></section>'+
+            '<div class="summary"><span><b>Candidates:</b> '+rows.length+'</span><span><b>Submitted:</b> '+submitted+'</span><span><b>Generated:</b> '+esc(generated)+' EAT</span></div>'+
+            '<table><colgroup><col style="width:3%"><col style="width:13%"><col style="width:10%"><col style="width:12%"><col style="width:11%"><col style="width:11%"><col style="width:6%"><col style="width:13%"><col style="width:9%"><col style="width:12%"></colgroup><thead><tr><th>#</th><th>Student name</th><th>Registration no.</th><th>Attendance check-in</th><th>Exam started</th><th>Submitted / time out</th><th>Duration</th><th>Location / GPS</th><th>Status</th><th>Student signature</th></tr></thead><tbody>'+body+'</tbody></table>'+
+            '<section class="signatures"><div class="sign">Class Representative<small>Name, signature & date</small></div><div class="sign">Invigilating Lecturer<small>Name, signature & date</small></div><div class="sign">HOD / Examination Officer<small>Name, signature & date</small></div></section>'+
+            '<footer class="foot"><span>Campus Nexus · Official examination attendance record</span><span>Generated '+esc(generated)+' · Store securely with examination records</span></footer></main></body></html>';
+            win.document.open(); win.document.write(html); win.document.close();
+            if(window.LecturerUI?.showNotification) window.LecturerUI.showNotification('Official attendance form prepared. Choose Print / Save as PDF.','success');
+        } catch(e) {
+            console.error('[Exam attendance export]',e);
+            win.document.open();win.document.write('<title>Export failed</title><body style="font:14px Arial;padding:25px;color:#991b1b">Could not prepare attendance form: '+esc(e.message||e)+'</body>');win.document.close();
+        }
+    }
+    window.exportExamAttendanceRegister = exportExamAttendanceRegister;
 
     // ============================================================
     // LIVE STUDENTS — for all program exams
