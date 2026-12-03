@@ -197,32 +197,37 @@
 
         <div class="sidebar-scroll">
             <div class="menu-section">
-                <div class="menu-label"><i class="fas fa-home"></i> WORKSPACE</div>
+                <div class="menu-label"><i class="fas fa-house"></i> WORKSPACE</div>
                 <ul class="sidebar-menu">
-                    <li><a class="active" data-tab="dashboard" onclick="switchTab('dashboard')"><i class="fas fa-th-large"></i> Overview</a></li>
+                    <li><a class="active" data-tab="dashboard" onclick="switchTab('dashboard')"><i class="fas fa-gauge-high"></i> Dashboard</a></li>
                 </ul>
             </div>
             <div class="menu-section">
                 <div class="menu-label"><i class="fas fa-file-signature"></i> ASSESSMENT MANAGEMENT</div>
                 <ul class="sidebar-menu">
-                    <li><a data-cn-module="examinations" data-tab="myExams" onclick="switchTab('myExams')"><i class="fas fa-file-alt"></i> My Exams</a></li>
-                    <li><a href="#create-exam" data-cn-module="examinations" data-cn-create-exam><i class="fas fa-plus-square"></i> Create Exam</a></li>
-                    <li><a data-cn-module="examinations" data-tab="results" onclick="switchTab('results')"><i class="fas fa-graduation-cap"></i> Marking &amp; Results</a></li>
-                    <li><a data-cn-module="attendance" data-tab="attendance" onclick="switchTab('attendance')"><i class="fas fa-clipboard-check"></i> Attendance <span class="badge-sidebar warning" id="attendanceBadge">0</span></a></li>
+                    <li><a data-cn-module="examinations" data-tab="myExams" onclick="switchTab('myExams')"><i class="fas fa-folder-open"></i> My Exams</a></li>
+                    <li><a href="#create-exam" data-cn-module="examinations" data-cn-create-exam><i class="fas fa-circle-plus"></i> Create Exam</a></li>
                 </ul>
             </div>
             <div class="menu-section">
-                <div class="menu-label"><i class="fas fa-shield-alt"></i> EXAM MONITORING</div>
+                <div class="menu-label"><i class="fas fa-laptop-file"></i> EXAM OPERATIONS</div>
                 <ul class="sidebar-menu">
-                    <li><a data-cn-module="proctoring" data-tab="liveStudents" onclick="switchTab('liveStudents')"><i class="fas fa-eye"></i> Live Students <span class="badge-sidebar success" id="liveBadge">0</span></a></li>
-                    <li><a data-cn-module="proctoring" data-tab="liveCameraFeed" onclick="switchTab('liveCameraFeed')"><i class="fas fa-video"></i> Live Proctoring <span class="badge-sidebar warning" id="lecturerCameraBadge">0</span></a></li>
+                    <li><a data-cn-module="attendance" data-tab="attendance" onclick="switchTab('attendance')"><i class="fas fa-clipboard-check"></i> Exam Attendance <span class="badge-sidebar warning" id="attendanceBadge">0</span></a></li>
+                    <li><a data-cn-module="proctoring" data-tab="liveStudents" onclick="switchTab('liveStudents')"><i class="fas fa-users-viewfinder"></i> Live Exam Monitoring <span class="badge-sidebar success" id="liveBadge">0</span></a></li>
+                    <li><a data-cn-module="proctoring" data-tab="liveCameraFeed" onclick="switchTab('liveCameraFeed')"><i class="fas fa-video"></i> Proctoring &amp; Alerts <span class="badge-sidebar warning" id="lecturerCameraBadge">0</span></a></li>
+                </ul>
+            </div>
+            <div class="menu-section">
+                <div class="menu-label"><i class="fas fa-chart-column"></i> MARKING &amp; RESULTS</div>
+                <ul class="sidebar-menu">
+                    <li><a data-cn-module="examinations" data-tab="results" onclick="switchTab('results')"><i class="fas fa-marker"></i> Marking &amp; Grading</a></li>
                 </ul>
             </div>
             <div class="menu-section">
                 <div class="menu-label"><i class="fas fa-user-cog"></i> ACCOUNT</div>
                 <ul class="sidebar-menu">
                     <li><a data-tab="profile" onclick="switchTab('profile')"><i class="fas fa-user-circle"></i> Profile</a></li>
-                    <li><a data-tab="security" onclick="switchTab('security')"><i class="fas fa-shield-alt"></i> Security</a></li>
+                    <li><a data-tab="security" onclick="switchTab('security')"><i class="fas fa-shield-halved"></i> Security</a></li>
                 </ul>
             </div>
         </div>
