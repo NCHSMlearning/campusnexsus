@@ -72,6 +72,12 @@
           if (Number(meta.versionCode) > Number(installed.versionCode)) {
             control.textContent = '⬆ Update available · v' + meta.version; control.dataset.available = '1';
             control.title = 'Install Campus Nexus ' + meta.version;
+          } else if (Number(meta.versionCode) < Number(installed.versionCode) ||
+                     (Number(meta.versionCode) === Number(installed.versionCode) && String(meta.version) !== String(installed.versionName))) {
+            latest = null; control.dataset.available = '0';
+            control.textContent = '⚠ Release information needs attention';
+            control.title = 'The published update manifest is older than or inconsistent with this installed app. No downgrade will be offered.';
+            if (show) window.alert('The published Campus Nexus release information does not match this installation. Installed: ' + installed.versionName + ' (code ' + installed.versionCode + '); published: ' + meta.version + ' (code ' + meta.versionCode + '). No downgrade will be offered.');
           } else {
             control.textContent = '✓ Check for updates'; control.dataset.available = '0';
             if (show) window.alert('Campus Nexus is up to date (' + installed.versionName + ').');
