@@ -28,44 +28,15 @@
   const host=$('aiMarkingCandidates');if(!host)return;
   host.innerHTML='<div class="ai-empty"><i class="fas fa-spinner fa-spin"></i> Finding submitted written answers…</div>';
   try{
-   let q=client.from('exams').select('id,exam_name,title,created_by,created_by_actor,institution_id').eq('institution_id',profile.institution_id).order('id',{ascending:false}).limit(150);
-   const {data:exams,error}=await q;if(error)throw error;
-   const privileged=['institution_admin','super_admin','superadmin'].includes(String(profile.role).toLowerCase());
-   const mine=(exams||[]).filter(e=>privileged||String(e.created_by||'')===profile.user_id||String(e.created_by_actor||'')===profile.user_id);
-   if(!mine.length){candidates=[];renderCandidates();setStatus('No examinations assigned to this account were found.');return;}
-   const examIds=mine.map(e=>e.id);
-   const [{data:attempts,error:ae},{data:questions,error:qe}]=await Promise.all([
-    client.from('exam_attempts').select('id,exam_id,student_id,status,submitted_at,institution_id').in('exam_id',examIds).in('status',['submitted','SUBMITTED','Submitted']).eq('institution_id',profile.institution_id).order('submitted_at',{ascending:false}).limit(800),
-    client.from('exam_questions').select('id,exam_id,question_number,question_text,question_type,marks,created_by,lecturer_id,institution_id').in('exam_id',examIds).eq('institution_id',profile.institution_id)
-   ]);
-   if(ae)throw ae;if(qe)throw qe;
-   const qs=(questions||[]).filter(q=>written.includes(String(q.question_type||'').toLowerCase())&&(privileged||String(q.created_by||'')===profile.user_id||String(q.lecturer_id||'')===profile.user_id||mine.some(e=>e.id===q.exam_id&&(String(e.created_by||'')===profile.user_id||String(e.created_by_actor||'')===profile.user_id))));
-   if(!attempts?.length||!qs.length){candidates=[];renderCandidates();setStatus('No submitted SAQ/LAQ answers are waiting for AI marking.');return;}
-   const aIds=attempts.map(a=>a.id),qIds=qs.map(q=>q.id),studentIds=[...new Set(attempts.map(a=>String(a.student_id)))];
-   const [{data:answers,error:ansErr},{data:drafts,error:draftErr},{data:students}]=await Promise.all([
-    client.from('exam_answers').select('exam_id,question_id,student_id,selected_answer').in('exam_id',examIds).in('question_id',qIds),
-    client.from('exam_attempt_answer_drafts').select('attempt_id,exam_id,question_id,student_id,answer,institution_id').in('attempt_id',attempts.map(a=>a.id)).in('question_id',qIds).eq('institution_id',profile.institution_id),
-    client.from('consolidated_user_profiles_table').select('user_id,full_name,student_id,admission_number').in('user_id',studentIds)
-   ]);
-   if(ansErr)throw ansErr;if(draftErr)throw draftErr;
-   const examMap=new Map(mine.map(e=>[String(e.id),e])),studentMap=new Map((students||[]).map(s=>[String(s.user_id),s]));
-   const answerMap=new Map((answers||[]).map(a=>[String(a.exam_id)+'|'+a.question_id+'|'+String(a.student_id),a]));
-   const draftMap=new Map((drafts||[]).map(d=>[String(d.attempt_id)+'|'+d.question_id,d]));
-   candidates=[];
-   for(const q of qs){
-    for(const a of attempts.filter(x=>String(x.exam_id)===String(q.exam_id))){
-     const savedAnswer=answerMap.get(String(q.exam_id)+'|'+q.id+'|'+String(a.student_id));
-     const draft=draftMap.get(String(a.id)+'|'+q.id);
-     const answerText=String(savedAnswer?.selected_answer||draft?.answer||'').trim();
-     if(!answerText)continue;
-     const ex=examMap.get(String(q.exam_id)),student=studentMap.get(String(a.student_id))||{};
-     candidates.push({key:a.id+'|'+q.id,exam_id:q.exam_id,attempt_id:a.id,question_id:q.id,student_id:a.student_id,
-      student:student.full_name||student.student_id||student.admission_number||'Student',exam:ex?.exam_name||ex?.title||('Exam '+q.exam_id),
-      question_number:q.question_number,question:q.question_text,type:q.question_type,marks:q.marks,answer:answerText,answer_source:savedAnswer?'exam_answers':'submitted_draft'});
-    }
-   }
+   // Candidate discovery is server-side so legitimate exam ownership can be
+   // checked consistently without exposing answer-draft tables to the browser.
+   const {data,error}=await client.functions.invoke('ai-marking-review',{body:{action:'candidates'}});
+   if(error)throw new Error(error.message||'Could not load submitted answers');
+   if(!data?.success)throw new Error(data?.error||'Could not load submitted answers');
+   candidates=(data.items||[]).map(c=>({...c,key:String(c.attempt_id)+'|'+String(c.question_id)}));
    const alreadyReviewed=new Set(reviews.map(r=>String(r.attempt_id)+'|'+String(r.question_id)));
-   candidates=candidates.filter(c=>!alreadyReviewed.has(String(c.attempt_id)+'|'+String(c.question_id))).slice(0,250);renderCandidates();
+   candidates=candidates.filter(c=>!alreadyReviewed.has(String(c.attempt_id)+'|'+String(c.question_id))).slice(0,250);
+   renderCandidates();
    setStatus(candidates.length+' submitted written answer(s) available for AI-assisted marking.');
   }catch(e){console.error('AI marking candidate load failed',e);host.innerHTML='<div class="ai-empty ai-error">Could not load submitted answers: '+esc(e.message||e)+'</div>';setStatus('Check lecturer access to submitted exam answers.',true);}
  }
