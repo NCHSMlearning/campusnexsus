@@ -57,20 +57,26 @@ const LecturerQuestions = {
      * Get supabase client
      */
     getSupabase: function() {
-        const sb = window.supabase || 
-                   window.supabaseClient || 
-                   window._supabase || 
-                   window.sb;
-        
-        if (sb && typeof sb.from === 'function') {
-            return sb;
-        }
-        
-        if (window.lecturerDB?.supabase) {
-            return window.lecturerDB.supabase;
-        }
-        
-        console.error('❌ No supabase client available');
+        // The Supabase UMD bundle exposes window.supabase as a namespace
+        // (createClient), while this portal's authenticated client is window.sb.
+        // Do not let the namespace shadow the real client.
+        const candidates = [
+            window.sb,
+            window.supabaseClient,
+            window._supabase,
+            window.lecturerDB?.supabase,
+            window.supabase
+        ];
+        const client = candidates.find(candidate =>
+            candidate && typeof candidate.from === 'function' &&
+            candidate.auth && typeof candidate.auth.getSession === 'function'
+        );
+        if (client) return client;
+        console.error('[Lecturer Questions] No initialized Supabase client found.', {
+            hasPortalClient: !!window.sb,
+            hasSupabaseNamespace: !!window.supabase,
+            hasSupabaseClient: !!window.supabaseClient
+        });
         return null;
     },
 
