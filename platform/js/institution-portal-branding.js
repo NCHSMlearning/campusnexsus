@@ -277,6 +277,29 @@
       "body #myExams>.lecturer-exams-section-banner h2 i,body #myExams>div:first-child h2 i{color:"+accent+"!important}"+
       "body #myExams .exam-filter-field input:focus,body #myExams .exam-filter-field select:focus{border-color:"+secondary+"!important;box-shadow:0 0 0 3px color-mix(in srgb,"+secondary+" 16%,transparent)!important}";
 
+
+    /* AI Marking Centre: bind every visual state to the authenticated tenant palette. */
+    style.textContent +=
+      "#aiMarkingCentre{--ai-brand-primary:"+primary+";--ai-brand-secondary:"+secondary+";--ai-brand-accent:"+accent+";--ai-brand-soft:color-mix(in srgb,"+primary+" 7%,white);--ai-brand-border:color-mix(in srgb,"+primary+" 18%,white)}"+
+      "#aiMarkingCentre .ai-hero{background:radial-gradient(circle at 86% 18%,color-mix(in srgb,"+accent+" 42%,transparent),transparent 30%),linear-gradient(118deg,"+primary+" 0%,"+secondary+" 100%)!important;border:1px solid color-mix(in srgb,"+accent+" 48%,transparent)!important}"+
+      "#aiMarkingCentre .ai-mark{background:"+accent+"!important;color:"+primary+"!important;border-color:color-mix(in srgb,"+accent+" 65%,white)!important}"+
+      "#aiMarkingCentre .ai-command-strip,#aiMarkingCentre .ai-filter-bar{background:linear-gradient(110deg,#fff,color-mix(in srgb,"+primary+" 5%,white))!important;border-color:var(--ai-brand-border)!important}"+
+      "#aiMarkingCentre .ai-command-copy span,#aiMarkingCentre .ai-type,#aiMarkingCentre .ai-kpi span i{color:"+secondary+"!important}"+
+      "#aiMarkingCentre .ai-kpi span i{background:color-mix(in srgb,"+secondary+" 12%,white)!important}"+
+      "#aiMarkingCentre .ai-kpi strong,#aiMarkingCentre .ai-toolbar h3,#aiMarkingCentre .ai-command-copy strong{color:"+primary+"!important}"+
+      "#aiMarkingCentre .ai-kpi,#aiMarkingCentre .ai-candidate,#aiMarkingCentre .ai-review-card,#aiMarkingCentre .ai-student-batch,#aiMarkingCentre .ai-review-student{border-color:var(--ai-brand-border)!important}"+
+      "#aiMarkingCentre .ai-primary,#aiMarkingCentre .ai-approve{background:linear-gradient(105deg,"+primary+","+secondary+")!important;border-color:"+primary+"!important;color:#fff!important}"+
+      "#aiMarkingCentre .ai-primary:hover,#aiMarkingCentre .ai-approve:hover{filter:brightness(1.06)}"+
+      "#aiMarkingCentre .ai-state,#aiMarkingCentre .ai-max,#aiMarkingCentre .ai-score,#aiMarkingCentre .ai-batch-state{background:color-mix(in srgb,"+secondary+" 11%,white)!important;color:"+primary+"!important}"+
+      "#aiMarkingCentre .ai-filter-bar select:focus,#aiMarkingCentre .ai-filter-bar input:focus,#aiMarkingCentre .ai-edit-grid input:focus,#aiMarkingCentre .ai-edit-grid textarea:focus{border-color:"+secondary+"!important;box-shadow:0 0 0 3px color-mix(in srgb,"+secondary+" 18%,transparent)!important}"+
+      "#aiMarkingCentre .ai-batch-progress span,#aiMarkingCentre .ai-student-batch .ai-batch-progress span{background:linear-gradient(90deg,"+primary+","+secondary+")!important}"+
+      "#aiMarkingCentre .ai-policy{border-color:color-mix(in srgb,"+secondary+" 30%,white)!important;background:color-mix(in srgb,"+secondary+" 7%,white)!important;color:"+primary+"!important}"+
+      "#aiMarkingCentre .ai-empty i{color:"+secondary+"!important}"+
+      "#aiMarkingCentre .ai-student-avatar{background:linear-gradient(135deg,"+primary+","+secondary+")!important}"+
+      "#aiMarkingCentre .ai-student-finalise{background:color-mix(in srgb,"+primary+" 7%,white)!important;border:1px solid var(--ai-brand-border)!important}"+
+      "#aiMarkingCentre .ai-final-status{background:color-mix(in srgb,"+secondary+" 8%,white)!important;color:"+primary+"!important}"+
+      "#aiMarkingCentre .ai-toolbar{border-color:var(--ai-brand-border)!important}";
+
     if (!style.parentNode) (document.head || document.documentElement).appendChild(style);
 
     document.querySelectorAll(".nchsm-pwa-install,[data-pwa-install],#installBtn,#installButton")
