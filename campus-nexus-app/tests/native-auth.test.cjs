@@ -307,3 +307,14 @@ test('native bridge and Android Keystore accept opaque non-empty Supabase refres
  assert.match(java,/refresh\.isEmpty\(\)/);
  assert.doesNotMatch(java,/refresh\.length\(\)<20/);
 });
+
+
+test('Android updater refuses to call an older or mismatched release manifest up to date',()=>{
+ const home=fs.readFileSync(path.join(root,'www/index.html'),'utf8');
+ const shell=fs.readFileSync(path.join(root,'..','campus-nexus-app-shell.js'),'utf8');
+ assert.match(home,/Number\(latest\.versionCode\)<Number\(installed\.versionCode\)/);
+ assert.match(home,/published update manifest does not match this installed app version/);
+ assert.match(shell,/Number\(meta\.versionCode\) < Number\(installed\.versionCode\)/);
+ assert.match(shell,/published Campus Nexus release information does not match this installation/);
+ assert.match(home,/We will not offer a downgrade/);
+});
