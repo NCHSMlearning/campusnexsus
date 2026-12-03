@@ -33,18 +33,27 @@
    const {data,error}=await client.functions.invoke('ai-marking-review',{body:{action:'candidates'}});
    if(error)throw new Error(error.message||'Could not load submitted answers');
    if(!data?.success)throw new Error(data?.error||'Could not load submitted answers');
-   candidates=(data.items||[]).map(c=>({...c,key:String(c.attempt_id)+'|'+String(c.question_id)}));
-   const alreadyReviewed=new Set(reviews.map(r=>String(r.attempt_id)+'|'+String(r.question_id)));
-   candidates=candidates.filter(c=>!alreadyReviewed.has(String(c.attempt_id)+'|'+String(c.question_id))).slice(0,250);
+   candidates=(data.items||[]).map(c=>{
+    const key=String(c.attempt_id)+'|'+String(c.question_id);
+    const prior=reviews.find(r=>String(r.attempt_id)+'|'+String(r.question_id)===key);
+    return {...c,key,ai_status:prior?.status||c.ai_status||null};
+   }).slice(0,250);
    renderCandidates();
-   setStatus(candidates.length+' submitted written answer(s) available for AI-assisted marking.');
+   setStatus(candidates.length+' submitted written answer(s), including previously marked responses.');
   }catch(e){console.error('AI marking candidate load failed',e);host.innerHTML='<div class="ai-empty ai-error">Could not load submitted answers: '+esc(e.message||e)+'</div>';setStatus('Check lecturer access to submitted exam answers.',true);}
  }
  function renderCandidates(){
   const host=$('aiMarkingCandidates'),count=$('aiCandidateCount');if(!host)return;
   if(count)count.textContent=String(candidates.length);
   if(!candidates.length){host.innerHTML='<div class="ai-empty"><i class="fas fa-inbox"></i><strong>No unmarked written answers found</strong><span>Submitted SAQ/LAQ responses assigned to your account will appear here.</span></div>';return;}
-  host.innerHTML=candidates.map(c=>'<article class="ai-candidate"><div class="ai-card-top"><div><span class="ai-type">'+esc(String(c.type).toUpperCase())+'</span><h4>'+esc(c.exam)+'</h4><p>'+esc(c.student)+' · Question '+esc(c.question_number||'—')+'</p></div><span class="ai-max">'+esc(c.marks)+' marks</span></div><p class="ai-question">'+esc(c.question)+'</p><div class="ai-answer">'+esc(c.answer)+'</div><button class="ai-primary" type="button" data-ai-generate="'+esc(c.key)+'"><i class="fas fa-wand-magic-sparkles"></i> Generate AI suggestion</button></article>').join('');
+  host.innerHTML=candidates.map(c=>{
+   const aiState=String(c.ai_status||'').toLowerCase();
+   const isDone=c.officially_marked||['approved','rejected'].includes(aiState);
+   const stateLabel=c.officially_marked?'Officially marked':aiState==='approved'?'AI reviewed · Lecturer approved':aiState==='rejected'?'AI suggestion rejected':aiState?'AI suggestion · '+aiState.replace(/_/g,' '):'Awaiting marking';
+   const markLabel=c.officially_marked?' · '+esc(c.official_marks??'')+' marks':aiState==='approved'?' · '+esc(c.ai_approved_marks??'')+' marks':'';
+   const action=isDone?'<span class="ai-final-status">'+stateLabel+markLabel+'</span>':aiState?'<span class="ai-final-status">'+stateLabel+'</span>':'<button class="ai-primary" type="button" data-ai-generate="'+esc(c.key)+'"><i class="fas fa-wand-magic-sparkles"></i> Generate AI suggestion</button>';
+   return '<article class="ai-candidate"><div class="ai-card-top"><div><span class="ai-type">'+esc(String(c.type).toUpperCase())+'</span><h4>'+esc(c.exam)+'</h4><p>'+esc(c.student)+' · Question '+esc(c.question_number||'—')+'</p></div><span class="ai-max">'+esc(c.marks)+' marks</span></div><p class="ai-question">'+esc(c.question)+'</p><div class="ai-answer">'+esc(c.answer)+'</div><div class="ai-candidate-status">'+stateLabel+'</div>'+action+'</article>';
+  }).join('');
  }
  async function generate(key,button){
   const c=candidates.find(x=>x.key===key);if(!c||busy)return;
@@ -66,8 +75,10 @@
    const {data,error}=await client.functions.invoke('ai-marking-review',{body:{action:'list'}});
    if(error)throw error;if(!data?.success)throw new Error(data?.error||'Could not load reviews');
    reviews=data.items||[];
-   const reviewedKeys=new Set(reviews.map(r=>String(r.attempt_id)+'|'+String(r.question_id)));
-   candidates=candidates.filter(c=>!reviewedKeys.has(String(c.attempt_id)+'|'+String(c.question_id)));renderCandidates();renderReviews();
+   candidates=candidates.map(c=>{
+    const prior=reviews.find(r=>String(r.attempt_id)+'|'+String(r.question_id)===String(c.key));
+    return prior?{...c,ai_status:prior.status,ai_suggested_marks:prior.suggested_marks,ai_approved_marks:prior.approved_marks}:c;
+   });renderCandidates();renderReviews();
    const pending=reviews.filter(x=>!['approved','rejected'].includes(x.status)).length;
    const el=$('aiReviewCount');if(el)el.textContent=String(pending);
   }catch(e){console.error(e);host.innerHTML='<div class="ai-empty ai-error">Review queue unavailable: '+esc(e.message||e)+'</div>';}
