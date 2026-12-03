@@ -331,7 +331,7 @@
  <div class="ai-policy"><i class="fas fa-shield-halved"></i><div><strong>Lecturer-controlled marking.</strong> AI suggestions are not official results. Review and edit each mark before approval. Clinical safety flags require careful human review. Approval saves the official grade but does not release results to students.</div></div>
  <div class="ai-toolbar"><div><h3>Submitted answers awaiting marking</h3><p><strong id="aiCandidateCount">0</strong> eligible written responses found</p></div><button type="button" class="ai-refresh" id="aiMarkingRefreshCandidates"><i class="fas fa-rotate"></i> Refresh submissions</button></div>
  <div id="aiMarkingCandidates" class="ai-grid ai-section"><div class="ai-empty"><i class="fas fa-spinner fa-spin"></i> Loading submitted written answers…</div></div>
- <div class="ai-toolbar"><div><h3>AI suggestions · Lecturer review queue</h3><p>Review criteria, flags, feedback and suggested marks before saving</p></div><button type="button" class="ai-refresh" id="aiMarkingRefreshReviews"><i class="fas fa-rotate"></i> Refresh review queue</button></div>
+ <div class="ai-toolbar"><div><h3>AI suggestions · Lecturer review queue</h3><p>Review criteria, flags, feedback and suggested marks before saving</p></div><button type="button" class="ai-refresh" id="aiMarkingRefreshReviews"><i class="fas fa-rotate"></i> Refresh review queue</button><button type="button" class="ai-refresh" data-ai-open-results><i class="fas fa-chart-line"></i> Open Results page</button></div>
  <p id="aiMarkingStatus" class="ai-statusline" role="status">Connecting to your secure lecturer session…</p>
  <div id="aiMarkingReviews" class="ai-grid"><div class="ai-empty"><i class="fas fa-spinner fa-spin"></i> Loading saved AI suggestions…</div></div>
  <div style="display:flex;justify-content:flex-end;margin-top:15px"><button type="button" class="ai-refresh" id="aiMarkingRefresh"><i class="fas fa-arrows-rotate"></i> Refresh all</button></div>
@@ -3874,7 +3874,7 @@ document.addEventListener('DOMContentLoaded',function(){
  update();setInterval(update,60000);
 })();
 </script>
-<script src="/platform/js/ai-marking-centre.js?v=20261204-gemini-review-v1" defer></script>
+<script src="/platform/js/ai-marking-centre.js?v=20261204-results-link-v2" defer></script>
 <script src="/platform/js/lecturer-questions.js?v=20261203-question-bank-v2"></script>
 </body>
 </html>
