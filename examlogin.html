@@ -430,8 +430,9 @@ body{font-family:Inter,Manrope,Arial,sans-serif!important;overflow-x:hidden}
 (function(){
  const greeting=document.getElementById('examGreeting');
  if(greeting){
-  const hour=new Date().getHours();
-  greeting.textContent=hour<12?'GOOD MORNING · WELCOME TO CAMPUS NEXUS':hour<17?'GOOD AFTERNOON · WELCOME TO CAMPUS NEXUS':'GOOD EVENING · WELCOME TO CAMPUS NEXUS';
+  const hour=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Nairobi',hour:'2-digit',hourCycle:'h23'}).format(new Date()));
+  const part=hour>=5&&hour<12?'GOOD MORNING':hour>=12&&hour<17?'GOOD AFTERNOON':hour>=17&&hour<21?'GOOD EVENING':'GOOD NIGHT';
+  greeting.textContent=part+' · WELCOME TO CAMPUS NEXUS';
  }
  const first=document.getElementById('institutionStep'),second=document.getElementById('accountStep');
  const codeField=document.getElementById('schoolCodeField'),panel=document.getElementById('loginCredentialsPanel');
