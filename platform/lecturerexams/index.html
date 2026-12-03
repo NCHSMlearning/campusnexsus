@@ -960,6 +960,7 @@
     let lecturerCameraExam = null;
     let lecturerCameraRefreshTimer = null;
     const lecturerOwnerIds = new Set();
+    let lecturerCanonicalUserId = null;
 // Keep the canonical .html route. Rewriting this page to an extensionless URL
 // can trigger hosting fallback responses and break stable dashboard navigation.
     // ============================================================
@@ -1072,17 +1073,31 @@
             if (!lecturerInstitutionId) throw new Error('Institution context is missing; refusing to load cross-institution analytics. Please sign in again using your institution code.');
             await resolveLecturerOwnerIdentity();
             if (!lecturerOwnerIds.size) throw new Error('Your lecturer identity could not be verified. Please sign in again so your dashboard only displays your assessments.');
-            let q = sb.from('exams').select('id, exam_name, status, created_by, created_by_actor, target_program, institution_id').order('id', { ascending: false });
+            let q = sb.from('exams').select('id, exam_name, status, created_by, created_by_actor, target_program, program_type, course_code, course_name, block, institution_id').order('id', { ascending: false });
             q = q.eq('institution_id', lecturerInstitutionId);
-            if (lecturerProgram) q = q.eq('target_program', lecturerProgram);
             const { data: exams, error: examsError } = await q;
             if (examsError) throw examsError;
             if (dashboardRequest !== dashboardLoadSequence) return;
 
-            // The lecturer dashboard is personal: include exams created by or explicitly
-            // assigned to this lecturer, not every colleague's exam in the same programme.
-            const examRows = (exams || []).filter(isLecturerOwnExam);
-            const examIds = examRows.map(e => e.id).filter(Boolean);
+            // Personal scope includes lecturer-created and subject-assigned exams.
+            let subjectAssignments=[];
+            try {
+                const {data,error}=await sb.from('lecturer_subject_assignments')
+                    .select('lecturer_id,program,block,subject_name,subject_code,institution_id')
+                    .eq('institution_id',lecturerInstitutionId).in('lecturer_id',[...lecturerOwnerIds]);
+                if(error)console.warn('Lecturer subject assignments unavailable:',error.message);
+                else subjectAssignments=data||[];
+            } catch(e){console.warn('Lecturer subject assignment lookup skipped:',e)}
+            const norm=v=>String(v||'').trim().toLowerCase().replace(/[^a-z0-9]/g,'');
+            const assignedExam=exam=>subjectAssignments.some(a=>{
+                const code=norm(exam.course_code),name=norm(exam.course_name||exam.exam_name);
+                const ac=norm(a.subject_code),an=norm(a.subject_name);
+                const programOk=!a.program||!exam.target_program||norm(a.program)===norm(exam.target_program)||norm(a.program)===norm(exam.program_type);
+                const blockOk=!a.block||!exam.block||norm(a.block)===norm(exam.block);
+                return programOk&&blockOk&&Boolean((ac&&(code===ac||name===ac))||(an&&(name===an||code===an)));
+            });
+            const examRows=(exams||[]).filter(exam=>isLecturerOwnExam(exam)||assignedExam(exam));
+            const examIds=examRows.map(e=>e.id).filter(Boolean);
             // Render assessment totals immediately. A separate grades/RLS problem must
             // never leave the whole dashboard looking as if the lecturer has no data.
             const normalizedStatus = e => String(e.status || 'draft').trim().toLowerCase();
@@ -1207,7 +1222,7 @@
         }
     }
 
-    async function loadLecturerProfile(){const s=lecturerSessionData||{};const put=(id,v,f='—')=>{const e=document.getElementById(id);if(e)e.textContent=v==null||String(v).trim()===''?f:String(v)};const name=s.full_name||s.name||'Lecturer',email=s.email||'';put('profileName',name);put('profileEmail',email);put('lxProfileFullName',name);put('lxProfileEmail',email);put('lxProfileProgram',s.program||s.department||lecturerProgram,'Programme not set');put('lxProfileDepartment',s.program||s.department||lecturerProgram);put('lxProfileStaffId',s.staff_id||s.staff_number,'Staff ID not set');put('lxProfileStaffNumber',s.staff_id||s.staff_number);put('profileAvatar',(name.trim()[0]||'L').toUpperCase());try{let q=sb.from('consolidated_user_profiles_table').select('full_name,email,phone,staff_id,department,program,profile_photo_url,qualifications,specialization,employment_date,institution_id');if(s.user_id||s.id)q=q.eq('user_id',s.user_id||s.id);else if(email)q=q.eq('email',email);else return;if(lecturerInstitutionId)q=q.eq('institution_id',lecturerInstitutionId);const {data,error}=await q.maybeSingle();if(error)throw error;const p=data||{},n=p.full_name||name;put('profileName',n);put('lxProfileFullName',n);put('profileEmail',p.email||email);put('lxProfileEmail',p.email||email);put('lxProfilePhone',p.phone);put('lxProfileStaffId',p.staff_id||s.staff_id,'Staff ID not set');put('lxProfileStaffNumber',p.staff_id||s.staff_id);put('lxProfileProgram',p.program||p.department||lecturerProgram,'Programme not set');put('lxProfileDepartment',p.program||p.department||lecturerProgram);put('lxProfileQualifications',p.qualifications,'Not provided');put('lxProfileSpecialization',p.specialization,'Not provided');put('lxProfileEmploymentDate',p.employment_date?new Date(p.employment_date).toLocaleDateString():'Not provided');if(p.profile_photo_url){const box=document.getElementById('lxProfilePhoto');if(box){const img=document.createElement('img');img.src=p.profile_photo_url;img.alt='Lecturer profile photo';box.replaceChildren(img)}}}catch(e){console.warn('Lecturer profile details unavailable:',e.message||e)}}
+    async function loadLecturerProfile(){const s=lecturerSessionData||{};const put=(id,v,f='—')=>{const e=document.getElementById(id);if(e)e.textContent=v==null||String(v).trim()===''?f:String(v)};const name=s.full_name||s.name||'Lecturer',email=s.email||'';put('profileName',name);put('profileEmail',email);put('lxProfileFullName',name);put('lxProfileEmail',email);put('lxProfileProgram',s.program||s.department||lecturerProgram,'Programme not set');put('lxProfileDepartment',s.program||s.department||lecturerProgram);put('lxProfileStaffId',s.staff_id||s.staff_number,'Staff ID not set');put('lxProfileStaffNumber',s.staff_id||s.staff_number);put('profileAvatar',(name.trim()[0]||'L').toUpperCase());try{let q=sb.from('consolidated_user_profiles_table').select('full_name,email,phone,staff_id,department,program,profile_photo_url,qualifications,specialization,employment_date,institution_id');if(lecturerCanonicalUserId||s.user_id||s.auth_user_id)q=q.eq('user_id',lecturerCanonicalUserId||s.user_id||s.auth_user_id);else if(email)q=q.eq('email',email);else return;if(lecturerInstitutionId)q=q.eq('institution_id',lecturerInstitutionId);const {data,error}=await q.maybeSingle();if(error)throw error;const p=data||{},n=p.full_name||name;put('profileName',n);put('lxProfileFullName',n);put('profileEmail',p.email||email);put('lxProfileEmail',p.email||email);put('lxProfilePhone',p.phone);put('lxProfileStaffId',p.staff_id||s.staff_id,'Staff ID not set');put('lxProfileStaffNumber',p.staff_id||s.staff_id);put('lxProfileProgram',p.program||p.department||lecturerProgram,'Programme not set');put('lxProfileDepartment',p.program||p.department||lecturerProgram);put('lxProfileQualifications',p.qualifications,'Not provided');put('lxProfileSpecialization',p.specialization,'Not provided');put('lxProfileEmploymentDate',p.employment_date?new Date(p.employment_date).toLocaleDateString():'Not provided');if(p.profile_photo_url){const box=document.getElementById('lxProfilePhoto');if(box){const img=document.createElement('img');img.src=p.profile_photo_url;img.alt='Lecturer profile photo';box.replaceChildren(img)}}}catch(e){console.warn('Lecturer profile details unavailable:',e.message||e)}}
 
     // ============================================================
     // EXAMS — all exams in the lecturer's program
@@ -1252,27 +1267,32 @@
 
     async function resolveLecturerOwnerIdentity() {
         const session = lecturerSessionData || {};
-        [session.user_id, session.id, session.staff_id, session.auth_user_id, session.profile_id]
-            .filter(Boolean).forEach(v => lecturerOwnerIds.add(String(v).trim().toLowerCase()));
-
-        // Older lecturer sessions can contain staff_id while exams.created_by stores profile user_id.
+        [session.user_id,session.id,session.staff_id,session.auth_user_id,session.profile_id].filter(Boolean)
+            .forEach(v=>lecturerOwnerIds.add(String(v).trim().toLowerCase()));
+        const addIdentity = row => {
+            if(!row)return;
+            [row.id,row.user_id,row.staff_id,row.email].filter(Boolean).forEach(v=>lecturerOwnerIds.add(String(v).trim().toLowerCase()));
+            if(row.user_id)lecturerCanonicalUserId=row.user_id;
+        };
         try {
-            let query = sb.from('consolidated_user_profiles_table').select('user_id, staff_id, email');
-            if (session.email) query = query.eq('email', session.email);
-            else if (session.staff_id) query = query.eq('staff_id', session.staff_id);
-            else return;
-            const { data, error } = await query.limit(1);
-            if (error) {
-                console.warn('Lecturer identity lookup warning:', error.message);
-                return;
-            }
-            (data || []).forEach(profile => {
-                [profile.user_id, profile.staff_id, profile.email].filter(Boolean)
-                    .forEach(v => lecturerOwnerIds.add(String(v).trim().toLowerCase()));
-            });
-        } catch (error) {
-            console.warn('Lecturer identity resolution skipped:', error);
-        }
+            let q=sb.from('lecturers').select('id,user_id,staff_id,email,full_name,institution_id').eq('institution_id',lecturerInstitutionId);
+            if(session.user_id||session.auth_user_id||session.profile_id)q=q.eq('user_id',session.user_id||session.auth_user_id||session.profile_id);
+            else if(session.id&&/^[0-9a-f-]{36}$/i.test(String(session.id)))q=q.eq('id',session.id);
+            else if(session.email)q=q.eq('email',session.email);
+            else if(session.staff_id)q=q.eq('staff_id',session.staff_id);
+            const {data,error}=await q.limit(5);
+            if(error)console.warn('Lecturer directory lookup warning:',error.message);else(data||[]).forEach(addIdentity);
+        } catch(e){console.warn('Lecturer directory lookup skipped:',e)}
+        try {
+            let q=sb.from('consolidated_user_profiles_table').select('user_id,staff_id,email').eq('institution_id',lecturerInstitutionId);
+            if(lecturerCanonicalUserId)q=q.eq('user_id',lecturerCanonicalUserId);
+            else if(session.user_id||session.auth_user_id)q=q.eq('user_id',session.user_id||session.auth_user_id);
+            else if(session.email)q=q.eq('email',session.email);
+            else if(session.staff_id)q=q.eq('staff_id',session.staff_id);
+            const {data,error}=await q.limit(5);
+            if(error)console.warn('Lecturer profile identity lookup warning:',error.message);else(data||[]).forEach(addIdentity);
+        } catch(e){console.warn('Lecturer identity resolution skipped:',e)}
+        lecturerCanonicalUserId=lecturerCanonicalUserId||session.user_id||session.auth_user_id||null;
     }
 
     function populateExamFacetFilters() {
