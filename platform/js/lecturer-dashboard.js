@@ -1499,9 +1499,9 @@ const LecturerDashboard = {
 
         // Dynamic lecturer greeting used by the reference dashboard.
         const now = new Date();
-        const hour = now.getHours();
+        const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Nairobi', hour: '2-digit', hourCycle: 'h23' }).format(now));
         let greeting = 'Good Morning';
-        let greetingEmoji = '🌅';
+        let greetingEmoji = '☀️';
         if (hour >= 12 && hour < 17) { greeting = 'Good Afternoon'; greetingEmoji = '☀️'; }
         else if (hour >= 17 && hour < 21) { greeting = 'Good Evening'; greetingEmoji = '🌆'; }
         else if (hour >= 21 || hour < 5) { greeting = 'Good Night'; greetingEmoji = '🌙'; }
