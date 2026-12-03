@@ -246,14 +246,14 @@
             </div>
 
             <div class="stats-grid lecturer-analytics-stats" id="dashboardStats">
-                <div class="stat-card"><div class="icon blue"><i class="fas fa-file-alt"></i></div><div><div class="number" id="statTotalExams">0</div><div class="label">Total Assessments</div><small>Across your programme</small></div></div>
-                <div class="stat-card"><div class="icon green"><i class="fas fa-user-graduate"></i></div><div><div class="number" id="statTotalStudents">0</div><div class="label">Students Assessed</div><small>Unique students</small></div></div>
-                <div class="stat-card"><div class="icon purple"><i class="fas fa-check-circle"></i></div><div><div class="number" id="statPassed">0</div><div class="label">Students Passed</div><small>Recorded pass results</small></div></div>
-                <div class="stat-card"><div class="icon yellow"><i class="fas fa-eye"></i></div><div><div class="number" id="statLiveStudents">0</div><div class="label">Live Candidates</div><small>Started in last 5 minutes</small></div></div>
-                <div class="stat-card"><div class="icon teal"><i class="fas fa-cloud-upload-alt"></i></div><div><div class="number" id="statPublishedExams">0</div><div class="label">Published</div><small>Available assessments</small></div></div>
-                <div class="stat-card"><div class="icon orange"><i class="fas fa-file-pen"></i></div><div><div class="number" id="statDraftExams">0</div><div class="label">Drafts</div><small>Not yet published</small></div></div>
-                <div class="stat-card"><div class="icon indigo"><i class="fas fa-list-check"></i></div><div><div class="number" id="statGradedRecords">0</div><div class="label">Graded Records</div><small>Final result records</small></div></div>
-                <div class="stat-card"><div class="icon rose"><i class="fas fa-chart-line"></i></div><div><div class="number" id="statPassRate">—</div><div class="label">Pass Rate</div><small>Of recorded outcomes</small></div></div>
+                <div class="stat-card"><div class="icon blue"><i class="fas fa-file-alt"></i></div><div><div class="number" id="statTotalExams">0</div><div class="label">My Assessments</div><small>Created for your programme</small></div></div>
+                <div class="stat-card"><div class="icon green"><i class="fas fa-user-graduate"></i></div><div><div class="number" id="statTotalStudents">0</div><div class="label">Students Reached</div><small>Unique students with recorded results</small></div></div>
+                <div class="stat-card"><div class="icon purple"><i class="fas fa-check-circle"></i></div><div><div class="number" id="statPassed">0</div><div class="label">Successful Outcomes</div><small>Students with a recorded pass</small></div></div>
+                <div class="stat-card"><div class="icon yellow"><i class="fas fa-eye"></i></div><div><div class="number" id="statLiveStudents">0</div><div class="label">Examining Now</div><small>Started within the last 5 minutes</small></div></div>
+                <div class="stat-card"><div class="icon teal"><i class="fas fa-cloud-upload-alt"></i></div><div><div class="number" id="statPublishedExams">0</div><div class="label">Published Exams</div><small>Visible to eligible students</small></div></div>
+                <div class="stat-card"><div class="icon orange"><i class="fas fa-file-pen"></i></div><div><div class="number" id="statDraftExams">0</div><div class="label">Draft Exams</div><small>Still being prepared</small></div></div>
+                <div class="stat-card"><div class="icon indigo"><i class="fas fa-list-check"></i></div><div><div class="number" id="statGradedRecords">0</div><div class="label">Marked Scripts</div><small>Recorded final marks</small></div></div>
+                <div class="stat-card"><div class="icon rose"><i class="fas fa-chart-line"></i></div><div><div class="number" id="statPassRate">—</div><div class="label">Pass Percentage</div><small>Of decided outcomes</small></div></div>
             </div>
             <div class="lecturer-analytics-panels" id="lecturerAnalyticsPanels">
                 <section class="lecturer-analytics-panel">
@@ -974,6 +974,7 @@
     let lecturerResults = [];
     let lecturerAttendance = [];
     let attendanceLoadSequence = 0;
+    let dashboardLoadSequence = 0;
     let attendanceLoadedFilter = null;
     let attendanceLoadPromise = Promise.resolve();
     let liveStudentsData = [];
@@ -1019,7 +1020,7 @@
             lecturerProgram = data.program || data.department || data.course || null;
             lecturerInstitutionId = data.institution_id || null;
 
-            document.querySelectorAll('#adminName, #lecturerName, #profileName').forEach(el => { if (el) el.textContent = name; });
+            document.querySelectorAll('#adminName, #lecturerName, #profileName, #lecturerOverviewGreeting').forEach(el => { if (el) el.textContent = name; });
             document.querySelectorAll('#adminEmail, #profileEmail').forEach(el => { if (el) el.textContent = email; });
             document.querySelectorAll('#adminInitial, #lecturerAvatar, #profileAvatar').forEach(el => { if (el) el.textContent = initial; });
 
@@ -1089,6 +1090,7 @@
     // DASHBOARD — shows program-wide stats
     // ============================================================
     async function loadDashboard() {
+        const dashboardRequest = ++dashboardLoadSequence;
         const setMetric = (id, value) => {
             const node = document.getElementById(id);
             if (node) node.textContent = value;
@@ -1102,24 +1104,37 @@
             const { data: exams, error: examsError } = await q;
             if (examsError) throw examsError;
 
-            if (requestSequence !== attendanceLoadSequence) return;
+            if (dashboardRequest !== dashboardLoadSequence) return;
             const examRows = exams || [];
             const examIds = examRows.map(e => e.id).filter(Boolean);
-            let grades = [];
-            if (examIds.length) {
-                const { data, error } = await sb.from('exam_grades')
-                    .select('exam_id, student_id, result_status, marks')
-                    .eq('question_id', ZERO_QUESTION_ID)
-                    .in('exam_id', examIds);
-                if (error) throw error;
-                grades = data || [];
-            }
-
+            // Render assessment totals immediately. A separate grades/RLS problem must
+            // never leave the whole dashboard looking as if the lecturer has no data.
             const normalizedStatus = e => String(e.status || 'draft').trim().toLowerCase();
             const published = examRows.filter(e => ['published','active','released'].includes(normalizedStatus(e))).length;
             const drafts = examRows.filter(e => ['draft','unpublished'].includes(normalizedStatus(e))).length;
             const pending = examRows.filter(e => ['pending','pending_approval','submitted','under_review'].includes(normalizedStatus(e))).length;
             const archived = examRows.filter(e => ['archived','closed','completed'].includes(normalizedStatus(e))).length;
+            setMetric('statTotalExams', examRows.length);
+            const pipeline = document.getElementById('lecturerAssessmentPipeline');
+            if (pipeline) {
+                const total = examRows.length || 1;
+                const items = [['Published',published,'#0d9488'],['Drafts',drafts,'#f59e0b'],['Pending review',pending,'#64748b'],['Archived / completed',archived,'#64748b']];
+                pipeline.innerHTML = items.map(([label,count,color]) => {
+                    const width = examRows.length ? Math.round(count / total * 100) : 0;
+                    return '<div class="analytics-pipeline-row"><div class="analytics-pipeline-meta"><span>'+label+'</span><strong>'+count+'</strong></div><div class="analytics-track"><span style="width:'+width+'%;background:'+color+'"></span></div></div>';
+                }).join('') + '<div class="analytics-total-line"><span>Total assessments</span><strong>'+examRows.length+'</strong></div>';
+            }
+            let grades = [];
+            let gradesWarning = '';
+            if (examIds.length) {
+                const { data, error } = await sb.from('exam_grades')
+                    .select('exam_id, student_id, result_status, marks')
+                    .eq('question_id', ZERO_QUESTION_ID)
+                    .in('exam_id', examIds);
+                if (error) { console.warn('Lecturer grade analytics unavailable:', error); gradesWarning = error.message || 'Grade analytics unavailable'; }
+                else grades = data || [];
+            }
+
             const uniqueStudents = new Set(grades.map(g => g.student_id).filter(Boolean));
             const passRows = grades.filter(g => String(g.result_status || '').toUpperCase() === 'PASS');
             const failRows = grades.filter(g => String(g.result_status || '').toUpperCase() === 'FAIL');
@@ -1138,7 +1153,7 @@
                 liveCount = new Set((liveLogs || []).map(l => l.student_id).filter(Boolean)).size;
             }
 
-            setMetric('statTotalExams', examRows.length);
+            if (dashboardRequest !== dashboardLoadSequence) return;
             setMetric('statTotalStudents', uniqueStudents.size);
             setMetric('statPassed', passRows.length);
             setMetric('statLiveStudents', liveCount);
@@ -1146,21 +1161,6 @@
             setMetric('statDraftExams', drafts);
             setMetric('statGradedRecords', grades.length);
             setMetric('statPassRate', passRate === null ? '—' : passRate.toFixed(1) + '%');
-
-            const pipeline = document.getElementById('lecturerAssessmentPipeline');
-            if (pipeline) {
-                const total = examRows.length || 1;
-                const items = [
-                    ['Published',published,'#0d9488'],
-                    ['Drafts',drafts,'#f59e0b'],
-                    ['Pending review',pending,'#64748b'],
-                    ['Archived / completed',archived,'#64748b']
-                ];
-                pipeline.innerHTML = items.map(([label,count,color]) => {
-                    const width = examRows.length ? Math.round(count / total * 100) : 0;
-                    return '<div class="analytics-pipeline-row"><div class="analytics-pipeline-meta"><span>'+label+'</span><strong>'+count+'</strong></div><div class="analytics-track"><span style="width:'+width+'%;background:'+color+'"></span></div></div>';
-                }).join('') + '<div class="analytics-total-line"><span>Total assessments</span><strong>'+examRows.length+'</strong></div>';
-            }
 
             const performance = document.getElementById('lecturerPerformanceSnapshot');
             if (performance) {
@@ -1180,7 +1180,7 @@
         } catch (e) {
             console.error('Lecturer dashboard analytics error:', e);
             const pipeline = document.getElementById('lecturerAssessmentPipeline');
-            if (pipeline) pipeline.innerHTML = '<p class="analytics-empty">Unable to load assessment analytics. Please refresh or check your institution access.</p>';
+            if (pipeline) pipeline.innerHTML = '<p class="analytics-empty">Unable to load assessment analytics: '+String(e.message||e).replace(/[&<>]/g,'')+'. Please check your institution access.</p>';
             const performance = document.getElementById('lecturerPerformanceSnapshot');
             if (performance) performance.innerHTML = '<p class="analytics-empty">Performance analytics are temporarily unavailable.</p>';
         }
