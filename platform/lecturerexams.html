@@ -973,6 +973,9 @@
     let lecturerExams = [];
     let lecturerResults = [];
     let lecturerAttendance = [];
+    let attendanceLoadSequence = 0;
+    let attendanceLoadedFilter = null;
+    let attendanceLoadPromise = Promise.resolve();
     let liveStudentsData = [];
     let currentTab = 'dashboard';
     let currentPage = { results: 1 };
@@ -1099,6 +1102,7 @@
             const { data: exams, error: examsError } = await q;
             if (examsError) throw examsError;
 
+            if (requestSequence !== attendanceLoadSequence) return;
             const examRows = exams || [];
             const examIds = examRows.map(e => e.id).filter(Boolean);
             let grades = [];
@@ -2120,10 +2124,12 @@
         const loading = document.getElementById('attendanceLoading');
         const tbody = document.getElementById('attendanceBody');
         const examFilter = document.getElementById('attendanceExamFilter')?.value || '';
+        const requestSequence = ++attendanceLoadSequence;
         if (!loading || !tbody) return;
         loading.style.display = 'block';
-        loading.textContent = 'Loading examination attendance and sitting times…';
-        try {
+        loading.textContent = examFilter ? 'Loading selected examination attendance…' : 'Loading all examination attendance…';
+        tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:24px;color:#64748b;"><i class="fas fa-spinner fa-spin"></i> Updating attendance register…</td></tr>';
+        const run = async () => { try {
             await resolveLecturerOwnerIdentity();
             if (!lecturerInstitutionId) throw new Error('Institution context is missing. Please sign in again.');
             let examQuery = sb.from('exams')
@@ -2138,7 +2144,9 @@
             const examRows = exams || [];
             const examIds = examRows.map(e => Number(e.id)).filter(Number.isFinite);
             if (!examIds.length) {
+                if (requestSequence !== attendanceLoadSequence) return;
                 lecturerAttendance = [];
+                attendanceLoadedFilter = examFilter;
                 tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:30px;color:#94A3B8;">No examinations found for this filter.</td></tr>';
                 loading.style.display = 'none';
                 const badge = document.getElementById('attendanceBadge'); if (badge) badge.textContent = '0';
@@ -2161,6 +2169,7 @@
                         .neq('role', 'lecturer')
                     : Promise.resolve({ data: [], error: null })
             ]);
+            if (requestSequence !== attendanceLoadSequence) return;
             if (attemptResult.error) throw attemptResult.error;
             if (legacyResult.error) console.warn('Legacy exam attendance could not be loaded:', legacyResult.error.message);
             if (geoResult.error) console.warn('GPS attendance register could not be loaded:', geoResult.error.message);
@@ -2272,7 +2281,9 @@
                 });
             });
             rows.sort((a,b) => new Date(b.sortTime || 0) - new Date(a.sortTime || 0));
+            if (requestSequence !== attendanceLoadSequence) return;
             lecturerAttendance = rows;
+            attendanceLoadedFilter = examFilter;
             const fmt = value => value ? new Date(value).toLocaleString('en-KE', {timeZone:'Africa/Nairobi', day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:true}) : '—';
             const safe = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
             tbody.innerHTML = rows.slice(0, 300).map((r,i) => {
@@ -2305,10 +2316,15 @@
             const attendanceBadge = document.getElementById('attendanceBadge');
             if (attendanceBadge) attendanceBadge.textContent = String(rows.length);
         } catch (e) {
+            if (requestSequence !== attendanceLoadSequence) return;
             console.error('Exam attendance register failed:', e);
             loading.textContent = 'Unable to load examination attendance: ' + (e.message || e);
             tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:25px;color:#b91c1c;">Attendance data could not be loaded. Check institution permissions and try again.</td></tr>';
-        }
+        } finally {
+            if (requestSequence === attendanceLoadSequence) loading.style.display = 'none';
+        }};
+        attendanceLoadPromise = run();
+        return attendanceLoadPromise;
     }
 
 
@@ -2320,8 +2336,10 @@
         const fmt = v => v ? new Date(v).toLocaleString('en-KE',{timeZone:'Africa/Nairobi',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true}) : '—';
         win.document.write('<title>Preparing attendance form</title><body style="font:14px Arial;padding:25px">Preparing official attendance form…</body>');
         try {
-            if (!lecturerAttendance.length) await loadAttendance();
-            const rows = Array.isArray(lecturerAttendance) ? lecturerAttendance : [];
+            const selectedId = document.getElementById('attendanceExamFilter')?.value || '';
+            if (attendanceLoadedFilter !== selectedId) await loadAttendance();
+            await attendanceLoadPromise;
+            const rows = (Array.isArray(lecturerAttendance) ? lecturerAttendance : []).filter(r => !selectedId || String(r.exam?.id) === String(selectedId));
             if (!rows.length) throw new Error('No attendance records are available for export.');
             let inst = {};
             if (lecturerInstitutionId) {
@@ -2329,7 +2347,6 @@
                 if (result.error) console.warn('Institution letterhead lookup:',result.error.message);
                 inst = result.data || {};
             }
-            const selectedId = document.getElementById('attendanceExamFilter')?.value || '';
             const chosen = selectedId ? rows.find(r=>String(r.exam?.id)===String(selectedId))?.exam : null;
             const examName = chosen ? (chosen.exam_name||chosen.title||'Examination') :
                 ([...new Set(rows.map(r=>r.exam?.exam_name||r.exam?.title).filter(Boolean))].join(', ') || 'All examinations');
@@ -3485,6 +3502,14 @@ window.viewLecturerStudentProgress = async function(studentId, studentName, exam
                                 String(label).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])) +
                                 '</option>';
                         }).join('');
+                }
+                if (attSelect && !attSelect.dataset.fastFilterBound) {
+                    attSelect.dataset.fastFilterBound = '1';
+                    attSelect.addEventListener('change', () => {
+                        // A selection change immediately requests only the selected exam;
+                        // a request token prevents slower previous queries overwriting it.
+                        loadAttendance();
+                    });
                 }
             } catch (filterError) {
                 console.warn('Could not load institution-scoped lecturer exam filters:', filterError.message);
