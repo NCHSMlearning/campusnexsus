@@ -3000,7 +3000,7 @@ window.viewLecturerStudentProgress = async function(studentId, studentName, exam
                 const correctOption = options.find(([letter, value]) => optionKeyMatches(correct, letter, value));
                 const questionMarks = Number(q.marks ?? 1) || 1;
                 const questionType = String(q.question_type || 'mcq').toLowerCase();
-                const isWritten = ['essay','text','short_answer','long_answer','written','fill_blank'].includes(questionType);
+                const isWritten = ['essay','text','short_answer','long_answer','written','fill_blank','saq','laq','short_answer_question','long_answer_question'].includes(questionType);
                 const awardedMarks = isMcq ? (isCorrect ? questionMarks : 0) : (hasNumericMarks && Number.isFinite(numericMarks) ? numericMarks : 0);
                 return {
                     id: String(q.id), number: q.question_number ?? index + 1,
