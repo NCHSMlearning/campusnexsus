@@ -1089,6 +1089,7 @@
             if (lecturerProgram) q = q.eq('target_program', lecturerProgram);
             const { data: exams, error: examsError } = await q;
             if (examsError) throw examsError;
+            if (dashboardRequest !== dashboardLoadSequence) return;
 
             // The lecturer dashboard is personal: include exams created by or explicitly
             // assigned to this lecturer, not every colleague's exam in the same programme.
@@ -1135,7 +1136,8 @@
             let liveCount = 0;
             if (examIds.length) {
                 const { data: liveLogs, error: liveError } = await sb.from('exam_proctoring_logs')
-                    .select('student_id').eq('event_type','exam_started')
+                    .select('student_id').eq('institution_id', lecturerInstitutionId)
+                    .eq('event_type','exam_started')
                     .gte('timestamp',fiveMinutesAgo).in('exam_id',examIds);
                 if (liveError) console.warn('Live candidate analytics unavailable:', liveError.message);
                 liveCount = new Set((liveLogs || []).map(l => l.student_id).filter(Boolean)).size;
