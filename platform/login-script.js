@@ -778,6 +778,35 @@ window.NCHSMLogin = {
                 console.warn('Institution administrator claim deferred:', adminClaimError?.message || adminClaimError);
             }
 
+            // Enforce the institution's role-specific LMS login switch before any
+            // dashboard session is persisted. This also covers returning users and 2FA.
+            try {
+                const selectedPortal = sessionStorage.getItem('campus_nexus_login_portal') || '';
+                const role = String(safeProfile.role || 'student').toLowerCase().replace(/[\\s-]+/g, '_');
+                const normalizedRole = ['instructor','teacher','staff'].includes(role) ? 'lecturer' : role;
+                const isPlatformRole = ['superadmin','super_admin','platform_admin'].includes(normalizedRole);
+                if (selectedPortal && !isPlatformRole) {
+                    const expectedRole = selectedPortal === 'institution_admin' ? 'institution_admin' : selectedPortal;
+                    if (normalizedRole !== expectedRole) {
+                        await this.supabase.auth.signOut();
+                        throw new Error('This is not an authorised ' + (expectedRole === 'institution_admin' ? 'institution administrator' : expectedRole) + ' account. Choose the correct login option for your account.');
+                    }
+                }
+                if (!isPlatformRole && this.supabase?.rpc) {
+                    const { data: roleAccess, error: roleAccessError } = await this.supabase.rpc('current_user_institution_role_access');
+                    if (roleAccessError) throw new Error('Your institution role access could not be verified. Please try again.');
+                    if (roleAccess?.enabled !== true) {
+                        await this.supabase.auth.signOut();
+                        try { localStorage.removeItem('userProfile'); localStorage.removeItem('currentUserId'); sessionStorage.removeItem('userProfile'); sessionStorage.removeItem('currentUserId'); } catch (_) {}
+                        throw new Error(roleAccess?.message || 'Your institution has disabled login for this account role.');
+                    }
+                }
+                sessionStorage.removeItem('campus_nexus_login_portal');
+            } catch (portalAccessError) {
+                try { await this.supabase.auth.signOut(); } catch (_) {}
+                throw portalAccessError;
+            }
+
             localStorage.setItem('userProfile', JSON.stringify(safeProfile));
             if (safeProfile.user_id) localStorage.setItem('currentUserId', safeProfile.user_id);
             sessionStorage.setItem('currentUserId', safeProfile.user_id || '');
