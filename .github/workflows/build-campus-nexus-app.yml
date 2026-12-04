@@ -353,23 +353,32 @@ jobs:
           set -euo pipefail
           python3 - <<'PY'
           import json, os, re, urllib.request
-          request = urllib.request.Request("https://api.github.com/repos/NCHSMlearning/campusnexsus/releases/latest",
+          request = urllib.request.Request("https://api.github.com/repos/NCHSMlearning/campusnexsus/releases?per_page=100&page=1",
               headers={"Accept":"application/vnd.github+json","Authorization":"Bearer "+os.environ["GH_TOKEN"],"User-Agent":"CampusNexus-Android-Build"})
           with urllib.request.urlopen(request, timeout=30) as response:
-              release = json.load(response)
-          match = re.fullmatch(r"campus-nexus-app-v(\d+)\.(\d+)\.(\d+)", release.get("tag_name",""))
-          code = re.search(r"versionCode:\s*(\d+)", release.get("body") or "")
-          if not match or not code:
-              raise SystemExit("Latest signed Android release has no valid semantic version/versionCode.")
+              releases = json.load(response)
+          # The repository also publishes a rolling CN-SEB release. Never use
+          # /releases/latest here: select only published Android APK releases.
+          candidates = []
+          for release in releases:
+              tag = release.get("tag_name", "")
+              match = re.fullmatch(r"campus-nexus-app-v(\d+)\.(\d+)\.(\d+)", tag)
+              code = re.search(r"versionCode:\s*(\d+)", release.get("body") or "")
+              has_apk = any(asset.get("name", "").lower().endswith(".apk") for asset in release.get("assets", []))
+              if not release.get("draft") and not release.get("prerelease") and match and code and has_apk:
+                  candidates.append((release.get("published_at") or release.get("created_at") or "", match, int(code.group(1)), tag))
+          if not candidates:
+              raise SystemExit("No published Android APK release with a valid versionCode was found.")
+          published_at, match, previous_code, previous_tag = max(candidates, key=lambda item: item[0])
           major, minor, patch = map(int, match.groups())
           if patch >= 9:
               version = f"{major}.{minor+1}.0"
           else:
               version = f"{major}.{minor}.{patch+1}"
-          version_code = int(code.group(1)) + 1
+          version_code = previous_code + 1
           with open(os.environ["GITHUB_OUTPUT"],"a") as output:
               output.write(f"version={version}\nversion_code={version_code}\n")
-          print(f"Next Android release (calculated from latest published tag): {version} (versionCode {version_code})")
+          print(f"Next Android release (based on {previous_tag}, versionCode {previous_code}): {version} (versionCode {version_code})")
           PY
 
       - name: Set Android application version
