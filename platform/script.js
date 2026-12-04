@@ -510,8 +510,12 @@ async function getIPAddress() {
 // ============================================================
 
 function isTVETProgram(programCode) {
-    if (!programCode) return false;
-    const code = String(programCode).toUpperCase().trim();
+    // Preserve explicit-code callers; when omitted, classify the active Marks Entry selection.
+    const selectedCode = programCode || window.me_currentProgram ||
+        (typeof me_currentProgram !== 'undefined' ? me_currentProgram : '') ||
+        document.getElementById('me_program_select')?.value || '';
+    if (!selectedCode) return false;
+    const code = String(selectedCode).toUpperCase().trim();
     
     // KRCHN is NOT TVET
     if (code === 'KRCHN') return false;
@@ -3194,8 +3198,11 @@ if (typeof window.loadWelcomeMessageForEdit === 'undefined') {
                 .from(window.SETTINGS_TABLE)
                 .select('*')
                 .eq('key', window.MESSAGE_KEY)
-                .single();
+                .maybeSingle();
 
+            if (error) {
+                console.warn('Welcome message lookup failed:', error.message);
+            }
             const editor = document.getElementById('welcome-message-editor');
             if (!editor) {
                 console.warn('Welcome editor element not found');
