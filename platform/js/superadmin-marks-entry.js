@@ -24,7 +24,7 @@
 console.log('📄 superadmin-marks-entry.js loaded');
 console.log('   📅 Version: 2026-11-10-krchn-label-detection-v5');
 console.log('   🔧 isTVETProgram should have NO parameters');
-console.log('   🎯 Expected: isTVETProgram() returns true for CCA');
+console.log('   🎯 CCA is TVET when CCA is the selected programme; no selection should remain unclassified.');
 
 // ============================================================
 // ✅ SELF-HEALING - Force correct version (IMPROVED)
@@ -44,7 +44,7 @@ console.log('   🎯 Expected: isTVETProgram() returns true for CCA');
         window.isTVETProgram = function(program) {
             // If a program is passed, check it directly (backward compatibility)
             if (program !== undefined && program !== null && program !== '') {
-                return program !== 'KRCHN' && program !== 'nursing' && program !== 'Nursing' && program !== '';
+                return program ? !['KRCHN', 'NURSING'].includes(String(program).trim().toUpperCase()) : false;
             }
             // Otherwise use the global state
             const currentProgram = window.me_currentProgram || 
