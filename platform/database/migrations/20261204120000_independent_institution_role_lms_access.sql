@@ -15,7 +15,7 @@ create policy institution_portal_role_access_superadmin on public.institution_po
  with check (public.is_current_user_superadmin());
 
 create or replace function public.platform_list_institution_role_access()
-returns jsonb language plpgsql stable security definer
+returns jsonb language plpgsql stable security invoker
 set search_path=pg_catalog,public,auth
 as $$
 begin
@@ -32,7 +32,7 @@ end; $$;
 
 create or replace function public.platform_set_institution_role_access(
  p_institution_id uuid,p_role text,p_enabled boolean
-) returns jsonb language plpgsql security definer
+) returns jsonb language plpgsql security invoker
 set search_path=pg_catalog,public,auth
 as $$
 declare v_role text:=lower(trim(coalesce(p_role,''))); v_name text; v_column text;
