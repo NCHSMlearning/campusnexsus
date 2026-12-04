@@ -262,6 +262,22 @@ test('login page cache key refreshes the no-refresh-required login flow',()=>{
 });
 
 
+
+test('Android quick unlock only advertises a decryptable saved session and masks PIN entry',()=>{
+ const plugin=fs.readFileSync(path.join(root,'native-plugins/CampusNexusAuthPlugin.java'),'utf8');
+ const app=fs.readFileSync(path.join(root,'www/index.html'),'utf8');
+ assert.match(plugin,/String token=open\(sealed\);hasSession=token!=null&&!token\.trim\(\)\.isEmpty\(\)/);
+ assert.match(plugin,/remove\("session"\)\.remove\("unlockGrantUntil"\)/);
+ assert.match(app,/id="nativePin" class="pin-input" type="password"/);
+ assert.match(app,/autocomplete="current-password"/);
+});
+test('Expired native quick-unlock refresh tokens are cleared and fall back to password login',()=>{
+ const auth=fs.readFileSync(path.join(root,'..','platform/js/native-auth.js'),'utf8');
+ assert.match(auth,/client\.auth\.setSession\(\{ refresh_token: saved\.refreshToken \}\)/);
+ assert.match(auth,/await plugin\.clearSession\(\)\.catch\(\(\) => \{\}\)/);
+ assert.match(auth,/saved Campus Nexus session has expired or is invalid/);
+});
+
 test('Android app login is rendered natively and delegates authentication to the existing secure portal pipeline',()=>{
  const app=fs.readFileSync(path.join(root,'www','index.html'),'utf8');
  const login=fs.readFileSync(path.join(root,'..','platform','login-script-v27.js'),'utf8');
