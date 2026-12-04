@@ -360,28 +360,10 @@ async function seedPrograms() {
             return;
         }
         
-        console.log(`➕ Adding ${missing.length} missing programs to database...`);
-        
-        // Insert missing programs
-        for (const program of missing) {
-            const { error } = await supabase
-                .from('programs')
-                .insert([{
-                    program_code: program.code,
-                    program_name: program.name,
-                    category: program.category,
-                    program_type: program.type,
-                    status: 'active',
-                    created_at: new Date().toISOString(),
-                    updated_at: new Date().toISOString()
-                }]);
-            
-            if (error) {
-                console.warn(`⚠️ Could not insert ${program.code}:`, error.message);
-            } else {
-                console.log(`✅ Added ${program.code} to database`);
-            }
-        }
+        // The browser client must never seed the shared programme catalogue.
+        // Catalogue writes are restricted by RLS and must be performed by an
+        // authorized server-side/admin migration. Use MASTER_PROGRAMS as fallback.
+        console.info(`ℹ️ ${missing.length} programme(s) are absent from the catalogue; using the local catalogue fallback. No browser insert attempted.`);
         
     } catch (error) {
         console.warn('⚠️ Error seeding programs:', error.message);
@@ -2880,27 +2862,10 @@ getCachedOrFetch('publishedMarks', async () => {
             
             const uptimeEl = document.getElementById('systemUptime');
             if (uptimeEl) {
-                // Calculate from logs or use default
-                try {
-                    const { data: logs } = await client
-                        .from('system_logs')
-                        .select('created_at')
-                        .eq('event_type', 'system_start')
-                        .order('created_at', { ascending: false })
-                        .limit(1);
-                    
-                    if (logs && logs.length > 0) {
-                        const lastStart = new Date(logs[0].created_at);
-                        const daysUp = (Date.now() - lastStart.getTime()) / (1000 * 60 * 60 * 24);
-                        if (daysUp > 30) uptimeEl.textContent = '99.8%';
-                        else if (daysUp > 7) uptimeEl.textContent = '99.5%';
-                        else uptimeEl.textContent = '100%';
-                    } else {
-                        uptimeEl.textContent = '99.8%';
-                    }
-                } catch {
-                    uptimeEl.textContent = '99.8%';
-                }
+                // No system_logs relation exists in this deployment. Do not
+                // query a missing table or display a fabricated uptime figure.
+                uptimeEl.textContent = 'Not tracked';
+                uptimeEl.title = 'Uptime monitoring is not configured in the database.';
             }
             
             // ============================================
@@ -2911,13 +2876,17 @@ getCachedOrFetch('publishedMarks', async () => {
             let issues = 0;
             
             try {
-                // Check for orphaned users
-                const { count: orphanedUsers } = await client
-                    .from('users')
-                    .select('*', { count: 'exact', head: true })
-                    .not('id', 'in', '(select user_id from consolidated_user_profiles_table)');
-                
-                if (orphanedUsers > 0) issues += orphanedUsers * 0.5;
+                // PostgREST does not support a SQL subquery inside .not(..., 'in').
+                // Compare the two identifier sets in JavaScript instead.
+                const [{ data: authRows, error: authRowsError }, { data: profileRows, error: profileRowsError }] = await Promise.all([
+                    client.from('users').select('id'),
+                    client.from('consolidated_user_profiles_table').select('user_id')
+                ]);
+                if (!authRowsError && !profileRowsError && Array.isArray(authRows) && Array.isArray(profileRows)) {
+                    const linkedIds = new Set(profileRows.map(row => String(row.user_id)));
+                    const orphanedUsers = authRows.filter(row => row.id && !linkedIds.has(String(row.id))).length;
+                    if (orphanedUsers > 0) issues += orphanedUsers * 0.5;
+                }
                 
                 // Check for students without programs
                 const { count: noProgram } = await client
@@ -3156,7 +3125,7 @@ if (typeof window.loadStudentWelcomeMessage === 'undefined') {
                 .from(window.SETTINGS_TABLE)
                 .select('*')
                 .eq('key', window.MESSAGE_KEY)
-                .single();
+                .maybeSingle();
             
             const messageDiv = document.getElementById('student-welcome-message');
             if (!messageDiv) return;
