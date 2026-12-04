@@ -1055,7 +1055,9 @@
         '<button type="button" class="cn-product-toggle ' + (["examinations","admin_exams","proctoring"].every(key => (i._modules || []).includes(key)) ? "is-enabled" : "") + '" data-product="' + esc(i.id) + '" data-kind="exams" data-enabled="' + (["examinations","admin_exams","proctoring"].every(key => (i._modules || []).includes(key)) ? "true" : "false") + '">' +
         (["examinations","admin_exams","proctoring"].every(key => (i._modules || []).includes(key)) ? "Disable Exam Login" : "Enable Exam Login") + '</button>' +
         '<button type="button" class="cn-product-toggle ' + ((i._modules || []).includes("learning_management") ? "is-enabled" : "") + '" data-product="' + esc(i.id) + '" data-kind="lms" data-enabled="' + ((i._modules || []).includes("learning_management") ? "true" : "false") + '">' +
-        ((i._modules || []).includes("learning_management") ? "Disable LMS Login" : "Enable LMS Login") + '</button></div>' +
+        ((i._modules || []).includes("learning_management") ? "Disable LMS Module" : "Enable LMS Module") + '</button>' +
+        ['student','lecturer','institution_admin'].map(role => { const key = role === 'student' ? 'student_lms_enabled' : role === 'lecturer' ? 'lecturer_lms_enabled' : 'institution_admin_enabled'; const label = role === 'institution_admin' ? 'Institution Admin' : role.charAt(0).toUpperCase()+role.slice(1); const on = i._roleAccess?.[key] !== false; return '<button type="button" class="cn-product-toggle ' + (on ? 'is-enabled' : '') + '" data-role-access="' + esc(i.id) + '" data-role="' + role + '" data-enabled="' + on + '">' + label + ' Login: ' + (on ? 'On' : 'Off') + '</button>'; }).join('') +
+        '</div>' +
         '</div></td>' +
         '<td>' + esc(i.contact_email || "—") + '</td><td>' + (portalUrl ? '<a href="' + esc(portalUrl) + '" target="_blank" rel="noopener">' + (i.portal_mode === "custom_website" ? "Open institution portal" : "Campus Nexus login") + '</a>' : 'Login portal not configured') +
         (registrationUrl ? '<br><a href="' + esc(registrationUrl) + '" target="_blank" rel="noopener">Registration</a><button class="cn-row-action" type="button" data-copy-registration="' + esc(i.id) + '">Copy</button>' : '') + '</td>' +
@@ -1102,6 +1104,28 @@
         button.textContent = enabled ? "Enable " + (kind === "exams" ? "Exam" : "LMS") + " Login" : "Disable " + (kind === "exams" ? "Exam" : "LMS") + " Login";
       }
     }));
+    host.querySelectorAll("[data-role-access]").forEach(button => button.addEventListener("click", async () => {
+      const item = institutions.find(i => i.id === button.dataset.roleAccess);
+      if (!item || button.disabled) return;
+      const role = button.dataset.role;
+      const enabled = button.dataset.enabled !== "true";
+      const label = role === "institution_admin" ? "Institution Admin" : role.charAt(0).toUpperCase()+role.slice(1);
+      if (!window.confirm((enabled ? "Enable " : "Disable ") + label + " login for " + item.name + "?")) return;
+      button.disabled = true;
+      const previous = button.textContent;
+      button.textContent = "Saving…";
+      try {
+        const {data,error} = await sb.rpc("platform_set_institution_role_access",{p_institution_id:item.id,p_role:role,p_enabled:enabled});
+        if (error) throw error;
+        if (!data?.success || data.institution_id !== item.id || data.role !== role || data.enabled !== enabled) throw new Error("The server did not confirm the role access change.");
+        notify(label + " login " + (enabled ? "enabled" : "disabled") + " for " + item.name + ".","success");
+        await loadInstitutions();
+      } catch(error) {
+        notify(error.message || "Unable to update role login access.","error");
+        button.disabled = false;
+        button.textContent = previous;
+      }
+    }));
     host.querySelectorAll("[data-edit]").forEach(button => button.addEventListener("click", () => {
       const item = institutions.find(i => i.id === button.dataset.edit);
       if (item) fillForm(item);
@@ -1132,19 +1156,21 @@
     const { data, error } = await sb.from("institutions").select("*").order("created_at", {ascending:false});
     if (error) throw error;
     const ids = (data || []).map(i => i.id);
-    let modules = [], subscriptions = [], memberships = [], registrationLinks = [];
+    let modules = [], subscriptions = [], memberships = [], registrationLinks = [], roleAccess = [];
     if (ids.length) {
-      const [m,s,u,l] = await Promise.all([
+      const [m,s,u,l,a] = await Promise.all([
         sb.from("institution_modules").select("institution_id,module_key,enabled").in("institution_id",ids),
         sb.from("institution_subscriptions").select("id,institution_id,plan_name,amount,currency,billing_cycle,status,starts_at,ends_at").in("institution_id",ids).order("created_at",{ascending:false}),
         sb.from("institution_users").select("institution_id,user_id,role,status").in("institution_id",ids),
-        sb.from("institution_registration_links").select("id,institution_id,code,is_active,expires_at").in("institution_id",ids).eq("is_active",true).order("created_at",{ascending:false})
+        sb.from("institution_registration_links").select("id,institution_id,code,is_active,expires_at").in("institution_id",ids).eq("is_active",true).order("created_at",{ascending:false}),
+        sb.rpc("platform_list_institution_role_access")
       ]);
       if (m.error) throw m.error;
       if (s.error) throw s.error;
       if (u.error) throw u.error;
       if (l.error) throw l.error;
-      modules = m.data || []; subscriptions = s.data || []; memberships = u.data || []; registrationLinks = l.data || [];
+      if (a.error) throw a.error;
+      modules = m.data || []; subscriptions = s.data || []; memberships = u.data || []; registrationLinks = l.data || []; roleAccess = Array.isArray(a.data) ? a.data : [];
     }
     institutions = (data || []).map(i => {
       const sub = subscriptions.find(x => x.institution_id === i.id);
@@ -1161,7 +1187,8 @@
           : "https://campusnexus.co.ke/login");
       return {...i, _modules:modules.filter(x => x.institution_id === i.id && x.enabled).map(x => x.module_key),
         _subscription:sub || null, _subscriptionId:sub?.id || null, _adminUserId:member?.user_id || null,
-        _registrationUrl:registrationUrl, _portalUrl:portalUrl, _registrationCode:registration?.code || null};
+        _registrationUrl:registrationUrl, _portalUrl:portalUrl, _registrationCode:registration?.code || null,
+        _roleAccess:roleAccess.find(x => x.institution_id === i.id) || {student_lms_enabled:true,lecturer_lms_enabled:true,institution_admin_enabled:true}};
     });
     renderRows();
   }
