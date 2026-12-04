@@ -6,7 +6,7 @@ test('redesigned login labels native controls as quick sign-in and keeps PIN ent
  assert.match(auth,/Quick sign-in/);
  assert.match(auth,/Use device PIN/);
  assert.match(auth,/id="cn-auth-pin-entry" hidden/);
- assert.match(auth,/#cn-auth-pin-entry\\[hidden\\]\\{display:none!important\\}/);
+ assert.match(auth,/#cn-auth-pin-entry\[hidden\]\{display:none!important\}/);
 });
 test('native refresh-token writes are serialized so an older rotating token cannot overwrite a newer one',()=>{
  const auth=fs.readFileSync(path.join(root,'www/native-auth.js'),'utf8');
