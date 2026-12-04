@@ -3793,6 +3793,70 @@ window.forceClearCache = function() {
         window.location.reload(true);
     }
 };
+/* Dedicated Campus Nexus Android login bridge.
+   Credentials are posted from the native app UI to this same-origin portal frame;
+   authentication, account lookup, 2FA, institution checks and role restrictions
+   continue through the existing NCHSMLogin security pipeline. */
+(function installCampusNexusNativeLoginBridge(){
+  if(window.__CN_NATIVE_LOGIN_BRIDGE__)return;
+  window.__CN_NATIVE_LOGIN_BRIDGE__=true;
+  const parentOrigin=()=>{try{return document.referrer?new URL(document.referrer).origin:"*";}catch(_){return "*";}};
+  const reply=(type,payload={})=>{try{window.parent.postMessage({type,...payload},parentOrigin());}catch(_){}};
+  const allowedRoles=new Set(["student","lecturer","institution_admin"]);
+  window.addEventListener("message",async event=>{
+    if(event.source!==window.parent||!event.data)return;
+    const data=event.data;
+    if(data.type==="CN_NATIVE_LOGIN_REQUEST"){
+      if(!allowedRoles.has(String(data.role||""))||typeof data.identifier!=="string"||typeof data.password!=="string"||!data.identifier.trim()||!data.password)return;
+      if(!window.NCHSMLogin||typeof window.NCHSMLogin.executeLogin!=="function"){reply("CN_NATIVE_LOGIN_STATUS",{error:true,message:"Secure sign-in is still loading. Please try again."});return;}
+      try{
+        const schoolCode=String(data.schoolCode||"").trim();
+        if(!/^\\d{3}$/.test(schoolCode))throw new Error("The institution code is missing. Return and verify your institution again.");
+        sessionStorage.setItem("campus_nexus_school_code",schoolCode);
+        sessionStorage.setItem("campus_nexus_login_portal",String(data.role));
+        const result=await window.NCHSMLogin.executeLogin(data.identifier.trim(),data.password);
+        if(!result||!result.profileData)throw new Error("The sign-in service did not return an account profile.");
+        if(result.profileData.two_factor_enabled&&result.profileData.two_factor_secret){
+          sessionStorage.setItem("pending_login_data",JSON.stringify({profile:result.profileData,isStaff:!!result.isStaff,authSession:result.authSession||null}));
+          reply("CN_NATIVE_LOGIN_2FA");
+          return;
+        }
+        reply("CN_NATIVE_LOGIN_STATUS",{message:"Credentials verified. Checking your institutional permissions…"});
+        await window.NCHSMLogin.completeLogin(result.profileData,window.NCHSMLogin.generateSecureToken(),!!result.isStaff,result.authSession||null);
+      }catch(error){
+        try{await window.NCHSMLogin?.supabase?.auth?.signOut({scope:"local"});}catch(_){}
+        reply("CN_NATIVE_LOGIN_STATUS",{error:true,message:error&&error.message||"Sign-in failed. Please try again."});
+      }
+      return;
+    }
+    if(data.type==="CN_NATIVE_2FA_REQUEST"){
+      try{
+        const pending=JSON.parse(sessionStorage.getItem("pending_login_data")||"null");
+        if(!pending||!/^\\d{6}$/.test(String(data.code||"")))throw new Error("Your verification session expired. Sign in again.");
+        const secret=await window.NCHSMLogin.get2FASecret(pending.profile.user_id);
+        if(!secret||!secret.two_factor_secret||!(await window.NCHSMLogin.verifyTOTP(secret.two_factor_secret,String(data.code))))throw new Error("That authenticator code is incorrect. Check the code and try again.");
+        const authState=await window.NCHSMLogin.supabase.auth.getSession();
+        const session=authState?.data?.session?.refresh_token?authState.data.session:pending.authSession;
+        if(!session?.refresh_token)throw new Error("Your secure sign-in session expired. Please sign in again.");
+        sessionStorage.removeItem("pending_login_data");
+        reply("CN_NATIVE_LOGIN_STATUS",{message:"Verification accepted. Opening your campus…"});
+        await window.NCHSMLogin.completeLogin(pending.profile,window.NCHSMLogin.generateSecureToken(),!!pending.isStaff,session);
+      }catch(error){
+        reply("CN_NATIVE_LOGIN_STATUS",{error:true,message:error&&error.message||"Authenticator verification failed."});
+      }
+    }
+  });
+  const announce=()=>reply("CN_NATIVE_LOGIN_READY");
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>setTimeout(announce,0),{once:true});
+  else setTimeout(announce,0);
+  // Notify the native shell before the existing role router navigates to a dashboard.
+  const originalRedirect=window.NCHSMLogin&&window.NCHSMLogin.redirectToDashboard;
+  if(typeof originalRedirect==="function"&&!originalRedirect.__cnNativeWrapped){
+    const wrapped=function(profile){reply("CN_NATIVE_LOGIN_NAVIGATING",{role:String(profile?.role||"")});return originalRedirect.apply(this,arguments);};
+    wrapped.__cnNativeWrapped=true;
+    window.NCHSMLogin.redirectToDashboard=wrapped;
+  }
+})();
 
 console.log('📦 NCHSM Login v5.1 loaded - Full 2FA Support');
 console.log('🔐 Google Authenticator, Microsoft Authenticator, Authy ready');
