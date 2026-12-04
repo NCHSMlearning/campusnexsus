@@ -226,13 +226,19 @@ const MAX_RETAKES = 2;
 console.log('📋 PROGRAM TYPE DETECTION - Loading...');
 
 function isTVETProgram() {
-    // Try multiple sources for the program
-    const program = window.me_currentProgram || 
-                    me_currentProgram || 
-                    document.getElementById('me_program_select')?.value || 
-                    '';
-    
-    return program !== 'KRCHN' && program !== 'nursing' && program !== 'Nursing' && program !== '';
+    const selected = String(window.me_currentProgram ||
+        (typeof me_currentProgram !== 'undefined' ? me_currentProgram : '') ||
+        document.getElementById('me_program_select')?.value || '').trim().toUpperCase();
+    if (!selected) return false;
+    // script.js owns the authoritative MASTER_PROGRAMS / TVET_PROGRAMS catalogue.
+    // Delegate explicit-code classification to it; never infer TVET from "not KRCHN".
+    const catalogueClassifier = window.isTVETProgram;
+    if (typeof catalogueClassifier === 'function' && catalogueClassifier !== isTVETProgram) {
+        try { return catalogueClassifier(selected) === true; } catch (error) {
+            console.warn('[Marks Entry] Catalogue classification unavailable:', error);
+        }
+    }
+    return false;
 }
 
 // ✅ LOG: isTVETProgram() defined
@@ -5613,72 +5619,6 @@ console.log('   - ✅ ⭐ RETAKE/SUPPLEMENTARY EXAM SUPPORT');
 console.log('   - ✅ Retake history tracking');
 console.log('   - ✅ Retake attempt limits (max 2)');
 console.log('   - ✅ Visual retake indicators on report cards');
-// ============================================================
-// ✅ FORCE OVERRIDE - Fight back against script.js
-// ============================================================
-
-// This runs AFTER everything else to ensure our version wins
-(function forceOverride() {
-    console.log('🛡️ FORCE OVERRIDE: Ensuring isTVETProgram is correct...');
-    
-    // Define the correct version
-    const correctIsTVET = function(programCode) {
-        const selected = programCode || window.me_currentProgram ||
-            (typeof me_currentProgram !== 'undefined' ? me_currentProgram : '') ||
-            document.getElementById('me_program_select')?.value || '';
-        const code = String(selected).trim().toUpperCase();
-        if (!code || ['KRCHN','NURSING'].includes(code)) return false;
-        if (typeof MASTER_PROGRAMS !== 'undefined' && MASTER_PROGRAMS[code]) {
-            return String(MASTER_PROGRAMS[code].category || MASTER_PROGRAMS[code].program_type || '').toUpperCase() === 'TVET';
-        }
-        return Array.isArray(TVET_PROGRAMS) && TVET_PROGRAMS.includes(code);
-    };
-    
-    // Force override everything
-    window.isTVETProgram = correctIsTVET;
-    
-    // Also override the global reference if it exists
-    if (typeof isTVETProgram !== 'undefined') {
-        isTVETProgram = correctIsTVET;
-    }
-    
-    // Also override any other references
-    if (typeof window.__isTVETProgram !== 'undefined') {
-        window.__isTVETProgram = correctIsTVET;
-    }
-    
-    console.log('✅ isTVETProgram FORCE OVERRIDDEN!');
-    console.log('   Source:', correctIsTVET.toString());
-    console.log('   Selected programme:', window.me_currentProgram || (typeof me_currentProgram !== 'undefined' ? me_currentProgram : '') || document.getElementById('me_program_select')?.value || '(not selected)');
-    console.log('   TVET classification:', (window.me_currentProgram || (typeof me_currentProgram !== 'undefined' ? me_currentProgram : '') || document.getElementById('me_program_select')?.value) ? (correctIsTVET() ? 'TVET' : 'Nursing') : 'Not evaluated — select a programme first');
-})();
-
-// Also run after a short delay to catch any late overrides
-setTimeout(function() {
-    console.log('🛡️ SECONDARY OVERRIDE: Double-checking isTVETProgram...');
-    
-    const correctIsTVET = function(programCode) {
-        const selected = programCode || window.me_currentProgram ||
-            (typeof me_currentProgram !== 'undefined' ? me_currentProgram : '') ||
-            document.getElementById('me_program_select')?.value || '';
-        const code = String(selected).trim().toUpperCase();
-        if (!code || ['KRCHN','NURSING'].includes(code)) return false;
-        if (typeof MASTER_PROGRAMS !== 'undefined' && MASTER_PROGRAMS[code]) {
-            return String(MASTER_PROGRAMS[code].category || MASTER_PROGRAMS[code].program_type || '').toUpperCase() === 'TVET';
-        }
-        return Array.isArray(TVET_PROGRAMS) && TVET_PROGRAMS.includes(code);
-    };
-    
-    // Check if someone overwrote us
-    const currentSrc = (window.isTVETProgram || function(){}).toString();
-    if (currentSrc.includes('getProgramType(program)') || currentSrc.includes('function isTVETProgram(program)')) {
-        console.warn('⚠️ isTVETProgram was overwritten! Overriding again...');
-        window.isTVETProgram = correctIsTVET;
-        if (typeof isTVETProgram !== 'undefined') {
-            isTVETProgram = correctIsTVET;
-        }
-        console.log('✅ isTVETProgram restored!');
-    } else {
-        console.log('✅ isTVETProgram is still correct!');
-    }
-}, 500);
+// The script.js programme catalogue is the single source of truth.
+// No force/secondary overrides: Marks Entry delegates selected-programme classification above.
+console.log('[Marks Entry] Using canonical programme catalogue classification.');
