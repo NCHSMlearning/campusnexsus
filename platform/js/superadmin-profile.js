@@ -1439,7 +1439,7 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
 
 /* Mobile table horizontal scrolling helper for the actual /superadmin portal. */
 (function loadSuperAdminMobileTables(){
-  const src='js/superadmin-mobile-tables.js?v=20261118a';
+  const src='js/superadmin-mobile-tables.js?v=20261204-mobile-v2';
   const inject=()=>{
     if(document.querySelector('script[data-nchsm-mobile-tables]'))return;
     const script=document.createElement('script');
