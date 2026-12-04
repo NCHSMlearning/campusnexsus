@@ -71,6 +71,12 @@ begin
   when 'lecturer' then coalesce(a.lecturer_lms_enabled,true)
   else coalesce(a.institution_admin_enabled,true) end into v_enabled
  from (select 1) seed left join public.institution_portal_role_access a on a.institution_id=v_id;
+ -- The LMS product entitlement applies to students and lecturers only.
+ -- Institutional administrators retain their separate management login.
+ if v_role in ('student','lecturer') and not exists(
+   select 1 from public.institution_modules im
+   where im.institution_id=v_id and im.module_key='learning_management' and im.enabled=true
+ ) then v_enabled:=false; end if;
  return jsonb_build_object('enabled',coalesce(v_enabled,false),'role',v_role,
   'message',case when coalesce(v_enabled,false) then 'Portal enabled.'
    when v_role='student' then 'Student LMS login is disabled for this institution. Contact your institution administrator.'
@@ -101,6 +107,10 @@ begin
   when 'institution_admin' then coalesce(a.institution_admin_enabled,true)
   else true end into v_enabled
  from (select 1) seed left join public.institution_portal_role_access a on a.institution_id=v_profile.institution_id;
+ if v_profile.role in ('student','lecturer','instructor','teacher') and not exists(
+   select 1 from public.institution_modules im
+   where im.institution_id=v_profile.institution_id and im.module_key='learning_management' and im.enabled=true
+ ) then v_enabled:=false; end if;
  return jsonb_build_object('enabled',coalesce(v_enabled,true),'role',v_profile.role,
   'institution_id',v_profile.institution_id,
   'message',case when coalesce(v_enabled,true) then 'Portal enabled.' else 'Your portal access has been disabled by the institution platform administrator.' end);
