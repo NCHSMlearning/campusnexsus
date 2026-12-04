@@ -258,7 +258,22 @@ test('successful Supabase authentication requires first-time Android device enro
 });
 test('login page cache key refreshes the no-refresh-required login flow',()=>{
  const html=fs.readFileSync(path.join(root,'..','platform/login.html'),'utf8');
- assert.match(html,/login-script-v27\.js\?v=20261130-prefer-grant-session-v33/);
+ assert.match(html,/login-script-v27\.js\?v=20261204-native-app-login-v1/);
+});
+
+
+test('Android app login is rendered natively and delegates authentication to the existing secure portal pipeline',()=>{
+ const app=fs.readFileSync(path.join(root,'www','index.html'),'utf8');
+ const login=fs.readFileSync(path.join(root,'..','platform','login-script-v27.js'),'utf8');
+ assert.match(app,/nativeLoginForm/);
+ assert.match(app,/nativeRole/);
+ assert.match(app,/CN_NATIVE_LOGIN_REQUEST/);
+ assert.match(login,/CN_NATIVE_LOGIN_REQUEST/);
+ assert.match(login,/NCHSMLogin\.executeLogin/);
+ assert.match(login,/NCHSMLogin\.completeLogin/);
+ assert.match(login,/campus_nexus_login_portal/);
+ assert.match(login,/CN_NATIVE_LOGIN_2FA/);
+ assert.match(app,/CN_NATIVE_QUICK_UNLOCK/);
 });
 
 test('Android restored Supabase sessions require device PIN setup before dashboard redirect',()=>{
