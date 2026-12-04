@@ -2508,5 +2508,270 @@ body .turnstile-wrapper,body .cf-turnstile{max-width:100%!important}
   .login-card{flex:0 0 auto!important}
 }
 </style>
+<style id="cn-premium-institution-login-v2">
+/* Campus Nexus premium split-screen login — visual rebuild, existing auth hooks preserved */
+:root{--cn-login-primary:var(--cn-institution-primary,#8f0750);--cn-login-secondary:var(--cn-institution-secondary,#a91a69);--cn-login-accent:var(--cn-institution-gold,#f5b51b)}
+@media(min-width:900px){
+ html,body{min-height:100%;height:auto!important;overflow-x:hidden!important}
+ body{background:#f2f4fb!important}
+ .container{
+  display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1.04fr)!important;
+  width:100%!important;max-width:1800px!important;min-height:100vh!important;
+  margin:0 auto!important;overflow:hidden!important;background:#f4f6ff!important;
+  box-shadow:none!important;
+ }
+ .left-panel{
+  position:relative!important;isolation:isolate!important;min-width:0!important;
+  min-height:100vh!important;overflow:hidden!important;
+  background:linear-gradient(145deg,color-mix(in srgb,var(--cn-login-primary) 92%,#32002a),var(--cn-login-secondary))!important;
+ }
+ .left-panel:before{
+  content:""!important;position:absolute!important;inset:0!important;z-index:-1!important;
+  background:radial-gradient(ellipse at 15% 15%,rgba(255,255,255,.12),transparent 42%),linear-gradient(145deg,transparent 45%,rgba(35,0,30,.25))!important;
+ }
+ .panel-content{
+  position:relative!important;isolation:isolate!important;display:flex!important;
+  flex-direction:column!important;justify-content:space-between!important;gap:20px!important;
+  min-height:100vh!important;height:auto!important;
+  padding:clamp(28px,3vw,54px) clamp(28px,4.5vw,78px) 30px!important;
+ }
+ /* Campus photograph sits at the foot of the hero, without covering its content. */
+ .panel-content:after{
+  content:""!important;position:absolute!important;z-index:-1!important;
+  left:0!important;right:0!important;bottom:0!important;height:31%!important;
+  background:linear-gradient(180deg,var(--cn-login-primary) 0%,rgba(80,0,45,.18) 42%,rgba(35,0,28,.08) 100%),url("/images/campus-header.jpg") center 58%/cover no-repeat!important;
+  opacity:.92!important;clip-path:ellipse(94% 90% at 48% 100%)!important;
+ }
+ .logo-wrapper{
+  display:grid!important;grid-template-columns:84px minmax(0,1fr)!important;
+  grid-template-rows:auto auto!important;align-items:center!important;
+  column-gap:18px!important;row-gap:4px!important;width:100%!important;max-width:760px!important;
+  margin:0!important;text-align:left!important;
+ }
+ .logo-wrapper .logo{
+  grid-column:1!important;grid-row:1/span 3!important;width:84px!important;height:84px!important;
+  min-width:84px!important;margin:0!important;padding:8px!important;
+  display:grid!important;place-items:center!important;background:#fff!important;
+  border:3px solid var(--cn-login-accent)!important;border-radius:50%!important;
+  box-shadow:0 12px 28px rgba(0,0,0,.18)!important;
+ }
+ .logo-wrapper .logo img{width:100%!important;height:100%!important;object-fit:contain!important}
+ .logo-wrapper .college-name{
+  grid-column:2!important;grid-row:1!important;min-width:0!important;max-width:100%!important;
+  margin:0!important;color:#fff!important;font-size:clamp(19px,2vw,30px)!important;
+  font-weight:850!important;line-height:1.12!important;letter-spacing:-.025em!important;
+  overflow-wrap:normal!important;word-break:normal!important;
+ }
+ .logo-wrapper .college-name br{display:none!important}
+ .logo-wrapper .college-name .gold{color:#fff!important}
+ .logo-wrapper .cn-login-school-code{
+  grid-column:2!important;grid-row:2!important;display:inline-block!important;
+  width:max-content!important;max-width:100%!important;margin:5px 0 0!important;
+  padding:5px 12px!important;border:1px solid rgba(255,255,255,.25)!important;
+  border-radius:99px!important;background:rgba(255,255,255,.08)!important;
+  color:#fff!important;font-size:11px!important;letter-spacing:.02em!important;
+ }
+ .logo-wrapper .motto{grid-column:2!important;grid-row:3!important;margin:5px 0 0!important;color:#fff!important;font-size:11px!important;line-height:1.4!important}
+ .logo-wrapper .cn-powered-by{grid-column:2!important;grid-row:4!important;margin:5px 0 0!important;color:rgba(255,255,255,.82)!important;font-size:10px!important}
+ .left-panel .welcome-section{
+  width:100%!important;max-width:760px!important;margin:clamp(18px,3vh,38px) 0 auto!important;
+  text-align:left!important;
+ }
+ .left-panel .welcome-section:before{
+  content:""!important;display:block!important;width:98px!important;height:5px!important;
+  margin:0 0 22px!important;border-radius:99px!important;background:var(--cn-login-accent)!important;
+ }
+ .left-panel .welcome-section h2{
+  max-width:760px!important;margin:0 0 14px!important;color:#fff!important;
+  font-size:clamp(36px,3.7vw,62px)!important;line-height:.99!important;
+  font-weight:900!important;letter-spacing:-.045em!important;overflow-wrap:normal!important;
+  word-break:normal!important;text-wrap:balance!important;
+ }
+ .left-panel .welcome-section h2:after{display:none!important}
+ .left-panel .tagline{
+  max-width:600px!important;margin:0!important;color:rgba(255,255,255,.94)!important;
+  font-size:clamp(15px,1.35vw,20px)!important;line-height:1.45!important;
+ }
+ .left-panel .features-list{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:14px!important;width:100%!important;max-width:760px!important;margin:26px 0 0!important;
+ }
+ .left-panel .feature{
+  min-width:0!important;min-height:96px!important;padding:17px 16px!important;
+  display:flex!important;flex-direction:row!important;align-items:center!important;
+  gap:14px!important;border:1px solid rgba(255,255,255,.23)!important;
+  border-radius:17px!important;background:rgba(255,255,255,.105)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08)!important;backdrop-filter:blur(12px)!important;
+ }
+ .left-panel .feature>svg,.left-panel .feature>i{
+  flex:0 0 32px!important;width:32px!important;height:32px!important;
+  color:var(--cn-login-accent)!important;stroke-width:2!important;
+ }
+ .left-panel .feature h3{margin:0 0 5px!important;color:#fff!important;font-size:14px!important;font-weight:800!important;line-height:1.2!important}
+ .left-panel .feature p{margin:0!important;color:rgba(255,255,255,.9)!important;font-size:11px!important;line-height:1.4!important}
+ .left-panel .accreditation-scroll{max-width:760px!important;margin:18px 0 0!important}
+ .left-panel .badge-track{display:flex!important;flex-wrap:wrap!important;gap:7px!important}
+ .left-panel .badge{padding:6px 10px!important;border-radius:99px!important;border:1px solid rgba(255,255,255,.22)!important;background:rgba(255,255,255,.1)!important;color:#fff!important;font-size:9px!important}
+ .left-panel .badge.gold{background:var(--cn-login-accent)!important;color:#422000!important;border-color:var(--cn-login-accent)!important}
+ .left-panel .stats{
+  max-width:760px!important;margin:24px 0 0!important;padding:16px 0 0!important;
+  display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  border-top:1px solid rgba(255,255,255,.28)!important;background:transparent!important;
+ }
+ .left-panel .stat{padding:0 12px!important;text-align:left!important}
+ .left-panel .stat:first-child{padding-left:0!important}
+ .left-panel .stat+.stat{border-left:1px solid rgba(255,255,255,.22)!important}
+ .left-panel .stat .number{color:#fff!important;font-size:clamp(19px,1.7vw,27px)!important;font-weight:900!important}
+ .left-panel .stat .label{color:rgba(255,255,255,.82)!important;font-size:10px!important}
+ .right-panel{
+  position:relative!important;min-width:0!important;min-height:100vh!important;
+  display:flex!important;flex-direction:column!important;justify-content:center!important;
+  padding:70px clamp(24px,4vw,68px) 58px!important;
+  background:linear-gradient(145deg,#f9faff,#edf1fb)!important;
+ }
+ .right-panel:before{
+  content:"◆  Campus Nexus  /  Academic Portal"!important;position:absolute!important;
+  top:26px!important;right:clamp(24px,4vw,68px)!important;
+  color:#17263f!important;font-size:15px!important;font-weight:850!important;
+  letter-spacing:-.02em!important;
+ }
+ .right-panel:after{
+  content:"A secure, integrated learning and administration platform"!important;
+  position:absolute!important;left:clamp(24px,4vw,68px)!important;right:clamp(24px,4vw,68px)!important;
+  bottom:18px!important;padding-top:12px!important;border-top:1px solid #dfe5f0!important;
+  color:#66738b!important;font-size:10px!important;text-align:center!important;
+ }
+ .main-content{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  width:100%!important;max-width:none!important;min-height:0!important;margin:0!important;
+  padding:0!important;
+ }
+ .login-card{
+  width:min(100%,590px)!important;max-width:590px!important;margin:auto!important;
+  padding:clamp(25px,2.7vw,42px)!important;border:1px solid #e0e5ef!important;
+  border-radius:30px!important;background:rgba(255,255,255,.97)!important;
+  box-shadow:0 24px 70px rgba(29,39,75,.14),0 3px 12px rgba(29,39,75,.035)!important;
+  backdrop-filter:blur(18px)!important;
+ }
+ .top-controls{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;margin:0 0 24px!important}
+ .top-controls .left-group{display:flex!important;gap:9px!important}
+ .top-controls a,.top-controls button{
+  min-height:40px!important;padding:9px 13px!important;border:1px solid #dce2ed!important;
+  border-radius:12px!important;background:#fff!important;color:#40536c!important;
+  font-size:11px!important;font-weight:750!important;box-shadow:0 3px 10px rgba(20,36,70,.04)!important;
+ }
+ .top-controls .blog-btn{background:var(--cn-login-accent)!important;border-color:var(--cn-login-accent)!important;color:#2d2540!important}
+ .login-card>.welcome-section{margin:0 0 25px!important;text-align:center!important}
+ .logo-welcome,.logo-welcome img{width:78px!important;height:78px!important}
+ .logo-welcome{margin:0 auto 12px!important;border-radius:50%!important;background:#fff!important;border:1px solid #e8eaf1!important;box-shadow:0 8px 22px rgba(20,36,70,.10)!important;overflow:hidden!important}
+ .logo-welcome img{object-fit:contain!important;padding:6px!important}
+ .welcome-title{margin:0 0 7px!important;color:#101b31!important;font-size:clamp(29px,2.6vw,39px)!important;font-weight:900!important;line-height:1.06!important;letter-spacing:-.045em!important}
+ .welcome-title .gold{color:var(--cn-login-primary)!important}
+ .welcome-subtitle{max-width:440px!important;margin:0 auto!important;color:#64718a!important;font-size:13px!important;line-height:1.5!important}
+ .last-login-info,.attempts-info{margin-bottom:17px!important;padding:11px 14px!important;border:1px solid #e0e7f0!important;border-radius:13px!important;background:#f6f8fc!important;color:#66758b!important;font-size:10px!important}
+ .form-group{margin-bottom:17px!important}
+ .form-label{margin-bottom:8px!important;color:#26354b!important;font-size:12px!important;font-weight:800!important}
+ .form-input{
+  width:100%!important;min-height:53px!important;height:53px!important;box-sizing:border-box!important;
+  padding:13px 46px!important;border:1px solid #d6deeb!important;border-radius:13px!important;
+  background:#f7f8fd!important;color:#18243a!important;font-size:14px!important;
+  box-shadow:inset 0 1px 2px rgba(20,36,70,.025)!important;
+ }
+ .form-input:focus{outline:none!important;border-color:var(--cn-login-secondary)!important;background:#fff!important;box-shadow:0 0 0 4px color-mix(in srgb,var(--cn-login-secondary) 13%,transparent)!important}
+ .input-icon{left:15px!important;color:#73839a!important}
+ .form-options{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;margin:2px 0 19px!important;color:#45536a!important;font-size:11px!important}
+ .forgot-link{color:var(--cn-login-primary)!important;font-weight:800!important}
+ #loginButton,.login-button{
+  width:100%!important;min-height:58px!important;height:58px!important;
+  border:0!important;border-radius:15px!important;
+  background:linear-gradient(110deg,var(--cn-login-primary),color-mix(in srgb,var(--cn-login-primary) 65%,#35002a))!important;
+  color:#fff!important;font-size:16px!important;font-weight:850!important;
+  box-shadow:0 10px 22px color-mix(in srgb,var(--cn-login-primary) 22%,transparent)!important;
+ }
+ #loginButton:hover:not(:disabled),.login-button:hover:not(:disabled){transform:translateY(-2px)!important;filter:brightness(1.06)!important}
+ .divider{display:flex!important;align-items:center!important;gap:12px!important;margin:23px 0 16px!important;color:#8993a5!important;font-size:11px!important}
+ .divider:before,.divider:after{content:""!important;height:1px!important;flex:1!important;background:#e5e9f1!important}
+ .sso-options{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px!important}
+ .sso-btn{min-width:0!important;min-height:51px!important;height:51px!important;border:1px solid #dce2ec!important;border-radius:13px!important;background:#fff!important;color:#26354b!important;font-size:12px!important;font-weight:750!important}
+ .sso-btn img,.sso-btn svg{width:20px!important;height:20px!important}
+ .divider span{white-space:nowrap!important}
+ .signup-section{margin-top:17px!important;text-align:center!important}
+ .signup-link{display:inline-flex!important;min-height:42px!important;padding:8px 12px!important;border:0!important;background:transparent!important;color:var(--cn-login-primary)!important;font-size:13px!important;font-weight:850!important}
+ .footer{display:none!important}
+}
+@media(min-width:900px) and (max-height:820px){
+ .panel-content{padding-top:22px!important;padding-bottom:20px!important;gap:12px!important}
+ .left-panel .welcome-section{margin-top:12px!important}
+ .left-panel .welcome-section h2{font-size:clamp(32px,3vw,48px)!important}
+ .left-panel .features-list{gap:10px!important;margin-top:17px!important}
+ .left-panel .feature{min-height:78px!important;padding:12px 13px!important}
+ .left-panel .accreditation-scroll{margin-top:10px!important}
+ .left-panel .stats{margin-top:13px!important;padding-top:11px!important}
+ .right-panel{padding-top:58px!important;padding-bottom:48px!important}
+ .login-card{padding:22px 28px!important}
+ .top-controls{margin-bottom:14px!important}
+ .login-card>.welcome-section{margin-bottom:14px!important}
+ .logo-welcome,.logo-welcome img{width:61px!important;height:61px!important}
+ .last-login-info,.attempts-info{margin-bottom:11px!important;padding:8px 11px!important}
+ .form-group{margin-bottom:11px!important}
+ .form-input{min-height:46px!important;height:46px!important}
+ .form-options{margin-bottom:12px!important}
+ #loginButton,.login-button{min-height:49px!important;height:49px!important}
+ .divider{margin:13px 0 10px!important}
+ .sso-btn{min-height:42px!important;height:42px!important}
+ .signup-section{margin-top:9px!important}
+}
+}
+@media(max-width:899px){
+ .container{display:flex!important;flex-direction:column!important;width:100%!important;max-width:100%!important;min-height:100vh!important;overflow:visible!important}
+ .left-panel{display:block!important;min-height:310px!important;height:auto!important}
+ .panel-content{min-height:310px!important;height:auto!important;padding:22px 20px!important;gap:24px!important}
+ .panel-content:after{display:none!important}
+ .logo-wrapper{display:grid!important;grid-template-columns:55px minmax(0,1fr)!important;column-gap:12px!important}
+ .logo-wrapper .logo{grid-column:1!important;grid-row:1/span 3!important;width:55px!important;height:55px!important;min-width:55px!important}
+ .logo-wrapper .college-name{grid-column:2!important;grid-row:1!important;font-size:clamp(13px,3vw,19px)!important;line-height:1.15!important}
+ .logo-wrapper .college-name br{display:none!important}
+ .logo-wrapper .cn-login-school-code{grid-column:2!important;grid-row:2!important;font-size:9px!important}
+ .logo-wrapper .motto,.logo-wrapper .cn-powered-by{display:none!important}
+ .left-panel .welcome-section{margin:16px 0 0!important}
+ .left-panel .welcome-section:before{width:52px!important;height:3px!important;margin-bottom:12px!important}
+ .left-panel .welcome-section h2{font-size:clamp(26px,6vw,38px)!important;line-height:1.02!important}
+ .left-panel .tagline{font-size:12px!important}
+ .left-panel .features-list{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;margin-top:15px!important}
+ .left-panel .feature{min-height:62px!important;padding:9px!important;gap:8px!important;border-radius:12px!important}
+ .left-panel .feature>svg,.left-panel .feature>i{width:20px!important;height:20px!important;flex-basis:20px!important}
+ .left-panel .feature h3{font-size:10px!important}
+ .left-panel .feature p{font-size:8px!important}
+ .left-panel .accreditation-scroll{margin-top:10px!important}
+ .left-panel .stats{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;margin-top:12px!important;padding-top:10px!important}
+ .left-panel .stat .number{font-size:16px!important}
+ .left-panel .stat .label{font-size:7px!important}
+ .right-panel{min-height:0!important;padding:24px 14px 20px!important;background:#f2f4fb!important}
+ .right-panel:before{display:none!important}
+ .right-panel:after{position:static!important;display:block!important;margin-top:18px!important;padding-top:12px!important}
+ .main-content{width:100%!important;max-width:560px!important;margin:0 auto!important;padding:0!important}
+ .login-card{width:100%!important;max-width:560px!important;padding:20px!important;border-radius:21px!important}
+ .top-controls{margin-bottom:17px!important}
+ .login-card>.welcome-section{margin-bottom:18px!important}
+ .logo-welcome,.logo-welcome img{width:58px!important;height:58px!important}
+ .welcome-title{font-size:27px!important}
+ .form-input{height:50px!important;min-height:50px!important;font-size:16px!important}
+ #loginButton,.login-button{height:51px!important;min-height:51px!important}
+ .sso-btn{height:44px!important;min-height:44px!important;font-size:10px!important}
+ .footer{display:none!important}
+}
+@media(max-width:480px){
+ .panel-content{padding:17px 15px!important}
+ .left-panel{min-height:0!important}
+ .left-panel .features-list{grid-template-columns:1fr!important}
+ .left-panel .feature{min-height:55px!important}
+ .left-panel .accreditation-scroll,.left-panel .stats{display:none!important}
+ .right-panel{padding:16px 10px!important}
+ .login-card{padding:17px 14px!important}
+ .top-controls a,.top-controls button{min-height:36px!important;padding:7px 9px!important;font-size:10px!important}
+ .sso-options{gap:6px!important}
+ .sso-btn{gap:4px!important;font-size:9px!important}
+}
+</style>
 </body>
 </html>
