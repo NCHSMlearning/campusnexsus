@@ -57,7 +57,7 @@ body.cn-portal-open #cn-portal-frame{position:fixed;left:0;top:0;width:100%;heig
 <label for="nativePassword">Password</label><div class="field"><span>⌑</span><input id="nativePassword" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required></div>
 <button class="primary" id="nativeSignIn" type="submit">Sign in securely →</button>
 </form>
-<div class="quick" id="nativeQuickUnlock"><button type="button" id="nativeFingerprint" hidden>Fingerprint</button><button type="button" id="nativeUsePin" hidden>Use device PIN</button></div>
+<div class="quick" id="nativeQuickUnlock"><button type="button" id="nativeFingerprint" hidden>Unlock with fingerprint</button><button type="button" id="nativeUsePin" hidden>Use device PIN</button></div><div id="nativePinEntry" hidden><div class="field"><span>⌑</span><input id="nativePin" class="pin-input" inputmode="numeric" autocomplete="one-time-code" maxlength="4" placeholder="••••"></div><button class="primary" id="nativeVerifyPin" type="button">Unlock device</button></div>
 <div class="twofactor" id="nativeTwoFactor"><label for="nativeOtp">Authenticator verification code</label><div class="field"><span>✧</span><input id="nativeOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code"></div><button class="primary" id="nativeVerifyOtp" type="button">Verify and continue</button></div>
 <p class="status" id="nativeLoginStatus" role="status" aria-live="polite"></p>
 </div></div>
@@ -117,7 +117,8 @@ body.cn-portal-open #cn-portal-frame{position:fixed;left:0;top:0;width:100%;heig
    if(event.source!==frame.contentWindow||!["https://campusnexus.co.ke","https://www.campusnexus.co.ke"].includes(event.origin)||!event.data)return;
    const d=event.data;
    if(d.type==="CN_NATIVE_SETUP_REQUIRED"){document.body.classList.add("cn-portal-open");return;}
-   if(d.type==="CN_NATIVE_LOGIN_READY"){frameReady=true;if(pendingLogin){const p=pendingLogin;pendingLogin=null;sendLogin(p);}return;}
+   if(d.type==="CN_NATIVE_QUICK_UNLOCK_STATUS"){nativeStatus(d.message||"",d.error?"native-error":"");if(d.error){$("nativeVerifyPin").disabled=false;$("nativeFingerprint").disabled=false;}return;}
+   if(d.type==="CN_NATIVE_LOGIN_READY"){frameReady=true;prepareQuickUnlock();if(pendingLogin){const p=pendingLogin;pendingLogin=null;sendLogin(p);}return;}
    if(d.type==="CN_NATIVE_LOGIN_STATUS"){nativeStatus(d.message||"",d.error?"native-error":"");if(d.error){loginInProgress=false;$("nativeSignIn").disabled=false;$("nativeSignIn").textContent="Sign in securely →";}return;}
    if(d.type==="CN_NATIVE_LOGIN_2FA"){loginInProgress=false;$("nativeSignIn").disabled=false;$("nativeSignIn").textContent="Sign in securely →";$("nativeTwoFactor").classList.add("show");nativeStatus("Enter the code from your authenticator app.");$("nativeOtp").focus();return;}
    if(d.type==="CN_NATIVE_LOGIN_NAVIGATING"){document.body.classList.add("cn-portal-open");nativeStatus("Sign-in successful. Opening your campus dashboard…","native-success");return;}
@@ -130,6 +131,25 @@ body.cn-portal-open #cn-portal-frame{position:fixed;left:0;top:0;width:100%;heig
    loginInProgress=true;$("nativeSignIn").disabled=true;$("nativeSignIn").textContent="Signing in…";nativeStatus("Verifying your account and institution access…");
    sendLogin({identifier,password,role,schoolCode:String(selected&&selected.school_code||"")});
   });
+  async function prepareQuickUnlock(){
+   try{
+    const plugin=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.CampusNexusAuth;
+    if(!plugin||!plugin.capability)return;
+    const c=await plugin.capability();
+    $("nativeFingerprint").hidden=!(c.hasPin&&c.hasSession&&c.available&&c.biometricEnabled);
+    $("nativeUsePin").hidden=!(c.hasPin&&c.hasSession);
+   }catch(_){}
+  }
+  $("nativeUsePin").addEventListener("click",()=>{$("nativePinEntry").hidden=false;$("nativePin").focus();});
+  $("nativePin").addEventListener("input",()=>{$("nativePin").value=$("nativePin").value.replace(/\\D/g,"").slice(0,4);});
+  $("nativeVerifyPin").addEventListener("click",()=>{
+   const pin=$("nativePin").value;if(!/^\\d{4}$/.test(pin)){nativeStatus("Enter your four-digit device PIN.","native-error");return;}
+   $("nativeVerifyPin").disabled=true;frame.contentWindow.postMessage({type:"CN_NATIVE_QUICK_UNLOCK",method:"pin",pin},"https://campusnexus.co.ke");
+  });
+  $("nativeFingerprint").addEventListener("click",()=>{ $("nativeFingerprint").disabled=true;frame.contentWindow.postMessage({type:"CN_NATIVE_QUICK_UNLOCK",method:"fingerprint"},"https://campusnexus.co.ke");});
+  const previousReady=window.__cnQuickUnlockReady;
+  window.__cnQuickUnlockReady=prepareQuickUnlock;
+  prepareQuickUnlock();
   $("nativeVerifyOtp").addEventListener("click",()=>{
    const code=$("nativeOtp").value.replace(/\D/g,"");if(!/^\d{6}$/.test(code)){nativeStatus("Enter all six authenticator digits.","native-error");return;}
    $("nativeVerifyOtp").disabled=true;nativeStatus("Verifying your authenticator code…");
