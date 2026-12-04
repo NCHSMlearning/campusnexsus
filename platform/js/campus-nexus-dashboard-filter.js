@@ -394,7 +394,13 @@
       select.value=rows.some(x=>x.id===current)?current:"all";
       try{localStorage.setItem(SCOPE_KEY,select.value);}catch(_){}
     }
-    return {members:members.data||[],modules:modules.data||[],subscriptions:safeSubscriptions,audits:safeAudits};
+    return {
+      institutions: institutions.data || [],
+      members: members.data || [],
+      modules: modules.data || [],
+      subscriptions: safeSubscriptions,
+      audits: safeAudits
+    };
   }
 
 
