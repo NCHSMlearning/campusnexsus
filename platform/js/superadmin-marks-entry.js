@@ -5645,7 +5645,8 @@ console.log('   - ✅ Visual retake indicators on report cards');
     
     console.log('✅ isTVETProgram FORCE OVERRIDDEN!');
     console.log('   Source:', correctIsTVET.toString());
-    console.log('   Test with CCA:', correctIsTVET());
+    console.log('   Selected programme:', window.me_currentProgram || (typeof me_currentProgram !== 'undefined' ? me_currentProgram : '') || document.getElementById('me_program_select')?.value || '(not selected)');
+    console.log('   TVET classification:', correctIsTVET());
 })();
 
 // Also run after a short delay to catch any late overrides
