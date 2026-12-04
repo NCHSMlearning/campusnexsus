@@ -47,8 +47,14 @@ public class CampusNexusAuthPlugin extends Plugin {
   }
   @PluginMethod public void capability(PluginCall call) {
     int can=BiometricManager.from(getContext()).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG);
+    boolean hasSession=false;
+    String sealed=prefs().getString("session",null);
+    if(sealed!=null&&!sealed.trim().isEmpty()){
+      try{String token=open(sealed);hasSession=token!=null&&!token.trim().isEmpty();}
+      catch(Exception invalid){prefs().edit().remove("session").remove("unlockGrantUntil").apply();}
+    }
     JSObject out=new JSObject(); out.put("available",can==BiometricManager.BIOMETRIC_SUCCESS);
-    out.put("reason",can); out.put("hasPin",prefs().contains("pin")); out.put("hasSession",prefs().contains("session")); out.put("biometricEnabled",prefs().getBoolean("biometricEnabled",false));
+    out.put("reason",can); out.put("hasPin",prefs().contains("pin")); out.put("hasSession",hasSession); out.put("biometricEnabled",prefs().getBoolean("biometricEnabled",false));
     call.resolve(out);
   }
   @PluginMethod public void enrollPin(PluginCall call) {
@@ -106,7 +112,7 @@ public class CampusNexusAuthPlugin extends Plugin {
     catch(Exception e){call.reject("Could not securely store the session.",e);}
   }
   @PluginMethod public void getSavedSession(PluginCall call) {
-    try{long grant=prefs().getLong("unlockGrantUntil",0);if(System.currentTimeMillis()>grant){call.reject("Verify your PIN or fingerprint before restoring the saved session.");return;}prefs().edit().remove("unlockGrantUntil").apply();String value=prefs().getString("session",null);JSObject out=new JSObject();out.put("refreshToken",value==null?null:open(value));call.resolve(out);}
+    try{long grant=prefs().getLong("unlockGrantUntil",0);if(System.currentTimeMillis()>grant){call.reject("Verify your PIN or fingerprint before restoring the saved session.");return;}prefs().edit().remove("unlockGrantUntil").apply();String value=prefs().getString("session",null);if(value==null||value.trim().isEmpty()){call.reject("No saved Campus Nexus session. Sign in with your password to enable quick unlock.");return;}String token=open(value);if(token==null||token.trim().isEmpty()){prefs().edit().remove("session").apply();call.reject("The saved Campus Nexus session is invalid. Sign in with your password again.");return;}JSObject out=new JSObject();out.put("refreshToken",token);call.resolve(out);}
     catch(Exception e){call.reject("Stored session could not be decrypted.",e);}
   }
   @PluginMethod public void clearSession(PluginCall call) { prefs().edit().remove("session").remove("unlockGrantUntil").apply();JSObject out=new JSObject();out.put("cleared",true);call.resolve(out); }
