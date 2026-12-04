@@ -3811,7 +3811,7 @@ window.forceClearCache = function() {
       if(!window.NCHSMLogin||typeof window.NCHSMLogin.executeLogin!=="function"){reply("CN_NATIVE_LOGIN_STATUS",{error:true,message:"Secure sign-in is still loading. Please try again."});return;}
       try{
         const schoolCode=String(data.schoolCode||"").trim();
-        if(!/^\\d{3}$/.test(schoolCode))throw new Error("The institution code is missing. Return and verify your institution again.");
+        if(!/^\d{3}$/.test(schoolCode))throw new Error("The institution code is missing. Return and verify your institution again.");
         sessionStorage.setItem("campus_nexus_school_code",schoolCode);
         sessionStorage.setItem("campus_nexus_login_portal",String(data.role));
         const result=await window.NCHSMLogin.executeLogin(data.identifier.trim(),data.password);
@@ -3832,7 +3832,7 @@ window.forceClearCache = function() {
     if(data.type==="CN_NATIVE_2FA_REQUEST"){
       try{
         const pending=JSON.parse(sessionStorage.getItem("pending_login_data")||"null");
-        if(!pending||!/^\\d{6}$/.test(String(data.code||"")))throw new Error("Your verification session expired. Sign in again.");
+        if(!pending||!/^\d{6}$/.test(String(data.code||"")))throw new Error("Your verification session expired. Sign in again.");
         const secret=await window.NCHSMLogin.get2FASecret(pending.profile.user_id);
         if(!secret||!secret.two_factor_secret||!(await window.NCHSMLogin.verifyTOTP(secret.two_factor_secret,String(data.code))))throw new Error("That authenticator code is incorrect. Check the code and try again.");
         const authState=await window.NCHSMLogin.supabase.auth.getSession();
