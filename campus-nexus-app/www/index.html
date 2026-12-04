@@ -141,9 +141,9 @@ body.cn-portal-open #cn-portal-frame{position:fixed;left:0;top:0;width:100%;heig
    }catch(_){}
   }
   $("nativeUsePin").addEventListener("click",()=>{$("nativePinEntry").hidden=false;$("nativePin").focus();});
-  $("nativePin").addEventListener("input",()=>{$("nativePin").value=$("nativePin").value.replace(/\\D/g,"").slice(0,4);});
+  $("nativePin").addEventListener("input",()=>{$("nativePin").value=$("nativePin").value.replace(/\D/g,"").slice(0,4);});
   $("nativeVerifyPin").addEventListener("click",()=>{
-   const pin=$("nativePin").value;if(!/^\\d{4}$/.test(pin)){nativeStatus("Enter your four-digit device PIN.","native-error");return;}
+   const pin=$("nativePin").value;if(!/^\d{4}$/.test(pin)){nativeStatus("Enter your four-digit device PIN.","native-error");return;}
    $("nativeVerifyPin").disabled=true;frame.contentWindow.postMessage({type:"CN_NATIVE_QUICK_UNLOCK",method:"pin",pin},"https://campusnexus.co.ke");
   });
   $("nativeFingerprint").addEventListener("click",()=>{ $("nativeFingerprint").disabled=true;frame.contentWindow.postMessage({type:"CN_NATIVE_QUICK_UNLOCK",method:"fingerprint"},"https://campusnexus.co.ke");});
