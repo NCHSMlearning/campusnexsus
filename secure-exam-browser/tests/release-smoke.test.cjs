@@ -283,6 +283,9 @@ test('CN-SEB same-device session resume relies on Electron single-instance prote
   assert.ok(migration.includes('v_old text :='));
   assert.ok(migration.includes('v_new text :='));
   assert.ok(migration.includes('v_definition := replace(v_definition, v_old, v_new)'));
-  assert.ok(migration.includes('v_existing.device_registration_id is distinct from p_device_registration_id'));
-  assert.ok(migration.includes('v_existing.attempt_id is distinct from p_attempt_id'));
+  // The migration only removes the stale-heartbeat rejection. Device and
+  // attempt identity checks remain in the live claim function before that branch.
+  assert.ok(migration.includes("position(v_old in v_definition) = 0"));
+  assert.ok(migration.includes("last_heartbeat>now()-interval '90 seconds'"));
+  assert.ok(migration.includes("Same approved device and same active attempt"));
 });
