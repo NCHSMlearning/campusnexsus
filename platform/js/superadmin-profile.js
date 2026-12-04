@@ -8,17 +8,8 @@
 (function () { 
 'use strict';
 
-// ============================================================
-// LOAD OTPLIB (same CDN as login system)
-// ============================================================
-(function loadOtplib() {
-    if (typeof otplib !== 'undefined') return;
-    const script = document.createElement('script');
-    script.src = 'https://cdn.jsdelivr.net/npm/otplib@12.0.1/browser/otplib.min.js';
-    script.onload = () => console.log('✅ otplib loaded (profile)');
-    script.onerror = () => console.warn('⚠️ otplib CDN failed — 2FA verify will not work');
-    document.head.appendChild(script);
-})();
+// Supabase Auth native TOTP MFA handles enrollment and verification.
+// No client-side otplib bundle is required.
 
 // ============================================================
 // SHARED HELPERS (renamed to avoid clashing with script.js)
