@@ -37,7 +37,7 @@ body.cn-portal-open #cn-portal-frame{position:fixed;left:0;top:0;width:100%;heig
 .native-login .quick button[hidden]{display:none}
 .native-login .native-error{color:#ffb5b5}
 .native-login .native-success{color:#9ee8d8}
-.native-login .pin-input{letter-spacing:10px!important;text-align:center;font-size:22px!important}
+.native-login .pin-input{letter-spacing:10px!important;text-align:center;font-size:22px!important;-webkit-text-security:disc}
 .native-login .twofactor{display:none;margin-top:15px}
 .native-login .twofactor.show{display:block}
 </style></head>
@@ -57,7 +57,7 @@ body.cn-portal-open #cn-portal-frame{position:fixed;left:0;top:0;width:100%;heig
 <label for="nativePassword">Password</label><div class="field"><span>⌑</span><input id="nativePassword" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required></div>
 <button class="primary" id="nativeSignIn" type="submit">Sign in securely →</button>
 </form>
-<div class="quick" id="nativeQuickUnlock"><button type="button" id="nativeFingerprint" hidden>Unlock with fingerprint</button><button type="button" id="nativeUsePin" hidden>Use device PIN</button></div><div id="nativePinEntry" hidden><div class="field"><span>⌑</span><input id="nativePin" class="pin-input" inputmode="numeric" autocomplete="one-time-code" maxlength="4" placeholder="••••"></div><button class="primary" id="nativeVerifyPin" type="button">Unlock device</button></div>
+<div class="quick" id="nativeQuickUnlock"><button type="button" id="nativeFingerprint" hidden>Unlock with fingerprint</button><button type="button" id="nativeUsePin" hidden>Use device PIN</button></div><div id="nativePinEntry" hidden><div class="field"><span>⌑</span><input id="nativePin" class="pin-input" type="password" inputmode="numeric" autocomplete="current-password" maxlength="4" placeholder="••••"></div><button class="primary" id="nativeVerifyPin" type="button">Unlock device</button></div>
 <div class="twofactor" id="nativeTwoFactor"><label for="nativeOtp">Authenticator verification code</label><div class="field"><span>✧</span><input id="nativeOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code"></div><button class="primary" id="nativeVerifyOtp" type="button">Verify and continue</button></div>
 <p class="status" id="nativeLoginStatus" role="status" aria-live="polite"></p>
 </div></div>
