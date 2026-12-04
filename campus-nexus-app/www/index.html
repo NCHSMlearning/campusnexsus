@@ -130,11 +130,11 @@ body.cn-portal-open #cn-portal-frame{position:fixed;left:0;top:0;width:100%;heig
    sendLogin({identifier,password,role,schoolCode:String(selected&&selected.school_code||"")});
   });
   $("nativeVerifyOtp").addEventListener("click",()=>{
-   const code=$("nativeOtp").value.replace(/\\D/g,"");if(!/^\\d{6}$/.test(code)){nativeStatus("Enter all six authenticator digits.","native-error");return;}
+   const code=$("nativeOtp").value.replace(/\D/g,"");if(!/^\d{6}$/.test(code)){nativeStatus("Enter all six authenticator digits.","native-error");return;}
    $("nativeVerifyOtp").disabled=true;nativeStatus("Verifying your authenticator code…");
    frame.contentWindow.postMessage({type:"CN_NATIVE_2FA_REQUEST",code},"https://campusnexus.co.ke");
   });
-  $("nativeOtp").addEventListener("input",()=>{$("nativeOtp").value=$("nativeOtp").value.replace(/\\D/g,"").slice(0,6);});
+  $("nativeOtp").addEventListener("input",()=>{$("nativeOtp").value=$("nativeOtp").value.replace(/\D/g,"").slice(0,6);});
   $("nativeRole").addEventListener("change",()=>{$("nativeLoginTitle").textContent="Sign in as "+$("nativeRole").selectedOptions[0].text;});
   })();
   // Secure RPC bridge: the Android WebView stays on Capacitor's local origin,
