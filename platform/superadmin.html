@@ -1452,6 +1452,12 @@ body{background:var(--admin-canvas)!important;color:var(--admin-ink)!important}
                     </a>
                 </li>
 
+                                <li style="margin:2px 0 8px;">
+                    <a href="#" data-tab="dashboard" onclick="setTimeout(() => document.getElementById('birthdayMessagesCard')?.scrollIntoView({behavior:'smooth',block:'center'}), 250);" title="Open Birthday Messages" style="display:flex;align-items:center;gap:10px;padding:9px 14px 9px 17px;border-radius:9px;color:white;text-decoration:none;font-size:12px;font-weight:600;background:rgba(253,185,19,.10);border-left:3px solid #FDB913;">
+                        <i class="fas fa-birthday-cake" style="width:18px;text-align:center;color:#FDB913;"></i><span>Birthday Messages</span>
+                    </a>
+                </li>
+
                 <!-- CAMPUS NEXUS PLATFORM MANAGEMENT -->
                 <li class="nav-section" style="padding:16px 12px 8px;margin-top:4px;">
                     <span style="font-size:10px;text-transform:uppercase;letter-spacing:1px;opacity:.58;font-weight:700;">PLATFORM</span>
@@ -3490,7 +3496,7 @@ body{background:var(--admin-canvas)!important;color:var(--admin-ink)!important}
     </div>
 
    <!-- ====== BIRTHDAY CARD WITH EMAIL INTEGRATION ====== -->
-<div style="
+<div id="birthdayMessagesCard" style="scroll-margin-top:90px;
     background: white;
     border-radius: 18px;
     padding: 18px 22px;
@@ -15404,7 +15410,7 @@ body.profile-dark-mode #profile .profile-extra-panel select{background:#20364f!i
 <script src="./js/superadmin-exams.js"></script>
 
 <!-- 4. SUPER ADMIN MARKS ENTRY MODULE -->
-<script src="./js/superadmin-marks-entry.js?v=20261204-tvet-diagnostics-v7"></script>
+<script src="./js/superadmin-marks-entry.js?v=20261204-tvet-catalogue-v8"></script>
 <script src="./js/superadmin-mobile-tables.js?v=20261204-mobile-v3" defer></script>
 
 <!-- 4. PUBLISHED MARKS MODULE - TVET & Nursing Compatible -->
@@ -15425,6 +15431,7 @@ body.profile-dark-mode #profile .profile-extra-panel select{background:#20364f!i
 <!-- ============================================ -->
 <!-- MAIN APPLICATION - ES MODULE                  -->
 <!-- ============================================ -->
+<script src="./js/superadmin-birthdays.js?v=20261204-birthday-email-v1"></script>
 <script type="module" src="script.js?v=20261204-dashboard-runtime-v3" defer></script>
 <script type="module" src="js/campus-nexus-institutions.js?v=20261121-admin-password-v4"></script>
 <script type="module" src="js/campus-nexus-dashboard-filter.js?v=20261204-platform-institutions-v3"></script>
