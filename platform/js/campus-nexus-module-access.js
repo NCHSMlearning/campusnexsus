@@ -145,6 +145,14 @@
       return;
     }
     const profile = profileResult.data;
+    // Re-check role access on every protected portal load so disabling a role
+    // also blocks already-authenticated sessions, not only future sign-ins.
+    const roleAccessResult = await sb.rpc("current_user_institution_role_access");
+    if (roleAccessResult.error || roleAccessResult.data?.enabled !== true) {
+      console.error("[Campus Nexus] Role-specific portal access denied:", roleAccessResult.error || roleAccessResult.data);
+      showBlocked(null, roleAccessResult.data?.message || "Your role-specific portal access is disabled or could not be verified. Please contact your institution administrator.");
+      return;
+    }
     const profileInstitutionId = String(profile?.institution_id || "").trim();
     if (profileInstitutionId) {
       window.CURRENT_INSTITUTION_ID = profileInstitutionId;
