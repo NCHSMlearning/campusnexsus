@@ -204,7 +204,12 @@
       const client = getLoginClient();
       if (!client) throw new Error('The Campus Nexus sign-in service is not ready. Use password sign-in.');
       const result = await client.auth.setSession({ refresh_token: saved.refreshToken });
-      if (result.error) throw result.error;
+      if (result.error) {
+        // A stale/revoked refresh token must never leave a misleading quick-unlock
+        // button enabled. Remove only the unusable saved session; keep the device PIN.
+        await plugin.clearSession().catch(() => {});
+        throw new Error('Your saved Campus Nexus session has expired or is invalid. Sign in with your password to enable quick unlock again.');
+      }
       const user = result.data && result.data.user;
       if (!user) throw new Error('Your saved session has expired. Sign in with your password.');
       const profileResult = await client.rpc('get_my_login_profile');
