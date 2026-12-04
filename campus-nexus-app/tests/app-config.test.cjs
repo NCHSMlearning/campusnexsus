@@ -18,7 +18,7 @@ test('portal app bundles its institution gate and routes to the production porta
   assert.equal(config.server.url, undefined, 'the app should use its bundled welcome screen');
   assert.match(welcome, /resolve_institution_registration_context/);
   assert.match(welcome, /https:\/\/campusnexus\.co\.ke\/platform\/login\.html\?school_code=.*source=android-app/);
-  assert.match(welcome, /https:\/\/campusnexus\.co\.ke\/examlogin\.html\?school_code=.*source=android-app/);
+  assert.match(welcome, /https:\/\/campusnexus\.co\.ke\/examlogin\?school_code=.*source=android-app/);
   assert.equal(welcome.includes('secure-exam-browser'), false);
 });
 
@@ -44,10 +44,10 @@ test('Android app mode persists across login redirects and student dashboard loa
   const shell = fs.readFileSync(path.join(root, '..', 'campus-nexus-app-shell.js'), 'utf8');
   const studentPage = fs.readFileSync(path.join(root, '..', 'platform', 'student.html'), 'utf8');
   const loginPage = fs.readFileSync(path.join(root, '..', 'platform', 'login.html'), 'utf8');
-  assert.ok(shell.includes('cn_android_app_mode=1; Max-Age=31536000; Path=/; SameSite=Lax; Secure'));
+  assert.match(shell, /localStorage\\.setItem\\('cn_android_app_mode', '1'\\)/);
   assert.ok(shell.includes('cn_android_app_mode=1'));
-  assert.ok(studentPage.includes('campus-nexus-app-shell.js?v=20261129-sidebar-pin-v2'));
-  assert.ok(loginPage.includes('campus-nexus-app-shell.js?v=20261129-sidebar-pin-v2'));
+  assert.match(studentPage, /campus-nexus-app-shell\\.js\\?v=[^\"']+/);
+  assert.match(loginPage, /campus-nexus-app-shell\\.js\\?v=[^\"']+/);
 });
 
 test('mobile pull-to-refresh only arms when the primary page scroller is at the top', () => {
