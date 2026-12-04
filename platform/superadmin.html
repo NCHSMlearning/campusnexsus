@@ -1423,7 +1423,7 @@ body{background:var(--admin-canvas)!important;color:var(--admin-ink)!important}
                 <!-- SECTION 1: DASHBOARD                    -->
                 <!-- ======================================== -->
                 <li class="nav-section" style="padding: 0 12px 8px 12px;">
-                    <span style="font-size: 10px; text-transform: uppercase; letter-spacing: 1px; opacity: 0.5; font-weight: 600;">Main</span>
+                    <span style="font-size: 10px; text-transform: uppercase; letter-spacing: 1px; opacity: 0.5; font-weight: 600;">Overview</span>
                 </li>
                 
                 <li style="margin-bottom: 2px;">
@@ -1454,7 +1454,7 @@ body{background:var(--admin-canvas)!important;color:var(--admin-ink)!important}
 
                 <!-- CAMPUS NEXUS PLATFORM MANAGEMENT -->
                 <li class="nav-section" style="padding:16px 12px 8px;margin-top:4px;">
-                    <span style="font-size:10px;text-transform:uppercase;letter-spacing:1px;opacity:.58;font-weight:700;">Campus Nexus Platform</span>
+                    <span style="font-size:10px;text-transform:uppercase;letter-spacing:1px;opacity:.58;font-weight:700;">PLATFORM</span>
                 </li>
                 <li style="margin-bottom:2px;">
                     <a href="#" data-tab="institutions" style="display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:10px;color:white;text-decoration:none;font-size:14px;font-weight:600;transition:all .2s;" onmouseover="this.style.background='rgba(255,255,255,.1)'" onmouseout="this.style.background='transparent'">
@@ -1468,7 +1468,7 @@ body{background:var(--admin-canvas)!important;color:var(--admin-ink)!important}
                 <!-- SECTION 2: USER MANAGEMENT              -->
                 <!-- ======================================== -->
                 <li class="nav-section" style="padding: 16px 12px 8px 12px; margin-top: 4px;">
-                    <span style="font-size: 10px; text-transform: uppercase; letter-spacing: 1px; opacity: 0.5; font-weight: 600;">Users</span>
+                    <span style="font-size: 10px; text-transform: uppercase; letter-spacing: 1px; opacity: 0.5; font-weight: 600;">USER ADMINISTRATION</span>
                 </li>
                 
                 <li class="nav-dropdown" style="margin-bottom: 2px;">
@@ -16282,6 +16282,99 @@ document.addEventListener('DOMContentLoaded',function(){
 }
 </style>
 
+
+<style id="cn-superadmin-navigation-hierarchy">
+/* Consistent enterprise navigation hierarchy; data-tab IDs and handlers remain untouched. */
+#sidebar:has(#sidebarSearch) #mainNav{
+  padding:6px 0 12px!important;
+}
+#sidebar:has(#sidebarSearch) #mainNav>.nav-section{
+  display:flex!important;
+  align-items:center!important;
+  min-height:27px!important;
+  padding:13px 12px 6px!important;
+  margin:5px 0 2px!important;
+  color:rgba(190,211,255,.68)!important;
+  font-size:9px!important;
+  font-weight:800!important;
+  letter-spacing:1.15px!important;
+  line-height:1.2!important;
+}
+#sidebar:has(#sidebarSearch) #mainNav>.nav-section:first-child{
+  padding-top:5px!important;
+  margin-top:0!important;
+}
+#sidebar:has(#sidebarSearch) #mainNav>li:not(.nav-section){
+  margin:1px 0!important;
+}
+#sidebar:has(#sidebarSearch) #mainNav>li>a[data-tab],
+#sidebar:has(#sidebarSearch) #mainNav>li.nav-dropdown>.dropdown-toggle{
+  min-height:39px!important;
+  padding:9px 11px!important;
+  margin:1px 2px!important;
+  border-radius:9px!important;
+  gap:10px!important;
+  font-size:12.5px!important;
+  font-weight:600!important;
+  line-height:1.25!important;
+  border:1px solid transparent!important;
+  border-left:3px solid transparent!important;
+}
+#sidebar:has(#sidebarSearch) #mainNav>li.nav-dropdown>.dropdown-toggle{
+  background:rgba(255,255,255,.025)!important;
+}
+#sidebar:has(#sidebarSearch) #mainNav>li.nav-dropdown>.dropdown-toggle:hover,
+#sidebar:has(#sidebarSearch) #mainNav>li>a[data-tab]:hover{
+  background:rgba(255,255,255,.085)!important;
+  border-color:rgba(160,185,255,.12)!important;
+}
+#sidebar:has(#sidebarSearch) #mainNav>li>a[data-tab].active{
+  border-color:rgba(130,160,255,.24)!important;
+  border-left-color:#67e8f9!important;
+  background:linear-gradient(100deg,rgba(37,99,235,.42),rgba(59,130,246,.16))!important;
+}
+#sidebar:has(#sidebarSearch) #mainNav .dropdown-menu{
+  margin:3px 3px 7px 17px!important;
+  padding:4px 0 4px 7px!important;
+  border-left:1px solid rgba(125,155,255,.28)!important;
+  border-radius:0 8px 8px 0!important;
+  background:rgba(3,12,42,.22)!important;
+}
+#sidebar:has(#sidebarSearch) #mainNav .dropdown-menu li a{
+  min-height:32px!important;
+  padding:7px 9px!important;
+  margin:1px 2px!important;
+  gap:9px!important;
+  border-radius:7px!important;
+  font-size:11.5px!important;
+  line-height:1.2!important;
+}
+#sidebar:has(#sidebarSearch) #mainNav .dropdown-menu li a span:first-of-type{
+  min-width:0!important;
+}
+#sidebar:has(#sidebarSearch) #mainNav .dropdown-menu li a:hover{
+  background:rgba(96,165,250,.13)!important;
+}
+#sidebar:has(#sidebarSearch) #mainNav .dropdown-toggle>i:last-child{
+  opacity:.68!important;
+  font-size:10px!important;
+  transition:transform .18s ease!important;
+}
+#sidebar:has(#sidebarSearch) #mainNav .nav-dropdown.open>.dropdown-toggle>i:last-child{
+  transform:rotate(180deg)!important;
+}
+#sidebar:has(#sidebarSearch) #mainNav [id$="Badge"],
+#sidebar:has(#sidebarSearch) #mainNav .dropdown-menu a>span:not(:first-of-type){
+  flex:0 0 auto!important;
+  font-size:9px!important;
+  line-height:1.5!important;
+}
+@media(max-width:768px){
+  #sidebar:has(#sidebarSearch) #mainNav>.nav-section{padding-top:11px!important}
+  #sidebar:has(#sidebarSearch) #mainNav>li>a[data-tab],
+  #sidebar:has(#sidebarSearch) #mainNav>li.nav-dropdown>.dropdown-toggle{min-height:41px!important}
+}
+</style>
 </body>
 </html>
 
