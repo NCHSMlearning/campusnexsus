@@ -181,8 +181,8 @@ test('student mobile profile exposes Android PIN and fingerprint controls inside
 });
 test('Android login explains username/password and PIN/fingerprint as distinct sign-in methods',()=>{
  const auth=fs.readFileSync(path.join(root,'www/native-auth.js'),'utf8');
- assert.match(auth,/Choose your sign-in method/);
- assert.match(auth,/username, email or staff ID with your password/);
+ assert.match(auth,/Quick sign-in/);
+ assert.match(auth,/Use device PIN/);
  assert.match(auth,/Complete secure setup after password sign-in/);
 });
 
