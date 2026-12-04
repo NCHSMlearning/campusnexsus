@@ -583,6 +583,12 @@
 
 
   function renderDashboardBirthdays(profiles) {
+    // The dedicated Birthday Message Centre owns the list and email actions.
+    // Delegate instead of overwriting its actionable rows with a read-only summary.
+    if (window.CampusNexusBirthdayMessages?.refresh) {
+      window.CampusNexusBirthdayMessages.refresh();
+      return;
+    }
     const root=$("birthdayStudentsList");
     if(!root) return;
     const now=new Date(),month=now.getMonth();
