@@ -91,10 +91,11 @@
   host.innerHTML=groups.map(g=>{
    const f=g.first,answered=g.items.filter(x=>x.has_answer!==false&&String(x.answer||'').trim()),unanswered=g.items.length-answered.length;
    const marked=answered.filter(x=>x.officially_marked||x.ai_status==='approved').length;
+   const eligible=answered.filter(x=>!x.officially_marked&&!x.ai_item_id&&!x.ai_status).length;
    const pending=answered.length-marked;
-   const allReMark=answered.length>0&&marked===answered.length;
-   const list=g.items.slice().sort((x,y)=>Number(x.question_number)-Number(y.question_number)).map(q=>'<div class="ai-student-q"><span>Q'+esc(q.question_number||'—')+' · '+esc(q.type)+'</span><strong>'+(!q.has_answer?'Not answered':q.officially_marked?'Official mark saved':q.ai_status==='approved'?'AI reviewed':'Ready for AI')+'</strong></div>').join('');
-   return '<article class="ai-student-batch"><div class="ai-student-head"><div class="ai-student-avatar"><i class="fas fa-user-graduate"></i></div><div class="ai-student-identity"><h4>'+esc(f.student||'Student')+'</h4><p>'+esc(f.exam||'Examination')+' · '+esc(f.program||f.exam_program||'Programme')+' · '+esc(f.class_name||f.exam_class||'Class not set')+'</p><small>Intake '+esc(f.intake_year||'Not recorded')+' · '+esc(f.intake_month||'')+'</small></div><span class="ai-batch-state">'+(pending?'Awaiting marking':allReMark?'Previously marked':'In progress')+'</span></div><div class="ai-student-stats"><div><strong>'+g.items.length+'</strong><span>Assigned written</span></div><div><strong>'+answered.length+'</strong><span>Answered</span></div><div><strong>'+unanswered+'</strong><span>Unanswered</span></div><div><strong>'+marked+'</strong><span>Already marked</span></div></div><div class="ai-batch-progress"><span style="width:'+(g.items.length?Math.round(answered.length/g.items.length*100):0)+'%"></span></div><div class="ai-batch-actions"><button type="button" class="ai-primary" data-ai-batch="'+esc(g.attempt_id)+'" '+(!answered.length?'disabled':'')+'><i class="fas fa-wand-magic-sparkles"></i> '+(allReMark?'Re-mark all '+answered.length+' answers':'AI mark all '+answered.length+' answered questions')+'</button></div><details class="ai-student-details"><summary>View all '+g.items.length+' questions and marking status</summary><div class="ai-student-question-list">'+list+'</div></details></article>';
+   const list=g.items.slice().sort((x,y)=>Number(x.question_number)-Number(y.question_number)).map(q=>'<div class="ai-student-q"><span>Q'+esc(q.question_number||'—')+' · '+esc(q.type)+'</span><strong>'+(!q.has_answer?'Not answered':q.officially_marked?'Official mark saved':q.ai_status==='approved'?'Lecturer approved':q.ai_item_id?'AI suggestion saved · review pending':'Ready for AI')+'</strong></div>').join('');
+   const actionLabel=eligible?'AI mark remaining '+eligible+' question'+(eligible===1?'':'s'):pending?'Open lecturer review queue':'All answered questions already marked';
+   return '<article class="ai-student-batch"><div class="ai-student-head"><div class="ai-student-avatar"><i class="fas fa-user-graduate"></i></div><div class="ai-student-identity"><h4>'+esc(f.student||'Student')+'</h4><p>'+esc(f.exam||'Examination')+' · '+esc(f.program||f.exam_program||'Programme')+' · '+esc(f.class_name||f.exam_class||'Class not set')+'</p><small>Intake '+esc(f.intake_year||'Not recorded')+' · '+esc(f.intake_month||'')+'</small></div><span class="ai-batch-state">'+(eligible?'Awaiting AI marking':pending?'Review saved marks':'Completed')+'</span></div><div class="ai-student-stats"><div><strong>'+g.items.length+'</strong><span>Assigned written</span></div><div><strong>'+answered.length+'</strong><span>Answered</span></div><div><strong>'+unanswered+'</strong><span>Unanswered</span></div><div><strong>'+marked+'</strong><span>Officially marked</span></div></div><div class="ai-batch-progress"><span style="width:'+(g.items.length?Math.round(answered.length/g.items.length*100):0)+'%"></span></div><div class="ai-batch-actions"><button type="button" class="ai-primary" data-ai-batch="'+esc(g.attempt_id)+'" '+(!eligible?'disabled':'')+'><i class="fas fa-wand-magic-sparkles"></i> '+esc(actionLabel)+'</button></div><details class="ai-student-details"><summary>View all '+g.items.length+' questions and marking status</summary><div class="ai-student-question-list">'+list+'</div></details></article>';
   }).join('');
  }
  async function readFunctionError(error){
@@ -104,8 +105,9 @@
  }
  async function generateBatch(attemptId,button){
   if(busy)return;
-  const rows=candidates.filter(x=>String(x.attempt_id)===String(attemptId)&&x.has_answer!==false&&String(x.answer||'').trim());
-  if(!rows.length){notify('This student has no answered written questions to mark.','info');return;}
+  const studentRows=candidates.filter(x=>String(x.attempt_id)===String(attemptId)&&x.has_answer!==false&&String(x.answer||'').trim());
+  const rows=studentRows.filter(x=>!x.officially_marked&&!x.ai_item_id&&!x.ai_status);
+  if(!rows.length){notify('No new questions need AI marking. Existing suggestions are in the lecturer review queue and official marks were left unchanged.','info');return;}
   if(!confirm('Run AI marking for '+rows.length+' written answers for '+(rows[0].student||'this student')+'? Existing official marks remain unchanged until lecturer approval.'))return;
   busy=true;button.disabled=true;const original=button.innerHTML;let completed=0,failed=[];
   const chunks=[];for(let i=0;i<rows.length;i+=10)chunks.push(rows.slice(i,i+10));
@@ -123,7 +125,7 @@
     const {data,error}=await client.functions.invoke('ai-mark-exam-attempt',{body:{exam_id:chunk[0].exam_id,attempt_id:attemptId,question_ids:chunk.map(x=>x.question_id)}});
     if(error)throw new Error(await readFunctionError(error));
     if(!data?.success)throw new Error(data?.error||'Batch marking failed');
-    completed+=Number(data.processed_items||chunk.length);
+    completed+=Number(data.processed_items??chunk.length);
    }catch(err){failed.push({questions:chunk.length,message:err.message||String(err)});}
    button.innerHTML=failed.length?'<i class="fas fa-exclamation-triangle"></i> '+completed+' / '+rows.length+' done · '+failed.length+' retry':'<i class="fas fa-spinner fa-spin"></i> '+completed+' / '+rows.length+' processed';
    setStatus('AI batch progress: '+completed+' of '+rows.length+' questions completed · '+failed.length+' failed chunk(s). Failed answers are not counted as processed.');
