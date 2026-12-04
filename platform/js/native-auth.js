@@ -248,6 +248,15 @@
         two_factor_verified: !!profile.two_factor_verified, institution_id: profile.institution_id || null
       });
     }
+    window.CampusNexusNativeQuickUnlock = async ({method, pin} = {}) => {
+      if (method === 'fingerprint') await plugin.authenticateBiometric();
+      else {
+        const result = await plugin.verifyPin({ pin: String(pin || '') });
+        if (!result || !result.verified) throw new Error('Incorrect device PIN. ' + (result && Number.isFinite(result.remainingAttempts) ? result.remainingAttempts + ' attempts remain.' : 'Please try again.'));
+      }
+      await restoreSession();
+      return true;
+    };
     $('cn-auth-fingerprint').addEventListener('click', async () => {
       try { await plugin.authenticateBiometric(); await restoreSession(); }
       catch (error) { status(error.message || 'Fingerprint verification failed.'); }
@@ -455,6 +464,18 @@
     try {
       const plugin = await loadNativeBridge();
       addControls(plugin);
+      if (!window.__CN_NATIVE_QUICK_UNLOCK_LISTENER__) {
+        window.__CN_NATIVE_QUICK_UNLOCK_LISTENER__ = true;
+        window.addEventListener('message', async event => {
+          if (event.source !== window.parent || !event.data || event.data.type !== 'CN_NATIVE_QUICK_UNLOCK') return;
+          try {
+            await window.CampusNexusNativeQuickUnlock(event.data);
+            window.parent.postMessage({type:'CN_NATIVE_LOGIN_NAVIGATING'}, '*');
+          } catch (error) {
+            window.parent.postMessage({type:'CN_NATIVE_LOGIN_STATUS',error:true,message:error && error.message || 'Quick unlock failed.'}, '*');
+          }
+        });
+      }
     } catch (error) {
       mountNotice(error.message || 'Native authentication is not available in this app session.', true);
       console.warn('Campus Nexus native authentication:', error);
