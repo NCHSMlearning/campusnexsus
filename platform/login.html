@@ -2381,5 +2381,111 @@ body .turnstile-wrapper,body .cf-turnstile{max-width:100%!important}
  window.addEventListener('resize',restoreDocumentScroll,{passive:true});
  window.addEventListener('orientationchange',function(){setTimeout(restoreDocumentScroll,100)},{passive:true});
 })();
-</script></body>
+</script><style id="cn-login-desktop-layout-recovery-v1">
+/* Restore a balanced, compact desktop institution sign-in. Mobile rules remain untouched. */
+@media (min-width:1100px){
+  html,body{min-height:100%;height:auto!important;overflow-x:hidden!important}
+  .container{
+    width:100%!important;max-width:1600px!important;min-height:100vh!important;
+    grid-template-columns:minmax(0,45%) minmax(0,55%)!important;
+    margin:0 auto!important;overflow:hidden!important;
+  }
+  .left-panel{min-width:0!important;min-height:100vh!important}
+  .panel-content{
+    min-width:0!important;min-height:100vh!important;
+    padding:clamp(26px,3.1vw,48px) clamp(30px,3.4vw,54px) 24px!important;
+    gap:18px!important;
+  }
+  .logo-wrapper{
+    display:grid!important;grid-template-columns:68px minmax(0,1fr)!important;
+    grid-template-rows:auto auto!important;column-gap:15px!important;
+    align-items:center!important;width:100%!important;max-width:100%!important;
+  }
+  .logo-wrapper .logo{
+    grid-row:1/span 2!important;width:68px!important;height:68px!important;
+    min-width:68px!important;margin:0!important;
+  }
+  .logo-wrapper .college-name{
+    min-width:0!important;max-width:100%!important;
+    font-size:clamp(19px,1.65vw,27px)!important;line-height:1.12!important;
+    overflow-wrap:normal!important;word-break:normal!important;letter-spacing:0!important;
+  }
+  .logo-wrapper .cn-login-school-code{font-size:10px!important;margin-top:4px!important}
+  .logo-wrapper .motto{grid-column:2!important;margin:4px 0 0!important;font-size:9px!important;line-height:1.35!important}
+  .logo-wrapper .cn-powered-by{grid-column:2!important;font-size:9px!important;margin-top:4px!important}
+  .left-panel .welcome-section{width:100%!important;max-width:590px!important}
+  .left-panel .welcome-section:before{font-size:10px!important;margin-bottom:12px!important}
+  .left-panel .welcome-section h2{
+    max-width:590px!important;font-size:clamp(36px,3.15vw,49px)!important;
+    line-height:1.02!important;letter-spacing:-.035em!important;
+    overflow-wrap:normal!important;word-break:normal!important;text-wrap:pretty!important;
+    margin-bottom:9px!important;
+  }
+  .left-panel .welcome-section h2:after{margin-top:14px!important;width:42px!important;height:4px!important}
+  .left-panel .tagline{max-width:490px!important;font-size:13px!important;line-height:1.5!important}
+  .left-panel .features-list{
+    display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:8px!important;max-width:590px!important;margin-top:16px!important;
+  }
+  .left-panel .feature{min-height:58px!important;padding:10px 11px!important;gap:9px!important;align-items:center!important}
+  .left-panel .feature>svg{width:18px!important;height:18px!important}
+  .left-panel .feature h3{font-size:10px!important;margin:0 0 2px!important}
+  .left-panel .feature p{font-size:8px!important;line-height:1.3!important}
+  .left-panel .accreditation-scroll{max-width:590px!important;margin-top:12px!important}
+  .left-panel .badge-track{gap:5px!important}
+  .left-panel .badge{font-size:7px!important;padding:5px 7px!important}
+  .left-panel .stats{max-width:590px!important;margin-top:13px!important;padding-top:12px!important}
+  .left-panel .stat .number{font-size:19px!important}
+  .left-panel .stat .label{font-size:8px!important}
+  .right-panel{min-width:0!important;min-height:100vh!important}
+  .main-content{
+    width:100%!important;max-width:none!important;min-height:calc(100vh - 52px)!important;
+    padding:18px clamp(28px,4vw,62px)!important;display:flex!important;
+    align-items:center!important;justify-content:center!important;
+  }
+  .login-card{
+    width:min(470px,100%)!important;max-width:470px!important;
+    margin:auto!important;padding:22px 25px!important;border-radius:22px!important;
+  }
+  .top-controls{margin:0 0 15px!important;gap:8px!important}
+  .top-controls a,.top-controls button{min-height:36px!important;padding:7px 10px!important;font-size:10px!important}
+  .login-card>.welcome-section{margin:0 0 14px!important}
+  .logo-welcome,.logo-welcome img{width:55px!important;height:55px!important}
+  .logo-welcome{margin:0 auto 7px!important}
+  .welcome-title{font-size:29px!important;line-height:1.05!important;margin:0 0 4px!important}
+  .welcome-subtitle{font-size:11px!important;line-height:1.4!important}
+  .last-login-info,.attempts-info{padding:9px 11px!important;margin-bottom:12px!important;font-size:9px!important}
+  .form-group{margin-bottom:12px!important}
+  .form-label{font-size:10px!important;margin-bottom:5px!important}
+  .form-input{height:47px!important;min-height:47px!important;font-size:13px!important;border-radius:11px!important}
+  .password-strength{margin-top:5px!important}
+  .form-options{font-size:9px!important;margin:1px 0 12px!important}
+  .login-button,#loginButton{height:48px!important;min-height:48px!important;font-size:13px!important}
+  .divider{margin:13px 0 10px!important}
+  .sso-options{gap:7px!important}
+  .sso-btn{height:39px!important;min-height:39px!important;font-size:9px!important}
+  .signup-link{min-height:40px!important;margin-top:10px!important;font-size:10px!important}
+  #enable2FABtn{min-height:36px!important;margin-top:8px!important}
+  .footer{padding:10px 24px!important}
+  .footer-content{max-width:470px!important}
+}
+@media(min-width:1100px) and (max-height:780px){
+  .panel-content{padding-top:20px!important;padding-bottom:18px!important}
+  .left-panel .welcome-section h2{font-size:clamp(32px,2.8vw,42px)!important}
+  .left-panel .features-list{margin-top:11px!important}
+  .left-panel .feature{min-height:50px!important;padding:8px 10px!important}
+  .left-panel .accreditation-scroll{margin-top:8px!important}
+  .left-panel .stats{margin-top:8px!important;padding-top:8px!important}
+  .login-card{padding:17px 22px!important}
+  .top-controls{margin-bottom:10px!important}
+  .login-card>.welcome-section{margin-bottom:10px!important}
+  .logo-welcome,.logo-welcome img{width:46px!important;height:46px!important}
+  .form-group{margin-bottom:9px!important}
+  .form-input{height:43px!important;min-height:43px!important}
+  .login-button,#loginButton{height:44px!important;min-height:44px!important}
+  .divider{margin:9px 0 7px!important}
+  .sso-btn{height:35px!important;min-height:35px!important}
+}
+</style>
+</body>
 </html>
