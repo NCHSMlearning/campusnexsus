@@ -16509,6 +16509,23 @@ function refreshWelcomePreview() {
     showFeedback('🔄 Preview refreshed!', 'success');
 }
 
+// Dashboard welcome-card Edit action: open the existing editor section and load its saved content.
+window.editWelcomeMessage = function() {
+    if (typeof window.setActiveSection === 'function') {
+        window.setActiveSection('welcome-editor');
+    } else if (typeof window.showTab === 'function') {
+        window.showTab('welcome-editor');
+    } else {
+        document.querySelector('a[data-tab="welcome-editor"]')?.click();
+    }
+    if (typeof window.loadWelcomeMessageForEdit === 'function') {
+        window.loadWelcomeMessageForEdit();
+    } else if (typeof window.loadWelcomeMessage === 'function') {
+        window.loadWelcomeMessage();
+    }
+};
+
+
 // =====================================================
 // WELCOME FORM SUBMIT HANDLER
 // =====================================================
@@ -23791,10 +23808,14 @@ function processEnrolmentByBlock(students) {
     
     const colors = ['#4C1D95', '#6d28d9', '#8b5cf6', '#a78bfa', '#c4b5fd', '#8b5cf6', '#4C1D95'];
     
-    const ctx = document.getElementById('enrolmentBlockChart')?.getContext('2d');
+    const canvas = document.getElementById('enrolmentBlockChart');
+    const ctx = canvas?.getContext('2d');
     if (!ctx) return;
     
-    if (enrolmentBlockChart) enrolmentBlockChart.destroy();
+    // Chart.js may retain an instance even when this module's local handle is stale.
+    const existingChart = Chart.getChart(canvas);
+    if (existingChart) existingChart.destroy();
+    enrolmentBlockChart = null;
     
     enrolmentBlockChart = new Chart(ctx, {
         type: 'bar',
@@ -23848,10 +23869,13 @@ function processGenderDistribution(students) {
         else other++;
     });
     
-    const ctx = document.getElementById('genderDistributionChart')?.getContext('2d');
+    const canvas = document.getElementById('genderDistributionChart');
+    const ctx = canvas?.getContext('2d');
     if (!ctx) return;
     
-    if (genderDistributionChart) genderDistributionChart.destroy();
+    const existingChart = Chart.getChart(canvas);
+    if (existingChart) existingChart.destroy();
+    genderDistributionChart = null;
     
     genderDistributionChart = new Chart(ctx, {
         type: 'doughnut',
@@ -23900,10 +23924,13 @@ function processProgramBreakdown(students) {
         else if (s.program) tvetCount++;
     });
     
-    const ctx = document.getElementById('programBreakdownChart')?.getContext('2d');
+    const canvas = document.getElementById('programBreakdownChart');
+    const ctx = canvas?.getContext('2d');
     if (!ctx) return;
     
-    if (programBreakdownChart) programBreakdownChart.destroy();
+    const existingChart = Chart.getChart(canvas);
+    if (existingChart) existingChart.destroy();
+    programBreakdownChart = null;
     
     programBreakdownChart = new Chart(ctx, {
         type: 'pie',
