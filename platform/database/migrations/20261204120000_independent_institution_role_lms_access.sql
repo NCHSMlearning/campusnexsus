@@ -88,31 +88,32 @@ create or replace function public.current_user_institution_role_access()
 returns jsonb language plpgsql stable security definer
 set search_path=pg_catalog,public,auth
 as $$
-declare v_profile record; v_enabled boolean:=true; v_is_admin boolean:=false;
+declare v_institution_id uuid; v_role text; v_enabled boolean:=true; v_is_admin boolean:=false;
 begin
  if auth.uid() is null then raise exception 'Authentication required' using errcode='42501'; end if;
- select institution_id,lower(trim(coalesce(role,''))) as role into v_profile
- from public.consolidated_user_profiles_table where user_id=auth.uid() limit 1;
- if v_profile.institution_id is null then return jsonb_build_object('enabled',true,'role',coalesce(v_profile.role,'')); end if;
- if v_profile.role='institution_admin' then
+ select p.institution_id,lower(trim(coalesce(p.role,''))) into v_institution_id,v_role
+ from public.consolidated_user_profiles_table p where p.user_id=auth.uid() limit 1;
+ if not found then return jsonb_build_object('enabled',false,'message','Your institutional account profile could not be verified.'); end if;
+ if v_institution_id is null then return jsonb_build_object('enabled',true,'role',coalesce(v_role,'')); end if;
+ if v_role='institution_admin' then
   select exists(select 1 from public.institution_users iu where iu.user_id=auth.uid()
-   and iu.institution_id=v_profile.institution_id and iu.role='institution_admin' and lower(trim(iu.status))='active')
+   and iu.institution_id=v_institution_id and iu.role='institution_admin' and lower(trim(iu.status))='active')
    into v_is_admin;
-  if not v_is_admin then return jsonb_build_object('enabled',false,'role',v_profile.role,'message','Active institutional administrator membership could not be verified.'); end if;
+  if not v_is_admin then return jsonb_build_object('enabled',false,'role',v_role,'message','Active institutional administrator membership could not be verified.'); end if;
  end if;
- select case v_profile.role when 'student' then coalesce(a.student_lms_enabled,true)
+ select case v_role when 'student' then coalesce(a.student_lms_enabled,true)
   when 'lecturer' then coalesce(a.lecturer_lms_enabled,true)
   when 'instructor' then coalesce(a.lecturer_lms_enabled,true)
   when 'teacher' then coalesce(a.lecturer_lms_enabled,true)
   when 'institution_admin' then coalesce(a.institution_admin_enabled,true)
   else true end into v_enabled
- from (select 1) seed left join public.institution_portal_role_access a on a.institution_id=v_profile.institution_id;
- if v_profile.role in ('student','lecturer','instructor','teacher') and not exists(
+ from (select 1) seed left join public.institution_portal_role_access a on a.institution_id=v_institution_id;
+ if v_role in ('student','lecturer','instructor','teacher') and not exists(
    select 1 from public.institution_modules im
-   where im.institution_id=v_profile.institution_id and im.module_key='learning_management' and im.enabled=true
+   where im.institution_id=v_institution_id and im.module_key='learning_management' and im.enabled=true
  ) then v_enabled:=false; end if;
- return jsonb_build_object('enabled',coalesce(v_enabled,true),'role',v_profile.role,
-  'institution_id',v_profile.institution_id,
+ return jsonb_build_object('enabled',coalesce(v_enabled,true),'role',v_role,
+  'institution_id',v_institution_id,
   'message',case when coalesce(v_enabled,true) then 'Portal enabled.' else 'Your portal access has been disabled by the institution platform administrator.' end);
 end; $$;
 
