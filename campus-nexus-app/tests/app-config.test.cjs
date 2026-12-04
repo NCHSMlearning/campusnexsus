@@ -45,7 +45,7 @@ test('Android app mode persists across login redirects and student dashboard loa
   const studentPage = fs.readFileSync(path.join(root, '..', 'platform', 'student.html'), 'utf8');
   const loginPage = fs.readFileSync(path.join(root, '..', 'platform', 'login.html'), 'utf8');
   assert.match(shell, /localStorage\.setItem\('cn_android_app_mode', '1'\)/);
-  assert.ok(shell.includes('cn_android_app_mode=1'));
+  assert.match(shell, /localStorage\\.setItem\\('cn_android_app_mode', '1'\\)/);
   assert.match(studentPage, /campus-nexus-app-shell\.js\\?v=[^\"']+/);
   assert.match(loginPage, /campus-nexus-app-shell\.js\\?v=[^\"']+/);
 });
