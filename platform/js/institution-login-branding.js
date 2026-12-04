@@ -113,10 +113,10 @@
     }
 
     const welcome = document.querySelector(".welcome-section h2");
-    if (welcome) welcome.textContent = "Welcome to " + name;
+    if (welcome) welcome.textContent = "Your Future in Healthcare Starts Here.";
 
     const tagline = document.querySelector(".welcome-section .tagline");
-    if (tagline) tagline.textContent = "Your institution's secure learning and administration portal";
+    if (tagline) tagline.textContent = "Learn, collaborate, grow and prepare to make a difference in healthcare.";
     const loginSubtitle = document.querySelector(".welcome-subtitle");
     if (loginSubtitle) loginSubtitle.textContent = "Sign in to access " + identity;
     const loadingText = document.getElementById("nchsmLoadingText");
