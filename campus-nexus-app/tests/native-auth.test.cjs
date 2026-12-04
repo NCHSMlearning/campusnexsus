@@ -129,7 +129,7 @@ test('lecturer logout awaits its secure logout path and has a shared login fallb
  assert.match(lecturerUi,/window\.location\.replace\('\/login'\)/);
 });
 test('native secure logout saves Keystore token before ending the in-memory Supabase session locally',()=>{
- const saveAt=js.indexOf('await plugin.saveSession({ refreshToken: savedRefreshToken })');
+ const saveAt=js.indexOf('await saveSecureRefreshToken(savedRefreshToken)');
  const signOutAt=js.indexOf("activeClient.auth.signOut({ scope: 'local' })");
  assert.ok(saveAt>=0 && signOutAt>saveAt);
 });
@@ -195,7 +195,7 @@ test('native iframe bridge recovers the refresh token from the active Supabase s
 test('native secure session persistence falls back to the live Supabase session when the supplied session is incomplete',()=>{
  const persist=js.indexOf('async function persistCurrentSession(authenticatedSession)');
  const fallback=js.indexOf('const current = await client.auth.getSession()',persist);
- const save=js.indexOf('await plugin.saveSession({ refreshToken: session.refresh_token })',persist);
+ const save=js.indexOf('await saveSecureRefreshToken(session.refresh_token)',persist);
  assert.ok(fallback>persist && save>fallback);
 });
 
