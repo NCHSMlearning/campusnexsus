@@ -22,7 +22,7 @@
 // ✅ FILE VERSION TRACKING
 // ============================================================
 console.log('📄 superadmin-marks-entry.js loaded');
-console.log('   📅 Version: 2026-11-10-krchn-label-detection-v5');
+console.log('   📅 Version: 2026-12-04-tvet-diagnostics-v6');
 console.log('   🔧 isTVETProgram should have NO parameters');
 console.log('   🎯 CCA is TVET when CCA is the selected programme; no selection should remain unclassified.');
 
@@ -5646,7 +5646,7 @@ console.log('   - ✅ Visual retake indicators on report cards');
     console.log('✅ isTVETProgram FORCE OVERRIDDEN!');
     console.log('   Source:', correctIsTVET.toString());
     console.log('   Selected programme:', window.me_currentProgram || (typeof me_currentProgram !== 'undefined' ? me_currentProgram : '') || document.getElementById('me_program_select')?.value || '(not selected)');
-    console.log('   TVET classification:', correctIsTVET());
+    console.log('   TVET classification:', (window.me_currentProgram || (typeof me_currentProgram !== 'undefined' ? me_currentProgram : '') || document.getElementById('me_program_select')?.value) ? (correctIsTVET() ? 'TVET' : 'Nursing') : 'Not evaluated — select a programme first');
 })();
 
 // Also run after a short delay to catch any late overrides
