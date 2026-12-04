@@ -3626,12 +3626,7 @@ window.initWelcomeEditor = window.initWelcomeEditor;
 console.log('✅ Welcome Message Functions loaded');
 // ============================================
 // Birthday Message Centre is implemented in js/superadmin-birthdays.js.
-// That module is loaded before this application module and uses the authenticated
-// send-birthday-wishes Edge Function; no browser-side provider keys or fake sends.
-if (typeof window.loadStudentBirthdays === 'function') {
-    window.loadStudentBirthdays();
-}
-
+// It is loaded before this application module and is initialized by initDashboard().
 // 🔄 AUTO-REFRESH DASHBOARD
 // ============================================
 
