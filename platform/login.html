@@ -1845,7 +1845,7 @@ body .turnstile-wrapper,body .cf-turnstile{max-width:100%!important}
                         <div class="feature">
                             <i data-feather="users"></i>
                             <div>
-                                <h3>Digital Learning</h3>
+                                <h3>Student Community</h3>
                                 <p>Connect, collaborate and grow with your peers.</p>
                             </div>
                         </div>
@@ -2311,7 +2311,7 @@ body .turnstile-wrapper,body .cf-turnstile{max-width:100%!important}
 <!-- Mandatory school-code gate verifies the institution before revealing the login form.
      The authenticated Campus Nexus profile and server-verified role still determine
      the destination; the school code only scopes the institution context. -->
-<script src="/platform/js/institution-login-branding.js?v=20261204-premium-login-v5" defer></script>
+<script src="/platform/js/institution-login-branding.js?v=20261204-premium-login-v6" defer></script>
 <script id="campus-nexus-preserve-registration-code">
 (function () {
   const link = document.getElementById('campus-nexus-signup-link');
@@ -2383,7 +2383,7 @@ body .turnstile-wrapper,body .cf-turnstile{max-width:100%!important}
 })();
 </script>
 
-<style id="cn-premium-institution-login-v5">
+<style id="cn-premium-institution-login-v6">
 :root{--cn-login-maroon:var(--cn-institution-primary,#a50058);--cn-login-gold:var(--cn-institution-gold,#f6bd19)}
 @media(min-width:900px){
  html,body{min-height:100%;height:auto!important;overflow-x:hidden!important}
@@ -2400,11 +2400,27 @@ body .turnstile-wrapper,body .cf-turnstile{max-width:100%!important}
  .container>.left-panel:before{content:""!important;position:absolute!important;inset:0!important;z-index:0!important;
   background:radial-gradient(circle at 10% 8%,rgba(255,255,255,.13),transparent 36%)!important;pointer-events:none!important}
  .panel-content{
-  position:relative!important;z-index:1!important;display:grid!important;
+  position:relative!important;isolation:isolate!important;z-index:1!important;display:grid!important;
   grid-template-rows:auto minmax(0,1fr) auto auto!important;align-content:stretch!important;gap:clamp(14px,2vh,24px)!important;
   width:100%!important;min-height:100vh!important;height:auto!important;
   padding:clamp(24px,3.1vh,42px) clamp(28px,4vw,66px) clamp(20px,2.5vh,32px)!important
  }
+ .panel-content:after{
+  content:""!important;position:absolute!important;z-index:0!important;pointer-events:none!important;
+  left:-2%!important;right:-2%!important;bottom:67px!important;height:25%!important;
+  background:linear-gradient(180deg,rgba(136,0,66,.02),rgba(36,0,24,.20)),url("/images/campus-header.jpg") center 52%/cover no-repeat!important;
+  clip-path:ellipse(91% 100% at 50% 100%)!important
+ }
+ .panel-content>.logo-wrapper,.panel-content>.welcome-section,.panel-content>.accreditation-scroll,.panel-content>.stats{
+  position:relative!important;z-index:1!important
+ }
+ .logo-wrapper .logo{grid-column:1!important;grid-row:1/span 4!important}
+ .logo-wrapper .college-name{grid-column:2!important;grid-row:1!important}
+ .logo-wrapper .cn-login-school-code{grid-column:2!important;grid-row:2!important;display:block!important;width:max-content!important;
+  margin:4px 0 0!important;padding:4px 10px!important;border:1px solid rgba(255,255,255,.35)!important;
+  border-radius:999px!important;background:rgba(255,255,255,.10)!important;color:#fff!important;font-size:10px!important;letter-spacing:0!important}
+ .logo-wrapper .motto{grid-column:2!important;grid-row:3!important;margin:4px 0 0!important}
+ .logo-wrapper .cn-powered-by{grid-column:2!important;grid-row:4!important;margin:3px 0 0!important;font-size:9px!important}
  .logo-wrapper{
   display:grid!important;grid-template-columns:clamp(64px,5.2vw,82px) minmax(0,1fr)!important;
   grid-template-rows:auto auto!important;align-items:center!important;column-gap:16px!important;row-gap:4px!important;
@@ -2469,7 +2485,7 @@ body .turnstile-wrapper,body .cf-turnstile{max-width:100%!important}
  .left-panel .stat:first-child{padding-left:0!important}
  .left-panel .stat+.stat{border-left:1px solid rgba(255,255,255,.24)!important}
  .left-panel .stat .number{display:block!important;color:#fff!important;font-size:clamp(20px,1.75vw,28px)!important;font-weight:900!important;line-height:1.05!important}
- .left-panel .stat .label{display:block!important;margin-top:5px!important;color:rgba(255,255,255,.88)!important;font-size:10px!important}
+ .left-panel .stat .label{display:block!important;margin-top:5px!important;color:rgba(255,255,255,.96)!important;font-size:10px!important;font-weight:650!important}
  .container>.right-panel{
   display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:stretch!important;
   min-width:0!important;min-height:100vh!important;height:auto!important;padding:54px clamp(24px,4vw,66px) 42px!important;
