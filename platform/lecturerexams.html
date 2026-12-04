@@ -4137,5 +4137,29 @@ document.addEventListener('DOMContentLoaded',function(){
 </script>
 <script src="/platform/js/ai-marking-centre.js?v=20261204-safe-retry-skip-marked-v16" defer></script>
 <script src="/platform/js/lecturer-questions.js?v=20261203-question-bank-v2"></script>
+
+<!-- Campus Nexus question-paper paste modal button polish -->
+<style id="cn-question-paper-modal-polish-v1">
+/* Keep this modal self-contained so global dashboard/button rules cannot leak in. */
+#lecBulkPasteModal{padding:24px!important;box-sizing:border-box}
+#lecBulkPasteModal .lx-modal-card{width:min(900px,calc(100vw - 36px))!important;max-width:900px!important;max-height:min(90vh,820px)!important;overflow-y:auto!important;padding:24px!important;border:1px solid #e4eaf2!important;border-radius:22px!important;background:#fff!important;box-shadow:0 24px 80px rgba(15,23,42,.24)!important}
+#lecBulkPasteModal .lx-modal-head{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:16px!important;margin:0 0 18px!important;padding:0 0 14px!important;border-bottom:1px solid #edf1f6!important}
+#lecBulkPasteModal .lx-modal-head h3{margin:0!important;color:#172554!important;font:800 21px/1.25 Inter,Arial,sans-serif!important;letter-spacing:-.35px!important}
+#lecBulkPasteModal .lx-modal-head button{display:inline-grid!important;place-items:center!important;width:38px!important;height:38px!important;min-width:38px!important;padding:0!important;border:1px solid #e2e8f0!important;border-radius:12px!important;background:#f8fafc!important;color:#475569!important;font:700 22px/1 Arial,sans-serif!important;cursor:pointer!important;transition:background .18s,border-color .18s,color .18s,transform .18s!important}
+#lecBulkPasteModal .lx-modal-head button:hover{background:#fee2e2!important;border-color:#fecaca!important;color:#b91c1c!important;transform:rotate(90deg)!important}
+#lecBulkPasteModal #lecBulkPasteText{display:block!important;width:100%!important;min-height:250px!important;box-sizing:border-box!important;padding:17px 18px!important;border:1px solid #cbd5e1!important;border-radius:15px!important;background:#fbfdff!important;color:#172554!important;font:500 14px/1.65 Inter,Arial,sans-serif!important;resize:vertical!important;outline:none!important;box-shadow:inset 0 1px 2px rgba(15,23,42,.025)!important;transition:border-color .18s,box-shadow .18s,background .18s!important}
+#lecBulkPasteModal #lecBulkPasteText::placeholder{color:#94a3b8!important}
+#lecBulkPasteModal #lecBulkPasteText:focus{border-color:var(--cn-institution-secondary,#0f766e)!important;background:#fff!important;box-shadow:0 0 0 4px color-mix(in srgb,var(--cn-institution-secondary,#0f766e) 13%,transparent)!important}
+#lecBulkPasteModal #lecBulkPastePreview{margin:16px 0!important}
+#lecBulkPasteModal> .lx-modal-card>button{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:9px!important;min-height:46px!important;margin:16px 10px 0 0!important;padding:0 20px!important;border:1px solid transparent!important;border-radius:12px!important;font:750 13px/1 Inter,Arial,sans-serif!important;letter-spacing:.1px!important;cursor:pointer!important;box-shadow:0 5px 14px rgba(15,23,42,.10)!important;transition:transform .16s,box-shadow .16s,background .16s,border-color .16s!important}
+#lecBulkPasteModal> .lx-modal-card>button[onclick*="previewPastedQuestions"]{background:linear-gradient(120deg,var(--cn-institution-primary,#123c67),var(--cn-institution-secondary,#0f766e))!important;color:#fff!important}
+#lecBulkPasteModal> .lx-modal-card>button[onclick*="previewPastedQuestions"]:hover{transform:translateY(-2px)!important;box-shadow:0 9px 20px color-mix(in srgb,var(--cn-institution-primary,#123c67) 23%,transparent)!important}
+#lecBulkPasteModal #lecBulkPasteUploadBtn{background:#0f766e!important;color:#fff!important;border-color:#0f766e!important}
+#lecBulkPasteModal #lecBulkPasteUploadBtn:hover:not(:disabled){transform:translateY(-2px)!important;background:#0b625b!important;box-shadow:0 9px 20px rgba(15,118,110,.22)!important}
+#lecBulkPasteModal #lecBulkPasteUploadBtn:disabled{opacity:1!important;cursor:not-allowed!important;background:#e8edf3!important;border-color:#d8e0e9!important;color:#8996a8!important;box-shadow:none!important}
+#lecBulkPasteModal button:focus-visible{outline:3px solid color-mix(in srgb,var(--cn-institution-gold,#d6a83e) 65%,transparent)!important;outline-offset:3px!important}
+@media(max-width:600px){#lecBulkPasteModal{padding:12px!important}#lecBulkPasteModal .lx-modal-card{width:calc(100vw - 24px)!important;padding:17px!important;border-radius:17px!important}#lecBulkPasteModal #lecBulkPasteText{min-height:210px!important}#lecBulkPasteModal> .lx-modal-card>button{width:100%!important;margin:10px 0 0!important}}
+</style>
+
 </body>
 </html>
