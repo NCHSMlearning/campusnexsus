@@ -1,6 +1,6 @@
 // ============================================================
 // SUPER ADMIN PROFILE MODULE — ENHANCED
-// 2FA (otplib) + Login History + Supabase Sync
+// Supabase Auth native TOTP MFA + Login History + Supabase Sync
 // Matches NCHSMLogin v5.2 architecture
 // Wrapped in IIFE to avoid global name collisions
 // ============================================================
@@ -337,7 +337,7 @@ async function disable2FA(){
 function close2FAModal(){const m=document.getElementById('twoFactorModal');if(m)m.style.display='none';profileMfaEnrollment=null;sessionStorage.removeItem('nchsm_mfa_enrollment_factor');}
 function profileWireSetupOtpInputs(){}
 function profileShow2FASuccessScreen(){update2FAUI();}
-function profileVerifyTOTP(){return false;}
+function profileVerifyTOTP(){return verifyAndEnable2FA();}
 function copySecretKey(secret){const f=()=>{const t=document.createElement('textarea');t.value=secret;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();};if(navigator.clipboard?.writeText)navigator.clipboard.writeText(secret).catch(f);else f();}
 function profileCopyBackupCodes(){if(typeof showFeedback==='function')showFeedback('Supabase Auth does not issue recovery codes. Enrol a second authenticator device.','info');}
 function profileDownloadBackupCodes(){profileCopyBackupCodes();}
