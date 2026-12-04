@@ -5622,12 +5622,16 @@ console.log('   - ✅ Visual retake indicators on report cards');
     console.log('🛡️ FORCE OVERRIDE: Ensuring isTVETProgram is correct...');
     
     // Define the correct version
-    const correctIsTVET = function() {
-        const program = window.me_currentProgram || 
-                        me_currentProgram || 
-                        document.getElementById('me_program_select')?.value || 
-                        '';
-        return program !== 'KRCHN' && program !== 'nursing' && program !== 'Nursing' && program !== '';
+    const correctIsTVET = function(programCode) {
+        const selected = programCode || window.me_currentProgram ||
+            (typeof me_currentProgram !== 'undefined' ? me_currentProgram : '') ||
+            document.getElementById('me_program_select')?.value || '';
+        const code = String(selected).trim().toUpperCase();
+        if (!code || ['KRCHN','NURSING'].includes(code)) return false;
+        if (typeof MASTER_PROGRAMS !== 'undefined' && MASTER_PROGRAMS[code]) {
+            return String(MASTER_PROGRAMS[code].category || MASTER_PROGRAMS[code].program_type || '').toUpperCase() === 'TVET';
+        }
+        return Array.isArray(TVET_PROGRAMS) && TVET_PROGRAMS.includes(code);
     };
     
     // Force override everything
@@ -5653,12 +5657,16 @@ console.log('   - ✅ Visual retake indicators on report cards');
 setTimeout(function() {
     console.log('🛡️ SECONDARY OVERRIDE: Double-checking isTVETProgram...');
     
-    const correctIsTVET = function() {
-        const program = window.me_currentProgram || 
-                        me_currentProgram || 
-                        document.getElementById('me_program_select')?.value || 
-                        '';
-        return program !== 'KRCHN' && program !== 'nursing' && program !== 'Nursing' && program !== '';
+    const correctIsTVET = function(programCode) {
+        const selected = programCode || window.me_currentProgram ||
+            (typeof me_currentProgram !== 'undefined' ? me_currentProgram : '') ||
+            document.getElementById('me_program_select')?.value || '';
+        const code = String(selected).trim().toUpperCase();
+        if (!code || ['KRCHN','NURSING'].includes(code)) return false;
+        if (typeof MASTER_PROGRAMS !== 'undefined' && MASTER_PROGRAMS[code]) {
+            return String(MASTER_PROGRAMS[code].category || MASTER_PROGRAMS[code].program_type || '').toUpperCase() === 'TVET';
+        }
+        return Array.isArray(TVET_PROGRAMS) && TVET_PROGRAMS.includes(code);
     };
     
     // Check if someone overwrote us
