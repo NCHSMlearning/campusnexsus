@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppState } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import * as FileSystem from 'expo-file-system/legacy';
+import * as Application from 'expo-application';
 import * as IntentLauncher from 'expo-intent-launcher';
 import {
   ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Linking, Modal, Platform, RefreshControl,
@@ -132,14 +133,15 @@ export default function App() {
         const release = Array.isArray(releases) ? releases.find((item: any) => /^josdor-farm-v\d+\.\d+\.\d+$/i.test(String(item.tag_name || '')) && !item.draft && !item.prerelease) : null;
         if (!release) return;
         const latest = String(release.tag_name || '').replace(/^josdor-farm-v/i, '');
-        const current = '1.2.5';
+        const current = Application.nativeApplicationVersion || '0.0.0';
         const parts = (value: string) => value.split('.').map((part: string) => Number.parseInt(part, 10) || 0);
         const a = parts(latest), b = parts(current);
         const newer = latest && (a[0] > b[0] || (a[0] === b[0] && (a[1] > b[1] || (a[1] === b[1] && a[2] > b[2]))));
         const apk = Array.isArray(release.assets) ? release.assets.find((asset: any) => String(asset.name || '').toLowerCase().endsWith('.apk')) : null;
         if (active && newer && apk?.browser_download_url) {
           setAppUpdate({ version: latest, url: apk.browser_download_url, notes: cleanReleaseNotes(String(release.body || '')) });
-        }
+          setUpdateDismissed(false);
+        } else if (active) { setAppUpdate(null); setUpdateDismissed(false); }
       } catch (error) {
         console.warn('JOSDOR update check:', error);
       }
@@ -244,7 +246,17 @@ export default function App() {
       setDownloadingUpdate(true); setDownloadProgress(0);
       const fileUri = (FileSystem.cacheDirectory || FileSystem.documentDirectory || '') + 'josdor-farm-' + appUpdate.version + '.apk';
       if (!fileUri) throw new Error('App storage is unavailable. Please try again.');
-      const download = await FileSystem.downloadAsync(appUpdate.url, fileUri, { headers: { Accept: 'application/octet-stream' } });
+      const downloadTask = FileSystem.createDownloadResumable(
+        appUpdate.url,
+        fileUri,
+        { headers: { Accept: 'application/octet-stream' } },
+        (result) => {
+          const total = result.totalBytesExpectedToWrite || 0;
+          if (total > 0) setDownloadProgress(Math.min(99, Math.floor((result.totalBytesWritten / total) * 100)));
+        }
+      );
+      const download = await downloadTask.downloadAsync();
+      if (!download?.uri) throw new Error('The APK download did not complete. Check your connection and retry.');
       setDownloadProgress(100);
       const contentUri = await FileSystem.getContentUriAsync(download.uri);
       await IntentLauncher.startActivityAsync('android.intent.action.VIEW', {
