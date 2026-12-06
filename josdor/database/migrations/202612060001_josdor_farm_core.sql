@@ -265,10 +265,15 @@ create policy josdor_farms_delete on public.josdor_farms for delete using (publi
 create policy josdor_members_select on public.josdor_farm_members for select using (
   user_id = auth.uid() or public.josdor_farm_role(farm_id) in ('owner','manager')
 );
+create or replace function public.josdor_is_farm_owner(target_farm_id uuid)
+returns boolean language sql stable security definer
+set search_path = public, auth
+as $
+  select exists (select 1 from public.josdor_farms f where f.id = target_farm_id and f.owner_id = auth.uid());
+$;
+
 create policy josdor_members_insert on public.josdor_farm_members for insert with check (
-  (user_id = auth.uid() and role = 'owner' and exists (
-    select 1 from public.josdor_farms f where f.id = farm_id and f.owner_id = auth.uid()
-  ))
+  (user_id = auth.uid() and role = 'owner' and public.josdor_is_farm_owner(farm_id))
   or public.josdor_farm_role(farm_id) = 'owner'
 );
 create policy josdor_members_update on public.josdor_farm_members for update using (public.josdor_farm_role(farm_id) = 'owner') with check (public.josdor_farm_role(farm_id) = 'owner');
@@ -309,3 +314,4 @@ grant select, insert, update, delete on public.josdor_reminders to authenticated
 grant select, insert on public.josdor_audit_events to authenticated;
 grant execute on function public.josdor_is_farm_member(uuid) to authenticated;
 grant execute on function public.josdor_farm_role(uuid) to authenticated;
+grant execute on function public.josdor_is_farm_owner(uuid) to authenticated;
