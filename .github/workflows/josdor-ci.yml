@@ -1,4 +1,4 @@
-name: JOSDOR mobile validation
+name: JOSDOR mobile validation and Android release
 on:
   push:
     branches: [feature/josdor-native-app]
@@ -20,7 +20,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install
+          cache: npm
+          cache-dependency-path: josdor/package-lock.json
+      - run: npm ci
       - run: npm run typecheck
       - run: npx expo export --platform android --output-dir ../josdor-export-android
       - run: npx expo export --platform ios --output-dir ../josdor-export-ios
@@ -29,9 +31,33 @@ jobs:
           distribution: temurin
           java-version: '17'
       - run: npx expo prebuild --platform android --non-interactive
-      - run: cd android && ./gradlew assembleDebug
+      - name: Enable optimized Android release shrinking
+        shell: bash
+        run: |
+          set -euo pipefail
+          PROPS="android/gradle.properties"
+          touch "$PROPS"
+          grep -q '^android.enableProguardInReleaseBuilds=' "$PROPS" \
+            && sed -i 's/^android.enableProguardInReleaseBuilds=.*/android.enableProguardInReleaseBuilds=true/' "$PROPS" \
+            || echo 'android.enableProguardInReleaseBuilds=true' >> "$PROPS"
+          grep -q '^android.enableShrinkResourcesInReleaseBuilds=' "$PROPS" \
+            && sed -i 's/^android.enableShrinkResourcesInReleaseBuilds=.*/android.enableShrinkResourcesInReleaseBuilds=true/' "$PROPS" \
+            || echo 'android.enableShrinkResourcesInReleaseBuilds=true' >> "$PROPS"
+          grep -q '^android.enablePngCrunchInReleaseBuilds=' "$PROPS" \
+            && sed -i 's/^android.enablePngCrunchInReleaseBuilds=.*/android.enablePngCrunchInReleaseBuilds=true/' "$PROPS" \
+            || echo 'android.enablePngCrunchInReleaseBuilds=true' >> "$PROPS"
+          echo "Release optimization flags:"
+          grep '^android.enable.*ReleaseBuilds=' "$PROPS"
+      - name: Build optimized release APK
+        run: cd android && ./gradlew --no-daemon clean assembleRelease
+      - name: Report APK size
+        run: |
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          du -h "$APK"
       - uses: actions/upload-artifact@v4
         with:
-          name: josdor-android-debug-apk
-          path: josdor/android/app/build/outputs/apk/debug/app-debug.apk
+          name: josdor-android-release-apk
+          path: josdor/android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
+          retention-days: 30
