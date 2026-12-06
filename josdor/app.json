@@ -1,0 +1,37 @@
+{
+  "expo": {
+    "name": "JOSDOR Farm",
+    "slug": "josdor-farm",
+    "scheme": "josdor",
+    "version": "1.1.4",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.josdor.farm"
+    },
+    "android": {
+      "package": "com.josdor.farm",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#143B2A"
+      },
+      "edgeToEdgeEnabled": true,
+      "softwareKeyboardLayoutMode": "resize"
+    },
+    "plugins": [
+      "expo-secure-store",
+      "expo-sqlite",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "JOSDOR uses your photos to attach animal and farm records.",
+          "cameraPermission": "JOSDOR uses your camera to photograph animals and documents."
+        }
+      ],
+      "expo-notifications"
+    ]
+  }
+}

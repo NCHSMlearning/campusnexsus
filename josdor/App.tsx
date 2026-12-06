@@ -1,0 +1,613 @@
+import 'react-native-url-polyfill/auto';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { AppState } from 'react-native';
+import {
+  ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Linking, Modal, Platform, RefreshControl,
+  ScrollView, StatusBar, StyleSheet, Text, TextInput, TouchableOpacity, View
+} from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import * as SecureStore from 'expo-secure-store';
+import * as SQLite from 'expo-sqlite';
+import * as DocumentPicker from 'expo-document-picker';
+import * as Notifications from 'expo-notifications';
+
+Notifications.setNotificationHandler({ handleNotification: async () => ({ shouldPlaySound: true, shouldSetBadge: false, shouldShowBanner: true, shouldShowList: true }) });
+import NetInfo from '@react-native-community/netinfo';
+import { createClient, Session } from '@supabase/supabase-js';
+import { SvgUri } from 'react-native-svg';
+
+const C = {
+  forest: '#102B25', forest2: '#17483B', green: '#15966B', mint: '#E4F7EF',
+  cream: '#F4F7F5', white: '#FFFFFF', ink: '#142B25', muted: '#71817A',
+  line: '#E3ECE7', amber: '#D69A38', red: '#D45B63', accent: '#B8EAD4',
+  teal: '#1C9D9A', blue: '#5479D8', lavender: '#8A72C7', softBlue: '#EAF0FF', softAmber: '#FFF4DF'
+};
+
+const secureStorage = {
+  getItem: (key: string) => SecureStore.getItemAsync(key),
+  setItem: (key: string, value: string) => SecureStore.setItemAsync(key, value),
+  removeItem: (key: string) => SecureStore.deleteItemAsync(key)
+};
+const supabase = createClient(
+  process.env.EXPO_PUBLIC_SUPABASE_URL || 'https://irahplkvocaakjxuisto.supabase.co',
+  process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_5Cg5FFudf03UnmOXGNGMHQ_uK9S-uQX',
+  { auth: { storage: secureStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false } }
+);
+
+type Animal = { id: string; tag_number: string; name: string | null; breed: string | null; sex: string | null; status: string };
+type Task = { id: string; title: string; description: string | null; status: string; due_at: string | null };
+type Tab = 'Overview' | 'Livestock' | 'Milk' | 'Tasks' | 'More';
+const dbPromise = SQLite.openDatabaseAsync('josdor-offline.db');
+const farmDate = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Nairobi', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+
+async function initOffline() {
+  const db = await dbPromise;
+  await db.execAsync('CREATE TABLE IF NOT EXISTS pending_operations (id TEXT PRIMARY KEY NOT NULL, table_name TEXT NOT NULL, payload TEXT NOT NULL, created_at TEXT NOT NULL);');
+}
+async function queueOperation(tableName: string, payload: Record<string, unknown>) {
+  await initOffline();
+  const db = await dbPromise;
+  const id = String(Date.now()) + '-' + Math.random().toString(36).slice(2);
+  await db.runAsync('INSERT INTO pending_operations (id, table_name, payload, created_at) VALUES (?, ?, ?, ?)', id, tableName, JSON.stringify(payload), new Date().toISOString());
+}
+async function queueMilk(payload: Record<string, unknown>) { return queueOperation('josdor_milk_records', payload); }
+async function pendingCount() {
+  await initOffline();
+  const db = await dbPromise;
+  const row = await db.getFirstAsync<{ count: number }>('SELECT COUNT(*) as count FROM pending_operations');
+  return row?.count ?? 0;
+}
+async function syncQueue() {
+  const network = await NetInfo.fetch();
+  if (!network.isConnected || network.isInternetReachable === false) return { synced: 0, pending: await pendingCount() };
+  await initOffline();
+  const db = await dbPromise;
+  const rows = await db.getAllAsync<{ id: string; table_name: string; payload: string }>('SELECT * FROM pending_operations ORDER BY created_at ASC');
+  let synced = 0;
+  for (const row of rows) {
+    const payload = JSON.parse(row.payload);
+    let error: any = null;
+    if (row.table_name === 'josdor_payments' && payload.sale_id) {
+      const result = await supabase.rpc('josdor_record_sale_payment', { p_sale_id: payload.sale_id, p_method: payload.method, p_amount: payload.amount, p_transaction_reference: payload.transaction_reference || null, p_phone_number: payload.phone_number || null });
+      error = result.error;
+    } else if (row.table_name === 'josdor_inventory_movements') {
+      const result = await supabase.rpc('josdor_record_inventory_movement', { p_item_id: payload.item_id, p_movement_type: payload.movement_type, p_quantity: payload.quantity, p_unit_cost: payload.unit_cost || 0, p_reference: payload.reference || null, p_notes: payload.notes || null });
+      error = result.error;
+    } else {
+      const result = await supabase.from(row.table_name).insert(payload);
+      error = result.error;
+    }
+    if (!error) {
+      await db.runAsync('DELETE FROM pending_operations WHERE id = ?', row.id);
+      synced += 1;
+    }
+  }
+  return { synced, pending: await pendingCount() };
+}
+
+export default function App() {
+  const [session, setSession] = useState<Session | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [tab, setTab] = useState<Tab>('Overview');
+  const [farmId, setFarmId] = useState<string | null>(null);
+  const [farmName, setFarmName] = useState('Your farm');
+  const [animals, setAnimals] = useState<Animal[]>([]);
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [milkToday, setMilkToday] = useState(0);
+  const [dashboardStats, setDashboardStats] = useState<any>({ milkWeek: 0, expensesMonth: 0, salesMonth: 0, outstanding: 0, health: 0, lowStock: 0, active: 0 });
+  const [pending, setPending] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
+  const [appUpdate, setAppUpdate] = useState<{version:string; url:string; notes:string} | null>(null);
+  const [updateDismissed, setUpdateDismissed] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const checkForUpdate = async () => {
+      try {
+        const response = await fetch('https://api.github.com/repos/NCHSMlearning/campusnexsus/releases?per_page=30', {
+          headers: { Accept: 'application/vnd.github+json' }
+        });
+        if (!response.ok) return;
+        const releases = await response.json();
+        const release = Array.isArray(releases) ? releases.find((item: any) => /^josdor-farm-v\d+\.\d+\.\d+$/i.test(String(item.tag_name || '')) && !item.draft && !item.prerelease) : null;
+        if (!release) return;
+        const latest = String(release.tag_name || '').replace(/^josdor-farm-v/i, '');
+        const current = '1.1.4';
+        const parts = (value: string) => value.split('.').map((part: string) => Number.parseInt(part, 10) || 0);
+        const a = parts(latest), b = parts(current);
+        const newer = latest && (a[0] > b[0] || (a[0] === b[0] && (a[1] > b[1] || (a[1] === b[1] && a[2] > b[2]))));
+        const apk = Array.isArray(release.assets) ? release.assets.find((asset: any) => String(asset.name || '').toLowerCase().endsWith('.apk')) : null;
+        if (active && newer && apk?.browser_download_url) {
+          setAppUpdate({ version: latest, url: apk.browser_download_url, notes: String(release.body || 'A newer version of JOSDOR Farm is ready.') });
+        }
+      } catch (error) {
+        console.warn('JOSDOR update check:', error);
+      }
+    };
+    checkForUpdate();
+    const subscription = AppState.addEventListener('change', state => { if (state === 'active') checkForUpdate(); });
+    return () => { active = false; subscription.remove(); };
+  }, []);
+
+
+  useEffect(() => {
+    initOffline().catch(() => undefined);
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+      setAuthReady(true);
+    });
+    const { data } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  const loadFarm = useCallback(async () => {
+    if (!session?.user) return;
+    const { data: member, error: memberError } = await supabase
+      .from('josdor_farm_members').select('farm_id').eq('user_id', session.user.id).eq('is_active', true).limit(1).maybeSingle();
+    if (memberError) console.warn('JOSDOR membership:', memberError.message);
+    if (!member) {
+      const { data: vendor } = await supabase.from('josdor_vendors').select('farm_id').eq('user_id', session.user.id).eq('status','active').limit(1).maybeSingle();
+      if (vendor?.farm_id) {
+        setFarmId(vendor.farm_id);
+        const { data: vendorFarm } = await supabase.from('josdor_farms').select('name').eq('id',vendor.farm_id).maybeSingle();
+        if (vendorFarm?.name) setFarmName(vendorFarm.name);
+      } else setFarmId(null);
+      setPending(await pendingCount()); return;
+    }
+    setFarmId(member.farm_id);
+    const monthKey = farmDate().slice(0, 7);
+    const weekStart = new Date(Date.now() - 6 * 86400000).toISOString().slice(0, 10);
+    const [farm, herd, milk, taskRows, expenses, sales, health, stock] = await Promise.all([
+      supabase.from('josdor_farms').select('name').eq('id', member.farm_id).maybeSingle(),
+      supabase.from('josdor_animals').select('id,tag_number,name,breed,sex,status').eq('farm_id', member.farm_id).order('tag_number'),
+      supabase.from('josdor_milk_records').select('quantity_litres,recorded_on').eq('farm_id', member.farm_id).gte('recorded_on', weekStart),
+      supabase.from('josdor_tasks').select('id,title,description,status,due_at').eq('farm_id', member.farm_id).neq('status', 'completed').order('created_at', { ascending: false }),
+      supabase.from('josdor_expenses').select('amount,expense_date').eq('farm_id', member.farm_id).gte('expense_date', monthKey + '-01'),
+      supabase.from('josdor_sales').select('total_amount,amount_paid,sale_date').eq('farm_id', member.farm_id).gte('sale_date', monthKey + '-01'),
+      supabase.from('josdor_health_records').select('id').eq('farm_id', member.farm_id),
+      supabase.from('josdor_inventory_items').select('quantity_on_hand,reorder_level').eq('farm_id', member.farm_id)
+    ]);
+    if (farm.data?.name) setFarmName(farm.data.name);
+    if (herd.error) console.warn(herd.error.message);
+    if (milk.error) console.warn(milk.error.message);
+    setAnimals(herd.data ?? []);
+    setMilkToday((milk.data ?? []).filter(row => row.recorded_on === farmDate()).reduce((sum, row) => sum + Number(row.quantity_litres || 0), 0));
+    setTasks(taskRows.data ?? []);
+    setDashboardStats({ milkWeek: (milk.data ?? []).reduce((n, r) => n + Number(r.quantity_litres || 0), 0), expensesMonth: (expenses.data ?? []).reduce((n, r) => n + Number(r.amount || 0), 0), salesMonth: (sales.data ?? []).reduce((n, r) => n + Number(r.total_amount || 0), 0), outstanding: (sales.data ?? []).reduce((n, r) => n + Math.max(0, Number(r.total_amount || 0) - Number(r.amount_paid || 0)), 0), health: health.data?.length ?? 0, lowStock: (stock.data ?? []).filter(r => Number(r.quantity_on_hand || 0) <= Number(r.reorder_level || 0)).length, active: (herd.data ?? []).filter(a => a.status === 'active').length });
+    setPending(await pendingCount());
+  }, [session]);
+
+  useEffect(() => {
+    if (session) {
+      loadFarm();
+      syncQueue().then(loadFarm).catch(() => undefined);
+    } else {
+      setFarmId(null); setAnimals([]); setTasks([]); setMilkToday(0);
+    }
+  }, [session, loadFarm]);
+
+  useEffect(() => {
+    if (!session) return;
+    const unsubscribe = NetInfo.addEventListener(state => {
+      if (state.isConnected && state.isInternetReachable !== false) {
+        syncQueue().then(loadFarm).catch(() => undefined);
+      }
+    });
+    return unsubscribe;
+  }, [session, loadFarm]);
+
+  async function refresh() {
+    setRefreshing(true);
+    const result = await syncQueue();
+    await loadFarm();
+    setRefreshing(false);
+    if (result.synced) Alert.alert('Sync complete', result.synced + ' offline record(s) uploaded.');
+  }
+
+  if (!authReady) return <Splash />;
+  if (!session) return <SafeAreaProvider><AuthScreen /><UpdatePrompt appUpdate={appUpdate} dismissed={updateDismissed} onDismiss={() => setUpdateDismissed(true)} /></SafeAreaProvider>;
+  return (
+    <SafeAreaProvider>
+      <StatusBar barStyle="dark-content" backgroundColor={C.cream} />
+      <SafeAreaView style={s.safe} edges={['top', 'left', 'right', 'bottom']}>
+        {tab === 'Overview' && <Dashboard farmName={farmName} farmId={farmId} animals={animals} milkToday={milkToday} stats={dashboardStats} tasks={tasks} pending={pending} onSetup={loadFarm} onNavigate={setTab} onRefresh={refresh} refreshing={refreshing} />}
+        {tab === 'Livestock' && <Livestock farmId={farmId} animals={animals} reload={loadFarm} />}
+        {tab === 'Milk' && <MilkScreen farmId={farmId} animals={animals} milkToday={milkToday} pending={pending} reload={loadFarm} />}
+        {tab === 'Tasks' && <TasksScreen farmId={farmId} tasks={tasks} reload={loadFarm} />}
+        {tab === 'More' && <MoreScreen email={session.user.email || ''} farmId={farmId} animals={animals} onSignOut={async () => { const { error } = await supabase.auth.signOut(); if (error) Alert.alert('Sign out failed', error.message); }} />}
+        <UpdatePrompt appUpdate={appUpdate} dismissed={updateDismissed} onDismiss={() => setUpdateDismissed(true)} />
+        <View style={s.tabBar}>
+          {(['Overview', 'Livestock', 'Milk', 'Tasks', 'More'] as Tab[]).map((item, i) => (
+            <TouchableOpacity key={item} onPress={() => setTab(item)} style={s.tabItem}>
+              <Text style={[s.tabGlyph, tab === item && s.tabGlyphActive]}>{['⌂', '♧', '◉', '☷', '•••'][i]}</Text>
+              <Text style={[s.tabLabel, tab === item && s.tabLabelActive]}>{item}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      </SafeAreaView>
+    </SafeAreaProvider>
+  );
+}
+
+function UpdatePrompt({ appUpdate, dismissed, onDismiss }: any) {
+  return <Modal visible={!!appUpdate && !dismissed} transparent animationType="fade" onRequestClose={onDismiss}>
+    <View style={s.updateOverlay}>
+      <View style={s.updateCard}>
+        <View style={s.updateIcon}><Text style={{fontSize:27,color:C.green}}>↑</Text></View>
+        <Text style={s.updateEyebrow}>UPDATE AVAILABLE</Text>
+        <Text style={s.updateTitle}>A new JOSDOR is ready</Text>
+        <Text style={s.updateVersion}>Version {appUpdate?.version}</Text>
+        <Text style={s.updateNotes} numberOfLines={4}>{appUpdate?.notes}</Text>
+        <PrimaryButton title="Update now" onPress={() => appUpdate?.url && Linking.openURL(appUpdate.url).catch(() => Alert.alert('Unable to open update','Please try again later.'))} />
+        <TouchableOpacity onPress={onDismiss} style={s.updateLater}><Text style={s.muted}>Remind me later</Text></TouchableOpacity>
+      </View>
+    </View>
+  </Modal>;
+}
+
+function Splash() {
+  return <View style={s.splash}><SvgUri uri="https://raw.githubusercontent.com/NCHSMlearning/campusnexsus/feature/josdor-native-app/josdor/assets/josdor-logo.svg" width={230} height={230} /><Text style={s.brand}>JOSDOR</Text><Text style={s.brandSub}>FARM MANAGEMENT</Text><ActivityIndicator color="#CFE6D4" style={{ marginTop: 24 }} /></View>;
+}
+
+function AuthScreen() {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [register, setRegister] = useState(false);
+  const [busy, setBusy] = useState(false);
+  async function submit() {
+    if (!email.trim() || password.length < 6) return Alert.alert('Check your details', 'Enter a valid email and a password of at least six characters.');
+    setBusy(true);
+    const result = register
+      ? await supabase.auth.signUp({ email: email.trim(), password, options: { data: { account_type: 'employer', full_name: email.trim().split('@')[0] } } })
+      : await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    setBusy(false);
+    if (result.error) return Alert.alert(register ? 'Registration failed' : 'Sign in failed', result.error.message);
+    if (register && !result.data.session) Alert.alert('Confirm your email', 'Check your inbox, confirm your account, then sign in.');
+  }
+  return <SafeAreaView style={s.authPage}>
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+      <ScrollView contentContainerStyle={s.authContent} keyboardShouldPersistTaps="handled">
+        <View style={s.authBrand}><SvgUri uri="https://raw.githubusercontent.com/NCHSMlearning/campusnexsus/feature/josdor-native-app/josdor/assets/josdor-logo.svg" width={220} height={220} /><Text style={s.tagline}>Your farm. Every detail. In control.</Text></View>
+        <View style={s.panel}>
+          <Text style={s.panelTitle}>{register ? 'Create your account' : 'Welcome back'}</Text>
+          <Text style={s.muted}>Secure access to your farm operations.</Text>
+          <Field label="EMAIL ADDRESS" value={email} onChangeText={setEmail} placeholder="you@example.com" keyboardType="email-address" autoCapitalize="none" />
+          <Field label="PASSWORD" value={password} onChangeText={setPassword} placeholder="At least 6 characters" secureTextEntry />
+          <PrimaryButton title={busy ? 'Please wait…' : register ? 'Create account' : 'Sign in'} onPress={submit} disabled={busy} />
+          <TouchableOpacity onPress={() => setRegister(!register)} style={{ padding: 10, alignItems: 'center' }}><Text style={s.link}>{register ? 'Already registered? Sign in' : 'New to JOSDOR? Create an account'}</Text></TouchableOpacity>
+        </View>
+        <Text style={s.authFooter}>PRIVATE FARM WORKSPACE · SECURE ACCESS</Text>
+      </ScrollView>
+    </KeyboardAvoidingView>
+  </SafeAreaView>;
+}
+
+function Dashboard({ farmName, farmId, animals, milkToday, stats, tasks, pending, onSetup, onNavigate, onRefresh, refreshing }: any) {
+  const [setup, setSetup] = useState(false);
+  const [name, setName] = useState('');
+  const [location, setLocation] = useState('');
+  async function createFarm() {
+    if (name.trim().length < 2) return Alert.alert('Farm name required', 'Enter at least two characters.');
+    const { error } = await supabase.rpc('josdor_create_farm', { p_name: name.trim(), p_location: location.trim() || null });
+    if (error) return Alert.alert('Could not create farm', error.message);
+    setSetup(false); setName(''); onSetup();
+  }
+  const money = (value:number) => 'KES ' + Number(value || 0).toLocaleString('en-KE', { maximumFractionDigits: 0 });
+  const today = new Date().toLocaleDateString('en-KE', { timeZone: 'Africa/Nairobi', weekday: 'long', day: 'numeric', month: 'long' });
+  return <ScrollView contentContainerStyle={s.dashboardPage} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.green} />}>
+    <View style={s.dashTop}><View style={{flex:1}}><Text style={s.eyebrow}>FARM OVERVIEW</Text><Text style={s.dashTitle}>{farmName}</Text><Text style={s.muted}>{today}</Text></View><View style={s.avatar}><Text style={s.avatarText}>J</Text></View></View>
+    {!farmId ? <View style={s.emptyCard}><Text style={{fontSize:42}}>🌱</Text><Text style={s.cardTitle}>Your farm starts here</Text><Text style={s.mutedCenter}>Create your farm workspace to register animals, record milk and manage daily activities.</Text><PrimaryButton title="Set up my farm" onPress={() => setSetup(true)} /></View> : <>
+      <View style={s.dashboardHero}>
+        <View style={s.heroTopLine}><View><Text style={s.heroEyebrow}>TODAY'S MILK PRODUCTION</Text><Text style={s.heroValue}>{milkToday.toLocaleString('en-KE',{maximumFractionDigits:1})}<Text style={s.heroUnit}> L</Text></Text><Text style={s.heroSub}>Fresh production recorded today</Text></View><View style={s.heroBadge}><Text style={s.heroBadgeIcon}>🥛</Text></View></View>
+        <View style={s.heroDivider}/><View style={s.heroFooter}><View><Text style={s.heroFootLabel}>LAST 7 DAYS</Text><Text style={s.heroFootValue}>{Number(stats?.milkWeek||0).toLocaleString('en-KE',{maximumFractionDigits:1})} L</Text></View><View><Text style={s.heroFootLabel}>HERD STATUS</Text><Text style={s.heroFootValue}>{stats?.active ?? 0} active animals</Text></View><View><Text style={s.heroFootLabel}>SYNC QUEUE</Text><Text style={s.heroFootValue}>{pending} pending</Text></View></View>
+      </View>
+      <View style={s.sectionHeading}><Text style={s.sectionTitle}>Farm at a glance</Text><Text style={s.sectionHint}>Live performance</Text></View>
+      <View style={s.metricGrid}>
+        <View style={[s.metricCard,{backgroundColor:'#E8F6EF'}]}><Text style={s.metricIcon}>🐄</Text><Text style={s.metricValue}>{animals.length}</Text><Text style={s.metricLabel}>Total livestock</Text><Text style={s.metricHint}>{stats?.active??0} active</Text></View>
+        <View style={[s.metricCard,{backgroundColor:'#EAF0FF'}]}><Text style={s.metricIcon}>🧾</Text><Text style={s.metricValue}>{money(stats?.salesMonth)}</Text><Text style={s.metricLabel}>Sales this month</Text><Text style={s.metricHint}>Recorded invoices</Text></View>
+        <View style={[s.metricCard,{backgroundColor:'#FFF3DF'}]}><Text style={s.metricIcon}>💸</Text><Text style={s.metricValue}>{money(stats?.expensesMonth)}</Text><Text style={s.metricLabel}>Expenses this month</Text><Text style={s.metricHint}>Operating costs</Text></View>
+        <View style={[s.metricCard,{backgroundColor:'#F1ECFB'}]}><Text style={s.metricIcon}>📥</Text><Text style={s.metricValue}>{money(stats?.outstanding)}</Text><Text style={s.metricLabel}>Outstanding sales</Text><Text style={s.metricHint}>Customer balances</Text></View>
+        <View style={[s.metricCard,{backgroundColor:'#E5F5F7'}]}><Text style={s.metricIcon}>🩺</Text><Text style={s.metricValue}>{stats?.health??0}</Text><Text style={s.metricLabel}>Health records</Text><Text style={s.metricHint}>Treatments & events</Text></View>
+        <View style={[s.metricCard,{backgroundColor:'#FFF0F0'}]}><Text style={s.metricIcon}>📦</Text><Text style={s.metricValue}>{stats?.lowStock??0}</Text><Text style={s.metricLabel}>Low-stock items</Text><Text style={s.metricHint}>Need attention</Text></View>
+      </View>
+      <View style={s.sectionHeading}><Text style={s.sectionTitle}>Quick actions</Text><Text style={s.sectionHint}>Get things done</Text></View>
+      <View style={s.quickRow}><Quick icon="＋" label="Add animal" onPress={() => onNavigate('Livestock')} /><Quick icon="🥛" label="Record milk" onPress={() => onNavigate('Milk')} /><Quick icon="☷" label="Farm tasks" onPress={() => onNavigate('Tasks')} /></View>
+      <View style={s.taskPreview}><View style={s.sectionHeading}><Text style={s.sectionTitle}>Today's priorities</Text><TouchableOpacity onPress={()=>onNavigate('Tasks')}><Text style={s.link}>View all</Text></TouchableOpacity></View>
+        {tasks?.length ? tasks.slice(0,3).map((task:any)=><View key={task.id} style={s.taskLine}><View style={s.taskDot}/><Text style={s.taskText}>{task.title}</Text><Text style={s.taskStatus}>OPEN</Text></View>) : <Text style={s.muted}>No pending tasks. Your farm is up to date.</Text>}
+      </View>
+      <View style={s.secureNote}><Text style={{fontSize:20,color:C.green}}>✓</Text><View style={{flex:1}}><Text style={s.secureTitle}>Your farm workspace is secured</Text><Text style={s.secureCopy}>Farm records are protected by farm-level access policies.</Text></View></View>
+    </>}
+    <Modal visible={setup} transparent animationType="slide" onRequestClose={() => setSetup(false)}><View style={s.overlay}><KeyboardAvoidingView style={s.sheet} behavior={Platform.OS === "ios" ? "padding" : "height"}><ScrollView style={s.sheetScroll} contentContainerStyle={s.sheetContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator><Text style={s.sheetTitle}>Set up your farm</Text><Field label="FARM NAME" value={name} onChangeText={setName} placeholder="e.g. Josdor Dairy Farm" /><Field label="LOCATION (OPTIONAL)" value={location} onChangeText={setLocation} placeholder="Town, county" /><PrimaryButton title="Create farm workspace" onPress={createFarm} /><TouchableOpacity onPress={() => setSetup(false)} style={s.cancel}><Text style={s.muted}>Cancel</Text></TouchableOpacity></ScrollView></KeyboardAvoidingView></View></Modal>
+  </ScrollView>;
+}
+
+function Livestock({ farmId, animals, reload }: any) {
+  const [visible, setVisible] = useState(false);
+  const [tag, setTag] = useState(''); const [name, setName] = useState(''); const [breed, setBreed] = useState('');
+  const [dob,setDob]=useState(''); const [acquired,setAcquired]=useState(''); const [acquisitionType,setAcquisitionType]=useState('purchased'); const [purchasePrice,setPurchasePrice]=useState(''); const [notes,setNotes]=useState(''); const [species,setSpecies]=useState('cattle');
+  const [sex, setSex] = useState<'female' | 'male' | 'unknown'>('female'); const [busy, setBusy] = useState(false);
+  async function save() {
+    if (!farmId) return Alert.alert('Set up your farm first', 'Create a farm workspace from Overview.');
+    if (!tag.trim()) return Alert.alert('Tag number required', 'Every animal needs a unique tag number.');
+    setBusy(true);
+    const payload:any={ farm_id: farmId, tag_number: tag.trim(), name: name.trim() || null, breed: breed.trim() || null, sex, species: species.trim() || 'cattle', date_of_birth: dob.trim()||null, acquisition_date: acquired.trim()||null, acquisition_type: acquisitionType, purchase_price: purchasePrice.trim()?Number(purchasePrice):null, notes: notes.trim()||null };
+    const network=await NetInfo.fetch();if(!network.isConnected||network.isInternetReachable===false){await queueOperation('josdor_animals',payload);setBusy(false);setVisible(false);Alert.alert('Animal saved offline','The animal profile will sync when internet returns.');return;}
+    const { error } = await supabase.from('josdor_animals').insert(payload);
+    setBusy(false);
+    if (error) return Alert.alert('Could not save animal', error.message);
+    setVisible(false); setTag(''); setName(''); setBreed(''); setDob('');setAcquired('');setPurchasePrice('');setNotes('');setSpecies('cattle');reload();
+  }
+  return <ScrollView contentContainerStyle={s.page}>
+    <View style={s.header}><View><Text style={s.eyebrow}>HERD MANAGEMENT</Text><Text style={s.pageTitle}>Livestock</Text><Text style={s.muted}>{animals.length} registered animals</Text></View><TouchableOpacity style={s.smallButton} onPress={() => setVisible(true)}><Text style={s.smallButtonText}>＋ Add</Text></TouchableOpacity></View>
+    {!animals.length ? <View style={s.emptyCard}><Text style={{ fontSize: 40 }}>🐄</Text><Text style={s.cardTitle}>No animals registered yet</Text><Text style={s.mutedCenter}>Add your first animal to start its lifetime record.</Text><PrimaryButton title="Register first animal" onPress={() => setVisible(true)} /></View> :
+      animals.map((animal: Animal) => <View key={animal.id} style={s.listCard}><View style={s.animalIcon}><Text style={{ fontSize: 22 }}>🐄</Text></View><View style={{ flex: 1 }}><Text style={s.listTitle}>{animal.name || animal.tag_number}</Text><Text style={s.listSub}>{animal.tag_number} · {animal.breed || 'Breed not set'} · {animal.sex || 'Sex not set'}</Text></View><Text style={s.statusPill}>{animal.status}</Text></View>)}
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={() => setVisible(false)}><View style={s.overlay}><KeyboardAvoidingView style={s.sheet} behavior={Platform.OS === "ios" ? "padding" : "height"}><ScrollView style={s.sheetScroll} contentContainerStyle={s.sheetContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator><Text style={s.sheetTitle}>Register an animal</Text><Field label="UNIQUE TAG NUMBER *" value={tag} onChangeText={setTag} placeholder="e.g. JD-001" autoCapitalize="characters" /><Field label="ANIMAL NAME" value={name} onChangeText={setName} placeholder="Optional name" /><Field label="SPECIES" value={species} onChangeText={setSpecies} placeholder="cattle / goat / sheep / poultry / pig" /><Field label="BREED" value={breed} onChangeText={setBreed} placeholder="e.g. Friesian" /><Field label="DATE OF BIRTH" value={dob} onChangeText={setDob} placeholder="YYYY-MM-DD" /><Field label="ACQUISITION DATE" value={acquired} onChangeText={setAcquired} placeholder="YYYY-MM-DD" /><Text style={s.fieldLabel}>ACQUISITION TYPE</Text><View style={s.choiceRow}>{['purchased','born_on_farm','transferred','other'].map(x=><Choice key={x} label={x.replaceAll('_',' ')} active={acquisitionType===x} onPress={()=>setAcquisitionType(x)}/>)}</View><Field label="PURCHASE PRICE (KES)" value={purchasePrice} onChangeText={setPurchasePrice} placeholder="Optional" keyboardType="decimal-pad" /><Field label="NOTES" value={notes} onChangeText={setNotes} placeholder="Animal details, source, identification…" /><Text style={s.fieldLabel}>SEX</Text><View style={s.choiceRow}><Choice label="Female" active={sex === 'female'} onPress={() => setSex('female')} /><Choice label="Male" active={sex === 'male'} onPress={() => setSex('male')} /><Choice label="Unknown" active={sex === 'unknown'} onPress={() => setSex('unknown')} /></View><PrimaryButton title={busy ? 'Saving…' : 'Save animal'} onPress={save} disabled={busy} /><TouchableOpacity onPress={() => setVisible(false)} style={s.cancel}><Text style={s.muted}>Cancel</Text></TouchableOpacity></ScrollView></KeyboardAvoidingView></View></Modal>
+  </ScrollView>;
+}
+
+function MilkScreen({ farmId, animals, milkToday, pending, reload }: any) {
+  const [selected, setSelected] = useState<string | null>(null);
+  const [session, setSession] = useState<'morning' | 'midday' | 'evening'>('morning');
+  const [quantity, setQuantity] = useState(''); const [sold,setSold]=useState(''); const [retained,setRetained]=useState(''); const [rejected,setRejected]=useState('');
+  const [busy, setBusy] = useState(false);
+  async function save() {
+    const amount = Number(quantity);
+    if (!farmId || !selected) return Alert.alert('Select an animal', 'Choose the cow whose milk you are recording.');
+    if (!Number.isFinite(amount) || amount <= 0) return Alert.alert('Enter quantity', 'Milk quantity must be greater than zero litres.');
+    const allocation=Number(sold||0)+Number(retained||0)+Number(rejected||0);if(allocation>amount)return Alert.alert('Check milk allocation','Sold, retained and rejected litres cannot exceed total milk.');
+    setBusy(true);
+    const { data: auth } = await supabase.auth.getUser();
+    const payload = { farm_id: farmId, animal_id: selected, recorded_on: farmDate(), session, quantity_litres: amount, sold_litres:Number(sold||0), retained_litres:Number(retained||0), rejected_litres:Number(rejected||0), recorded_by: auth.user?.id ?? null };
+    const network = await NetInfo.fetch();
+    if (!network.isConnected || network.isInternetReachable === false) {
+      await queueMilk(payload); setBusy(false); setQuantity('');setSold('');setRetained('');setRejected('');
+      Alert.alert('Saved on this device', 'This milk entry is queued and will sync when internet returns.');
+      reload(); return;
+    }
+    const { error } = await supabase.from('josdor_milk_records').insert(payload);
+    setBusy(false);
+    if (error) return Alert.alert('Could not save milk record', error.message);
+    setQuantity('');setSold('');setRetained('');setRejected(''); reload(); Alert.alert('Milk recorded', 'Your production entry has been saved.');
+  }
+  return <ScrollView contentContainerStyle={s.page}>
+    <Text style={s.eyebrow}>DAILY PRODUCTION</Text><Text style={s.pageTitle}>Milk records</Text><Text style={s.muted}>Record each cow's morning, midday and evening yield.</Text>
+    <View style={s.hero}><Text style={s.heroEyebrow}>TODAY'S RECORDED MILK</Text><Text style={s.heroValue}>{milkToday.toLocaleString('en-KE', { maximumFractionDigits: 1 })} <Text style={s.heroUnit}>L</Text></Text><Text style={s.heroSub}>Across all milk records</Text></View>
+    <Text style={s.fieldLabel}>SELECT ANIMAL</Text>
+    <View style={s.animalGrid}>{animals.filter((a: Animal) => a.status === 'active').map((a: Animal) => <TouchableOpacity key={a.id} onPress={() => setSelected(a.id)} style={[s.animalChoice, selected === a.id && s.animalChoiceActive]}><Text style={[s.animalChoiceTag, selected === a.id && s.choiceWhite]}>{a.tag_number}</Text><Text style={[s.animalChoiceName, selected === a.id && s.choiceWhite]}>{a.name || 'Cow'}</Text></TouchableOpacity>)}</View>
+    {!animals.length && <Text style={s.muted}>Register livestock first to record milk.</Text>}
+    <Text style={s.fieldLabel}>MILKING SESSION</Text><View style={s.choiceRow}>{(['morning', 'midday', 'evening'] as const).map(x => <Choice key={x} label={x[0].toUpperCase() + x.slice(1)} active={session === x} onPress={() => setSession(x)} />)}</View>
+    <Field label="TOTAL MILK (LITRES)" value={quantity} onChangeText={setQuantity} placeholder="0.0" keyboardType="decimal-pad" /><Text style={s.fieldLabel}>MILK ALLOCATION (OPTIONAL)</Text><Field label="SOLD (LITRES)" value={sold} onChangeText={setSold} placeholder="0.0" keyboardType="decimal-pad" /><Field label="RETAINED FOR HOUSEHOLD / CALVES" value={retained} onChangeText={setRetained} placeholder="0.0" keyboardType="decimal-pad" /><Field label="REJECTED / WITHHELD" value={rejected} onChangeText={setRejected} placeholder="0.0" keyboardType="decimal-pad" />
+    <PrimaryButton title={busy ? 'Saving…' : 'Save milk record'} onPress={save} disabled={busy} />
+    <View style={s.syncCard}><View style={{ flex: 1 }}><Text style={s.secureTitle}>{pending} pending offline record(s)</Text><Text style={s.listSub}>Records stay on this device until synced.</Text></View><TouchableOpacity onPress={async () => { const r = await syncQueue(); reload(); Alert.alert('Sync complete', r.synced + ' synced · ' + r.pending + ' pending'); }} style={s.syncButton}><Text style={s.syncText}>Sync now</Text></TouchableOpacity></View>
+  </ScrollView>;
+}
+
+function TasksScreen({ farmId, tasks, reload }: any) {
+  const [title, setTitle] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function add() {
+    if (!farmId) return Alert.alert('Set up your farm first', 'Create a farm workspace from Overview.');
+    if (!title.trim()) return Alert.alert('Task title required', 'Enter a short activity description.');
+    setBusy(true);const payload={farm_id:farmId,title:title.trim()};const network=await NetInfo.fetch();if(!network.isConnected||network.isInternetReachable===false){await queueOperation('josdor_tasks',payload);setBusy(false);setTitle('');Alert.alert('Task saved offline','It will sync when internet returns.');return;} const { error } = await supabase.from('josdor_tasks').insert(payload); setBusy(false);
+    if (error) return Alert.alert('Could not create task', error.message);
+    setTitle(''); reload();
+  }
+  async function complete(id: string) {
+    const { error } = await supabase.from('josdor_tasks').update({ status: 'completed', completed_at: new Date().toISOString() }).eq('id', id);
+    if (error) Alert.alert('Update failed', error.message); else reload();
+  }
+  return <ScrollView contentContainerStyle={s.page}>
+    <Text style={s.eyebrow}>DAILY OPERATIONS</Text><Text style={s.pageTitle}>Farm tasks</Text><Text style={s.muted}>Keep routine work visible and accountable.</Text>
+    <View style={s.formCard}><Text style={s.cardTitle}>Add a task</Text><TextInput value={title} onChangeText={setTitle} placeholder="e.g. Clean the milking parlour" style={s.input} /><PrimaryButton title={busy ? 'Saving…' : '＋ Add task'} onPress={add} disabled={busy} /></View>
+    <Text style={s.sectionTitle}>Open activities · {tasks.length}</Text>
+    {tasks.length === 0 ? <View style={s.emptyCard}><Text style={{ fontSize: 30 }}>✓</Text><Text style={s.cardTitle}>All clear</Text><Text style={s.mutedCenter}>No open tasks. Add an activity when work needs tracking.</Text></View> : tasks.map((t: Task) => <View key={t.id} style={s.listCard}><View style={{ flex: 1 }}><Text style={s.listTitle}>{t.title}</Text><Text style={s.statusPending}>PENDING</Text></View><TouchableOpacity onPress={() => complete(t.id)} style={s.syncButton}><Text style={s.syncText}>Done</Text></TouchableOpacity></View>)}
+  </ScrollView>;
+}
+
+type ModuleField = { key: string; label: string; kind?: 'text'|'number'|'date'|'animal'|'stockItem'|'customer'|'sale'; placeholder?: string };
+type ModuleDef = { key: string; icon: string; title: string; description: string; table: string; fields: ModuleField[]; titleKey: string; subtitleKeys: string[]; orderKey?: string };
+const MODULES: ModuleDef[] = [
+ {key:'health',icon:'🩺',title:'Animal health',description:'Vaccinations, treatments and withdrawal periods',table:'josdor_health_records',titleKey:'diagnosis',subtitleKeys:['event_type','event_date','medicine'],fields:[{key:'animal_id',label:'ANIMAL',kind:'animal'},{key:'event_type',label:'RECORD TYPE',placeholder:'vaccination / deworming / diagnosis / treatment'},{key:'event_date',label:'DATE',kind:'date',placeholder:'YYYY-MM-DD'},{key:'symptoms',label:'SYMPTOMS'},{key:'diagnosis',label:'DIAGNOSIS'},{key:'treatment',label:'TREATMENT'},{key:'medicine',label:'MEDICINE'},{key:'dosage',label:'DOSAGE'},{key:'treatment_cost',label:'COST (KES)',kind:'number'},{key:'withdrawal_until',label:'MILK WITHDRAWAL UNTIL',kind:'date'},{key:'veterinarian_name',label:'VETERINARIAN'},{key:'veterinarian_phone',label:'VET PHONE'},{key:'follow_up_date',label:'FOLLOW-UP DATE',kind:'date'},{key:'notes',label:'NOTES'}]},
+ {key:'breeding',icon:'♡',title:'Breeding & reproduction',description:'Heat, insemination, pregnancy and calving',table:'josdor_breeding_events',titleKey:'event_type',subtitleKeys:['event_date','pregnancy_result','expected_calving_date'],fields:[{key:'animal_id',label:'ANIMAL',kind:'animal'},{key:'event_type',label:'EVENT TYPE',placeholder:'heat / insemination / natural_mating / pregnancy_check / calving'},{key:'event_date',label:'EVENT DATE',kind:'date'},{key:'sire_reference',label:'SIRE / BULL'},{key:'semen_reference',label:'SEMEN / AI REFERENCE'},{key:'pregnancy_result',label:'PREGNANCY RESULT'},{key:'expected_calving_date',label:'EXPECTED CALVING',kind:'date'},{key:'outcome',label:'OUTCOME'},{key:'notes',label:'NOTES'}]},
+ {key:'feed',icon:'🌾',title:'Feeds & nutrition',description:'Daily feed use, quantities and costs',table:'josdor_feed_records',titleKey:'feed_name',subtitleKeys:['quantity','unit','recorded_on','cost'],fields:[{key:'animal_id',label:'ANIMAL (OPTIONAL)',kind:'animal'},{key:'feed_name',label:'FEED / RATION NAME'},{key:'quantity',label:'QUANTITY',kind:'number'},{key:'unit',label:'UNIT',placeholder:'kg / bags / bales'},{key:'cost',label:'COST (KES)',kind:'number'},{key:'recorded_on',label:'DATE',kind:'date'},{key:'wastage_quantity',label:'WASTAGE',kind:'number'},{key:'notes',label:'NOTES'}]},
+ {key:'finance',icon:'▤',title:'Finance & expenses',description:'Record operating expenses and review cash outflow',table:'josdor_expenses',titleKey:'category',subtitleKeys:['description','amount','expense_date','payment_method'],fields:[{key:'category',label:'CATEGORY',placeholder:'feed / labour / veterinary / utilities / transport'},{key:'description',label:'DESCRIPTION'},{key:'amount',label:'AMOUNT (KES)',kind:'number'},{key:'expense_date',label:'DATE',kind:'date'},{key:'payment_method',label:'PAYMENT METHOD',placeholder:'cash / mpesa / bank'},{key:'reference',label:'REFERENCE'}]},
+ {key:'customers',icon:'🧾',title:'Sales & customers',description:'Maintain customers, milk sales and outstanding balances',table:'josdor_customers',titleKey:'name',subtitleKeys:['phone','customer_price_per_unit','credit_limit'],fields:[{key:'name',label:'CUSTOMER NAME'},{key:'phone',label:'PHONE NUMBER'},{key:'email',label:'EMAIL'},{key:'address',label:'ADDRESS'},{key:'customer_price_per_unit',label:'PRICE PER UNIT (KES)',kind:'number'},{key:'credit_limit',label:'CREDIT LIMIT (KES)',kind:'number'},{key:'notes',label:'NOTES'}]},
+ {key:'sales',icon:'🧺',title:'Milk & product sales',description:'Create sales records and track paid versus outstanding',table:'josdor_sales',titleKey:'sale_number',subtitleKeys:['product_type','total_amount','amount_paid','status'],fields:[{key:'sale_number',label:'SALE / INVOICE NUMBER'},{key:'customer_id',label:'CUSTOMER (OPTIONAL)',kind:'customer'},{key:'product_type',label:'PRODUCT',placeholder:'milk / manure / livestock / other'},{key:'quantity',label:'QUANTITY',kind:'number'},{key:'unit',label:'UNIT',placeholder:'litres / kg / head'},{key:'unit_price',label:'UNIT PRICE (KES)',kind:'number'},{key:'amount_paid',label:'AMOUNT PAID (KES)',kind:'number'},{key:'sale_date',label:'SALE DATE',kind:'date'},{key:'status',label:'STATUS',placeholder:'unpaid / part_paid / paid'},{key:'notes',label:'NOTES'}]},
+ {key:'payments',icon:'◉',title:'Payments & M-PESA',description:'Record cash, bank and M-PESA payments for reconciliation',table:'josdor_payments',titleKey:'transaction_reference',subtitleKeys:['direction','method','amount','paid_at','reconciliation_status'],fields:[{key:'sale_id',label:'LINK TO SALE (OPTIONAL)',kind:'sale'},{key:'direction',label:'DIRECTION',placeholder:'received / paid'},{key:'method',label:'METHOD',placeholder:'mpesa / cash / bank'},{key:'amount',label:'AMOUNT (KES)',kind:'number'},{key:'transaction_reference',label:'M-PESA / BANK REFERENCE'},{key:'phone_number',label:'PHONE NUMBER'},{key:'paid_at',label:'PAYMENT DATE',kind:'date'},{key:'reconciliation_status',label:'RECONCILIATION STATUS',placeholder:'pending / matched / unmatched'}]},
+ {key:'inventory',icon:'▦',title:'Inventory & stores',description:'Stock register, reorder levels and expiry tracking',table:'josdor_inventory_items',titleKey:'name',subtitleKeys:['category','quantity_on_hand','unit','reorder_level'],fields:[{key:'name',label:'ITEM NAME'},{key:'category',label:'CATEGORY',placeholder:'feed / medicine / supplement / equipment'},{key:'unit',label:'UNIT',placeholder:'kg / litre / packet / unit'},{key:'quantity_on_hand',label:'QUANTITY ON HAND',kind:'number'},{key:'reorder_level',label:'REORDER LEVEL',kind:'number'},{key:'unit_cost',label:'UNIT COST (KES)',kind:'number'},{key:'supplier_name',label:'SUPPLIER'},{key:'expiry_date',label:'EXPIRY DATE',kind:'date'},{key:'notes',label:'NOTES'}]},
+ {key:'stock_movements',icon:'⇄',title:'Stock movements',description:'Receive stock, issue feed and medicines, record wastage and returns',table:'josdor_inventory_movements',titleKey:'movement_type',subtitleKeys:['quantity','unit_cost','reference','movement_date'],fields:[{key:'item_id',label:'INVENTORY ITEM',kind:'stockItem'},{key:'movement_type',label:'MOVEMENT TYPE',placeholder:'purchase / issue / wastage / adjustment / return'},{key:'quantity',label:'QUANTITY',kind:'number'},{key:'unit_cost',label:'UNIT COST (KES)',kind:'number'},{key:'reference',label:'REFERENCE'},{key:'notes',label:'NOTES'}]},
+ {key:'staff',icon:'♙',title:'Employees & veterinarians',description:'Staff contacts, roles and employment records',table:'josdor_employees',titleKey:'full_name',subtitleKeys:['job_title','phone','employment_status','salary'],fields:[{key:'full_name',label:'FULL NAME'},{key:'phone',label:'PHONE'},{key:'email',label:'EMAIL'},{key:'job_title',label:'JOB TITLE'},{key:'employment_status',label:'STATUS',placeholder:'active / inactive'},{key:'start_date',label:'START DATE',kind:'date'},{key:'salary',label:'SALARY (KES)',kind:'number'},{key:'notes',label:'NOTES'}]},
+ {key:'assets',icon:'🚜',title:'Farm assets',description:'Equipment, vehicles, buildings and maintenance',table:'josdor_assets',titleKey:'asset_name',subtitleKeys:['category','condition','purchase_price','next_service_date'],fields:[{key:'asset_name',label:'ASSET NAME'},{key:'category',label:'CATEGORY',placeholder:'equipment / vehicle / building'},{key:'acquisition_date',label:'ACQUISITION DATE',kind:'date'},{key:'purchase_price',label:'PURCHASE PRICE (KES)',kind:'number'},{key:'condition',label:'CONDITION',placeholder:'good / fair / poor'},{key:'serial_number',label:'SERIAL NUMBER'},{key:'last_service_date',label:'LAST SERVICE',kind:'date'},{key:'next_service_date',label:'NEXT SERVICE',kind:'date'},{key:'maintenance_cost',label:'MAINTENANCE COST (KES)',kind:'number'},{key:'notes',label:'NOTES'}]},
+ {key:'budgets',icon:'🎯',title:'Budgets & savings',description:'Set spending limits and savings targets',table:'josdor_budgets',titleKey:'name',subtitleKeys:['category','budget_amount','savings_target','period_start','period_end'],fields:[{key:'name',label:'BUDGET NAME'},{key:'category',label:'CATEGORY'},{key:'period_start',label:'START DATE',kind:'date'},{key:'period_end',label:'END DATE',kind:'date'},{key:'budget_amount',label:'BUDGET (KES)',kind:'number'},{key:'savings_target',label:'SAVINGS TARGET (KES)',kind:'number'},{key:'notes',label:'NOTES'}]},
+ {key:'branches',icon:'⌂',title:'Farm branches',description:'Manage separate farm locations',table:'josdor_branches',titleKey:'name',subtitleKeys:['location','is_primary'],fields:[{key:'name',label:'BRANCH NAME'},{key:'location',label:'LOCATION'}]},
+ {key:'notifications',icon:'🔔',title:'Reminders & notifications',description:'Create farm reminders for treatments, breeding and payments',table:'josdor_notifications',titleKey:'title',subtitleKeys:['category','scheduled_for','read_at'],fields:[{key:'title',label:'REMINDER TITLE'},{key:'message',label:'MESSAGE'},{key:'category',label:'CATEGORY',placeholder:'health / breeding / payment / inventory / general'},{key:'scheduled_for',label:'REMINDER DATE & TIME',placeholder:'YYYY-MM-DDTHH:mm:ss+03:00'}]},
+];
+function ModuleWorkspace({ farmId, animals, module, onBack }: any) {
+ const [rows,setRows]=useState<any[]>([]); const [inventoryItems,setInventoryItems]=useState<any[]>([]); const [customerRows,setCustomerRows]=useState<any[]>([]); const [saleRows,setSaleRows]=useState<any[]>([]); const [values,setValues]=useState<Record<string,string>>({}); const [busy,setBusy]=useState(false); const [loading,setLoading]=useState(true);
+ const load=useCallback(async()=>{if(!farmId)return;setLoading(true);let q=supabase.from(module.table).select('*').eq('farm_id',farmId); if(module.orderKey) q=q.order(module.orderKey,{ascending:false}); else q=q.order('created_at',{ascending:false}); const {data,error}=await q.limit(50);setLoading(false);if(error){Alert.alert('Could not load '+module.title,error.message);return;}setRows(data||[]);if(module.key==='stock_movements'){const {data:items,error:itemError}=await supabase.from('josdor_inventory_items').select('id,name,unit,quantity_on_hand').eq('farm_id',farmId).order('name');if(itemError)Alert.alert('Inventory unavailable',itemError.message);setInventoryItems(items||[]);}if(module.key==='sales'){const {data:customers}=await supabase.from('josdor_customers').select('id,name,phone').eq('farm_id',farmId).order('name');setCustomerRows(customers||[]);}if(module.key==='payments'){const {data:sales}=await supabase.from('josdor_sales').select('id,sale_number,total_amount,amount_paid,status').eq('farm_id',farmId).in('status',['unpaid','part_paid']).order('sale_date',{ascending:false});setSaleRows(sales||[]);}},[farmId,module]);
+ useEffect(()=>{load();setValues({});},[load]);
+ const save=async()=>{const payload:any={farm_id:farmId};for(const f of module.fields){const raw=(values[f.key]||'').trim();if(!raw)continue;payload[f.key]=f.kind==='number'?Number(raw):raw;}const required:Record<string,string[]>={health:['animal_id','event_type'],breeding:['animal_id','event_type'],feed:['feed_name','quantity'],finance:['category','description','amount'],customers:['name'],sales:['sale_number','quantity','unit_price'],payments:['method','amount'],inventory:['name','category'],staff:['full_name'],assets:['asset_name'],budgets:['name','category','period_start','period_end','budget_amount'],branches:['name'],notifications:['title','message'],stock_movements:['item_id','movement_type','quantity']};const missing=(required[module.key]||[]).filter(k=>payload[k]===undefined||payload[k]===null||payload[k]==='');if(missing.length)return Alert.alert('Required information missing','Complete: '+missing.join(', '));if(module.key==='sales'&&payload.quantity&&payload.unit_price){payload.total_amount=Number(payload.quantity)*Number(payload.unit_price);payload.status=payload.status||'unpaid';}if(module.key==='payments'){payload.paid_at=payload.paid_at||new Date().toISOString();}if(module.key==='health'&&!payload.event_date)payload.event_date=farmDate();if(module.key==='breeding'&&!payload.event_date)payload.event_date=farmDate();if(module.key==='feed'&&!payload.recorded_on)payload.recorded_on=farmDate();if(module.key==='finance'&&!payload.expense_date)payload.expense_date=farmDate();if(module.key==='sales'&&!payload.sale_date)payload.sale_date=farmDate();
+ if(!Object.keys(payload).some(k=>!['farm_id'].includes(k)))return Alert.alert('Details required','Enter the information before saving.');
+ setBusy(true);const {data:auth}=await supabase.auth.getUser();if(['health','breeding','feed','finance','payments'].includes(module.key))payload.recorded_by=auth.user?.id||null;if(module.key==='sales')payload.created_by=auth.user?.id||null;if(module.key==='notifications')payload.recipient_user_id=auth.user?.id||null;
+ const network=await NetInfo.fetch();if(!network.isConnected||network.isInternetReachable===false){await queueOperation(module.table,payload);if(module.key==='notifications'&&payload.scheduled_for){const reminderDate=new Date(payload.scheduled_for);if(reminderDate.getTime()>Date.now()){if(Platform.OS==='android')await Notifications.setNotificationChannelAsync('farm-reminders',{name:'Farm reminders',importance:Notifications.AndroidImportance.HIGH});const permission=await Notifications.requestPermissionsAsync();if(permission.status==='granted')await Notifications.scheduleNotificationAsync({content:{title:payload.title,body:payload.message},trigger:{type:Notifications.SchedulableTriggerInputTypes.DATE,date:reminderDate}});}}setBusy(false);setValues({});Alert.alert('Saved offline','This '+module.title.toLowerCase()+' record is saved on this device and will sync when internet returns.');return;}let error:any=null;if(module.key==='stock_movements'){const result=await supabase.rpc('josdor_record_inventory_movement',{p_item_id:payload.item_id,p_movement_type:payload.movement_type,p_quantity:payload.quantity,p_unit_cost:payload.unit_cost||0,p_reference:payload.reference||null,p_notes:payload.notes||null});error=result.error;}else if(module.key==='payments'&&payload.sale_id){const result=await supabase.rpc('josdor_record_sale_payment',{p_sale_id:payload.sale_id,p_method:payload.method,p_amount:payload.amount,p_transaction_reference:payload.transaction_reference||null,p_phone_number:payload.phone_number||null});error=result.error;}else{const result=await supabase.from(module.table).insert(payload);error=result.error;}setBusy(false);if(error){Alert.alert('Save failed',error.message);return;}if(module.key==='notifications'&&payload.scheduled_for){const reminderDate=new Date(payload.scheduled_for);if(reminderDate.getTime()>Date.now()){if(Platform.OS==='android')await Notifications.setNotificationChannelAsync('farm-reminders',{name:'Farm reminders',importance:Notifications.AndroidImportance.HIGH});const permission=await Notifications.requestPermissionsAsync();if(permission.status==='granted'){await Notifications.scheduleNotificationAsync({content:{title:payload.title,body:payload.message},trigger:{type:Notifications.SchedulableTriggerInputTypes.DATE,date:reminderDate}});}}}setValues({});await load();Alert.alert('Saved',module.title+' record added successfully.');};
+ return <ScrollView contentContainerStyle={s.page}><TouchableOpacity onPress={onBack}><Text style={s.link}>‹ All modules</Text></TouchableOpacity><Text style={s.eyebrow}>JOSDOR MODULE</Text><Text style={s.pageTitle}>{module.title}</Text><Text style={s.muted}>{module.description}</Text>
+ <View style={s.formCard}><Text style={s.cardTitle}>Add record</Text>{module.fields.map((field:ModuleField)=>field.kind==='animal'?<View key={field.key} style={{gap:7}}><Text style={s.fieldLabel}>{field.label}</Text><View style={s.animalGrid}>{animals.map((a:Animal)=><TouchableOpacity key={a.id} onPress={()=>setValues(v=>({...v,[field.key]:a.id}))} style={[s.animalChoice,values[field.key]===a.id&&s.animalChoiceActive]}><Text style={[s.animalChoiceTag,values[field.key]===a.id&&s.choiceWhite]}>{a.tag_number}</Text></TouchableOpacity>)}</View></View>:field.kind==='stockItem'?<View key={field.key} style={{gap:7}}><Text style={s.fieldLabel}>{field.label}</Text><View style={s.animalGrid}>{inventoryItems.map((item:any)=><TouchableOpacity key={item.id} onPress={()=>setValues(v=>({...v,[field.key]:item.id}))} style={[s.animalChoice,values[field.key]===item.id&&s.animalChoiceActive]}><Text style={[s.animalChoiceTag,values[field.key]===item.id&&s.choiceWhite]}>{item.name}</Text><Text style={[s.animalChoiceName,values[field.key]===item.id&&s.choiceWhite]}>{item.quantity_on_hand} {item.unit}</Text></TouchableOpacity>)}</View></View>:field.kind==='customer'?<View key={field.key} style={{gap:7}}><Text style={s.fieldLabel}>{field.label}</Text><View style={s.animalGrid}>{customerRows.map((c:any)=><TouchableOpacity key={c.id} onPress={()=>setValues(v=>({...v,[field.key]:c.id}))} style={[s.animalChoice,values[field.key]===c.id&&s.animalChoiceActive]}><Text style={[s.animalChoiceTag,values[field.key]===c.id&&s.choiceWhite]}>{c.name}</Text><Text style={[s.animalChoiceName,values[field.key]===c.id&&s.choiceWhite]}>{c.phone||''}</Text></TouchableOpacity>)}</View></View>:field.kind==='sale'?<View key={field.key} style={{gap:7}}><Text style={s.fieldLabel}>{field.label}</Text><View style={s.animalGrid}>{saleRows.map((sale:any)=><TouchableOpacity key={sale.id} onPress={()=>setValues(v=>({...v,[field.key]:sale.id}))} style={[s.animalChoice,values[field.key]===sale.id&&s.animalChoiceActive]}><Text style={[s.animalChoiceTag,values[field.key]===sale.id&&s.choiceWhite]}>{sale.sale_number}</Text><Text style={[s.animalChoiceName,values[field.key]===sale.id&&s.choiceWhite]}>KES {Math.max(0,Number(sale.total_amount||0)-Number(sale.amount_paid||0)).toLocaleString('en-KE')} due</Text></TouchableOpacity>)}</View></View>:<Field key={field.key} label={field.label} value={values[field.key]||''} onChangeText={(v:string)=>setValues(old=>({...old,[field.key]:v}))} placeholder={field.placeholder|| (field.kind==='date'?'YYYY-MM-DD':'Enter '+field.label.toLowerCase())} keyboardType={field.kind==='number'?'decimal-pad':'default'} />)}<PrimaryButton title={busy?'Saving…':'Save record'} onPress={save} disabled={busy}/></View>
+ <Text style={s.sectionTitle}>Recent records</Text>{loading?<ActivityIndicator color={C.green}/>:rows.length===0?<View style={s.emptyCard}><Text style={s.mutedCenter}>No records yet. Add the first one above.</Text></View>:rows.map((row:any)=><View key={row.id} style={s.listCard}><View style={{flex:1}}><Text style={s.listTitle}>{String(row[module.titleKey]??row.name??'Record')}</Text><Text style={s.listSub}>{module.subtitleKeys.map((k:string)=>row[k]).filter((v:any)=>v!==null&&v!==undefined&&v!=='').join(' · ')}</Text></View></View>)}</ScrollView>;
+}
+
+function ReportsWorkspace({farmId,onBack}:any){
+ const [report,setReport]=useState<any>({});const [loading,setLoading]=useState(true);
+ useEffect(()=>{(async()=>{setLoading(true);const [milk,expenses,sales,herd,health,stock]=await Promise.all([
+ supabase.from('josdor_milk_records').select('quantity_litres,recorded_on').eq('farm_id',farmId),
+ supabase.from('josdor_expenses').select('amount,expense_date').eq('farm_id',farmId),
+ supabase.from('josdor_sales').select('total_amount,amount_paid,status,sale_date').eq('farm_id',farmId),
+ supabase.from('josdor_animals').select('id,status').eq('farm_id',farmId),
+ supabase.from('josdor_health_records').select('id,event_date').eq('farm_id',farmId),
+ supabase.from('josdor_inventory_items').select('id,quantity_on_hand,reorder_level').eq('farm_id',farmId)
+ ]);const errors=[milk.error,expenses.error,sales.error,herd.error,health.error,stock.error].filter(Boolean);if(errors.length)Alert.alert('Some report data unavailable',errors.map((e:any)=>e.message).join('\n'));
+ const today=farmDate();const month=today.slice(0,7);
+ const sum=(a:any[],k:string)=>a.reduce((n,r)=>n+Number(r[k]||0),0);
+ setReport({milkToday:sum((milk.data||[]).filter((r:any)=>r.recorded_on===today),'quantity_litres'),milkMonth:sum((milk.data||[]).filter((r:any)=>String(r.recorded_on).startsWith(month)),'quantity_litres'),expensesMonth:sum((expenses.data||[]).filter((r:any)=>String(r.expense_date).startsWith(month)),'amount'),salesMonth:sum((sales.data||[]).filter((r:any)=>String(r.sale_date).startsWith(month)),'total_amount'),outstanding:(sales.data||[]).reduce((n:number,r:any)=>n+Math.max(0,Number(r.total_amount||0)-Number(r.amount_paid||0)),0),animals:(herd.data||[]).length,active:(herd.data||[]).filter((r:any)=>r.status==='active').length,health:(health.data||[]).length,lowStock:(stock.data||[]).filter((r:any)=>Number(r.quantity_on_hand||0)<=Number(r.reorder_level||0)).length});setLoading(false);})();},[farmId]);
+ const kpis=[['Milk today',(Number(report.milkToday||0).toFixed(1)+' L')],['Milk this month',(Number(report.milkMonth||0).toFixed(1)+' L')],['Active herd',(String(report.active||0)+' / '+String(report.animals||0))],['Expenses this month',('KES '+Number(report.expensesMonth||0).toLocaleString('en-KE'))],['Sales recorded',('KES '+Number(report.salesMonth||0).toLocaleString('en-KE'))],['Customer balances',('KES '+Number(report.outstanding||0).toLocaleString('en-KE'))],['Health records',String(report.health||0)],['Low-stock items',String(report.lowStock||0)]];
+ return <ScrollView contentContainerStyle={s.page}><TouchableOpacity onPress={onBack}><Text style={s.link}>‹ All modules</Text></TouchableOpacity><Text style={s.eyebrow}>FARM PERFORMANCE</Text><Text style={s.pageTitle}>Reports & analytics</Text><Text style={s.muted}>Live summary from your farm records</Text>{loading?<ActivityIndicator color={C.green}/>:<><View style={s.statRow}><View style={[s.statCard,{flex:1.4}]}><Text style={s.statHint}>TOTAL MILK TODAY</Text><Text style={s.statValue}>{Number(report.milkToday||0).toFixed(1)} L</Text><Text style={s.statLabel}>Recorded production</Text></View><View style={[s.statCard,{flex:1}]}><Text style={s.statHint}>HERD SIZE</Text><Text style={s.statValue}>{report.animals||0}</Text><Text style={s.statLabel}>Registered animals</Text></View></View><View style={s.statRow}><View style={[s.statCard,{flex:1}]}><Text style={s.statHint}>MONTHLY EXPENSES</Text><Text style={[s.statValue,{fontSize:19}]}>KES {Number(report.expensesMonth||0).toLocaleString('en-KE')}</Text></View><View style={[s.statCard,{flex:1}]}><Text style={s.statHint}>OUTSTANDING SALES</Text><Text style={[s.statValue,{fontSize:19}]}>KES {Number(report.outstanding||0).toLocaleString('en-KE')}</Text></View></View><Text style={s.sectionTitle}>Farm indicators</Text>{kpis.map(([label,value])=><View key={label} style={s.listCard}><Text style={[s.listTitle,{flex:1}]}>{label}</Text><Text style={{fontWeight:'900',color:C.forest,fontSize:12}}>{value}</Text></View>)}<Text style={s.listSub}>Monthly figures use the current calendar month. Sales totals are based on recorded invoices; reconcile payments against M-PESA statements before accounting close.</Text></>}</ScrollView>;
+}
+
+function DocumentsWorkspace({farmId,animals,onBack}:any){
+ const [docs,setDocs]=useState<any[]>([]);const [file,setFile]=useState<any>(null);const [animalId,setAnimalId]=useState('');const [busy,setBusy]=useState(false);
+ const load=useCallback(async()=>{const {data,error}=await supabase.from('josdor_documents').select('*').eq('farm_id',farmId).order('created_at',{ascending:false}).limit(50);if(error){Alert.alert('Could not load documents',error.message);return;}setDocs(data||[]);},[farmId]);
+ useEffect(()=>{load();},[load]);
+ async function chooseFile(){const result=await DocumentPicker.getDocumentAsync({type:['application/pdf','image/jpeg','image/png','image/webp'],copyToCacheDirectory:true,multiple:false});if(!result.canceled&&result.assets?.[0])setFile(result.assets[0]);}
+ async function upload(){if(!file)return Alert.alert('Choose a file','Select a PDF or image first.');if(!['application/pdf','image/jpeg','image/png','image/webp'].includes(file.mimeType||''))return Alert.alert('Unsupported file','Choose a PDF, JPEG, PNG or WebP file.');if((file.size||0)>10*1024*1024)return Alert.alert('File too large','The maximum file size is 10 MB.');setBusy(true);try{const response=await fetch(file.uri);const blob=await response.blob();const safeName=String(file.name||'farm-file').replace(/[^a-zA-Z0-9._-]/g,'_');const path=farmId+'/'+Date.now()+'-'+safeName;const {error:uploadError}=await supabase.storage.from('josdor-documents').upload(path,blob,{contentType:file.mimeType,upsert:false});if(uploadError)throw uploadError;const {data:auth}=await supabase.auth.getUser();const {error:rowError}=await supabase.from('josdor_documents').insert({farm_id:farmId,animal_id:animalId||null,related_entity_type:animalId?'animal':'farm',related_entity_id:animalId||null,document_type:file.mimeType==='application/pdf'?'document':'photo',file_name:file.name,storage_path:path,mime_type:file.mimeType,file_size_bytes:file.size||null,uploaded_by:auth.user?.id||null});if(rowError){await supabase.storage.from('josdor-documents').remove([path]);throw rowError;}setFile(null);setAnimalId('');await load();Alert.alert('Uploaded','Your file is stored in private farm storage.');}catch(e:any){Alert.alert('Upload failed',e.message||'Could not upload this file.');}finally{setBusy(false);}}
+ async function openDocument(doc:any){const {data,error}=await supabase.storage.from('josdor-documents').createSignedUrl(doc.storage_path,300);if(error)return Alert.alert('Could not open file',error.message);if(data?.signedUrl)Linking.openURL(data.signedUrl);}
+ return <ScrollView contentContainerStyle={s.page}><TouchableOpacity onPress={onBack}><Text style={s.link}>‹ All modules</Text></TouchableOpacity><Text style={s.eyebrow}>PRIVATE FARM FILES</Text><Text style={s.pageTitle}>Documents & photos</Text><Text style={s.muted}>Upload animal photographs, prescriptions, receipts and farm PDFs. Files are private to farm members.</Text><View style={s.formCard}><Text style={s.cardTitle}>Upload a file</Text><Text style={s.fieldLabel}>LINK TO AN ANIMAL (OPTIONAL)</Text><View style={s.animalGrid}><TouchableOpacity onPress={()=>setAnimalId('')} style={[s.animalChoice,!animalId&&s.animalChoiceActive]}><Text style={[s.animalChoiceTag,!animalId&&s.choiceWhite]}>Farm file</Text></TouchableOpacity>{animals.map((a:Animal)=><TouchableOpacity key={a.id} onPress={()=>setAnimalId(a.id)} style={[s.animalChoice,animalId===a.id&&s.animalChoiceActive]}><Text style={[s.animalChoiceTag,animalId===a.id&&s.choiceWhite]}>{a.tag_number}</Text></TouchableOpacity>)}</View><TouchableOpacity style={s.syncCard} onPress={chooseFile}><View style={{flex:1}}><Text style={s.secureTitle}>{file?file.name:'Choose PDF or image'}</Text><Text style={s.listSub}>{file?((file.size||0)/1024).toFixed(0)+' KB · '+(file.mimeType||'file'):'PDF, JPEG, PNG or WebP · Max 10 MB'}</Text></View><Text style={s.syncText}>Browse</Text></TouchableOpacity><PrimaryButton title={busy?'Uploading…':'Upload to private storage'} onPress={upload} disabled={busy||!file}/></View><Text style={s.sectionTitle}>Recent files · {docs.length}</Text>{docs.length===0?<View style={s.emptyCard}><Text style={s.mutedCenter}>No documents uploaded yet.</Text></View>:docs.map((doc:any)=><TouchableOpacity key={doc.id} style={s.listCard} onPress={()=>openDocument(doc)}><View style={s.moduleIcon}><Text style={{fontSize:20}}>{doc.mime_type==='application/pdf'?'📄':'🖼️'}</Text></View><View style={{flex:1}}><Text style={s.listTitle}>{doc.file_name}</Text><Text style={s.listSub}>{doc.document_type} · {new Date(doc.created_at).toLocaleDateString('en-KE')}</Text></View><Text style={s.chevron}>›</Text></TouchableOpacity>)}</ScrollView>;
+}
+
+
+function AuditWorkspace({farmId,onBack}:any){
+ const [rows,setRows]=useState<any[]>([]);const [loading,setLoading]=useState(true);
+ useEffect(()=>{(async()=>{const {data,error}=await supabase.from('josdor_audit_logs').select('*').eq('farm_id',farmId).order('created_at',{ascending:false}).limit(100);setLoading(false);if(error){Alert.alert('Could not load audit history',error.message);return;}setRows(data||[]);})();},[farmId]);
+ return <ScrollView contentContainerStyle={s.page}><TouchableOpacity onPress={onBack}><Text style={s.link}>‹ All modules</Text></TouchableOpacity><Text style={s.eyebrow}>ACCOUNTABILITY</Text><Text style={s.pageTitle}>Audit trail</Text><Text style={s.muted}>Recent changes across farm records</Text>{loading?<ActivityIndicator color={C.green}/>:rows.length===0?<View style={s.emptyCard}><Text style={s.mutedCenter}>No audit events recorded yet.</Text></View>:rows.map((row:any)=><View key={row.id} style={s.listCard}><View style={s.moduleIcon}><Text style={{fontSize:18}}>{row.action==='delete'?'⌫':row.action==='insert'?'＋':'✎'}</Text></View><View style={{flex:1}}><Text style={s.listTitle}>{String(row.action||'change').toUpperCase()} · {row.entity_type}</Text><Text style={s.listSub}>{new Date(row.created_at).toLocaleString('en-KE',{timeZone:'Africa/Nairobi'})} · {row.actor_user_id||'System'}</Text></View></View>)}</ScrollView>;
+}
+
+
+function AccountVendorWorkspace({ farmId, onBack }: any) {
+ const [profile,setProfile]=useState<any>(null); const [farms,setFarms]=useState<any[]>([]); const [vendors,setVendors]=useState<any[]>([]);
+ const [section,setSection]=useState<'accounts'|'vendors'>('accounts'); const [accountType,setAccountType]=useState('user');
+ const [fullName,setFullName]=useState(''); const [email,setEmail]=useState(''); const [phone,setPhone]=useState('');
+ const [farm,setFarm]=useState(farmId||''); const [farmRole,setFarmRole]=useState('worker');
+ const [vendorNumber,setVendorNumber]=useState(''); const [businessName,setBusinessName]=useState('');
+ const [price,setPrice]=useState(''); const [route,setRoute]=useState(''); const [busy,setBusy]=useState(false);
+ const [collectionVendor,setCollectionVendor]=useState(''); const [litres,setLitres]=useState(''); const [accepted,setAccepted]=useState(''); const [quality,setQuality]=useState(''); const [rejection,setRejection]=useState('');
+ const invoke=async(payload:any)=>{const {data,error}=await supabase.functions.invoke('josdor-account-admin',{body:payload});if(error)throw error;if(data?.error)throw new Error(data.error);return data;};
+ const load=useCallback(async()=>{
+  const {data:auth}=await supabase.auth.getUser(); if(!auth.user)return;
+  const [p,f,v]=await Promise.all([
+   supabase.from('josdor_user_profiles').select('account_type,full_name,is_active').eq('user_id',auth.user.id).maybeSingle(),
+   supabase.from('josdor_farms').select('id,name').order('name'),
+   farmId?supabase.from('josdor_vendors').select('id,vendor_number,business_name,contact_name,phone,email,price_per_litre,status').eq('farm_id',farmId).order('created_at',{ascending:false}):supabase.from('josdor_vendors').select('id,farm_id,vendor_number,business_name,contact_name,phone,email,price_per_litre,status').order('created_at',{ascending:false}).limit(100)
+  ]);
+  setProfile(p.data||null);setFarms(f.data||[]);setVendors(v.data||[]);
+ },[farmId]);
+ useEffect(()=>{load().catch(e=>Alert.alert('Could not load management',e.message));},[load]);
+ const isSuper=profile?.account_type==='super_admin'; const isEmployee=profile?.account_type==='employee';
+ const isFarmManager=!!farmId;
+ const choices=isSuper?['employee','user','vendor']:isEmployee?['user']:isFarmManager?['vendor']:[];
+ useEffect(()=>{if(!choices.includes(accountType)&&choices.length)setAccountType(choices[0]);},[profile?.account_type,farmId]);
+ async function sendInvite(){
+  if(fullName.trim().length<2||!email.includes('@'))return Alert.alert('Check details','Enter a full name and valid email address.');
+  if((accountType==='user'||accountType==='vendor')&&!farm)return Alert.alert('Farm required','Select the farm this account belongs to.');
+  if(accountType==='vendor'&&!vendorNumber.trim())return Alert.alert('Vendor number required','Enter a unique vendor number.');
+  setBusy(true);
+  try{const result=await invoke({action:'invite',account_type:accountType,email:email.trim(),full_name:fullName.trim(),phone:phone.trim(),farm_id:farm||null,farm_role:farmRole,vendor_number:vendorNumber.trim(),business_name:businessName.trim(),price_per_litre:Number(price||0),collection_route:route.trim()});
+   Alert.alert('Invitation sent',result.message||'An account invitation has been emailed.');setFullName('');setEmail('');setPhone('');setVendorNumber('');setBusinessName('');setPrice('');setRoute('');await load();
+  }catch(e:any){Alert.alert('Could not create account',e.message||'The invitation could not be sent.');}finally{setBusy(false);}
+ }
+ async function recordCollection(){
+  if(!collectionVendor||Number(litres)<=0||Number(accepted)<0||Number(accepted)>Number(litres))return Alert.alert('Check collection','Choose a vendor and enter valid collected and accepted litres.');
+  setBusy(true);const {error}=await supabase.rpc('josdor_record_vendor_collection',{p_vendor_id:collectionVendor,p_quantity_litres:Number(litres),p_accepted_litres:Number(accepted),p_quality_grade:quality||null,p_rejection_reason:rejection||null});
+  setBusy(false);if(error)return Alert.alert('Collection failed',error.message);setLitres('');setAccepted('');setQuality('');setRejection('');Alert.alert('Collection recorded','Milk collection has been saved.');await load();
+ }
+ return <ScrollView contentContainerStyle={s.page}>
+  <TouchableOpacity onPress={onBack}><Text style={s.link}>‹ All modules</Text></TouchableOpacity>
+  <Text style={s.eyebrow}>JOSDOR ACCESS CONTROL</Text><Text style={s.pageTitle}>People & vendors</Text>
+  <Text style={s.muted}>{profile?.account_type?('Signed in as '+profile.account_type.replace('_',' ')):'Checking account permissions…'}</Text>
+  <View style={s.choiceRow}><Choice label="Accounts" active={section==='accounts'} onPress={()=>setSection('accounts')}/><Choice label="Milk vendors" active={section==='vendors'} onPress={()=>setSection('vendors')}/></View>
+  {section==='accounts'?<>
+   <View style={s.formCard}><Text style={s.cardTitle}>Create an account invitation</Text>
+    {!profile?<ActivityIndicator color={C.green}/>:choices.length===0?<Text style={s.muted}>Your account does not have permission to create other accounts.</Text>:<>
+     <Text style={s.fieldLabel}>ACCOUNT TYPE</Text><View style={s.animalGrid}>{choices.map(x=><TouchableOpacity key={x} onPress={()=>setAccountType(x)} style={[s.animalChoice,accountType===x&&s.animalChoiceActive]}><Text style={[s.animalChoiceTag,accountType===x&&s.choiceWhite]}>{x.toUpperCase()}</Text></TouchableOpacity>)}</View>
+     <Field label="FULL NAME" value={fullName} onChangeText={setFullName} placeholder="Full name"/>
+     <Field label="EMAIL ADDRESS" value={email} onChangeText={setEmail} placeholder="name@example.com" keyboardType="email-address" autoCapitalize="none"/>
+     <Field label="PHONE NUMBER" value={phone} onChangeText={setPhone} placeholder="+254…"/>
+     {(accountType==='user'||accountType==='vendor')&&<><Text style={s.fieldLabel}>FARM</Text><View style={s.animalGrid}>{farms.map(x=><TouchableOpacity key={x.id} onPress={()=>setFarm(x.id)} style={[s.animalChoice,farm===x.id&&s.animalChoiceActive]}><Text style={[s.animalChoiceTag,farm===x.id&&s.choiceWhite]}>{x.name}</Text></TouchableOpacity>)}</View></>}
+     {accountType==='user'&&<><Text style={s.fieldLabel}>FARM PERMISSION</Text><View style={s.animalGrid}>{['admin','manager','vet','worker','accountant','read_only'].map(x=><TouchableOpacity key={x} onPress={()=>setFarmRole(x)} style={[s.animalChoice,farmRole===x&&s.animalChoiceActive]}><Text style={[s.animalChoiceTag,farmRole===x&&s.choiceWhite]}>{x}</Text></TouchableOpacity>)}</View></>}
+     {accountType==='vendor'&&<><Field label="VENDOR NUMBER" value={vendorNumber} onChangeText={setVendorNumber} placeholder="e.g. VND-001"/><Field label="BUSINESS NAME (OPTIONAL)" value={businessName} onChangeText={setBusinessName} placeholder="Business name"/><Field label="PRICE PER LITRE (KES)" value={price} onChangeText={setPrice} keyboardType="decimal-pad" placeholder="0"/><Field label="COLLECTION ROUTE" value={route} onChangeText={setRoute} placeholder="Route / collection area"/></>}
+     <PrimaryButton title={busy?'Sending invitation…':'Create account & send invitation'} onPress={sendInvite} disabled={busy}/>
+    </>}
+   </View>
+  </>:<>
+   <View style={s.formCard}><Text style={s.cardTitle}>Record milk collection</Text>
+    {vendors.length===0?<Text style={s.muted}>No vendors are registered for this farm yet.</Text>:<View style={s.animalGrid}>{vendors.map(v=><TouchableOpacity key={v.id} onPress={()=>setCollectionVendor(v.id)} style={[s.animalChoice,collectionVendor===v.id&&s.animalChoiceActive]}><Text style={[s.animalChoiceTag,collectionVendor===v.id&&s.choiceWhite]}>{v.vendor_number} · {v.contact_name}</Text><Text style={[s.animalChoiceName,collectionVendor===v.id&&s.choiceWhite]}>KES {v.price_per_litre}/L</Text></TouchableOpacity>)}</View>}
+    <Field label="COLLECTED LITRES" value={litres} onChangeText={setLitres} keyboardType="decimal-pad" placeholder="Total litres"/>
+    <Field label="ACCEPTED LITRES" value={accepted} onChangeText={setAccepted} keyboardType="decimal-pad" placeholder="Accepted litres"/>
+    <Field label="QUALITY GRADE" value={quality} onChangeText={setQuality} placeholder="A / B / C"/>
+    <Field label="REJECTION REASON (OPTIONAL)" value={rejection} onChangeText={setRejection} placeholder="Reason for rejected milk"/>
+    <PrimaryButton title={busy?'Saving…':'Record collection'} onPress={recordCollection} disabled={busy||!collectionVendor}/>
+   </View>
+   <Text style={s.sectionTitle}>Registered vendors · {vendors.length}</Text>
+   {vendors.map(v=><View key={v.id} style={s.listCard}><View style={{flex:1}}><Text style={s.listTitle}>{v.vendor_number} · {v.contact_name}</Text><Text style={s.listSub}>{v.business_name||'Individual vendor'} · {v.phone} · KES {v.price_per_litre}/L · {v.status}</Text></View></View>)}
+  </>}
+ </ScrollView>;
+}
+
+function MoreScreen({ email, farmId, animals, onSignOut }: any) {
+ const [selected,setSelected]=useState<ModuleDef|null>(null); const [showReports,setShowReports]=useState(false); const [showDocuments,setShowDocuments]=useState(false); const [showAudit,setShowAudit]=useState(false); const [showPeople,setShowPeople]=useState(false);
+ if(showPeople)return <AccountVendorWorkspace farmId={farmId} onBack={()=>setShowPeople(false)}/>; if(showAudit)return <AuditWorkspace farmId={farmId} onBack={()=>setShowAudit(false)}/>; if(showDocuments)return <DocumentsWorkspace farmId={farmId} animals={animals} onBack={()=>setShowDocuments(false)}/>; if(showReports)return <ReportsWorkspace farmId={farmId} onBack={()=>setShowReports(false)}/>; if(selected)return <ModuleWorkspace farmId={farmId} animals={animals} module={selected} onBack={()=>setSelected(null)}/>;
+ return <ScrollView contentContainerStyle={s.page}><Text style={s.eyebrow}>JOSDOR WORKSPACE</Text><Text style={s.pageTitle}>All modules</Text><Text style={s.muted}>{email}</Text>{!farmId&&<View style={s.emptyCard}><Text style={s.mutedCenter}>Create your farm from Overview to start using the modules.</Text></View>}
+ {MODULES.map(m=><TouchableOpacity key={m.key} style={s.moduleRow} onPress={()=>{if(!farmId)return Alert.alert('Farm setup required','Create your farm workspace from Overview first.');setSelected(m);}}><View style={s.moduleIcon}><Text style={{fontSize:20}}>{m.icon}</Text></View><View style={{flex:1}}><Text style={s.listTitle}>{m.title}</Text><Text style={s.listSub}>{m.description}</Text></View><Text style={s.chevron}>›</Text></TouchableOpacity>)}
+ <TouchableOpacity style={s.moduleRow} onPress={()=>setShowPeople(true)}><View style={s.moduleIcon}><Text style={{fontSize:20}}>♙</Text></View><View style={{flex:1}}><Text style={s.listTitle}>People & vendor management</Text><Text style={s.listSub}>Create employee, farm-user and milk-vendor accounts; record collections</Text></View><Text style={s.chevron}>›</Text></TouchableOpacity>
+ <TouchableOpacity style={s.moduleRow} onPress={()=>setShowReports(true)}><View style={s.moduleIcon}><Text style={{fontSize:20}}>▧</Text></View><View style={{flex:1}}><Text style={s.listTitle}>Reports & analytics</Text><Text style={s.listSub}>Production, herd, health and financial performance</Text></View><Text style={s.chevron}>›</Text></TouchableOpacity>
+ <TouchableOpacity style={s.moduleRow} onPress={()=>setShowDocuments(true)}><View style={s.moduleIcon}><Text style={{fontSize:20}}>📎</Text></View><View style={{flex:1}}><Text style={s.listTitle}>Documents & photos</Text><Text style={s.listSub}>Private animal photos, prescriptions, receipts and PDFs</Text></View><Text style={s.chevron}>›</Text></TouchableOpacity>
+ <TouchableOpacity style={s.moduleRow} onPress={()=>setShowAudit(true)}><View style={s.moduleIcon}><Text style={{fontSize:20}}>⌁</Text></View><View style={{flex:1}}><Text style={s.listTitle}>Audit trail</Text><Text style={s.listSub}>Who changed farm records and when</Text></View><Text style={s.chevron}>›</Text></TouchableOpacity>
+ <Text style={s.version}>JOSDOR FARM · VERSION 1.1.0</Text><TouchableOpacity style={s.signOut} onPress={onSignOut}><Text style={{color:C.red,fontWeight:'900'}}>Sign out</Text></TouchableOpacity></ScrollView>;
+}
+
+function Field(props: any) {
+  const { label, ...inputProps } = props;
+  return <View style={{ gap: 7 }}><Text style={s.fieldLabel}>{label}</Text><TextInput placeholderTextColor="#98A49C" {...inputProps} style={[s.input, inputProps.style]} /></View>;
+}
+function PrimaryButton({ title, onPress, disabled }: any) {
+  return <TouchableOpacity onPress={onPress} disabled={disabled} style={[s.primary, disabled && { opacity: 0.65 }]}><Text style={s.primaryText}>{title}</Text></TouchableOpacity>;
+}
+function Stat({ label, value, icon, hint }: any) {
+  return <View style={s.statCard}><View style={s.statTop}><Text style={{ fontSize: 20 }}>{icon}</Text><Text style={s.statHint}>{hint}</Text></View><Text style={s.statValue}>{value}</Text><Text style={s.statLabel}>{label}</Text></View>;
+}
+function Quick({ icon, label, onPress }: any) {
+  return <TouchableOpacity onPress={onPress} style={s.quick}><Text style={s.quickIcon}>{icon}</Text><Text style={s.quickLabel}>{label}</Text></TouchableOpacity>;
+}
+function Choice({ label, active, onPress }: any) {
+  return <TouchableOpacity onPress={onPress} style={[s.choice, active && s.choiceActive]}><Text style={[s.choiceText, active && s.choiceWhite]}>{label}</Text></TouchableOpacity>;
+}
+
+const s = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: C.cream }, splash: { flex: 1, backgroundColor: C.forest, alignItems: 'center', justifyContent: 'center' },
+  logo: { width: 64, height: 64, borderRadius: 22, backgroundColor: '#E5F2E8', alignItems: 'center', justifyContent: 'center', marginBottom: 12 }, logoLetter: { fontSize: 38, fontWeight: '900', color: C.forest },
+  brand: { color: '#fff', fontSize: 28, fontWeight: '900', letterSpacing: 4 }, brandSub: { color: '#B8D6C2', fontSize: 10, fontWeight: '800', letterSpacing: 3 }, tagline: { color: '#D7E6DB', fontSize: 13, marginTop: 9 },
+  authPage: { flex: 1, backgroundColor: C.forest }, authContent: { flexGrow: 1, justifyContent: 'center', padding: 22, paddingTop: 30, paddingBottom: 30 },
+  authBrand: { alignItems: 'center', marginBottom: 28 }, panel: { backgroundColor: '#fff', borderRadius: 24, padding: 22, gap: 13 }, panelTitle: { fontSize: 23, fontWeight: '900', color: C.ink }, muted: { color: C.muted, fontSize: 12 }, mutedCenter: { color: C.muted, fontSize: 13, lineHeight: 20, textAlign: 'center' },
+  authFooter: { color: '#A8C9B3', textAlign: 'center', fontSize: 9, letterSpacing: 2, marginTop: 22, fontWeight: '700' }, link: { color: C.forest2, fontWeight: '800', fontSize: 12 },
+  page: { paddingHorizontal: 18, paddingTop: 16, paddingBottom: 44, gap: 14 }, dashboardPage: { paddingHorizontal: 18, paddingTop: 18, paddingBottom: 44, gap: 18 }, dashTop: { flexDirection:'row', alignItems:'center', justifyContent:'space-between', gap:12 }, dashTitle: { color:C.forest, fontSize:25, fontWeight:'900', marginTop:4 }, dashboardHero: { backgroundColor:C.forest, borderRadius:26, padding:20, gap:15, shadowColor:'#12372B', shadowOpacity:0.18, shadowRadius:18, shadowOffset:{width:0,height:8}, elevation:7 }, heroTopLine: { flexDirection:'row', justifyContent:'space-between', alignItems:'center' }, heroBadge: { width:54, height:54, borderRadius:19, backgroundColor:'rgba(255,255,255,0.14)', alignItems:'center', justifyContent:'center' }, heroBadgeIcon: { fontSize:26 }, heroDivider: { height:1, backgroundColor:'rgba(255,255,255,0.18)' }, heroFootLabel: { color:'#B9D9C2', fontSize:8, fontWeight:'900', letterSpacing:1 }, heroFootValue: { color:'#FFFFFF', fontSize:12, fontWeight:'900', marginTop:4 }, sectionHeading: { flexDirection:'row', alignItems:'center', justifyContent:'space-between' }, sectionHint: { color:C.muted, fontSize:10, fontWeight:'700' }, metricGrid: { flexDirection:'row', flexWrap:'wrap', gap:10 }, metricCard: { width:'48%', flexGrow:1, minWidth:'45%', borderRadius:20, padding:14, gap:5, borderWidth:1, borderColor:'rgba(20,43,37,0.04)' }, metricIcon: { fontSize:20 }, metricValue: { color:C.forest, fontSize:20, fontWeight:'900', marginTop:3 }, metricLabel: { color:C.ink, fontSize:11, fontWeight:'900' }, metricHint: { color:C.muted, fontSize:9, fontWeight:'600' }, taskPreview: { backgroundColor:'#FFFFFF', borderRadius:20, borderWidth:1, borderColor:C.line, padding:15, gap:12 }, taskLine: { flexDirection:'row', alignItems:'center', gap:9, paddingVertical:7, borderTopWidth:1, borderTopColor:C.line }, taskDot: { width:8, height:8, borderRadius:4, backgroundColor:C.teal }, taskText: { flex:1, color:C.ink, fontSize:12, fontWeight:'700' }, taskStatus: { color:C.amber, fontSize:8, fontWeight:'900' }, header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 2 },
+  eyebrow: { color: C.green, fontSize: 10, fontWeight: '900', letterSpacing: 1.6 }, pageTitle: { fontSize: 27, fontWeight: '900', color: C.forest, marginTop: 3, letterSpacing:-0.6 },
+  avatar: { width: 45, height: 45, borderRadius: 16, backgroundColor: C.mint, alignItems: 'center', justifyContent: 'center' }, avatarText: { fontSize: 22, color: C.forest, fontWeight: '900' },
+  hero: { backgroundColor: C.forest, borderRadius: 22, padding: 20, gap: 5 }, heroEyebrow: { color: '#B9D9C2', fontSize: 10, fontWeight: '900', letterSpacing: 1.5 },
+  heroValue: { color: '#fff', fontSize: 37, fontWeight: '900', marginTop: 6 }, heroUnit: { fontSize: 16, color: '#C7E2CE' }, heroSub: { color: '#D5E8DA', fontSize: 12 },
+  heroFooter: { borderTopWidth: 1, borderTopColor: '#416B54', marginTop: 13, paddingTop: 11, flexDirection: 'row', justifyContent: 'space-between' }, heroFoot: { color: '#B9D9C2', fontSize: 10, fontWeight: '700' },
+  statRow: { flexDirection: 'row', gap: 11 }, statCard: { flex: 1, backgroundColor: '#fff', borderRadius: 20, padding: 15, borderWidth: 1, borderColor: C.line, gap: 7, shadowColor:'#173D30', shadowOpacity:0.045, shadowRadius:10, shadowOffset:{width:0,height:4}, elevation:2 },
+  statTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }, statHint: { fontSize: 9, color: C.muted }, statValue: { fontSize: 26, fontWeight: '900', color: C.forest }, statLabel: { fontSize: 11, color: C.muted, fontWeight: '700' },
+  sectionTitle: { fontSize: 16, fontWeight: '900', color: C.ink, marginTop: 2 }, quickRow: { flexDirection: 'row', gap: 9 }, quick: { flex: 1, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: C.line, borderRadius: 19, padding: 14, minHeight: 92, justifyContent: 'space-between', shadowColor:'#173D30', shadowOpacity:0.04, shadowRadius:8, shadowOffset:{width:0,height:3}, elevation:2 },
+  quickIcon: { fontSize: 21, color: C.green, fontWeight: '900' }, quickLabel: { fontSize: 10, color: C.ink, fontWeight: '800' }, secureNote: { flexDirection: 'row', alignItems: 'center', gap: 11, backgroundColor: C.mint, borderRadius: 14, padding: 13 },
+  secureTitle: { color: C.forest, fontSize: 12, fontWeight: '900' }, secureCopy: { color: C.muted, fontSize: 10, marginTop: 3 }, emptyCard: { backgroundColor: '#fff', padding: 24, borderRadius: 21, alignItems: 'center', gap: 12, marginTop: 20, borderColor: C.line, borderWidth: 1 },
+  cardTitle: { color: C.forest, fontWeight: '900', fontSize: 18 }, smallButton: { backgroundColor: C.green, paddingHorizontal: 15, paddingVertical: 12, borderRadius: 12 }, smallButtonText: { color: '#fff', fontWeight: '900' },
+  listCard: { backgroundColor: '#fff', borderRadius: 15, padding: 13, flexDirection: 'row', alignItems: 'center', gap: 11, borderWidth: 1, borderColor: C.line },
+  animalIcon: { width: 44, height: 44, borderRadius: 13, backgroundColor: C.mint, alignItems: 'center', justifyContent: 'center' }, listTitle: { fontWeight: '900', color: C.ink, fontSize: 13 }, listSub: { color: C.muted, fontSize: 10, marginTop: 4 },
+  statusPill: { backgroundColor: C.mint, color: C.green, borderRadius: 20, overflow: 'hidden', paddingHorizontal: 8, paddingVertical: 5, fontSize: 9, fontWeight: '900', textTransform: 'uppercase' },
+  fieldLabel: { color: C.muted, fontSize: 10, fontWeight: '900', letterSpacing: 1 }, input: { borderWidth: 1, borderColor: C.line, backgroundColor: C.cream, borderRadius: 11, paddingHorizontal: 13, paddingVertical: 13, color: C.ink, fontSize: 14 },
+  primary: { backgroundColor: C.green, padding: 15, borderRadius: 13, alignItems: 'center', justifyContent: 'center' }, primaryText: { color: '#fff', fontWeight: '900', fontSize: 14 },
+  tabBar: { minHeight: 68, paddingTop: 8, paddingBottom: 8, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: C.line, flexDirection: 'row', justifyContent: 'space-around', elevation: 12, shadowColor: '#102A20', shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: -4 } }, tabItem: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  tabGlyph: { fontSize: 21, color: '#94A29A', fontWeight: '700' }, tabGlyphActive: { color: C.green }, tabLabel: { fontSize: 10, color: '#84928A', fontWeight: '700' }, tabLabelActive: { color: C.forest, fontWeight: '900' },
+  overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,.45)', justifyContent: 'flex-end', paddingTop: 18 }, sheet: { backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 18, paddingTop: 18, paddingBottom: 10, maxHeight: '92%', width: '100%' }, sheetScroll: { flexGrow: 0 }, sheetContent: { gap: 12, paddingBottom: 24 }, sheetTitle: { fontSize: 21, fontWeight: '900', color: C.forest },
+  cancel: { alignItems: 'center', padding: 8 }, choiceRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 }, choice: { flexGrow: 1, flexBasis: '28%', minWidth: 84, minHeight: 50, paddingHorizontal: 8, paddingVertical: 10, borderRadius: 11, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' }, choiceActive: { backgroundColor: C.green, borderColor: C.green }, choiceText: { color: C.muted, fontWeight: '800', fontSize: 11, textAlign: 'center', flexShrink: 1 }, choiceWhite: { color: '#fff' },
+  animalGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 }, animalChoice: { backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, borderRadius: 11, padding: 10, minWidth: '30%' }, animalChoiceActive: { backgroundColor: C.green, borderColor: C.green }, animalChoiceTag: { color: C.forest, fontWeight: '900', fontSize: 12 }, animalChoiceName: { color: C.muted, fontSize: 10, marginTop: 3 },
+  syncCard: { backgroundColor: C.mint, borderRadius: 14, padding: 13, flexDirection: 'row', alignItems: 'center', gap: 9 }, syncButton: { backgroundColor: '#fff', paddingHorizontal: 12, paddingVertical: 9, borderRadius: 10 }, syncText: { color: C.green, fontWeight: '900', fontSize: 11 },
+  formCard: { backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, borderRadius: 17, padding: 14, gap: 11 }, statusPending: { color: C.amber, fontSize: 9, fontWeight: '900', marginTop: 7 },
+  moduleRow: { backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, borderRadius: 14, padding: 11, flexDirection: 'row', alignItems: 'center', gap: 11 }, moduleIcon: { width: 41, height: 41, borderRadius: 12, backgroundColor: C.mint, alignItems: 'center', justifyContent: 'center' }, chevron: { fontSize: 24, color: C.muted },
+  updateOverlay: { flex: 1, backgroundColor: 'rgba(10,25,18,0.62)', justifyContent: 'center', padding: 24 },
+  updateCard: { backgroundColor: '#FFFFFF', borderRadius: 24, padding: 23, alignItems: 'center', gap: 11, elevation: 16 },
+  updateIcon: { width: 58, height: 58, borderRadius: 20, backgroundColor: C.mint, alignItems: 'center', justifyContent: 'center' },
+  updateEyebrow: { color: C.green, fontSize: 10, fontWeight: '900', letterSpacing: 1.8 },
+  updateTitle: { color: C.forest, fontSize: 21, fontWeight: '900', textAlign: 'center' },
+  updateVersion: { color: C.green, fontSize: 12, fontWeight: '900' },
+  updateNotes: { color: C.muted, fontSize: 12, lineHeight: 18, textAlign: 'center', maxHeight: 74 },
+  updateLater: { padding: 9, alignItems: 'center' },
+  version: { textAlign: 'center', color: C.muted, fontSize: 9, fontWeight: '800', letterSpacing: 1.4, marginTop: 8 }, signOut: { padding: 13, alignItems: 'center', borderWidth: 1, borderColor: '#EBCACA', borderRadius: 12 }
+});
