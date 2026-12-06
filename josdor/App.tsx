@@ -94,6 +94,35 @@ export default function App() {
   const [milkToday, setMilkToday] = useState(0);
   const [pending, setPending] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
+  const [appUpdate, setAppUpdate] = useState<{version:string; url:string; notes:string} | null>(null);
+  const [updateDismissed, setUpdateDismissed] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const checkForUpdate = async () => {
+      try {
+        const response = await fetch('https://api.github.com/repos/NCHSMlearning/campusnexsus/releases/latest', {
+          headers: { Accept: 'application/vnd.github+json' }
+        });
+        if (!response.ok) return;
+        const release = await response.json();
+        const latest = String(release.tag_name || '').replace(/^v/i, '');
+        const current = '1.1.0';
+        const parts = (value: string) => value.split('.').map((part: string) => Number.parseInt(part, 10) || 0);
+        const a = parts(latest), b = parts(current);
+        const newer = latest && (a[0] > b[0] || (a[0] === b[0] && (a[1] > b[1] || (a[1] === b[1] && a[2] > b[2]))));
+        const apk = Array.isArray(release.assets) ? release.assets.find((asset: any) => String(asset.name || '').toLowerCase().endsWith('.apk')) : null;
+        if (active && newer && apk?.browser_download_url) {
+          setAppUpdate({ version: latest, url: apk.browser_download_url, notes: String(release.body || 'A newer version of JOSDOR Farm is ready.') });
+        }
+      } catch (error) {
+        console.warn('JOSDOR update check:', error);
+      }
+    };
+    checkForUpdate();
+    return () => { active = false; };
+  }, []);
+
 
   useEffect(() => {
     initOffline().catch(() => undefined);
@@ -173,6 +202,19 @@ export default function App() {
         {tab === 'Milk' && <MilkScreen farmId={farmId} animals={animals} milkToday={milkToday} pending={pending} reload={loadFarm} />}
         {tab === 'Tasks' && <TasksScreen farmId={farmId} tasks={tasks} reload={loadFarm} />}
         {tab === 'More' && <MoreScreen email={session.user.email || ''} farmId={farmId} animals={animals} onSignOut={async () => { const { error } = await supabase.auth.signOut(); if (error) Alert.alert('Sign out failed', error.message); }} />}
+        <Modal visible={!!appUpdate && !updateDismissed} transparent animationType="fade" onRequestClose={() => setUpdateDismissed(true)}>
+          <View style={s.updateOverlay}>
+            <View style={s.updateCard}>
+              <View style={s.updateIcon}><Text style={{fontSize:27,color:C.green}}>↑</Text></View>
+              <Text style={s.updateEyebrow}>UPDATE AVAILABLE</Text>
+              <Text style={s.updateTitle}>A new JOSDOR is ready</Text>
+              <Text style={s.updateVersion}>Version {appUpdate?.version}</Text>
+              <Text style={s.updateNotes} numberOfLines={4}>{appUpdate?.notes}</Text>
+              <PrimaryButton title="Update now" onPress={() => appUpdate?.url && Linking.openURL(appUpdate.url).catch(() => Alert.alert('Unable to open update','Please try again later.'))} />
+              <TouchableOpacity onPress={() => setUpdateDismissed(true)} style={s.updateLater}><Text style={s.muted}>Remind me later</Text></TouchableOpacity>
+            </View>
+          </View>
+        </Modal>
         <View style={s.tabBar}>
           {(['Overview', 'Livestock', 'Milk', 'Tasks', 'More'] as Tab[]).map((item, i) => (
             <TouchableOpacity key={item} onPress={() => setTab(item)} style={s.tabItem}>
@@ -525,5 +567,13 @@ const s = StyleSheet.create({
   syncCard: { backgroundColor: C.mint, borderRadius: 14, padding: 13, flexDirection: 'row', alignItems: 'center', gap: 9 }, syncButton: { backgroundColor: '#fff', paddingHorizontal: 12, paddingVertical: 9, borderRadius: 10 }, syncText: { color: C.green, fontWeight: '900', fontSize: 11 },
   formCard: { backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, borderRadius: 17, padding: 14, gap: 11 }, statusPending: { color: C.amber, fontSize: 9, fontWeight: '900', marginTop: 7 },
   moduleRow: { backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, borderRadius: 14, padding: 11, flexDirection: 'row', alignItems: 'center', gap: 11 }, moduleIcon: { width: 41, height: 41, borderRadius: 12, backgroundColor: C.mint, alignItems: 'center', justifyContent: 'center' }, chevron: { fontSize: 24, color: C.muted },
+  updateOverlay: { flex: 1, backgroundColor: 'rgba(10,25,18,0.62)', justifyContent: 'center', padding: 24 },
+  updateCard: { backgroundColor: '#FFFFFF', borderRadius: 24, padding: 23, alignItems: 'center', gap: 11, elevation: 16 },
+  updateIcon: { width: 58, height: 58, borderRadius: 20, backgroundColor: C.mint, alignItems: 'center', justifyContent: 'center' },
+  updateEyebrow: { color: C.green, fontSize: 10, fontWeight: '900', letterSpacing: 1.8 },
+  updateTitle: { color: C.forest, fontSize: 21, fontWeight: '900', textAlign: 'center' },
+  updateVersion: { color: C.green, fontSize: 12, fontWeight: '900' },
+  updateNotes: { color: C.muted, fontSize: 12, lineHeight: 18, textAlign: 'center', maxHeight: 74 },
+  updateLater: { padding: 9, alignItems: 'center' },
   version: { textAlign: 'center', color: C.muted, fontSize: 9, fontWeight: '800', letterSpacing: 1.4, marginTop: 8 }, signOut: { padding: 13, alignItems: 'center', borderWidth: 1, borderColor: '#EBCACA', borderRadius: 12 }
 });
