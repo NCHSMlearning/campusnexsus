@@ -26,7 +26,7 @@ const secureStorage = {
   removeItem: (key: string) => SecureStore.deleteItemAsync(key)
 };
 const supabase = createClient(
-  process.env.EXPO_PUBLIC_SUPABASE_URL || 'https://placeholder.supabase.co',
+  process.env.EXPO_PUBLIC_SUPABASE_URL || 'https://irahplkvocaakjxuisto.supabase.co',
   process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_5Cg5FFudf03UnmOXGNGMHQ_u9K9-sUQX',
   { auth: { storage: secureStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false } }
 );
