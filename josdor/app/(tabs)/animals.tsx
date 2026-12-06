@@ -1,0 +1,5 @@
+import { View, Text, StyleSheet } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { theme } from "@/constants/theme";
+export default function Animals() { return <View style={s.page}><View style={s.icon}><Ionicons name="paw-outline" size={30} color={theme.colors.forest}/></View><Text style={s.title}>Livestock register</Text><Text style={s.copy}>Register each animal with its unique ID, name, breed, sex, date of birth, acquisition details, parentage, photograph and current status.</Text><Text style={s.tag}>ANIMAL RECORDS · COMING IN THE NEXT BUILD</Text></View>; }
+const s=StyleSheet.create({page:{flex:1,backgroundColor:theme.colors.cream,alignItems:"center",justifyContent:"center",padding:32},icon:{height:70,width:70,borderRadius:22,backgroundColor:"#E5EEE3",alignItems:"center",justifyContent:"center"},title:{fontSize:23,fontWeight:"800",color:theme.colors.ink,marginTop:20},copy:{fontSize:14,lineHeight:22,color:theme.colors.muted,textAlign:"center",marginTop:10},tag:{fontSize:9,letterSpacing:1.2,fontWeight:"800",color:theme.colors.leaf,marginTop:24}});
