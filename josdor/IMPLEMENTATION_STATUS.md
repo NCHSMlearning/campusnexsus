@@ -13,7 +13,7 @@ JOSDOR is being built as an isolated Expo / React Native / TypeScript applicatio
 - Offline SQLite queue and retry synchronization for milk and the additional operational module forms.
 - Working CRUD workspaces for animal health, breeding/reproduction, feed records, expenses, customers, sales, payments (manual M-PESA reference capture), inventory, employees, assets, budgets and branches.
 - Live report summary for milk, herd, expenses, sales/outstanding balances, health events and low-stock items.
-- Farm data isolation in the database through Row Level Security. Verified existing JOSDOR tables have RLS enabled and policies present.
+- Farm data isolation and role-based write policies through Row Level Security; branch mutations are restricted to owners/admins/managers. Verified the JOSDOR tables have RLS enabled and policies present.
 - Automated GitHub Actions validation workflow for TypeScript and Android/iOS Expo exports.
 
 ## Existing database coverage verified
