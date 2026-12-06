@@ -268,9 +268,9 @@ create policy josdor_members_select on public.josdor_farm_members for select usi
 create or replace function public.josdor_is_farm_owner(target_farm_id uuid)
 returns boolean language sql stable security definer
 set search_path = public, auth
-as $
+as $function$
   select exists (select 1 from public.josdor_farms f where f.id = target_farm_id and f.owner_id = auth.uid());
-$;
+$function$;
 
 create policy josdor_members_insert on public.josdor_farm_members for insert with check (
   (user_id = auth.uid() and role = 'owner' and public.josdor_is_farm_owner(farm_id))
