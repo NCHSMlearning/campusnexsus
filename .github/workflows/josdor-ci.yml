@@ -14,7 +14,7 @@ on:
 
 # Serialize every JOSDOR run. Keep all queued commits; never cancel an active build.
 concurrency:
-  group: josdor-android-release-${{ github.ref }}
+  group: josdor-android-release
   queue: max
 jobs:
   validate:
