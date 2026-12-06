@@ -1,1 +1,56 @@
-# JOSDOR Farm — Native application\n\nCross-platform React Native application for Android and iOS, built with Expo and TypeScript. It shares the existing CAMPUS NEXUS Supabase project while keeping farm data in dedicated josdor_* tables with Row Level Security.\n\n## Setup\n1. The app is preconfigured with the existing CAMPUS NEXUS Supabase project URL and its public publishable key. You may override these with EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY in a local .env file.\n2. Run npm install.\n3. Run npx expo start. Never put a service-role key in the mobile app.\n\n## Builds\n- Android APK preview: eas build --platform android --profile preview\n- Android production: eas build --platform android --profile production\n- iOS: eas build --platform ios --profile production (Apple Developer account required for App Store distribution).\n\n## Implemented foundation\n- Supabase email/password registration and login\n- Farm creation and owner membership\n- Farm dashboard, herd register, milk recording and daily tasks\n- SQLite offline queue for milk entries and manual/automatic synchronization attempts\n- Farm-scoped Row Level Security in the shared database\n\n## Planned modules from the JOSDOR specification\nAnimal health; breeding and reproduction; feeds and nutrition; accounting and budgets; sales and customer credit; Safaricom Daraja/M-PESA; inventory; employees and veterinary contacts; notifications; audit and backup/recovery; branches; document attachments; PDF/Excel reports; assets and analytics. Daraja integration requires Safaricom credentials and server-side integration.\n
+# JOSDOR Farm — Android and iOS
+
+JOSDOR is a cross-platform native farm operations application built with Expo, React Native and TypeScript. It uses the existing Campus Nexus Supabase project while keeping farm data in dedicated `josdor_*` tables. It does not change the Campus Nexus web application.
+
+## Current workflows
+
+- Email/password account registration and sign-in with secure persisted sessions.
+- Create a farm workspace.
+- Register cattle and record milk by animal and milking session.
+- Create and complete daily farm tasks.
+- Record animal health and veterinary events.
+- Record heat, insemination, pregnancy checks and calving events.
+- Capture feed usage and cost.
+- Record farm expenses.
+- Register customers and capture sales.
+- Record cash, bank and M-PESA reference payments for later reconciliation.
+- Maintain inventory items, employees, farm assets, budgets and branches.
+- View live summary reports.
+- Queue operational records locally while offline and sync when connectivity returns.
+
+## Development
+
+Requirements: Node.js 22 or later and npm.
+
+```bash
+cd josdor
+npm install
+npx expo start
+```
+
+Use the supplied `.env.example` for optional environment overrides. The public Supabase publishable/anon key is suitable for the mobile client because Row Level Security protects the data. Never add a Supabase service-role key to the app.
+
+## Validation
+
+GitHub Actions runs:
+
+```bash
+npm install
+npm run typecheck
+npx expo export --platform android --output-dir ../josdor-export-android
+npx expo export --platform ios --output-dir ../josdor-export-ios
+```
+
+## Native builds
+
+- Android preview APK: `eas build --platform android --profile preview`
+- Android production AAB: `eas build --platform android --profile production`
+- iOS production: `eas build --platform ios --profile production`
+
+EAS project association and signing credentials must be configured before native builds can be released. iOS App Store/TestFlight distribution requires Apple Developer signing.
+
+## External services requiring credentials
+
+Safaricom Daraja STK Push and callbacks, scheduled push notifications, private file storage and cloud backup need server-side functions and provider credentials. Do not put these secrets in `EXPO_PUBLIC_*` variables or the mobile binary.
+
+See [IMPLEMENTATION_STATUS.md](./IMPLEMENTATION_STATUS.md) for the feature completion and release checklist.
