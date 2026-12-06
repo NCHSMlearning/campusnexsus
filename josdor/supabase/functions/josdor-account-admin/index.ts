@@ -17,7 +17,7 @@ Deno.serve(async (req) => {
   if (callerError || !callerData.user) return json({ error: "Invalid session" }, 401);
   const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: callerProfile } = await admin.from("josdor_user_profiles").select("account_type,is_active").eq("user_id", callerData.user.id).maybeSingle();
-  const isSuper = callerData.user.app_metadata?.josdor_role === "super_admin" || callerProfile?.account_type === "super_admin";
+  const isSuper = callerProfile?.is_active !== false && (callerData.user.app_metadata?.josdor_role === "super_admin" || callerProfile?.account_type === "super_admin");
   const isEmployee = callerProfile?.account_type === "employee" && callerProfile?.is_active !== false;
 
   try {
