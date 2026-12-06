@@ -399,7 +399,8 @@ function SuperAdminDashboard({profileName,data,pending,onNavigate,onRefresh,refr
   {!data&&<Text style={s.muted}>Platform statistics could not be loaded. Pull down to retry.</Text>}
  </ScrollView>;
 }
-\nfunction Livestock({ farmId, animals, reload }: any) {
+
+function Livestock({ farmId, animals, reload }: any) {
   const [visible, setVisible] = useState(false);
   const [datePicker, setDatePicker] = useState<'dob' | 'acquired' | null>(null);
   const [tag, setTag] = useState(''); const [name, setName] = useState(''); const [breed, setBreed] = useState('');
