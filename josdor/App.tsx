@@ -109,7 +109,15 @@ export default function App() {
     const { data: member, error: memberError } = await supabase
       .from('josdor_farm_members').select('farm_id').eq('user_id', session.user.id).eq('is_active', true).limit(1).maybeSingle();
     if (memberError) console.warn('JOSDOR membership:', memberError.message);
-    if (!member) { setFarmId(null); setPending(await pendingCount()); return; }
+    if (!member) {
+      const { data: vendor } = await supabase.from('josdor_vendors').select('farm_id').eq('user_id', session.user.id).eq('status','active').limit(1).maybeSingle();
+      if (vendor?.farm_id) {
+        setFarmId(vendor.farm_id);
+        const { data: vendorFarm } = await supabase.from('josdor_farms').select('name').eq('id',vendor.farm_id).maybeSingle();
+        if (vendorFarm?.name) setFarmName(vendorFarm.name);
+      } else setFarmId(null);
+      setPending(await pendingCount()); return;
+    }
     setFarmId(member.farm_id);
     const [farm, herd, milk, taskRows] = await Promise.all([
       supabase.from('josdor_farms').select('name').eq('id', member.farm_id).maybeSingle(),
