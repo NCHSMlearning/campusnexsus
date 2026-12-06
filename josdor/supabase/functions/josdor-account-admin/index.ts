@@ -39,7 +39,7 @@ Deno.serve(async (req) => {
         const { data: membership } = await admin.from("josdor_farm_members").select("role,is_active").eq("farm_id", farmId).eq("user_id", callerData.user.id).maybeSingle();
         if (!membership || !membership.is_active || !["owner","admin","manager"].includes(membership.role)) return json({ error: "Only the employer or an authorized farm manager can create vendors." }, 403);
       }
-      if (accountType === "user" && !isSuper && farmId) {
+      if (accountType === "user" && !isSuper && !isEmployee && farmId) {
         const { data: membership } = await admin.from("josdor_farm_members").select("role,is_active").eq("farm_id", farmId).eq("user_id", callerData.user.id).maybeSingle();
         if (!membership || !membership.is_active || !["owner","admin","manager"].includes(membership.role)) return json({ error: "You cannot add users to this farm." }, 403);
       }
