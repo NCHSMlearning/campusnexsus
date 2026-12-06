@@ -23,6 +23,47 @@ Deno.serve(async (req) => {
   try {
     const body = await req.json();
     const action = String(body.action || "");
+    if (action === "superadmin_overview") {
+      if (!isSuper) return json({ error: "Super administrator access required." }, 403);
+      const tables = ["josdor_farms","josdor_animals","josdor_milk_records","josdor_sales","josdor_expenses","josdor_tasks","josdor_user_profiles","josdor_vendors","josdor_health_records","josdor_inventory_items","josdor_farm_members"];
+      const counts = await Promise.all(tables.map(async (table) => {
+        const { count, error } = await admin.from(table).select("id", { count: "exact", head: true });
+        return [table, error ? null : Number(count || 0)] as const;
+      }));
+      const stats: Record<string, number | null> = Object.fromEntries(counts);
+      return json({ stats: {
+        farms: stats.josdor_farms, animals: stats.josdor_animals, milkRecords: stats.josdor_milk_records,
+        sales: stats.josdor_sales, expenses: stats.josdor_expenses, tasks: stats.josdor_tasks,
+        profiles: stats.josdor_user_profiles, vendors: stats.josdor_vendors, health: stats.josdor_health_records,
+        inventory: stats.josdor_inventory_items, employees: stats.josdor_farm_members
+      }, errors: counts.filter(([, value]) => value === null).map(([table]) => table) });
+    }
+    if (action === "list_platform_accounts") {
+      if (!isSuper) return json({ error: "Super administrator access required." }, 403);
+      const [{ data: users, error: usersError }, { data: profiles, error: profilesError }] = await Promise.all([
+        admin.auth.admin.listUsers({ page: 1, perPage: 1000 }),
+        admin.from("josdor_user_profiles").select("user_id,account_type,full_name,is_active,created_at")
+      ]);
+      if (usersError) return json({ error: usersError.message }, 500);
+      if (profilesError) return json({ error: profilesError.message }, 500);
+      const byId = new Map((profiles || []).map((p: any) => [p.user_id, p]));
+      const accounts = (users?.users || []).map((u: any) => {
+        const p: any = byId.get(u.id) || {};
+        return { id: u.id, email: u.email, full_name: p.full_name || u.user_metadata?.full_name || "", account_type: p.account_type || u.app_metadata?.josdor_role || u.user_metadata?.josdor_account_type || "unassigned", is_active: p.is_active !== false && !u.banned_until, email_confirmed: !!u.email_confirmed_at, last_sign_in_at: u.last_sign_in_at, created_at: u.created_at };
+      });
+      return json({ accounts });
+    }
+    if (action === "set_platform_account_status") {
+      if (!isSuper) return json({ error: "Super administrator access required." }, 403);
+      const userId = String(body.user_id || "");
+      const active = body.is_active === true;
+      if (!userId || userId === callerData.user.id) return json({ error: "You cannot change your own account status here." }, 400);
+      const { error: authError } = await admin.auth.admin.updateUserById(userId, { ban_duration: active ? "none" : "876000h" });
+      if (authError) return json({ error: authError.message }, 400);
+      const { error: profileError } = await admin.from("josdor_user_profiles").update({ is_active: active }).eq("user_id", userId);
+      if (profileError) return json({ error: profileError.message }, 400);
+      return json({ ok: true, message: active ? "Account activated." : "Account suspended." });
+    }
     if (action === "invite") {
       const accountType = String(body.account_type || "");
       const email = String(body.email || "").trim().toLowerCase();
