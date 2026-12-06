@@ -205,7 +205,7 @@ export default function App() {
   }
 
   if (!authReady) return <Splash />;
-  if (!session) return <SafeAreaProvider><AuthScreen /><UpdatePrompt appUpdate={appUpdate} dismissed={updateDismissed} onDismiss={() => setUpdateDismissed(true)} /></SafeAreaProvider>;
+  if (!session) return <SafeAreaProvider><AuthScreen appUpdate={appUpdate} dismissed={updateDismissed} onDismiss={() => setUpdateDismissed(true)} /></SafeAreaProvider>;
   return (
     <SafeAreaProvider>
       <StatusBar barStyle="dark-content" backgroundColor={C.cream} />
@@ -249,7 +249,7 @@ function Splash() {
   return <View style={s.splash}><SvgUri uri="https://raw.githubusercontent.com/NCHSMlearning/campusnexsus/feature/josdor-native-app/josdor/assets/josdor-logo.svg" width={230} height={230} /><Text style={s.brand}>JOSDOR</Text><Text style={s.brandSub}>FARM MANAGEMENT</Text><ActivityIndicator color="#CFE6D4" style={{ marginTop: 24 }} /></View>;
 }
 
-function AuthScreen() {
+function AuthScreen({ appUpdate, dismissed, onDismiss }: any) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [register, setRegister] = useState(false);
@@ -268,6 +268,12 @@ function AuthScreen() {
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={s.authContent} keyboardShouldPersistTaps="handled">
         <View style={s.authBrand}><SvgUri uri="https://raw.githubusercontent.com/NCHSMlearning/campusnexsus/feature/josdor-native-app/josdor/assets/josdor-logo.svg" width={220} height={220} /><Text style={s.tagline}>Your farm. Every detail. In control.</Text></View>
+        {!!appUpdate && !dismissed && <View style={s.loginUpdateCard}>
+          <View style={s.loginUpdateTop}><View style={s.loginUpdateIcon}><Text style={{fontSize:19}}>↻</Text></View><View style={{flex:1}}><Text style={s.loginUpdateEyebrow}>NEW VERSION AVAILABLE</Text><Text style={s.loginUpdateTitle}>JOSDOR {appUpdate.version}</Text></View><TouchableOpacity onPress={onDismiss} accessibilityLabel="Dismiss update notice"><Text style={s.loginUpdateClose}>×</Text></TouchableOpacity></View>
+          <Text style={s.loginUpdateNotes} numberOfLines={3}>{appUpdate.notes}</Text>
+          <PrimaryButton title="Update app now" onPress={() => appUpdate?.url && Linking.openURL(appUpdate.url).catch(() => Alert.alert('Unable to open update','Please try again later.'))} />
+          <TouchableOpacity onPress={onDismiss} style={{alignItems:'center',paddingTop:4}}><Text style={s.loginUpdateLater}>Continue to sign in</Text></TouchableOpacity>
+        </View>}
         <View style={s.panel}>
           <Text style={s.panelTitle}>{register ? 'Create your account' : 'Welcome back'}</Text>
           <Text style={s.muted}>Secure access to your farm operations.</Text>
@@ -574,7 +580,7 @@ const s = StyleSheet.create({
   logo: { width: 64, height: 64, borderRadius: 22, backgroundColor: '#E5F2E8', alignItems: 'center', justifyContent: 'center', marginBottom: 12 }, logoLetter: { fontSize: 38, fontWeight: '900', color: C.forest },
   brand: { color: '#fff', fontSize: 28, fontWeight: '900', letterSpacing: 4 }, brandSub: { color: '#B8D6C2', fontSize: 10, fontWeight: '800', letterSpacing: 3 }, tagline: { color: '#D7E6DB', fontSize: 13, marginTop: 9 },
   authPage: { flex: 1, backgroundColor: '#102B25' }, authContent: { flexGrow: 1, justifyContent: 'center', padding: 22, paddingTop: 30, paddingBottom: 30 },
-  authBrand: { alignItems: 'center', marginBottom: 28 }, panel: { backgroundColor: '#FFFFFF', borderRadius: 28, padding: 22, gap: 15, borderWidth:1, borderColor:'rgba(255,255,255,0.55)', shadowColor:'#071F18', shadowOpacity:0.12, shadowRadius:22, shadowOffset:{width:0,height:10}, elevation:6 }, panelTitle: { fontSize: 23, fontWeight: '900', color: C.ink }, muted: { color: C.muted, fontSize: 12 }, mutedCenter: { color: C.muted, fontSize: 13, lineHeight: 20, textAlign: 'center' },
+  authBrand: { alignItems: 'center', marginBottom: 24 }, loginUpdateCard: { width:'100%', backgroundColor:'#FFFFFF', borderRadius:22, borderWidth:1, borderColor:'#B9EAD4', padding:16, marginBottom:16, gap:10, shadowColor:'#071F18', shadowOpacity:0.10, shadowRadius:14, shadowOffset:{width:0,height:6}, elevation:4 }, loginUpdateTop: { flexDirection:'row', alignItems:'center', gap:10 }, loginUpdateIcon: { width:40, height:40, borderRadius:14, backgroundColor:C.mint, alignItems:'center', justifyContent:'center' }, loginUpdateEyebrow: { color:C.green, fontSize:9, fontWeight:'900', letterSpacing:1.2 }, loginUpdateTitle: { color:C.forest, fontSize:16, fontWeight:'900', marginTop:2 }, loginUpdateClose: { color:C.muted, fontSize:25, paddingHorizontal:5 }, loginUpdateNotes: { color:C.muted, fontSize:11, lineHeight:16 }, loginUpdateLater: { color:C.forest2, fontSize:11, fontWeight:'800' }, panel: { backgroundColor: '#FFFFFF', borderRadius: 28, padding: 22, gap: 15, borderWidth:1, borderColor:'rgba(255,255,255,0.55)', shadowColor:'#071F18', shadowOpacity:0.12, shadowRadius:22, shadowOffset:{width:0,height:10}, elevation:6 }, panelTitle: { fontSize: 23, fontWeight: '900', color: C.ink }, muted: { color: C.muted, fontSize: 12 }, mutedCenter: { color: C.muted, fontSize: 13, lineHeight: 20, textAlign: 'center' },
   authFooter: { color: '#A8C9B3', textAlign: 'center', fontSize: 9, letterSpacing: 2, marginTop: 22, fontWeight: '700' }, link: { color: C.forest2, fontWeight: '800', fontSize: 12 },
   page: { paddingHorizontal: 18, paddingTop: 16, paddingBottom: 44, gap: 14 }, dashboardPage: { paddingHorizontal: 18, paddingTop: 18, paddingBottom: 44, gap: 18 }, dashTop: { flexDirection:'row', alignItems:'center', justifyContent:'space-between', gap:12 }, dashTitle: { color:C.forest, fontSize:25, fontWeight:'900', marginTop:4 }, dashboardHero: { backgroundColor:C.forest, borderRadius:26, padding:20, gap:15, shadowColor:'#12372B', shadowOpacity:0.18, shadowRadius:18, shadowOffset:{width:0,height:8}, elevation:7 }, heroTopLine: { flexDirection:'row', justifyContent:'space-between', alignItems:'center' }, heroBadge: { width:54, height:54, borderRadius:19, backgroundColor:'rgba(255,255,255,0.14)', alignItems:'center', justifyContent:'center' }, heroBadgeIcon: { fontSize:26 }, heroDivider: { height:1, backgroundColor:'rgba(255,255,255,0.18)' }, heroFootLabel: { color:'#B9D9C2', fontSize:8, fontWeight:'900', letterSpacing:1 }, heroFootValue: { color:'#FFFFFF', fontSize:12, fontWeight:'900', marginTop:4 }, sectionHeading: { flexDirection:'row', alignItems:'center', justifyContent:'space-between' }, sectionHint: { color:C.muted, fontSize:10, fontWeight:'700' }, metricGrid: { flexDirection:'row', flexWrap:'wrap', gap:10 }, metricCard: { width:'48%', flexGrow:1, minWidth:'45%', borderRadius:20, padding:14, gap:5, borderWidth:1, borderColor:'rgba(20,43,37,0.04)' }, metricIcon: { fontSize:20 }, metricValue: { color:C.forest, fontSize:20, fontWeight:'900', marginTop:3 }, metricLabel: { color:C.ink, fontSize:11, fontWeight:'900' }, metricHint: { color:C.muted, fontSize:9, fontWeight:'600' }, taskPreview: { backgroundColor:'#FFFFFF', borderRadius:20, borderWidth:1, borderColor:C.line, padding:15, gap:12 }, taskLine: { flexDirection:'row', alignItems:'center', gap:9, paddingVertical:7, borderTopWidth:1, borderTopColor:C.line }, taskDot: { width:8, height:8, borderRadius:4, backgroundColor:C.teal }, taskText: { flex:1, color:C.ink, fontSize:12, fontWeight:'700' }, taskStatus: { color:C.amber, fontSize:8, fontWeight:'900' }, header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 2 },
   eyebrow: { color: C.green, fontSize: 10, fontWeight: '900', letterSpacing: 1.6 }, pageTitle: { fontSize: 27, fontWeight: '900', color: C.forest, marginTop: 3, letterSpacing:-0.6 },
