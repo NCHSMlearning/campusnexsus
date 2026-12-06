@@ -1,6 +1,9 @@
 import 'react-native-url-polyfill/auto';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppState } from 'react-native';
+import DateTimePicker from '@react-native-community/datetimepicker';
+import * as FileSystem from 'expo-file-system/legacy';
+import * as IntentLauncher from 'expo-intent-launcher';
 import {
   ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Linking, Modal, Platform, RefreshControl,
   ScrollView, StatusBar, StyleSheet, Text, TextInput, TouchableOpacity, View
@@ -99,6 +102,8 @@ export default function App() {
   const [refreshing, setRefreshing] = useState(false);
   const [appUpdate, setAppUpdate] = useState<{version:string; url:string; notes:string} | null>(null);
   const [updateDismissed, setUpdateDismissed] = useState(false);
+  const [downloadingUpdate, setDownloadingUpdate] = useState(false);
+  const [downloadProgress, setDownloadProgress] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -196,6 +201,28 @@ export default function App() {
     return unsubscribe;
   }, [session, loadFarm]);
 
+
+  async function downloadAndInstallUpdate() {
+    if (!appUpdate?.url || downloadingUpdate) return;
+    if (Platform.OS !== 'android') {
+      Alert.alert('Update available', 'Please install the Android update on an Android device.');
+      return;
+    }
+    try {
+      setDownloadingUpdate(true); setDownloadProgress(0);
+      const fileUri = (FileSystem.cacheDirectory || FileSystem.documentDirectory || '') + 'josdor-farm-' + appUpdate.version + '.apk';
+      if (!fileUri) throw new Error('App storage is unavailable. Please try again.');
+      const download = await FileSystem.downloadAsync(appUpdate.url, fileUri, { headers: { Accept: 'application/octet-stream' } });
+      setDownloadProgress(100);
+      const contentUri = await FileSystem.getContentUriAsync(download.uri);
+      await IntentLauncher.startActivityAsync('android.intent.action.VIEW', {
+        data: contentUri, type: 'application/vnd.android.package-archive', flags: 1
+      });
+    } catch (error:any) {
+      Alert.alert('Update could not be installed', error?.message || 'Please try again when you have a stable internet connection.');
+    } finally { setDownloadingUpdate(false); }
+  }
+
   async function refresh() {
     setRefreshing(true);
     const result = await syncQueue();
@@ -205,7 +232,7 @@ export default function App() {
   }
 
   if (!authReady) return <Splash />;
-  if (!session) return <SafeAreaProvider><AuthScreen appUpdate={appUpdate} dismissed={updateDismissed} onDismiss={() => setUpdateDismissed(true)} /></SafeAreaProvider>;
+  if (!session) return <SafeAreaProvider><AuthScreen appUpdate={appUpdate} dismissed={updateDismissed} onDismiss={() => setUpdateDismissed(true)} onUpdate={downloadAndInstallUpdate} downloading={downloadingUpdate} progress={downloadProgress} /></SafeAreaProvider>;
   return (
     <SafeAreaProvider>
       <StatusBar barStyle="dark-content" backgroundColor={C.cream} />
@@ -215,7 +242,7 @@ export default function App() {
         {tab === 'Milk' && <MilkScreen farmId={farmId} animals={animals} milkToday={milkToday} pending={pending} reload={loadFarm} />}
         {tab === 'Tasks' && <TasksScreen farmId={farmId} tasks={tasks} reload={loadFarm} />}
         {tab === 'More' && <MoreScreen email={session.user.email || ''} farmId={farmId} animals={animals} onSignOut={async () => { const { error } = await supabase.auth.signOut(); if (error) Alert.alert('Sign out failed', error.message); }} />}
-        <UpdatePrompt appUpdate={appUpdate} dismissed={updateDismissed} onDismiss={() => setUpdateDismissed(true)} />
+        <UpdatePrompt appUpdate={appUpdate} dismissed={updateDismissed} onDismiss={() => setUpdateDismissed(true)} onUpdate={downloadAndInstallUpdate} downloading={downloadingUpdate} progress={downloadProgress} />
         <View style={s.tabBar}>
           {(['Overview', 'Livestock', 'Milk', 'Tasks', 'More'] as Tab[]).map((item, i) => (
             <TouchableOpacity key={item} onPress={() => setTab(item)} style={s.tabItem}>
@@ -229,7 +256,7 @@ export default function App() {
   );
 }
 
-function UpdatePrompt({ appUpdate, dismissed, onDismiss }: any) {
+function UpdatePrompt({ appUpdate, dismissed, onDismiss, onUpdate, downloading, progress }: any) {
   return <Modal visible={!!appUpdate && !dismissed} transparent animationType="fade" onRequestClose={onDismiss}>
     <View style={s.updateOverlay}>
       <View style={s.updateCard}>
@@ -238,7 +265,7 @@ function UpdatePrompt({ appUpdate, dismissed, onDismiss }: any) {
         <Text style={s.updateTitle}>A new JOSDOR is ready</Text>
         <Text style={s.updateVersion}>Version {appUpdate?.version}</Text>
         <Text style={s.updateNotes} numberOfLines={4}>{appUpdate?.notes}</Text>
-        <PrimaryButton title="Update now" onPress={() => appUpdate?.url && Linking.openURL(appUpdate.url).catch(() => Alert.alert('Unable to open update','Please try again later.'))} />
+        <PrimaryButton title={downloading ? `Downloading update… ${progress}%` : "Download & install update"} onPress={onUpdate} disabled={downloading} />
         <TouchableOpacity onPress={onDismiss} style={s.updateLater}><Text style={s.muted}>Remind me later</Text></TouchableOpacity>
       </View>
     </View>
@@ -249,7 +276,7 @@ function Splash() {
   return <View style={s.splash}><SvgUri uri="https://raw.githubusercontent.com/NCHSMlearning/campusnexsus/feature/josdor-native-app/josdor/assets/josdor-logo.svg" width={230} height={230} /><Text style={s.brand}>JOSDOR</Text><Text style={s.brandSub}>FARM MANAGEMENT</Text><ActivityIndicator color="#CFE6D4" style={{ marginTop: 24 }} /></View>;
 }
 
-function AuthScreen({ appUpdate, dismissed, onDismiss }: any) {
+function AuthScreen({ appUpdate, dismissed, onDismiss, onUpdate, downloading, progress }: any) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [register, setRegister] = useState(false);
@@ -271,7 +298,7 @@ function AuthScreen({ appUpdate, dismissed, onDismiss }: any) {
         {!!appUpdate && !dismissed && <View style={s.loginUpdateCard}>
           <View style={s.loginUpdateTop}><View style={s.loginUpdateIcon}><Text style={{fontSize:19}}>↻</Text></View><View style={{flex:1}}><Text style={s.loginUpdateEyebrow}>NEW VERSION AVAILABLE</Text><Text style={s.loginUpdateTitle}>JOSDOR {appUpdate.version}</Text></View><TouchableOpacity onPress={onDismiss} accessibilityLabel="Dismiss update notice"><Text style={s.loginUpdateClose}>×</Text></TouchableOpacity></View>
           <Text style={s.loginUpdateNotes} numberOfLines={3}>{appUpdate.notes}</Text>
-          <PrimaryButton title="Update app now" onPress={() => appUpdate?.url && Linking.openURL(appUpdate.url).catch(() => Alert.alert('Unable to open update','Please try again later.'))} />
+          <PrimaryButton title={downloading ? `Downloading update… ${progress}%` : "Download & install update"} onPress={onUpdate} disabled={downloading} />
           <TouchableOpacity onPress={onDismiss} style={{alignItems:'center',paddingTop:4}}><Text style={s.loginUpdateLater}>Continue to sign in</Text></TouchableOpacity>
         </View>}
         <View style={s.panel}>
@@ -329,6 +356,7 @@ function Dashboard({ farmName, farmId, animals, milkToday, stats, tasks, pending
 
 function Livestock({ farmId, animals, reload }: any) {
   const [visible, setVisible] = useState(false);
+  const [datePicker, setDatePicker] = useState<'dob' | 'acquired' | null>(null);
   const [tag, setTag] = useState(''); const [name, setName] = useState(''); const [breed, setBreed] = useState('');
   const [dob,setDob]=useState(''); const [acquired,setAcquired]=useState(''); const [acquisitionType,setAcquisitionType]=useState('purchased'); const [purchasePrice,setPurchasePrice]=useState(''); const [notes,setNotes]=useState(''); const [species,setSpecies]=useState('cattle');
   const [sex, setSex] = useState<'female' | 'male' | 'unknown'>('female'); const [busy, setBusy] = useState(false);
@@ -347,7 +375,9 @@ function Livestock({ farmId, animals, reload }: any) {
     <View style={s.header}><View><Text style={s.eyebrow}>HERD MANAGEMENT</Text><Text style={s.pageTitle}>Livestock</Text><Text style={s.muted}>{animals.length} registered animals</Text></View><TouchableOpacity style={s.smallButton} onPress={() => setVisible(true)}><Text style={s.smallButtonText}>＋ Add</Text></TouchableOpacity></View>
     {!animals.length ? <View style={s.emptyCard}><Text style={{ fontSize: 40 }}>🐄</Text><Text style={s.cardTitle}>No animals registered yet</Text><Text style={s.mutedCenter}>Add your first animal to start its lifetime record.</Text><PrimaryButton title="Register first animal" onPress={() => setVisible(true)} /></View> :
       animals.map((animal: Animal) => <View key={animal.id} style={s.listCard}><View style={s.animalIcon}><Text style={{ fontSize: 22 }}>🐄</Text></View><View style={{ flex: 1 }}><Text style={s.listTitle}>{animal.name || animal.tag_number}</Text><Text style={s.listSub}>{animal.tag_number} · {animal.breed || 'Breed not set'} · {animal.sex || 'Sex not set'}</Text></View><Text style={s.statusPill}>{animal.status}</Text></View>)}
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={() => setVisible(false)}><View style={s.overlay}><KeyboardAvoidingView style={s.sheet} behavior={Platform.OS === "ios" ? "padding" : "height"}><ScrollView style={s.sheetScroll} contentContainerStyle={s.sheetContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator><Text style={s.sheetTitle}>Register an animal</Text><Field label="UNIQUE TAG NUMBER *" value={tag} onChangeText={setTag} placeholder="e.g. JD-001" autoCapitalize="characters" /><Field label="ANIMAL NAME" value={name} onChangeText={setName} placeholder="Optional name" /><Field label="SPECIES" value={species} onChangeText={setSpecies} placeholder="cattle / goat / sheep / poultry / pig" /><Field label="BREED" value={breed} onChangeText={setBreed} placeholder="e.g. Friesian" /><Field label="DATE OF BIRTH" value={dob} onChangeText={setDob} placeholder="YYYY-MM-DD" /><Field label="ACQUISITION DATE" value={acquired} onChangeText={setAcquired} placeholder="YYYY-MM-DD" /><Text style={s.fieldLabel}>ACQUISITION TYPE</Text><View style={s.choiceRow}>{['purchased','born_on_farm','transferred','other'].map(x=><Choice key={x} label={x.replaceAll('_',' ')} active={acquisitionType===x} onPress={()=>setAcquisitionType(x)}/>)}</View><Field label="PURCHASE PRICE (KES)" value={purchasePrice} onChangeText={setPurchasePrice} placeholder="Optional" keyboardType="decimal-pad" /><Field label="NOTES" value={notes} onChangeText={setNotes} placeholder="Animal details, source, identification…" /><Text style={s.fieldLabel}>SEX</Text><View style={s.choiceRow}><Choice label="Female" active={sex === 'female'} onPress={() => setSex('female')} /><Choice label="Male" active={sex === 'male'} onPress={() => setSex('male')} /><Choice label="Unknown" active={sex === 'unknown'} onPress={() => setSex('unknown')} /></View><PrimaryButton title={busy ? 'Saving…' : 'Save animal'} onPress={save} disabled={busy} /><TouchableOpacity onPress={() => setVisible(false)} style={s.cancel}><Text style={s.muted}>Cancel</Text></TouchableOpacity></ScrollView></KeyboardAvoidingView></View></Modal>
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={() => setVisible(false)}><View style={s.overlay}><KeyboardAvoidingView style={s.sheet} behavior={Platform.OS === "ios" ? "padding" : "height"}><ScrollView style={s.sheetScroll} contentContainerStyle={s.sheetContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator><Text style={s.sheetTitle}>Register an animal</Text><Field label="UNIQUE TAG NUMBER *" value={tag} onChangeText={setTag} placeholder="e.g. JD-001" autoCapitalize="characters" /><Field label="ANIMAL NAME" value={name} onChangeText={setName} placeholder="Optional name" /><Field label="SPECIES" value={species} onChangeText={setSpecies} placeholder="cattle / goat / sheep / poultry / pig" /><Field label="BREED" value={breed} onChangeText={setBreed} placeholder="e.g. Friesian" /><DateField label="DATE OF BIRTH" value={dob} onPress={() => setDatePicker('dob')} placeholder="Choose date" />
+      <DateField label="ACQUISITION DATE" value={acquired} onPress={() => setDatePicker('acquired')} placeholder="Choose date" />
+      {datePicker && <DateTimePicker value={parseDateInput(datePicker === 'dob' ? dob : acquired)} mode="date" display={Platform.OS === 'ios' ? 'spinner' : 'calendar'} maximumDate={new Date()} onChange={(event, selectedDate) => { if (Platform.OS === 'android') setDatePicker(null); if (event.type === 'set' && selectedDate) { const value = formatDateInput(selectedDate); if (datePicker === 'dob') setDob(value); else setAcquired(value); } }} />}<Text style={s.fieldLabel}>ACQUISITION TYPE</Text><View style={s.choiceRow}>{['purchased','born_on_farm','transferred','other'].map(x=><Choice key={x} label={x.replaceAll('_',' ')} active={acquisitionType===x} onPress={()=>setAcquisitionType(x)}/>)}</View><Field label="PURCHASE PRICE (KES)" value={purchasePrice} onChangeText={setPurchasePrice} placeholder="Optional" keyboardType="decimal-pad" /><Field label="NOTES" value={notes} onChangeText={setNotes} placeholder="Animal details, source, identification…" /><Text style={s.fieldLabel}>SEX</Text><View style={s.choiceRow}><Choice label="Female" active={sex === 'female'} onPress={() => setSex('female')} /><Choice label="Male" active={sex === 'male'} onPress={() => setSex('male')} /><Choice label="Unknown" active={sex === 'unknown'} onPress={() => setSex('unknown')} /></View><PrimaryButton title={busy ? 'Saving…' : 'Save animal'} onPress={save} disabled={busy} /><TouchableOpacity onPress={() => setVisible(false)} style={s.cancel}><Text style={s.muted}>Cancel</Text></TouchableOpacity></ScrollView></KeyboardAvoidingView></View></Modal>
   </ScrollView>;
 }
 
@@ -558,6 +588,20 @@ function MoreScreen({ email, farmId, animals, onSignOut }: any) {
  <Text style={s.version}>JOSDOR FARM · VERSION 1.1.0</Text><TouchableOpacity style={s.signOut} onPress={onSignOut}><Text style={{color:C.red,fontWeight:'900'}}>Sign out</Text></TouchableOpacity></ScrollView>;
 }
 
+
+function parseDateInput(value:string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return new Date();
+  const [year,month,day]=value.split('-').map(Number);
+  const date=new Date(year,month-1,day);
+  return Number.isNaN(date.getTime()) ? new Date() : date;
+}
+function formatDateInput(date:Date) {
+  const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,'0'),d=String(date.getDate()).padStart(2,'0');
+  return `${y}-${m}-${d}`;
+}
+function DateField({label,value,onPress,placeholder}:any) {
+  return <View style={{gap:7}}><Text style={s.fieldLabel}>{label}</Text><TouchableOpacity onPress={onPress} style={[s.input,{minHeight:54,justifyContent:'center'}]}><Text style={{color:value?C.ink:'#98A49C',fontSize:14,fontWeight:value?'700':'500'}}>{value || placeholder}</Text></TouchableOpacity></View>;
+}
 function Field(props: any) {
   const { label, ...inputProps } = props;
   return <View style={{ gap: 7 }}><Text style={s.fieldLabel}>{label}</Text><TextInput placeholderTextColor="#98A49C" {...inputProps} style={[s.input, inputProps.style]} /></View>;
