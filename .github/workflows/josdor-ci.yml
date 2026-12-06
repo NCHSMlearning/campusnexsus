@@ -24,3 +24,14 @@ jobs:
       - run: npm run typecheck
       - run: npx expo export --platform android --output-dir ../josdor-export-android
       - run: npx expo export --platform ios --output-dir ../josdor-export-ios
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: npx expo prebuild --platform android --non-interactive
+      - run: cd android && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: josdor-android-debug-apk
+          path: josdor/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
