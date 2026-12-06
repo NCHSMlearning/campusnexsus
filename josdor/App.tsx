@@ -303,7 +303,7 @@ function TasksScreen({ farmId, tasks, reload }: any) {
   async function add() {
     if (!farmId) return Alert.alert('Set up your farm first', 'Create a farm workspace from Overview.');
     if (!title.trim()) return Alert.alert('Task title required', 'Enter a short activity description.');
-    setBusy(true); const { error } = await supabase.from('josdor_tasks').insert({ farm_id: farmId, title: title.trim() }); setBusy(false);
+    setBusy(true);const payload={farm_id:farmId,title:title.trim()};const network=await NetInfo.fetch();if(!network.isConnected||network.isInternetReachable===false){await queueOperation('josdor_tasks',payload);setBusy(false);setTitle('');Alert.alert('Task saved offline','It will sync when internet returns.');return;} const { error } = await supabase.from('josdor_tasks').insert(payload); setBusy(false);
     if (error) return Alert.alert('Could not create task', error.message);
     setTitle(''); reload();
   }
