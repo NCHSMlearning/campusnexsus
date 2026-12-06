@@ -7,7 +7,10 @@ JOSDOR is being built as an isolated Expo / React Native / TypeScript applicatio
 - Native Android/iOS app shell, branding, email/password registration and sign-in.
 - Supabase auth session persistence in Expo SecureStore.
 - Farm creation through the `josdor_create_farm` RPC and owner membership.
-- Overview dashboard, active herd count, today's milk and offline queue count.
+- Overview dashboard with role-aware Super Admin control centre, live platform-wide totals, and farm-owner operational KPIs.
+- Farm settings for default milk selling and purchase prices per litre (KES), connected to milk sales pricing defaults.
+- Native calendar pickers for module date fields and clear save confirmations for operational records.
+- Sales creation records invoices and routes initial payments through the sale-payment RPC so payment ledger and invoice balances stay aligned.
 - Livestock register and per-animal morning / midday / evening milk recording.
 - Daily task creation and completion.
 - Offline SQLite queue and retry synchronization for milk and the additional operational module forms.
@@ -30,9 +33,9 @@ The shared database already contains dedicated JOSDOR tables for farms, farm mem
 6. Add push notification token registration, scheduled reminders and notification preferences. Requires Expo push configuration and deployment of scheduled server functions.
 7. Add file retention/archiving policies and bulk document exports; individual file upload and signed access are implemented.
 8. Add PDF/Excel exports, printable receipts and statements.
-9. Add staff invitations, role management, permissions by module and financial-access restrictions.
+9. Extend staff invitations into temporary-password provisioning with mandatory first-login password change; complete user list, role editing, deactivation and per-module permissions.
 10. Add exportable audit history, backup/restore runbook and scheduled data export.
-11. Add complete dashboard charts, unit economics (cost/litre), budgets versus actuals, savings, assets depreciation and profitability.
+11. Add dashboard charts, validated unit economics (cost/litre), budgets versus actuals, savings, asset depreciation and profitability.
 12. Add automated tests, device QA, accessibility, app icon/splash assets, release signing and store metadata.
 
 ## Build and release
