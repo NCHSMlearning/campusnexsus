@@ -28,7 +28,7 @@ The shared database already contains dedicated JOSDOR tables for farms, farm mem
 4. Add customer-linked invoice/payment allocation, statements and ageing reports.
 5. Implement M-PESA Daraja STK Push, callback validation and reconciliation in Supabase Edge Functions. Requires the farm owner's Safaricom Daraja credentials, callback URL/domain and production shortcode/passkey; secrets must remain server-side.
 6. Add push notification token registration, scheduled reminders and notification preferences. Requires Expo push configuration and deployment of scheduled server functions.
-7. Add document/photo upload to a dedicated private Supabase Storage bucket, including signed URLs and retention policy.
+7. Add file retention/archiving policies and bulk document exports; individual file upload and signed access are implemented.
 8. Add PDF/Excel exports, printable receipts and statements.
 9. Add staff invitations, role management, permissions by module and financial-access restrictions.
 10. Add full audit-history UI, backup/restore runbook and data export.
