@@ -256,25 +256,26 @@ function Livestock({ farmId, animals, reload }: any) {
 function MilkScreen({ farmId, animals, milkToday, pending, reload }: any) {
   const [selected, setSelected] = useState<string | null>(null);
   const [session, setSession] = useState<'morning' | 'midday' | 'evening'>('morning');
-  const [quantity, setQuantity] = useState('');
+  const [quantity, setQuantity] = useState(''); const [sold,setSold]=useState(''); const [retained,setRetained]=useState(''); const [rejected,setRejected]=useState('');
   const [busy, setBusy] = useState(false);
   async function save() {
     const amount = Number(quantity);
     if (!farmId || !selected) return Alert.alert('Select an animal', 'Choose the cow whose milk you are recording.');
     if (!Number.isFinite(amount) || amount <= 0) return Alert.alert('Enter quantity', 'Milk quantity must be greater than zero litres.');
+    const allocation=Number(sold||0)+Number(retained||0)+Number(rejected||0);if(allocation>amount)return Alert.alert('Check milk allocation','Sold, retained and rejected litres cannot exceed total milk.');
     setBusy(true);
     const { data: auth } = await supabase.auth.getUser();
-    const payload = { farm_id: farmId, animal_id: selected, recorded_on: new Date().toISOString().slice(0, 10), session, quantity_litres: amount, recorded_by: auth.user?.id ?? null };
+    const payload = { farm_id: farmId, animal_id: selected, recorded_on: new Date().toISOString().slice(0, 10), session, quantity_litres: amount, sold_litres:Number(sold||0), retained_litres:Number(retained||0), rejected_litres:Number(rejected||0), recorded_by: auth.user?.id ?? null };
     const network = await NetInfo.fetch();
     if (!network.isConnected || network.isInternetReachable === false) {
-      await queueMilk(payload); setBusy(false); setQuantity('');
+      await queueMilk(payload); setBusy(false); setQuantity('');setSold('');setRetained('');setRejected('');
       Alert.alert('Saved on this device', 'This milk entry is queued and will sync when internet returns.');
       reload(); return;
     }
     const { error } = await supabase.from('josdor_milk_records').insert(payload);
     setBusy(false);
     if (error) return Alert.alert('Could not save milk record', error.message);
-    setQuantity(''); reload(); Alert.alert('Milk recorded', 'Your production entry has been saved.');
+    setQuantity('');setSold('');setRetained('');setRejected(''); reload(); Alert.alert('Milk recorded', 'Your production entry has been saved.');
   }
   return <ScrollView contentContainerStyle={s.page}>
     <Text style={s.eyebrow}>DAILY PRODUCTION</Text><Text style={s.pageTitle}>Milk records</Text><Text style={s.muted}>Record each cow's morning, midday and evening yield.</Text>
@@ -283,7 +284,7 @@ function MilkScreen({ farmId, animals, milkToday, pending, reload }: any) {
     <View style={s.animalGrid}>{animals.filter((a: Animal) => a.status === 'active').map((a: Animal) => <TouchableOpacity key={a.id} onPress={() => setSelected(a.id)} style={[s.animalChoice, selected === a.id && s.animalChoiceActive]}><Text style={[s.animalChoiceTag, selected === a.id && s.choiceWhite]}>{a.tag_number}</Text><Text style={[s.animalChoiceName, selected === a.id && s.choiceWhite]}>{a.name || 'Cow'}</Text></TouchableOpacity>)}</View>
     {!animals.length && <Text style={s.muted}>Register livestock first to record milk.</Text>}
     <Text style={s.fieldLabel}>MILKING SESSION</Text><View style={s.choiceRow}>{(['morning', 'midday', 'evening'] as const).map(x => <Choice key={x} label={x[0].toUpperCase() + x.slice(1)} active={session === x} onPress={() => setSession(x)} />)}</View>
-    <Field label="QUANTITY (LITRES)" value={quantity} onChangeText={setQuantity} placeholder="0.0" keyboardType="decimal-pad" />
+    <Field label="TOTAL MILK (LITRES)" value={quantity} onChangeText={setQuantity} placeholder="0.0" keyboardType="decimal-pad" /><Text style={s.fieldLabel}>MILK ALLOCATION (OPTIONAL)</Text><Field label="SOLD (LITRES)" value={sold} onChangeText={setSold} placeholder="0.0" keyboardType="decimal-pad" /><Field label="RETAINED FOR HOUSEHOLD / CALVES" value={retained} onChangeText={setRetained} placeholder="0.0" keyboardType="decimal-pad" /><Field label="REJECTED / WITHHELD" value={rejected} onChangeText={setRejected} placeholder="0.0" keyboardType="decimal-pad" />
     <PrimaryButton title={busy ? 'Saving…' : 'Save milk record'} onPress={save} disabled={busy} />
     <View style={s.syncCard}><View style={{ flex: 1 }}><Text style={s.secureTitle}>{pending} pending offline record(s)</Text><Text style={s.listSub}>Records stay on this device until synced.</Text></View><TouchableOpacity onPress={async () => { const r = await syncQueue(); reload(); Alert.alert('Sync complete', r.synced + ' synced · ' + r.pending + ' pending'); }} style={s.syncButton}><Text style={s.syncText}>Sync now</Text></TouchableOpacity></View>
   </ScrollView>;
