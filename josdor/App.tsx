@@ -94,6 +94,9 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('Overview');
   const [farmId, setFarmId] = useState<string | null>(null);
   const [farmName, setFarmName] = useState('Your farm');
+  const [profileName, setProfileName] = useState('');
+  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
+  const [globalStats, setGlobalStats] = useState<any>(null);
   const [animals, setAnimals] = useState<Animal[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [milkToday, setMilkToday] = useState(0);
@@ -147,6 +150,23 @@ export default function App() {
 
   const loadFarm = useCallback(async () => {
     if (!session?.user) return;
+    const { data: profile } = await supabase.from('josdor_user_profiles').select('account_type,full_name,is_active').eq('user_id', session.user.id).maybeSingle();
+    const superAdmin = profile?.is_active !== false && (profile?.account_type === 'super_admin' || session.user.app_metadata?.josdor_role === 'super_admin' || session.user.app_metadata?.josdor_account_type === 'super_admin');
+    setProfileName(profile?.full_name || String(session.user.user_metadata?.full_name || session.user.email || ''));
+    setIsSuperAdmin(!!superAdmin);
+    if (superAdmin) {
+      setFarmId(null);
+      setFarmName('JOSDOR Control Centre');
+      setAnimals([]); setTasks([]); setMilkToday(0);
+      const { data, error } = await supabase.functions.invoke('josdor-account-admin', { body: { action: 'superadmin_overview' } });
+      if (error || data?.error) {
+        console.warn('JOSDOR super admin overview:', error?.message || data?.error);
+        setGlobalStats(null);
+      } else setGlobalStats(data);
+      setPending(await pendingCount());
+      return;
+    }
+    setGlobalStats(null);
     const { data: member, error: memberError } = await supabase
       .from('josdor_farm_members').select('farm_id').eq('user_id', session.user.id).eq('is_active', true).limit(1).maybeSingle();
     if (memberError) console.warn('JOSDOR membership:', memberError.message);
@@ -237,11 +257,11 @@ export default function App() {
     <SafeAreaProvider>
       <StatusBar barStyle="dark-content" backgroundColor={C.cream} />
       <SafeAreaView style={s.safe} edges={['top', 'left', 'right', 'bottom']}>
-        {tab === 'Overview' && <Dashboard farmName={farmName} farmId={farmId} animals={animals} milkToday={milkToday} stats={dashboardStats} tasks={tasks} pending={pending} onSetup={loadFarm} onNavigate={setTab} onRefresh={refresh} refreshing={refreshing} />}
+        {tab === 'Overview' && <Dashboard farmName={farmName} profileName={profileName} isSuperAdmin={isSuperAdmin} globalStats={globalStats} farmId={farmId} animals={animals} milkToday={milkToday} stats={dashboardStats} tasks={tasks} pending={pending} onSetup={loadFarm} onNavigate={setTab} onRefresh={refresh} refreshing={refreshing} />}
         {tab === 'Livestock' && <Livestock farmId={farmId} animals={animals} reload={loadFarm} />}
         {tab === 'Milk' && <MilkScreen farmId={farmId} animals={animals} milkToday={milkToday} pending={pending} reload={loadFarm} />}
         {tab === 'Tasks' && <TasksScreen farmId={farmId} tasks={tasks} reload={loadFarm} />}
-        {tab === 'More' && <MoreScreen email={session.user.email || ''} farmId={farmId} animals={animals} onSignOut={async () => { const { error } = await supabase.auth.signOut(); if (error) Alert.alert('Sign out failed', error.message); }} />}
+        {tab === 'More' && <MoreScreen email={session.user.email || ''} farmId={farmId} animals={animals} isSuperAdmin={isSuperAdmin} onSignOut={async () => { const { error } = await supabase.auth.signOut(); if (error) Alert.alert('Sign out failed', error.message); }} />}
         <UpdatePrompt appUpdate={appUpdate} dismissed={updateDismissed} onDismiss={() => setUpdateDismissed(true)} onUpdate={downloadAndInstallUpdate} downloading={downloadingUpdate} progress={downloadProgress} />
         <View style={s.tabBar}>
           {(['Overview', 'Livestock', 'Milk', 'Tasks', 'More'] as Tab[]).map((item, i) => (
@@ -315,7 +335,8 @@ function AuthScreen({ appUpdate, dismissed, onDismiss, onUpdate, downloading, pr
   </SafeAreaView>;
 }
 
-function Dashboard({ farmName, farmId, animals, milkToday, stats, tasks, pending, onSetup, onNavigate, onRefresh, refreshing }: any) {
+function Dashboard({ farmName, profileName, isSuperAdmin, globalStats, farmId, animals, milkToday, stats, tasks, pending, onSetup, onNavigate, onRefresh, refreshing }: any) {
+  if (isSuperAdmin) return <SuperAdminDashboard profileName={profileName} data={globalStats} pending={pending} onNavigate={onNavigate} onRefresh={onRefresh} refreshing={refreshing} />;
   const [setup, setSetup] = useState(false);
   const [name, setName] = useState('');
   const [location, setLocation] = useState('');
@@ -354,7 +375,31 @@ function Dashboard({ farmName, farmId, animals, milkToday, stats, tasks, pending
   </ScrollView>;
 }
 
-function Livestock({ farmId, animals, reload }: any) {
+
+function SuperAdminDashboard({profileName,data,pending,onNavigate,onRefresh,refreshing}:any) {
+ const stats=data?.stats;
+ const Metric=({icon,value,label,tint}:any)=><View style={[s.metricCard,{backgroundColor:tint}]}><Text style={s.metricIcon}>{icon}</Text><Text style={s.metricValue}>{value ?? '—'}</Text><Text style={s.metricLabel}>{label}</Text></View>;
+ return <ScrollView contentContainerStyle={s.dashboardPage} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.green}/>}>
+  <View style={s.dashTop}><View style={{flex:1}}><Text style={s.eyebrow}>SUPER ADMINISTRATION</Text><Text style={s.dashTitle}>Welcome, {profileName?.split(' ')[0] || 'Admin'}</Text><Text style={s.muted}>JOSDOR platform control centre</Text></View><View style={s.avatar}><Text style={s.avatarText}>J</Text></View></View>
+  <View style={s.dashboardHero}><Text style={s.heroEyebrow}>PLATFORM OVERVIEW</Text><Text style={[s.heroValue,{fontSize:29}]}>{stats?.farms ?? '—'}<Text style={s.heroUnit}> farms</Text></Text><Text style={s.heroSub}>Your registered farm workspaces</Text><View style={s.heroDivider}/><View style={s.heroFooter}><View><Text style={s.heroFootLabel}>USER ACCOUNTS</Text><Text style={s.heroFootValue}>{stats?.profiles ?? '—'}</Text></View><View><Text style={s.heroFootLabel}>EMPLOYEES</Text><Text style={s.heroFootValue}>{stats?.employees ?? '—'}</Text></View><View><Text style={s.heroFootLabel}>SYNC QUEUE</Text><Text style={s.heroFootValue}>{pending} pending</Text></View></View></View>
+  <View style={s.sectionHeading}><Text style={s.sectionTitle}>Platform statistics</Text><Text style={s.sectionHint}>Live database totals</Text></View>
+  <View style={s.metricGrid}>
+   <Metric icon="🏡" value={stats?.farms} label="Farm workspaces" tint="#E8F6EF"/>
+   <Metric icon="🐄" value={stats?.animals} label="Registered animals" tint="#EAF0FF"/>
+   <Metric icon="🥛" value={stats?.milkRecords} label="Milk records" tint="#E5F5F7"/>
+   <Metric icon="🧾" value={stats?.sales} label="Sales records" tint="#F1ECFB"/>
+   <Metric icon="💸" value={stats?.expenses} label="Expense records" tint="#FFF3DF"/>
+   <Metric icon="☑" value={stats?.tasks} label="Farm tasks" tint="#FFF0F0"/>
+   <Metric icon="♙" value={stats?.profiles} label="User profiles" tint="#E8F6EF"/>
+   <Metric icon="🚚" value={stats?.vendors} label="Milk vendors" tint="#EAF0FF"/>
+  </View>
+  <View style={s.sectionHeading}><Text style={s.sectionTitle}>Administration</Text><Text style={s.sectionHint}>Manage the platform</Text></View>
+  <TouchableOpacity style={s.moduleRow} onPress={()=>onNavigate('More')}><View style={s.moduleIcon}><Text style={{fontSize:20}}>♙</Text></View><View style={{flex:1}}><Text style={s.listTitle}>Create & manage accounts</Text><Text style={s.listSub}>Invite employees, farm users and vendors</Text></View><Text style={s.chevron}>›</Text></TouchableOpacity>
+  <TouchableOpacity style={s.moduleRow} onPress={()=>onNavigate('More')}><View style={s.moduleIcon}><Text style={{fontSize:20}}>🏡</Text></View><View style={{flex:1}}><Text style={s.listTitle}>Farm workspaces</Text><Text style={s.listSub}>Current registered farms: {stats?.farms ?? '—'}</Text></View><Text style={s.chevron}>›</Text></TouchableOpacity>
+  {!data&&<Text style={s.muted}>Platform statistics could not be loaded. Pull down to retry.</Text>}
+ </ScrollView>;
+}
+\nfunction Livestock({ farmId, animals, reload }: any) {
   const [visible, setVisible] = useState(false);
   const [datePicker, setDatePicker] = useState<'dob' | 'acquired' | null>(null);
   const [tag, setTag] = useState(''); const [name, setName] = useState(''); const [breed, setBreed] = useState('');
@@ -576,16 +621,16 @@ function AccountVendorWorkspace({ farmId, onBack }: any) {
  </ScrollView>;
 }
 
-function MoreScreen({ email, farmId, animals, onSignOut }: any) {
+function MoreScreen({ email, farmId, animals, isSuperAdmin, onSignOut }: any) {
  const [selected,setSelected]=useState<ModuleDef|null>(null); const [showReports,setShowReports]=useState(false); const [showDocuments,setShowDocuments]=useState(false); const [showAudit,setShowAudit]=useState(false); const [showPeople,setShowPeople]=useState(false);
  if(showPeople)return <AccountVendorWorkspace farmId={farmId} onBack={()=>setShowPeople(false)}/>; if(showAudit)return <AuditWorkspace farmId={farmId} onBack={()=>setShowAudit(false)}/>; if(showDocuments)return <DocumentsWorkspace farmId={farmId} animals={animals} onBack={()=>setShowDocuments(false)}/>; if(showReports)return <ReportsWorkspace farmId={farmId} onBack={()=>setShowReports(false)}/>; if(selected)return <ModuleWorkspace farmId={farmId} animals={animals} module={selected} onBack={()=>setSelected(null)}/>;
- return <ScrollView contentContainerStyle={s.page}><Text style={s.eyebrow}>JOSDOR WORKSPACE</Text><Text style={s.pageTitle}>All modules</Text><Text style={s.muted}>{email}</Text>{!farmId&&<View style={s.emptyCard}><Text style={s.mutedCenter}>Create your farm from Overview to start using the modules.</Text></View>}
- {MODULES.map(m=><TouchableOpacity key={m.key} style={s.moduleRow} onPress={()=>{if(!farmId)return Alert.alert('Farm setup required','Create your farm workspace from Overview first.');setSelected(m);}}><View style={s.moduleIcon}><Text style={{fontSize:20}}>{m.icon}</Text></View><View style={{flex:1}}><Text style={s.listTitle}>{m.title}</Text><Text style={s.listSub}>{m.description}</Text></View><Text style={s.chevron}>›</Text></TouchableOpacity>)}
+ return <ScrollView contentContainerStyle={s.page}><Text style={s.eyebrow}>{isSuperAdmin ? 'SYSTEM ADMINISTRATION' : 'JOSDOR WORKSPACE'}</Text><Text style={s.pageTitle}>{isSuperAdmin ? 'Super Admin' : 'All modules'}</Text><Text style={s.muted}>{email}</Text>{!farmId&&!isSuperAdmin&&<View style={s.emptyCard}><Text style={s.mutedCenter}>Create your farm from Overview to start using the modules.</Text></View>}
+ {MODULES.map(m=><TouchableOpacity key={m.key} style={s.moduleRow} onPress={()=>{if(!farmId&&!isSuperAdmin)return Alert.alert('Farm setup required','Create your farm workspace from Overview first.');if(isSuperAdmin)return Alert.alert('Select a farm','Choose a farm workspace before opening this module.');setSelected(m);}}><View style={s.moduleIcon}><Text style={{fontSize:20}}>{m.icon}</Text></View><View style={{flex:1}}><Text style={s.listTitle}>{m.title}</Text><Text style={s.listSub}>{m.description}</Text></View><Text style={s.chevron}>›</Text></TouchableOpacity>)}
  <TouchableOpacity style={s.moduleRow} onPress={()=>setShowPeople(true)}><View style={s.moduleIcon}><Text style={{fontSize:20}}>♙</Text></View><View style={{flex:1}}><Text style={s.listTitle}>People & vendor management</Text><Text style={s.listSub}>Create employee, farm-user and milk-vendor accounts; record collections</Text></View><Text style={s.chevron}>›</Text></TouchableOpacity>
  <TouchableOpacity style={s.moduleRow} onPress={()=>setShowReports(true)}><View style={s.moduleIcon}><Text style={{fontSize:20}}>▧</Text></View><View style={{flex:1}}><Text style={s.listTitle}>Reports & analytics</Text><Text style={s.listSub}>Production, herd, health and financial performance</Text></View><Text style={s.chevron}>›</Text></TouchableOpacity>
  <TouchableOpacity style={s.moduleRow} onPress={()=>setShowDocuments(true)}><View style={s.moduleIcon}><Text style={{fontSize:20}}>📎</Text></View><View style={{flex:1}}><Text style={s.listTitle}>Documents & photos</Text><Text style={s.listSub}>Private animal photos, prescriptions, receipts and PDFs</Text></View><Text style={s.chevron}>›</Text></TouchableOpacity>
  <TouchableOpacity style={s.moduleRow} onPress={()=>setShowAudit(true)}><View style={s.moduleIcon}><Text style={{fontSize:20}}>⌁</Text></View><View style={{flex:1}}><Text style={s.listTitle}>Audit trail</Text><Text style={s.listSub}>Who changed farm records and when</Text></View><Text style={s.chevron}>›</Text></TouchableOpacity>
- <Text style={s.version}>JOSDOR FARM · VERSION 1.1.0</Text><TouchableOpacity style={s.signOut} onPress={onSignOut}><Text style={{color:C.red,fontWeight:'900'}}>Sign out</Text></TouchableOpacity></ScrollView>;
+ <Text style={s.version}>JOSDOR FARM · VERSION 1.1.6</Text><TouchableOpacity style={s.signOut} onPress={onSignOut}><Text style={{color:C.red,fontWeight:'900'}}>Sign out</Text></TouchableOpacity></ScrollView>;
 }
 
 
