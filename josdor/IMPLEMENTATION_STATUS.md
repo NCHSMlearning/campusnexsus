@@ -1,47 +1,45 @@
 # JOSDOR implementation status
 
-This build is the native application foundation, not the completed 25-module product. The feature scope below follows the supplied **JOSDOR FARM MANAGEMENT SYSTEM** specification.
+JOSDOR is being built as an isolated Expo / React Native / TypeScript application for Android and iOS. It shares the existing Supabase project but uses dedicated `josdor_*` tables. The Campus Nexus web application is not modified by this work.
 
-## Implemented in this first foundation
-- Cross-platform native app shell (Expo / React Native / TypeScript)
-- Supabase email/password account registration and sign-in
-- Farm workspace creation and owner membership
-- Farm dashboard with animal count, today's milk and pending offline count
-- Livestock register with unique tag, name, breed and sex
-- Milk recording by cow and morning / midday / evening session
-- Farm task creation and completion
-- Local SQLite queue for milk entries while offline, with retry/sync
-- Farm-scoped RLS and database audit triggers for branches, animals, milk and tasks
+## Implemented application workflows
 
-## Remaining product modules from the specification
-1. Farm dashboard — full daily/weekly/monthly production, income, expenditure, profitability, alerts and shortcuts.
-2. Livestock management — complete animal profile, parentage, photos, purchase/source, movement, transfers, sales, deaths and status.
-3. Milk production — morning/midday/evening, sold/consumed/calves/rejected quantities, trends and cow comparisons.
-4. Animal health — vaccination, deworming, diagnosis, treatment, medicine costs, veterinary visits, mastitis, withdrawal periods and mortality history.
-5. Breeding and reproduction — heat, AI/natural mating, semen ID, pregnancy diagnosis, expected/actual calving and calves.
-6. Feeds and nutrition — purchases, allocation, daily consumption, feed costs, stock, wastage and low-stock alerts.
-7. Financial management and accounting — income, expenses, budgets, cash flow, bank transactions, savings, loans, profit/loss and cost per litre.
-8. Sales and customer management — customer register, milk/product sales, pricing, cash/credit, receipts, statements and balances.
-9. M-PESA and payment management — payment references, invoice matching, reconciliation, cash/other payments and Safaricom Daraja API.
-10. Inventory and stores — feed, supplements, medicines, supplies, equipment, stock movement, expiry, suppliers and wastage.
-11. Employees and farm operations — staff, veterinary contacts, attendance, duties, activities, salaries, leave and labour costs.
-12. Reports and business intelligence — production, herd, health, breeding, finance, customer debt and feed reports, charts and exports.
-13. Mobile interface — smartphone, tablet and computer access (native mobile is the initial target).
-14. Offline recording — device storage and synchronization after connectivity returns.
-15. Automated reminders and notifications — vaccination, deworming, calving, breeding, debt, inventory and scheduled work; include farmer and vet notifications.
-16. User accounts and permissions — owner, manager and employee roles, with restricted financial access.
-17. Audit trail — who created, changed or deleted records, and when.
-18. Backup and recovery — cloud backup and restoration workflows.
-19. Multiple farm branches — locations, branch-level livestock/production and consolidated comparison.
-20. Documents and photographs — animal photos, prescriptions, treatment documents, receipts, invoices and certificates.
-21. PDF and Excel reports — financial statements, livestock registers, milk, inventory and customer statements.
-22. Budgeting and savings — targets, allocations, actual savings, reserves and progress.
-23. Customer credit and debt — partial/full repayment, overdue alerts and debt history.
-24. Farm assets — equipment, buildings, vehicles, acquisition, condition, maintenance, repairs and depreciation.
-25. Performance analytics — cow productivity, feed-to-milk costs, trends, profitability, herd growth and reproductive performance.
+- Native Android/iOS app shell, branding, email/password registration and sign-in.
+- Supabase auth session persistence in Expo SecureStore.
+- Farm creation through the `josdor_create_farm` RPC and owner membership.
+- Overview dashboard, active herd count, today's milk and offline queue count.
+- Livestock register and per-animal morning / midday / evening milk recording.
+- Daily task creation and completion.
+- Offline SQLite queue and retry synchronization for milk and the additional operational module forms.
+- Working CRUD workspaces for animal health, breeding/reproduction, feed records, expenses, customers, sales, payments (manual M-PESA reference capture), inventory, employees, assets, budgets and branches.
+- Live report summary for milk, herd, expenses, sales/outstanding balances, health events and low-stock items.
+- Farm data isolation in the database through Row Level Security. Verified existing JOSDOR tables have RLS enabled and policies present.
+- Automated GitHub Actions validation workflow for TypeScript and Android/iOS Expo exports.
 
-## Integration notes
-- Daraja credentials and callbacks must be held in server-side Supabase Edge Functions; never in the mobile bundle.
-- Push notifications need Expo push credentials and user/device token registration.
-- iOS distribution requires Apple Developer signing; Android APK/AAB builds use EAS Build.
-- The mobile app uses only the Supabase public anon/publishable key. Service-role credentials must never be shipped to devices.
+## Existing database coverage verified
+
+The shared database already contains dedicated JOSDOR tables for farms, farm members, branches, animals, milk, tasks, health, breeding events, feed records, expenses, customers, sales, payments, inventory items/movements, employees, assets, budgets, documents, notifications and audit logs. The tables inspected in the current project have RLS enabled and policies present. Existing schemas were reused instead of adding duplicate tables.
+
+## Remaining before a production-ready release
+
+1. Complete animal profile editing, lifecycle history, parentage validation, movement, transfer, sale and mortality workflows.
+2. Add branch selection and branch-scoped reporting across every module.
+3. Add stock movement workflows that update inventory balances atomically; current inventory screen creates and lists stock items.
+4. Add customer-linked invoice/payment allocation, statements and ageing reports.
+5. Implement M-PESA Daraja STK Push, callback validation and reconciliation in Supabase Edge Functions. Requires the farm owner's Safaricom Daraja credentials, callback URL/domain and production shortcode/passkey; secrets must remain server-side.
+6. Add push notification token registration, scheduled reminders and notification preferences. Requires Expo push configuration and deployment of scheduled server functions.
+7. Add document/photo upload to a dedicated private Supabase Storage bucket, including signed URLs and retention policy.
+8. Add PDF/Excel exports, printable receipts and statements.
+9. Add staff invitations, role management, permissions by module and financial-access restrictions.
+10. Add full audit-history UI, backup/restore runbook and data export.
+11. Add complete dashboard charts, unit economics (cost/litre), budgets versus actuals, savings, assets depreciation and profitability.
+12. Add automated tests, device QA, accessibility, app icon/splash assets, release signing and store metadata.
+
+## Build and release
+
+- CI runs `npm install`, `npm run typecheck`, and Expo exports for Android and iOS.
+- EAS preview profile is configured to produce an Android APK; production profiles are configured for Android and iOS.
+- An APK/IPA is not considered released until a successful EAS build is completed and the output is installed and smoke-tested on real devices.
+- iOS App Store/TestFlight distribution requires Apple Developer signing. EAS build credentials and an Expo project association may need to be configured.
+- Daraja, push notification and storage secrets must never be embedded in the mobile bundle.
+- Default currency is KES and farm timezone is Africa/Nairobi.
