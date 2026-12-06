@@ -1,0 +1,45 @@
+# JOSDOR implementation status
+
+JOSDOR is being built as an isolated Expo / React Native / TypeScript application for Android and iOS. It shares the existing Supabase project but uses dedicated `josdor_*` tables. The Campus Nexus web application is not modified by this work.
+
+## Implemented application workflows
+
+- Native Android/iOS app shell, branding, email/password registration and sign-in.
+- Supabase auth session persistence in Expo SecureStore.
+- Farm creation through the `josdor_create_farm` RPC and owner membership.
+- Overview dashboard, active herd count, today's milk and offline queue count.
+- Livestock register and per-animal morning / midday / evening milk recording.
+- Daily task creation and completion.
+- Offline SQLite queue and retry synchronization for milk and the additional operational module forms.
+- Working CRUD workspaces for animal health, breeding/reproduction, feed records, expenses, customers, sales, payments (manual M-PESA reference capture), inventory, employees, assets, budgets and branches.
+- Live report summary for milk, herd, expenses, sales/outstanding balances, health events and low-stock items.
+- Farm data isolation and role-based write policies through Row Level Security; branch mutations are restricted to owners/admins/managers. Verified the JOSDOR tables have RLS enabled and policies present.
+- Automated GitHub Actions validation workflow for TypeScript and Android/iOS Expo exports.
+
+## Existing database coverage verified
+
+The shared database already contains dedicated JOSDOR tables for farms, farm members, branches, animals, milk, tasks, health, breeding events, feed records, expenses, customers, sales, payments, inventory items/movements, employees, assets, budgets, documents, notifications and audit logs. The tables inspected in the current project have RLS enabled and policies present. Existing schemas were reused instead of adding duplicate tables.
+
+## Remaining before a production-ready release
+
+1. Complete animal profile editing, lifecycle history, parentage validation, movement, transfer, sale and mortality workflows.
+2. Add branch selection and branch-scoped reporting across every module.
+3. Add automated scheduled delivery for reminders and notifications; reminder records can be created in-app, but push delivery is not yet deployed.
+4. Add customer statements, ageing reports, credit-limit enforcement and customer account reconciliation.
+5. Implement M-PESA Daraja STK Push, callback validation and reconciliation in Supabase Edge Functions. Requires the farm owner's Safaricom Daraja credentials, callback URL/domain and production shortcode/passkey; secrets must remain server-side.
+6. Add push notification token registration, scheduled reminders and notification preferences. Requires Expo push configuration and deployment of scheduled server functions.
+7. Add file retention/archiving policies and bulk document exports; individual file upload and signed access are implemented.
+8. Add PDF/Excel exports, printable receipts and statements.
+9. Add staff invitations, role management, permissions by module and financial-access restrictions.
+10. Add exportable audit history, backup/restore runbook and scheduled data export.
+11. Add complete dashboard charts, unit economics (cost/litre), budgets versus actuals, savings, assets depreciation and profitability.
+12. Add automated tests, device QA, accessibility, app icon/splash assets, release signing and store metadata.
+
+## Build and release
+
+- CI runs `npm install`, `npm run typecheck`, and Expo exports for Android and iOS.
+- EAS preview profile is configured to produce an Android APK; production profiles are configured for Android and iOS.
+- An APK/IPA is not considered released until a successful EAS build is completed and the output is installed and smoke-tested on real devices.
+- iOS App Store/TestFlight distribution requires Apple Developer signing. EAS build credentials and an Expo project association may need to be configured.
+- Daraja, push notification and storage secrets must never be embedded in the mobile bundle.
+- Default currency is KES and farm timezone is Africa/Nairobi.
