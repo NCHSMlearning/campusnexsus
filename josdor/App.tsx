@@ -16,9 +16,9 @@ import { createClient, Session } from '@supabase/supabase-js';
 import { SvgUri } from 'react-native-svg';
 
 const C = {
-  forest: '#143B2A', forest2: '#1E563B', green: '#2E8B57', mint: '#E7F3EA',
-  cream: '#F5F7F2', white: '#FFFFFF', ink: '#17251D', muted: '#718078',
-  line: '#E2E9E2', amber: '#D98B24', red: '#C94C4C'
+  forest: '#12372B', forest2: '#1B5942', green: '#16845B', mint: '#E4F4EC',
+  cream: '#F6F8F5', white: '#FFFFFF', ink: '#182820', muted: '#68776F',
+  line: '#DFE8E1', amber: '#C9872C', red: '#C64B4B', accent: '#B9E4CF'
 };
 
 const secureStorage = {
@@ -166,8 +166,8 @@ export default function App() {
   if (!session) return <SafeAreaProvider><AuthScreen /></SafeAreaProvider>;
   return (
     <SafeAreaProvider>
-      <StatusBar barStyle="light-content" backgroundColor={C.forest} />
-      <SafeAreaView style={s.safe} edges={['top', 'left', 'right']}>
+      <StatusBar barStyle="dark-content" backgroundColor={C.cream} />
+      <SafeAreaView style={s.safe} edges={['top', 'left', 'right', 'bottom']}>
         {tab === 'Overview' && <Dashboard farmName={farmName} farmId={farmId} animals={animals} milkToday={milkToday} pending={pending} onSetup={loadFarm} onNavigate={setTab} onRefresh={refresh} refreshing={refreshing} />}
         {tab === 'Livestock' && <Livestock farmId={farmId} animals={animals} reload={loadFarm} />}
         {tab === 'Milk' && <MilkScreen farmId={farmId} animals={animals} milkToday={milkToday} pending={pending} reload={loadFarm} />}
@@ -500,7 +500,7 @@ const s = StyleSheet.create({
   authPage: { flex: 1, backgroundColor: C.forest }, authContent: { flexGrow: 1, justifyContent: 'center', padding: 22, paddingTop: 30, paddingBottom: 30 },
   authBrand: { alignItems: 'center', marginBottom: 28 }, panel: { backgroundColor: '#fff', borderRadius: 24, padding: 22, gap: 13 }, panelTitle: { fontSize: 23, fontWeight: '900', color: C.ink }, muted: { color: C.muted, fontSize: 12 }, mutedCenter: { color: C.muted, fontSize: 13, lineHeight: 20, textAlign: 'center' },
   authFooter: { color: '#A8C9B3', textAlign: 'center', fontSize: 9, letterSpacing: 2, marginTop: 22, fontWeight: '700' }, link: { color: C.forest2, fontWeight: '800', fontSize: 12 },
-  page: { padding: 19, paddingBottom: 35, gap: 15 }, header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 2 },
+  page: { paddingHorizontal: 18, paddingTop: 16, paddingBottom: 28, gap: 14 }, header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 2 },
   eyebrow: { color: C.green, fontSize: 10, fontWeight: '900', letterSpacing: 1.6 }, pageTitle: { fontSize: 27, fontWeight: '900', color: C.forest, marginTop: 3 },
   avatar: { width: 45, height: 45, borderRadius: 16, backgroundColor: C.mint, alignItems: 'center', justifyContent: 'center' }, avatarText: { fontSize: 22, color: C.forest, fontWeight: '900' },
   hero: { backgroundColor: C.forest, borderRadius: 22, padding: 20, gap: 5 }, heroEyebrow: { color: '#B9D9C2', fontSize: 10, fontWeight: '900', letterSpacing: 1.5 },
@@ -517,8 +517,8 @@ const s = StyleSheet.create({
   statusPill: { backgroundColor: C.mint, color: C.green, borderRadius: 20, overflow: 'hidden', paddingHorizontal: 8, paddingVertical: 5, fontSize: 9, fontWeight: '900', textTransform: 'uppercase' },
   fieldLabel: { color: C.muted, fontSize: 10, fontWeight: '900', letterSpacing: 1 }, input: { borderWidth: 1, borderColor: C.line, backgroundColor: C.cream, borderRadius: 11, paddingHorizontal: 13, paddingVertical: 13, color: C.ink, fontSize: 14 },
   primary: { backgroundColor: C.green, padding: 15, borderRadius: 13, alignItems: 'center', justifyContent: 'center' }, primaryText: { color: '#fff', fontWeight: '900', fontSize: 14 },
-  tabBar: { height: 66, paddingTop: 7, paddingBottom: 7, backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: C.line, flexDirection: 'row', justifyContent: 'space-around' }, tabItem: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 },
-  tabGlyph: { fontSize: 22, color: '#8A978E', fontWeight: '700' }, tabGlyphActive: { color: C.green }, tabLabel: { fontSize: 9, color: '#8A978E', fontWeight: '700' }, tabLabelActive: { color: C.green },
+  tabBar: { minHeight: 68, paddingTop: 8, paddingBottom: 8, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: C.line, flexDirection: 'row', justifyContent: 'space-around', elevation: 12, shadowColor: '#102A20', shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: -4 } }, tabItem: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  tabGlyph: { fontSize: 21, color: '#94A29A', fontWeight: '700' }, tabGlyphActive: { color: C.green }, tabLabel: { fontSize: 10, color: '#84928A', fontWeight: '700' }, tabLabelActive: { color: C.forest, fontWeight: '900' },
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,.45)', justifyContent: 'flex-end' }, sheet: { backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 21, gap: 12, paddingBottom: 28 }, sheetTitle: { fontSize: 21, fontWeight: '900', color: C.forest },
   cancel: { alignItems: 'center', padding: 8 }, choiceRow: { flexDirection: 'row', gap: 8 }, choice: { flex: 1, padding: 12, borderRadius: 11, borderWidth: 1, borderColor: C.line, alignItems: 'center', backgroundColor: '#fff' }, choiceActive: { backgroundColor: C.green, borderColor: C.green }, choiceText: { color: C.muted, fontWeight: '800', fontSize: 11 }, choiceWhite: { color: '#fff' },
   animalGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 }, animalChoice: { backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, borderRadius: 11, padding: 10, minWidth: '30%' }, animalChoiceActive: { backgroundColor: C.green, borderColor: C.green }, animalChoiceTag: { color: C.forest, fontWeight: '900', fontSize: 12 }, animalChoiceName: { color: C.muted, fontSize: 10, marginTop: 3 },
