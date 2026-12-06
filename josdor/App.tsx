@@ -116,7 +116,7 @@ export default function App() {
   const [dashboardStats, setDashboardStats] = useState<any>({ milkWeek: 0, expensesMonth: 0, salesMonth: 0, outstanding: 0, health: 0, lowStock: 0, active: 0 });
   const [pending, setPending] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
-  const [appUpdate, setAppUpdate] = useState<{version:string; url:string; notes:string} | null>(null);
+  const [appUpdate, setAppUpdate] = useState<{version:string; url:string; notes:string; size:number} | null>(null);
   const [updateDismissed, setUpdateDismissed] = useState(false);
   const [downloadingUpdate, setDownloadingUpdate] = useState(false);
   const [downloadProgress, setDownloadProgress] = useState(0);
@@ -139,7 +139,7 @@ export default function App() {
         const newer = latest && (a[0] > b[0] || (a[0] === b[0] && (a[1] > b[1] || (a[1] === b[1] && a[2] > b[2]))));
         const apk = Array.isArray(release.assets) ? release.assets.find((asset: any) => String(asset.name || '').toLowerCase().endsWith('.apk')) : null;
         if (active && newer && apk?.browser_download_url) {
-          setAppUpdate({ version: latest, url: apk.browser_download_url, notes: cleanReleaseNotes(String(release.body || '')) });
+          setAppUpdate({ version: latest, url: apk.browser_download_url, notes: cleanReleaseNotes(String(release.body || '')), size: Number(apk.size || 0) });
           setUpdateDismissed(false);
         } else if (active) { setAppUpdate(null); setUpdateDismissed(false); }
       } catch (error) {
@@ -251,7 +251,8 @@ export default function App() {
         fileUri,
         { headers: { Accept: 'application/octet-stream' } },
         (result) => {
-          const total = result.totalBytesExpectedToWrite || 0;
+          const reportedTotal = Number(result.totalBytesExpectedToWrite || 0);
+          const total = reportedTotal > 0 ? reportedTotal : Number(appUpdate.size || 0);
           if (total > 0) setDownloadProgress(Math.min(99, Math.floor((result.totalBytesWritten / total) * 100)));
         }
       );
