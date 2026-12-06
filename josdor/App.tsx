@@ -407,21 +407,27 @@ function SuperAdminDashboard({profileName,data,pending,onNavigate,onRefresh,refr
  const Metric=({icon,value,label,tint}:any)=><View style={[s.metricCard,{backgroundColor:tint}]}><Text style={s.metricIcon}>{icon}</Text><Text style={s.metricValue}>{value ?? '—'}</Text><Text style={s.metricLabel}>{label}</Text></View>;
  return <ScrollView contentContainerStyle={s.dashboardPage} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.green}/>}>
   <View style={s.dashTop}><View style={{flex:1}}><Text style={s.eyebrow}>SUPER ADMINISTRATION</Text><Text style={s.dashTitle}>Welcome, {profileName?.split(' ')[0] || 'Admin'}</Text><Text style={s.muted}>JOSDOR platform control centre</Text></View><View style={s.avatar}><Text style={s.avatarText}>J</Text></View></View>
-  <View style={s.dashboardHero}><Text style={s.heroEyebrow}>PLATFORM OVERVIEW</Text><Text style={[s.heroValue,{fontSize:29}]}>{stats?.farms ?? '—'}<Text style={s.heroUnit}> farms</Text></Text><Text style={s.heroSub}>Your registered farm workspaces</Text><View style={s.heroDivider}/><View style={s.heroFooter}><View><Text style={s.heroFootLabel}>USER ACCOUNTS</Text><Text style={s.heroFootValue}>{stats?.profiles ?? '—'}</Text></View><View><Text style={s.heroFootLabel}>EMPLOYEES</Text><Text style={s.heroFootValue}>{stats?.employees ?? '—'}</Text></View><View><Text style={s.heroFootLabel}>SYNC QUEUE</Text><Text style={s.heroFootValue}>{pending} pending</Text></View></View></View>
+  <View style={s.dashboardHero}>
+   <View style={s.farmHeroArt}><View style={s.farmSun}/><View style={s.farmHillOne}/><View style={s.farmHillTwo}/><Text style={s.farmCow}>🌱</Text><Text style={s.farmHeroBrand}>JOSDOR · FARM NETWORK</Text></View>
+   <Text style={s.heroEyebrow}>PLATFORM OVERVIEW</Text><Text style={[s.heroValue,{fontSize:34}]}>{stats?.farms ?? '—'}<Text style={s.heroUnit}> farms</Text></Text><Text style={s.heroSub}>Registered farm workspaces across the platform</Text>
+   <View style={s.heroDivider}/><View style={s.heroFooter}><View><Text style={s.heroFootLabel}>USER ACCOUNTS</Text><Text style={s.heroFootValue}>{stats?.profiles ?? '—'}</Text></View><View><Text style={s.heroFootLabel}>EMPLOYEES</Text><Text style={s.heroFootValue}>{stats?.employees ?? '—'}</Text></View><View><Text style={s.heroFootLabel}>SYNC QUEUE</Text><Text style={s.heroFootValue}>{pending} pending</Text></View></View>
+  </View>
   <View style={s.sectionHeading}><Text style={s.sectionTitle}>Platform statistics</Text><Text style={s.sectionHint}>Live database totals</Text></View>
   <View style={s.metricGrid}>
-   <Metric icon="🏡" value={stats?.farms} label="Farm workspaces" tint="#E8F6EF"/>
-   <Metric icon="🐄" value={stats?.animals} label="Registered animals" tint="#EAF0FF"/>
+   <Metric icon="🏡" value={stats?.farms} label="Farm workspaces" tint="#E7F8EE"/>
+   <Metric icon="🐄" value={stats?.animals} label="Registered animals" tint="#E7F0FF"/>
    <Metric icon="🥛" value={stats?.milkRecords} label="Milk records" tint="#E5F5F7"/>
-   <Metric icon="🧾" value={stats?.sales} label="Sales records" tint="#F1ECFB"/>
-   <Metric icon="💸" value={stats?.expenses} label="Expense records" tint="#FFF3DF"/>
-   <Metric icon="☑" value={stats?.tasks} label="Farm tasks" tint="#FFF0F0"/>
-   <Metric icon="♙" value={stats?.profiles} label="User profiles" tint="#E8F6EF"/>
-   <Metric icon="🚚" value={stats?.vendors} label="Milk vendors" tint="#EAF0FF"/>
+   <Metric icon="🧾" value={stats?.sales} label="Sales records" tint="#F0EAFE"/>
+   <Metric icon="💸" value={stats?.expenses} label="Expense records" tint="#FFF2DF"/>
+   <Metric icon="☑️" value={stats?.tasks} label="Farm tasks" tint="#FFE9E6"/>
+   <Metric icon="👥" value={stats?.profiles} label="User profiles" tint="#FCE8F2"/>
+   <Metric icon="🚚" value={stats?.vendors} label="Milk vendors" tint="#E2F0F5"/>
   </View>
-  <View style={s.sectionHeading}><Text style={s.sectionTitle}>Administration</Text><Text style={s.sectionHint}>Manage the platform</Text></View>
-  <TouchableOpacity style={s.moduleRow} onPress={()=>onNavigate('More')}><View style={s.moduleIcon}><Text style={{fontSize:20}}>♙</Text></View><View style={{flex:1}}><Text style={s.listTitle}>Create & manage accounts</Text><Text style={s.listSub}>Invite employees, farm users and vendors</Text></View><Text style={s.chevron}>›</Text></TouchableOpacity>
-  <TouchableOpacity style={s.moduleRow} onPress={()=>onNavigate('More')}><View style={s.moduleIcon}><Text style={{fontSize:20}}>🏡</Text></View><View style={{flex:1}}><Text style={s.listTitle}>Farm workspaces</Text><Text style={s.listSub}>Current registered farms: {stats?.farms ?? '—'}</Text></View><Text style={s.chevron}>›</Text></TouchableOpacity>
+  <View style={s.sectionHeading}><Text style={s.sectionTitle}>Platform administration</Text><Text style={s.sectionHint}>Manage your network</Text></View>
+  <View style={s.quickGrid}>
+   <TouchableOpacity style={[s.quickTile,{backgroundColor:'#16865B'}]} onPress={()=>onNavigate('More')}><Text style={s.quickTileIcon}>👥</Text><Text style={s.quickTileText}>Manage accounts</Text></TouchableOpacity>
+   <TouchableOpacity style={[s.quickTile,{backgroundColor:'#2677B8'}]} onPress={()=>onNavigate('More')}><Text style={s.quickTileIcon}>🏡</Text><Text style={s.quickTileText}>Farm workspaces</Text></TouchableOpacity>
+  </View>
   {!data&&<Text style={s.muted}>Platform statistics could not be loaded. Pull down to retry.</Text>}
  </ScrollView>;
 }
