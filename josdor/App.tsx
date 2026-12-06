@@ -360,33 +360,47 @@ function Dashboard({ farmName, profileName, isSuperAdmin, globalStats, farmId, a
   }
   const money = (value:number) => 'KES ' + Number(value || 0).toLocaleString('en-KE', { maximumFractionDigits: 0 });
   const today = new Date().toLocaleDateString('en-KE', { timeZone: 'Africa/Nairobi', weekday: 'long', day: 'numeric', month: 'long' });
-  return <ScrollView contentContainerStyle={s.dashboardPage} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.green} />}>
-    <View style={s.dashTop}><View style={{flex:1}}><Text style={s.eyebrow}>FARM OVERVIEW</Text><Text style={s.dashTitle}>{farmName}</Text><Text style={s.muted}>{today}</Text></View><View style={s.avatar}><Text style={s.avatarText}>J</Text></View></View>
-    {!farmId ? <View style={s.emptyCard}><Text style={{fontSize:42}}>🌱</Text><Text style={s.cardTitle}>Your farm starts here</Text><Text style={s.mutedCenter}>Create your farm workspace to register animals, record milk and manage daily activities.</Text><PrimaryButton title="Set up my farm" onPress={() => setSetup(true)} /></View> : <>
+  const go = (tab:Tab) => onNavigate(tab);
+  const modules = [
+    {icon:'🐄',label:'Livestock',tab:'Livestock',tint:'#DDF8EA',color:'#07865A'},
+    {icon:'🥛',label:'Milk & Production',tab:'Milk',tint:'#E3F2FF',color:'#1765B8'},
+    {icon:'🛒',label:'Sales & Customers',tab:'More',tint:'#FFF0DF',color:'#D97706'},
+    {icon:'💼',label:'Expenses',tab:'More',tint:'#FFE9E6',color:'#D64A38'},
+    {icon:'📦',label:'Inventory',tab:'More',tint:'#F0E9FF',color:'#7042C6'},
+    {icon:'📊',label:'Reports',tab:'More',tint:'#E8E9FF',color:'#5149C8'},
+    {icon:'☑️',label:'Tasks',tab:'Tasks',tint:'#FFF4D9',color:'#B77908'},
+    {icon:'👥',label:'Users & Roles',tab:'More',tint:'#FCE8F2',color:'#B83280'},
+    {icon:'⚙️',label:'Settings',tab:'More',tint:'#E2F0F5',color:'#25677C'}
+  ];
+  return <ScrollView contentContainerStyle={s.dashboardPage} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.green}/>}>
+    <View style={s.dashTop}><View style={{flex:1}}><Text style={s.eyebrow}>FARM OVERVIEW</Text><Text style={s.dashTitle}>{farmName}</Text><Text style={s.muted}>{today}</Text></View><View style={s.avatar}><Text style={s.avatarText}>{(profileName||'J').trim().charAt(0).toUpperCase()}</Text></View></View>
+    {!farmId ? <View style={s.emptyCard}><Text style={{fontSize:42}}>🌱</Text><Text style={s.cardTitle}>Your farm starts here</Text><Text style={s.mutedCenter}>Create your farm workspace to register animals, record milk and manage daily activities.</Text><PrimaryButton title="Set up my farm" onPress={() => setSetup(true)}/></View> : <>
       <View style={s.dashboardHero}>
-        <View style={s.heroTopLine}><View><Text style={s.heroEyebrow}>TODAY'S MILK PRODUCTION</Text><Text style={s.heroValue}>{milkToday.toLocaleString('en-KE',{maximumFractionDigits:1})}<Text style={s.heroUnit}> L</Text></Text><Text style={s.heroSub}>Fresh production recorded today</Text></View><View style={s.heroBadge}><Text style={s.heroBadgeIcon}>🥛</Text></View></View>
-        <View style={s.heroDivider}/><View style={s.heroFooter}><View><Text style={s.heroFootLabel}>LAST 7 DAYS</Text><Text style={s.heroFootValue}>{Number(stats?.milkWeek||0).toLocaleString('en-KE',{maximumFractionDigits:1})} L</Text></View><View><Text style={s.heroFootLabel}>HERD STATUS</Text><Text style={s.heroFootValue}>{stats?.active ?? 0} active animals</Text></View><View><Text style={s.heroFootLabel}>SYNC QUEUE</Text><Text style={s.heroFootValue}>{pending} pending</Text></View></View>
+        <View style={s.farmHeroArt}><View style={s.farmSun}/><View style={s.farmHillOne}/><View style={s.farmHillTwo}/><Text style={s.farmCow}>🐄</Text><Text style={s.farmHeroBrand}>JOSDOR FARM</Text></View>
+        <View style={s.heroTopLine}><View style={{flex:1}}><Text style={s.heroEyebrow}>TODAY'S MILK PRODUCTION</Text><Text style={s.heroValue}>{milkToday.toLocaleString('en-KE',{maximumFractionDigits:1})}<Text style={s.heroUnit}> L</Text></Text><Text style={s.heroSub}>Fresh production recorded today</Text></View><View style={s.heroBadge}><Text style={s.heroBadgeIcon}>🥛</Text></View></View>
+        <View style={s.heroDivider}/><View style={s.heroFooter}><View><Text style={s.heroFootLabel}>LAST 7 DAYS</Text><Text style={s.heroFootValue}>{Number(stats?.milkWeek||0).toLocaleString('en-KE',{maximumFractionDigits:1})} L</Text></View><View><Text style={s.heroFootLabel}>HERD STATUS</Text><Text style={s.heroFootValue}>{stats?.active ?? 0} active</Text></View><View><Text style={s.heroFootLabel}>SYNC QUEUE</Text><Text style={s.heroFootValue}>{pending} pending</Text></View></View>
       </View>
       <View style={s.sectionHeading}><Text style={s.sectionTitle}>Farm at a glance</Text><Text style={s.sectionHint}>Live performance</Text></View>
       <View style={s.metricGrid}>
-        <View style={[s.metricCard,{backgroundColor:'#E8F6EF'}]}><Text style={s.metricIcon}>🐄</Text><Text style={s.metricValue}>{animals.length}</Text><Text style={s.metricLabel}>Total livestock</Text><Text style={s.metricHint}>{stats?.active??0} active</Text></View>
-        <View style={[s.metricCard,{backgroundColor:'#EAF0FF'}]}><Text style={s.metricIcon}>🧾</Text><Text style={s.metricValue}>{money(stats?.salesMonth)}</Text><Text style={s.metricLabel}>Sales this month</Text><Text style={s.metricHint}>Recorded invoices</Text></View>
-        <View style={[s.metricCard,{backgroundColor:'#FFF3DF'}]}><Text style={s.metricIcon}>💸</Text><Text style={s.metricValue}>{money(stats?.expensesMonth)}</Text><Text style={s.metricLabel}>Expenses this month</Text><Text style={s.metricHint}>Operating costs</Text></View>
-        <View style={[s.metricCard,{backgroundColor:'#F1ECFB'}]}><Text style={s.metricIcon}>📥</Text><Text style={s.metricValue}>{money(stats?.outstanding)}</Text><Text style={s.metricLabel}>Outstanding sales</Text><Text style={s.metricHint}>Customer balances</Text></View>
-        <View style={[s.metricCard,{backgroundColor:'#E5F5F7'}]}><Text style={s.metricIcon}>🩺</Text><Text style={s.metricValue}>{stats?.health??0}</Text><Text style={s.metricLabel}>Health records</Text><Text style={s.metricHint}>Treatments & events</Text></View>
-        <View style={[s.metricCard,{backgroundColor:'#FFF0F0'}]}><Text style={s.metricIcon}>📦</Text><Text style={s.metricValue}>{stats?.lowStock??0}</Text><Text style={s.metricLabel}>Low-stock items</Text><Text style={s.metricHint}>Need attention</Text></View>
+        <View style={[s.metricCard,{backgroundColor:'#E7F8EE'}]}><Text style={s.metricIcon}>🐄</Text><Text style={s.metricValue}>{animals.length}</Text><Text style={s.metricLabel}>Total livestock</Text><Text style={s.metricHint}>{stats?.active??0} active</Text></View>
+        <View style={[s.metricCard,{backgroundColor:'#E7F0FF'}]}><Text style={s.metricIcon}>🧾</Text><Text style={s.metricValue}>{money(stats?.salesMonth)}</Text><Text style={s.metricLabel}>Sales this month</Text><Text style={s.metricHint}>Recorded invoices</Text></View>
+        <View style={[s.metricCard,{backgroundColor:'#FFF2DF'}]}><Text style={s.metricIcon}>💸</Text><Text style={s.metricValue}>{money(stats?.expensesMonth)}</Text><Text style={s.metricLabel}>Expenses this month</Text><Text style={s.metricHint}>Operating costs</Text></View>
+        <View style={[s.metricCard,{backgroundColor:'#F0EAFE'}]}><Text style={s.metricIcon}>📥</Text><Text style={s.metricValue}>{money(stats?.outstanding)}</Text><Text style={s.metricLabel}>Outstanding sales</Text><Text style={s.metricHint}>Customer balances</Text></View>
       </View>
       <View style={s.sectionHeading}><Text style={s.sectionTitle}>Quick actions</Text><Text style={s.sectionHint}>Get things done</Text></View>
-      <View style={s.quickRow}><Quick icon="＋" label="Add animal" onPress={() => onNavigate('Livestock')} /><Quick icon="🥛" label="Record milk" onPress={() => onNavigate('Milk')} /><Quick icon="☷" label="Farm tasks" onPress={() => onNavigate('Tasks')} /></View>
-      <View style={s.taskPreview}><View style={s.sectionHeading}><Text style={s.sectionTitle}>Today's priorities</Text><TouchableOpacity onPress={()=>onNavigate('Tasks')}><Text style={s.link}>View all</Text></TouchableOpacity></View>
-        {tasks?.length ? tasks.slice(0,3).map((task:any)=><View key={task.id} style={s.taskLine}><View style={s.taskDot}/><Text style={s.taskText}>{task.title}</Text><Text style={s.taskStatus}>OPEN</Text></View>) : <Text style={s.muted}>No pending tasks. Your farm is up to date.</Text>}
+      <View style={s.quickGrid}>
+        <TouchableOpacity style={[s.quickTile,{backgroundColor:'#18B66A'}]} onPress={()=>go('Livestock')}><Text style={s.quickTileIcon}>🐄</Text><Text style={s.quickTileText}>Add Livestock</Text></TouchableOpacity>
+        <TouchableOpacity style={[s.quickTile,{backgroundColor:'#1688D4'}]} onPress={()=>go('Milk')}><Text style={s.quickTileIcon}>🥛</Text><Text style={s.quickTileText}>Record Milk</Text></TouchableOpacity>
+        <TouchableOpacity style={[s.quickTile,{backgroundColor:'#7656D9'}]} onPress={()=>go('More')}><Text style={s.quickTileIcon}>🛒</Text><Text style={s.quickTileText}>New Sale</Text></TouchableOpacity>
+        <TouchableOpacity style={[s.quickTile,{backgroundColor:'#E58B32'}]} onPress={()=>go('More')}><Text style={s.quickTileIcon}>🧾</Text><Text style={s.quickTileText}>Add Expense</Text></TouchableOpacity>
       </View>
-      <View style={s.secureNote}><Text style={{fontSize:20,color:C.green}}>✓</Text><View style={{flex:1}}><Text style={s.secureTitle}>Your farm workspace is secured</Text><Text style={s.secureCopy}>Farm records are protected by farm-level access policies.</Text></View></View>
+      <View style={s.sectionHeading}><Text style={s.sectionTitle}>Farm modules</Text><Text style={s.sectionHint}>Everything in one place</Text></View>
+      <View style={s.moduleGrid}>{modules.map((m,i)=><TouchableOpacity key={m.label} style={[s.dashboardModule,{backgroundColor:m.tint}]} onPress={()=>go(m.tab as Tab)}><Text style={[s.dashboardModuleIcon,{color:m.color}]}>{m.icon}</Text><Text style={s.dashboardModuleText}>{m.label}</Text></TouchableOpacity>)}</View>
+      <View style={s.taskPreview}><View style={s.sectionHeading}><Text style={s.sectionTitle}>Today's priorities</Text><TouchableOpacity onPress={()=>go('Tasks')}><Text style={s.link}>View all</Text></TouchableOpacity></View>{tasks?.length?tasks.slice(0,3).map((task:any)=><View key={task.id} style={s.taskLine}><View style={s.taskDot}/><Text style={s.taskText}>{task.title}</Text><Text style={s.taskStatus}>OPEN</Text></View>):<Text style={s.muted}>No pending tasks. Your farm is up to date.</Text>}</View>
     </>}
-    <Modal visible={setup} transparent animationType="slide" onRequestClose={() => setSetup(false)}><View style={s.overlay}><KeyboardAvoidingView style={s.sheet} behavior={Platform.OS === "ios" ? "padding" : "height"}><ScrollView style={s.sheetScroll} contentContainerStyle={s.sheetContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator><Text style={s.sheetTitle}>Set up your farm</Text><Field label="FARM NAME" value={name} onChangeText={setName} placeholder="e.g. Josdor Dairy Farm" /><Field label="LOCATION (OPTIONAL)" value={location} onChangeText={setLocation} placeholder="Town, county" /><PrimaryButton title="Create farm workspace" onPress={createFarm} /><TouchableOpacity onPress={() => setSetup(false)} style={s.cancel}><Text style={s.muted}>Cancel</Text></TouchableOpacity></ScrollView></KeyboardAvoidingView></View></Modal>
+    <Modal visible={setup} transparent animationType="slide" onRequestClose={()=>setSetup(false)}><View style={s.overlay}><KeyboardAvoidingView style={s.sheet} behavior={Platform.OS==="ios"?"padding":"height"}><ScrollView style={s.sheetScroll} contentContainerStyle={s.sheetContent} keyboardShouldPersistTaps="handled"><Text style={s.sheetTitle}>Set up your farm</Text><Field label="FARM NAME" value={name} onChangeText={setName} placeholder="e.g. Josdor Dairy Farm"/><Field label="LOCATION (OPTIONAL)" value={location} onChangeText={setLocation} placeholder="Town, county"/><PrimaryButton title="Create farm workspace" onPress={createFarm}/><TouchableOpacity onPress={()=>setSetup(false)} style={s.cancel}><Text style={s.muted}>Cancel</Text></TouchableOpacity></ScrollView></KeyboardAvoidingView></View></Modal>
   </ScrollView>;
 }
-
 
 function SuperAdminDashboard({profileName,data,pending,onNavigate,onRefresh,refreshing}:any) {
  const stats=data?.stats;
