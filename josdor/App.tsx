@@ -107,7 +107,7 @@ export default function App() {
         if (!response.ok) return;
         const release = await response.json();
         const latest = String(release.tag_name || '').replace(/^v/i, '');
-        const current = '1.1.0';
+        const current = '1.1.1';
         const parts = (value: string) => value.split('.').map((part: string) => Number.parseInt(part, 10) || 0);
         const a = parts(latest), b = parts(current);
         const newer = latest && (a[0] > b[0] || (a[0] === b[0] && (a[1] > b[1] || (a[1] === b[1] && a[2] > b[2]))));
