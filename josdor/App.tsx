@@ -132,7 +132,7 @@ export default function App() {
         const release = Array.isArray(releases) ? releases.find((item: any) => /^josdor-farm-v\d+\.\d+\.\d+$/i.test(String(item.tag_name || '')) && !item.draft && !item.prerelease) : null;
         if (!release) return;
         const latest = String(release.tag_name || '').replace(/^josdor-farm-v/i, '');
-        const current = '1.2.4';
+        const current = '1.2.5';
         const parts = (value: string) => value.split('.').map((part: string) => Number.parseInt(part, 10) || 0);
         const a = parts(latest), b = parts(current);
         const newer = latest && (a[0] > b[0] || (a[0] === b[0] && (a[1] > b[1] || (a[1] === b[1] && a[2] > b[2]))));
