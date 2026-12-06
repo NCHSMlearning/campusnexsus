@@ -13,6 +13,7 @@ import * as Notifications from 'expo-notifications';
 Notifications.setNotificationHandler({ handleNotification: async () => ({ shouldPlaySound: true, shouldSetBadge: false, shouldShowBanner: true, shouldShowList: true }) });
 import NetInfo from '@react-native-community/netinfo';
 import { createClient, Session } from '@supabase/supabase-js';
+import { SvgUri } from 'react-native-svg';
 
 const C = {
   forest: '#143B2A', forest2: '#1E563B', green: '#2E8B57', mint: '#E7F3EA',
@@ -186,7 +187,7 @@ export default function App() {
 }
 
 function Splash() {
-  return <View style={s.splash}><View style={s.logo}><Text style={s.logoLetter}>J</Text></View><Text style={s.brand}>JOSDOR</Text><Text style={s.brandSub}>FARM MANAGEMENT</Text><ActivityIndicator color="#CFE6D4" style={{ marginTop: 24 }} /></View>;
+  return <View style={s.splash}><SvgUri uri="https://raw.githubusercontent.com/NCHSMlearning/campusnexsus/feature/josdor-native-app/josdor/assets/josdor-logo.svg" width={230} height={230} /><Text style={s.brand}>JOSDOR</Text><Text style={s.brandSub}>FARM MANAGEMENT</Text><ActivityIndicator color="#CFE6D4" style={{ marginTop: 24 }} /></View>;
 }
 
 function AuthScreen() {
@@ -207,7 +208,7 @@ function AuthScreen() {
   return <SafeAreaView style={s.authPage}>
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={s.authContent} keyboardShouldPersistTaps="handled">
-        <View style={s.authBrand}><View style={s.logo}><Text style={s.logoLetter}>J</Text></View><Text style={s.brand}>JOSDOR</Text><Text style={s.brandSub}>FARM MANAGEMENT</Text><Text style={s.tagline}>Your farm. Every detail. In control.</Text></View>
+        <View style={s.authBrand}><SvgUri uri="https://raw.githubusercontent.com/NCHSMlearning/campusnexsus/feature/josdor-native-app/josdor/assets/josdor-logo.svg" width={220} height={220} /><Text style={s.tagline}>Your farm. Every detail. In control.</Text></View>
         <View style={s.panel}>
           <Text style={s.panelTitle}>{register ? 'Create your account' : 'Welcome back'}</Text>
           <Text style={s.muted}>Secure access to your farm operations.</Text>
