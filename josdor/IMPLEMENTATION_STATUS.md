@@ -24,7 +24,7 @@ The shared database already contains dedicated JOSDOR tables for farms, farm mem
 
 1. Complete animal profile editing, lifecycle history, parentage validation, movement, transfer, sale and mortality workflows.
 2. Add branch selection and branch-scoped reporting across every module.
-3. Add stock movement workflows that update inventory balances atomically; current inventory screen creates and lists stock items.
+3. Add automated scheduled delivery for reminders and notifications; reminder records can be created in-app, but push delivery is not yet deployed.
 4. Add customer-linked invoice/payment allocation, statements and ageing reports.
 5. Implement M-PESA Daraja STK Push, callback validation and reconciliation in Supabase Edge Functions. Requires the farm owner's Safaricom Daraja credentials, callback URL/domain and production shortcode/passkey; secrets must remain server-side.
 6. Add push notification token registration, scheduled reminders and notification preferences. Requires Expo push configuration and deployment of scheduled server functions.
