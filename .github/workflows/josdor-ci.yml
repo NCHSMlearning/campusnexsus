@@ -29,6 +29,15 @@ jobs:
           distribution: temurin
           java-version: '17'
       - run: npx expo prebuild --platform android --non-interactive
+      - name: Restrict Android release to ARM64
+        shell: bash
+        run: |
+          set -euo pipefail
+          PROPS="android/gradle.properties"
+          grep -q '^reactNativeArchitectures=' "$PROPS" \\
+            && sed -i 's/^reactNativeArchitectures=.*/reactNativeArchitectures=arm64-v8a/' "$PROPS" \\
+            || echo 'reactNativeArchitectures=arm64-v8a' >> "$PROPS"
+          echo "Release ABI: $(grep '^reactNativeArchitectures=' "$PROPS")"
       - name: Enable optimized Android release shrinking
         shell: bash
         run: |
