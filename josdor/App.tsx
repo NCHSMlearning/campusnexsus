@@ -398,6 +398,8 @@ function Dashboard({ farmName, profileName, isSuperAdmin, globalStats, farmId, a
         <View style={[s.metricCard,{backgroundColor:'#E7F0FF'}]}><Text style={s.metricIcon}>🧾</Text><Text style={s.metricValue}>{money(stats?.salesMonth)}</Text><Text style={s.metricLabel}>Sales this month</Text><Text style={s.metricHint}>Recorded invoices</Text></View>
         <View style={[s.metricCard,{backgroundColor:'#FFF2DF'}]}><Text style={s.metricIcon}>💸</Text><Text style={s.metricValue}>{money(stats?.expensesMonth)}</Text><Text style={s.metricLabel}>Expenses this month</Text><Text style={s.metricHint}>Operating costs</Text></View>
         <View style={[s.metricCard,{backgroundColor:'#F0EAFE'}]}><Text style={s.metricIcon}>📥</Text><Text style={s.metricValue}>{money(stats?.outstanding)}</Text><Text style={s.metricLabel}>Outstanding sales</Text><Text style={s.metricHint}>Customer balances</Text></View>
+        <View style={[s.metricCard,{backgroundColor:'#E4F5F4'}]}><Text style={s.metricIcon}>🩺</Text><Text style={s.metricValue}>{stats?.health??0}</Text><Text style={s.metricLabel}>Health records</Text><Text style={s.metricHint}>Treatments & vaccinations</Text></View>
+        <View style={[s.metricCard,{backgroundColor:'#FFF0F0'}]}><Text style={s.metricIcon}>📦</Text><Text style={s.metricValue}>{stats?.lowStock??0}</Text><Text style={s.metricLabel}>Low-stock alerts</Text><Text style={s.metricHint}>Items needing reorder</Text></View>
       </View>
       <View style={s.sectionHeading}><Text style={s.sectionTitle}>Quick actions</Text><Text style={s.sectionHint}>Get things done</Text></View>
       <View style={s.quickGrid}>
@@ -698,7 +700,7 @@ function MoreScreen({ email, farmId, animals, isSuperAdmin, onSignOut }: any) {
  <TouchableOpacity style={s.moduleRow} onPress={()=>setShowReports(true)}><View style={s.moduleIcon}><Text style={{fontSize:20}}>📊</Text></View><View style={{flex:1}}><Text style={s.listTitle}>Reports & analytics</Text><Text style={s.listSub}>Production, herd, health and financial performance</Text></View><Text style={s.chevron}>›</Text></TouchableOpacity>
  <TouchableOpacity style={s.moduleRow} onPress={()=>setShowDocuments(true)}><View style={s.moduleIcon}><Text style={{fontSize:20}}>📎</Text></View><View style={{flex:1}}><Text style={s.listTitle}>Documents & photos</Text><Text style={s.listSub}>Animal photos, prescriptions, receipts and PDFs</Text></View><Text style={s.chevron}>›</Text></TouchableOpacity>
  <TouchableOpacity style={s.moduleRow} onPress={()=>setShowAudit(true)}><View style={s.moduleIcon}><Text style={{fontSize:20}}>⌁</Text></View><View style={{flex:1}}><Text style={s.listTitle}>Audit trail</Text><Text style={s.listSub}>Who changed farm records and when</Text></View><Text style={s.chevron}>›</Text></TouchableOpacity>
- <Text style={s.version}>JOSDOR FARM · VERSION 1.2.5</Text><TouchableOpacity style={s.signOut} onPress={onSignOut}><Text style={{color:C.red,fontWeight:'900'}}>Sign out</Text></TouchableOpacity></ScrollView>;
+ <Text style={s.version}>JOSDOR FARM · VERSION 1.2.6</Text><TouchableOpacity style={s.signOut} onPress={onSignOut}><Text style={{color:C.red,fontWeight:'900'}}>Sign out</Text></TouchableOpacity></ScrollView>;
 }
 
 function parseDateInput(value:string) {
