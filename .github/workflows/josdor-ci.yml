@@ -11,6 +11,11 @@ on:
     paths:
       - 'josdor/**'
       - '.github/workflows/josdor-ci.yml'
+
+# Serialize every JOSDOR run. Keep all queued commits; never cancel an active build.
+concurrency:
+  group: josdor-android-release-${{ github.ref }}
+  queue: max
 jobs:
   validate:
     runs-on: ubuntu-latest
