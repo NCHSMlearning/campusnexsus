@@ -17,9 +17,10 @@ import { createClient, Session } from '@supabase/supabase-js';
 import { SvgUri } from 'react-native-svg';
 
 const C = {
-  forest: '#12372B', forest2: '#1B5942', green: '#16845B', mint: '#E4F4EC',
-  cream: '#F6F8F5', white: '#FFFFFF', ink: '#182820', muted: '#68776F',
-  line: '#DFE8E1', amber: '#C9872C', red: '#C64B4B', accent: '#B9E4CF'
+  forest: '#102B25', forest2: '#17483B', green: '#15966B', mint: '#E4F7EF',
+  cream: '#F4F7F5', white: '#FFFFFF', ink: '#142B25', muted: '#71817A',
+  line: '#E3ECE7', amber: '#D69A38', red: '#D45B63', accent: '#B8EAD4',
+  teal: '#1C9D9A', blue: '#5479D8', lavender: '#8A72C7', softBlue: '#EAF0FF', softAmber: '#FFF4DF'
 };
 
 const secureStorage = {
@@ -93,6 +94,7 @@ export default function App() {
   const [animals, setAnimals] = useState<Animal[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [milkToday, setMilkToday] = useState(0);
+  const [dashboardStats, setDashboardStats] = useState<any>({ milkWeek: 0, expensesMonth: 0, salesMonth: 0, outstanding: 0, health: 0, lowStock: 0, active: 0 });
   const [pending, setPending] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const [appUpdate, setAppUpdate] = useState<{version:string; url:string; notes:string} | null>(null);
@@ -153,11 +155,17 @@ export default function App() {
       setPending(await pendingCount()); return;
     }
     setFarmId(member.farm_id);
-    const [farm, herd, milk, taskRows] = await Promise.all([
+    const monthKey = farmDate().slice(0, 7);
+    const weekStart = new Date(Date.now() - 6 * 86400000).toISOString().slice(0, 10);
+    const [farm, herd, milk, taskRows, expenses, sales, health, stock] = await Promise.all([
       supabase.from('josdor_farms').select('name').eq('id', member.farm_id).maybeSingle(),
       supabase.from('josdor_animals').select('id,tag_number,name,breed,sex,status').eq('farm_id', member.farm_id).order('tag_number'),
       supabase.from('josdor_milk_records').select('quantity_litres').eq('farm_id', member.farm_id).eq('recorded_on', farmDate()),
-      supabase.from('josdor_tasks').select('id,title,description,status,due_at').eq('farm_id', member.farm_id).neq('status', 'completed').order('created_at', { ascending: false })
+      supabase.from('josdor_tasks').select('id,title,description,status,due_at').eq('farm_id', member.farm_id).neq('status', 'completed').order('created_at', { ascending: false }),
+      supabase.from('josdor_expenses').select('amount,expense_date').eq('farm_id', member.farm_id).gte('expense_date', monthKey + '-01'),
+      supabase.from('josdor_sales').select('total_amount,amount_paid,sale_date').eq('farm_id', member.farm_id).gte('sale_date', monthKey + '-01'),
+      supabase.from('josdor_health_records').select('id').eq('farm_id', member.farm_id),
+      supabase.from('josdor_inventory_items').select('quantity_on_hand,reorder_level').eq('farm_id', member.farm_id)
     ]);
     if (farm.data?.name) setFarmName(farm.data.name);
     if (herd.error) console.warn(herd.error.message);
@@ -165,6 +173,7 @@ export default function App() {
     setAnimals(herd.data ?? []);
     setMilkToday((milk.data ?? []).reduce((sum, row) => sum + Number(row.quantity_litres || 0), 0));
     setTasks(taskRows.data ?? []);
+    setDashboardStats({ milkWeek: (milk.data ?? []).reduce((n, r) => n + Number(r.quantity_litres || 0), 0), expensesMonth: (expenses.data ?? []).reduce((n, r) => n + Number(r.amount || 0), 0), salesMonth: (sales.data ?? []).reduce((n, r) => n + Number(r.total_amount || 0), 0), outstanding: (sales.data ?? []).reduce((n, r) => n + Math.max(0, Number(r.total_amount || 0) - Number(r.amount_paid || 0)), 0), health: health.data?.length ?? 0, lowStock: (stock.data ?? []).filter(r => Number(r.quantity_on_hand || 0) <= Number(r.reorder_level || 0)).length, active: (herd.data ?? []).filter(a => a.status === 'active').length });
     setPending(await pendingCount());
   }, [session]);
 
@@ -201,7 +210,7 @@ export default function App() {
     <SafeAreaProvider>
       <StatusBar barStyle="dark-content" backgroundColor={C.cream} />
       <SafeAreaView style={s.safe} edges={['top', 'left', 'right', 'bottom']}>
-        {tab === 'Overview' && <Dashboard farmName={farmName} farmId={farmId} animals={animals} milkToday={milkToday} pending={pending} onSetup={loadFarm} onNavigate={setTab} onRefresh={refresh} refreshing={refreshing} />}
+        {tab === 'Overview' && <Dashboard farmName={farmName} farmId={farmId} animals={animals} milkToday={milkToday} stats={dashboardStats} tasks={tasks} pending={pending} onSetup={loadFarm} onNavigate={setTab} onRefresh={refresh} refreshing={refreshing} />}
         {tab === 'Livestock' && <Livestock farmId={farmId} animals={animals} reload={loadFarm} />}
         {tab === 'Milk' && <MilkScreen farmId={farmId} animals={animals} milkToday={milkToday} pending={pending} reload={loadFarm} />}
         {tab === 'Tasks' && <TasksScreen farmId={farmId} tasks={tasks} reload={loadFarm} />}
@@ -273,7 +282,7 @@ function AuthScreen() {
   </SafeAreaView>;
 }
 
-function Dashboard({ farmName, farmId, animals, milkToday, pending, onSetup, onNavigate, onRefresh, refreshing }: any) {
+function Dashboard({ farmName, farmId, animals, milkToday, stats, tasks, pending, onSetup, onNavigate, onRefresh, refreshing }: any) {
   const [setup, setSetup] = useState(false);
   const [name, setName] = useState('');
   const [location, setLocation] = useState('');
@@ -283,13 +292,30 @@ function Dashboard({ farmName, farmId, animals, milkToday, pending, onSetup, onN
     if (error) return Alert.alert('Could not create farm', error.message);
     setSetup(false); setName(''); onSetup();
   }
-  return <ScrollView contentContainerStyle={s.page} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.green} />}>
-    <View style={s.header}><View><Text style={s.eyebrow}>GOOD DAY</Text><Text style={s.pageTitle}>{farmName}</Text><Text style={s.muted}>{new Date().toLocaleDateString('en-KE', { timeZone: 'Africa/Nairobi', weekday: 'long', day: 'numeric', month: 'long' })}</Text></View><View style={s.avatar}><Text style={s.avatarText}>J</Text></View></View>
-    {!farmId ? <View style={s.emptyCard}><Text style={{ fontSize: 42 }}>🌱</Text><Text style={s.cardTitle}>Your farm starts here</Text><Text style={s.mutedCenter}>Create your farm workspace to register animals, record milk and manage daily activities.</Text><PrimaryButton title="Set up my farm" onPress={() => setSetup(true)} /></View> : <>
-      <View style={s.hero}><Text style={s.heroEyebrow}>TODAY AT A GLANCE</Text><Text style={s.heroValue}>{milkToday.toLocaleString('en-KE', { maximumFractionDigits: 1 })} <Text style={s.heroUnit}>litres</Text></Text><Text style={s.heroSub}>Milk recorded today</Text><View style={s.heroFooter}><Text style={s.heroFoot}>Daily production overview</Text><Text style={s.heroFoot}>● Live records</Text></View></View>
-      <View style={s.statRow}><Stat label="Active animals" value={String(animals.filter((a: Animal) => a.status === 'active').length)} icon="🐄" hint="Herd register" /><Stat label="Pending offline" value={String(pending)} icon="⇧" hint="Awaiting sync" /></View>
-      <Text style={s.sectionTitle}>Quick actions</Text><View style={s.quickRow}><Quick icon="＋" label="Add animal" onPress={() => onNavigate('Livestock')} /><Quick icon="🥛" label="Record milk" onPress={() => onNavigate('Milk')} /><Quick icon="☷" label="Farm tasks" onPress={() => onNavigate('Tasks')} /></View>
-      <View style={s.secureNote}><Text style={{ fontSize: 20, color: C.green }}>✓</Text><View style={{ flex: 1 }}><Text style={s.secureTitle}>Farm workspace secured</Text><Text style={s.secureCopy}>Records are protected by farm-level access policies.</Text></View></View>
+  const money = (value:number) => 'KES ' + Number(value || 0).toLocaleString('en-KE', { maximumFractionDigits: 0 });
+  const today = new Date().toLocaleDateString('en-KE', { timeZone: 'Africa/Nairobi', weekday: 'long', day: 'numeric', month: 'long' });
+  return <ScrollView contentContainerStyle={s.dashboardPage} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.green} />}>
+    <View style={s.dashTop}><View style={{flex:1}}><Text style={s.eyebrow}>FARM OVERVIEW</Text><Text style={s.dashTitle}>{farmName}</Text><Text style={s.muted}>{today}</Text></View><View style={s.avatar}><Text style={s.avatarText}>J</Text></View></View>
+    {!farmId ? <View style={s.emptyCard}><Text style={{fontSize:42}}>🌱</Text><Text style={s.cardTitle}>Your farm starts here</Text><Text style={s.mutedCenter}>Create your farm workspace to register animals, record milk and manage daily activities.</Text><PrimaryButton title="Set up my farm" onPress={() => setSetup(true)} /></View> : <>
+      <View style={s.dashboardHero}>
+        <View style={s.heroTopLine}><View><Text style={s.heroEyebrow}>TODAY'S MILK PRODUCTION</Text><Text style={s.heroValue}>{milkToday.toLocaleString('en-KE',{maximumFractionDigits:1})}<Text style={s.heroUnit}> L</Text></Text><Text style={s.heroSub}>Fresh production recorded today</Text></View><View style={s.heroBadge}><Text style={s.heroBadgeIcon}>🥛</Text></View></View>
+        <View style={s.heroDivider}/><View style={s.heroFooter}><View><Text style={s.heroFootLabel}>LAST 7 DAYS</Text><Text style={s.heroFootValue}>{Number(stats?.milkWeek||0).toLocaleString('en-KE',{maximumFractionDigits:1})} L</Text></View><View><Text style={s.heroFootLabel}>HERD STATUS</Text><Text style={s.heroFootValue}>{stats?.active ?? 0} active animals</Text></View><View><Text style={s.heroFootLabel}>SYNC QUEUE</Text><Text style={s.heroFootValue}>{pending} pending</Text></View></View>
+      </View>
+      <View style={s.sectionHeading}><Text style={s.sectionTitle}>Farm at a glance</Text><Text style={s.sectionHint}>Live performance</Text></View>
+      <View style={s.metricGrid}>
+        <View style={[s.metricCard,{backgroundColor:'#E8F6EF'}]}><Text style={s.metricIcon}>🐄</Text><Text style={s.metricValue}>{animals.length}</Text><Text style={s.metricLabel}>Total livestock</Text><Text style={s.metricHint}>{stats?.active??0} active</Text></View>
+        <View style={[s.metricCard,{backgroundColor:'#EAF0FF'}]}><Text style={s.metricIcon}>🧾</Text><Text style={s.metricValue}>{money(stats?.salesMonth)}</Text><Text style={s.metricLabel}>Sales this month</Text><Text style={s.metricHint}>Recorded invoices</Text></View>
+        <View style={[s.metricCard,{backgroundColor:'#FFF3DF'}]}><Text style={s.metricIcon}>💸</Text><Text style={s.metricValue}>{money(stats?.expensesMonth)}</Text><Text style={s.metricLabel}>Expenses this month</Text><Text style={s.metricHint}>Operating costs</Text></View>
+        <View style={[s.metricCard,{backgroundColor:'#F1ECFB'}]}><Text style={s.metricIcon}>📥</Text><Text style={s.metricValue}>{money(stats?.outstanding)}</Text><Text style={s.metricLabel}>Outstanding sales</Text><Text style={s.metricHint}>Customer balances</Text></View>
+        <View style={[s.metricCard,{backgroundColor:'#E5F5F7'}]}><Text style={s.metricIcon}>🩺</Text><Text style={s.metricValue}>{stats?.health??0}</Text><Text style={s.metricLabel}>Health records</Text><Text style={s.metricHint}>Treatments & events</Text></View>
+        <View style={[s.metricCard,{backgroundColor:'#FFF0F0'}]}><Text style={s.metricIcon}>📦</Text><Text style={s.metricValue}>{stats?.lowStock??0}</Text><Text style={s.metricLabel}>Low-stock items</Text><Text style={s.metricHint}>Need attention</Text></View>
+      </View>
+      <View style={s.sectionHeading}><Text style={s.sectionTitle}>Quick actions</Text><Text style={s.sectionHint}>Get things done</Text></View>
+      <View style={s.quickRow}><Quick icon="＋" label="Add animal" onPress={() => onNavigate('Livestock')} /><Quick icon="🥛" label="Record milk" onPress={() => onNavigate('Milk')} /><Quick icon="☷" label="Farm tasks" onPress={() => onNavigate('Tasks')} /></View>
+      <View style={s.taskPreview}><View style={s.sectionHeading}><Text style={s.sectionTitle}>Today's priorities</Text><TouchableOpacity onPress={()=>onNavigate('Tasks')}><Text style={s.link}>View all</Text></TouchableOpacity></View>
+        {tasks?.length ? tasks.slice(0,3).map((task:any)=><View key={task.id} style={s.taskLine}><View style={s.taskDot}/><Text style={s.taskText}>{task.title}</Text><Text style={s.taskStatus}>OPEN</Text></View>) : <Text style={s.muted}>No pending tasks. Your farm is up to date.</Text>}
+      </View>
+      <View style={s.secureNote}><Text style={{fontSize:20,color:C.green}}>✓</Text><View style={{flex:1}}><Text style={s.secureTitle}>Your farm workspace is secured</Text><Text style={s.secureCopy}>Farm records are protected by farm-level access policies.</Text></View></View>
     </>}
     <Modal visible={setup} transparent animationType="slide" onRequestClose={() => setSetup(false)}><View style={s.overlay}><KeyboardAvoidingView style={s.sheet} behavior={Platform.OS === "ios" ? "padding" : "height"}><ScrollView style={s.sheetScroll} contentContainerStyle={s.sheetContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator><Text style={s.sheetTitle}>Set up your farm</Text><Field label="FARM NAME" value={name} onChangeText={setName} placeholder="e.g. Josdor Dairy Farm" /><Field label="LOCATION (OPTIONAL)" value={location} onChangeText={setLocation} placeholder="Town, county" /><PrimaryButton title="Create farm workspace" onPress={createFarm} /><TouchableOpacity onPress={() => setSetup(false)} style={s.cancel}><Text style={s.muted}>Cancel</Text></TouchableOpacity></ScrollView></KeyboardAvoidingView></View></Modal>
   </ScrollView>;
@@ -550,15 +576,15 @@ const s = StyleSheet.create({
   authPage: { flex: 1, backgroundColor: C.forest }, authContent: { flexGrow: 1, justifyContent: 'center', padding: 22, paddingTop: 30, paddingBottom: 30 },
   authBrand: { alignItems: 'center', marginBottom: 28 }, panel: { backgroundColor: '#fff', borderRadius: 24, padding: 22, gap: 13 }, panelTitle: { fontSize: 23, fontWeight: '900', color: C.ink }, muted: { color: C.muted, fontSize: 12 }, mutedCenter: { color: C.muted, fontSize: 13, lineHeight: 20, textAlign: 'center' },
   authFooter: { color: '#A8C9B3', textAlign: 'center', fontSize: 9, letterSpacing: 2, marginTop: 22, fontWeight: '700' }, link: { color: C.forest2, fontWeight: '800', fontSize: 12 },
-  page: { paddingHorizontal: 18, paddingTop: 16, paddingBottom: 44, gap: 14 }, header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 2 },
-  eyebrow: { color: C.green, fontSize: 10, fontWeight: '900', letterSpacing: 1.6 }, pageTitle: { fontSize: 27, fontWeight: '900', color: C.forest, marginTop: 3 },
+  page: { paddingHorizontal: 18, paddingTop: 16, paddingBottom: 44, gap: 14 }, dashboardPage: { paddingHorizontal: 18, paddingTop: 18, paddingBottom: 44, gap: 18 }, dashTop: { flexDirection:'row', alignItems:'center', justifyContent:'space-between', gap:12 }, dashTitle: { color:C.forest, fontSize:25, fontWeight:'900', marginTop:4 }, dashboardHero: { backgroundColor:C.forest, borderRadius:26, padding:20, gap:15, shadowColor:'#12372B', shadowOpacity:0.18, shadowRadius:18, shadowOffset:{width:0,height:8}, elevation:7 }, heroTopLine: { flexDirection:'row', justifyContent:'space-between', alignItems:'center' }, heroBadge: { width:54, height:54, borderRadius:19, backgroundColor:'rgba(255,255,255,0.14)', alignItems:'center', justifyContent:'center' }, heroBadgeIcon: { fontSize:26 }, heroDivider: { height:1, backgroundColor:'rgba(255,255,255,0.18)' }, heroFootLabel: { color:'#B9D9C2', fontSize:8, fontWeight:'900', letterSpacing:1 }, heroFootValue: { color:'#FFFFFF', fontSize:12, fontWeight:'900', marginTop:4 }, sectionHeading: { flexDirection:'row', alignItems:'center', justifyContent:'space-between' }, sectionHint: { color:C.muted, fontSize:10, fontWeight:'700' }, metricGrid: { flexDirection:'row', flexWrap:'wrap', gap:10 }, metricCard: { width:'48%', flexGrow:1, minWidth:'45%', borderRadius:20, padding:14, gap:5, borderWidth:1, borderColor:'rgba(20,43,37,0.04)' }, metricIcon: { fontSize:20 }, metricValue: { color:C.forest, fontSize:20, fontWeight:'900', marginTop:3 }, metricLabel: { color:C.ink, fontSize:11, fontWeight:'900' }, metricHint: { color:C.muted, fontSize:9, fontWeight:'600' }, taskPreview: { backgroundColor:'#FFFFFF', borderRadius:20, borderWidth:1, borderColor:C.line, padding:15, gap:12 }, taskLine: { flexDirection:'row', alignItems:'center', gap:9, paddingVertical:7, borderTopWidth:1, borderTopColor:C.line }, taskDot: { width:8, height:8, borderRadius:4, backgroundColor:C.teal }, taskText: { flex:1, color:C.ink, fontSize:12, fontWeight:'700' }, taskStatus: { color:C.amber, fontSize:8, fontWeight:'900' }, header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 2 },
+  eyebrow: { color: C.green, fontSize: 10, fontWeight: '900', letterSpacing: 1.6 }, pageTitle: { fontSize: 27, fontWeight: '900', color: C.forest, marginTop: 3, letterSpacing:-0.6 },
   avatar: { width: 45, height: 45, borderRadius: 16, backgroundColor: C.mint, alignItems: 'center', justifyContent: 'center' }, avatarText: { fontSize: 22, color: C.forest, fontWeight: '900' },
   hero: { backgroundColor: C.forest, borderRadius: 22, padding: 20, gap: 5 }, heroEyebrow: { color: '#B9D9C2', fontSize: 10, fontWeight: '900', letterSpacing: 1.5 },
   heroValue: { color: '#fff', fontSize: 37, fontWeight: '900', marginTop: 6 }, heroUnit: { fontSize: 16, color: '#C7E2CE' }, heroSub: { color: '#D5E8DA', fontSize: 12 },
   heroFooter: { borderTopWidth: 1, borderTopColor: '#416B54', marginTop: 13, paddingTop: 11, flexDirection: 'row', justifyContent: 'space-between' }, heroFoot: { color: '#B9D9C2', fontSize: 10, fontWeight: '700' },
-  statRow: { flexDirection: 'row', gap: 11 }, statCard: { flex: 1, backgroundColor: '#fff', borderRadius: 17, padding: 14, borderWidth: 1, borderColor: C.line, gap: 6 },
+  statRow: { flexDirection: 'row', gap: 11 }, statCard: { flex: 1, backgroundColor: '#fff', borderRadius: 20, padding: 15, borderWidth: 1, borderColor: C.line, gap: 7, shadowColor:'#173D30', shadowOpacity:0.045, shadowRadius:10, shadowOffset:{width:0,height:4}, elevation:2 },
   statTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }, statHint: { fontSize: 9, color: C.muted }, statValue: { fontSize: 26, fontWeight: '900', color: C.forest }, statLabel: { fontSize: 11, color: C.muted, fontWeight: '700' },
-  sectionTitle: { fontSize: 16, fontWeight: '900', color: C.ink, marginTop: 2 }, quickRow: { flexDirection: 'row', gap: 9 }, quick: { flex: 1, backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, borderRadius: 15, padding: 12, minHeight: 88, justifyContent: 'space-between' },
+  sectionTitle: { fontSize: 16, fontWeight: '900', color: C.ink, marginTop: 2 }, quickRow: { flexDirection: 'row', gap: 9 }, quick: { flex: 1, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: C.line, borderRadius: 19, padding: 14, minHeight: 92, justifyContent: 'space-between', shadowColor:'#173D30', shadowOpacity:0.04, shadowRadius:8, shadowOffset:{width:0,height:3}, elevation:2 },
   quickIcon: { fontSize: 21, color: C.green, fontWeight: '900' }, quickLabel: { fontSize: 10, color: C.ink, fontWeight: '800' }, secureNote: { flexDirection: 'row', alignItems: 'center', gap: 11, backgroundColor: C.mint, borderRadius: 14, padding: 13 },
   secureTitle: { color: C.forest, fontSize: 12, fontWeight: '900' }, secureCopy: { color: C.muted, fontSize: 10, marginTop: 3 }, emptyCard: { backgroundColor: '#fff', padding: 24, borderRadius: 21, alignItems: 'center', gap: 12, marginTop: 20, borderColor: C.line, borderWidth: 1 },
   cardTitle: { color: C.forest, fontWeight: '900', fontSize: 18 }, smallButton: { backgroundColor: C.green, paddingHorizontal: 15, paddingVertical: 12, borderRadius: 12 }, smallButtonText: { color: '#fff', fontWeight: '900' },
