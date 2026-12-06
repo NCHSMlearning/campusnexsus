@@ -447,7 +447,7 @@ function AccountVendorWorkspace({ farmId, onBack }: any) {
     <Field label="ACCEPTED LITRES" value={accepted} onChangeText={setAccepted} keyboardType="decimal-pad" placeholder="Accepted litres"/>
     <Field label="QUALITY GRADE" value={quality} onChangeText={setQuality} placeholder="A / B / C"/>
     <Field label="REJECTION REASON (OPTIONAL)" value={rejection} onChangeText={setRejection} placeholder="Reason for rejected milk"/>
-    <PrimaryButton title={busy?'Saving…':'Record collection'} onPress={recordCollection} disabled={busy||!farmId}/>
+    <PrimaryButton title={busy?'Saving…':'Record collection'} onPress={recordCollection} disabled={busy||!collectionVendor}/>
    </View>
    <Text style={s.sectionTitle}>Registered vendors · {vendors.length}</Text>
    {vendors.map(v=><View key={v.id} style={s.listCard}><View style={{flex:1}}><Text style={s.listTitle}>{v.vendor_number} · {v.contact_name}</Text><Text style={s.listSub}>{v.business_name||'Individual vendor'} · {v.phone} · KES {v.price_per_litre}/L · {v.status}</Text></View></View>)}
