@@ -192,7 +192,7 @@ export default function App() {
   }
 
   if (!authReady) return <Splash />;
-  if (!session) return <SafeAreaProvider><AuthScreen /></SafeAreaProvider>;
+  if (!session) return <SafeAreaProvider><AuthScreen /><UpdatePrompt appUpdate={appUpdate} dismissed={updateDismissed} onDismiss={() => setUpdateDismissed(true)} /></SafeAreaProvider>;
   return (
     <SafeAreaProvider>
       <StatusBar barStyle="dark-content" backgroundColor={C.cream} />
@@ -202,19 +202,7 @@ export default function App() {
         {tab === 'Milk' && <MilkScreen farmId={farmId} animals={animals} milkToday={milkToday} pending={pending} reload={loadFarm} />}
         {tab === 'Tasks' && <TasksScreen farmId={farmId} tasks={tasks} reload={loadFarm} />}
         {tab === 'More' && <MoreScreen email={session.user.email || ''} farmId={farmId} animals={animals} onSignOut={async () => { const { error } = await supabase.auth.signOut(); if (error) Alert.alert('Sign out failed', error.message); }} />}
-        <Modal visible={!!appUpdate && !updateDismissed} transparent animationType="fade" onRequestClose={() => setUpdateDismissed(true)}>
-          <View style={s.updateOverlay}>
-            <View style={s.updateCard}>
-              <View style={s.updateIcon}><Text style={{fontSize:27,color:C.green}}>↑</Text></View>
-              <Text style={s.updateEyebrow}>UPDATE AVAILABLE</Text>
-              <Text style={s.updateTitle}>A new JOSDOR is ready</Text>
-              <Text style={s.updateVersion}>Version {appUpdate?.version}</Text>
-              <Text style={s.updateNotes} numberOfLines={4}>{appUpdate?.notes}</Text>
-              <PrimaryButton title="Update now" onPress={() => appUpdate?.url && Linking.openURL(appUpdate.url).catch(() => Alert.alert('Unable to open update','Please try again later.'))} />
-              <TouchableOpacity onPress={() => setUpdateDismissed(true)} style={s.updateLater}><Text style={s.muted}>Remind me later</Text></TouchableOpacity>
-            </View>
-          </View>
-        </Modal>
+        <UpdatePrompt appUpdate={appUpdate} dismissed={updateDismissed} onDismiss={() => setUpdateDismissed(true)} />
         <View style={s.tabBar}>
           {(['Overview', 'Livestock', 'Milk', 'Tasks', 'More'] as Tab[]).map((item, i) => (
             <TouchableOpacity key={item} onPress={() => setTab(item)} style={s.tabItem}>
@@ -226,6 +214,22 @@ export default function App() {
       </SafeAreaView>
     </SafeAreaProvider>
   );
+}
+
+function UpdatePrompt({ appUpdate, dismissed, onDismiss }: any) {
+  return <Modal visible={!!appUpdate && !dismissed} transparent animationType="fade" onRequestClose={onDismiss}>
+    <View style={s.updateOverlay}>
+      <View style={s.updateCard}>
+        <View style={s.updateIcon}><Text style={{fontSize:27,color:C.green}}>↑</Text></View>
+        <Text style={s.updateEyebrow}>UPDATE AVAILABLE</Text>
+        <Text style={s.updateTitle}>A new JOSDOR is ready</Text>
+        <Text style={s.updateVersion}>Version {appUpdate?.version}</Text>
+        <Text style={s.updateNotes} numberOfLines={4}>{appUpdate?.notes}</Text>
+        <PrimaryButton title="Update now" onPress={() => appUpdate?.url && Linking.openURL(appUpdate.url).catch(() => Alert.alert('Unable to open update','Please try again later.'))} />
+        <TouchableOpacity onPress={onDismiss} style={s.updateLater}><Text style={s.muted}>Remind me later</Text></TouchableOpacity>
+      </View>
+    </View>
+  </Modal>;
 }
 
 function Splash() {
