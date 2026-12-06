@@ -160,7 +160,7 @@ export default function App() {
     const [farm, herd, milk, taskRows, expenses, sales, health, stock] = await Promise.all([
       supabase.from('josdor_farms').select('name').eq('id', member.farm_id).maybeSingle(),
       supabase.from('josdor_animals').select('id,tag_number,name,breed,sex,status').eq('farm_id', member.farm_id).order('tag_number'),
-      supabase.from('josdor_milk_records').select('quantity_litres').eq('farm_id', member.farm_id).eq('recorded_on', farmDate()),
+      supabase.from('josdor_milk_records').select('quantity_litres,recorded_on').eq('farm_id', member.farm_id).gte('recorded_on', weekStart),
       supabase.from('josdor_tasks').select('id,title,description,status,due_at').eq('farm_id', member.farm_id).neq('status', 'completed').order('created_at', { ascending: false }),
       supabase.from('josdor_expenses').select('amount,expense_date').eq('farm_id', member.farm_id).gte('expense_date', monthKey + '-01'),
       supabase.from('josdor_sales').select('total_amount,amount_paid,sale_date').eq('farm_id', member.farm_id).gte('sale_date', monthKey + '-01'),
@@ -171,7 +171,7 @@ export default function App() {
     if (herd.error) console.warn(herd.error.message);
     if (milk.error) console.warn(milk.error.message);
     setAnimals(herd.data ?? []);
-    setMilkToday((milk.data ?? []).reduce((sum, row) => sum + Number(row.quantity_litres || 0), 0));
+    setMilkToday((milk.data ?? []).filter(row => row.recorded_on === farmDate()).reduce((sum, row) => sum + Number(row.quantity_litres || 0), 0));
     setTasks(taskRows.data ?? []);
     setDashboardStats({ milkWeek: (milk.data ?? []).reduce((n, r) => n + Number(r.quantity_litres || 0), 0), expensesMonth: (expenses.data ?? []).reduce((n, r) => n + Number(r.amount || 0), 0), salesMonth: (sales.data ?? []).reduce((n, r) => n + Number(r.total_amount || 0), 0), outstanding: (sales.data ?? []).reduce((n, r) => n + Math.max(0, Number(r.total_amount || 0) - Number(r.amount_paid || 0)), 0), health: health.data?.length ?? 0, lowStock: (stock.data ?? []).filter(r => Number(r.quantity_on_hand || 0) <= Number(r.reorder_level || 0)).length, active: (herd.data ?? []).filter(a => a.status === 'active').length });
     setPending(await pendingCount());
