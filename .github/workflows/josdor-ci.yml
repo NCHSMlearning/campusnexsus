@@ -1,0 +1,28 @@
+name: JOSDOR mobile validation
+on:
+  push:
+    branches: [feature/josdor-native-app]
+    paths:
+      - 'josdor/**'
+      - '.github/workflows/josdor-ci.yml'
+  pull_request:
+    paths:
+      - 'josdor/**'
+      - '.github/workflows/josdor-ci.yml'
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: josdor
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: josdor/package-lock.json
+      - run: npm install
+      - run: npm run typecheck
+      - run: npx expo export --platform android --output-dir ../josdor-export-android
+      - run: npx expo export --platform ios --output-dir ../josdor-export-ios
