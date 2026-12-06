@@ -100,8 +100,8 @@
  }
  async function readFunctionError(error){
   let detail='';
-  try{const response=error?.context;if(response&&typeof response.clone==='function'){const payload=await response.clone().json();detail=[payload.error,payload.details,payload.provider_status?'Provider HTTP '+payload.provider_status:'',payload.retryable?'Safe to retry this batch.':''].filter(Boolean).join(' — ');}}catch(_){}
-  return detail||error?.message||'AI marking request failed.';
+  try{const response=error?.context;if(response&&typeof response.clone==='function'){const payload=await response.clone().json();detail=[payload.error,payload.details,payload.provider_status?'Provider HTTP '+payload.provider_status:'',Array.isArray(payload.attempted_models)?'Tried '+payload.attempted_models.join(', '):'',payload.retryable?'Safe to retry this batch.':''].filter(Boolean).join(' — ');}else if(response&&typeof response==='object'){detail=[response.error,response.details,response.provider_status?'Provider HTTP '+response.provider_status:''].filter(Boolean).join(' — ');}}catch(_){}
+  return detail||error?.message||'AI marking request failed. Check Supabase Edge Function logs for the request details.';
  }
  async function generateBatch(attemptId,button){
   if(busy)return;
@@ -112,12 +112,12 @@
   busy=true;button.disabled=true;const original=button.innerHTML;let completed=0,failed=[];
   const chunks=[];for(let i=0;i<rows.length;i+=10)chunks.push(rows.slice(i,i+10));
   const startedAt=Date.now();
-  button.innerHTML='<i class="fas fa-spinner fa-spin"></i> Sending '+rows.length+' answers to Gemini…';
+  button.innerHTML='<i class="fas fa-spinner fa-spin"></i> Sending '+rows.length+' answers to AI provider…';
   setStatus('Sending '+rows.length+' answered questions for AI assessment. This can take a short while; keep this page open.');
   const progressTimer=setInterval(()=>{
    const seconds=Math.floor((Date.now()-startedAt)/1000);
    button.innerHTML='<i class="fas fa-spinner fa-spin"></i> AI marking · '+seconds+'s';
-   setStatus('Gemini is assessing '+rows.length+' answers. '+seconds+' seconds elapsed; saved suggestions and official marks remain safe.');
+   setStatus('AI provider is assessing '+rows.length+' answers. '+seconds+' seconds elapsed; saved suggestions and official marks remain safe.');
   },1000);
   try{
    let next=0;
