@@ -27,7 +27,7 @@ Deno.serve(async (req) => {
       if (!isSuper) return json({ error: "Super administrator access required." }, 403);
       const tables = ["josdor_farms","josdor_animals","josdor_milk_records","josdor_sales","josdor_expenses","josdor_tasks","josdor_user_profiles","josdor_vendors","josdor_health_records","josdor_inventory_items","josdor_farm_members"];
       const counts = await Promise.all(tables.map(async (table) => {
-        const { count, error } = await admin.from(table).select("id", { count: "exact", head: true });
+        const { count, error } = await admin.from(table).select("*", { count: "exact", head: true });
         return [table, error ? null : Number(count || 0)] as const;
       }));
       const stats: Record<string, number | null> = Object.fromEntries(counts);
