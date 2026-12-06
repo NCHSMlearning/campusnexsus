@@ -49,7 +49,7 @@ const supabase = createClient(
   { auth: { storage: secureStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false } }
 );
 
-type Animal = { id: string; tag_number: string; name: string | null; breed: string | null; sex: string | null; status: string };
+type Animal = { id: string; tag_number: string; name: string | null; breed: string | null; species?: string | null; sex: 'female' | 'male' | 'unknown' | null; status: string; date_of_birth?: string | null; acquisition_date?: string | null; acquisition_type?: string | null; purchase_price?: number | null; notes?: string | null };
 type Task = { id: string; title: string; description: string | null; status: string; due_at: string | null };
 type Tab = 'Overview' | 'Livestock' | 'Milk' | 'Tasks' | 'More';
 const dbPromise = SQLite.openDatabaseAsync('josdor-offline.db');
