@@ -1,3 +1,8 @@
+create or replace function public.josdor_is_super_admin()
+returns boolean language sql stable security definer set search_path=public,auth,pg_temp
+as $$ select coalesce((auth.jwt()->'app_metadata'->>'josdor_role')='super_admin',false)
+ or exists(select 1 from public.josdor_user_profiles p where p.user_id=auth.uid() and p.account_type='super_admin' and p.is_active); $$;
+
 -- Give authenticated JOSDOR super administrators platform-wide operational access.
 -- This deliberately centralizes the override so existing RLS policies remain enforced for everyone else.
 create or replace function public.josdor_is_member(p_farm_id uuid)
