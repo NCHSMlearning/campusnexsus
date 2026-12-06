@@ -35,9 +35,9 @@ jobs:
           set -euo pipefail
           PROPS="android/gradle.properties"
           touch "$PROPS"
-          grep -q '^android.enableProguardInReleaseBuilds=' "$PROPS" \
-            && sed -i 's/^android.enableProguardInReleaseBuilds=.*/android.enableProguardInReleaseBuilds=true/' "$PROPS" \
-            || echo 'android.enableProguardInReleaseBuilds=true' >> "$PROPS"
+          grep -q '^android.enableMinifyInReleaseBuilds=' "$PROPS" \
+            && sed -i 's/^android.enableMinifyInReleaseBuilds=.*/android.enableMinifyInReleaseBuilds=true/' "$PROPS" \
+            || echo 'android.enableMinifyInReleaseBuilds=true' >> "$PROPS"
           grep -q '^android.enableShrinkResourcesInReleaseBuilds=' "$PROPS" \
             && sed -i 's/^android.enableShrinkResourcesInReleaseBuilds=.*/android.enableShrinkResourcesInReleaseBuilds=true/' "$PROPS" \
             || echo 'android.enableShrinkResourcesInReleaseBuilds=true' >> "$PROPS"
