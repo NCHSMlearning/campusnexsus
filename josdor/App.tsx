@@ -1,5 +1,6 @@
 import 'react-native-url-polyfill/auto';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { AppState } from 'react-native';
 import {
   ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Linking, Modal, Platform, RefreshControl,
   ScrollView, StatusBar, StyleSheet, Text, TextInput, TouchableOpacity, View
@@ -101,13 +102,15 @@ export default function App() {
     let active = true;
     const checkForUpdate = async () => {
       try {
-        const response = await fetch('https://api.github.com/repos/NCHSMlearning/campusnexsus/releases/latest', {
+        const response = await fetch('https://api.github.com/repos/NCHSMlearning/campusnexsus/releases?per_page=30', {
           headers: { Accept: 'application/vnd.github+json' }
         });
         if (!response.ok) return;
-        const release = await response.json();
-        const latest = String(release.tag_name || '').replace(/^v/i, '');
-        const current = '1.1.1';
+        const releases = await response.json();
+        const release = Array.isArray(releases) ? releases.find((item: any) => /^josdor-farm-v\d+\.\d+\.\d+$/i.test(String(item.tag_name || '')) && !item.draft && !item.prerelease) : null;
+        if (!release) return;
+        const latest = String(release.tag_name || '').replace(/^josdor-farm-v/i, '');
+        const current = '1.1.2';
         const parts = (value: string) => value.split('.').map((part: string) => Number.parseInt(part, 10) || 0);
         const a = parts(latest), b = parts(current);
         const newer = latest && (a[0] > b[0] || (a[0] === b[0] && (a[1] > b[1] || (a[1] === b[1] && a[2] > b[2]))));
@@ -120,7 +123,8 @@ export default function App() {
       }
     };
     checkForUpdate();
-    return () => { active = false; };
+    const subscription = AppState.addEventListener('change', state => { if (state === 'active') checkForUpdate(); });
+    return () => { active = false; subscription.remove(); };
   }, []);
 
 
