@@ -15,6 +15,8 @@ JOSDOR is a cross-platform native farm operations application built with Expo, R
 - Register customers and capture sales.
 - Record cash, bank and M-PESA reference payments for later reconciliation.
 - Maintain inventory items, employees, farm assets, budgets and branches.
+- Track stock purchases, issues and wastage with atomic stock-balance updates.
+- Upload animal photographs and farm PDFs to private, farm-scoped storage.
 - View live summary reports.
 - Queue operational records locally while offline and sync when connectivity returns.
 
