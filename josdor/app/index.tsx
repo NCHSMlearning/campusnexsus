@@ -1,11 +1,11 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { Redirect } from "expo-router";
 import { supabase } from "@/lib/supabase";
 import { theme } from "@/constants/theme";
 
 export default function Entry() {
-  const [state,setState] = requireState();
+  const [state,setState] = useState<"loading"|"login"|"setup"|"app">("loading");
   useEffect(() => {
     let alive = true;
     (async () => {
@@ -23,9 +23,4 @@ export default function Entry() {
   if(state==="setup") return <Redirect href="/create-farm"/>;
   if(state==="app") return <Redirect href="/(tabs)"/>;
   return <View style={{flex:1,alignItems:"center",justifyContent:"center",backgroundColor:theme.colors.cream}}><ActivityIndicator color={theme.colors.forest}/></View>;
-}
-
-function requireState(): [string,(value:string)=>void] {
-  const React = require("react");
-  return React.useState("loading");
 }
