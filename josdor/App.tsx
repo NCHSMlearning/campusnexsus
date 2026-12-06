@@ -190,7 +190,7 @@ function AuthScreen() {
     if (!email.trim() || password.length < 6) return Alert.alert('Check your details', 'Enter a valid email and a password of at least six characters.');
     setBusy(true);
     const result = register
-      ? await supabase.auth.signUp({ email: email.trim(), password })
+      ? await supabase.auth.signUp({ email: email.trim(), password, options: { data: { account_type: 'employer', full_name: email.trim().split('@')[0] } } })
       : await supabase.auth.signInWithPassword({ email: email.trim(), password });
     setBusy(false);
     if (result.error) return Alert.alert(register ? 'Registration failed' : 'Sign in failed', result.error.message);
@@ -384,11 +384,83 @@ function AuditWorkspace({farmId,onBack}:any){
  return <ScrollView contentContainerStyle={s.page}><TouchableOpacity onPress={onBack}><Text style={s.link}>‹ All modules</Text></TouchableOpacity><Text style={s.eyebrow}>ACCOUNTABILITY</Text><Text style={s.pageTitle}>Audit trail</Text><Text style={s.muted}>Recent changes across farm records</Text>{loading?<ActivityIndicator color={C.green}/>:rows.length===0?<View style={s.emptyCard}><Text style={s.mutedCenter}>No audit events recorded yet.</Text></View>:rows.map((row:any)=><View key={row.id} style={s.listCard}><View style={s.moduleIcon}><Text style={{fontSize:18}}>{row.action==='delete'?'⌫':row.action==='insert'?'＋':'✎'}</Text></View><View style={{flex:1}}><Text style={s.listTitle}>{String(row.action||'change').toUpperCase()} · {row.entity_type}</Text><Text style={s.listSub}>{new Date(row.created_at).toLocaleString('en-KE',{timeZone:'Africa/Nairobi'})} · {row.actor_user_id||'System'}</Text></View></View>)}</ScrollView>;
 }
 
+
+function AccountVendorWorkspace({ farmId, onBack }: any) {
+ const [profile,setProfile]=useState<any>(null); const [farms,setFarms]=useState<any[]>([]); const [vendors,setVendors]=useState<any[]>([]);
+ const [section,setSection]=useState<'accounts'|'vendors'>('accounts'); const [accountType,setAccountType]=useState('user');
+ const [fullName,setFullName]=useState(''); const [email,setEmail]=useState(''); const [phone,setPhone]=useState('');
+ const [farm,setFarm]=useState(farmId||''); const [farmRole,setFarmRole]=useState('worker');
+ const [vendorNumber,setVendorNumber]=useState(''); const [businessName,setBusinessName]=useState('');
+ const [price,setPrice]=useState(''); const [route,setRoute]=useState(''); const [busy,setBusy]=useState(false);
+ const [collectionVendor,setCollectionVendor]=useState(''); const [litres,setLitres]=useState(''); const [accepted,setAccepted]=useState(''); const [quality,setQuality]=useState(''); const [rejection,setRejection]=useState('');
+ const invoke=async(payload:any)=>{const {data,error}=await supabase.functions.invoke('josdor-account-admin',{body:payload});if(error)throw error;if(data?.error)throw new Error(data.error);return data;};
+ const load=useCallback(async()=>{
+  const {data:auth}=await supabase.auth.getUser(); if(!auth.user)return;
+  const [p,f,v]=await Promise.all([
+   supabase.from('josdor_user_profiles').select('account_type,full_name,is_active').eq('user_id',auth.user.id).maybeSingle(),
+   supabase.from('josdor_farms').select('id,name').order('name'),
+   farmId?supabase.from('josdor_vendors').select('id,vendor_number,business_name,contact_name,phone,email,price_per_litre,status').eq('farm_id',farmId).order('created_at',{ascending:false}):supabase.from('josdor_vendors').select('id,farm_id,vendor_number,business_name,contact_name,phone,email,price_per_litre,status').order('created_at',{ascending:false}).limit(100)
+  ]);
+  setProfile(p.data||null);setFarms(f.data||[]);setVendors(v.data||[]);
+ },[farmId]);
+ useEffect(()=>{load().catch(e=>Alert.alert('Could not load management',e.message));},[load]);
+ const isSuper=profile?.account_type==='super_admin'; const isEmployee=profile?.account_type==='employee';
+ const isFarmManager=!!farmId;
+ const choices=isSuper?['employee','user','vendor']:isEmployee?['user']:isFarmManager?['vendor']:[];
+ useEffect(()=>{if(!choices.includes(accountType)&&choices.length)setAccountType(choices[0]);},[profile?.account_type,farmId]);
+ async function sendInvite(){
+  if(fullName.trim().length<2||!email.includes('@'))return Alert.alert('Check details','Enter a full name and valid email address.');
+  if((accountType==='user'||accountType==='vendor')&&!farm)return Alert.alert('Farm required','Select the farm this account belongs to.');
+  if(accountType==='vendor'&&!vendorNumber.trim())return Alert.alert('Vendor number required','Enter a unique vendor number.');
+  setBusy(true);
+  try{const result=await invoke({action:'invite',account_type:accountType,email:email.trim(),full_name:fullName.trim(),phone:phone.trim(),farm_id:farm||null,farm_role:farmRole,vendor_number:vendorNumber.trim(),business_name:businessName.trim(),price_per_litre:Number(price||0),collection_route:route.trim()});
+   Alert.alert('Invitation sent',result.message||'An account invitation has been emailed.');setFullName('');setEmail('');setPhone('');setVendorNumber('');setBusinessName('');setPrice('');setRoute('');await load();
+  }catch(e:any){Alert.alert('Could not create account',e.message||'The invitation could not be sent.');}finally{setBusy(false);}
+ }
+ async function recordCollection(){
+  if(!collectionVendor||Number(litres)<=0||Number(accepted)<0||Number(accepted)>Number(litres))return Alert.alert('Check collection','Choose a vendor and enter valid collected and accepted litres.');
+  setBusy(true);const {error}=await supabase.rpc('josdor_record_vendor_collection',{p_vendor_id:collectionVendor,p_quantity_litres:Number(litres),p_accepted_litres:Number(accepted),p_quality_grade:quality||null,p_rejection_reason:rejection||null});
+  setBusy(false);if(error)return Alert.alert('Collection failed',error.message);setLitres('');setAccepted('');setQuality('');setRejection('');Alert.alert('Collection recorded','Milk collection has been saved.');await load();
+ }
+ return <ScrollView contentContainerStyle={s.page}>
+  <TouchableOpacity onPress={onBack}><Text style={s.link}>‹ All modules</Text></TouchableOpacity>
+  <Text style={s.eyebrow}>JOSDOR ACCESS CONTROL</Text><Text style={s.pageTitle}>People & vendors</Text>
+  <Text style={s.muted}>{profile?.account_type?('Signed in as '+profile.account_type.replace('_',' ')):'Checking account permissions…'}</Text>
+  <View style={s.choiceRow}><Choice label="Accounts" active={section==='accounts'} onPress={()=>setSection('accounts')}/><Choice label="Milk vendors" active={section==='vendors'} onPress={()=>setSection('vendors')}/></View>
+  {section==='accounts'?<>
+   <View style={s.formCard}><Text style={s.cardTitle}>Create an account invitation</Text>
+    {!profile?<ActivityIndicator color={C.green}/>:choices.length===0?<Text style={s.muted}>Your account does not have permission to create other accounts.</Text>:<>
+     <Text style={s.fieldLabel}>ACCOUNT TYPE</Text><View style={s.animalGrid}>{choices.map(x=><TouchableOpacity key={x} onPress={()=>setAccountType(x)} style={[s.animalChoice,accountType===x&&s.animalChoiceActive]}><Text style={[s.animalChoiceTag,accountType===x&&s.choiceWhite]}>{x.toUpperCase()}</Text></TouchableOpacity>)}</View>
+     <Field label="FULL NAME" value={fullName} onChangeText={setFullName} placeholder="Full name"/>
+     <Field label="EMAIL ADDRESS" value={email} onChangeText={setEmail} placeholder="name@example.com" keyboardType="email-address" autoCapitalize="none"/>
+     <Field label="PHONE NUMBER" value={phone} onChangeText={setPhone} placeholder="+254…"/>
+     {(accountType==='user'||accountType==='vendor')&&<><Text style={s.fieldLabel}>FARM</Text><View style={s.animalGrid}>{farms.map(x=><TouchableOpacity key={x.id} onPress={()=>setFarm(x.id)} style={[s.animalChoice,farm===x.id&&s.animalChoiceActive]}><Text style={[s.animalChoiceTag,farm===x.id&&s.choiceWhite]}>{x.name}</Text></TouchableOpacity>)}</View></>}
+     {accountType==='user'&&<><Text style={s.fieldLabel}>FARM PERMISSION</Text><View style={s.animalGrid}>{['admin','manager','vet','worker','accountant','read_only'].map(x=><TouchableOpacity key={x} onPress={()=>setFarmRole(x)} style={[s.animalChoice,farmRole===x&&s.animalChoiceActive]}><Text style={[s.animalChoiceTag,farmRole===x&&s.choiceWhite]}>{x}</Text></TouchableOpacity>)}</View></>}
+     {accountType==='vendor'&&<><Field label="VENDOR NUMBER" value={vendorNumber} onChangeText={setVendorNumber} placeholder="e.g. VND-001"/><Field label="BUSINESS NAME (OPTIONAL)" value={businessName} onChangeText={setBusinessName} placeholder="Business name"/><Field label="PRICE PER LITRE (KES)" value={price} onChangeText={setPrice} keyboardType="decimal-pad" placeholder="0"/><Field label="COLLECTION ROUTE" value={route} onChangeText={setRoute} placeholder="Route / collection area"/></>}
+     <PrimaryButton title={busy?'Sending invitation…':'Create account & send invitation'} onPress={sendInvite} disabled={busy}/>
+    </>}
+   </View>
+  </>:<>
+   <View style={s.formCard}><Text style={s.cardTitle}>Record milk collection</Text>
+    {vendors.length===0?<Text style={s.muted}>No vendors are registered for this farm yet.</Text>:<View style={s.animalGrid}>{vendors.map(v=><TouchableOpacity key={v.id} onPress={()=>setCollectionVendor(v.id)} style={[s.animalChoice,collectionVendor===v.id&&s.animalChoiceActive]}><Text style={[s.animalChoiceTag,collectionVendor===v.id&&s.choiceWhite]}>{v.vendor_number} · {v.contact_name}</Text><Text style={[s.animalChoiceName,collectionVendor===v.id&&s.choiceWhite]}>KES {v.price_per_litre}/L</Text></TouchableOpacity>)}</View>}
+    <Field label="COLLECTED LITRES" value={litres} onChangeText={setLitres} keyboardType="decimal-pad" placeholder="Total litres"/>
+    <Field label="ACCEPTED LITRES" value={accepted} onChangeText={setAccepted} keyboardType="decimal-pad" placeholder="Accepted litres"/>
+    <Field label="QUALITY GRADE" value={quality} onChangeText={setQuality} placeholder="A / B / C"/>
+    <Field label="REJECTION REASON (OPTIONAL)" value={rejection} onChangeText={setRejection} placeholder="Reason for rejected milk"/>
+    <PrimaryButton title={busy?'Saving…':'Record collection'} onPress={recordCollection} disabled={busy||!farmId}/>
+   </View>
+   <Text style={s.sectionTitle}>Registered vendors · {vendors.length}</Text>
+   {vendors.map(v=><View key={v.id} style={s.listCard}><View style={{flex:1}}><Text style={s.listTitle}>{v.vendor_number} · {v.contact_name}</Text><Text style={s.listSub}>{v.business_name||'Individual vendor'} · {v.phone} · KES {v.price_per_litre}/L · {v.status}</Text></View></View>)}
+  </>}
+ </ScrollView>;
+}
+
 function MoreScreen({ email, farmId, animals, onSignOut }: any) {
- const [selected,setSelected]=useState<ModuleDef|null>(null); const [showReports,setShowReports]=useState(false); const [showDocuments,setShowDocuments]=useState(false); const [showAudit,setShowAudit]=useState(false);
- if(showAudit)return <AuditWorkspace farmId={farmId} onBack={()=>setShowAudit(false)}/>; if(showDocuments)return <DocumentsWorkspace farmId={farmId} animals={animals} onBack={()=>setShowDocuments(false)}/>; if(showReports)return <ReportsWorkspace farmId={farmId} onBack={()=>setShowReports(false)}/>; if(selected)return <ModuleWorkspace farmId={farmId} animals={animals} module={selected} onBack={()=>setSelected(null)}/>;
+ const [selected,setSelected]=useState<ModuleDef|null>(null); const [showReports,setShowReports]=useState(false); const [showDocuments,setShowDocuments]=useState(false); const [showAudit,setShowAudit]=useState(false); const [showPeople,setShowPeople]=useState(false);
+ if(showPeople)return <AccountVendorWorkspace farmId={farmId} onBack={()=>setShowPeople(false)}/>; if(showAudit)return <AuditWorkspace farmId={farmId} onBack={()=>setShowAudit(false)}/>; if(showDocuments)return <DocumentsWorkspace farmId={farmId} animals={animals} onBack={()=>setShowDocuments(false)}/>; if(showReports)return <ReportsWorkspace farmId={farmId} onBack={()=>setShowReports(false)}/>; if(selected)return <ModuleWorkspace farmId={farmId} animals={animals} module={selected} onBack={()=>setSelected(null)}/>;
  return <ScrollView contentContainerStyle={s.page}><Text style={s.eyebrow}>JOSDOR WORKSPACE</Text><Text style={s.pageTitle}>All modules</Text><Text style={s.muted}>{email}</Text>{!farmId&&<View style={s.emptyCard}><Text style={s.mutedCenter}>Create your farm from Overview to start using the modules.</Text></View>}
  {MODULES.map(m=><TouchableOpacity key={m.key} style={s.moduleRow} onPress={()=>{if(!farmId)return Alert.alert('Farm setup required','Create your farm workspace from Overview first.');setSelected(m);}}><View style={s.moduleIcon}><Text style={{fontSize:20}}>{m.icon}</Text></View><View style={{flex:1}}><Text style={s.listTitle}>{m.title}</Text><Text style={s.listSub}>{m.description}</Text></View><Text style={s.chevron}>›</Text></TouchableOpacity>)}
+ <TouchableOpacity style={s.moduleRow} onPress={()=>setShowPeople(true)}><View style={s.moduleIcon}><Text style={{fontSize:20}}>♙</Text></View><View style={{flex:1}}><Text style={s.listTitle}>People & vendor management</Text><Text style={s.listSub}>Create employee, farm-user and milk-vendor accounts; record collections</Text></View><Text style={s.chevron}>›</Text></TouchableOpacity>
  <TouchableOpacity style={s.moduleRow} onPress={()=>setShowReports(true)}><View style={s.moduleIcon}><Text style={{fontSize:20}}>▧</Text></View><View style={{flex:1}}><Text style={s.listTitle}>Reports & analytics</Text><Text style={s.listSub}>Production, herd, health and financial performance</Text></View><Text style={s.chevron}>›</Text></TouchableOpacity>
  <TouchableOpacity style={s.moduleRow} onPress={()=>setShowDocuments(true)}><View style={s.moduleIcon}><Text style={{fontSize:20}}>📎</Text></View><View style={{flex:1}}><Text style={s.listTitle}>Documents & photos</Text><Text style={s.listSub}>Private animal photos, prescriptions, receipts and PDFs</Text></View><Text style={s.chevron}>›</Text></TouchableOpacity>
  <TouchableOpacity style={s.moduleRow} onPress={()=>setShowAudit(true)}><View style={s.moduleIcon}><Text style={{fontSize:20}}>⌁</Text></View><View style={{flex:1}}><Text style={s.listTitle}>Audit trail</Text><Text style={s.listSub}>Who changed farm records and when</Text></View><Text style={s.chevron}>›</Text></TouchableOpacity>
