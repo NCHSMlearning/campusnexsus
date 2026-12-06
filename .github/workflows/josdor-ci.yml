@@ -34,9 +34,12 @@ jobs:
         run: |
           set -euo pipefail
           PROPS="android/gradle.properties"
-          grep -q '^reactNativeArchitectures=' "$PROPS" \\
-            && sed -i 's/^reactNativeArchitectures=.*/reactNativeArchitectures=arm64-v8a/' "$PROPS" \\
-            || echo 'reactNativeArchitectures=arm64-v8a' >> "$PROPS"
+          touch "$PROPS"
+          if grep -q '^reactNativeArchitectures=' "$PROPS"; then
+            sed -i 's/^reactNativeArchitectures=.*/reactNativeArchitectures=arm64-v8a/' "$PROPS"
+          else
+            echo 'reactNativeArchitectures=arm64-v8a' >> "$PROPS"
+          fi
           echo "Release ABI: $(grep '^reactNativeArchitectures=' "$PROPS")"
       - name: Enable optimized Android release shrinking
         shell: bash
@@ -44,15 +47,21 @@ jobs:
           set -euo pipefail
           PROPS="android/gradle.properties"
           touch "$PROPS"
-          grep -q '^android.enableMinifyInReleaseBuilds=' "$PROPS" \
-            && sed -i 's/^android.enableMinifyInReleaseBuilds=.*/android.enableMinifyInReleaseBuilds=true/' "$PROPS" \
-            || echo 'android.enableMinifyInReleaseBuilds=true' >> "$PROPS"
-          grep -q '^android.enableShrinkResourcesInReleaseBuilds=' "$PROPS" \
-            && sed -i 's/^android.enableShrinkResourcesInReleaseBuilds=.*/android.enableShrinkResourcesInReleaseBuilds=true/' "$PROPS" \
-            || echo 'android.enableShrinkResourcesInReleaseBuilds=true' >> "$PROPS"
-          grep -q '^android.enablePngCrunchInReleaseBuilds=' "$PROPS" \
-            && sed -i 's/^android.enablePngCrunchInReleaseBuilds=.*/android.enablePngCrunchInReleaseBuilds=true/' "$PROPS" \
-            || echo 'android.enablePngCrunchInReleaseBuilds=true' >> "$PROPS"
+          if grep -q '^android.enableMinifyInReleaseBuilds=' "$PROPS"; then
+            sed -i 's/^android.enableMinifyInReleaseBuilds=.*/android.enableMinifyInReleaseBuilds=true/' "$PROPS"
+          else
+            echo 'android.enableMinifyInReleaseBuilds=true' >> "$PROPS"
+          fi
+          if grep -q '^android.enableShrinkResourcesInReleaseBuilds=' "$PROPS"; then
+            sed -i 's/^android.enableShrinkResourcesInReleaseBuilds=.*/android.enableShrinkResourcesInReleaseBuilds=true/' "$PROPS"
+          else
+            echo 'android.enableShrinkResourcesInReleaseBuilds=true' >> "$PROPS"
+          fi
+          if grep -q '^android.enablePngCrunchInReleaseBuilds=' "$PROPS"; then
+            sed -i 's/^android.enablePngCrunchInReleaseBuilds=.*/android.enablePngCrunchInReleaseBuilds=true/' "$PROPS"
+          else
+            echo 'android.enablePngCrunchInReleaseBuilds=true' >> "$PROPS"
+          fi
           echo "Release optimization flags:"
           grep '^android.enable.*ReleaseBuilds=' "$PROPS"
       - name: Build optimized release APK
