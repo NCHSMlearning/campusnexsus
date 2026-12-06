@@ -443,7 +443,7 @@ function Livestock({ farmId, animals, reload }: any) {
     if (!tag.trim()) return Alert.alert('Tag number required', 'Every animal needs a unique tag number.');
     setBusy(true);
     const payload:any={ farm_id: farmId, tag_number: tag.trim(), name: name.trim() || null, breed: breed.trim() || null, sex, species: species.trim() || 'cattle', date_of_birth: dob.trim()||null, acquisition_date: acquired.trim()||null, acquisition_type: acquisitionType, purchase_price: purchasePrice.trim()?Number(purchasePrice):null, notes: notes.trim()||null };
-    const network=await NetInfo.fetch();if(!network.isConnected||network.isInternetReachable===false){await queueOperation('josdor_animals',payload);setBusy(false);setVisible(false);Alert.alert('Animal saved offline','The animal profile will sync when internet returns.');return;}
+    const network=await NetInfo.fetch();if(!network.isConnected||network.isInternetReachable===false){if(editingAnimalId){setBusy(false);return Alert.alert('Internet required','Reconnect before editing an existing animal profile.');}await queueOperation('josdor_animals',payload);setBusy(false);setVisible(false);Alert.alert('Animal saved offline','The animal profile will sync when internet returns.');return;}
     const result = editingAnimalId ? await supabase.from('josdor_animals').update(payload).eq('id',editingAnimalId).eq('farm_id',farmId) : await supabase.from('josdor_animals').insert(payload); const error=result.error;
     setBusy(false);
     if (error) return Alert.alert('Could not save animal', error.message);
@@ -686,7 +686,7 @@ function MoreScreen({ email, farmId, animals, isSuperAdmin, onSignOut }: any) {
  <TouchableOpacity style={s.moduleRow} onPress={()=>setShowReports(true)}><View style={s.moduleIcon}><Text style={{fontSize:20}}>📊</Text></View><View style={{flex:1}}><Text style={s.listTitle}>Reports & analytics</Text><Text style={s.listSub}>Production, herd, health and financial performance</Text></View><Text style={s.chevron}>›</Text></TouchableOpacity>
  <TouchableOpacity style={s.moduleRow} onPress={()=>setShowDocuments(true)}><View style={s.moduleIcon}><Text style={{fontSize:20}}>📎</Text></View><View style={{flex:1}}><Text style={s.listTitle}>Documents & photos</Text><Text style={s.listSub}>Animal photos, prescriptions, receipts and PDFs</Text></View><Text style={s.chevron}>›</Text></TouchableOpacity>
  <TouchableOpacity style={s.moduleRow} onPress={()=>setShowAudit(true)}><View style={s.moduleIcon}><Text style={{fontSize:20}}>⌁</Text></View><View style={{flex:1}}><Text style={s.listTitle}>Audit trail</Text><Text style={s.listSub}>Who changed farm records and when</Text></View><Text style={s.chevron}>›</Text></TouchableOpacity>
- <Text style={s.version}>JOSDOR FARM · VERSION 1.2.3</Text><TouchableOpacity style={s.signOut} onPress={onSignOut}><Text style={{color:C.red,fontWeight:'900'}}>Sign out</Text></TouchableOpacity></ScrollView>;
+ <Text style={s.version}>JOSDOR FARM · VERSION 1.2.5</Text><TouchableOpacity style={s.signOut} onPress={onSignOut}><Text style={{color:C.red,fontWeight:'900'}}>Sign out</Text></TouchableOpacity></ScrollView>;
 }
 
 function parseDateInput(value:string) {
