@@ -87,6 +87,7 @@ jobs:
         id: app_version
         run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
       - name: Publish JOSDOR APK release
+        if: github.event_name == 'push'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: josdor-farm-v${{ steps.app_version.outputs.version }}
