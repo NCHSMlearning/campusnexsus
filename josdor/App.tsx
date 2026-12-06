@@ -118,6 +118,16 @@ export default function App() {
     }
   }, [session, loadFarm]);
 
+  useEffect(() => {
+    if (!session) return;
+    const unsubscribe = NetInfo.addEventListener(state => {
+      if (state.isConnected && state.isInternetReachable !== false) {
+        syncQueue().then(loadFarm).catch(() => undefined);
+      }
+    });
+    return unsubscribe;
+  }, [session, loadFarm]);
+
   async function refresh() {
     setRefreshing(true);
     const result = await syncQueue();
