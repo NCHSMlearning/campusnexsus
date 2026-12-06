@@ -31,6 +31,18 @@ const secureStorage = {
   setItem: (key: string, value: string) => SecureStore.setItemAsync(key, value),
   removeItem: (key: string) => SecureStore.deleteItemAsync(key)
 };
+function cleanReleaseNotes(raw: string): string {
+  const withoutLinks = String(raw || '')
+    .replace(/https?:\/\/\S+/gi, '')
+    .replace(/\[[^\]]*\]\([^)]*\)/g, '')
+    .replace(/<https?:\/\/[^>]+>/gi, '')
+    .replace(/[*_`#>]/g, '')
+    .replace(/\r/g, '');
+  const lines = withoutLinks.split('\n').map(line => line.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const clean = lines.filter(line => !/^(full changelog|compare|changelog|release notes)\b/i.test(line)).join(' ');
+  return (clean || 'A newer version of JOSDOR Farm is ready with improvements and fixes.').slice(0, 260);
+}
+
 const supabase = createClient(
   process.env.EXPO_PUBLIC_SUPABASE_URL || 'https://irahplkvocaakjxuisto.supabase.co',
   process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_5Cg5FFudf03UnmOXGNGMHQ_uK9S-uQX',
@@ -126,7 +138,7 @@ export default function App() {
         const newer = latest && (a[0] > b[0] || (a[0] === b[0] && (a[1] > b[1] || (a[1] === b[1] && a[2] > b[2]))));
         const apk = Array.isArray(release.assets) ? release.assets.find((asset: any) => String(asset.name || '').toLowerCase().endsWith('.apk')) : null;
         if (active && newer && apk?.browser_download_url) {
-          setAppUpdate({ version: latest, url: apk.browser_download_url, notes: String(release.body || 'A newer version of JOSDOR Farm is ready.') });
+          setAppUpdate({ version: latest, url: apk.browser_download_url, notes: cleanReleaseNotes(String(release.body || '')) });
         }
       } catch (error) {
         console.warn('JOSDOR update check:', error);
