@@ -127,7 +127,7 @@ export default function App() {
   }
 
   if (!authReady) return <Splash />;
-  if (!session) return <AuthScreen />;
+  if (!session) return <SafeAreaProvider><AuthScreen /></SafeAreaProvider>;
   return (
     <SafeAreaProvider>
       <StatusBar barStyle="light-content" backgroundColor={C.forest} />
