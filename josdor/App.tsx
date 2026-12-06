@@ -23,7 +23,7 @@ const secureStorage = {
 };
 const supabase = createClient(
   process.env.EXPO_PUBLIC_SUPABASE_URL || 'https://placeholder.supabase.co',
-  process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || 'placeholder-anon-key',
+  process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_5Cg5FFudf03UnmOXGNGMHQ_u9K9-sU-QX',
   { auth: { storage: secureStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false } }
 );
 
