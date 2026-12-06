@@ -1,0 +1,5 @@
+import { View, Text, StyleSheet } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { theme } from "@/constants/theme";
+export default function Activities() { return <View style={s.page}><View style={s.icon}><Ionicons name="calendar-outline" size={30} color={theme.colors.forest}/></View><Text style={s.title}>Farm activities</Text><Text style={s.copy}>A single daily worklist for treatments, vaccinations, heat checks, pregnancy reviews, feeding, staff duties and follow-ups.</Text><Text style={s.tag}>TASKS & REMINDERS · NEXT BUILD</Text></View>; }
+const s=StyleSheet.create({page:{flex:1,backgroundColor:theme.colors.cream,alignItems:"center",justifyContent:"center",padding:32},icon:{height:70,width:70,borderRadius:22,backgroundColor:"#E5EEE3",alignItems:"center",justifyContent:"center"},title:{fontSize:23,fontWeight:"800",color:theme.colors.ink,marginTop:20},copy:{fontSize:14,lineHeight:22,color:theme.colors.muted,textAlign:"center",marginTop:10},tag:{fontSize:9,letterSpacing:1.2,fontWeight:"800",color:theme.colors.leaf,marginTop:24}});
