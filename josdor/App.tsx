@@ -422,7 +422,7 @@ function SuperAdminDashboard({profileName,data,pending,onNavigate,onRefresh,refr
  const [accounts,setAccounts]=useState<any[]>([]); const [farms,setFarms]=useState<any[]>([]);
  const [loadingAdmin,setLoadingAdmin]=useState(false); const [editing,setEditing]=useState<any|null>(null);
  const [fullName,setFullName]=useState(''); const [email,setEmail]=useState(''); const [phone,setPhone]=useState('');
- const [initialPassword,setInitialPassword]=useState(''); const [initialPassword,setInitialPassword]=useState('');
+
  const [accountType,setAccountType]=useState('user'); const [selectedFarm,setSelectedFarm]=useState('');
  const [farmRole,setFarmRole]=useState('worker'); const [saving,setSaving]=useState(false);
  const invokeAdmin=async(body:any)=>{const {data,error}=await supabase.functions.invoke('josdor-account-admin',{body});if(error)throw error;if(data?.error)throw new Error(data.error);return data;};
@@ -617,6 +617,7 @@ function AccountVendorWorkspace({ farmId, onBack }: any) {
  const [profile,setProfile]=useState<any>(null); const [farms,setFarms]=useState<any[]>([]); const [vendors,setVendors]=useState<any[]>([]);
  const [section,setSection]=useState<'accounts'|'vendors'>('accounts'); const [accountType,setAccountType]=useState('user');
  const [fullName,setFullName]=useState(''); const [email,setEmail]=useState(''); const [phone,setPhone]=useState('');
+ const [initialPassword,setInitialPassword]=useState('');
  const [farm,setFarm]=useState(farmId||''); const [farmRole,setFarmRole]=useState('worker');
  const [vendorNumber,setVendorNumber]=useState(''); const [businessName,setBusinessName]=useState('');
  const [price,setPrice]=useState(''); const [route,setRoute]=useState(''); const [busy,setBusy]=useState(false);
