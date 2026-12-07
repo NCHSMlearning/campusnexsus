@@ -582,25 +582,17 @@ function MilkScreen({ farmId, animals, milkToday, pending, reload }: any) {
 }
 
 function TasksScreen({ farmId, tasks, reload }: any) {
-  const [title, setTitle] = useState('');
-  const [busy, setBusy] = useState(false);
-  async function add() {
-    if (!farmId) return Alert.alert('Set up your farm first', 'Create a farm workspace from Overview.');
-    if (!title.trim()) return Alert.alert('Task title required', 'Enter a short activity description.');
-    setBusy(true);const payload={farm_id:farmId,title:title.trim()};const network=await NetInfo.fetch();if(!network.isConnected||network.isInternetReachable===false){await queueOperation('josdor_tasks',payload);setBusy(false);setTitle('');Alert.alert('Task saved offline','It will sync when internet returns.');return;} const { error } = await supabase.from('josdor_tasks').insert(payload); setBusy(false);
-    if (error) return Alert.alert('Could not create task', error.message);
-    setTitle(''); reload(); Alert.alert('Task added','Your task was successfully recorded.');
-  }
-  async function complete(id: string) {
-    const { error } = await supabase.from('josdor_tasks').update({ status: 'completed', completed_at: new Date().toISOString() }).eq('id', id);
-    if (error) Alert.alert('Update failed', error.message); else reload();
-  }
-  return <ScrollView contentContainerStyle={s.page}>
-    <Text style={s.eyebrow}>DAILY OPERATIONS</Text><Text style={s.pageTitle}>Farm tasks</Text><Text style={s.muted}>Keep routine work visible and accountable.</Text>
-    <View style={s.formCard}><Text style={s.cardTitle}>Add a task</Text><TextInput value={title} onChangeText={setTitle} placeholder="e.g. Clean the milking parlour" style={s.input} /><PrimaryButton title={busy ? 'Saving…' : '＋ Add task'} onPress={add} disabled={busy} /></View>
-    <Text style={s.sectionTitle}>Open activities · {tasks.length}</Text>
-    {tasks.length === 0 ? <View style={s.emptyCard}><Text style={{ fontSize: 30 }}>✓</Text><Text style={s.cardTitle}>All clear</Text><Text style={s.mutedCenter}>No open tasks. Add an activity when work needs tracking.</Text></View> : tasks.map((t: Task) => <View key={t.id} style={s.listCard}><View style={{ flex: 1 }}><Text style={s.listTitle}>{t.title}</Text><Text style={s.statusPending}>PENDING</Text></View><TouchableOpacity onPress={() => complete(t.id)} style={s.syncButton}><Text style={s.syncText}>Done</Text></TouchableOpacity></View>)}
-  </ScrollView>;
+ const [title,setTitle]=useState('');const [busy,setBusy]=useState(false);const [rows,setRows]=useState<any[]>([]);const [loading,setLoading]=useState(true);const [search,setSearch]=useState('');const [statusFilter,setStatusFilter]=useState('open');
+ const load=useCallback(async()=>{if(!farmId)return;setLoading(true);const {data,error}=await supabase.from('josdor_tasks').select('id,title,description,status,due_at,created_at,completed_at').eq('farm_id',farmId).order('created_at',{ascending:false}).limit(1000);setLoading(false);if(error){Alert.alert('Could not load farm tasks',error.message);return;}setRows(data||[]);},[farmId]);
+ useEffect(()=>{load();},[load]);
+ async function add(){if(!farmId)return Alert.alert('Set up your farm first','Create a farm workspace from Overview.');if(!title.trim())return Alert.alert('Task title required','Enter a short activity description.');setBusy(true);const payload={farm_id:farmId,title:title.trim()};const network=await NetInfo.fetch();if(!network.isConnected||network.isInternetReachable===false){try{await queueOperation('josdor_tasks',payload);setTitle('');Alert.alert('Saved on this device','Task queued for sync when internet returns.');}catch(e:any){Alert.alert('Save failed',e.message||'Could not save task offline.');}finally{setBusy(false);}return;}const {data,error}=await supabase.from('josdor_tasks').insert(payload).select('id').single();setBusy(false);if(error)return Alert.alert('Save failed',error.message);setTitle('');await load();reload();Alert.alert('Task saved successfully','Your task has been added.');}
+ async function complete(id:string){const {error}=await supabase.from('josdor_tasks').update({status:'completed',completed_at:new Date().toISOString()}).eq('id',id).eq('farm_id',farmId);if(error)return Alert.alert('Update failed',error.message);await load();reload();Alert.alert('Task completed','The task status was updated successfully.');}
+ const visible=rows.filter(r=>(statusFilter==='all'||(statusFilter==='open'?r.status!=='completed':r.status==='completed'))&&(!search.trim()||String(r.title||'').toLowerCase().includes(search.trim().toLowerCase())||String(r.description||'').toLowerCase().includes(search.trim().toLowerCase())));
+ return <ScrollView contentContainerStyle={s.page}><Text style={s.eyebrow}>DAILY OPERATIONS</Text><Text style={s.pageTitle}>Farm tasks</Text><Text style={s.muted}>Create, search and track farm activities.</Text>
+ <View style={s.formCard}><Text style={s.cardTitle}>Add a task</Text><TextInput value={title} onChangeText={setTitle} placeholder="e.g. Clean the milking parlour" style={s.input}/><PrimaryButton title={busy?'Saving…':'＋ Add task'} onPress={add} disabled={busy}/></View>
+ <Text style={s.sectionTitle}>Task register · {visible.length}</Text><TextInput value={search} onChangeText={setSearch} placeholder="Search task title or description" style={s.input}/><View style={s.choiceRow}>{([{key:'open',label:'Open'},{key:'completed',label:'Completed'},{key:'all',label:'All'}] as const).map(x=><Choice key={x.key} label={x.label} active={statusFilter===x.key} onPress={()=>setStatusFilter(x.key)}/>)}</View>
+ {loading?<ActivityIndicator color={C.green}/>:visible.length===0?<View style={s.emptyCard}><Text style={s.mutedCenter}>No tasks match this filter.</Text></View>:<View style={s.tableWrap}><View style={s.tableHead}><Text style={[s.tableHeadText,{flex:2}]}>TASK</Text><Text style={[s.tableHeadText,{flex:1}]}>STATUS</Text><Text style={[s.tableHeadText,{flex:1}]}>ACTION</Text></View>{visible.map((t:any)=><View key={t.id} style={s.tableRow}><View style={{flex:2}}><Text style={s.listTitle}>{t.title}</Text><Text style={s.listSub}>{t.due_at?('Due '+String(t.due_at).slice(0,10)):('Added '+String(t.created_at||'').slice(0,10))}</Text></View><Text style={[s.statusPending,{flex:1,color:t.status==='completed'?C.green:C.amber}]}>{String(t.status||'open').toUpperCase()}</Text><View style={{flex:1}}>{t.status!=='completed'?<TouchableOpacity onPress={()=>complete(t.id)} style={s.editAction}><Text style={s.editActionText}>Complete</Text></TouchableOpacity>:<Text style={s.listSub}>Done</Text>}</View></View>)}</View>}
+ </ScrollView>;
 }
 
 type ModuleField = { key: string; label: string; kind?: 'text'|'number'|'date'|'animal'|'stockItem'|'customer'|'sale'; placeholder?: string };
