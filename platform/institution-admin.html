@@ -12,7 +12,7 @@
 
 <script src="/platform/js/institution-admin-programs.js?v=20261129-tenant-program-code-unique-v2" defer></script>
 <script src="/platform/js/institution-admin-curriculum.js?v=20261127-registration-schedule-v6" defer></script>
-<script src="/platform/js/institution-admin-modules.js?v=20261129-attendance-order-fix-v6" defer></script>
+<script src="/platform/js/institution-admin-modules.js?v=20261208-exams-single-owner-v7" defer></script>
 <script src="/platform/js/institution-admin-results.js?v=20261129-results-syntax-fix-v4" defer></script>
 <script src="/platform/js/institution-admin-analytics.js?v=20261124-superadmin-parity-v2" defer></script>
 <script src="/platform/js/institution-admin-attendance.js?v=20261124-superadmin-parity-v2" defer></script>
@@ -33,7 +33,7 @@
 <script src="/platform/js/institution-admin-parity-bridge.js?v=20261128-filter-wiring-v4" defer></script>
 <script src="/platform/js/institution-admin-student-management.js?v=20261129-session-actions-email-v12" defer></script>
 <script src="/platform/js/institution-admin-marks-entry.js?v=20261128-effective-type-fix-v15" defer></script>
-<script src="/platform/js/institution-admin-exams.js?v=20261202-location-policy-v5" defer></script>
+<script src="/platform/js/institution-admin-exams.js?v=20261208-exam-workflow-v6" defer></script>
 <script src="/code-protection.js?v=20261121-global-v4" defer></script>
 <style id="ia-canonical-program-styles">
 #view-programs #programs{max-width:100%;overflow:hidden}
@@ -981,7 +981,7 @@
   <div class="staff-directory-table-wrap"><table><thead><tr><th>Staff member</th><th>Staff ID</th><th>Department</th><th>Designation</th><th>Email</th><th>Phone</th><th>Status</th></tr></thead><tbody id="staffDirectoryBody"><tr><td colspan="7" class="staff-directory-empty">Open Staff Management to load records.</td></tr></tbody></table></div>
   <p id="staffDirectoryError" role="status" style="color:#b91c1c;font-size:12px;margin-top:10px"></p>
 
-<div class="ia-institution-live-data" style="margin:24px 0;padding:18px;border:1px solid var(--ia-border,#dbe3ea);border-radius:14px;background:var(--ia-card,#fff)"><div class="ia-page-heading"><div><span class="ia-eyebrow">INSTITUTION STAFF RECORDS</span><h2>Institution staff directory</h2><p>Staff and lecturer records belonging to this institution.</p></div></div><div class="ia-toolbar"><input id="iaStaffSearch" type="search" placeholder="Search staff name, email or department"><span id="iaStaffCount" class="ia-count"></span></div><div class="ia-panel ia-table-panel"><div class="ia-table-scroll"><table><thead><tr><th>Name</th><th>Email</th><th>Department</th><th>Staff ID</th><th>Role</th><th>Status</th><th>Approved</th><th>Actions</th></tr></thead><tbody id="iaStaff"><tr><td colspan="8">Loading institution staff…</td></tr></tbody></table></div></div></div>
+<!-- Exam records are rendered by the dedicated, tenant-scoped institution-admin-exams.js workspace. -->
 </section>
 <section class="ia-view" id="view-unit-catalog">
  <div class="ia-page-heading"><div><span class="ia-eyebrow">CURRICULUM · INSTITUTION WORKSPACE</span><h1>Unit Catalog</h1><p>Browse this institution’s academic units across KRCHN and TVET programmes. Programme ownership and academic periods follow your institution settings.</p></div><button class="ia-secondary-btn" id="iaUnitCatalogRefresh"><i class="fa-solid fa-rotate"></i> Refresh</button></div>
@@ -1347,6 +1347,7 @@
             <button onclick="loadExams()" style="background: rgba(255,255,255,0.08); backdrop-filter: blur(8px); color: white; border: 1px solid rgba(255,255,255,0.1); padding: 10px 20px; border-radius: 40px; cursor: pointer; font-weight: 600; font-size: 13px; transition: all 0.2s; display: flex; align-items: center; gap: 8px;">
                 <i class="fas fa-sync-alt"></i> Refresh
             </button>
+            <a href="/platform/examinations/source/adminexams.html" class="ia-secondary-btn" style="display:flex;align-items:center;gap:8px;text-decoration:none;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.22);padding:10px 18px;border-radius:40px;font-weight:700;font-size:13px"><i class="fas fa-list-check"></i> Question Bank &amp; Marking</a>
             <button onclick="exportExamsToCSV()" style="background: rgba(255,255,255,0.95); color: #0f172a; padding: 10px 24px; border-radius: 40px; cursor: pointer; font-weight: 600; border: none; box-shadow: 0 4px 16px rgba(0,0,0,0.08); transition: all 0.2s; font-size: 13px; display: flex; align-items: center; gap: 8px;">
                 <i class="fas fa-download"></i> Export Exams
             </button>
@@ -1379,19 +1380,19 @@
         <!-- Stats -->
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; margin-bottom: 20px;">
             <div style="background: #f8fafc; padding: 12px 16px; border-radius: 12px; text-align: center;">
-                <div class="exam-stat-value" style="font-size: 20px; font-weight: 800; color: #7c3aed;">0</div>
+                <div class="exam-stat-value" id="examStatTotal" style="font-size: 20px; font-weight: 800; color: #7c3aed;">0</div>
                 <div style="font-size: 11px; color: #94a3b8; font-weight: 500;">Total Exams</div>
             </div>
             <div style="background: #f8fafc; padding: 12px 16px; border-radius: 12px; text-align: center;">
-                <div class="exam-stat-value" style="font-size: 20px; font-weight: 800; color: #059669;">0</div>
+                <div class="exam-stat-value" id="examStatPublished" style="font-size: 20px; font-weight: 800; color: #7c3aed;">0</div>
                 <div style="font-size: 11px; color: #94a3b8; font-weight: 500;">Published</div>
             </div>
             <div style="background: #f8fafc; padding: 12px 16px; border-radius: 12px; text-align: center;">
-                <div class="exam-stat-value" style="font-size: 20px; font-weight: 800; color: #f59e0b;">0</div>
+                <div class="exam-stat-value" id="examStatActive" style="font-size: 20px; font-weight: 800; color: #7c3aed;">0</div>
                 <div style="font-size: 11px; color: #94a3b8; font-weight: 500;">In Progress</div>
             </div>
             <div style="background: #f8fafc; padding: 12px 16px; border-radius: 12px; text-align: center;">
-                <div class="exam-stat-value" style="font-size: 20px; font-weight: 800; color: #94a3b8;">0</div>
+                <div class="exam-stat-value" id="examStatDraft" style="font-size: 20px; font-weight: 800; color: #7c3aed;">0</div>
                 <div style="font-size: 11px; color: #94a3b8; font-weight: 500;">Draft</div>
             </div>
         </div>
@@ -1810,8 +1811,8 @@
                 <div style="background: #f0fdf4; border: 1px solid #86efac; border-radius: 12px; padding: 16px 20px; margin: 16px 0;">
                     <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 10px; flex-wrap: wrap;">
                         <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; font-size: 14px; color: #065f46;">
-                            <input type="checkbox" id="exam_notify_students" checked style="width: 18px; height: 18px; accent-color: #059669;">
-                            <i class="fas fa-envelope"></i> Notify Students via Email
+                            <input type="checkbox" id="exam_notify_students" disabled style="width: 18px; height: 18px; accent-color: #059669;">
+                            <i class="fas fa-envelope"></i> Email notifications (not yet available)
                         </label>
                         <span style="font-size: 11px; color: #6b7280; background: #d1fae5; padding: 2px 12px; border-radius: 20px;">
                             <i class="fas fa-info-circle"></i> Students will receive exam details
