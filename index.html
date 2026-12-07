@@ -825,11 +825,7 @@ body > section.stats{padding-top:26px!important;padding-bottom:26px!important}
         <span class="tag">MANAGEMENT TEAM</span>
         <h3 style="margin:12px 0 6px">Vincent Nyabando</h3>
       </article>
-      <article class="solution" style="text-align:center;padding:28px 20px">
-        <div style="width:76px;height:76px;border-radius:50%;margin:0 auto 16px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#d69a24,#0d2342);color:#fff;font-size:25px;font-weight:800" aria-hidden="true">BN</div>
-        <span class="tag">MANAGEMENT TEAM</span>
-        <h3 style="margin:12px 0 6px">Benson Njuguna</h3>
-      </article>
+      
       <article class="solution" style="text-align:center;padding:28px 20px">
         <div style="width:76px;height:76px;border-radius:50%;margin:0 auto 16px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#0d2342,#d69a24);color:#fff;font-size:25px;font-weight:800" aria-hidden="true">EN</div>
         <span class="tag">MANAGEMENT TEAM</span>
@@ -1803,6 +1799,63 @@ body>section .head p,body>section .intro p,body>section .cn-education-intro p{
  .solution-grid>.solution,.case-grid>.case-card,.industry-grid>.industry-card,
  .process-grid>.process-card,.cn-education-grid>.cn-education-card,
  .partner-logo-grid>.partner-logo-card{transition:none}
+}
+</style>
+
+
+<style id="campusnexus-leadership-layout-fix">
+/* Leadership: restore a real responsive card grid and prevent oversized portrait flow. */
+#leadership{background:linear-gradient(180deg,#f3f8fd 0%,#f8fbff 100%)!important}
+#leadership>.container{width:min(100% - 48px,1160px)!important;margin-inline:auto!important}
+#leadership>.container>.head:first-child{text-align:center;max-width:800px;margin:0 auto 34px!important}
+#leadership .cn-leadership-grid{
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ align-items:stretch;gap:22px!important;width:100%;max-width:100%;margin:0 auto!important
+}
+#leadership .cn-leader-card{
+ display:flex;flex-direction:column;min-width:0;padding:26px!important;
+ background:#fff;border:1px solid #e1eaf4;border-radius:22px;
+ box-shadow:0 12px 32px rgba(12,42,76,.07);overflow:hidden
+}
+#leadership .cn-leader-top{
+ display:flex;align-items:center;gap:20px;min-width:0;margin-bottom:18px
+}
+#leadership .cn-leader-photo,#leadership .cn-leader-initial{
+ display:flex;flex:0 0 116px;width:116px;height:116px;
+ border-radius:18px;object-fit:cover;object-position:center;
+ align-items:center;justify-content:center;overflow:hidden
+}
+#leadership .cn-leader-top>div:last-child{min-width:0}
+#leadership .cn-leader-card .tag{display:inline-flex;margin-bottom:9px}
+#leadership .cn-leader-card h3{font-size:clamp(19px,2vw,23px);line-height:1.2;margin:0 0 7px!important;overflow-wrap:anywhere}
+#leadership .cn-leader-role{font-size:14px;line-height:1.45;color:#087cf2;font-weight:700;margin:0!important}
+#leadership .cn-leader-bio{font-size:14px;line-height:1.75;color:#60748a;margin:0!important}
+#leadership .cn-leadership-grid+.head{
+ text-align:center;max-width:800px;margin:42px auto 22px!important
+}
+#leadership .solution-grid{
+ display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+ gap:18px!important;width:100%;max-width:100%!important;margin:0 auto!important
+}
+#leadership .solution-grid>.solution{
+ min-width:0;min-height:160px;padding:24px 18px!important;
+ background:#fff;border:1px solid #e1eaf4;border-radius:20px!important;
+ box-shadow:0 10px 28px rgba(8,38,72,.055)
+}
+#leadership .solution-grid>.solution h3{font-size:18px;line-height:1.3;overflow-wrap:anywhere}
+@media(max-width:760px){
+ #leadership>.container{width:calc(100% - 32px)!important}
+ #leadership .cn-leadership-grid{grid-template-columns:minmax(0,1fr)!important;gap:16px!important}
+ #leadership .cn-leader-card{padding:20px!important}
+ #leadership .cn-leader-photo,#leadership .cn-leader-initial{flex-basis:96px;width:96px;height:96px;border-radius:16px}
+ #leadership .cn-leader-top{gap:16px}
+ #leadership .solution-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
+ #leadership .solution-grid>.solution{padding:20px 14px!important}
+}
+@media(max-width:480px){
+ #leadership .cn-leader-photo,#leadership .cn-leader-initial{flex-basis:82px;width:82px;height:82px}
+ #leadership .cn-leader-card{padding:17px!important}
+ #leadership .solution-grid{grid-template-columns:minmax(0,1fr)!important}
 }
 </style>
 
