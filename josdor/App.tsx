@@ -421,7 +421,7 @@ function SuperAdminDashboard({profileName,data,pending,onNavigate,onRefresh,refr
  const stats=data?.stats;
  const [accounts,setAccounts]=useState<any[]>([]); const [farms,setFarms]=useState<any[]>([]);
  const [loadingAdmin,setLoadingAdmin]=useState(false); const [editing,setEditing]=useState<any|null>(null);
- const [fullName,setFullName]=useState(''); const [email,setEmail]=useState(''); const [phone,setPhone]=useState('');
+ const [fullName,setFullName]=useState(''); const [email,setEmail]=useState(''); const [phone,setPhone]=useState(''); const [initialPassword,setInitialPassword]=useState('');
  const [accountType,setAccountType]=useState('user'); const [selectedFarm,setSelectedFarm]=useState('');
  const [farmRole,setFarmRole]=useState('worker'); const [saving,setSaving]=useState(false);
  const invokeAdmin=async(body:any)=>{const {data,error}=await supabase.functions.invoke('josdor-account-admin',{body});if(error)throw error;if(data?.error)throw new Error(data.error);return data;};
@@ -637,11 +637,12 @@ function AccountVendorWorkspace({ farmId, onBack }: any) {
  useEffect(()=>{if(!choices.includes(accountType)&&choices.length)setAccountType(choices[0]);},[profile?.account_type,farmId]);
  async function sendInvite(){
   if(fullName.trim().length<2||!email.includes('@'))return Alert.alert('Check details','Enter a full name and valid email address.');
+  if(initialPassword.length<8)return Alert.alert('Password too short','Set an initial password with at least 8 characters.');
   if((accountType==='user'||accountType==='vendor')&&!farm)return Alert.alert('Farm required','Select the farm this account belongs to.');
   if(accountType==='vendor'&&!vendorNumber.trim())return Alert.alert('Vendor number required','Enter a unique vendor number.');
   setBusy(true);
-  try{const result=await invoke({action:'invite',account_type:accountType,email:email.trim(),full_name:fullName.trim(),phone:phone.trim(),farm_id:farm||null,farm_role:farmRole,vendor_number:vendorNumber.trim(),business_name:businessName.trim(),price_per_litre:Number(price||0),collection_route:route.trim()});
-   Alert.alert('Invitation sent',result.message||'An account invitation has been emailed.');setFullName('');setEmail('');setPhone('');setVendorNumber('');setBusinessName('');setPrice('');setRoute('');await load();
+  try{const result=await invoke({action:'invite',account_type:accountType,email:email.trim(),full_name:fullName.trim(),phone:phone.trim(),initial_password:initialPassword,farm_id:farm||null,farm_role:farmRole,vendor_number:vendorNumber.trim(),business_name:businessName.trim(),price_per_litre:Number(price||0),collection_route:route.trim()});
+   Alert.alert('Account created',result.message||'The user can now sign in with the email and initial password you set.');setFullName('');setEmail('');setPhone('');setInitialPassword('');setVendorNumber('');setBusinessName('');setPrice('');setRoute('');await load();
   }catch(e:any){Alert.alert('Could not create account',e.message||'The invitation could not be sent.');}finally{setBusy(false);}
  }
  async function recordCollection(){
@@ -655,16 +656,18 @@ function AccountVendorWorkspace({ farmId, onBack }: any) {
   <Text style={s.muted}>{profile?.account_type?('Signed in as '+profile.account_type.replace('_',' ')):'Checking account permissions…'}</Text>
   <View style={s.choiceRow}><Choice label="Accounts" active={section==='accounts'} onPress={()=>setSection('accounts')}/><Choice label="Milk vendors" active={section==='vendors'} onPress={()=>setSection('vendors')}/></View>
   {section==='accounts'?<>
-   <View style={s.formCard}><Text style={s.cardTitle}>Create an account invitation</Text>
+   <View style={s.formCard}><Text style={s.cardTitle}>Create a user account</Text>
     {!profile?<ActivityIndicator color={C.green}/>:choices.length===0?<Text style={s.muted}>Your account does not have permission to create other accounts.</Text>:<>
      <Text style={s.fieldLabel}>ACCOUNT TYPE</Text><View style={s.animalGrid}>{choices.map(x=><TouchableOpacity key={x} onPress={()=>setAccountType(x)} style={[s.animalChoice,accountType===x&&s.animalChoiceActive]}><Text style={[s.animalChoiceTag,accountType===x&&s.choiceWhite]}>{x.toUpperCase()}</Text></TouchableOpacity>)}</View>
      <Field label="FULL NAME" value={fullName} onChangeText={setFullName} placeholder="Full name"/>
      <Field label="EMAIL ADDRESS" value={email} onChangeText={setEmail} placeholder="name@example.com" keyboardType="email-address" autoCapitalize="none"/>
      <Field label="PHONE NUMBER" value={phone} onChangeText={setPhone} placeholder="+254…"/>
+     <Field label="INITIAL SIGN-IN PASSWORD" value={initialPassword} onChangeText={setInitialPassword} placeholder="At least 8 characters" secureTextEntry autoCapitalize="none" autoCorrect={false}/>
+     <Text style={s.muted}>You set the first password here. Share it securely with the user; they should change it after signing in.</Text>
      {(accountType==='user'||accountType==='vendor')&&<><Text style={s.fieldLabel}>FARM</Text><View style={s.animalGrid}>{farms.map(x=><TouchableOpacity key={x.id} onPress={()=>setFarm(x.id)} style={[s.animalChoice,farm===x.id&&s.animalChoiceActive]}><Text style={[s.animalChoiceTag,farm===x.id&&s.choiceWhite]}>{x.name}</Text></TouchableOpacity>)}</View></>}
      {accountType==='user'&&<><Text style={s.fieldLabel}>FARM PERMISSION</Text><View style={s.animalGrid}>{['admin','manager','vet','worker','accountant','read_only'].map(x=><TouchableOpacity key={x} onPress={()=>setFarmRole(x)} style={[s.animalChoice,farmRole===x&&s.animalChoiceActive]}><Text style={[s.animalChoiceTag,farmRole===x&&s.choiceWhite]}>{x}</Text></TouchableOpacity>)}</View></>}
      {accountType==='vendor'&&<><Field label="VENDOR NUMBER" value={vendorNumber} onChangeText={setVendorNumber} placeholder="e.g. VND-001"/><Field label="BUSINESS NAME (OPTIONAL)" value={businessName} onChangeText={setBusinessName} placeholder="Business name"/><Field label="PRICE PER LITRE (KES)" value={price} onChangeText={setPrice} keyboardType="decimal-pad" placeholder="0"/><Field label="COLLECTION ROUTE" value={route} onChangeText={setRoute} placeholder="Route / collection area"/></>}
-     <PrimaryButton title={busy?'Sending invitation…':'Create account & send invitation'} onPress={sendInvite} disabled={busy}/>
+     <PrimaryButton title={busy?'Sending invitation…':'Create account'} onPress={sendInvite} disabled={busy}/>
     </>}
    </View>
   </>:<>
