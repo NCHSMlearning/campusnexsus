@@ -1870,5 +1870,53 @@ body>section .head p,body>section .intro p,body>section .cn-education-intro p{
 }
 @media(max-width:560px){.mobile{top:102px}}
 </style>
+<style id="campusnexus-hero-balance-2026-12">
+/* Homepage hero and brand refinement: balanced copy/image scale and clear space around fixed actions. */
+@media(min-width:1081px){
+ .nav{height:86px}
+ .brand-image{width:218px;height:72px}
+ .brand-image img{width:212px;height:72px;object-position:left center}
+ .hero-grid{
+  grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr)!important;
+  column-gap:clamp(24px,2.8vw,48px)!important;
+  min-height:600px!important;
+ }
+ .hero-copy{min-width:0;max-width:650px;padding:34px 0!important}
+ .hero h1{
+  max-width:17ch!important;
+  font-size:clamp(42px,3.25vw,62px)!important;
+  line-height:1.045!important;
+  letter-spacing:-.045em!important;
+  text-wrap:balance;
+ }
+ .hero-copy>p{max-width:52ch!important;font-size:clamp(14px,1vw,16px)!important;line-height:1.7!important}
+ .hero-visual-v7{min-width:0;padding:0 clamp(54px,5vw,88px) 58px 0!important}
+ .hero-art,.hero-showcase{width:100%!important;max-width:690px!important}
+ .hero-slides{aspect-ratio:1.55!important;border-radius:20px!important}
+ .hero-showcase{filter:drop-shadow(0 24px 38px rgba(0,27,63,.26))!important}
+ .contact-float{right:18px;bottom:104px;gap:8px}
+ .contact-float a{width:46px;height:46px;font-size:19px}
+ .agent-chat{right:20px;bottom:18px}
+ .agent-chat-toggle{padding:12px 16px;font-size:13px}
+}
+@media(min-width:761px) and (max-width:1080px){
+ .nav{height:78px}
+ .brand-image{width:190px;height:64px}
+ .brand-image img{width:185px;height:64px}
+ .hero h1{font-size:clamp(42px,5vw,56px)!important;line-height:1.05!important;max-width:18ch!important}
+ .hero-visual-v7{padding:0 0 24px!important}
+ .hero-art,.hero-showcase{width:100%!important;max-width:760px!important}
+ .contact-float a{width:44px;height:44px}
+}
+@media(max-width:760px){
+ .brand-image{width:174px;height:58px}
+ .brand-image img{width:170px;height:58px}
+ .hero h1{max-width:17ch!important;text-wrap:balance}
+ .hero-visual-v7{padding:8px 0 20px!important}
+ .contact-float{right:12px;bottom:82px}
+ .agent-chat{right:12px;bottom:12px}
+ .agent-chat-toggle{padding:11px 14px;font-size:12px}
+}
+</style>
 </body>
 </html>
