@@ -303,3 +303,19 @@ test('iPhone browser mode skips unsupported fullscreen while preserving strict f
   assert.match(exam, /visibilitychange/);
   assert.match(exam, /get_exam_attempt_answer_drafts/);
 });
+
+
+test('active exam immediately submits on the first hidden-tab visibility event', () => {
+  const exam = read('exam.js');
+  const start = exam.indexOf('function handleVisibilityChange()');
+  const end = exam.indexOf('function returnToExam()', start);
+  const handler = exam.slice(start, end);
+  assert.notEqual(start, -1);
+  assert.match(handler, /if \(document\.hidden\)/);
+  assert.match(handler, /tab_switch_auto_submit/);
+  assert.match(handler, /'critical'/);
+  assert.match(handler, /executeSubmissionWithLoading\(\)/);
+  assert.ok(handler.indexOf('executeSubmissionWithLoading()') < handler.indexOf('return;', handler.indexOf('executeSubmissionWithLoading()')));
+  assert.doesNotMatch(handler, /setTimeout\(/);
+  assert.doesNotMatch(handler, /pendingTabSwitchWarning/);
+});
