@@ -1859,7 +1859,42 @@ window.testCamera = async function() {
 // ============================================================
 // START EXAM
 // ============================================================
+function isAppleMobileBrowser() {
+    const ua = navigator.userAgent || '';
+    const platform = navigator.platform || '';
+    const isIOSUA = /iPhone|iPad|iPod/i.test(ua);
+    // iPadOS may identify itself as macOS while exposing touch points.
+    const isIPadOS = platform === 'MacIntel' && Number(navigator.maxTouchPoints || 0) > 1;
+    return isIOSUA || isIPadOS;
+}
+
+function isNativeSecureExamKiosk() {
+    try {
+        return !!(window.CNSEB && typeof window.CNSEB.isKiosk === 'function' && window.CNSEB.isKiosk());
+    } catch (_) {
+        return false;
+    }
+}
+
 window.startExam = async function() {
+    // Device/security checks happen before attempt creation so unsupported
+    // devices cannot consume an attempt or accidentally submit one.
+    if (!isNativeSecureExamKiosk() && isAppleMobileBrowser()) {
+        showToast('This iPhone/iPad browser cannot enforce examination full-screen mode. Please use a supported Android/desktop browser or Campus Nexus Secure Exam Browser on a supported device. Your attempt has not been started.', 'error', 9000);
+        return;
+    }
+    if (!isNativeSecureExamKiosk()) {
+        if (!supportsExamFullscreen()) {
+            showToast('This browser does not support the required full-screen examination mode. Your attempt has not been started.', 'error', 8000);
+            return;
+        }
+        const fullscreenReady = await enterSecureFullscreen();
+        if (!fullscreenReady || !isExamFullscreen()) {
+            showToast('Full-screen mode is required. Tap Start Examination again and allow full-screen mode before proceeding. Your attempt has not been started.', 'error', 8000);
+            return;
+        }
+    }
+
     if (!updateExamScheduleGate()) {
         showToast('This examination has not reached its scheduled start time yet. Please wait for the countdown.', 'info', 5000);
         return;
@@ -1945,7 +1980,7 @@ window.startExam = async function() {
         }
     }
     
-    await enterSecureFullscreen();
+    // Full-screen was acquired from the Start Examination user gesture above.
     checkNetworkQuality();
     setupNetworkQualityMonitoring();
     await initExam();
