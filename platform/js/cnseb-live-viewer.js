@@ -78,5 +78,42 @@
         state.timers.push(setTimeout(()=>{if(active===state&&!state.video.srcObject&&state.attempts>=30)setStatus("No video response after 90 seconds. The student signalling channel may be offline, or the network may require a TURN relay.");},92000));
       });
   }
-  window.CNSEBLiveViewer={open,close};
+
+  // Inline multi-student monitor: each card owns an independent WebRTC peer
+  // and signalling channel. Unlike the modal viewer, this supports many
+  // student streams at once without replacing another card's connection.
+  const inlineViewers = new WeakMap();
+  function attachInline({client,video,studentId,examId,statusElement}) {
+    if (!video || !client?.channel || !studentId || !examId) return null;
+    const previous=inlineViewers.get(video);
+    if(previous) previous.stop();
+    const state={client,video,studentId:String(studentId),examId:String(examId),viewerId:"cn-inline-"+Date.now()+"-"+Math.random().toString(36).slice(2,10),channel:null,peer:null,timer:null,attempts:0,queuedIce:[],stopped:false};
+    inlineViewers.set(video,state);
+    const status=t=>{if(!state.stopped&&statusElement)statusElement.textContent=t;};
+    const stop=()=>{if(state.stopped)return;state.stopped=true;if(state.timer)clearTimeout(state.timer);try{state.channel?.send({type:"broadcast",event:"viewer-stop",payload:{studentId:state.studentId,examId:state.examId,viewerId:state.viewerId}});}catch(_){}try{state.peer?.close();}catch(_){}try{state.client.removeChannel(state.channel);}catch(_){}try{video.pause();video.srcObject=null;}catch(_){}};
+    state.stop=stop;
+    const name="nchsm-proctor-live:"+state.examId+":"+state.studentId;
+    state.channel=client.channel(name,{config:{broadcast:{self:false,ack:false}}});
+    state.channel
+      .on("broadcast",{event:"offer"},async({payload})=>{
+        if(state.stopped||!payload||String(payload.studentId)!==state.studentId||String(payload.examId)!==state.examId||payload.viewerId!==state.viewerId||!payload.offer)return;
+        if(state.peer&&state.peer.remoteDescription)return;
+        const pc=state.peer=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"}]});
+        pc.ontrack=async event=>{if(state.stopped)return;let stream=event.streams?.[0];if(!stream){stream=video.srcObject instanceof MediaStream?video.srcObject:new MediaStream();if(!stream.getTracks().some(t=>t.id===event.track.id))stream.addTrack(event.track);}video.srcObject=stream;try{await video.play();status("LIVE · camera connected");}catch(_){status("Camera connected · playback blocked by browser");}};
+        pc.onicecandidate=event=>{if(!event.candidate||state.stopped)return;state.channel.send({type:"broadcast",event:"ice-candidate",payload:{studentId:state.studentId,examId:state.examId,viewerId:state.viewerId,candidate:event.candidate.toJSON()}}).catch(()=>{});};
+        pc.onconnectionstatechange=()=>{if(!state.stopped&&pc.connectionState!=="connected")status(pc.connectionState==="failed"?"Video connection failed · check network/TURN":"Connecting · "+pc.connectionState);};
+        try{await pc.setRemoteDescription(new RTCSessionDescription(payload.offer));for(const candidate of state.queuedIce.splice(0)){try{await pc.addIceCandidate(candidate);}catch(_){}}const answer=await pc.createAnswer();await pc.setLocalDescription(answer);if(!state.stopped)await state.channel.send({type:"broadcast",event:"answer",payload:{studentId:state.studentId,examId:state.examId,viewerId:state.viewerId,answer:pc.localDescription}});}catch(error){status("Video error · "+(error.message||"connection failed"));}
+      })
+      .on("broadcast",{event:"ice-candidate"},async({payload})=>{if(state.stopped||payload?.viewerId!==state.viewerId||!payload.candidate)return;try{const candidate=new RTCIceCandidate(payload.candidate);if(!state.peer?.remoteDescription)state.queuedIce.push(candidate);else await state.peer.addIceCandidate(candidate);}catch(_){};})
+      .subscribe(channelStatus=>{
+        if(state.stopped)return;
+        if(channelStatus!=="SUBSCRIBED"){if(["CHANNEL_ERROR","TIMED_OUT","CLOSED"].includes(channelStatus))status("Signalling unavailable · reconnecting");return;}
+        status("Connecting to student camera…");
+        const request=async()=>{if(state.stopped||state.attempts>=30||state.peer?.connectionState==="connected")return;state.attempts++;try{await state.channel.send({type:"broadcast",event:"viewer-request",payload:{studentId:state.studentId,examId:state.examId,viewerId:state.viewerId,requestedAt:new Date().toISOString()}});}catch(_){}if(state.attempts<30)state.timer=setTimeout(request,3000);};
+        request();
+      });
+    return {stop};
+  }
+
+  window.CNSEBLiveViewer={open,close,attachInline};
 })();
