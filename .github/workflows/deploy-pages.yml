@@ -515,7 +515,7 @@ jobs:
           missing = [item for item in required if item not in html]
           if missing:
               raise SystemExit("Public download page is missing verified-manifest behavior: " + ", ".join(missing))
-          if r"^\\/downloads\\/Campus-Nexus-App-\\d+\\.\\d+\\.\\d+\\.apk$" not in html:
+          if r"^\/downloads\/Campus-Nexus-App-\d+\.\d+\.\d+\.apk$" not in html:
               raise SystemExit("Public download page does not validate a versioned same-origin APK path.")
           if 'XMLHttpRequest' in html or 'createObjectURL' in html:
               raise SystemExit('Public download page still contains legacy XHR/blob logic.')
