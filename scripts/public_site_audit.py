@@ -11,7 +11,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parents[1]
-PAGES = ("index.html", "admin-dashboard.html", "app/index.html", "app-download.html")
+PAGES = ("index.html", "admin-dashboard.html", "app/index.html", "app-download.html", "privacy.html")
 
 
 class PageAudit(HTMLParser):
@@ -132,6 +132,19 @@ if "if(!agentConversationClosed)agentPollTimer=setInterval(refresh,4500);" not i
 admin = (ROOT / "admin-dashboard.html").read_text(encoding="utf-8")
 if "async function closeCurrentChat()" not in admin or "status:'closed'" not in admin:
     fail("Admin dashboard must expose the conversation close workflow")
+
+
+robots = (ROOT / "robots.txt").read_text(encoding="utf-8")
+for route in ("/platform/", "/admin-reset-password.html", "/studentexam/", "/examlogin/", "/adminexams/"):
+    if f"Disallow: {route}" not in robots:
+        fail(f"robots.txt: private route is not excluded: {route}")
+
+chat_api = (ROOT / "supabase/functions/public-chat-api/index.ts").read_text(encoding="utf-8")
+if 'action==="close_session"' not in chat_api or 'session.status==="closed"' not in chat_api:
+    fail("Tracked public-chat-api must support closing sessions and reject sends to closed sessions")
+migration = (ROOT / "supabase/migrations/20261207094500_chat_session_updated_at.sql").read_text(encoding="utf-8")
+if "ADD COLUMN IF NOT EXISTS updated_at" not in migration:
+    fail("Chat session timestamp migration is missing its idempotent updated_at column")
 
 print("PASS app-update.json: version, versionCode, checksum and versioned APK path")
 print("PASS release pages: verified manifest and fail-closed behaviour")
