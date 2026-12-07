@@ -2883,3 +2883,61 @@ body>#iaApp .ia-user{min-width:170px!important;justify-content:flex-start!import
   #iaApp #iaSidebar .ia-nav-item{min-height:38px!important}
   #iaApp #iaSidebar .ia-nav-group-toggle{min-height:36px!important}
 }
+
+
+/* Institutional examinations workspace — responsive, tenant-branded controls */
+#view-exams{
+  padding:clamp(12px,2.2vw,26px)!important;
+  background:var(--ia-page,#f4f7fb)!important;
+  min-height:calc(100vh - 72px)!important;
+}
+#view-exams>div:first-child{
+  background:linear-gradient(125deg,var(--cn-institution-primary,#102a43) 0%,color-mix(in srgb,var(--cn-institution-secondary,#0f766e) 72%,#102a43) 100%)!important;
+  border:1px solid color-mix(in srgb,var(--cn-institution-gold,#d6ad45) 35%,transparent)!important;
+  box-shadow:0 16px 38px rgba(10,30,55,.16)!important;
+  backdrop-filter:none!important;
+}
+#view-exams .exam-tab-btn.active{
+  background:linear-gradient(105deg,var(--cn-institution-primary,#102a43),var(--cn-institution-secondary,#0f766e))!important;
+  border:1px solid color-mix(in srgb,var(--cn-institution-gold,#d6ad45) 72%,transparent)!important;
+  box-shadow:0 5px 16px color-mix(in srgb,var(--cn-institution-primary,#102a43) 20%,transparent)!important;
+}
+#view-exams .exam-tab-btn:not(.active){color:var(--cn-institution-primary,#102a43)!important}
+#view-exams .exam-stat-value{color:var(--cn-institution-primary,#102a43)!important}
+#view-exams #exams-table{min-width:1180px!important}
+#view-exams #exams-table thead th{position:sticky;top:0;z-index:1;background:#f5f8fb!important;color:#506276!important}
+#view-exams #exams-table tbody tr:hover{background:color-mix(in srgb,var(--cn-institution-secondary,#0f766e) 6%,#fff)!important}
+#view-exams .ia-secondary-btn,#view-exams .ia-danger-btn{
+  min-height:34px!important;padding:7px 11px!important;border-radius:9px!important;
+  font-size:11px!important;font-weight:750!important;margin:2px!important;
+}
+#view-exams .ia-secondary-btn{border:1px solid color-mix(in srgb,var(--cn-institution-primary,#102a43) 28%,#dbe3ed)!important;color:var(--cn-institution-primary,#102a43)!important;background:#fff!important}
+#view-exams .ia-primary-btn,#view-exams #add-exam-form-enhanced button[type=submit]{
+  background:linear-gradient(105deg,var(--cn-institution-primary,#102a43),var(--cn-institution-secondary,#0f766e))!important;
+  color:#fff!important;border:1px solid color-mix(in srgb,var(--cn-institution-gold,#d6ad45) 45%,transparent)!important;
+}
+#view-exams #examListTab,#view-exams #examCreateTab{
+  border:1px solid #e4eaf1!important;border-radius:18px!important;
+  box-shadow:0 10px 28px rgba(20,40,70,.055)!important;
+}
+#view-exams #examCreateTab>div:first-child{background:#f7f9fc!important}
+#view-exams #examCreateTab input:focus,#view-exams #examCreateTab select:focus,#view-exams #examCreateTab textarea:focus{
+  border-color:var(--cn-institution-secondary,#0f766e)!important;
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--cn-institution-secondary,#0f766e) 15%,transparent)!important;
+  outline:none!important;
+}
+#view-exams #iaExamEditDialog{width:min(680px,calc(100vw - 24px));max-height:88vh;overflow:auto;border:1px solid #dce5ef;border-radius:18px;padding:0;box-shadow:0 24px 80px rgba(10,25,45,.28)}
+#view-exams #iaExamEditDialog::backdrop{background:rgba(5,18,35,.52)}
+#view-exams #iaExamEditDialog .ia-module-form{padding:20px}
+#view-exams #iaExamEditDialog .ia-module-form-head p{margin:5px 0 0;color:#64748b;font-size:12px}
+#view-exams #student-exams{display:grid;gap:7px}
+@media(max-width:760px){
+  #view-exams{padding:10px!important}
+  #view-exams>div:first-child{padding:20px 16px!important;border-radius:18px!important}
+  #view-exams>div:first-child h2{font-size:20px!important}
+  #view-exams .exam-tab-btn{flex:1 1 auto;justify-content:center;padding:9px 13px!important;font-size:12px!important}
+  #view-exams #examListTab,#view-exams #examCreateTab{padding:14px!important;border-radius:14px!important}
+  #view-exams #examCreateTab>div:first-child{padding:14px!important}
+  #view-exams .ia-module-form-grid{grid-template-columns:1fr!important}
+  #view-exams #exams-table{min-width:1100px!important}
+}
