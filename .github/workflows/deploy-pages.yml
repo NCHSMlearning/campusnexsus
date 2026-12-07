@@ -501,15 +501,49 @@ jobs:
             exit 1
           fi
           python3 - <<'PY'
-          import pathlib, re
+          import pathlib
           html = pathlib.Path('/tmp/cn-app-download.html').read_text(encoding='utf-8')
-          if re.search(r'href=["\']/downloads/Campus-Nexus-App-\d+\.\d+\.\d+\.apk', html) is None:
-              raise SystemExit('Public download page does not point to a versioned APK.')
+          required = [
+              "fetch('/downloads/app-update.json",
+              "new URL(manifest.apkUrl, window.location.origin)",
+              r"^/downloads/Campus-Nexus-App-\\d+\\.\\d+\\.\\d+\\.apk$",
+              "manifest.sha256",
+              "button.href = url.pathname",
+          ]
+          missing = [item for item in required if item not in html]
+          if missing:
+              raise SystemExit('Public download page is missing required live-manifest safeguards: ' + ', '.join(missing))
           if 'XMLHttpRequest' in html or 'createObjectURL' in html:
               raise SystemExit('Public download page still contains legacy XHR/blob logic.')
-          print('Public download page uses a direct versioned APK link.')
+          print('Public download page uses the live signed-release manifest and a validated same-origin versioned APK URL.')
           PY
-          echo "PUBLIC DOWNLOAD PAGE VERIFIED: no GitHub/repository references; download points to Campus Nexus domain."
+
+          # Validate the live manifest and fetch the exact versioned same-origin APK it advertises.
+          curl --fail --location --silent --show-error --retry 3 "https://campusnexus.co.ke/downloads/app-update.json" -o /tmp/cn-live-app-update.json
+          python3 - <<'PY'
+          import hashlib, json, pathlib, re, urllib.parse
+          manifest = json.loads(pathlib.Path('/tmp/cn-live-app-update.json').read_text(encoding='utf-8'))
+          version = str(manifest.get('version', ''))
+          digest = str(manifest.get('sha256', '')).lower()
+          apk_url = str(manifest.get('apkUrl', ''))
+          parsed = urllib.parse.urlparse(apk_url)
+          if not re.fullmatch(r'\\d+\\.\\d+\\.\\d+', version):
+              raise SystemExit('Live APK manifest has an invalid version.')
+          if not re.fullmatch(r'[a-f0-9]{64}', digest):
+              raise SystemExit('Live APK manifest has an invalid SHA-256 digest.')
+          if parsed.scheme or parsed.netloc or not re.fullmatch(r'/downloads/Campus-Nexus-App-\\d+\\.\\d+\\.\\d+\\.apk', parsed.path):
+              raise SystemExit('Live APK manifest does not use an approved same-origin versioned APK path.')
+          pathlib.Path('/tmp/cn-live-apk-url').write_text(parsed.path, encoding='utf-8')
+          pathlib.Path('/tmp/cn-live-apk-sha256').write_text(digest, encoding='utf-8')
+          print(f'Live manifest verified: version {version}, path {parsed.path}.')
+          PY
+          live_apk_url="$(cat /tmp/cn-live-apk-url)"
+          curl --fail --location --silent --show-error --retry 3 "https://campusnexus.co.ke$live_apk_url" -o /tmp/Campus-Nexus-App-live.apk
+          test "$(head -c 2 /tmp/Campus-Nexus-App-live.apk | od -An -tx1 | tr -d ' \\n')" = "504b"
+          actual_digest="$(sha256sum /tmp/Campus-Nexus-App-live.apk | awk '{print $1}')"
+          expected_digest="$(cat /tmp/cn-live-apk-sha256)"
+          test "$actual_digest" = "$expected_digest"
+          echo "PUBLIC DOWNLOAD VERIFIED: live page uses the manifest, the versioned APK downloads from Campus Nexus, and its SHA-256 checksum matches."
 
           # The custom-domain mirror is optional. A Pages/CDN 404 must not
           # invalidate the known-good signed release asset.
