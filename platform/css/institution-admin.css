@@ -2811,3 +2811,75 @@ body>#iaApp .ia-user{min-width:170px!important;justify-content:flex-start!import
     -webkit-backdrop-filter:none!important;
   }
 }
+
+
+/* Refined institutional admin sidebar — compact premium finish */
+#iaApp #iaSidebar{
+  border-right:1px solid rgba(255,255,255,.13)!important;
+  box-shadow:14px 0 36px rgba(0,12,28,.24)!important;
+}
+#iaApp #iaSidebar .ia-platform-brand{
+  padding:2px 8px 13px!important;
+  margin-bottom:12px!important;
+  border-bottom:1px solid rgba(255,255,255,.16)!important;
+}
+#iaApp #iaSidebar .ia-platform-mark{
+  border:1px solid rgba(255,255,255,.22)!important;
+  box-shadow:0 7px 18px rgba(0,0,0,.2)!important;
+}
+#iaApp #iaSidebar .ia-tenant.ia-institution-brand{
+  min-height:76px!important;
+  border-radius:15px!important;
+  padding:10px!important;
+}
+#iaApp #iaSidebar .ia-institution-brand-copy b{
+  font-size:11px!important;
+  line-height:1.35!important;
+  letter-spacing:.015em!important;
+}
+#iaApp #iaSidebar .ia-sidebar-search{
+  min-height:42px!important;
+  border-radius:12px!important;
+  background:rgba(255,255,255,.07)!important;
+  border-color:rgba(205,225,245,.24)!important;
+}
+#iaApp #iaSidebar .ia-nav{
+  gap:4px!important;
+  padding:2px 1px 12px!important;
+}
+#iaApp #iaSidebar .ia-nav-item{
+  min-height:40px!important;
+  padding:9px 11px!important;
+  font-size:12px!important;
+  letter-spacing:.005em!important;
+}
+#iaApp #iaSidebar .ia-nav-item.active{
+  min-height:43px!important;
+  font-size:13px!important;
+}
+#iaApp #iaSidebar .ia-nav-group{
+  margin:4px 0 7px!important;
+  padding-bottom:5px!important;
+}
+#iaApp #iaSidebar .ia-nav-group-toggle{
+  min-height:39px!important;
+  padding:9px 10px!important;
+  font-size:9px!important;
+}
+#iaApp #iaSidebar .ia-nav-group .ia-nav-item{
+  min-height:37px!important;
+}
+#iaApp #iaSidebar .ia-support{
+  border-radius:13px!important;
+  padding:11px 12px!important;
+}
+#iaApp #iaSidebar .ia-logout{
+  min-height:41px!important;
+  border-radius:11px!important;
+  letter-spacing:.01em!important;
+}
+@media(max-width:768px){
+  #iaApp #iaSidebar .ia-tenant.ia-institution-brand{min-height:70px!important}
+  #iaApp #iaSidebar .ia-nav-item{min-height:38px!important}
+  #iaApp #iaSidebar .ia-nav-group-toggle{min-height:36px!important}
+}
