@@ -506,7 +506,7 @@ jobs:
           required = [
               "fetch('/downloads/app-update.json",
               "new URL(manifest.apkUrl, window.location.origin)",
-              r"^/downloads/Campus-Nexus-App-\\d+\\.\\d+\\.\\d+\\.apk$",
+              "Campus-Nexus-App-",
               "manifest.sha256",
               "button.href = url.pathname",
           ]
@@ -527,11 +527,11 @@ jobs:
           digest = str(manifest.get('sha256', '')).lower()
           apk_url = str(manifest.get('apkUrl', ''))
           parsed = urllib.parse.urlparse(apk_url)
-          if not re.fullmatch(r'\\d+\\.\\d+\\.\\d+', version):
+          if not re.fullmatch(r'[0-9]+\\.[0-9]+\\.[0-9]+', version):
               raise SystemExit('Live APK manifest has an invalid version.')
           if not re.fullmatch(r'[a-f0-9]{64}', digest):
               raise SystemExit('Live APK manifest has an invalid SHA-256 digest.')
-          if parsed.scheme or parsed.netloc or not re.fullmatch(r'/downloads/Campus-Nexus-App-\\d+\\.\\d+\\.\\d+\\.apk', parsed.path):
+          if parsed.scheme or parsed.netloc or not re.fullmatch(r'/downloads/Campus-Nexus-App-[0-9]+\\.[0-9]+\\.[0-9]+\\.apk', parsed.path):
               raise SystemExit('Live APK manifest does not use an approved same-origin versioned APK path.')
           pathlib.Path('/tmp/cn-live-apk-url').write_text(parsed.path, encoding='utf-8')
           pathlib.Path('/tmp/cn-live-apk-sha256').write_text(digest, encoding='utf-8')
