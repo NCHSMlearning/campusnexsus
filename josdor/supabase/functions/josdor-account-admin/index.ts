@@ -41,8 +41,8 @@ Deno.serve(async (req) => {
     if (action === "list_platform_accounts") {
       if (!isSuper) return json({ error: "Super administrator access required." }, 403);
       const allUsers: any[] = [];
-      for (let page = 1; page <= 20; page++) {
-        const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+      for (let page = 1; page <= 200; page++) {
+        const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 100 });
         if (error) return json({ error: error.message }, 500);
         allUsers.push(...(data?.users || []));
         if (!data?.users || data.users.length < 1000) break;
@@ -225,7 +225,7 @@ Deno.serve(async (req) => {
       const expected = Deno.env.get("JOSDOR_BOOTSTRAP_SECRET") || "";
       if (!expected || supplied !== expected) return json({ error: "Bootstrap authorization failed." }, 403);
       const targetEmail = String(body.email || "").trim().toLowerCase();
-      const { data: users, error: listError } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+      const { data: users, error: listError } = await admin.auth.admin.listUsers({ page: 1, perPage: 100 });
       if (listError) return json({ error: listError.message }, 500);
       const target = users.users.find((u) => u.email?.toLowerCase() === targetEmail);
       if (!target) return json({ error: "Create the account through registration first, then bootstrap it." }, 404);
