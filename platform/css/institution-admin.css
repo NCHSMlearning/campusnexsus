@@ -2725,3 +2725,52 @@ body>#iaApp .ia-user{min-width:170px!important;justify-content:flex-start!import
   #iaApp #iaSidebar .ia-logout{min-height:34px!important}
 }
 @media(prefers-reduced-motion:reduce){#iaApp #iaSidebar *{transition:none!important}}
+
+
+/* Sidebar clarity + restrained navy correction */
+#iaApp #iaSidebar,
+#iaApp #iaSidebar *{
+  filter:none!important;
+  -webkit-filter:none!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  text-shadow:none!important;
+}
+#iaApp #iaSidebar{
+  background:#071b35!important;
+  background-image:linear-gradient(180deg,#071b35 0%,#0a2443 55%,#081d38 100%)!important;
+  opacity:1!important;
+  isolation:isolate!important;
+}
+#iaApp #iaSidebar .ia-platform-brand,
+#iaApp #iaSidebar .ia-tenant,
+#iaApp #iaSidebar .ia-sidebar-search,
+#iaApp #iaSidebar .ia-nav,
+#iaApp #iaSidebar .ia-sidebar-bottom{
+  opacity:1!important;
+  filter:none!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+#iaApp #iaSidebar .ia-nav-item,
+#iaApp #iaSidebar .ia-nav-group-toggle,
+#iaApp #iaSidebar .ia-support,
+#iaApp #iaSidebar .ia-logout{
+  opacity:1!important;
+  filter:none!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+#iaApp .ia-mobile-scrim,
+#iaApp .ia-mobile-scrim.show{
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+#iaApp #iaSidebar .ia-nav-item.active{
+  background:linear-gradient(100deg,#0878c9 0%,#078ba7 100%)!important;
+  border-color:rgba(111,211,255,.34)!important;
+  border-left-color:#ffd34d!important;
+}
+#iaApp #iaSidebar .ia-platform-mark{
+  background:linear-gradient(140deg,#32b9ed,#2563eb 68%,#3946bb)!important;
+}
