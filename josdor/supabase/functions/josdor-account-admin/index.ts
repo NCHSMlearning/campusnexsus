@@ -40,10 +40,16 @@ Deno.serve(async (req) => {
     }
     if (action === "list_platform_accounts") {
       if (!isSuper) return json({ error: "Super administrator access required." }, 403);
-      const [{ data: users, error: usersError }, { data: profiles, error: profilesError }] = await Promise.all([
-        admin.auth.admin.listUsers({ page: 1, perPage: 1000 }),
-        admin.from("josdor_user_profiles").select("user_id,account_type,full_name,is_active,created_at")
-      ]);
+      const allUsers: any[] = [];
+      for (let page = 1; page <= 20; page++) {
+        const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+        if (error) return json({ error: error.message }, 500);
+        allUsers.push(...(data?.users || []));
+        if (!data?.users || data.users.length < 1000) break;
+      }
+      const { data: profiles, error: profilesError } = await admin.from("josdor_user_profiles").select("user_id,account_type,full_name,is_active,created_at");
+      const users = { users: allUsers };
+      const usersError = null;
       if (usersError) return json({ error: usersError.message }, 500);
       if (profilesError) return json({ error: profilesError.message }, 500);
       const byId = new Map((profiles || []).map((p: any) => [p.user_id, p]));
@@ -52,6 +58,94 @@ Deno.serve(async (req) => {
         return { id: u.id, email: u.email, full_name: p.full_name || u.user_metadata?.full_name || "", account_type: p.account_type || u.app_metadata?.josdor_role || u.user_metadata?.josdor_account_type || "unassigned", is_active: p.is_active !== false && !u.banned_until, email_confirmed: !!u.email_confirmed_at, last_sign_in_at: u.last_sign_in_at, created_at: u.created_at };
       });
       return json({ accounts });
+    }
+
+    if (action === "update_platform_account") {
+      if (!isSuper) return json({ error: "Super administrator access required." }, 403);
+      const userId = String(body.user_id || "");
+      if (!userId || userId === callerData.user.id) return json({ error: "You cannot change your own role or profile here." }, 400);
+      const allowedTypes = ["user", "employee", "vendor", "super_admin"];
+      const accountType = String(body.account_type || "");
+      if (!allowedTypes.includes(accountType)) return json({ error: "Choose a valid account type." }, 400);
+      const fullName = String(body.full_name || "").trim();
+      const phone = String(body.phone || "").trim();
+      const email = String(body.email || "").trim().toLowerCase();
+      if (fullName.length < 2 || !email.includes("@")) return json({ error: "A valid name and email are required." }, 400);
+      const { data: target, error: targetError } = await admin.auth.admin.getUserById(userId);
+      if (targetError || !target.user) return json({ error: "Account not found." }, 404);
+      if (target.user.app_metadata?.josdor_role === "super_admin" || accountType === "super_admin") {
+        return json({ error: "Super administrator role changes require the protected bootstrap process." }, 403);
+      }
+      const { error: authUpdateError } = await admin.auth.admin.updateUserById(userId, {
+        email,
+        user_metadata: { ...target.user.user_metadata, full_name: fullName, phone }
+      });
+      if (authUpdateError) return json({ error: authUpdateError.message }, 400);
+      const { error: profileError } = await admin.from("josdor_user_profiles").upsert({
+        user_id: userId, full_name: fullName, account_type: accountType, phone
+      }, { onConflict: "user_id" });
+      if (profileError) return json({ error: profileError.message }, 400);
+      return json({ ok: true, message: "Account profile updated. Email changes may require confirmation." });
+    }
+    if (action === "set_farm_member") {
+      if (!isSuper) return json({ error: "Super administrator access required." }, 403);
+      const farmId = String(body.farm_id || "");
+      const userId = String(body.user_id || "");
+      const role = String(body.role || "worker");
+      const operation = String(body.operation || "upsert");
+      const allowedRoles = ["owner", "admin", "manager", "vet", "worker", "accountant", "read_only"];
+      if (!farmId || !userId) return json({ error: "Farm and user are required." }, 400);
+      if (userId === callerData.user.id && operation === "remove") return json({ error: "You cannot remove your own platform access." }, 400);
+      const { data: farm } = await admin.from("josdor_farms").select("id,owner_user_id").eq("id", farmId).maybeSingle();
+      if (!farm) return json({ error: "Farm not found." }, 404);
+      if (operation === "remove") {
+        if (farm.owner_user_id === userId) return json({ error: "Transfer farm ownership before removing its owner." }, 409);
+        const { error } = await admin.from("josdor_farm_members").update({ is_active: false }).eq("farm_id", farmId).eq("user_id", userId);
+        if (error) return json({ error: error.message }, 400);
+      } else {
+        if (!allowedRoles.includes(role)) return json({ error: "Invalid farm role." }, 400);
+        const { data: target, error: targetError } = await admin.auth.admin.getUserById(userId);
+        if (targetError || !target.user) return json({ error: "User account not found." }, 404);
+        const { error } = await admin.from("josdor_farm_members").upsert({
+          farm_id: farmId, user_id: userId, role, is_active: true,
+          display_name: String(body.display_name || target.user.user_metadata?.full_name || target.user.email || "")
+        }, { onConflict: "farm_id,user_id" });
+        if (error) return json({ error: error.message }, 400);
+      }
+      await admin.from("josdor_audit_logs").insert({
+        farm_id: farmId, actor_user_id: callerData.user.id,
+        action: operation === "remove" ? "platform_member_deactivated" : "platform_member_upserted",
+        entity_type: "farm_member", entity_id: userId,
+        details: { role: operation === "remove" ? null : role, operation }
+      });
+      return json({ ok: true, message: operation === "remove" ? "Farm access deactivated." : "Farm membership saved." });
+    }
+    if (action === "transfer_farm_ownership") {
+      if (!isSuper) return json({ error: "Super administrator access required." }, 403);
+      const farmId = String(body.farm_id || "");
+      const newOwnerId = String(body.new_owner_user_id || "");
+      if (!farmId || !newOwnerId) return json({ error: "Farm and new owner are required." }, 400);
+      const { data: target, error: targetError } = await admin.auth.admin.getUserById(newOwnerId);
+      if (targetError || !target.user) return json({ error: "New owner account not found." }, 404);
+      const { data: farm, error: farmError } = await admin.from("josdor_farms").select("id,owner_user_id,name").eq("id", farmId).maybeSingle();
+      if (farmError || !farm) return json({ error: "Farm not found." }, 404);
+      const previousOwnerId = farm.owner_user_id;
+      const { error: memberError } = await admin.from("josdor_farm_members").upsert({
+        farm_id: farmId, user_id: newOwnerId, role: "owner", is_active: true,
+        display_name: String(target.user.user_metadata?.full_name || target.user.email || "")
+      }, { onConflict: "farm_id,user_id" });
+      if (memberError) return json({ error: memberError.message }, 400);
+      const { error: farmUpdateError } = await admin.from("josdor_farms").update({ owner_user_id: newOwnerId }).eq("id", farmId);
+      if (farmUpdateError) return json({ error: farmUpdateError.message }, 400);
+      if (previousOwnerId && previousOwnerId !== newOwnerId) {
+        await admin.from("josdor_farm_members").update({ role: "admin", is_active: true }).eq("farm_id", farmId).eq("user_id", previousOwnerId);
+      }
+      await admin.from("josdor_audit_logs").insert({
+        farm_id: farmId, actor_user_id: callerData.user.id,
+        action: "farm_ownership_transferred", entity_type: "farm",
+        entity_id: farmId, details: { previous_owner_user_id: previousOwnerId, new_owner_user_id: newOwnerId }
+      });
+      return json({ ok: true, message: "Farm ownership transferred." });
     }
     if (action === "set_platform_account_status") {
       if (!isSuper) return json({ error: "Super administrator access required." }, 403);
