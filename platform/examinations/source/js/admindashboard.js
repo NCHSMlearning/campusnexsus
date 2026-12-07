@@ -5435,6 +5435,7 @@ window.refreshLiveFeed = function() {
 // 📹 DISPLAY LIVE FEED
 // ============================================
 window.displayLiveFeed = function() {
+    syncLiveFeedFilterData();
     const grid = document.getElementById('liveFeedGrid');
     if (!grid) return;
     
@@ -6242,16 +6243,14 @@ window.clearLiveFeedFilters = function() {
 
 // ========== OVERRIDE DISPLAY LIVE FEED ==========
 // Replace the existing displayLiveFeed with this updated version
-window.displayLiveFeed = function() {
-    // Store original data for filtering
-    filteredLiveFeedData = liveFeedData;
+// The primary renderer above is the single source of truth. Keep the
+// filtered collection synchronized without calling filterLiveFeed() here:
+// filterLiveFeed() itself calls displayLiveFeed(), which caused infinite
+// recursion and the browser's "Maximum call stack size exceeded" error.
+function syncLiveFeedFilterData() {
+    filteredLiveFeedData = Array.isArray(liveFeedData) ? liveFeedData.slice() : [];
+}
     
-    // Populate exam filter
-    populateExamFilter();
-    
-    // Apply current filters
-    filterLiveFeed();
-};
     function renderLiveFeedPagination() {
         const totalPages = Math.ceil(filteredLiveFeedData.length / LIVE_FEED_PER_PAGE);
         const container = document.getElementById('liveFeedPagination');
