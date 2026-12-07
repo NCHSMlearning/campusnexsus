@@ -4335,58 +4335,25 @@ function handleVisibilityChange() {
     if (!AppState.isExamActive || AppState.isExamPaused || AppState.isSubmitting) return;
 
     if (document.hidden) {
-        // Ignore duplicate hidden events while the same interruption is active.
+        // A hidden exam page means the student left the exam tab/app. Submit
+        // immediately on the first confirmed visibility loss; no warnings or
+        // grace period. The submission pipeline persists answers and confirms
+        // the server response before reporting completion to CN-SEB.
         if (AppState.visibilityLossActive) return;
         AppState.visibilityLossActive = true;
         AppState.tabSwitchCount = (AppState.tabSwitchCount || 0) + 1;
-
-        const count = AppState.tabSwitchCount;
-        const limit = Number(CONFIG.MAX_TAB_SWITCHES || 2);
-        console.warn('⚠️ Exam tab left:', count, 'of', limit, 'warning opportunities');
+        AppState.examAutoSubmitted = true;
+        console.warn('⛔ Exam page hidden. Automatically submitting the active attempt.');
         logProctoringEvent(
-            'tab_switch',
-            'Exam tab became hidden. Warning ' + count + ' of ' + limit + '.',
-            'warning'
+            'tab_switch_auto_submit',
+            'Exam automatically submitted immediately because the examination page became hidden.',
+            'critical'
         );
-
-        if (count <= limit) {
-            AppState.pendingTabSwitchWarning = count;
-        } else {
-            // Give the student a short chance to return before final submission.
-            AppState.tabSwitchGraceExpired = false;
-            clearTimeout(AppState.tabSwitchTimeout);
-            AppState.tabSwitchTimeout = setTimeout(() => {
-                AppState.tabSwitchGraceExpired = true;
-                if (AppState.isExamActive && !AppState.isSubmitting) {
-                    AppState.examAutoSubmitted = true;
-                    logProctoringEvent(
-                        'tab_switch_limit_exceeded',
-                        'Exam submitted after repeated tab switches and a 10-second return grace period.',
-                        'critical'
-                    );
-                    executeSubmissionWithLoading();
-                }
-            }, 10000);
-        }
+        executeSubmissionWithLoading();
         return;
     }
 
     AppState.visibilityLossActive = false;
-    if (AppState.tabSwitchTimeout && !AppState.tabSwitchGraceExpired) {
-        clearTimeout(AppState.tabSwitchTimeout);
-        AppState.tabSwitchTimeout = null;
-        showToast('Final warning: please remain on the exam tab. Another tab switch may submit your exam.', 'error', 6000);
-    } else if (AppState.pendingTabSwitchWarning) {
-        showToast(
-            'You returned to the exam. Tab-switch warning ' +
-            AppState.pendingTabSwitchWarning + ' of ' +
-            Number(CONFIG.MAX_TAB_SWITCHES || 2) + '.',
-            'warning',
-            5000
-        );
-        AppState.pendingTabSwitchWarning = 0;
-    }
-
     if (DOM.appBlockOverlay) {
         DOM.appBlockOverlay.style.display = 'none';
         DOM.appBlockOverlay.classList.remove('active');
