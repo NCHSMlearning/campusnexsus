@@ -5439,6 +5439,7 @@ window.displayLiveFeed = function() {
     const grid = document.getElementById('liveFeedGrid');
     if (!grid) return;
     
+    grid.querySelectorAll('[data-cn-inline-video="1"]').forEach(video => window.CNSEBLiveViewer?.stopInline?.(video));
     const start = (liveFeedPage - 1) * LIVE_FEED_PER_PAGE;
     const pageData = liveFeedData.slice(start, start + LIVE_FEED_PER_PAGE);
     
