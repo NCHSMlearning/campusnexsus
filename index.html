@@ -438,7 +438,7 @@ section img{max-width:100%;height:auto}
   <div class="links"><a href="#home">Home</a><a href="#solutions">Solutions</a><a href="#pricing">Pricing</a><a href="#education-suite">Education ERP</a><a href="#platform">Platforms</a><a href="#projects">Our Work</a><a href="#leadership">Our Team</a><a href="#administration">Admin</a><a href="#process">How We Work</a><a href="#industries">Industries</a><a href="#faq">FAQ</a><a class="nav-button" href="#" onclick="openBooking();return false">Book a Consultation <i class="fa-solid fa-arrow-right"></i></a></div>
   <button class="menu" onclick="toggleMobile()" aria-label="Open menu"><i class="fa-solid fa-bars"></i></button>
 </div></nav>
-<div class="mobile" id="mobile"><a href="#home">Home</a><a href="#solutions">Solutions</a><a href="#pricing">Pricing</a><a href="#platform">Platforms</a><a href="#projects">Our Work</a><a href="#administration">Admin</a><a href="#process">How We Work</a><a href="#industries">Industries</a><a href="#faq">FAQ</a><a href="#" onclick="openBooking();closeMobile();return false">Book a Consultation</a></div>
+<div class="mobile" id="mobile"><a href="#home">Home</a><a href="#solutions">Solutions</a><a href="#pricing">Pricing</a><a href="#education-suite">Education ERP</a><a href="#platform">Platforms</a><a href="#projects">Our Work</a><a href="#leadership">Our Team</a><a href="#administration">Admin</a><a href="#process">How We Work</a><a href="#industries">Industries</a><a href="#faq">FAQ</a><a href="#" onclick="openBooking();closeMobile();return false">Book a Consultation</a></div>
 
 <section class="hero" id="home" data-cms-component="hero"><div class="container hero-grid">
   <div class="hero-copy">
@@ -831,7 +831,7 @@ section img{max-width:100%;height:auto}
       <p>Feedback shared by NCHSM students through the Digital Campus review system. Reviews shown here have been approved and are published anonymously.</p>
     </div>
     <div id="campusTestimonials" class="solution-grid" aria-live="polite" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));">
-      <article class="solution" style="min-height:220px"><div class="solution-icon"><i class="fa-solid fa-star"></i></div><p>Loading approved student feedback…</p></article>
+      <article class="solution" style="min-height:220px"><div class="solution-icon"><i class="fa-solid fa-star"></i></div><p>Approved student feedback will appear here once reviews are available.</p></article>
     </div>
   </div>
 </section>
@@ -1652,6 +1652,49 @@ section img{max-width:100%}
 #founder-mission .cnf-photo img{width:100%!important;height:100%!important;object-fit:contain!important;object-position:center center!important;mix-blend-mode:normal!important;filter:none!important;-webkit-mask-image:none!important;mask-image:none!important;background:#fff!important}
 #founder-mission .cnf-photo:after,#founder-mission .cnf-photo-art{display:none!important;content:none!important}
 @media(max-width:760px){#founder-mission .cnf-photo{width:100%!important;max-width:480px!important;aspect-ratio:3/4!important;margin:0 auto!important}#founder-mission .cnf-photo img{object-fit:contain!important}}
+</style>
+
+
+<style id="campusnexus-public-audit-repairs-2026-12">
+/* Keep the hero copy and product showcase inside separate grid tracks. */
+.hero-grid{
+  grid-template-columns:minmax(0,.96fr) minmax(0,1.04fr);
+  column-gap:clamp(18px,2.4vw,34px);
+}
+.hero-copy{min-width:0;max-width:100%;position:relative;z-index:3}
+.hero h1{
+  max-width:100%;
+  font-size:clamp(40px,4.4vw,56px);
+  line-height:1.02;
+  letter-spacing:-2.5px;
+  overflow-wrap:normal;
+  word-break:normal;
+}
+.hero-copy>p{max-width:56ch}
+.hero-visual-v7{min-width:0;width:100%;height:auto;min-height:0}
+.hero-art,.hero-showcase{width:100%;max-width:100%}
+.hero-slides{width:100%}
+
+/* Mobile navigation must expose the same key destinations as desktop. */
+@media(max-width:800px){
+  .hero-grid{grid-template-columns:minmax(0,1fr);gap:14px;min-height:auto}
+  .hero-copy{padding:38px 0 8px}
+  .hero h1{font-size:clamp(34px,7.8vw,48px);max-width:100%;letter-spacing:-1.8px}
+  .hero-visual-v7{height:auto;min-height:0;padding:0 0 22px}
+  .hero-art,.hero-showcase{width:100%;max-width:100%}
+}
+@media(max-width:560px){
+  .mobile{top:102px}
+  .hero-grid{padding-top:10px;padding-bottom:22px}
+  .hero-copy{padding:24px 0 4px}
+  .hero h1{font-size:clamp(31px,8.4vw,40px);letter-spacing:-1.4px;line-height:1.06}
+  .hero-visual-v7{padding:8px 0 16px}
+  .hero-art,.hero-showcase{width:100%;max-width:100%}
+  #analyticsConsent{
+    left:12px!important;right:12px!important;bottom:82px!important;
+    width:auto!important;max-height:calc(100dvh - 120px);overflow:auto;
+  }
+}
 </style>
 </body>
 </html>
