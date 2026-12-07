@@ -503,11 +503,23 @@ jobs:
           python3 - <<'PY'
           import pathlib, re
           html = pathlib.Path('/tmp/cn-app-download.html').read_text(encoding='utf-8')
-          if re.search(r'href=["\']/downloads/Campus-Nexus-App-\d+\.\d+\.\d+\.apk', html) is None:
-              raise SystemExit('Public download page does not point to a versioned APK.')
+          # The public page intentionally resolves its APK URL at runtime from the
+          # same-origin signed-release manifest; do not require a hard-coded href.
+          required = (
+              "downloads/app-update.json",
+              "No older APK will be offered as a fallback.",
+              "new URL(manifest.apkUrl, window.location.origin)",
+              "Campus-Nexus-App-",
+              "sha256"
+          )
+          missing = [item for item in required if item not in html]
+          if missing:
+              raise SystemExit("Public download page is missing verified-manifest behavior: " + ", ".join(missing))
+          if re.search(r'/\^\\/downloads\\/Campus-Nexus-App-\\d\+\\\.\\d\+\\\.\\d\+\\\.apk\$/', html) is None:
+              raise SystemExit("Public download page does not validate a versioned same-origin APK path.")
           if 'XMLHttpRequest' in html or 'createObjectURL' in html:
               raise SystemExit('Public download page still contains legacy XHR/blob logic.')
-          print('Public download page uses a direct versioned APK link.')
+          print('Public download page resolves and validates a versioned APK from the signed-release manifest.')
           PY
           echo "PUBLIC DOWNLOAD PAGE VERIFIED: no GitHub/repository references; download points to Campus Nexus domain."
 
