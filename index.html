@@ -861,7 +861,7 @@ section img{max-width:100%;height:auto}
 .agent-form{padding:14px 16px;border-bottom:1px solid #e5edf5}.agent-form.hidden{display:none}.agent-typing{display:none;align-items:center;gap:4px;max-width:230px;padding:8px 12px;margin:6px 0;border-radius:14px;background:#eef4fa;color:#617b93;font-size:11px}.agent-typing span{width:5px;height:5px;border-radius:50%;background:#7c96ad;animation:agentTyping 1.2s infinite ease-in-out}.agent-typing span:nth-child(2){animation-delay:.15s}.agent-typing span:nth-child(3){animation-delay:.3s}.agent-typing b{margin-left:4px;font-weight:700}.agent-seen{display:block;font-size:9px;color:#8aa0b5;margin-top:2px;text-align:right}@keyframes agentTyping{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-3px);opacity:1}}.agent-form input{width:100%;box-sizing:border-box;border:1px solid #d7e3ee;border-radius:10px;padding:11px 12px;margin-bottom:8px;font:inherit;font-size:13px;outline:none}.agent-form input:focus{border-color:#087cf2}.agent-start{width:100%;border:0;border-radius:10px;padding:11px;background:#087cf2;color:#fff;font-weight:800;cursor:pointer}
 .agent-messages{flex:1;overflow:auto;padding:15px;background:#f7fafc;display:flex;flex-direction:column;gap:9px}.agent-msg{max-width:82%;padding:10px 12px;border-radius:14px;font-size:13px;line-height:1.45;word-break:break-word}.agent-msg.visitor{align-self:flex-end;background:#087cf2;color:#fff;border-bottom-right-radius:4px}.agent-msg.agent{align-self:flex-start;background:#fff;color:#233b51;border:1px solid #e0e9f1;border-bottom-left-radius:4px}.agent-msg.system{align-self:center;background:#eaf2f9;color:#60768a;font-size:11px;text-align:center;max-width:95%}.agent-time{display:block;font-size:9px;opacity:.62;margin-top:4px}
 .agent-input{display:flex;gap:7px;padding:11px;border-top:1px solid #e3ebf3;background:#fff}.agent-input input{flex:1;min-width:0;border:1px solid #d6e2ed;border-radius:10px;padding:10px 11px;outline:none;font:inherit;font-size:13px}.agent-input button{width:43px;border:0;border-radius:10px;background:#087cf2;color:#fff;cursor:pointer}.agent-input button:disabled{opacity:.55;cursor:not-allowed}
-.agent-status{padding:6px 15px;font-size:10px;color:#7890a5;background:#fff}.agent-error{color:#c0392b}
+.agent-status{padding:6px 15px;font-size:10px;color:#7890a5;background:#fff}.agent-error{color:#c0392b}.agent-end{display:none;width:calc(100% - 22px);margin:0 11px 10px;padding:8px 12px;border:1px solid #e1eaf3;border-radius:9px;background:#f8fafc;color:#64748b;font:700 11px inherit;cursor:pointer}.agent-end:disabled{opacity:.6;cursor:wait}
 @media(max-width:520px){.agent-chat{right:12px;bottom:12px}.agent-chat-window{right:-1px;bottom:59px;width:calc(100vw - 24px);height:min(560px,calc(100vh - 90px));border-radius:18px}.agent-chat-toggle{padding:13px 16px}.agent-chat-toggle span.label{display:none}}
 </style>
 
@@ -880,6 +880,7 @@ section img{max-width:100%;height:auto}
     </form>
     <div class="agent-messages" id="agentMessages" aria-live="polite"></div>
     <div class="agent-status" id="agentStatus">Connect with our team</div>
+    <button type="button" class="agent-end" id="agentEndButton" onclick="endAgentConversation()">End conversation</button>
     <form class="agent-input" id="agentMessageForm" style="display:none">
       <input id="agentMessageInput" autocomplete="off" maxlength="2000" placeholder="Type your message...">
       <button type="submit" id="agentSendButton" aria-label="Send"><i class="fa-solid fa-paper-plane"></i></button>
@@ -1088,7 +1089,7 @@ function closeAgentChat(){const w=document.getElementById('agentChatWindow');w.c
 function addAgentMessage(message,sender='agent',time=new Date(),messageId=null){const box=document.getElementById('agentMessages');const div=document.createElement('div');div.className='agent-msg '+sender;if(messageId)div.dataset.messageId=messageId;div.innerHTML=agentEsc(message).replace(/\n/g,'<br>')+'<span class="agent-time">'+time.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+'</span>';if(sender==='visitor'&&messageId)div.insertAdjacentHTML('beforeend','<span class="agent-seen" data-seen-for="'+agentEsc(messageId)+'">Sent</span>');box.appendChild(div);box.scrollTop=box.scrollHeight;return div}
 function addAgentSystem(message){const box=document.getElementById('agentMessages');const div=document.createElement('div');div.className='agent-msg system';div.textContent=message;box.appendChild(div);box.scrollTop=box.scrollHeight}
 function setAgentStatus(text,error=false){const el=document.getElementById('agentStatus');el.textContent=text;el.classList.toggle('agent-error',error)}
-let agentPollTimer=null;
+let agentPollTimer=null,agentConversationClosed=false;
 let agentSeenMessageIds=new Set();
 const agentChatEndpoint='https://irahplkvocaakjxuisto.supabase.co/functions/v1/public-chat-api';
 async function agentChatApi(action,extra={}){
@@ -1109,7 +1110,7 @@ async function startAgentChat(e){
   if(!visitorId){visitorId='visitor-'+Date.now()+'-'+Math.random().toString(36).slice(2);localStorage.setItem('campusnexus_visitor_id',visitorId);}
   localStorage.setItem('campusnexus_chat_id',agentChatId);agentSeenMessageIds=new Set();
   await agentChatApi('create_session',{visitor_name:name,visitor_email:email,visitor_page:location.pathname||'/'});
-  agentStarted=true;document.getElementById('agentStartForm').classList.add('hidden');document.getElementById('agentMessageForm').style.display='flex';
+  agentStarted=true;agentConversationClosed=false;document.getElementById('agentStartForm').classList.add('hidden');document.getElementById('agentMessageForm').style.display='flex';document.getElementById('agentEndButton').style.display='block';
   setAgentStatus('Connected — send your message below.');addAgentSystem('You are now connected to CampusNexus support.');
   await subscribeAgentChat();
  }catch(err){console.error('Live chat start error:',err);setAgentStatus('Unable to start chat: '+(err?.message||'Please try again.'),true);btn.disabled=false;btn.innerHTML='Start Chat <i class="fa-solid fa-arrow-right"></i>';}
@@ -1123,12 +1124,15 @@ async function subscribeAgentChat(){
     const id=String(msg.id);if(agentSeenMessageIds.has(id))return;agentSeenMessageIds.add(id);
     if(msg.sender==='agent'){hideAgentTyping();addAgentMessage(msg.message,'agent',new Date(msg.created_at||Date.now()),msg.id);setAgentStatus('Agent replied — you can respond below.');}
    });
+   if(result.status==='closed')markAgentConversationClosed('This conversation has been closed. Start a new chat if you need more help.');
   }catch(err){console.warn('Support conversation refresh failed:',err);}
  };
  await refresh();
  agentPollTimer=setInterval(refresh,4500);
  try{const status=await agentChatApi('agent_status');setAgentStatus(status.isOnline?'Agent online — you can send a message.':'Live chat connected — waiting for an agent.');}catch(_){}
 }
+function markAgentConversationClosed(message){if(agentConversationClosed)return;agentConversationClosed=true;if(agentPollTimer){clearInterval(agentPollTimer);agentPollTimer=null;}const form=document.getElementById('agentMessageForm');if(form){form.style.display='none';form.querySelectorAll('input,button').forEach(el=>el.disabled=true);}const end=document.getElementById('agentEndButton');if(end){end.textContent='Conversation closed';end.disabled=true;}setAgentStatus('Conversation closed');addAgentSystem(message||'This conversation is now closed.');}
+async function endAgentConversation(){if(!agentChatId||agentConversationClosed)return;const end=document.getElementById('agentEndButton');if(end){end.disabled=true;end.textContent='Closing…';}try{await agentChatApi('close_session');markAgentConversationClosed('You closed this conversation. Thank you for contacting CampusNexus.');}catch(error){console.error('Unable to close support conversation:',error);setAgentStatus(error.message||'Could not close this conversation. Please try again.',true);if(end){end.disabled=false;end.textContent='End conversation';}}}
 function hideAgentTyping(){const el=document.getElementById('agentTypingIndicator');if(el)el.style.display='none';}
 function broadcastVisitorTyping(isTyping){}
 function handleVisitorTyping(){}
