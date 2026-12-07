@@ -83,6 +83,7 @@
   // and signalling channel. Unlike the modal viewer, this supports many
   // student streams at once without replacing another card's connection.
   const inlineViewers = new WeakMap();
+  function stopInline(video) { const state=video&&inlineViewers.get(video); if(state){state.stop();inlineViewers.delete(video);} }
   function attachInline({client,video,studentId,examId,statusElement}) {
     if (!video || !client?.channel || !studentId || !examId) return null;
     const previous=inlineViewers.get(video);
@@ -99,7 +100,7 @@
         if(state.stopped||!payload||String(payload.studentId)!==state.studentId||String(payload.examId)!==state.examId||payload.viewerId!==state.viewerId||!payload.offer)return;
         if(state.peer&&state.peer.remoteDescription)return;
         const pc=state.peer=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"}]});
-        pc.ontrack=async event=>{if(state.stopped)return;let stream=event.streams?.[0];if(!stream){stream=video.srcObject instanceof MediaStream?video.srcObject:new MediaStream();if(!stream.getTracks().some(t=>t.id===event.track.id))stream.addTrack(event.track);}video.srcObject=stream;try{await video.play();status("LIVE · camera connected");}catch(_){status("Camera connected · playback blocked by browser");}};
+        pc.ontrack=async event=>{if(state.stopped)return;let stream=event.streams?.[0];if(!stream){stream=video.srcObject instanceof MediaStream?video.srcObject:new MediaStream();if(!stream.getTracks().some(t=>t.id===event.track.id))stream.addTrack(event.track);}video.srcObject=stream;const placeholder=video.parentElement?.querySelector(".nchsm-card-camera-placeholder");if(placeholder)placeholder.style.display="none";video.style.display="block";try{await video.play();status("LIVE · camera connected");}catch(_){status("Camera connected · playback blocked by browser");}};
         pc.onicecandidate=event=>{if(!event.candidate||state.stopped)return;state.channel.send({type:"broadcast",event:"ice-candidate",payload:{studentId:state.studentId,examId:state.examId,viewerId:state.viewerId,candidate:event.candidate.toJSON()}}).catch(()=>{});};
         pc.onconnectionstatechange=()=>{if(!state.stopped&&pc.connectionState!=="connected")status(pc.connectionState==="failed"?"Video connection failed · check network/TURN":"Connecting · "+pc.connectionState);};
         try{await pc.setRemoteDescription(new RTCSessionDescription(payload.offer));for(const candidate of state.queuedIce.splice(0)){try{await pc.addIceCandidate(candidate);}catch(_){}}const answer=await pc.createAnswer();await pc.setLocalDescription(answer);if(!state.stopped)await state.channel.send({type:"broadcast",event:"answer",payload:{studentId:state.studentId,examId:state.examId,viewerId:state.viewerId,answer:pc.localDescription}});}catch(error){status("Video error · "+(error.message||"connection failed"));}
@@ -115,5 +116,5 @@
     return {stop};
   }
 
-  window.CNSEBLiveViewer={open,close,attachInline};
+  window.CNSEBLiveViewer={open,close,attachInline,stopInline};
 })();
