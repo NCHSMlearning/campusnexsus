@@ -189,18 +189,36 @@ Deno.serve(async (req) => {
         if (vendorError) return json({ error: vendorError.message }, 400);
         vendorId = vendor.id;
       }
-      const metadata = { josdor_account_type: accountType, full_name: fullName, phone, farm_id: farmId, farm_role: farmRole, vendor_id: vendorId };
-      const { data: invited, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, { data: metadata });
-      if (inviteError) {
+      const initialPassword = String(body.initial_password || "");
+      if (initialPassword.length < 8) {
         if (vendorId) await admin.from("josdor_vendors").delete().eq("id", vendorId);
-        return json({ error: inviteError.message }, 400);
+        return json({ error: "Set an initial password of at least 8 characters." }, 400);
+      }
+      const metadata = { josdor_account_type: accountType, full_name: fullName, phone, farm_id: farmId, farm_role: farmRole, vendor_id: vendorId, require_password_change: true };
+      const { data: created, error: createError } = await admin.auth.admin.createUser({ email, password: initialPassword, email_confirm: true, user_metadata: metadata });
+      if (createError || !created.user) {
+        if (vendorId) await admin.from("josdor_vendors").delete().eq("id", vendorId);
+        return json({ error: createError?.message || "Account creation failed." }, 400);
       }
       const { error: recordError } = await admin.from("josdor_account_invitations").insert({
         email, full_name: fullName, phone, account_type: accountType, farm_id: farmId,
-        farm_role: accountType === "user" ? farmRole : null, invited_by: callerData.user.id, auth_invitation_id: invited.user.id
+        farm_role: accountType === "user" ? farmRole : null, invited_by: callerData.user.id, auth_invitation_id: created.user.id
       });
-      if (recordError) return json({ error: recordError.message, invited: true }, 500);
-      return json({ ok: true, invited_user_id: invited.user.id, message: "Invitation email sent." });
+      if (recordError) {
+        await admin.auth.admin.deleteUser(created.user.id);
+        if (vendorId) await admin.from("josdor_vendors").delete().eq("id", vendorId);
+        return json({ error: recordError.message }, 500);
+      }
+      if (farmId && accountType === "user") {
+        const { error: memberError } = await admin.from("josdor_farm_members").upsert({ farm_id: farmId, user_id: created.user.id, role: farmRole, is_active: true, display_name: fullName }, { onConflict: "farm_id,user_id" });
+        if (memberError) {
+          await admin.auth.admin.deleteUser(created.user.id);
+          await admin.from("josdor_account_invitations").delete().eq("auth_invitation_id", created.user.id);
+          if (vendorId) await admin.from("josdor_vendors").delete().eq("id", vendorId);
+          return json({ error: memberError.message }, 500);
+        }
+      }
+      return json({ ok: true, created_user_id: created.user.id, message: "Account created. The user can sign in with the email and initial password you set. They should change it immediately." });
     }
     if (action === "bootstrap_super_admin") {
       const supplied = req.headers.get("x-josdor-bootstrap-secret") || "";
