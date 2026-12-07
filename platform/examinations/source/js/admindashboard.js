@@ -5578,7 +5578,7 @@ window.displayLiveFeed = function() {
                     <div class="actions">
                         ${item.isPast
                             ? `<button class="btn-view-cam" onclick="viewPastSnapshot('${userId}', ${examId})" ${imageUrl ? '' : 'disabled'} title="${imageUrl ? 'Open saved snapshot' : 'No saved snapshot available'}"><i class="fas fa-image"></i> View Evidence</button>`
-                            : `<button class="btn-view-cam" onclick="${openCameraHandler}"><i class="fas fa-video"></i> Open Live Video</button>`}
+                            : `<span class="btn-view-cam" aria-label="Live video is displayed in this card"><i class="fas fa-video"></i> Live video above</span>`}
                         ${item.hasViolations ? `<button class="btn-alert" onclick="${violationsHandler}">🚨 Review alert</button>` : ''}
                     </div>
                 </div>
