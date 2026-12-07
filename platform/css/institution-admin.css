@@ -2941,3 +2941,9 @@ body>#iaApp .ia-user{min-width:170px!important;justify-content:flex-start!import
   #view-exams .ia-module-form-grid{grid-template-columns:1fr!important}
   #view-exams #exams-table{min-width:1100px!important}
 }
+
+/* Examination edit dialog is mounted at document level for reliable iOS dialog stacking. */
+body>#iaExamEditDialog{width:min(680px,calc(100vw - 24px));max-height:88vh;overflow:auto;border:1px solid #dce5ef;border-radius:18px;padding:0;box-shadow:0 24px 80px rgba(10,25,45,.28)}
+body>#iaExamEditDialog::backdrop{background:rgba(5,18,35,.52)}
+body>#iaExamEditDialog .ia-module-form{padding:20px}
+body>#iaExamEditDialog .ia-module-form-head p{margin:5px 0 0;color:#64748b;font-size:12px}
