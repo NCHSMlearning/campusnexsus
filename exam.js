@@ -1877,13 +1877,13 @@ function isNativeSecureExamKiosk() {
 }
 
 window.startExam = async function() {
-    // Device/security checks happen before attempt creation so unsupported
-    // devices cannot consume an attempt or accidentally submit one.
+    // Keep strict fullscreen enforcement on Android/desktop browsers and native
+    // kiosk enforcement in CN-SEB. iPhone/iPad use a browser-compatible mode:
+    // camera, face checks, server session lock, autosave and visibility auditing
+    // remain active, but the unsupported/unstable iOS fullscreen API is not required.
     if (!isNativeSecureExamKiosk() && isAppleMobileBrowser()) {
-        showToast('This iPhone/iPad browser cannot enforce examination full-screen mode. Please use a supported Android/desktop browser or Campus Nexus Secure Exam Browser on a supported device. Your attempt has not been started.', 'error', 9000);
-        return;
-    }
-    if (!isNativeSecureExamKiosk()) {
+        showToast('iPhone/iPad compatible mode: camera proctoring, autosave and tab-visibility monitoring remain active. Keep this exam open; browser mode cannot provide full kiosk lockdown.', 'warning', 9000);
+    } else if (!isNativeSecureExamKiosk()) {
         if (!supportsExamFullscreen()) {
             showToast('This browser does not support the required full-screen examination mode. Your attempt has not been started.', 'error', 8000);
             return;
@@ -2171,7 +2171,7 @@ async function initExam() {
             AppState.examStarted = true;
             document.dispatchEvent(new Event('cnseb:exam-started'));
             setupFullscreenMonitoring();
-            if (!isExamFullscreen()) lockExamForFullscreenExit();
+            if (requiresBrowserFullscreen() && !isExamFullscreen()) lockExamForFullscreenExit();
 
             console.log(`📝 Active Attempt: #${AppState.attemptNumber} (${AppState.attemptId})`);
             console.log(`📝 Scoring maps ready:`, {
@@ -4085,6 +4085,12 @@ function supportsExamFullscreen() {
     return !!(root.requestFullscreen || root.webkitRequestFullscreen || root.msRequestFullscreen);
 }
 
+function requiresBrowserFullscreen() {
+    // iOS browsers cannot consistently provide document-level fullscreen.
+    // Do not treat that platform limitation as an exam violation.
+    return !isAppleMobileBrowser() && supportsExamFullscreen();
+}
+
 async function enterSecureFullscreen() {
     try {
         // Electron's native kiosk/fullscreen mode is enforced by CN-SEB's main
@@ -4164,7 +4170,7 @@ function handleFullscreenChange() {
     // Unsupported fullscreen is a browser capability limitation, not a
     // student violation. Preserve camera, heartbeat, autosave and visibility
     // monitoring, but never lock or auto-submit for this reason alone.
-    if (!supportsExamFullscreen()) {
+    if (!requiresBrowserFullscreen()) {
         if (AppState.fullscreenLockActive || AppState.fullscreenOverlay) unlockFullscreenExam();
         return;
     }
