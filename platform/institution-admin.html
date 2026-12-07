@@ -12,7 +12,7 @@
 
 <script src="/platform/js/institution-admin-programs.js?v=20261129-tenant-program-code-unique-v2" defer></script>
 <script src="/platform/js/institution-admin-curriculum.js?v=20261127-registration-schedule-v6" defer></script>
-<script src="/platform/js/institution-admin-modules.js?v=20261208-exams-single-owner-v7" defer></script>
+<script src="/platform/js/institution-admin-modules.js?v=20261208-exams-single-owner-v9" defer></script>
 <script src="/platform/js/institution-admin-results.js?v=20261129-results-syntax-fix-v4" defer></script>
 <script src="/platform/js/institution-admin-analytics.js?v=20261124-superadmin-parity-v2" defer></script>
 <script src="/platform/js/institution-admin-attendance.js?v=20261124-superadmin-parity-v2" defer></script>
@@ -1358,7 +1358,7 @@
     <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 16px; padding: 14px 20px; margin-bottom: 20px; display: flex; align-items: center; gap: 12px;">
         <i class="fas fa-info-circle" style="color: #2563eb; font-size: 18px;"></i>
         <div style="font-size: 13px; color: #1e40af;">
-            <strong>Where things happen:</strong> Create and edit exams here. <strong>Grades are entered and published in the Marks Entry module.</strong>
+            <strong>Where things happen:</strong> Create and schedule exams here. <strong>Questions and exam approvals are managed in Question Bank &amp; Marking; marks entry, approval and publication remain separate workflows.</strong>
         </div>
     </div>
 
@@ -1815,14 +1815,14 @@
                             <i class="fas fa-envelope"></i> Email notifications (not yet available)
                         </label>
                         <span style="font-size: 11px; color: #6b7280; background: #d1fae5; padding: 2px 12px; border-radius: 20px;">
-                            <i class="fas fa-info-circle"></i> Students will receive exam details
+                            <i class="fas fa-info-circle"></i> Email delivery is not connected; no notification will be sent
                         </span>
                         <span id="student_notify_count" style="font-size: 12px; color: #059669; font-weight: 600; background: white; padding: 2px 12px; border-radius: 20px; border: 1px solid #86efac;">
                             <i class="fas fa-users"></i> 0 students
                         </span>
                     </div>
                     
-                    <div id="exam_student_selection" style="margin-top: 10px;">
+                    <div id="exam_student_selection" hidden style="margin-top: 10px;">
                         <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: start;">
                             <div style="flex: 1; min-width: 200px;">
                                 <label style="font-size: 12px; font-weight: 500; color: #374151; display: block; margin-bottom: 4px;">
