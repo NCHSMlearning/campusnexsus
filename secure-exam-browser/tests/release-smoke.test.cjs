@@ -289,3 +289,17 @@ test('CN-SEB same-device session resume relies on Electron single-instance prote
   assert.ok(migration.includes("last_heartbeat>now()-interval '90 seconds'"));
   assert.ok(migration.includes("Same approved device and same active attempt"));
 });
+
+
+test('iPhone browser mode skips unsupported fullscreen while preserving strict fullscreen elsewhere', () => {
+  const exam = read('exam.js');
+  const start = exam.slice(exam.indexOf('window.startExam = async function'), exam.indexOf('// 🔄 RESUME POSITION FROM SERVER HEARTBEAT'));
+  assert.match(exam, /function requiresBrowserFullscreen\(\)/);
+  assert.match(start, /isAppleMobileBrowser\(\)/);
+  assert.match(start, /iPhone\/iPad compatible mode/);
+  assert.match(start, /supportsExamFullscreen\(\)/);
+  assert.match(exam, /if \(!requiresBrowserFullscreen\(\)\)/);
+  assert.match(exam, /requiresBrowserFullscreen\(\) && !isExamFullscreen\(\)/);
+  assert.match(exam, /visibilitychange/);
+  assert.match(exam, /get_exam_attempt_answer_drafts/);
+});
