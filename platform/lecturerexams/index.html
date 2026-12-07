@@ -2700,6 +2700,7 @@
         if (!loading || !grid) return;
         loading.hidden = false;
         loading.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Loading live camera sessions…';
+        grid.querySelectorAll('[data-cn-inline-video="1"]').forEach(video => window.CNSEBLiveViewer?.stopInline?.(video));
         grid.innerHTML = '';
         if (!lecturerInstitutionId) {
             loading.hidden = true;
@@ -2773,11 +2774,7 @@
                 const progress = Number(row.total_questions) > 0
                     ? Math.round(Number(row.answered_count || 0) / Number(row.total_questions) * 100) : 0;
                 const alertTotal = alertMap.get(key) || 0;
-                const image = snap && (snap.snapshot_url || snap.screenshot_data);
-                const safeImage = image && (/^https:\/\//i.test(image) || /^data:image\/(?:jpeg|png|webp);base64,/i.test(image)) ? image : '';
-                const imageMarkup = safeImage
-                    ? '<img src="' + lecturerCameraEscape(safeImage) + '" alt="Latest camera snapshot for ' + lecturerCameraEscape(name) + '" style="width:100%;height:190px;object-fit:cover;background:#0f172a;">'
-                    : '<div style="height:190px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;background:#0f172a;color:#cbd5e1;"><i class="fas fa-camera-slash" style="font-size:30px;"></i><span>No recent camera snapshot</span></div>';
+                const imageMarkup = '<div style="position:relative;background:#0f172a;"><video data-cn-inline-video="1" data-student-id="' + lecturerCameraEscape(String(row.student_id)) + '" data-exam-id="' + Number(row.exam_id) + '" autoplay muted playsinline style="display:block;width:100%;height:190px;object-fit:cover;background:#0f172a;"></video><div class="cn-lecturer-camera-placeholder" style="height:190px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;background:#0f172a;color:#cbd5e1;"><i class="fas fa-video" style="font-size:30px;"></i><span class="cn-lecturer-inline-status">Connecting to live camera…</span></div></div>';
                 return '<article style="background:#fff;border:1px solid #dbe4ee;border-radius:14px;overflow:hidden;box-shadow:0 4px 14px rgba(15,23,42,.05);">' +
                     '<div style="position:relative;">' + imageMarkup +
                     '<span style="position:absolute;top:10px;left:10px;background:#065f46;color:#fff;padding:4px 8px;border-radius:20px;font-size:11px;"><i class="fas fa-circle" style="font-size:7px;"></i> LIVE SESSION</span>' +
@@ -2787,8 +2784,22 @@
                     '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;color:#64748b;margin-bottom:12px;">' +
                     '<span>' + (snap ? 'Snapshot: ' + lecturerCameraEscape(new Date(snap.timestamp).toLocaleTimeString('en-KE')) : 'Awaiting first snapshot') + '</span>' +
                     '<span>' + (alertTotal ? 'Review alerts' : 'No recent alerts') + '</span></div>' +
-                    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><button type="button" onclick="openLecturerCameraView(' + JSON.stringify(String(row.student_id)) + ',' + Number(row.exam_id) + ',' + JSON.stringify(name) + ',' + JSON.stringify(examName) + ')" style="padding:9px 8px;border:0;border-radius:8px;background:#e8f0f7;color:#0b3552;font-weight:700;cursor:pointer;"><i class="fas fa-images"></i> Evidence</button><button type="button" data-cnseb-watch="' + lecturerCameraEscape(String(row.student_id)) + '" data-cnseb-exam="' + Number(row.exam_id) + '" data-cnseb-student-label="' + lecturerCameraEscape(name) + '" data-cnseb-exam-label="' + lecturerCameraEscape(examName) + '" style="padding:9px 8px;border:0;border-radius:8px;background:#0b6b67;color:#fff;font-weight:700;cursor:pointer;"><i class="fas fa-video"></i> Watch live</button></div></div></article>';
+                    '<div><button type="button" onclick="openLecturerCameraView(' + JSON.stringify(String(row.student_id)) + ',' + Number(row.exam_id) + ',' + JSON.stringify(name) + ',' + JSON.stringify(examName) + ')" style="padding:9px 12px;border:0;border-radius:8px;background:#e8f0f7;color:#0b3552;font-weight:700;cursor:pointer;"><i class="fas fa-images"></i> View evidence</button></div></div></article>';
             }).join('');
+            grid.querySelectorAll('[data-cn-inline-video="1"]').forEach(video => {
+                const status = video.parentElement?.querySelector('.cn-lecturer-inline-status');
+                try {
+                    window.CNSEBLiveViewer?.attachInline?.({
+                        client: sb, video,
+                        studentId: video.dataset.studentId,
+                        examId: video.dataset.examId,
+                        statusElement: status
+                    });
+                } catch (error) {
+                    console.warn('[Lecturer] Inline live camera failed:', error);
+                    if (status) status.textContent = 'Unable to connect live camera';
+                }
+            });
             grid.querySelectorAll('[data-cnseb-watch]').forEach(button=>button.addEventListener('click',async()=>{
                 try {
                     await window.CNSEBLiveViewer.open({client:sb,studentId:button.dataset.cnsebWatch,examId:Number(button.dataset.cnsebExam),studentName:button.dataset.cnsebStudentLabel,examName:button.dataset.cnsebExamLabel});
