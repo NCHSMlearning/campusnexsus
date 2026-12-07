@@ -33,7 +33,7 @@
 <script src="/platform/js/institution-admin-parity-bridge.js?v=20261128-filter-wiring-v4" defer></script>
 <script src="/platform/js/institution-admin-student-management.js?v=20261129-session-actions-email-v12" defer></script>
 <script src="/platform/js/institution-admin-marks-entry.js?v=20261128-effective-type-fix-v15" defer></script>
-<script src="/platform/js/institution-admin-exams.js?v=20261208-exam-workflow-v6" defer></script>
+<script src="/platform/js/institution-admin-exams.js?v=20261208-exam-workflow-v7" defer></script>
 <script src="/code-protection.js?v=20261121-global-v4" defer></script>
 <style id="ia-canonical-program-styles">
 #view-programs #programs{max-width:100%;overflow:hidden}
@@ -1561,7 +1561,7 @@
                             <option value="Upcoming">📅 Upcoming</option>
                             <option value="InProgress">⏳ In Progress</option>
                             <option value="Completed">✅ Completed</option>
-                            <option value="published">📢 Published</option>
+                            
                             <option value="Draft">📝 Draft</option>
                         </select>
                     </div>
@@ -1817,9 +1817,7 @@
                         <span style="font-size: 11px; color: #6b7280; background: #f1f5f9; padding: 2px 12px; border-radius: 20px;">
                             <i class="fas fa-info-circle"></i> Notifications are disabled in this workflow
                         </span>
-                        <span id="student_notify_count" style="font-size: 12px; color: #059669; font-weight: 600; background: white; padding: 2px 12px; border-radius: 20px; border: 1px solid #86efac;">
-                            <i class="fas fa-users"></i> 0 students
-                        </span>
+                        <span id="student_notify_count" style="font-size: 11px; color: #64748b; font-weight: 700; background: white; padding: 4px 10px; border-radius: 20px; border: 1px solid #e2e8f0;">Email disabled</span>
                     </div>
                     
                     <div id="exam_student_selection" hidden style="margin-top: 10px;">
