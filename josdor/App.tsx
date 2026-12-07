@@ -483,6 +483,31 @@ function MilkScreen({ farmId, animals, milkToday, pending, reload }: any) {
   const [session, setSession] = useState<'morning' | 'midday' | 'evening'>('morning');
   const [quantity, setQuantity] = useState(''); const [sold,setSold]=useState(''); const [retained,setRetained]=useState(''); const [rejected,setRejected]=useState('');
   const [busy, setBusy] = useState(false);
+  const [records,setRecords] = useState<any[]>([]);
+  const [recordsLoading,setRecordsLoading] = useState(false);
+  const [range,setRange] = useState<'today'|'7days'|'30days'|'all'>('7days');
+  const [filterCow,setFilterCow] = useState('all');
+  const [compareMode,setCompareMode] = useState<'total'|'average'>('total');
+
+  const loadRecords = useCallback(async () => {
+    if (!farmId) { setRecords([]); return; }
+    setRecordsLoading(true);
+    try {
+      let query = supabase.from('josdor_milk_records').select('id,farm_id,animal_id,recorded_on,session,quantity_litres,sold_litres,retained_litres,rejected_litres').eq('farm_id',farmId).order('recorded_on',{ascending:false}).order('session',{ascending:true}).limit(1000);
+      if (range === 'today') query = query.eq('recorded_on',farmDate());
+      if (range === '7days') query = query.gte('recorded_on',new Date(Date.now()-6*86400000).toISOString().slice(0,10));
+      if (range === '30days') query = query.gte('recorded_on',new Date(Date.now()-29*86400000).toISOString().slice(0,10));
+      if (filterCow !== 'all') query = query.eq('animal_id',filterCow);
+      const {data,error} = await query;
+      if (error) throw error;
+      setRecords(data||[]);
+    } catch (e:any) {
+      Alert.alert('Could not load milk history',e.message||'Please try again.');
+    } finally { setRecordsLoading(false); }
+  },[farmId,range,filterCow]);
+
+  useEffect(()=>{loadRecords();},[loadRecords]);
+
   async function save() {
     const amount = Number(quantity);
     if (!farmId || !selected) return Alert.alert('Select an animal', 'Choose the cow whose milk you are recording.');
@@ -500,8 +525,23 @@ function MilkScreen({ farmId, animals, milkToday, pending, reload }: any) {
     const { error } = await supabase.from('josdor_milk_records').insert(payload);
     setBusy(false);
     if (error) return Alert.alert('Could not save milk record', error.message);
-    setQuantity('');setSold('');setRetained('');setRejected(''); reload(); Alert.alert('Milk recorded', 'Your production entry has been saved.');
+    setQuantity('');setSold('');setRetained('');setRejected(''); reload(); await loadRecords(); Alert.alert('Milk recorded', 'Your production entry has been saved.');
   }
+
+  const animalName=(id:string)=>{const a=animals.find((x:Animal)=>x.id===id);return a?(a.name||a.tag_number||'Unnamed animal'):'Unknown animal';};
+  const animalTag=(id:string)=>{const a=animals.find((x:Animal)=>x.id===id);return a?.tag_number||'—';};
+  const total=records.reduce((n,r)=>n+Number(r.quantity_litres||0),0);
+  const soldTotal=records.reduce((n,r)=>n+Number(r.sold_litres||0),0);
+  const retainedTotal=records.reduce((n,r)=>n+Number(r.retained_litres||0),0);
+  const rejectedTotal=records.reduce((n,r)=>n+Number(r.rejected_litres||0),0);
+  const uniqueDays=new Set(records.map(r=>r.recorded_on)).size;
+  const comparison=animals.map((a:Animal)=>{
+    const rows=records.filter(r=>r.animal_id===a.id);
+    const litres=rows.reduce((n,r)=>n+Number(r.quantity_litres||0),0);
+    return {id:a.id,name:a.name||a.tag_number||'Unnamed',tag:a.tag_number||'—',litres,entries:rows.length,days:new Set(rows.map(r=>r.recorded_on)).size,average:rows.length?litres/Math.max(1,new Set(rows.map(r=>r.recorded_on)).size):0,share:total?litres/total*100:0};
+  }).filter(x=>x.entries>0).sort((a,b)=>compareMode==='total'?b.litres-a.litres:b.average-a.average);
+  const dailySummary=Object.values(records.reduce((acc:any,r:any)=>{const k=r.recorded_on;acc[k]??={date:k,litres:0,entries:0};acc[k].litres+=Number(r.quantity_litres||0);acc[k].entries+=1;return acc;},{})).sort((a:any,b:any)=>b.date.localeCompare(a.date));
+
   return <ScrollView contentContainerStyle={s.page}>
     <Text style={s.eyebrow}>DAILY PRODUCTION</Text><Text style={s.pageTitle}>Milk records</Text><Text style={s.muted}>Record each cow's morning, midday and evening yield.</Text>
     <View style={s.hero}><Text style={s.heroEyebrow}>TODAY'S RECORDED MILK</Text><Text style={s.heroValue}>{milkToday.toLocaleString('en-KE', { maximumFractionDigits: 1 })} <Text style={s.heroUnit}>L</Text></Text><Text style={s.heroSub}>Across all milk records</Text></View>
@@ -511,7 +551,31 @@ function MilkScreen({ farmId, animals, milkToday, pending, reload }: any) {
     <Text style={s.fieldLabel}>MILKING SESSION</Text><View style={s.choiceRow}>{(['morning', 'midday', 'evening'] as const).map(x => <Choice key={x} label={x[0].toUpperCase() + x.slice(1)} active={session === x} onPress={() => setSession(x)} />)}</View>
     <Field label="TOTAL MILK (LITRES)" value={quantity} onChangeText={setQuantity} placeholder="0.0" keyboardType="decimal-pad" /><Text style={s.fieldLabel}>MILK ALLOCATION (OPTIONAL)</Text><Field label="SOLD (LITRES)" value={sold} onChangeText={setSold} placeholder="0.0" keyboardType="decimal-pad" /><Field label="RETAINED FOR HOUSEHOLD / CALVES" value={retained} onChangeText={setRetained} placeholder="0.0" keyboardType="decimal-pad" /><Field label="REJECTED / WITHHELD" value={rejected} onChangeText={setRejected} placeholder="0.0" keyboardType="decimal-pad" />
     <PrimaryButton title={busy ? 'Saving…' : 'Save milk record'} onPress={save} disabled={busy} />
-    <View style={s.syncCard}><View style={{ flex: 1 }}><Text style={s.secureTitle}>{pending} pending offline record(s)</Text><Text style={s.listSub}>Records stay on this device until synced.</Text></View><TouchableOpacity onPress={async () => { const r = await syncQueue(); reload(); Alert.alert('Sync complete', r.synced + ' synced · ' + r.pending + ' pending'); }} style={s.syncButton}><Text style={s.syncText}>Sync now</Text></TouchableOpacity></View>
+    <View style={s.syncCard}><View style={{ flex: 1 }}><Text style={s.secureTitle}>{pending} pending offline record(s)</Text><Text style={s.listSub}>Records stay on this device until synced.</Text></View><TouchableOpacity onPress={async () => { const r = await syncQueue(); reload(); await loadRecords(); Alert.alert('Sync complete', r.synced + ' synced · ' + r.pending + ' pending'); }} style={s.syncButton}><Text style={s.syncText}>Sync now</Text></TouchableOpacity></View>
+
+    <View style={s.milkHistoryHead}><View style={{flex:1}}><Text style={s.sectionTitle}>Milk production history</Text><Text style={s.listSub}>Filter by date and compare each cow</Text></View><TouchableOpacity onPress={loadRecords} style={s.syncButton}><Text style={s.syncText}>↻ Refresh</Text></TouchableOpacity></View>
+    <Text style={s.fieldLabel}>DATE RANGE</Text>
+    <View style={s.choiceRow}>{([{key:'today',label:'Today'},{key:'7days',label:'7 days'},{key:'30days',label:'30 days'},{key:'all',label:'All time'}] as const).map(x=><Choice key={x.key} label={x.label} active={range===x.key} onPress={()=>setRange(x.key)}/>)}</View>
+    <Text style={s.fieldLabel}>FILTER BY COW</Text>
+    <View style={s.animalGrid}><TouchableOpacity onPress={()=>setFilterCow('all')} style={[s.animalChoice,filterCow==='all'&&s.animalChoiceActive]}><Text style={[s.animalChoiceTag,filterCow==='all'&&s.choiceWhite]}>All cows</Text></TouchableOpacity>{animals.map((a:Animal)=><TouchableOpacity key={a.id} onPress={()=>setFilterCow(a.id)} style={[s.animalChoice,filterCow===a.id&&s.animalChoiceActive]}><Text style={[s.animalChoiceTag,filterCow===a.id&&s.choiceWhite]}>{a.tag_number||a.name}</Text></TouchableOpacity>)}</View>
+
+    <View style={s.milkSummaryGrid}>
+      <View style={s.milkSummaryCard}><Text style={s.milkSummaryLabel}>TOTAL PRODUCED</Text><Text style={s.milkSummaryValue}>{total.toFixed(1)} L</Text></View>
+      <View style={s.milkSummaryCard}><Text style={s.milkSummaryLabel}>SOLD</Text><Text style={s.milkSummaryValue}>{soldTotal.toFixed(1)} L</Text></View>
+      <View style={s.milkSummaryCard}><Text style={s.milkSummaryLabel}>RETAINED</Text><Text style={s.milkSummaryValue}>{retainedTotal.toFixed(1)} L</Text></View>
+      <View style={s.milkSummaryCard}><Text style={s.milkSummaryLabel}>REJECTED</Text><Text style={s.milkSummaryValue}>{rejectedTotal.toFixed(1)} L</Text></View>
+    </View>
+    <Text style={s.listSub}>{records.length} entries · {uniqueDays} production days · {range==='all'?'All recorded dates':range==='today'?'Today':range==='7days'?'Last 7 days':'Last 30 days'}</Text>
+
+    <Text style={s.sectionTitle}>Daily production summary</Text>
+    {recordsLoading?<Text style={s.muted}>Loading milk records…</Text>:dailySummary.length===0?<View style={s.emptyCard}><Text style={s.mutedCenter}>No milk records match these filters.</Text></View>:<View style={s.tableWrap}><View style={s.milkTableHeader}><Text style={[s.tableHeadText,{flex:1.2}]}>DATE</Text><Text style={[s.tableHeadText,{flex:1}]}>ENTRIES</Text><Text style={[s.tableHeadText,{flex:1.1,textAlign:'right'}]}>TOTAL (L)</Text></View>{dailySummary.map((d:any)=><View key={d.date} style={s.milkTableRow}><Text style={[s.milkCell,{flex:1.2}]}>{d.date}</Text><Text style={[s.milkCell,{flex:1}]}>{d.entries}</Text><Text style={[s.milkCell,{flex:1.1,textAlign:'right',fontWeight:'900'}]}>{d.litres.toFixed(1)}</Text></View>)}</View>}
+
+    <Text style={s.sectionTitle}>Individual milk entries</Text>
+    {recordsLoading?<Text style={s.muted}>Loading entries…</Text>:records.length===0?<Text style={s.muted}>No entries available for this filter.</Text>:<View style={s.tableWrap}><ScrollView horizontal showsHorizontalScrollIndicator><View><View style={s.milkTableHeader}><Text style={[s.tableHeadText,{width:105}]}>DATE</Text><Text style={[s.tableHeadText,{width:120}]}>COW</Text><Text style={[s.tableHeadText,{width:90}]}>SESSION</Text><Text style={[s.tableHeadText,{width:85,textAlign:'right'}]}>TOTAL L</Text><Text style={[s.tableHeadText,{width:85,textAlign:'right'}]}>SOLD L</Text><Text style={[s.tableHeadText,{width:85,textAlign:'right'}]}>RETAINED L</Text></View>{records.map(r=><View key={r.id} style={s.milkTableRow}><Text style={[s.milkCell,{width:105}]}>{r.recorded_on}</Text><View style={{width:120}}><Text style={s.milkCellStrong}>{animalTag(r.animal_id)}</Text><Text style={s.milkCellHint}>{animalName(r.animal_id)}</Text></View><Text style={[s.milkCell,{width:90,textTransform:'capitalize'}]}>{r.session||'—'}</Text><Text style={[s.milkCell,{width:85,textAlign:'right',fontWeight:'900'}]}>{Number(r.quantity_litres||0).toFixed(1)}</Text><Text style={[s.milkCell,{width:85,textAlign:'right'}]}>{Number(r.sold_litres||0).toFixed(1)}</Text><Text style={[s.milkCell,{width:85,textAlign:'right'}]}>{Number(r.retained_litres||0).toFixed(1)}</Text></View>)}</View></ScrollView></View>}
+
+    <View style={s.milkHistoryHead}><View style={{flex:1}}><Text style={s.sectionTitle}>Compare cows</Text><Text style={s.listSub}>See which animals contribute most milk</Text></View></View>
+    <View style={s.choiceRow}><Choice label="Total litres" active={compareMode==='total'} onPress={()=>setCompareMode('total')}/><Choice label="Daily average" active={compareMode==='average'} onPress={()=>setCompareMode('average')}/></View>
+    {comparison.length===0?<Text style={s.muted}>No cow production data for this period.</Text>:<View style={s.tableWrap}>{comparison.map((a:any,index:number)=><View key={a.id} style={s.cowCompareRow}><View style={s.cowRank}><Text style={s.cowRankText}>{index+1}</Text></View><View style={{flex:1}}><Text style={s.milkCellStrong}>{a.tag} · {a.name}</Text><Text style={s.milkCellHint}>{a.entries} entries · {a.days} days · {a.share.toFixed(1)}% of total</Text><View style={s.cowBarTrack}><View style={[s.cowBarFill,{width:a.share+'%'}]}/></View></View><Text style={s.cowCompareValue}>{(compareMode==='total'?a.litres:a.average).toFixed(1)} L</Text></View>)}</View>}
   </ScrollView>;
 }
 
