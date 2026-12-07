@@ -5526,7 +5526,7 @@ window.displayLiveFeed = function() {
                 <video class="nchsm-card-live-video" data-cn-inline-video="1" data-student-id="${escapeAdminHtml(userId)}" data-exam-id="${examId}" autoplay muted playsinline
                        style="display:block;width:100%;height:250px;object-fit:cover;background:#050b14;"></video>
                 <div class="no-camera nchsm-card-camera-placeholder"
-                     style="display:flex;min-height:250px;align-items:center;justify-content:center;flex-direction:column;gap:10px;text-align:center;color:#cbd5e1;background:#0f172a;padding:18px;">
+                     style="position:absolute;inset:0;display:flex;min-height:250px;align-items:center;justify-content:center;flex-direction:column;gap:10px;text-align:center;color:#cbd5e1;background:#0f172a;padding:18px;">
                     <i class="fas fa-video" style="font-size:2.2rem;"></i>
                     <p class="nchsm-inline-video-status" style="margin:0;">Connecting to live camera…</p>
                     <p style="font-size:0.8rem;opacity:0.75;margin:0;">Live camera preview · streamed directly from the active exam</p>
