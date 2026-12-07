@@ -229,7 +229,7 @@ function setup(){addActionHeaders();/* Marks approval, publication and entry con
 document.addEventListener("click",e=>{const exp=e.target.closest("[data-export]");if(exp){exportRows(exp.dataset.export);return;}const convert=e.target.closest("[data-convert]");if(convert){convertAdmission(convert.dataset.id);return;}const create=e.target.closest("[data-create]");if(create){openForm(create.dataset.create);return;}const edit=e.target.closest("[data-edit]");if(edit){const k=edit.dataset.edit,row=(cache[k]||[]).find(x=>String(x.id)===edit.dataset.id);if(row)openForm(k,row);return;}const del=e.target.closest("[data-delete]");if(del)remove(del.dataset.delete,del.dataset.id);});
 document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>{active=b.dataset.view;const key=active==="academic"?"programs":active;if(key==="academic")load("courses").then(()=>{});if(config[key]&&key!=="exams")setTimeout(()=>load(key),80);}));
 document.querySelectorAll("[data-view='academic']").forEach(b=>b.addEventListener("click",()=>{setTimeout(()=>load("courses"),160);}));
-document.querySelectorAll("[data-view='exams']").forEach(b=>b.addEventListener("click",()=>{setTimeout(()=>load("exams"),100);}));
+/* Dedicated institution-admin-exams.js owns the examination list and actions. */
 
 
 
