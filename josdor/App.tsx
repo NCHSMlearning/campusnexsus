@@ -421,7 +421,8 @@ function SuperAdminDashboard({profileName,data,pending,onNavigate,onRefresh,refr
  const stats=data?.stats;
  const [accounts,setAccounts]=useState<any[]>([]); const [farms,setFarms]=useState<any[]>([]);
  const [loadingAdmin,setLoadingAdmin]=useState(false); const [editing,setEditing]=useState<any|null>(null);
- const [fullName,setFullName]=useState(''); const [email,setEmail]=useState(''); const [phone,setPhone]=useState(''); const [initialPassword,setInitialPassword]=useState('');
+ const [fullName,setFullName]=useState(''); const [email,setEmail]=useState(''); const [phone,setPhone]=useState('');
+ const [initialPassword,setInitialPassword]=useState(''); const [initialPassword,setInitialPassword]=useState('');
  const [accountType,setAccountType]=useState('user'); const [selectedFarm,setSelectedFarm]=useState('');
  const [farmRole,setFarmRole]=useState('worker'); const [saving,setSaving]=useState(false);
  const invokeAdmin=async(body:any)=>{const {data,error}=await supabase.functions.invoke('josdor-account-admin',{body});if(error)throw error;if(data?.error)throw new Error(data.error);return data;};
