@@ -112,8 +112,22 @@ function applyIdentity(){
   ".ia-status{border-color:"+gold+"55}",
   ".ia-boot{background:linear-gradient(135deg,"+primary+","+secondary+")!important}",
   ".ia-boot .ia-brand-mark{background:"+gold+"!important;color:"+primary+"!important}",
-  ".ia-tenant small,.ia-brand small{color:#fff!important}"
- ].join("\n");
+  ".ia-tenant small,.ia-brand small{color:#fff!important}",
+  "#iaApp #iaSidebar{background:linear-gradient(155deg,#071629 0%,#0a2039 54%,#071a30 100%)!important;border-top:3px solid var(--cn-institution-gold)!important}",
+  "#iaApp #iaSidebar .ia-tenant.ia-institution-brand{background:linear-gradient(115deg,color-mix(in srgb,var(--cn-institution-primary) 18%,#102844),color-mix(in srgb,var(--cn-institution-secondary) 22%,#102844))!important;border:1px solid color-mix(in srgb,var(--cn-institution-gold) 72%,transparent)!important;box-shadow:0 8px 22px rgba(0,0,0,.13)!important}",
+  "#iaApp #iaSidebar .ia-institution-logo{border:2px solid var(--cn-institution-gold)!important;box-shadow:0 3px 12px rgba(0,0,0,.16)!important}",
+  "#iaApp #iaSidebar .ia-nav-item{border-radius:10px!important;transition:background .18s ease,border-color .18s ease,transform .18s ease!important}",
+  "#iaApp #iaSidebar .ia-nav-item.active{background:linear-gradient(105deg,color-mix(in srgb,var(--cn-institution-primary) 82%,#071b35),color-mix(in srgb,var(--cn-institution-secondary) 76%,#071b35))!important;border:1px solid color-mix(in srgb,var(--cn-institution-gold) 70%,transparent)!important;border-left:4px solid var(--cn-institution-gold)!important;box-shadow:0 7px 18px color-mix(in srgb,var(--cn-institution-primary) 22%,transparent)!important}",
+  "#iaApp #iaSidebar .ia-nav-group-toggle{color:var(--cn-institution-gold)!important;letter-spacing:.09em!important}",
+  "#iaApp #iaSidebar .ia-nav-group-toggle>i{color:var(--cn-institution-secondary)!important}",
+  "#iaApp #iaSidebar .ia-nav-item>i,#iaApp #iaSidebar .ia-support>i{color:var(--cn-institution-secondary)!important}",
+  "#iaApp #iaSidebar .ia-nav-item.active>i{color:#fff!important}",
+  "#iaApp #iaSidebar .ia-nav-item em{background:color-mix(in srgb,var(--cn-institution-primary) 28%,#102844)!important;border:1px solid color-mix(in srgb,var(--cn-institution-gold) 35%,transparent)!important;color:#fff!important}",
+  "#iaApp #iaSidebar .ia-support{border-color:color-mix(in srgb,var(--cn-institution-gold) 55%,transparent)!important;background:linear-gradient(120deg,rgba(255,255,255,.08),color-mix(in srgb,var(--cn-institution-secondary) 12%,transparent))!important}",
+  "#iaApp #iaSidebar .ia-logout{border-color:color-mix(in srgb,var(--cn-institution-primary) 76%,#fff)!important;background:color-mix(in srgb,var(--cn-institution-primary) 14%,#102844)!important;color:#fff!important}",
+  "#iaApp #iaSidebar .ia-nav-group{border-bottom-color:rgba(205,222,240,.16)!important}",
+  "#iaApp #iaSidebar .ia-nav-group-toggle:focus-visible,#iaApp #iaSidebar .ia-nav-item:focus-visible{outline-color:var(--cn-institution-gold)!important}"
+ ].join("\\n");
  const setImage=(el,alt)=>{if(!el)return;if(logo){const img=document.createElement("img");img.src=logo;img.alt=alt;img.loading="eager";img.referrerPolicy="no-referrer";img.decoding="async";img.style.cssText="display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;border-radius:inherit";img.onerror=()=>{el.textContent=initials(name);};el.replaceChildren(img);}else el.textContent=initials(name);};
  ["iaLogo","iaProfileLogo","iaSettingsLogo","iaSettingsBrandLogo","iaBootLogo"].forEach(id=>setImage($(id),name+" logo"));
  const topLogo=$("iaTopInstitutionLogo");setImage(topLogo,name+" logo");
