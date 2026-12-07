@@ -2,5 +2,22 @@ User-agent: *
 Allow: /
 Disallow: /admin-dashboard.html
 Disallow: /admin-login.html
+Disallow: /admin-reset-password.html
+Disallow: /platform/
+Disallow: /login/
+Disallow: /login.html
+Disallow: /register.html
+Disallow: /student/
+Disallow: /student.html
+Disallow: /studentexam/
+Disallow: /studentexam.html
+Disallow: /examlogin/
+Disallow: /examlogin.html
+Disallow: /exams/
+Disallow: /exams.html
+Disallow: /adminexams/
+Disallow: /lecturerexams/
+Disallow: /secure-exam-browser/
+Disallow: /secure-exam-browser.html
 
 Sitemap: https://campusnexus.co.ke/sitemap.xml

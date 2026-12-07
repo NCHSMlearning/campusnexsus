@@ -12,7 +12,7 @@
 
 **CampusNexus** is a next-generation digital learning platform designed to transform educational institutions across Africa. Built specifically for **Nursing**, **TVET**, and **Higher Learning Institutions**, it provides a secure, all-in-one solution for modern education management.
 
-**Live Demo:** [http://campusnexus.co.ke](http://campusnexus.co.ke)
+**Live Demo:** [https://campusnexus.co.ke](http://campusnexus.co.ke)
 
 ---
 

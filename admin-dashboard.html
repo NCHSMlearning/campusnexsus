@@ -1430,7 +1430,8 @@
 
         <div class="reply-area">
             <textarea id="replyMessage" placeholder="Type your reply here..." rows="2"></textarea>
-            <button class="send-btn" onclick="sendReply()">
+            <button type="button" id="closeConversationBtn" class="btn-close" onclick="closeCurrentChat()" style="padding:10px 14px;border:0;border-radius:8px;background:#fee2e2;color:#b91c1c;font-weight:700;cursor:pointer;">Close conversation</button>
+            <button class="send-btn" id="sendChatReplyBtn" onclick="sendReply()">
                 <i class="fas fa-paper-plane"></i> Send
             </button>
         </div>
@@ -1892,6 +1893,13 @@ async function openReplyModal(chatId) {
         historyEl.scrollTop = historyEl.scrollHeight;
     }
 
+    const replyInput=document.getElementById('replyMessage');
+    const sendButton=document.getElementById('sendChatReplyBtn');
+    const closeButton=document.getElementById('closeConversationBtn');
+    const isClosed=chat.status==='closed';
+    if(replyInput)replyInput.disabled=isClosed;
+    if(sendButton)sendButton.disabled=isClosed;
+    if(closeButton){closeButton.disabled=isClosed;closeButton.textContent=isClosed?'Conversation closed':'Close conversation';}
     const modal = document.getElementById('chatReplyModal');
     if (modal) {
         modal.classList.add('active');
@@ -1995,6 +2003,33 @@ async function markMessagesAsRead(chatId) {
     }
 }
 
+async function closeCurrentChat(){
+    if(!currentChatId)return;
+    const chat=allChats.find(c=>c.chat_id===currentChatId);
+    if(!chat||chat.status==='closed')return;
+    if(!window.confirm('Close this visitor conversation? The visitor will no longer be able to send messages in this chat.'))return;
+    const button=document.getElementById('closeConversationBtn');
+    if(button){button.disabled=true;button.textContent='Closing…';}
+    try{
+        const {error}=await supabaseClient.from('chat_sessions')
+            .update({status:'closed',closed_at:new Date().toISOString()})
+            .eq('chat_id',currentChatId).eq('visitor_id',chat.visitor_id);
+        if(error)throw error;
+        chat.status='closed';
+        const reply=document.getElementById('replyMessage');
+        const send=document.getElementById('sendChatReplyBtn');
+        if(reply)reply.disabled=true;
+        if(send)send.disabled=true;
+        if(button)button.textContent='Conversation closed';
+        await loadChats();
+        closeReplyModal();
+    }catch(error){
+        console.error('Unable to close visitor conversation:',error);
+        alert('The conversation could not be closed. Please try again.');
+        if(button){button.disabled=false;button.textContent='Close conversation';}
+    }
+}
+
 // ============================================================
 // SEND REPLY
 // ============================================================
@@ -2002,6 +2037,8 @@ async function sendReply() {
     const replyInput = document.getElementById('replyMessage');
     if (!replyInput) return;
     
+    const activeChat=allChats.find(c=>c.chat_id===currentChatId);
+    if(activeChat?.status==='closed'){alert('This conversation is closed.');return;}
     const message = replyInput.value.trim();
     if (!message || !currentChatId) return;
 
