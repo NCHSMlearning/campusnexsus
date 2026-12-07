@@ -4,4 +4,9 @@
   <url><loc>https://campusnexus.co.ke/privacy.html</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
   <url><loc>https://campusnexus.co.ke/terms.html</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
   <url><loc>https://campusnexus.co.ke/partners</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://campusnexus.co.ke/education-erp.html</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://campusnexus.co.ke/campus-pos.html</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://campusnexus.co.ke/business-solutions.html</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://campusnexus.co.ke/pricing.html</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://campusnexus.co.ke/our-work.html</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
 </urlset>
