@@ -428,6 +428,27 @@ section img{max-width:100%;height:auto}
 
 
 <script src="/code-protection.js?v=20261121-global-v4" defer></script>
+
+<style id="campusnexus-section-spacing-audit">
+/* Consistent vertical rhythm: remove oversized blank bands between homepage sections. */
+body > section:not(.hero):not(.trust):not(.stats){
+  padding-top:clamp(42px,4.5vw,60px)!important;
+  padding-bottom:clamp(42px,4.5vw,60px)!important;
+}
+body > section.trust{padding-top:16px!important;padding-bottom:16px!important}
+body > section.stats{padding-top:26px!important;padding-bottom:26px!important}
+#pricing .cn-more-plans{margin-top:34px!important}
+#student-stories .head,#partners .head{margin-bottom:26px!important}
+@media(max-width:760px){
+  body > section:not(.hero):not(.trust):not(.stats){
+    padding-top:38px!important;padding-bottom:38px!important;
+  }
+  body > section.trust{padding-top:12px!important;padding-bottom:12px!important}
+  body > section.stats{padding-top:20px!important;padding-bottom:20px!important}
+  #pricing .cn-more-plans{margin-top:26px!important}
+}
+</style>
+
 </head>
 <body>
 
