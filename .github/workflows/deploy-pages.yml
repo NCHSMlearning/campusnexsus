@@ -527,11 +527,11 @@ jobs:
           digest = str(manifest.get('sha256', '')).lower()
           apk_url = str(manifest.get('apkUrl', ''))
           parsed = urllib.parse.urlparse(apk_url)
-          if not re.fullmatch(r'[0-9]+\\.[0-9]+\\.[0-9]+', version):
+          if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', version):
               raise SystemExit('Live APK manifest has an invalid version.')
           if not re.fullmatch(r'[a-f0-9]{64}', digest):
               raise SystemExit('Live APK manifest has an invalid SHA-256 digest.')
-          if parsed.scheme or parsed.netloc or not re.fullmatch(r'/downloads/Campus-Nexus-App-[0-9]+\\.[0-9]+\\.[0-9]+\\.apk', parsed.path):
+          if parsed.scheme or parsed.netloc or not re.fullmatch(r'/downloads/Campus-Nexus-App-[0-9]+\.[0-9]+\.[0-9]+\.apk', parsed.path):
               raise SystemExit('Live APK manifest does not use an approved same-origin versioned APK path.')
           pathlib.Path('/tmp/cn-live-apk-url').write_text(parsed.path, encoding='utf-8')
           pathlib.Path('/tmp/cn-live-apk-sha256').write_text(digest, encoding='utf-8')
@@ -539,7 +539,7 @@ jobs:
           PY
           live_apk_url="$(cat /tmp/cn-live-apk-url)"
           curl --fail --location --silent --show-error --retry 3 "https://campusnexus.co.ke$live_apk_url" -o /tmp/Campus-Nexus-App-live.apk
-          test "$(head -c 2 /tmp/Campus-Nexus-App-live.apk | od -An -tx1 | tr -d ' \\n')" = "504b"
+          test "$(head -c 2 /tmp/Campus-Nexus-App-live.apk | od -An -tx1 | tr -d ' \n')" = "504b"
           actual_digest="$(sha256sum /tmp/Campus-Nexus-App-live.apk | awk '{print $1}')"
           expected_digest="$(cat /tmp/cn-live-apk-sha256)"
           test "$actual_digest" = "$expected_digest"
