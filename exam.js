@@ -4045,6 +4045,11 @@ function startFullscreenExitWarning() {
     }, 1000);
 }
 
+function supportsExamFullscreen() {
+    const root = document.documentElement;
+    return !!(root.requestFullscreen || root.webkitRequestFullscreen || root.msRequestFullscreen);
+}
+
 async function enterSecureFullscreen() {
     try {
         // Electron's native kiosk/fullscreen mode is enforced by CN-SEB's main
@@ -4055,6 +4060,13 @@ async function enterSecureFullscreen() {
             return true;
         }
         const root = document.documentElement;
+        // iPhone/iPad Safari and some mobile browsers do not expose the
+        // document Fullscreen API. Do not start a countdown that will submit
+        // a valid attempt simply because the browser cannot enter fullscreen.
+        if (!supportsExamFullscreen()) {
+            showToast('This mobile browser cannot force full-screen. You may continue in browser mode; keep this exam tab open.', 'info', 7000);
+            return false;
+        }
 
         if (document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement) {
             blockApplications();
@@ -4110,8 +4122,18 @@ function isExamFullscreen() {
 
 function handleFullscreenChange() {
     if (!AppState.isExamActive) return;
-    if (isExamFullscreen()) unlockFullscreenExam();
-    else lockExamForFullscreenExit();
+    if (isExamFullscreen()) {
+        unlockFullscreenExam();
+        return;
+    }
+    // Unsupported fullscreen is a browser capability limitation, not a
+    // student violation. Preserve camera, heartbeat, autosave and visibility
+    // monitoring, but never lock or auto-submit for this reason alone.
+    if (!supportsExamFullscreen()) {
+        if (AppState.fullscreenLockActive || AppState.fullscreenOverlay) unlockFullscreenExam();
+        return;
+    }
+    lockExamForFullscreenExit();
 }
 
 function lockExamForFullscreenExit() {
