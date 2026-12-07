@@ -1,0 +1,31 @@
+name: CampusNexus public-site audit
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'admin-dashboard.html'
+      - 'app/**'
+      - 'app-download.html'
+      - 'app-update.json'
+      - 'scripts/public_site_audit.py'
+      - '.github/workflows/public-site-audit.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  public-site-audit:
+    name: HTML, JavaScript, CSS and release-manifest checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Verify public website files
+        run: python3 scripts/public_site_audit.py
