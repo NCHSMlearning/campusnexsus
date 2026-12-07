@@ -64,11 +64,31 @@ footer{padding:28px 0!important}
 }
 </style>
 
+
+<style id="campusnexus-consistent-navigation-footer">
+.links a[aria-current="page"]{color:var(--blue);font-weight:800}
+.mobile a[aria-current="page"]{color:var(--blue);font-weight:800}
+.footer{background:#061f3f;color:#d0deec;padding:38px 0 22px;text-align:left;font-size:13px}
+.footer-grid{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:30px}
+.footer-grid>div{display:flex;flex-direction:column;align-items:flex-start;gap:11px;min-width:0}
+.footer-grid img{width:190px;height:58px;object-fit:contain;object-position:left center;margin-bottom:4px}
+.footer-grid p{line-height:1.7;color:#c0d0e0;max-width:310px;margin:0}
+.footer-grid h4{margin:0 0 5px;color:#fff;font-size:14px}
+.footer-grid a{color:#d0deec;text-decoration:none}
+.footer-grid a:hover{color:#fff;text-decoration:underline;text-underline-offset:3px}
+.footer .bottom{border-top:1px solid #ffffff24;margin-top:28px;padding-top:18px;color:#b7c8d9;font-size:12px}
+@media(max-width:760px){.footer-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}.footer{padding:30px 0 18px}}
+@media(max-width:460px){.footer-grid{grid-template-columns:1fr 1fr;gap:22px 16px}.footer-grid>div:first-child{grid-column:1/-1}}
+</style>
 </head>
 <body>
 <div class="top"><div class="container"><span><i class="fa-solid fa-circle-check"></i> Building digital products for education, businesses & organizations</span><span><a href="mailto:info.campusnexus@gmail.com">info.campusnexus@gmail.com</a> · <a href="tel:+254790969743">+254 790 969 743</a></span></div></div>
-<header class="nav"><div class="container nav-inner"><a class="brand" href="/" aria-label="CampusNexus home"><img src="/images/campus-nexus-original-logo.webp" alt="CampusNexus"></a><nav class="links" aria-label="Main navigation"><a href="/">Home</a><a href="/#solutions">Solutions</a><a href="/#projects">Our Work</a><a href="/#leadership">Our Team</a><a href="/partners" aria-current="page">Partners</a><a class="nav-cta" href="/#contact">Contact Us</a></nav><button class="menu" type="button" aria-label="Open navigation" aria-expanded="false" onclick="const n=document.getElementById('mobileNav');n.classList.toggle('open');this.setAttribute('aria-expanded',n.classList.contains('open'))"><i class="fa-solid fa-bars"></i></button></div></header>
-<nav class="mobile" id="mobileNav" aria-label="Mobile navigation"><a href="/">Home</a><a href="/#solutions">Solutions</a><a href="/#projects">Our Work</a><a href="/#leadership">Our Team</a><a href="/partners" aria-current="page">Partners</a><a href="/#contact">Contact Us</a></nav>
+<nav class="nav" aria-label="Main navigation"><div class="container nav-inner">
+<a class="brand" href="/" aria-label="CampusNexus home"><img src="/images/campus-nexus-original-logo.webp" alt="CampusNexus"></a>
+<div class="links"><a href="/">Home</a><a href="/education-erp.html">Education ERP</a><a href="/campus-pos.html">POS</a><a href="/business-solutions.html">Business solutions</a><a href="/pricing.html">Pricing</a><a href="/our-work.html">Our work</a><a href="/partners" aria-current="page">Partners</a><a class="nav-cta" href="/#contact">Book a consultation</a></div>
+<button class="menu" type="button" aria-label="Open navigation" aria-expanded="false" onclick="const n=document.querySelector('.mobile');n.classList.toggle('open');this.setAttribute('aria-expanded',n.classList.contains('open'));this.setAttribute('aria-label',n.classList.contains('open')?'Close navigation':'Open navigation')"><i class="fa-solid fa-bars"></i></button>
+</div></nav>
+<nav class="mobile" aria-label="Mobile navigation"><a href="/">Home</a><a href="/education-erp.html">Education ERP</a><a href="/campus-pos.html">Campus POS</a><a href="/business-solutions.html">Business solutions</a><a href="/pricing.html">Pricing</a><a href="/our-work.html">Our work</a><a href="/partners" aria-current="page">Partners</a><a href="/#contact">Book a consultation</a></nav>
 <main><section class="hero"><div class="container"><span class="eyebrow"><span class="dot"></span> Building stronger connections</span><h1>Our Partners</h1><p>We value the organizations and institutions connected to our work across nursing, healthcare, education and enterprise. Strong partnerships help create better opportunities and stronger outcomes.</p></div></section>
 <section class="partners"><div class="container"><div class="intro"><h2>Working together, moving forward</h2><p>Explore the organizations featured in our partner network. Each official partner logo is presented once, at a consistent size, with its identity kept clear and readable.</p></div>
 <div class="partner-grid">
@@ -77,5 +97,10 @@ footer{padding:28px 0!important}
 <article class="partner-card"><div class="logo-frame"><img src="https://www.nashs.ac.ke/nashslogo.png" alt="Nyanchwa Adventist School of Health Sciences official crest" loading="lazy"></div><h3>Nyanchwa Adventist School of Health Sciences</h3><p>Health sciences education partner.</p></article>
 </div></div></section>
 <section class="container join"><div><h2>Interested in working with CampusNexus?</h2><p>We welcome conversations with institutions, organizations and businesses interested in building useful digital solutions together.</p></div><a href="/#contact">Talk to our team <i class="fa-solid fa-arrow-right"></i></a></section></main>
-<footer><div class="container"><a href="/"><img src="/images/campus-nexus-original-logo.webp" alt="CampusNexus logo"></a><p>Digital systems and solutions for organizations that want to work smarter.</p><a href="/">Home</a> · <a href="/#contact">Contact</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a><p>© 2026 CampusNexus. All rights reserved.</p></div></footer>
+<footer class="footer"><div class="container"><div class="footer-grid">
+<div><a href="/" aria-label="CampusNexus home"><img src="/images/campus-nexus-original-logo.webp" alt="CampusNexus logo"></a><p>We design and develop digital platforms, business systems and custom software around the way organisations work.</p></div>
+<div><h4>Products</h4><a href="/education-erp.html">Education ERP</a><a href="/campus-pos.html">Campus POS</a><a href="/business-solutions.html">Business solutions</a><a href="/pricing.html">Pricing</a></div>
+<div><h4>Company</h4><a href="/our-work.html">Our work</a><a href="/partners" aria-current="page">Our partners</a><a href="/#leadership">Our team</a><a href="/#process">How we work</a></div>
+<div><h4>Contact</h4><a href="mailto:info.campusnexus@gmail.com">Email us</a><a href="tel:+254790969743">Call +254 790 969 743</a><a href="https://wa.me/254790969743" target="_blank" rel="noopener">WhatsApp</a><a href="/#contact">Book a consultation</a></div>
+</div><div class="bottom">© 2026 CampusNexus. All rights reserved. · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></div></div></footer>
 </body></html>
