@@ -1859,5 +1859,16 @@ body>section .head p,body>section .intro p,body>section .cn-education-intro p{
 }
 </style>
 
+<style id="campusnexus-expanded-navigation">
+/* Keep the expanded product navigation readable instead of squeezing links together. */
+.nav .links{gap:clamp(9px,1.05vw,14px);font-size:10px;white-space:nowrap}
+.nav .nav-button{padding:10px 13px}
+@media(max-width:1080px){
+ .nav .links{display:none!important}
+ .nav .menu{display:grid!important;place-items:center}
+ .mobile{top:114px;max-height:calc(100dvh - 128px);overflow-y:auto}
+}
+@media(max-width:560px){.mobile{top:102px}}
+</style>
 </body>
 </html>
