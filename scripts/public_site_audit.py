@@ -89,9 +89,9 @@ for relative in PAGES:
                 ["node", "--check", tmp.name], capture_output=True, text=True
             )
         if result.returncode:
-            fail(f"{relative}: inline script {index} has a syntax error:\\n{result.stderr}")
+            fail(f"{relative}: inline script {index} has a syntax error:\n{result.stderr}")
 
-    for style_index, block in enumerate(re.findall(r"<style\\b[^>]*>([\\s\\S]*?)</style>", source, re.I), 1):
+    for style_index, block in enumerate(re.findall(r"<style\b[^>]*>([\s\S]*?)</style>", source, re.I), 1):
         depth = 0
         for char in block:
             if char == "{":
@@ -108,14 +108,14 @@ for relative in PAGES:
 
 manifest = json.loads((ROOT / "app-update.json").read_text(encoding="utf-8"))
 version = str(manifest.get("version", ""))
-if not re.fullmatch(r"\\d+\\.\\d+\\.\\d+", version):
+if not re.fullmatch(r"\d+\.\d+\.\d+", version):
     fail("app-update.json: invalid semantic version")
 if not isinstance(manifest.get("versionCode"), int) or manifest["versionCode"] < 1:
     fail("app-update.json: invalid versionCode")
 if not re.fullmatch(r"[a-fA-F0-9]{64}", str(manifest.get("sha256", ""))):
     fail("app-update.json: invalid SHA-256")
 apk_path = urlparse(str(manifest.get("apkUrl", ""))).path
-if not re.fullmatch(r"/downloads/Campus-Nexus-App-\\d+\\.\\d+\\.\\d+\\.apk", apk_path):
+if not re.fullmatch(r"/downloads/Campus-Nexus-App-\d+\.\d+\.\d+\.apk", apk_path):
     fail("app-update.json: APK path does not match the versioned same-origin download route")
 
 for relative in ("app/index.html", "app-download.html"):
