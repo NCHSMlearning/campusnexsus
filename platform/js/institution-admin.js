@@ -127,7 +127,7 @@ function applyIdentity(){
   "#iaApp #iaSidebar .ia-logout{border-color:color-mix(in srgb,var(--cn-institution-primary) 76%,#fff)!important;background:color-mix(in srgb,var(--cn-institution-primary) 14%,#102844)!important;color:#fff!important}",
   "#iaApp #iaSidebar .ia-nav-group{border-bottom-color:rgba(205,222,240,.16)!important}",
   "#iaApp #iaSidebar .ia-nav-group-toggle:focus-visible,#iaApp #iaSidebar .ia-nav-item:focus-visible{outline-color:var(--cn-institution-gold)!important}"
- ].join("\\n");
+ ].join("\n");
  const setImage=(el,alt)=>{if(!el)return;if(logo){const img=document.createElement("img");img.src=logo;img.alt=alt;img.loading="eager";img.referrerPolicy="no-referrer";img.decoding="async";img.style.cssText="display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;border-radius:inherit";img.onerror=()=>{el.textContent=initials(name);};el.replaceChildren(img);}else el.textContent=initials(name);};
  ["iaLogo","iaProfileLogo","iaSettingsLogo","iaSettingsBrandLogo","iaBootLogo"].forEach(id=>setImage($(id),name+" logo"));
  const topLogo=$("iaTopInstitutionLogo");setImage(topLogo,name+" logo");
