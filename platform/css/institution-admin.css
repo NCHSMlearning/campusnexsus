@@ -2774,3 +2774,40 @@ body>#iaApp .ia-user{min-width:170px!important;justify-content:flex-start!import
 #iaApp #iaSidebar .ia-platform-mark{
   background:linear-gradient(140deg,#32b9ed,#2563eb 68%,#3946bb)!important;
 }
+
+
+/* MOBILE DRAWER LAYERING FIX — sidebar must sit above the scrim */
+@media(max-width:768px){
+  #iaApp #iaSidebar,
+  body>#iaApp>aside#iaSidebar{
+    position:fixed!important;
+    z-index:1500!important;
+    isolation:isolate!important;
+    filter:none!important;
+    -webkit-filter:none!important;
+    backdrop-filter:none!important;
+    -webkit-backdrop-filter:none!important;
+    opacity:1!important;
+  }
+  #iaApp #iaScrim,
+  #iaApp .ia-mobile-scrim,
+  #iaApp .ia-mobile-scrim.show{
+    position:fixed!important;
+    z-index:1200!important;
+    background:rgba(3,14,30,.22)!important;
+    opacity:1!important;
+    filter:none!important;
+    -webkit-filter:none!important;
+    backdrop-filter:none!important;
+    -webkit-backdrop-filter:none!important;
+    pointer-events:auto!important;
+  }
+  #iaApp #iaSidebar.open{z-index:1500!important}
+  #iaApp #iaSidebar,
+  #iaApp #iaSidebar *{
+    filter:none!important;
+    -webkit-filter:none!important;
+    backdrop-filter:none!important;
+    -webkit-backdrop-filter:none!important;
+  }
+}
