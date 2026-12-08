@@ -494,14 +494,14 @@ function Dashboard({ farmName, profileName, isSuperAdmin, globalStats, farmId, a
     {icon:'👥',label:'Users & Roles',tab:'More',tint:'#FCE8F2',color:'#B83280'},
     {icon:'⚙️',label:'Settings',tab:'More',tint:'#E2F0F5',color:'#25677C'}
   ];
-  return <ScrollView contentContainerStyle={s.dashboardPage} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.green}/>}>
-    <View style={s.adminHeader}>
-      <View style={{flex:1}}>
-        <Text style={s.eyebrow}>JOSDOR FARM MANAGEMENT</Text>
-        <Text style={[s.dashTitle,{fontSize:27}]}>{farmName}</Text>
-        <Text style={s.adminSubtitle}>{today} · Welcome, {profileName?.split(' ')[0] || 'Farmer'}</Text>
-      </View>
-      <View style={[s.adminAvatar,{width:48,height:48,borderRadius:16}]}><Text style={s.adminAvatarText}>{(profileName||'J').trim().charAt(0).toUpperCase()}</Text></View>
+  return <ScrollView contentContainerStyle={s.referenceDashboard} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.green}/>}>
+    <View style={s.referenceBrandBar}>
+      <View style={s.referenceBrand}><SvgUri uri="https://raw.githubusercontent.com/NCHSMlearning/campusnexsus/main/josdor/assets/josdor-logo.svg" width={58} height={58}/><View><Text style={s.referenceBrandName}>JOSDOR</Text><Text style={s.referenceBrandSub}>Farm Management Platform</Text></View></View>
+      <View style={s.referenceBrandActions}><TouchableOpacity style={s.referenceBell} onPress={()=>go('More')}><Text style={{fontSize:22,color:'#FFFFFF'}}>🔔</Text></TouchableOpacity><View style={s.referenceProfile}><Text style={s.referenceProfileText}>{(profileName||'J').trim().charAt(0).toUpperCase()}</Text></View></View>
+    </View>
+    <View style={s.referenceWelcome}>
+      <View style={s.referenceFarmArt}><View style={s.referenceSun}/><View style={s.referenceHillBack}/><View style={s.referenceHillFront}/><Text style={s.referenceBarn}>🏡</Text><Text style={s.referenceCowOne}>🐄</Text><Text style={s.referenceCowTwo}>🐄</Text></View>
+      <Text style={s.referenceEyebrow}>FARM OVERVIEW</Text><Text style={s.referenceWelcomeTitle}>{farmName}</Text><Text style={s.referenceWelcomeSub}>{today} · Welcome, {profileName?.split(' ')[0] || 'Farmer'}</Text>
     </View>
     {!farmId ? <View style={s.emptyCard}><Text style={{fontSize:42}}>🌱</Text><Text style={s.cardTitle}>Your farm starts here</Text><Text style={s.mutedCenter}>Create your farm workspace to register animals, record milk and manage daily activities.</Text><PrimaryButton title="Set up my farm" onPress={() => setSetup(true)}/></View> : <>
       <View style={[s.adminHero,{padding:18,borderRadius:22,gap:13}]}>
