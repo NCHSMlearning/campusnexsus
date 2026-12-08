@@ -53,7 +53,7 @@ begin
   else
    v_edd:=null;
    if v_service is not null then v_next_heat:=v_service+21;
-    perform public.josdor_emit_farm_notification(new.farm_id,'Heat may return · '||v_tag,'Pregnancy result was negative. Monitor for return to heat around '||to_char(v_next_heat,'DD Mon YYYY')||'.','breeding','animal',new.animal_id,(v_next_heat::timestamp+time '06:00') at time zone 'Africa/Nairobi','return-heat:'||new.animal_id::text||':'||v_next_heat::text);
+    perform public.josdor_emit_farm_notification(new.farm_id,'Heat may return · '||v_tag,'Pregnancy result was negative. The expected return-to-heat window was around '||to_char(v_next_heat,'DD Mon YYYY')||'. Check whether she has returned to heat; contact a veterinarian if no signs are observed.','breeding','animal',new.animal_id,now(),'return-heat:'||new.animal_id::text||':'||v_next_heat::text);
    end if;
   end if;
  elsif v_event='calving' then v_heat:=null;v_service:=null;v_pregnant:=false;v_edd:=null;v_check_due:=null;v_next_heat:=null;
