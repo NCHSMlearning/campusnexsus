@@ -109,6 +109,17 @@ async function syncScheduledFarmNotifications(farmId: string) {
   if (error) { console.warn('Could not sync farm reminders:', error.message); return; }
   for (const row of data || []) await scheduleFarmNotification(row);
 }
+async function cancelFarmNotification(id: string) {
+  try {
+    const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+    for (const item of scheduled) {
+      if (item.content.data?.farmNotificationId === id) await Notifications.cancelScheduledNotificationAsync(item.identifier);
+    }
+    await initOffline();
+    const db = await dbPromise;
+    await db.runAsync('DELETE FROM scheduled_notifications WHERE id = ?', id);
+  } catch (error) { console.warn('Could not cancel farm reminder:', error); }
+}
 async function clearScheduledFarmNotifications() {
   try {
     await Notifications.cancelAllScheduledNotificationsAsync();
@@ -295,6 +306,11 @@ export default function App() {
         const row: any = payload.new;
         if (row.recipient_user_id && row.recipient_user_id !== session.user.id) return;
         scheduleFarmNotification(row);
+      })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'josdor_notifications', filter: 'farm_id=eq.' + farmId }, payload => {
+        if (!active) return;
+        const row: any = payload.new;
+        if (row.recipient_user_id === session.user.id && row.read_at) cancelFarmNotification(String(row.id));
       })
       .subscribe();
     const appState = AppState.addEventListener('change', state => {
