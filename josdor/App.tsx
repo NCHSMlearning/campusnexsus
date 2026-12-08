@@ -1233,16 +1233,18 @@ function AccountVendorWorkspace({ farmId, onBack }: any) {
  const [farm,setFarm]=useState(farmId||''); const [farmRole,setFarmRole]=useState('worker');
  const [vendorNumber,setVendorNumber]=useState(''); const [businessName,setBusinessName]=useState('');
  const [price,setPrice]=useState(''); const [route,setRoute]=useState(''); const [busy,setBusy]=useState(false);
- const [collectionVendor,setCollectionVendor]=useState(''); const [litres,setLitres]=useState(''); const [accepted,setAccepted]=useState(''); const [quality,setQuality]=useState(''); const [rejection,setRejection]=useState('');
+ const [collectionVendor,setCollectionVendor]=useState(''); const [litres,setLitres]=useState(''); const [accepted,setAccepted]=useState(''); const [quality,setQuality]=useState(''); const [rejection,setRejection]=useState(''); const [collections,setCollections]=useState<any[]>([]); const [settlements,setSettlements]=useState<any[]>([]); const [settlementVendor,setSettlementVendor]=useState(''); const [settlementAmount,setSettlementAmount]=useState(''); const [settlementMethod,setSettlementMethod]=useState('mpesa'); const [settlementReference,setSettlementReference]=useState('');
  const invoke=async(payload:any)=>{const {data,error}=await supabase.functions.invoke('josdor-account-admin',{body:payload});if(error)throw error;if(data?.error)throw new Error(data.error);return data;};
  const load=useCallback(async()=>{
   const {data:auth}=await supabase.auth.getUser(); if(!auth.user)return;
-  const [p,f,v]=await Promise.all([
+  const [p,f,v,c,sx]=await Promise.all([
    supabase.from('josdor_user_profiles').select('account_type,full_name,is_active').eq('user_id',auth.user.id).maybeSingle(),
    supabase.from('josdor_farms').select('id,name').order('name'),
-   farmId?supabase.from('josdor_vendors').select('id,vendor_number,business_name,contact_name,phone,email,price_per_litre,status').eq('farm_id',farmId).order('created_at',{ascending:false}):supabase.from('josdor_vendors').select('id,farm_id,vendor_number,business_name,contact_name,phone,email,price_per_litre,status').order('created_at',{ascending:false}).limit(100)
+   farmId?supabase.from('josdor_vendors').select('id,vendor_number,business_name,contact_name,phone,email,price_per_litre,status').eq('farm_id',farmId).order('created_at',{ascending:false}):supabase.from('josdor_vendors').select('id,farm_id,vendor_number,business_name,contact_name,phone,email,price_per_litre,status').order('created_at',{ascending:false}).limit(100),
+   farmId?supabase.from('josdor_vendor_collections').select('*').eq('farm_id',farmId).order('collection_date',{ascending:false}).limit(500):Promise.resolve({data:[],error:null}),
+   farmId?supabase.from('josdor_vendor_settlements').select('*').eq('farm_id',farmId).order('paid_at',{ascending:false}).limit(500):Promise.resolve({data:[],error:null})
   ]);
-  setProfile(p.data||null);setFarms(f.data||[]);setVendors(v.data||[]);
+  setProfile(p.data||null);setFarms(f.data||[]);setVendors(v.data||[]);setCollections(c.data||[]);setSettlements(sx.data||[]);
  },[farmId]);
  useEffect(()=>{load().catch(e=>Alert.alert('Could not load management',e.message));},[load]);
  const isSuper=profile?.account_type==='super_admin'; const isEmployee=profile?.account_type==='employee';
@@ -1259,9 +1261,9 @@ function AccountVendorWorkspace({ farmId, onBack }: any) {
    Alert.alert('Account created',result.message||'The user can now sign in with the email and initial password you set.');setFullName('');setEmail('');setPhone('');setInitialPassword('');setVendorNumber('');setBusinessName('');setPrice('');setRoute('');await load();
   }catch(e:any){Alert.alert('Could not create account',e.message||'The invitation could not be sent.');}finally{setBusy(false);}
  }
- async function recordCollection(){
+ async function recordSettlement(){const vendor=vendors.find(v=>v.id===settlementVendor);const due=vendor?collections.filter(c=>c.vendor_id===vendor.id).reduce((n,c)=>n+Number(c.gross_amount||0),0)-settlements.filter(x=>x.vendor_id===vendor.id).reduce((n,x)=>n+Number(x.amount||0),0):0;const amount=Number(settlementAmount);if(!vendor||!Number.isFinite(amount)||amount<=0||amount>due+0.001)return Alert.alert('Check payment','Choose a vendor and enter an amount up to the outstanding balance.');setBusy(true);const {error}=await supabase.rpc('josdor_record_vendor_settlement',{p_vendor_id:vendor.id,p_amount:amount,p_method:settlementMethod,p_reference:settlementReference.trim()||null});setBusy(false);if(error)return Alert.alert('Payment not recorded',error.message);setSettlementAmount('');setSettlementReference('');Alert.alert('Payment received','Vendor payment has been allocated to outstanding milk sales.');await load();}\n async function recordCollection(){
   if(!collectionVendor||Number(litres)<=0||Number(accepted)<0||Number(accepted)>Number(litres))return Alert.alert('Check collection','Choose a vendor and enter valid collected and accepted litres.');
-  setBusy(true);const {error}=await supabase.rpc('josdor_record_vendor_collection',{p_vendor_id:collectionVendor,p_quantity_litres:Number(litres),p_accepted_litres:Number(accepted),p_quality_grade:quality||null,p_rejection_reason:rejection||null});
+  setBusy(true);const {error}=await supabase.rpc('josdor_record_vendor_collection_sale',{p_vendor_id:collectionVendor,p_quantity_litres:Number(litres),p_accepted_litres:Number(accepted),p_quality_grade:quality||null,p_rejection_reason:rejection||null});
   setBusy(false);if(error)return Alert.alert('Collection failed',error.message);setLitres('');setAccepted('');setQuality('');setRejection('');Alert.alert('Collection recorded','Milk collection has been saved.');await load();
  }
  return <ScrollView contentContainerStyle={s.page}>
@@ -1291,10 +1293,11 @@ function AccountVendorWorkspace({ farmId, onBack }: any) {
     <Field label="ACCEPTED LITRES" value={accepted} onChangeText={setAccepted} keyboardType="decimal-pad" placeholder="Accepted litres"/>
     <Field label="QUALITY GRADE" value={quality} onChangeText={setQuality} placeholder="A / B / C"/>
     <Field label="REJECTION REASON (OPTIONAL)" value={rejection} onChangeText={setRejection} placeholder="Reason for rejected milk"/>
-    <PrimaryButton title={busy?'Saving…':'Record collection'} onPress={recordCollection} disabled={busy||!collectionVendor}/>
+    <Text style={s.listSub}>Amount due for this collection: KES {(Number(accepted||0)*Number(vendors.find(v=>v.id===collectionVendor)?.price_per_litre||0)).toLocaleString('en-KE')} based on accepted litres and the agreed vendor rate.</Text><PrimaryButton title={busy?'Saving…':'Record collection & create sale'} onPress={recordCollection} disabled={busy||!collectionVendor}/>
    </View>
-   <Text style={s.sectionTitle}>Registered vendors · {vendors.length}</Text>
-   {vendors.map(v=><View key={v.id} style={s.listCard}><View style={{flex:1}}><Text style={s.listTitle}>{v.vendor_number} · {v.contact_name}</Text><Text style={s.listSub}>{v.business_name||'Individual vendor'} · {v.phone} · KES {v.price_per_litre}/L · {v.status}</Text></View></View>)}
+   <View style={s.formCard}><Text style={s.cardTitle}>Record payment received</Text><Text style={s.listSub}>Payments are allocated against this vendor’s oldest unpaid collection invoices and update the sales payment ledger.</Text><Text style={s.fieldLabel}>VENDOR</Text><View style={s.animalGrid}>{vendors.map(v=>{const due=collections.filter(c=>c.vendor_id===v.id).reduce((n,c)=>n+Number(c.gross_amount||0),0)-settlements.filter(x=>x.vendor_id===v.id).reduce((n,x)=>n+Number(x.amount||0),0);return <TouchableOpacity key={v.id} onPress={()=>setSettlementVendor(v.id)} style={[s.animalChoice,settlementVendor===v.id&&s.animalChoiceActive]}><Text style={[s.animalChoiceTag,settlementVendor===v.id&&s.choiceWhite]}>{v.vendor_number} · {v.contact_name}</Text><Text style={[s.animalChoiceName,settlementVendor===v.id&&s.choiceWhite]}>KES {Math.max(0,due).toLocaleString('en-KE')} due</Text></TouchableOpacity>;})}</View><Field label="AMOUNT RECEIVED (KES)" value={settlementAmount} onChangeText={setSettlementAmount} keyboardType="decimal-pad" placeholder="Amount paid"/><Text style={s.fieldLabel}>PAYMENT METHOD</Text><View style={s.choiceRow}>{['mpesa','cash','bank','other'].map(x=><Choice key={x} label={x.toUpperCase()} active={settlementMethod===x} onPress={()=>setSettlementMethod(x)}/>)}</View><Field label="PAYMENT REFERENCE" value={settlementReference} onChangeText={setSettlementReference} placeholder="M-PESA / bank reference"/><PrimaryButton title={busy?'Recording…':'Record payment received'} onPress={recordSettlement} disabled={busy||!settlementVendor}/></View>
+   <Text style={s.sectionTitle}>Vendor accounts · {vendors.length}</Text>
+   {vendors.map(v=>{const vc=collections.filter(c=>c.vendor_id===v.id);const vs=settlements.filter(x=>x.vendor_id===v.id);const billed=vc.reduce((n,c)=>n+Number(c.gross_amount||0),0);const paid=vs.reduce((n,x)=>n+Number(x.amount||0),0);return <View key={v.id} style={s.listCard}><View style={{flex:1}}><Text style={s.listTitle}>{v.vendor_number} · {v.contact_name}</Text><Text style={s.listSub}>{v.business_name||'Individual vendor'} · {v.phone} · KES {v.price_per_litre}/L · {v.status}</Text><Text style={s.listSub}>Milk supplied: {vc.reduce((n,c)=>n+Number(c.accepted_litres||0),0).toLocaleString('en-KE')} L · Billed: KES {billed.toLocaleString('en-KE')}</Text><Text style={s.listSub}>Paid: KES {paid.toLocaleString('en-KE')} · Outstanding: KES {Math.max(0,billed-paid).toLocaleString('en-KE')}</Text>{vc.slice(0,5).map(c=><Text key={c.id} style={s.listSub}>{c.collection_date} · {c.accepted_litres} L × KES {c.price_per_litre}/L = KES {Number(c.gross_amount||0).toLocaleString('en-KE')}</Text>)}</View></View>;})}
   </>}
  </ScrollView>;
 }
