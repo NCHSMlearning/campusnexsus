@@ -129,6 +129,14 @@
   ],
   "rewrites": [
     {
+      "source": "/josdor",
+      "destination": "/josdor-download.html"
+    },
+    {
+      "source": "/josdor/",
+      "destination": "/josdor-download.html"
+    },
+    {
       "source": "/studentexam",
       "destination": "/studentexam.html"
     },
