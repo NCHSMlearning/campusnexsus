@@ -34,6 +34,10 @@ jobs:
           python -c "import cairosvg; cairosvg.svg2png(url='assets/josdor-logo.svg', write_to='assets/icon.png', output_width=1024, output_height=1024)"
       - name: Install dependencies with pinned compatible Babel helper
         run: npm install --prefer-online --no-audit --no-fund
+      - name: Link JOSDOR to its Expo project
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: npx eas-cli@latest init --force --non-interactive
       - run: npm run typecheck
       - run: npx expo export --platform android --output-dir ../josdor-export-android
       - run: npx expo export --platform ios --output-dir ../josdor-export-ios
