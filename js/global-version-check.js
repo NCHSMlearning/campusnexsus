@@ -59,7 +59,7 @@
           'For exam safety, finish or submit your current examination before reloading.';
         return;
       }
-      forceReload(latestBuild || 'latest');
+      forceReload(latestBuild || 'latest', true);
     });
     banner.querySelector('#cn-global-update-dismiss').addEventListener('click', function () {
       if (isExamPage && mismatch && !examIsActive()) return;
@@ -68,10 +68,10 @@
     return banner;
   }
 
-  function forceReload(build) {
+  function forceReload(build, allowRetry) {
     var key = 'cn-version-reload:' + String(build);
     try {
-      if (sessionStorage.getItem(key) === '1') {
+      if (!allowRetry && sessionStorage.getItem(key) === '1') {
         var existing = ensureBanner();
         existing.querySelector('#cn-global-update-message').textContent =
           'The latest release is not yet available from this server. Recheck your connection and try again.';
