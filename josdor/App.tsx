@@ -579,10 +579,12 @@ function SuperAdminDashboard({profileName,data,pending,onNavigate,onRefresh,refr
   </View>
   <View style={s.sectionHeading}><Text style={s.sectionTitle}>Platform tools</Text><Text style={s.sectionHint}>Administration</Text></View>
   <View style={s.quickGrid}>
-   <TouchableOpacity style={[s.quickTile,{backgroundColor:'#16865B'}]} onPress={()=>onNavigate('More')}><Text style={s.quickTileIcon}>👤</Text><Text style={s.quickTileText}>Accounts & vendors</Text></TouchableOpacity>
+   <TouchableOpacity style={[s.quickTile,{backgroundColor:'#16865B'}]} onPress={()=>onNavigate('More')}><Text style={s.quickTileIcon}>👥</Text><Text style={s.quickTileText}>Manage users</Text></TouchableOpacity>
    <TouchableOpacity style={[s.quickTile,{backgroundColor:'#2677B8'}]} onPress={()=>onNavigate('More')}><Text style={s.quickTileIcon}>🏡</Text><Text style={s.quickTileText}>Farm workspaces</Text></TouchableOpacity>
-   <TouchableOpacity style={[s.quickTile,{backgroundColor:'#7255B5'}]} onPress={()=>onNavigate('More')}><Text style={s.quickTileIcon}>🛠️</Text><Text style={s.quickTileText}>Platform settings</Text></TouchableOpacity>
-   <TouchableOpacity style={[s.quickTile,{backgroundColor:'#B77932'}]} onPress={()=>onNavigate('More')}><Text style={s.quickTileIcon}>🔄</Text><Text style={s.quickTileText}>Sync & operations</Text></TouchableOpacity>
+   <TouchableOpacity style={[s.quickTile,{backgroundColor:'#7255B5'}]} onPress={()=>onNavigate('More')}><Text style={s.quickTileIcon}>🔁</Text><Text style={s.quickTileText}>Ownership transfer</Text></TouchableOpacity>
+   <TouchableOpacity style={[s.quickTile,{backgroundColor:'#B77932'}]} onPress={()=>onNavigate('More')}><Text style={s.quickTileIcon}>⚙️</Text><Text style={s.quickTileText}>Platform settings</Text></TouchableOpacity>
+   <TouchableOpacity style={[s.quickTile,{backgroundColor:'#168A91'}]} onPress={()=>onNavigate('More')}><Text style={s.quickTileIcon}>☁️</Text><Text style={s.quickTileText}>Data & sync</Text></TouchableOpacity>
+   <TouchableOpacity style={[s.quickTile,{backgroundColor:'#5868B8'}]} onPress={()=>onNavigate('More')}><Text style={s.quickTileIcon}>📊</Text><Text style={s.quickTileText}>Reports & analytics</Text></TouchableOpacity>
   </View>
   <View style={s.sectionHeading}><Text style={s.sectionTitle}>Farm workspaces · {farms.length}</Text><Text style={s.sectionHint}>Manage ownership</Text></View>
   {farms.length===0?<View style={s.emptyCard}><Text style={s.mutedCenter}>{loadingAdmin?'Loading farm workspaces…':'No farm workspaces were returned.'}</Text></View>:farms.map(f=><View key={f.id} style={s.listCard}><View style={{flex:1}}><Text style={s.listTitle}>{f.name}</Text><Text style={s.listSub}>Created {String(f.created_at||'').slice(0,10)}</Text><Text style={s.listSub}>Owner: {accounts.find(a=>a.id===f.owner_user_id)?.email||'Account not listed'}</Text></View><TouchableOpacity style={s.editAction} onPress={()=>transferOwnership(f)}><Text style={s.editActionText}>Transfer</Text></TouchableOpacity></View>)}
