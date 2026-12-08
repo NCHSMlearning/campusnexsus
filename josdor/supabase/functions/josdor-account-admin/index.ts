@@ -67,6 +67,7 @@ Deno.serve(async (req) => {
             email: u.email,
             full_name: p.full_name || invitation.full_name || u.user_metadata?.full_name || "",
             account_type: p.account_type || invitation.account_type || u.app_metadata?.josdor_role || u.user_metadata?.josdor_account_type || "user",
+            registration_source: byId.has(u.id) ? "Registered in app" : "Onboarded by administrator",
             is_active: p.is_active !== false && !u.banned_until,
             email_confirmed: !!u.email_confirmed_at,
             last_sign_in_at: u.last_sign_in_at,
