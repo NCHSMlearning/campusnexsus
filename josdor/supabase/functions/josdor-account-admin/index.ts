@@ -48,15 +48,31 @@ Deno.serve(async (req) => {
         if (!data?.users || data.users.length < 1000) break;
       }
       const { data: profiles, error: profilesError } = await admin.from("josdor_user_profiles").select("user_id,account_type,full_name,is_active,created_at");
-      const users = { users: allUsers };
-      const usersError = null;
-      if (usersError) return json({ error: usersError.message }, 500);
       if (profilesError) return json({ error: profilesError.message }, 500);
+      // Only expose accounts that belong to JOSDOR: directly registered profiles
+      // or accounts explicitly onboarded through the JOSDOR invitation workflow.
+      const { data: invitations, error: invitationsError } = await admin
+        .from("josdor_account_invitations")
+        .select("auth_invitation_id,email,full_name,account_type,farm_id,farm_role");
+      if (invitationsError) return json({ error: invitationsError.message }, 500);
       const byId = new Map((profiles || []).map((p: any) => [p.user_id, p]));
-      const accounts = (users?.users || []).map((u: any) => {
-        const p: any = byId.get(u.id) || {};
-        return { id: u.id, email: u.email, full_name: p.full_name || u.user_metadata?.full_name || "", account_type: p.account_type || u.app_metadata?.josdor_role || u.user_metadata?.josdor_account_type || "unassigned", is_active: p.is_active !== false && !u.banned_until, email_confirmed: !!u.email_confirmed_at, last_sign_in_at: u.last_sign_in_at, created_at: u.created_at };
-      });
+      const invitedById = new Map((invitations || []).filter((i: any) => i.auth_invitation_id).map((i: any) => [i.auth_invitation_id, i]));
+      const accounts = (allUsers || [])
+        .filter((u: any) => byId.has(u.id) || invitedById.has(u.id))
+        .map((u: any) => {
+          const p: any = byId.get(u.id) || {};
+          const invitation: any = invitedById.get(u.id) || {};
+          return {
+            id: u.id,
+            email: u.email,
+            full_name: p.full_name || invitation.full_name || u.user_metadata?.full_name || "",
+            account_type: p.account_type || invitation.account_type || u.app_metadata?.josdor_role || u.user_metadata?.josdor_account_type || "user",
+            is_active: p.is_active !== false && !u.banned_until,
+            email_confirmed: !!u.email_confirmed_at,
+            last_sign_in_at: u.last_sign_in_at,
+            created_at: u.created_at
+          };
+        });
       return json({ accounts });
     }
 
