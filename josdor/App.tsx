@@ -91,6 +91,7 @@ async function initOffline() {
   if (!names.has('attempts')) await db.execAsync('ALTER TABLE pending_operations ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0');
   if (!names.has('last_error')) await db.execAsync('ALTER TABLE pending_operations ADD COLUMN last_error TEXT');
   if (!names.has('last_attempt_at')) await db.execAsync('ALTER TABLE pending_operations ADD COLUMN last_attempt_at TEXT');
+  await db.runAsync("UPDATE pending_operations SET status = 'pending' WHERE status = 'syncing' AND (last_attempt_at IS NULL OR last_attempt_at < ?)", new Date(Date.now() - 10 * 60 * 1000).toISOString());
 }
 async function scheduleFarmNotification(row: any) {
   try {
@@ -182,7 +183,7 @@ async function syncQueue() {
   await initOffline();
   const db = await dbPromise;
   const rows = await db.getAllAsync<{ id: string; table_name: string; payload: string; attempts: number }>(
-    "SELECT * FROM pending_operations WHERE status <> 'syncing' ORDER BY created_at ASC"
+    "SELECT * FROM pending_operations WHERE status IN ('pending','failed') ORDER BY created_at ASC"
   );
   let synced = 0;
   for (const row of rows) {
@@ -217,9 +218,10 @@ async function syncQueue() {
       synced += 1;
     } catch (syncError: any) {
       const message = String(syncError?.message || syncError || 'Sync failed').slice(0, 500);
+      const needsReview = ['josdor_sales', 'josdor_payments', 'josdor_inventory_movements'].includes(row.table_name);
       await db.runAsync(
-        "UPDATE pending_operations SET status = 'failed', last_error = ? WHERE id = ?",
-        message, row.id
+        'UPDATE pending_operations SET status = ?, last_error = ? WHERE id = ?',
+        needsReview ? 'review' : 'failed', message, row.id
       );
     }
   }
@@ -529,6 +531,7 @@ function SyncCentre({ onRetry }: { onRetry: () => Promise<void> }) {
   const counts = useMemo(() => ({
     pending: rows.filter(row => row.status === 'pending').length,
     failed: rows.filter(row => row.status === 'failed').length,
+    review: rows.filter(row => row.status === 'review').length,
     syncing: rows.filter(row => row.status === 'syncing').length
   }), [rows]);
   async function retry() {
@@ -549,7 +552,7 @@ function SyncCentre({ onRetry }: { onRetry: () => Promise<void> }) {
     </View>
     <View style={s.syncMetrics}>
       <View style={s.syncMetric}><Text style={s.syncMetricValue}>{counts.pending}</Text><Text style={s.syncMetricLabel}>Pending</Text></View>
-      <View style={s.syncMetric}><Text style={[s.syncMetricValue,{color:C.red}]}>{counts.failed}</Text><Text style={s.syncMetricLabel}>Needs attention</Text></View>
+      <View style={s.syncMetric}><Text style={[s.syncMetricValue,{color:C.red}]}>{counts.failed + counts.review}</Text><Text style={s.syncMetricLabel}>Needs attention</Text></View>
       <View style={s.syncMetric}><Text style={[s.syncMetricValue,{color:C.blue}]}>{counts.syncing}</Text><Text style={s.syncMetricLabel}>In progress</Text></View>
     </View>
     <View style={s.syncSectionHead}><View><Text style={s.syncSectionTitle}>Device queue</Text><Text style={s.syncSectionSub}>{rows.length} unsynchronised record(s)</Text></View><TouchableOpacity onPress={load}><Text style={s.syncRefresh}>Refresh</Text></TouchableOpacity></View>
@@ -557,10 +560,10 @@ function SyncCentre({ onRetry }: { onRetry: () => Promise<void> }) {
       rows.map(row => <View key={row.id} style={s.syncRow}>
         <View style={s.syncRowIcon}><Text style={{fontSize:18}}>⇄</Text></View>
         <View style={{flex:1,minWidth:0}}><Text style={s.syncRowTitle}>{pretty(row.table_name)}</Text><Text style={s.syncRowMeta}>{new Date(row.created_at).toLocaleString()} · {Number(row.attempts||0)} attempt(s)</Text>{!!row.last_error&&<Text style={s.syncError} numberOfLines={2}>{row.last_error}</Text>}</View>
-        <View style={[s.syncState,{backgroundColor:row.status==='failed'?'#FDE8E8':row.status==='syncing'?'#EAF0FF':'#FFF2DE'}]}><Text style={[s.syncStateText,{color:row.status==='failed'?C.red:row.status==='syncing'?C.blue:'#9B6A1D'}]}>{row.status==='failed'?'Failed':row.status==='syncing'?'Syncing':'Pending'}</Text></View>
+        <View style={[s.syncState,{backgroundColor:(row.status==='failed'||row.status==='review')?'#FDE8E8':row.status==='syncing'?'#EAF0FF':'#FFF2DE'}]}><Text style={[s.syncStateText,{color:(row.status==='failed'||row.status==='review')?C.red:row.status==='syncing'?C.blue:'#9B6A1D'}]}>{row.status==='review'?'Review required':row.status==='failed'?'Failed':row.status==='syncing'?'Syncing':'Pending'}</Text></View>
       </View>)
     }
-    <Text style={s.syncFootnote}>For financial transactions, do not submit the same sale or payment again while its sync status is uncertain. Check the server record before manually recreating it.</Text>
+    <Text style={s.syncFootnote}>Financial transactions with uncertain server responses are held for review and are not automatically retried. Check the server record before taking further action; this avoids silently posting the same sale, payment or stock movement twice.</Text>
   </ScrollView>;
 }
 
