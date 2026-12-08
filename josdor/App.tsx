@@ -475,7 +475,12 @@ export default function App() {
       }).subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [session?.user?.id, farmId, loadFarm]);
-async function downloadAndInstallUpdate() {
+function openUpdateCenter() {
+    if (appUpdate?.url) { setUpdateCenterOpen(true); setUpdateDismissed(false); }
+    else Alert.alert('JOSDOR updates', 'You are using the latest released version of JOSDOR Farm. We will check again automatically when a new release is published.');
+  }
+
+  async function downloadAndInstallUpdate() {
     if (!appUpdate?.url || downloadingUpdate) return;
     if (Platform.OS !== 'android') {
       Alert.alert('Update available', 'Please install the Android update on an Android device.');
@@ -559,7 +564,7 @@ async function downloadAndInstallUpdate() {
         {tab === 'Tasks' && <TasksScreen farmId={farmId} tasks={tasks} reload={loadFarm} />}
         {tab === 'Sync' && <SyncCentre onRetry={refresh} /> }
         {tab === 'More' && <MoreScreen email={session.user.email || ''} farmId={farmId} animals={animals} isSuperAdmin={isSuperAdmin} onSignOut={async () => { const { error } = await supabase.auth.signOut(); if (error) Alert.alert('Sign out failed', error.message); }} />}
-        <UpdatePrompt appUpdate={appUpdate} dismissed={updateDismissed} onDismiss={() => setUpdateDismissed(true)} onUpdate={downloadAndInstallUpdate} downloading={downloadingUpdate} progress={downloadProgress} />
+        <UpdatePrompt appUpdate={appUpdate} dismissed={updateDismissed && !updateCenterOpen} onDismiss={() => { setUpdateDismissed(true); setUpdateCenterOpen(false); }} onUpdate={downloadAndInstallUpdate} downloading={downloadingUpdate} progress={downloadProgress} />
         <View style={s.tabBar}>
           {(['Overview', 'Livestock', 'Milk', 'Tasks', 'Sync', 'More'] as Tab[]).map(item => {
             const active = tab === item;
