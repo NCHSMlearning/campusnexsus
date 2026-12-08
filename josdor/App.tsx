@@ -495,12 +495,30 @@ function Dashboard({ farmName, profileName, isSuperAdmin, globalStats, farmId, a
     {icon:'⚙️',label:'Settings',tab:'More',tint:'#E2F0F5',color:'#25677C'}
   ];
   return <ScrollView contentContainerStyle={s.dashboardPage} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.green}/>}>
-    <View style={s.dashTop}><View style={{flex:1}}><Text style={s.eyebrow}>FARM OVERVIEW</Text><Text style={s.dashTitle}>{farmName}</Text><Text style={s.muted}>{today}</Text></View><View style={s.avatar}><Text style={s.avatarText}>{(profileName||'J').trim().charAt(0).toUpperCase()}</Text></View></View>
+    <View style={s.adminHeader}>
+      <View style={{flex:1}}>
+        <Text style={s.eyebrow}>JOSDOR FARM MANAGEMENT</Text>
+        <Text style={[s.dashTitle,{fontSize:27}]}>{farmName}</Text>
+        <Text style={s.adminSubtitle}>{today} · Welcome, {profileName?.split(' ')[0] || 'Farmer'}</Text>
+      </View>
+      <View style={[s.adminAvatar,{width:48,height:48,borderRadius:16}]}><Text style={s.adminAvatarText}>{(profileName||'J').trim().charAt(0).toUpperCase()}</Text></View>
+    </View>
     {!farmId ? <View style={s.emptyCard}><Text style={{fontSize:42}}>🌱</Text><Text style={s.cardTitle}>Your farm starts here</Text><Text style={s.mutedCenter}>Create your farm workspace to register animals, record milk and manage daily activities.</Text><PrimaryButton title="Set up my farm" onPress={() => setSetup(true)}/></View> : <>
-      <View style={s.dashboardHero}>
-        <View style={s.farmHeroArt}><View style={s.farmSun}/><View style={s.farmHillOne}/><View style={s.farmHillTwo}/><Text style={s.farmCow}>🐄</Text><Text style={s.farmHeroBrand}>JOSDOR FARM</Text></View>
-        <View style={s.heroTopLine}><View style={{flex:1}}><Text style={s.heroEyebrow}>TODAY'S MILK PRODUCTION</Text><Text style={s.heroValue}>{milkToday.toLocaleString('en-KE',{maximumFractionDigits:1})}<Text style={s.heroUnit}> L</Text></Text><Text style={s.heroSub}>Fresh production recorded today</Text></View><View style={s.heroBadge}><Text style={s.heroBadgeIcon}>🥛</Text></View></View>
-        <View style={s.heroDivider}/><View style={s.heroFooter}><View><Text style={s.heroFootLabel}>LAST 7 DAYS</Text><Text style={s.heroFootValue}>{Number(stats?.milkWeek||0).toLocaleString('en-KE',{maximumFractionDigits:1})} L</Text></View><View><Text style={s.heroFootLabel}>HERD STATUS</Text><Text style={s.heroFootValue}>{stats?.active ?? 0} active</Text></View><View><Text style={s.heroFootLabel}>SYNC QUEUE</Text><Text style={s.heroFootValue}>{pending} pending</Text></View></View>
+      <View style={[s.adminHero,{padding:18,borderRadius:22,gap:13}]}>
+        <View style={s.adminHeroTop}>
+          <View style={{flex:1}}>
+            <Text style={s.adminHeroEyebrow}>TODAY'S MILK PRODUCTION</Text>
+            <Text style={[s.adminHeroValue,{fontSize:36}]}>{milkToday.toLocaleString('en-KE',{maximumFractionDigits:1})}<Text style={s.adminHeroUnit}> L</Text></Text>
+            <Text style={s.adminHeroCopy}>Fresh production recorded today</Text>
+          </View>
+          <View style={[s.adminHeroMark,{width:54,height:54,borderRadius:18}]}><Text style={{fontSize:27}}>🥛</Text></View>
+        </View>
+        <View style={s.adminHeroDivider}/>
+        <View style={s.adminHeroFooter}>
+          <View style={{flex:1}}><Text style={s.adminHeroLabel}>LAST 7 DAYS</Text><Text style={s.adminHeroNumber}>{Number(stats?.milkWeek||0).toLocaleString('en-KE',{maximumFractionDigits:1})} L</Text></View>
+          <View style={{flex:1}}><Text style={s.adminHeroLabel}>HERD STATUS</Text><Text style={s.adminHeroNumber}>{stats?.active ?? 0} active</Text></View>
+          <View style={{flex:1}}><Text style={s.adminHeroLabel}>SYNC QUEUE</Text><Text style={s.adminHeroNumber}>{pending} pending</Text></View>
+        </View>
       </View>
       <View style={s.sectionHeading}><Text style={s.sectionTitle}>Farm at a glance</Text><Text style={s.sectionHint}>Live performance</Text></View>
       <View style={s.metricGrid}>
