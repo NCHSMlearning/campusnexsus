@@ -30,12 +30,18 @@ begin
  where farm_id=new.farm_id and animal_id=new.animal_id;
  if v_event in ('heat','oestrus','estrus') then
   v_heat:=new.event_date; v_next_heat:=new.event_date+21; v_service:=null; v_pregnant:=false; v_edd:=null; v_check_due:=null;
+  update public.josdor_notifications set read_at=coalesce(read_at,now())
+   where farm_id=new.farm_id and related_entity_type='animal' and related_entity_id=new.animal_id and read_at is null
+    and (dedupe_key like 'heat-watch:'||new.animal_id::text||':%' or dedupe_key like 'next-heat:'||new.animal_id::text||':%' or dedupe_key like 'service-return-heat:'||new.animal_id::text||':%' or dedupe_key like 'return-heat:'||new.animal_id::text||':%');
   perform public.josdor_emit_farm_notification(new.farm_id,'Heat detected · '||v_tag,v_name||' ('||v_tag||') was recorded on heat. Observe for standing heat and arrange timely insemination if appropriate.','breeding','animal',new.animal_id,now(),'heat-now:'||new.id::text);
   perform public.josdor_emit_farm_notification(new.farm_id,'Heat cycle approaching · '||v_tag,'Watch for signs of heat from '||to_char(new.event_date+18,'DD Mon YYYY')||'. Estimated next cycle date is '||to_char(v_next_heat,'DD Mon YYYY')||'.','breeding','animal',new.animal_id,((new.event_date+18)::timestamp+time '08:00') at time zone 'Africa/Nairobi','heat-watch:'||new.animal_id::text||':'||(new.event_date+21)::text);
   perform public.josdor_emit_farm_notification(new.farm_id,'Expected heat window · '||v_tag,'A 21-day cycle estimate places the next heat around '||to_char(v_next_heat,'DD Mon YYYY')||'. Check the cow; cycle length varies.','breeding','animal',new.animal_id,(v_next_heat::timestamp+time '06:00') at time zone 'Africa/Nairobi','next-heat:'||new.animal_id::text||':'||v_next_heat::text);
  elsif v_event in ('insemination','natural_mating','service','ai') then
   v_service:=new.event_date; v_check_due:=new.event_date+30; v_pregnant:=false; v_edd:=coalesce(new.expected_calving_date,new.event_date+283);
   v_next_heat:=new.event_date+21;
+  update public.josdor_notifications set read_at=coalesce(read_at,now())
+   where farm_id=new.farm_id and related_entity_type='animal' and related_entity_id=new.animal_id and read_at is null
+    and (dedupe_key like 'heat-watch:'||new.animal_id::text||':%' or dedupe_key like 'next-heat:'||new.animal_id::text||':%' or dedupe_key like 'return-heat:'||new.animal_id::text||':%');
   perform public.josdor_emit_farm_notification(new.farm_id,'Pregnancy check due · '||v_tag,'Schedule a pregnancy examination for '||v_name||' around '||to_char(v_check_due,'DD Mon YYYY')||'.','breeding','animal',new.animal_id,(v_check_due::timestamp+time '07:00') at time zone 'Africa/Nairobi','preg-check:'||new.animal_id::text||':'||new.event_date::text);
   perform public.josdor_emit_farm_notification(new.farm_id,'Watch for return to heat · '||v_tag,'Observe for a return to heat from '||to_char(new.event_date+18,'DD Mon YYYY')||' after the recorded service.','breeding','animal',new.animal_id,((new.event_date+18)::timestamp+time '08:00') at time zone 'Africa/Nairobi','service-return-heat:'||new.animal_id::text||':'||new.event_date::text);
  elsif v_event in ('pregnancy_check','pregnancy diagnosis','pregnancy_diagnosis') then
@@ -44,6 +50,7 @@ begin
    select max(event_date) into v_service from public.josdor_breeding_events where farm_id=new.farm_id and animal_id=new.animal_id and lower(event_type) in ('insemination','natural_mating','service','ai') and event_date<=new.event_date;
   end if;
   if v_pregnant then
+   update public.josdor_notifications set read_at=coalesce(read_at,now()) where farm_id=new.farm_id and related_entity_type='animal' and related_entity_id=new.animal_id and read_at is null and (dedupe_key like 'service-return-heat:'||new.animal_id::text||':%' or dedupe_key like 'return-heat:'||new.animal_id::text||':%');
    v_edd:=coalesce(new.expected_calving_date,v_edd,v_service+283); v_next_heat:=null;
    if v_edd is not null then
     perform public.josdor_emit_farm_notification(new.farm_id,'Calving preparation · '||v_tag,v_name||' is expected to calve around '||to_char(v_edd,'DD Mon YYYY')||'. Prepare the maternity area and monitor the cow.','breeding','animal',new.animal_id,((v_edd-14)::timestamp+time '08:00') at time zone 'Africa/Nairobi','calving-prep:'||new.animal_id::text||':'||v_edd::text);
@@ -56,7 +63,9 @@ begin
     perform public.josdor_emit_farm_notification(new.farm_id,'Heat may return · '||v_tag,'Pregnancy result was negative. The expected return-to-heat window was around '||to_char(v_next_heat,'DD Mon YYYY')||'. Check whether she has returned to heat; contact a veterinarian if no signs are observed.','breeding','animal',new.animal_id,now(),'return-heat:'||new.animal_id::text||':'||v_next_heat::text);
    end if;
   end if;
- elsif v_event='calving' then v_heat:=null;v_service:=null;v_pregnant:=false;v_edd:=null;v_check_due:=null;v_next_heat:=null;
+ elsif v_event='calving' then
+  update public.josdor_notifications set read_at=coalesce(read_at,now()) where farm_id=new.farm_id and related_entity_type='animal' and related_entity_id=new.animal_id and read_at is null and (dedupe_key like 'calving-prep:'||new.animal_id::text||':%' or dedupe_key like 'calving-soon:'||new.animal_id::text||':%' or dedupe_key like 'calving-day:'||new.animal_id::text||':%');
+  v_heat:=null;v_service:=null;v_pregnant:=false;v_edd:=null;v_check_due:=null;v_next_heat:=null;
  end if;
  insert into public.josdor_reproduction_forecasts(farm_id,animal_id,last_heat_date,next_expected_heat_date,last_service_date,pregnancy_check_due_date,pregnancy_confirmed,expected_calving_date,last_event_at,updated_at)
  values(new.farm_id,new.animal_id,v_heat,
