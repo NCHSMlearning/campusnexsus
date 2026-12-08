@@ -3,7 +3,7 @@
     "name": "JOSDOR Farm",
     "slug": "josdor-farm",
     "scheme": "josdor",
-    "version": "1.3.6",
+    "version": "1.3.7",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -24,7 +24,7 @@
         "android.permission.REQUEST_INSTALL_PACKAGES",
         "android.permission.RECORD_AUDIO"
       ],
-      "versionCode": 16
+      "versionCode": 17
     },
     "plugins": [
       "expo-secure-store",
@@ -40,8 +40,8 @@
       "expo-notifications"
     ]
   },
-  "version": "1.3.6",
+  "version": "1.3.7",
   "android": {
-    "versionCode": 16
+    "versionCode": 17
   }
 }
