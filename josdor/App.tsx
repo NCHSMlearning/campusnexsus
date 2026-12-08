@@ -302,7 +302,7 @@ export default function App() {
   const [animals, setAnimals] = useState<Animal[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [milkToday, setMilkToday] = useState(0);
-  const [dashboardStats, setDashboardStats] = useState<any>({ milkWeek: 0, expensesMonth: 0, salesMonth: 0, outstanding: 0, health: 0, lowStock: 0, active: 0 });
+  const [dashboardStats, setDashboardStats] = useState<any>({ milkWeek: 0, expensesMonth: 0, salesMonth: 0, outstanding: 0, health: 0, lowStock: 0, active: 0, todayRevenue: 0, todayExpenses: 0, todayFeedCost: 0, todayOperating: 0 });
   const [pending, setPending] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const [appUpdate, setAppUpdate] = useState<{version:string; url:string; notes:string; size:number} | null>(null);
@@ -403,7 +403,7 @@ export default function App() {
     setAnimals(herd.data ?? []);
     setMilkToday((milk.data ?? []).filter(row => row.recorded_on === farmDate()).reduce((sum, row) => sum + Number(row.quantity_litres || 0), 0));
     setTasks(taskRows.data ?? []);
-    const forecastRows=forecasts.data||[];const feedRows=feed.data||[];const today=farmDate();const heatWindow=farmAddDays(today,7);const calvingWindow=farmAddDays(today,14);setDashboardStats({ milkWeek: (milk.data ?? []).reduce((n, r) => n + Number(r.quantity_litres || 0), 0), expensesMonth: (expenses.data ?? []).reduce((n, r) => n + Number(r.amount || 0), 0), feedCostMonth: feedRows.reduce((n,r)=>n+Number(r.cost||0),0), salesMonth: (sales.data ?? []).reduce((n, r) => n + Number(r.total_amount || 0), 0), outstanding: (sales.data ?? []).reduce((n, r) => n + Math.max(0, Number(r.total_amount || 0) - Number(r.amount_paid || 0)), 0), health: health.data?.length ?? 0, lowStock: (stock.data ?? []).filter(r => Number(r.quantity_on_hand || 0) <= Number(r.reorder_level || 0)).length, active: (herd.data ?? []).filter(a => a.status === 'active').length, pregnant: forecastRows.filter(r=>r.pregnancy_confirmed).length, heatSoon: forecastRows.filter(r=>r.next_expected_heat_date&&r.next_expected_heat_date>=today&&r.next_expected_heat_date<=heatWindow).length, calvingSoon: forecastRows.filter(r=>r.pregnancy_confirmed&&r.expected_calving_date&&r.expected_calving_date>=today&&r.expected_calving_date<=calvingWindow).length });
+    const forecastRows=forecasts.data||[];const feedRows=feed.data||[];const expenseRows=expenses.data||[];const saleRows=sales.data||[];const today=farmDate();const heatWindow=farmAddDays(today,7);const calvingWindow=farmAddDays(today,14);const todayRevenue=saleRows.filter(r=>String(r.sale_date||'').slice(0,10)===today).reduce((n,r)=>n+Number(r.total_amount||0),0);const todayExpenses=expenseRows.filter(r=>r.expense_date===today).reduce((n,r)=>n+Number(r.amount||0),0);const todayFeedCost=feedRows.filter(r=>r.recorded_on===today).reduce((n,r)=>n+Number(r.cost||0),0);setDashboardStats({ milkWeek: (milk.data ?? []).reduce((n, r) => n + Number(r.quantity_litres || 0), 0), expensesMonth: expenseRows.reduce((n, r) => n + Number(r.amount || 0), 0), feedCostMonth: feedRows.reduce((n,r)=>n+Number(r.cost||0),0), salesMonth: saleRows.reduce((n, r) => n + Number(r.total_amount || 0), 0), outstanding: saleRows.reduce((n, r) => n + Math.max(0, Number(r.total_amount || 0) - Number(r.amount_paid || 0)), 0), todayRevenue, todayExpenses, todayFeedCost, todayOperating: todayRevenue-todayExpenses-todayFeedCost, health: health.data?.length ?? 0, lowStock: (stock.data ?? []).filter(r => Number(r.quantity_on_hand || 0) <= Number(r.reorder_level || 0)).length, active: (herd.data ?? []).filter(a => a.status === 'active').length, pregnant: forecastRows.filter(r=>r.pregnancy_confirmed).length, heatSoon: forecastRows.filter(r=>r.next_expected_heat_date&&r.next_expected_heat_date>=today&&r.next_expected_heat_date<=heatWindow).length, calvingSoon: forecastRows.filter(r=>r.pregnancy_confirmed&&r.expected_calving_date&&r.expected_calving_date>=today&&r.expected_calving_date<=calvingWindow).length });
     setPending(await pendingCount());
   }, [session]);
 
@@ -469,10 +469,13 @@ export default function App() {
   }, [session, loadFarm]);
   useEffect(() => {
     if (!session?.user || !farmId) return;
-    const channel = supabase.channel('josdor-milk-live-' + farmId)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'josdor_milk_records', filter: 'farm_id=eq.' + farmId }, () => {
-        loadFarm().catch(error => console.warn('JOSDOR live milk refresh:', error));
-      }).subscribe();
+    const channel = supabase.channel('josdor-dashboard-live-' + farmId);
+    ['josdor_milk_records','josdor_sales','josdor_payments','josdor_expenses','josdor_feed_records'].forEach(table => {
+      channel.on('postgres_changes', { event: '*', schema: 'public', table, filter: 'farm_id=eq.' + farmId }, () => {
+        loadFarm().catch(error => console.warn('JOSDOR live dashboard refresh:', error));
+      });
+    });
+    channel.subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [session?.user?.id, farmId, loadFarm]);
 function openUpdateCenter() {
@@ -762,6 +765,22 @@ function Dashboard({ farmName, profileName, isSuperAdmin, globalStats, farmId, a
           <View style={{flex:1}}><Text style={s.adminHeroLabel}>HERD STATUS</Text><Text style={s.adminHeroNumber}>{stats?.active ?? 0} active</Text></View>
           <View style={{flex:1}}><Text style={s.adminHeroLabel}>SYNC QUEUE</Text><Text style={s.adminHeroNumber}>{pending} pending</Text></View>
         </View>
+      </View>
+      <View style={[s.formCard,{backgroundColor:Number(stats?.todayOperating||0)<0?'#FFF0EF':'#E9F8F1',borderColor:Number(stats?.todayOperating||0)<0?'#F4C6C2':'#CDEBDD',marginTop:14}]}>
+        <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:12}}>
+          <View style={{flex:1}}>
+            <Text style={s.adminHeroEyebrow}>TODAY'S PROFIT / LOSS</Text>
+            <Text style={{fontSize:30,fontWeight:'900',color:Number(stats?.todayOperating||0)<0?C.red:C.forest,marginTop:5}}>{money(stats?.todayOperating||0)}</Text>
+            <Text style={{fontWeight:'800',color:Number(stats?.todayOperating||0)<0?C.red:C.green,marginTop:3}}>{Number(stats?.todayOperating||0)<0?'Operating loss today':'Operating profit today'}</Text>
+          </View>
+          <Text style={{fontSize:32}}>{Number(stats?.todayOperating||0)<0?'📉':'📈'}</Text>
+        </View>
+        <View style={{flexDirection:'row',gap:10,marginTop:14}}>
+          <View style={{flex:1}}><Text style={s.statHint}>SALES</Text><Text style={{fontWeight:'900',color:C.forest}}>{money(stats?.todayRevenue||0)}</Text></View>
+          <View style={{flex:1}}><Text style={s.statHint}>EXPENSES</Text><Text style={{fontWeight:'900',color:C.red}}>{money(stats?.todayExpenses||0)}</Text></View>
+          <View style={{flex:1}}><Text style={s.statHint}>FEED COST</Text><Text style={{fontWeight:'900',color:C.forest}}>{money(stats?.todayFeedCost||0)}</Text></View>
+        </View>
+        <Text style={[s.listSub,{marginTop:10}]}>Calculated from today's recorded sales less expenses and separately recorded feed use. This is an operating estimate, not the cash balance; unpaid sales are included in sales revenue.</Text>
       </View>
       <View style={s.sectionHeading}><Text style={s.sectionTitle}>Farm at a glance</Text><Text style={s.sectionHint}>Live performance</Text></View>
       <View style={s.metricGrid}>
