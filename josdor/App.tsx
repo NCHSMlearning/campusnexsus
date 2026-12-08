@@ -842,7 +842,7 @@ function ModuleWorkspace({ farmId, animals, module, onBack }: any) {
 
 function ReportsWorkspace({farmId,onBack}:any){
  const [report,setReport]=useState<any>({});const [loading,setLoading]=useState(true);
- useEffect(()=>{let active=true;(async()=>{setLoading(true);const [milk,expenses,sales,herd,health,stock,feed,forecasts]=await Promise.all([
+ useEffect(()=>{let active=true;(async()=>{setLoading(true);const [milk,expenses,sales,herd,health,stock,feed,forecasts,customers]=await Promise.all([
  supabase.from('josdor_milk_records').select('quantity_litres,recorded_on').eq('farm_id',farmId),
  supabase.from('josdor_expenses').select('amount,expense_date').eq('farm_id',farmId),
  supabase.from('josdor_sales').select('total_amount,amount_paid,status,sale_date,product_type,customer_id').eq('farm_id',farmId),
