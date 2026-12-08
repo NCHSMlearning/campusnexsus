@@ -57,10 +57,19 @@ Deno.serve(async(req:Request)=>{
   if(scope!=="institution")eligibleStudents=eligibleStudents.filter(s=>norm(s.program)===norm(program));
   if(scope==="block"||scope==="intake")eligibleStudents=eligibleStudents.filter(s=>String(s.intake_year||"").trim()===String(exam.intake_year||"").trim()&&(!exam.intake_month||norm(s.intake_month)===norm(exam.intake_month)));
   if(scope==="block")eligibleStudents=eligibleStudents.filter(s=>norm(s.current_block||s.current_semester||s.current_term||s.block||s.semester||s.term)===norm(block));
-  let portal="https://campusnexus.co.ke/studentexam";
-  const candidate=String(exam.exam_link||exam.online_link||"").trim();
-  if(candidate){try{const u=new URL(candidate,portal);if(["https:","http:"].includes(u.protocol))portal=u.href;}catch{}}
-  else {const login=String(inst.custom_login_url||"").trim(),domain=String(inst.portal_domain||"").trim();const candidatePortal=login||(domain?(domain.startsWith("https://")?domain:"https://"+domain):"");if(candidatePortal){try{const u=new URL(candidatePortal);if(u.protocol==="https:")portal=u.href.replace(/\/$/,"")+"/studentexam";}catch{}}}
+  // Exam notices must always send students through the dedicated institution-aware
+  // examination sign-in page. Never use an exam/deep link or the authenticated
+  // student workspace as the email destination.
+  let portal="https://campusnexus.co.ke/examlogin";
+  const configuredLogin=String(inst.custom_login_url||"").trim();
+  const configuredDomain=String(inst.portal_domain||"").trim();
+  const candidateLogin=configuredLogin||(configuredDomain?(configuredDomain.startsWith("https://")?configuredDomain:"https://"+configuredDomain):"");
+  if(candidateLogin){
+    try{
+      const u=new URL(candidateLogin);
+      if(u.protocol==="https:")portal=u.origin+"/examlogin";
+    }catch{}
+  }
   const title=String(exam.title||exam.exam_name||"Scheduled examination"),institution=String(inst.name||"Your institution");
   const date=String(exam.exam_date||"To be confirmed"),time=String(exam.start_time||exam.exam_start_time||"See portal");
   let sent=0,skipped=0,failed=0;
