@@ -3,7 +3,7 @@ permissions:
   contents: write
 on:
   push:
-    branches: [feature/josdor-native-app]
+    branches: [main, feature/josdor-native-app]
     paths:
       - 'josdor/**'
       - '.github/workflows/josdor-ci.yml'
