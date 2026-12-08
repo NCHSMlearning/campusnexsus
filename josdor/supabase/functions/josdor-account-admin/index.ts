@@ -23,6 +23,36 @@ Deno.serve(async (req) => {
   try {
     const body = await req.json();
     const action = String(body.action || "");
+    if (action === "get_access_context") {
+      const { data: profile, error: profileError } = await admin
+        .from("josdor_user_profiles")
+        .select("account_type,full_name,is_active")
+        .eq("user_id", callerData.user.id)
+        .maybeSingle();
+      if (profileError) return json({ error: "Could not read your JOSDOR account profile: " + profileError.message }, 500);
+      if (!profile) return json({ error: "Your JOSDOR account profile has not been provisioned. Please contact the farm administrator." }, 409);
+      if (profile.is_active === false) return json({ error: "Your JOSDOR account is inactive. Contact the platform administrator." }, 403);
+      let farms: any[] = [];
+      if (isSuper || isEmployee) {
+        const { data, error } = await admin.from("josdor_farms").select("id,name").order("name");
+        if (error) return json({ error: "Could not load farm workspaces: " + error.message }, 500);
+        farms = data || [];
+      } else {
+        const [owned, memberships] = await Promise.all([
+          admin.from("josdor_farms").select("id").eq("owner_user_id", callerData.user.id),
+          admin.from("josdor_farm_members").select("farm_id").eq("user_id", callerData.user.id).eq("is_active", true)
+        ]);
+        if (owned.error) return json({ error: "Could not load your farm ownership: " + owned.error.message }, 500);
+        if (memberships.error) return json({ error: "Could not load your farm permissions: " + memberships.error.message }, 500);
+        const ids = [...new Set([...(owned.data || []).map((row: any) => row.id), ...(memberships.data || []).map((row: any) => row.farm_id)])];
+        if (ids.length) {
+          const { data, error } = await admin.from("josdor_farms").select("id,name").in("id", ids).order("name");
+          if (error) return json({ error: "Could not load your farm workspaces: " + error.message }, 500);
+          farms = data || [];
+        }
+      }
+      return json({ profile, farms });
+    }
     if (action === "superadmin_overview") {
       if (!isSuper) return json({ error: "Super administrator access required." }, 403);
       const tables = ["josdor_farms","josdor_animals","josdor_milk_records","josdor_sales","josdor_expenses","josdor_tasks","josdor_user_profiles","josdor_vendors","josdor_health_records","josdor_inventory_items","josdor_farm_members"];
