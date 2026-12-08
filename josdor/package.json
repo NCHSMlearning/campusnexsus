@@ -37,5 +37,8 @@
     "@types/react": "~19.1.10",
     "typescript": "~5.9.2"
   },
-  "description": "JOSDOR Farm mobile app"
+  "description": "JOSDOR Farm mobile app",
+  "overrides": {
+    "@babel/helper-create-class-features-plugin": "7.29.7"
+  }
 }
