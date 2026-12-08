@@ -412,7 +412,7 @@ jobs:
           if exam_page.exists():
               exam_html = exam_page.read_text(encoding="utf-8")
               exam_html, count = re.subn(
-                  r'(<script\\b[^>]*src=["\']/exam\\.js)(?:\\?v=[^"\']*)?(["\'])',
+                  r'(<script\b[^>]*src=["\']/exam\.js)(?:\?v=[^"\']*)?(["\'])',
                   lambda match: match.group(1) + "?v=" + build + match.group(2),
                   exam_html,
                   count=1,
