@@ -59,3 +59,6 @@ EAS project association and signing credentials must be configured before native
 Safaricom Daraja STK Push and callbacks, scheduled push notifications, private file storage and cloud backup need server-side functions and provider credentials. Do not put these secrets in `EXPO_PUBLIC_*` variables or the mobile binary.
 
 See [IMPLEMENTATION_STATUS.md](./IMPLEMENTATION_STATUS.md) for the feature completion and release checklist.
+
+
+Android release builds use a Google-hosted Maven Central mirror as a fallback to reduce Maven Central HTTP 429 rate-limit failures.
