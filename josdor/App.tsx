@@ -20,7 +20,7 @@ import * as Notifications from 'expo-notifications';
 Notifications.setNotificationHandler({ handleNotification: async () => ({ shouldPlaySound: true, shouldSetBadge: false, shouldShowBanner: true, shouldShowList: true }) });
 import NetInfo from '@react-native-community/netinfo';
 import { createClient, Session } from '@supabase/supabase-js';
-import { SvgUri } from 'react-native-svg';
+import { Svg, SvgUri, Path, Rect, Circle, Line } from 'react-native-svg';
 
 const C = {
   forest: '#12352F', forest2: '#1B5B50', green: '#0F9F83', mint: '#DDF7EF',
@@ -398,14 +398,12 @@ async function downloadAndInstallUpdate() {
         {tab === 'More' && <MoreScreen email={session.user.email || ''} farmId={farmId} animals={animals} isSuperAdmin={isSuperAdmin} onSignOut={async () => { const { error } = await supabase.auth.signOut(); if (error) Alert.alert('Sign out failed', error.message); }} />}
         <UpdatePrompt appUpdate={appUpdate} dismissed={updateDismissed} onDismiss={() => setUpdateDismissed(true)} onUpdate={downloadAndInstallUpdate} downloading={downloadingUpdate} progress={downloadProgress} />
         <View style={s.tabBar}>
-          {(['Overview', 'Livestock', 'Milk', 'Tasks', 'More'] as Tab[]).map((item, i) => {
+          {(['Overview', 'Livestock', 'Milk', 'Tasks', 'More'] as Tab[]).map(item => {
             const active = tab === item;
-            return <TouchableOpacity key={item} accessibilityRole="button" accessibilityState={{selected:active}} onPress={() => setTab(item)} style={[s.tabItem,active&&s.tabItemActive]} activeOpacity={0.78}>
-              <View style={[s.tabIconWrap,active&&s.tabIconWrapActive]}>
-                <Text style={[s.tabGlyph,active&&s.tabGlyphActive]}>{['⌂', '♧', '◉', '☷', '•••'][i]}</Text>
-              </View>
+            return <TouchableOpacity key={item} accessibilityRole="button" accessibilityState={{selected:active}} onPress={() => setTab(item)} style={s.tabItem} activeOpacity={0.78}>
+              <View style={s.tabIconWrap}><TabIcon name={item} active={active}/></View>
               <Text style={[s.tabLabel,active&&s.tabLabelActive]}>{item}</Text>
-              {active&&<View style={s.tabActiveDot}/>}
+              {active&&<View style={s.tabActiveLine}/>}
             </TouchableOpacity>;
           })}
         </View>
@@ -471,6 +469,18 @@ function AuthScreen({ appUpdate, dismissed, onDismiss, onUpdate, downloading, pr
       </ScrollView>
     </KeyboardAvoidingView>
   </SafeAreaView>;
+}
+
+function TabIcon({name,active}:{name:string;active:boolean}) {
+  const color=active?'#07834D':'#718078';
+  const common={stroke:color,strokeWidth:2.1,strokeLinecap:'round' as const,strokeLinejoin:'round' as const,fill:'none' as const};
+  return <Svg width={27} height={27} viewBox="0 0 28 28">
+    {name==='Overview'&&<><Path {...common} d="M3.5 12.5 14 3.5l10.5 9"/><Path {...common} d="M6.5 11.5v12h15v-12M11 23.5v-7h6v7"/></>}
+    {name==='Livestock'&&<><Path {...common} d="M5 10.5 3 7l4-1 3 3h8l3-3 4 1-2 4-2 1v7h-3v-5h-7v5H8v-7z"/><Path {...common} d="M8 19.5v3M19 19.5v3M10 9l-1-3M18 9l1-3"/><Circle cx="10" cy="12" r="1" fill={color}/><Circle cx="18" cy="12" r="1" fill={color}/></>}
+    {name==='Milk'&&<><Path {...common} d="M10 3.5h8M11 3.5v4l-3 3v13a1.5 1.5 0 0 0 1.5 1.5h9A1.5 1.5 0 0 0 20 23V10.5l-3-3v-4"/><Path {...common} d="M8.5 13h11"/></>}
+    {name==='Tasks'&&<><Rect {...common} x="4" y="4" width="20" height="20" rx="4"/><Path {...common} d="m8 14 4 4 8-9"/></>}
+    {name==='More'&&<><Rect {...common} x="3.5" y="3.5" width="8" height="8" rx="1.5"/><Rect {...common} x="16.5" y="3.5" width="8" height="8" rx="1.5"/><Rect {...common} x="3.5" y="16.5" width="8" height="8" rx="1.5"/><Rect {...common} x="16.5" y="16.5" width="8" height="8" rx="1.5"/></>}
+  </Svg>;
 }
 
 function Dashboard({ farmName, profileName, isSuperAdmin, globalStats, farmId, animals, milkToday, stats, tasks, pending, onSetup, onNavigate, onRefresh, refreshing }: any) {
@@ -1155,7 +1165,7 @@ const s = StyleSheet.create({
   statusPill: { backgroundColor: C.mint, color: C.green, borderRadius: 20, overflow: 'hidden', paddingHorizontal: 8, paddingVertical: 5, fontSize: 9, fontWeight: '900', textTransform: 'uppercase' },
   fieldLabel: { color: C.muted, fontSize: 10, fontWeight: '900', letterSpacing: 1 }, input: { borderWidth: 1, borderColor: C.line, backgroundColor: '#F7FAFB', borderRadius: 17, paddingHorizontal: 16, paddingVertical: 14, color: C.ink, fontSize: 14, minHeight: 54 }, dateInput: { flexDirection:'row', alignItems:'center', gap:12, borderColor:'#C9E5DE', backgroundColor:'#F5FBF9' }, dateIcon: { width:32, height:32, borderRadius:11, backgroundColor:C.mint, alignItems:'center', justifyContent:'center' },
   primary: { backgroundColor: C.green, paddingVertical: 16, paddingHorizontal: 18, borderRadius: 18, alignItems: 'center', justifyContent: 'center', minHeight:56, shadowColor:C.green, shadowOpacity:0.22, shadowRadius:13, shadowOffset:{width:0,height:6}, elevation:4 }, primaryText: { color: '#fff', fontWeight: '900', fontSize: 15, letterSpacing:0.2 },
-  tabBar:{minHeight:82,paddingTop:8,paddingBottom:9,paddingHorizontal:10,backgroundColor:'#FFFFFF',borderTopWidth:1,borderTopColor:'#E8F0EC',borderTopLeftRadius:27,borderTopRightRadius:27,flexDirection:'row',alignItems:'center',justifyContent:'space-around',gap:4,elevation:18,shadowColor:'#073D2E',shadowOpacity:0.12,shadowRadius:18,shadowOffset:{width:0,height:-7}},tabItem:{flex:1,minWidth:0,minHeight:62,alignItems:'center',justifyContent:'center',gap:3,borderRadius:18,paddingVertical:4},tabItemActive:{backgroundColor:'#EAF7EF'},tabIconWrap:{width:38,height:34,borderRadius:13,alignItems:'center',justifyContent:'center'},tabIconWrapActive:{backgroundColor:'#D6F0E0'},tabGlyph:{fontSize:22,color:'#9AA9A1',fontWeight:'800',lineHeight:27},tabGlyphActive:{color:'#087A49'},tabLabel:{fontSize:9,color:'#89968F',fontWeight:'700',letterSpacing:0.1},tabLabelActive:{color:'#075B43',fontWeight:'900',fontSize:10},tabActiveDot:{position:'absolute',bottom:1,width:4,height:4,borderRadius:2,backgroundColor:'#0A9655'},
+  tabBar:{minHeight:88,paddingTop:8,paddingBottom:10,paddingHorizontal:12,backgroundColor:'#FFFFFF',borderTopWidth:1,borderTopColor:'#EDF2EF',borderTopLeftRadius:30,borderTopRightRadius:30,flexDirection:'row',alignItems:'center',justifyContent:'space-around',gap:3,elevation:20,shadowColor:'#073D2E',shadowOpacity:0.13,shadowRadius:20,shadowOffset:{width:0,height:-8}},tabItem:{flex:1,minWidth:0,minHeight:68,alignItems:'center',justifyContent:'center',gap:4,paddingVertical:4,position:'relative'},tabIconWrap:{width:42,height:34,alignItems:'center',justifyContent:'center'},tabLabel:{fontSize:10,color:'#829089',fontWeight:'700',letterSpacing:0.05},tabLabelActive:{color:'#087A49',fontWeight:'900',fontSize:11},tabActiveLine:{position:'absolute',bottom:0,width:29,height:4,borderRadius:4,backgroundColor:'#07934F'},
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,.45)', justifyContent: 'flex-end', paddingTop: 18 }, sheet: { backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 18, paddingTop: 18, paddingBottom: 10, maxHeight: '92%', width: '100%' }, sheetScroll: { flexGrow: 0 }, sheetContent: { gap: 12, paddingBottom: 24 }, sheetTitle: { fontSize: 21, fontWeight: '900', color: C.forest },
   cancel: { alignItems: 'center', padding: 8 }, choiceRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 }, choice: { flexGrow: 1, flexBasis: '28%', minWidth: 84, minHeight: 50, paddingHorizontal: 8, paddingVertical: 10, borderRadius: 11, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' }, choiceActive: { backgroundColor: C.green, borderColor: C.green }, choiceText: { color: C.muted, fontWeight: '800', fontSize: 11, textAlign: 'center', flexShrink: 1 }, choiceWhite: { color: '#fff' },
   animalGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 }, animalChoice: { backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, borderRadius: 11, padding: 10, minWidth: '30%' }, animalChoiceActive: { backgroundColor: C.green, borderColor: C.green }, animalChoiceTag: { color: C.forest, fontWeight: '900', fontSize: 12 }, animalChoiceName: { color: C.muted, fontSize: 10, marginTop: 3 },
