@@ -72,7 +72,7 @@ async function uploadLocalFileToStorage(bucket: string, path: string, localUri: 
   let result: FileSystem.FileSystemUploadResult;
   try {
     result = await FileSystem.uploadAsync(
-      SUPABASE_URL.replace(/\\/$/, '') + '/storage/v1/object/' + bucket + '/' + encodedPath,
+      SUPABASE_URL.replace(/\/+$/, '') + '/storage/v1/object/' + bucket + '/' + encodedPath,
       localUri,
       {
         httpMethod: 'POST',
@@ -307,6 +307,7 @@ export default function App() {
   const [refreshing, setRefreshing] = useState(false);
   const [appUpdate, setAppUpdate] = useState<{version:string; url:string; notes:string; size:number} | null>(null);
   const [updateDismissed, setUpdateDismissed] = useState(false);
+  const [updateCenterOpen, setUpdateCenterOpen] = useState(false);
   const [downloadingUpdate, setDownloadingUpdate] = useState(false);
   const [downloadProgress, setDownloadProgress] = useState(0);
 
@@ -329,8 +330,7 @@ export default function App() {
         const apk = Array.isArray(release.assets) ? release.assets.find((asset: any) => String(asset.name || '').toLowerCase().endsWith('.apk')) : null;
         if (active && newer && apk?.browser_download_url) {
           setAppUpdate({ version: latest, url: apk.browser_download_url, notes: cleanReleaseNotes(String(release.body || '')), size: Number(apk.size || 0) });
-          setUpdateDismissed(false);
-        } else if (active) { setAppUpdate(null); setUpdateDismissed(false); }
+        } else if (active) { setAppUpdate(null); setUpdateDismissed(false); setUpdateCenterOpen(false); }
       } catch (error) {
         console.warn('JOSDOR update check:', error);
       }
@@ -520,7 +520,7 @@ async function downloadAndInstallUpdate() {
       // or Android blocked installation (commonly "Allow from this source").
       const installedVersion = Application.nativeApplicationVersion || '0.0.0';
       if (installedVersion === appUpdate.version) {
-        setAppUpdate(null);
+        setAppUpdate(null); setUpdateCenterOpen(false); setUpdateDismissed(false);
         Alert.alert('JOSDOR updated', 'Version ' + installedVersion + ' is installed successfully.');
       } else {
         Alert.alert(
@@ -548,12 +548,12 @@ async function downloadAndInstallUpdate() {
   }
 
   if (!authReady) return <Splash />;
-  if (!session) return <SafeAreaProvider><AuthScreen appUpdate={appUpdate} dismissed={updateDismissed} onDismiss={() => setUpdateDismissed(true)} onUpdate={downloadAndInstallUpdate} downloading={downloadingUpdate} progress={downloadProgress} /></SafeAreaProvider>;
+  if (!session) return <SafeAreaProvider><AuthScreen appUpdate={appUpdate} dismissed={updateDismissed && !updateCenterOpen} onDismiss={() => { setUpdateDismissed(true); setUpdateCenterOpen(false); }} onUpdate={downloadAndInstallUpdate} downloading={downloadingUpdate} progress={downloadProgress} /></SafeAreaProvider>;
   return (
     <SafeAreaProvider>
       <StatusBar barStyle="light-content" backgroundColor="#075B43" />
       <SafeAreaView style={s.safe} edges={['top', 'left', 'right', 'bottom']}>
-        {tab === 'Overview' && <Dashboard farmName={farmName} profileName={profileName} isSuperAdmin={isSuperAdmin} globalStats={globalStats} farmId={farmId} animals={animals} milkToday={milkToday} stats={dashboardStats} tasks={tasks} pending={pending} onSetup={loadFarm} onNavigate={setTab} onRefresh={refresh} refreshing={refreshing} />}
+        {tab === 'Overview' && <Dashboard farmName={farmName} profileName={profileName} isSuperAdmin={isSuperAdmin} globalStats={globalStats} farmId={farmId} animals={animals} milkToday={milkToday} stats={dashboardStats} tasks={tasks} pending={pending} onSetup={loadFarm} onNavigate={setTab} onRefresh={refresh} refreshing={refreshing} onOpenUpdates={openUpdateCenter} hasAppUpdate={!!appUpdate} />}
         {tab === 'Livestock' && <Livestock farmId={farmId} animals={animals} reload={loadFarm} />}
         {tab === 'Milk' && <MilkScreen farmId={farmId} animals={animals} milkToday={milkToday} pending={pending} reload={loadFarm} />}
         {tab === 'Tasks' && <TasksScreen farmId={farmId} tasks={tasks} reload={loadFarm} />}
@@ -701,8 +701,8 @@ function TabIcon({name,active}:{name:string;active:boolean}) {
   </Svg>;
 }
 
-function Dashboard({ farmName, profileName, isSuperAdmin, globalStats, farmId, animals, milkToday, stats, tasks, pending, onSetup, onNavigate, onRefresh, refreshing }: any) {
-  if (isSuperAdmin) return <SuperAdminDashboard profileName={profileName} data={globalStats} pending={pending} onNavigate={onNavigate} onRefresh={onRefresh} refreshing={refreshing} />;
+function Dashboard({ farmName, profileName, isSuperAdmin, globalStats, farmId, animals, milkToday, stats, tasks, pending, onSetup, onNavigate, onRefresh, refreshing, onOpenUpdates, hasAppUpdate }: any) {
+  if (isSuperAdmin) return <SuperAdminDashboard profileName={profileName} data={globalStats} pending={pending} onNavigate={onNavigate} onRefresh={onRefresh} refreshing={refreshing} onOpenUpdates={onOpenUpdates} hasAppUpdate={hasAppUpdate} />;
   const [setup, setSetup] = useState(false);
   const [name, setName] = useState('');
   const [location, setLocation] = useState('');
@@ -735,7 +735,7 @@ function Dashboard({ farmName, profileName, isSuperAdmin, globalStats, farmId, a
   return <ScrollView contentContainerStyle={s.referenceDashboard} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.green}/>}>
     <View style={s.referenceBrandBar}>
       <View style={s.referenceBrand}><SvgUri uri="https://raw.githubusercontent.com/NCHSMlearning/campusnexsus/main/josdor/assets/josdor-logo.svg" width={58} height={58}/><View><Text style={s.referenceBrandName}>JOSDOR</Text><Text style={s.referenceBrandSub}>Farm Management Platform</Text></View></View>
-      <View style={s.referenceBrandActions}><TouchableOpacity style={s.referenceBell} onPress={()=>go('More')}><Text style={{fontSize:22,color:'#FFFFFF'}}>🔔</Text></TouchableOpacity><View style={s.referenceProfile}><Text style={s.referenceProfileText}>{(profileName||'J').trim().charAt(0).toUpperCase()}</Text></View></View>
+      <View style={s.referenceBrandActions}><TouchableOpacity style={s.referenceBell} onPress={onOpenUpdates}><Text style={{fontSize:22,color:'#FFFFFF'}}>🔔{hasAppUpdate?'•':''}</Text></TouchableOpacity><View style={s.referenceProfile}><Text style={s.referenceProfileText}>{(profileName||'J').trim().charAt(0).toUpperCase()}</Text></View></View>
     </View>
     <View style={s.referenceWelcome}>
       <View style={s.referenceFarmArt}><View style={s.referenceSun}/><View style={s.referenceHillBack}/><View style={s.referenceHillFront}/><Text style={s.referenceBarn}>🏡</Text><Text style={s.referenceCowOne}>🐄</Text><Text style={s.referenceCowTwo}>🐄</Text></View>
@@ -782,7 +782,7 @@ function Dashboard({ farmName, profileName, isSuperAdmin, globalStats, farmId, a
   </ScrollView>;
 }
 
-function SuperAdminDashboard({profileName,data,pending,onNavigate,onRefresh,refreshing}:any) {
+function SuperAdminDashboard({profileName,data,pending,onNavigate,onRefresh,refreshing,onOpenUpdates,hasAppUpdate}:any) {
  const stats=data?.stats;
  const [accounts,setAccounts]=useState<any[]>([]); const [farms,setFarms]=useState<any[]>([]); const [accountQuery,setAccountQuery]=useState(''); const [accountTypeFilter,setAccountTypeFilter]=useState('all');
  const [loadingAdmin,setLoadingAdmin]=useState(false); const [editing,setEditing]=useState<any|null>(null);
@@ -802,7 +802,7 @@ function SuperAdminDashboard({profileName,data,pending,onNavigate,onRefresh,refr
  const activityRows=[...accounts.filter(a=>a.created_at).map(a=>({id:'a'+a.id,title:'User account created',detail:(a.full_name||a.email||'User')+' · '+String(a.account_type||'user').replace('_',' '),date:a.created_at,icon:'👤'})),...farms.filter(f=>f.created_at).map(f=>({id:'f'+f.id,title:'Farm workspace registered',detail:f.name,date:f.created_at,icon:'🏡'}))].sort((a,b)=>new Date(b.date).getTime()-new Date(a.date).getTime()).slice(0,4);
  const ago=(v:string)=>{const n=Math.max(0,Math.floor((Date.now()-new Date(v).getTime())/60000));return n<60?n+' minutes ago':n<1440?Math.floor(n/60)+' hours ago':Math.floor(n/1440)+' days ago';};
  return <><ScrollView contentContainerStyle={s.referenceDashboard} refreshControl={<RefreshControl refreshing={refreshing||loadingAdmin} onRefresh={()=>{onRefresh();loadAdmin();}} tintColor={C.green}/>}>
-  <View style={s.referenceBrandBar}><View style={s.referenceBrand}><SvgUri uri="https://raw.githubusercontent.com/NCHSMlearning/campusnexsus/main/josdor/assets/josdor-logo.svg" width={58} height={58}/><View><Text style={s.referenceBrandName}>JOSDOR</Text><Text style={s.referenceBrandSub}>Farm Management Platform</Text></View></View><View style={s.referenceBrandActions}><TouchableOpacity style={s.referenceBell} onPress={()=>onNavigate('More')}><Text style={{fontSize:22,color:'#FFFFFF'}}>🔔</Text></TouchableOpacity><View style={s.referenceProfile}><Text style={s.referenceProfileText}>{(profileName||'J').trim().charAt(0).toUpperCase()}</Text></View></View></View>
+  <View style={s.referenceBrandBar}><View style={s.referenceBrand}><SvgUri uri="https://raw.githubusercontent.com/NCHSMlearning/campusnexsus/main/josdor/assets/josdor-logo.svg" width={58} height={58}/><View><Text style={s.referenceBrandName}>JOSDOR</Text><Text style={s.referenceBrandSub}>Farm Management Platform</Text></View></View><View style={s.referenceBrandActions}><TouchableOpacity style={s.referenceBell} onPress={onOpenUpdates}><Text style={{fontSize:22,color:'#FFFFFF'}}>🔔{hasAppUpdate?'•':''}</Text></TouchableOpacity><View style={s.referenceProfile}><Text style={s.referenceProfileText}>{(profileName||'J').trim().charAt(0).toUpperCase()}</Text></View></View></View>
   <View style={s.referenceWelcome}><View style={s.referenceFarmArt}><View style={s.referenceSun}/><View style={s.referenceHillBack}/><View style={s.referenceHillFront}/><Text style={s.referenceBarn}>🏡</Text><Text style={s.referenceCowOne}>🐄</Text><Text style={s.referenceCowTwo}>🐄</Text></View><Text style={s.referenceEyebrow}>SUPER ADMINISTRATION</Text><Text style={s.referenceWelcomeTitle}>Welcome, {profileName?.split(' ')[0]||'Admin'}</Text><Text style={s.referenceWelcomeSub}>JOSDOR Platform Control Centre · Full Network Access</Text></View>
   <View style={s.referenceNetworkCard}><View style={s.referenceNetworkIntro}><View style={s.referenceNetworkIcon}><Text style={{fontSize:25,color:'#FFFFFF'}}>▥</Text></View><View style={{flex:1}}><Text style={s.referenceNetworkTitle}>Platform Overview</Text><Text style={s.referenceNetworkSub}>Network summary across all farms</Text></View></View><View style={s.referenceNetworkStat}><View style={s.referenceNetworkStatIcon}><Text style={{fontSize:22}}>⌂</Text></View><View><Text style={s.referenceNetworkValue}>{stats?.farms??farms.length}</Text><Text style={s.referenceNetworkLabel}>Farms</Text></View></View><View style={s.referenceNetworkStat}><View style={s.referenceNetworkStatIcon}><Text style={{fontSize:20}}>🐄</Text></View><View><Text style={s.referenceNetworkValue}>{stats?.animals??'—'}</Text><Text style={s.referenceNetworkLabel}>Animals</Text></View></View></View>
   <View style={s.referenceMetricsGrid}><Metric icon="👥" value={stats?.profiles??accounts.length} label="User Accounts" tint="#E6F8EB"/><Metric icon="👥" value={stats?.employees??'—'} label="Employees" tint="#E7F2FF"/><Metric icon="🔄" value={pending} label="Sync Queue" tint="#FFF3E3"/><Metric icon="🏡" value={stats?.farms??farms.length} label="Farm Workspaces" tint="#F2ECFF"/><Metric icon="🐄" value={stats?.animals??'—'} label="Registered Animals" tint="#E7F8EB"/><Metric icon="▱" value={stats?.activeModules??stats?.modules??'—'} label="Active Modules" tint="#E7F2FF"/></View>
@@ -1389,7 +1389,7 @@ function MoreScreen({ email, farmId, animals, isSuperAdmin, onSignOut }: any) {
  <TouchableOpacity style={s.moduleRow} onPress={()=>setShowReports(true)}><View style={s.moduleIcon}><Text style={{fontSize:20}}>📊</Text></View><View style={{flex:1}}><Text style={s.listTitle}>Reports & analytics</Text><Text style={s.listSub}>Production, herd, health and financial performance</Text></View><Text style={s.chevron}>›</Text></TouchableOpacity>
  <TouchableOpacity style={s.moduleRow} onPress={()=>setShowDocuments(true)}><View style={s.moduleIcon}><Text style={{fontSize:20}}>📎</Text></View><View style={{flex:1}}><Text style={s.listTitle}>Documents & photos</Text><Text style={s.listSub}>Animal photos, prescriptions, receipts and PDFs</Text></View><Text style={s.chevron}>›</Text></TouchableOpacity>
  <TouchableOpacity style={s.moduleRow} onPress={()=>setShowAudit(true)}><View style={s.moduleIcon}><Text style={{fontSize:20}}>⌁</Text></View><View style={{flex:1}}><Text style={s.listTitle}>Audit trail</Text><Text style={s.listSub}>Who changed farm records and when</Text></View><Text style={s.chevron}>›</Text></TouchableOpacity>
- <Text style={s.version}>JOSDOR FARM · VERSION 1.2.8</Text><TouchableOpacity style={s.signOut} onPress={onSignOut}><Text style={{color:C.red,fontWeight:'900'}}>Sign out</Text></TouchableOpacity></ScrollView>;
+ <Text style={s.version}>JOSDOR FARM · VERSION {Application.nativeApplicationVersion || 'Unknown'}</Text><TouchableOpacity style={s.signOut} onPress={onSignOut}><Text style={{color:C.red,fontWeight:'900'}}>Sign out</Text></TouchableOpacity></ScrollView>;
 }
 
 function parseDateInput(value:string) {
