@@ -167,28 +167,6 @@ async function syncScheduledFarmNotifications(farmId: string) {
   if (error) { console.warn('Could not sync farm reminders:', error.message); return; }
   for (const row of data || []) await scheduleFarmNotification(row);
 }
-async function sendFarmEmailNotification(notificationId: string) {
-  const { data, error } = await supabase.functions.invoke('josdor-email-notifications', { body: { notification_id: notificationId } });
-  if (error) throw error;
-  if (data?.ok === false) throw new Error(data.error || 'Email notification could not be sent.');
-  return data;
-}
-async function syncPendingFarmEmailNotifications() {
-  const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) return;
-  const { data, error } = await supabase.from('josdor_notifications')
-    .select('id')
-    .eq('recipient_user_id', auth.user.id)
-    .eq('email_status', 'pending')
-    .or('scheduled_for.is.null,scheduled_for.lte.' + new Date().toISOString())
-    .order('created_at', { ascending: true })
-    .limit(25);
-  if (error) { console.warn('Could not load pending JOSDOR email notifications:', error.message); return; }
-  for (const row of data || []) {
-    try { await sendFarmEmailNotification(String(row.id)); }
-    catch (sendError: any) { console.warn('JOSDOR email notification remains pending:', sendError?.message || sendError); }
-  }
-}
 async function cancelFarmNotification(id: string) {
   try {
     const scheduled = await Notifications.getAllScheduledNotificationsAsync();
@@ -419,20 +397,16 @@ export default function App() {
   useEffect(() => {
     if (!session?.user) return;
     let active = true;
-    const flushEmail = () => { if (active) syncPendingFarmEmailNotifications().catch(() => undefined); };
-    flushEmail();
-    const channel = supabase.channel('josdor-email-alerts-' + session.user.id)
+    const channel = supabase.channel('josdor-user-notifications-' + session.user.id)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'josdor_notifications', filter: 'recipient_user_id=eq.' + session.user.id }, payload => {
         if (!active) return;
         const row: any = payload.new;
-        if (row?.id) sendFarmEmailNotification(String(row.id)).catch(error => console.warn('JOSDOR email alert:', error?.message || error));
+        if (row?.id && row?.title && row?.message) {
+          scheduleFarmNotification(row).catch(error => console.warn('JOSDOR in-app notification:', error?.message || error));
+        }
       })
       .subscribe();
-    const appState = AppState.addEventListener('change', state => {
-      if (state === 'active' && active) flushEmail();
-    });
-    const retry = setInterval(flushEmail, 5 * 60 * 1000);
-    return () => { active = false; clearInterval(retry); appState.remove(); supabase.removeChannel(channel); };
+    return () => { active = false; supabase.removeChannel(channel); };
   }, [session]);
 
   useEffect(() => {
@@ -440,12 +414,6 @@ export default function App() {
     let active = true;
     syncScheduledFarmNotifications(farmId).catch(() => undefined);
     const channel = supabase.channel('josdor-farm-alerts-' + farmId)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'josdor_notifications', filter: 'farm_id=eq.' + farmId }, payload => {
-        if (!active) return;
-        const row: any = payload.new;
-        if (row.recipient_user_id && row.recipient_user_id !== session.user.id) return;
-        scheduleFarmNotification(row);
-      })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'josdor_notifications', filter: 'farm_id=eq.' + farmId }, payload => {
         if (!active) return;
         const row: any = payload.new;
