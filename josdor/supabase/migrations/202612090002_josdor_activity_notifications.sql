@@ -20,22 +20,22 @@ begin
   v_message:='A '||coalesce(v_new->>'method','payment')||' payment of '||v_currency||' '||coalesce(v_new->>'amount','0')||' was '||case when v_new->>'reversed_at' is not null then 'reversed' else v_event end||'. Reference: '||coalesce(nullif(v_new->>'transaction_reference',''),'not provided')||'.';
  elsif tg_table_name='josdor_expenses' then
   v_category:='expenses'; v_title:=case when tg_op='INSERT' then 'New farm expense recorded' else 'Farm expense updated' end;
-  v_message:=coalesce(v_new->>'category','Farm expense')||case when nullif(v_new->>'description','') is not null then ' — '||v_new->>'description' else '' end||' was '||v_event||'. Amount: '||v_currency||' '||coalesce(v_new->>'amount','0')||'. Date: '||coalesce(v_new->>'expense_date',current_date::text)||'.';
+  v_message:=coalesce(v_new->>'category','Farm expense')||case when nullif(v_new->>'description','') is not null then ' — '||(v_new->>'description') else '' end||' was '||v_event||'. Amount: '||v_currency||' '||coalesce(v_new->>'amount','0')||'. Date: '||coalesce(v_new->>'expense_date',current_date::text)||'.';
  elsif tg_table_name='josdor_feed_records' then
   v_category:='feed'; v_title:=case when tg_op='INSERT' then 'Feed use recorded' else 'Feed record updated' end;
   v_message:=coalesce(v_new->>'feed_name','Feed')||': '||coalesce(v_new->>'quantity','0')||' '||coalesce(v_new->>'unit','')||'. Recorded cost: '||v_currency||' '||coalesce(v_new->>'cost','0')||'.';
  elsif tg_table_name='josdor_health_records' then
   v_category:='health'; v_title:=case when tg_op='INSERT' then 'Animal health record added' else 'Animal health record updated' end;
-  v_message:=coalesce(v_new->>'event_type','Health event')||case when nullif(v_new->>'diagnosis','') is not null then ' — '||v_new->>'diagnosis' else '' end||'. Date: '||coalesce(v_new->>'event_date',current_date::text)||case when coalesce(v_new->>'treatment_cost','0') not in ('0','') then '. Cost: '||v_currency||' '||v_new->>'treatment_cost' else '' end||'.';
+  v_message:=coalesce(v_new->>'event_type','Health event')||case when nullif(v_new->>'diagnosis','') is not null then ' — '||(v_new->>'diagnosis') else '' end||'. Date: '||coalesce(v_new->>'event_date',current_date::text)||case when coalesce(v_new->>'treatment_cost','0') not in ('0','') then '. Cost: '||v_currency||' '||(v_new->>'treatment_cost') else '' end||'.';
  elsif tg_table_name='josdor_breeding_events' then
   v_category:='reproduction'; v_title:=case when tg_op='INSERT' then 'Reproduction event recorded' else 'Reproduction event updated' end;
-  v_message:=replace(coalesce(v_new->>'event_type','Animal event'),'_',' ')||' recorded for an animal on '||coalesce(v_new->>'event_date',current_date::text)||case when nullif(v_new->>'pregnancy_result','') is not null then '. Pregnancy result: '||v_new->>'pregnancy_result' else '' end||case when nullif(v_new->>'expected_calving_date','') is not null then '. Expected calving: '||v_new->>'expected_calving_date' else '' end||'.';
+  v_message:=replace(coalesce(v_new->>'event_type','Animal event'),'_',' ')||' recorded for an animal on '||coalesce(v_new->>'event_date',current_date::text)||case when nullif(v_new->>'pregnancy_result','') is not null then '. Pregnancy result: '||(v_new->>'pregnancy_result') else '' end||case when nullif(v_new->>'expected_calving_date','') is not null then '. Expected calving: '||(v_new->>'expected_calving_date') else '' end||'.';
  elsif tg_table_name='josdor_animal_weights' then
   v_category:='livestock'; v_title:=case when tg_op='INSERT' then 'Animal weight recorded' else 'Animal weight updated' end;
   v_message:='Animal weight: '||coalesce(v_new->>'weight_kg','0')||' kg on '||coalesce(v_new->>'measured_on',current_date::text)||'.';
  elsif tg_table_name='josdor_animals' then
   v_category:='livestock'; v_title:=case when tg_op='INSERT' then 'New animal registered' else 'Animal record updated' end;
-  v_message:=coalesce(v_new->>'tag_number','Animal')||case when nullif(v_new->>'name','') is not null then ' · '||v_new->>'name' else '' end||' was '||v_event||'. Status: '||coalesce(v_new->>'status','active')||'.';
+  v_message:=coalesce(v_new->>'tag_number','Animal')||case when nullif(v_new->>'name','') is not null then ' · '||(v_new->>'name') else '' end||' was '||v_event||'. Status: '||coalesce(v_new->>'status','active')||'.';
  elsif tg_table_name='josdor_inventory_movements' then
   v_category:='inventory'; v_title:='Inventory movement recorded';
   v_message:=replace(coalesce(v_new->>'movement_type','stock'),'_',' ')||': '||coalesce(v_new->>'quantity','0')||' units. Unit cost: '||v_currency||' '||coalesce(v_new->>'unit_cost','0')||'.';
@@ -44,7 +44,7 @@ begin
   v_message:=coalesce(v_new->>'name','Inventory item')||' — stock on hand: '||coalesce(v_new->>'quantity_on_hand','0')||' '||coalesce(v_new->>'unit','units')||'.';
  elsif tg_table_name='josdor_tasks' then
   v_category:='tasks'; v_title:=case when tg_op='INSERT' then 'New farm task created' else 'Farm task updated' end;
-  v_message:=coalesce(v_new->>'title','Farm task')||' was '||v_event||'. Status: '||coalesce(v_new->>'status','pending')||case when nullif(v_new->>'due_at','') is not null then '. Due: '||v_new->>'due_at' else '' end||'.';
+  v_message:=coalesce(v_new->>'title','Farm task')||' was '||v_event||'. Status: '||coalesce(v_new->>'status','pending')||case when nullif(v_new->>'due_at','') is not null then '. Due: '||(v_new->>'due_at') else '' end||'.';
  elsif tg_table_name='josdor_vendors' then
   v_category:='vendors'; v_title:=case when tg_op='INSERT' then 'Milk vendor registered' else 'Milk vendor updated' end;
   v_message:=coalesce(v_new->>'business_name',v_new->>'contact_name','Milk vendor')||' ('||coalesce(v_new->>'vendor_number','no vendor number')||') was '||v_event||'.';
