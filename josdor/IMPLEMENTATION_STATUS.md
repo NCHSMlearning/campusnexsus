@@ -23,11 +23,11 @@ JOSDOR is being built as an isolated Expo / React Native / TypeScript applicatio
 
 The shared database already contains dedicated JOSDOR tables for farms, farm members, branches, animals, milk, tasks, health, breeding events, feed records, expenses, customers, sales, payments, inventory items/movements, employees, assets, budgets, documents, notifications and audit logs. The tables inspected in the current project have RLS enabled and policies present. Existing schemas were reused instead of adding duplicate tables.
 
-## Remaining before a production-ready release
+## Latest farm intelligence expansion (version 1.2.8)\n\n- Added database-driven, farm-member-specific alerts for heat detection, heat-cycle windows, pregnancy checks, calving preparation, veterinary follow-ups, milk-withdrawal review, low stock and abnormal milk-yield drops.\n- Fixed notification de-duplication to deliver a separate alert row to each active farm member.\n- Added a calf growth and body-condition workspace with weight history.\n- Added feed ration plans with target group, ingredient summary, daily quantity and estimated per-animal cost.\n- Added real-time refresh for milk history and module records, a notification inbox read action, and dashboard reproduction/feed-cost KPIs.\n- Added seven-day milk production trend and operating cost-per-litre reporting.\n- Added same-farm parentage and weight-record integrity checks.\n\n## Remaining before a production-ready release
 
-1. Complete animal profile editing, lifecycle history, parentage validation, movement, transfer, sale and mortality workflows.
+1. Complete animal profile lifecycle, movement, transfer, sale and mortality workflows; parentage validation is now enforced.
 2. Add branch selection and branch-scoped reporting across every module.
-3. Add automated scheduled delivery for reminders and notifications; reminder records can be created in-app, but push delivery is not yet deployed.
+3. Configure Expo/EAS project identity, push-token registration and a secured server-side scheduled push dispatcher. Local scheduled notifications and in-app realtime notification records are implemented; remote delivery when all apps are closed is not yet verified.
 4. Add customer statements, ageing reports, credit-limit enforcement and customer account reconciliation.
 5. Implement M-PESA Daraja STK Push, callback validation and reconciliation in Supabase Edge Functions. Requires the farm owner's Safaricom Daraja credentials, callback URL/domain and production shortcode/passkey; secrets must remain server-side.
 6. Add push notification token registration, scheduled reminders and notification preferences. Requires Expo push configuration and deployment of scheduled server functions.
@@ -35,7 +35,7 @@ The shared database already contains dedicated JOSDOR tables for farms, farm mem
 8. Add PDF/Excel exports, printable receipts and statements.
 9. Extend staff invitations into temporary-password provisioning with mandatory first-login password change; complete user list, role editing, deactivation and per-module permissions.
 10. Add exportable audit history, backup/restore runbook and scheduled data export.
-11. Add dashboard charts, validated unit economics (cost/litre), budgets versus actuals, savings, asset depreciation and profitability.
+11. Extend analytics with budgets versus actuals, savings, asset depreciation and audited profitability. Current milk trend and indicative operating cost/litre are available.
 12. Add automated tests, device QA, accessibility, app icon/splash assets, release signing and store metadata.
 
 ## Build and release
