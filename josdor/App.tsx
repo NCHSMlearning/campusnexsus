@@ -1295,7 +1295,7 @@ function AuditWorkspace({farmId,onBack}:any){
 
 function AccountVendorWorkspace({ farmId, onBack }: any) {
  const [profile,setProfile]=useState<any>(null); const [farms,setFarms]=useState<any[]>([]); const [vendors,setVendors]=useState<any[]>([]);
- const [loading,setLoading]=useState(true); const [loadError,setLoadError]=useState('');
+ const [loading,setLoading]=useState(true); const [loadError,setLoadError]=useState(''); const [vendorLoadError,setVendorLoadError]=useState('');
  const [section,setSection]=useState<'accounts'|'vendors'>('accounts'); const [accountType,setAccountType]=useState('user');
  const [fullName,setFullName]=useState(''); const [email,setEmail]=useState(''); const [phone,setPhone]=useState('');
  const [initialPassword,setInitialPassword]=useState('');
@@ -1305,10 +1305,17 @@ function AccountVendorWorkspace({ farmId, onBack }: any) {
  const [collectionVendor,setCollectionVendor]=useState(''); const [litres,setLitres]=useState(''); const [accepted,setAccepted]=useState(''); const [quality,setQuality]=useState(''); const [rejection,setRejection]=useState(''); const [collections,setCollections]=useState<any[]>([]); const [settlements,setSettlements]=useState<any[]>([]); const [settlementVendor,setSettlementVendor]=useState(''); const [settlementAmount,setSettlementAmount]=useState(''); const [settlementMethod,setSettlementMethod]=useState('mpesa'); const [settlementReference,setSettlementReference]=useState('');
  const invoke=async(payload:any)=>{const {data,error}=await supabase.functions.invoke('josdor-account-admin',{body:payload});if(error)throw error;if(data?.error)throw new Error(data.error);return data;};
  const load=useCallback(async()=>{
-  setLoading(true);setLoadError('');
+  setLoading(true);setLoadError('');setVendorLoadError('');
+  let context:any=null;
   try{
-   const context=await invoke({action:'get_access_context'});
+   context=await invoke({action:'get_access_context'});
    if(!context?.profile)throw new Error('Your JOSDOR account permissions could not be confirmed. Please retry.');
+   setProfile(context.profile);setFarms(context.farms||[]);
+  }catch(error:any){
+   setProfile(null);setLoadError(error?.message||'Could not load account permissions. Check your connection and retry.');
+  }finally{setLoading(false);}
+  if(!context?.profile)return;
+  try{
    const [v,c,sx]=await Promise.all([
     farmId?supabase.from('josdor_vendors').select('id,vendor_number,business_name,contact_name,phone,email,price_per_litre,status').eq('farm_id',farmId).order('created_at',{ascending:false}):supabase.from('josdor_vendors').select('id,farm_id,vendor_number,business_name,contact_name,phone,email,price_per_litre,status').order('created_at',{ascending:false}).limit(100),
     farmId?supabase.from('josdor_vendor_collections').select('*').eq('farm_id',farmId).order('collection_date',{ascending:false}).limit(500):Promise.resolve({data:[],error:null}),
@@ -1316,10 +1323,10 @@ function AccountVendorWorkspace({ farmId, onBack }: any) {
    ]);
    const failed=[v,c,sx].find((result:any)=>result.error);
    if(failed?.error)throw failed.error;
-   setProfile(context.profile);setFarms(context.farms||[]);setVendors(v.data||[]);setCollections(c.data||[]);setSettlements(sx.data||[]);
+   setVendors(v.data||[]);setCollections(c.data||[]);setSettlements(sx.data||[]);
   }catch(error:any){
-   setProfile(null);setLoadError(error?.message||'Could not load account permissions. Check your connection and retry.');
-  }finally{setLoading(false);}
+   setVendorLoadError(error?.message||'Farm vendor records could not be loaded. Retry to refresh them.');
+  }
  },[farmId]);
  useEffect(()=>{load();},[load]);
  useEffect(()=>{setFarm(farmId||'');},[farmId]);
