@@ -242,8 +242,8 @@ export default function App() {
     }
     setFarmId(member.farm_id);
     const monthKey = farmDate().slice(0, 7);
-    const weekStart = new Date(Date.now() - 6 * 86400000).toISOString().slice(0, 10);
-    const [farm, herd, milk, taskRows, expenses, sales, health, stock] = await Promise.all([
+    const weekStart = farmAddDays(farmDate(), -6);
+    const [farm, herd, milk, taskRows, expenses, sales, health, stock, forecasts, feed] = await Promise.all([
       supabase.from('josdor_farms').select('name').eq('id', member.farm_id).maybeSingle(),
       supabase.from('josdor_animals').select('id,tag_number,name,breed,sex,status').eq('farm_id', member.farm_id).order('tag_number'),
       supabase.from('josdor_milk_records').select('quantity_litres,recorded_on').eq('farm_id', member.farm_id).gte('recorded_on', weekStart),
@@ -251,7 +251,9 @@ export default function App() {
       supabase.from('josdor_expenses').select('amount,expense_date').eq('farm_id', member.farm_id).gte('expense_date', monthKey + '-01'),
       supabase.from('josdor_sales').select('total_amount,amount_paid,sale_date').eq('farm_id', member.farm_id).gte('sale_date', monthKey + '-01'),
       supabase.from('josdor_health_records').select('id').eq('farm_id', member.farm_id),
-      supabase.from('josdor_inventory_items').select('quantity_on_hand,reorder_level').eq('farm_id', member.farm_id)
+      supabase.from('josdor_inventory_items').select('quantity_on_hand,reorder_level').eq('farm_id', member.farm_id),
+      supabase.from('josdor_reproduction_forecasts').select('pregnancy_confirmed,next_expected_heat_date,expected_calving_date').eq('farm_id', member.farm_id),
+      supabase.from('josdor_feed_records').select('cost,recorded_on').eq('farm_id', member.farm_id).gte('recorded_on', monthKey + '-01')
     ]);
     if (farm.data?.name) setFarmName(farm.data.name);
     if (herd.error) console.warn(herd.error.message);
@@ -259,7 +261,7 @@ export default function App() {
     setAnimals(herd.data ?? []);
     setMilkToday((milk.data ?? []).filter(row => row.recorded_on === farmDate()).reduce((sum, row) => sum + Number(row.quantity_litres || 0), 0));
     setTasks(taskRows.data ?? []);
-    setDashboardStats({ milkWeek: (milk.data ?? []).reduce((n, r) => n + Number(r.quantity_litres || 0), 0), expensesMonth: (expenses.data ?? []).reduce((n, r) => n + Number(r.amount || 0), 0), salesMonth: (sales.data ?? []).reduce((n, r) => n + Number(r.total_amount || 0), 0), outstanding: (sales.data ?? []).reduce((n, r) => n + Math.max(0, Number(r.total_amount || 0) - Number(r.amount_paid || 0)), 0), health: health.data?.length ?? 0, lowStock: (stock.data ?? []).filter(r => Number(r.quantity_on_hand || 0) <= Number(r.reorder_level || 0)).length, active: (herd.data ?? []).filter(a => a.status === 'active').length });
+    const forecastRows=forecasts.data||[];const feedRows=feed.data||[];const today=farmDate();const heatWindow=farmAddDays(today,7);const calvingWindow=farmAddDays(today,14);setDashboardStats({ milkWeek: (milk.data ?? []).reduce((n, r) => n + Number(r.quantity_litres || 0), 0), expensesMonth: (expenses.data ?? []).reduce((n, r) => n + Number(r.amount || 0), 0), feedCostMonth: feedRows.reduce((n,r)=>n+Number(r.cost||0),0), salesMonth: (sales.data ?? []).reduce((n, r) => n + Number(r.total_amount || 0), 0), outstanding: (sales.data ?? []).reduce((n, r) => n + Math.max(0, Number(r.total_amount || 0) - Number(r.amount_paid || 0)), 0), health: health.data?.length ?? 0, lowStock: (stock.data ?? []).filter(r => Number(r.quantity_on_hand || 0) <= Number(r.reorder_level || 0)).length, active: (herd.data ?? []).filter(a => a.status === 'active').length, pregnant: forecastRows.filter(r=>r.pregnancy_confirmed).length, heatSoon: forecastRows.filter(r=>r.next_expected_heat_date&&r.next_expected_heat_date>=today&&r.next_expected_heat_date<=heatWindow).length, calvingSoon: forecastRows.filter(r=>r.pregnancy_confirmed&&r.expected_calving_date&&r.expected_calving_date>=today&&r.expected_calving_date<=calvingWindow).length });
     setPending(await pendingCount());
   }, [session]);
 
@@ -472,7 +474,7 @@ function Dashboard({ farmName, profileName, isSuperAdmin, globalStats, farmId, a
         <View style={[s.metricCard,{backgroundColor:'#E4F5F4'}]}><Text style={s.metricIcon}>🩺</Text><Text style={s.metricValue}>{stats?.health??0}</Text><Text style={s.metricLabel}>Health records</Text><Text style={s.metricHint}>Treatments & vaccinations</Text></View>
         <View style={[s.metricCard,{backgroundColor:'#FFF0F0'}]}><Text style={s.metricIcon}>📦</Text><Text style={s.metricValue}>{stats?.lowStock??0}</Text><Text style={s.metricLabel}>Low-stock alerts</Text><Text style={s.metricHint}>Items needing reorder</Text></View>
       </View>
-      <View style={s.sectionHeading}><Text style={s.sectionTitle}>Quick actions</Text><Text style={s.sectionHint}>Get things done</Text></View>
+      <View style={s.formCard}><View style={s.sectionHeading}><Text style={s.sectionTitle}>Farm intelligence</Text><Text style={s.sectionHint}>Live operational outlook</Text></View><View style={s.metricGrid}><View style={[s.metricCard,{backgroundColor:'#E7F8EE'}]}><Text style={s.metricValue}>{stats?.pregnant??0}</Text><Text style={s.metricLabel}>Pregnant animals</Text></View><View style={[s.metricCard,{backgroundColor:'#FFF2DF'}]}><Text style={s.metricValue}>{stats?.heatSoon??0}</Text><Text style={s.metricLabel}>Heat expected · 7 days</Text></View><View style={[s.metricCard,{backgroundColor:'#FCE8F2'}]}><Text style={s.metricValue}>{stats?.calvingSoon??0}</Text><Text style={s.metricLabel}>Calving · 14 days</Text></View><View style={[s.metricCard,{backgroundColor:'#E7F0FF'}]}><Text style={s.metricValue}>KES {Number(stats?.feedCostMonth||0).toLocaleString('en-KE',{maximumFractionDigits:0})}</Text><Text style={s.metricLabel}>Feed cost this month</Text></View></View><Text style={s.listSub}>Forecasts are estimates based on recorded events. Confirm heat and pregnancy clinically.</Text></View><View style={s.sectionHeading}><Text style={s.sectionTitle}>Quick actions</Text><Text style={s.sectionHint}>Get things done</Text></View>
       <View style={s.quickGrid}>
         <TouchableOpacity style={[s.quickTile,{backgroundColor:'#18B66A'}]} onPress={()=>go('Livestock')}><Text style={s.quickTileIcon}>🐄</Text><Text style={s.quickTileText}>Add Livestock</Text></TouchableOpacity>
         <TouchableOpacity style={[s.quickTile,{backgroundColor:'#1688D4'}]} onPress={()=>go('Milk')}><Text style={s.quickTileIcon}>🥛</Text><Text style={s.quickTileText}>Record Milk</Text></TouchableOpacity>
@@ -565,8 +567,8 @@ function MilkScreen({ farmId, animals, milkToday, pending, reload }: any) {
     try {
       let query = supabase.from('josdor_milk_records').select('id,farm_id,animal_id,recorded_on,session,quantity_litres,sold_litres,retained_litres,rejected_litres').eq('farm_id',farmId).order('recorded_on',{ascending:false}).order('session',{ascending:true}).limit(1000);
       if (range === 'today') query = query.eq('recorded_on',farmDate());
-      if (range === '7days') query = query.gte('recorded_on',new Date(Date.now()-6*86400000).toISOString().slice(0,10));
-      if (range === '30days') query = query.gte('recorded_on',new Date(Date.now()-29*86400000).toISOString().slice(0,10));
+      if (range === '7days') query = query.gte('recorded_on',farmAddDays(farmDate(),-6));
+      if (range === '30days') query = query.gte('recorded_on',farmAddDays(farmDate(),-29));
       if (filterCow !== 'all') query = query.eq('animal_id',filterCow);
       const {data,error} = await query;
       if (error) throw error;
