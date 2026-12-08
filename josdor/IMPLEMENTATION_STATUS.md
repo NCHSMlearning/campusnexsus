@@ -33,7 +33,7 @@ The shared database already contains dedicated JOSDOR tables for farms, farm mem
 - Added seven-day milk production trend and operating cost-per-litre reporting.
 - Added same-farm parentage and weight-record integrity checks, parent selectors and animal lifecycle status editing.
 - Added vaccination/next-dose, asset maintenance and task due-date reminders.
-- Added task due-date capture, customer receivables ageing and credit-limit monitoring.
+- Added task due-date capture, customer receivables ageing and credit-limit monitoring. Sale creation and invoice edits now enforce configured customer credit limits transactionally.
 
 ## Remaining before a production-ready release
 
