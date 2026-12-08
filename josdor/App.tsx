@@ -90,6 +90,12 @@ async function scheduleFarmNotification(row: any) {
     const db = await dbPromise;
     const existing = await db.getFirstAsync<{id:string}>('SELECT id FROM scheduled_notifications WHERE id = ?', String(row.id));
     if (existing) return;
+    const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+    const alreadyScheduled = scheduled.some(item => item.content.data?.farmNotificationId === row.id || (item.content.title === row.title && item.content.body === row.message));
+    if (alreadyScheduled) {
+      await db.runAsync('INSERT OR IGNORE INTO scheduled_notifications (id, scheduled_for) VALUES (?, ?)', String(row.id), String(row.scheduled_for || new Date().toISOString()));
+      return;
+    }
     const at = row.scheduled_for ? new Date(row.scheduled_for) : new Date();
     const trigger: any = at.getTime() > Date.now() + 1000 ? { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at } : null;
     await Notifications.scheduleNotificationAsync({ content: { title: String(row.title || 'JOSDOR Farm alert'), body: String(row.message || ''), data: { farmNotificationId: row.id } }, trigger });
