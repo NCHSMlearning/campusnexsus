@@ -6,6 +6,19 @@ create unique index if not exists josdor_sales_source_milk_record_uidx
   on public.josdor_sales(source_milk_record_id)
   where source_milk_record_id is not null;
 
+-- Link existing automatically generated milk sales to their source production records.
+update public.josdor_sales s
+set source_milk_record_id = m.id
+from public.josdor_milk_records m
+join public.josdor_animals a on a.id = m.animal_id
+where s.farm_id = m.farm_id
+  and s.source_milk_record_id is null
+  and s.product_type = 'milk'
+  and s.sale_date::date = m.recorded_on
+  and s.notes = 'Automatically generated from milk production · ' || m.session || ' session · ' || coalesce(a.tag_number,'—')
+  and round(s.quantity,3) = round(m.sold_litres,3)
+  and not exists (select 1 from public.josdor_sales other where other.source_milk_record_id = m.id);
+
 create or replace function public.josdor_sync_milk_sale(
   p_milk_record_id uuid,
   p_sold_litres numeric,
