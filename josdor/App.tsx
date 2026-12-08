@@ -1064,7 +1064,7 @@ function ModuleWorkspace({ farmId, animals, module, onBack }: any) {
 }
 
 function ReportsWorkspace({farmId,onBack}:any){
- const [report,setReport]=useState<any>({});const [loading,setLoading]=useState(true);const [range,setRange]=useState(30);const [lastUpdated,setLastUpdated]=useState('');
+ const [report,setReport]=useState<any>({});const [loading,setLoading]=useState(true);const [range,setRange]=useState(30);const [period,setPeriod]=useState<'today'|'7'|'30'|'90'|'month'|'custom'>('30');const [monthValue,setMonthValue]=useState(farmDate().slice(0,7));const [customStart,setCustomStart]=useState(farmDate());const [customEnd,setCustomEnd]=useState(farmDate());const [lastUpdated,setLastUpdated]=useState('');
  const money=(n:number)=>'KES '+Number(n||0).toLocaleString('en-KE',{maximumFractionDigits:0});
  const load=useCallback(async()=>{
   if(!farmId)return;setLoading(true);
@@ -1082,12 +1082,12 @@ function ReportsWorkspace({farmId,onBack}:any){
    ]);
    const errors=[milk.error,expenses.error,sales.error,herd.error,health.error,stock.error,feed.error,forecasts.error,customers.error].filter(Boolean);
    if(errors.length)throw new Error(errors.map((e:any)=>e.message).join('\n'));
-   const today=farmDate();const startDate=farmAddDays(today,-(range-1));const sum=(rows:any[],key:string)=>rows.reduce((n,r)=>n+Number(r[key]||0),0);
-   const inRange=(value:any)=>String(value||'').slice(0,10)>=startDate&&String(value||'').slice(0,10)<=today;
+   const today=farmDate();const validDate=(v:string)=>/^\\d{4}-\\d{2}-\\d{2}$/.test(v)&&!Number.isNaN(new Date(v+'T12:00:00').getTime());let startDate=period==='today'?today:period==='7'?farmAddDays(today,-6):period==='30'?farmAddDays(today,-29):period==='90'?farmAddDays(today,-89):period==='month'?(monthValue+'-01'):customStart;let endDate=period==='month'?farmAddDays((monthValue+'-01'),new Date(Number(monthValue.slice(0,4)),Number(monthValue.slice(5,7)),0).getDate()-1):period==='custom'?customEnd:today;if(!validDate(startDate))startDate=today;if(!validDate(endDate)||endDate<startDate)endDate=startDate;const dayCount=Math.min(366,Math.max(1,Math.floor((new Date(endDate+'T12:00:00').getTime()-new Date(startDate+'T12:00:00').getTime())/86400000)+1));const sum=(rows:any[],key:string)=>rows.reduce((n,r)=>n+Number(r[key]||0),0);
+   const inRange=(value:any)=>String(value||'').slice(0,10)>=startDate&&String(value||'').slice(0,10)<=endDate;
    const salesRows=(sales.data||[]).filter((r:any)=>inRange(r.sale_date));const expenseRows=(expenses.data||[]).filter((r:any)=>inRange(r.expense_date));const feedRows=(feed.data||[]).filter((r:any)=>inRange(r.recorded_on));
    const revenue=sum(salesRows,'total_amount');const received=sum(salesRows,'amount_paid');const expensesTotal=sum(expenseRows,'amount');const feedTotal=sum(feedRows,'cost');
    const outstanding=salesRows.reduce((n:number,r:any)=>n+Math.max(0,Number(r.total_amount||0)-Number(r.amount_paid||0)),0);
-   const daily=Array.from({length:range},(_,i)=>farmAddDays(today,-(range-1-i))).map(date=>{
+   const daily=Array.from({length:dayCount},(_,i)=>farmAddDays(startDate,i)).map(date=>{
     const daySales=salesRows.filter((r:any)=>String(r.sale_date).slice(0,10)===date);
     const dayExpenses=expenseRows.filter((r:any)=>String(r.expense_date).slice(0,10)===date);
     const dayFeed=feedRows.filter((r:any)=>String(r.recorded_on).slice(0,10)===date);
@@ -1102,7 +1102,7 @@ function ReportsWorkspace({farmId,onBack}:any){
    setLastUpdated(new Date().toLocaleTimeString('en-KE'));
   }catch(error:any){Alert.alert('Reports could not be refreshed',error?.message||'Please try again.');}
   finally{setLoading(false);}
- },[farmId,range]);
+ },[farmId,period,range,monthValue,customStart,customEnd]);
  useEffect(()=>{load();},[load]);
  useEffect(()=>{
   if(!farmId)return;const tables=['josdor_sales','josdor_payments','josdor_expenses','josdor_feed_records'];
@@ -1114,10 +1114,12 @@ function ReportsWorkspace({farmId,onBack}:any){
  return <ScrollView contentContainerStyle={s.page} refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor={C.green}/>}>
   <TouchableOpacity onPress={onBack}><Text style={s.link}>‹ All modules</Text></TouchableOpacity>
   <Text style={s.eyebrow}>FARM PERFORMANCE · LIVE</Text><Text style={s.pageTitle}>Financial reports</Text><Text style={s.muted}>Sales, cash received, operating costs and profit or loss</Text>
-  <View style={{flexDirection:'row',gap:8,marginVertical:14}}>{[7,30,90].map(days=><TouchableOpacity key={days} onPress={()=>setRange(days)} style={{paddingVertical:10,paddingHorizontal:17,borderRadius:20,backgroundColor:range===days?C.forest:C.white,borderWidth:1,borderColor:range===days?C.forest:C.line}}><Text style={{fontWeight:'800',color:range===days?C.white:C.forest}}>{days===7?'7 days':days===30?'30 days':'90 days'}</Text></TouchableOpacity>)}</View>
+  <View style={{flexDirection:'row',flexWrap:'wrap',gap:8,marginVertical:14}}>{([{key:'today',label:'Today'},{key:'7',label:'7 days'},{key:'30',label:'30 days'},{key:'90',label:'90 days'},{key:'month',label:'Choose month'},{key:'custom',label:'Custom dates'}] as const).map(item=><TouchableOpacity key={item.key} onPress={()=>setPeriod(item.key)} style={{paddingVertical:10,paddingHorizontal:14,borderRadius:18,backgroundColor:period===item.key?C.forest:C.white,borderWidth:1,borderColor:period===item.key?C.forest:C.line}}><Text style={{fontWeight:'800',color:period===item.key?C.white:C.forest}}>{item.label}</Text></TouchableOpacity>)}</View>
+  {period==='month'&&<View style={s.formCard}><Text style={s.fieldLabel}>SELECT MONTH (YYYY-MM)</Text><TextInput value={monthValue} onChangeText={setMonthValue} placeholder="2026-12" style={s.input}/></View>}
+  {period==='custom'&&<View style={s.formCard}><Text style={s.fieldLabel}>FROM DATE (YYYY-MM-DD)</Text><TextInput value={customStart} onChangeText={setCustomStart} placeholder="2026-12-01" style={s.input}/><Text style={s.fieldLabel}>TO DATE (YYYY-MM-DD)</Text><TextInput value={customEnd} onChangeText={setCustomEnd} placeholder="2026-12-08" style={s.input}/><Text style={s.listSub}>Enter dates in YYYY-MM-DD format. The report updates automatically.</Text></View>}
   {loading&&!report.daily?<ActivityIndicator color={C.green}/>:<>
    <View style={[s.formCard,{backgroundColor:loss?'#FFF0EF':'#E9F8F1',borderColor:loss?'#F4C6C2':'#CDEBDD'}]}>
-    <Text style={s.statHint}>OPERATING RESULT · {range} DAYS</Text><Text style={{fontSize:29,fontWeight:'900',color:loss?C.red:C.forest,marginTop:5}}>{money(r.operating)}</Text><Text style={{fontWeight:'800',color:loss?C.red:C.green,marginTop:3}}>{loss?'Operating loss recorded':'Operating surplus recorded'}</Text><Text style={[s.listSub,{marginTop:8}]}>Sales revenue less recorded operating expenses. Feed costs are shown separately below until their treatment in the expense ledger is confirmed.</Text>
+    <Text style={s.statHint}>OPERATING RESULT · {period==='today'?'TODAY':period==='month'?monthValue:period==='custom'?startDate+' TO '+endDate:period.toUpperCase()+' DAYS'}</Text><Text style={{fontSize:29,fontWeight:'900',color:loss?C.red:C.forest,marginTop:5}}>{money(r.operating)}</Text><Text style={{fontWeight:'800',color:loss?C.red:C.green,marginTop:3}}>{loss?'Operating loss recorded':'Operating surplus recorded'}</Text><Text style={[s.listSub,{marginTop:8}]}>Sales revenue less recorded operating expenses. Feed costs are shown separately below until their treatment in the expense ledger is confirmed.</Text>
    </View>
    <View style={s.statRow}><View style={[s.statCard,{flex:1}]}><Text style={s.statHint}>SALES REVENUE</Text><Text style={[s.statValue,{fontSize:19}]}>{money(r.revenue)}</Text><Text style={s.statLabel}>{r.salesCount||0} sales</Text></View><View style={[s.statCard,{flex:1}]}><Text style={s.statHint}>CASH RECEIVED</Text><Text style={[s.statValue,{fontSize:19}]}>{money(r.received)}</Text><Text style={s.statLabel}>Payments allocated to sales</Text></View></View>
    <View style={s.statRow}><View style={[s.statCard,{flex:1}]}><Text style={s.statHint}>EXPENSES RECORDED</Text><Text style={[s.statValue,{fontSize:19,color:C.red}]}>{money(r.expensesTotal)}</Text></View><View style={[s.statCard,{flex:1}]}><Text style={s.statHint}>FEED COSTS</Text><Text style={[s.statValue,{fontSize:19}]}>{money(r.feedTotal)}</Text><Text style={s.statLabel}>Shown separately</Text></View></View>
