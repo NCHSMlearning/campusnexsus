@@ -14,12 +14,12 @@ JOSDOR is a cross-platform native farm operations application built with Expo, R
 - Record farm expenses.
 - Register customers and capture sales.
 - Record cash, bank and M-PESA reference payments; allocate customer payments to invoices and update outstanding balances.
-- Create in-app reminders and schedule local device notifications.
+- Create in-app reminders and schedule local device notifications for heat cycles, pregnancy checks, calving, health follow-ups, withdrawal review, vaccination due dates, maintenance, tasks, low stock and milk-yield alerts.
 - Maintain inventory items, employees, farm assets, budgets and branches.
 - Track stock purchases, issues and wastage with atomic stock-balance updates.
 - Upload animal photographs and farm PDFs to private, farm-scoped storage.
 - Review farm audit history for operational changes.
-- View live summary reports.
+- View live summary reports, seven-day milk trends, indicative cost per litre, feed spend, reproduction KPIs and customer receivables ageing.\n- Track calf weights, body condition, parentage and feed ration plans.
 - Queue operational records locally while offline and sync when connectivity returns.
 
 ## Development
