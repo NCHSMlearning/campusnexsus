@@ -830,10 +830,10 @@ function MilkScreen({ farmId, animals, milkToday, pending, reload }: any) {
     if (!farmId || !selected) return Alert.alert('Select an animal', 'Choose the cow whose milk you are recording.');
     if (!Number.isFinite(amount) || amount <= 0) return Alert.alert('Enter quantity', 'Milk quantity must be greater than zero litres.');
     const allocation=Number(sold||0)+Number(retained||0)+Number(rejected||0);if(allocation>amount)return Alert.alert('Check milk allocation','Sold, retained and rejected litres cannot exceed total milk.');
-    setBusy(true);
-    const { data: auth } = await supabase.auth.getUser();
     const soldLitres=Number(sold||0);
     if(soldLitres>0&&milkSellingPrice<=0)return Alert.alert('Milk price not set','Set the farm milk selling price per litre in Farm Settings before recording sold litres.');
+    setBusy(true);
+    const { data: auth } = await supabase.auth.getUser();
     const saleNumber='MILK-'+farmDate().replace(/-/g,'')+'-'+Date.now().toString().slice(-8);
     const payload = { farm_id: farmId, animal_id: selected, recorded_on: farmDate(), session, quantity_litres: amount, sold_litres:soldLitres, retained_litres:Number(retained||0), rejected_litres:Number(rejected||0), recorded_by: auth.user?.id ?? null };
     const salePayload={farm_id:farmId,sale_number:saleNumber,customer_id:null,product_type:'milk',quantity:soldLitres,unit:'litre',unit_price:milkSellingPrice,initial_payment:0,sale_date:farmDate(),notes:'Automatically generated from milk production · '+session+' session · '+animalTag(selected)};
@@ -1077,7 +1077,7 @@ function ModuleWorkspace({ farmId, animals, module, onBack }: any) {
 }
 
 function ReportsWorkspace({farmId,onBack}:any){
- const [report,setReport]=useState<any>({});const [loading,setLoading]=useState(true);const [range,setRange]=useState(30);const [period,setPeriod]=useState<'today'|'7'|'30'|'90'|'month'|'custom'>('30');const [monthValue,setMonthValue]=useState(farmDate().slice(0,7));const [customStart,setCustomStart]=useState(farmDate());const [customEnd,setCustomEnd]=useState(farmDate());const [lastUpdated,setLastUpdated]=useState('');
+ const [report,setReport]=useState<any>({});const [loading,setLoading]=useState(true);const [period,setPeriod]=useState<'today'|'7'|'30'|'90'|'month'|'custom'>('30');const [monthValue,setMonthValue]=useState(farmDate().slice(0,7));const [customStart,setCustomStart]=useState(farmDate());const [customEnd,setCustomEnd]=useState(farmDate());const [lastUpdated,setLastUpdated]=useState('');
  const money=(n:number)=>'KES '+Number(n||0).toLocaleString('en-KE',{maximumFractionDigits:0});
  const load=useCallback(async()=>{
   if(!farmId)return;setLoading(true);
