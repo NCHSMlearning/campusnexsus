@@ -1087,7 +1087,7 @@ function ReportsWorkspace({farmId,onBack}:any){
    const salesRows=(sales.data||[]).filter((r:any)=>inRange(r.sale_date));const expenseRows=(expenses.data||[]).filter((r:any)=>inRange(r.expense_date));const feedRows=(feed.data||[]).filter((r:any)=>inRange(r.recorded_on));
    const revenue=sum(salesRows,'total_amount');const received=sum(salesRows,'amount_paid');const expensesTotal=sum(expenseRows,'amount');const feedTotal=sum(feedRows,'cost');
    const outstanding=salesRows.reduce((n:number,r:any)=>n+Math.max(0,Number(r.total_amount||0)-Number(r.amount_paid||0)),0);
-   const daily=Array.from({length:Math.min(range,30)},(_,i)=>farmAddDays(today,-(Math.min(range,30)-1-i))).map(date=>{
+   const daily=Array.from({length:range},(_,i)=>farmAddDays(today,-(range-1-i))).map(date=>{
     const daySales=salesRows.filter((r:any)=>String(r.sale_date).slice(0,10)===date);
     const dayExpenses=expenseRows.filter((r:any)=>String(r.expense_date).slice(0,10)===date);
     const dayFeed=feedRows.filter((r:any)=>String(r.recorded_on).slice(0,10)===date);
