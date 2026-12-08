@@ -40,6 +40,23 @@ jobs:
           distribution: temurin
           java-version: '17'
       - run: npx expo prebuild --platform android --non-interactive
+      - name: Add Maven Central mirror to avoid rate-limited dependency downloads
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          from pathlib import Path
+          mirror = "maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }"
+          for name in ("settings.gradle", "build.gradle"):
+              path = Path("android") / name
+              if not path.exists():
+                  continue
+              source = path.read_text()
+              if mirror not in source:
+                  source = source.replace("mavenCentral()", mirror + "\\n        mavenCentral()")
+                  path.write_text(source)
+              print(f"Configured Maven Central mirror in {path}")
+          PY
       - name: Restrict Android release to ARM64
         shell: bash
         run: |
