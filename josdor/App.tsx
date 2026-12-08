@@ -661,6 +661,7 @@ function MilkScreen({ farmId, animals, milkToday, pending, reload }: any) {
 
 function TasksScreen({ farmId, tasks, reload }: any) {
   const [title,setTitle]=useState('');
+  const [dueDate,setDueDate]=useState(''); const [datePicker,setDatePicker]=useState(false);
   const [busy,setBusy]=useState(false);
   const [search,setSearch]=useState('');
   const [statusFilter,setStatusFilter]=useState<'all'|'pending'|'in_progress'|'completed'|'cancelled'>('all');
@@ -675,19 +676,19 @@ function TasksScreen({ farmId, tasks, reload }: any) {
     if (!farmId) return Alert.alert('Set up your farm first','Create a farm workspace from Overview.');
     if (!title.trim()) return Alert.alert('Task title required','Enter a short activity description.');
     setBusy(true);
-    const payload={farm_id:farmId,title:title.trim()};
+    const payload={farm_id:farmId,title:title.trim(),due_at:dueDate?new Date(dueDate+'T08:00:00+03:00').toISOString():null};
     try {
       const network=await NetInfo.fetch();
       if(!network.isConnected||network.isInternetReachable===false){
         await queueOperation('josdor_tasks',payload);
-        setTitle('');
+        setTitle('');setDueDate('');
         Alert.alert('Task saved offline','The task is stored on this device and will sync when internet returns.');
         return;
       }
       const {data,error}=await supabase.from('josdor_tasks').insert(payload).select('id,title,status').single();
       if(error)throw error;
       if(!data?.id)throw new Error('The database did not confirm that the task was created.');
-      setTitle('');
+      setTitle('');setDueDate('');
       await reload();
       Alert.alert('Task created','Your task was successfully saved.');
     } catch(e:any) {
@@ -712,7 +713,7 @@ function TasksScreen({ farmId, tasks, reload }: any) {
   }
   return <ScrollView contentContainerStyle={s.page}>
     <Text style={s.eyebrow}>DAILY OPERATIONS</Text><Text style={s.pageTitle}>Farm tasks</Text><Text style={s.muted}>Create, search and track every farm activity.</Text>
-    <View style={s.formCard}><Text style={s.cardTitle}>Add a task</Text><TextInput value={title} onChangeText={setTitle} placeholder="e.g. Clean the milking parlour" style={s.input} returnKeyType="done" onSubmitEditing={add}/><PrimaryButton title={busy?'Saving…':'＋ Add task'} onPress={add} disabled={busy}/></View>
+    <View style={s.formCard}><Text style={s.cardTitle}>Add a task</Text><TextInput value={title} onChangeText={setTitle} placeholder="e.g. Clean the milking parlour" style={s.input} returnKeyType="done" onSubmitEditing={add}/><DateField label="DUE DATE (OPTIONAL)" value={dueDate} onPress={()=>setDatePicker(true)} placeholder="Choose task due date"/>{datePicker&&<DateTimePicker value={dueDate?parseDateInput(dueDate):new Date()} mode="date" display={Platform.OS==='ios'?'compact':'calendar'} minimumDate={new Date()} onChange={(event:any,date?:Date)=>{if(Platform.OS!=='ios')setDatePicker(false);if(event.type==='set'&&date)setDueDate(formatDateInput(date));}}/>}<PrimaryButton title={busy?'Saving…':'＋ Add task'} onPress={add} disabled={busy}/></View>
     <Text style={s.sectionTitle}>Task register · {visibleTasks.length}</Text>
     <Field label="SEARCH TASKS" value={search} onChangeText={setSearch} placeholder="Search title or description"/>
     <View style={s.choiceRow}>{([{key:'all',label:'All'},{key:'pending',label:'Pending'},{key:'in_progress',label:'In progress'},{key:'completed',label:'Completed'}] as const).map(x=><Choice key={x.key} label={x.label} active={statusFilter===x.key} onPress={()=>setStatusFilter(x.key)}/>)}</View>
@@ -734,7 +735,7 @@ function TasksScreen({ farmId, tasks, reload }: any) {
 type ModuleField = { key: string; label: string; kind?: 'text'|'number'|'date'|'animal'|'stockItem'|'customer'|'sale'; placeholder?: string };
 type ModuleDef = { key: string; icon: string; title: string; description: string; table: string; fields: ModuleField[]; titleKey: string; subtitleKeys: string[]; orderKey?: string };
 const MODULES: ModuleDef[] = [
- {key:'health',icon:'🩺',title:'Animal health',description:'Vaccinations, treatments and withdrawal periods',table:'josdor_health_records',titleKey:'diagnosis',subtitleKeys:['event_type','event_date','medicine'],fields:[{key:'animal_id',label:'ANIMAL',kind:'animal'},{key:'event_type',label:'RECORD TYPE',placeholder:'vaccination / deworming / diagnosis / treatment'},{key:'event_date',label:'DATE',kind:'date',placeholder:'YYYY-MM-DD'},{key:'symptoms',label:'SYMPTOMS'},{key:'diagnosis',label:'DIAGNOSIS'},{key:'treatment',label:'TREATMENT'},{key:'medicine',label:'MEDICINE'},{key:'dosage',label:'DOSAGE'},{key:'treatment_cost',label:'COST (KES)',kind:'number'},{key:'withdrawal_until',label:'MILK WITHDRAWAL UNTIL',kind:'date'},{key:'veterinarian_name',label:'VETERINARIAN'},{key:'veterinarian_phone',label:'VET PHONE'},{key:'follow_up_date',label:'FOLLOW-UP DATE',kind:'date'},{key:'notes',label:'NOTES'}]},
+ {key:'health',icon:'🩺',title:'Animal health',description:'Vaccinations, treatments and withdrawal periods',table:'josdor_health_records',titleKey:'diagnosis',subtitleKeys:['event_type','event_date','medicine'],fields:[{key:'animal_id',label:'ANIMAL',kind:'animal'},{key:'event_type',label:'RECORD TYPE',placeholder:'vaccination / deworming / diagnosis / treatment'},{key:'event_date',label:'DATE',kind:'date',placeholder:'YYYY-MM-DD'},{key:'next_due_date',label:'NEXT VACCINATION / DOSE DUE',kind:'date'},{key:'symptoms',label:'SYMPTOMS'},{key:'diagnosis',label:'DIAGNOSIS'},{key:'treatment',label:'TREATMENT'},{key:'medicine',label:'MEDICINE'},{key:'dosage',label:'DOSAGE'},{key:'treatment_cost',label:'COST (KES)',kind:'number'},{key:'withdrawal_until',label:'MILK WITHDRAWAL UNTIL',kind:'date'},{key:'veterinarian_name',label:'VETERINARIAN'},{key:'veterinarian_phone',label:'VET PHONE'},{key:'follow_up_date',label:'FOLLOW-UP DATE',kind:'date'},{key:'notes',label:'NOTES'}]},
  {key:'breeding',icon:'♡',title:'Breeding & reproduction',description:'Heat, insemination, pregnancy and calving',table:'josdor_breeding_events',titleKey:'event_type',subtitleKeys:['event_date','pregnancy_result','expected_calving_date'],fields:[{key:'animal_id',label:'ANIMAL',kind:'animal'},{key:'event_type',label:'EVENT TYPE',placeholder:'heat / insemination / natural_mating / pregnancy_check / calving'},{key:'event_date',label:'EVENT DATE',kind:'date'},{key:'sire_reference',label:'SIRE / BULL'},{key:'semen_reference',label:'SEMEN / AI REFERENCE'},{key:'pregnancy_result',label:'PREGNANCY RESULT'},{key:'expected_calving_date',label:'EXPECTED CALVING',kind:'date'},{key:'outcome',label:'OUTCOME'},{key:'notes',label:'NOTES'}]},
  {key:'weights',icon:'⚖️',title:'Calf growth & body condition',description:'Track animal weights, growth trends and body condition scores',table:'josdor_animal_weights',titleKey:'weight_kg',subtitleKeys:['animal_id','measured_on','body_condition_score','notes'],fields:[{key:'animal_id',label:'ANIMAL',kind:'animal'},{key:'weight_kg',label:'WEIGHT (KG)',kind:'number'},{key:'measured_on',label:'MEASUREMENT DATE',kind:'date'},{key:'body_condition_score',label:'BODY CONDITION (1–5)',kind:'number'},{key:'notes',label:'NOTES'}]},
  {key:'rations',icon:'🥬',title:'Feed rations & nutrition plans',description:'Define feed plans, target animal groups and daily feed costs',table:'josdor_feed_rations',titleKey:'ration_name',subtitleKeys:['target_group','daily_quantity_kg','daily_cost_per_animal'],fields:[{key:'ration_name',label:'RATION NAME'},{key:'target_group',label:'TARGET GROUP',placeholder:'lactating_cows / dry_cows / calves / heifers / bulls / all'},{key:'ingredients_summary',label:'INGREDIENTS & MIX (DESCRIBE)'},{key:'daily_quantity_kg',label:'DAILY QUANTITY PER ANIMAL (KG)',kind:'number'},{key:'daily_cost_per_animal',label:'DAILY COST PER ANIMAL (KES)',kind:'number'},{key:'notes',label:'NOTES'}]},
