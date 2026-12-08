@@ -247,6 +247,14 @@ export default function App() {
   }, [session, loadFarm]);
   useEffect(() => {
     if (!session?.user || !farmId) return;
+    const channel = supabase.channel('josdor-milk-live-' + farmId)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'josdor_milk_records', filter: 'farm_id=eq.' + farmId }, () => {
+        loadFarm().catch(error => console.warn('JOSDOR live milk refresh:', error));
+      }).subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [session?.user?.id, farmId, loadFarm]);
+  useEffect(() => {
+    if (!session?.user || !farmId) return;
     let alive = true;
     const channel = supabase.channel('josdor-breeding-alerts-' + farmId)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'josdor_breeding_events', filter: 'farm_id=eq.' + farmId }, async (payload: any) => {
