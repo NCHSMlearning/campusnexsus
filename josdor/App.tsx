@@ -41,9 +41,15 @@ function cleanReleaseNotes(raw: string): string {
     .replace(/<https?:\/\/[^>]+>/gi, '')
     .replace(/[*_`#>]/g, '')
     .replace(/\r/g, '');
-  const lines = withoutLinks.split('\n').map(line => line.replace(/\s+/g, ' ').trim()).filter(Boolean);
-  const clean = lines.filter(line => !/^(full changelog|compare|changelog|release notes)\b/i.test(line)).join(' ');
-  return (clean || 'A newer version of JOSDOR Farm is ready with improvements and fixes.').slice(0, 260);
+  const lines = withoutLinks.split('\n')
+    .map(line => line.replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
+    // Never expose GitHub account names or commit-author activity in the app.
+    .filter(line => !/\bby\s+@[\w.-]+/i.test(line) && !/@[\w.-]+/.test(line));
+  const clean = lines
+    .filter(line => !/^(full changelog|compare|changelog|release notes|what's changed)\b/i.test(line))
+    .join(' ');
+  return (clean || 'A smoother JOSDOR experience with farm management improvements, reliability fixes and performance updates.').slice(0, 220);
 }
 
 const supabase = createClient(
@@ -408,13 +414,39 @@ async function downloadAndInstallUpdate() {
       );
       const download = await downloadTask.downloadAsync();
       if (!download?.uri) throw new Error('The APK download did not complete. Check your connection and retry.');
+
+      // Verify the complete APK is present before handing it to Android Package Installer.
+      const info = await FileSystem.getInfoAsync(download.uri);
+      if (!info.exists || !info.size || info.size < 1024 * 1024) {
+        throw new Error('The downloaded APK is incomplete. Please retry the download.');
+      }
+      if (appUpdate.size > 0 && info.size !== appUpdate.size) {
+        throw new Error('The APK download is incomplete (' + Math.round(info.size / 1024 / 1024) + ' MB of ' + Math.round(appUpdate.size / 1024 / 1024) + ' MB). Please retry on a stable connection.');
+      }
+
       setDownloadProgress(100);
       const contentUri = await FileSystem.getContentUriAsync(download.uri);
-      await IntentLauncher.startActivityAsync('android.intent.action.VIEW', {
-        data: contentUri, type: 'application/vnd.android.package-archive', flags: 1
+      // INSTALL_PACKAGE explicitly opens Android's package installer for the downloaded APK.
+      await IntentLauncher.startActivityAsync('android.intent.action.INSTALL_PACKAGE', {
+        data: contentUri,
+        type: 'application/vnd.android.package-archive',
+        flags: 1
       });
+
+      // Returning from the installer without a version change means the user cancelled
+      // or Android blocked installation (commonly "Allow from this source").
+      const installedVersion = await Application.getApplicationVersionAsync();
+      if (installedVersion === appUpdate.version) {
+        setAppUpdate(null);
+        Alert.alert('JOSDOR updated', 'Version ' + installedVersion + ' is installed successfully.');
+      } else {
+        Alert.alert(
+          'Installation not completed',
+          'The APK downloaded successfully, but Android has not confirmed installation of version ' + appUpdate.version + '. In the Android installer, tap Install and then Open. If Android blocks the installer, enable "Allow from this source" for JOSDOR under Settings > Install unknown apps, then try again.'
+        );
+      }
     } catch (error:any) {
-      Alert.alert('Update could not be installed', error?.message || 'Please try again when you have a stable internet connection.');
+      Alert.alert('Update could not be installed', error?.message || 'The APK could not be opened by Android. Check Install unknown apps permission and try again.');
     } finally { setDownloadingUpdate(false); }
   }
 
