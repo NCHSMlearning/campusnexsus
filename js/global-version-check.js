@@ -18,7 +18,7 @@
   var checking = false;
   var latestBuild = null;
   var mismatch = false;
-  var isExamPage = /\/(?:exam|exam\.html)$/.test(window.location.pathname);
+  var isExamPage = /\/(?:exam(?:\.html)?\/?)$/.test(window.location.pathname);
 
   function examIsActive() {
     try {
