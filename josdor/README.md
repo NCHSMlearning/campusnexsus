@@ -19,7 +19,8 @@ JOSDOR is a cross-platform native farm operations application built with Expo, R
 - Track stock purchases, issues and wastage with atomic stock-balance updates.
 - Upload animal photographs and farm PDFs to private, farm-scoped storage.
 - Review farm audit history for operational changes.
-- View live summary reports, seven-day milk trends, indicative cost per litre, feed spend, reproduction KPIs and customer receivables ageing.\n- Track calf weights, body condition, parentage and feed ration plans.
+- View live summary reports, seven-day milk trends, indicative cost per litre, feed spend, reproduction KPIs and customer receivables ageing.
+- Track calf weights, body condition, parentage and feed ration plans.
 - Queue operational records locally while offline and sync when connectivity returns.
 
 ## Development
