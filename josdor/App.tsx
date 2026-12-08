@@ -197,6 +197,21 @@ async function syncQueue() {
       if (row.table_name === 'josdor_payments' && payload.sale_id) {
         const result = await supabase.rpc('josdor_record_sale_payment', { p_sale_id: payload.sale_id, p_method: payload.method, p_amount: payload.amount, p_transaction_reference: payload.transaction_reference || null, p_phone_number: payload.phone_number || null });
         error = result.error;
+      } else if (row.table_name === 'josdor_milk_records') {
+        const { __milk_selling_price, __milk_sale_notes, ...milkPayload } = payload;
+        const saved = await supabase.from('josdor_milk_records')
+          .upsert(milkPayload, { onConflict: 'farm_id,animal_id,recorded_on,session' })
+          .select('id').single();
+        error = saved.error;
+        if (!error) {
+          const sale = await supabase.rpc('josdor_sync_milk_sale', {
+            p_milk_record_id: saved.data.id,
+            p_sold_litres: Number(milkPayload.sold_litres || 0),
+            p_unit_price: Number(__milk_selling_price || 0),
+            p_notes: typeof __milk_sale_notes === 'string' ? __milk_sale_notes : null
+          });
+          error = sale.error;
+        }
       } else if (row.table_name === 'josdor_sales') {
         const result = await supabase.rpc('josdor_create_sale', {
           p_farm_id: payload.farm_id, p_sale_number: payload.sale_number, p_customer_id: payload.customer_id || null,
@@ -835,25 +850,28 @@ function MilkScreen({ farmId, animals, milkToday, pending, reload }: any) {
     if(soldLitres>0&&milkSellingPrice<=0)return Alert.alert('Milk price not set','Set the farm milk selling price per litre in Farm Settings before recording sold litres.');
     setBusy(true);
     const { data: auth } = await supabase.auth.getUser();
-    const saleNumber='MILK-'+farmDate().replace(/-/g,'')+'-'+Date.now().toString().slice(-8);
+    const milkSaleNotes='Automatically generated from milk production · '+session+' session · '+animalTag(selected);
     const payload = { farm_id: farmId, animal_id: selected, recorded_on: farmDate(), session, quantity_litres: amount, sold_litres:soldLitres, retained_litres:Number(retained||0), rejected_litres:Number(rejected||0), recorded_by: auth.user?.id ?? null };
-    const salePayload={farm_id:farmId,sale_number:saleNumber,customer_id:null,product_type:'milk',quantity:soldLitres,unit:'litre',unit_price:milkSellingPrice,initial_payment:0,sale_date:farmDate(),notes:'Automatically generated from milk production · '+session+' session · '+animalTag(selected)};
     const network = await NetInfo.fetch();
     if (!network.isConnected || network.isInternetReachable === false) {
-      await queueMilk(payload);
-      if(soldLitres>0)await queueOperation('josdor_sales',salePayload);
+      await queueMilk({ ...payload, __milk_selling_price: milkSellingPrice, __milk_sale_notes: milkSaleNotes });
       setBusy(false); setQuantity('');setSold('');setRetained('');setRejected('');
-      Alert.alert('Saved on this device', soldLitres>0?'Milk production and the matching milk sale are queued to sync when internet returns.':'This milk entry is queued and will sync when internet returns.');
+      Alert.alert('Saved on this device', 'Milk production and its matching sale are queued together and will sync safely when internet returns.');
       reload(); return;
     }
-    const { error } = await supabase.from('josdor_milk_records').insert(payload);
-    if (error){setBusy(false);return Alert.alert('Could not save milk record', error.message);}
-    if(soldLitres>0){
-      const {error:saleError}=await supabase.rpc('josdor_create_sale',{p_farm_id:farmId,p_sale_number:saleNumber,p_customer_id:null,p_product_type:'milk',p_quantity:soldLitres,p_unit:'litre',p_unit_price:milkSellingPrice,p_initial_payment:0,p_sale_date:new Date(farmDate()+'T08:00:00+03:00').toISOString(),p_notes:salePayload.notes});
-      if(saleError){setBusy(false);setQuantity('');setSold('');setRetained('');setRejected('');reload();await loadRecords();return Alert.alert('Milk saved · sale needs attention','The milk production was saved, but the automatic sale could not be created: '+saleError.message+'. Please record the sale manually in Sales & Customers.');}
-    }
+    const { data: savedMilk, error } = await supabase.from('josdor_milk_records')
+      .upsert(payload, { onConflict: 'farm_id,animal_id,recorded_on,session' })
+      .select('id').single();
+    if (error || !savedMilk) { setBusy(false); return Alert.alert('Could not save milk record', error?.message || 'The milk record could not be confirmed. Please try again.'); }
+    const { error: saleError } = await supabase.rpc('josdor_sync_milk_sale', {
+      p_milk_record_id: savedMilk.id,
+      p_sold_litres: soldLitres,
+      p_unit_price: milkSellingPrice,
+      p_notes: milkSaleNotes
+    });
+    if (saleError) { setBusy(false); setQuantity('');setSold('');setRetained('');setRejected('');reload();await loadRecords();return Alert.alert('Milk saved · sale needs attention', 'The milk record was saved, but its linked sale needs review: '+saleError.message); }
     setBusy(false);
-    setQuantity('');setSold('');setRetained('');setRejected(''); reload(); await loadRecords(); Alert.alert('Milk recorded', soldLitres>0?'Production saved and '+soldLitres+' L automatically recorded as a milk sale worth KES '+(soldLitres*milkSellingPrice).toLocaleString('en-KE')+'.':'Your production entry has been saved.');
+    setQuantity('');setSold('');setRetained('');setRejected(''); reload(); await loadRecords(); Alert.alert('Milk saved', soldLitres>0?'Milk production was saved and the linked sale was created or updated to '+soldLitres+' L (KES '+(soldLitres*milkSellingPrice).toLocaleString('en-KE')+').':'Your milk production record was saved or updated.');
   }
 
   const animalName=(id:string)=>{const a=animals.find((x:Animal)=>x.id===id);return a?(a.name||a.tag_number||'Unnamed animal'):'Unknown animal';};
