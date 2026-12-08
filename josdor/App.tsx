@@ -60,7 +60,7 @@ const supabase = createClient(
 
 type Animal = { id: string; tag_number: string; name: string | null; breed: string | null; species?: string | null; sex: 'female' | 'male' | 'unknown' | null; status: string; dam_id?: string | null; sire_id?: string | null; date_of_birth?: string | null; acquisition_date?: string | null; acquisition_type?: string | null; purchase_price?: number | null; notes?: string | null };
 type Task = { id: string; title: string; description: string | null; status: string; due_at: string | null };
-type Tab = 'Overview' | 'Livestock' | 'Milk' | 'Tasks' | 'More';
+type Tab = 'Overview' | 'Livestock' | 'Milk' | 'Tasks' | 'Sync' | 'More';
 const dbPromise = SQLite.openDatabaseAsync('josdor-offline.db');
 const farmDate = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Nairobi', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 function farmCountdown(date: string, hour = 6) {
@@ -84,7 +84,13 @@ function farmDateAtNoon(dateValue: string): Date {
 
 async function initOffline() {
   const db = await dbPromise;
-  await db.execAsync('CREATE TABLE IF NOT EXISTS pending_operations (id TEXT PRIMARY KEY NOT NULL, table_name TEXT NOT NULL, payload TEXT NOT NULL, created_at TEXT NOT NULL); CREATE TABLE IF NOT EXISTS scheduled_notifications (id TEXT PRIMARY KEY NOT NULL, scheduled_for TEXT NOT NULL);');
+  await db.execAsync('CREATE TABLE IF NOT EXISTS pending_operations (id TEXT PRIMARY KEY NOT NULL, table_name TEXT NOT NULL, payload TEXT NOT NULL, created_at TEXT NOT NULL, status TEXT NOT NULL DEFAULT \'pending\', attempts INTEGER NOT NULL DEFAULT 0, last_error TEXT, last_attempt_at TEXT); CREATE TABLE IF NOT EXISTS scheduled_notifications (id TEXT PRIMARY KEY NOT NULL, scheduled_for TEXT NOT NULL);');
+  const columns = await db.getAllAsync<{name:string}>('PRAGMA table_info(pending_operations)');
+  const names = new Set(columns.map(column => column.name));
+  if (!names.has('status')) await db.execAsync("ALTER TABLE pending_operations ADD COLUMN status TEXT NOT NULL DEFAULT 'pending'");
+  if (!names.has('attempts')) await db.execAsync('ALTER TABLE pending_operations ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0');
+  if (!names.has('last_error')) await db.execAsync('ALTER TABLE pending_operations ADD COLUMN last_error TEXT');
+  if (!names.has('last_attempt_at')) await db.execAsync('ALTER TABLE pending_operations ADD COLUMN last_attempt_at TEXT');
 }
 async function scheduleFarmNotification(row: any) {
   try {
@@ -161,7 +167,7 @@ async function queueOperation(tableName: string, payload: Record<string, unknown
   await initOffline();
   const db = await dbPromise;
   const id = String(Date.now()) + '-' + Math.random().toString(36).slice(2);
-  await db.runAsync('INSERT INTO pending_operations (id, table_name, payload, created_at) VALUES (?, ?, ?, ?)', id, tableName, JSON.stringify(payload), new Date().toISOString());
+  await db.runAsync('INSERT INTO pending_operations (id, table_name, payload, created_at, status, attempts) VALUES (?, ?, ?, ?, ?, 0)', id, tableName, JSON.stringify(payload), new Date().toISOString(), 'pending');
 }
 async function queueMilk(payload: Record<string, unknown>) { return queueOperation('josdor_milk_records', payload); }
 async function pendingCount() {
@@ -175,33 +181,46 @@ async function syncQueue() {
   if (!network.isConnected || network.isInternetReachable === false) return { synced: 0, pending: await pendingCount() };
   await initOffline();
   const db = await dbPromise;
-  const rows = await db.getAllAsync<{ id: string; table_name: string; payload: string }>('SELECT * FROM pending_operations ORDER BY created_at ASC');
+  const rows = await db.getAllAsync<{ id: string; table_name: string; payload: string; attempts: number }>(
+    "SELECT * FROM pending_operations WHERE status <> 'syncing' ORDER BY created_at ASC"
+  );
   let synced = 0;
   for (const row of rows) {
-    const payload = JSON.parse(row.payload);
-    let error: any = null;
-    if (row.table_name === 'josdor_payments' && payload.sale_id) {
-      const result = await supabase.rpc('josdor_record_sale_payment', { p_sale_id: payload.sale_id, p_method: payload.method, p_amount: payload.amount, p_transaction_reference: payload.transaction_reference || null, p_phone_number: payload.phone_number || null });
-      error = result.error;
-    } else if (row.table_name === 'josdor_sales') {
-      const result = await supabase.rpc('josdor_create_sale', {
-        p_farm_id: payload.farm_id, p_sale_number: payload.sale_number, p_customer_id: payload.customer_id || null,
-        p_product_type: payload.product_type || 'milk', p_quantity: payload.quantity, p_unit: payload.unit || 'litre',
-        p_unit_price: payload.unit_price, p_initial_payment: Number(payload.initial_payment || 0),
-        p_sale_date: payload.sale_date ? new Date(String(payload.sale_date) + 'T08:00:00+03:00').toISOString() : new Date().toISOString(),
-        p_notes: payload.notes || null
-      });
-      error = result.error;
-    } else if (row.table_name === 'josdor_inventory_movements') {
-      const result = await supabase.rpc('josdor_record_inventory_movement', { p_item_id: payload.item_id, p_movement_type: payload.movement_type, p_quantity: payload.quantity, p_unit_cost: payload.unit_cost || 0, p_reference: payload.reference || null, p_notes: payload.notes || null });
-      error = result.error;
-    } else {
-      const result = await supabase.from(row.table_name).insert(payload);
-      error = result.error;
-    }
-    if (!error) {
+    await db.runAsync(
+      "UPDATE pending_operations SET status = 'syncing', attempts = attempts + 1, last_attempt_at = ?, last_error = NULL WHERE id = ?",
+      new Date().toISOString(), row.id
+    );
+    try {
+      const payload = JSON.parse(row.payload);
+      let error: any = null;
+      if (row.table_name === 'josdor_payments' && payload.sale_id) {
+        const result = await supabase.rpc('josdor_record_sale_payment', { p_sale_id: payload.sale_id, p_method: payload.method, p_amount: payload.amount, p_transaction_reference: payload.transaction_reference || null, p_phone_number: payload.phone_number || null });
+        error = result.error;
+      } else if (row.table_name === 'josdor_sales') {
+        const result = await supabase.rpc('josdor_create_sale', {
+          p_farm_id: payload.farm_id, p_sale_number: payload.sale_number, p_customer_id: payload.customer_id || null,
+          p_product_type: payload.product_type || 'milk', p_quantity: payload.quantity, p_unit: payload.unit || 'litre',
+          p_unit_price: payload.unit_price, p_initial_payment: Number(payload.initial_payment || 0),
+          p_sale_date: payload.sale_date ? new Date(String(payload.sale_date) + 'T08:00:00+03:00').toISOString() : new Date().toISOString(),
+          p_notes: payload.notes || null
+        });
+        error = result.error;
+      } else if (row.table_name === 'josdor_inventory_movements') {
+        const result = await supabase.rpc('josdor_record_inventory_movement', { p_item_id: payload.item_id, p_movement_type: payload.movement_type, p_quantity: payload.quantity, p_unit_cost: payload.unit_cost || 0, p_reference: payload.reference || null, p_notes: payload.notes || null });
+        error = result.error;
+      } else {
+        const result = await supabase.from(row.table_name).insert(payload);
+        error = result.error;
+      }
+      if (error) throw error;
       await db.runAsync('DELETE FROM pending_operations WHERE id = ?', row.id);
       synced += 1;
+    } catch (syncError: any) {
+      const message = String(syncError?.message || syncError || 'Sync failed').slice(0, 500);
+      await db.runAsync(
+        "UPDATE pending_operations SET status = 'failed', last_error = ? WHERE id = ?",
+        message, row.id
+      );
     }
   }
   return { synced, pending: await pendingCount() };
@@ -474,10 +493,11 @@ async function downloadAndInstallUpdate() {
         {tab === 'Livestock' && <Livestock farmId={farmId} animals={animals} reload={loadFarm} />}
         {tab === 'Milk' && <MilkScreen farmId={farmId} animals={animals} milkToday={milkToday} pending={pending} reload={loadFarm} />}
         {tab === 'Tasks' && <TasksScreen farmId={farmId} tasks={tasks} reload={loadFarm} />}
+        {tab === 'Sync' && <SyncCentre onRetry={refresh} /> }
         {tab === 'More' && <MoreScreen email={session.user.email || ''} farmId={farmId} animals={animals} isSuperAdmin={isSuperAdmin} onSignOut={async () => { const { error } = await supabase.auth.signOut(); if (error) Alert.alert('Sign out failed', error.message); }} />}
         <UpdatePrompt appUpdate={appUpdate} dismissed={updateDismissed} onDismiss={() => setUpdateDismissed(true)} onUpdate={downloadAndInstallUpdate} downloading={downloadingUpdate} progress={downloadProgress} />
         <View style={s.tabBar}>
-          {(['Overview', 'Livestock', 'Milk', 'Tasks', 'More'] as Tab[]).map(item => {
+          {(['Overview', 'Livestock', 'Milk', 'Tasks', 'Sync', 'More'] as Tab[]).map(item => {
             const active = tab === item;
             return <TouchableOpacity key={item} accessibilityRole="button" accessibilityState={{selected:active}} onPress={() => setTab(item)} style={s.tabItem} activeOpacity={0.78}>
               <View style={s.tabIconWrap}><TabIcon name={item} active={active}/></View>
@@ -489,6 +509,59 @@ async function downloadAndInstallUpdate() {
       </SafeAreaView>
     </SafeAreaProvider>
   );
+}
+
+function SyncCentre({ onRetry }: { onRetry: () => Promise<void> }) {
+  const [rows, setRows] = useState<any[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [online, setOnline] = useState<boolean | null>(null);
+  const load = useCallback(async () => {
+    await initOffline();
+    const db = await dbPromise;
+    const data = await db.getAllAsync<any>('SELECT id, table_name, payload, created_at, status, attempts, last_error FROM pending_operations ORDER BY created_at DESC');
+    setRows(data);
+  }, []);
+  useEffect(() => {
+    load().catch(error => console.warn('Sync Centre:', error));
+    const unsubscribe = NetInfo.addEventListener(state => setOnline(!!state.isConnected && state.isInternetReachable !== false));
+    return unsubscribe;
+  }, [load]);
+  const counts = useMemo(() => ({
+    pending: rows.filter(row => row.status === 'pending').length,
+    failed: rows.filter(row => row.status === 'failed').length,
+    syncing: rows.filter(row => row.status === 'syncing').length
+  }), [rows]);
+  async function retry() {
+    if (busy) return;
+    setBusy(true);
+    try { await onRetry(); await load(); }
+    finally { setBusy(false); }
+  }
+  const pretty = (name: string) => name.replace(/^josdor_/, '').replace(/_/g, ' ').replace(/\b\w/g, letter => letter.toUpperCase());
+  return <ScrollView contentContainerStyle={s.page} refreshControl={<RefreshControl refreshing={busy} onRefresh={retry} tintColor={C.green}/>}>
+    <View style={s.syncHero}>
+      <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}>
+        <View><Text style={s.syncEyebrow}>OPERATIONS HEALTH</Text><Text style={s.syncHeroTitle}>Sync Centre</Text></View>
+        <View style={[s.syncOnlinePill,{backgroundColor:online===false?'#FDE8E8':'#DDF7EF'}]}><View style={[s.syncStatusDot,{backgroundColor:online===false?C.red:C.green}]}/><Text style={[s.syncOnlineText,{color:online===false?'#B54747':C.forest}]}>{online===null?'Checking':online?'Online':'Offline'}</Text></View>
+      </View>
+      <Text style={s.syncHeroCopy}>Your farm records stay on this device until they are safely synchronised.</Text>
+      <TouchableOpacity style={s.syncPrimary} onPress={retry} disabled={busy || online===false} activeOpacity={0.85}><Text style={s.syncPrimaryText}>{busy?'Synchronising…':'Synchronise now  →'}</Text></TouchableOpacity>
+    </View>
+    <View style={s.syncMetrics}>
+      <View style={s.syncMetric}><Text style={s.syncMetricValue}>{counts.pending}</Text><Text style={s.syncMetricLabel}>Pending</Text></View>
+      <View style={s.syncMetric}><Text style={[s.syncMetricValue,{color:C.red}]}>{counts.failed}</Text><Text style={s.syncMetricLabel}>Needs attention</Text></View>
+      <View style={s.syncMetric}><Text style={[s.syncMetricValue,{color:C.blue}]}>{counts.syncing}</Text><Text style={s.syncMetricLabel}>In progress</Text></View>
+    </View>
+    <View style={s.syncSectionHead}><View><Text style={s.syncSectionTitle}>Device queue</Text><Text style={s.syncSectionSub}>{rows.length} unsynchronised record(s)</Text></View><TouchableOpacity onPress={load}><Text style={s.syncRefresh}>Refresh</Text></TouchableOpacity></View>
+    {rows.length===0 ? <View style={s.syncEmpty}><View style={s.syncEmptyIcon}><Text style={{fontSize:28}}>✓</Text></View><Text style={s.syncEmptyTitle}>All caught up</Text><Text style={s.syncEmptyCopy}>There are no records waiting to sync on this device.</Text></View> :
+      rows.map(row => <View key={row.id} style={s.syncRow}>
+        <View style={s.syncRowIcon}><Text style={{fontSize:18}}>⇄</Text></View>
+        <View style={{flex:1,minWidth:0}}><Text style={s.syncRowTitle}>{pretty(row.table_name)}</Text><Text style={s.syncRowMeta}>{new Date(row.created_at).toLocaleString()} · {Number(row.attempts||0)} attempt(s)</Text>{!!row.last_error&&<Text style={s.syncError} numberOfLines={2}>{row.last_error}</Text>}</View>
+        <View style={[s.syncState,{backgroundColor:row.status==='failed'?'#FDE8E8':row.status==='syncing'?'#EAF0FF':'#FFF2DE'}]}><Text style={[s.syncStateText,{color:row.status==='failed'?C.red:row.status==='syncing'?C.blue:'#9B6A1D'}]}>{row.status==='failed'?'Failed':row.status==='syncing'?'Syncing':'Pending'}</Text></View>
+      </View>)
+    }
+    <Text style={s.syncFootnote}>For financial transactions, do not submit the same sale or payment again while its sync status is uncertain. Check the server record before manually recreating it.</Text>
+  </ScrollView>;
 }
 
 function UpdatePrompt({ appUpdate, dismissed, onDismiss, onUpdate, downloading, progress }: any) {
@@ -558,6 +631,7 @@ function TabIcon({name,active}:{name:string;active:boolean}) {
     {name==='Livestock'&&<><Path {...common} d="M5 10.5 3 7l4-1 3 3h8l3-3 4 1-2 4-2 1v7h-3v-5h-7v5H8v-7z"/><Path {...common} d="M8 19.5v3M19 19.5v3M10 9l-1-3M18 9l1-3"/><Circle cx="10" cy="12" r="1" fill={color}/><Circle cx="18" cy="12" r="1" fill={color}/></>}
     {name==='Milk'&&<><Path {...common} d="M10 3.5h8M11 3.5v4l-3 3v13a1.5 1.5 0 0 0 1.5 1.5h9A1.5 1.5 0 0 0 20 23V10.5l-3-3v-4"/><Path {...common} d="M8.5 13h11"/></>}
     {name==='Tasks'&&<><Rect {...common} x="4" y="4" width="20" height="20" rx="4"/><Path {...common} d="m8 14 4 4 8-9"/></>}
+    {name==='Sync'&&<><Path {...common} d="M22 11a8.5 8.5 0 0 0-14.8-5.7L5 7.5"/><Path {...common} d="M5 3.5v4h4"/><Path {...common} d="M6 17a8.5 8.5 0 0 0 14.8 5.7L23 20.5"/><Path {...common} d="M23 24.5v-4h-4"/></>}
     {name==='More'&&<><Rect {...common} x="3.5" y="3.5" width="8" height="8" rx="1.5"/><Rect {...common} x="16.5" y="3.5" width="8" height="8" rx="1.5"/><Rect {...common} x="3.5" y="16.5" width="8" height="8" rx="1.5"/><Rect {...common} x="16.5" y="16.5" width="8" height="8" rx="1.5"/></>}
   </Svg>;
 }
@@ -1255,6 +1329,7 @@ const s = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,.45)', justifyContent: 'flex-end', paddingTop: 18 }, sheet: { backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 18, paddingTop: 18, paddingBottom: 10, maxHeight: '92%', width: '100%' }, sheetScroll: { flexGrow: 0 }, sheetContent: { gap: 12, paddingBottom: 24 }, sheetTitle: { fontSize: 21, fontWeight: '900', color: C.forest },
   cancel: { alignItems: 'center', padding: 8 }, choiceRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 }, choice: { flexGrow: 1, flexBasis: '28%', minWidth: 84, minHeight: 50, paddingHorizontal: 8, paddingVertical: 10, borderRadius: 11, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' }, choiceActive: { backgroundColor: C.green, borderColor: C.green }, choiceText: { color: C.muted, fontWeight: '800', fontSize: 11, textAlign: 'center', flexShrink: 1 }, choiceWhite: { color: '#fff' },
   animalGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 }, animalChoice: { backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, borderRadius: 11, padding: 10, minWidth: '30%' }, animalChoiceActive: { backgroundColor: C.green, borderColor: C.green }, animalChoiceTag: { color: C.forest, fontWeight: '900', fontSize: 12 }, animalChoiceName: { color: C.muted, fontSize: 10, marginTop: 3 },
+  syncHero:{backgroundColor:'#103D34',borderRadius:28,padding:21,gap:14,shadowColor:'#0B332A',shadowOpacity:0.18,shadowRadius:18,shadowOffset:{width:0,height:8},elevation:7},syncEyebrow:{color:'#A7E5D2',fontSize:9,fontWeight:'900',letterSpacing:1.8},syncHeroTitle:{color:'#FFFFFF',fontSize:27,fontWeight:'900',marginTop:4},syncHeroCopy:{color:'#D0E8E0',fontSize:12,lineHeight:18},syncOnlinePill:{flexDirection:'row',alignItems:'center',gap:6,borderRadius:20,paddingHorizontal:10,paddingVertical:7},syncStatusDot:{width:7,height:7,borderRadius:4},syncOnlineText:{fontSize:10,fontWeight:'900'},syncPrimary:{backgroundColor:'#B9F2DB',borderRadius:15,padding:14,alignItems:'center'},syncPrimaryText:{color:'#0D493B',fontSize:13,fontWeight:'900'},syncMetrics:{flexDirection:'row',gap:9},syncMetric:{flex:1,backgroundColor:'#FFFFFF',borderRadius:18,padding:14,borderWidth:1,borderColor:C.line},syncMetricValue:{fontSize:25,fontWeight:'900',color:C.forest},syncMetricLabel:{fontSize:10,color:C.muted,fontWeight:'800',marginTop:4},syncSectionHead:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginTop:6},syncSectionTitle:{fontSize:17,fontWeight:'900',color:C.ink},syncSectionSub:{fontSize:10,color:C.muted,marginTop:3},syncRefresh:{color:C.green,fontSize:11,fontWeight:'900'},syncEmpty:{backgroundColor:'#FFFFFF',borderRadius:22,padding:24,alignItems:'center',gap:8,borderWidth:1,borderColor:C.line},syncEmptyIcon:{width:54,height:54,borderRadius:18,backgroundColor:C.mint,alignItems:'center',justifyContent:'center'},syncEmptyTitle:{fontSize:16,fontWeight:'900',color:C.forest},syncEmptyCopy:{fontSize:11,color:C.muted,textAlign:'center',lineHeight:17},syncRow:{backgroundColor:'#FFFFFF',borderRadius:17,borderWidth:1,borderColor:C.line,padding:12,flexDirection:'row',alignItems:'center',gap:10},syncRowIcon:{width:39,height:39,borderRadius:13,backgroundColor:'#EAF5F2',alignItems:'center',justifyContent:'center'},syncRowTitle:{fontSize:12,fontWeight:'900',color:C.ink},syncRowMeta:{fontSize:9,color:C.muted,marginTop:4},syncError:{fontSize:9,color:C.red,marginTop:5,lineHeight:13},syncState:{paddingHorizontal:8,paddingVertical:6,borderRadius:9},syncStateText:{fontSize:8,fontWeight:'900'},syncFootnote:{fontSize:10,color:C.muted,lineHeight:16,marginTop:3},
   syncCard: { backgroundColor: C.mint, borderRadius: 14, padding: 13, flexDirection: 'row', alignItems: 'center', gap: 9 }, syncButton: { backgroundColor: '#fff', paddingHorizontal: 12, paddingVertical: 9, borderRadius: 10 }, syncText: { color: C.green, fontWeight: '900', fontSize: 11 },
   formCard: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: C.line, borderRadius: 21, padding: 16, gap: 13, shadowColor:'#173D30', shadowOpacity:0.035, shadowRadius:10, shadowOffset:{width:0,height:4}, elevation:1 }, statusPending: { color: C.amber, fontSize: 9, fontWeight: '900', marginTop: 7 },
   moduleRow: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: C.line, borderRadius: 18, padding: 13, flexDirection: 'row', alignItems: 'center', gap: 12, shadowColor:'#173D30', shadowOpacity:0.035, shadowRadius:8, shadowOffset:{width:0,height:3}, elevation:1 }, moduleIcon: { width: 41, height: 41, borderRadius: 12, backgroundColor: C.mint, alignItems: 'center', justifyContent: 'center' }, chevron: { fontSize: 24, color: C.muted },
