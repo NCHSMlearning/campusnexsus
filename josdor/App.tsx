@@ -1295,6 +1295,7 @@ function AuditWorkspace({farmId,onBack}:any){
 
 function AccountVendorWorkspace({ farmId, onBack }: any) {
  const [profile,setProfile]=useState<any>(null); const [farms,setFarms]=useState<any[]>([]); const [vendors,setVendors]=useState<any[]>([]);
+ const [loading,setLoading]=useState(true); const [loadError,setLoadError]=useState('');
  const [section,setSection]=useState<'accounts'|'vendors'>('accounts'); const [accountType,setAccountType]=useState('user');
  const [fullName,setFullName]=useState(''); const [email,setEmail]=useState(''); const [phone,setPhone]=useState('');
  const [initialPassword,setInitialPassword]=useState('');
@@ -1304,17 +1305,24 @@ function AccountVendorWorkspace({ farmId, onBack }: any) {
  const [collectionVendor,setCollectionVendor]=useState(''); const [litres,setLitres]=useState(''); const [accepted,setAccepted]=useState(''); const [quality,setQuality]=useState(''); const [rejection,setRejection]=useState(''); const [collections,setCollections]=useState<any[]>([]); const [settlements,setSettlements]=useState<any[]>([]); const [settlementVendor,setSettlementVendor]=useState(''); const [settlementAmount,setSettlementAmount]=useState(''); const [settlementMethod,setSettlementMethod]=useState('mpesa'); const [settlementReference,setSettlementReference]=useState('');
  const invoke=async(payload:any)=>{const {data,error}=await supabase.functions.invoke('josdor-account-admin',{body:payload});if(error)throw error;if(data?.error)throw new Error(data.error);return data;};
  const load=useCallback(async()=>{
-  const {data:auth}=await supabase.auth.getUser(); if(!auth.user)return;
-  const [p,f,v,c,sx]=await Promise.all([
-   supabase.from('josdor_user_profiles').select('account_type,full_name,is_active').eq('user_id',auth.user.id).maybeSingle(),
-   supabase.from('josdor_farms').select('id,name').order('name'),
-   farmId?supabase.from('josdor_vendors').select('id,vendor_number,business_name,contact_name,phone,email,price_per_litre,status').eq('farm_id',farmId).order('created_at',{ascending:false}):supabase.from('josdor_vendors').select('id,farm_id,vendor_number,business_name,contact_name,phone,email,price_per_litre,status').order('created_at',{ascending:false}).limit(100),
-   farmId?supabase.from('josdor_vendor_collections').select('*').eq('farm_id',farmId).order('collection_date',{ascending:false}).limit(500):Promise.resolve({data:[],error:null}),
-   farmId?supabase.from('josdor_vendor_settlements').select('*').eq('farm_id',farmId).order('paid_at',{ascending:false}).limit(500):Promise.resolve({data:[],error:null})
-  ]);
-  setProfile(p.data||null);setFarms(f.data||[]);setVendors(v.data||[]);setCollections(c.data||[]);setSettlements(sx.data||[]);
+  setLoading(true);setLoadError('');
+  try{
+   const context=await invoke({action:'get_access_context'});
+   if(!context?.profile)throw new Error('Your JOSDOR account permissions could not be confirmed. Please retry.');
+   const [v,c,sx]=await Promise.all([
+    farmId?supabase.from('josdor_vendors').select('id,vendor_number,business_name,contact_name,phone,email,price_per_litre,status').eq('farm_id',farmId).order('created_at',{ascending:false}):supabase.from('josdor_vendors').select('id,farm_id,vendor_number,business_name,contact_name,phone,email,price_per_litre,status').order('created_at',{ascending:false}).limit(100),
+    farmId?supabase.from('josdor_vendor_collections').select('*').eq('farm_id',farmId).order('collection_date',{ascending:false}).limit(500):Promise.resolve({data:[],error:null}),
+    farmId?supabase.from('josdor_vendor_settlements').select('*').eq('farm_id',farmId).order('paid_at',{ascending:false}).limit(500):Promise.resolve({data:[],error:null})
+   ]);
+   const failed=[v,c,sx].find((result:any)=>result.error);
+   if(failed?.error)throw failed.error;
+   setProfile(context.profile);setFarms(context.farms||[]);setVendors(v.data||[]);setCollections(c.data||[]);setSettlements(sx.data||[]);
+  }catch(error:any){
+   setProfile(null);setLoadError(error?.message||'Could not load account permissions. Check your connection and retry.');
+  }finally{setLoading(false);}
  },[farmId]);
- useEffect(()=>{load().catch(e=>Alert.alert('Could not load management',e.message));},[load]);
+ useEffect(()=>{load();},[load]);
+ useEffect(()=>{setFarm(farmId||'');},[farmId]);
  const isSuper=profile?.account_type==='super_admin'; const isEmployee=profile?.account_type==='employee';
  const isFarmManager=!!farmId;
  const choices=isSuper?['employee','user','vendor']:isEmployee?['user']:isFarmManager?['vendor']:[];
@@ -1338,11 +1346,11 @@ function AccountVendorWorkspace({ farmId, onBack }: any) {
  return <ScrollView contentContainerStyle={s.page}>
   <TouchableOpacity onPress={onBack}><Text style={s.link}>‹ All modules</Text></TouchableOpacity>
   <Text style={s.eyebrow}>JOSDOR ACCESS CONTROL</Text><Text style={s.pageTitle}>People & vendors</Text>
-  <Text style={s.muted}>{profile?.account_type?('Signed in as '+profile.account_type.replace('_',' ')):'Checking account permissions…'}</Text>
+  <Text style={s.muted}>{loading?'Checking account permissions…':loadError?'Account permissions could not be loaded':profile?.account_type?('Signed in as '+profile.account_type.replace('_',' ')):'Account profile unavailable'}</Text>
   <View style={s.choiceRow}><Choice label="Accounts" active={section==='accounts'} onPress={()=>setSection('accounts')}/><Choice label="Milk vendors" active={section==='vendors'} onPress={()=>setSection('vendors')}/></View>
   {section==='accounts'?<>
    <View style={s.formCard}><Text style={s.cardTitle}>Create a user account</Text>
-    {!profile?<ActivityIndicator color={C.green}/>:choices.length===0?<Text style={s.muted}>Your account does not have permission to create other accounts.</Text>:<>
+    {loading?<ActivityIndicator color={C.green}/>:loadError?<View style={{gap:10}}><Text style={s.muted}>{loadError}</Text><PrimaryButton title="Retry loading permissions" onPress={load}/></View>:!profile?<View style={{gap:10}}><Text style={s.muted}>Your JOSDOR account profile is unavailable. Contact the platform administrator.</Text><PrimaryButton title="Retry" onPress={load}/></View>:choices.length===0?<Text style={s.muted}>Your account does not have permission to create other accounts.</Text>:<>
      <Text style={s.fieldLabel}>ACCOUNT TYPE</Text><View style={s.animalGrid}>{choices.map(x=><TouchableOpacity key={x} onPress={()=>setAccountType(x)} style={[s.animalChoice,accountType===x&&s.animalChoiceActive]}><Text style={[s.animalChoiceTag,accountType===x&&s.choiceWhite]}>{x.toUpperCase()}</Text></TouchableOpacity>)}</View>
      <Field label="FULL NAME" value={fullName} onChangeText={setFullName} placeholder="Full name"/>
      <Field label="EMAIL ADDRESS" value={email} onChangeText={setEmail} placeholder="name@example.com" keyboardType="email-address" autoCapitalize="none"/>
