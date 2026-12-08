@@ -103,9 +103,20 @@ async function scheduleFarmNotification(row: any) {
   } catch (error) { console.warn('JOSDOR local notification:', error); }
 }
 async function syncScheduledFarmNotifications(farmId: string) {
-  const { data, error } = await supabase.from('josdor_notifications').select('id,title,message,scheduled_for').eq('farm_id', farmId).is('read_at', null).not('scheduled_for', 'is', null).gte('scheduled_for', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()).order('scheduled_for', { ascending: true }).limit(100);
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) return;
+  const { data, error } = await supabase.from('josdor_notifications').select('id,title,message,scheduled_for').eq('farm_id', farmId).eq('recipient_user_id', auth.user.id).is('read_at', null).not('scheduled_for', 'is', null).gte('scheduled_for', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()).order('scheduled_for', { ascending: true }).limit(100);
   if (error) { console.warn('Could not sync farm reminders:', error.message); return; }
   for (const row of data || []) await scheduleFarmNotification(row);
+}
+async function clearScheduledFarmNotifications() {
+  try {
+    await Notifications.cancelAllScheduledNotificationsAsync();
+    await Notifications.dismissAllNotificationsAsync();
+    await initOffline();
+    const db = await dbPromise;
+    await db.runAsync('DELETE FROM scheduled_notifications');
+  } catch (error) { console.warn('Could not clear local farm reminders:', error); }
 }
 async function queueOperation(tableName: string, payload: Record<string, unknown>) {
   await initOffline();
@@ -205,7 +216,7 @@ export default function App() {
       setSession(data.session);
       setAuthReady(true);
     });
-    const { data } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
+    const { data } = supabase.auth.onAuthStateChange((_event, next) => { if (!next) clearScheduledFarmNotifications().catch(() => undefined); setSession(next); });
     return () => data.subscription.unsubscribe();
   }, []);
 
@@ -282,6 +293,7 @@ export default function App() {
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'josdor_notifications', filter: 'farm_id=eq.' + farmId }, payload => {
         if (!active) return;
         const row: any = payload.new;
+        if (row.recipient_user_id && row.recipient_user_id !== session.user.id) return;
         scheduleFarmNotification(row);
       })
       .subscribe();
@@ -754,7 +766,7 @@ const MODULES: ModuleDef[] = [
 ];
 function ModuleWorkspace({ farmId, animals, module, onBack }: any) {
  const [rows,setRows]=useState<any[]>([]); const [reproForecasts,setReproForecasts]=useState<any[]>([]); const [farmMilkPrice,setFarmMilkPrice]=useState(0); const [inventoryItems,setInventoryItems]=useState<any[]>([]); const [customerRows,setCustomerRows]=useState<any[]>([]); const [saleRows,setSaleRows]=useState<any[]>([]); const [values,setValues]=useState<Record<string,string>>({}); const [dateField,setDateField]=useState<string|null>(null); const [selectField,setSelectField]=useState<ModuleField|null>(null); const [editingId,setEditingId]=useState<string|null>(null); const [busy,setBusy]=useState(false); const [loading,setLoading]=useState(true); const [filterText,setFilterText]=useState(''); const [dateFrom,setDateFrom]=useState(''); const [dateTo,setDateTo]=useState('');
- const load=useCallback(async()=>{if(!farmId)return;setLoading(true);let allRows:any[]=[];let loadError:any=null;for(let offset=0;offset<10000;offset+=500){let q=supabase.from(module.table).select('*').eq('farm_id',farmId);if(module.orderKey)q=q.order(module.orderKey,{ascending:false});else q=q.order('created_at',{ascending:false});const result=await q.range(offset,offset+499);if(result.error){loadError=result.error;break;}const batch=result.data||[];allRows=allRows.concat(batch);if(batch.length<500)break;}setLoading(false);if(loadError){Alert.alert('Could not load '+module.title,loadError.message);return;}setRows(allRows);if(module.key==='breeding'){const {data:forecasts,error:forecastError}=await supabase.from('josdor_reproduction_forecasts').select('*').eq('farm_id',farmId).order('next_expected_heat_date',{ascending:true,nullsFirst:false});if(forecastError)Alert.alert('Forecasts unavailable',forecastError.message);setReproForecasts(forecasts||[]);}if(module.key==='stock_movements'){const {data:items,error:itemError}=await supabase.from('josdor_inventory_items').select('id,name,unit,quantity_on_hand').eq('farm_id',farmId).order('name');if(itemError)Alert.alert('Inventory unavailable',itemError.message);setInventoryItems(items||[]);}if(module.key==='sales'){const [{data:customers},{data:settings}]=await Promise.all([supabase.from('josdor_customers').select('id,name,phone,customer_price_per_unit').eq('farm_id',farmId).order('name'),supabase.from('josdor_farm_settings').select('milk_selling_price_per_litre').eq('farm_id',farmId).maybeSingle()]);setCustomerRows(customers||[]);setFarmMilkPrice(Number(settings?.milk_selling_price_per_litre||0));}if(module.key==='payments'){const {data:sales}=await supabase.from('josdor_sales').select('id,sale_number,total_amount,amount_paid,status').eq('farm_id',farmId).in('status',['unpaid','part_paid']).order('sale_date',{ascending:false});setSaleRows(sales||[]);}},[farmId,module]);
+ const load=useCallback(async()=>{if(!farmId)return;setLoading(true);let allRows:any[]=[];let loadError:any=null;for(let offset=0;offset<10000;offset+=500){let q=supabase.from(module.table).select('*').eq('farm_id',farmId);if(module.key==='notifications'){const {data:auth}=await supabase.auth.getUser();if(auth.user)q=q.eq('recipient_user_id',auth.user.id);}if(module.orderKey)q=q.order(module.orderKey,{ascending:false});else q=q.order('created_at',{ascending:false});const result=await q.range(offset,offset+499);if(result.error){loadError=result.error;break;}const batch=result.data||[];allRows=allRows.concat(batch);if(batch.length<500)break;}setLoading(false);if(loadError){Alert.alert('Could not load '+module.title,loadError.message);return;}setRows(allRows);if(module.key==='breeding'){const {data:forecasts,error:forecastError}=await supabase.from('josdor_reproduction_forecasts').select('*').eq('farm_id',farmId).order('next_expected_heat_date',{ascending:true,nullsFirst:false});if(forecastError)Alert.alert('Forecasts unavailable',forecastError.message);setReproForecasts(forecasts||[]);}if(module.key==='stock_movements'){const {data:items,error:itemError}=await supabase.from('josdor_inventory_items').select('id,name,unit,quantity_on_hand').eq('farm_id',farmId).order('name');if(itemError)Alert.alert('Inventory unavailable',itemError.message);setInventoryItems(items||[]);}if(module.key==='sales'){const [{data:customers},{data:settings}]=await Promise.all([supabase.from('josdor_customers').select('id,name,phone,customer_price_per_unit').eq('farm_id',farmId).order('name'),supabase.from('josdor_farm_settings').select('milk_selling_price_per_litre').eq('farm_id',farmId).maybeSingle()]);setCustomerRows(customers||[]);setFarmMilkPrice(Number(settings?.milk_selling_price_per_litre||0));}if(module.key==='payments'){const {data:sales}=await supabase.from('josdor_sales').select('id,sale_number,total_amount,amount_paid,status').eq('farm_id',farmId).in('status',['unpaid','part_paid']).order('sale_date',{ascending:false});setSaleRows(sales||[]);}},[farmId,module]);
  useEffect(()=>{load();setValues({});},[load]);
  useEffect(()=>{
   if(!farmId)return;
