@@ -203,7 +203,7 @@ async function syncQueue() {
           .upsert(milkPayload, { onConflict: 'farm_id,animal_id,recorded_on,session' })
           .select('id').single();
         error = saved.error;
-        if (!error && saved.data?.id) {
+        if (!error && saved.data?.id && Object.prototype.hasOwnProperty.call(payload, '__milk_selling_price')) {
           const sale = await supabase.rpc('josdor_sync_milk_sale', {
             p_milk_record_id: saved.data.id,
             p_sold_litres: Number(milkPayload.sold_litres || 0),
@@ -211,7 +211,7 @@ async function syncQueue() {
             p_notes: typeof __milk_sale_notes === 'string' ? __milk_sale_notes : null
           });
           error = sale.error;
-        } else if (!error) {
+        } else if (!error && !saved.data?.id) {
           error = new Error('Milk record sync did not return a saved record ID');
         }
       } else if (row.table_name === 'josdor_sales') {
