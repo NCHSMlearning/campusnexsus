@@ -789,11 +789,14 @@ function MilkScreen({ farmId, animals, milkToday, pending, reload }: any) {
   const [session, setSession] = useState<'morning' | 'midday' | 'evening'>('morning');
   const [quantity, setQuantity] = useState(''); const [sold,setSold]=useState(''); const [retained,setRetained]=useState(''); const [rejected,setRejected]=useState('');
   const [busy, setBusy] = useState(false);
+  const [milkSellingPrice,setMilkSellingPrice] = useState(0);
   const [records,setRecords] = useState<any[]>([]);
   const [recordsLoading,setRecordsLoading] = useState(false);
   const [range,setRange] = useState<'today'|'7days'|'30days'|'all'>('7days');
   const [filterCow,setFilterCow] = useState('all');
   const [compareMode,setCompareMode] = useState<'total'|'average'>('total');
+
+  useEffect(()=>{if(!farmId)return;supabase.from('josdor_farm_settings').select('milk_selling_price_per_litre').eq('farm_id',farmId).maybeSingle().then(({data,error})=>{if(error){console.warn('Milk selling price unavailable:',error.message);return;}setMilkSellingPrice(Number(data?.milk_selling_price_per_litre||0));});},[farmId]);
 
   const loadRecords = useCallback(async () => {
     if (!farmId) { setRecords([]); return; }
@@ -829,17 +832,27 @@ function MilkScreen({ farmId, animals, milkToday, pending, reload }: any) {
     const allocation=Number(sold||0)+Number(retained||0)+Number(rejected||0);if(allocation>amount)return Alert.alert('Check milk allocation','Sold, retained and rejected litres cannot exceed total milk.');
     setBusy(true);
     const { data: auth } = await supabase.auth.getUser();
-    const payload = { farm_id: farmId, animal_id: selected, recorded_on: farmDate(), session, quantity_litres: amount, sold_litres:Number(sold||0), retained_litres:Number(retained||0), rejected_litres:Number(rejected||0), recorded_by: auth.user?.id ?? null };
+    const soldLitres=Number(sold||0);
+    if(soldLitres>0&&milkSellingPrice<=0)return Alert.alert('Milk price not set','Set the farm milk selling price per litre in Farm Settings before recording sold litres.');
+    const saleNumber='MILK-'+farmDate().replace(/-/g,'')+'-'+Date.now().toString().slice(-8);
+    const payload = { farm_id: farmId, animal_id: selected, recorded_on: farmDate(), session, quantity_litres: amount, sold_litres:soldLitres, retained_litres:Number(retained||0), rejected_litres:Number(rejected||0), recorded_by: auth.user?.id ?? null };
+    const salePayload={farm_id:farmId,sale_number:saleNumber,customer_id:null,product_type:'milk',quantity:soldLitres,unit:'litre',unit_price:milkSellingPrice,initial_payment:0,sale_date:farmDate(),notes:'Automatically generated from milk production · '+session+' session · '+animalTag(selected)};
     const network = await NetInfo.fetch();
     if (!network.isConnected || network.isInternetReachable === false) {
-      await queueMilk(payload); setBusy(false); setQuantity('');setSold('');setRetained('');setRejected('');
-      Alert.alert('Saved on this device', 'This milk entry is queued and will sync when internet returns.');
+      await queueMilk(payload);
+      if(soldLitres>0)await queueOperation('josdor_sales',salePayload);
+      setBusy(false); setQuantity('');setSold('');setRetained('');setRejected('');
+      Alert.alert('Saved on this device', soldLitres>0?'Milk production and the matching milk sale are queued to sync when internet returns.':'This milk entry is queued and will sync when internet returns.');
       reload(); return;
     }
     const { error } = await supabase.from('josdor_milk_records').insert(payload);
+    if (error){setBusy(false);return Alert.alert('Could not save milk record', error.message);}
+    if(soldLitres>0){
+      const {error:saleError}=await supabase.rpc('josdor_create_sale',{p_farm_id:farmId,p_sale_number:saleNumber,p_customer_id:null,p_product_type:'milk',p_quantity:soldLitres,p_unit:'litre',p_unit_price:milkSellingPrice,p_initial_payment:0,p_sale_date:new Date(farmDate()+'T08:00:00+03:00').toISOString(),p_notes:salePayload.notes});
+      if(saleError){setBusy(false);setQuantity('');setSold('');setRetained('');setRejected('');reload();await loadRecords();return Alert.alert('Milk saved · sale needs attention','The milk production was saved, but the automatic sale could not be created: '+saleError.message+'. Please record the sale manually in Sales & Customers.');}
+    }
     setBusy(false);
-    if (error) return Alert.alert('Could not save milk record', error.message);
-    setQuantity('');setSold('');setRetained('');setRejected(''); reload(); await loadRecords(); Alert.alert('Milk recorded', 'Your production entry has been saved.');
+    setQuantity('');setSold('');setRetained('');setRejected(''); reload(); await loadRecords(); Alert.alert('Milk recorded', soldLitres>0?'Production saved and '+soldLitres+' L automatically recorded as a milk sale worth KES '+(soldLitres*milkSellingPrice).toLocaleString('en-KE')+'.':'Your production entry has been saved.');
   }
 
   const animalName=(id:string)=>{const a=animals.find((x:Animal)=>x.id===id);return a?(a.name||a.tag_number||'Unnamed animal'):'Unknown animal';};
@@ -863,7 +876,7 @@ function MilkScreen({ farmId, animals, milkToday, pending, reload }: any) {
     <View style={s.animalGrid}>{animals.filter((a: Animal) => a.status === 'active').map((a: Animal) => <TouchableOpacity key={a.id} onPress={() => setSelected(a.id)} style={[s.animalChoice, selected === a.id && s.animalChoiceActive]}><Text style={[s.animalChoiceTag, selected === a.id && s.choiceWhite]}>{a.tag_number}</Text><Text style={[s.animalChoiceName, selected === a.id && s.choiceWhite]}>{a.name || 'Cow'}</Text></TouchableOpacity>)}</View>
     {!animals.length && <Text style={s.muted}>Register livestock first to record milk.</Text>}
     <Text style={s.fieldLabel}>MILKING SESSION</Text><View style={s.choiceRow}>{(['morning', 'midday', 'evening'] as const).map(x => <Choice key={x} label={x[0].toUpperCase() + x.slice(1)} active={session === x} onPress={() => setSession(x)} />)}</View>
-    <Field label="TOTAL MILK (LITRES)" value={quantity} onChangeText={setQuantity} placeholder="0.0" keyboardType="decimal-pad" /><Text style={s.fieldLabel}>MILK ALLOCATION (OPTIONAL)</Text><Field label="SOLD (LITRES)" value={sold} onChangeText={setSold} placeholder="0.0" keyboardType="decimal-pad" /><Field label="RETAINED FOR HOUSEHOLD / CALVES" value={retained} onChangeText={setRetained} placeholder="0.0" keyboardType="decimal-pad" /><Field label="REJECTED / WITHHELD" value={rejected} onChangeText={setRejected} placeholder="0.0" keyboardType="decimal-pad" />
+    <Field label="TOTAL MILK (LITRES)" value={quantity} onChangeText={setQuantity} placeholder="0.0" keyboardType="decimal-pad" /><View style={s.formCard}><Text style={s.fieldLabel}>MILK ALLOCATION</Text><Field label="SOLD (LITRES)" value={sold} onChangeText={setSold} placeholder="0.0" keyboardType="decimal-pad" /><Text style={s.listSub}>Selling price: KES {milkSellingPrice.toLocaleString('en-KE',{maximumFractionDigits:2})} per litre · Estimated sale: KES {(Math.max(0,Number(sold)||0)*milkSellingPrice).toLocaleString('en-KE',{maximumFractionDigits:2})}</Text><Text style={s.listSub}>Sold litres are automatically added to Sales & Customers and Financial Reports. The sale is recorded as unpaid until a payment is entered.</Text><Field label="RETAINED FOR HOUSEHOLD / CALVES" value={retained} onChangeText={setRetained} placeholder="0.0" keyboardType="decimal-pad" /><Field label="REJECTED / WITHHELD" value={rejected} onChangeText={setRejected} placeholder="0.0" keyboardType="decimal-pad" /></View>
     <PrimaryButton title={busy ? 'Saving…' : 'Save milk record'} onPress={save} disabled={busy} />
     <View style={s.syncCard}><View style={{ flex: 1 }}><Text style={s.secureTitle}>{pending} pending offline record(s)</Text><Text style={s.listSub}>Records stay on this device until synced.</Text></View><TouchableOpacity onPress={async () => { const r = await syncQueue(); reload(); await loadRecords(); Alert.alert('Sync complete', r.synced + ' synced · ' + r.pending + ' pending'); }} style={s.syncButton}><Text style={s.syncText}>Sync now</Text></TouchableOpacity></View>
 
