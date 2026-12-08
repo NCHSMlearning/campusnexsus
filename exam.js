@@ -1877,6 +1877,20 @@ function isNativeSecureExamKiosk() {
 }
 
 window.startExam = async function() {
+    // Mandatory live deployment check BEFORE fullscreen, attempt preparation,
+    // camera/session startup or any exam data is changed.
+    if (!AppState.isExamActive && !AppState.examStarted) {
+        const versionGate = window.CNVersionGate;
+        if (!versionGate || typeof versionGate.ensureCurrent !== 'function') {
+            showToast('Unable to verify the examination version. Check your internet connection and reload this page before starting. No attempt has been started.', 'error', 10000);
+            return;
+        }
+        const versionIsCurrent = await versionGate.ensureCurrent();
+        if (!versionIsCurrent) {
+            showToast('A newer examination release is available, or the version could not be verified. Update before starting. No attempt has been started.', 'warning', 10000);
+            return;
+        }
+    }
     // Keep strict fullscreen enforcement on Android/desktop browsers and native
     // kiosk enforcement in CN-SEB. iPhone/iPad use a browser-compatible mode:
     // camera, face checks, server session lock, autosave and visibility auditing
