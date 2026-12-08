@@ -52,11 +52,56 @@ function cleanReleaseNotes(raw: string): string {
   return (clean || 'A smoother JOSDOR experience with farm management improvements, reliability fixes and performance updates.').slice(0, 220);
 }
 
+const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL || 'https://irahplkvocaakjxuisto.supabase.co';
+const SUPABASE_ANON_KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_5Cg5FFudf03UnmOXGNGMHQ_uK9S-uQX';
 const supabase = createClient(
-  process.env.EXPO_PUBLIC_SUPABASE_URL || 'https://irahplkvocaakjxuisto.supabase.co',
-  process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_5Cg5FFudf03UnmOXGNGMHQ_uK9S-uQX',
+  SUPABASE_URL,
+  SUPABASE_ANON_KEY,
   { auth: { storage: secureStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false } }
 );
+
+// Expo DocumentPicker / ImagePicker return Android content:// URIs. Fetching those
+// URIs as Blob fails on many Android devices; use the native file upload transport.
+async function uploadLocalFileToStorage(bucket: string, path: string, localUri: string, contentType: string) {
+  const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError) throw sessionError;
+  const accessToken = sessionData.session?.access_token;
+  if (!accessToken) throw new Error('Your session has expired. Sign in again and retry the upload.');
+
+  const encodedPath = path.split('/').map(segment => encodeURIComponent(segment)).join('/');
+  let result: FileSystem.FileSystemUploadResult;
+  try {
+    result = await FileSystem.uploadAsync(
+      SUPABASE_URL.replace(/\\/$/, '') + '/storage/v1/object/' + bucket + '/' + encodedPath,
+      localUri,
+      {
+        httpMethod: 'POST',
+        uploadType: FileSystem.FileSystemUploadType.BINARY_CONTENT,
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: 'Bearer ' + accessToken,
+          'Content-Type': contentType,
+          'x-upsert': 'false'
+        }
+      }
+    );
+  } catch (error: any) {
+    const message = String(error?.message || error || '');
+    throw new Error(/network request failed/i.test(message)
+      ? 'The phone could not send the selected file. Check your internet connection and retry.'
+      : message || 'The selected file could not be read from this device.');
+  }
+
+  if (result.status < 200 || result.status >= 300) {
+    let message = 'Storage upload failed (HTTP ' + result.status + ').';
+    try {
+      const body = JSON.parse(result.body || '{}');
+      message = body.message || body.error || body.msg || message;
+    } catch {}
+    throw new Error(message);
+  }
+  return result;
+}
 
 type Animal = { id: string; tag_number: string; name: string | null; breed: string | null; species?: string | null; sex: 'female' | 'male' | 'unknown' | null; status: string; dam_id?: string | null; sire_id?: string | null; date_of_birth?: string | null; acquisition_date?: string | null; acquisition_type?: string | null; purchase_price?: number | null; notes?: string | null };
 type Task = { id: string; title: string; description: string | null; status: string; due_at: string | null };
@@ -1188,7 +1233,7 @@ function DocumentsWorkspace({farmId,animals,onBack}:any){
  useEffect(()=>{load();},[load]);
  useEffect(()=>{setVideoEntityId('');if(videoEntityType==='farm'||videoEntityType==='animal'){setLinkedRows([]);return;}const tableMap:any={health:'josdor_health_records',breeding:'josdor_breeding_events',milk:'josdor_milk_records',task:'josdor_tasks'};const table=tableMap[videoEntityType];if(!table)return;let active=true;(async()=>{const {data,error}=await supabase.from(table).select('*').eq('farm_id',farmId).order('created_at',{ascending:false}).limit(200);if(!active)return;if(error){Alert.alert('Could not load linked records',error.message);setLinkedRows([]);}else setLinkedRows(data||[]);})();return()=>{active=false;};},[farmId,videoEntityType]);
  async function chooseFile(){const result=await DocumentPicker.getDocumentAsync({type:['application/pdf','image/jpeg','image/png','image/webp'],copyToCacheDirectory:true,multiple:false});if(!result.canceled&&result.assets?.[0])setFile(result.assets[0]);}
- async function upload(){if(!file)return Alert.alert('Choose a file','Select a PDF or image first.');if(!['application/pdf','image/jpeg','image/png','image/webp'].includes(file.mimeType||''))return Alert.alert('Unsupported file','Choose a PDF, JPEG, PNG or WebP file.');if((file.size||0)>10*1024*1024)return Alert.alert('File too large','The maximum file size is 10 MB.');setBusy(true);try{const response=await fetch(file.uri);const blob=await response.blob();const safeName=String(file.name||'farm-file').replace(/[^a-zA-Z0-9._-]/g,'_');const path=farmId+'/'+Date.now()+'-'+safeName;const {error:uploadError}=await supabase.storage.from('josdor-documents').upload(path,blob,{contentType:file.mimeType,upsert:false});if(uploadError)throw uploadError;const {data:auth}=await supabase.auth.getUser();const {error:rowError}=await supabase.from('josdor_documents').insert({farm_id:farmId,animal_id:animalId||null,related_entity_type:animalId?'animal':'farm',related_entity_id:animalId||null,document_type:file.mimeType==='application/pdf'?'document':'photo',file_name:file.name,storage_path:path,mime_type:file.mimeType,file_size_bytes:file.size||null,uploaded_by:auth.user?.id||null});if(rowError){await supabase.storage.from('josdor-documents').remove([path]);throw rowError;}setFile(null);setAnimalId('');await load();Alert.alert('Upload successful','Your file is stored in private farm storage.');}catch(e:any){Alert.alert('Upload failed',e.message||'Could not upload this file.');}finally{setBusy(false);}}
+ async function upload(){if(!file)return Alert.alert('Choose a file','Select a PDF or image first.');if(!['application/pdf','image/jpeg','image/png','image/webp'].includes(file.mimeType||''))return Alert.alert('Unsupported file','Choose a PDF, JPEG, PNG or WebP file.');if((file.size||0)>10*1024*1024)return Alert.alert('File too large','The maximum file size is 10 MB.');setBusy(true);try{const safeName=String(file.name||'farm-file').replace(/[^a-zA-Z0-9._-]/g,'_');const path=farmId+'/'+Date.now()+'-'+safeName;await uploadLocalFileToStorage('josdor-documents',path,file.uri,file.mimeType);const {data:auth}=await supabase.auth.getUser();const {error:rowError}=await supabase.from('josdor_documents').insert({farm_id:farmId,animal_id:animalId||null,related_entity_type:animalId?'animal':'farm',related_entity_id:animalId||null,document_type:file.mimeType==='application/pdf'?'document':'photo',file_name:file.name,storage_path:path,mime_type:file.mimeType,file_size_bytes:file.size||null,uploaded_by:auth.user?.id||null});if(rowError){await supabase.storage.from('josdor-documents').remove([path]);throw rowError;}setFile(null);setAnimalId('');await load();Alert.alert('Upload successful','Your file is stored in private farm storage.');}catch(e:any){Alert.alert('Upload failed',e.message||'Could not upload this file.');}finally{setBusy(false);}}
  async function chooseVideo(source:'camera'|'library'){
   try{
    const permission=source==='camera'?await ImagePicker.requestCameraPermissionsAsync():await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -1205,14 +1250,12 @@ function DocumentsWorkspace({farmId,animals,onBack}:any){
   if(videoFile.fileSize&&videoFile.fileSize>100*1024*1024)return Alert.alert('Video too large','Maximum video size is 100 MB.');
   setVideoBusy(true);let storagePath:string|undefined;
   try{
-   const response=await fetch(videoFile.uri);if(!response.ok)throw new Error('Could not read the selected video from this device.');
-   const blob=await response.blob();if(blob.size>100*1024*1024)throw new Error('Video exceeds the 100 MB upload limit.');
+   const videoSize=Number(videoFile.fileSize||0);if(videoSize>100*1024*1024)throw new Error('Video exceeds the 100 MB upload limit.');
    const safeName=String(videoFile.fileName||('farm-video-'+Date.now()+'.mp4')).replace(/[^a-zA-Z0-9._-]/g,'_');
    storagePath=farmId+'/'+Date.now()+'-'+safeName;
-   const {error:uploadError}=await supabase.storage.from('josdor-videos').upload(storagePath,blob,{contentType:mime,upsert:false});
-   if(uploadError)throw uploadError;
+   await uploadLocalFileToStorage('josdor-videos',storagePath,videoFile.uri,mime);
    const {data:auth}=await supabase.auth.getUser();
-   const {error:rowError}=await supabase.from('josdor_media').insert({farm_id:farmId,animal_id:videoEntityType==='animal'?(videoEntityId||null):null,related_entity_type:videoEntityType,related_entity_id:videoEntityId||null,media_type:'video',file_name:safeName,storage_path:storagePath,mime_type:mime,file_size_bytes:blob.size,duration_seconds:videoFile.duration?videoFile.duration/1000:null,caption:caption.trim()||null,uploaded_by:auth.user?.id||null});
+   const {error:rowError}=await supabase.from('josdor_media').insert({farm_id:farmId,animal_id:videoEntityType==='animal'?(videoEntityId||null):null,related_entity_type:videoEntityType,related_entity_id:videoEntityId||null,media_type:'video',file_name:safeName,storage_path:storagePath,mime_type:mime,file_size_bytes:videoSize||null,duration_seconds:videoFile.duration?videoFile.duration/1000:null,caption:caption.trim()||null,uploaded_by:auth.user?.id||null});
    if(rowError)throw rowError;
    setVideoFile(null);setCaption('');setVideoEntityType('farm');setVideoEntityId('');setAnimalId('');await load();Alert.alert('Video uploaded','The video is now saved in this farm’s private media records.');
   }catch(e:any){if(storagePath)await supabase.storage.from('josdor-videos').remove([storagePath]);Alert.alert('Video upload failed',e.message||'Check your connection and try again.');}
