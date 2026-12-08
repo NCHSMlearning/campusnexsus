@@ -245,6 +245,28 @@ export default function App() {
     });
     return unsubscribe;
   }, [session, loadFarm]);
+  useEffect(() => {
+    if (!session?.user || !farmId) return;
+    let alive = true;
+    const channel = supabase.channel('josdor-breeding-alerts-' + farmId)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'josdor_breeding_events', filter: 'farm_id=eq.' + farmId }, async (payload: any) => {
+        if (!alive || !payload.new) return;
+        const event = payload.new;
+        const animal = animals.find((a: Animal) => a.id === event.animal_id);
+        const tag = animal?.tag_number || 'Cow';
+        const type = String(event.event_type || '').toLowerCase();
+        const title = type === 'heat' ? '🔥 Heat detected · ' + tag : ['insemination','natural_mating'].includes(type) ? 'Breeding service recorded · ' + tag : type === 'calving' ? '🐄 Calving recorded · ' + tag : 'Breeding record added · ' + tag;
+        const body = type === 'heat' ? 'A new heat event was recorded. Review the cow and confirm the breeding plan.' : type === 'insemination' || type === 'natural_mating' ? 'Breeding service recorded. Pregnancy check and expected calving reminders are being tracked.' : 'A new reproductive event was added to the farm record.';
+        try {
+          if (Platform.OS === 'android') await Notifications.setNotificationChannelAsync('josdor-reproduction', { name: 'Reproduction alerts', importance: Notifications.AndroidImportance.MAX, vibrationPattern: [0, 250, 250, 250], lightColor: '#0F9F83' });
+          const permission = await Notifications.getPermissionsAsync();
+          if (permission.status !== 'granted') await Notifications.requestPermissionsAsync();
+          const refreshed = await Notifications.getPermissionsAsync();
+          if (refreshed.status === 'granted') await Notifications.scheduleNotificationAsync({ content: { title, body, sound: 'default' }, trigger: null });
+        } catch (error) { console.warn('JOSDOR live breeding alert:', error); }
+      }).subscribe();
+    return () => { alive = false; supabase.removeChannel(channel); };
+  }, [session?.user?.id, farmId, animals]);
 
 
   async function downloadAndInstallUpdate() {
@@ -684,20 +706,6 @@ function ModuleWorkspace({ farmId, animals, module, onBack }: any) {
  const [rows,setRows]=useState<any[]>([]); const [farmMilkPrice,setFarmMilkPrice]=useState(0); const [inventoryItems,setInventoryItems]=useState<any[]>([]); const [customerRows,setCustomerRows]=useState<any[]>([]); const [saleRows,setSaleRows]=useState<any[]>([]); const [values,setValues]=useState<Record<string,string>>({}); const [dateField,setDateField]=useState<string|null>(null); const [selectField,setSelectField]=useState<ModuleField|null>(null); const [editingId,setEditingId]=useState<string|null>(null); const [busy,setBusy]=useState(false); const [loading,setLoading]=useState(true); const [filterText,setFilterText]=useState(''); const [dateFrom,setDateFrom]=useState(''); const [dateTo,setDateTo]=useState('');
  const load=useCallback(async()=>{if(!farmId)return;setLoading(true);let allRows:any[]=[];let loadError:any=null;for(let offset=0;offset<10000;offset+=500){let q=supabase.from(module.table).select('*').eq('farm_id',farmId);if(module.orderKey)q=q.order(module.orderKey,{ascending:false});else q=q.order('created_at',{ascending:false});const result=await q.range(offset,offset+499);if(result.error){loadError=result.error;break;}const batch=result.data||[];allRows=allRows.concat(batch);if(batch.length<500)break;}setLoading(false);if(loadError){Alert.alert('Could not load '+module.title,loadError.message);return;}setRows(allRows);if(module.key==='stock_movements'){const {data:items,error:itemError}=await supabase.from('josdor_inventory_items').select('id,name,unit,quantity_on_hand').eq('farm_id',farmId).order('name');if(itemError)Alert.alert('Inventory unavailable',itemError.message);setInventoryItems(items||[]);}if(module.key==='sales'){const [{data:customers},{data:settings}]=await Promise.all([supabase.from('josdor_customers').select('id,name,phone,customer_price_per_unit').eq('farm_id',farmId).order('name'),supabase.from('josdor_farm_settings').select('milk_selling_price_per_litre').eq('farm_id',farmId).maybeSingle()]);setCustomerRows(customers||[]);setFarmMilkPrice(Number(settings?.milk_selling_price_per_litre||0));}if(module.key==='payments'){const {data:sales}=await supabase.from('josdor_sales').select('id,sale_number,total_amount,amount_paid,status').eq('farm_id',farmId).in('status',['unpaid','part_paid']).order('sale_date',{ascending:false});setSaleRows(sales||[]);}},[farmId,module]);
  useEffect(()=>{load();setValues({});},[load]);
- useEffect(()=>{
-  if(module.key!=='breeding'||!farmId)return;
-  const channel=supabase.channel('josdor-breeding-live-'+farmId)
-   .on('postgres_changes',{event:'*',schema:'public',table:'josdor_breeding_events',filter:'farm_id=eq.'+farmId},async(payload:any)=>{
-    await load();
-    if(payload.eventType==='INSERT'&&payload.new){
-     const event=payload.new;
-     const title=event.event_type==='heat'?'Heat detected':event.event_type==='insemination'||event.event_type==='natural_mating'?'Breeding service recorded':'Breeding record updated';
-     const body='Animal '+(animals.find((a:Animal)=>a.id===event.animal_id)?.tag_number||'')+' · '+String(event.event_type||'').replaceAll('_',' ');
-     try{await Notifications.scheduleNotificationAsync({content:{title,body,sound:'default'},trigger:null});}catch(e){console.warn('Breeding notification:',e);}
-    }
-   }).subscribe();
-  return()=>{supabase.removeChannel(channel);};
- },[module.key,farmId,load,animals]);
  const setField=(key:string,value:string)=>setValues(old=>({...old,[key]:value}));
  const reproductiveForecasts=useMemo(()=>{
   if(module.key!=='breeding')return [];
@@ -730,6 +738,9 @@ function ModuleWorkspace({ farmId, animals, module, onBack }: any) {
   const animal=animals.find((a:Animal)=>a.id===payload.animal_id);
   const tag=animal?.tag_number||'Cow';
   try{
+   if(Platform.OS==='android')await Notifications.setNotificationChannelAsync('josdor-reproduction',{name:'Reproduction alerts',importance:Notifications.AndroidImportance.MAX,vibrationPattern:[0,250,250,250],lightColor:'#0F9F83'});
+   let permission=await Notifications.getPermissionsAsync();if(permission.status!=='granted')permission=await Notifications.requestPermissionsAsync();
+   if(permission.status!=='granted')throw new Error('Notification permission was not granted.');
    if(payload.event_type==='heat'){
     const nextHeat=farmAddDays(eventDate,21);
     const reminderDate=farmDateAtNoon(farmAddDays(eventDate,18));reminderDate.setHours(8,0,0,0);
