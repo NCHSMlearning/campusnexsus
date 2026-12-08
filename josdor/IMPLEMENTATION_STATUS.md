@@ -23,7 +23,19 @@ JOSDOR is being built as an isolated Expo / React Native / TypeScript applicatio
 
 The shared database already contains dedicated JOSDOR tables for farms, farm members, branches, animals, milk, tasks, health, breeding events, feed records, expenses, customers, sales, payments, inventory items/movements, employees, assets, budgets, documents, notifications and audit logs. The tables inspected in the current project have RLS enabled and policies present. Existing schemas were reused instead of adding duplicate tables.
 
-## Latest farm intelligence expansion (version 1.2.8)\n\n- Added database-driven, farm-member-specific alerts for heat detection, heat-cycle windows, pregnancy checks, calving preparation, veterinary follow-ups, milk-withdrawal review, low stock and abnormal milk-yield drops.\n- Fixed notification de-duplication to deliver a separate alert row to each active farm member.\n- Added a calf growth and body-condition workspace with weight history.\n- Added feed ration plans with target group, ingredient summary, daily quantity and estimated per-animal cost.\n- Added real-time refresh for milk history and module records, a notification inbox read action, and dashboard reproduction/feed-cost KPIs.\n- Added seven-day milk production trend and operating cost-per-litre reporting.\n- Added same-farm parentage and weight-record integrity checks, parent selectors and animal lifecycle status editing.\n- Added vaccination/next-dose, asset maintenance and task due-date reminders.\n- Added task due-date capture, customer receivables ageing and credit-limit monitoring.\n\n## Remaining before a production-ready release
+## Latest farm intelligence expansion (version 1.2.8)
+
+- Added database-driven, farm-member-specific alerts for heat detection, heat-cycle windows, pregnancy checks, calving preparation, veterinary follow-ups, milk-withdrawal review, low stock and abnormal milk-yield drops.
+- Fixed notification de-duplication to deliver a separate alert row to each active farm member.
+- Added a calf growth and body-condition workspace with weight history.
+- Added feed ration plans with target group, ingredient summary, daily quantity and estimated per-animal cost.
+- Added real-time refresh for milk history and module records, a notification inbox read action, and dashboard reproduction/feed-cost KPIs.
+- Added seven-day milk production trend and operating cost-per-litre reporting.
+- Added same-farm parentage and weight-record integrity checks, parent selectors and animal lifecycle status editing.
+- Added vaccination/next-dose, asset maintenance and task due-date reminders.
+- Added task due-date capture, customer receivables ageing and credit-limit monitoring.
+
+## Remaining before a production-ready release
 
 1. Complete animal profile lifecycle, movement, transfer, sale and mortality workflows; parentage validation is now enforced.
 2. Add branch selection and branch-scoped reporting across every module.
