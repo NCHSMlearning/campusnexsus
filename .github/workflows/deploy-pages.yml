@@ -406,6 +406,22 @@ jobs:
 
           tag = f'<script src="/js/global-version-check.js?v={build}" data-build="{build}" defer></script>'
           changed = 0
+          # Stamp the live exam runtime URL on every deployment so browser HTTP
+          # caches cannot retain an older exam.js after the HTML itself updates.
+          exam_page = root / "exam.html"
+          if exam_page.exists():
+              exam_html = exam_page.read_text(encoding="utf-8")
+              exam_html, count = re.subn(
+                  r'(<script\\b[^>]*src=["\']/exam\\.js)(?:\\?v=[^"\']*)?(["\'])',
+                  lambda match: match.group(1) + "?v=" + build + match.group(2),
+                  exam_html,
+                  count=1,
+                  flags=re.I,
+              )
+              if count != 1:
+                  raise SystemExit("Could not find the canonical /exam.js script tag to stamp.")
+              exam_page.write_text(exam_html, encoding="utf-8")
+
           for page in root.rglob("*.html"):
               if ".git" in page.parts or "node_modules" in page.parts:
                   continue
