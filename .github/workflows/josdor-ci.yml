@@ -1,0 +1,104 @@
+name: JOSDOR mobile validation and Android release
+permissions:
+  contents: write
+on:
+  push:
+    branches: [feature/josdor-native-app]
+    paths:
+      - 'josdor/**'
+      - '.github/workflows/josdor-ci.yml'
+  pull_request:
+    paths:
+      - 'josdor/**'
+      - '.github/workflows/josdor-ci.yml'
+
+# Keep the newest validation for each ref; discard stale queued/running builds.
+concurrency:
+  group: josdor-android-release-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: josdor
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Generate branded Android icon from JOSDOR logo
+        run: |
+          python -m pip install --quiet cairosvg
+          python -c "import cairosvg; cairosvg.svg2png(url='assets/josdor-logo.svg', write_to='assets/icon.png', output_width=1024, output_height=1024)"
+      - run: npm install
+      - run: npm run typecheck
+      - run: npx expo export --platform android --output-dir ../josdor-export-android
+      - run: npx expo export --platform ios --output-dir ../josdor-export-ios
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: npx expo prebuild --platform android --non-interactive
+      - name: Restrict Android release to ARM64
+        shell: bash
+        run: |
+          set -euo pipefail
+          PROPS="android/gradle.properties"
+          touch "$PROPS"
+          if grep -q '^reactNativeArchitectures=' "$PROPS"; then
+            sed -i 's/^reactNativeArchitectures=.*/reactNativeArchitectures=arm64-v8a/' "$PROPS"
+          else
+            echo 'reactNativeArchitectures=arm64-v8a' >> "$PROPS"
+          fi
+          echo "Release ABI: $(grep '^reactNativeArchitectures=' "$PROPS")"
+      - name: Enable optimized Android release shrinking
+        shell: bash
+        run: |
+          set -euo pipefail
+          PROPS="android/gradle.properties"
+          touch "$PROPS"
+          if grep -q '^android.enableMinifyInReleaseBuilds=' "$PROPS"; then
+            sed -i 's/^android.enableMinifyInReleaseBuilds=.*/android.enableMinifyInReleaseBuilds=true/' "$PROPS"
+          else
+            echo 'android.enableMinifyInReleaseBuilds=true' >> "$PROPS"
+          fi
+          if grep -q '^android.enableShrinkResourcesInReleaseBuilds=' "$PROPS"; then
+            sed -i 's/^android.enableShrinkResourcesInReleaseBuilds=.*/android.enableShrinkResourcesInReleaseBuilds=true/' "$PROPS"
+          else
+            echo 'android.enableShrinkResourcesInReleaseBuilds=true' >> "$PROPS"
+          fi
+          if grep -q '^android.enablePngCrunchInReleaseBuilds=' "$PROPS"; then
+            sed -i 's/^android.enablePngCrunchInReleaseBuilds=.*/android.enablePngCrunchInReleaseBuilds=true/' "$PROPS"
+          else
+            echo 'android.enablePngCrunchInReleaseBuilds=true' >> "$PROPS"
+          fi
+          echo "Release optimization flags:"
+          grep '^android.enable.*ReleaseBuilds=' "$PROPS"
+      - name: Build optimized release APK
+        run: cd android && ./gradlew --no-daemon clean assembleRelease
+      - name: Report APK size
+        run: |
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          du -h "$APK"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: josdor-android-release-apk
+          path: josdor/android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
+      - name: Read JOSDOR version
+        id: app_version
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Publish JOSDOR APK release
+        if: github.event_name == 'push'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: josdor-farm-v${{ steps.app_version.outputs.version }}
+          name: JOSDOR Farm v${{ steps.app_version.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          files: josdor/android/app/build/outputs/apk/release/app-release.apk
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

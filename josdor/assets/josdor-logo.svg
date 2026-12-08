@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-labelledby="title desc">
+<title id="title">JOSDOR Dairy Farm</title><desc id="desc">JOSDOR dairy farm logo with a Holstein cow, milk drop, green pasture and navy background.</desc>
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#06172d"/><stop offset=".55" stop-color="#0b3150"/><stop offset="1" stop-color="#03101f"/></linearGradient>
+ <linearGradient id="green" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a8f23a"/><stop offset=".5" stop-color="#22c55e"/><stop offset="1" stop-color="#087f5b"/></linearGradient>
+ <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#7dd3fc"/><stop offset="1" stop-color="#0284c7"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="10" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <filter id="shadow"><feGaussianBlur stdDeviation="12"/></filter>
+</defs>
+<rect width="1024" height="1024" rx="150" fill="url(#bg)"/>
+<rect x="18" y="18" width="988" height="988" rx="138" fill="none" stroke="url(#green)" stroke-width="12" opacity=".9"/>
+<path d="M75 545 C120 340 275 215 450 190 C650 160 820 245 932 405" fill="none" stroke="url(#green)" stroke-width="28" stroke-linecap="round" filter="url(#glow)"/>
+<path d="M83 574 C210 695 375 735 540 690 C690 650 820 560 933 430" fill="none" stroke="#1ba66b" stroke-width="18" stroke-linecap="round" opacity=".8"/>
+<!-- pasture and barn -->
+<path d="M88 555 Q260 470 430 540 T935 520 L935 666 L88 666Z" fill="#0c5a43" opacity=".75"/>
+<path d="M710 443 L810 365 L908 443Z" fill="#b76a35" stroke="#e7c18b" stroke-width="8"/>
+<rect x="730" y="443" width="160" height="112" rx="5" fill="#9a542d" stroke="#e7c18b" stroke-width="7"/>
+<path d="M780 555V480h62v75" fill="#4c2c22" stroke="#e7c18b" stroke-width="6"/>
+<rect x="907" y="375" width="36" height="180" rx="12" fill="#9eb8c4"/><ellipse cx="925" cy="375" rx="18" ry="8" fill="#dceaf0"/>
+<!-- cow body -->
+<ellipse cx="390" cy="470" rx="245" ry="155" fill="#f8fafc" stroke="#dbe6ed" stroke-width="9"/>
+<path d="M222 397 Q270 306 355 339 Q403 355 392 431 Q365 484 290 485 Q230 475 222 397Z" fill="#101820"/>
+<path d="M405 345 Q493 305 552 376 Q579 431 522 473 Q463 493 414 445Z" fill="#101820"/>
+<path d="M220 480 Q280 458 319 515 Q330 584 270 603 Q208 590 194 539Z" fill="#101820"/>
+<!-- neck and head -->
+<path d="M470 420 Q485 300 570 260 Q660 222 728 294 Q773 344 733 436 Q700 506 609 519 Q526 518 470 420Z" fill="#f8fafc" stroke="#dbe6ed" stroke-width="9"/>
+<path d="M540 296 Q579 237 635 250 Q667 280 650 350 Q625 406 565 412 Q525 371 540 296Z" fill="#111827"/>
+<path d="M665 289 Q716 274 744 327 Q756 374 717 399 Q681 381 665 339Z" fill="#111827"/>
+<path d="M535 302 Q484 250 450 278 Q430 309 489 351 L552 358Z" fill="#f8fafc" stroke="#dbe6ed" stroke-width="8"/>
+<path d="M705 303 Q760 256 787 293 Q794 330 735 354Z" fill="#f8fafc" stroke="#dbe6ed" stroke-width="8"/>
+<ellipse cx="650" cy="438" rx="91" ry="58" fill="#f4a7a1" stroke="#e78f8b" stroke-width="8"/>
+<ellipse cx="620" cy="437" rx="11" ry="17" fill="#7f3c42"/><ellipse cx="680" cy="437" rx="11" ry="17" fill="#7f3c42"/>
+<ellipse cx="620" cy="352" rx="13" ry="17" fill="#111827"/><ellipse cx="620" cy="352" rx="5" ry="8" fill="#fff"/>
+<path d="M572 320 Q615 296 649 323" fill="none" stroke="#111827" stroke-width="13" stroke-linecap="round"/>
+<!-- legs -->
+<path d="M245 568 L230 676 L278 676 L306 572 M420 584 L412 676 L462 676 L476 578 M565 535 L573 675 L620 675 L618 515" fill="#f8fafc" stroke="#dbe6ed" stroke-width="12" stroke-linejoin="round"/>
+<!-- milk splash and can -->
+<path d="M555 610 Q610 555 653 615 Q678 560 714 609 Q744 568 776 613 Q806 590 830 624 Q800 663 735 660 L600 660Z" fill="#f8fafc" opacity=".96"/>
+<path d="M770 527 L815 527 L828 562 L850 640 Q855 659 833 663 L760 663 Q740 659 747 637 L765 562Z" fill="url(#blue)" stroke="#dff6ff" stroke-width="9"/>
+<ellipse cx="793" cy="527" rx="24" ry="8" fill="#e8f8ff" stroke="#dff6ff" stroke-width="7"/>
+<path d="M827 557 Q879 545 877 592 Q873 620 844 611" fill="none" stroke="#dff6ff" stroke-width="13"/>
+<!-- wordmark -->
+<text x="512" y="790" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="142" font-weight="900" letter-spacing="5" fill="#fff">JOSDOR</text>
+<path d="M190 817 Q512 866 834 817" fill="none" stroke="url(#green)" stroke-width="13" stroke-linecap="round"/>
+<text x="512" y="884" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="35" font-weight="700" letter-spacing="3" fill="#d8e9f3">DAIRY FARM MANAGEMENT</text>
+<text x="512" y="930" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="23" letter-spacing="5" fill="#77dba4">GROW • MANAGE • THRIVE</text>
+</svg>
