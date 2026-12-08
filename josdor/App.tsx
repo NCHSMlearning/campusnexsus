@@ -435,7 +435,7 @@ async function downloadAndInstallUpdate() {
 
       // Returning from the installer without a version change means the user cancelled
       // or Android blocked installation (commonly "Allow from this source").
-      const installedVersion = await Application.getApplicationVersionAsync();
+      const installedVersion = Application.nativeApplicationVersion || '0.0.0';
       if (installedVersion === appUpdate.version) {
         setAppUpdate(null);
         Alert.alert('JOSDOR updated', 'Version ' + installedVersion + ' is installed successfully.');
