@@ -73,7 +73,7 @@ begin
   union select (v_new->>'assigned_to')::uuid where nullif(v_new->>'assigned_to','') is not null
  ) r
  where r.user_id is not null
- on conflict(farm_id,dedupe_key) where dedupe_key is not null do nothing;
+ on conflict(farm_id,recipient_user_id,dedupe_key) where dedupe_key is not null and recipient_user_id is not null do nothing;
  return new;
 end; $$;
 
