@@ -291,14 +291,17 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
+    let checking = false;
     const checkForUpdate = async () => {
+      if (checking) return;
+      checking = true;
       try {
         const response = await fetch('https://api.github.com/repos/NCHSMlearning/campusnexsus/releases?per_page=30', {
-          headers: { Accept: 'application/vnd.github+json' }
+          headers: { Accept: 'application/vnd.github+json', 'Cache-Control': 'no-cache' }
         });
         if (!response.ok) return;
         const releases = await response.json();
-        const release = Array.isArray(releases) ? releases.find((item: any) => /^josdor-farm-v\d+\.\d+\.\d+$/i.test(String(item.tag_name || '')) && !item.draft && !item.prerelease) : null;
+        const release = Array.isArray(releases) ? releases.find((item: any) => /^josdor-farm-v\\d+\\.\\d+\\.\\d+$/i.test(String(item.tag_name || '')) && !item.draft && !item.prerelease) : null;
         if (!release) return;
         const latest = String(release.tag_name || '').replace(/^josdor-farm-v/i, '');
         const current = Application.nativeApplicationVersion || '0.0.0';
@@ -308,14 +311,18 @@ export default function App() {
         const apk = Array.isArray(release.assets) ? release.assets.find((asset: any) => String(asset.name || '').toLowerCase().endsWith('.apk')) : null;
         if (active && newer && apk?.browser_download_url) {
           setAppUpdate({ version: latest, url: apk.browser_download_url, notes: cleanReleaseNotes(String(release.body || '')), size: Number(apk.size || 0) });
-        } else if (active) { setAppUpdate(null); setUpdateDismissed(false); setUpdateCenterOpen(false); }
+          setUpdateDismissed(false);
+        } else if (active && !newer) { setAppUpdate(null); setUpdateDismissed(false); setUpdateCenterOpen(false); }
       } catch (error) {
         console.warn('JOSDOR update check:', error);
+      } finally {
+        checking = false;
       }
     };
     checkForUpdate();
+    const interval = setInterval(checkForUpdate, 10 * 60 * 1000);
     const subscription = AppState.addEventListener('change', state => { if (state === 'active') checkForUpdate(); });
-    return () => { active = false; subscription.remove(); };
+    return () => { active = false; clearInterval(interval); subscription.remove(); };
   }, []);
 
 
