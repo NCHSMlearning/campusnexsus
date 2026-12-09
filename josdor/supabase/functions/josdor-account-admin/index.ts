@@ -30,9 +30,25 @@ Deno.serve(async (req) => {
         .eq("user_id", callerData.user.id)
         .maybeSingle();
       if (profileError) return json({ error: "Could not read your JOSDOR account profile: " + profileError.message }, 500);
-      if (!profile) return json({ error: "Your JOSDOR account profile has not been provisioned. Please contact the farm administrator." }, 409);
-      if (profile.is_active === false) return json({ error: "Your JOSDOR account is inactive. Contact the platform administrator." }, 403);
+      let resolvedProfile: any = profile;
+      if (!resolvedProfile) {
+        const [ownedCheck, memberCheck, vendorCheck] = await Promise.all([
+          admin.from("josdor_farms").select("id").eq("owner_user_id", callerData.user.id).limit(1),
+          admin.from("josdor_farm_members").select("farm_id").eq("user_id", callerData.user.id).eq("is_active", true).limit(1),
+          admin.from("josdor_vendors").select("id").eq("user_id", callerData.user.id).eq("status", "active").limit(1)
+        ]);
+        const inferredType = vendorCheck.data?.length ? "vendor" : ownedCheck.data?.length ? "employer" : memberCheck.data?.length ? "user" : null;
+        if (!inferredType) return json({ error: "Your JOSDOR account profile has not been provisioned. Ask the farm owner to add you as a user." }, 409);
+        const { data: repaired, error: repairError } = await admin.from("josdor_user_profiles").upsert({
+          user_id: callerData.user.id, account_type: inferredType,
+          full_name: String(callerData.user.user_metadata?.full_name || callerData.user.email || "JOSDOR User"), is_active: true
+        }, { onConflict: "user_id" }).select("account_type,full_name,is_active").single();
+        if (repairError) return json({ error: "Could not repair your JOSDOR account profile: " + repairError.message }, 500);
+        resolvedProfile = repaired;
+      }
+      if (resolvedProfile.is_active === false) return json({ error: "Your JOSDOR account is inactive. Contact the platform administrator." }, 403);
       let farms: any[] = [];
+      let canManageFarm = isSuper || isEmployee;
       if (isSuper || isEmployee) {
         const { data, error } = await admin.from("josdor_farms").select("id,name").order("name");
         if (error) return json({ error: "Could not load farm workspaces: " + error.message }, 500);
@@ -45,13 +61,14 @@ Deno.serve(async (req) => {
         if (owned.error) return json({ error: "Could not load your farm ownership: " + owned.error.message }, 500);
         if (memberships.error) return json({ error: "Could not load your farm permissions: " + memberships.error.message }, 500);
         const ids = [...new Set([...(owned.data || []).map((row: any) => row.id), ...(memberships.data || []).map((row: any) => row.farm_id)])];
+        canManageFarm = !!(owned.data?.length || (memberships.data || []).some((row: any) => ["owner","admin","manager"].includes(row.role)));
         if (ids.length) {
           const { data, error } = await admin.from("josdor_farms").select("id,name").in("id", ids).order("name");
           if (error) return json({ error: "Could not load your farm workspaces: " + error.message }, 500);
           farms = data || [];
         }
       }
-      return json({ profile, farms });
+      return json({ profile: { ...resolvedProfile, can_manage_farm: canManageFarm }, farms });
     }
     if (action === "get_vendor_dashboard") {
       if (callerProfile?.account_type !== "vendor" || callerProfile?.is_active === false) return json({ error: "Vendor account access required." }, 403);
