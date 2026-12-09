@@ -4,6 +4,11 @@
   "trailingSlash": false,
   "redirects": [
     {
+      "source": "/forgot-password.html",
+      "destination": "/forgot-password",
+      "permanent": true
+    },
+    {
       "source": "/exam",
       "destination": "/examlogin",
       "permanent": false,
@@ -128,6 +133,10 @@
     }
   ],
   "rewrites": [
+    {
+      "source": "/forgot-password",
+      "destination": "/forgot-password.html"
+    },
     {
       "source": "/josdor",
       "destination": "/josdor-download.html"
