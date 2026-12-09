@@ -440,6 +440,7 @@
     const cancelControl=controls?.querySelector('#iaUsersEditCancel');
     const passwordReset=editForm.querySelector('.ia-users-password-reset');
     const feedbackNode=$('iaUsersEditFeedback');
+    const feedback=feedbackNode||document.createElement('p');
     const formHero=editForm.querySelector('.ia-users-edit-hero');
     if(formHero){
       const photoCard=document.createElement('div');photoCard.className='ia-users-photo-editor';
@@ -601,7 +602,7 @@
       }catch(err){feedback.textContent=err.message||'Unable to update login email.';feedback.className='error';}
       finally{button.disabled=false;button.textContent='Update login email';}
     });
-    $('iaUsersSendReset').addEventListener('click',async()=>{const b=$('iaUsersSendReset');b.disabled=true;b.textContent='Sending…';try{const client=state.api?.db||window.CampusInstitutionAdmin?.db;if(!u.email)throw new Error('This account has no email address.');const {error}=await client.auth.resetPasswordForEmail(u.email);if(error)throw error;b.textContent='Reset link sent';}catch(err){b.disabled=false;b.textContent='Send password reset link';feedback.textContent=err.message||'Unable to send password reset link.';feedback.className='error';}});
+    $('iaUsersSendReset').addEventListener('click',async()=>{const b=$('iaUsersSendReset');b.disabled=true;b.textContent='Sending…';try{const client=state.api?.db||window.CampusInstitutionAdmin?.db;if(!u.email)throw new Error('This account has no email address.');const {error}=await client.auth.resetPasswordForEmail(u.email,{redirectTo:'https://campusnexus.co.ke/admin-reset-password.html'});if(error)throw error;b.textContent='Reset link sent';}catch(err){b.disabled=false;b.textContent='Send password reset link';feedback.textContent=err.message||'Unable to send password reset link.';feedback.className='error';}});
     $('iaEdit_status').addEventListener('change',e=>{
       if(e.target.value==='blocked'||e.target.value==='inactive')$('iaEdit_login_enabled').value='false';
       else if(e.target.value==='approved')$('iaEdit_login_enabled').value='true';
@@ -725,9 +726,19 @@
     if(!client||!id){host.textContent='Academic history is unavailable for this account.';return;}
     const [regs,grades,attendance]=await Promise.all([
       client.from('student_unit_registrations').select('unit_code,unit_name,status,reg_type,submitted_date').eq('student_id',id).order('submitted_date',{ascending:false}).limit(20),
-      client.from('exam_grades').select('total_score,graded_at,subject_name,exams:exam_id(unit_code,course_name,block_term,exam_name)').eq('student_id',id).order('graded_at',{ascending:false}).limit(20),
+      client.from('exam_grades').select('exam_id,total_score,graded_at,subject_name').eq('student_id',id).order('graded_at',{ascending:false}).limit(20),
       client.from('geo_attendance_logs').select('check_in_time,session_type,target_name,is_verified').eq('student_id',id).order('check_in_time',{ascending:false}).limit(10)
     ]);
+    const gradeExamIds=[...new Set((grades.data||[]).map(row=>row.exam_id).filter(Boolean))];
+    let gradeExamMap=new Map();
+    if(gradeExamIds.length){
+      const institutionId=state.api?.institutionId||window.CampusInstitutionAdmin?.institutionId;
+      const examQuery=client.from('exams').select('id,unit_code,course_name,block_term,exam_name').eq('institution_id',institutionId).in('id',gradeExamIds);
+      const {data:examRows,error:examError}=await examQuery;
+      if(examError)console.warn('[Institution users] Exam details unavailable for academic history:',examError.message);
+      else gradeExamMap=new Map((examRows||[]).map(exam=>[String(exam.id),exam]));
+    }
+    const gradesWithExams={...grades,data:(grades.data||[]).map(row=>({...row,exams:gradeExamMap.get(String(row.exam_id))||{}}))};
     host.replaceChildren();
     const addGroup=(title,rows,renderRow)=>{
       const section=document.createElement('div');section.className='ia-users-history-group';
@@ -738,7 +749,7 @@
       host.append(section);
     };
     addGroup('Registered units',regs,r=>[r.unit_code,r.unit_name,r.reg_type,r.status,r.submitted_date?new Date(r.submitted_date).toLocaleDateString():null].filter(Boolean).join(' · '));
-    addGroup('Exam grades',grades,r=>{const ex=r.exams||{};return [ex.unit_code||ex.course_name||r.subject_name,ex.exam_name,r.total_score==null?null:String(r.total_score)+'%',r.graded_at?new Date(r.graded_at).toLocaleDateString():null].filter(Boolean).join(' · ');});
+    addGroup('Exam grades',gradesWithExams,r=>{const ex=r.exams||{};return [ex.unit_code||ex.course_name||r.subject_name,ex.exam_name,r.total_score==null?null:String(r.total_score)+'%',r.graded_at?new Date(r.graded_at).toLocaleDateString():null].filter(Boolean).join(' · ');});
     addGroup('Attendance',attendance,r=>[r.target_name,r.session_type,r.is_verified?'Verified':'Unverified',r.check_in_time?new Date(r.check_in_time).toLocaleString():null].filter(Boolean).join(' · '));
   }
   async function saveUserEdit(event,user){
