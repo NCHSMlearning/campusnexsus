@@ -20437,7 +20437,8 @@ window.addNewUnitRecord = function() {
 
 console.log('✅ addNewUnitRecord function registered globally');
 
-// =================================================async function initSession() {
+// =====================================================
+async function initSession() {
     if (window.__CN_SUPERADMIN_SESSION_INIT_PROMISE) {
         return window.__CN_SUPERADMIN_SESSION_INIT_PROMISE;
     }
