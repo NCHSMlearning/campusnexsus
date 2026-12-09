@@ -460,7 +460,7 @@
         function showForgotPassword(){
             const email=document.getElementById('email').value.trim();if(!email){showError('Please enter your email address first.');return;}
             if(confirm(`Send password reset email to ${email}?`)){
-                supabaseClient.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+'/admin-reset-password.html'}).then(({error})=>{
+                supabaseClient.auth.resetPasswordForEmail(email,{redirectTo:'https://campusnexus.co.ke/admin-reset-password.html'}).then(({error})=>{
                     if(error)showError(error.message);else{document.getElementById('successText').textContent='Password reset email sent! Check your inbox.';document.getElementById('successMessage').classList.add('show');}
                 });
             }
