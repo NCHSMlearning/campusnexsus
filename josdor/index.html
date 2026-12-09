@@ -72,7 +72,7 @@ Download JOSDOR Farm
       if(!response.ok)throw new Error('Release lookup failed (HTTP '+response.status+')');
       var releases=await response.json();
       var candidates=(Array.isArray(releases)?releases:[]).map(function(r){
-        var match=String(r.tag_name||'').match(/^josdor-farm-v(\\d+)\\.(\\d+)\\.(\\d+)$/i);
+        var match=String(r.tag_name||'').match(/^josdor-farm-v(\d+)\.(\d+)\.(\d+)$/i);
         if(!match||r.draft||r.prerelease)return null;
         var asset=(r.assets||[]).find(function(a){return String(a.name||'').toLowerCase().endsWith('.apk')&&a.state==='uploaded'&&Number(a.size||0)>1000000&&a.browser_download_url;});
         if(!asset)return null;
