@@ -123,8 +123,8 @@ jobs:
                   return match.group(0)
               return f"{attr}={quote}../{value}{quote}"
 
-          html = re.sub(r'\\b(src|href|action|poster)=(["\\'])(.*?)\\2', rebase, html, flags=re.I)
-          target.write_text("<!-- CAMPUSNEXUS_GENERATED_CLEAN_ROUTE -->\\n" + html, encoding="utf-8")
+          html = re.sub(r"\b(src|href|action|poster)=(['\"])(.*?)\2", rebase, html, flags=re.I)
+          target.write_text("<!-- CAMPUSNEXUS_GENERATED_CLEAN_ROUTE -->\n" + html, encoding="utf-8")
           PY
           test -s platform/superadmin/index.html
           grep -q 'id="dashboard"' platform/superadmin/index.html
