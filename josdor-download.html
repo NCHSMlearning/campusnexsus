@@ -68,27 +68,38 @@ Download JOSDOR Farm
   }
   async function loadLatest(){
     try{
-      var response=await fetch('https://api.github.com/repos/NCHSMlearning/campusnexsus/releases?per_page=30',{cache:'no-store',headers:{Accept:'application/vnd.github+json'}});
-      if(!response.ok)throw new Error('Release lookup failed');
+      var response=await fetch('https://api.github.com/repos/NCHSMlearning/campusnexsus/releases?per_page=100',{cache:'no-store',headers:{Accept:'application/vnd.github+json','Cache-Control':'no-cache'}});
+      if(!response.ok)throw new Error('Release lookup failed (HTTP '+response.status+')');
       var releases=await response.json();
-      var release=releases.find(function(r){return !r.draft&&!r.prerelease&&/^josdor-farm-v\\d+\\.\\d+\\.\\d+$/i.test(String(r.tag_name||''));});
-      if(!release)throw new Error('No published JOSDOR release');
-      var asset=(release.assets||[]).find(function(a){return String(a.name||'').toLowerCase().endsWith('.apk')&&a.state==='uploaded';});
-      if(!asset||!asset.browser_download_url)throw new Error('APK not published yet');
-      var version=String(release.tag_name).replace(/^josdor-farm-v/i,'');
+      var candidates=(Array.isArray(releases)?releases:[]).map(function(r){
+        var match=String(r.tag_name||'').match(/^josdor-farm-v(\\d+)\\.(\\d+)\\.(\\d+)$/i);
+        if(!match||r.draft||r.prerelease)return null;
+        var asset=(r.assets||[]).find(function(a){return String(a.name||'').toLowerCase().endsWith('.apk')&&a.state==='uploaded'&&Number(a.size||0)>1000000&&a.browser_download_url;});
+        if(!asset)return null;
+        return {release:r,asset:asset,version:match.slice(1).map(Number),versionText:match.slice(1).join('.')};
+      }).filter(Boolean);
+      candidates.sort(function(a,b){for(var i=0;i<3;i++){if(a.version[i]!==b.version[i])return b.version[i]-a.version[i];}return new Date(b.release.published_at||b.release.created_at)-new Date(a.release.published_at||a.release.created_at);});
+      var latest=candidates[0];
+      if(!latest)throw new Error('No published JOSDOR APK release with an uploaded APK asset was found');
+      var release=latest.release,asset=latest.asset,version=latest.versionText;
       var size=(Number(asset.size||0)/1024/1024).toFixed(1);
       var date=new Date(release.published_at||release.created_at);
       link.href=asset.browser_download_url;
+      link.removeAttribute('target');
+      link.setAttribute('rel','noopener noreferrer');
+      link.setAttribute('download','JOSDOR-Farm-'+version+'.apk');
       link.setAttribute('aria-disabled','false');
       link.setAttribute('aria-label','Download JOSDOR Farm Android application version '+version);
-      meta.textContent='Version '+version+' · Android APK · '+size+' MB';
-      badge.textContent='Official release · '+date.toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'});
+      meta.textContent='Latest version '+version+' · Android APK · '+size+' MB · Tap to download';
+      badge.textContent='Verified official release · '+date.toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'});
     }catch(error){
       console.error('JOSDOR release lookup:',error);
       unavailable();
     }
   }
   loadLatest();
+  window.addEventListener('pageshow',function(){loadLatest();});
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)loadLatest();});
 })();
 </script>
 
