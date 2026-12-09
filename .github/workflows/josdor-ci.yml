@@ -48,8 +48,8 @@ jobs:
           app.expo.android.versionCode = 1000 + Number(process.env.GITHUB_RUN_NUMBER);
           app.version = version;
           app.android.versionCode = app.expo.android.versionCode;
-          fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\\n');
-          fs.writeFileSync('app.json', JSON.stringify(app, null, 2) + '\\n');
+          fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n');
+          fs.writeFileSync('app.json', JSON.stringify(app, null, 2) + '\n');
           console.log('Release version: ' + version + ' (Android versionCode ' + app.expo.android.versionCode + ')');
           NODE
       - name: Link JOSDOR to its Expo project
