@@ -27,12 +27,12 @@ main{width:min(100%,680px)}.brand{display:flex;justify-content:center;align-item
 <p class="intro">Manage your dairy farm from your phone with JOSDOR Farm — animal records, reproduction, milk collection, vendors, sales and everyday farm operations in one place.</p>
 </div>
 <div class="download-wrap">
-<a class="download" href="https://github.com/NCHSMlearning/campusnexsus/releases/latest/download/app-release.apk" aria-label="Download JOSDOR Farm Android application version 1.3.5">
+<a class="download" href="#" aria-label="Download latest JOSDOR Farm Android application" aria-disabled="true">
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
 Download JOSDOR Farm
 </a>
-<p class="filemeta">Version 1.3.5 · Build 15 · Android APK · Approximately 27 MB</p>
-<div class="version">Official release · 8 December 2026</div>
+<p class="filemeta" id="releaseMeta">Checking latest official release…</p>
+<div class="version" id="releaseBadge">Verifying official release</div>
 </div>
 <div class="features" aria-label="App features">
 <div class="feature"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6"/></svg>Herd & animal records</div>
@@ -52,5 +52,45 @@ Download JOSDOR Farm
 </section>
 <div class="footer">For Android phones and tablets. iPhone installation is not currently available.<br>Published by JOSDOR Dairy Farm · Powered by <a href="https://campusnexus.co.ke/">Campus Nexus</a>.</div>
 </main>
+
+<script>
+(function(){
+  'use strict';
+  var link=document.querySelector('.download');
+  var meta=document.getElementById('releaseMeta');
+  var badge=document.getElementById('releaseBadge');
+  if(!link||!meta||!badge)return;
+  function unavailable(){
+    link.removeAttribute('href');
+    link.setAttribute('aria-disabled','true');
+    meta.textContent='Latest official APK is being verified. Please refresh shortly.';
+    badge.textContent='Release verification pending';
+  }
+  async function loadLatest(){
+    try{
+      var response=await fetch('https://api.github.com/repos/NCHSMlearning/campusnexsus/releases?per_page=30',{cache:'no-store',headers:{Accept:'application/vnd.github+json'}});
+      if(!response.ok)throw new Error('Release lookup failed');
+      var releases=await response.json();
+      var release=releases.find(function(r){return !r.draft&&!r.prerelease&&/^josdor-farm-v\\d+\\.\\d+\\.\\d+$/i.test(String(r.tag_name||''));});
+      if(!release)throw new Error('No published JOSDOR release');
+      var asset=(release.assets||[]).find(function(a){return String(a.name||'').toLowerCase().endsWith('.apk')&&a.state==='uploaded';});
+      if(!asset||!asset.browser_download_url)throw new Error('APK not published yet');
+      var version=String(release.tag_name).replace(/^josdor-farm-v/i,'');
+      var size=(Number(asset.size||0)/1024/1024).toFixed(1);
+      var date=new Date(release.published_at||release.created_at);
+      link.href=asset.browser_download_url;
+      link.setAttribute('aria-disabled','false');
+      link.setAttribute('aria-label','Download JOSDOR Farm Android application version '+version);
+      meta.textContent='Version '+version+' · Android APK · '+size+' MB';
+      badge.textContent='Official release · '+date.toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'});
+    }catch(error){
+      console.error('JOSDOR release lookup:',error);
+      unavailable();
+    }
+  }
+  loadLatest();
+})();
+</script>
+
 </body>
 </html>
