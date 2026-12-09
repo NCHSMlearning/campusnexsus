@@ -92,7 +92,15 @@ function setText(id,value){const el=$(id);if(el)el.textContent=String(value??'')
 
 function notify(message){const el=$('toast');el.textContent=message;el.classList.add('show');clearTimeout(notify.timer);notify.timer=setTimeout(()=>el.classList.remove('show'),3200)}
 function isTvet(p){return /TVET|DIPLOMA|CERTIFICATE|ARTISAN/i.test(String(val(p.program_type,p.program,p.program_name,'')))}
-function studentBlock(p){return String(val(p.current_block,p.block_term,p.block,p.term,p.year_of_study,'General'))}
+function studentBlock(p){
+ // Prefer the explicitly maintained academic period fields over the legacy
+ // current_block value, which may contain a numeric block while the portal
+ // schedules examinations by semester (or vice versa).
+ return String(val(
+  p.current_semester,p.semester,p.current_term,p.term,
+  p.current_block,p.block_term,p.block,p.year_of_study,'General'
+ ));
+}
 function matchesBlock(exam,p){
  const eb=String(val(exam.block,exam.block_term,exam.term,'General')),sb=studentBlock(p);
  if(['general','all'].includes(norm(eb))||norm(sb)==='general'||norm(eb)===norm(sb))return true;
