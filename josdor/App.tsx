@@ -276,6 +276,7 @@ export default function App() {
   const [farmName, setFarmName] = useState('Your farm');
   const [profileName, setProfileName] = useState('');
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
+  const [accountType, setAccountType] = useState<string>('');
   const [globalStats, setGlobalStats] = useState<any>(null);
   const [animals, setAnimals] = useState<Animal[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -341,6 +342,7 @@ export default function App() {
     const { data: profile } = await supabase.from('josdor_user_profiles').select('account_type,full_name,is_active').eq('user_id', session.user.id).maybeSingle();
     const superAdmin = profile?.is_active !== false && (profile?.account_type === 'super_admin' || session.user.app_metadata?.josdor_role === 'super_admin' || session.user.app_metadata?.josdor_account_type === 'super_admin');
     setProfileName(profile?.full_name || String(session.user.user_metadata?.full_name || session.user.email || ''));
+    setAccountType(String(profile?.account_type || session.user.user_metadata?.josdor_account_type || ''));
     setIsSuperAdmin(!!superAdmin);
     if (superAdmin) {
       setFarmId(null);
@@ -359,6 +361,10 @@ export default function App() {
       .from('josdor_farm_members').select('farm_id').eq('user_id', session.user.id).eq('is_active', true).limit(1).maybeSingle();
     if (memberError) console.warn('JOSDOR membership:', memberError.message);
     if (!member) {
+      if (profile?.account_type === 'vendor') {
+        setFarmId(null); setFarmName('Vendor Portal'); setAnimals([]); setTasks([]); setMilkToday(0);
+        setPending(await pendingCount()); return;
+      }
       const { data: vendor } = await supabase.from('josdor_vendors').select('farm_id').eq('user_id', session.user.id).eq('status','active').limit(1).maybeSingle();
       if (vendor?.farm_id) {
         setFarmId(vendor.farm_id);
@@ -397,7 +403,7 @@ export default function App() {
       loadFarm();
       syncQueue().then(loadFarm).catch(() => undefined);
     } else {
-      setFarmId(null); setAnimals([]); setTasks([]); setMilkToday(0);
+      setFarmId(null); setAnimals([]); setTasks([]); setMilkToday(0); setAccountType('');
     }
   }, [session, loadFarm]);
 
@@ -536,6 +542,7 @@ function openUpdateCenter() {
     <SafeAreaProvider>
       <StatusBar barStyle="light-content" backgroundColor="#075B43" />
       <SafeAreaView style={s.safe} edges={['top', 'left', 'right', 'bottom']}>
+        {accountType === 'vendor' ? <VendorDashboard profileName={profileName} onSignOut={async () => { const { error } = await supabase.auth.signOut(); if (error) Alert.alert('Sign out failed', error.message); }} /> : <>
         {tab === 'Overview' && <Dashboard farmName={farmName} profileName={profileName} isSuperAdmin={isSuperAdmin} globalStats={globalStats} farmId={farmId} animals={animals} milkToday={milkToday} stats={dashboardStats} tasks={tasks} pending={pending} onSetup={loadFarm} onNavigate={setTab} onRefresh={refresh} refreshing={refreshing} onOpenUpdates={openUpdateCenter} hasAppUpdate={!!appUpdate} />}
         {tab === 'Livestock' && <Livestock farmId={farmId} animals={animals} reload={loadFarm} />}
         {tab === 'Milk' && <MilkScreen farmId={farmId} animals={animals} milkToday={milkToday} pending={pending} reload={loadFarm} />}
@@ -553,9 +560,40 @@ function openUpdateCenter() {
             </TouchableOpacity>;
           })}
         </View>
+        </>}
       </SafeAreaView>
     </SafeAreaProvider>
   );
+}
+
+
+function VendorDashboard({ profileName, onSignOut }: any) {
+  const [data,setData]=useState<any>(null); const [loading,setLoading]=useState(true); const [error,setError]=useState('');
+  const load=useCallback(async()=>{
+    setLoading(true);setError('');
+    try { const {data:result,error:invokeError}=await supabase.functions.invoke('josdor-account-admin',{body:{action:'get_vendor_dashboard'}});
+      if(invokeError)throw invokeError;if(result?.error)throw new Error(result.error);setData(result);
+    } catch(e:any){setError(e?.message||'Could not load your vendor account.');} finally {setLoading(false);}
+  },[]);
+  useEffect(()=>{load();},[load]);
+  const money=(v:any)=>'KES '+Number(v||0).toLocaleString('en-KE',{maximumFractionDigits:2});
+  return <ScrollView contentContainerStyle={s.page} refreshControl={<RefreshControl refreshing={loading} onRefresh={load}/>}>
+    <View style={s.referenceBrandBar}><View style={s.referenceBrand}><SvgUri uri="https://raw.githubusercontent.com/NCHSMlearning/campusnexsus/main/josdor/assets/josdor-logo.svg" width={54} height={54}/><View><Text style={s.referenceBrandName}>JOSDOR</Text><Text style={s.referenceBrandSub}>Vendor Portal</Text></View></View><TouchableOpacity onPress={onSignOut}><Text style={s.link}>Sign out</Text></TouchableOpacity></View>
+    <Text style={s.eyebrow}>VENDOR ACCOUNT</Text><Text style={s.pageTitle}>Welcome, {profileName?.split(' ')[0]||'Vendor'}</Text>
+    {loading&&!data?<ActivityIndicator color={C.green}/>:error?<View style={s.formCard}><Text style={s.muted}>{error}</Text><PrimaryButton title="Retry" onPress={load}/></View>:<>
+      <View style={s.formCard}><Text style={s.fieldLabel}>VENDOR DETAILS</Text><Text style={s.cardTitle}>{data?.vendor?.business_name||data?.vendor?.contact_name||'Registered vendor'}</Text><Text style={s.muted}>Vendor number: {data?.vendor?.vendor_number||'—'} · {data?.farm_name||'Farm'}</Text><Text style={s.muted}>Status: {data?.vendor?.status||'—'}</Text></View>
+      <View style={s.referenceMetricsGrid}>
+        <Metric icon="🥛" value={Number(data?.totals?.litres||0).toLocaleString('en-KE')} label="Litres delivered" tint="#E7F8EB"/>
+        <Metric icon="💰" value={money(data?.totals?.gross||0)} label="Total value" tint="#E7F2FF"/>
+        <Metric icon="✓" value={money(data?.totals?.paid||0)} label="Payments received" tint="#E8F7EF"/>
+        <Metric icon="◷" value={money(data?.totals?.balance||0)} label="Outstanding balance" tint="#FFF3E3"/>
+      </View>
+      <Text style={s.sectionTitle}>Recent milk collections</Text>
+      {(data?.collections||[]).length===0?<View style={s.emptyCard}><Text style={s.mutedCenter}>No milk collections have been recorded yet.</Text></View>:(data.collections||[]).slice(0,30).map((r:any)=><View key={r.id} style={s.listCard}><View style={{flex:1}}><Text style={s.listTitle}>{new Date(r.collection_date+'T12:00:00').toLocaleDateString('en-KE')} · {Number(r.accepted_litres||0).toLocaleString('en-KE')} L accepted</Text><Text style={s.listSub}>{Number(r.quantity_litres||0).toLocaleString('en-KE')} L delivered · {r.quality_grade||'Not graded'}</Text></View><Text style={s.listTitle}>{money(r.gross_amount)}</Text></View>)}
+      <Text style={s.sectionTitle}>Payment history</Text>
+      {(data?.settlements||[]).length===0?<View style={s.emptyCard}><Text style={s.mutedCenter}>No payments have been recorded yet.</Text></View>:(data.settlements||[]).slice(0,30).map((r:any)=><View key={r.id} style={s.listCard}><View style={{flex:1}}><Text style={s.listTitle}>{new Date(r.paid_at).toLocaleDateString('en-KE')}</Text><Text style={s.listSub}>{String(r.method||'').toUpperCase()} · {r.reference||'No reference'}</Text></View><Text style={s.listTitle}>{money(r.amount)}</Text></View>)}
+    </>}
+  </ScrollView>;
 }
 
 function SyncCentre({ onRetry }: { onRetry: () => Promise<void> }) {
