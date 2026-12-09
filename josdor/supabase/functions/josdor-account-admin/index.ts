@@ -53,6 +53,24 @@ Deno.serve(async (req) => {
       }
       return json({ profile, farms });
     }
+    if (action === "get_vendor_dashboard") {
+      if (callerProfile?.account_type !== "vendor" || callerProfile?.is_active === false) return json({ error: "Vendor account access required." }, 403);
+      const { data: vendor, error: vendorError } = await admin.from("josdor_vendors").select("id,farm_id,vendor_number,business_name,contact_name,phone,email,price_per_litre,status").eq("user_id", callerData.user.id).eq("status", "active").maybeSingle();
+      if (vendorError) return json({ error: "Could not load your vendor record: " + vendorError.message }, 500);
+      if (!vendor) return json({ error: "Your vendor login is not linked to an active vendor record. Contact the farm administrator." }, 404);
+      const [{ data: farm }, { data: collections, error: collectionsError }, { data: settlements, error: settlementsError }] = await Promise.all([
+        admin.from("josdor_farms").select("name").eq("id", vendor.farm_id).maybeSingle(),
+        admin.from("josdor_vendor_collections").select("id,collection_date,quantity_litres,accepted_litres,gross_amount,quality_grade").eq("farm_id", vendor.farm_id).eq("vendor_id", vendor.id).order("collection_date", { ascending: false }).limit(100),
+        admin.from("josdor_vendor_settlements").select("id,amount,method,reference,paid_at").eq("farm_id", vendor.farm_id).eq("vendor_id", vendor.id).order("paid_at", { ascending: false }).limit(100)
+      ]);
+      if (collectionsError) return json({ error: "Could not load vendor collections: " + collectionsError.message }, 500);
+      if (settlementsError) return json({ error: "Could not load vendor payments: " + settlementsError.message }, 500);
+      const rows = collections || [], payments = settlements || [];
+      const gross = rows.reduce((sum: number, row: any) => sum + Number(row.gross_amount || 0), 0);
+      const paid = payments.reduce((sum: number, row: any) => sum + Number(row.amount || 0), 0);
+      return json({ vendor, farm_name: farm?.name || "Farm", collections: rows, settlements: payments,
+        totals: { litres: rows.reduce((sum: number, row: any) => sum + Number(row.accepted_litres || 0), 0), gross, paid, balance: Math.max(0, gross - paid) } });
+    }
     if (action === "superadmin_overview") {
       if (!isSuper) return json({ error: "Super administrator access required." }, 403);
       const tables = ["josdor_farms","josdor_animals","josdor_milk_records","josdor_sales","josdor_expenses","josdor_tasks","josdor_user_profiles","josdor_vendors","josdor_health_records","josdor_inventory_items","josdor_farm_members"];
@@ -255,6 +273,25 @@ Deno.serve(async (req) => {
         await admin.auth.admin.deleteUser(created.user.id);
         if (vendorId) await admin.from("josdor_vendors").delete().eq("id", vendorId);
         return json({ error: recordError.message }, 500);
+      }
+      const { error: profileError } = await admin.from("josdor_user_profiles").upsert({
+        user_id: created.user.id, account_type: accountType, full_name: fullName, phone, is_active: true, created_by: callerData.user.id
+      }, { onConflict: "user_id" });
+      if (profileError) {
+        await admin.auth.admin.deleteUser(created.user.id);
+        await admin.from("josdor_account_invitations").delete().eq("auth_invitation_id", created.user.id);
+        if (vendorId) await admin.from("josdor_vendors").delete().eq("id", vendorId);
+        return json({ error: "Could not create the JOSDOR account profile: " + profileError.message }, 500);
+      }
+      if (vendorId) {
+        const { error: vendorLinkError } = await admin.from("josdor_vendors").update({ user_id: created.user.id }).eq("id", vendorId);
+        if (vendorLinkError) {
+          await admin.auth.admin.deleteUser(created.user.id);
+          await admin.from("josdor_account_invitations").delete().eq("auth_invitation_id", created.user.id);
+          await admin.from("josdor_user_profiles").delete().eq("user_id", created.user.id);
+          await admin.from("josdor_vendors").delete().eq("id", vendorId);
+          return json({ error: "Could not link vendor login to vendor record: " + vendorLinkError.message }, 500);
+        }
       }
       if (farmId && accountType === "user") {
         const { error: memberError } = await admin.from("josdor_farm_members").upsert({ farm_id: farmId, user_id: created.user.id, role: farmRole, is_active: true, display_name: fullName }, { onConflict: "farm_id,user_id" });
