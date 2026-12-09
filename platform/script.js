@@ -11,7 +11,7 @@ const SUPABASE_URL = 'https://irahplkvocaakjxuisto.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_5Cg5FFudf03UnmOXGNGMHQ_uK9S-uQX';
 
 // Use the global supabase from CDN
-const sb = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
 window.sb = sb;
 window.supabase = sb;
 
@@ -20437,121 +20437,138 @@ window.addNewUnitRecord = function() {
 
 console.log('✅ addNewUnitRecord function registered globally');
 
-// =====================================================
-// INIT SESSION FUNCTION
-// =====================================================
-async function initSession() {
-    console.log('🔐 Initializing session...');
-    
-    // 1. Check if user is logged in
-    const { data: { session }, error: sessionError } = await sb.auth.getSession();
-    
-    if (sessionError || !session) {
-        console.warn('❌ No active session, redirecting to login.');
-        window.location.href = 'login.html';
-        return;
+// =================================================async function initSession() {
+    if (window.__CN_SUPERADMIN_SESSION_INIT_PROMISE) {
+        return window.__CN_SUPERADMIN_SESSION_INIT_PROMISE;
     }
 
-    const user = session.user;
-    console.log('✅ User authenticated:', user.email);
-    console.log('🆔 User ID:', user.user_id || user.id);
-    
-    // 2. Create a default profile FIRST (so page doesn't crash)
-    currentUserProfile = {
-        user_id: user.id,
-        email: user.email,
-        full_name: user.user_metadata?.full_name || 'NCHSM Super Administrator',
-        role: 'superadmin',
-        is_staff: false,
-        status: 'active'
-    };
-    currentUserId = user.id;
-    
-    // 3. Try to load profile from database (optional, don't block)
-    try {
-        const { data: profile, error: profileError } = await sb
-            .from('consolidated_user_profiles_table')
-            .select('*')
-            .eq('user_id', user.id)
-            .maybeSingle();  // 👈 Use maybeSingle() NOT single()
-        
-        if (profile) {
-            currentUserProfile = {
-                ...currentUserProfile,
-                ...profile,
-                user_id: profile.user_id || user.id,
-                full_name: profile.full_name || user.user_metadata?.full_name || 'NCHSM Super Administrator'
-            };
-            console.log('✅ Profile loaded from database:', profile.full_name);
-        } else {
-            console.log('⚠️ No profile found in database, using default profile');
-            
-            // Try to create one
-            try {
-                const { error: insertError } = await sb
-                    .from('consolidated_user_profiles_table')
-                    .insert([{
-                        user_id: user.id,
-                        email: user.email,
-                        full_name: 'NCHSM Super Administrator',
-                        role: 'superadmin',
-                        status: 'active',
-                        created_at: new Date().toISOString()
-                    }]);
-                if (!insertError) {
-                    console.log('✅ Created missing profile for:', user.email);
+    window.__CN_SUPERADMIN_SESSION_INIT_PROMISE = (async () => {
+        console.log('[Campus Nexus] Verifying Super Admin dashboard session...');
+
+        const showInitError = (message) => {
+            console.error('[Campus Nexus] Super Admin initialization:', message);
+            const dashboard = document.getElementById('dashboard');
+            if (dashboard) {
+                let notice = document.getElementById('cn-superadmin-init-error');
+                if (!notice) {
+                    notice = document.createElement('div');
+                    notice.id = 'cn-superadmin-init-error';
+                    notice.setAttribute('role', 'alert');
+                    notice.style.cssText = 'margin:16px 0;padding:14px 18px;border:1px solid #f3c98b;border-radius:10px;background:#fff8e8;color:#854d0e;font-size:13px;line-height:1.5';
+                    dashboard.prepend(notice);
                 }
-            } catch (e) {
-                console.warn('Could not create profile:', e.message);
+                notice.textContent = message;
             }
+            if (typeof window.showFeedback === 'function') window.showFeedback(message, 'error');
+        };
+
+        try {
+            const { data: sessionData, error: sessionError } = await sb.auth.getSession();
+            const session = sessionData?.session;
+            if (sessionError || !session?.user?.id) {
+                console.warn('[Campus Nexus] No valid Super Admin session.');
+                window.location.replace('/platform/superadminlogin.html?reason=session-expired');
+                return false;
+            }
+
+            const { data: userData, error: userError } = await sb.auth.getUser();
+            const user = userData?.user;
+            if (userError || !user?.id || user.id !== session.user.id) {
+                window.location.replace('/platform/superadminlogin.html?reason=session-verification');
+                return false;
+            }
+
+            // The database RPC is the authority for platform-wide access.
+            // Do not infer Super Admin privileges from hardcoded email addresses
+            // or from a browser-side profile role string.
+            const { data: platformAdmin, error: authorizationError } =
+                await sb.rpc('is_current_user_superadmin');
+
+            if (authorizationError) {
+                showInitError('We could not verify your platform administrator permissions. Your sign-in session has been preserved. Please retry in a moment or contact Campus Nexus support.');
+                return false;
+            }
+
+            const authorized = platformAdmin === true ||
+                platformAdmin?.is_superadmin === true ||
+                platformAdmin?.is_current_user_superadmin === true;
+
+            if (!authorized) {
+                console.warn('[Campus Nexus] Authenticated account is not a platform Super Admin.');
+                try { await sb.auth.signOut({ scope: 'local' }); } catch (_) {}
+                window.location.replace('/platform/superadminlogin.html?reason=unauthorized');
+                return false;
+            }
+
+            // Profile details are supplementary. A profile read failure must not
+            // override a successful server-side Super Admin authorization check.
+            let profile = null;
+            try {
+                const { data, error } = await sb.rpc('get_my_login_profile');
+                if (error) throw error;
+                profile = Array.isArray(data) ? data[0] : data;
+                if (profile?.user_id && profile.user_id !== user.id) profile = null;
+            } catch (profileError) {
+                console.warn('[Campus Nexus] Optional profile details unavailable:', profileError?.message || profileError);
+            }
+
+            currentUserProfile = {
+                user_id: user.id,
+                email: user.email || profile?.email || '',
+                full_name: profile?.full_name || user.user_metadata?.full_name || 'Super Administrator',
+                role: 'superadmin',
+                institution_id: null,
+                is_staff: true,
+                status: 'active',
+                two_factor_enabled: !!profile?.two_factor_enabled,
+                two_factor_verified: !!profile?.two_factor_verified
+            };
+            currentUserId = user.id;
+            window.currentUserProfile = currentUserProfile;
+            window.currentUserId = currentUserId;
+
+            // Store only the non-secret display profile. Supabase owns the auth
+            // session; never copy access/refresh tokens into custom localStorage keys.
+            try {
+                localStorage.setItem('userProfile', JSON.stringify(currentUserProfile));
+                localStorage.setItem('currentUserId', user.id);
+                localStorage.setItem('userEmail', currentUserProfile.email);
+                localStorage.removeItem('sb-session');
+            } catch (storageError) {
+                console.warn('[Campus Nexus] Browser profile cache unavailable:', storageError);
+            }
+
+            const headerTitle = document.querySelector('header h1') || document.querySelector('.page-title');
+            if (headerTitle) headerTitle.textContent = 'Welcome, ' + currentUserProfile.full_name + '!';
+
+            console.log('[Campus Nexus] Super Admin session and permissions verified.');
+            setupEventListeners();
+            initializeModals();
+            loadSectionData('dashboard');
+
+            // Complete the dashboard's own data bootstrap once, after auth is ready.
+            if (typeof window.initDashboard === 'function') {
+                try { await window.initDashboard(); }
+                catch (dashboardError) {
+                    console.error('[Campus Nexus] Dashboard data initialization failed:', dashboardError);
+                }
+            }
+
+            setTimeout(() => {
+                if (typeof updateSidebarBadges === 'function') updateSidebarBadges();
+                if (typeof refreshDashboardStats === 'function') refreshDashboardStats();
+            }, 500);
+
+            window.__CN_SUPERADMIN_SESSION_READY = true;
+            console.log('[Campus Nexus] Super Admin dashboard initialization completed.');
+            return true;
+        } catch (error) {
+            showInitError('Super Admin initialization could not finish: ' + (error?.message || 'Unexpected error') + '. Your session has not been cleared. Please retry.');
+            return false;
         }
-    } catch (error) {
-        console.warn('⚠️ Profile fetch error, using default:', error.message);
-        // Continue with default profile
-    }
-    
-    // 4. Check if user has admin access (skip if email is superadmin)
-    const isSuperAdmin = user.email === 'nchsmsuperadmin@gmail.com' || 
-                         user.email === 'tiongikevin99@gmail.com';
-    
-    if (!isSuperAdmin && currentUserProfile.role !== 'superadmin' && currentUserProfile.role !== 'admin') {
-        console.warn(`⚠️ User ${user.email} is not an admin. Redirecting.`);
-        window.location.href = 'login.html';
-        return;
-    }
-    
-    // 5. Store profile globally
-    window.currentUserProfile = currentUserProfile;
-    window.currentUserId = currentUserId;
-    
-    // Store in localStorage for other pages
-    localStorage.setItem('userProfile', JSON.stringify(currentUserProfile));
-    localStorage.setItem('sb-session', JSON.stringify(session));
-    
-    // 6. Update UI
-    const headerTitle = document.querySelector('header h1') || document.querySelector('.page-title');
-    if (headerTitle) {
-        headerTitle.textContent = `Welcome, ${currentUserProfile.full_name || 'Super Admin'}! 👋`;
-    }
-    
-    // 7. Initialize dashboard
-    console.log('✅ Session initialized successfully!');
-    console.log('👤 User:', currentUserProfile.full_name);
-    console.log('🎭 Role:', currentUserProfile.role);
-    
-    setupEventListeners();
-    initializeModals();
-    loadSectionData('dashboard');
-    
-    // 8. Update sidebar badges
-    setTimeout(() => {
-        if (typeof updateSidebarBadges === 'function') {
-            updateSidebarBadges();
-        }
-        if (typeof refreshDashboardStats === 'function') {
-            refreshDashboardStats();
-        }
-    }, 500);
+    })();
+
+    return window.__CN_SUPERADMIN_SESSION_INIT_PROMISE;
 }
 // =====================================================
 // TIMETABLE UPLOAD FUNCTIONS - FIX FOR onClick
