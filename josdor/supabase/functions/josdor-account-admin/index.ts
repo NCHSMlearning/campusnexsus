@@ -71,10 +71,36 @@ Deno.serve(async (req) => {
       return json({ profile: { ...resolvedProfile, can_manage_farm: canManageFarm }, farms });
     }
     if (action === "get_vendor_dashboard") {
-      if (callerProfile?.account_type !== "vendor" || callerProfile?.is_active === false) return json({ error: "Vendor account access required." }, 403);
-      const { data: vendor, error: vendorError } = await admin.from("josdor_vendors").select("id,farm_id,vendor_number,business_name,contact_name,phone,email,price_per_litre,status").eq("user_id", callerData.user.id).eq("status", "active").maybeSingle();
+      let resolvedVendorProfile: any = callerProfile;
+      let { data: vendor, error: vendorError } = await admin.from("josdor_vendors")
+        .select("id,farm_id,vendor_number,business_name,contact_name,phone,email,price_per_litre,status")
+        .eq("user_id", callerData.user.id).eq("status", "active").maybeSingle();
       if (vendorError) return json({ error: "Could not load your vendor record: " + vendorError.message }, 500);
-      if (!vendor) return json({ error: "Your vendor login is not linked to an active vendor record. Contact the farm administrator." }, 404);
+      // Legacy invitations may have created the Auth login but left user_id empty on the vendor.
+      // Link only an unclaimed active vendor record whose email exactly matches this signed-in account.
+      if (!vendor && callerData.user.email) {
+        const { data: emailVendor, error: emailVendorError } = await admin.from("josdor_vendors")
+          .select("id,farm_id,vendor_number,business_name,contact_name,phone,email,price_per_litre,status")
+          .is("user_id", null).eq("status", "active").ilike("email", callerData.user.email).maybeSingle();
+        if (emailVendorError) return json({ error: "Could not match your vendor login: " + emailVendorError.message }, 500);
+        if (emailVendor) {
+          const { error: linkError } = await admin.from("josdor_vendors").update({ user_id: callerData.user.id }).eq("id", emailVendor.id).is("user_id", null);
+          if (linkError) return json({ error: "Could not link your vendor login: " + linkError.message }, 500);
+          vendor = { ...emailVendor, user_id: callerData.user.id };
+        }
+      }
+      const metadataType = String(callerData.user.user_metadata?.josdor_account_type || callerData.user.app_metadata?.josdor_role || "");
+      if (!resolvedVendorProfile && (metadataType === "vendor" || vendor)) {
+        const { data: repairedProfile, error: repairError } = await admin.from("josdor_user_profiles").upsert({
+          user_id: callerData.user.id, account_type: "vendor",
+          full_name: String(callerData.user.user_metadata?.full_name || vendor?.contact_name || callerData.user.email || "Vendor"),
+          is_active: true
+        }, { onConflict: "user_id" }).select("account_type,is_active").single();
+        if (repairError) return json({ error: "Could not repair your vendor account profile: " + repairError.message }, 500);
+        resolvedVendorProfile = repairedProfile;
+      }
+      if (resolvedVendorProfile?.account_type !== "vendor" || resolvedVendorProfile?.is_active === false) return json({ error: "Vendor account access required. Ask the farm owner to confirm your vendor account." }, 403);
+      if (!vendor) return json({ error: "Your login is not linked to an active vendor record. Ask the farm owner to add your email to the vendor record." }, 404);
       const [{ data: farm }, { data: collections, error: collectionsError }, { data: settlements, error: settlementsError }] = await Promise.all([
         admin.from("josdor_farms").select("name").eq("id", vendor.farm_id).maybeSingle(),
         admin.from("josdor_vendor_collections").select("id,collection_date,quantity_litres,accepted_litres,gross_amount,quality_grade").eq("farm_id", vendor.farm_id).eq("vendor_id", vendor.id).order("collection_date", { ascending: false }).limit(100),
