@@ -267,21 +267,25 @@
   async function getAdminDb() {
     const client = db();
     if (!client?.auth || typeof client.from !== "function") throw new Error("Database session is not available.");
+
     const auth = await client.auth.getUser();
     if (auth.error || !auth.data?.user) throw new Error("Please sign in again.");
     const userId = auth.data.user.id;
-    const [profile,platform] = await Promise.all([
-      client.from("consolidated_user_profiles_table").select("role,status,login_enabled")
-        .eq("user_id",userId).limit(1).maybeSingle(),
-      client.rpc("is_current_user_superadmin")
-    ]);
-    if (profile.error) throw profile.error;
+
+    // Check platform-level authorization first. A verified platform Super Admin
+    // must not be blocked by an optional tenant profile read or institution RLS.
+    const platform = await client.rpc("is_current_user_superadmin");
     if (platform.error) throw platform.error;
-    const platformAdmin = platform.data === true;
-    if (platformAdmin) {
+    if (platform.data === true || platform.data?.is_superadmin === true ||
+        platform.data?.is_current_user_superadmin === true) {
       state.access = { platformAdmin:true, userId, institutionId:null };
       return client;
     }
+
+    const profile = await client.from("consolidated_user_profiles_table")
+      .select("role,status,login_enabled").eq("user_id",userId).limit(1).maybeSingle();
+    if (profile.error) throw profile.error;
+
     const memberships = await client.from("institution_users")
       .select("institution_id,role,status").eq("user_id",userId).eq("status","active");
     if (memberships.error) throw memberships.error;
