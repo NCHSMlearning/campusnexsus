@@ -357,14 +357,14 @@ export default function App() {
       return;
     }
     setGlobalStats(null);
+    if (profile?.account_type === 'vendor') {
+      setFarmId(null); setFarmName('Vendor Portal'); setAnimals([]); setTasks([]); setMilkToday(0);
+      setPending(await pendingCount()); return;
+    }
     const { data: member, error: memberError } = await supabase
       .from('josdor_farm_members').select('farm_id').eq('user_id', session.user.id).eq('is_active', true).limit(1).maybeSingle();
     if (memberError) console.warn('JOSDOR membership:', memberError.message);
     if (!member) {
-      if (profile?.account_type === 'vendor') {
-        setFarmId(null); setFarmName('Vendor Portal'); setAnimals([]); setTasks([]); setMilkToday(0);
-        setPending(await pendingCount()); return;
-      }
       const { data: vendor } = await supabase.from('josdor_vendors').select('farm_id').eq('user_id', session.user.id).eq('status','active').limit(1).maybeSingle();
       if (vendor?.farm_id) {
         setFarmId(vendor.farm_id);
@@ -1364,7 +1364,7 @@ function AccountVendorWorkspace({ farmId, onBack }: any) {
  useEffect(()=>{setFarm(farmId||'');},[farmId]);
  const isSuper=profile?.account_type==='super_admin'; const isEmployee=profile?.account_type==='employee';
  const isFarmManager=!!farmId;
- const choices=isSuper?['employee','user','vendor']:isEmployee?['user']:isFarmManager?['vendor']:[];
+ const choices=isSuper?['employee','user','vendor']:isEmployee?['user']:isFarmManager?['user','vendor']:[];
  useEffect(()=>{if(!choices.includes(accountType)&&choices.length)setAccountType(choices[0]);},[profile?.account_type,farmId]);
  async function sendInvite(){
   if(fullName.trim().length<2||!email.includes('@'))return Alert.alert('Check details','Enter a full name and valid email address.');
