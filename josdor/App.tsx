@@ -1363,7 +1363,7 @@ function AccountVendorWorkspace({ farmId, onBack }: any) {
  useEffect(()=>{load();},[load]);
  useEffect(()=>{setFarm(farmId||'');},[farmId]);
  const isSuper=profile?.account_type==='super_admin'; const isEmployee=profile?.account_type==='employee';
- const isFarmManager=!!farmId;
+ const isFarmManager=profile?.can_manage_farm===true;
  const choices=isSuper?['employee','user','vendor']:isEmployee?['user']:isFarmManager?['user','vendor']:[];
  useEffect(()=>{if(!choices.includes(accountType)&&choices.length)setAccountType(choices[0]);},[profile?.account_type,farmId]);
  async function sendInvite(){
