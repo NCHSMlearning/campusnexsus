@@ -107,28 +107,28 @@ jobs:
         run: |
           test -s platform/superadmin.html
           mkdir -p platform/superadmin
-          cat > platform/superadmin/index.html <<'HTML'
-          <!doctype html>
-          <html lang="en">
-          <head>
-          <meta charset="utf-8">
-          <meta name="viewport" content="width=device-width,initial-scale=1">
-          <meta name="robots" content="noindex">
-          <title>Campus Nexus | Super Admin</title>
-          <script>
-          (function () {
-            var target = new URL("/platform/superadmin.html", window.location.origin);
-            target.search = window.location.search;
-            target.hash = window.location.hash;
-            window.location.replace(target.toString());
-          })();
-          </script>
-          </head>
-          <body><p>Opening <a href="/platform/superadmin.html">Campus Nexus Super Admin</a>…</p></body>
-          </html>
-          HTML
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          source = Path("platform/superadmin.html")
+          target = Path("platform/superadmin/index.html")
+          html = source.read_text(encoding="utf-8")
+
+          def rebase(match):
+              attr, quote, value = match.group(1), match.group(2), match.group(3)
+              value = value.strip()
+              if (not value or value.startswith(("/", "#", "?", "//")) or
+                  re.match(r"^(?:[a-z][a-z0-9+.-]*:)", value, re.I)):
+                  return match.group(0)
+              return f"{attr}={quote}../{value}{quote}"
+
+          html = re.sub(r'\\b(src|href|action|poster)=(["\\'])(.*?)\\2', rebase, html, flags=re.I)
+          target.write_text("<!-- CAMPUSNEXUS_GENERATED_CLEAN_ROUTE -->\\n" + html, encoding="utf-8")
+          PY
           test -s platform/superadmin/index.html
-          echo "The clean Super Admin route now opens the canonical platform/superadmin.html dashboard."
+          grep -q 'id="dashboard"' platform/superadmin/index.html
+          echo "The clean Super Admin route now serves the dashboard directly without a redirect loop."
       - name: Generate canonical Lecturer Exams clean route
         run: |
           test -s platform/lecturerexams.html
