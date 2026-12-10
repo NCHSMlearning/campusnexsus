@@ -1284,7 +1284,16 @@
       if (!saved?.id || !result?.registration_code) {
         throw new Error("The server did not confirm the complete institution setup.");
       }
-      if (adminEmail && adminName && adminPassword) {
+      const adminAssignment = result?.admin_assignment;
+      // The database assignment workflow is authoritative. If it has already
+      // linked an administrator, or reports that an active administrator must
+      // be reassigned, never try to create a second primary account.
+      const administratorAlreadyAssigned = adminAssignment?.assigned === true;
+      const administratorReassignmentRequired = Boolean(
+        adminAssignment && adminAssignment.assigned !== true && adminAssignment.message
+      );
+      if (adminEmail && adminName && adminPassword &&
+          !administratorAlreadyAssigned && !administratorReassignmentRequired) {
         const {data:provisioned,error:provisionError} = await sb.functions.invoke("provision-institution-admin",{
           body:{institution_id:saved.id,email:adminEmail,full_name:adminName,phone:adminPhone,password:adminPassword}
         });
@@ -1308,14 +1317,15 @@
           return;
         }
       }
-      const adminAssignment = result?.admin_assignment;
-      const adminNotice = adminEmail && adminName && adminPassword
-        ? " Administrator account created for " + adminEmail + "."
-        : adminAssignment?.assigned
-          ? " Existing administrator account assigned."
-          : adminAssignment?.message
-            ? " Administrator setup pending: " + adminAssignment.message
-            : "";
+      const adminNotice = administratorAlreadyAssigned
+        ? " Existing administrator account assigned."
+        : administratorReassignmentRequired
+          ? " Institution saved. An active administrator already exists; use the administrator reassignment workflow to change the primary account."
+          : adminEmail && adminName && adminPassword
+            ? " Administrator account created for " + adminEmail + "."
+            : adminAssignment?.message
+              ? " Administrator setup pending: " + adminAssignment.message
+              : "";
       notify((editingId ? "Institution updated successfully." : "Institution created successfully.") + adminNotice,"success");
       resetForm();
       await loadInstitutions();
