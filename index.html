@@ -21,8 +21,8 @@
 <meta name="twitter:image" content="https://campusnexus.co.ke/images/showcase/campusnexus-hero.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link rel="preload" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'"><noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
+<link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"></noscript>
 <!-- Use the original Campus Nexus official logo asset for browser and app branding. -->
 <link rel="icon" type="image/png" sizes="1024x1024" href="/images/logo-icon.png?v=11">
 <link rel="manifest" href="/manifest.json?v=11">
@@ -493,6 +493,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .mobile a[aria-current="page"]{color:var(--blue,#087cf2);font-weight:800}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 </head>
 <body>
 
@@ -962,7 +964,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
   <button class="agent-chat-toggle" onclick="toggleAgentChat()" aria-label="Chat with an agent"><span class="live-dot"></span><i class="fa-solid fa-comments"></i><span class="label">Chat with an Agent</span></button>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
 <script>
 window.CampusNexusCMS={
  version:'7.0',siteId:'campusnexus-main-site',
@@ -2237,6 +2239,21 @@ button:focus-visible,a:focus-visible,[tabindex="0"]:focus-visible{
 }
 /* Keep frequently animated decorative artwork from changing layout dimensions. */
 .hero-visual-v7,.hero-art,.hero-art-glow{contain:layout}
+</style>
+
+<style id="campusnexus-mobile-performance-optimizations-2026-12">
+/* Reduce mobile rendering work and avoid animating decorative layers on small screens. */
+@media(max-width:760px){
+  .hero:before,.hero:after{content:none}
+  .hero,.hero-grid,.hero-visual{min-height:0}
+  .hero-grid{contain:layout style}
+  .hero-visual{contain:layout paint}
+  .float{box-shadow:0 10px 24px #001b3f30}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
 </style>
 </body>
 </html>
