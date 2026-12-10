@@ -7,12 +7,22 @@
 // ✅ SUPABASE SETUP - MATCHES YOUR WORKING VERSION
 // ============================================================
 
-const SUPABASE_URL = 'https://irahplkvocaakjxuisto.supabase.co';
-const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_5Cg5FFudf03UnmOXGNGMHQ_uK9S-uQX';
+const SUPABASE_URL = window.APP_CONFIG?.SUPABASE_URL || 'https://irahplkvocaakjxuisto.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = window.APP_CONFIG?.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_5Cg5FFudf03UnmOXGNGMHQ_uK9S-uQX';
 
-// Use the global supabase from CDN
-const sb = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
+// Reuse the client initialized by platform/config.js. Creating a second
+// client here can split auth state and leave classic modules without sb.
+const supabaseLibrary = window.supabase;
+const sb = (window.sb && typeof window.sb.from === 'function')
+    ? window.sb
+    : (window.supabaseClient && typeof window.supabaseClient.from === 'function')
+        ? window.supabaseClient
+        : supabaseLibrary.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+            auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+        });
 window.sb = sb;
+window.supabaseClient = sb;
+// Legacy Super Admin modules expect the initialized client at window.supabase.
 window.supabase = sb;
 
 // Hides the .html extension in the URL
