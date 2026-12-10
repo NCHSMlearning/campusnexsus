@@ -1340,6 +1340,31 @@
     setupSubscriptionFields();
     ensureInstitutionModal();
     setupInstitutionWizard();
+
+    // The Add Institution toolbar action was not wired to the modal.
+    // Delegate by stable action attributes and visible label so the existing
+    // dashboard button opens the same validated six-step creation wizard.
+    if (!window.__cnAddInstitutionActionBound) {
+      window.__cnAddInstitutionActionBound = true;
+      document.addEventListener("click", event => {
+        const trigger = event.target?.closest?.(
+          '[data-action="add-institution"],[data-add-institution],#cnAddInstitution,#addInstitutionBtn,button,a'
+        );
+        if (!trigger) return;
+        const label = (trigger.textContent || "").replace(/\\s+/g," ").trim();
+        const explicit = trigger.matches('[data-action="add-institution"],[data-add-institution],#cnAddInstitution,#addInstitutionBtn');
+        if (!explicit && !/^add\\s+institution$/i.test(label)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        resetForm();
+        editingId = null;
+        $("cnInstitutionModalHeading").textContent = "Add a new institution";
+        $("cnInstitutionFormTitle").textContent = "Register a new institution";
+        $("cnInstitutionSave").textContent = "Add institution";
+        openInstitutionModal();
+      }, true);
+    }
+
     $("cnInstitutionCancel").addEventListener("click",resetForm);
     $("cnInstitutionSearch").addEventListener("input",renderRows);
     $("cnInstitutionFilter").addEventListener("change",renderRows);
