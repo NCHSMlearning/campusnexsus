@@ -1,4 +1,4 @@
-<!doctype html>
+<!doctype html><a href="/login">Login to Campus Nexus</a><button class="cn-theme-toggle" type="button" data-cn-theme-toggle aria-pressed="false" aria-label="Switch to dark mode"><i class="fa-solid fa-moon" aria-hidden="true"></i><span class="cn-theme-label">Dark mode</span></button>
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -100,12 +100,36 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 <style id="campusnexus-tablet-navigation">
 @media(max-width:900px){.nav .links{display:none}.nav .menu{display:grid;place-items:center}}
 </style>
+<script>(function(){try{var t=localStorage.getItem('campusnexus-theme');var d=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.setAttribute('data-theme',t==='light'||t==='dark'?t:(d?'dark':'light'))}catch(e){document.documentElement.setAttribute('data-theme','light')}})();</script>
+<style id="campusnexus-shared-design-system">
+:root{--cn-navy:#062b57;--cn-blue:#087cf2;--cn-cyan:#16b8c5;--cn-gold:#ffc52f;--cn-green:#0caf82;--cn-purple:#6736e8;--cn-page:#f5f9fd;--cn-surface:#fff;--cn-text:#102f54;--cn-muted:#617991;--cn-border:#dce8f3}
+html[data-theme="dark"]{color-scheme:dark;--cn-page:#0a1523;--cn-surface:#12243a;--cn-text:#edf5ff;--cn-muted:#b5c7db;--cn-border:#2d4660;--cn-blue:#62b1ff;--cn-cyan:#51d3d1;--cn-gold:#ffd166}
+html[data-theme="dark"] body{background:var(--cn-page)!important;color:var(--cn-text)!important}
+html[data-theme="dark"] .nav,html[data-theme="dark"] .mobile{background:#091827!important;border-color:var(--cn-border)!important}
+html[data-theme="dark"] main>section:not(.hero):not(.cta):not(.contact-cta),html[data-theme="dark"] section:not(.hero):not(.cta):not(.contact-cta){background-color:var(--cn-page)!important;color:var(--cn-text)!important}
+html[data-theme="dark"] .card,html[data-theme="dark"] .feature,html[data-theme="dark"] .feature-card,html[data-theme="dark"] .solution,html[data-theme="dark"] .panel,html[data-theme="dark"] .pricing-card,html[data-theme="dark"] .price-card,html[data-theme="dark"] .tier,html[data-theme="dark"] .faq-item,html[data-theme="dark"] .step,html[data-theme="dark"] .showcase-card,html[data-theme="dark"] .work-card,html[data-theme="dark"] .partner-card{background:var(--cn-surface)!important;color:var(--cn-text)!important;border-color:var(--cn-border)!important;box-shadow:0 14px 38px rgba(0,0,0,.18)}
+html[data-theme="dark"] h1,html[data-theme="dark"] h2,html[data-theme="dark"] h3,html[data-theme="dark"] h4,html[data-theme="dark"] h5,html[data-theme="dark"] strong{color:var(--cn-text)}
+html[data-theme="dark"] p,html[data-theme="dark"] li,html[data-theme="dark"] small,html[data-theme="dark"] label,html[data-theme="dark"] .muted{color:var(--cn-muted)}
+html[data-theme="dark"] a:not(.btn):not(.nav-cta):not(.cn-theme-toggle){color:#8cc8ff}
+html[data-theme="dark"] input,html[data-theme="dark"] select,html[data-theme="dark"] textarea{background:#0b1929!important;color:var(--cn-text)!important;border-color:#38536e!important}
+html[data-theme="dark"] .footer{background:#050e19!important;color:#edf5ff!important}
+html[data-theme="dark"] .footer p,html[data-theme="dark"] .footer a{color:#b5c7db!important}
+.cn-theme-toggle{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:0 12px;border:1px solid var(--cn-border);border-radius:999px;background:var(--cn-surface);color:var(--cn-text);font:700 12px Inter,Arial,sans-serif;cursor:pointer}
+.cn-theme-toggle:hover{border-color:var(--cn-blue);color:var(--cn-blue)}
+html[data-theme="dark"] .cn-theme-toggle{background:#142b43;color:#edf5ff;border-color:#36516c}
+html[data-theme="dark"] .nav-cta{background:var(--cn-gold)!important;color:#172b43!important}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #168cff!important;outline-offset:3px!important}
+img{max-width:100%;height:auto}
+@media(max-width:800px){.cn-theme-toggle .cn-theme-label{display:none}.cn-theme-toggle{width:40px;padding:0}.mobile .cn-theme-toggle{width:auto;padding:10px 14px}.mobile .cn-theme-label{display:inline}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
 </head>
 <body>
 <div class="top"><div class="container"><span><i class="fa-solid fa-circle-check"></i> Building digital products for education, businesses & organizations</span><span><a href="mailto:info.campusnexus@gmail.com">info.campusnexus@gmail.com</a> · <a href="tel:+254790969743">+254 790 969 743</a></span></div></div>
 <nav class="nav" aria-label="Main navigation"><div class="container nav-inner">
 <a class="brand" href="/" aria-label="CampusNexus home"><img src="/images/campus-nexus-original-logo.webp" alt="CampusNexus"></a>
 <div class="links"><a href="/">Home</a><a href="/education-erp.html">Education ERP</a><a href="/campus-pos.html">POS</a><a href="/business-solutions.html">Business solutions</a><a href="/pricing.html">Pricing</a><a href="/our-work.html">Our work</a><a href="/partners" aria-current="page">Partners</a><a class="nav-cta" href="/#contact">Book a consultation</a></div>
+<button class="cn-theme-toggle" type="button" data-cn-theme-toggle aria-pressed="false" aria-label="Switch to dark mode"><i class="fa-solid fa-moon" aria-hidden="true"></i><span class="cn-theme-label">Dark mode</span></button>
 <button class="menu" type="button" aria-label="Open navigation" aria-expanded="false" onclick="const n=document.querySelector('.mobile');n.classList.toggle('open');this.setAttribute('aria-expanded',n.classList.contains('open'));this.setAttribute('aria-label',n.classList.contains('open')?'Close navigation':'Open navigation')"><i class="fa-solid fa-bars"></i></button>
 </div></nav>
 <nav class="mobile" aria-label="Mobile navigation"><a href="/">Home</a><a href="/education-erp.html">Education ERP</a><a href="/campus-pos.html">Campus POS</a><a href="/business-solutions.html">Business solutions</a><a href="/pricing.html">Pricing</a><a href="/our-work.html">Our work</a><a href="/partners" aria-current="page">Partners</a><a href="/#contact">Book a consultation</a></nav>
@@ -123,4 +147,5 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 <div><h4>Company</h4><a href="/our-work.html">Our work</a><a href="/partners" aria-current="page">Our partners</a><a href="/#leadership">Our team</a><a href="/#process">How we work</a></div>
 <div><h4>Contact</h4><a href="mailto:info.campusnexus@gmail.com">Email us</a><a href="tel:+254790969743">Call +254 790 969 743</a><a href="https://wa.me/254790969743" target="_blank" rel="noopener">WhatsApp</a><a href="/#contact">Book a consultation</a></div>
 </div><div class="bottom">© 2026 CampusNexus. All rights reserved. · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></div></div></footer>
+<script id="campusnexus-shared-theme-controller">(function(){var root=document.documentElement;document.querySelectorAll('[data-cn-theme-toggle]').forEach(function(b){function paint(){var d=root.getAttribute('data-theme')==='dark';b.setAttribute('aria-pressed',String(d));b.setAttribute('aria-label',d?'Switch to light mode':'Switch to dark mode');var i=b.querySelector('i');if(i)i.className=d?'fa-solid fa-sun':'fa-solid fa-moon';var l=b.querySelector('.cn-theme-label');if(l)l.textContent=d?'Light mode':'Dark mode'}b.addEventListener('click',function(){var n=root.getAttribute('data-theme')==='dark'?'light':'dark';root.setAttribute('data-theme',n);try{localStorage.setItem('campusnexus-theme',n)}catch(e){}paint()});paint()});var m=document.querySelector('.menu'),nav=document.querySelector('.mobile');if(m&&nav){nav.querySelectorAll('a').forEach(function(a){a.addEventListener('click',function(){nav.classList.remove('open');m.setAttribute('aria-expanded','false')})});document.addEventListener('click',function(e){if(nav.classList.contains('open')&&!nav.contains(e.target)&&!m.contains(e.target)){nav.classList.remove('open');m.setAttribute('aria-expanded','false')}});document.addEventListener('keydown',function(e){if(e.key==='Escape'){nav.classList.remove('open');m.setAttribute('aria-expanded','false')}})}})();</script>
 </body></html>
