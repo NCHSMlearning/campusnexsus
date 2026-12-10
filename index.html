@@ -1374,9 +1374,12 @@ document.getElementById('bookingForm').addEventListener('submit',async e=>{
   form.querySelector('.submit').hidden=true;
   msg.className='msg success';
   const reference=result.bookingId ? String(result.bookingId).slice(0,8).toUpperCase() : 'RECEIVED';
-  msg.innerHTML=result.emailSent
-   ? '<strong><i class="fa-solid fa-circle-check"></i> Your request is in!</strong><br>Thank you for contacting CampusNexus. Your request has been saved and our email provider has accepted the notification for processing. We will contact you to confirm your consultation.<br><small>Reference: '+reference+'</small>'
-   : '<strong><i class="fa-solid fa-circle-check"></i> Your request is safely recorded.</strong><br>Thank you. Your consultation request has been saved, but the email notification could not be confirmed. Our team can still retrieve your request. For urgent enquiries, WhatsApp us on +254 790 969 743.<br><small>Reference: '+reference+'</small>';
+  const whatsappText='CampusNexus consultation request\\nName: '+payload.full_name+'\\nOrganization: '+(payload.organization||'Not specified')+'\\nEmail: '+payload.email+'\\nPhone: '+payload.phone+'\\nService: '+payload.service+'\\nPreferred date: '+payload.preferred_date+'\\nPreferred time: '+payload.preferred_time+'\\nDetails: '+payload.project_description;
+  const whatsappUrl='https://wa.me/254790969743?text='+encodeURIComponent(whatsappText);
+  msg.innerHTML=(result.emailSent
+   ? '<strong><i class="fa-solid fa-circle-check"></i> Your request is in!</strong><br>Your request has been saved and the email notification was accepted for processing. We will contact you to confirm your consultation.'
+   : '<strong><i class="fa-solid fa-circle-check"></i> Your request is safely recorded.</strong><br>Your request was saved, but the email notification could not be confirmed.')
+   +'<br><small>Reference: '+reference+'</small><br><a href="'+whatsappUrl+'" target="_blank" rel="noopener" style="display:inline-block;margin-top:12px;padding:10px 14px;border-radius:9px;background:#e9f9ef;color:#087c43;font-weight:800;text-decoration:none">Also send request on WhatsApp →</a>';
  }catch(err){
   console.error(err);msg.className='msg error';msg.textContent=err.message||'We could not submit the request right now. Please try again or contact us directly.';
  }finally{btn.disabled=false;btn.innerHTML='Submit Request <i class="fa-solid fa-arrow-right"></i>'}
