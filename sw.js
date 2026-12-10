@@ -58,6 +58,10 @@ self.addEventListener('fetch', event => {
     url.pathname === '/js/exam-supabase.js' ||
     url.pathname === '/js/student-exams.js' ||
     url.pathname === '/css/student-exams.css' ||
+    // The exam start gate must always compare the page against the live build.
+    // Never allow an old cached manifest or checker script to decide eligibility.
+    url.pathname === '/site-version.json' ||
+    url.pathname === '/js/global-version-check.js' ||
     url.pathname === '/version.json';
   if (isStudentExamRequest) {
     event.respondWith(fetch(new Request(request, { cache: 'no-store' })));
