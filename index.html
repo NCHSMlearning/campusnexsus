@@ -2215,5 +2215,28 @@ button:focus-visible,a:focus-visible,[tabindex="0"]:focus-visible{
   .partner-logo-card img{height:112px}
 }
 </style>
+
+<style id="campusnexus-footer-and-stability-fix-2026-12">
+/* Footer legal links inherit .footer a {display:block}; restore a single inline row. */
+.footer .bottom{
+ display:flex;flex-wrap:wrap;align-items:center;justify-content:center;
+ column-gap:8px;row-gap:6px;line-height:1.6
+}
+.footer .footer-legal{
+ display:inline-flex;align-items:center;gap:10px;
+ margin:0 0 0 8px;white-space:nowrap;line-height:1.6
+}
+.footer .footer-legal a{
+ display:inline!important;margin:0!important;padding:4px 2px;
+ min-height:32px;line-height:1.6;color:#d9e8f7;opacity:1
+}
+.footer .footer-legal a:hover{text-decoration:underline;opacity:1}
+@media(max-width:560px){
+ .footer .bottom{column-gap:5px}
+ .footer .footer-legal{margin-left:4px;gap:8px}
+}
+/* Keep frequently animated decorative artwork from changing layout dimensions. */
+.hero-visual-v7,.hero-art,.hero-art-glow{contain:layout}
+</style>
 </body>
 </html>
