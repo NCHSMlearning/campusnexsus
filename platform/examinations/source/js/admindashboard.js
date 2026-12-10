@@ -5506,8 +5506,8 @@ window.displayLiveFeed = function() {
         }
         
         // Resolve identifiers before building camera markup; live markup uses
-        // userId in data attributes and must not hit the const temporal dead zone.
-        const userId = String(log.student_id || '');
+        // liveStudentKey in data attributes and must not hit the const temporal dead zone.
+        const liveStudentKey = String(log.student_id || '');
         const examId = Number(log.exam_id) || 0;
 
         // Past mode displays stored still evidence. Live mode never does:
@@ -5528,7 +5528,7 @@ window.displayLiveFeed = function() {
             `;
         } else {
             cameraContent = `
-                <video class="nchsm-card-live-video" data-cn-inline-video="1" data-student-id="${escapeAdminHtml(userId)}" data-exam-id="${examId}" autoplay muted playsinline
+                <video class="nchsm-card-live-video" data-cn-inline-video="1" data-student-id="${escapeAdminHtml(liveStudentKey)}" data-exam-id="${examId}" autoplay muted playsinline
                        style="display:block;width:100%;height:250px;object-fit:cover;background:#050b14;"></video>
                 <div class="no-camera nchsm-card-camera-placeholder"
                      style="position:absolute;inset:0;display:flex;min-height:250px;align-items:center;justify-content:center;flex-direction:column;gap:10px;text-align:center;color:#cbd5e1;background:#0f172a;padding:18px;">
@@ -5540,12 +5540,12 @@ window.displayLiveFeed = function() {
         }
         
         // Actions
-        const openCameraHandler = escapeAdminHtml(`openLiveCameraViewer(${JSON.stringify(userId)}, ${examId}, ${JSON.stringify(studentName)}, ${JSON.stringify(examName)})`);
-        const pastResultHandler = escapeAdminHtml(`viewPastResult(${JSON.stringify(userId)}, ${examId})`);
-        const violationsHandler = escapeAdminHtml(`viewViolations(${JSON.stringify(userId)}, ${examId})`);
+        const openCameraHandler = escapeAdminHtml(`openLiveCameraViewer(${JSON.stringify(liveStudentKey)}, ${examId}, ${JSON.stringify(studentName)}, ${JSON.stringify(examName)})`);
+        const pastResultHandler = escapeAdminHtml(`viewPastResult(${JSON.stringify(liveStudentKey)}, ${examId})`);
+        const violationsHandler = escapeAdminHtml(`viewViolations(${JSON.stringify(liveStudentKey)}, ${examId})`);
         
         return `
-            <div class="${cardClass}" data-nchsm-live-card="${!item.isPast ? 'true' : 'false'}" data-student-id="${String(userId).replace(/"/g, '&quot;')}" data-exam-id="${String(examId)}">
+            <div class="${cardClass}" data-nchsm-live-card="${!item.isPast ? 'true' : 'false'}" data-student-id="${String(liveStudentKey).replace(/"/g, '&quot;')}" data-exam-id="${String(examId)}">
                 <div class="card-header">
                     <div class="student-info">
                         <div class="avatar">${escapeAdminHtml(studentName.charAt(0).toUpperCase())}</div>
@@ -5580,7 +5580,7 @@ window.displayLiveFeed = function() {
                     </div>
                     <div class="actions">
                         ${item.isPast
-                            ? `<button class="btn-view-cam" onclick="viewPastSnapshot('${userId}', ${examId})" ${imageUrl ? '' : 'disabled'} title="${imageUrl ? 'Open saved snapshot' : 'No saved snapshot available'}"><i class="fas fa-image"></i> View Evidence</button>`
+                            ? `<button class="btn-view-cam" onclick="viewPastSnapshot('${liveStudentKey}', ${examId})" ${imageUrl ? '' : 'disabled'} title="${imageUrl ? 'Open saved snapshot' : 'No saved snapshot available'}"><i class="fas fa-image"></i> View Evidence</button>`
                             : `<span class="btn-view-cam" aria-label="Live video is displayed in this card"><i class="fas fa-video"></i> Live video above</span>`}
                         ${item.hasViolations ? `<button class="btn-alert" onclick="${violationsHandler}">🚨 Review alert</button>` : ''}
                     </div>
