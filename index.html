@@ -1162,9 +1162,7 @@ html[data-theme="dark"] :focus-visible{outline-color:#70bdff!important}
       <h2 id="student-stories-title">What students say about <span>their digital learning experience.</span></h2>
       <p>Feedback shared by NCHSM students through the Digital Campus review system. Reviews shown here have been approved and are published anonymously.</p>
     </div>
-    <div id="campusTestimonials" class="solution-grid" aria-live="polite" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));">
-      <article class="solution" style="min-height:220px"><div class="solution-icon"><i class="fa-solid fa-star"></i></div><p>Approved student feedback will appear here once reviews are available.</p></article>
-    </div>
+    <div id="campusTestimonials" class="solution-grid" aria-live="polite" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));"></div>
   </div>
 </section>
 
@@ -1524,23 +1522,24 @@ document.getElementById('agentStartForm').addEventListener('submit',startAgentCh
 (function(){
   const target=document.getElementById('campusTestimonials');
   if(!target)return;
+  const section=target.closest('#student-stories');
+  if(section)section.hidden=true;
   const endpoint='https://irahplkvocaakjxuisto.supabase.co/functions/v1/public-campusnexus-testimonials';
   const escapeHTML=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   function render(items){
-    if(!Array.isArray(items)||!items.length){
-      target.innerHTML='<article class="solution"><p>Student feedback will appear here once approved reviews are available.</p></article>';return;
-    }
+    if(!Array.isArray(items)||!items.length)return;
     target.innerHTML=items.slice(0,6).map(item=>{
       const stars='★'.repeat(Math.max(1,Math.min(5,Number(item.rating)||5)));
       return '<article class="solution" style="min-height:230px;display:flex;flex-direction:column"><div style="color:#d69a24;letter-spacing:3px;font-size:18px" aria-label="'+Number(item.rating||5)+' out of 5 stars">'+stars+'</div><span class="tag" style="margin-top:14px;align-self:flex-start">'+escapeHTML(item.category)+'</span><h3 style="margin:12px 0 8px">'+escapeHTML(item.title)+'</h3><p style="line-height:1.75;flex:1">“'+escapeHTML(item.review)+'”</p><small style="color:#64748b;margin-top:14px">'+escapeHTML(item.attribution||'NCHSM student · Anonymous')+'</small></article>';
     }).join('');
+    if(section)section.hidden=false;
   }
   fetch(endpoint,{method:'GET',headers:{'Accept':'application/json'}})
     .then(response=>{if(!response.ok)throw new Error('Feedback unavailable');return response.json();})
     .then(data=>render(data.reviews))
     .catch(error=>{
       console.warn('Student testimonials could not be loaded:',error);
-      target.innerHTML='<article class="solution"><p>Approved student feedback is temporarily unavailable. Please check back shortly.</p></article>';
+      if(section)section.hidden=true;
     });
 })();
 </script>
