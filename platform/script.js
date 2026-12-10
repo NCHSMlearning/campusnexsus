@@ -3641,18 +3641,27 @@ console.log('✅ Welcome Message Functions loaded');
 // ============================================
 
 let dashboardRefreshInterval = null;
+let dashboardRefreshInFlight = false;
 
 if (typeof window.startDashboardAutoRefresh === 'undefined') {
-    window.startDashboardAutoRefresh = function(intervalMs = 30000) {
-        if (dashboardRefreshInterval) {
-            clearInterval(dashboardRefreshInterval);
-        }
-        dashboardRefreshInterval = setInterval(() => {
-            console.log('🔄 Auto-refreshing dashboard...');
-            if (typeof window.loadDashboardFast === 'function') {
-                window.loadDashboardFast();
+    window.startDashboardAutoRefresh = function(intervalMs = 300000) {
+        // A single five-minute refresh is sufficient; realtime subscriptions
+        // already deliver live changes. Never stack timers or overlap requests.
+        if (dashboardRefreshInterval) clearInterval(dashboardRefreshInterval);
+        const safeInterval = Math.max(60000, Number(intervalMs) || 300000);
+        dashboardRefreshInterval = setInterval(async () => {
+            if (document.visibilityState === 'hidden' || dashboardRefreshInFlight) return;
+            if (typeof window.loadDashboardFast !== 'function') return;
+            dashboardRefreshInFlight = true;
+            try {
+                console.log('🔄 Refreshing dashboard data (scheduled)...');
+                await window.loadDashboardFast();
+            } catch (error) {
+                console.warn('[Campus Nexus] Scheduled dashboard refresh failed:', error);
+            } finally {
+                dashboardRefreshInFlight = false;
             }
-        }, intervalMs);
+        }, safeInterval);
     };
 }
 
