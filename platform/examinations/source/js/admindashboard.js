@@ -5505,6 +5505,11 @@ window.displayLiveFeed = function() {
             violationBadge = `<span class="overlay-badge violation">${critical ? '🚨 CRITICAL' : '⚠️ Alert'}</span>`;
         }
         
+        // Resolve identifiers before building camera markup; live markup uses
+        // userId in data attributes and must not hit the const temporal dead zone.
+        const userId = String(log.student_id || '');
+        const examId = Number(log.exam_id) || 0;
+
         // Past mode displays stored still evidence. Live mode never does:
         // it opens a real WebRTC stream from the active student's camera.
         let cameraContent = '';
@@ -5535,8 +5540,6 @@ window.displayLiveFeed = function() {
         }
         
         // Actions
-        const userId = String(log.student_id || '');
-        const examId = Number(log.exam_id) || 0;
         const openCameraHandler = escapeAdminHtml(`openLiveCameraViewer(${JSON.stringify(userId)}, ${examId}, ${JSON.stringify(studentName)}, ${JSON.stringify(examName)})`);
         const pastResultHandler = escapeAdminHtml(`viewPastResult(${JSON.stringify(userId)}, ${examId})`);
         const violationsHandler = escapeAdminHtml(`viewViolations(${JSON.stringify(userId)}, ${examId})`);
