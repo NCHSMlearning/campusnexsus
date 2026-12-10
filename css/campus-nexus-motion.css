@@ -1,0 +1,11 @@
+/* CampusNexus shared motion system — subtle, responsive and accessible */
+:root{scroll-behavior:smooth;scroll-padding-top:88px}
+.cn-motion-ready [data-cn-reveal]{opacity:0;transform:translate3d(0,22px,0);transition:opacity .72s cubic-bezier(.2,.7,.2,1),transform .72s cubic-bezier(.2,.7,.2,1);transition-delay:var(--cn-delay,0ms);will-change:opacity,transform}
+.cn-motion-ready [data-cn-reveal].cn-in-view{opacity:1;transform:translate3d(0,0,0);will-change:auto}
+.cn-motion-ready [data-cn-reveal="left"]{transform:translate3d(-22px,0,0)}
+.cn-motion-ready [data-cn-reveal="right"]{transform:translate3d(22px,0,0)}
+.cn-motion-ready [data-cn-reveal="scale"]{transform:scale(.965)}
+.cn-motion-ready [data-cn-reveal="left"].cn-in-view,.cn-motion-ready [data-cn-reveal="right"].cn-in-view{transform:translate3d(0,0,0)}
+.cn-motion-ready [data-cn-reveal="scale"].cn-in-view{transform:scale(1)}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){.solution,.card,.case-card,.partner-card,.pricing-card,.feature-card,.faq-item,.cn-motion-card{transition:transform .28s cubic-bezier(.2,.7,.2,1),box-shadow .28s ease,border-color .28s ease}.solution:hover,.card:hover,.case-card:hover,.partner-card:hover,.pricing-card:hover,.feature-card:hover,.cn-motion-card:hover{transform:translateY(-5px);box-shadow:0 18px 42px rgba(5,28,55,.12)}a,button{transition:color .2s ease,background-color .2s ease,border-color .2s ease,box-shadow .2s ease,transform .2s ease}.btn:hover,.nav-button:hover{transform:translateY(-2px)}}
+@media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0ms!important}.cn-motion-ready [data-cn-reveal]{opacity:1!important;transform:none!important;will-change:auto!important}}
