@@ -3551,7 +3551,7 @@ console.log('   - 🔒 NO AUTO-PUBLISH - All actions require confirmation');
 
 /* Mobile table scrolling: loaded from the core published-marks module on /superadmin. */
 (function(){
-  const src='js/superadmin-mobile-tables.js?v=20261118a';
+  const src='../js/superadmin-mobile-tables.js?v=20261210-pathfix1';
   if(document.querySelector('script[data-nchsm-mobile-tables]'))return;
   const s=document.createElement('script');s.src=src;s.dataset.nchsmMobileTables='true';
   s.onerror=()=>console.error('[NCHSM] Mobile table scrolling helper failed to load.');
