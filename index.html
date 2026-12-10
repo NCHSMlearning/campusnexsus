@@ -2202,9 +2202,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .case-image img{display:block;width:100%;height:100%;object-fit:cover}
 .partner-logo-card img{display:block;width:100%;height:130px;object-fit:contain}
 .cn-leader-photo{width:208px;height:208px;object-fit:cover}
-/* Predictable font fallback while the web font loads. */
+/* Avoid synthetic font weights while the web font uses swap. */
 body{font-synthesis:none}
-@font-face{font-family:Inter;src:local("Inter");font-display:swap}
 /* Larger, more reliable pointer targets without changing page structure. */
 button,.btn,.nav-button,.lab-tab,.hero-showcase-arrow,.hero-showcase-dots button{
   min-width:44px;min-height:44px
