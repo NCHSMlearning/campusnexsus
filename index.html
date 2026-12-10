@@ -1269,7 +1269,7 @@ document.getElementById('agentStartForm').addEventListener('submit',startAgentCh
     });
 })();
 </script>
-<div id="analyticsConsent" role="dialog" aria-label="Anonymous website analytics" aria-live="polite" style="display:none;position:fixed;left:18px;bottom:18px;z-index:4500;width:min(390px,calc(100% - 36px));padding:18px 20px;background:#fff;border:1px solid #dce8f3;border-radius:18px;box-shadow:0 18px 50px #062b5730">
+<div id="analyticsConsent" role="region" aria-label="Anonymous website analytics" aria-live="polite" style="display:none;position:fixed;left:18px;bottom:18px;z-index:4500;width:min(390px,calc(100% - 36px));padding:18px 20px;background:#fff;border:1px solid #dce8f3;border-radius:18px;box-shadow:0 18px 50px #062b5730">
   <strong style="display:block;color:#062b57;font-size:13px;margin-bottom:6px">Help us improve CampusNexus</strong>
   <p style="font-size:11px;line-height:1.6;color:#667d97;margin:0 0 13px">With your permission, CampusNexus records anonymous page visits, device type and browser details to improve the website. This is optional; consultation and contact forms work whether you accept or decline. Website infrastructure may also process technical connection data.</p>
   <div style="display:flex;gap:8px;justify-content:flex-end">
@@ -2253,6 +2253,38 @@ button:focus-visible,a:focus-visible,[tabindex="0"]:focus-visible{
 @media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+</style>
+
+<style id="campusnexus-mobile-rendering-accessibility-final-2026-12">
+/* Mobile rendering: avoid expensive blur/shadow transitions and keep interactions responsive. */
+@media(max-width:760px){
+  .nav,.hero-showcase-arrow,.cn-hero-float,.agent-chat-toggle,#analyticsConsent,
+  .contact-float a,.modal-bg{
+    -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  }
+  .hero-showcase,.hero-art,.hero-visual-v7{
+    filter:none!important;animation:none!important;
+  }
+  .logo-icon,.btn,.nav-button,.lab-tab,.solution,.project-card,.faq-item,
+  .process-card,.industry-card,.case-card,.case-image img,.hero-showcase-arrow,
+  .hero-showcase-dots button,.contact-float a,.agent-chat-toggle{
+    transition-property:transform,opacity!important;
+    transition-duration:.16s!important;
+    transition-timing-function:ease-out!important;
+  }
+  .solution:hover,.project-card:hover,.process-card:hover,.industry-card:hover,
+  .case-card:hover,.btn:hover,.nav-button:hover{
+    box-shadow:inherit!important;
+  }
+  .hero-showcase{box-shadow:0 12px 26px rgba(0,27,63,.16)!important}
+}
+/* Do not animate layout-affecting properties; retain only compositor-friendly motion. */
+@media(prefers-reduced-motion:no-preference){
+  .btn,.nav-button,.logo-icon,.lab-tab,.solution,.project-card,
+  .process-card,.industry-card,.case-card{
+    transition-property:transform,opacity!important;
+  }
 }
 </style>
 </body>
