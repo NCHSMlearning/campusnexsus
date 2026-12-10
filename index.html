@@ -511,11 +511,11 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 
 <nav class="nav" data-cms-component="navigation"><div class="container">
   <a class="brand-image" href="#home" aria-label="CampusNexus home"><img src="/images/campus-nexus-original-logo.webp" width="172" height="58" alt="Campus Nexus official logo"></a>
-  <div class="links"><a href="#home">Home</a><a href="/education-erp.html">Education ERP</a><a href="/campus-pos.html">POS</a><a href="/business-solutions.html">Business Solutions</a><a href="/pricing.html">Pricing</a><a href="/our-work.html">Our Work</a><a href="/partners">Partners</a><a class="nav-button" href="#" onclick="openBooking();return false">Book a Consultation <i class="fa-solid fa-arrow-right"></i></a></div>
+  <div class="links"><a href="#home">Home</a><a href="/education-erp.html">Education ERP</a><a href="/campus-pos.html">POS</a><a href="/business-solutions.html">Business Solutions</a><a href="/pricing.html">Pricing</a><a href="/our-work.html">Our Work</a><a href="/partners">Partners</a><a class="login-entry" href="/login" aria-label="Login to Campus Nexus"><i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i> Login</a><a class="nav-button" href="#" onclick="openBooking();return false">Book a Consultation <i class="fa-solid fa-arrow-right"></i></a></div>
   <button class="theme-toggle" id="campusnexus-theme-toggle" type="button" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><i class="fa-solid fa-moon" aria-hidden="true"></i><span class="theme-toggle-label">Dark mode</span></button>
   <button class="menu" type="button" onclick="toggleMobile()" aria-label="Open menu" aria-expanded="false"><i class="fa-solid fa-bars"></i></button>
 </div></nav>
-<div class="mobile" id="mobile"><a href="#home">Home</a><a href="/education-erp.html">Education ERP</a><a href="/campus-pos.html">Campus POS</a><a href="/business-solutions.html">Business Solutions</a><a href="/pricing.html">Pricing</a><a href="/our-work.html">Our Work</a><a href="/partners">Partners</a><a href="#leadership">Our Team</a><a href="#contact" onclick="closeMobile()">Book a Consultation</a></div>
+<div class="mobile" id="mobile"><a href="#home">Home</a><a href="/education-erp.html">Education ERP</a><a href="/campus-pos.html">Campus POS</a><a href="/business-solutions.html">Business Solutions</a><a href="/pricing.html">Pricing</a><a href="/our-work.html">Our Work</a><a href="/partners">Partners</a><a class="mobile-login-entry" href="/login"><i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i> Login to Campus Nexus</a><a href="#leadership">Our Team</a><a href="#contact" onclick="closeMobile()">Book a Consultation</a></div>
 
 <section class="hero cn-hero-founder" id="home" data-cms-component="hero"><div class="container hero-grid cn-hero-grid">
   <div class="hero-copy cn-hero-copy">
@@ -2416,6 +2416,25 @@ html[data-theme="dark"] #home .cn-hero-float strong{color:#edf6ff!important}
 html[data-theme="dark"] #home .cn-hero-float small{color:#a9bfd5!important}
 html[data-theme="dark"] #home .cn-hero-portrait-glow{background:rgba(8,124,242,.32)!important}
 html[data-theme="dark"] #home .cn-hero-founder a:not(.btn){color:#8dcaff}
+
+
+/* Single public sign-in entry point. Institution code and portal selection happen on the secure login gate. */
+.nav .login-entry{
+ display:inline-flex;align-items:center;justify-content:center;gap:8px;
+ min-height:39px;padding:0 17px;border:1px solid rgba(8,124,242,.24);
+ border-radius:999px;background:linear-gradient(135deg,#087cf2,#075fc5);
+ color:#fff!important;font-size:12px;font-weight:850;white-space:nowrap;
+ box-shadow:0 7px 18px rgba(8,124,242,.18);transition:transform .18s,box-shadow .18s;
+}
+.nav .login-entry:hover{transform:translateY(-1px);box-shadow:0 10px 22px rgba(8,124,242,.25)}
+.mobile .mobile-login-entry{
+ display:flex!important;align-items:center;gap:10px;margin:8px 0;padding:13px 15px!important;
+ border:1px solid rgba(8,124,242,.25);border-radius:12px;
+ background:linear-gradient(135deg,#087cf2,#075fc5)!important;color:#fff!important;font-weight:850!important;
+}
+html[data-theme="dark"] .nav .login-entry{background:linear-gradient(135deg,#168cff,#075fc5)!important;color:#fff!important;border-color:#4b9ee8}
+html[data-theme="dark"] .mobile .mobile-login-entry{background:linear-gradient(135deg,#168cff,#075fc5)!important;color:#fff!important;border-color:#397db8}
+@media(max-width:800px){.nav .login-entry{display:none}}
 
 </style>
 
