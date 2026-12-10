@@ -1152,45 +1152,93 @@
     }));
   }
 
+  let institutionLoadPromise = null;
   async function loadInstitutions() {
-    const { data, error } = await sb.from("institutions").select("*").order("created_at", {ascending:false});
-    if (error) throw error;
-    const ids = (data || []).map(i => i.id);
-    let modules = [], subscriptions = [], memberships = [], registrationLinks = [], roleAccess = [];
-    if (ids.length) {
-      const [m,s,u,l,a] = await Promise.all([
-        sb.from("institution_modules").select("institution_id,module_key,enabled").in("institution_id",ids),
-        sb.from("institution_subscriptions").select("id,institution_id,plan_name,amount,currency,billing_cycle,status,starts_at,ends_at").in("institution_id",ids).order("created_at",{ascending:false}),
-        sb.from("institution_users").select("institution_id,user_id,role,status").in("institution_id",ids),
-        sb.from("institution_registration_links").select("id,institution_id,code,is_active,expires_at").in("institution_id",ids).eq("is_active",true).order("created_at",{ascending:false}),
-        sb.rpc("platform_list_institution_role_access")
+    // Prevent overlapping refreshes from leaving the management view in a
+    // permanent loading state or flooding Supabase with duplicate requests.
+    if (institutionLoadPromise) return institutionLoadPromise;
+    const host = $("cnInstitutionRows");
+    if (host) host.innerHTML = '<tr><td colspan="7" class="cn-empty">Loading institutions…</td></tr>';
+    institutionLoadPromise = (async () => {
+      const withTimeout = (promise, label, ms = 15000) => Promise.race([
+        promise,
+        new Promise((_, reject) => setTimeout(() => reject(new Error(label + " timed out. Check the connection and try Refresh.")), ms))
       ]);
-      if (m.error) throw m.error;
-      if (s.error) throw s.error;
-      if (u.error) throw u.error;
-      if (l.error) throw l.error;
-      if (a.error) throw a.error;
-      modules = m.data || []; subscriptions = s.data || []; memberships = u.data || []; registrationLinks = l.data || []; roleAccess = Array.isArray(a.data) ? a.data : [];
-    }
-    institutions = (data || []).map(i => {
-      const sub = subscriptions.find(x => x.institution_id === i.id);
-      const member = memberships.find(x => x.institution_id === i.id && x.status === "active" && x.role === "institution_admin");
-      const registration = registrationLinks.find(x => x.institution_id === i.id);
-      const schoolCode = String(i.school_code || "").trim();
-      const hasSchoolCode = /^[0-9]{3}$/.test(schoolCode);
-      const registrationUrl = i.portal_mode === "custom_website" ? "" :
-        (hasSchoolCode ? "https://campusnexus.co.ke/register?school_code=" + encodeURIComponent(schoolCode) : "");
-      const portalUrl = i.portal_mode === "custom_website" && i.custom_login_url
-        ? i.custom_login_url
-        : (hasSchoolCode
-          ? "https://campusnexus.co.ke/login?school_code=" + encodeURIComponent(schoolCode)
-          : "https://campusnexus.co.ke/login");
-      return {...i, _modules:modules.filter(x => x.institution_id === i.id && x.enabled).map(x => x.module_key),
-        _subscription:sub || null, _subscriptionId:sub?.id || null, _adminUserId:member?.user_id || null,
-        _registrationUrl:registrationUrl, _portalUrl:portalUrl, _registrationCode:registration?.code || null,
-        _roleAccess:roleAccess.find(x => x.institution_id === i.id) || {student_lms_enabled:true,lecturer_lms_enabled:true,institution_admin_enabled:true}};
-    });
-    renderRows();
+      try {
+        const base = await withTimeout(
+          sb.from("institutions").select("*").order("created_at", {ascending:false}).limit(250),
+          "Loading institutions"
+        );
+        if (base.error) throw base.error;
+        const data = base.data || [];
+        const ids = data.map(i => i.id);
+        let modules = [], subscriptions = [], memberships = [], registrationLinks = [], roleAccess = [];
+        if (ids.length) {
+          const [m,s,u,l,a] = await withTimeout(Promise.all([
+            sb.from("institution_modules").select("institution_id,module_key,enabled").in("institution_id",ids).limit(10000),
+            sb.from("institution_subscriptions").select("id,institution_id,plan_name,amount,currency,billing_cycle,status,starts_at,ends_at").in("institution_id",ids).order("created_at",{ascending:false}).limit(1000),
+            // Only active primary administrators are needed for the management list.
+            sb.from("institution_users").select("institution_id,user_id,role,status").in("institution_id",ids).eq("role","institution_admin").eq("status","active").limit(1000),
+            sb.from("institution_registration_links").select("id,institution_id,code,is_active,expires_at").in("institution_id",ids).eq("is_active",true).order("created_at",{ascending:false}).limit(1000),
+            sb.rpc("platform_list_institution_role_access")
+          ]), "Loading institution settings");
+          if (m.error) throw m.error;
+          if (s.error) throw s.error;
+          if (u.error) throw u.error;
+          if (l.error) throw l.error;
+          if (a.error) throw a.error;
+          modules = m.data || [];
+          subscriptions = s.data || [];
+          memberships = u.data || [];
+          registrationLinks = l.data || [];
+          roleAccess = Array.isArray(a.data) ? a.data : [];
+        }
+        const firstByInstitution = rows => {
+          const map = new Map();
+          rows.forEach(row => { if (!map.has(row.institution_id)) map.set(row.institution_id,row); });
+          return map;
+        };
+        const modulesByInstitution = new Map();
+        modules.forEach(row => {
+          if (!row.enabled) return;
+          if (!modulesByInstitution.has(row.institution_id)) modulesByInstitution.set(row.institution_id,[]);
+          modulesByInstitution.get(row.institution_id).push(row.module_key);
+        });
+        const subByInstitution = firstByInstitution(subscriptions);
+        const adminByInstitution = firstByInstitution(memberships);
+        const registrationByInstitution = firstByInstitution(registrationLinks);
+        const accessByInstitution = firstByInstitution(roleAccess);
+        institutions = data.map(i => {
+          const schoolCode = String(i.school_code || "").trim();
+          const hasSchoolCode = /^[0-9]{3}$/.test(schoolCode);
+          const registrationUrl = i.portal_mode === "custom_website" ? "" :
+            (hasSchoolCode ? "https://campusnexus.co.ke/register?school_code=" + encodeURIComponent(schoolCode) : "");
+          const portalUrl = i.portal_mode === "custom_website" && i.custom_login_url
+            ? i.custom_login_url
+            : (hasSchoolCode
+              ? "https://campusnexus.co.ke/login?school_code=" + encodeURIComponent(schoolCode)
+              : "https://campusnexus.co.ke/login");
+          return {...i,
+            _modules:modulesByInstitution.get(i.id) || [],
+            _subscription:subByInstitution.get(i.id) || null,
+            _subscriptionId:subByInstitution.get(i.id)?.id || null,
+            _adminUserId:adminByInstitution.get(i.id)?.user_id || null,
+            _registrationUrl:registrationUrl,
+            _portalUrl:portalUrl,
+            _registrationCode:registrationByInstitution.get(i.id)?.code || null,
+            _roleAccess:accessByInstitution.get(i.id) || {student_lms_enabled:true,lecturer_lms_enabled:true,institution_admin_enabled:true}
+          };
+        });
+        renderRows();
+      } catch (error) {
+        console.error("Campus Nexus institution list failed:",error);
+        if (host) host.innerHTML = '<tr><td colspan="7" class="cn-empty">Unable to load institutions: ' + esc(error.message || "Unknown error") + ' <button type="button" id="cnInstitutionLoadRetry" class="cn-row-action">Try again</button></td></tr>';
+        $("cnInstitutionLoadRetry")?.addEventListener("click",() => loadInstitutions().catch(() => {}),{once:true});
+        throw error;
+      }
+    })();
+    try { await institutionLoadPromise; }
+    finally { institutionLoadPromise = null; }
   }
 
   async function saveInstitution(event) {
