@@ -9,3 +9,20 @@
 .cn-motion-ready [data-cn-reveal="scale"].cn-in-view{transform:scale(1)}
 @media(hover:hover) and (prefers-reduced-motion:no-preference){.solution,.card,.case-card,.partner-card,.pricing-card,.feature-card,.faq-item,.cn-motion-card{transition:transform .28s cubic-bezier(.2,.7,.2,1),box-shadow .28s ease,border-color .28s ease}.solution:hover,.card:hover,.case-card:hover,.partner-card:hover,.pricing-card:hover,.feature-card:hover,.cn-motion-card:hover{transform:translateY(-5px);box-shadow:0 18px 42px rgba(5,28,55,.12)}a,button{transition:color .2s ease,background-color .2s ease,border-color .2s ease,box-shadow .2s ease,transform .2s ease}.btn:hover,.nav-button:hover{transform:translateY(-2px)}}
 @media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0ms!important}.cn-motion-ready [data-cn-reveal]{opacity:1!important;transform:none!important;will-change:auto!important}}
+
+
+/* CampusNexus premium background system */
+:root{--cn-bg-base:#f5f8fd;--cn-bg-soft:#eef4fb;--cn-bg-glow:rgba(18,132,235,.075)}
+html,body{background-color:var(--cn-bg-base)}
+body{background-image:radial-gradient(ellipse at 8% 5%,rgba(14,137,231,.075),transparent 34%),radial-gradient(ellipse at 92% 24%,rgba(19,188,197,.055),transparent 30%),linear-gradient(180deg,#f8fbff 0%,#f2f6fc 52%,#f8fbff 100%)}
+section.section,section.content,.section.soft,.ecosystem,.process,.tech,.trust{position:relative;isolation:isolate}
+section.section:not(.hero),section.content,.section.soft,.ecosystem,.process,.tech{background-color:transparent}
+section.section:not(.hero)::before,section.content::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 90% 15%,rgba(8,124,242,.045),transparent 35%)}
+.hero{background-image:radial-gradient(circle at 78% 38%,rgba(37,174,255,.34),transparent 30%),radial-gradient(circle at 12% 90%,rgba(20,196,216,.14),transparent 34%),linear-gradient(125deg,#061a33 0%,#073b70 52%,#087cf2 100%)}
+.hero::after{background-image:radial-gradient(rgba(255,255,255,.13) .7px,transparent .7px);background-size:22px 22px;opacity:.22;mask-image:linear-gradient(90deg,transparent,#000 65%,transparent)}
+.booking-panel,.cta,.join{background-image:radial-gradient(circle at 90% 15%,rgba(24,191,215,.25),transparent 34%),linear-gradient(120deg,#061a33,#0a3e73 70%,#087cf2)}
+.card,.solution,.project,.partner-card,.pricing-card,.feature-card,.faq-item{backdrop-filter:blur(8px)}
+html[data-theme="dark"]{--cn-bg-base:#081321;--cn-bg-soft:#0d1c2d;--cn-bg-glow:rgba(54,157,255,.12)}
+html[data-theme="dark"] body{background-image:radial-gradient(ellipse at 8% 5%,rgba(34,128,222,.16),transparent 36%),radial-gradient(ellipse at 92% 25%,rgba(17,175,186,.10),transparent 32%),linear-gradient(180deg,#081321,#0b1929 55%,#081321)!important}
+html[data-theme="dark"] .section.soft,html[data-theme="dark"] .ecosystem,html[data-theme="dark"] .process,html[data-theme="dark"] .tech,html[data-theme="dark"] .trust{background-color:transparent!important}
+@media(prefers-reduced-motion:reduce){body{background-attachment:scroll}}
