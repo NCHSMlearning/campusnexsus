@@ -5516,7 +5516,7 @@ window.displayLiveFeed = function() {
         if (item.isPast && imageUrl) {
             cameraContent = `
                 <img src="${escapeAdminHtml(imageUrl)}"
-                     alt="Saved camera evidence for ${safeStudentName}"
+                     alt="Saved camera evidence for ${studentName}"
                      style="width:100%; height:250px; object-fit:cover;">
             `;
         } else if (item.isPast) {
@@ -5550,8 +5550,8 @@ window.displayLiveFeed = function() {
                     <div class="student-info">
                         <div class="avatar">${escapeAdminHtml(studentName.charAt(0).toUpperCase())}</div>
                         <div>
-                            <div class="name">${safeStudentName}</div>
-                            <div class="details">${safeStudentId} • ${safeProgram}</div>
+                            <div class="name">${studentName}</div>
+                            <div class="details">${studentId} • ${program}</div>
                         </div>
                     </div>
                     <span class="status-badge ${item.statusClass}">${item.statusLabel}</span>
