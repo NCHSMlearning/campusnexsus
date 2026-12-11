@@ -790,57 +790,26 @@ window.renderUnitRankingChart = function(marks) {
     const canvas = document.getElementById('analyticsUnitRankingChart');
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
-    
-    if (window.analyticsChartInstances.unitRankingChart) {
-        window.analyticsChartInstances.unitRankingChart.destroy();
-        window.analyticsChartInstances.unitRankingChart = null;
-    }
-    
-    const subjectData = {};
-    marks?.forEach(m => {
-        const subject = m.subject_name || 'Unknown';
-        const score = window.getAnalyticsEffectiveScore(m);
-        if (!subjectData[subject]) subjectData[subject] = { total: 0, count: 0, pass: 0 };
-        if (score !== null) {
-            subjectData[subject].total += score;
-            subjectData[subject].count++;
-            if (score >= 60) subjectData[subject].pass++;
-        }
+    if (window.analyticsChartInstances.unitRankingChart) { window.analyticsChartInstances.unitRankingChart.destroy(); window.analyticsChartInstances.unitRankingChart = null; }
+    const unitData = new Map();
+    (marks || []).forEach(mark => {
+        const name=String(mark.subject_name||'Unknown').trim(),program=String(mark.program||mark.program_type||'').trim(),block=String(mark.block||'').trim();
+        const score=window.getAnalyticsEffectiveScore(mark); if(score===null)return;
+        const key=[program.toLowerCase(),block.toLowerCase(),name.toLowerCase()].join('|');
+        if(!unitData.has(key))unitData.set(key,{name,program,block,total:0,count:0,pass:0,learners:new Set()});
+        const item=unitData.get(key);item.total+=score;item.count++;if(score>=60)item.pass++;
+        const learner=window.getAnalyticsStudentIdentifiers(mark)[0];if(learner)item.learners.add(learner);
     });
-    
-    const sorted = Object.keys(subjectData)
-        .map(s => ({
-            name: s,
-            avg: subjectData[s].count > 0 ? Math.round(subjectData[s].total / subjectData[s].count) : 0,
-            passRate: subjectData[s].count > 0 ? Math.round((subjectData[s].pass / subjectData[s].count) * 100) : 0
-        }))
-        .sort((a, b) => b.avg - a.avg)
-        .slice(0, 15);
-    
-    const labels = sorted.map(s => s.name.length > 20 ? s.name.substring(0, 20) + '...' : s.name);
-    const avgData = sorted.map(s => s.avg);
-    const passData = sorted.map(s => s.passRate);
-    const colors = avgData.map(avg => avg >= 80 ? 'rgba(16,185,129,0.8)' : avg >= 65 ? 'rgba(59,130,246,0.8)' : avg >= 60 ? 'rgba(245,158,11,0.8)' : 'rgba(239,68,68,0.8)');
-    
-    window.analyticsChartInstances.unitRankingChart = new Chart(ctx, {
-        type: 'bar',
-        data: {
-            labels: labels,
-            datasets: [
-                { label: 'Average Score (%)', data: avgData, backgroundColor: colors, borderColor: colors.map(c => c.replace('0.8', '1')), borderWidth: 1, borderRadius: 4 },
-                { label: 'Pass Rate (%)', data: passData, backgroundColor: 'rgba(139,92,246,0.5)', borderColor: '#8b5cf6', borderWidth: 1, borderRadius: 4 }
-            ]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            indexAxis: 'y',
-            plugins: { legend: { position: 'top', labels: { padding: 10, usePointStyle: true } } },
-            scales: { x: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } } }
-        }
-    });
+    const sorted=[...unitData.values()].map(item=>({...item,avg:Math.round(item.total/item.count),passRate:Math.round(item.pass/item.count*100)}))
+        .sort((a,b)=>b.avg-a.avg||a.name.localeCompare(b.name)).slice(0,15);
+    const labels=sorted.map(item=>{const label=[item.name,item.program,item.block].filter(Boolean).join(' · ');return label.length>28?label.slice(0,25)+'…':label;});
+    const avgData=sorted.map(item=>item.avg),passData=sorted.map(item=>item.passRate);
+    const colors=avgData.map(avg=>avg>=75?'rgba(16,185,129,0.8)':avg>=65?'rgba(59,130,246,0.8)':avg>=60?'rgba(245,158,11,0.8)':'rgba(239,68,68,0.8)');
+    window.analyticsChartInstances.unitRankingChart=new Chart(ctx,{type:'bar',data:{labels,datasets:[
+        {label:'Average Score (%)',data:avgData,backgroundColor:colors,borderColor:colors.map(color=>color.replace('0.8','1')),borderWidth:1,borderRadius:4},
+        {label:'Pass Rate (%)',data:passData,backgroundColor:'rgba(139,92,246,0.5)',borderColor:'#8b5cf6',borderWidth:1,borderRadius:4}
+    ]},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{position:'top',labels:{padding:10,usePointStyle:true}}},scales:{x:{beginAtZero:true,max:100,ticks:{callback:value=>value+'%'}}}}});
 };
-
 // ============================================================
 // RENDER GENDER CHART
 // ============================================================
@@ -1567,87 +1536,37 @@ window.renderAnalyticsExamDetails = function(marks, students) {
 window.renderUnitRankings = function(marks, students, program, block) {
     const container = document.getElementById('analytics_unit_rankings');
     if (!container) return;
-    
-    const subjectData = {};
-    marks?.forEach(m => {
-        const subject = m.subject_name || 'Unknown';
-        const score = window.getAnalyticsEffectiveScore(m);
-        if (!subjectData[subject]) subjectData[subject] = { total: 0, count: 0, pass: 0, scores: [] };
-        if (score !== null) {
-            subjectData[subject].total += score;
-            subjectData[subject].count++;
-            subjectData[subject].scores.push(score);
-            if (score >= 60) subjectData[subject].pass++;
-        }
+    const unitData = new Map();
+    (marks || []).forEach(mark => {
+        const name=String(mark.subject_name||'Unknown').trim(),programCode=String(mark.program||mark.program_type||'').trim(),period=String(mark.block||'').trim();
+        const score=window.getAnalyticsEffectiveScore(mark);if(score===null)return;
+        const key=[programCode.toLowerCase(),period.toLowerCase(),name.toLowerCase()].join('|');
+        if(!unitData.has(key))unitData.set(key,{name,program:programCode,block:period,total:0,count:0,pass:0,learners:new Set(),scores:[]});
+        const item=unitData.get(key);item.total+=score;item.count++;item.scores.push(score);if(score>=60)item.pass++;
+        const learner=window.getAnalyticsStudentIdentifiers(mark)[0];if(learner)item.learners.add(learner);
     });
-    
-    const sorted = Object.keys(subjectData)
-        .map(s => ({
-            name: s,
-            avg: subjectData[s].count > 0 ? Math.round(subjectData[s].total / subjectData[s].count) : 0,
-            count: subjectData[s].count,
-            pass: subjectData[s].pass,
-            passRate: subjectData[s].count > 0 ? Math.round((subjectData[s].pass / subjectData[s].count) * 100) : 0,
-            highest: subjectData[s].scores.length > 0 ? Math.max(...subjectData[s].scores) : 0,
-            lowest: subjectData[s].scores.length > 0 ? Math.min(...subjectData[s].scores) : 0
-        }))
-        .sort((a, b) => b.avg - a.avg);
-    
-    if (sorted.length === 0) {
-        container.innerHTML = '<p style="color:#94a3b8;text-align:center;padding:20px;">No unit data available</p>';
-        return;
-    }
-    
-    let html = `
-        <div style="overflow-x:auto;">
-            <table style="width:100%;border-collapse:collapse;font-size:13px;">
-                <thead>
-                    <tr style="background:linear-gradient(135deg,#4C1D95,#7c3aed);color:white;">
-                        <th style="padding:10px 12px;text-align:left;">Rank</th>
-                        <th style="padding:10px 12px;text-align:left;">Unit</th>
-                        <th style="padding:10px 12px;text-align:center;">Students</th>
-                        <th style="padding:10px 12px;text-align:center;">Avg Score</th>
-                        <th style="padding:10px 12px;text-align:center;">Pass Rate</th>
-                        <th style="padding:10px 12px;text-align:center;">Highest</th>
-                        <th style="padding:10px 12px;text-align:center;">Lowest</th>
-                        <th style="padding:10px 12px;text-align:center;">Performance</th>
-                    </tr>
-                </thead>
-                <tbody>
-    `;
-    
-    sorted.slice(0, 15).forEach((subject, index) => {
-        const rank = index + 1;
-        const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `#${rank}`;
-        const perfColor = subject.avg >= 80 ? '#10b981' : subject.avg >= 65 ? '#3b82f6' : subject.avg >= 60 ? '#f59e0b' : '#ef4444';
-        html += `
-            <tr style="border-bottom:1px solid #e5e7eb;${index % 2 === 0 ? 'background:#f8fafc;' : ''}">
-                <td style="padding:10px 12px;font-weight:700;text-align:center;">${medal}</td>
-                <td style="padding:10px 12px;font-weight:500;">${window.escapeHtml(subject.name)}</td>
-                <td style="padding:10px 12px;text-align:center;">${subject.count}</td>
-                <td style="padding:10px 12px;text-align:center;font-weight:700;color:${perfColor};">${subject.avg}%</td>
-                <td style="padding:10px 12px;text-align:center;font-weight:600;">${subject.passRate}%</td>
-                <td style="padding:10px 12px;text-align:center;color:#10b981;">${subject.highest}%</td>
-                <td style="padding:10px 12px;text-align:center;color:#ef4444;">${subject.lowest}%</td>
-                <td style="padding:10px 12px;text-align:center;">
-                    <div style="height:6px;background:#e5e7eb;border-radius:4px;overflow:hidden;max-width:100px;margin:0 auto;">
-                        <div style="width:${subject.avg}%;height:100%;background:${perfColor};border-radius:4px;"></div>
-                    </div>
-                </td>
-            </tr>
-        `;
+    const sorted=[...unitData.values()].map(item=>({...item,avg:Math.round(item.total/item.count*10)/10,passRate:Math.round(item.pass/item.count*100),highest:Math.max(...item.scores),lowest:Math.min(...item.scores)}))
+        .sort((a,b)=>b.avg-a.avg||a.name.localeCompare(b.name));
+    if(!sorted.length){container.innerHTML='<p style="color:#94a3b8;text-align:center;padding:20px;">No scored unit results are available for the selected filters.</p>';return;}
+    let html='<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:13px;"><thead><tr style="background:linear-gradient(135deg,#4C1D95,#7c3aed);color:white;">' +
+        '<th style="padding:10px 12px;text-align:left;">Rank</th><th style="padding:10px 12px;text-align:left;">Unit / Programme / Block</th><th style="padding:10px 12px;text-align:center;">Learners</th><th style="padding:10px 12px;text-align:center;">Avg Score</th><th style="padding:10px 12px;text-align:center;">Pass Rate</th><th style="padding:10px 12px;text-align:center;">Highest</th><th style="padding:10px 12px;text-align:center;">Lowest</th><th style="padding:10px 12px;text-align:center;">Performance</th></tr></thead><tbody>';
+    sorted.slice(0,15).forEach((item,index)=>{
+        const rank=index+1,medal=rank===1?'🥇':rank===2?'🥈':rank===3?'🥉':'#'+rank;
+        const color=item.avg>=75?'#10b981':item.avg>=65?'#3b82f6':item.avg>=60?'#f59e0b':'#ef4444';
+        const metadata=[item.program,item.block].filter(Boolean).join(' · ');
+        const performance=item.avg>=75?'Distinction':item.avg>=65?'Credit':item.avg>=60?'Pass':'Fail';
+        html+='<tr style="border-bottom:1px solid #e5e7eb;'+(index%2===0?'background:#f8fafc;':'')+'">' +
+            '<td style="padding:10px 12px;font-weight:700;text-align:center;">'+medal+'</td>' +
+            '<td style="padding:10px 12px;font-weight:500;">'+window.escapeHtml(item.name)+'<small style="display:block;color:#64748b;margin-top:3px;">'+window.escapeHtml(metadata)+'</small></td>' +
+            '<td style="padding:10px 12px;text-align:center;">'+item.learners.size+'</td>' +
+            '<td style="padding:10px 12px;text-align:center;font-weight:700;color:'+color+';">'+item.avg+'%</td>' +
+            '<td style="padding:10px 12px;text-align:center;font-weight:600;">'+item.passRate+'%</td>' +
+            '<td style="padding:10px 12px;text-align:center;color:#10b981;">'+item.highest+'%</td>' +
+            '<td style="padding:10px 12px;text-align:center;color:#ef4444;">'+item.lowest+'%</td>' +
+            '<td style="padding:10px 12px;text-align:center;color:'+color+';font-weight:600;">'+performance+'</td></tr>';
     });
-    
-    html += `
-                </tbody>
-            </table>
-        </div>
-        <div style="margin-top:10px;font-size:12px;color:#94a3b8;text-align:right;">Showing ${Math.min(sorted.length, 15)} of ${sorted.length} units</div>
-    `;
-    
-    container.innerHTML = html;
+    container.innerHTML=html+'</tbody></table></div>';
 };
-
 // ============================================================
 // RENDER TOP STUDENTS
 // ============================================================
