@@ -877,12 +877,12 @@ window.renderExamTypeChart = function(marks) {
         if (validAssessmentScore(m.exam_score)) { examTotal += Number(m.exam_score); examCount++; }
     });
     
-    const cat1Avg = cat1Count > 0 ? Math.round(cat1Total / cat1Count) : 0;
-    const cat2Avg = cat2Count > 0 ? Math.round(cat2Total / cat2Count) : 0;
-    const examAvg = examCount > 0 ? Math.round(examTotal / examCount) : 0;
+    const cat1Avg = cat1Count > 0 ? Math.round(cat1Total / cat1Count) : null;
+    const cat2Avg = cat2Count > 0 ? Math.round(cat2Total / cat2Count) : null;
+    const examAvg = examCount > 0 ? Math.round(examTotal / examCount) : null;
     
-    document.getElementById('analytics_cat_avg').textContent = cat1Avg + '%';
-    document.getElementById('analytics_exam_avg').textContent = examAvg + '%';
+    document.getElementById('analytics_cat_avg').textContent = cat1Avg === null ? '—' : cat1Avg + '%';
+    document.getElementById('analytics_exam_avg').textContent = examAvg === null ? '—' : examAvg + '%';
     
     window.analyticsChartInstances.examTypeChart = new Chart(ctx, {
         type: 'bar',
@@ -1520,21 +1520,22 @@ window.renderAnalyticsExamDetails = function(marks, students) {
     
     let html = '';
     marks.slice(0, 20).forEach((m, index) => {
-        const total = (window.getAnalyticsEffectiveScore(m) ?? 0);
+        const total = window.getAnalyticsEffectiveScore(m);
+        const hasScore = total !== null;
         const gradeInfo = window.getGradeInfo(total);
-        const status = total >= 60 ? '✅ Pass' : (total > 0 ? '❌ Fail' : '⏳ Pending');
-        const statusColor = total >= 60 ? '#10b981' : (total > 0 ? '#ef4444' : '#f59e0b');
+        const status = !hasScore ? '⏳ Pending' : total >= 60 ? '✅ Pass' : '❌ Fail';
+        const statusColor = !hasScore ? '#f59e0b' : total >= 60 ? '#10b981' : '#ef4444';
         html += `
             <tr style="border-bottom:1px solid #e5e7eb;">
                 <td style="padding:10px 12px;">${index + 1}</td>
                 <td style="padding:10px 12px;">${window.escapeHtml(m.subject_name || 'N/A')}</td>
                 <td style="padding:10px 12px;">${window.escapeHtml(m.student_name || 'Unknown')}</td>
                 <td style="padding:10px 12px;text-align:center;">${window.escapeHtml(m.block || 'N/A')}</td>
-                <td style="padding:10px 12px;text-align:center;">${m.cat1_score || '-'}</td>
-                <td style="padding:10px 12px;text-align:center;">${m.cat2_score || '-'}</td>
-                <td style="padding:10px 12px;text-align:center;">${m.exam_score || '-'}</td>
-                <td style="padding:10px 12px;text-align:center;font-weight:700;color:${statusColor};">${total || '-'}</td>
-                <td style="padding:10px 12px;text-align:center;font-weight:700;color:${gradeInfo.color};">${m.grade || gradeInfo.grade}</td>
+                <td style="padding:10px 12px;text-align:center;">${m.cat1_score ?? '-'}</td>
+                <td style="padding:10px 12px;text-align:center;">${m.cat2_score ?? '-'}</td>
+                <td style="padding:10px 12px;text-align:center;">${m.exam_score ?? '-'}</td>
+                <td style="padding:10px 12px;text-align:center;font-weight:700;color:${statusColor};">${total === null ? '—' : total}</td>
+                <td style="padding:10px 12px;text-align:center;font-weight:700;color:${gradeInfo.color};">${gradeInfo.grade}</td>
                 <td style="padding:10px 12px;text-align:center;color:${statusColor};">${status}</td>
             </tr>
         `;
