@@ -2101,6 +2101,14 @@ body.dark-mode > #ol-research-modal > #ol-research-dialog .ol-rs-tool{background
 @media(max-width:1050px){#dashboard .nchsm-snapshot-progress-grid{grid-template-columns:1fr!important}#dashboard .quick-snapshot-card,#dashboard .nchsm-snapshot-progress-grid>.progress-card{height:auto!important}}
 @media(max-width:600px){#dashboard .nchsm-snapshot-grid{gap:7px!important;padding:9px!important}#dashboard .nchsm-snapshot-item{grid-template-columns:34px minmax(0,1fr)!important;min-height:66px!important;padding:9px!important;column-gap:8px!important}#dashboard .nchsm-snapshot-item>i{width:34px!important;height:34px!important;font-size:14px!important}#dashboard .nchsm-snapshot-item>strong{font-size:18px!important}#dashboard .nchsm-progress-grid{gap:4px!important;padding:13px 4px!important}#dashboard .nchsm-progress-item .nchsm-ring{width:64px!important;height:64px!important}#dashboard .nchsm-ring-value{font-size:16px!important}#dashboard .nchsm-progress-item>strong{font-size:10px!important}#dashboard .nchsm-progress-item>span{font-size:9px!important}#dashboard .nchsm-courses{grid-template-columns:1fr!important;padding:10px!important}}
 </style>
+<style id="cn-student-desktop-sidebar-content-alignment-v1">
+/* The live desktop sidebar is 260px; legacy styles offset main content by 180px. */
+@media (min-width:800px){
+html body #sidebar.sidebar-premium,html body .sidebar-premium.sidebar{left:0!important;width:260px!important;min-width:260px!important;max-width:260px!important;transform:none!important}
+html body #main-content.main,html body main.main,html body .main#main-content{box-sizing:border-box!important;margin-left:260px!important;width:calc(100% - 260px)!important;max-width:calc(100% - 260px)!important;min-width:0!important}
+html body #main-content.main>.tab-content,html body #main-content.main>section{box-sizing:border-box!important;min-width:0!important;max-width:100%!important}
+}
+</style>
 </head>
 <body>
 <!-- LOADING SCREEN -->
