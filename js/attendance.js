@@ -523,6 +523,7 @@
                     const finalLocation = calculateWeightedAverage(readings);
 
                     if (!finalLocation) {
+                        isResolved = true;
                         resolve(null);
                         return;
                     }
@@ -530,6 +531,7 @@
                     const verification = this.verifyLocation(finalLocation);
 
                     if (!verification.passed) {
+                        isResolved = true;
                         showToast(`❌ GPS verification failed: ${verification.reason}`, 'error', 5000);
                         resolve(null);
                         return;
@@ -544,6 +546,7 @@
                     finalLocation.rawReadings = readings;
                     finalLocation.verification = verification;
                     this.stableLocation = finalLocation;
+                    isResolved = true;
 
                     resolve(finalLocation);
                 };
@@ -2713,15 +2716,10 @@
             };
         }
 
-        try {
-            const location = await getAccurateLocation();
-            currentLocation = location;
-            await updateLocationDisplay(location);
-        } catch (locationError) {
-            console.warn('⚠️ Initial location acquisition failed:', locationError);
-            currentLocation = null;
-            await updateLocationDisplay(null);
-        }
+        // Do not request GPS during portal/page initialization. Location is only
+        // requested after the student deliberately starts an attendance check-in.
+        // This avoids unsolicited permission prompts and timeout toasts on login.
+        currentLocation = null;
         updateRequirementsUI();
 
         await loadHistory();
