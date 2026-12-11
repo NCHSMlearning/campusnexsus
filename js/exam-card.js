@@ -301,8 +301,28 @@
                 name,
                 logoUrl: logoUrl || 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg),
                 primary,
-                secondary
+                secondary,
+                examCardSignatories: Array.isArray(institution.exam_card_signatories)
+                    ? institution.exam_card_signatories
+                    : (Array.isArray(profile.exam_card_signatories) ? profile.exam_card_signatories : [])
             };
+        }
+
+        getInstitutionSignatories() {
+            const branding = this.getInstitutionBranding();
+            const configured = Array.isArray(branding.examCardSignatories) ? branding.examCardSignatories : [];
+            const defaults = [
+                { title: this.getHODTitle(), subtitle: 'Head of Department' },
+                { title: 'Principal', subtitle: branding.name },
+                { title: 'Finance Officer', subtitle: branding.name }
+            ];
+            return defaults.map((fallback, index) => {
+                const item = configured[index] && typeof configured[index] === 'object' ? configured[index] : {};
+                return {
+                    title: String(item.title || fallback.title).trim(),
+                    subtitle: String(item.subtitle || fallback.subtitle).trim()
+                };
+            }).filter(item => item.title || item.subtitle);
         }
 
         // ============================================
@@ -786,21 +806,7 @@
                         
                         <!-- Signatures -->
                         <div class="signatures-row">
-                            <div class="signature">
-                                <div class="sign-line"></div>
-                                <div style="font-weight: 600; font-size: 12px;">${hodTitle}</div>
-                                <div style="font-size: 9px; color: #94a3b8;">Head of Department</div>
-                            </div>
-                            <div class="signature">
-                                <div class="sign-line"></div>
-                                <div style="font-weight: 600; font-size: 12px;">Principal</div>
-                                <div style="font-size: 9px; color: #94a3b8;">NCHSM</div>
-                            </div>
-                            <div class="signature">
-                                <div class="sign-line"></div>
-                                <div style="font-weight: 600; font-size: 12px;">Finance Officer</div>
-                                <div style="font-size: 9px; color: #94a3b8;">NCHSM</div>
-                            </div>
+                            ${this.getInstitutionSignatories().map(signatory => '<div class="signature"><div class="sign-line"></div><div style="font-weight:600;font-size:12px;">' + this.cleanText(signatory.title) + '</div><div style="font-size:9px;color:#64748b;">' + this.cleanText(signatory.subtitle) + '</div></div>').join('')}
                         </div>
                         
                         <!-- Footer -->
@@ -941,21 +947,7 @@
                         </table>
                         
                         <div class="signatures-row">
-                            <div class="signature">
-                                <div class="sign-line"></div>
-                                <div style="font-weight:600;font-size:12px;">${this.getHODTitle()}</div>
-                                <div style="font-size:9px;color:#94a3b8;">Head of Department</div>
-                            </div>
-                            <div class="signature">
-                                <div class="sign-line"></div>
-                                <div style="font-weight:600;font-size:12px;">Principal</div>
-                                <div style="font-size:9px;color:#94a3b8;">NCHSM</div>
-                            </div>
-                            <div class="signature">
-                                <div class="sign-line"></div>
-                                <div style="font-weight:600;font-size:12px;">Finance Officer</div>
-                                <div style="font-size:9px;color:#94a3b8;">NCHSM</div>
-                            </div>
+                            ${this.getInstitutionSignatories().map(signatory => '<div class="signature"><div class="sign-line"></div><div style="font-weight:600;font-size:12px;">' + this.cleanText(signatory.title) + '</div><div style="font-size:9px;color:#64748b;">' + this.cleanText(signatory.subtitle) + '</div></div>').join('')}
                         </div>
                         
                         <div class="card-footer">
