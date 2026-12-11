@@ -507,6 +507,16 @@ document.addEventListener('DOMContentLoaded', function() {
     setTimeout(() => { showTab('dashboard'); }, 500);
     updateLastUpdated();
     setInterval(updateLastUpdated, 30000);
+    const paymentDescription = document.getElementById('modalPaymentNotes');
+    const paymentDescriptionOther = document.getElementById('modalPaymentNotesOther');
+    if (paymentDescription && paymentDescriptionOther) {
+        paymentDescription.addEventListener('change', () => {
+            const isOther = paymentDescription.value === 'Other';
+            paymentDescriptionOther.style.display = isOther ? 'block' : 'none';
+            paymentDescriptionOther.required = isOther;
+            if (!isOther) paymentDescriptionOther.value = '';
+        });
+    }
     document.querySelectorAll('.modal-overlay').forEach(modal => {
         modal.addEventListener('click', function(e) {
             if (e.target === this) this.classList.remove('active');
@@ -1514,7 +1524,8 @@ async function recordPaymentFromModal() {
         const date = document.getElementById('modalPaymentDate')?.value;
         const reference = document.getElementById('modalPaymentReference')?.value || 'TXN-' + Date.now().toString().slice(-8);
         const period = document.getElementById('modalPaymentPeriod')?.value || 'Term 1';
-        const notes = document.getElementById('modalPaymentNotes')?.value || null;
+        const notes = getSelectedPaymentDescription();
+        if (!notes) return;
         
         // Validate amount
         if (!amount || amount <= 0) {
@@ -1691,6 +1702,26 @@ function notifyStudentPayment(paymentData) {
         console.warn('⚠️ Could not notify student:', error);
     }
 }
+function getSelectedPaymentDescription() {
+    const select = document.getElementById('modalPaymentNotes');
+    const other = document.getElementById('modalPaymentNotesOther');
+    const value = select?.value || '';
+    if (!value) {
+        showToast('Please select a payment description.', 'warning');
+        return null;
+    }
+    if (value === 'Other') {
+        const detail = other?.value?.trim() || '';
+        if (detail.length < 5) {
+            showToast('Please enter a short payment description (at least five characters).', 'warning');
+            other?.focus();
+            return null;
+        }
+        return 'Other: ' + detail;
+    }
+    return value;
+}
+
 // ============================================================
 // RECORD PAYMENT - UPDATED FOR ACTUAL HTML STRUCTURE
 // ============================================================
@@ -2893,7 +2924,8 @@ async function processSTKPayment() {
         
         const amount = parseFloat(document.getElementById('modalPaymentAmount').value);
         const period = document.getElementById('modalPaymentPeriod').value || 'Term 1';
-        const notes = document.getElementById('modalPaymentNotes').value || null;
+        const notes = getSelectedPaymentDescription();
+        if (!notes) return;
         const phone = document.getElementById('modalStudentPhone').value.trim();
         
         if (!student) {
