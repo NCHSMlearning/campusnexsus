@@ -1316,8 +1316,19 @@
             </div>
 
             <div class="finance-form-group">
-                <label for="modalPaymentNotes">📝 Notes</label>
-                <textarea id="modalPaymentNotes" class="form-control" rows="2" placeholder="Optional notes about this payment"></textarea>
+                <label for="modalPaymentNotes">📝 Payment description</label>
+                <select id="modalPaymentNotes" class="form-control">
+                    <option value="">Select payment description</option>
+                    <option value="Tuition fee payment">Tuition fee payment</option>
+                    <option value="Examination fee payment">Examination fee payment</option>
+                    <option value="Registration fee payment">Registration fee payment</option>
+                    <option value="Hostel / accommodation fee">Hostel / accommodation fee</option>
+                    <option value="Clinical placement / attachment fee">Clinical placement / attachment fee</option>
+                    <option value="Library fee">Library fee</option>
+                    <option value="Student activity fee">Student activity fee</option>
+                    <option value="Other">Other</option>
+                </select>
+                <textarea id="modalPaymentNotesOther" class="form-control" rows="2" maxlength="350" placeholder="Enter a short description" style="display:none;margin-top:8px"></textarea>
             </div>
 
             <!-- Student Info Display -->
