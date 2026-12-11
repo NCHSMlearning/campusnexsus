@@ -439,7 +439,7 @@ const client = window.getInstitutionAnalyticsClient?.();
         document.getElementById('analytics_pass_rate').textContent = passRate === null ? '—' : passRate + '%';
         document.getElementById('analytics_avg_score').textContent = avgScore === null ? '—' : avgScore + '%';
         document.getElementById('analytics_active_subjects').textContent = totalSubjects;
-        document.getElementById('analytics_at_risk').textContent = atRiskCount;
+        document.getElementById('analytics_at_risk').textContent = scoredCount === 0 ? '—' : atRiskCount;
         const unitPerformance = new Map();
         filteredMarks.forEach(mark => {
             const score = window.getAnalyticsEffectiveScore(mark);
@@ -449,7 +449,7 @@ const client = window.getInstitutionAnalyticsClient?.();
             const item = unitPerformance.get(key); item.total += score; item.count++;
         });
         const failingUnits = [...unitPerformance.values()].filter(item => item.count && item.total / item.count < 60).length;
-        document.getElementById('analytics_failing_units').textContent = failingUnits;
+        document.getElementById('analytics_failing_units').textContent = unitPerformance.size === 0 ? '—' : failingUnits;
         const blockPerformance = new Map();
         filteredMarks.forEach(mark => {
             const score = window.getAnalyticsEffectiveScore(mark);
@@ -749,8 +749,8 @@ window.renderProgramComparisonChart = function(students, marks) {
     
     const sorted = Object.keys(programData).sort((a, b) => programData[b].students - programData[a].students).slice(0, 8);
     const labels = sorted.map(p => window.getProgramDisplayName(p) || p);
-    const avgScores = sorted.map(p => programData[p].count > 0 ? Math.round(programData[p].total / programData[p].count) : 0);
-    const passRates = sorted.map(p => programData[p].count > 0 ? Math.round((programData[p].pass / programData[p].count) * 100) : 0);
+    const avgScores = sorted.map(p => programData[p].count > 0 ? Math.round(programData[p].total / programData[p].count) : null);
+    const passRates = sorted.map(p => programData[p].count > 0 ? Math.round((programData[p].pass / programData[p].count) * 100) : null);
     
     window.analyticsChartInstances.programChart = new Chart(ctx, {
         type: 'bar',
@@ -1445,11 +1445,11 @@ window.renderAnalyticsProgramTable = function(students, marks) {
     let html = '';
     sorted.forEach(program => {
         const data = programData[program];
-        const avg = data.count > 0 ? Math.round((data.total / data.count) * 10) / 10 : 0;
-        const passRate = data.count > 0 ? Math.round((data.pass / data.count) * 100) : 0;
+        const avg = data.count > 0 ? Math.round((data.total / data.count) * 10) / 10 : null;
+        const passRate = data.count > 0 ? Math.round((data.pass / data.count) * 100) : null;
         const programType = program === 'KRCHN' ? 'KRCHN' : 'TVET';
         const level = program.startsWith('D') ? 'Diploma' : program.startsWith('C') ? 'Certificate' : program.startsWith('A') ? 'Artisan' : 'Other';
-        const perfColor = avg >= 60 ? '#10b981' : (avg > 0 ? '#ef4444' : '#94a3b8');
+        const perfColor = avg === null ? '#94a3b8' : avg >= 60 ? '#10b981' : '#ef4444';
         
         html += `
             <tr style="border-bottom:1px solid #e5e7eb;">
@@ -1457,11 +1457,11 @@ window.renderAnalyticsProgramTable = function(students, marks) {
                 <td style="padding:10px 12px;text-align:center;"><span style="background:${programType === 'KRCHN' ? '#dbeafe' : '#fef3c7'};padding:2px 10px;border-radius:12px;font-size:11px;">${programType}</span></td>
                 <td style="padding:10px 12px;text-align:center;">${level}</td>
                 <td style="padding:10px 12px;text-align:center;">${data.students}</td>
-                <td style="padding:10px 12px;text-align:center;font-weight:600;color:${perfColor};">${avg}%</td>
-                <td style="padding:10px 12px;text-align:center;font-weight:600;color:${perfColor};">${passRate}%</td>
+                <td style="padding:10px 12px;text-align:center;font-weight:600;color:${perfColor};" >${avg === null ? '—' : avg + '%'}</td>
+                <td style="padding:10px 12px;text-align:center;font-weight:600;color:${perfColor};">${passRate === null ? '—' : passRate + '%'}</td>
                 <td style="padding:10px 12px;text-align:center;">
                     <div style="height:6px;background:#e5e7eb;border-radius:4px;overflow:hidden;max-width:100px;margin:0 auto;">
-                        <div style="width:${passRate}%;height:100%;background:${perfColor};border-radius:4px;"></div>
+                        <div style="width:${passRate === null ? 0 : passRate}%;height:100%;background:${perfColor};border-radius:4px;"></div>
                     </div>
                 </td>
             </tr>
