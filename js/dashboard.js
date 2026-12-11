@@ -2797,20 +2797,24 @@ class DashboardModule {
     // ============================================================
     
     startLiveClock() {
-        const headerTime = this.elements.headerTime;
-        if (headerTime) {
-            const updateTime = () => {
+        // Refresh both the clock and the greeting so the welcome banner
+        // always reflects the current time in Kenya, even if the portal stays open.
+        if (this.liveClockInterval) clearInterval(this.liveClockInterval);
+        const update = () => {
+            this.updateTimeGreeting();
+            const headerTime = this.elements.headerTime || document.getElementById('header-time-dashboard');
+            if (headerTime) {
                 const kenyaNow = this.getKenyaNow();
-                headerTime.textContent = kenyaNow.toLocaleTimeString('en-KE', { 
-                    hour: '2-digit', 
+                headerTime.textContent = kenyaNow.toLocaleTimeString('en-KE', {
+                    hour: '2-digit',
                     minute: '2-digit',
                     hour12: true,
                     timeZone: 'Africa/Nairobi'
                 });
-            };
-            updateTime();
-            setInterval(updateTime, 60000);
-        }
+            }
+        };
+        update();
+        this.liveClockInterval = setInterval(update, 60000);
     }
     
     startAutoRefresh() {
