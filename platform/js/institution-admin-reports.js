@@ -2161,9 +2161,10 @@ window.renderConsolidatedMarksheet = function() {
     
     let html = '';
     let totalAvgSum = 0;
+    let scoredLearners = 0;
     let totalPassed = 0;
     let topPerformer = '-';
-    let topScore = 0;
+    let topScore = -Infinity;
     
     filtered.forEach((data, index) => {
         const student = data.student;
@@ -2173,12 +2174,15 @@ window.renderConsolidatedMarksheet = function() {
         const status = data.status;
         const statusColor = data.statusColor;
         
-        totalAvgSum += avg;
-        if (avg > topScore) {
-            topScore = avg;
-            topPerformer = student.full_name || 'Unknown';
+        if (data.count > 0) {
+            totalAvgSum += avg;
+            scoredLearners++;
+            if (avg > topScore) {
+                topScore = avg;
+                topPerformer = student.full_name || 'Unknown';
+            }
+            if (avg >= 60) totalPassed++;
         }
-        if (avg >= 60) totalPassed++;
         
         html += `<tr style="border-bottom: 1px solid #e5e7eb; ${index % 2 === 0 ? 'background: #f8fafc;' : ''}">`;
         html += `<td style="padding: 4px 6px; text-align: center; font-weight: 600; font-size: 11px;">${index + 1}</td>`;
@@ -2195,8 +2199,8 @@ window.renderConsolidatedMarksheet = function() {
         });
         
         // Total, Avg, Grade, Points, Status - these now match the header order
-        html += `<td style="padding: 4px 6px; text-align: center; font-weight: 600; font-size: 12px;">${data.total}</td>`;
-        html += `<td style="padding: 4px 6px; text-align: center; font-weight: 700; color: ${data.gradeColor}; font-size: 12px;">${avg}%</td>`;
+        html += `<td style="padding: 4px 6px; text-align: center; font-weight: 600; font-size: 12px;">${data.count ? data.total : '—'}</td>`;
+        html += `<td style="padding: 4px 6px; text-align: center; font-weight: 700; color: ${data.gradeColor}; font-size: 12px;">${data.count ? avg + '%' : '—'}</td>`;
         html += `<td style="padding: 4px 6px; text-align: center; font-weight: 700; color: ${data.gradeColor}; font-size: 13px;">${grade}</td>`;
         html += `<td style="padding: 4px 6px; text-align: center; font-weight: 600; font-size: 12px;">${points}</td>`;
         html += `<td style="padding: 4px 6px; text-align: center; color: ${statusColor}; font-weight: 600; font-size: 11px;">${status}</td>`;
@@ -2207,12 +2211,12 @@ window.renderConsolidatedMarksheet = function() {
     
     // 10. Update summary
     const totalStudents = filtered.length;
-    const avgAll = totalStudents > 0 ? Math.round(totalAvgSum / totalStudents) : 0;
-    const passRateAll = totalStudents > 0 ? Math.round((totalPassed / totalStudents) * 100) : 0;
+    const avgAll = scoredLearners > 0 ? Math.round(totalAvgSum / scoredLearners * 10) / 10 : null;
+    const passRateAll = scoredLearners > 0 ? Math.round((totalPassed / scoredLearners) * 100) : null;
     
     document.getElementById('consolidated_total_count').textContent = totalStudents;
-    document.getElementById('consolidated_avg_score').textContent = avgAll + '%';
-    document.getElementById('consolidated_pass_rate').textContent = passRateAll + '%';
+    document.getElementById('consolidated_avg_score').textContent = avgAll === null ? '—' : avgAll + '%';
+    document.getElementById('consolidated_pass_rate').textContent = passRateAll === null ? '—' : passRateAll + '%';
     document.getElementById('consolidated_top_performer').textContent = topPerformer;
     summary.style.display = 'flex';
 };
