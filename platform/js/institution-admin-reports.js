@@ -1345,7 +1345,7 @@ window.renderAnalyticsSubjectTable = async function(marks, students, program, bl
         );
         const unit = matches[0];
         const avg = item.scoredCount ? Math.round(item.total / item.scoredCount * 10) / 10 : 0;
-        const gradeInfo = window.getGradeInfo(avg);
+        const gradeInfo = window.getGradeInfo(item.scoredCount ? avg : null);
         return {
             code: unit?.unit_code || '—',
             name: unit?.unit_name || item.rawName,
@@ -1356,9 +1356,9 @@ window.renderAnalyticsSubjectTable = async function(marks, students, program, bl
             grade: gradeInfo.grade,
             points: gradeInfo.points,
             color: gradeInfo.color,
-            status: avg >= 60 ? '✅ Passing' : avg > 0 ? '⚠️ At Risk' : '⏳ No Scores',
-            statusColor: avg >= 60 ? '#10b981' : avg > 0 ? '#ef4444' : '#94a3b8',
-            difficulty: avg >= 75 ? '🟢 Easy' : avg >= 65 ? '🟡 Medium' : avg >= 60 ? '🟠 Moderate' : avg > 0 ? '🔴 Hard' : '—',
+            status: item.scoredCount === 0 ? '⏳ No Scores' : avg >= 60 ? '✅ Passing' : '⚠️ At Risk',
+            statusColor: item.scoredCount === 0 ? '#94a3b8' : avg >= 60 ? '#10b981' : '#ef4444',
+            difficulty: item.scoredCount === 0 ? '—' : avg >= 75 ? '🟢 Easy' : avg >= 65 ? '🟡 Medium' : avg >= 60 ? '🟠 Moderate' : '🔴 Hard',
             block: item.block
         };
     }).sort((a, b) => b.avg - a.avg || a.name.localeCompare(b.name));
@@ -1410,12 +1410,13 @@ window.renderAnalyticsStudentTable = function(students, marks) {
     let html = '';
     students.forEach(student => {
         const marksData = window.getAnalyticsStudentIdentifiers(student).map(id => studentMarks[id]).find(Boolean) || { total: 0, count: 0 };
-        const avg = marksData.count > 0 ? Math.round((marksData.total / marksData.count) * 10) / 10 : 0;
+        const hasScores = marksData.count > 0;
+        const avg = hasScores ? Math.round((marksData.total / marksData.count) * 10) / 10 : null;
         const gradeInfo = window.getGradeInfo(avg);
-        const status = avg >= 60 ? '✅ Passing' : (avg > 0 ? '⚠️ At Risk' : '⏳ No Data');
-        const statusColor = avg >= 60 ? '#10b981' : (avg > 0 ? '#ef4444' : '#94a3b8');
-        const riskLevel = avg >= 60 ? '🟢 Low' : avg >= 50 ? '🟡 Medium' : avg > 0 ? '🔴 High' : '⚪ N/A';
-        const riskColor = avg >= 60 ? '#10b981' : avg >= 50 ? '#f59e0b' : avg > 0 ? '#ef4444' : '#94a3b8';
+        const status = !hasScores ? '⏳ No Data' : avg >= 60 ? '✅ Passing' : '⚠️ At Risk';
+        const statusColor = !hasScores ? '#94a3b8' : avg >= 60 ? '#10b981' : '#ef4444';
+        const riskLevel = !hasScores ? '⚪ N/A' : avg >= 60 ? '🟢 Low' : avg >= 50 ? '🟡 Medium' : '🔴 High';
+        const riskColor = !hasScores ? '#94a3b8' : avg >= 60 ? '#10b981' : avg >= 50 ? '#f59e0b' : '#ef4444';
         
         html += `
             <tr style="border-bottom:1px solid #e5e7eb;">
@@ -1423,7 +1424,7 @@ window.renderAnalyticsStudentTable = function(students, marks) {
                 <td style="padding:10px 12px;text-align:center;">${window.escapeHtml(student.student_id || 'N/A')}</td>
                 <td style="padding:10px 12px;text-align:center;">${window.escapeHtml(student.program || 'N/A')}</td>
                 <td style="padding:10px 12px;text-align:center;">${window.escapeHtml(student.block || 'N/A')}</td>
-                <td style="padding:10px 12px;text-align:center;font-weight:600;">${avg}%</td>
+                <td style="padding:10px 12px;text-align:center;font-weight:600;"> ${avg === null ? '—' : avg + '%'} </td>
                 <td style="padding:10px 12px;text-align:center;font-weight:700;color:${gradeInfo.color};">${gradeInfo.grade}</td>
                 <td style="padding:10px 12px;text-align:center;color:${statusColor};">${status}</td>
                 <td style="padding:10px 12px;text-align:center;color:${riskColor};font-weight:600;">${riskLevel}</td>
@@ -1493,7 +1494,7 @@ window.renderAnalyticsProgramTable = function(students, marks) {
     marks?.forEach(m => {
         const program = m.program_type || 'Unknown';
         const score = window.getAnalyticsEffectiveScore(m);
-        if (programData[program] && score > 0) {
+        if (programData[program] && score !== null) {
             programData[program].total += score;
             programData[program].count++;
             if (score >= 60) programData[program].pass++;
@@ -2080,7 +2081,7 @@ window.renderConsolidatedMarksheet = function() {
     // 4. Calculate averages and grades - FIX POINTS
     const consolidatedData = [...new Set(Object.values(studentData))].map(data => {
         const avg = data.count > 0 ? Math.round((data.total / data.count) * 10) / 10 : 0;
-        const gradeInfo = window.getGradeInfo(avg);
+        const gradeInfo = window.getGradeInfo(data.count > 0 ? avg : null);
         
         // Fix: Ensure points are correct even if grade is N/A
         let points = gradeInfo.points;
@@ -2100,8 +2101,8 @@ window.renderConsolidatedMarksheet = function() {
             points: points,
             gradeColor: gradeInfo.color,
             passRate: passRate,
-            status: avg >= 60 ? '✅ Pass' : (avg > 0 ? '❌ Fail' : '⏳ Pending'),
-            statusColor: avg >= 60 ? '#10b981' : (avg > 0 ? '#ef4444' : '#f59e0b')
+            status: data.count === 0 ? '⏳ Pending' : (avg >= 60 ? '✅ Pass' : '❌ Fail'),
+            statusColor: data.count === 0 ? '#f59e0b' : (avg >= 60 ? '#10b981' : '#ef4444')
         };
     });
     
