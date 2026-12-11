@@ -19,7 +19,7 @@ window.getInstitutionAnalyticsClient = function() {
 // SUPER ADMIN ANALYTICS MODULE - COMPLETE
 // ============================================================
 
-console.log('📊 Super Admin Analytics Module Loading...');
+console.log('[Institution Reports] Loading tenant-scoped academic analytics...');
 
 // ============================================================
 // GLOBAL VARIABLES
@@ -444,7 +444,7 @@ const client = window.getInstitutionAnalyticsClient?.();
         filteredMarks.forEach(mark => {
             const score = window.getAnalyticsEffectiveScore(mark);
             if (score === null) return;
-            const key = [String(mark.program || ''), String(mark.subject_name || '').trim().toLowerCase()].join('|');
+            const key = [String(mark.program || ''), String(mark.block || ''), String(mark.subject_name || '').trim().toLowerCase()].join('|');
             if (!unitPerformance.has(key)) unitPerformance.set(key, { total:0, count:0 });
             const item = unitPerformance.get(key); item.total += score; item.count++;
         });
@@ -1208,14 +1208,16 @@ window.renderProgressionTable = function(students, marks) {
     try {
         const client = window.getInstitutionAnalyticsClient?.();
         if (!client || !institutionId) throw new Error('Institution context is unavailable.');
-        let query = client.from('lecturer_subject_assignments')
-            .select('lecturer_id,lecturer_name,subject_name,subject_code,block,program,academic_year,institution_id')
-            .eq('institution_id', institutionId).eq('academic_year', String(year));
-        if (program !== 'all' && program !== 'TVET') query = query.eq('program', program);
-        if (program === 'TVET') query = query.neq('program', 'KRCHN');
-        if (block !== 'all') query = query.eq('block', block);
-        const {data: assignments,error} = await query;
-        if (error) throw error;
+        const buildAssignmentQuery = () => {
+            let query = client.from('lecturer_subject_assignments')
+                .select('id,lecturer_id,lecturer_name,subject_name,subject_code,block,program,academic_year,institution_id')
+                .eq('institution_id', institutionId).eq('academic_year', String(year));
+            if (program !== 'all' && program !== 'TVET') query = query.eq('program', program);
+            if (program === 'TVET') query = query.neq('program', 'KRCHN');
+            if (block !== 'all') query = query.eq('block', block);
+            return query;
+        };
+        const assignments = await window.fetchAllAnalyticsPages(buildAssignmentQuery);
         const unique = [...new Map((assignments || []).filter(a=>a.lecturer_id&&a.subject_name).map(a=>[[String(a.lecturer_id),String(a.program||''),String(a.block||''),String(a.subject_name).trim().toLowerCase()].join('|'),a])).values()];
         if (!unique.length) { empty('No lecturer assignments were found for the selected academic filters.'); return; }
         const staffIds=[...new Set(unique.map(a=>String(a.lecturer_id)))];
@@ -1299,7 +1301,7 @@ window.renderAnalyticsSubjectTable = async function(marks, students, program, bl
     const subjects = new Map();
     (marks || []).forEach(m => {
         const subjectName = String(m.subject_name || '').trim();
-        const key = [normalize(subjectName), normalize(m.program)].join('|');
+        const key = [normalize(subjectName), normalize(m.program), normalize(m.block)].join('|');
         if (!subjects.has(key)) {
             subjects.set(key, {
                 rawName: subjectName || 'Unknown unit',
@@ -2441,7 +2443,7 @@ window.renderConsolidatedMarksheet = window.renderConsolidatedMarksheet;
 window.exportConsolidatedMarksheet = window.exportConsolidatedMarksheet;
 window.printConsolidatedMarksheet = window.printConsolidatedMarksheet;
 
-console.log('✅ Super Admin Analytics Module Loaded Successfully!');
+console.log('[Institution Reports] Tenant-scoped analytics controller loaded.');
 console.log('📊 Grading System: A(75-100)→4, B(65-74)→3, C(60-64)→2, FAIL(0-59)→0');
 console.log('📊 Available functions:');
 console.log('   - loadAnalyticsData()');
