@@ -347,6 +347,12 @@ class DashboardModule {
             });
         }
         
+        const dayLabel = document.getElementById('daily-streak-day-label');
+        if (dayLabel) dayLabel.textContent = streak === 1 ? 'day' : 'days';
+        const nextReward = [1, 3, 7, 14, 30].find(day => day > streak);
+        if (statusText && streak > 1 && nextReward) {
+            statusText.textContent = `🔥 ${streak} days strong! ${nextReward - streak} ${nextReward - streak === 1 ? 'day' : 'days'} to your next ${nextReward}-day milestone.`;
+        }
         const restoreBtn = document.getElementById('streak-restore-btn');
         if (restoreBtn) {
             restoreBtn.addEventListener('click', (e) => {
@@ -1176,16 +1182,19 @@ class DashboardModule {
         
         const progressFill = document.getElementById('streak-progress-fill');
         if (progressFill) {
-            let progress = 0;
-            if (streak >= 30) {
-                progress = 100;
-            } else if (streak >= 1) {
-                progress = Math.min((streak / 30) * 100, 100);
-            }
+            const milestones = [1, 3, 7, 14, 30];
+            const nextMilestone = milestones.find(day => day > streak);
+            const previousMilestone = [...milestones].reverse().find(day => day <= streak) || 0;
+            const progress = nextMilestone
+                ? Math.max(0, Math.min(100, ((streak - previousMilestone) / (nextMilestone - previousMilestone)) * 100))
+                : 100;
             progressFill.style.width = progress + '%';
+            progressFill.setAttribute('aria-valuenow', String(Math.round(progress)));
+            progressFill.setAttribute('aria-valuemin', '0');
+            progressFill.setAttribute('aria-valuemax', '100');
         }
         
-        document.querySelectorAll('.milestone').forEach(el => {
+        document.querySelectorAll('.streak-milestone, .milestone').forEach(el => {
             const day = parseInt(el.dataset.day);
             el.classList.remove('active', 'reached');
             if (streak >= day) {
@@ -2348,7 +2357,8 @@ class DashboardModule {
 
             if (!upcoming.length) {
                 container.innerHTML =
-                    '<div class="nchsm-event"><div class="event-date"><b>DATE</b><strong>—</strong></div><div class="event-info"><strong>No upcoming events</strong><span>Check the Academic Calendar for updates.</span></div></div>';
+                    '<div class="nchsm-events-empty"><span class="nchsm-events-empty-icon" aria-hidden="true"><i class="fas fa-calendar-check"></i></span><div><strong>You’re all caught up</strong><span>No upcoming events are scheduled for your current block.</span><button type="button" class="nchsm-events-calendar-link" data-tab="calendar">Open Academic Calendar <i class="fas fa-arrow-right" aria-hidden="true"></i></button></div></div>';
+                container.querySelector('[data-tab="calendar"]')?.addEventListener('click', () => this.navigateTo('calendar'));
                 return;
             }
 
@@ -2617,9 +2627,16 @@ class DashboardModule {
         }
         const renderPeriod = () => {
             const structure = this.academicStructure || window.currentAcademicStructure || {};
-            const cleanPeriod = block.replace(/^(block|semester|term)\s*/i, '').trim();
-            const label = structure.singular || 'Block';
-            if (shortEl) shortEl.textContent = cleanPeriod;
+            const match = block.match(/^(block|semester|term)\s*(.*)$/i);
+            const cleanPeriod = match ? match[2].trim() : block;
+            const periodType = match ? match[1].toLowerCase() : String(structure.singular || 'Block').toLowerCase();
+            const label = structure.singular || (periodType === 'semester' ? 'Semester' : periodType === 'term' ? 'Term' : 'Block');
+            const compact = (periodType.startsWith('sem') ? 'S' : periodType.startsWith('term') ? 'T' : 'B') + (cleanPeriod || '—');
+            if (shortEl) {
+                shortEl.textContent = compact;
+                shortEl.title = label + ' ' + cleanPeriod;
+                shortEl.setAttribute('aria-label', label + ' ' + cleanPeriod);
+            }
             if (labelEl) labelEl.textContent = label + ' ' + cleanPeriod;
             if (this.elements?.currentBlock) this.elements.currentBlock.textContent = label + ' ' + cleanPeriod;
             if (ringEl) { ringEl.style.strokeDasharray = '251.2'; ringEl.style.strokeDashoffset = '0'; }
@@ -2691,6 +2708,24 @@ class DashboardModule {
             this.elements.progressOverallRing,
             this.getProgressValue(m, ['overall', 'overall_score', 'overall_percentage'])
         );
+
+        // Verified and pending are attendance counts, not percentages.
+        const verified = Number(attendance.verified);
+        const pending = Number(attendance.pending);
+        const attendanceTotal = Number(attendance.total);
+        const setCountRing = (valueEl, ringEl, count, total) => {
+            if (valueEl) valueEl.textContent = Number.isFinite(count) ? String(count) : '—';
+            if (ringEl) {
+                const circumference = 2 * Math.PI * 40;
+                const share = Number.isFinite(count) && Number.isFinite(total) && total > 0
+                    ? Math.max(0, Math.min(1, count / total)) : 0;
+                ringEl.style.strokeDasharray = circumference.toFixed(2);
+                ringEl.style.strokeDashoffset = (circumference * (1 - share)).toFixed(2);
+                ringEl.setAttribute('aria-label', Number.isFinite(count) ? String(count) : 'No data');
+            }
+        };
+        setCountRing(this.elements.progressAssignments, this.elements.progressAssignmentsRing, verified, attendanceTotal);
+        setCountRing(this.elements.progressExams, this.elements.progressExamsRing, pending, attendanceTotal);
 
         // Existing compatibility hooks.
         setText(this.elements.attendanceRate, Number.isFinite(attendanceRate) ? `${attendanceRate}%` : '--%');
