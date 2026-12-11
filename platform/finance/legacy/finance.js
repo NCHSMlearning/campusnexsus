@@ -1964,6 +1964,39 @@ function closeFeeStructureModal() {
     document.getElementById('feeStructureModal').classList.remove('active');
 }
 
+async function getFinanceFeeActorContext() {
+    if (!sbClient) { if (!initSupabase()) throw new Error('Finance database is not initialized.'); }
+    const { data: authResult, error: authError } = await sbClient.auth.getUser();
+    if (authError) throw authError;
+    const user = authResult?.user;
+    if (!user?.id) throw new Error('Your session has expired. Please sign in again.');
+
+    let profile = window.currentUserProfile || window.db?.currentUserProfile || null;
+    if (!profile || profile.user_id !== user.id || !profile.institution_id) {
+        const { data, error } = await sbClient
+            .from('consolidated_user_profiles_table')
+            .select('user_id, id, full_name, institution_id, role, status')
+            .eq('user_id', user.id)
+            .maybeSingle();
+        if (error) throw error;
+        profile = data || profile;
+    }
+    if (!profile || profile.user_id !== user.id) {
+        throw new Error('Your Campus Nexus user profile could not be matched to your signed-in account.');
+    }
+    const institutionId = profile.institution_id || window.CURRENT_INSTITUTION_ID || window.CURRENT_INSTITUTION?.id;
+    if (!institutionId) throw new Error('Your account is not linked to an institution. Contact your institution administrator.');
+    if (window.CURRENT_INSTITUTION_ID && profile.institution_id &&
+        window.CURRENT_INSTITUTION_ID !== profile.institution_id) {
+        throw new Error('Your active institution does not match your user profile. Please sign in again.');
+    }
+    return {
+        userId: user.id,
+        fullName: profile.full_name || user.user_metadata?.full_name || user.email || 'Finance Administrator',
+        institutionId
+    };
+}
+
 async function saveFeeStructureFull() {
     console.log('📝 Saving fee structure...');
     const feeId = document.getElementById('feeStructureId').value || null;
@@ -2007,13 +2040,24 @@ async function saveFeeStructureFull() {
         description: `${program} - ${level} Fees (${blockTerm})`
     };
     try {
-        if (!sbClient) { if (!initSupabase()) return; }
+        const actor = await getFinanceFeeActorContext();
         if (feeId) {
-            const { error } = await sbClient.from('finance_fee_structure').update({ ...feeData, updated_at: new Date().toISOString() }).eq('id', feeId);
+            const { error } = await sbClient
+                .from('finance_fee_structure')
+                .update({ ...feeData, updated_at: new Date().toISOString() })
+                .eq('id', feeId)
+                .eq('institution_id', actor.institutionId);
             if (error) throw error;
             showToast('Fee structure updated!', 'success');
         } else {
-            const { error } = await sbClient.from('finance_fee_structure').insert([{ ...feeData, created_at: new Date().toISOString(), updated_at: new Date().toISOString() }]);
+            const { error } = await sbClient.from('finance_fee_structure').insert([{
+                ...feeData,
+                institution_id: actor.institutionId,
+                created_by: actor.userId,
+                created_by_name: actor.fullName,
+                created_at: new Date().toISOString(),
+                updated_at: new Date().toISOString()
+            }]);
             if (error) throw error;
             showToast('Fee structure added!', 'success');
         }
@@ -2045,9 +2089,13 @@ async function duplicateFeeStructure(feeId) {
         if (!sbClient) { if (!initSupabase()) return; }
         const { data, error } = await sbClient.from('finance_fee_structure').select('*').eq('id', feeId).single();
         if (error) throw error;
+        const actor = await getFinanceFeeActorContext();
         delete data.id; delete data.created_at; delete data.updated_at;
         data.program = data.program + ' (Copy)';
         data.is_active = true;
+        data.institution_id = actor.institutionId;
+        data.created_by = actor.userId;
+        data.created_by_name = actor.fullName;
         const { error: insertError } = await sbClient.from('finance_fee_structure').insert([data]);
         if (insertError) throw insertError;
         showToast('Fee structure duplicated!', 'success');
