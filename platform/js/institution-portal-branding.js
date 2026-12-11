@@ -168,6 +168,14 @@
       image.style.objectFit = "contain";
       host.setAttribute("aria-label", name + " logo");
     });
+
+    /* The Next Exam artwork was previously a baked-in Campus Nexus graphic.
+       Use the authenticated institution's crest there as well. */
+    document.querySelectorAll("#dashboard .next-exam-illustration img").forEach(image => {
+      image.src = logo;
+      image.alt = name + " logo";
+      image.style.cssText = "display:block;width:100%;height:100%;object-fit:contain;filter:none";
+    });
     const logoTargets = new Set(document.querySelectorAll(
       ".nchsm-header-logo img,[data-institution-logo] img,#institutionLogo img,.sidebar-header .brand-crest img"
     ));
@@ -329,6 +337,37 @@
       "#aiMarkingCentre .ai-final-status{background:color-mix(in srgb,"+secondary+" 8%,white)!important;color:"+primary+"!important}"+
       "#aiMarkingCentre .ai-toolbar{border-color:var(--ai-brand-border)!important}";
 
+
+    /* Final tenant-specific overrides: the student dashboard contains several
+       legacy CSS blocks with !important declarations, so scope these rules to
+       the authenticated tenant root and the dashboard components. */
+    if (/student(?:\\.html)?$/.test(path) || /\\/student(?:\\/|$)/.test(path)) {
+      style.textContent +=
+        'html[data-institution-portal="true"] body #dashboard .nchsm-hero,'+
+        'html[data-institution-portal="true"] body #dashboard .nchsm-hero[style]{background:linear-gradient(112deg,'+primary+' 0%,'+secondary+' 100%)!important;background-image:linear-gradient(112deg,'+primary+' 0%,'+secondary+' 100%)!important;border:1px solid '+accent+'!important}'+
+        'html[data-institution-portal="true"] body #dashboard .nchsm-hero-image{display:none!important}'+
+        'html[data-institution-portal="true"] body #dashboard .nchsm-hero-overlay{background:linear-gradient(112deg,'+primary+' 0%,'+secondary+' 100%)!important;opacity:1!important}'+
+        'html[data-institution-portal="true"] body #dashboard .nchsm-hero-tagline{color:'+colors[2]+'!important}'+
+        'html[data-institution-portal="true"] body #dashboard .nchsm-hero-right{display:none!important}'+
+        'html[data-institution-portal="true"] body #dashboard .nchsm-metric{border-color:color-mix(in srgb,'+primary+' 18%,#dbe4ee)!important}'+
+        'html[data-institution-portal="true"] body #dashboard .nchsm-metric-icon{background:color-mix(in srgb,'+secondary+' 14%,white)!important;color:'+secondary+'!important}'+
+        'html[data-institution-portal="true"] body #dashboard .metric-total .nchsm-metric-icon{background:color-mix(in srgb,'+accent+' 20%,white)!important;color:'+primary+'!important}'+
+        'html[data-institution-portal="true"] body #dashboard .nchsm-announcement{border:1px solid '+accent+'!important;background:color-mix(in srgb,'+accent+' 9%,white)!important}'+
+        'html[data-institution-portal="true"] body #dashboard .nchsm-announcement>i{color:'+secondary+'!important}'+
+        'html[data-institution-portal="true"] body #dashboard .nchsm-announcement strong{color:'+primary+'!important}'+
+        'html[data-institution-portal="true"] body #dashboard .next-class-card{background:linear-gradient(115deg,'+primary+','+secondary+')!important}'+
+        'html[data-institution-portal="true"] body #dashboard .next-exam-card{background:linear-gradient(115deg,'+primary+','+secondary+')!important;color:#fff!important}'+
+        'html[data-institution-portal="true"] body #dashboard .next-exam-card:before,html[data-institution-portal="true"] body #dashboard .next-exam-card:after{opacity:.16!important}'+
+        'html[data-institution-portal="true"] body #dashboard .nchsm-action.action-green{background:'+colors[0]+'!important}'+
+        'html[data-institution-portal="true"] body #dashboard .nchsm-action.action-blue{background:'+colors[1]+'!important}'+
+        'html[data-institution-portal="true"] body #dashboard .nchsm-action.action-report{background:'+colors[2]+'!important;color:'+primary+'!important}'+
+        'html[data-institution-portal="true"] body #dashboard .nchsm-action.action-orange{background:'+colors[3]+'!important}'+
+        'html[data-institution-portal="true"] body #dashboard .nchsm-action.action-purple{background:'+colors[4]+'!important}'+
+        'html[data-institution-portal="true"] body #dashboard .nchsm-action.action-teal{background:'+colors[5]+'!important}'+
+        'html[data-institution-portal="true"] body #sidebar .nav-premium a.active,html[data-institution-portal="true"] body #sidebar .nav-premium a:hover{background:linear-gradient(110deg,'+primary+','+secondary+')!important;color:#fff!important}'+
+        'html[data-institution-portal="true"] body #sidebar .nav-premium a.active .nav-icon-wrapper{background:color-mix(in srgb,'+accent+' 24%,white)!important;color:'+primary+'!important}'+
+        'html[data-institution-portal="true"] body #dashboard .nchsm-view-btn{color:'+primary+'!important}';
+    }
     if (!style.parentNode) (document.head || document.documentElement).appendChild(style);
 
     document.querySelectorAll(".nchsm-pwa-install,[data-pwa-install],#installBtn,#installButton")
