@@ -569,6 +569,7 @@ const client = window.sb || window.supabase;
         // 13. SHOW CONTENT
         document.getElementById('analyticsPlaceholder').style.display = 'none';
         document.getElementById('analyticsDynamicContent').style.display = 'block';
+        window.applyAnalyticsMetricView(metric);
         
         console.log('✅ Analytics loaded successfully');
         
@@ -2367,9 +2368,26 @@ window.filterAnalytics = function(program) {
 // UPDATE ANALYTICS METRIC
 // ============================================================
 
+window.applyAnalyticsMetricView = function(metric) {
+    const views = {
+        overview: ['section-charts','section-lecturer','section-stage','section-units','section-learners','section-topweak','section-progression','section-stage-summary','section-programmes','section-trends','section-assessment','section-consolidated'],
+        units: ['section-charts','section-stage','section-units','section-assessment'],
+        students: ['section-charts','section-learners','section-topweak','section-progression'],
+        periods: ['section-charts','section-stage','section-stage-summary','section-progression'],
+        programs: ['section-charts','section-programmes'],
+        trends: ['section-charts','section-trends','section-progression'],
+        lecturers: ['section-charts','section-lecturer']
+    };
+    const allowed = new Set(views[metric] || views.overview);
+    [...new Set(Object.values(views).flat())].forEach(id => {
+        const section = document.getElementById(id);
+        if (section) section.style.display = allowed.has(id) ? '' : 'none';
+    });
+};
+
 window.updateAnalyticsMetric = function() {
     console.log('📊 Updating analytics metric...');
-    window.loadAnalyticsData();
+    return window.loadAnalyticsData();
 };
 
 // ============================================================
