@@ -14782,7 +14782,15 @@ body.profile-dark-mode #profile .profile-extra-panel select{background:#20364f!i
       </div>
       <div class="cn-field cn-span" id="cnCustomLoginWrap"><label for="cnInstitutionCustomLogin">Institution custom login URL</label><input id="cnInstitutionCustomLogin" type="url" placeholder="https://portal.institution.ac.ke/login"><small class="cn-help">Required only when you choose the institution's own portal. Enter the complete HTTPS login URL.</small></div>
       <div class="cn-field"><label for="cnInstitutionAdminPortal">Administrator portal URL</label><input id="cnInstitutionAdminPortal" type="url" placeholder="https://institution.ac.ke/admin or leave blank for Campus Nexus"><small class="cn-help">Set a dedicated administrator entry point, or leave blank to use the institution-scoped Campus Nexus admin portal.</small></div>
-      <div class="cn-step-title cn-span"><span class="cn-step-number">4</span> Access, subscription & services</div>
+      <div class="cn-step-title cn-span"><span class="cn-step-number">4</span> Exam card signatories</div>
+      <p class="cn-help cn-span">Set the three signatory titles and captions printed at the bottom of this institution's student examination cards. Leave a title blank to use the standard role title.</p>
+      <div class="cn-field"><label for="cnExamSignatory1Title">Signatory 1 title</label><input id="cnExamSignatory1Title" maxlength="80" placeholder="e.g. HOD Nursing"></div>
+      <div class="cn-field"><label for="cnExamSignatory1Subtitle">Signatory 1 caption</label><input id="cnExamSignatory1Subtitle" maxlength="100" value="Head of Department" placeholder="e.g. Head of Department"></div>
+      <div class="cn-field"><label for="cnExamSignatory2Title">Signatory 2 title</label><input id="cnExamSignatory2Title" maxlength="80" value="Principal" placeholder="e.g. Principal / Dean"></div>
+      <div class="cn-field"><label for="cnExamSignatory2Subtitle">Signatory 2 caption</label><input id="cnExamSignatory2Subtitle" maxlength="100" placeholder="Institution name or office"></div>
+      <div class="cn-field"><label for="cnExamSignatory3Title">Signatory 3 title</label><input id="cnExamSignatory3Title" maxlength="80" value="Finance Officer" placeholder="e.g. Finance Officer / Registrar"></div>
+      <div class="cn-field"><label for="cnExamSignatory3Subtitle">Signatory 3 caption</label><input id="cnExamSignatory3Subtitle" maxlength="100" placeholder="Institution name or office"></div>
+      <div class="cn-step-title cn-span"><span class="cn-step-number">5</span> Access, subscription & services</div>
       <div class="cn-field"><label for="cnInstitutionStatus">Institution status</label><select id="cnInstitutionStatus"><option value="active">Active</option><option value="pending">Pending setup</option><option value="suspended">Suspended</option></select></div>
       <style>.cn-admin-password-wrap{display:flex;gap:7px}.cn-admin-password-wrap input{flex:1;min-width:0}.cn-admin-password-wrap button{border:1px solid #cbd5e1;border-radius:9px;background:#fff;color:#12334a;padding:0 12px;font-weight:700;cursor:pointer}</style>
       <div class="cn-field"><label for="cnInstitutionAdmin">Institution administrator email *</label><input id="cnInstitutionAdmin" type="email" autocomplete="email" placeholder="admin@institution.ac.ke"></div>
