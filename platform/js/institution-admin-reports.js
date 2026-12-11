@@ -2122,8 +2122,8 @@ window.exportConsolidatedMarksheet = function() {
         cells.forEach(cell => {
             let text = cell.textContent.trim();
             // Prevent spreadsheet formula execution when names or values begin with formula characters.
-            if (/^[=+@\\-\\t\\r]/.test(text)) text = "'" + text;
-            if (/[,"\\r\\n]/.test(text)) text = '"' + text.replace(/"/g, '""') + '"';
+            if (/^[=+@\-\t\r]/.test(text)) text = "'" + text;
+            if (/[,"\r\n]/.test(text)) text = '"' + text.replace(/"/g, '""') + '"';
             rowData.push(text);
         });
         csv.push(rowData.join(','));
