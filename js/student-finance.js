@@ -2308,7 +2308,8 @@ function ensureFinanceResponsiveStyles() {
             height:100vh !important;
             height:100dvh !important;
             z-index:30000 !important;
-            display:flex !important;
+            /* Visibility is controlled by openPaymentModal/closePaymentModal.
+               Do not force display:flex here or the modal cannot be dismissed. */
             align-items:center !important;
             justify-content:center !important;
             padding:12px !important;
@@ -3805,11 +3806,26 @@ document.addEventListener('DOMContentLoaded', function() {
             'finance-closePaymentModal'
         );
 
-    if (closeButton) {
-        closeButton.addEventListener(
-            'click',
-            closePaymentModal
-        );
+    if (closeButton && !closeButton.dataset.closeBound) {
+        closeButton.dataset.closeBound = 'true';
+        closeButton.addEventListener('click', function(event) {
+            event.preventDefault();
+            event.stopPropagation();
+            closePaymentModal();
+        });
+    }
+
+    // Always allow Escape to dismiss the payment form when it is open.
+    if (!document.documentElement.dataset.financeEscapeBound) {
+        document.documentElement.dataset.financeEscapeBound = 'true';
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape') {
+                const activeModal = document.getElementById('finance-paymentModal');
+                if (activeModal && activeModal.getAttribute('aria-hidden') === 'false') {
+                    closePaymentModal();
+                }
+            }
+        });
     }
 
     const cancelButton =
