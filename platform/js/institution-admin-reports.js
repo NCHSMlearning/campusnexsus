@@ -229,8 +229,10 @@ window.updateTerminology = function() {
     // Show/hide dropdown options
     const krchnBlocks = document.getElementById('krchnBlocks');
     const tvetTerms = document.getElementById('tvetTerms');
-    if (krchnBlocks) krchnBlocks.style.display = isKRCHN ? '' : 'none';
-    if (tvetTerms) tvetTerms.style.display = isTVET ? '' : 'none';
+    const showKRCHNPeriods = program === 'all' || isKRCHN;
+    const showTVETPeriods = program === 'all' || isTVET;
+    if (krchnBlocks) krchnBlocks.style.display = showKRCHNPeriods ? '' : 'none';
+    if (tvetTerms) tvetTerms.style.display = showTVETPeriods ? '' : 'none';
     
     // Auto-select appropriate option
     const blockSelect = document.getElementById('analytics_block_select');
