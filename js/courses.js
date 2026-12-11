@@ -257,29 +257,51 @@
                     throw new Error('Failed to update user data');
                 }
                 
-                // Resolve the REAL Supabase JS client.
-                // This prevents: "supabase.from is not a function".
+                // Resolve the REAL Supabase JS client and authenticated identity.
+                // Never let a stale local profile or a previous institution context
+                // hide registrations that belong to the currently signed-in student.
                 const supabase = this.getSupabaseClient();
-                const studentId =
-                    this.userProfile?.user_id ||
-                    this.userProfile?.id ||
-                    this.userProfile?.auth_user_id;
 
                 if (!supabase) {
                     throw new Error('Supabase client is not available');
                 }
 
+                const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+                if (sessionError) throw sessionError;
+
+                const sessionUserId = sessionData?.session?.user?.id || null;
+                const profileUserId =
+                    this.userProfile?.user_id ||
+                    this.userProfile?.auth_user_id ||
+                    null;
+                const studentId = sessionUserId || profileUserId;
+
                 if (!studentId) {
                     throw new Error('Student authentication ID not available');
                 }
+                if (sessionUserId && profileUserId && sessionUserId !== profileUserId) {
+                    console.warn('[Student Courses] Stale profile identity detected; using authenticated session user.');
+                }
 
-                // student_unit_registrations is authoritative for the
-                // student's enrolled units.
+                // The authenticated profile is authoritative for tenant scope.
+                // CURRENT_INSTITUTION_ID is only a fallback for older sessions.
+                const institutionId = String(
+                    this.userProfile?.institution_id ||
+                    window.currentUserProfile?.institution_id ||
+                    window.CURRENT_INSTITUTION_ID ||
+                    ''
+                ).trim();
+
+                if (!institutionId) {
+                    throw new Error('Your institution could not be resolved. Please sign in again.');
+                }
+
+                // student_unit_registrations is authoritative for enrolled units.
                 const { data: registrations, error: regError } = await supabase
                     .from('student_unit_registrations')
                     .select('*')
                     .eq('student_id', studentId)
-                .eq('institution_id', window.CURRENT_INSTITUTION_ID || window.currentUserProfile?.institution_id)
+                    .eq('institution_id', institutionId)
                     .order('unit_code', { ascending: true });
 
                 if (regError) throw regError;
