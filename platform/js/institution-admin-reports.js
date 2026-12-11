@@ -1992,6 +1992,7 @@ window.filterAnalyticsTable = function() {
                 const statusText = statusCell.textContent.toLowerCase();
                 if (statusFilter === 'pass' && !statusText.includes('pass')) show = false;
                 if (statusFilter === 'fail' && !statusText.includes('risk') && !statusText.includes('fail')) show = false;
+                if (statusFilter === 'pending' && !statusText.includes('no data') && !statusText.includes('no scores') && !statusText.includes('pending')) show = false;
             }
         }
         row.style.display = show ? '' : 'none';
@@ -2366,7 +2367,7 @@ window.exportAnalyticsReport = async function() {
     busy(true);
     try {
         await loadLibrary();
-        await window.html2pdf().set({margin:[10,10,12,10],filename:'NCHSM_Detailed_Marks_Analysis_'+dateStamp+'.pdf',image:{type:'jpeg',quality:0.96},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',logging:false,windowWidth:1100},jsPDF:{unit:'mm',format:'a4',orientation:'landscape',compress:true},pagebreak:{mode:['css','legacy'],avoid:['.stat','.method','.chart','tr']}}).from(report).save();
+        await window.html2pdf().set({margin:[10,10,12,10],filename:'Academic_Performance_Analysis_'+dateStamp+'.pdf',image:{type:'jpeg',quality:0.96},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',logging:false,windowWidth:1100},jsPDF:{unit:'mm',format:'a4',orientation:'landscape',compress:true},pagebreak:{mode:['css','legacy'],avoid:['.stat','.method','.chart','tr']}}).from(report).save();
     } catch(error) {
         console.error('PDF download failed:',error);
         const preview=window.open('','_blank');
@@ -2471,6 +2472,9 @@ console.log('   - printConsolidatedMarksheet()');
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind, { once: true });
     else bind();
     const initializeFilters = () => {
+        const yearSelect = document.getElementById('analytics_year_select');
+        const currentYear = String(new Date().getFullYear());
+        if (yearSelect && [...yearSelect.options].some(option => option.value === currentYear)) yearSelect.value = currentYear;
         window.populateAnalyticsIntakes?.();
         window.updateTerminology?.();
     };
