@@ -299,6 +299,16 @@ window.populateAnalyticsIntakes = function() {
     select.innerHTML = '<option value="all">All intakes</option>' + months.map(([code,name])=>'<option value="'+year+'-'+code+'">'+name+' '+year+'</option>').join('');
     if ([...select.options].some(option=>option.value===previous)) select.value=previous;
 };
+window.fetchAllAnalyticsPages = async function(queryFactory, pageSize = 1000) {
+    const rows = [];
+    for (let from = 0; ; from += pageSize) {
+        const { data, error } = await queryFactory().order('id', { ascending: true }).range(from, from + pageSize - 1);
+        if (error) throw error;
+        rows.push(...(data || []));
+        if (!data || data.length < pageSize) break;
+    }
+    return rows;
+};
 // ============================================================
 // LOAD ANALYTICS DATA - MAIN FUNCTION
 // ============================================================
@@ -329,26 +339,20 @@ const client = window.getInstitutionAnalyticsClient?.();
         const selectedInstitutionId = String(window.CampusInstitutionAdmin?.institutionId || '').trim();
         // Fail closed: Institutional Admin analytics must never run without a verified tenant UUID.
         if (!selectedInstitutionId) throw new Error('Institution context is not ready. Please refresh and sign in again.');
-        let studentQuery = client
-            .from('consolidated_user_profiles_table')
-            .select('*')
-            .eq('role', 'student')
-            .eq('status', 'approved')
-            .eq('institution_id', selectedInstitutionId);
-        // Profile ownership is always constrained to the authenticated institution.
-        
-        if (program !== 'all') {
-            if (program === 'TVET') {
-                studentQuery = studentQuery.neq('program', 'KRCHN');
-            } else {
-                studentQuery = studentQuery.eq('program', program);
+        const buildStudentQuery = () => {
+            let query = client.from('consolidated_user_profiles_table')
+                .select('*').eq('role', 'student').eq('status', 'approved')
+                .eq('institution_id', selectedInstitutionId);
+            if (program !== 'all') {
+                if (program === 'TVET') query = query.neq('program', 'KRCHN');
+                else query = query.eq('program', program);
             }
-        }
+            return query;
+        };
         // Do not filter profiles by their CURRENT block or intake year.
         // Those fields can change as students progress; historical marks must
         // be selected by the academic year and block recorded on the marks.
-        const { data: allStudents, error: studentError } = await studentQuery;
-        if (studentError) throw studentError;
+        const allStudents = await window.fetchAllAnalyticsPages(buildStudentQuery);
         if (requestId !== window._analyticsLoadRequestId) return;
         // Intake is separate from academic year. Current block is never used to
         // decide which historical marks belong to a learner.
@@ -382,18 +386,15 @@ const client = window.getInstitutionAnalyticsClient?.();
         // 2. GET MARKS by recorded academic year and block.
         // Do not require a match against the student's current profile first:
         // doing so hides valid marks when a student's profile block/intake changes.
-        let marksQuery = client
-            .from('student_marks')
-            .select('*')
-            .eq('academic_year', year)
-            .eq('institution_id', selectedInstitutionId);
-
-        if (block !== 'all') marksQuery = marksQuery.eq('block', block);
-        if (program !== 'all' && program !== 'TVET') marksQuery = marksQuery.eq('program', program);
-        if (program === 'TVET') marksQuery = marksQuery.neq('program', 'KRCHN');
-
-        const { data: marks, error: marksError } = await marksQuery;
-        if (marksError) throw marksError;
+        const buildMarksQuery = () => {
+            let query = client.from('student_marks').select('*')
+                .eq('academic_year', year).eq('institution_id', selectedInstitutionId);
+            if (block !== 'all') query = query.eq('block', block);
+            if (program !== 'all' && program !== 'TVET') query = query.eq('program', program);
+            if (program === 'TVET') query = query.neq('program', 'KRCHN');
+            return query;
+        };
+        const marks = await window.fetchAllAnalyticsPages(buildMarksQuery);
         if (requestId !== window._analyticsLoadRequestId) return;
         const eligibleMarks = (marks || []).filter(window.isAnalyticsMarkEligible);
         const cohortIdentifiers = new Set((students || []).flatMap(student =>
@@ -936,11 +937,11 @@ window.renderExamTypeChart = function(marks) {
     }
     
     let cat1Total = 0, cat1Count = 0, cat2Total = 0, cat2Count = 0, examTotal = 0, examCount = 0;
-    
+    const validAssessmentScore = value => value !== null && value !== undefined && String(value).trim() !== '' && Number.isFinite(Number(value)) && Number(value) >= 0;
     marks?.forEach(m => {
-        if (m.cat1_score && m.cat1_score > 0) { cat1Total += m.cat1_score; cat1Count++; }
-        if (m.cat2_score && m.cat2_score > 0) { cat2Total += m.cat2_score; cat2Count++; }
-        if (m.exam_score && m.exam_score > 0) { examTotal += m.exam_score; examCount++; }
+        if (validAssessmentScore(m.cat1_score)) { cat1Total += Number(m.cat1_score); cat1Count++; }
+        if (validAssessmentScore(m.cat2_score)) { cat2Total += Number(m.cat2_score); cat2Count++; }
+        if (validAssessmentScore(m.exam_score)) { examTotal += Number(m.exam_score); examCount++; }
     });
     
     const cat1Avg = cat1Count > 0 ? Math.round(cat1Total / cat1Count) : 0;
@@ -1289,7 +1290,7 @@ window.renderAnalyticsSubjectTable = async function(marks, students, program, bl
             .from('units_catalog')
             .select('unit_code, unit_name, program, block, status')
             .eq('institution_id', institutionId)
-            .eq('status', 'active');
+            .eq('status', 'active').limit(5000);
         if (error) console.warn('Could not load unit catalog for analytics:', error.message);
         else catalog = data || [];
     }
