@@ -385,6 +385,7 @@ const client = window.getInstitutionAnalyticsClient?.();
                 return !intakeYear || !Number.isFinite(numericIntakeYear) || numericIntakeYear <= Number(year);
             }
             const [wantedYear, wantedMonthCode] = intake.split('-');
+            if (wantedMonthCode === '00') return intakeYear === wantedYear;
             const wantedMonth = monthAliases[wantedMonthCode] || wantedMonthCode;
             return intakeYear === wantedYear && month === wantedMonth;
         });
