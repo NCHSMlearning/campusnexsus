@@ -1201,7 +1201,7 @@ window.renderProgressionTable = function(students, marks) {
 };
 
 // ============================================================
-// window.renderAnalyticsLecturerTable = async function(marks, program, block, year, institutionId) {
+window.renderAnalyticsLecturerTable = async function(marks, program, block, year, institutionId) {
     const tbody = document.getElementById('analytics_lecturer_table_body');
     if (!tbody) return;
     const empty = message => { tbody.innerHTML = '<tr><td colspan="6" style="padding:30px;text-align:center;color:#64748b;">' + window.escapeHtml(message) + '</td></tr>'; };
