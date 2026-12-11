@@ -413,7 +413,7 @@ const client = window.getInstitutionAnalyticsClient?.();
         console.log(`📊 Found ${marks?.length || 0} marks records before cohort matching for academic year ${year}, block ${block}`);
 
         // 3. PROCESS DATA
-        const filteredMarks = eligibleMarks.filter(mark => intake === 'all' ||
+        const filteredMarks = eligibleMarks.filter(mark =>
             window.getAnalyticsStudentIdentifiers(mark).some(id => cohortIdentifiers.has(id))
         );
         // Keep the full selected institution/programme/intake cohort so learners
@@ -530,7 +530,7 @@ const client = window.getInstitutionAnalyticsClient?.();
         const allTrendMarks = await window.fetchAllAnalyticsPages(buildTrendMarksQuery);
         if (requestId !== window._analyticsLoadRequestId) return;
         const trendRows = allTrendMarks.filter(window.isAnalyticsMarkEligible).filter(mark => {
-            if (intake !== 'all' && !window.getAnalyticsStudentIdentifiers(mark).some(id => cohortIdentifiers.has(id))) return false;
+            if (!window.getAnalyticsStudentIdentifiers(mark).some(id => cohortIdentifiers.has(id))) return false;
             const match = String(mark.academic_year || '').match(/(?:19|20)\d{2}/);
             return !match || Number(match[0]) <= Number(year);
         });
@@ -574,11 +574,8 @@ const client = window.getInstitutionAnalyticsClient?.();
         ));
         const progressionRows = progressionMarks
             .filter(window.isAnalyticsMarkEligible)
-            .filter(mark => intake === 'all' ||
-                [mark.admission_number, mark.student_id, mark.student_uuid, mark.student_id_number]
-                    .map(normalizeProgressionId)
-                    .filter(Boolean)
-                    .some(id => progressionCohortIdentifiers.has(id))
+            .filter(mark =>
+                window.getAnalyticsStudentIdentifiers(mark).some(id => progressionCohortIdentifiers.has(id))
             );
         // Learner Progress should be limited to learners in the currently selected
         // analytics class/cohort (programme + intake + academic year/block filters).
