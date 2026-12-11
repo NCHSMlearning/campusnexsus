@@ -1375,7 +1375,7 @@ async function fetchFinanceDataFromSupabase(user) {
             feeStructureRaw: { periods: processedFeeStructure, voteHeads, periodTotals },
             student: {
                 name: studentName, full_name: studentName, id: studentId,
-                student_id: studentId, userId, user_id: userId, profileId,
+                student_id: studentId, userId, user_id: userId, profileId, financeStudentId: accountData?.student_id || profileId || userId,
                 program, intake, intake_year: intake,
                 phone: profile?.phone || user?.phone || user?.phone_number || '',
                 block: profile?.block || profile?.current_block || user?.block || user?.current_block || '',
@@ -1523,8 +1523,7 @@ function updatePeriodFilter(programType, programLevel) {
     const actualPeriods = (studentFinanceState.feeStructureRaw?.periods || [])
         .map(p => p?.name)
         .filter(Boolean);
-    const fallbackPeriods = getPeriods(programType, programLevel);
-    const periods = [...new Set([...actualPeriods, ...fallbackPeriods])];
+    const periods = [...new Set(actualPeriods)];
 
     const currentValue = periodFilter.value;
     periodFilter.innerHTML = '<option value="all">All Periods</option>' +
@@ -2243,48 +2242,26 @@ Intake: ${student.intake_year || student.intake || '-'}
 }
 
 function viewStudentInvoice() {
-    const programType = studentFinanceState.programType || 'TVET';
-    const programLevel = studentFinanceState.programLevel || 'certificate';
-    const periods = getPeriods(programType, programLevel);
-    
-    let invoicesHtml = '';
-    const statuses = ['✅ Paid', '⏳ Partial', '🔴 Outstanding'];
-    
-    periods.forEach((period, index) => {
-        const status = index < 1 ? statuses[0] : (index === 1 ? statuses[1] : statuses[2]);
-        const color = index < 1 ? '#059669' : (index === 1 ? '#d97706' : '#dc2626');
-        const amount = getFeeAmount(programType, index, programLevel);
-        invoicesHtml += `
-            <div style="display: flex; justify-content: space-between; padding: 3px 0; border-bottom: ${index < periods.length - 1 ? '1px solid #e5e7eb' : 'none'}; font-size: 11px;">
-                <span><strong>${period}</strong></span>
-                <span>KES ${amount.toLocaleString()}</span>
-                <span style="color: ${color};">${status}</span>
-            </div>
-        `;
-    });
-    
-    if (typeof Swal !== 'undefined') {
-        Swal.fire({
-            title: '📄 Fee Breakdown',
-            html: `
-                <div style="text-align: left;">
-                    <div style="background: #f8fafc; padding: 8px; border-radius: 4px; margin: 4px 0; border: 1px solid #e5e7eb;">
-                        ${invoicesHtml}
-                    </div>
-                    <p style="font-size: 9px; color: #94a3b8; margin-top: 4px;">
-                        <i class="fas fa-info-circle"></i> 
-                        ${programType === 'KRCHN' ? '3 Semesters per year for 3 years' : 
-                          programLevel === 'certificate' ? '3 Terms per year for 1 year' : '3 Terms per year for 2 years'}
-                    </p>
-                </div>
-            `,
-            confirmButtonText: 'Close',
-            confirmButtonColor: '#4C1D95',
-            width: 360
-        });
+    const periods = studentFinanceState.feeStructureRaw?.periods || [];
+    if (!periods.length) {
+        showToast('No published fee schedule is available for your programme and intake.', 'info');
+        return;
     }
+    const rows = periods.map(period => {
+        const fee = Number(period.amount) || 0;
+        const summary = getPeriodFinanceSummary(period.name);
+        const status = summary.paid >= fee && fee > 0 ? 'Paid' : summary.paid > 0 ? 'Partially paid' : 'Outstanding';
+        return '<div style="display:grid;grid-template-columns:1fr auto auto;gap:12px;padding:9px 0;border-bottom:1px solid #e5e7eb;font-size:12px;"><strong>' +
+            escapeFinanceHtml(period.name) + '</strong><span>KES ' + fee.toLocaleString() + '</span><span>' + status + '</span></div>';
+    }).join('');
+    const total = periods.reduce((sum, period) => sum + (Number(period.amount) || 0), 0);
+    if (typeof Swal !== 'undefined') Swal.fire({
+        title: 'Fee Breakdown',
+        html: '<div style="text-align:left"><div style="background:#f8fafc;padding:12px;border-radius:8px;border:1px solid #e5e7eb">' + rows +
+            '</div><p style="display:flex;justify-content:space-between;margin-top:12px"><strong>Published schedule total</strong><strong>KES ' + total.toLocaleString() + '</strong></p></div>',
+        confirmButtonText: 'Close', confirmButtonColor: '#0A3D62', width: 650
+    });
 }
-
 function printFeeStructureTable() {
     window.print();
 }
@@ -3184,7 +3161,7 @@ async function processPayment() {
     try {
         // Canonical identity for new finance records.
         const paymentRecord = {
-            student_id: user.user_id || user.id,
+            student_id: studentFinanceState.student?.financeStudentId || user.user_id || user.id,
             student_name:
                 user.full_name || user.name || 'Student',
             student_email: user.email || '',
@@ -3275,7 +3252,7 @@ async function processPayment() {
                         customer_email: user.email || '',
                         description: `${period} Tuition Fees Payment`,
                         period: mapPeriodToDatabase(period) || period,
-                        student_id: user.user_id || user.id
+                        student_id: studentFinanceState.student?.financeStudentId || user.user_id || user.id
                     }
                 }
             );
