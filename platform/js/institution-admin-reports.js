@@ -214,6 +214,9 @@ window.loadInstitutionAcademicFilterOptions = async function() {
     if (programSelect) {
         programSelect.replaceChildren();
         const all = document.createElement('option'); all.value='all'; all.textContent='All programmes'; programSelect.append(all);
+        // Retain the TVET quick-filter as a supported category selector while
+        // individual programmes continue to come from the academic catalogue.
+        const tvet = document.createElement('option'); tvet.value='TVET'; tvet.textContent='All TVET programmes'; programSelect.append(tvet);
         programs.forEach(p => {
             const option=document.createElement('option');
             option.value=p.program_code;
