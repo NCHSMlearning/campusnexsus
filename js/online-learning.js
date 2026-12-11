@@ -209,7 +209,7 @@ async function openModal(a){
     html+='</div>';
   });}
   if(a.allow_document_upload!==false){
-    html+='<div class="ol-upload ol-dropzone" id="ol-dropzone" tabindex="0"><i class="fas fa-cloud-arrow-up"></i><strong>Drag & Drop your completed work here</strong><small>or click to choose · Microsoft Word (.docx) · Maximum 10 MB</small><input id="ol-file" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" '+(!canSubmit?'disabled':'')+'><div class="ol-file-name" id="ol-file-name">'+esc(existing&&existing.file_name?existing.file_name:'')+'</div></div>';
+    html+='<div class="ol-upload ol-dropzone" id="ol-dropzone" tabindex="0"><i class="fas fa-cloud-arrow-up"></i><strong>Drag & Drop your completed work here</strong><small>or click to choose · PDF or Word (.pdf, .docx) · Maximum 10 MB</small><input id="ol-file" type="file" accept=".pdf,application/pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" '+(!canSubmit?'disabled':'')+'><div class="ol-file-name" id="ol-file-name">'+esc(existing&&existing.file_name?existing.file_name:'')+'</div></div>';
   }
   if(existing){
     html+='<div class="ol-existing-file"><i class="fas fa-file-word"></i><div><strong>Current submitted document</strong><span>'+esc(existing.file_name||'Document')+'</span></div><button type="button" class="ol-btn ol-btn-danger" data-ol-delete-submission="'+esc(existing.id)+'" '+(locked?'disabled':'')+'><i class="fas fa-trash"></i> Delete Document</button></div>';
@@ -227,8 +227,8 @@ function setupAssignmentDropzone(){
   function setFile(file){
     if(!file)return;
     if(file.size>10*1024*1024){setError('The selected document is larger than 10 MB.');return;}
-    var ok=/\.docx$/i.test(file.name)||file.type==='application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-    if(!ok){setError('Only Microsoft Word (.docx) documents are allowed.');return;}
+    var ok=/\.(docx|pdf)$/i.test(file.name)||['application/pdf','application/vnd.openxmlformats-officedocument.wordprocessingml.document'].includes(file.type);
+    if(!ok){setError('Please upload a PDF (.pdf) or Microsoft Word (.docx) document.');return;}
     state.file=file;var n=document.getElementById('ol-file-name');if(n)n.textContent=file.name;
   }
   input.onchange=function(){setFile(this.files&&this.files[0])};
@@ -730,15 +730,16 @@ async function submitCurrent(){
   var locked=!!(existing&&(existing.result_released||existing.status==='graded'||existing.status==='released'));
   var canEdit=!!(existing&&!locked);
   if(a.due_at&&new Date(a.due_at).getTime()<Date.now()&&!canEdit){setError('This assignment is past its due date and can no longer be submitted.');close('assignment');return}
-  if(!state.file){setError('Please choose or drag and drop a .docx document before submitting.');return}
+  if(!state.file){setError('Please choose or drag and drop a PDF or Word document before submitting.');return}
   if(state.file.size>10*1024*1024){setError('The selected document is larger than 10 MB.');return}
   var isDocx=/\.docx$/i.test(state.file.name)||state.file.type==='application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-  if(!isDocx){setError('Only Microsoft Word (.docx) documents are allowed.');return}
+  var isPdf=/\.pdf$/i.test(state.file.name)||state.file.type==='application/pdf';
+  if(!isDocx&&!isPdf){setError('Please upload a PDF (.pdf) or Microsoft Word (.docx) document.');return}
   btn.disabled=true;btn.innerHTML='<i class="fas fa-spinner fa-spin"></i> Submitting...';
   var newPath=null,oldPath=existing&&existing.file_path?existing.file_path:null;
   try{
     var safe=state.file.name.replace(/[^a-zA-Z0-9._-]/g,'_'),path=id+'/'+a.id+'/'+Date.now()+'_'+safe;
-    var up=await sb.storage.from('assignment-submissions').upload(path,state.file,{upsert:false,contentType:state.file.type||'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+    var up=await sb.storage.from('assignment-submissions').upload(path,state.file,{upsert:false,contentType:state.file.type||(isPdf?'application/pdf':'application/vnd.openxmlformats-officedocument.wordprocessingml.document')});
     if(up.error)throw up.error;newPath=path;
     var answers=[];(state.currentQuestions||[]).forEach(function(q){
       var value='';
