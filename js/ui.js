@@ -387,7 +387,11 @@ class UIModule {
     
     updatePageTitle(tabId) {
         const tabName = this.tabNames[tabId] || 'Dashboard';
-        document.title = `${tabName} - NCHSM Student Portal`;
+        const institutionName = document.documentElement.dataset.institutionName ||
+            window.CURRENT_INSTITUTION?.name ||
+            window.currentUserProfile?.institution_name ||
+            'Campus Nexus';
+        document.title = `${tabName} - ${institutionName} Student Portal`;
     }
     
     // ============================================================
