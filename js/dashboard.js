@@ -1219,17 +1219,14 @@ class DashboardModule {
             }
         }
         
+        // The current restore endpoint cannot safely restore a broken streak:
+        // it rejects zero streaks and would consume a restore while a streak is active.
+        // Keep the control hidden until the restore flow is corrected end-to-end.
         const restoreBtn = document.getElementById('streak-restore-btn');
         if (restoreBtn) {
-            if (streak > 0 && restoresLeft > 0) {
-                restoreBtn.style.display = 'inline-flex';
-                restoreBtn.innerHTML = `💫 Restore (${restoresLeft} left)`;
-            } else if (streak === 0 && restoresLeft > 0) {
-                restoreBtn.style.display = 'inline-flex';
-                restoreBtn.innerHTML = `💫 Start Streak (${restoresLeft} left)`;
-            } else {
-                restoreBtn.style.display = 'none';
-            }
+            restoreBtn.style.display = 'none';
+            restoreBtn.disabled = true;
+            restoreBtn.setAttribute('aria-hidden', 'true');
         }
     }
     
