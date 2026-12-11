@@ -697,54 +697,25 @@ window.renderBlockPerformanceChart = function(students, marks) {
     const canvas = document.getElementById('analyticsBlockChart');
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
-    
-    if (window.analyticsChartInstances.blockChart) {
-        window.analyticsChartInstances.blockChart.destroy();
-        window.analyticsChartInstances.blockChart = null;
-    }
-    
-    const blockData = {};
-    const blockOrder = ['Introductory', 'Block 1', 'Block 2', 'Block 3', 'Block 4', 'Block 5', 'Final'];
-    blockOrder.forEach(b => blockData[b] = { total: 0, count: 0, pass: 0, students: 0 });
-    
-    students?.forEach(s => {
-        const block = s.block || 'Unknown';
-        if (blockData[block]) blockData[block].students++;
-        else blockData[block] = { total: 0, count: 0, pass: 0, students: 1 };
+    if (window.analyticsChartInstances.blockChart) { window.analyticsChartInstances.blockChart.destroy(); window.analyticsChartInstances.blockChart = null; }
+    const blockData = new Map();
+    (marks || []).forEach(mark => {
+        const block = String(mark.block || 'Unknown').trim();
+        const score = window.getAnalyticsEffectiveScore(mark);
+        if (score === null) return;
+        if (!blockData.has(block)) blockData.set(block,{total:0,count:0,pass:0,learners:new Set()});
+        const item=blockData.get(block); item.total+=score; item.count++; if(score>=60)item.pass++;
+        const learner=window.getAnalyticsStudentIdentifiers(mark)[0]; if(learner)item.learners.add(learner);
     });
-    
-    marks?.forEach(m => {
-        const block = m.block || 'Unknown';
-        const score = window.getAnalyticsEffectiveScore(m);
-        if (blockData[block] && score !== null) {
-            blockData[block].total += score;
-            blockData[block].count++;
-            if (score >= 60) blockData[block].pass++;
-        }
-    });
-    
-    const labels = Object.keys(blockData).filter(b => blockData[b].students > 0);
-    const avgScores = labels.map(b => blockData[b].count > 0 ? Math.round(blockData[b].total / blockData[b].count) : 0);
-    const passRates = labels.map(b => blockData[b].count > 0 ? Math.round((blockData[b].pass / blockData[b].count) * 100) : 0);
-    
-    window.analyticsChartInstances.blockChart = new Chart(ctx, {
-        type: 'bar',
-        data: {
-            labels: labels,
-            datasets: [
-                { label: 'Avg Score (%)', data: avgScores, backgroundColor: 'rgba(245,158,11,0.7)', borderColor: '#f59e0b', borderWidth: 1, borderRadius: 4 },
-                { label: 'Pass Rate (%)', data: passRates, backgroundColor: 'rgba(16,185,129,0.7)', borderColor: '#10b981', borderWidth: 1, borderRadius: 4 }
-            ]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { position: 'bottom', labels: { padding: 10, usePointStyle: true } } },
-            scales: { y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } } }
-        }
-    });
+    const order = value => { const label=String(value||'').toLowerCase(); if(label.includes('intro'))return 0; if(label.includes('final'))return 99; const match=label.match(/(?:block|term)\s*(\d+)/); return match?Number(match[1]):50; };
+    const labels=[...blockData.keys()].sort((a,b)=>order(a)-order(b)||a.localeCompare(b));
+    const avgScores=labels.map(label=>{const item=blockData.get(label);return item.count?Math.round(item.total/item.count):null;});
+    const passRates=labels.map(label=>{const item=blockData.get(label);return item.count?Math.round(item.pass/item.count*100):null;});
+    window.analyticsChartInstances.blockChart = new Chart(ctx,{type:'bar',data:{labels,datasets:[
+        {label:'Avg Score (%)',data:avgScores,backgroundColor:'rgba(245,158,11,0.7)',borderColor:'#f59e0b',borderWidth:1,borderRadius:4},
+        {label:'Pass Rate (%)',data:passRates,backgroundColor:'rgba(16,185,129,0.7)',borderColor:'#10b981',borderWidth:1,borderRadius:4}
+    ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{padding:10,usePointStyle:true}}},scales:{y:{beginAtZero:true,max:100,ticks:{callback:v=>v+'%'}}}}});
 };
-
 // ============================================================
 // RENDER PROGRAM COMPARISON CHART
 // ============================================================
@@ -866,56 +837,24 @@ window.renderGenderChart = function(students, marks) {
     const canvas = document.getElementById('analyticsGenderChart');
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
-    
-    if (window.analyticsChartInstances.genderChart) {
-        window.analyticsChartInstances.genderChart.destroy();
-        window.analyticsChartInstances.genderChart = null;
-    }
-    
-    let maleTotal = 0, maleCount = 0, femaleTotal = 0, femaleCount = 0;
-    
-    students?.forEach(s => {
-        const gender = s.gender || 'Unknown';
-        const studentMarks = marks?.filter(m => m.admission_number === s.student_id) || [];
-        studentMarks.forEach(m => {
-            const score = window.getAnalyticsEffectiveScore(m);
-            if (score !== null) {
-                if (gender === 'Male') { maleTotal += score; maleCount++; }
-                else if (gender === 'Female') { femaleTotal += score; femaleCount++; }
-            }
+    if (window.analyticsChartInstances.genderChart) { window.analyticsChartInstances.genderChart.destroy(); window.analyticsChartInstances.genderChart = null; }
+    const totals={Male:0,Female:0},counts={Male:0,Female:0};
+    (students||[]).forEach(student=>{
+        const gender=String(student.gender||'').trim(); if(!Object.prototype.hasOwnProperty.call(totals,gender))return;
+        const ids=new Set(window.getAnalyticsStudentIdentifiers(student));
+        (marks||[]).filter(mark=>window.getAnalyticsStudentIdentifiers(mark).some(id=>ids.has(id))).forEach(mark=>{
+            const score=window.getAnalyticsEffectiveScore(mark); if(score===null)return;
+            totals[gender]+=score;counts[gender]++;
         });
     });
-    
-    const maleAvg = maleCount > 0 ? Math.round(maleTotal / maleCount) : 0;
-    const femaleAvg = femaleCount > 0 ? Math.round(femaleTotal / femaleCount) : 0;
-    const gap = Math.abs(maleAvg - femaleAvg);
-    
-    document.getElementById('genderFemaleAvg').textContent = femaleAvg + '%';
-    document.getElementById('genderMaleAvg').textContent = maleAvg + '%';
-    document.getElementById('genderGap').textContent = gap + '%';
-    
-    window.analyticsChartInstances.genderChart = new Chart(ctx, {
-        type: 'bar',
-        data: {
-            labels: ['Female', 'Male'],
-            datasets: [{
-                label: 'Average Score (%)',
-                data: [femaleAvg, maleAvg],
-                backgroundColor: ['rgba(236,72,153,0.7)', 'rgba(59,130,246,0.7)'],
-                borderColor: ['#ec4899', '#3b82f6'],
-                borderWidth: 2,
-                borderRadius: 6
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
-            scales: { y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } } }
-        }
-    });
+    const maleAvg=counts.Male?Math.round(totals.Male/counts.Male):null;
+    const femaleAvg=counts.Female?Math.round(totals.Female/counts.Female):null;
+    const gap=maleAvg===null||femaleAvg===null?null:Math.abs(maleAvg-femaleAvg);
+    document.getElementById('genderFemaleAvg').textContent=femaleAvg===null?'—':femaleAvg+'%';
+    document.getElementById('genderMaleAvg').textContent=maleAvg===null?'—':maleAvg+'%';
+    document.getElementById('genderGap').textContent=gap===null?'—':gap+'%';
+    window.analyticsChartInstances.genderChart=new Chart(ctx,{type:'bar',data:{labels:['Female','Male'],datasets:[{label:'Average Score (%)',data:[femaleAvg,maleAvg],backgroundColor:['rgba(236,72,153,0.7)','rgba(59,130,246,0.7)'],borderColor:['#ec4899','#3b82f6'],borderWidth:2,borderRadius:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,max:100,ticks:{callback:v=>v+'%'}}}}});
 };
-
 // ============================================================
 // RENDER CAT VS EXAM CHART
 // ============================================================
@@ -1488,7 +1427,7 @@ window.renderAnalyticsProgramTable = function(students, marks) {
     });
     
     marks?.forEach(m => {
-        const program = m.program_type || 'Unknown';
+        const program = m.program || m.program_type || 'Unknown';
         const score = window.getAnalyticsEffectiveScore(m);
         if (programData[program] && score !== null) {
             programData[program].total += score;
