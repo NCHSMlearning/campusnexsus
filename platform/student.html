@@ -2046,6 +2046,26 @@ body.dark-mode > #ol-research-modal > #ol-research-dialog .ol-rs-tool{background
     padding-bottom:max(42px,env(safe-area-inset-bottom))!important;
   }
 }
+
+/* Campus Nexus dashboard welcome banner: prevent the greeting from being clipped
+   when long student names wrap onto a second line on desktop. */
+@media (min-width: 901px) {
+  #main-content.main { padding-top: 18px !important; }
+  #dashboard .nchsm-hero,
+  #dashboard .nchsm-hero-content {
+    height: auto !important;
+    min-height: 184px !important;
+  }
+  #dashboard .nchsm-hero-content {
+    padding: 24px 26px !important;
+    align-items: center !important;
+  }
+  #dashboard .nchsm-hero-copy h1 {
+    line-height: 1.24 !important;
+    overflow: visible !important;
+    text-wrap: pretty;
+  }
+}
 </style>
 </head>
 <body>
@@ -11802,7 +11822,7 @@ body.dark-mode #ol-research-correction-modal .ol-research-editor-page{background
 
 <!-- ===== 4️⃣ FOURTH: Core Modules ===== -->
 <script src="/js/gamification.js?v=20261127-tenant-attendance-v2"></script>
-<script src="/js/dashboard.js?v=20261123-tenant-structure-v1"></script>
+<script src="/js/dashboard.js?v=20261211-live-greeting-v2"></script>
 <script src="/js/profile.js?v=20261127-profile-save-v11"></script>
 <script id="nchsm-username-settings">
 (function () {
