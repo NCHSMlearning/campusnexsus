@@ -339,6 +339,8 @@ window.populateAnalyticsIntakes = function() {
 // ============================================================
 
 window.loadAnalyticsData = async function() {
+    const requestId = (window._analyticsLoadRequestId || 0) + 1;
+    window._analyticsLoadRequestId = requestId;
     console.log('📊 Loading analytics data...');
     let analyticsLoadFailed = false;
     
@@ -382,6 +384,7 @@ const client = window.sb || window.supabase;
         // be selected by the academic year and block recorded on the marks.
         const { data: allStudents, error: studentError } = await studentQuery;
         if (studentError) throw studentError;
+        if (requestId !== window._analyticsLoadRequestId) return;
         // Intake is separate from academic year. Current block is never used to
         // decide which historical marks belong to a learner.
         const students = (allStudents || []).filter(student => {
@@ -426,6 +429,7 @@ const client = window.sb || window.supabase;
 
         const { data: marks, error: marksError } = await marksQuery;
         if (marksError) throw marksError;
+        if (requestId !== window._analyticsLoadRequestId) return;
         const eligibleMarks = (marks || []).filter(window.isAnalyticsMarkEligible);
         const cohortIdentifiers = new Set((students || []).flatMap(student =>
             [student.admission_number, student.student_id, student.student_uuid, student.id]
@@ -476,8 +480,36 @@ const client = window.sb || window.supabase;
         document.getElementById('analytics_avg_score').textContent = avgScore + '%';
         document.getElementById('analytics_active_subjects').textContent = totalSubjects;
         document.getElementById('analytics_at_risk').textContent = atRiskCount;
-        document.getElementById('analytics_improvement').textContent = '0%';
-        document.getElementById('analytics_failing_units').textContent = '0';
+        const unitPerformance = new Map();
+        filteredMarks.forEach(mark => {
+            const score = window.getAnalyticsEffectiveScore(mark);
+            if (score === null) return;
+            const key = [String(mark.program || ''), String(mark.subject_name || '').trim().toLowerCase()].join('|');
+            if (!unitPerformance.has(key)) unitPerformance.set(key, { total:0, count:0 });
+            const item = unitPerformance.get(key); item.total += score; item.count++;
+        });
+        const failingUnits = [...unitPerformance.values()].filter(item => item.count && item.total / item.count < 60).length;
+        document.getElementById('analytics_failing_units').textContent = failingUnits;
+        const blockPerformance = new Map();
+        filteredMarks.forEach(mark => {
+            const score = window.getAnalyticsEffectiveScore(mark);
+            if (score === null || !mark.block) return;
+            if (!blockPerformance.has(mark.block)) blockPerformance.set(mark.block, { total:0, count:0 });
+            const item = blockPerformance.get(mark.block); item.total += score; item.count++;
+        });
+        const blockOrder = value => {
+            const label = String(value || '').toLowerCase();
+            if (label.includes('intro')) return 0;
+            if (label.includes('final')) return 99;
+            const match = label.match(/(?:block|term)\\s*(\\d+)/);
+            return match ? Number(match[1]) : 50;
+        };
+        const orderedBlockAverages = [...blockPerformance.entries()].filter(([,item])=>item.count)
+            .sort((a,b)=>blockOrder(a[0])-blockOrder(b[0])).map(([,item])=>item.total/item.count);
+        const improvement = block === 'all' && orderedBlockAverages.length > 1
+            ? orderedBlockAverages[orderedBlockAverages.length-1] - orderedBlockAverages[0] : null;
+        document.getElementById('analytics_improvement').textContent = improvement === null
+            ? '—' : (improvement > 0 ? '+' : '') + improvement.toFixed(1) + ' pp';
         
         // Calculate gender ratio
         const females = filteredStudents.filter(s => s.gender === 'Female').length;
@@ -508,7 +540,9 @@ const client = window.sb || window.supabase;
         window.renderGradeByExamChart(filteredMarks);
         
         // 9. RENDER TABLES
-        window.renderAnalyticsSubjectTable(filteredMarks, filteredStudents, program, block);
+        await window.renderAnalyticsSubjectTable(filteredMarks, filteredStudents, program, block);
+        await window.renderAnalyticsLecturerTable(filteredMarks, program, block, year, selectedInstitutionId);
+        if (requestId !== window._analyticsLoadRequestId) return;
         window.renderAnalyticsStudentTable(filteredStudents, filteredMarks);
         window.renderAnalyticsBlockTable(filteredStudents, filteredMarks, block);
         window.renderAnalyticsProgramTable(filteredStudents, filteredMarks);
@@ -540,6 +574,7 @@ const client = window.sb || window.supabase;
                 .order('id', { ascending: true })
                 .range(from, from + progressionPageSize - 1);
             if (progressionError) throw progressionError;
+            if (requestId !== window._analyticsLoadRequestId) return;
             progressionMarks.push(...(progressionPage || []));
             if (!progressionPage || progressionPage.length < progressionPageSize) break;
         }
@@ -583,6 +618,7 @@ const client = window.sb || window.supabase;
         console.log('✅ Analytics loaded successfully');
         
     } catch (error) {
+        if (requestId !== window._analyticsLoadRequestId) return;
         analyticsLoadFailed = true;
         console.error('❌ Error loading analytics:', error);
         const placeholder = document.getElementById('analyticsPlaceholder');
@@ -594,7 +630,7 @@ const client = window.sb || window.supabase;
         }
         if (typeof window.showNotification === 'function') window.showNotification('Error loading analytics: ' + error.message, 'error');
     } finally {
-        if (!analyticsLoadFailed) window.showAnalyticsLoading(false);
+        if (requestId === window._analyticsLoadRequestId && !analyticsLoadFailed) window.showAnalyticsLoading(false);
     }
 };
 
@@ -2417,8 +2453,8 @@ window.applyAnalyticsMetricView = function(metric) {
 };
 
 window.updateAnalyticsMetric = function() {
-    console.log('📊 Updating analytics metric...');
-    return window.loadAnalyticsData();
+    const metric = document.getElementById('analytics_metric_select')?.value || 'overview';
+    window.applyAnalyticsMetricView(metric);
 };
 
 // ============================================================
@@ -2472,4 +2508,10 @@ console.log('   - printConsolidatedMarksheet()');
     };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind, { once: true });
     else bind();
+    const initializeFilters = () => {
+        window.populateAnalyticsIntakes?.();
+        window.updateTerminology?.();
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initializeFilters, { once: true });
+    else initializeFilters();
 })();
