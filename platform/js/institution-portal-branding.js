@@ -171,10 +171,13 @@
 
     /* The Next Exam artwork was previously a baked-in Campus Nexus graphic.
        Use the authenticated institution's crest there as well. */
+    /* The institution crest is already visible in the portal header.
+       Keep the exam card artwork neutral so a crest with a white image
+       background does not appear as a large pasted-on square. */
     document.querySelectorAll("#dashboard .next-exam-illustration img").forEach(image => {
-      image.src = logo;
-      image.alt = name + " logo";
-      image.style.cssText = "display:block;width:100%;height:100%;object-fit:contain;filter:none";
+      image.removeAttribute("src");
+      image.alt = "";
+      image.setAttribute("aria-hidden", "true");
     });
     const logoTargets = new Set(document.querySelectorAll(
       ".nchsm-header-logo img,[data-institution-logo] img,#institutionLogo img,.sidebar-header .brand-crest img"
@@ -366,7 +369,13 @@
         'html[data-institution-portal="true"] body #dashboard .nchsm-action.action-teal{background:'+colors[5]+'!important}'+
         'html[data-institution-portal="true"] body #sidebar .nav-premium a.active,html[data-institution-portal="true"] body #sidebar .nav-premium a:hover{background:linear-gradient(110deg,'+primary+','+secondary+')!important;color:#fff!important}'+
         'html[data-institution-portal="true"] body #sidebar .nav-premium a.active .nav-icon-wrapper{background:color-mix(in srgb,'+accent+' 24%,white)!important;color:'+primary+'!important}'+
-        'html[data-institution-portal="true"] body #dashboard .nchsm-view-btn{color:'+primary+'!important}';
+        'html[data-institution-portal="true"] body #dashboard .nchsm-view-btn{color:'+primary+'!important}'+
+        'html[data-institution-portal="true"] body #dashboard .next-exam-illustration{right:18px!important;bottom:8px!important;width:118px!important;height:96px!important;display:flex!important;align-items:center!important;justify-content:center!important;background:rgba(255,255,255,.10)!important;border:1px solid rgba(255,255,255,.20)!important;border-radius:24px!important}'+
+        'html[data-institution-portal="true"] body #dashboard .next-exam-illustration img{display:none!important}'+
+        'html[data-institution-portal="true"] body #dashboard .next-exam-illustration:after{content:"\\f19d"!important;font-family:"Font Awesome 6 Free"!important;font-weight:900!important;font-size:68px!important;line-height:1!important;color:rgba(255,255,255,.78)!important;text-shadow:0 8px 22px rgba(0,0,0,.12)!important}'+
+        'html[data-institution-portal="true"] body #dashboard .nchsm-action{color:#fff!important}'+
+        'html[data-institution-portal="true"] body #dashboard .nchsm-action i,html[data-institution-portal="true"] body #dashboard .nchsm-action span{color:#fff!important}'+
+        'html[data-institution-portal="true"] body #sidebar .nav-premium a.active .nav-icon-wrapper{background:rgba(255,255,255,.18)!important;color:#fff!important;border:1px solid rgba(255,255,255,.30)!important}';
     }
     if (!style.parentNode) (document.head || document.documentElement).appendChild(style);
 
