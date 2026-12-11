@@ -1,54 +1,19 @@
 // ============================================================
-// ENSURE SUPABASE CLIENT IS AVAILABLE
+// USE THE AUTHENTICATED INSTITUTION ADMIN SUPABASE CLIENT
 // ============================================================
-(function ensureSupabaseClient() {
-    if (typeof sb !== 'undefined' && sb) {
-        window.sb = sb;
-        console.log('✅ sb already defined in analytics');
-        return;
-    }
-    
-    if (typeof window.sb !== 'undefined' && window.sb) {
-        console.log('✅ sb found on window in analytics');
-        return;
-    }
-    
-    console.warn('⚠️ sb not available, waiting...');
-    
-    let attempts = 0;
-    const maxAttempts = 30;
-    
-    const waitForSb = setInterval(() => {
-        attempts++;
-        
-        if (typeof window.sb !== 'undefined' && window.sb) {
-            clearInterval(waitForSb);
-            console.log('✅ sb became available after', attempts, 'attempts in analytics');
-            if (typeof window.loadAnalyticsData === 'function') {
-                setTimeout(window.loadAnalyticsData, 200);
-            }
-            return;
-        }
-        
-        if (attempts >= maxAttempts) {
-            clearInterval(waitForSb);
-            console.error('❌ sb not available in analytics after', maxAttempts, 'attempts');
-            const placeholder = document.getElementById('analyticsPlaceholder');
-            if (placeholder) {
-                placeholder.innerHTML = `
-                    <div style="text-align: center; padding: 40px; color: #dc2626;">
-                        <i class="fas fa-exclamation-circle" style="font-size: 48px;"></i>
-                        <h3>Database Connection Error</h3>
-                        <p>Please refresh the page to reconnect.</p>
-                    </div>
-                `;
-            }
-        }
-    }, 200);
-})();
+window.getInstitutionAnalyticsClient = function() {
+    const client = window.CampusInstitutionAdmin?.db ||
+        (typeof window.sb !== 'undefined' && window.sb ? window.sb : null) ||
+        (typeof sb !== 'undefined' && sb ? sb : null);
+    if (client) window.sb = client;
+    return client;
+};
 
-// ✅ REMOVE THIS LINE - IT'S CAUSING THE DUPLICATE ERROR
-// const supabase = (typeof sb !== 'undefined') ? sb : window.sb;
+(function ensureInstitutionClient() {
+    const client = window.getInstitutionAnalyticsClient();
+    if (client) console.log('[Institution Reports] Authenticated institution database client ready.');
+    else console.info('[Institution Reports] Waiting for authenticated institution context; reports will resolve the client when opened.');
+})();
 
 // ============================================================
 // SUPER ADMIN ANALYTICS MODULE - COMPLETE
@@ -352,7 +317,7 @@ window.loadAnalyticsData = async function() {
     
     window.showAnalyticsLoading(true);
     
-const client = window.sb || window.supabase;
+const client = window.getInstitutionAnalyticsClient?.();
     if (!client) {
         console.error('❌ Supabase client not available');
         window.showAnalyticsLoading(false);
@@ -1316,7 +1281,7 @@ window.renderAnalyticsSubjectTable = async function(marks, students, program, bl
 
     // Resolve display codes/names from the authoritative unit catalog.
     // Keep historical performance grouped by the block stored on the marks.
-    const client = window.sb;
+    const client = window.getInstitutionAnalyticsClient?.();
     const institutionId = String(window.CampusInstitutionAdmin?.institutionId || '').trim();
     let catalog = [];
     if (client && institutionId) {
