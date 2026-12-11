@@ -2616,38 +2616,7 @@
                 <label style="font-weight: 600; font-size: 13px; color: #475569; display: block; margin-bottom: 5px;">
                     <i class="fas fa-tag"></i> Programme
                 </label>
-                <select id="analytics_program_select" class="form-control" onchange="updateTerminology(); loadAnalyticsData()" style="width: 100%; padding: 10px 14px; border-radius: 8px; border: 1px solid #e2e8f0; background: #f8fafc; font-size: 14px;">
-                    <option value="all">All Programmes</option>
-                    <option value="KRCHN">🎓 KRCHN Nursing</option>
-                    <optgroup label="🎯 TVET Diploma Programmes">
-                        <option value="DPOTT">Diploma in Perioperative Theatre Technology</option>
-                        <option value="DCH">Diploma in Community Health</option>
-                        <option value="DHRIT">Diploma in Health Records and IT</option>
-                        <option value="DSL">Diploma in Science Lab</option>
-                        <option value="DSW">Diploma in Social Work</option>
-                        <option value="DCJS">Diploma in Criminal Justice</option>
-                        <option value="DHSS">Diploma in Health Support Services</option>
-                        <option value="DICT">Diploma in ICT</option>
-                        <option value="DME">Diploma in Medical Engineering</option>
-                    </optgroup>
-                    <optgroup label="📜 TVET Certificate Programmes">
-                        <option value="CPOTT">Certificate in Perioperative Theatre Technology</option>
-                        <option value="CCH">Certificate in Community Health</option>
-                        <option value="CHRIT">Certificate in Health Records and IT</option>
-                        <option value="CPC">Certificate in Patient Care</option>
-                        <option value="CSL">Certificate in Science Lab</option>
-                        <option value="CSW">Certificate in Social Work</option>
-                        <option value="CCJS">Certificate in Criminal Justice</option>
-                        <option value="CAG">Certificate in Agriculture</option>
-                        <option value="CHSS">Certificate in Health Support Services</option>
-                        <option value="CICT">Certificate in ICT</option>
-                    </optgroup>
-                    <optgroup label="🔧 TVET Artisan Programmes">
-                        <option value="ACH">Artisan in Community Health</option>
-                        <option value="AAG">Artisan in Agriculture</option>
-                        <option value="ASW">Artisan in Social Work</option>
-                    </optgroup>
-                </select>
+                <select id="analytics_program_select" class="form-control" onchange="updateTerminology().then(() => loadAnalyticsData())" style="width:100%;padding:10px 14px;border-radius:8px;border:1px solid #e2e8f0;background:#f8fafc;font-size:14px;"><option value="all">All programmes</option></select>
             </div>
             <!-- Year -->
             <div>
@@ -2665,36 +2634,14 @@
             <!-- Intake -->
             <div>
                 <label style="font-weight:600;font-size:13px;color:#475569;display:block;margin-bottom:5px;"><i class="fas fa-calendar-check"></i> Intake</label>
-                <select id="analytics_intake_select" class="form-control" onchange="loadAnalyticsData()" style="width:100%;padding:10px 14px;border-radius:8px;border:1px solid #e2e8f0;background:#f8fafc;font-size:14px;">
-                    <option value="all">All intakes</option>
-                </select>
+                <select id="analytics_intake_select" class="form-control" onchange="loadAnalyticsData()" style="width:100%;padding:10px 14px;border-radius:8px;border:1px solid #e2e8f0;background:#f8fafc;font-size:14px;"><option value="all">All intakes</option></select>
             </div>
             <!-- Block/Term -->
             <div>
                 <label style="font-weight: 600; font-size: 13px; color: #475569; display: block; margin-bottom: 5px;">
                     <i class="fas fa-layer-group"></i> <span id="periodLabel">Stage/Block</span>
                 </label>
-                <select id="analytics_block_select" class="form-control" onchange="loadAnalyticsData()" style="width: 100%; padding: 10px 14px; border-radius: 8px; border: 1px solid #e2e8f0; background: #f8fafc; font-size: 14px;">
-                    <option value="all">All Stages</option>
-                    <optgroup label="🎓 KRCHN Nursing Blocks" id="krchnBlocks">
-                        <option value="Introductory">Introductory Block</option>
-                        <option value="Block 1">Block 1</option>
-                        <option value="Block 2">Block 2</option>
-                        <option value="Block 3">Block 3</option>
-                        <option value="Block 4">Block 4</option>
-                        <option value="Block 5">Block 5</option>
-                        <option value="Final">Final Block</option>
-                    </optgroup>
-                    <optgroup label="📚 TVET Terms" id="tvetTerms">
-                        <option value="Term 1">Term 1</option>
-                        <option value="Term 2">Term 2</option>
-                        <option value="Term 3">Term 3</option>
-                        <option value="Term 4">Term 4</option>
-                        <option value="Term 5">Term 5</option>
-                        <option value="Term 6">Term 6</option>
-                        <option value="Final">Final Term</option>
-                    </optgroup>
-                </select>
+                <select id="analytics_block_select" class="form-control" onchange="loadAnalyticsData()" style="width:100%;padding:10px 14px;border-radius:8px;border:1px solid #e2e8f0;background:#f8fafc;font-size:14px;"><option value="all">All academic periods</option></select>
             </div>
             <!-- Metric View -->
             <div>
