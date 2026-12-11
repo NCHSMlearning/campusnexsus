@@ -2947,3 +2947,13 @@ body>#iaExamEditDialog{width:min(680px,calc(100vw - 24px));max-height:88vh;overf
 body>#iaExamEditDialog::backdrop{background:rgba(5,18,35,.52)}
 body>#iaExamEditDialog .ia-module-form{padding:20px}
 body>#iaExamEditDialog .ia-module-form-head p{margin:5px 0 0;color:#64748b;font-size:12px}
+
+
+/* Dialog and form layering repair: keep admin forms above the fixed navigation rail. */
+#iaApp .ia-main-wrap,#iaApp .ia-content,#iaApp .ia-view{min-width:0!important;max-width:100%!important}
+#iaApp .ia-view form:not(dialog form){width:100%;max-width:100%;min-width:0}
+#iaApp .ia-view :is(input,select,textarea){max-width:100%;min-width:0}
+#iaApp dialog[open],body>#iaApp dialog[open],body>dialog[open]{position:fixed!important;z-index:20000!important;max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px)}
+#iaApp .ia-module-dialog[open],#iaApp .ia-users-dialog[open],#iaApp .ia-account-profile-dialog[open],#iaApp .ia-finance-account-dialog[open]{z-index:20000!important}
+#iaApp .ia-view .modal-overlay.active,#iaApp .ia-view .modal.active,#iaApp .ia-view [role="dialog"][aria-modal="true"]{position:fixed!important;inset:0!important;z-index:19000!important}
+@media(max-width:768px){#iaApp .ia-view form:not(dialog form){overflow-wrap:anywhere}#iaApp dialog[open],body>#iaApp dialog[open],body>dialog[open]{width:calc(100vw - 16px)!important;max-width:calc(100vw - 16px)!important;max-height:calc(100dvh - 16px)!important;margin:auto!important}}
