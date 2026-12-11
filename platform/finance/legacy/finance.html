@@ -440,7 +440,77 @@
         .invoice-pending { color: #d97706; }
         .invoice-overdue { color: #dc2626; }
         .invoice-partial { color: #d97706; }
-    </style>
+    
+        /* Responsive Record Payment form */
+        .payment-modal-content {
+            width: min(700px, calc(100vw - 32px));
+            max-height: min(90vh, 900px);
+            overflow-x: hidden;
+            overscroll-behavior: contain;
+        }
+        .payment-modal-content, .payment-modal-content * { box-sizing: border-box; }
+        .payment-modal-content input, .payment-modal-content select,
+        .payment-modal-content textarea { max-width: 100%; min-width: 0; }
+        .payment-modal-content #studentDropdownList {
+            max-height: min(280px, 35vh); overscroll-behavior: contain;
+        }
+        .payment-modal-content #selectedStudentDisplay { flex-wrap: wrap; gap: 8px; }
+        .payment-modal-content #selectedStudentDisplay > div {
+            min-width: 0; display: flex; flex-wrap: wrap; gap: 4px 8px;
+        }
+        @media (max-width: 768px) {
+            .payment-modal-overlay { align-items: flex-end; padding: 0; }
+            .payment-modal-content {
+                width: 100%; max-width: none !important; max-height: 94dvh;
+                margin: 0; padding: 22px 16px calc(18px + env(safe-area-inset-bottom));
+                border-radius: 18px 18px 0 0; overflow-y: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+            .payment-modal-content h3 { padding-right: 38px; font-size: 18px; }
+            .payment-modal-content .payment-form-grid {
+                grid-template-columns: minmax(0, 1fr) !important; gap: 0 !important;
+            }
+            .payment-modal-content .finance-form-group { min-width: 0; margin-bottom: 14px; }
+            .payment-modal-content input, .payment-modal-content select,
+            .payment-modal-content textarea {
+                width: 100%; min-height: 46px; font-size: 16px !important;
+                padding: 11px 12px;
+            }
+            .payment-modal-content textarea { min-height: 76px; }
+            .payment-modal-content #studentDropdownList { max-height: 34dvh; z-index: 100001; }
+            .payment-modal-content #selectedStudentDisplay {
+                align-items: flex-start !important; padding: 10px;
+            }
+            .payment-modal-content #selectedStudentDisplay > div {
+                flex: 1 1 100%; flex-direction: column;
+            }
+            .payment-modal-content #selectedStudentDisplay span {
+                margin-left: 0 !important; overflow-wrap: anywhere;
+            }
+            .payment-modal-content #paymentStudentInfo > div {
+                grid-template-columns: minmax(0, 1fr) !important;
+            }
+            .payment-modal-content #stkPushFields { padding: 12px; }
+            .payment-modal-content #stkPushFields > div:first-child {
+                align-items: flex-start; flex-wrap: wrap;
+            }
+            .payment-modal-content #paymentActionButtons {
+                flex-direction: column; position: sticky; bottom: -18px;
+                padding: 12px 0 calc(4px + env(safe-area-inset-bottom));
+                background: #fff; border-top: 1px solid #e2e8f0; z-index: 2;
+            }
+            .payment-modal-content #paymentActionButtons button {
+                width: 100%; min-height: 48px; flex: 1 1 auto !important;
+            }
+            .payment-modal-content .modal-close {
+                top: 10px; right: 12px; min-width: 40px; min-height: 40px;
+            }
+        }
+        @media (max-width: 380px) {
+            .payment-modal-content { padding-left: 12px; padding-right: 12px; }
+            .payment-modal-content #stkPushFields .badge { white-space: normal; }
+        }
+</style>
 <script src="/js/dashboard-maintenance.js?v=20261111" defer></script>
 </head>
 <body>
@@ -1219,8 +1289,8 @@
         </div>
     </div>
 <!-- Payment Modal -->
-<div id="paymentModal" class="modal-overlay">
-    <div class="modal-content" style="max-width: 700px;">
+<div id="paymentModal" class="modal-overlay payment-modal-overlay">
+    <div class="modal-content payment-modal-content" style="max-width: 700px;">
         <button class="modal-close" onclick="closePaymentModal()">&times;</button>
         <h3 style="color: #0A3D62; margin: 0 0 20px 0;" id="paymentModalTitle">
             <i class="fas fa-credit-card"></i> Record Payment
@@ -1262,7 +1332,7 @@
             </div>
 
             <!-- Payment Details -->
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+            <div class="payment-form-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
                 <div class="finance-form-group">
                     <label for="modalPaymentAmount">💰 Amount (KES) *</label>
                     <input type="number" id="modalPaymentAmount" class="form-control" placeholder="0.00" step="0.01" min="0" required>
