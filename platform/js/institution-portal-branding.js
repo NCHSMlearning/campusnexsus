@@ -341,7 +341,7 @@
     /* Final tenant-specific overrides: the student dashboard contains several
        legacy CSS blocks with !important declarations, so scope these rules to
        the authenticated tenant root and the dashboard components. */
-    if (/student(?:\\.html)?$/.test(path) || /\\/student(?:\\/|$)/.test(path)) {
+    if (/student(?:\.html)?$/.test(path) || /\/student(?:\/|$)/.test(path)) {
       style.textContent +=
         'html[data-institution-portal="true"] body #dashboard .nchsm-hero,'+
         'html[data-institution-portal="true"] body #dashboard .nchsm-hero[style]{background:linear-gradient(112deg,'+primary+' 0%,'+secondary+' 100%)!important;background-image:linear-gradient(112deg,'+primary+' 0%,'+secondary+' 100%)!important;border:1px solid '+accent+'!important}'+
