@@ -330,6 +330,7 @@ window.showAnalyticsLoading = function(isLoading) {
 
 window.loadAnalyticsData = async function() {
     console.log('📊 Loading analytics data...');
+    let analyticsLoadFailed = false;
     
     const program = document.getElementById('analytics_program_select')?.value || 'all';
     const year = document.getElementById('analytics_year_select')?.value || '2026';
@@ -572,12 +573,18 @@ const client = window.sb || window.supabase;
         console.log('✅ Analytics loaded successfully');
         
     } catch (error) {
+        analyticsLoadFailed = true;
         console.error('❌ Error loading analytics:', error);
-        if (typeof window.showNotification === 'function') {
-            window.showNotification('Error loading analytics: ' + error.message, 'error');
+        const placeholder = document.getElementById('analyticsPlaceholder');
+        const dynamicContent = document.getElementById('analyticsDynamicContent');
+        if (dynamicContent) dynamicContent.style.display = 'none';
+        if (placeholder) {
+            placeholder.style.display = 'block';
+            placeholder.innerHTML = '<div style="padding:34px 20px;text-align:center;color:#b91c1c"><h3>Analytics could not be loaded</h3><p>' + window.escapeHtml(error && error.message ? error.message : 'An unexpected data error occurred.') + '</p><button type="button" class="btn-action" onclick="refreshAnalytics()">Try again</button></div>';
         }
+        if (typeof window.showNotification === 'function') window.showNotification('Error loading analytics: ' + error.message, 'error');
     } finally {
-        window.showAnalyticsLoading(false);
+        if (!analyticsLoadFailed) window.showAnalyticsLoading(false);
     }
 };
 
@@ -2344,11 +2351,16 @@ window.exportAnalyticsReport = async function() {
 window.filterAnalytics = function(program) {
     console.log('🔍 Filtering analytics by:', program);
     const select = document.getElementById('analytics_program_select');
-    if (select) {
-        select.value = program;
-        window.updateTerminology();
-        window.loadAnalyticsData();
+    if (!select) return;
+    const requested = String(program || 'all').trim().toLowerCase();
+    const option = Array.from(select.options).find(item => item.value.toLowerCase() === requested);
+    if (!option) {
+        if (typeof window.showNotification === 'function') window.showNotification('That programme filter is not available.', 'warning');
+        return;
     }
+    select.value = option.value;
+    window.updateTerminology();
+    return window.loadAnalyticsData();
 };
 
 // ============================================================
