@@ -70,12 +70,23 @@ function applyIdentity(){
  setText("iaSettingsName",name);setText("iaSettingsType",i.institution_type||"Institution");
  setText("setCode",code||"—");setText("setAdminEmail",i.admin_email||"—");setText("setContactEmail",i.contact_email||"—");setText("setPhone",i.contact_phone||"—");setText("setWebsite",i.website_url||"—");setText("setStatus",statusLabel(i.status));
  const logo=i.logo_url&&/^https:\/\//i.test(i.logo_url)?i.logo_url:"";
- const validColor=(value,fallback)=>typeof value==="string"&&/^#[0-9a-f]{3,8}$/i.test(value)?value:fallback;
+ const validColor=(value,fallback)=>typeof value==="string"&&/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(value)?value:fallback;
  const palette=Array.isArray(i.brand_colors)?i.brand_colors:[];
  const primary=validColor(i.primary_color||palette[0],"#0c1445");
  const secondary=validColor(i.secondary_color||palette[1],"#0f766e");
  const gold=validColor(palette[2]||i.accent_color,"#fdb913");
  const accentColors=[primary,secondary,gold,validColor(palette[3],"#2563eb"),validColor(palette[4],"#7c3aed"),validColor(palette[5],"#db2777")];
+ setText("iaBrandPreviewName",name);
+ setText("iaPrimaryColour",primary);setText("iaSecondaryColour",secondary);
+ const previewColours=[primary,secondary,gold,accentColors[3],accentColors[4],accentColors[5]];
+ previewColours.forEach((color,index)=>{
+  const n=index+1,swatch=$("ia"+(n<=2?(n===1?"Primary":"Secondary"):"Accent")+"Swatch"+(n<=2?"":n));
+  const label=$("ia"+(n<=2?(n===1?"Primary":"Secondary"):"Accent")+"Colour"+(n<=2?"":n));
+  if(swatch)swatch.style.backgroundColor=color;
+  if(label)label.textContent=color.toUpperCase();
+ });
+ setText("iaLogoUrl",logo||"No institution logo configured");
+
  const root=document.documentElement;
  root.dataset.institutionId=String(i.id||"");
  root.dataset.institutionName=name;
