@@ -512,6 +512,7 @@
       {title:"Institution Profile",sub:"Core details & identification",icon:"fa-university",ids:["cnInstitutionName","cnInstitutionCode","cnInstitutionSlug","cnInstitutionType","cnInstitutionCountry","cnInstitutionCounty","cnInstitutionRegistrationNumber","cnInstitutionPhysicalAddress","cnInstitutionPostalAddress"]},
       {title:"Contact Details",sub:"Communication & address",icon:"fa-envelope",ids:["cnInstitutionEmail","cnInstitutionPhone","cnInstitutionWebsite"]},
       {title:"Branding & Portal",sub:"Logo, colours & portal setup",icon:"fa-pen-nib",ids:["cnInstitutionLogo","cnInstitutionLogoUpload","cnInstitutionDomain","cnInstitutionColor","cnInstitutionAccent","cnInstitutionColor3","cnInstitutionColor4","cnInstitutionColor5","cnInstitutionColor6","cnInstitutionPortalMode","cnInstitutionCustomLogin","cnInstitutionAdminPortal"]},
+      {title:"Exam Card Signatories",sub:"Configure the signature titles printed on examination cards",icon:"fa-file-signature",ids:["cnExamSignatory1Title","cnExamSignatory1Subtitle","cnExamSignatory2Title","cnExamSignatory2Subtitle","cnExamSignatory3Title","cnExamSignatory3Subtitle"]},
       {title:"Administrator Setup",sub:"Institution administrator account",icon:"fa-user",ids:["cnInstitutionAdmin","cnInstitutionAdminName","cnInstitutionAdminPhone","cnInstitutionAdminPassword","cnInstitutionAdminPasswordConfirm"]},
       {title:"Products & Permissions",sub:"Systems and module access",icon:"fa-file-alt",ids:["cnModuleOptions"]},
       {title:"Subscription & Activation",sub:"Plan, billing and status",icon:"fa-dollar-sign",ids:["cnInstitutionAmount","cnInstitutionPlan","cnInstitutionCycle","cnInstitutionSubscriptionStart","cnInstitutionSubscriptionEnd","cnInstitutionSubscriptionStatus","cnInstitutionStatus"]}
@@ -989,7 +990,13 @@
       cnInstitutionAccent:item.secondary_color, cnInstitutionStatus:item.status,
       cnInstitutionPortalMode:item.portal_mode || "campus_nexus",
       cnInstitutionCustomLogin:item.custom_login_url,
-      cnInstitutionAdminPortal:item.administrator_portal_url
+      cnInstitutionAdminPortal:item.administrator_portal_url,
+      cnExamSignatory1Title:item.exam_card_signatories?.[0]?.title || "",
+      cnExamSignatory1Subtitle:item.exam_card_signatories?.[0]?.subtitle || "Head of Department",
+      cnExamSignatory2Title:item.exam_card_signatories?.[1]?.title || "Principal",
+      cnExamSignatory2Subtitle:item.exam_card_signatories?.[1]?.subtitle || "",
+      cnExamSignatory3Title:item.exam_card_signatories?.[2]?.title || "Finance Officer",
+      cnExamSignatory3Subtitle:item.exam_card_signatories?.[2]?.subtitle || ""
     };
     Object.entries(fields).forEach(([id,value]) => { if ($(id)) $(id).value = value || ""; });
     applyBrandColors(item.brand_colors || [item.primary_color,item.secondary_color]);
@@ -1292,6 +1299,11 @@
       primary_color:$("cnInstitutionColor").value,
       secondary_color:$("cnInstitutionAccent").value,
       brand_colors:readBrandColors(),
+      exam_card_signatories:[
+        {title:$("cnExamSignatory1Title")?.value.trim() || "",subtitle:$("cnExamSignatory1Subtitle")?.value.trim() || ""},
+        {title:$("cnExamSignatory2Title")?.value.trim() || "",subtitle:$("cnExamSignatory2Subtitle")?.value.trim() || ""},
+        {title:$("cnExamSignatory3Title")?.value.trim() || "",subtitle:$("cnExamSignatory3Subtitle")?.value.trim() || ""}
+      ],
       portal_mode:portalMode,
       custom_login_url:portalMode === "custom_website" ? customLogin : null,
       administrator_portal_url:$("cnInstitutionAdminPortal").value.trim() || null,
