@@ -366,7 +366,6 @@ const client = window.getInstitutionAnalyticsClient?.();
         // Intake is separate from academic year. Current block is never used to
         // decide which historical marks belong to a learner.
         const students = (allStudents || []).filter(student => {
-            if (intake === 'all') return true;
             const monthRaw = String(student.intake_month || '').trim().toLowerCase();
             const monthAliases = {
                 '01': 'january', 'jan': 'january', '1': 'january',
@@ -386,6 +385,10 @@ const client = window.getInstitutionAnalyticsClient?.();
             const intakeYearRaw = String(student.intake_year || '').trim();
             const intakeYearMatch = intakeYearRaw.match(/(?:19|20)\\d{2}/);
             const intakeYear = intakeYearMatch ? intakeYearMatch[0] : intakeYearRaw;
+            if (intake === 'all') {
+                const numericIntakeYear = Number(intakeYear);
+                return !intakeYear || !Number.isFinite(numericIntakeYear) || numericIntakeYear <= Number(year);
+            }
             const [wantedYear, wantedMonthCode] = intake.split('-');
             const wantedMonth = monthAliases[wantedMonthCode] || wantedMonthCode;
             return intakeYear === wantedYear && month === wantedMonth;
@@ -475,7 +478,7 @@ const client = window.getInstitutionAnalyticsClient?.();
         };
         const orderedBlockAverages = [...blockPerformance.entries()].filter(([,item])=>item.count)
             .sort((a,b)=>blockOrder(a[0])-blockOrder(b[0])).map(([,item])=>item.total/item.count);
-        const improvement = block === 'all' && orderedBlockAverages.length > 1
+        const improvement = block === 'all' && program !== 'all' && orderedBlockAverages.length > 1
             ? orderedBlockAverages[orderedBlockAverages.length-1] - orderedBlockAverages[0] : null;
         document.getElementById('analytics_improvement').textContent = improvement === null
             ? '—' : (improvement > 0 ? '+' : '') + improvement.toFixed(1) + ' pp';
