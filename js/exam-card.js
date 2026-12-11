@@ -2127,11 +2127,33 @@ body{padding:5mm!important;overflow:visible!important}
                     pdf.addImage(canvas.toDataURL('image/jpeg', 0.96), 'JPEG', x, y, renderWidth, renderHeight, undefined, 'FAST');
                     const studentName = String(this.userProfile?.full_name || 'Student').replace(/[^a-z0-9_-]+/gi, '_');
                     const admission = String(this.userProfile?.admission_number || this.userProfile?.student_id || '').replace(/[^a-z0-9_-]+/gi, '_');
-                    pdf.save('NCHSM_Exam_Card_' + (admission ? admission + '_' : '') + studentName + '.pdf');
-                    button.textContent = 'Downloaded';
+                    const fileName = 'CampusNexus_Exam_Card_' + (admission ? admission + '_' : '') + studentName + '.pdf';
+                    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+                        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+                    if (isIOS) {
+                        // iOS Safari often ignores the download attribute. Open the PDF
+                        // as a document so the student can use Share > Save to Files.
+                        const blob = pdf.output('blob');
+                        const blobUrl = URL.createObjectURL(blob);
+                        const opened = window.open(blobUrl, '_blank');
+                        if (!opened) {
+                            const link = document.createElement('a');
+                            link.href = blobUrl;
+                            link.target = '_blank';
+                            link.rel = 'noopener';
+                            link.textContent = 'Open generated exam card PDF';
+                            link.style.cssText = 'display:block;margin:12px auto;padding:12px 16px;background:#fff;color:#123b62;border-radius:10px;text-align:center;font-weight:700';
+                            toolbar.appendChild(link);
+                        }
+                        button.textContent = 'PDF ready — Save to Files';
+                        setTimeout(() => URL.revokeObjectURL(blobUrl), 120000);
+                    } else {
+                        pdf.save(fileName);
+                        button.textContent = 'Downloaded';
+                    }
                 } catch (error) {
                     console.error('[Exam Card] PDF download failed:', error);
-                    alert('Could not download the exam card PDF. Please try again or use Print.');
+                    alert('The PDF could not be generated on this device. Use the Print button, then choose Save as PDF. Details: ' + String(error?.message || error));
                     button.textContent = '⬇ Download PDF';
                 } finally {
                     button.disabled = false;
