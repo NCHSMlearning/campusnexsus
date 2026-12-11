@@ -1365,58 +1365,40 @@ window.renderAnalyticsStudentTable = function(students, marks) {
 window.renderAnalyticsBlockTable = function(students, marks, selectedBlock) {
     const tbody = document.getElementById('analytics_block_table_body');
     if (!tbody) return;
-    
-    const blockData = {};
-    const blockOrder = ['Introductory', 'Block 1', 'Block 2', 'Block 3', 'Block 4', 'Block 5', 'Final'];
-    blockOrder.forEach(b => blockData[b] = { total: 0, count: 0, pass: 0, students: 0, topStudent: null, topScore: 0, atRisk: 0 });
-    
-    students?.forEach(s => {
-        const block = s.block || 'Unknown';
-        if (!blockData[block]) blockData[block] = { total: 0, count: 0, pass: 0, students: 0, topStudent: null, topScore: 0, atRisk: 0 };
-        blockData[block].students++;
+    const data = new Map();
+    (marks || []).forEach(mark => {
+        const block = String(mark.block || 'Unknown').trim();
+        const score = window.getAnalyticsEffectiveScore(mark);
+        if (score === null) return;
+        if (!data.has(block)) data.set(block, { learners:new Set(), total:0, count:0, passed:0, atRisk:0, topScore:-Infinity, topStudent:'N/A' });
+        const item = data.get(block);
+        const learner = window.getAnalyticsStudentIdentifiers(mark)[0] || String(mark.student_name || '').trim().toLowerCase();
+        if (learner) item.learners.add(learner);
+        item.total += score; item.count++;
+        if (score >= 60) item.passed++; else item.atRisk++;
+        if (score > item.topScore) { item.topScore = score; item.topStudent = mark.student_name || mark.admission_number || mark.student_id || 'N/A'; }
     });
-    
-    marks?.forEach(m => {
-        const block = m.block || 'Unknown';
-        const score = window.getAnalyticsEffectiveScore(m);
-        if (blockData[block] && score > 0) {
-            blockData[block].total += score;
-            blockData[block].count++;
-            if (score >= 60) blockData[block].pass++;
-            else blockData[block].atRisk++;
-            if (score > blockData[block].topScore) {
-                blockData[block].topScore = score;
-                blockData[block].topStudent = m.student_name || 'Unknown';
-            }
-        }
-    });
-    
-    const sortedBlocks = Object.keys(blockData).filter(b => blockData[b].students > 0);
-    if (sortedBlocks.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" style="padding:40px;text-align:center;color:#94a3b8;">No stage data available</td></tr>';
-        return;
-    }
-    
-    let html = '';
-    sortedBlocks.forEach(block => {
-        const data = blockData[block];
-        const avg = data.count > 0 ? Math.round((data.total / data.count) * 10) / 10 : 0;
-        const passRate = data.count > 0 ? Math.round((data.pass / data.count) * 100) : 0;
-        html += `
-            <tr style="border-bottom:1px solid #e5e7eb;">
-                <td style="padding:10px 12px;font-weight:600;">${window.escapeHtml(block)}</td>
-                <td style="padding:10px 12px;text-align:center;">${data.students}</td>
-                <td style="padding:10px 12px;text-align:center;font-weight:600;">${avg}%</td>
-                <td style="padding:10px 12px;text-align:center;font-weight:600;">${passRate}%</td>
-                <td style="padding:10px 12px;text-align:center;">${window.escapeHtml(data.topStudent || 'N/A')}</td>
-                <td style="padding:10px 12px;text-align:center;color:${data.atRisk > 0 ? '#dc2626' : '#10b981'};">${data.atRisk}</td>
-            </tr>
-        `;
-    });
-    
-    tbody.innerHTML = html;
+    const order = value => {
+        const label = String(value || '').toLowerCase();
+        if (label.includes('intro')) return 0;
+        if (label.includes('final')) return 99;
+        const match = label.match(/(?:block|term)\s*(\d+)/);
+        return match ? Number(match[1]) : 50;
+    };
+    const rows = [...data.entries()].sort((a,b)=>order(a[0])-order(b[0]) || a[0].localeCompare(b[0]));
+    if (!rows.length) { tbody.innerHTML = '<tr><td colspan="6" style="padding:40px;text-align:center;color:#94a3b8;">No scored results for the selected filters</td></tr>'; return; }
+    tbody.innerHTML = rows.map(([block,item]) => {
+        const avg = item.count ? Math.round(item.total/item.count*10)/10 : 0;
+        const passRate = item.count ? Math.round(item.passed/item.count*100) : 0;
+        return '<tr style="border-bottom:1px solid #e5e7eb;">' +
+            '<td style="padding:10px 12px;font-weight:600;">'+window.escapeHtml(block)+'</td>' +
+            '<td style="padding:10px 12px;text-align:center;">'+item.learners.size+'</td>' +
+            '<td style="padding:10px 12px;text-align:center;font-weight:600;">'+avg+'%</td>' +
+            '<td style="padding:10px 12px;text-align:center;font-weight:600;">'+passRate+'%</td>' +
+            '<td style="padding:10px 12px;text-align:center;">'+window.escapeHtml(item.topStudent)+'</td>' +
+            '<td style="padding:10px 12px;text-align:center;color:'+(item.atRisk?'#dc2626':'#10b981')+';">'+item.atRisk+'</td></tr>';
+    }).join('');
 };
-
 // ============================================================
 // RENDER ANALYTICS PROGRAM TABLE
 // ============================================================
@@ -1484,60 +1466,33 @@ window.renderAnalyticsProgramTable = function(students, marks) {
 window.renderAnalyticsTrendsTable = function(students, marks) {
     const tbody = document.getElementById('analytics_trends_table_body');
     if (!tbody) return;
-    
-    const yearData = {};
-    students?.forEach(s => {
-        const year = s.intake_year || 'Unknown';
-        if (!yearData[year]) yearData[year] = { total: 0, count: 0, pass: 0, students: 0 };
-        yearData[year].students++;
+    const yearData = new Map();
+    (marks || []).forEach(mark => {
+        const year = String(mark.academic_year || '').trim();
+        const score = window.getAnalyticsEffectiveScore(mark);
+        if (!year || score === null) return;
+        if (!yearData.has(year)) yearData.set(year,{total:0,count:0,passed:0,learners:new Set()});
+        const item=yearData.get(year); item.total+=score; item.count++; if(score>=60)item.passed++;
+        const learner=window.getAnalyticsStudentIdentifiers(mark)[0]; if(learner)item.learners.add(learner);
     });
-    
-    marks?.forEach(m => {
-        const year = m.academic_year || 'Unknown';
-        const score = window.getAnalyticsEffectiveScore(m);
-        if (yearData[year] && score > 0) {
-            yearData[year].total += score;
-            yearData[year].count++;
-            if (score >= 60) yearData[year].pass++;
-        }
-    });
-    
-    const sortedYears = Object.keys(yearData).sort();
-    if (sortedYears.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" style="padding:40px;text-align:center;color:#94a3b8;">No trend data available</td></tr>';
-        return;
-    }
-    
-    let previousAvg = null;
-    let html = '';
-    sortedYears.forEach(year => {
-        const data = yearData[year];
-        const avg = data.count > 0 ? Math.round((data.total / data.count) * 10) / 10 : 0;
-        const passRate = data.count > 0 ? Math.round((data.pass / data.count) * 100) : 0;
-        let change = 'N/A', trend = '➡️', trendColor = '#94a3b8';
-        if (previousAvg !== null && previousAvg > 0) {
-            const diff = avg - previousAvg;
-            change = (diff > 0 ? '+' : '') + diff.toFixed(1) + '%';
-            if (diff > 0) { trend = '📈'; trendColor = '#10b981'; }
-            else if (diff < 0) { trend = '📉'; trendColor = '#ef4444'; }
-            else { trend = '➡️'; trendColor = '#f59e0b'; }
-        }
-        previousAvg = avg;
-        html += `
-            <tr style="border-bottom:1px solid #e5e7eb;">
-                <td style="padding:10px 12px;font-weight:600;">${window.escapeHtml(year)}</td>
-                <td style="padding:10px 12px;text-align:center;">${data.students}</td>
-                <td style="padding:10px 12px;text-align:center;font-weight:600;">${avg}%</td>
-                <td style="padding:10px 12px;text-align:center;font-weight:600;">${passRate}%</td>
-                <td style="padding:10px 12px;text-align:center;color:${trendColor};font-weight:600;">${change}</td>
-                <td style="padding:10px 12px;text-align:center;font-size:20px;color:${trendColor};">${trend}</td>
-            </tr>
-        `;
-    });
-    
-    tbody.innerHTML = html;
+    const years=[...yearData.keys()].sort((a,b)=>Number(a)-Number(b));
+    if(!years.length){tbody.innerHTML='<tr><td colspan="6" style="padding:40px;text-align:center;color:#94a3b8;">No scored academic-year data available</td></tr>';return;}
+    let previous=null;
+    tbody.innerHTML=years.map(year=>{
+        const item=yearData.get(year),avg=item.total/item.count,pass=item.passed/item.count*100;
+        const change=previous===null?null:avg-previous;
+        const trend=change===null?'—':change>0?'↗ Improving':change<0?'↘ Declining':'→ Stable';
+        const color=change===null?'#94a3b8':change>0?'#059669':change<0?'#dc2626':'#b45309';
+        previous=avg;
+        return '<tr style="border-bottom:1px solid #e5e7eb;">' +
+          '<td style="padding:10px 12px;font-weight:600;">'+window.escapeHtml(year)+'</td>' +
+          '<td style="padding:10px 12px;text-align:center;">'+item.learners.size+'</td>' +
+          '<td style="padding:10px 12px;text-align:center;">'+item.count+'</td>' +
+          '<td style="padding:10px 12px;text-align:center;font-weight:700;">'+avg.toFixed(1)+'%</td>' +
+          '<td style="padding:10px 12px;text-align:center;">'+Math.round(pass)+'%</td>' +
+          '<td style="padding:10px 12px;text-align:center;color:'+color+';font-weight:600;">'+trend+'</td></tr>';
+    }).join('');
 };
-
 // ============================================================
 // RENDER ANALYTICS EXAM DETAILS
 // ============================================================
