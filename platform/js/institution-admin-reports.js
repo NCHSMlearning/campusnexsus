@@ -2364,7 +2364,7 @@ window.applyAnalyticsMetricView = function(metric) {
     const allowed = new Set(views[metric] || views.overview);
     [...new Set(Object.values(views).flat())].forEach(id => {
         const section = document.getElementById(id);
-        if (section) section.style.display = allowed.has(id) ? '' : 'none';
+        if (section) section.hidden = !allowed.has(id);
     });
 };
 
