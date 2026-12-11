@@ -430,7 +430,7 @@
     if (["superadmin", "super_admin", "platform_super_admin"].includes(String(profile.role || "").toLowerCase())) return;
 
     const institutionResult = await supabase.from("institutions")
-      .select("id,name,short_code,school_code,logo_url,primary_color,secondary_color,brand_colors,physical_address,postal_address,status")
+      .select("id,name,short_code,school_code,logo_url,primary_color,secondary_color,brand_colors,exam_card_signatories,physical_address,postal_address,status")
       .eq("id", profile.institution_id).maybeSingle();
     if (institutionResult.error) throw institutionResult.error;
     if (!institutionResult.data || String(institutionResult.data.status || "").toLowerCase() === "suspended") return;
