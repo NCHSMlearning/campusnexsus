@@ -325,6 +325,15 @@ window.showAnalyticsLoading = function(isLoading) {
     }
 };
 
+window.populateAnalyticsIntakes = function() {
+    const select = document.getElementById('analytics_intake_select');
+    const year = document.getElementById('analytics_year_select')?.value || String(new Date().getFullYear());
+    if (!select) return;
+    const previous = select.value;
+    const months = [['01','January'],['02','February'],['03','March'],['04','April'],['05','May'],['06','June'],['07','July'],['08','August'],['09','September'],['10','October'],['11','November'],['12','December']];
+    select.innerHTML = '<option value="all">All intakes</option>' + months.map(([code,name])=>'<option value="'+year+'-'+code+'">'+name+' '+year+'</option>').join('');
+    if ([...select.options].some(option=>option.value===previous)) select.value=previous;
+};
 // ============================================================
 // LOAD ANALYTICS DATA - MAIN FUNCTION
 // ============================================================
@@ -1196,7 +1205,72 @@ window.renderProgressionTable = function(students, marks) {
 };
 
 // ============================================================
-// // ============================================================
+// window.renderAnalyticsLecturerTable = async function(marks, program, block, year, institutionId) {
+    const tbody = document.getElementById('analytics_lecturer_table_body');
+    if (!tbody) return;
+    const empty = message => { tbody.innerHTML = '<tr><td colspan="6" style="padding:30px;text-align:center;color:#64748b;">' + window.escapeHtml(message) + '</td></tr>'; };
+    try {
+        const client = window.sb || window.supabase;
+        if (!client || !institutionId) throw new Error('Institution context is unavailable.');
+        let query = client.from('lecturer_subject_assignments')
+            .select('lecturer_id,lecturer_name,subject_name,subject_code,block,program,academic_year,institution_id')
+            .eq('institution_id', institutionId).eq('academic_year', String(year));
+        if (program !== 'all' && program !== 'TVET') query = query.eq('program', program);
+        if (program === 'TVET') query = query.neq('program', 'KRCHN');
+        if (block !== 'all') query = query.eq('block', block);
+        const {data: assignments,error} = await query;
+        if (error) throw error;
+        const unique = [...new Map((assignments || []).filter(a=>a.lecturer_id&&a.subject_name).map(a=>[[String(a.lecturer_id),String(a.program||''),String(a.block||''),String(a.subject_name).trim().toLowerCase()].join('|'),a])).values()];
+        if (!unique.length) { empty('No lecturer assignments were found for the selected academic filters.'); return; }
+        const staffIds=[...new Set(unique.map(a=>String(a.lecturer_id)))];
+        const {data: staff,error: staffError}=await client.from('staff_records').select('id,first_name,other_names,email,institution_id').eq('institution_id',institutionId).in('id',staffIds);
+        if (staffError) console.warn('[Institution reports] Lecturer names could not be resolved:',staffError.message);
+        const staffMap=new Map((staff||[]).map(person=>[String(person.id),person]));
+        const norm=value=>String(value||'').normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' ');
+        const aggregate=new Map();
+        unique.forEach(assignment=>{
+            const id=String(assignment.lecturer_id);
+            if(!aggregate.has(id))aggregate.set(id,{name:'',units:new Set(),learnerScores:new Map()});
+            const item=aggregate.get(id),person=staffMap.get(id);
+            item.name=person?[person.first_name,person.other_names].filter(Boolean).join(' ').trim():(assignment.lecturer_name||item.name||'Lecturer');
+            const unitKey=[norm(assignment.program),norm(assignment.block),norm(assignment.subject_name)].join('|');
+            item.units.add(unitKey);
+            const unitMarks=(marks||[]).filter(mark=>norm(mark.program||mark.program_type)===norm(assignment.program)&&norm(mark.block)===norm(assignment.block)&&norm(mark.subject_name)===norm(assignment.subject_name));
+            const perLearner=new Map();
+            unitMarks.forEach(mark=>{
+                const score=window.getAnalyticsEffectiveScore(mark); if(score===null)return;
+                const learner=window.getAnalyticsStudentIdentifiers(mark)[0]||norm(mark.student_name); if(!learner)return;
+                if(!perLearner.has(learner))perLearner.set(learner,[]); perLearner.get(learner).push(score);
+            });
+            perLearner.forEach((scores,learner)=>{
+                const average=scores.reduce((sum,value)=>sum+value,0)/scores.length;
+                item.learnerScores.set(unitKey+'|'+learner,average);
+            });
+        });
+        const rows=[...aggregate.values()].map(item=>{
+            const scores=[...item.learnerScores.values()];
+            const avg=scores.length?scores.reduce((sum,value)=>sum+value,0)/scores.length:null;
+            const pass=scores.length?scores.filter(value=>value>=60).length/scores.length*100:null;
+            const learners=new Set([...item.learnerScores.keys()].map(key=>key.slice(key.lastIndexOf('|')+1))).size;
+            return {...item,avg,pass,learners};
+        }).sort((a,b)=>(b.avg===null?-1:b.avg)-(a.avg===null?-1:a.avg)||a.name.localeCompare(b.name));
+        tbody.innerHTML=rows.map(item=>{
+            const color=item.avg===null?'#94a3b8':item.avg>=75?'#059669':item.avg>=60?'#2563eb':'#dc2626';
+            const label=item.avg===null?'No published marks':item.avg>=75?'Strong':item.avg>=60?'Satisfactory':'Needs review';
+            return '<tr style="border-bottom:1px solid #e5e7eb;">' +
+                '<td style="padding:10px 12px;font-weight:600;">'+window.escapeHtml(item.name)+'</td>' +
+                '<td style="padding:10px 12px;text-align:center;">'+item.units.size+'</td>' +
+                '<td style="padding:10px 12px;text-align:center;">'+item.learners+'</td>' +
+                '<td style="padding:10px 12px;text-align:center;font-weight:700;color:'+color+';">'+(item.avg===null?'—':item.avg.toFixed(1)+'%')+'</td>' +
+                '<td style="padding:10px 12px;text-align:center;">'+(item.pass===null?'—':Math.round(item.pass)+'%')+'</td>' +
+                '<td style="padding:10px 12px;text-align:center;color:'+color+';font-weight:600;">'+label+'</td></tr>';
+        }).join('');
+    } catch(error) {
+        console.error('[Institution reports] Lecturer performance unavailable:',error);
+        empty('Lecturer performance could not be loaded: '+(error.message||'Check lecturer assignments and permissions.'));
+    }
+};
+// ============================================================
 // RENDER ANALYTICS SUBJECT TABLE
 // ============================================================
 
