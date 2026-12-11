@@ -1697,50 +1697,33 @@ function updateDashboardFinanceBridge(data) {
         return;
     }
 
-    // Dashboard = CURRENT block/semester outstanding.
-    // data.balance remains the FULL account outstanding for the Finance page.
-    const currentOutstanding = Math.max(
-        Number(
-            data?.currentPeriodOutstanding ??
-            (
-                Number(data?.semesterFee || 0) -
-                Number(data?.paidThisSemester || 0)
-            )
-        ) || 0,
-        0
-    );
-
-    const currentFee = Math.max(Number(data?.semesterFee) || 0, 0);
-    const currentPaid = Math.max(Number(data?.paidThisSemester) || 0, 0);
+    // The dashboard finance tile mirrors the overall outstanding balance
+    // shown on My Finance. Period-specific figures remain available in the
+    // detailed finance section and must not replace the account balance here.
+    const accountOutstanding = Math.max(Number(data?.outstanding ?? data?.balance) || 0, 0);
+    const totalDue = Math.max(Number(data?.totalDue) || 0, 0);
+    const totalPaid = Math.max(Number(data?.totalPaid) || 0, 0);
+    const currentPeriod = data?.currentPeriod || 'Current period';
 
     if (balance) {
-        balance.textContent = `KES ${currentOutstanding.toLocaleString()}`;
-        balance.setAttribute(
-            'title',
-            data?.currentPeriod
-                ? `Current period: ${data.currentPeriod}`
-                : 'Current period outstanding'
-        );
+        balance.textContent = `KES ${accountOutstanding.toLocaleString()}`;
+        balance.setAttribute('title', 'Total outstanding account balance');
     }
 
     if (status) {
-        status.textContent = currentOutstanding <= 0
-            ? 'Current Period Paid'
-            : currentPaid > 0
+        status.textContent = accountOutstanding <= 0
+            ? 'Account Fully Paid'
+            : totalPaid > 0
                 ? 'Partially Paid'
-                : 'Current Period Outstanding';
+                : 'Outstanding Balance';
     }
 
-    if (label) {
-        label.textContent = data?.currentPeriod
-            ? `${data.currentPeriod} Outstanding`
-            : 'Current Period Outstanding';
-    }
+    if (label) label.textContent = 'Total Outstanding';
 
     if (sublabel) {
-        sublabel.textContent = currentFee > 0
-            ? `Fee: KES ${currentFee.toLocaleString()} • Paid: KES ${currentPaid.toLocaleString()}`
-            : 'Current period fee balance';
+        sublabel.textContent = totalDue > 0
+            ? `Total fees: KES ${totalDue.toLocaleString()} • Paid: KES ${totalPaid.toLocaleString()} • ${currentPeriod}`
+            : 'Overall student account balance';
     }
 }
 
