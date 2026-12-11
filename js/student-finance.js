@@ -1457,6 +1457,7 @@ async function loadStudentFinance(forceRefresh = false) {
 
         studentFinanceState.feeStructureRaw =
             financeData.feeStructureRaw || null;
+        studentFinanceState.institutionId = financeData.institutionId || null;
 
         studentFinanceState.voteHeads =
             financeData.voteHeads || [];
@@ -1621,9 +1622,9 @@ function updateBalance(data) {
     setText('finance-studentPeriodFee', `KES ${semesterFee.toLocaleString()}`);
     setText('finance-studentPaidThisPeriod', `KES ${paidThisSemester.toLocaleString()}`);
     setText('finance-studentOutstanding', `KES ${currentOutstanding.toLocaleString()}`);
-    setText('finance-totalDueAmount', `KES ${semesterFee.toLocaleString()}`);
-    setText('finance-totalPaidAmount', `KES ${paidThisSemester.toLocaleString()}`);
-    setText('finance-balanceAmount', `KES ${currentOutstanding.toLocaleString()}`);
+    setText('finance-totalDueAmount', `KES ${totalDue.toLocaleString()}`);
+    setText('finance-totalPaidAmount', `KES ${totalPaid.toLocaleString()}`);
+    setText('finance-balanceAmount', `KES ${balance.toLocaleString()}`);
 
     const fill = document.getElementById('finance-paymentProgressFill');
     if (fill) fill.style.width = `${Math.round(currentProgress)}%`;
@@ -3194,7 +3195,7 @@ async function processPayment() {
         const { data: savedPayment, error: saveError } =
             await supabase
                 .from('finance_payments')
-                .insert([{ ...paymentRecord, institution_id: window.CURRENT_INSTITUTION_ID || window.currentUserProfile?.institution_id }])
+                .insert([{ ...paymentRecord, institution_id: studentFinanceState.institutionId || window.CURRENT_INSTITUTION_ID || window.currentUserProfile?.institution_id }])
                 .select()
                 .maybeSingle();
 
