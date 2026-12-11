@@ -1,3 +1,4 @@
+// Institutional Admin analytics parity release: 2026-12-12
 // ============================================================
 // USE THE AUTHENTICATED INSTITUTION ADMIN SUPABASE CLIENT
 // ============================================================
