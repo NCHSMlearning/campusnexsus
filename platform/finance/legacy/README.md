@@ -14,7 +14,8 @@ Do not expose this dashboard through Institutional Admin navigation or deploy it
 - [ ] Replace the legacy Supabase client with the authenticated Campus Nexus client; do not create a second auth session.
 - [ ] Resolve the active institution from the authenticated Campus Nexus profile, never from a browser-supplied institution ID.
 - [ ] Apply institution_id scoping to every finance read/write and verify RLS.
-- [ ] Map the remaining legacy workflows to the existing Campus Nexus finance tables; do not create duplicate fee, account, payment, invoice or transaction tables.\n- [x] Institutional Admin already has a Campus Nexus finance view using the authenticated `CampusInstitutionAdmin` client and institution-scoped account/payment queries. Account loading now pages through all records in batches of 1,000 so institution totals are not capped at 2,000 rows.
+- [ ] Map the remaining legacy workflows to the existing Campus Nexus finance tables; do not create duplicate fee, account, payment, invoice or transaction tables.
+- [x] Institutional Admin already has a Campus Nexus finance view using the authenticated `CampusInstitutionAdmin` client and institution-scoped account/payment queries. Account loading now pages through all records in batches of 1,000 so institution totals are not capped at 2,000 rows.
 - [ ] Remove the legacy finance login and use Campus Nexus role/permission checks.
 - [ ] Move financial clearance configuration to Institutional Admin.
 - [ ] Replace simulated exports, reminders, imports and statement workflows with verified implementations or clearly disable them.
