@@ -97,6 +97,33 @@
 </section>
 <footer class="exam-footer"><span>© 2026 Campus Nexus</span><span><i class="fa-solid fa-lock"></i> Secure examination access</span><span>Learn <b>•</b> Prepare <b>•</b> Excel</span></footer>
 </main></div></div><div class="mobile-scrim" id="mobile-scrim"></div><div id="toast" class="toast" role="status"></div>
+<div class="cn-mobile-more-backdrop" id="cn-more-backdrop" hidden></div>
+<section class="cn-mobile-more-sheet" id="cn-more-sheet" aria-label="More student services" aria-hidden="true">
+  <div class="cn-sheet-handle"></div>
+  <div class="cn-sheet-profile"><span class="cn-sheet-avatar" id="cn-sheet-avatar">ST</span><div><b id="cn-sheet-name">Student</b><small id="cn-sheet-school">Campus Nexus · Student</small></div><i class="fa-solid fa-sun"></i></div>
+  <div class="cn-sheet-section-title">STUDENT WORKSPACE</div>
+  <div class="cn-sheet-grid">
+    <button type="button" data-cn-target="timetable"><span><i class="fa-solid fa-calendar-days"></i></span>Timetable</button>
+    <button type="button" data-cn-target="announcements"><span><i class="fa-solid fa-bullhorn"></i></span>Announcements</button>
+    <button type="button" data-cn-target="notifications"><span><i class="fa-solid fa-bell"></i></span>Notifications</button>
+    <button type="button" data-cn-target="documents"><span><i class="fa-solid fa-folder-open"></i></span>Documents</button>
+  </div>
+  <div class="cn-sheet-section-title">ACCOUNT &amp; SUPPORT</div>
+  <div class="cn-sheet-grid cn-sheet-grid-three">
+    <button type="button" data-cn-target="profile"><span><i class="fa-solid fa-user"></i></span>My Profile</button>
+    <button type="button" data-cn-target="exam-security"><span><i class="fa-solid fa-shield-halved"></i></span>Exam Security</button>
+    <button type="button" data-cn-target="exam-support"><span><i class="fa-solid fa-headset"></i></span>Support</button>
+  </div>
+  <button class="cn-sheet-logout" type="button" id="cn-sheet-logout"><i class="fa-solid fa-arrow-right-from-bracket"></i> Sign out</button>
+</section>
+<nav class="cn-mobile-tabbar" id="cn-mobile-tabbar" aria-label="Student app navigation">
+  <button type="button" data-cn-tab="dashboard"><i class="fa-solid fa-house"></i><span>Home</span></button>
+  <button type="button" data-cn-tab="timetable"><i class="fa-solid fa-calendar-days"></i><span>Timetable</span></button>
+  <button type="button" class="cn-tab-primary" data-cn-tab="examinations" aria-label="Examinations"><span><i class="fa-solid fa-file-pen"></i></span><small>Exams</small></button>
+  <button type="button" data-cn-tab="exam-history"><i class="fa-solid fa-chart-column"></i><span>Results</span></button>
+  <button type="button" id="cn-more-button" aria-expanded="false"><i class="fa-solid fa-bars"></i><span>More</span></button>
+</nav>
+
 <script src="/js/student-exams.js?v=20261202-student-portal-completion-v1"></script>
 <script>
 (()=> {
@@ -111,6 +138,25 @@
  side.querySelectorAll('.exam-nav a').forEach(a=>a.addEventListener('click',close));
  document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
  window.addEventListener('resize',()=>{if(window.innerWidth>680)close();});
+})();
+</script>
+
+<script>
+(()=> {
+ const sheet=document.getElementById('cn-more-sheet'),backdrop=document.getElementById('cn-more-backdrop'),more=document.getElementById('cn-more-button');
+ const close=()=>{sheet?.classList.remove('is-open');sheet?.setAttribute('aria-hidden','true');if(backdrop)backdrop.hidden=true;more?.setAttribute('aria-expanded','false');};
+ const open=()=>{if(!sheet||!backdrop)return;sheet.classList.add('is-open');sheet.setAttribute('aria-hidden','false');backdrop.hidden=false;more?.setAttribute('aria-expanded','true');};
+ const go=id=>{const link=document.querySelector('.exam-nav a[data-module="'+id+'"]');close();if(link)link.click();};
+ document.querySelectorAll('[data-cn-tab]').forEach(button=>button.addEventListener('click',()=>go(button.dataset.cnTab)));
+ document.querySelectorAll('[data-cn-target]').forEach(button=>button.addEventListener('click',()=>go(button.dataset.cnTarget)));
+ more?.addEventListener('click',()=>sheet?.classList.contains('is-open')?close():open());
+ backdrop?.addEventListener('click',close);
+ document.getElementById('cn-sheet-logout')?.addEventListener('click',()=>document.getElementById('logout-btn')?.click());
+ document.addEventListener('keydown',event=>{if(event.key==='Escape')close();});
+ const sync=()=>{const active=location.hash.replace('#','')||'dashboard';document.querySelectorAll('[data-cn-tab]').forEach(button=>{const on=button.dataset.cnTab===active;button.classList.toggle('is-active',on);button.setAttribute('aria-current',on?'page':'false');});if(!['dashboard','timetable','examinations','exam-history'].includes(active))more?.classList.add('is-active');else more?.classList.remove('is-active');};
+ window.addEventListener('hashchange',sync);sync();
+ const copyProfile=()=>{const name=document.getElementById('side-name')?.textContent||'Student';const admission=document.getElementById('side-admission')?.textContent||'Campus Nexus';const avatar=document.getElementById('avatar')?.textContent||'ST';const n=document.getElementById('cn-sheet-name'),s=document.getElementById('cn-sheet-school'),a=document.getElementById('cn-sheet-avatar');if(n)n.textContent=name;if(s)s.textContent=admission;if(a)a.textContent=avatar;};
+ const observer=new MutationObserver(copyProfile);const profile=document.getElementById('side-name');if(profile)observer.observe(profile,{childList:true,subtree:true,characterData:true});copyProfile();
 })();
 </script>
 <script src="/js/campus-nexus-code-guard.js?v=20261201-global-guard-v3" defer></script>
