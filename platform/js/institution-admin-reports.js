@@ -1211,7 +1211,7 @@ window.renderProgressionTable = function(students, marks) {
     if (!tbody) return;
     const empty = message => { tbody.innerHTML = '<tr><td colspan="6" style="padding:30px;text-align:center;color:#64748b;">' + window.escapeHtml(message) + '</td></tr>'; };
     try {
-        const client = window.sb || window.supabase;
+        const client = window.getInstitutionAnalyticsClient?.();
         if (!client || !institutionId) throw new Error('Institution context is unavailable.');
         let query = client.from('lecturer_subject_assignments')
             .select('lecturer_id,lecturer_name,subject_name,subject_code,block,program,academic_year,institution_id')
