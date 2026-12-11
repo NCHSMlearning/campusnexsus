@@ -167,7 +167,7 @@ function syncReasonOptions(){
 }
 function bindAccountManager(){
  $("iaFinanceRows")?.addEventListener("click",e=>{const b=e.target.closest("[data-manage-account]");if(b)openAccountManager(b.dataset.manageAccount);});
- $("iaFamType")?.addEventListener("change",()=>{$("iaFamMethodWrap").hidden=$("iaFamType").value!=="payment";syncReasonOptions();});
+ $("iaFamType")?.addEventListener("change",()=>{$("iaFamMethodWrap").hidden=$("iaFamType").value!=="payment";$("iaFamReasonCategory").value="";$("iaFamReasonDetails").value="";syncReasonOptions();});
   $("iaFamReasonCategory")?.addEventListener("change",()=>{const other=$("iaFamReasonCategory").value==="other";$("iaFamReasonDetailsWrap").hidden=!other;$("iaFamReasonDetails").required=other;});
  $("iaFinanceAccountForm")?.addEventListener("submit",saveAccountEntry);
  $("iaFamClose")?.addEventListener("click",()=>$("iaFinanceAccountDialog").close());
