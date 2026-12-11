@@ -1246,22 +1246,43 @@ async function fetchFinanceDataFromSupabase(user) {
             mapProgramCodeToFullName(program),
             mapProgramFullNameToCode(program)
         ].filter(Boolean))];
+        // Fee structures in the Institutional Admin are stored using both
+        // program (display name) and program_code, and their period is stored
+        // in block_term. Do not filter only by program: doing so silently
+        // drops valid schedules created with a programme code.
         let feeStructureData = [];
         const feeResult = await supabase
             .from('finance_fee_structure')
             .select('*')
             .eq('institution_id', institutionId)
             .eq('is_active', true)
-            .in('program', programAliases)
-            .order('period_index', { ascending: true });
+            .order('created_at', { ascending: false });
         if (feeResult.error) throw feeResult.error;
 
+        const normalizeKey = value => String(value || '')
+            .trim()
+            .toLowerCase()
+            .replace(/[^a-z0-9]/g, '');
+        const programKeys = new Set(programAliases.map(normalizeKey));
+        const studentIntakeKey = normalizeKey(intake);
+        const accountAcademicYear = normalizeKey(accountData?.academic_year);
+
         feeStructureData = (feeResult.data || []).filter(row => {
-            const status = String(row.approval_status || '').toLowerCase();
-            if (status && status !== 'published') return false;
-            if (intake && row.intake_year && String(row.intake_year).trim() !== intake) return false;
-            const accountAcademicYear = String(accountData?.academic_year || '').trim();
-            if (accountAcademicYear && row.academic_year && String(row.academic_year).trim() !== accountAcademicYear) return false;
+            const rowProgramKeys = [
+                normalizeKey(row.program),
+                normalizeKey(row.program_code)
+            ].filter(Boolean);
+            if (rowProgramKeys.length && !rowProgramKeys.some(key => programKeys.has(key))) return false;
+
+            // Legacy fee structures may not carry an intake/year. They remain
+            // eligible; when both sides have a value, require a real match.
+            const rowIntakeKey = normalizeKey(row.intake_year);
+            if (studentIntakeKey && rowIntakeKey && rowIntakeKey !== studentIntakeKey) return false;
+            const rowAcademicYear = normalizeKey(row.academic_year);
+            if (accountAcademicYear && rowAcademicYear && rowAcademicYear !== accountAcademicYear) return false;
+
+            const approval = String(row.approval_status || '').trim().toLowerCase();
+            if (approval && !['published', 'approved', 'active'].includes(approval)) return false;
             return true;
         });
 
@@ -1306,8 +1327,14 @@ async function fetchFinanceDataFromSupabase(user) {
             processedFeeStructure[0]?.name ||
             ''
         );
-        let currentPeriodIndex = processedFeeStructure.findIndex(row => row.name === currentPeriod);
-        if (currentPeriodIndex < 0) currentPeriodIndex = 0;
+        const periodKey = value => normalizeKey(mapPeriodToDisplay(value));
+        let currentPeriodIndex = processedFeeStructure.findIndex(row =>
+            periodKey(row.name) === periodKey(currentPeriod)
+        );
+        // Keep the current period explicit when the matching fee row is
+        // missing. Never substitute the first semester's fee for another
+        // semester; that creates incorrect balances and progress.
+        if (currentPeriodIndex < 0) currentPeriodIndex = -1;
 
         const settledStatuses = ['completed', 'paid', 'success', 'successful'];
         const completedPayments = paymentsData.filter(p => settledStatuses.includes(String(p.status || '').toLowerCase()));
@@ -1325,9 +1352,11 @@ async function fetchFinanceDataFromSupabase(user) {
             ? Math.max(accountBalance, 0)
             : Math.max(totalDue - totalPaid, 0);
 
-        const currentPeriodFee = Number(processedFeeStructure[currentPeriodIndex]?.amount) || 0;
+        const currentPeriodFee = currentPeriodIndex >= 0
+            ? Number(processedFeeStructure[currentPeriodIndex]?.amount) || 0
+            : 0;
         const paidThisSemester = completedPayments
-            .filter(p => mapPeriodToDisplay(p.period) === currentPeriod)
+            .filter(p => periodKey(p.period) === periodKey(currentPeriod))
             .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
         const currentPeriodOutstanding = Math.max(currentPeriodFee - paidThisSemester, 0);
         const currentPeriodProgress = currentPeriodFee > 0
