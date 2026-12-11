@@ -28,17 +28,25 @@ function build(){
  const originalRefresh=api.refresh;
  if(typeof originalRefresh==="function"&&!api.__financeRefreshWrapped){api.refresh=async()=>{await originalRefresh();if(view.classList.contains("active"))await load();};api.__financeRefreshWrapped=true;}
 }
+function accountAmounts(x){
+ const assessed=Number(x.total_fees_due)>0?Number(x.total_fees_due):Number(x.total_due)||0;
+ const paid=Number(x.total_paid)||0;
+ const stored=Number(x.balance??x.outstanding);
+ const balance=Number.isFinite(stored)&&stored>0?stored:Math.max(assessed-paid,0);
+ const status=balance<=0?"Paid":paid>0?"Partially paid":"Outstanding";
+ return {assessed,paid,balance,status};
+}
 function renderAccounts(){
  const q=($("iaFinanceSearch")?.value||"").trim().toLowerCase();
  const list=accounts.filter(x=>[x.student_name,x.student_email,x.display_id,x.program,x.intake,x.current_block].some(v=>String(v||"").toLowerCase().includes(q)));
  const body=$("iaFinanceRows");body.replaceChildren();
  if(!list.length){body.innerHTML='<tr><td colspan="9" class="ia-empty">No student fee accounts found.</td></tr>';return;}
- list.forEach(x=>{const tr=document.createElement("tr");const vals=[x.student_name,x.display_id||"—",x.program,x.intake||x.intake_year,x.current_period||x.current_block,money(x.total_due??x.total_fees_due),money(x.total_paid),money(x.balance??x.outstanding),x.payment_status||x.account_status||"—"];vals.forEach(v=>{const td=document.createElement("td");td.textContent=v??"—";tr.append(td);});body.append(tr);});
+ list.forEach(x=>{const a=accountAmounts(x);const tr=document.createElement("tr");const vals=[x.student_name,x.display_id||"—",x.program,x.intake||x.intake_year,x.current_period||x.current_block,money(a.assessed),money(a.paid),money(a.balance),a.status];vals.forEach(v=>{const td=document.createElement("td");td.textContent=v??"—";tr.append(td);});body.append(tr);});
 }
 function renderPayments(){
  const body=$("iaFinancePaymentRows");body.replaceChildren();
  if(!payments.length){body.innerHTML='<tr><td colspan="7" class="ia-empty">No payment records are available for these student accounts.</td></tr>';return;}
- payments.forEach(x=>{const tr=document.createElement("tr");[x.payment_date||x.created_at,x.student_name,money(x.amount),x.payment_method,x.reference_number,x.period,x.status].forEach(v=>{const td=document.createElement("td");td.textContent=v??"—";tr.append(td);});body.append(tr);});
+ payments.forEach(x=>{const tr=document.createElement("tr");[x.payment_date||x.created_at,x.student_name,money(x.amount),x.payment_method,x.receipt_number||x.reference_number,x.period,x.status].forEach(v=>{const td=document.createElement("td");td.textContent=v??"—";tr.append(td);});body.append(tr);});
 }
 async function load(){
  const notice=$("iaNotice");
@@ -48,12 +56,21 @@ async function load(){
   if(a.error)throw a.error;accounts=a.data||[];
   const ids=[...new Set(accounts.map(x=>x.student_id).filter(Boolean))];
   payments=[];
-  if(ids.length){const p=await api.db.from("finance_student_payments").select("payment_id,student_id,student_name,amount,payment_method,reference_number,payment_date,period,status,created_at").in("student_id",ids).order("payment_date",{ascending:false}).limit(100);if(p.error)throw p.error;payments=p.data||[];}
-  const sum=(key,fallback)=>accounts.reduce((n,x)=>n+Number(x[key]??x[fallback]??0),0);
+  if(ids.length){
+   const p=await api.db.from("finance_payments")
+    .select("id,student_id,student_name,amount,payment_method,reference_number,receipt_number,payment_date,period,status,created_at")
+    .eq("institution_id",api.institutionId)
+    .in("student_id",ids)
+    .order("payment_date",{ascending:false}).limit(100);
+   if(p.error)throw p.error;
+   const byId=new Map(accounts.map(x=>[String(x.student_id),x]));
+   payments=(p.data||[]).map(x=>({...x,student_name:x.student_name||byId.get(String(x.student_id))?.student_name||"Student"}));
+  }
+  const totals=accounts.reduce((out,x)=>{const a=accountAmounts(x);out.due+=a.assessed;out.paid+=a.paid;out.balance+=a.balance;return out;},{due:0,paid:0,balance:0});
   $("iaFinanceStudents").textContent=accounts.length.toLocaleString();
-  $("iaFinanceDue").textContent=money(sum("total_due","total_fees_due"));
-  $("iaFinancePaid").textContent=money(sum("total_paid","total_paid"));
-  $("iaFinanceBalance").textContent=money(accounts.reduce((n,x)=>n+Number(x.balance??x.outstanding??0),0));
+  $("iaFinanceDue").textContent=money(totals.due);
+  $("iaFinancePaid").textContent=money(totals.paid);
+  $("iaFinanceBalance").textContent=money(totals.balance);
   renderAccounts();renderPayments();
   if(notice){notice.hidden=true;}
  }catch(e){console.error("[Institution Finance]",e);if(notice){notice.hidden=false;notice.textContent="Finance records could not be loaded: "+(e.message||"Unknown error");notice.style.background="#fff0ef";notice.style.color="#a12b2b";}}
