@@ -631,9 +631,9 @@
                 if (success) {
                     const financeClearance = window.CampusFinanceClearance
                         ? await window.CampusFinanceClearance.get(this.userProfile)
-                        : {cleared:false,percentage:0,threshold:20};
-                    if (!financeClearance.cleared) {
-                        this.examCardContent.innerHTML = '<section style="max-width:900px;margin:20px auto;padding:28px;border:1px solid #f3d08a;border-left:5px solid #d97706;border-radius:14px;background:#fffbeb;color:#78350f"><h3 style="margin:0 0 8px;color:#92400e">Finance clearance pending</h3><p>Your verified fee payment is <strong>' + Math.round(financeClearance.percentage) + '%</strong>. Your institution requires at least <strong>' + financeClearance.threshold + '%</strong> before the examination card can be issued.</p><p>Please review your Student Finance account or contact the Finance Office. Your approved unit registrations remain saved.</p><button type="button" onclick="document.querySelector(\'[data-tab=\\\'hub-finance\\\'],[data-tab=\\\'finance\\\']\')?.click()" style="padding:10px 18px;border:0;border-radius:8px;background:#92400e;color:white;font-weight:600">Open Student Finance</button></section>';
+                        : {examCleared:false,percentage:0,examThreshold:100,examRequired:true};
+                    if (financeClearance.examRequired && !financeClearance.examCleared) {
+                        this.examCardContent.innerHTML = '<section style="max-width:900px;margin:20px auto;padding:28px;border:1px solid #f3d08a;border-left:5px solid #d97706;border-radius:14px;background:#fffbeb;color:#78350f"><h3 style="margin:0 0 8px;color:#92400e">Finance clearance pending</h3><p>Your verified fee payment is <strong>' + Math.round(financeClearance.percentage) + '%</strong>. Your institution requires at least <strong>' + financeClearance.examThreshold + '%</strong> before the examination card can be issued.</p><p>Please review your Student Finance account or contact the Finance Office. Your approved unit registrations remain saved.</p><button type="button" onclick="document.querySelector(\'[data-tab=\\\'hub-finance\\\'],[data-tab=\\\'finance\\\']\')?.click()" style="padding:10px 18px;border:0;border-radius:8px;background:#92400e;color:white;font-weight:600">Open Student Finance</button></section>';
                         this.loaded = false;
                         return;
                     }
