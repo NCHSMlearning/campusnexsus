@@ -1,4 +1,4 @@
-// Institutional Admin analytics parity release: 2026-12-12
+// Institutional Admin analytics parity release: 2026-12-12 — filter/data integrity fixes
 // ============================================================
 // USE THE AUTHENTICATED INSTITUTION ADMIN SUPABASE CLIENT
 // ============================================================
@@ -338,14 +338,21 @@ window.loadAnalyticsData = async function() {
     console.log('📊 Loading analytics data...');
     let analyticsLoadFailed = false;
     
-    const program = document.getElementById('analytics_program_select')?.value || 'all';
-    const year = document.getElementById('analytics_year_select')?.value || '2026';
-    const intake = document.getElementById('analytics_intake_select')?.value || 'all';
+    window.showAnalyticsLoading(true);
+    try {
+        // Resolve the tenant's canonical academic filters before reading values.
+        // This also handles pages where the institution context initializes after
+        // the reports script has loaded.
+        await window.loadInstitutionAcademicFilterOptions();
+    } catch (filterError) {
+        console.error('[Institution Reports] Could not initialize academic filters:', filterError);
+    }
 
+    const program = document.getElementById('analytics_program_select')?.value || 'all';
+    const year = document.getElementById('analytics_year_select')?.value || String(new Date().getFullYear());
+    const intake = document.getElementById('analytics_intake_select')?.value || 'all';
     const block = document.getElementById('analytics_block_select')?.value || 'all';
     const metric = document.getElementById('analytics_metric_select')?.value || 'overview';
-    
-    window.showAnalyticsLoading(true);
     
 const client = window.getInstitutionAnalyticsClient?.();
     if (!client) {
@@ -464,15 +471,19 @@ const client = window.getInstitutionAnalyticsClient?.();
         document.getElementById('analytics_avg_score').textContent = avgScore === null ? '—' : avgScore + '%';
         document.getElementById('analytics_active_subjects').textContent = totalSubjects;
         document.getElementById('analytics_at_risk').textContent = scoredCount === 0 ? '—' : atRiskCount;
+        // A struggling unit is defined by the dashboard label: fewer than
+        // 50% of its recorded, eligible scores meet the 60% pass threshold.
         const unitPerformance = new Map();
         filteredMarks.forEach(mark => {
             const score = window.getAnalyticsEffectiveScore(mark);
             if (score === null) return;
             const key = [String(mark.program || ''), String(mark.block || ''), String(mark.subject_name || '').trim().toLowerCase()].join('|');
-            if (!unitPerformance.has(key)) unitPerformance.set(key, { total:0, count:0 });
-            const item = unitPerformance.get(key); item.total += score; item.count++;
+            if (!unitPerformance.has(key)) unitPerformance.set(key, { count:0, passed:0 });
+            const item = unitPerformance.get(key);
+            item.count++;
+            if (score >= 60) item.passed++;
         });
-        const failingUnits = [...unitPerformance.values()].filter(item => item.count && item.total / item.count < 60).length;
+        const failingUnits = [...unitPerformance.values()].filter(item => item.count && (item.passed / item.count) < 0.5).length;
         document.getElementById('analytics_failing_units').textContent = unitPerformance.size === 0 ? '—' : failingUnits;
         const blockPerformance = new Map();
         filteredMarks.forEach(mark => {
@@ -496,9 +507,17 @@ const client = window.getInstitutionAnalyticsClient?.();
             ? '—' : (improvement > 0 ? '+' : '') + improvement.toFixed(1) + ' pp';
         
         // Calculate gender ratio
-        const females = filteredStudents.filter(s => s.gender === 'Female').length;
-        const males = filteredStudents.filter(s => s.gender === 'Male').length;
-        document.getElementById('analytics_gender_ratio').textContent = `${females} : ${males}`;
+        const normalizeGender = value => {
+            const gender = String(value || '').trim().toLowerCase();
+            if (['female','f','woman','women'].includes(gender)) return 'female';
+            if (['male','m','man','men'].includes(gender)) return 'male';
+            return 'unknown';
+        };
+        const females = filteredStudents.filter(s => normalizeGender(s.gender) === 'female').length;
+        const males = filteredStudents.filter(s => normalizeGender(s.gender) === 'male').length;
+        const knownGenderCount = females + males;
+        document.getElementById('analytics_gender_ratio').textContent = knownGenderCount
+            ? `${females} : ${males}` : '—';
         
         // 6. UPDATE PROGRAM BADGE
         const programLabel = document.getElementById('analytics_program_label');
