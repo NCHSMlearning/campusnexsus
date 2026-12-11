@@ -118,6 +118,15 @@
     ];
     variables.forEach(([key, value]) => root.style.setProperty(key, value));
     colors.forEach((value, index) => root.style.setProperty("--cn-institution-color-" + (index + 1), value));
+    [
+      ["--nchsm-blue", primary],
+      ["--nchsm-blue-2", secondary],
+      ["--nchsm-gold", accent],
+      ["--nchsm-text", "#172b43"],
+      ["--nchsm-muted", "#64748b"],
+      ["--nchsm-border", "color-mix(in srgb," + primary + " 16%,#dbe4ee)"],
+      ["--nchsm-bg", "color-mix(in srgb," + primary + " 3%,white)"]
+    ].forEach(([key, value]) => root.style.setProperty(key, value));
 
     document.title = title;
     document.querySelectorAll('meta[name="application-name"],meta[name="apple-mobile-web-app-title"]')
@@ -173,6 +182,8 @@
 
     document.querySelectorAll('link[rel~="icon"],link[rel="apple-touch-icon"]')
       .forEach(icon => { icon.href = logo; });
+    document.querySelectorAll('meta[name="msapplication-TileImage"]').forEach(meta => { meta.content = logo; });
+    document.querySelectorAll('meta[name="application-name"],meta[name="apple-mobile-web-app-title"]').forEach(meta => { meta.content = name; });
 
     const style = document.getElementById("cn-authenticated-institution-theme") ||
       document.createElement("style");
@@ -212,6 +223,24 @@
         ".lecturer-hero-tag{border-color:" + accent + "!important;color:" + primary + "!important}" +
         ".lecturer-hero-icon{background:" + accent + "!important;color:" + primary + "!important}" : "");
     /* Apply the institution palette to the complete workspace, not only its navigation. */
+    if (/student(?:\.html)?$/.test(path) || /\/student(?:\/|$)/.test(path)) {
+      style.textContent +=
+        "#dashboard .nchsm-hero{background:linear-gradient(112deg,"+primary+" 0%,"+secondary+" 100%)!important;border:1px solid "+accent+"!important}"+
+        "#dashboard .nchsm-hero-image{display:none!important}"+
+        "#dashboard .nchsm-hero-overlay{background:linear-gradient(112deg,"+primary+" 0%,"+secondary+" 100%)!important;opacity:1!important}"+
+        "#dashboard .nchsm-hero-tagline{color:"+colors[2]+"!important}"+
+        "#dashboard .nchsm-hero-right{display:none!important}"+
+        "#dashboard .nchsm-metric-icon{background:color-mix(in srgb,"+secondary+" 12%,white)!important;color:"+secondary+"!important}"+
+        "#dashboard .metric-total .nchsm-metric-icon{background:color-mix(in srgb,"+accent+" 18%,white)!important;color:"+primary+"!important}"+
+        "#dashboard .nchsm-metric.metric-total{border-color:"+accent+"!important}"+
+        "#dashboard .nchsm-announcement{border-color:"+accent+"!important}"+
+        "#dashboard .nchsm-announcement>i{color:"+accent+"!important}"+
+        "#dashboard .nchsm-announcement strong{color:"+primary+"!important}"+
+        "#dashboard .nchsm-card-head{border-color:color-mix(in srgb,"+primary+" 14%,white)!important}"+
+        "#dashboard .nchsm-view-btn{color:"+primary+"!important}";
+      setText(".nchsm-hero-tagline", name + " • Student Portal");
+    }
+
     style.textContent +=
       ":root{--cn-primary:"+primary+";--cn-secondary:"+secondary+";--cn-accent:"+accent+
       ";--cn-accent-1:"+colors[3]+";--cn-accent-2:"+colors[4]+";--cn-accent-3:"+colors[5]+
