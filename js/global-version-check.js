@@ -18,7 +18,7 @@
   var checking = false;
   var latestBuild = null;
   var mismatch = false;
-  var dismissedForBuild = false;
+  var dismissedNoticeKey = null;
   var noticeKeyPrefix = 'cn-update-notice-dismissed:';
   var isExamPage = /\/(?:exam(?:\.html)?\/?)$/.test(window.location.pathname);
 
@@ -70,7 +70,7 @@
       if (latestBuild) {
         try { localStorage.setItem(noticeKeyPrefix + pageBuild + ':' + latestBuild, '1'); } catch (_) {}
       }
-      dismissedForBuild = true;
+      dismissedNoticeKey = noticeKeyPrefix + pageBuild + ':' + latestBuild;
       banner.remove();
     });
     return banner;
@@ -114,11 +114,11 @@
     if (!isExamPage) {
       try {
         if (localStorage.getItem(dismissedKey) === '1') {
-          dismissedForBuild = true;
+          dismissedNoticeKey = dismissedKey;
           return;
         }
       } catch (_) {}
-      if (dismissedForBuild) return;
+      if (dismissedNoticeKey === dismissedKey) return;
     }
 
     var banner = ensureBanner();
