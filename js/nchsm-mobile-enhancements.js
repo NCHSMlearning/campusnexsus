@@ -159,7 +159,7 @@
     indicator.classList.remove('visible');
   });
 
-  // Progressive Web App: desktop/mobile installation and automatic web updates.
+  // Progressive Web App: compact, platform-aware installation prompt.
   (function initNchsmPwa() {
     if (!('serviceWorker' in navigator)) return;
 
@@ -170,119 +170,135 @@
       document.head.appendChild(manifest);
     }
 
-    const theme = document.createElement('meta');
-    theme.name = 'theme-color';
-    theme.content = '#073b5c';
-    document.head.appendChild(theme);
-
+    const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const isAndroid = /android/i.test(navigator.userAgent || '');
+    const isMobileInstallBrowser = isIOS || isAndroid;
     const INSTALL_FLAG = 'nchsm_pwa_installed_v1';
-    const isStandalone = function () {
-      return isNativeCampusApp || window.matchMedia('(display-mode: standalone)').matches ||
-        window.matchMedia('(display-mode: fullscreen)').matches ||
-        window.navigator.standalone === true;
-    };
-    const wasInstalled = function () {
+    const DISMISS_FLAG = 'nchsm_pwa_install_dismissed_until';
+    const isStandalone = () =>
+      isNativeCampusApp ||
+      !!(window.matchMedia && (
+        window.matchMedia('(display-mode: standalone)').matches ||
+        window.matchMedia('(display-mode: fullscreen)').matches
+      )) || window.navigator.standalone === true;
+    const wasInstalled = () => {
       try { return isNativeCampusApp || localStorage.getItem(INSTALL_FLAG) === '1'; }
-      catch (error) { return false; }
+      catch (_) { return isNativeCampusApp; }
     };
-    const markInstalled = function () {
-      try { localStorage.setItem(INSTALL_FLAG, '1'); } catch (error) {}
-      install.hidden = true;
+    const isDismissed = () => {
+      try { return Number(localStorage.getItem(DISMISS_FLAG) || 0) > Date.now(); }
+      catch (_) { return false; }
     };
-    const isMobileInstallBrowser = /android|iphone|ipad|ipod/i.test(navigator.userAgent);
-    const installLabel = function () {
+    const institutionName = () => {
       const institution = window.CURRENT_INSTITUTION || {};
-      const institutionName = String(institution.short_code || institution.name || '').trim();
-      return institutionName ? 'Install ' + institutionName + ' Portal' : 'Install Campus Nexus';
+      return String(institution.short_code || institution.name || 'Campus Nexus').trim();
     };
-    const setInstallLabel = function () {
-      const label = installLabel();
-      install.textContent = label;
-      install.setAttribute('aria-label', label);
-    };
-    // Reuse one install control and remove duplicates left by older cached builds.
-    const installCandidates = Array.from(document.querySelectorAll(
-      '.nchsm-pwa-install,[data-pwa-install],#installBtn,#installButton'
-    ));
-    const install = installCandidates.shift() || document.createElement('button');
-    installCandidates.forEach(function (duplicate) { duplicate.remove(); });
-    install.type = 'button';
-    install.className = 'nchsm-pwa-install';
-    install.removeAttribute('data-pwa-install');
-    setInstallLabel();
-    install.hidden = isStandalone() || wasInstalled() || !isMobileInstallBrowser;
-    install.style.cssText = 'position:fixed!important;z-index:2147483645!important;left:max(14px,env(safe-area-inset-left))!important;right:auto!important;bottom:max(18px,env(safe-area-inset-bottom))!important;max-width:calc(100vw - 28px);padding:11px 16px;border:0;border-radius:999px;background:#073b5c;color:#fff;font:700 13px system-ui,sans-serif;box-shadow:0 6px 22px rgba(7,35,55,.25);cursor:pointer;white-space:nowrap';
-    if (!install.isConnected) document.body.appendChild(install);
+    const label = () => 'Install ' + institutionName();
 
-    const institutionLabelObserver = new MutationObserver(function () {
-      if (String(window.CURRENT_INSTITUTION?.name || '').trim()) {
-        setInstallLabel();
-        institutionLabelObserver.disconnect();
-      }
-    });
-    institutionLabelObserver.observe(document.documentElement, { childList: true, subtree: true });
+    if (!isMobileInstallBrowser || isStandalone() || wasInstalled() || isDismissed()) return;
+
+    const style = document.createElement('style');
+    style.id = 'cn-pwa-install-styles';
+    style.textContent = `
+      #cn-pwa-install-card{position:fixed;z-index:2147483000;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(440px,calc(100vw - 28px));box-sizing:border-box;display:flex;align-items:center;gap:11px;padding:11px 12px;border:1px solid rgba(255,255,255,.15);border-radius:16px;background:rgba(5,43,72,.97);color:#fff;box-shadow:0 12px 34px rgba(4,25,45,.28);font-family:Inter,system-ui,sans-serif;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+      #cn-pwa-install-card[hidden],#cn-pwa-install-help[hidden]{display:none!important}
+      #cn-pwa-install-card .cn-pwa-icon{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border-radius:12px;background:rgba(255,255,255,.13);font-size:19px}
+      #cn-pwa-install-card .cn-pwa-copy{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}
+      #cn-pwa-install-card strong{font-size:12px;line-height:1.25}
+      #cn-pwa-install-card small{font-size:10px;line-height:1.35;color:#d4e5f3}
+      #cn-pwa-install-card .cn-pwa-install-btn{border:0;border-radius:10px;background:#f8c52b;color:#082f4e;padding:10px 13px;font:800 11px Inter,system-ui,sans-serif;white-space:nowrap;cursor:pointer}
+      #cn-pwa-install-card .cn-pwa-dismiss{width:28px;height:32px;flex:0 0 28px;border:0;background:transparent;color:#dce9f4;font-size:21px;cursor:pointer}
+      #cn-pwa-install-help{position:fixed;inset:0;z-index:2147483001;display:grid;place-items:end center;padding:18px 14px calc(18px + env(safe-area-inset-bottom));background:rgba(3,15,29,.58);font-family:Inter,system-ui,sans-serif}
+      #cn-pwa-install-help .cn-pwa-sheet{width:min(460px,100%);box-sizing:border-box;padding:22px;border-radius:22px;background:#fff;color:#102a43;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+      #cn-pwa-install-help .cn-pwa-sheet-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+      #cn-pwa-install-help h2{margin:0;font-size:18px}
+      #cn-pwa-install-help p{font-size:13px;line-height:1.55;color:#526579}
+      #cn-pwa-install-help ol{padding-left:22px;margin:15px 0}
+      #cn-pwa-install-help li{padding:5px 0;font-size:13px;line-height:1.45}
+      #cn-pwa-install-help .cn-pwa-sheet-close{border:0;background:#eef3f8;border-radius:9px;width:34px;height:34px;font-size:20px;color:#173b59}
+      #cn-pwa-install-help .cn-pwa-done{width:100%;border:0;border-radius:11px;background:#073b5c;color:#fff;padding:13px;font-weight:800}
+      @media(min-width:768px){#cn-pwa-install-card{left:auto;right:22px;bottom:22px;transform:none}}
+      @media(prefers-reduced-motion:no-preference){#cn-pwa-install-card{animation:cnPwaIn .22s ease-out}@keyframes cnPwaIn{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}}
+    `;
+    document.head.appendChild(style);
+
+    const card = document.createElement('aside');
+    card.id = 'cn-pwa-install-card';
+    card.setAttribute('role', 'region');
+    card.setAttribute('aria-label', 'Install student portal');
+    card.innerHTML = '<span class="cn-pwa-icon" aria-hidden="true">↥</span><span class="cn-pwa-copy"><strong>Get the app on your phone</strong><small>Install ' +
+      institutionName().replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])) +
+      ' for quicker access.</small></span><button type="button" class="cn-pwa-install-btn">Install</button><button type="button" class="cn-pwa-dismiss" aria-label="Dismiss install prompt">×</button>';
+    document.body.appendChild(card);
+
+    const help = document.createElement('div');
+    help.id = 'cn-pwa-install-help';
+    help.hidden = true;
+    help.setAttribute('role', 'dialog');
+    help.setAttribute('aria-modal', 'true');
+    help.setAttribute('aria-labelledby', 'cn-pwa-help-title');
+    help.innerHTML = '<section class="cn-pwa-sheet"><div class="cn-pwa-sheet-head"><h2 id="cn-pwa-help-title">Install your student app</h2><button type="button" class="cn-pwa-sheet-close" aria-label="Close">×</button></div><p>Add this portal to your iPhone Home Screen. It will open like an app and be easy to access.</p><ol><li>Tap the <strong>Share</strong> icon in Safari.</li><li>Scroll down and choose <strong>Add to Home Screen</strong>.</li><li>Tap <strong>Add</strong> to finish.</li></ol><button type="button" class="cn-pwa-done">Got it</button></section>';
+    document.body.appendChild(help);
 
     let deferredInstallPrompt = null;
-    function syncInstallVisibility() {
-      // Installed users should never see the website install control again.
-      install.hidden = isStandalone() || wasInstalled() || !isMobileInstallBrowser;
-      if (!install.hidden) setInstallLabel();
-    }
-    window.addEventListener('beforeinstallprompt', function (event) {
+    const hideCard = () => { card.hidden = true; };
+    const closeHelp = () => { help.hidden = true; };
+    const dismiss = () => {
+      try { localStorage.setItem(DISMISS_FLAG, String(Date.now() + 7 * 24 * 60 * 60 * 1000)); } catch (_) {}
+      hideCard();
+      closeHelp();
+    };
+    card.querySelector('.cn-pwa-dismiss').addEventListener('click', dismiss);
+    help.querySelectorAll('.cn-pwa-sheet-close,.cn-pwa-done').forEach(button => button.addEventListener('click', closeHelp));
+    help.addEventListener('click', event => { if (event.target === help) closeHelp(); });
+    document.addEventListener('keydown', event => { if (event.key === 'Escape') closeHelp(); });
+
+    window.addEventListener('beforeinstallprompt', event => {
       event.preventDefault();
       deferredInstallPrompt = event;
-      syncInstallVisibility();
+      if (!isStandalone() && !wasInstalled() && !isDismissed()) card.hidden = false;
     });
-
-    window.addEventListener('appinstalled', function () {
+    window.addEventListener('appinstalled', () => {
       deferredInstallPrompt = null;
-      markInstalled();
+      try { localStorage.setItem(INSTALL_FLAG, '1'); } catch (_) {}
+      hideCard();
+      closeHelp();
     });
-    window.addEventListener('pageshow', syncInstallVisibility);
-    document.addEventListener('visibilitychange', function () {
-      if (!document.hidden) syncInstallVisibility();
-    });
-
-    install.addEventListener('click', async function () {
-      if (isStandalone()) {
-        install.hidden = true;
-        return;
-      }
-      if (!deferredInstallPrompt) {
-        const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
-        window.alert(ios
-          ? 'To install ' + installLabel().replace(/^Install /, '') + ' on iPhone/iPad, tap Share and choose “Add to Home Screen”.'
-          : 'To install ' + installLabel().replace(/^Install /, '') + ', open the browser menu (⋮) and choose “Install app” or “Add to Home screen”.');
-        return;
-      }
-      const promptEvent = deferredInstallPrompt;
-      deferredInstallPrompt = null;
-      install.disabled = true;
-      install.textContent = 'Opening installer…';
-      try {
-        await promptEvent.prompt();
-        const choice = await promptEvent.userChoice;
-        if (choice && choice.outcome === 'accepted') markInstalled();
-        else {
-          install.hidden = false;
-          setInstallLabel();
+    card.querySelector('.cn-pwa-install-btn').addEventListener('click', async () => {
+      if (isStandalone() || wasInstalled()) { hideCard(); return; }
+      if (deferredInstallPrompt) {
+        const promptEvent = deferredInstallPrompt;
+        deferredInstallPrompt = null;
+        const button = card.querySelector('.cn-pwa-install-btn');
+        button.disabled = true;
+        button.textContent = 'Opening…';
+        try {
+          await promptEvent.prompt();
+          const choice = await promptEvent.userChoice;
+          if (choice && choice.outcome === 'accepted') {
+            try { localStorage.setItem(INSTALL_FLAG, '1'); } catch (_) {}
+            hideCard();
+          }
+        } catch (error) {
+          console.warn('Campus Nexus installation prompt failed:', error);
+        } finally {
+          button.disabled = false;
+          button.textContent = 'Install';
         }
-      } catch (error) {
-        console.warn('Campus Nexus PWA installation prompt failed:', error);
-        install.hidden = false;
-        setInstallLabel();
-      } finally {
-        install.disabled = false;
+        return;
       }
+      if (isIOS) help.hidden = false;
+      else window.alert('To install the student app, open your browser menu and choose “Install app” or “Add to Home screen”.');
     });
 
     let refreshing = false;
-    navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).then(function (registration) {
-      registration.update().catch(function () {});
-      registration.addEventListener('updatefound', function () {
+    navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).then(registration => {
+      registration.update().catch(() => {});
+      registration.addEventListener('updatefound', () => {
         const worker = registration.installing;
         if (!worker) return;
-        worker.addEventListener('statechange', function () {
+        worker.addEventListener('statechange', () => {
           if (worker.state === 'installed' && navigator.serviceWorker.controller) {
             if (window.Swal && typeof window.Swal.fire === 'function') {
               window.Swal.fire({
@@ -292,28 +308,23 @@
                 confirmButtonText: 'Reload now',
                 confirmButtonColor: '#073b5c',
                 allowOutsideClick: false
-              }).then(function (result) { if (result.isConfirmed) window.location.reload(); });
+              }).then(result => { if (result.isConfirmed) window.location.reload(); });
             } else if (window.confirm('A new Campus Nexus version is ready. Reload now?')) {
               window.location.reload();
             }
           }
         });
       });
-    }).catch(function (error) {
-      console.warn('NCHSM PWA registration failed:', error);
-    });
+    }).catch(error => console.warn('NCHSM PWA registration failed:', error));
 
-    navigator.serviceWorker.addEventListener('controllerchange', function () {
-      if (refreshing) return;
-      refreshing = true;
-    });
-    window.addEventListener('focus', function () {
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (refreshing) return; refreshing = true; });
+    window.addEventListener('focus', () => {
       if (navigator.serviceWorker.controller) {
-        navigator.serviceWorker.getRegistration('/').then(function (registration) {
-          if (registration) registration.update().catch(function () {});
-        }).catch(function () {});
+        navigator.serviceWorker.getRegistration('/').then(registration => {
+          if (registration) registration.update().catch(() => {});
+        }).catch(() => {});
       }
     });
-  })();
+  })();;
 
 })();
