@@ -1734,7 +1734,8 @@ function recordPayment() {
     const reference = document.getElementById('modalPaymentReference')?.value || null;
     const date = document.getElementById('modalPaymentDate')?.value;
     const period = document.getElementById('modalPaymentPeriod')?.value || 'Term 1';
-    const notes = document.getElementById('modalPaymentNotes')?.value || null;
+    const notes = getSelectedPaymentDescription();
+    if (!notes) return;
     
     // Validate inputs
     if (!studentId) {
