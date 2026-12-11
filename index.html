@@ -1518,7 +1518,7 @@ document.getElementById('agentStartForm').addEventListener('submit',startAgentCh
     if(!Array.isArray(items)||!items.length)return;
     target.innerHTML=items.slice(0,6).map(item=>{
       const stars='★'.repeat(Math.max(1,Math.min(5,Number(item.rating)||5)));
-      return '<article class="solution" style="min-height:230px;display:flex;flex-direction:column"><div style="color:#d69a24;letter-spacing:3px;font-size:18px" aria-label="'+Number(item.rating||5)+' out of 5 stars">'+stars+'</div><span class="tag" style="margin-top:14px;align-self:flex-start">'+escapeHTML(item.category)+'</span><h3 style="margin:12px 0 8px">'+escapeHTML(item.title)+'</h3><p style="line-height:1.75;flex:1">“'+escapeHTML(item.review)+'”</p><small style="color:#64748b;margin-top:14px">'+escapeHTML(item.attribution||'NCHSM student · Anonymous')+'</small></article>';
+      return '<article class="solution" style="min-height:230px;display:flex;flex-direction:column"><div style="color:#d69a24;letter-spacing:3px;font-size:18px" aria-label="'+Number(item.rating||5)+' out of 5 stars">'+stars+'</div><span class="tag" style="margin-top:14px;align-self:flex-start">'+escapeHTML(item.category)+'</span><h3 style="margin:12px 0 8px">'+escapeHTML(item.title)+'</h3><p style="line-height:1.75;flex:1">“'+escapeHTML(item.review)+'”</p><small style="color:#64748b;margin-top:14px">'+'Students'+'</small></article>';
     }).join('');
     if(section)section.hidden=false;
   }
