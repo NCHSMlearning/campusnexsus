@@ -347,12 +347,6 @@ class DashboardModule {
             });
         }
         
-        const dayLabel = document.getElementById('daily-streak-day-label');
-        if (dayLabel) dayLabel.textContent = streak === 1 ? 'day' : 'days';
-        const nextReward = [1, 3, 7, 14, 30].find(day => day > streak);
-        if (statusText && streak > 1 && nextReward) {
-            statusText.textContent = `🔥 ${streak} days strong! ${nextReward - streak} ${nextReward - streak === 1 ? 'day' : 'days'} to your next ${nextReward}-day milestone.`;
-        }
         const restoreBtn = document.getElementById('streak-restore-btn');
         if (restoreBtn) {
             restoreBtn.addEventListener('click', (e) => {
@@ -1144,6 +1138,8 @@ class DashboardModule {
     updateStreakUI() {
         const streak = this.metrics.login.streak || 0;
         const restoresLeft = 3 - (this.metrics.login.streakRestores || 0);
+        const dayLabel = document.getElementById('daily-streak-day-label');
+        if (dayLabel) dayLabel.textContent = streak === 1 ? 'day' : 'days';
         
         if (this.elements.dailyStreakDisplay) {
             this.elements.dailyStreakDisplay.innerText = streak;
@@ -1428,6 +1424,9 @@ class DashboardModule {
             };
             this.metrics.xp.percent = (this.metrics.xp.current / this.metrics.xp.max) * 100;
             
+            // Preserve the academic summary from the authoritative RPC.
+            this.metrics.academic = data?.academic || {};
+
             // Exam/resources data
             this.metrics.exams = data?.exam?.title || 'No upcoming exams';
             this.metrics.resources = Number(data?.resources ?? 0);
@@ -2766,6 +2765,13 @@ class DashboardModule {
         setText(this.elements.snapshotActiveCourses, activeCourseCount);
         setText(this.elements.snapshotApprovedUnits, Number(m.examCard?.approved) || 0);
         setText(this.elements.snapshotResources, Number(m.resources) || 0);
+        if (this.elements.snapshotCGPA) {
+            const gpa = m.academic?.cumulative_gpa;
+            this.elements.snapshotCGPA.textContent =
+                gpa !== null && gpa !== undefined && Number.isFinite(Number(gpa))
+                    ? Number(gpa).toFixed(2)
+                    : '--';
+        }
 
         // Current Block is the fourth My Progress metric in the current HTML.
         this.updateCurrentBlockMetric();
@@ -2809,11 +2815,20 @@ class DashboardModule {
             const target = this.elements?.snapshotCGPA || document.getElementById('snapshot-cgpa');
             if (!target) return;
 
+            // The dashboard RPC is authoritative. Do not let a stale transcript
+            // placeholder (for example 0.00) overwrite its verified GPA.
+            const rpcGpa = this.metrics?.academic?.cumulative_gpa ??
+                window.nchsmDashboardRPCData?.academic?.cumulative_gpa;
+            if (rpcGpa !== null && rpcGpa !== undefined && Number.isFinite(Number(rpcGpa))) {
+                target.textContent = Number(rpcGpa).toFixed(2);
+                return;
+            }
+
             const readGpa = () => {
                 const source = document.getElementById('transcript-cgpa');
                 if (!source) return false;
                 const raw = (source.textContent || source.innerText || '').trim();
-                if (!raw) return false;
+                if (!raw || raw === '--') return false;
                 target.textContent = raw;
                 return true;
             };
