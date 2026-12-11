@@ -90,7 +90,7 @@ window.getAnalyticsEffectiveScore = function(mark) {
 };
 
 window.getAnalyticsStudentIdentifiers = function(record) {
-    return [...new Set([record?.admission_number, record?.student_id, record?.student_uuid, record?.id]
+    return [...new Set([record?.admission_number, record?.student_id, record?.student_uuid, record?.student_id_number, record?.id]
         .filter(v => v !== null && v !== undefined && String(v).trim() !== '')
         .map(v => String(v).trim().toLowerCase()))];
 };
@@ -397,53 +397,47 @@ const client = window.getInstitutionAnalyticsClient?.();
         const marks = await window.fetchAllAnalyticsPages(buildMarksQuery);
         if (requestId !== window._analyticsLoadRequestId) return;
         const eligibleMarks = (marks || []).filter(window.isAnalyticsMarkEligible);
-        const cohortIdentifiers = new Set((students || []).flatMap(student =>
-            [student.admission_number, student.student_id, student.student_uuid, student.id]
-                .filter(Boolean).map(String)
-        ));
+        const cohortIdentifiers = new Set((students || []).flatMap(window.getAnalyticsStudentIdentifiers));
         console.log(`📊 Found ${marks?.length || 0} marks records before cohort matching for academic year ${year}, block ${block}`);
 
         // 3. PROCESS DATA
-        let filteredMarks = eligibleMarks.filter(mark => intake === 'all' ||
-            [mark.admission_number, mark.student_id].filter(Boolean).some(id => cohortIdentifiers.has(String(id)))
+        const filteredMarks = eligibleMarks.filter(mark => intake === 'all' ||
+            window.getAnalyticsStudentIdentifiers(mark).some(id => cohortIdentifiers.has(id))
         );
-        const markIdentifiers = new Set(filteredMarks.flatMap(m => [m.admission_number, m.student_id]).filter(Boolean).map(String));
-        const filteredStudents = (students || []).filter(s =>
-            [s.admission_number, s.student_id].filter(Boolean).some(id => markIdentifiers.has(String(id)))
-        );
-        const totalStudents = new Set(filteredMarks.map(m => m.admission_number || m.student_id).filter(Boolean).map(String)).size;
-        const filteredStudentIds = new Set(filteredStudents.flatMap(s => [s.admission_number, s.student_id]).filter(Boolean).map(String));
+        // Keep the full selected institution/programme/intake cohort so learners
+        // without published marks remain visible as pending rather than disappearing.
+        const filteredStudents = students || [];
+        const totalStudents = filteredStudents.length;
         
         const totalSubjects = [...new Set(filteredMarks?.map(m => m.subject_name) || [])].length;
         
         // 4. CALCULATE STATISTICS
         let totalScore = 0, scoredCount = 0, passedCount = 0, atRiskCount = 0;
         let totalPoints = 0, aCount = 0, bCount = 0, cCount = 0, failCount = 0;
-        
-        filteredMarks?.forEach(m => {
-            const score = window.getAnalyticsEffectiveScore(m);
-            if (score !== null) {
-                const gradeInfo = window.getGradeInfo(score);
-                totalScore += score;
-                scoredCount++;
-                totalPoints += gradeInfo.points;
-                if (score >= 60) passedCount++;
-                else atRiskCount++;
-                if (score >= 75) aCount++;
-                else if (score >= 65) bCount++;
-                else if (score >= 60) cCount++;
-                else failCount++;
+        const learnerScoreTotals = new Map();
+        filteredMarks.forEach(mark => {
+            const score = window.getAnalyticsEffectiveScore(mark);
+            if (score === null) return;
+            const gradeInfo = window.getGradeInfo(score);
+            totalScore += score; scoredCount++; totalPoints += gradeInfo.points;
+            if (score >= 60) passedCount++;
+            if (score >= 75) aCount++; else if (score >= 65) bCount++; else if (score >= 60) cCount++; else failCount++;
+            const learnerId = window.getAnalyticsStudentIdentifiers(mark)[0] || String(mark.student_name || '').trim().toLowerCase();
+            if (learnerId) {
+                if (!learnerScoreTotals.has(learnerId)) learnerScoreTotals.set(learnerId,{total:0,count:0});
+                const item=learnerScoreTotals.get(learnerId); item.total+=score; item.count++;
             }
         });
+        atRiskCount = [...learnerScoreTotals.values()].filter(item=>item.count && item.total/item.count<60).length;
         
-        const avgScore = scoredCount > 0 ? Math.round((totalScore / scoredCount) * 10) / 10 : 0;
-        const passRate = scoredCount > 0 ? Math.round((passedCount / scoredCount) * 100) : 0;
-        const avgPoints = scoredCount > 0 ? Math.round((totalPoints / scoredCount) * 10) / 10 : 0;
+        const avgScore = scoredCount > 0 ? Math.round((totalScore / scoredCount) * 10) / 10 : null;
+        const passRate = scoredCount > 0 ? Math.round((passedCount / scoredCount) * 100) : null;
+        const avgPoints = scoredCount > 0 ? Math.round((totalPoints / scoredCount) * 10) / 10 : null;
         
         // 5. UPDATE STATS CARDS
         document.getElementById('analytics_total_students').textContent = totalStudents;
-        document.getElementById('analytics_pass_rate').textContent = passRate + '%';
-        document.getElementById('analytics_avg_score').textContent = avgScore + '%';
+        document.getElementById('analytics_pass_rate').textContent = passRate === null ? '—' : passRate + '%';
+        document.getElementById('analytics_avg_score').textContent = avgScore === null ? '—' : avgScore + '%';
         document.getElementById('analytics_active_subjects').textContent = totalSubjects;
         document.getElementById('analytics_at_risk').textContent = atRiskCount;
         const unitPerformance = new Map();
