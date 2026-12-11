@@ -44,6 +44,10 @@ function renderAccounts(){
  const body=$("iaFinanceRows");body.replaceChildren();
  if(!list.length){if(studentProfiles.length){body.innerHTML=studentProfiles.map(x=>'<tr><td>'+escape(x.full_name||"Student")+'</td><td>'+escape(x.admission_number||x.student_id||"—")+'</td><td>'+escape(x.program||"—")+'</td><td>'+escape(x.intake_year||"—")+'</td><td>'+escape(x.current_block||"—")+'</td><td>Not configured</td><td>—</td><td>—</td><td>Account not created</td></tr>').join("");}else body.innerHTML='<tr><td colspan="10" class="ia-empty">No student fee accounts or enrolled student profiles were found for this institution.</td></tr>';return;}
  list.forEach(x=>{const a=accountAmounts(x);const tr=document.createElement("tr");const vals=[x.student_name,x.display_id||"—",x.program,x.intake||x.intake_year,x.current_period||x.current_block,money(a.assessed),money(a.paid),money(a.balance),a.status];vals.forEach(v=>{const td=document.createElement("td");td.textContent=v??"—";tr.append(td);});const action=document.createElement("td");const button=document.createElement("button");button.type="button";button.className="ia-primary-btn";button.textContent="Manage account";button.dataset.manageAccount=x.id;action.append(button);tr.append(action);body.append(tr);});
+ const linked=new Set(accounts.map(x=>String(x.student_id)));
+ const missing=studentProfiles.filter(p=>!linked.has(String(p.user_id||p.id)) && !linked.has(String(p.id)));
+ missing.forEach(p=>{const tr=document.createElement("tr");const vals=[p.full_name||"Student",p.admission_number||p.student_id||"—",p.program||"—",p.intake_year||"—",p.current_block||"—","Not configured","—","—","Awaiting matching published fee schedule"];vals.forEach(v=>{const td=document.createElement("td");td.textContent=v??"—";tr.append(td);});const td=document.createElement("td");td.textContent="No account yet";tr.append(td);body.append(tr);});
+
 }
 function renderPayments(){
  const body=$("iaFinancePaymentRows");body.replaceChildren();
