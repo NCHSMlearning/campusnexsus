@@ -11,7 +11,7 @@ function build(){
  const toggle=document.createElement("button");toggle.type="button";toggle.className="ia-nav-label ia-nav-group-toggle";toggle.setAttribute("aria-expanded","false");toggle.innerHTML='<span>FINANCE & ACCOUNTS</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i>';
  const items=document.createElement("div");items.className="ia-nav-group-items";
  const item=document.createElement("button");item.type="button";item.className="ia-nav-item";item.dataset.view="finance";item.dataset.module="finance";item.innerHTML='<i class="fa-solid fa-wallet"></i><span>Finance & payments</span>';
- items.append(item);group.append(toggle,items);
+ const feeItem=document.createElement("button");feeItem.type="button";feeItem.className="ia-nav-item";feeItem.dataset.view="fee-governance";feeItem.dataset.module="finance";feeItem.innerHTML='<i class="fa-solid fa-file-invoice-dollar"></i><span>Fee structures</span>';items.append(item,feeItem);group.append(toggle,items);
  const adminGroup=[...nav.querySelectorAll(".ia-nav-group")].find(g=>g.querySelector('[data-view="settings"]'));
  if(adminGroup)nav.insertBefore(group,adminGroup);else nav.append(group);
  toggle.addEventListener("click",()=>{const open=!group.classList.contains("open");group.classList.toggle("open",open);toggle.setAttribute("aria-expanded",String(open));});
