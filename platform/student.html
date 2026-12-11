@@ -1850,22 +1850,13 @@ body.dark-mode > #ol-research-modal > #ol-research-dialog .ol-rs-tool{background
   justify-content:center!important;
   text-align:center!important;
 }
-#dashboard .events-card .nchsm-events:not(:has(.nchsm-event))::before{
-  content:"📅  No upcoming events";
-  display:block!important;
-  font-size:12px!important;
-  font-weight:800!important;
-  color:#334b68!important;
-}
+/* Empty-state copy is rendered by loadDashboardEvents().
+   Disable the older pseudo-elements to prevent duplicate overlapping messages. */
+#dashboard .events-card .nchsm-events:not(:has(.nchsm-event))::before,
 #dashboard .events-card .nchsm-events:not(:has(.nchsm-event))::after{
-  content:"You're all caught up! New events will appear here.";
-  position:absolute!important;
-  margin-top:38px!important;
-  font-size:9px!important;
-  color:#7a90a7!important;
-  font-weight:500!important;
+  content:none!important;
+  display:none!important;
 }
-#dashboard .events-card .nchsm-events{position:relative!important}
 
 /* Same responsive behavior as the Next Class / Next Exam pair. */
 @media(max-width:760px){
@@ -11865,7 +11856,7 @@ body.dark-mode #ol-research-correction-modal .ol-research-editor-page{background
 
 <!-- ===== 4️⃣ FOURTH: Core Modules ===== -->
 <script src="/js/gamification.js?v=20261127-tenant-attendance-v2"></script>
-<script src="/js/dashboard.js?v=20261211-dashboard-init-fix-v4"></script>
+<script src="/js/dashboard.js?v=20261211-dashboard-ui-cleanup-v5"></script>
 <script src="/js/profile.js?v=20261127-profile-save-v11"></script>
 <script id="nchsm-username-settings">
 (function () {
