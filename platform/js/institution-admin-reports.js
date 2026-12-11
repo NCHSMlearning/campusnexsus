@@ -1415,7 +1415,7 @@ window.renderAnalyticsStudentTable = function(students, marks) {
         html += `
             <tr style="border-bottom:1px solid #e5e7eb;">
                 <td style="padding:10px 12px;font-weight:500;">${window.escapeHtml(student.full_name || 'Unknown')}</td>
-                <td style="padding:10px 12px;text-align:center;">${window.escapeHtml(student.student_id || 'N/A')}</td>
+                <td style="padding:10px 12px;text-align:center;">${window.escapeHtml(student.admission_number || student.student_id || 'N/A')}</td>
                 <td style="padding:10px 12px;text-align:center;">${window.escapeHtml(student.program || 'N/A')}</td>
                 <td style="padding:10px 12px;text-align:center;">${window.escapeHtml(student.block || 'N/A')}</td>
                 <td style="padding:10px 12px;text-align:center;font-weight:600;"> ${avg === null ? '—' : avg + '%'} </td>
@@ -1825,12 +1825,10 @@ window.renderWeakStudents = function(students, marks) {
     
     const weakStudents = studentData.sort((a, b) => a.avg - b.avg);
     if (weakStudents.length === 0) {
-        container.innerHTML = `
-            <div style="text-align:center;padding:20px;color:#10b981;">
-                <i class="fas fa-check-circle" style="font-size:32px;display:block;margin-bottom:10px;"></i>
-                🎉 No weak learners! All learners are performing well.
-            </div>
-        `;
+        const hasPublishedScores = (marks || []).some(mark => window.getAnalyticsEffectiveScore(mark) !== null);
+        container.innerHTML = hasPublishedScores
+            ? '<div style="text-align:center;padding:20px;color:#10b981;"><i class="fas fa-check-circle" style="font-size:32px;display:block;margin-bottom:10px;"></i>No learners currently fall below the pass threshold in the published marks shown.</div>'
+            : '<div style="text-align:center;padding:20px;color:#64748b;">No eligible published marks are available to assess learner risk.</div>';
         return;
     }
     
@@ -1860,7 +1858,7 @@ window.renderWeakStudents = function(students, marks) {
             <tr style="border-bottom:1px solid #e5e7eb;${index % 2 === 0 ? 'background:#fef2f2;' : ''}">
                 <td style="padding:10px 12px;text-align:center;">${index + 1}</td>
                 <td style="padding:10px 12px;font-weight:500;">${window.escapeHtml(data.student.full_name || 'Unknown')}</td>
-                <td style="padding:10px 12px;">${window.escapeHtml(data.student.student_id || 'N/A')}</td>
+                <td style="padding:10px 12px;">${window.escapeHtml(data.student.admission_number || data.student.student_id || 'N/A')}</td>
                 <td style="padding:10px 12px;">${window.escapeHtml(data.student.program || 'N/A')}</td>
                 <td style="padding:10px 12px;text-align:center;font-weight:700;color:${statusColor};">${data.avg}%</td>
                 <td style="padding:10px 12px;text-align:center;">${data.count}</td>
@@ -1973,6 +1971,7 @@ window.filterAnalyticsTable = function() {
                 const statusText = statusCell.textContent.toLowerCase();
                 if (statusFilter === 'pass' && !statusText.includes('pass')) show = false;
                 if (statusFilter === 'fail' && !statusText.includes('risk') && !statusText.includes('fail')) show = false;
+                if (statusFilter === 'pending' && !statusText.includes('no data') && !statusText.includes('no scores') && !statusText.includes('pending')) show = false;
             }
         }
         row.style.display = show ? '' : 'none';
@@ -2015,7 +2014,7 @@ window.renderConsolidatedMarksheet = function() {
     const students = window._analyticsStudents || [];
     const marks = window._analyticsMarks || [];
     
-    if (students.length === 0 || marks.length === 0) {
+    if (students.length === 0) {
         loading.style.display = 'block';
         table.style.display = 'none';
         loading.innerHTML = '<p style="color: #94a3b8;">No data available for consolidated marksheet</p>';
@@ -2105,7 +2104,7 @@ window.renderConsolidatedMarksheet = function() {
     if (searchTerm) {
         filtered = filtered.filter(d => 
             d.student.full_name?.toLowerCase().includes(searchTerm) ||
-            d.student.student_id?.toLowerCase().includes(searchTerm)
+            String(d.student.student_id || '').toLowerCase().includes(searchTerm) || String(d.student.admission_number || '').toLowerCase().includes(searchTerm)
         );
     }
     
@@ -2180,7 +2179,7 @@ window.renderConsolidatedMarksheet = function() {
         
         html += `<tr style="border-bottom: 1px solid #e5e7eb; ${index % 2 === 0 ? 'background: #f8fafc;' : ''}">`;
         html += `<td style="padding: 4px 6px; text-align: center; font-weight: 600; font-size: 11px;">${index + 1}</td>`;
-        html += `<td style="padding: 4px 6px; text-align: center; font-size: 11px; font-weight: 500;">${window.escapeHtml(student.student_id || 'N/A')}</td>`;
+        html += `<td style="padding: 4px 6px; text-align: center; font-size: 11px; font-weight: 500;">${window.escapeHtml(student.admission_number || student.student_id || 'N/A')}</td>`;
         html += `<td style="padding: 4px 6px; font-weight: 500; font-size: 12px; white-space: nowrap;">${window.escapeHtml(student.full_name || 'Unknown')}</td>`;
         
         // Unit scores - these now match the header order
