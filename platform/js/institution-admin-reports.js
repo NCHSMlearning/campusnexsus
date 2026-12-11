@@ -90,7 +90,14 @@ window.getAnalyticsEffectiveScore = function(mark) {
 };
 
 window.getAnalyticsStudentIdentifiers = function(record) {
-    return [...new Set([record?.admission_number, record?.student_id, record?.student_uuid, record?.student_id_number, record?.id]
+    if (!record) return [];
+    const isMarkRecord = record.subject_name !== undefined || record.academic_year !== undefined ||
+        record.final_score !== undefined || record.final_grade !== undefined;
+    const values = [
+        record.admission_number, record.student_id, record.student_uuid,
+        record.student_id_number, record.user_id, isMarkRecord ? null : record.id
+    ];
+    return [...new Set(values
         .filter(v => v !== null && v !== undefined && String(v).trim() !== '')
         .map(v => String(v).trim().toLowerCase()))];
 };
