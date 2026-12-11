@@ -52,8 +52,18 @@ async function load(){
  const notice=$("iaNotice");
  try{
   $("iaFinanceRows").innerHTML='<tr><td colspan="9" class="ia-empty">Loading finance records…</td></tr>';
-  const a=await api.db.from("finance_student_accounts").select("id,student_id,student_name,student_email,program,intake_year,intake,current_block,current_period,total_due,total_fees_due,total_paid,balance,outstanding,payment_status,account_status,display_id").eq("institution_id",api.institutionId).order("student_name").limit(2000);
-  if(a.error)throw a.error;accounts=a.data||[];
+  // Read every account in bounded pages so institution-wide totals are not silently
+  // truncated at the previous 2,000-row cap.
+  accounts=[];
+  const pageSize=1000;
+  for(let from=0; ; from+=pageSize){
+   const a=await api.db.from("finance_student_accounts")
+    .select("id,student_id,student_name,student_email,program,intake_year,intake,current_block,current_period,total_due,total_fees_due,total_paid,balance,outstanding,payment_status,account_status,display_id")
+    .eq("institution_id",api.institutionId).order("student_name").range(from,from+pageSize-1);
+   if(a.error)throw a.error;
+   const page=a.data||[];accounts.push(...page);
+   if(page.length<pageSize)break;
+  }
   const ids=[...new Set(accounts.map(x=>x.student_id).filter(Boolean))];
   payments=[];
   if(ids.length){
