@@ -1206,11 +1206,13 @@ window.renderAnalyticsSubjectTable = async function(marks, students, program, bl
     // Resolve display codes/names from the authoritative unit catalog.
     // Keep historical performance grouped by the block stored on the marks.
     const client = window.sb;
+    const institutionId = String(window.CampusInstitutionAdmin?.institutionId || '').trim();
     let catalog = [];
-    if (client) {
+    if (client && institutionId) {
         const { data, error } = await client
             .from('units_catalog')
             .select('unit_code, unit_name, program, block, status')
+            .eq('institution_id', institutionId)
             .eq('status', 'active');
         if (error) console.warn('Could not load unit catalog for analytics:', error.message);
         else catalog = data || [];
