@@ -1409,7 +1409,9 @@ async function fetchFinanceDataFromSupabase(user) {
             0
         );
 
-        const accountTotalDue = Number(accountData?.total_due) || 0;
+        const accountTotalDue = Number(accountData?.total_fees_due) > 0
+            ? Number(accountData.total_fees_due)
+            : Number(accountData?.total_due) || 0;
         const accountTotalPaid = Number(accountData?.total_paid) || 0;
 
         // Prefer transaction records because they represent the payments
@@ -1419,11 +1421,13 @@ async function fetchFinanceDataFromSupabase(user) {
             ? completedTotal
             : accountTotalPaid;
 
-        // Fee structure is the source of the assessed fee total when available.
-        // If it is unavailable, use the finance account's total_due.
-        const totalDue = feeStructureTotal > 0
-            ? feeStructureTotal
-            : accountTotalDue;
+        // The individual student account is authoritative once finance staff
+        // have applied charges, scholarships, bursaries, waivers or corrections.
+        // Use the published programme fee structure only when no account total
+        // has been configured for this student.
+        const totalDue = accountTotalDue > 0
+            ? accountTotalDue
+            : feeStructureTotal;
 
         // Recognise common account-level adjustments without depending on a
         // single schema. Positive values add to the amount owed; credits reduce it.
@@ -1449,7 +1453,7 @@ async function fetchFinanceDataFromSupabase(user) {
         // If the fee structure is present, calculate the account balance from
         // the actual assessed fees and completed payments. This is the key fix.
         // When no fee structure exists, retain an authoritative account balance.
-        let outstanding = feeStructureTotal > 0
+        let outstanding = accountTotalDue > 0
             ? Math.max(totalDue + netAdjustments - totalPaid, 0)
             : Math.max(
                 Number(accountData?.outstanding ?? accountData?.balance) ||
