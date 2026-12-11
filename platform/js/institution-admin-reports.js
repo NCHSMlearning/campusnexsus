@@ -78,7 +78,7 @@ window.analyticsChartInstances = {
 window.getGradeInfo = function(score) {
     // Ensure score is a valid number
     const numScore = parseFloat(score);
-    if (isNaN(numScore) || numScore <= 0) {
+    if (!Number.isFinite(numScore) || numScore < 0) {
         return { grade: 'N/A', points: 0, label: 'PENDING', color: '#94a3b8' };
     }
     if (numScore >= 75 && numScore <= 100) {
@@ -95,11 +95,12 @@ window.getGradeInfo = function(score) {
 };
 
 window.calculateGrade = function(score) {
-    if (score >= 75) return 'A';
-    if (score >= 65) return 'B';
-    if (score >= 60) return 'C';
-    if (score > 0) return 'FAIL';
-    return 'N/A';
+    const value = Number(score);
+    if (score === null || score === undefined || String(score).trim() === '' || !Number.isFinite(value) || value < 0) return 'N/A';
+    if (value >= 75) return 'A';
+    if (value >= 65) return 'B';
+    if (value >= 60) return 'C';
+    return 'FAIL';
 };
 
 window.calculateGradePoints = function(grade) {
@@ -761,9 +762,9 @@ window.renderProgramComparisonChart = function(students, marks) {
     });
     
     marks?.forEach(m => {
-        const program = m.program_type || 'Unknown';
+        const program = m.program || m.program_type || 'Unknown';
         const score = window.getAnalyticsEffectiveScore(m);
-        if (programData[program] && score > 0) {
+        if (programData[program] && score !== null) {
             programData[program].total += score;
             programData[program].count++;
             if (score >= 60) programData[program].pass++;
@@ -1243,8 +1244,8 @@ window.renderAnalyticsSubjectTable = async function(marks, students, program, bl
         // learner once for the learner figure, while averages use scored rows.
         const learnerKey = m.admission_number || m.student_id || m.student_name;
         if (learnerKey) item.learners.add(String(learnerKey));
-        const score = Number(m.final_score);
-        if (!Number.isFinite(score) || score <= 0) return;
+        const score = window.getAnalyticsEffectiveScore(m);
+        if (score === null) return;
         item.total += score;
         item.scoredCount++;
         if (score >= 60) item.passCount++;
