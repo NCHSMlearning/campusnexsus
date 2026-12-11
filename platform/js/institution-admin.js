@@ -315,7 +315,8 @@ function bind(){
  const closeMenu=()=>{sidebar?.classList.remove("open");scrim?.classList.remove("show");menuToggle?.setAttribute("aria-expanded","false");};
  let empty=$("iaSearchEmpty");
  if(!empty&&nav){empty=document.createElement("div");empty.id="iaSearchEmpty";empty.className="ia-search-empty";empty.setAttribute("role","status");empty.setAttribute("aria-live","polite");empty.textContent="No matching menu items. Try another keyword.";nav.append(empty);}
- const searchable=[...document.querySelectorAll("#iaNav [data-view]")];
+ const entitlementHidden=new WeakMap();
+ const getSearchable=()=>[...document.querySelectorAll("#iaNav [data-view]")];
  const aliases={
   overview:"home dashboard summary",students:"learners enrolment admissions register",
   staff:"lecturers teachers employees personnel",academic:"curriculum programme courses units", "unit-catalog":"curriculum unit catalogue units", "unit-registration":"curriculum unit registration approvals students", programs:"curriculum programmes intakes academic structure blocks semesters terms",
@@ -334,10 +335,9 @@ function bind(){
   "asset-management":"equipment assets","document-management":"records files documents",
   communication:"announcements messages notifications",helpdesk:"support tickets assistance"
  };
- const entitlementHidden=new WeakMap();
- searchable.forEach(item=>entitlementHidden.set(item,!!item.hidden));
-
  const runMenuSearch=()=>{
+  const searchable=getSearchable();
+  searchable.forEach(item=>{if(!entitlementHidden.has(item))entitlementHidden.set(item,!!item.hidden);});
   const q=(menuSearch?.value||"").trim().toLocaleLowerCase(),terms=q.split(/\s+/).filter(Boolean);
   let count=0;
   searchable.forEach(item=>{
@@ -369,6 +369,7 @@ function bind(){
  });
  menuSearch?.addEventListener("input",runMenuSearch);
  document.querySelectorAll("[data-view]").forEach(el=>el.addEventListener("click",()=>{activate(el.dataset.view);closeMenu();loadView(el.dataset.view);}));
+ nav?.addEventListener("click",event=>{const el=event.target.closest(".ia-nav-item[data-view]");if(!el||!["finance","fee-governance"].includes(el.dataset.view))return;activate(el.dataset.view);closeMenu();if(el.dataset.view==="finance")loadView("finance");});
  document.querySelectorAll("[data-open-view]").forEach(el=>el.addEventListener("click",()=>{const v=el.dataset.openView;activate(v);closeMenu();loadView(v);}));
 $("iaStaffSearch")?.addEventListener("input",renderStaff);
  menuToggle?.addEventListener("click",()=>{const opening=!sidebar.classList.contains("open");sidebar.classList.toggle("open",opening);scrim?.classList.toggle("show",opening);menuToggle.setAttribute("aria-expanded",String(opening));});
