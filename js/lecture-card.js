@@ -501,24 +501,25 @@
         },
         
         getApprovals: async function() {
-            let hasData = false;
-            
-            if (this.registeredUnits && this.registeredUnits.length > 0) {
-                hasData = true;
+            const hasData = Array.isArray(this.registeredUnits) && this.registeredUnits.length > 0;
+            const profile = this.studentProfile || this.userProfile || window.currentUserProfile;
+            let finance = {cleared:false,percentage:0,threshold:20,hasAccount:false};
+            if (window.CampusFinanceClearance && profile) {
+                finance = await window.CampusFinanceClearance.get(profile);
             }
-            
-            // Only approved unit registrations count as academic clearance.
-            // A timetable entry by itself must not mark the card as active.
-
+            // Finance clearance is independent of the presence of registered units.
+            const financeCleared = !!finance.cleared;
             this.approvals = {
-                finance: hasData,
+                finance: financeCleared,
+                finance_percentage: finance.percentage,
+                finance_threshold: finance.threshold,
+                finance_message: financeCleared ? 'Financial clearance met' : ('Finance pending: ' + Math.round(finance.percentage) + '% paid; ' + finance.threshold + '% required'),
                 hod: hasData,
                 registrar: hasData,
                 issued_date: new Date().toLocaleDateString('en-GB'),
                 valid_block: this.userBlock || 'Not assigned',
-                allApproved: hasData
+                allApproved: hasData && financeCleared
             };
-            
             return this.approvals;
         },
         
