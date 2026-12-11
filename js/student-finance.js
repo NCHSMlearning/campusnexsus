@@ -1191,396 +1191,196 @@ async function fetchFinanceDataFromSupabase(user) {
         const userId = user?.user_id || user?.id;
         if (!userId) return null;
 
-        let profile = null;
+        const { data: profile, error: profileError } = await supabase
+            .from('consolidated_user_profiles_table')
+            .select('id,user_id,student_id,admission_number,full_name,email,program,intake_year,phone,block,current_block,institution_id')
+            .eq('user_id', userId)
+            .maybeSingle();
+        if (profileError) throw profileError;
 
-        try {
-            const { data, error } = await supabase
-                .from('consolidated_user_profiles_table')
-                .select('id,user_id,student_id,full_name,email,program,intake_year,phone,block,institution_id')
-                .eq('user_id', userId)
-                .maybeSingle();
-
-            if (!error && data) profile = data;
-            else if (error) console.warn('⚠️ Profile lookup:', error.message);
-        } catch (e) {
-            console.warn('⚠️ Profile lookup failed:', e.message);
-        }
-
+        const studentProfile = profile || user;
         const profileId = profile?.id || null;
-        const studentName = profile?.full_name || user?.full_name || user?.name || 'Student';
-        const program = profile?.program || user?.program || 'KRCHN';
-        const studentId = profile?.student_id || user?.student_id || 'N/A';
-        const intake = profile?.intake_year || user?.intake_year || 'N/A';
+        const institutionId = profile?.institution_id || user?.institution_id || window.CURRENT_INSTITUTION_ID || null;
+        if (!institutionId) throw new Error('Your institution could not be identified. Please contact the Finance Office.');
 
+        const studentName = profile?.full_name || user?.full_name || user?.name || 'Student';
+        const program = profile?.program || user?.program || user?.program_name || '';
+        const studentId = profile?.admission_number || profile?.student_id || user?.student_id || 'N/A';
+        const intake = String(profile?.intake_year || user?.intake_year || user?.intake || '').trim();
         const programType = getProgramType(program);
         const programLevel = getProgramLevel(program);
         const periods = getPeriods(programType, programLevel);
+        const identityIds = [...new Set([profileId, userId].filter(Boolean).map(String))];
 
-        const institutionId = profile?.institution_id || user?.institution_id || null;
+        // The Institutional Admin account is authoritative. Resolve by either
+        // supported student identity, always within this institution.
         let accountData = null;
+        const accountResult = await supabase
+            .from('finance_student_accounts')
+            .select('*')
+            .eq('institution_id', institutionId)
+            .in('student_id', identityIds)
+            .order('updated_at', { ascending: false })
+            .limit(1);
+        if (accountResult.error) throw accountResult.error;
+        accountData = accountResult.data?.[0] || null;
 
-        if (!institutionId) {
-            console.warn('⚠️ Finance account lookup skipped: student institution is not resolved.');
-        } else {
-            for (const id of [profileId, userId].filter(Boolean)) {
-                try {
-                    const { data, error } = await supabase
-                        .from('finance_student_accounts')
-                        .select('*')
-                        .eq('student_id', id)
-                        .eq('institution_id', institutionId)
-                        .maybeSingle();
-
-                    if (!error && data) {
-                        accountData = data;
-                        console.log('✅ Institution-scoped finance account found using:', id);
-                        break;
-                    }
-                } catch (e) {
-                    console.warn('⚠️ Account lookup failed:', e.message);
-                }
-            }
-        }
-
+        // Read payment history from the same finance ledger used by Institutional
+        // Admin. Keep pending/failed records visible, but only settled payments
+        // contribute to fallback calculations.
         let paymentsData = [];
+        const paymentResult = await supabase
+            .from('finance_payments')
+            .select('*')
+            .eq('institution_id', institutionId)
+            .in('student_id', identityIds)
+            .order('payment_date', { ascending: false })
+            .limit(500);
+        if (paymentResult.error) throw paymentResult.error;
+        paymentsData = paymentResult.data || [];
 
-        for (const id of [profileId, userId].filter(Boolean)) {
-            try {
-                const { data, error } = await supabase
-                    .from('finance_payments')
-                    .select('*')
-                    .eq('student_id', id)
-                    .eq('institution_id', institutionId)
-                    .order('payment_date', { ascending: false });
+        // Only active schedules explicitly published by Finance are eligible.
+        const programAliases = [...new Set([
+            program,
+            mapProgramCodeToFullName(program),
+            mapProgramFullNameToCode(program)
+        ].filter(Boolean))];
+        let feeStructureData = [];
+        const feeResult = await supabase
+            .from('finance_fee_structure')
+            .select('*')
+            .eq('institution_id', institutionId)
+            .eq('is_active', true)
+            .in('program', programAliases)
+            .order('period_index', { ascending: true });
+        if (feeResult.error) throw feeResult.error;
 
-                if (!error && Array.isArray(data)) {
-                    paymentsData.push(...data);
-                    console.log(`✅ Payments found for ${id}:`, data.length);
-                }
-            } catch (e) {
-                console.warn('⚠️ Payments lookup failed:', e.message);
-            }
-        }
-
-        const seen = new Set();
-
-        paymentsData = paymentsData.filter(p => {
-            const key =
-                p.id ||
-                `${p.checkout_request_id || ''}|${p.reference_number || ''}|${p.payment_date || ''}|${p.amount || ''}`;
-
-            if (seen.has(key)) return false;
-            seen.add(key);
+        feeStructureData = (feeResult.data || []).filter(row => {
+            const status = String(row.approval_status || '').toLowerCase();
+            if (status && status !== 'published') return false;
+            if (intake && row.intake_year && String(row.intake_year).trim() !== intake) return false;
+            const accountAcademicYear = String(accountData?.academic_year || '').trim();
+            if (accountAcademicYear && row.academic_year && String(row.academic_year).trim() !== accountAcademicYear) return false;
             return true;
         });
 
-        paymentsData.sort((a, b) =>
-            new Date(b.payment_date || b.created_at || 0) -
-            new Date(a.payment_date || a.created_at || 0)
-        );
+        const processedFeeStructure = feeStructureData.map(record => {
+            const components = Array.isArray(record.components) ? record.components : [];
+            const amount = Number(record.total ?? record.amount) || components.reduce((sum, item) => sum + (Number(item?.amount) || 0), 0);
+            const periodName = record.period_name || record.block_term || record.period || 'Unspecified period';
+            return {
+                name: mapPeriodToDisplay(periodName),
+                amount,
+                hostel: Number(record.hostel) || 0,
+                components,
+                academicYear: record.academic_year || null,
+                intakeYear: record.intake_year || null,
+                periodType: record.period_type || null,
+                effectiveFrom: record.effective_from || null,
+                effectiveTo: record.effective_to || null
+            };
+        }).filter(row => row.amount >= 0);
 
-        let feeStructureData = null;
-
-        if (!institutionId) {
-            console.warn('⚠️ Institution fee structure lookup skipped: institution is not resolved.');
-        } else {
-            try {
-                const programFullName = mapProgramCodeToFullName(program);
-
-                const { data, error } = await supabase
-                    .from('finance_fee_structure')
-                    .select('*')
-                    .eq('institution_id', institutionId)
-                    .eq('program', programFullName)
-                    .eq('is_active', true)
-                    .order('period_index', { ascending: true });
-
-                if (!error && data?.length) {
-                    feeStructureData = data;
-                } else {
-                    const { data: altData, error: altError } = await supabase
-                        .from('finance_fee_structure')
-                        .select('*')
-                        .eq('institution_id', institutionId)
-                        .eq('program', program)
-                        .eq('is_active', true)
-                        .order('period_index', { ascending: true });
-
-                    if (!altError && altData?.length) feeStructureData = altData;
-                    else if (error || altError) console.warn('⚠️ Institution fee structure lookup:', error?.message || altError?.message);
-                }
-            } catch (e) {
-                console.warn('⚠️ Fee structure lookup failed:', e.message);
+        const voteHeadMap = new Map();
+        processedFeeStructure.forEach(period => period.components.forEach(component => {
+            const label = component?.label || component?.name;
+            if (label) {
+                if (!voteHeadMap.has(label)) voteHeadMap.set(label, { label, amounts: [] });
             }
-        }
-
-        let processedFeeStructure = [];
-        let voteHeads = [];
-        let periodTotals = [];
-
-        if (feeStructureData?.length) {
-            const allVoteHeads = new Map();
-
-            feeStructureData.forEach(record => {
-                const periodName =
-                    record.block_term ||
-                    record.period_name ||
-                    record.period ||
-                    'Unknown';
-
-                const displayPeriod = mapPeriodToDisplay(periodName);
-                const amount = Number(record.amount) || 0;
-                const hostel = Number(record.hostel) || 0;
-                const components = Array.isArray(record.components)
-                    ? record.components
-                    : [];
-
-                processedFeeStructure.push({
-                    name: displayPeriod,
-                    amount,
-                    hostel,
-                    components
-                });
-
-                periodTotals.push(amount);
-
-                components.forEach(comp => {
-                    const label = comp?.label || comp?.name;
-                    if (label && !allVoteHeads.has(label)) {
-                        allVoteHeads.set(label, { label, amounts: [] });
-                    }
-                });
-            });
-
-            allVoteHeads.forEach((vh, label) => {
-                vh.amounts = processedFeeStructure.map(period => {
-                    const comp = period.components.find(c =>
-                        (c?.label || c?.name) === label
-                    );
-                    return Number(comp?.amount) || 0;
-                });
-                voteHeads.push(vh);
-            });
-        } else {
-            // Never invent a fee amount when the institution has not configured
-            // an active fee structure. Account-level balances remain authoritative.
-            processedFeeStructure = [];
-            periodTotals = [];
-        }
-
-        const profilePeriod =
-            getCurrentProfileFinancePeriod(profile);
+        }));
+        const voteHeads = [...voteHeadMap.values()].map(head => ({
+            ...head,
+            amounts: processedFeeStructure.map(period => {
+                const component = period.components.find(c => (c?.label || c?.name) === head.label);
+                return Number(component?.amount) || 0;
+            })
+        }));
+        const periodTotals = processedFeeStructure.map(row => row.amount);
+        const feeStructureTotal = processedFeeStructure.reduce((sum, row) => sum + row.amount, 0);
 
         const currentPeriod = mapPeriodToDisplay(
-            profilePeriod ||
+            getCurrentProfileFinancePeriod(profile) ||
             accountData?.current_period ||
-            accountData?.current_period_name ||
-            periods[0]
+            accountData?.current_block ||
+            processedFeeStructure[0]?.name ||
+            ''
         );
+        let currentPeriodIndex = processedFeeStructure.findIndex(row => row.name === currentPeriod);
+        if (currentPeriodIndex < 0) currentPeriodIndex = 0;
 
-        let currentPeriodIndex = processedFeeStructure.findIndex(
-            row => mapPeriodToDisplay(row?.name) === currentPeriod
-        );
+        const settledStatuses = ['completed', 'paid', 'success', 'successful'];
+        const completedPayments = paymentsData.filter(p => settledStatuses.includes(String(p.status || '').toLowerCase()));
+        const transactionPaid = completedPayments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
 
-        if (currentPeriodIndex < 0) {
-            currentPeriodIndex = periods.indexOf(currentPeriod) >= 0
-                ? periods.indexOf(currentPeriod)
-                : 0;
-        }
-
-        const completedPayments = paymentsData.filter(
-            p => String(p.status || '').toLowerCase() === 'completed'
-        );
-
-        const completedTotal = completedPayments.reduce(
-            (sum, p) => sum + (Number(p.amount) || 0),
-            0
-        );
-
-        // ------------------------------------------------------------
-        // FINANCE CALCULATION
-        // Overall figures use the complete active fee structure and all
-        // completed payments. Current-period figures are calculated separately.
-        // This prevents a previous/current term payment from being mistaken
-        // for the student's entire account balance.
-        // ------------------------------------------------------------
-        const feeStructureTotal = processedFeeStructure.reduce(
-            (sum, row) => sum + (Number(row.amount) || 0),
-            0
-        );
-
-        const accountTotalDue = Number(accountData?.total_fees_due) > 0
-            ? Number(accountData.total_fees_due)
-            : Number(accountData?.total_due) || 0;
+        // Admin account totals include charges, credits, bursaries, waivers and
+        // corrections. Never reconstruct or overwrite those figures in the
+        // student client when an account exists.
+        const accountTotalDue = Number(accountData?.total_fees_due ?? accountData?.total_due) || 0;
         const accountTotalPaid = Number(accountData?.total_paid) || 0;
+        const totalDue = accountData ? accountTotalDue : feeStructureTotal;
+        const totalPaid = accountData ? Math.max(accountTotalPaid, transactionPaid) : transactionPaid;
+        const accountBalance = Number(accountData?.balance ?? accountData?.outstanding);
+        const outstanding = accountData && Number.isFinite(accountBalance)
+            ? Math.max(accountBalance, 0)
+            : Math.max(totalDue - totalPaid, 0);
 
-        // Prefer transaction records because they represent the payments
-        // actually loaded for this student. Fall back to the account total
-        // only when no completed transaction amount was returned.
-        const totalPaid = completedTotal > 0
-            ? completedTotal
-            : accountTotalPaid;
-
-        // The individual student account is authoritative once finance staff
-        // have applied charges, scholarships, bursaries, waivers or corrections.
-        // Use the published programme fee structure only when no account total
-        // has been configured for this student.
-        const totalDue = accountTotalDue > 0
-            ? accountTotalDue
-            : feeStructureTotal;
-
-        // Recognise common account-level adjustments without depending on a
-        // single schema. Positive values add to the amount owed; credits reduce it.
-        const positiveAdjustments = [
-            'previous_balance',
-            'opening_balance',
-            'balance_forward',
-            'adjustments',
-            'additional_charges',
-            'charges'
-        ].reduce((sum, key) => sum + (Number(accountData?.[key]) || 0), 0);
-
-        const credits = [
-            'credit',
-            'credits',
-            'approved_credit',
-            'scholarship',
-            'discount'
-        ].reduce((sum, key) => sum + (Number(accountData?.[key]) || 0), 0);
-
-        const netAdjustments = positiveAdjustments - credits;
-
-        // If the fee structure is present, calculate the account balance from
-        // the actual assessed fees and completed payments. This is the key fix.
-        // When no fee structure exists, retain an authoritative account balance.
-        let outstanding = accountTotalDue > 0
-            ? Math.max(totalDue + netAdjustments - totalPaid, 0)
-            : Math.max(
-                Number(accountData?.outstanding ?? accountData?.balance) ||
-                (totalDue + netAdjustments - totalPaid),
-                0
-            );
-
-        const balance = outstanding;
-
+        const currentPeriodFee = Number(processedFeeStructure[currentPeriodIndex]?.amount) || 0;
         const paidThisSemester = completedPayments
             .filter(p => mapPeriodToDisplay(p.period) === currentPeriod)
             .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
-
-        const semesterFee =
-            Number(processedFeeStructure[currentPeriodIndex]?.amount) ||
-            getProfilePeriodFee(processedFeeStructure, currentPeriod, 0) ||
-            0;
-
-        const currentPeriodOutstanding = Math.max(
-            semesterFee - paidThisSemester,
-            0
-        );
-
-        const currentPeriodProgress = semesterFee > 0
-            ? Math.min((paidThisSemester / semesterFee) * 100, 100)
-            : 0;
-
+        const currentPeriodOutstanding = Math.max(currentPeriodFee - paidThisSemester, 0);
+        const currentPeriodProgress = currentPeriodFee > 0
+            ? Math.min((paidThisSemester / currentPeriodFee) * 100, 100) : 0;
         const paymentProgress = totalDue > 0
-            ? Math.min((totalPaid / totalDue) * 100, 100)
-            : 0;
+            ? Math.min((totalPaid / totalDue) * 100, 100) : 0;
 
         const formattedPayments = paymentsData.map(p => ({
             id: p.id || null,
             date: p.payment_date || (p.created_at || '').split('T')[0],
-            description:
-                p.notes ||
-                `${mapPeriodToDisplay(p.period) || 'Tuition'} Fees`,
+            description: p.notes || `${mapPeriodToDisplay(p.period) || 'Tuition'} Fees`,
             period: mapPeriodToDisplay(p.period) || 'N/A',
             amount: Number(p.amount) || 0,
             method: p.payment_method || 'M-Pesa',
-            reference:
-                p.reference_number ||
-                p.receipt_number ||
-                p.checkout_request_id ||
-                '-',
+            reference: p.reference_number || p.receipt_number || p.checkout_request_id || '-',
             status: String(p.status || 'pending').toLowerCase(),
             transaction_id: p.checkout_request_id || null,
             receipt_number: p.receipt_number || null,
             payment_method: p.payment_method || 'M-Pesa'
         }));
 
-        const formattedFees = processedFeeStructure.map(f => {
+        const formattedFees = processedFeeStructure.map(fee => {
             const paidForPeriod = completedPayments
-                .filter(p => mapPeriodToDisplay(p.period) === f.name)
+                .filter(p => mapPeriodToDisplay(p.period) === fee.name)
                 .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
-
             return {
-                block: f.name,
-                amount: f.amount,
-                description: `${f.name} Tuition Fees`,
-                status:
-                    paidForPeriod >= f.amount && f.amount > 0
-                        ? 'Paid'
-                        : paidForPeriod > 0
-                            ? 'Partial'
-                            : 'Pending',
+                block: fee.name,
+                amount: fee.amount,
+                description: `${fee.name} Fees`,
+                status: paidForPeriod >= fee.amount && fee.amount > 0 ? 'Paid' : paidForPeriod > 0 ? 'Partial' : 'Outstanding',
                 paid: paidForPeriod
             };
         });
 
         return {
-            balance,
-            totalPaid,
-            totalDue,
-            outstanding,
-            paymentProgress,
-            overallProgress: paymentProgress,
-            currentPeriodOutstanding,
+            balance: outstanding, totalPaid, totalDue, outstanding, paymentProgress,
+            overallProgress: paymentProgress, currentPeriodOutstanding,
             currentPeriodBalance: currentPeriodOutstanding,
-            feeStructureConfigured: Boolean(feeStructureData?.length),
-            institutionId,
-            currentPeriodProgress,
-            payments: formattedPayments,
-            feeStructure: formattedFees,
-            programType,
-            programLevel,
-            periodLabel: getPeriodLabel(programType),
-            currentPeriod,
-            currentPeriodIndex,
-            semesterFee,
-            paidThisSemester,
-            voteHeads,
-            feeStructureRaw: {
-                periods: processedFeeStructure,
-                voteHeads,
-                periodTotals
-            },
+            feeStructureConfigured: processedFeeStructure.length > 0,
+            hasFinanceAccount: Boolean(accountData),
+            institutionId, currentPeriodProgress,
+            payments: formattedPayments, feeStructure: formattedFees,
+            programType, programLevel, periodLabel: getPeriodLabel(programType),
+            currentPeriod, currentPeriodIndex, semesterFee: currentPeriodFee,
+            paidThisSemester, voteHeads,
+            feeStructureRaw: { periods: processedFeeStructure, voteHeads, periodTotals },
             student: {
-                name: studentName,
-                full_name: studentName,
-                id: studentId,
-                student_id: studentId,
-                userId: userId,
-                user_id: userId,
-                profileId,
-                program,
-                intake,
-                intake_year: intake,
-                phone:
-                    profile?.phone ||
-                    user?.phone ||
-                    user?.phone_number ||
-                    '',
-                block:
-                    profile?.block ||
-                    profile?.current_block ||
-                    user?.block ||
-                    user?.current_block ||
-                    '',
-                current_block:
-                    profile?.current_block ||
-                    user?.current_block ||
-                    profile?.block ||
-                    user?.block ||
-                    '',
-                programType,
-                programLevel
+                name: studentName, full_name: studentName, id: studentId,
+                student_id: studentId, userId, user_id: userId, profileId,
+                program, intake, intake_year: intake,
+                phone: profile?.phone || user?.phone || user?.phone_number || '',
+                block: profile?.block || profile?.current_block || user?.block || user?.current_block || '',
+                current_block: profile?.current_block || user?.current_block || profile?.block || user?.block || '',
+                programType, programLevel
             }
         };
     } catch (error) {
