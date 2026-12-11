@@ -2268,6 +2268,11 @@ function resendPaymentEmail() {
 // ============================================================
 
 function ensureFinanceResponsiveStyles() {
+    // Escape parent stacking contexts: render the payment dialog directly under body.
+    const paymentModal = document.getElementById('finance-paymentModal');
+    if (paymentModal && paymentModal.parentElement !== document.body) {
+        document.body.appendChild(paymentModal);
+    }
     if (document.getElementById('nchsm-finance-responsive-css')) return;
 
     const style = document.createElement('style');
@@ -2297,8 +2302,23 @@ function ensureFinanceResponsiveStyles() {
         }
 
         #finance-paymentModal {
+            position:fixed !important;
+            inset:0 !important;
+            width:100vw !important;
+            height:100vh !important;
+            height:100dvh !important;
+            z-index:30000 !important;
+            display:flex !important;
+            align-items:center !important;
+            justify-content:center !important;
             padding:12px !important;
             overflow-y:auto !important;
+            box-sizing:border-box !important;
+        }
+        #finance-paymentModal .nchsm-payment-dialog {
+            flex:0 1 940px !important;
+            margin:auto !important;
+            min-width:0 !important;
         }
 
         #finance-paymentModal .finance-modal-overlay {
