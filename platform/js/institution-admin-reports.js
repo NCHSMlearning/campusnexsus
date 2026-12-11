@@ -174,99 +174,100 @@ window.scrollToSection = function(sectionId) {
 // TERMINOLOGY SWITCHER - TVET vs KRCHN
 // ============================================================
 
-window.updateTerminology = function() {
-    const program = document.getElementById('analytics_program_select')?.value || 'all';
-    const isKRCHN = program === 'KRCHN';
-    const isTVET = program !== 'all' && program !== 'KRCHN';
-    
-    let term = 'Block';
-    let plural = 'Blocks';
-    let periodLabel = 'Block';
-    
-    if (isKRCHN) {
-        term = 'Block';
-        plural = 'Blocks';
-        periodLabel = 'Block';
-    } else if (isTVET) {
-        term = 'Term';
-        plural = 'Terms';
-        periodLabel = 'Term';
+// Resolve filters from the same canonical academic records used by Institutional Academic.
+window._institutionAcademicFilterCache = { programs: [], intakes: [], periods: [] };
+window.loadInstitutionAcademicFilterOptions = async function() {
+    const client = window.getInstitutionAnalyticsClient?.();
+    const institutionId = String(window.CampusInstitutionAdmin?.institutionId || '').trim();
+    if (!client || !institutionId) throw new Error('Institution academic context is not ready.');
+    const programSelect = document.getElementById('analytics_program_select');
+    const intakeSelect = document.getElementById('analytics_intake_select');
+    const periodSelect = document.getElementById('analytics_block_select');
+    const selectedProgram = programSelect?.value || 'all';
+    const selectedIntake = intakeSelect?.value || 'all';
+    const selectedPeriod = periodSelect?.value || 'all';
+    const [programResult, intakeResult] = await Promise.all([
+        client.from('programs').select('id,program_code,program_name,category,structure_type,status')
+            .eq('institution_id', institutionId).eq('status','active').order('program_code'),
+        client.from('program_intakes').select('id,program_id,intake_name,intake_month,intake_year,status')
+            .eq('institution_id', institutionId).eq('status','active').order('intake_year',{ascending:false})
+    ]);
+    if (programResult.error) throw programResult.error;
+    if (intakeResult.error) throw intakeResult.error;
+    const programs = programResult.data || [];
+    const intakes = intakeResult.data || [];
+    window._institutionAcademicFilterCache.programs = programs;
+    window._institutionAcademicFilterCache.intakes = intakes;
+    if (programSelect) {
+        programSelect.replaceChildren();
+        const all = document.createElement('option'); all.value='all'; all.textContent='All programmes'; programSelect.append(all);
+        programs.forEach(p => {
+            const option=document.createElement('option');
+            option.value=p.program_code;
+            option.textContent=(p.program_code ? p.program_code+' — ' : '')+p.program_name;
+            programSelect.append(option);
+        });
+        if ([...programSelect.options].some(o=>o.value===selectedProgram)) programSelect.value=selectedProgram;
+        else programSelect.value='all';
+    }
+    const activeProgram = programs.find(p=>p.program_code===programSelect?.value);
+    let periods=[];
+    if (activeProgram) {
+        const result=await client.from('program_blocks').select('block_name,block_sequence')
+            .eq('institution_id',institutionId).eq('program_id',activeProgram.id).eq('status','active')
+            .order('block_sequence',{ascending:true});
+        if(result.error) throw result.error;
+        periods=result.data||[];
     } else {
-        term = 'Block';
-        plural = 'Blocks';
-        periodLabel = 'Block';
-    }
-    
-    const labelMap = {
-        'periodLabel': periodLabel + '/Stage',
-        'periodChartLabel': periodLabel,
-        'periodOverviewLabel': periodLabel,
-        'periodTableLabel': periodLabel,
-        'periodSummaryLabel': periodLabel,
-        'periodTableHeader': periodLabel,
-        'examPeriodLabel': periodLabel,
-        'progressionPeriodLabel': plural.toLowerCase(),
-        'improvementPeriodLabel': periodLabel,
-        'improvementPeriodLabel2': periodLabel,
-        'terminologyLabel': `Using: ${plural} (${isKRCHN ? 'KRCHN' : isTVET ? 'TVET' : 'All'})`
-    };
-    
-    for (const [id, text] of Object.entries(labelMap)) {
-        const el = document.getElementById(id);
-        if (el) el.textContent = text;
-    }
-    
-    // Update progression column headers
-    const progCols = ['progCol1', 'progCol2', 'progCol3', 'progCol4', 'progCol5'];
-    const blockNames = ['Introductory', 'Block 1', 'Block 2', 'Block 3', 'Block 4'];
-    const termNames = ['Term 1', 'Term 2', 'Term 3', 'Term 4', 'Term 5'];
-    const names = isKRCHN ? blockNames : (isTVET ? termNames : blockNames);
-    
-    progCols.forEach((id, index) => {
-        const el = document.getElementById(id);
-        if (el && names[index]) el.textContent = names[index];
-    });
-    
-    // Show/hide dropdown options
-    const krchnBlocks = document.getElementById('krchnBlocks');
-    const tvetTerms = document.getElementById('tvetTerms');
-    const showKRCHNPeriods = program === 'all' || isKRCHN;
-    const showTVETPeriods = program === 'all' || isTVET;
-    if (krchnBlocks) krchnBlocks.style.display = showKRCHNPeriods ? '' : 'none';
-    if (tvetTerms) tvetTerms.style.display = showTVETPeriods ? '' : 'none';
-    
-    // Auto-select appropriate option
-    const blockSelect = document.getElementById('analytics_block_select');
-    if (blockSelect) {
-        const currentVal = blockSelect.value;
-        const blockValues = ['Introductory', 'Block 1', 'Block 2', 'Block 3', 'Block 4', 'Block 5', 'Final'];
-        const termValues = ['Term 1', 'Term 2', 'Term 3', 'Term 4', 'Term 5', 'Term 6', 'Final'];
-        
-        if (isTVET && blockValues.includes(currentVal)) {
-            const termMap = {
-                'Introductory': 'Term 1',
-                'Block 1': 'Term 2',
-                'Block 2': 'Term 3',
-                'Block 3': 'Term 4',
-                'Block 4': 'Term 5',
-                'Block 5': 'Term 6',
-                'Final': 'Final'
-            };
-            blockSelect.value = termMap[currentVal] || 'Term 1';
-        }
-        if (isKRCHN && termValues.includes(currentVal)) {
-            const blockMap = {
-                'Term 1': 'Introductory',
-                'Term 2': 'Block 1',
-                'Term 3': 'Block 2',
-                'Term 4': 'Block 3',
-                'Term 5': 'Block 4',
-                'Term 6': 'Block 5',
-                'Final': 'Final'
-            };
-            blockSelect.value = blockMap[currentVal] || 'Introductory';
+        const activeIds=programs.map(p=>p.id);
+        if(activeIds.length) {
+            const result=await client.from('program_blocks').select('program_id,block_name,block_sequence')
+                .eq('institution_id',institutionId).eq('status','active').order('block_sequence',{ascending:true});
+            if(result.error) throw result.error;
+            periods=result.data||[];
         }
     }
+    window._institutionAcademicFilterCache.periods=periods;
+    if(periodSelect) {
+        periodSelect.replaceChildren();
+        const all=document.createElement('option'); all.value='all'; all.textContent='All academic periods'; periodSelect.append(all);
+        [...new Set(periods.map(p=>String(p.block_name||'').trim()).filter(Boolean))].forEach(name=>{
+            const option=document.createElement('option');option.value=name;option.textContent=name;periodSelect.append(option);
+        });
+        if([...periodSelect.options].some(o=>o.value===selectedPeriod))periodSelect.value=selectedPeriod;
+    }
+    if(intakeSelect) {
+        intakeSelect.replaceChildren();
+        const all=document.createElement('option');all.value='all';all.textContent='All intakes';intakeSelect.append(all);
+        const scopedIntakes=intakes.filter(item=>!activeProgram||item.program_id===activeProgram.id);
+        const monthCode=value=>{
+            const raw=String(value||'').trim().toLowerCase();
+            const months={january:'01',jan:'01',february:'02',feb:'02',march:'03',mar:'03',april:'04',apr:'04',may:'05',june:'06',jun:'06',july:'07',jul:'07',august:'08',aug:'08',september:'09',sep:'09',sept:'09',october:'10',oct:'10',november:'11',nov:'11',december:'12',dec:'12'};
+            return months[raw]||(/^\\d{1,2}$/.test(raw)?raw.padStart(2,'0'):'');
+        };
+        scopedIntakes.forEach(item=>{
+            const year=String(item.intake_year||'').trim(),month=monthCode(item.intake_month);
+            if(!year)return;
+            const option=document.createElement('option');
+            option.value=month?year+'-'+month:year+'-00';
+            option.textContent=item.intake_name||((item.intake_month?item.intake_month+' ':'Intake ')+year);
+            intakeSelect.append(option);
+        });
+        if([...intakeSelect.options].some(o=>o.value===selectedIntake))intakeSelect.value=selectedIntake;
+    }
+    const structureType=activeProgram?.structure_type||'Academic period';
+    const label=document.getElementById('periodLabel');
+    if(label)label.textContent=structureType;
+    const plural=structureType.toLowerCase()==='semester'?'Semesters':structureType.toLowerCase()==='term'?'Terms':'Blocks';
+    const singular=structureType.toLowerCase()==='semester'?'Semester':structureType.toLowerCase()==='term'?'Term':'Block';
+    ['periodChartLabel','periodOverviewLabel','periodTableLabel','periodSummaryLabel','periodTableHeader','examPeriodLabel','improvementPeriodLabel','improvementPeriodLabel2'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=singular;});
+    const progression=document.getElementById('progressionPeriodLabel');if(progression)progression.textContent=plural.toLowerCase();
+    const terminology=document.getElementById('terminologyLabel');if(terminology)terminology.textContent='Using: '+plural+' ('+(activeProgram?.program_code||'All programmes')+')';
+    return window._institutionAcademicFilterCache;
+};
+window.updateTerminology = async function() {
+    try { return await window.loadInstitutionAcademicFilterOptions(); }
+    catch(error) { console.error('[Institution Reports] Academic filter configuration failed:',error); return null; }
 };
 
 // ============================================================
@@ -300,15 +301,7 @@ window.showAnalyticsLoading = function(isLoading) {
     }
 };
 
-window.populateAnalyticsIntakes = function() {
-    const select = document.getElementById('analytics_intake_select');
-    const year = document.getElementById('analytics_year_select')?.value || String(new Date().getFullYear());
-    if (!select) return;
-    const previous = select.value;
-    const months = [['01','January'],['02','February'],['03','March'],['04','April'],['05','May'],['06','June'],['07','July'],['08','August'],['09','September'],['10','October'],['11','November'],['12','December']];
-    select.innerHTML = '<option value="all">All intakes</option>' + months.map(([code,name])=>'<option value="'+year+'-'+code+'">'+name+' '+year+'</option>').join('');
-    if ([...select.options].some(option=>option.value===previous)) select.value=previous;
-};
+window.populateAnalyticsIntakes = function() { return window.loadInstitutionAcademicFilterOptions?.(); };
 window.fetchAllAnalyticsPages = async function(queryFactory, pageSize = 1000) {
     const rows = [];
     for (let from = 0; ; from += pageSize) {
@@ -332,6 +325,7 @@ window.loadAnalyticsData = async function() {
     const program = document.getElementById('analytics_program_select')?.value || 'all';
     const year = document.getElementById('analytics_year_select')?.value || '2026';
     const intake = document.getElementById('analytics_intake_select')?.value || 'all';
+    const selectedIntakeRecord = (window._institutionAcademicFilterCache?.intakes || []).find(item => { const m=String(item.intake_month||'').trim().toLowerCase(); const aliases={'01':'january','jan':'january','1':'january','02':'february','feb':'february','2':'february','03':'march','mar':'march','3':'march','04':'april','apr':'april','4':'april','05':'may','5':'may','06':'june','jun':'june','6':'june','07':'july','jul':'july','7':'july','08':'august','aug':'august','8':'august','09':'september','sep':'september','sept':'september','9':'september','10':'october','oct':'october','11':'november','nov':'november','12':'december','dec':'december'}; const month=aliases[m]||m; const y=String(item.intake_year||''); const [wantedYear,wantedMonth]=intake.split('-'); return intake!=='all' && y===wantedYear && (wantedMonth==='00' || (aliases[wantedMonth]||wantedMonth)===month); });
     const block = document.getElementById('analytics_block_select')?.value || 'all';
     const metric = document.getElementById('analytics_metric_select')?.value || 'overview';
     
@@ -2282,8 +2276,8 @@ window.filterAnalytics = function(program) {
         return;
     }
     select.value = option.value;
-    window.updateTerminology();
-    return window.loadAnalyticsData();
+    window.updateTerminology().then(() => window.loadAnalyticsData());
+    return;
 };
 
 // ============================================================
@@ -2363,13 +2357,12 @@ console.log('   - printConsolidatedMarksheet()');
     };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind, { once: true });
     else bind();
-    const initializeFilters = () => {
+    const initializeFilters = async () => {
         const yearSelect = document.getElementById('analytics_year_select');
         const currentYear = String(new Date().getFullYear());
         if (yearSelect && [...yearSelect.options].some(option => option.value === currentYear)) yearSelect.value = currentYear;
-        window.populateAnalyticsIntakes?.();
-        window.updateTerminology?.();
+        await window.loadInstitutionAcademicFilterOptions?.();
     };
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initializeFilters, { once: true });
-    else initializeFilters();
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => initializeFilters().catch(error=>console.error('[Institution Reports] Filter initialization failed:',error)), { once: true });
+    else initializeFilters().catch(error=>console.error('[Institution Reports] Filter initialization failed:',error));
 })();
