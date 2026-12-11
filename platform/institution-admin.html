@@ -14,7 +14,7 @@
 <script src="/platform/js/institution-admin-curriculum.js?v=20261127-registration-schedule-v6" defer></script>
 <script src="/platform/js/institution-admin-modules.js?v=20261212-workspace-edit-fix-v1" defer></script>
 <script src="/platform/js/institution-admin-results.js?v=20261129-results-syntax-fix-v4" defer></script>
-<script src="/platform/js/institution-admin-analytics.js?v=20261212-analytics-controls-v3" defer></script>
+<script src="/platform/js/institution-admin-reports.js?v=20261212-superadmin-parity-v1" defer></script>
 <script src="/platform/js/institution-admin-attendance.js?v=20261124-superadmin-parity-v2" defer></script>
 <script src="/platform/js/institution-admin-activity.js?v=20261122-activity-v1" defer></script>
 <script src="/platform/js/institution-admin-finance.js?v=20261212-finance-nav-syntax-fix-v3" defer></script>
@@ -3279,7 +3279,7 @@
         </div>
 
     </div><!-- End Dynamic Content -->
-<div hidden><select id="iaAnalyticsIntake"><option value="all">All intakes</option></select><span id="iaAnalyticsNotice"></span><span id="iaMarksAnalyticsUpdated"></span><span id="iaAnalyticsPending"></span><span id="iaAnalyticsPublished"></span><span id="iaAnalyticsMarks"></span><span id="iaAnalyticsStudents"></span><span id="iaAnalyticsUnits"></span><span id="iaAnalyticsAverage"></span><span id="iaAnalyticsPassRate"></span><span id="iaAnalyticsAtRisk"></span></div><div class="ia-page-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><button id="iaAnalyticsRefresh" type="button" class="ia-secondary-btn">Refresh analytics</button><button id="iaAnalyticsExport" type="button" class="ia-primary-btn">Export analytics</button><button id="iaAnalyticsPrint" type="button" class="ia-secondary-btn">Print</button></div>
+
 </section>
 <section class="ia-view" id="view-activity"><div class="ia-page-heading"><div><span class="ia-eyebrow">INSTITUTION GOVERNANCE</span><h1>Institution activity</h1><p>Read-only history of actions recorded for this institution. Platform-wide activity remains restricted to Super Admin.</p></div><button class="ia-secondary-btn" type="button" id="iaActivityRefresh"><i class="fa-solid fa-rotate"></i> Refresh</button></div><div class="ia-stat-grid ia-report-grid"><article class="ia-stat-card"><small>Recorded actions</small><strong id="iaActivityTotal">—</strong></article><article class="ia-stat-card"><small>Today</small><strong id="iaActivityToday">—</strong></article><article class="ia-stat-card"><small>Unique actors</small><strong id="iaActivityActors">—</strong></article></div><div class="ia-panel ia-table-panel"><div class="ia-panel-head"><div><h2>Activity log</h2><p>Latest 300 records for your institution only.</p></div><input class="ia-module-search" id="iaActivitySearch" type="search" placeholder="Search actions, records or details…"><button class="ia-secondary-btn" type="button" id="iaActivityExport"><i class="fa-solid fa-download"></i> Export CSV</button></div><div class="ia-table-scroll"><table><thead><tr><th>Date & time</th><th>Action</th><th>Record type</th><th>Record ID</th><th>Actor user ID</th><th>Details</th></tr></thead><tbody id="iaActivityRows"><tr><td colspan="6" class="ia-empty">Open this page to load activity.</td></tr></tbody></table></div></div></section>
 <section class="ia-view" id="view-settings">
