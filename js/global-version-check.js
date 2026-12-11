@@ -18,6 +18,8 @@
   var checking = false;
   var latestBuild = null;
   var mismatch = false;
+  var dismissedForBuild = false;
+  var noticeKeyPrefix = 'cn-update-notice-dismissed:';
   var isExamPage = /\/(?:exam(?:\.html)?\/?)$/.test(window.location.pathname);
 
   function examIsActive() {
@@ -63,6 +65,12 @@
     });
     banner.querySelector('#cn-global-update-dismiss').addEventListener('click', function () {
       if (isExamPage && mismatch && !examIsActive()) return;
+      // Remember dismissal for this exact page-build -> deployed-build pair.
+      // A later deployment has a different key and will still be announced.
+      if (latestBuild) {
+        try { localStorage.setItem(noticeKeyPrefix + pageBuild + ':' + latestBuild, '1'); } catch (_) {}
+      }
+      dismissedForBuild = true;
       banner.remove();
     });
     return banner;
@@ -88,9 +96,31 @@
   }
 
   function announceUpdate(build) {
-    if (!build || build === pageBuild) return;
-    latestBuild = String(build);
+    // Never announce an empty/invalid manifest or a build that matches this page.
+    if (typeof build !== 'string' || !build.trim()) return;
+    build = build.trim();
+    if (build === pageBuild) {
+      mismatch = false;
+      latestBuild = build;
+      return;
+    }
+    latestBuild = build;
     mismatch = true;
+
+    // Ordinary pages show one notice per genuinely new deployment. Dismissing
+    // it suppresses repeats across polling cycles, reloads, and browser sessions.
+    // Exam pages retain their mandatory pre-sitting version gate.
+    var dismissedKey = noticeKeyPrefix + pageBuild + ':' + build;
+    if (!isExamPage) {
+      try {
+        if (localStorage.getItem(dismissedKey) === '1') {
+          dismissedForBuild = true;
+          return;
+        }
+      } catch (_) {}
+      if (dismissedForBuild) return;
+    }
+
     var banner = ensureBanner();
     var message = banner.querySelector('#cn-global-update-message');
     var reload = banner.querySelector('#cn-global-update-reload');
@@ -171,8 +201,10 @@
   };
 
   function start() {
+    // Check immediately, then poll infrequently. Focus/visibility events provide
+    // an immediate check when a user returns to an open tab.
     checkForUpdate();
-    window.setInterval(checkForUpdate, 30000);
+    window.setInterval(checkForUpdate, 5 * 60 * 1000);
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'visible') checkForUpdate();
     });
