@@ -1,5 +1,6 @@
 (() => {
 "use strict";
+// Student account manager: audited adjustments and manual payment entries.
 const $ = id => document.getElementById(id);
 const money = value => new Intl.NumberFormat("en-KE",{style:"currency",currency:"KES",maximumFractionDigits:2}).format(Number(value)||0);
 const escape = value => String(value ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
