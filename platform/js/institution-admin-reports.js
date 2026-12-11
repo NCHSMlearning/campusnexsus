@@ -518,7 +518,23 @@ const client = window.getInstitutionAnalyticsClient?.();
         window.renderAnalyticsStudentTable(filteredStudents, filteredMarks);
         window.renderAnalyticsBlockTable(filteredStudents, filteredMarks, block);
         window.renderAnalyticsProgramTable(filteredStudents, filteredMarks);
-        window.renderAnalyticsTrendsTable(filteredStudents, filteredMarks);
+        // Trend panel uses historical academic years for this same institution/cohort.
+        // The main dashboard cards remain scoped to the selected academic year.
+        const buildTrendMarksQuery = () => {
+            let query = client.from('student_marks').select('*').eq('institution_id', selectedInstitutionId);
+            if (block !== 'all') query = query.eq('block', block);
+            if (program !== 'all' && program !== 'TVET') query = query.eq('program', program);
+            if (program === 'TVET') query = query.neq('program', 'KRCHN');
+            return query;
+        };
+        const allTrendMarks = await window.fetchAllAnalyticsPages(buildTrendMarksQuery);
+        if (requestId !== window._analyticsLoadRequestId) return;
+        const trendRows = allTrendMarks.filter(window.isAnalyticsMarkEligible).filter(mark => {
+            if (intake !== 'all' && !window.getAnalyticsStudentIdentifiers(mark).some(id => cohortIdentifiers.has(id))) return false;
+            const match = String(mark.academic_year || '').match(/(?:19|20)\d{2}/);
+            return !match || Number(match[0]) <= Number(year);
+        });
+        window.renderAnalyticsTrendsTable(filteredStudents, trendRows);
         window.renderAnalyticsExamDetails(filteredMarks, filteredStudents);
         
         // 10. RENDER NEW SECTIONS
@@ -1468,7 +1484,8 @@ window.renderAnalyticsTrendsTable = function(students, marks) {
         const item=yearData.get(year); item.total+=score; item.count++; if(score>=60)item.passed++;
         const learner=window.getAnalyticsStudentIdentifiers(mark)[0]; if(learner)item.learners.add(learner);
     });
-    const years=[...yearData.keys()].sort((a,b)=>Number(a)-Number(b));
+        const yearNumber=value=>Number((String(value).match(/(?:19|20)\d{2}/)||[])[0]||0);
+    const years=[...yearData.keys()].sort((a,b)=>yearNumber(a)-yearNumber(b));
     if(!years.length){tbody.innerHTML='<tr><td colspan="6" style="padding:40px;text-align:center;color:#94a3b8;">No scored academic-year data available</td></tr>';return;}
     let previous=null;
     tbody.innerHTML=years.map(year=>{
