@@ -59,5 +59,11 @@
  }catch(e){console.error("[Institution analytics]",e);notice("Analytics could not be loaded: "+e.message,true);}}
  function init(){["iaAnalyticsProgram","iaAnalyticsYear","iaAnalyticsIntake","iaAnalyticsBlock"].forEach(id=>$(id)?.addEventListener("change",paint));document.addEventListener("click",e=>{const nav=e.target.closest('#iaNav [data-view="reports"]');if(nav)setTimeout(load,100);});$("iaAnalyticsRefresh")?.addEventListener("click",load);$("iaAnalyticsExport")?.addEventListener("click",exportCsv);$("iaAnalyticsPrint")?.addEventListener("click",printReport);api=window.CampusInstitutionAdmin;if(api?.institutionId&&$("view-reports")?.classList.contains("active"))load();}
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
- window.InstitutionAdminAnalytics={refresh:load,export:exportCsv,print:printReport};
+ window.InstitutionAdminAnalytics={refresh:load,export:exportCsv,print:printReport,applyFilters:paint};
+ // Backward-compatible handlers used by the analytics header and legacy controls.
+ window.refreshAnalytics=load;
+ window.exportAnalyticsReport=exportCsv;
+ window.loadAnalyticsData=load;
+ window.updateTerminology=()=>{};
+ window.scrollToSection=id=>{const target=document.getElementById(id);if(target)target.scrollIntoView({behavior:"smooth",block:"start"});};
 })();
