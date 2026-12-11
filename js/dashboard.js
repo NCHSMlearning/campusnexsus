@@ -1580,11 +1580,22 @@ class DashboardModule {
         if (!this.userId || !this.sb) return;
         
         try {
+            const { data: sessionData, error: sessionError } = await this.sb.auth.getSession();
+            if (sessionError) throw sessionError;
+            const studentId = sessionData?.session?.user?.id || this.userId;
+            const institutionId = String(
+                this.userProfile?.institution_id ||
+                window.currentUserProfile?.institution_id ||
+                window.CURRENT_INSTITUTION_ID ||
+                ''
+            ).trim();
+            if (!studentId || !institutionId) throw new Error('Student or institution context is unavailable.');
+
             const { data: registrations, error } = await this.sb
                 .from('student_unit_registrations')
                 .select('id, status')
-                .eq('student_id', this.userId)
-                .eq('institution_id', this.userProfile?.institution_id);
+                .eq('student_id', studentId)
+                .eq('institution_id', institutionId);
             
             if (error) throw error;
             
@@ -2251,11 +2262,22 @@ class DashboardModule {
         try {
             // Only the student's approved, currently active registrations belong in this card.
             // Do not substitute the global catalogue if registration access fails.
+            const { data: sessionData, error: sessionError } = await this.sb.auth.getSession();
+            if (sessionError) throw sessionError;
+            const studentId = sessionData?.session?.user?.id || this.userId;
+            const institutionId = String(
+                this.userProfile?.institution_id ||
+                window.currentUserProfile?.institution_id ||
+                window.CURRENT_INSTITUTION_ID ||
+                ''
+            ).trim();
+            if (!studentId || !institutionId) throw new Error('Student or institution context is unavailable.');
+
             const { data: registrations, error: regError } = await this.sb
                 .from('student_unit_registrations')
                 .select('unit_code, unit_name, status, completion_status, block, created_at')
-                .eq('student_id', this.userId)
-                .eq('institution_id', this.userProfile?.institution_id)
+                .eq('student_id', studentId)
+                .eq('institution_id', institutionId)
                 .order('created_at', { ascending: false });
             if (regError) throw regError;
 
