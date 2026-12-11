@@ -1689,11 +1689,15 @@ function updateDashboardFinanceBridge(data) {
     const label = document.getElementById('dashboard-finance-label');
     const sublabel = document.getElementById('dashboard-finance-sublabel');
 
-    if (data?.feeStructureConfigured === false) {
+    // A published fee schedule and an existing student account are separate
+    // things. If Finance has already created/adjusted the student's account,
+    // always show that authoritative balance even when no matching schedule
+    // is currently published for the programme.
+    if (data?.feeStructureConfigured === false && !data?.hasFinanceAccount) {
         if (balance) balance.textContent = 'Not set';
         if (status) status.textContent = 'Fee Setup Required';
         if (label) label.textContent = 'Finance Setup Required';
-        if (sublabel) sublabel.textContent = 'Your institution has not configured this programme fee structure.';
+        if (sublabel) sublabel.textContent = 'Your institution has not published a matching fee schedule or created a student account.';
         return;
     }
 
@@ -1721,9 +1725,11 @@ function updateDashboardFinanceBridge(data) {
     if (label) label.textContent = 'Total Outstanding';
 
     if (sublabel) {
-        sublabel.textContent = totalDue > 0
-            ? `Total fees: KES ${totalDue.toLocaleString()} • Paid: KES ${totalPaid.toLocaleString()} • ${currentPeriod}`
-            : 'Overall student account balance';
+        sublabel.textContent = data?.feeStructureConfigured === false
+            ? `Account balance • Total charged: KES ${totalDue.toLocaleString()} • Paid: KES ${totalPaid.toLocaleString()} • Fee schedule pending`
+            : totalDue > 0
+                ? `Total fees: KES ${totalDue.toLocaleString()} • Paid: KES ${totalPaid.toLocaleString()} • ${currentPeriod}`
+                : 'Overall student account balance';
     }
 }
 
@@ -3935,20 +3941,12 @@ document.addEventListener('DOMContentLoaded', function() {
     window.normalizeMpesaPhone = normalizeMpesaPhone;
     window.getCurrentProfileFinancePeriod = getCurrentProfileFinancePeriod;
 
+    // Load the authoritative finance account on portal entry, not only
+    // when the student opens My Finance. This keeps the dashboard finance
+    // tile populated from the same Institutional Admin account.
     setTimeout(() => {
-        const financeSection =
-            document.getElementById('finance');
-
-        if (
-            financeSection &&
-            (
-                financeSection.classList.contains('active') ||
-                financeSection.style.display === 'block'
-            )
-        ) {
-            loadStudentFinance();
-        }
-    }, 1000);
+        loadStudentFinance();
+    }, 1200);
 });
 
 console.log('✅ Student Finance module loaded successfully!');
