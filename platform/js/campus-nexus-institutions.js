@@ -1056,6 +1056,7 @@
         '<td><div class="cn-product-badges">' +
         ((["examinations","admin_exams","proctoring"].every(key => (i._modules || []).includes(key))) ? '<span class="cn-product-badge cn-product-exam">Exam Dashboard</span>' : '') +
         ((i._modules || []).includes("learning_management") ? '<span class="cn-product-badge cn-product-lms">LMS</span>' : '') +
+        ((i._modules || []).includes("finance") ? '<span class="cn-product-badge cn-product-finance">Finance</span>' : '') +
         '<span class="cn-product-badge cn-product-none">' + (i._modules || []).length + ' modules enabled</span>' +
         (!((["examinations","admin_exams","proctoring"].every(key => (i._modules || []).includes(key))) || (i._modules || []).includes("learning_management")) ? '<span class="cn-product-badge cn-product-none">No product selected</span>' : '') +
         '<div class="cn-product-controls">' +
@@ -1063,6 +1064,7 @@
         (["examinations","admin_exams","proctoring"].every(key => (i._modules || []).includes(key)) ? "Disable Exam Login" : "Enable Exam Login") + '</button>' +
         '<button type="button" class="cn-product-toggle ' + ((i._modules || []).includes("learning_management") ? "is-enabled" : "") + '" data-product="' + esc(i.id) + '" data-kind="lms" data-enabled="' + ((i._modules || []).includes("learning_management") ? "true" : "false") + '">' +
         ((i._modules || []).includes("learning_management") ? "Disable LMS Module" : "Enable LMS Module") + '</button>' +
+        '<button type="button" class="cn-product-toggle ' + ((i._modules || []).includes("finance") ? "is-enabled" : "") + '" data-product="' + esc(i.id) + '" data-kind="finance" data-enabled="' + ((i._modules || []).includes("finance") ? "true" : "false") + '">' + ((i._modules || []).includes("finance") ? "Disable Finance Module" : "Enable Finance Module") + '</button>' +
         ['student','lecturer','institution_admin'].map(role => { const key = role === 'student' ? 'student_lms_enabled' : role === 'lecturer' ? 'lecturer_lms_enabled' : 'institution_admin_enabled'; const label = role === 'institution_admin' ? 'Institution Admin' : role.charAt(0).toUpperCase()+role.slice(1); const on = i._roleAccess?.[key] !== false; return '<button type="button" class="cn-product-toggle ' + (on ? 'is-enabled' : '') + '" data-role-access="' + esc(i.id) + '" data-role="' + role + '" data-enabled="' + on + '">' + label + ' Login: ' + (on ? 'On' : 'Off') + '</button>'; }).join('') +
         '</div>' +
         '</div></td>' +
@@ -1090,17 +1092,18 @@
       if (!item || button.disabled) return;
       const kind = button.dataset.kind;
       const enabled = button.dataset.enabled !== "true";
-      const productName = kind === "exams" ? "Exam Login" : "LMS Login";
+      const productName = kind === "exams" ? "Exam Login" : kind === "lms" ? "LMS Login" : "Finance Module";
       const action = enabled ? "enable" : "disable";
       if (!window.confirm(action.charAt(0).toUpperCase() + action.slice(1) + " " + productName + " for " + item.name + "?")) return;
       button.disabled = true;
       button.textContent = enabled ? "Enabling…" : "Disabling…";
       try {
-        const {data,error} = await sb.rpc("platform_set_institution_product_access", {
-          p_institution_id: item.id, p_product: kind, p_enabled: enabled
-        });
+        const {data,error} = kind === "finance"
+          ? await sb.rpc("platform_set_institution_finance_access", { p_institution_id:item.id, p_enabled:enabled })
+          : await sb.rpc("platform_set_institution_product_access", { p_institution_id:item.id, p_product:kind, p_enabled:enabled });
         if (error) throw error;
-        if (!data?.success || data.institution_id !== item.id || data.product !== kind || data.enabled !== enabled) {
+        const confirmed = kind === "finance" ? data?.module === "finance" : data?.product === kind;
+        if (!data?.success || data.institution_id !== item.id || !confirmed || data.enabled !== enabled) {
           throw new Error("The server did not confirm the product access change.");
         }
         notify(productName + " " + (enabled ? "enabled" : "disabled") + " for " + item.name + ".", "success");
@@ -1108,7 +1111,7 @@
       } catch (error) {
         notify(error.message || "Unable to change product access.", "error");
         button.disabled = false;
-        button.textContent = enabled ? "Enable " + (kind === "exams" ? "Exam" : "LMS") + " Login" : "Disable " + (kind === "exams" ? "Exam" : "LMS") + " Login";
+        button.textContent = enabled ? "Enable " + (kind === "exams" ? "Exam" : kind === "lms" ? "LMS" : "Finance") + (kind === "finance" ? " Module" : " Login") : "Disable " + (kind === "exams" ? "Exam" : kind === "lms" ? "LMS" : "Finance") + (kind === "finance" ? " Module" : " Login");
       }
     }));
     host.querySelectorAll("[data-role-access]").forEach(button => button.addEventListener("click", async () => {
