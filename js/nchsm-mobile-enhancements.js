@@ -174,6 +174,7 @@
       (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     const isAndroid = /android/i.test(navigator.userAgent || '');
     const isMobileInstallBrowser = isIOS || isAndroid;
+    const isDesktopInstallBrowser = !isMobileInstallBrowser && /chrome|chromium|edg\//i.test(navigator.userAgent || '');
     const INSTALL_FLAG = 'nchsm_pwa_installed_v1';
     const DISMISS_FLAG = 'nchsm_pwa_install_dismissed_until';
     const isStandalone = () =>
@@ -196,7 +197,7 @@
     };
     const label = () => 'Install ' + institutionName();
 
-    if (!isMobileInstallBrowser || isStandalone() || wasInstalled() || isDismissed()) return;
+    if ((!isMobileInstallBrowser && !isDesktopInstallBrowser) || isStandalone() || wasInstalled() || isDismissed()) return;
 
     const style = document.createElement('style');
     style.id = 'cn-pwa-install-styles';
@@ -225,9 +226,10 @@
 
     const card = document.createElement('aside');
     card.id = 'cn-pwa-install-card';
+    card.hidden = isDesktopInstallBrowser;
     card.setAttribute('role', 'region');
     card.setAttribute('aria-label', 'Install student portal');
-    card.innerHTML = '<span class="cn-pwa-icon" aria-hidden="true">↥</span><span class="cn-pwa-copy"><strong>Get the app on your phone</strong><small>Install ' +
+    card.innerHTML = '<span class="cn-pwa-icon" aria-hidden="true">↥</span><span class="cn-pwa-copy"><strong>' + (isDesktopInstallBrowser ? 'Install Campus Nexus on this computer' : 'Get the app on your phone') + '</strong><small>Install ' +
       institutionName().replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])) +
       ' for quicker access.</small></span><button type="button" class="cn-pwa-install-btn">Install</button><button type="button" class="cn-pwa-dismiss" aria-label="Dismiss install prompt">×</button>';
     document.body.appendChild(card);
@@ -238,7 +240,8 @@
     help.setAttribute('role', 'dialog');
     help.setAttribute('aria-modal', 'true');
     help.setAttribute('aria-labelledby', 'cn-pwa-help-title');
-    help.innerHTML = '<section class="cn-pwa-sheet"><div class="cn-pwa-sheet-head"><h2 id="cn-pwa-help-title">Install your student app</h2><button type="button" class="cn-pwa-sheet-close" aria-label="Close">×</button></div><p>Add this portal to your iPhone Home Screen. It will open like an app and be easy to access.</p><ol><li>Tap the <strong>Share</strong> icon in Safari.</li><li>Scroll down and choose <strong>Add to Home Screen</strong>.</li><li>Tap <strong>Add</strong> to finish.</li></ol><button type="button" class="cn-pwa-done">Got it</button></section>';
+    const helpSteps = isIOS ? '<p>Add this portal to your iPhone Home Screen.</p><ol><li>Tap the <strong>Share</strong> icon in Safari.</li><li>Choose <strong>Add to Home Screen</strong>.</li><li>Tap <strong>Add</strong> to finish.</li></ol>' : '<p>Install Campus Nexus from your browser menu.</p><ol><li>Open the browser menu (⋮).</li><li>Choose <strong>Install Campus Nexus</strong> or <strong>Install page as app</strong>.</li><li>Confirm by selecting <strong>Install</strong>.</li></ol>';
+    help.innerHTML = '<section class="cn-pwa-sheet"><div class="cn-pwa-sheet-head"><h2 id="cn-pwa-help-title">Install your student app</h2><button type="button" class="cn-pwa-sheet-close" aria-label="Close">×</button></div>' + helpSteps + '<button type="button" class="cn-pwa-done">Got it</button></section>';
     document.body.appendChild(help);
 
     let deferredInstallPrompt = null;
@@ -288,7 +291,7 @@
         }
         return;
       }
-      if (isIOS) help.hidden = false;
+      if (isIOS || isDesktopInstallBrowser) help.hidden = false;
       else window.alert('To install the student app, open your browser menu and choose “Install app” or “Add to Home screen”.');
     });
 
