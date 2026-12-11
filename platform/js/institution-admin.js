@@ -239,8 +239,54 @@ async function loadDashboard(){
  const recent=$("iaRecentExams");if(!recent)return;recent.replaceChildren();if(!exams.length){const e=document.createElement("div");e.className="ia-empty";e.textContent="No examination records are available yet.";recent.append(e);}else exams.forEach(x=>{const box=document.createElement("div");box.className="ia-list-row";const left=document.createElement("div");const b=document.createElement("b");b.textContent=x.title||x.exam_name||x.course_name||"Examination";const sm=document.createElement("small");sm.textContent=[x.target_program||x.program_type,x.exam_date].filter(Boolean).join(" · ");left.append(b,sm);const tag=document.createElement("span");tag.className="ia-status";tag.textContent=x.is_published?"Published":statusLabel(x.approval_status||x.status);box.append(left,tag);recent.append(box);});
 }
 // Student directory is owned by User Management > Students; no duplicate loader here.
-async function loadStaff(){const data=await loadRows("lecturers","id,full_name,email,department,staff_id,status,approved",500);state.rows.staff=data;renderStaff();}
-function renderStaff(){const q=($("iaStaffSearch").value||"").toLowerCase();const data=state.rows.staff.filter(x=>[x.full_name,x.email,x.department,x.staff_id].some(v=>String(v||"").toLowerCase().includes(q)));$("iaStaffCount").textContent=data.length+" staff records";rows("iaStaff",data,5,(tr,x)=>{cell(tr,x.full_name,true);cell(tr,x.email);cell(tr,x.department);cell(tr,x.staff_id);cell(tr,statusLabel(x.status));});}
+async function loadStaff(){
+ const data=await loadRows("staff_records","id,title,first_name,other_names,department,designation,email,phone,program,status,login_enabled,created_at",500);
+ state.rows.staff=data;
+ if(!state.staffDirectoryBound){
+  ["staffDirectorySearch","staffDirectoryDepartment","staffDirectoryProgram","staffDirectoryStatus"].forEach(id=>$(id)?.addEventListener(id==="staffDirectorySearch"?"input":"change",renderStaff));
+  $("staffDirectoryRefresh")?.addEventListener("click",()=>loadStaff().catch(e=>message("Unable to refresh staff: "+e.message,true)));
+  $("staffDirectoryExport")?.addEventListener("click",exportStaffCsv);
+  state.staffDirectoryBound=true;
+ }
+ renderStaff();
+}
+function renderStaff(){
+ const search=String($("staffDirectorySearch")?.value||"").trim().toLowerCase();
+ const department=$("staffDirectoryDepartment")?.value||"all";
+ const program=$("staffDirectoryProgram")?.value||"all";
+ const status=$("staffDirectoryStatus")?.value||"all";
+ const departments=[...new Set((state.rows.staff||[]).map(x=>x.department).filter(Boolean))].sort();
+ const deptSelect=$("staffDirectoryDepartment");
+ if(deptSelect){
+  const current=department;deptSelect.replaceChildren(new Option("All departments","all"));
+  departments.forEach(d=>deptSelect.add(new Option(d,d)));
+  deptSelect.value=departments.includes(current)?current:"all";
+ }
+ const data=(state.rows.staff||[]).filter(x=>{
+  const name=[x.title,x.first_name,x.other_names].filter(Boolean).join(" ");
+  const haystack=[name,x.id,x.email,x.phone,x.department,x.designation].map(v=>String(v||"")).join(" ").toLowerCase();
+  const normalizedStatus=String(x.status||"inactive").toLowerCase();
+  return (!search||haystack.includes(search))&&(department==="all"||x.department===department)&&(program==="all"||(x.program||"KRCHN")===program)&&(status==="all"||(status==="active"?["active","approved"].includes(normalizedStatus):!["active","approved"].includes(normalizedStatus)));
+ });
+ const body=$("staffDirectoryBody");
+ if(body){
+  body.replaceChildren();
+  if(!data.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=7;td.className="staff-directory-empty";td.textContent=(state.rows.staff||[]).length?"No staff match these filters.":"No staff records are available.";tr.append(td);body.append(tr);}
+  else data.forEach(x=>{const tr=document.createElement("tr");const name=[x.title,x.first_name,x.other_names].filter(Boolean).join(" ")||"—";[name,x.id,x.department,x.designation,x.email,x.phone].forEach(v=>cell(tr,v||"—"));const td=document.createElement("td"),badge=document.createElement("span"),active=["active","approved"].includes(String(x.status||"").toLowerCase());badge.className="staff-directory-status "+(active?"is-active":"is-inactive");badge.textContent=active?"Active":statusLabel(x.status);td.append(badge);tr.append(td);body.append(tr);});
+ }
+ setText("staffDirectoryTotal",(state.rows.staff||[]).length);
+ setText("staffDirectoryActive",(state.rows.staff||[]).filter(x=>["active","approved"].includes(String(x.status||"").toLowerCase())).length);
+ setText("staffDirectoryAcademic",(state.rows.staff||[]).filter(x=>["lecturer","tutor","clinical instructor"].includes(String(x.designation||"").toLowerCase())).length);
+ setText("staffDirectoryDepartments",departments.length);
+ setText("staffDirectoryResultCount",data.length+(data.length===1?" record":" records"));
+ setText("staffDirectoryError","");
+ setText("staffDirectoryUpdated","Updated "+new Date().toLocaleString());
+}
+function exportStaffCsv(){
+ const columns=["id","title","first_name","other_names","department","designation","email","phone","program","status","created_at"];
+ const csv=[columns,...(state.rows.staff||[]).map(x=>columns.map(k=>x[k]??""))].map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\r\n");
+ const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="staff-directory-"+new Date().toISOString().slice(0,10)+".csv";a.click();URL.revokeObjectURL(url);
+}
 async function loadAcademic(){const [p,c]=await Promise.all([loadRows("programs","id,program_name,program_code,category,duration_months,status",500),loadRows("courses","id,course_name,name,code,unit_code,target_program,block,status",500)]);rows("iaPrograms",p,5,(tr,x)=>{cell(tr,x.program_name,true);cell(tr,x.program_code);cell(tr,x.category||"—");cell(tr,x.duration_months?x.duration_months+" months":"—");cell(tr,statusLabel(x.status));});rows("iaCourses",c,5,(tr,x)=>{cell(tr,x.course_name||x.name,true);cell(tr,x.unit_code||x.code);cell(tr,x.target_program);cell(tr,x.block);cell(tr,statusLabel(x.status));});}
 async function loadExams(){const d=await loadRows("exams","id,title,exam_name,course_name,target_program,program_type,block,exam_date,approval_status,is_published,status",500);rows("iaExams",d,6,(tr,x)=>{cell(tr,x.title||x.exam_name||x.course_name,true);cell(tr,x.target_program||x.program_type);cell(tr,x.block);cell(tr,x.exam_date);cell(tr,statusLabel(x.approval_status||x.status));cell(tr,x.is_published?"Published":"Not published");});}
 async function loadLearning(){
