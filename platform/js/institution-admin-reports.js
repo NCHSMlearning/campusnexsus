@@ -383,7 +383,7 @@ const client = window.getInstitutionAnalyticsClient?.();
             };
             const month = monthAliases[monthRaw] || monthRaw;
             const intakeYearRaw = String(student.intake_year || '').trim();
-            const intakeYearMatch = intakeYearRaw.match(/(?:19|20)\\d{2}/);
+            const intakeYearMatch = intakeYearRaw.match(/(?:19|20)\d{2}/);
             const intakeYear = intakeYearMatch ? intakeYearMatch[0] : intakeYearRaw;
             if (intake === 'all') {
                 const numericIntakeYear = Number(intakeYear);
@@ -473,7 +473,7 @@ const client = window.getInstitutionAnalyticsClient?.();
             const label = String(value || '').toLowerCase();
             if (label.includes('intro')) return 0;
             if (label.includes('final')) return 99;
-            const match = label.match(/(?:block|term)\\s*(\\d+)/);
+            const match = label.match(/(?:block|term)\s*(\d+)/);
             return match ? Number(match[1]) : 50;
         };
         const orderedBlockAverages = [...blockPerformance.entries()].filter(([,item])=>item.count)
