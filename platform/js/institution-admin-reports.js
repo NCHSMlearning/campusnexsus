@@ -186,16 +186,29 @@ window.loadInstitutionAcademicFilterOptions = async function() {
     const selectedProgram = programSelect?.value || 'all';
     const selectedIntake = intakeSelect?.value || 'all';
     const selectedPeriod = periodSelect?.value || 'all';
-    const [programResult, intakeResult] = await Promise.all([
+    const yearSelect = document.getElementById('analytics_year_select');
+    const selectedYear = yearSelect?.value || '';
+    const [programResult, intakeResult, marksYearResult] = await Promise.all([
         client.from('programs').select('id,program_code,program_name,category,structure_type,status')
             .eq('institution_id', institutionId).eq('status','active').order('program_code'),
         client.from('program_intakes').select('id,program_id,intake_name,intake_month,intake_year,status')
-            .eq('institution_id', institutionId).eq('status','active').order('intake_year',{ascending:false})
+            .eq('institution_id', institutionId).eq('status','active').order('intake_year',{ascending:false}),
+        client.from('student_marks').select('academic_year').eq('institution_id', institutionId).not('academic_year','is',null).limit(5000)
     ]);
     if (programResult.error) throw programResult.error;
     if (intakeResult.error) throw intakeResult.error;
+    if (marksYearResult.error) throw marksYearResult.error;
     const programs = programResult.data || [];
     const intakes = intakeResult.data || [];
+    if (yearSelect) {
+        const years = [...new Set((marksYearResult.data || []).map(row=>String(row.academic_year||'').trim()).filter(Boolean))].sort((a,b)=>b.localeCompare(a,undefined,{numeric:true}));
+        const choices = years.length ? years : [...new Set(intakes.map(row=>String(row.intake_year||'').trim()).filter(Boolean))].sort((a,b)=>b.localeCompare(a,undefined,{numeric:true}));
+        yearSelect.replaceChildren();
+        choices.forEach(value=>{const option=document.createElement('option');option.value=value;option.textContent=value;yearSelect.append(option);});
+        if (choices.includes(selectedYear)) yearSelect.value=selectedYear;
+        else if (choices.length) yearSelect.value=choices.includes(String(new Date().getFullYear()))?String(new Date().getFullYear()):choices[0];
+        else {const option=document.createElement('option');option.value=String(new Date().getFullYear());option.textContent=String(new Date().getFullYear());yearSelect.append(option);}
+    }
     window._institutionAcademicFilterCache.programs = programs;
     window._institutionAcademicFilterCache.intakes = intakes;
     if (programSelect) {
@@ -325,7 +338,7 @@ window.loadAnalyticsData = async function() {
     const program = document.getElementById('analytics_program_select')?.value || 'all';
     const year = document.getElementById('analytics_year_select')?.value || '2026';
     const intake = document.getElementById('analytics_intake_select')?.value || 'all';
-    const selectedIntakeRecord = (window._institutionAcademicFilterCache?.intakes || []).find(item => { const m=String(item.intake_month||'').trim().toLowerCase(); const aliases={'01':'january','jan':'january','1':'january','02':'february','feb':'february','2':'february','03':'march','mar':'march','3':'march','04':'april','apr':'april','4':'april','05':'may','5':'may','06':'june','jun':'june','6':'june','07':'july','jul':'july','7':'july','08':'august','aug':'august','8':'august','09':'september','sep':'september','sept':'september','9':'september','10':'october','oct':'october','11':'november','nov':'november','12':'december','dec':'december'}; const month=aliases[m]||m; const y=String(item.intake_year||''); const [wantedYear,wantedMonth]=intake.split('-'); return intake!=='all' && y===wantedYear && (wantedMonth==='00' || (aliases[wantedMonth]||wantedMonth)===month); });
+
     const block = document.getElementById('analytics_block_select')?.value || 'all';
     const metric = document.getElementById('analytics_metric_select')?.value || 'overview';
     
