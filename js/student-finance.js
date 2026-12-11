@@ -1229,11 +1229,12 @@ async function fetchFinanceDataFromSupabase(user) {
         // Admin. Keep pending/failed records visible, but only settled payments
         // contribute to fallback calculations.
         let paymentsData = [];
+        const paymentStudentIds = accountData?.student_id ? [String(accountData.student_id)] : identityIds;
         const paymentResult = await supabase
             .from('finance_payments')
             .select('*')
             .eq('institution_id', institutionId)
-            .in('student_id', identityIds)
+            .in('student_id', paymentStudentIds)
             .order('payment_date', { ascending: false })
             .limit(500);
         if (paymentResult.error) throw paymentResult.error;
@@ -1318,7 +1319,7 @@ async function fetchFinanceDataFromSupabase(user) {
         const accountTotalDue = Number(accountData?.total_fees_due ?? accountData?.total_due) || 0;
         const accountTotalPaid = Number(accountData?.total_paid) || 0;
         const totalDue = accountData ? accountTotalDue : feeStructureTotal;
-        const totalPaid = accountData ? Math.max(accountTotalPaid, transactionPaid) : transactionPaid;
+        const totalPaid = accountData ? accountTotalPaid : transactionPaid;
         const accountBalance = Number(accountData?.balance ?? accountData?.outstanding);
         const outstanding = accountData && Number.isFinite(accountBalance)
             ? Math.max(accountBalance, 0)
