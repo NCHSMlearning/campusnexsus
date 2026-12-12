@@ -410,3 +410,14 @@ body.dark-theme .container:has(.login-card) .footer-link{color:#91a9c8!important
 body.dark-theme .container:has(.login-card) .login-button{
   color:#fff!important;background:linear-gradient(105deg,#08c8e8,#087cf0 54%,#4a43ed)!important;
 }
+
+/* Campus Nexus shared login: compact, aligned action controls. */
+.container:has(.login-card) #topControls{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;width:100%!important}
+.container:has(.login-card) #topControls .left-group{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:8px!important;min-width:0!important}
+.container:has(.login-card) #topControls .right-group{display:flex!important;flex:0 0 auto!important}
+.container:has(.login-card) #topControls a,.container:has(.login-card) #topControls button{display:inline-flex!important;align-items:center!important;justify-content:center!important;white-space:nowrap!important;min-height:38px!important;padding:8px 11px!important;font-size:10px!important}
+@media(max-width:560px){
+ .container:has(.login-card) #topControls{gap:5px!important}
+ .container:has(.login-card) #topControls .left-group{gap:5px!important}
+ .container:has(.login-card) #topControls a,.container:has(.login-card) #topControls button{padding:7px 8px!important;font-size:9px!important}
+}
