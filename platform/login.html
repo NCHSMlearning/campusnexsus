@@ -10,11 +10,11 @@
     <!-- ========== SECURITY HEADERS ========== -->
     <meta http-equiv="Content-Security-Policy" content="
         default-src 'self';
-        script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://accounts.google.com https://unpkg.com https://www.gstatic.com https://challenges.cloudflare.com;
+        script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://accounts.google.com https://unpkg.com https://www.gstatic.com https://challenges.cloudflare.com https://www.googletagmanager.com;
         style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com;
         font-src 'self' https://fonts.gstatic.com;
-        img-src 'self' data: https://irahplkvocaakjxuisto.supabase.co https://raw.githubusercontent.com https://www.gstatic.com https://img.icons8.com https://api.qrserver.com;
-        connect-src 'self' https://*.supabase.co https://api.ipify.org https://api.pwnedpasswords.com https://challenges.cloudflare.com https://cdn.jsdelivr.net https://accounts.google.com;
+        img-src 'self' data: https://irahplkvocaakjxuisto.supabase.co https://raw.githubusercontent.com https://www.gstatic.com https://img.icons8.com https://api.qrserver.com https://www.google-analytics.com;
+        connect-src 'self' https://*.supabase.co https://api.ipify.org https://api.pwnedpasswords.com https://challenges.cloudflare.com https://cdn.jsdelivr.net https://accounts.google.com https://*.google-analytics.com;
         frame-src https://accounts.google.com https://challenges.cloudflare.com;
         worker-src 'self' blob:;
         child-src 'self' blob: https://challenges.cloudflare.com;
@@ -1789,7 +1789,8 @@ body .turnstile-wrapper,body .cf-turnstile{max-width:100%!important}
 }
 </style><link rel="stylesheet" href="/css/campus-nexus-buttons.css?v=20261204-global-buttons-v1">
 <style id="cn-homepage-link-style"> .cn-home-link-wrap{width:100%;display:flex;justify-content:center;padding:0 20px 18px;margin-top:-8px}.cn-home-link{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 18px;border:1px solid #d7e4ec;border-radius:999px;background:#fff;color:#075b78;text-decoration:none;font:800 12px Inter,system-ui,sans-serif;box-shadow:0 5px 18px rgba(7,59,92,.07);transition:transform .2s ease,background .2s ease,border-color .2s ease}.cn-home-link:hover{transform:translateY(-2px);background:#eff9fb;border-color:#9ccbd4}@media(max-width:900px){.cn-home-link-wrap{padding:2px 14px 14px;margin-top:0}.cn-home-link{min-height:42px;width:min(100%,360px);font-size:13px}}@media(prefers-reduced-motion:reduce){.cn-home-link{transition:none}}</style>
-<link rel="stylesheet" href="/css/campus-nexus-uiverse-system.css?v=20261212-login-v3">\n</head>
+<link rel="stylesheet" href="/css/campus-nexus-uiverse-system.css?v=20261212-login-v3">\n<script src="/js/campus-nexus-analytics.js?v=20261212-ga4-v1"></script>
+</head>
 <body>
     <!-- Skip to content -->
     <a href="#main-content" class="skip-to-content">Skip to main content</a>
@@ -1837,7 +1838,7 @@ body .turnstile-wrapper,body .cf-turnstile{max-width:100%!important}
                             </div>
                         </div>
                         <div class="feature">
-                            <i data-feather="clipboard-check"></i>
+                            <i data-feather="clipboard"></i>
                             <div>
                                 <h3>Examinations</h3>
                                 <p>Sit for secure, monitored online and practical exams.</p>
@@ -1851,7 +1852,7 @@ body .turnstile-wrapper,body .cf-turnstile{max-width:100%!important}
                             </div>
                         </div>
                         <div class="feature">
-                            <i data-feather="shield-check"></i>
+                            <i data-feather="shield"></i>
                             <div>
                                 <h3>Secure &amp; Reliable</h3>
                                 <p>Your data is protected and always available.</p>
@@ -2275,7 +2276,7 @@ body .turnstile-wrapper,body .cf-turnstile{max-width:100%!important}
 
     <!-- ===== MAIN SECURITY SCRIPT ===== -->
     <script src="/platform/js/institution-login-gate.js?v=20261204-role-portals-v2"></script>
-<script src="/platform/login-script-v27.js?v=20261204-native-app-login-v1"></script>
+<script src="/platform/login-script-v27.js?v=20261212-login-ga-v2"></script>
 <script src="/platform/js/native-auth.js?v=20261204-session-validation-v3" defer></script>
 <div id="nchsmAuthLoading" aria-hidden="true" role="status">
   <div class="nchsm-loading-card">
