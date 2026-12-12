@@ -99,7 +99,7 @@ button,[role=button],input[type=button],input[type=submit]{-webkit-tap-highlight
 .container:has(.login-card) .left-panel{
   min-width:0!important;min-height:100svh!important;position:relative!important;
   background:linear-gradient(180deg,rgba(4,15,48,.42),rgba(4,17,48,.72) 58%,rgba(4,13,37,.94)),
-    url("images/campus-header.jpg") center/cover no-repeat!important;
+    url("/images/campus-header.jpg") center/cover no-repeat!important;
 }
 .container:has(.login-card) .left-panel:before{
   background:radial-gradient(circle at 78% 18%,rgba(0,207,255,.23),transparent 31%),
@@ -250,7 +250,7 @@ button,[role=button],input[type=button],input[type=submit]{-webkit-tap-highlight
  .container:has(.login-card){display:flex!important;flex-direction:column!important;min-height:100svh!important}
  .container:has(.login-card) .left-panel{
    min-height:310px!important;height:auto!important;flex:0 0 auto!important;
-   background:linear-gradient(180deg,rgba(4,15,48,.28),rgba(4,15,48,.88)),url("images/campus-header.jpg") center 42%/cover no-repeat!important;
+   background:linear-gradient(180deg,rgba(4,15,48,.28),rgba(4,15,48,.88)),url("/images/campus-header.jpg") center 42%/cover no-repeat!important;
  }
  .container:has(.login-card) .panel-content{min-height:310px!important;padding:20px 20px 24px!important}
  .container:has(.login-card) .left-panel .welcome-section{position:static!important;margin:28px 0 0!important}
