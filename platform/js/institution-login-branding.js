@@ -2,9 +2,19 @@
 (function () {
   "use strict";
   const params = new URLSearchParams(window.location.search);
-  let code = (params.get("school_code") || "").trim();
-  if (!code) { try { code = (sessionStorage.getItem("campus_nexus_school_code") || "").trim(); } catch (_) {} }
-  if (!code) return;
+  let code = (params.get("school_code") || params.get("institution_code") || "").trim();
+  if (!code) {
+    try {
+      code = (sessionStorage.getItem("campus_nexus_school_code") ||
+        localStorage.getItem("campus_nexus_school_code") || "").trim();
+    } catch (_) {}
+  }
+  if (!code) {
+    const codeField = document.querySelector('[name="school_code"],[name="institution_code"],#schoolCode');
+    code = String((codeField && codeField.value) || document.body.dataset.schoolCode ||
+      document.documentElement.dataset.schoolCode || "").trim();
+  }
+  const host = window.location.hostname;
 
   const SUPABASE_URL = "https://irahplkvocaakjxuisto.supabase.co";
   const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_5Cg5FFudf03UnmOXGNGMHQ_uK9S-uQX";
@@ -44,18 +54,69 @@
       document.head.appendChild(theme);
     }
     theme.textContent = `
-      :root{--cn-institution-primary:${primary};--cn-institution-secondary:${secondary};--cn-institution-gold:${gold};--cn-institution-color-1:${primary};--cn-institution-color-2:${secondary};--cn-institution-color-3:${gold};--cn-institution-color-4:${accent2};--cn-institution-color-5:${accent3};--cn-institution-color-6:${accent4};--cn-brand-primary:${primary};--cn-brand-secondary:${secondary};--cn-brand-accent:${gold};--cn-brand-accent-2:${accent2};--cn-brand-accent-3:${accent3};--cn-brand-accent-4:${accent4}}
-      .left-panel{background:linear-gradient(180deg, ${primary}b8 0%, ${primary}d9 48%, ${primary}f2 100%)!important}
-      .left-panel:before{background:radial-gradient(circle at 80% 15%,${secondary}55,transparent 34%),linear-gradient(135deg,${primary}22,transparent 55%)!important}
-      .left-panel:after{background:linear-gradient(180deg,${primary}12,${primary}55)!important}
-      .college-name .gold,.gold{color:${gold}!important}
-      .welcome-section h2:after{background:${gold}!important}
-      .logo-wrapper .logo{border-color:${gold}!important}
-      .login-button{background:linear-gradient(135deg,${secondary},${primary})!important;box-shadow:0 11px 25px ${primary}35!important}
-      .login-button:hover{box-shadow:0 14px 30px ${primary}55!important}
-      input:focus,select:focus,textarea:focus{border-color:${gold}!important;box-shadow:0 0 0 3px ${gold}22!important}
-      .login-button,.submit{background:linear-gradient(135deg,${secondary},${primary})!important}
-      a{color:${accent2}}
+      :root{
+        --cn-institution-primary:${primary};--cn-institution-secondary:${secondary};--cn-institution-gold:${gold};
+        --cn-institution-color-1:${primary};--cn-institution-color-2:${secondary};--cn-institution-color-3:${gold};
+        --cn-institution-color-4:${accent2};--cn-institution-color-5:${accent3};--cn-institution-color-6:${accent4};
+        --cn-brand-primary:${primary};--cn-brand-secondary:${secondary};--cn-brand-accent:${gold};
+        --cn-brand-accent-2:${accent2};--cn-brand-accent-3:${accent3};--cn-brand-accent-4:${accent4};
+        --nchsm-navy:${primary};--nchsm-teal:${secondary};--nchsm-gold:${gold};
+        --nchsm-blue:${secondary};--nchsm-blue2:${accent2};--nchsm-green:${secondary};
+      }
+      .container:has(.login-card) .left-panel{
+        background:radial-gradient(circle at 82% 16%,${secondary}55,transparent 34%),
+          linear-gradient(145deg,${primary} 0%,${secondary} 100%)!important;
+        background-image:radial-gradient(circle at 82% 16%,${secondary}55,transparent 34%),
+          linear-gradient(145deg,${primary} 0%,${secondary} 100%)!important;
+      }
+      .container:has(.login-card) .left-panel:before{background:linear-gradient(135deg,${primary}22,${secondary}35)!important}
+      .container:has(.login-card) .left-panel:after{background:linear-gradient(180deg,${primary}08,${primary}42)!important}
+      .container:has(.login-card) .college-name .gold,
+      .container:has(.login-card) .gold{color:${gold}!important}
+      .container:has(.login-card) .left-panel .welcome-section h2:after{background:${gold}!important;box-shadow:0 0 18px ${gold}55!important}
+      .container:has(.login-card) .logo-wrapper .logo,
+      .container:has(.login-card) .welcome-icon{border-color:${gold}!important}
+      .container:has(.login-card) .welcome-icon{color:${secondary}!important;background:${secondary}14!important}
+      .container:has(.login-card) .welcome-title{color:${primary}!important}
+      .container:has(.login-card) .welcome-subtitle{color:${primary}99!important}
+      .container:has(.login-card) .form-label,
+      .container:has(.login-card) .last-login-info svg,
+      .container:has(.login-card) .input-icon{color:${secondary}!important}
+      .container:has(.login-card) .last-login-info{border-color:${secondary}35!important;background:${secondary}0d!important}
+      .container:has(.login-card) .form-input:focus,
+      .container:has(.login-card) input:focus,
+      .container:has(.login-card) select:focus,
+      .container:has(.login-card) textarea:focus{border-color:${gold}!important;box-shadow:0 0 0 4px ${gold}22!important}
+      .container:has(.login-card) .forgot-link,
+      .container:has(.login-card) .signup-link{color:${secondary}!important}
+      .container:has(.login-card) .login-button,
+      .container:has(.login-card) .submit,
+      .container:has(.login-card) #enable2FABtn{
+        background:linear-gradient(115deg,${secondary},${primary})!important;
+        border-color:${gold}55!important;box-shadow:0 12px 28px ${primary}35!important;
+      }
+      .container:has(.login-card) .login-button:hover{box-shadow:0 15px 32px ${primary}55!important}
+      .container:has(.login-card) .top-controls{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;width:100%!important}
+      .container:has(.login-card) .top-controls .left-group{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:8px!important;min-width:0!important}
+      .container:has(.login-card) .top-controls .right-group{display:flex!important;flex:0 0 auto!important}
+      .container:has(.login-card) .top-controls a,
+      .container:has(.login-card) .top-controls button{
+        display:inline-flex!important;align-items:center!important;justify-content:center!important;white-space:nowrap!important;
+        min-height:38px!important;padding:8px 11px!important;border-radius:11px!important;font-size:10px!important;
+      }
+      .container:has(.login-card) .top-controls .blog-btn{
+        color:#fff!important;background:linear-gradient(115deg,${secondary},${primary})!important;border:1px solid ${gold}88!important;
+      }
+      .container:has(.login-card) .top-controls a:hover,
+      .container:has(.login-card) .top-controls button:hover{border-color:${gold}!important}
+      .container:has(.login-card) .footer{border-top-color:${secondary}25!important}
+      .container:has(.login-card) .footer-link:hover{color:${secondary}!important}
+      @media(max-width:560px){
+        .container:has(.login-card) .top-controls{gap:6px!important}
+        .container:has(.login-card) .top-controls .left-group{gap:6px!important}
+        .container:has(.login-card) .top-controls a,
+        .container:has(.login-card) .top-controls button{padding:7px 8px!important;font-size:9px!important}
+      }
     `;
 
     const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join("").toUpperCase();
@@ -147,7 +208,7 @@
           "apikey": SUPABASE_PUBLISHABLE_KEY,
           "Authorization": "Bearer " + SUPABASE_ANON_KEY
         },
-        body: JSON.stringify({ p_code: code, p_host: null }),
+        body: JSON.stringify({ p_code: code || null, p_host: host || null }),
         cache: "no-store"
       });
       if (!response.ok) {
