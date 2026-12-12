@@ -35,12 +35,12 @@ function initials(name){return String(name||'School').trim().split(/\s+/).slice(
 function setInstitutionFavicon(institution,name){
  const logoUrl=String(institution.logo_url||institution.logo||institution.logo_path||'').trim();
  const validLogo=/^https:\/\//i.test(logoUrl)?logoUrl:'';
- const iconUrl=validLogo||'/images/campus-nexus-original-logo.webp';
+ const iconUrl=validLogo||'/images/logo-icon.png?v=12';
  ['icon','shortcut icon','apple-touch-icon'].forEach(rel=>{
   let link=document.querySelector('link[rel="'+rel+'"]');
   if(!link){link=document.createElement('link');link.rel=rel;document.head.appendChild(link)}
   link.href=iconUrl;
-  if(rel==='icon')link.type=iconUrl.toLowerCase().endsWith('.svg')?'image/svg+xml':'image/webp';
+  if(rel==='icon')link.type=iconUrl.toLowerCase().includes('logo-icon.png')?'image/png':(iconUrl.toLowerCase().endsWith('.svg')?'image/svg+xml':'image/webp');
  });
  document.title=name+' | Examination Login';
 }
