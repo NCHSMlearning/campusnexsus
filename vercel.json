@@ -134,6 +134,10 @@
   ],
   "rewrites": [
     {
+      "source": "/blog",
+      "destination": "/blog.html"
+    },
+    {
       "source": "/forgot-password",
       "destination": "/forgot-password.html"
     },
