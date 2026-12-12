@@ -1362,11 +1362,6 @@ attachCheckboxEvents() {
         async submitRegistration() {
             try {
                 if (!(await this.isUnitRegistrationOpen(true))) return;
-        const clearance = await window.CampusFinanceClearance.get(this.userProfile);
-        if (!clearance.cleared) {
-            this.showError('Finance clearance pending. Your account shows ' + Math.round(clearance.percentage) + '% paid; your institution requires ' + clearance.threshold + '%. Please contact Finance or make a payment.', 'warning');
-            return;
-        }
                 const clearance = await window.CampusFinanceClearance.get(this.userProfile);
                 if (!clearance.cleared) {
                     this.showError('Finance clearance pending. Your account shows ' + Math.round(clearance.percentage) + '% paid; your institution requires ' + clearance.threshold + '%. Please contact Finance or make a payment.', 'warning');
