@@ -1,0 +1,65 @@
+/* Campus Nexus — Uiverse-inspired component system
+   Adapted locally; no third-party runtime dependency. Preserve existing app logic.
+*/
+:root{
+ --cn-ui-radius:16px;--cn-ui-radius-sm:11px;--cn-ui-border:rgba(116,153,190,.22);
+ --cn-ui-shadow:0 12px 34px rgba(15,42,75,.09);--cn-ui-shadow-hover:0 18px 42px rgba(15,42,75,.15);
+ --cn-ui-focus:0 0 0 3px rgba(14,165,233,.2);
+ --cn-ui-motion:cubic-bezier(.2,.75,.25,1);
+}
+*,*::before,*::after{box-sizing:border-box}
+img,svg,video,canvas{max-width:100%}
+button,[role=button],input[type=button],input[type=submit]{-webkit-tap-highlight-color:transparent}
+:where(button,.btn,[class*=btn-],[role=button],input[type=button],input[type=submit]){
+ transition:transform .2s var(--cn-ui-motion),box-shadow .2s var(--cn-ui-motion),background-color .2s ease,border-color .2s ease,filter .2s ease;
+}
+:where(button,.btn,[class*=btn-],[role=button],input[type=button],input[type=submit]):not(:disabled):not([aria-disabled=true]):hover{filter:brightness(1.035);box-shadow:0 8px 22px rgba(15,54,92,.14)}
+:where(button,.btn,[class*=btn-],[role=button],input[type=button],input[type=submit]):not(:disabled):active{transform:translateY(1px) scale(.99)}
+:where(button,.btn,[class*=btn-],[role=button],input[type=button],input[type=submit]):focus-visible,a:focus-visible{outline:0;box-shadow:var(--cn-ui-focus)}
+:where(input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]),select,textarea){
+ border-radius:var(--cn-ui-radius-sm);transition:border-color .18s ease,box-shadow .18s ease,background .18s ease;
+}
+:where(input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]),select,textarea):focus{outline:0;border-color:#38a5d8;box-shadow:var(--cn-ui-focus)}
+:where(input[type=checkbox],input[type=radio]){accent-color:var(--cn-accent,var(--cn-primary,#0e7490))}
+:where(table){border-collapse:separate;border-spacing:0}
+:where(thead th){position:sticky;top:0;z-index:1}
+:where(.card,.stat-card,.stats-card,.dashboard-card,.metric-card,.panel,.modal-content,.widget,.course-card,.unit-card,.exam-card,.notice-card,.announcement-card){
+ border-radius:var(--cn-ui-radius);transition:box-shadow .22s var(--cn-ui-motion),transform .22s var(--cn-ui-motion),border-color .22s ease;
+}
+:where(.card,.stat-card,.stats-card,.dashboard-card,.metric-card,.panel,.widget,.course-card,.unit-card,.exam-card,.notice-card,.announcement-card):hover{box-shadow:var(--cn-ui-shadow-hover)}
+:where(.modal,.modal-overlay,.overlay,[role=dialog]){-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px)}
+:where(.modal-content,.modal-dialog,[role=dialog] .modal-content){box-shadow:0 24px 80px rgba(3,20,40,.22)}
+/* Student portal */
+.dashboard-container .stats-row,.dashboard-container .stat-card,.dashboard-container .dashboard-card,
+.dashboard-container .course-card,.sidebar-premium,.welcome{border-radius:18px}
+.dashboard-container .stats-row{border:1px solid var(--cn-ui-border);box-shadow:var(--cn-ui-shadow)}
+.dashboard-container .stat-card,.dashboard-container .dashboard-card,.dashboard-container .course-card{
+ border:1px solid var(--cn-ui-border);box-shadow:0 8px 26px rgba(15,42,75,.07)
+}
+.sidebar-premium{box-shadow:12px 0 36px rgba(3,22,43,.12)}
+/* Institutional administration */
+.ia-sidebar{box-shadow:12px 0 38px rgba(3,22,43,.16)}
+.ia-topbar,.ia-card,.ia-stat,.ia-panel,.ia-modal-card{border-radius:16px}
+.ia-card,.ia-stat,.ia-panel{border:1px solid var(--cn-ui-border);box-shadow:0 8px 26px rgba(8,47,73,.055)}
+.ia-btn,.ia-button,.ia-action-btn{border-radius:11px}
+.ia-table-wrap{border-radius:14px;overflow:auto}
+.ia-table th,.ia-table td{vertical-align:middle}
+/* Lecturer and super-admin surfaces */
+.lecturer-container .card,.lecturer-dashboard .card,.superadmin-card,.sa-card,.analytics-card{
+ border:1px solid var(--cn-ui-border);box-shadow:0 8px 28px rgba(15,42,75,.07);border-radius:17px
+}
+@media(hover:hover){.dashboard-container .stat-card:hover,.dashboard-container .dashboard-card:hover,
+.ia-card:hover,.ia-stat:hover,.superadmin-card:hover,.sa-card:hover{transform:translateY(-2px)}}
+@media(max-width:900px){
+ :where(.dashboard-container,.ia-app,.lecturer-container,.superadmin-container){min-width:0;max-width:100%}
+ :where(.ia-main,.ia-content,.main-content,.dashboard-content){min-width:0;max-width:100%}
+}
+@media(max-width:600px){
+ :root{--cn-ui-radius:14px}
+ :where(.modal-content,.modal-dialog,[role=dialog] .modal-content){width:min(100% - 20px,560px);max-height:calc(100dvh - 24px);overflow:auto}
+ :where(button,.btn,[class*=btn-],[role=button]){min-height:38px}
+ :where(table){font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
