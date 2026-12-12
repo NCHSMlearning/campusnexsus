@@ -30,13 +30,13 @@ const androidAppLaunch = (() => {
 // 📊 GOOGLE ANALYTICS TRACKING FUNCTIONS
 // ============================================
 
-function trackGALogin(eventName, eventData) {
+function trackGALogin(eventName) {
     try {
         if (typeof gtag !== 'undefined') {
-            gtag('event', eventName, eventData);
-            console.log(`📊 GA Event: ${eventName}`, eventData);
-        } else {
-            console.warn('⚠️ Google Analytics not loaded');
+            // Authentication telemetry is event-only: never send credentials,
+            // email addresses, session details, or arbitrary error messages.
+            gtag('event', eventName);
+            console.log(`📊 GA Event: ${eventName}`);
         }
     } catch (error) {
         console.warn('⚠️ GA tracking error:', error);
