@@ -2408,10 +2408,18 @@ console.log('   - printConsolidatedMarksheet()');
             console.error('[Institution Reports] Academic filter initialization failed:', error);
         }
     };
-    window.addEventListener('campus:institution-context-ready', initializeFilters);
-    // Covers the case where the institution context was ready before this
-    // listener was registered (e.g. browser back/forward restoration).
     if (window.CampusInstitutionAdmin?.db && window.CampusInstitutionAdmin?.institutionId) {
         initializeFilters();
     }
 })();
+
+// Register at script evaluation time, before institution-admin.js runs its
+// DOMContentLoaded boot sequence and dispatches the readiness event.
+window.addEventListener('campus:institution-context-ready', () => {
+    const yearSelect = document.getElementById('analytics_year_select');
+    const currentYear = String(new Date().getFullYear());
+    if (yearSelect && [...yearSelect.options].some(option => option.value === currentYear)) yearSelect.value = currentYear;
+    window.loadInstitutionAcademicFilterOptions?.().then(() => {
+        console.info('[Institution Reports] Academic filters initialized for institution', window.CampusInstitutionAdmin?.institutionId);
+    }).catch(error => console.error('[Institution Reports] Academic filter initialization failed:', error));
+});
