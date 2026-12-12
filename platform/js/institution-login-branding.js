@@ -125,7 +125,10 @@
     if (loadingTitle) loadingTitle.innerHTML = "Signing you <span>in…</span>";
 
     const pageTitle = identity + " | Secure Sign In";
-    document.title = pageTitle;\n\n    const footerBrand = document.querySelector(".footer .copyright");\n    if (footerBrand) footerBrand.textContent = "© " + new Date().getFullYear() + " " + name;
+    document.title = pageTitle;
+
+    const footerBrand = document.querySelector(".footer .copyright");
+    if (footerBrand) footerBrand.textContent = "© " + new Date().getFullYear() + " " + name;
 
     const brandLabel = document.querySelector(".login-card h1, .login-card h2, .login-panel h1, .login-panel h2");
     if (brandLabel && /campus nexus/i.test(brandLabel.textContent)) {
