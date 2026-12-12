@@ -86,13 +86,13 @@
         --nchsm-blue:${secondary};--nchsm-blue2:${accent2};--nchsm-green:${secondary};
       }
       .container:has(.login-card) .left-panel{
-        background:radial-gradient(circle at 82% 16%,${secondary}55,transparent 34%),
-          linear-gradient(145deg,${primary} 0%,${secondary} 100%)!important;
-        background-image:radial-gradient(circle at 82% 16%,${secondary}55,transparent 34%),
-          linear-gradient(145deg,${primary} 0%,${secondary} 100%)!important;
+        background:radial-gradient(ellipse at 82% 14%,color-mix(in srgb,${secondary} 28%,transparent),transparent 38%),
+          linear-gradient(145deg,color-mix(in srgb,${primary} 84%,#071b30),color-mix(in srgb,${secondary} 66%,#09243b))!important;
+        background-image:radial-gradient(ellipse at 82% 14%,color-mix(in srgb,${secondary} 28%,transparent),transparent 38%),
+          linear-gradient(145deg,color-mix(in srgb,${primary} 84%,#071b30),color-mix(in srgb,${secondary} 66%,#09243b))!important;
       }
-      .container:has(.login-card) .left-panel:before{background:linear-gradient(135deg,${primary}22,${secondary}35)!important}
-      .container:has(.login-card) .left-panel:after{background:linear-gradient(180deg,${primary}08,${primary}42)!important}
+      .container:has(.login-card) .left-panel:before{background:radial-gradient(ellipse at 78% 12%,rgba(255,255,255,.17),transparent 34%),radial-gradient(ellipse at 8% 90%,rgba(3,20,38,.28),transparent 48%)!important}
+      .container:has(.login-card) .left-panel:after{background:linear-gradient(110deg,rgba(3,19,35,.12),rgba(3,19,35,.02) 55%,rgba(3,19,35,.16))!important}
       .container:has(.login-card) .college-name .gold,
       .container:has(.login-card) .gold{color:${gold}!important}
       .container:has(.login-card) .left-panel .welcome-section h2:after{background:${gold}!important;box-shadow:0 0 18px ${gold}55!important}
@@ -127,7 +127,8 @@
         min-height:38px!important;padding:8px 11px!important;border-radius:11px!important;font-size:10px!important;
       }
       .container:has(.login-card) .top-controls .blog-btn{
-        color:#fff!important;background:linear-gradient(115deg,${secondary},${primary})!important;border:1px solid ${gold}88!important;
+        color:${primary}!important;background:color-mix(in srgb,${primary} 9%,#fff)!important;
+        border:1px solid color-mix(in srgb,${primary} 22%,#dbe5ed)!important;box-shadow:none!important;
       }
       .container:has(.login-card) .top-controls a:hover,
       .container:has(.login-card) .top-controls button:hover{border-color:${gold}!important}
