@@ -33,16 +33,19 @@ const nextPath=(role)=>{
 function clientReady(){const c=window.examSupabase;if(c&&typeof c.auth?.signInWithPassword==='function')return c;throw new Error(window.__EXAM_CONFIG_ERROR__||'The examination sign-in service is unavailable. Refresh and try again.')}
 function initials(name){return String(name||'School').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()||'SC'}
 function setInstitutionFavicon(institution,name){
- const logoUrl=String(institution.logo_url||institution.logo||institution.logo_path||'').trim();
+ const logoUrl=String(institution?.logo_url||institution?.logo||institution?.logo_path||'').trim();
  const validLogo=/^https:\/\//i.test(logoUrl)?logoUrl:'';
  const iconUrl=validLogo||'/images/logo-icon.png?v=12';
  ['icon','shortcut icon','apple-touch-icon'].forEach(rel=>{
   let link=document.querySelector('link[rel="'+rel+'"]');
   if(!link){link=document.createElement('link');link.rel=rel;document.head.appendChild(link)}
   link.href=iconUrl;
-  if(rel==='icon')link.type=iconUrl.toLowerCase().includes('logo-icon.png')?'image/png':(iconUrl.toLowerCase().endsWith('.svg')?'image/svg+xml':'image/webp');
+  if(rel==='icon'||rel==='shortcut icon')link.type=validLogo?(iconUrl.toLowerCase().endsWith('.svg')?'image/svg+xml':'image/webp'):'image/png';
+  else link.removeAttribute('type');
  });
- document.title=name+' | Examination Login';
+ if(institution&&validLogo)document.documentElement.dataset.institutionLogin='true';
+ else delete document.documentElement.dataset.institutionLogin;
+ document.title=(name||'Campus Nexus')+' | Examination Login';
 }
 function paintInstitution(institution){
  selectedInstitution=institution;
@@ -143,6 +146,7 @@ schoolCode.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault()
 schoolCode.addEventListener('input',()=>{
  if(selectedInstitution){
   selectedInstitution=null;
+  setInstitutionFavicon({},'Campus Nexus');
   schoolCode.readOnly=false;
   loadButton.disabled=false;loadButton.textContent='Continue';
   schoolCodeField.classList.remove('is-verified');
