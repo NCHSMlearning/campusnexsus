@@ -1,15 +1,32 @@
-/* Campus Nexus GA4 bootstrap. Sends only page paths and generic events; never user-entered or academic/financial details. */
+/* Campus Nexus central GA4 bootstrap.
+ * Tracks page/portal/institution context only. Never sends user identifiers,
+ * names, emails, academic results, examination answers or financial values.
+ */
 (function (window, document) {
   "use strict";
   if (window.__CN_GA4_INITIALIZED) return;
   window.__CN_GA4_INITIALIZED = true;
 
-  var measurementId = "G-WTZRYGB8PE";
+  var measurementId = "G-S5W6SSQLZZ";
   var currentUrl = new URL(window.location.href);
   currentUrl.search = "";
   currentUrl.hash = "";
   var safeLocation = currentUrl.origin + currentUrl.pathname;
 
+  function portalFromPath(path) {
+    path = String(path || "").toLowerCase();
+    if (/superadmin/.test(path)) return "superadmin";
+    if (/institution-admin/.test(path)) return "institution_admin";
+    if (/lecturerexams|lecturer-exams/.test(path)) return "lecturer_exams";
+    if (/lecturer/.test(path)) return "lecturer";
+    if (/studentexam|secure-exam/.test(path)) return "student_exams";
+    if (/student/.test(path)) return "student";
+    if (/admin-login|\/admin\.html/.test(path)) return "admin";
+    if (/login|register/.test(path)) return "authentication";
+    return "public_website";
+  }
+
+  var portal = portalFromPath(currentUrl.pathname);
   window.dataLayer = window.dataLayer || [];
   window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
   window.gtag("js", new Date());
@@ -22,7 +39,8 @@
   window.gtag("event", "page_view", {
     page_title: document.title,
     page_location: safeLocation,
-    page_path: currentUrl.pathname
+    page_path: currentUrl.pathname,
+    portal: portal
   });
 
   var script = document.createElement("script");
@@ -34,11 +52,64 @@
   };
   document.head.appendChild(script);
 
+  function readProfile() {
+    var candidates = [
+      window.currentUserProfile,
+      window.db && window.db.currentUserProfile,
+      window.lecturerDB && typeof window.lecturerDB.getCurrentUserProfile === "function"
+        ? window.lecturerDB.getCurrentUserProfile() : null
+    ];
+    try {
+      var raw = localStorage.getItem("userProfile");
+      if (raw) candidates.push(JSON.parse(raw));
+    } catch (_) {}
+    for (var i = 0; i < candidates.length; i++) {
+      if (candidates[i] && typeof candidates[i] === "object") return candidates[i];
+    }
+    return null;
+  }
+
+  var contextSent = false;
+  function identifyContext() {
+    if (contextSent) return true;
+    var profile = readProfile() || {};
+    var role = String(profile.role || "").toLowerCase().replace(/[\s-]+/g, "_");
+    var institutionId = String(
+      window.CURRENT_INSTITUTION_ID ||
+      window.currentInstitutionId ||
+      (window.CURRENT_INSTITUTION && window.CURRENT_INSTITUTION.id) ||
+      profile.institution_id || ""
+    ).trim();
+
+    if (portal === "superadmin" || role === "superadmin" || role === "super_admin") {
+      institutionId = "platform";
+      role = "superadmin";
+    }
+    if (!role) {
+      if (portal === "student" || portal === "student_exams") role = "student";
+      else if (portal === "lecturer" || portal === "lecturer_exams") role = "lecturer";
+      else if (portal === "institution_admin") role = "institution_admin";
+    }
+    if (!institutionId && !role) return false;
+
+    var params = { portal: portal };
+    if (role) params.user_role = role.slice(0, 40);
+    if (institutionId && /^[a-zA-Z0-9_-]{1,64}$/.test(institutionId)) {
+      params.institution_id = institutionId;
+    }
+    window.gtag("event", "portal_context_ready", params);
+    contextSent = true;
+    return true;
+  }
+
   window.CampusNexusAnalytics = {
+    measurementId: measurementId,
+    portal: portal,
+    identifyContext: identifyContext,
     track: function (eventName, parameters) {
       if (!/^[a-zA-Z][a-zA-Z0-9_]{0,39}$/.test(String(eventName || ""))) return;
-      var safe = {};
-      var allowed = ["method", "feature", "portal", "action", "status", "content_type"];
+      var safe = { portal: portal };
+      var allowed = ["method", "feature", "action", "status", "content_type"];
       if (parameters && typeof parameters === "object") {
         allowed.forEach(function (key) {
           var value = parameters[key];
@@ -48,4 +119,13 @@
       window.gtag("event", eventName, safe);
     }
   };
+
+  document.addEventListener("studentInstitutionReady", identifyContext);
+  document.addEventListener("campusnexus:school-selected", identifyContext);
+  window.addEventListener("load", identifyContext);
+  var attempts = 0;
+  var contextTimer = window.setInterval(function () {
+    attempts += 1;
+    if (identifyContext() || attempts >= 30) window.clearInterval(contextTimer);
+  }, 1000);
 })(window, document);
