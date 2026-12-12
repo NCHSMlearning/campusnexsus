@@ -506,21 +506,9 @@ class DashboardModule {
      */
     trackPageView(tabName) {
         if (typeof gtag === 'undefined') return;
-        
-        const pageTitle = tabName.charAt(0).toUpperCase() + tabName.slice(1);
-        gtag('event', 'page_view', {
-            'page_title': pageTitle,
-            'page_path': '/tab/' + tabName,
-            'engagement_time_msec': 100
-        });
-        
-        console.log(`📊 Page view tracked: ${pageTitle}`);
+        gtag('event', 'page_view', { page_title: 'Student Dashboard', page_path: '/student/dashboard-tab' });
     }
 
-    /**
-     * Track user login
-     * Call this when user successfully logs in
-     */
     trackUserLogin(email) {
         if (typeof gtag === 'undefined') return;
         
@@ -547,20 +535,10 @@ class DashboardModule {
      */
     trackAttendanceCheckin(sessionType, location) {
         if (typeof gtag === 'undefined') return;
-        
-        gtag('event', 'attendance_checkin', {
-            'event_category': 'Attendance',
-            'event_label': sessionType,
-            'value': 1
-        });
-        
-        console.log(`📊 Attendance tracked: ${sessionType}`);
+        // Attendance context/location may identify a class, student group or placement.
+        gtag('event', 'attendance_checkin', { event_category: 'Attendance' });
     }
 
-    /**
-     * Track resource views/downloads
-     * Call this when a student views or downloads a resource
-     */
     trackResourceAction(action, resourceName, resourceType) {
         if (typeof gtag === 'undefined') return;
         
@@ -616,18 +594,10 @@ class DashboardModule {
      */
     trackEngagement(action, duration) {
         if (typeof gtag === 'undefined') return;
-        
-        gtag('event', 'engagement', {
-            'event_category': 'User Activity',
-            'event_label': action,
-            'value': duration || 0
-        });
+        // Do not send timestamps, elapsed values or user-generated action labels.
+        gtag('event', 'engagement', { event_category: 'User Activity' });
     }
 
-    /**
-     * Track errors/exceptions
-     * Call this when errors occur
-     */
     trackError(errorMessage, errorSource) {
         if (typeof gtag === 'undefined') return;
         
@@ -644,48 +614,21 @@ class DashboardModule {
      */
     trackFeatureUsage(featureName) {
         if (typeof gtag === 'undefined') return;
-        
-        gtag('event', 'feature_used', {
-            'event_category': 'Features',
-            'event_label': featureName,
-            'value': 1
-        });
-        
-        console.log(`📊 Feature tracked: ${featureName}`);
+        // Feature names can contain institution-specific or sensitive labels.
+        gtag('event', 'feature_used', { event_category: 'Features' });
     }
 
-    /**
-     * Track newsletter subscription
-     */
     trackNewsletterAction(action) {
         if (typeof gtag === 'undefined') return;
-        
-        gtag('event', 'newsletter_' + action, {
-            'event_category': 'Newsletter'
-        });
-        
-        console.log(`📊 Newsletter action tracked: ${action}`);
+        gtag('event', 'newsletter_activity', { event_category: 'Newsletter' });
     }
 
-    /**
-     * Track review submission
-     */
     trackReviewSubmission(category, rating) {
         if (typeof gtag === 'undefined') return;
-        
-        gtag('event', 'review_submitted', {
-            'event_category': 'Reviews',
-            'event_label': category,
-            'value': rating
-        });
-        
-        console.log(`📊 Review tracked: ${category} - ${rating} stars`);
+        // Review category and rating are user-submitted feedback data.
+        gtag('event', 'review_submitted', { event_category: 'Reviews' });
     }
-    
-    // ============================================================
-    // 🚀 INITIALIZE
-    // ============================================================
-    
+
     async initialize(userId, userProfile) {
         console.log('👤 Dashboard initializing...');
         
