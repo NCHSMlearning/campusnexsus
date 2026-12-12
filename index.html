@@ -774,14 +774,14 @@ html[data-theme="dark"] :focus-visible{outline-color:#70bdff!important}
 <script src="/js/campus-nexus-analytics.js?v=20261212-central-ga4-v3"></script>
 
 <!-- Campus Nexus performance optimization layer: keeps hero geometry stable and defers non-critical effects. -->
-<link rel="preload" as="image" href="/images/showcase/campusnexus-hero.jpg" fetchpriority="high">
+<link rel="preload" as="image" href="/images/showcase/portfolio-education.jpg" fetchpriority="high">
 <style id="cn-performance-overrides">
 /* Reserve key visual geometry before the browser paints to prevent CLS. */
 .hero,.hero-grid,.hero-visual{min-height:650px}
 .hero-grid{contain:layout}
 .hero-visual{contain:layout paint}
 .hero-visual img,.hero-showcase img,.showcase img{height:auto;max-width:100%}
-img[loading="lazy"]{content-visibility:auto}
+img[loading="lazy"]{content-visibility:visible}
 @media(max-width:820px){
  .hero,.hero-grid{min-height:0}
  .hero-visual{min-height:clamp(350px,90vw,560px)}
@@ -821,19 +821,19 @@ img[loading="lazy"]{content-visibility:auto}
     <div class="hero-showcase" id="heroShowcase" role="region" aria-label="CampusNexus product showcase" aria-roledescription="carousel" tabindex="0">
       <div class="hero-slides">
         <figure class="hero-slide is-active" aria-hidden="false">
-          <img decoding="async" loading="lazy" decoding="async" src="/images/showcase/portfolio-education.jpg" width="1600" height="900" alt="CampusNexus education technology platform" fetchpriority="high" decoding="async">
+          <img src="/images/showcase/portfolio-education.jpg" width="1600" height="900" alt="CampusNexus education technology platform" loading="eager" fetchpriority="high" decoding="async">
           <figcaption><span>01 · EDUCATION TECHNOLOGY</span><strong>Connected learning and institution management</strong></figcaption>
         </figure>
         <figure class="hero-slide" aria-hidden="true">
-          <img decoding="async" loading="lazy" decoding="async" src="/images/showcase/portfolio-business.jpg" width="1600" height="900" alt="CampusNexus business management systems" loading="lazy" decoding="async">
+          <img src="/images/showcase/portfolio-business.jpg" width="1600" height="900" alt="CampusNexus business management systems" loading="lazy" decoding="async">
           <figcaption><span>02 · BUSINESS SYSTEMS</span><strong>Smarter operations, all in one place</strong></figcaption>
         </figure>
         <figure class="hero-slide" aria-hidden="true">
-          <img decoding="async" loading="lazy" decoding="async" src="/images/showcase/portfolio-websites.jpg" width="1600" height="900" alt="CampusNexus website and e-commerce projects" loading="lazy" decoding="async">
+          <img src="/images/showcase/portfolio-websites.jpg" width="1600" height="900" alt="CampusNexus website and e-commerce projects" loading="lazy" decoding="async">
           <figcaption><span>03 · WEBSITES &amp; E-COMMERCE</span><strong>Digital experiences built to move brands forward</strong></figcaption>
         </figure>
         <figure class="hero-slide" aria-hidden="true">
-          <img decoding="async" loading="lazy" decoding="async" src="/images/showcase/portfolio-custom.jpg" width="1600" height="900" alt="CampusNexus custom application development" loading="lazy" decoding="async">
+          <img src="/images/showcase/portfolio-custom.jpg" width="1600" height="900" alt="CampusNexus custom application development" loading="lazy" decoding="async">
           <figcaption><span>04 · CUSTOM APPLICATIONS</span><strong>Purpose-built software for the way you work</strong></figcaption>
         </figure>
       </div>
