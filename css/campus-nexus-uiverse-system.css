@@ -98,8 +98,8 @@ button,[role=button],input[type=button],input[type=submit]{-webkit-tap-highlight
 }
 .container:has(.login-card) .left-panel{
   min-width:0!important;min-height:100svh!important;position:relative!important;
-  background:linear-gradient(180deg,rgba(4,15,48,.42),rgba(4,17,48,.72) 58%,rgba(4,13,37,.94)),
-    url("/images/campus-header.jpg") center/cover no-repeat!important;
+  background:radial-gradient(circle at 82% 16%,var(--cn-brand-secondary,#0f766e)55,transparent 34%),
+    linear-gradient(145deg,var(--cn-brand-primary,#0b4965) 0%,var(--cn-brand-secondary,#0f766e) 100%)!important;
 }
 .container:has(.login-card) .left-panel:before{
   background:radial-gradient(circle at 78% 18%,rgba(0,207,255,.23),transparent 31%),
