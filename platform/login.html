@@ -2656,5 +2656,74 @@ body .turnstile-wrapper,body .cf-turnstile{max-width:100%!important}
 }
 </style>
 <a class="cn-homepage-shortcut" href="https://campusnexus.co.ke/" aria-label="Go to CampusNexus homepage">← Go to homepage</a>
+
+<style id="cn-login-final-viewport-polish-v1">
+/* Final live-screen corrections: remove legacy desktop overlays and floating controls. */
+@media(min-width:900px){
+ .container:has(.login-card){
+   grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+   width:100%!important;max-width:1760px!important;min-height:100svh!important;
+   margin:0 auto!important;overflow:visible!important;
+ }
+ .container:has(.login-card)>.left-panel{min-width:0!important;min-height:100svh!important}
+ .container:has(.login-card)>.left-panel:after{content:none!important;display:none!important;background:none!important}
+ .container:has(.login-card) .panel-content{
+   display:flex!important;flex-direction:column!important;justify-content:flex-start!important;align-items:stretch!important;
+   min-height:100svh!important;height:auto!important;padding:clamp(34px,4.2vw,66px)!important;gap:0!important;
+ }
+ .container:has(.login-card) .left-panel .welcome-section{
+   position:relative!important;inset:auto!important;margin:clamp(48px,8vh,88px) 0 0!important;
+   padding:0!important;max-width:740px!important;
+ }
+ .container:has(.login-card) .left-panel .welcome-section h2{font-size:clamp(38px,3.6vw,54px)!important;line-height:1.02!important}
+ .container:has(.login-card) .left-panel .features-list{margin-top:22px!important;max-width:740px!important}
+ .container:has(.login-card) .left-panel .accreditation-scroll,
+ .container:has(.login-card) .left-panel .stats{display:none!important}
+ .container:has(.login-card)>.right-panel{
+   min-width:0!important;min-height:100svh!important;height:auto!important;
+   padding:30px clamp(28px,4vw,64px) 20px!important;
+   display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:stretch!important;
+ }
+ .container:has(.login-card)>.right-panel:before,
+ .container:has(.login-card)>.right-panel:after{content:none!important;display:none!important}
+ .container:has(.login-card) .main-content{
+   width:100%!important;max-width:none!important;min-height:0!important;flex:1 1 auto!important;
+   display:flex!important;align-items:center!important;justify-content:center!important;padding:0!important;margin:0!important;
+ }
+ .container:has(.login-card) .login-card{
+   width:min(100%,620px)!important;max-width:620px!important;flex:0 1 620px!important;
+   margin:auto!important;padding:clamp(26px,2.5vw,36px)!important;
+ }
+ .container:has(.login-card) .top-controls{margin-bottom:20px!important}
+ .container:has(.login-card) .login-card>.welcome-section{margin-bottom:17px!important}
+ .container:has(.login-card) .form-group{margin-bottom:13px!important}
+ .container:has(.login-card) .password-strength{margin-top:5px!important}
+ .container:has(.login-card) .form-group:has(#password:placeholder-shown) .password-strength{display:none!important}
+ .container:has(.login-card) .turnstile-wrapper{min-height:0!important;margin:8px auto!important}
+ .container:has(.login-card) .cn-home-link-wrap{
+   position:static!important;inset:auto!important;display:flex!important;visibility:visible!important;
+   width:100%!important;margin:8px 0 0!important;padding:0 0 12px!important;
+   justify-content:center!important;order:initial!important;
+ }
+ .container:has(.login-card) .cn-home-link{
+   position:static!important;right:auto!important;bottom:auto!important;transform:none!important;
+   min-height:36px!important;width:auto!important;padding:8px 15px!important;
+   background:rgba(255,255,255,.72)!important;color:#486278!important;border:1px solid #d9e4eb!important;
+   box-shadow:none!important;font-size:10px!important;
+ }
+ .container:has(.login-card) .cn-homepage-shortcut{display:none!important}
+}
+@media(max-width:899px){
+ .container:has(.login-card)>.left-panel:after{content:none!important;display:none!important}
+ .container:has(.login-card)>.right-panel:before,
+ .container:has(.login-card)>.right-panel:after{content:none!important;display:none!important}
+ .container:has(.login-card) .cn-homepage-shortcut{display:none!important}
+ .container:has(.login-card) .cn-home-link-wrap{position:static!important;display:flex!important;margin:8px 0 0!important;padding:0 0 12px!important}
+ .container:has(.login-card) .cn-home-link{position:static!important;transform:none!important}
+}
+@media(prefers-reduced-motion:reduce){
+ .container:has(.login-card) .cn-home-link{transition:none!important}
+}
+</style>
 </body>
 </html>
