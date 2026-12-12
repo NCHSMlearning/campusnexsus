@@ -9,14 +9,23 @@ credentialsPanel.hidden=true;
 form.style.display='block';
 const show=(text,type='error')=>{message.textContent=text;message.className='message '+type};
 const nextPath=(role)=>{
- const params=new URLSearchParams(location.search),p=params.get('redirect');
+ const params=new URLSearchParams(location.search),p=params.get('redirect'),examId=params.get('exam_id');
  // Student examination sign-in must land on the actual student exam workspace.
- // Preserve only known same-origin exam launch destinations; never send students
- // to the general examination portal/dashboard by default.
+ // Preserve a valid same-origin launch destination and its exam_id across authentication.
  if(role==='student'&&p&&p.startsWith('/')&&!p.startsWith('//')&&!p.includes('\\\\')){
-  try{const target=new URL(p,location.origin);if(target.origin===location.origin&&['/studentexam.html','/studentexam','/studentexam/','/exam.html','/exam','/exam/'].includes(target.pathname))return target.pathname+target.search;}catch(_){}
+  try{
+   const target=new URL(p,location.origin);
+   if(target.origin===location.origin&&['/studentexam.html','/studentexam','/studentexam/','/exam.html','/exam','/exam/'].includes(target.pathname)){
+    if(examId&&!target.searchParams.has('exam_id'))target.searchParams.set('exam_id',examId);
+    return target.pathname+target.search;
+   }
+  }catch(_){}
  }
- if(role==='student')return '/studentexam';
+ if(role==='student'){
+  const target=new URL('/studentexam',location.origin);
+  if(examId)target.searchParams.set('exam_id',examId);
+  return target.pathname+target.search;
+ }
  if(['lecturer','instructor','teacher'].includes(role))return '/platform/lecturerexams.html';
  // Institution and platform administrators use the existing Admin Exams dashboard.
  return '/adminexams';
