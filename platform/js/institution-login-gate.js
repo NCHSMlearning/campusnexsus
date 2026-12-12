@@ -113,6 +113,10 @@
     $("cnGateCode").addEventListener("input",()=>{
       $("cnGateCode").value=$("cnGateCode").value.replace(/\D/g,"").slice(0,3);
       selected=null;
+      delete document.documentElement.dataset.institutionLogin;
+      delete document.documentElement.dataset.institutionId;
+      delete document.documentElement.dataset.institutionName;
+      setFavicon();
       $("cnGateSchool").classList.remove("show");
       $("cnGatePortalPicker").classList.remove("show");
       $("cnGateLoader").classList.remove("verified","busy");
@@ -127,6 +131,22 @@
     gate.querySelectorAll("[data-portal]").forEach(button=>button.addEventListener("click",()=>continueLogin(button.dataset.portal)));
   }
   function say(message,error){const el=$("cnGateStatus");el.textContent=message||"";el.classList.toggle("error",!!error);}
+  function setFavicon(logoUrl){
+    const fallback="/images/logo-icon.png?v=12";
+    const supplied=String(logoUrl||"").trim();
+    const iconUrl=/^https:\/\//i.test(supplied)?supplied:fallback;
+    const definitions=[
+      {rel:"icon",type:iconUrl===fallback?"image/png":""},
+      {rel:"shortcut icon",type:iconUrl===fallback?"image/png":""},
+      {rel:"apple-touch-icon",type:""}
+    ];
+    definitions.forEach(definition=>{
+      let link=document.querySelector('link[rel="'+definition.rel+'"]');
+      if(!link){link=document.createElement("link");link.rel=definition.rel;document.head.appendChild(link);}
+      link.href=iconUrl;
+      if(definition.type)link.type=definition.type;else link.removeAttribute("type");
+    });
+  }
   async function verify(event){
     event?.preventDefault();if(busy)return;
     const code=$("cnGateCode").value.trim();
@@ -140,6 +160,10 @@
       const found=Array.isArray(data)?data[0]:data;
       if(!found?.institution_id||!found?.school_code)throw new Error("That school code was not recognised or the institution is inactive. Check the code with your school.");
       selected=found;const name=String(found.institution_name||"Your Institution");
+      document.documentElement.dataset.institutionLogin="true";
+      document.documentElement.dataset.institutionId=String(found.institution_id);
+      document.documentElement.dataset.institutionName=name;
+      setFavicon(found.logo_url);
       $("cnGateName").textContent=name;$("cnGateCodeLabel").textContent="School code: "+found.school_code;
       const logo=$("cnGateLogo");
       if(!logo) throw new Error("The institution confirmation panel could not be loaded. Refresh the page and try again.");
@@ -169,7 +193,7 @@
       $("cnSchoolGate").style.setProperty("--cn-gate-primary",primary);
       $("cnSchoolGate").style.setProperty("--cn-gate-secondary",secondary);
       $("cnGateSchool").classList.add("show");$("cnGatePortalPicker").classList.add("show");button.textContent="Verified";$("cnGateLoader").classList.remove("busy");$("cnGateLoader").classList.add("verified");$("cnGateLoaderMark").textContent="✓";$("cnGateLoaderTitle").textContent="Institution verified";$("cnGateLoaderText").textContent="Choose your portal to continue.";say("");
-    }catch(error){selected=null;$("cnGateSchool").classList.remove("show");$("cnGatePortalPicker").classList.remove("show");button.textContent="Continue →";$("cnGateLoader").classList.remove("busy","verified");$("cnGateLoaderMark").textContent="🎓";$("cnGateLoaderTitle").textContent="Ready when you are";$("cnGateLoaderText").textContent="Check the code and try again.";say(error?.message||"School code verification failed.",true);}
+    }catch(error){selected=null;delete document.documentElement.dataset.institutionLogin;delete document.documentElement.dataset.institutionId;delete document.documentElement.dataset.institutionName;setFavicon();$("cnGateSchool").classList.remove("show");$("cnGatePortalPicker").classList.remove("show");button.textContent="Continue →";$("cnGateLoader").classList.remove("busy","verified");$("cnGateLoaderMark").textContent="🎓";$("cnGateLoaderTitle").textContent="Ready when you are";$("cnGateLoaderText").textContent="Check the code and try again.";say(error?.message||"School code verification failed.",true);}
     finally{busy=false;button.disabled=false;if(autoContinueAfterVerify&&selected){autoContinueAfterVerify=false;continueLogin(autoContinueProduct);}}
   }
   async function continueLogin(product){
