@@ -283,3 +283,130 @@ button,[role=button],input[type=button],input[type=submit]{-webkit-tap-highlight
    animation:none!important;transition:none!important;scroll-behavior:auto!important
  }
 }
+
+
+/* ==========================================================
+   LOGIN THEME OVERRIDES
+   The legacy login script toggles body.light-theme/dark-theme.
+   These selectors deliberately outrank the glass base styles.
+   ========================================================== */
+body.light-theme .container:has(.login-card){
+  background:#edf4fb!important;
+}
+body.light-theme .container:has(.login-card) .right-panel{
+  background:linear-gradient(145deg,rgba(255,255,255,.97),rgba(239,247,255,.98))!important;
+  border-left:1px solid rgba(31,86,137,.12)!important;
+}
+body.light-theme .container:has(.login-card) .right-panel:before{
+  background:radial-gradient(circle at 88% 8%,rgba(0,160,220,.09),transparent 34%),
+    radial-gradient(circle at 10% 95%,rgba(73,66,255,.06),transparent 36%)!important;
+}
+body.light-theme .container:has(.login-card) .login-card{
+  color:#16324e!important;
+  background:linear-gradient(145deg,rgba(255,255,255,.97),rgba(246,250,255,.96))!important;
+  border-color:rgba(31,86,137,.16)!important;
+  box-shadow:0 28px 75px rgba(15,55,95,.13),inset 0 1px #fff!important;
+}
+body.light-theme .container:has(.login-card) .welcome-title{color:#102d4b!important}
+body.light-theme .container:has(.login-card) .welcome-subtitle{color:#627b96!important}
+body.light-theme .container:has(.login-card) .form-label{color:#294762!important}
+body.light-theme .container:has(.login-card) .form-label svg{color:#168fc5!important}
+body.light-theme .container:has(.login-card) .form-options{color:#536b84!important}
+body.light-theme .container:has(.login-card) .last-login-info{
+  color:#526d86!important;background:#eff7fc!important;border-color:#d8e8f4!important;
+}
+body.light-theme .container:has(.login-card) .form-input{
+  color:#173550!important;background:rgba(255,255,255,.96)!important;
+  border-color:#d3e1ed!important;box-shadow:inset 0 1px 2px rgba(15,45,75,.025)!important;
+}
+body.light-theme .container:has(.login-card) .form-input::placeholder{color:#8da1b4!important}
+body.light-theme .container:has(.login-card) .input-icon{color:#829bb2!important}
+body.light-theme .container:has(.login-card) .password-toggle{color:#617d97!important}
+body.light-theme .container:has(.login-card) .top-controls a,
+body.light-theme .container:has(.login-card) .top-controls button{
+  color:#36536e!important;background:rgba(255,255,255,.92)!important;
+  border-color:#d8e4ee!important;box-shadow:0 4px 14px rgba(22,54,86,.05)!important;
+}
+body.light-theme .container:has(.login-card) .top-controls a:hover,
+body.light-theme .container:has(.login-card) .top-controls button:hover{
+  color:#075c8c!important;background:#eff9ff!important;border-color:#9fdcf0!important;
+}
+body.light-theme .container:has(.login-card) .top-controls .blog-btn{
+  color:#173247!important;background:#f7b718!important;border-color:#f7b718!important;
+}
+body.light-theme .container:has(.login-card) .sso-btn{
+  color:#36536e!important;background:#fff!important;border-color:#d7e3ed!important;
+}
+body.light-theme .container:has(.login-card) .signup-link{
+  color:#0876aa!important;background:#eef9ff!important;border-color:#c8e8f5!important;
+}
+body.light-theme .container:has(.login-card) .divider{color:#8195a9!important}
+body.light-theme .container:has(.login-card) .divider:before,
+body.light-theme .container:has(.login-card) .divider:after{background:#dce7f0!important}
+body.light-theme .container:has(.login-card) .keyboard-hints{color:#8195a9!important}
+body.light-theme .container:has(.login-card) .keyboard-hints kbd{
+  color:#4c647d!important;background:#f6f9fc!important;border-color:#dce6ef!important;
+}
+body.light-theme .container:has(.login-card) .footer{
+  background:rgba(255,255,255,.82)!important;border-top-color:#e0eaf2!important;
+}
+body.light-theme .container:has(.login-card) .copyright,
+body.light-theme .container:has(.login-card) .footer-link{color:#738aa0!important}
+body.light-theme .container:has(.login-card) .footer-link:hover{color:#087db5!important}
+body.light-theme .container:has(.login-card) .login-button{
+  color:#fff!important;background:linear-gradient(105deg,#08a9d8,#087cf0 54%,#5148ed)!important;
+  box-shadow:0 12px 30px rgba(0,126,255,.20),inset 0 1px rgba(255,255,255,.3)!important;
+}
+body.light-theme .container:has(.login-card) .login-button:hover{
+  box-shadow:0 17px 38px rgba(0,126,255,.28)!important;
+}
+
+/* Dark theme: ensure every surface follows the selected theme. */
+body.dark-theme .container:has(.login-card){
+  background:#061334!important;
+}
+body.dark-theme .container:has(.login-card) .right-panel{
+  background:linear-gradient(145deg,rgba(8,25,65,.90),rgba(4,15,43,.96))!important;
+  border-left-color:rgba(140,190,255,.16)!important;
+}
+body.dark-theme .container:has(.login-card) .login-card{
+  color:#f5f9ff!important;
+  background:linear-gradient(145deg,rgba(27,58,112,.63),rgba(8,24,63,.78))!important;
+  border-color:rgba(159,202,255,.30)!important;
+  box-shadow:0 28px 90px rgba(0,0,0,.34),inset 0 1px rgba(255,255,255,.13),0 0 55px rgba(0,145,255,.10)!important;
+}
+body.dark-theme .container:has(.login-card) .welcome-title{color:#fff!important}
+body.dark-theme .container:has(.login-card) .welcome-subtitle{color:#b9cce5!important}
+body.dark-theme .container:has(.login-card) .form-label{color:#e5f0ff!important}
+body.dark-theme .container:has(.login-card) .form-options{color:#bfd0e7!important}
+body.dark-theme .container:has(.login-card) .form-input{
+  color:#f7fbff!important;background:rgba(3,16,47,.43)!important;border-color:rgba(157,194,239,.34)!important;
+}
+body.dark-theme .container:has(.login-card) .form-input::placeholder{color:#91a9c7!important}
+body.dark-theme .container:has(.login-card) .last-login-info{
+  color:#c7dcf5!important;background:rgba(0,188,255,.08)!important;border-color:rgba(91,190,255,.24)!important;
+}
+body.dark-theme .container:has(.login-card) .top-controls a,
+body.dark-theme .container:has(.login-card) .top-controls button{
+  color:#d6e8ff!important;background:rgba(255,255,255,.07)!important;border-color:rgba(164,204,244,.22)!important;
+}
+body.dark-theme .container:has(.login-card) .top-controls .blog-btn{
+  color:#173247!important;background:#f7b718!important;border-color:#f7b718!important;
+}
+body.dark-theme .container:has(.login-card) .sso-btn{
+  color:#e2efff!important;background:rgba(255,255,255,.055)!important;border-color:rgba(164,204,244,.28)!important;
+}
+body.dark-theme .container:has(.login-card) .signup-link{
+  color:#54dcff!important;background:rgba(0,190,255,.09)!important;border-color:rgba(76,204,255,.28)!important;
+}
+body.dark-theme .container:has(.login-card) .divider{color:#9db5d2!important}
+body.dark-theme .container:has(.login-card) .divider:before,
+body.dark-theme .container:has(.login-card) .divider:after{background:rgba(164,204,244,.24)!important}
+body.dark-theme .container:has(.login-card) .footer{
+  background:rgba(3,14,41,.55)!important;border-top-color:rgba(164,204,244,.13)!important;
+}
+body.dark-theme .container:has(.login-card) .copyright,
+body.dark-theme .container:has(.login-card) .footer-link{color:#91a9c8!important}
+body.dark-theme .container:has(.login-card) .login-button{
+  color:#fff!important;background:linear-gradient(105deg,#08c8e8,#087cf0 54%,#4a43ed)!important;
+}
