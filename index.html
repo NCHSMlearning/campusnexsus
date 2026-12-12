@@ -771,7 +771,7 @@ html[data-theme="dark"] :focus-visible{outline-color:#70bdff!important}
 
 <link rel="stylesheet" href="/css/campus-nexus-motion.css?v=20261211-motion-v1">
 <link rel="stylesheet" href="/css/campus-nexus-glass-responsive.css?v=20261212-glass-v1">\n<link rel="stylesheet" href="/css/campus-nexus-uiverse-system.css?v=20261212-uiverse-v1">
-<script src="/js/campus-nexus-analytics.js?v=20261212-central-ga4-v3"></script>
+<script src="/js/campus-nexus-analytics.js?v=20261212-central-ga4-v3" defer></script>
 
 <!-- Campus Nexus performance optimization layer: keeps hero geometry stable and defers non-critical effects. -->
 <link rel="preload" as="image" href="/images/showcase/portfolio-education.jpg" fetchpriority="high">
@@ -1547,13 +1547,20 @@ document.getElementById('agentStartForm').addEventListener('submit',startAgentCh
     }).join('');
     if(section)section.hidden=false;
   }
-  fetch(endpoint,{method:'GET',headers:{'Accept':'application/json'}})
-    .then(response=>{if(!response.ok)throw new Error('Feedback unavailable');return response.json();})
-    .then(data=>render(data.reviews))
-    .catch(error=>{
-      console.warn('Student testimonials could not be loaded:',error);
-      if(section)section.hidden=true;
-    });
+  function loadTestimonials(){
+    fetch(endpoint,{method:'GET',headers:{'Accept':'application/json'}})
+      .then(response=>{if(!response.ok)throw new Error('Feedback unavailable');return response.json();})
+      .then(data=>render(data.reviews))
+      .catch(error=>{
+        console.warn('Student testimonials could not be loaded:',error);
+        if(section)section.hidden=true;
+      });
+  }
+  /* Testimonials are below the fold: keep their network request off the LCP path. */
+  window.addEventListener('load',function(){
+    if('requestIdleCallback' in window)window.requestIdleCallback(loadTestimonials,{timeout:2500});
+    else window.setTimeout(loadTestimonials,1200);
+  },{once:true});
 })();
 </script>
 <div id="analyticsConsent" role="region" aria-label="Anonymous website analytics" aria-live="polite" style="display:none;position:fixed;left:18px;bottom:18px;z-index:4500;width:min(390px,calc(100% - 36px));padding:18px 20px;background:#fff;border:1px solid #dce8f3;border-radius:18px;box-shadow:0 18px 50px #062b5730">
