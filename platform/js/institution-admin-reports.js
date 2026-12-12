@@ -1,4 +1,4 @@
-// Institutional Admin analytics parity release: 2026-12-12 — filter/data integrity fixes
+// Institutional Admin analytics parity release: 2026-12-12 — tenant readiness and data integrity fixes
 // ============================================================
 // USE THE AUTHENTICATED INSTITUTION ADMIN SUPABASE CLIENT
 // ============================================================
@@ -2393,12 +2393,25 @@ console.log('   - printConsolidatedMarksheet()');
     };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind, { once: true });
     else bind();
+    // Academic context is created asynchronously by institution-admin.js after
+    // session, membership and tenant verification. Initialize only after that
+    // module explicitly announces readiness; never query with a null tenant.
     const initializeFilters = async () => {
+        if (!window.CampusInstitutionAdmin?.db || !window.CampusInstitutionAdmin?.institutionId) return;
         const yearSelect = document.getElementById('analytics_year_select');
         const currentYear = String(new Date().getFullYear());
         if (yearSelect && [...yearSelect.options].some(option => option.value === currentYear)) yearSelect.value = currentYear;
-        await window.loadInstitutionAcademicFilterOptions?.();
+        try {
+            await window.loadInstitutionAcademicFilterOptions?.();
+            console.info('[Institution Reports] Academic filters initialized for institution', window.CampusInstitutionAdmin.institutionId);
+        } catch (error) {
+            console.error('[Institution Reports] Academic filter initialization failed:', error);
+        }
     };
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => initializeFilters().catch(error=>console.error('[Institution Reports] Filter initialization failed:',error)), { once: true });
-    else initializeFilters().catch(error=>console.error('[Institution Reports] Filter initialization failed:',error));
+    window.addEventListener('campus:institution-context-ready', initializeFilters);
+    // Covers the case where the institution context was ready before this
+    // listener was registered (e.g. browser back/forward restoration).
+    if (window.CampusInstitutionAdmin?.db && window.CampusInstitutionAdmin?.institutionId) {
+        initializeFilters();
+    }
 })();
