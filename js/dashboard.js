@@ -65,7 +65,7 @@ class DashboardModule {
         // ============================================================
         // 📊 GOOGLE ANALYTICS CONFIG
         // ============================================================
-        this.GA_MEASUREMENT_ID = 'G-WTZRYGB8PE'; // Your Measurement ID
+        this.GA_MEASUREMENT_ID = 'G-S5W6SSQLZZ'; // Your Measurement ID
         
         this.cacheElements();
         this.setupEventListeners();
@@ -656,7 +656,11 @@ class DashboardModule {
         this.initAnalytics();
         this.trackUserLogin(userProfile.email || userId);
         this.trackFeatureUsage('dashboard_view');
-        console.log('📊 Google Analytics tracking enabled for user:', userId);
+        if (window.CampusNexusAnalytics && typeof window.CampusNexusAnalytics.track === 'function') {
+            window.CampusNexusAnalytics.track('dashboard_view', { feature: 'student_dashboard' });
+            window.CampusNexusAnalytics.identifyContext();
+        }
+        console.log('📊 Google Analytics tracking enabled.');
         
         await this.loadAllMetrics();
         this.startAutoRefresh();
@@ -2901,4 +2905,4 @@ console.log('   - ✅ Navigation working');
 console.log('   - ✅ My Units support');
 console.log('   - ✅ NURSEIQ POINTS DISPLAY FIXED!');
 console.log('   - ✅ GOOGLE ANALYTICS INTEGRATED!');
-console.log('   - ✅ Measurement ID: G-WTZRYGB8PE');
+console.log('   - ✅ Measurement ID: G-S5W6SSQLZZ');
