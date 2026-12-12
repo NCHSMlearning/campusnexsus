@@ -4,7 +4,7 @@
  */
 (function () {
   "use strict";
-  var BRAND = "/images/campus-nexus-original-logo.webp?v=1";
+  var BRAND = "/images/logo-icon.png?v=12";
   var BRAND_ALT = "Campus Nexus — Smart Campus. Connected Future.";
   var LOCAL_BRAND_PATTERN = /(logo|brand)/i;
 
@@ -31,10 +31,14 @@
       img.dataset.campusNexusBrandApplied = "true";
     });
 
-    document.querySelectorAll('link[rel~="icon"], link[rel="apple-touch-icon"]').forEach(function (icon) {
-      icon.href = BRAND;
-      icon.type = "image/webp";
-    });
+    // Do not overwrite an authenticated institution's verified favicon.
+    if (!document.documentElement.dataset.institutionLogin &&
+        !document.documentElement.dataset.institutionPortal) {
+      document.querySelectorAll('link[rel~="icon"], link[rel="apple-touch-icon"]').forEach(function (icon) {
+        icon.href = BRAND;
+        icon.type = "image/png";
+      });
+    }
   }
 
   if (document.readyState === "loading") {
