@@ -496,14 +496,8 @@ class DashboardModule {
             return;
         }
         
-        // Set user ID for cross-device tracking
-        if (this.userId) {
-            gtag('config', this.GA_MEASUREMENT_ID, {
-                'user_id': this.userId
-            });
-        }
-        
-        console.log('📊 Google Analytics initialized for user:', this.userId);
+        // The shared GA4 bootstrap owns configuration. Do not send account IDs.
+        console.log('📊 Google Analytics initialized.');
     }
 
     /**
@@ -530,10 +524,7 @@ class DashboardModule {
     trackUserLogin(email) {
         if (typeof gtag === 'undefined') return;
         
-        gtag('event', 'login', {
-            'method': 'email',
-            'user_id': this.userId
-        });
+        gtag('event', 'login', { 'method': 'email' });
         
         console.log('📊 User login tracked');
     }
@@ -545,15 +536,9 @@ class DashboardModule {
     trackExamCompletion(courseName, score, totalMarks) {
         if (typeof gtag === 'undefined') return;
         
-        const percentage = totalMarks > 0 ? Math.round((score / totalMarks) * 100) : 0;
-        
-        gtag('event', 'exam_completed', {
-            'event_category': 'Assessment',
-            'event_label': courseName,
-            'value': percentage
-        });
-        
-        console.log(`📊 Exam tracked: ${courseName} - ${percentage}%`);
+        // Do not export course names, marks, scores, or results to GA4.
+        gtag('event', 'exam_completed', { 'event_category': 'Assessment' });
+        console.log('📊 Exam completion event tracked.');
     }
 
     /**
@@ -595,14 +580,9 @@ class DashboardModule {
     trackPayment(amount, method, period) {
         if (typeof gtag === 'undefined') return;
         
-        gtag('event', 'payment', {
-            'event_category': 'Finance',
-            'event_label': method,
-            'value': amount,
-            'period': period || 'current'
-        });
-        
-        console.log(`📊 Payment tracked: KES ${amount} via ${method}`);
+        // Never export payment amounts, payment methods, or fee periods to GA4.
+        gtag('event', 'payment_activity', { 'event_category': 'Finance' });
+        console.log('📊 Payment activity event tracked.');
     }
 
     /**
@@ -612,11 +592,8 @@ class DashboardModule {
     trackCourseRegistration(units, count) {
         if (typeof gtag === 'undefined') return;
         
-        gtag('event', 'course_registration', {
-            'event_category': 'Enrollment',
-            'event_label': units.join(', '),
-            'value': count
-        });
+        // Track the aggregate action only, not unit names or registration details.
+        gtag('event', 'course_registration', { 'event_category': 'Enrollment' });
         
         console.log(`📊 Course registration tracked: ${count} units`);
     }
@@ -628,13 +605,9 @@ class DashboardModule {
     trackNurseIQActivity(action, correct, total) {
         if (typeof gtag === 'undefined') return;
         
-        gtag('event', 'nurseiq_' + action, {
-            'event_category': 'NurseIQ',
-            'event_label': `${correct}/${total} correct`,
-            'value': Math.round((correct/total) * 100)
-        });
-        
-        console.log(`📊 NurseIQ tracked: ${action} - ${correct}/${total}`);
+        // Do not send question performance or correctness data to analytics.
+        gtag('event', 'nurseiq_activity', { 'event_category': 'NurseIQ' });
+        console.log('📊 NurseIQ activity tracked.');
     }
 
     /**
@@ -658,10 +631,10 @@ class DashboardModule {
     trackError(errorMessage, errorSource) {
         if (typeof gtag === 'undefined') return;
         
+        // Error text can contain personal or record-level information.
         gtag('event', 'exception', {
-            'description': errorMessage,
             'fatal': false,
-            'source': errorSource || 'dashboard'
+            'source': String(errorSource || 'dashboard').slice(0, 40)
         });
     }
 
