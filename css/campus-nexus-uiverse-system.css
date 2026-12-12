@@ -73,3 +73,213 @@ button,[role=button],input[type=button],input[type=submit]{-webkit-tap-highlight
 .dashboard-container .welcome{position:relative;isolation:isolate;overflow:hidden}
 .dashboard-container .welcome::after{content:"";position:absolute;z-index:-1;width:260px;height:260px;right:-90px;top:-150px;border-radius:50%;background:rgba(255,255,255,.13);filter:blur(2px);pointer-events:none}
 .ia-topbar{background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-bottom:1px solid var(--cn-ui-border)}
+
+
+/* ==========================================================
+   CAMPUS NEXUS — PREMIUM AUTHENTICATION EXPERIENCE
+   Scoped to the existing login layout. No auth markup, form
+   names, IDs, event handlers, Supabase logic or redirects change.
+   ========================================================== */
+.container:has(.login-card){
+  --cn-login-ink:#f5f9ff;
+  --cn-login-muted:#a9bfd8;
+  --cn-login-line:rgba(164,204,244,.27);
+  --cn-login-glass:rgba(8,28,67,.72);
+  width:100%!important;max-width:none!important;min-height:100svh!important;
+  grid-template-columns:minmax(0,1.04fr) minmax(430px,.96fr)!important;
+  background:#061334!important;overflow:hidden!important;
+  box-shadow:none!important;isolation:isolate;
+}
+.container:has(.login-card)::before{
+  content:"";position:fixed;z-index:-1;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse at 14% 10%,rgba(0,190,255,.22),transparent 34%),
+    radial-gradient(ellipse at 82% 85%,rgba(73,66,255,.24),transparent 38%),
+    linear-gradient(135deg,#06112e 0%,#071b43 52%,#04102c 100%);
+}
+.container:has(.login-card) .left-panel{
+  min-width:0!important;min-height:100svh!important;position:relative!important;
+  background:linear-gradient(180deg,rgba(4,15,48,.42),rgba(4,17,48,.72) 58%,rgba(4,13,37,.94)),
+    url("images/campus-header.jpg") center/cover no-repeat!important;
+}
+.container:has(.login-card) .left-panel:before{
+  background:radial-gradient(circle at 78% 18%,rgba(0,207,255,.23),transparent 31%),
+    linear-gradient(135deg,rgba(5,17,52,.14),rgba(9,25,77,.28))!important;
+}
+.container:has(.login-card) .left-panel:after{
+  background:linear-gradient(90deg,rgba(4,13,39,.10),rgba(4,13,39,.22))!important;
+}
+.container:has(.login-card) .panel-content{
+  min-height:100svh!important;padding:clamp(28px,4.4vw,68px)!important;
+}
+.container:has(.login-card) .logo-wrapper .logo{
+  width:64px!important;height:64px!important;border:1px solid rgba(125,211,252,.72)!important;
+  box-shadow:0 0 34px rgba(0,183,255,.25),0 12px 30px rgba(0,0,0,.22)!important;
+}
+.container:has(.login-card) .college-name{color:#fff!important;text-shadow:0 2px 24px rgba(0,0,0,.22)}
+.container:has(.login-card) .motto{color:#a9d9f3!important}
+.container:has(.login-card) .left-panel .welcome-section h2{
+  color:#fff!important;text-wrap:balance;text-shadow:0 4px 30px rgba(0,0,0,.25)
+}
+.container:has(.login-card) .left-panel .welcome-section h2:after{
+  background:linear-gradient(90deg,#08d5f5,#4967ff)!important;width:76px!important;height:4px!important;
+  box-shadow:0 0 20px rgba(0,213,245,.48)
+}
+.container:has(.login-card) .left-panel .tagline{color:rgba(238,247,255,.86)!important}
+.container:has(.login-card) .feature{
+  border:1px solid rgba(151,195,255,.22)!important;border-radius:17px!important;
+  background:rgba(8,29,73,.48)!important;backdrop-filter:blur(16px) saturate(145%)!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.10),0 14px 34px rgba(0,0,0,.12)!important;
+  transition:transform .28s cubic-bezier(.2,.75,.25,1),border-color .28s ease,background .28s ease!important;
+}
+.container:has(.login-card) .feature:hover{
+  transform:translateY(-4px)!important;border-color:rgba(0,211,255,.55)!important;background:rgba(10,43,99,.64)!important;
+}
+.container:has(.login-card) .feature>svg{color:#45d9ff!important;filter:drop-shadow(0 0 8px rgba(0,207,255,.35))}
+.container:has(.login-card) .feature h3{color:#f4f8ff!important}
+.container:has(.login-card) .feature p{color:#b2c7e2!important}
+.container:has(.login-card) .badge{border-color:rgba(161,197,255,.25)!important;background:rgba(255,255,255,.08)!important;color:#d4e8ff!important}
+.container:has(.login-card) .badge.gold{background:var(--nchsm-gold)!important;color:#172c50!important}
+.container:has(.login-card) .stats{border-color:rgba(175,210,255,.22)!important}
+.container:has(.login-card) .stat .number{color:#45d9ff!important;text-shadow:0 0 18px rgba(0,207,255,.25)}
+.container:has(.login-card) .stat .label{color:#b6c9e2!important}
+
+.container:has(.login-card) .right-panel{
+  min-width:0!important;min-height:100svh!important;position:relative!important;
+  justify-content:center!important;
+  background:linear-gradient(145deg,rgba(8,25,65,.90),rgba(4,15,43,.96))!important;
+  border-left:1px solid rgba(140,190,255,.16)!important;
+}
+.container:has(.login-card) .right-panel:before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(circle at 88% 8%,rgba(0,193,255,.16),transparent 34%),
+    radial-gradient(circle at 10% 95%,rgba(73,66,255,.14),transparent 36%);
+}
+.container:has(.login-card) .main-content{
+  position:relative;z-index:1;width:100%!important;padding:clamp(24px,4vw,60px)!important;
+}
+.container:has(.login-card) .login-card{
+  width:min(540px,100%)!important;padding:clamp(25px,3.2vw,42px)!important;
+  border:1px solid rgba(159,202,255,.30)!important;border-radius:26px!important;
+  background:linear-gradient(145deg,rgba(27,58,112,.63),rgba(8,24,63,.78))!important;
+  -webkit-backdrop-filter:blur(24px) saturate(150%)!important;backdrop-filter:blur(24px) saturate(150%)!important;
+  box-shadow:0 28px 90px rgba(0,0,0,.34),inset 0 1px rgba(255,255,255,.13),0 0 55px rgba(0,145,255,.10)!important;
+}
+.container:has(.login-card) .top-controls a,
+.container:has(.login-card) .top-controls button{
+  color:#d6e8ff!important;background:rgba(255,255,255,.07)!important;
+  border-color:rgba(164,204,244,.22)!important;box-shadow:none!important;
+}
+.container:has(.login-card) .top-controls a:hover,
+.container:has(.login-card) .top-controls button:hover{
+  color:#fff!important;background:rgba(0,190,255,.13)!important;border-color:rgba(0,207,255,.5)!important;
+}
+.container:has(.login-card) .welcome-icon{
+  color:#48dcff!important;background:rgba(0,195,255,.12)!important;
+  border:1px solid rgba(68,218,255,.30)!important;box-shadow:0 0 30px rgba(0,190,255,.13)!important;
+}
+.container:has(.login-card) .welcome-title{color:#fff!important;font-size:clamp(27px,3vw,36px)!important}
+.container:has(.login-card) .welcome-subtitle{color:#b9cce5!important}
+.container:has(.login-card) .last-login-info{
+  color:#c7dcf5!important;background:rgba(0,188,255,.08)!important;border-color:rgba(91,190,255,.24)!important;
+}
+.container:has(.login-card) .form-label{color:#e5f0ff!important}
+.container:has(.login-card) .form-label svg{color:#54dfff!important}
+.container:has(.login-card) .form-input{
+  color:#f7fbff!important;background:rgba(3,16,47,.43)!important;
+  border:1px solid rgba(157,194,239,.34)!important;border-radius:14px!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.04)!important;
+}
+.container:has(.login-card) .form-input::placeholder{color:#91a9c7!important}
+.container:has(.login-card) .form-input:hover{border-color:rgba(78,194,255,.55)!important}
+.container:has(.login-card) .form-input:focus{
+  border-color:#25c9f4!important;background:rgba(3,22,58,.72)!important;
+  box-shadow:0 0 0 4px rgba(37,201,244,.13),0 0 24px rgba(37,201,244,.10)!important;
+}
+.container:has(.login-card) .input-icon{color:#8caed4!important}
+.container:has(.login-card) .password-toggle{color:#b6cbe6!important}
+.container:has(.login-card) .form-options{color:#bfd0e7!important}
+.container:has(.login-card) .forgot-link{color:#48dcff!important}
+.container:has(.login-card) .login-button{
+  color:#fff!important;border:1px solid rgba(127,230,255,.36)!important;border-radius:14px!important;
+  background:linear-gradient(105deg,#08c8e8 0%,#087cf0 54%,#4a43ed 100%)!important;
+  box-shadow:0 12px 30px rgba(0,126,255,.26),inset 0 1px rgba(255,255,255,.28)!important;
+  font-size:14px!important;letter-spacing:.01em;
+}
+.container:has(.login-card) .login-button:hover{
+  transform:translateY(-2px)!important;filter:saturate(1.12)!important;
+  box-shadow:0 17px 38px rgba(0,126,255,.36),0 0 28px rgba(0,198,255,.16)!important;
+}
+.container:has(.login-card) .divider{color:#9db5d2!important}
+.container:has(.login-card) .divider:before,
+.container:has(.login-card) .divider:after{background:rgba(164,204,244,.24)!important}
+.container:has(.login-card) .sso-btn{
+  color:#e2efff!important;background:rgba(255,255,255,.055)!important;
+  border-color:rgba(164,204,244,.28)!important;border-radius:13px!important;
+}
+.container:has(.login-card) .sso-btn:hover{
+  background:rgba(0,190,255,.13)!important;border-color:rgba(0,207,255,.48)!important;
+}
+.container:has(.login-card) .signup-link{
+  color:#54dcff!important;background:rgba(0,190,255,.09)!important;
+  border-color:rgba(76,204,255,.28)!important;border-radius:13px!important;
+}
+.container:has(.login-card) #enable2FABtn{
+  background:linear-gradient(105deg,#087cf0,#5148ed)!important;border:1px solid rgba(127,190,255,.25)!important;
+}
+.container:has(.login-card) .keyboard-hints{color:#90a9c8!important}
+.container:has(.login-card) .keyboard-hints kbd{
+  color:#dceaff!important;background:rgba(255,255,255,.07)!important;border-color:rgba(164,204,244,.2)!important;
+}
+.container:has(.login-card) .footer{
+  position:relative;z-index:1;background:rgba(3,14,41,.55)!important;
+  border-top:1px solid rgba(164,204,244,.13)!important;
+}
+.container:has(.login-card) .copyright,
+.container:has(.login-card) .footer-link{color:#91a9c8!important}
+.container:has(.login-card) .footer-link:hover{color:#4cddff!important}
+.container:has(.login-card) .error-message,
+.container:has(.login-card) .success-message,
+.container:has(.login-card) .attempts-info{backdrop-filter:blur(12px)!important}
+
+/* Responsive authentication layout */
+@media(max-width:1050px){
+ .container:has(.login-card){grid-template-columns:minmax(0,.9fr) minmax(400px,1.1fr)!important}
+ .container:has(.login-card) .panel-content{padding:30px!important}
+}
+@media(max-width:720px){
+ .container:has(.login-card){display:flex!important;flex-direction:column!important;min-height:100svh!important}
+ .container:has(.login-card) .left-panel{
+   min-height:310px!important;height:auto!important;flex:0 0 auto!important;
+   background:linear-gradient(180deg,rgba(4,15,48,.28),rgba(4,15,48,.88)),url("images/campus-header.jpg") center 42%/cover no-repeat!important;
+ }
+ .container:has(.login-card) .panel-content{min-height:310px!important;padding:20px 20px 24px!important}
+ .container:has(.login-card) .left-panel .welcome-section{position:static!important;margin:28px 0 0!important}
+ .container:has(.login-card) .left-panel .welcome-section h2{font-size:clamp(27px,7vw,38px)!important;line-height:1.04!important}
+ .container:has(.login-card) .left-panel .tagline{font-size:12px!important;max-width:440px!important}
+ .container:has(.login-card) .features-list{grid-template-columns:repeat(2,minmax(0,1fr))!important;margin-top:17px!important}
+ .container:has(.login-card) .feature{min-height:66px!important;padding:10px!important;flex-direction:row!important}
+ .container:has(.login-card) .feature p{display:none!important}
+ .container:has(.login-card) .accreditation-scroll,.container:has(.login-card) .stats{display:none!important}
+ .container:has(.login-card) .right-panel{min-height:auto!important;border-left:0!important}
+ .container:has(.login-card) .main-content{padding:0 14px 22px!important}
+ .container:has(.login-card) .login-card{
+   width:100%!important;max-width:540px!important;margin:-18px auto 0!important;
+   padding:23px 18px!important;border-radius:22px!important;
+ }
+ .container:has(.login-card) .top-controls{margin-bottom:18px!important}
+ .container:has(.login-card) .welcome-title{font-size:27px!important}
+ .container:has(.login-card) .footer{padding:13px 16px!important}
+}
+@media(max-width:390px){
+ .container:has(.login-card) .panel-content{padding:17px 16px 20px!important}
+ .container:has(.login-card) .logo-wrapper .logo{width:46px!important;height:46px!important}
+ .container:has(.login-card) .left-panel .welcome-section{margin-top:22px!important}
+ .container:has(.login-card) .login-card{padding:19px 14px!important}
+ .container:has(.login-card) .sso-options{gap:6px!important}
+ .container:has(.login-card) .sso-btn{font-size:9px!important;padding:0 5px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ .container:has(.login-card) *, .container:has(.login-card) *:before,.container:has(.login-card) *:after{
+   animation:none!important;transition:none!important;scroll-behavior:auto!important
+ }
+}
