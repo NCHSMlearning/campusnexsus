@@ -96,8 +96,8 @@
       .container:has(.login-card) .college-name .gold,
       .container:has(.login-card) .gold{color:${gold}!important}
       .container:has(.login-card) .left-panel .welcome-section h2:after{background:${gold}!important;box-shadow:0 0 18px ${gold}55!important}
-      .container:has(.login-card) .logo-wrapper .logo,
-      .container:has(.login-card) .welcome-icon{border-color:${gold}!important}
+      .container:has(.login-card) .logo-wrapper .logo{border-color:rgba(255,255,255,.58)!important}
+      .container:has(.login-card) .welcome-icon{border-color:${secondary}45!important}
       .container:has(.login-card) .welcome-icon{color:${secondary}!important;background:${secondary}14!important}
       .container:has(.login-card) .welcome-title{color:${primary}!important}
       .container:has(.login-card) .welcome-subtitle{color:${primary}99!important}
