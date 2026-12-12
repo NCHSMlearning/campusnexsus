@@ -47,6 +47,28 @@
     document.documentElement.dataset.institutionId = institution.institution_id;
     document.documentElement.dataset.schoolCode = institution.school_code || code;
 
+    // Keep the Campus Nexus brand icon until a verified institution has its
+    // own logo; then use that institution crest in the browser tab and app icon.
+    const suppliedLogo = String(institution.logo_url || "").trim();
+    const faviconUrl = /^https:\/\//i.test(suppliedLogo)
+      ? suppliedLogo
+      : "/images/logo-icon.png?v=12";
+    [
+      { rel: "icon", type: faviconUrl.includes("logo-icon.png") ? "image/png" : "" },
+      { rel: "shortcut icon", type: faviconUrl.includes("logo-icon.png") ? "image/png" : "" },
+      { rel: "apple-touch-icon", type: "" }
+    ].forEach(function (definition) {
+      let link = document.querySelector('link[rel="' + definition.rel + '"]');
+      if (!link) {
+        link = document.createElement("link");
+        link.rel = definition.rel;
+        document.head.appendChild(link);
+      }
+      link.href = faviconUrl;
+      if (definition.type) link.type = definition.type;
+      else link.removeAttribute("type");
+    });
+
     let theme = document.getElementById("cn-institution-login-theme");
     if (!theme) {
       theme = document.createElement("style");
