@@ -9,7 +9,7 @@
   const SUPABASE_URL = "https://irahplkvocaakjxuisto.supabase.co";
   const KEY = "sb_publishable_5Cg5FFudf03UnmOXGNGMHQ_uK9S-uQX";
   const $ = id => document.getElementById(id);
-  let selected = null, busy = false, autoContinueAfterVerify = false;
+  let selected = null, busy = false, autoContinueAfterVerify = false, autoContinueProduct = "academic";
 
   function mount() {
     if ($("cnSchoolGate")) return;
@@ -46,13 +46,20 @@
       #cnSchoolGate .school img,#cnSchoolGate .school .monogram{width:48px;height:48px;flex:0 0 48px;border-radius:10px;object-fit:contain;background:#fff;padding:4px}
       #cnSchoolGate .school strong{display:block;color:#102a43;font-size:13px;line-height:1.35}
       #cnSchoolGate .school small{display:block;margin-top:4px;color:#64748b;font-size:10px}
-      #cnSchoolGate .portal-picker{display:none;margin-top:18px;text-align:left}
-      #cnSchoolGate .portal-picker.show{display:block}
-      #cnSchoolGate .portal-picker label{display:block;position:static;width:auto;height:auto;overflow:visible;clip:auto;margin:0 0 8px;color:#24385f;font-size:12px;font-weight:800}
-      #cnSchoolGate .portal-picker select{width:100%;height:54px;padding:0 14px;border:1px solid #cbd5e1;border-radius:13px;background:#fff;color:#172554;font:650 15px Inter,system-ui,sans-serif;outline:none}
-      #cnSchoolGate .portal-picker select:focus{border-color:#6c38ed;box-shadow:0 0 0 3px #6c38ed22}
-      #cnSchoolGate .continue{display:none}
-      #cnSchoolGate .continue.show{display:block}
+      #cnSchoolGate .portal-options{display:none;margin-top:24px;text-align:left}
+      #cnSchoolGate .portal-options.show{display:block}
+      #cnSchoolGate .portal-heading{margin:0;color:#102a43;font-size:18px;font-weight:850;letter-spacing:-.4px}
+      #cnSchoolGate .portal-subheading{margin:5px 0 14px;color:#64748b;font-size:12px}
+      #cnSchoolGate .portal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+      #cnSchoolGate .portal-choice{min-width:0;padding:17px;border:1px solid #dce6ef;border-radius:17px;background:#fff;box-shadow:0 8px 22px rgba(15,35,65,.06)}
+      #cnSchoolGate .portal-choice-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:#eaf4fb;color:#0b4965;font-size:23px;font-weight:800}
+      #cnSchoolGate .portal-choice h3{margin:12px 0 6px;color:#102a43;font-size:15px;font-weight:850}
+      #cnSchoolGate .portal-choice p{min-height:52px;margin:0;color:#64748b;font-size:11px;line-height:1.6}
+      #cnSchoolGate .portal-action{min-height:44px;margin-top:14px;padding:9px 12px;border-radius:11px;background:linear-gradient(135deg,var(--cn-gate-primary,#0b4965),var(--cn-gate-secondary,#0f766e));font-size:11px;font-weight:800;box-shadow:none}
+      #cnSchoolGate .portal-action:disabled{opacity:.65}
+      #cnSchoolGate .loader.verified .spinner{display:none}
+      #cnSchoolGate .loader.verified .loader-mark{color:#12805c}
+      @media(max-width:700px){#cnSchoolGate .portal-grid{grid-template-columns:1fr}#cnSchoolGate .portal-choice p{min-height:0}}
       #cnSchoolGate .roles{display:grid;grid-template-columns:repeat(4,1fr);margin-top:34px;padding-top:26px;border-top:1px solid rgba(70,88,145,.18)}
       #cnSchoolGate .role{padding:0 8px;color:#182e79;font-size:12px;font-weight:700}
       #cnSchoolGate .role+.role{border-left:1px solid rgba(70,88,145,.2)}
@@ -100,22 +107,20 @@
     const gate = document.createElement("section");
     gate.id = "cnSchoolGate";
     gate.setAttribute("role","dialog");gate.setAttribute("aria-modal","true");gate.setAttribute("aria-labelledby","cnGateTitle");
-    gate.innerHTML = '<div class="shell"><div class="brand"><img src="/images/campus-nexus-original-logo.webp?v=1" alt="Campus Nexus"><div><div class="brand-name">Campus <span>Nexus</span></div><small>Academic Management Platform</small></div></div><div class="layout"><div class="card"><h1 id="cnGateTitle">Welcome to <span>Campus Nexus</span></h1><p class="intro">Login to your institutional portal</p><form id="cnGateForm" novalidate><label for="cnGateCode">Institution code</label><div class="entry"><span class="building" aria-hidden="true">⌂</span><input id="cnGateCode" name="school_code" type="text" inputmode="numeric" autocomplete="off" maxlength="3" pattern="[0-9]{3}" placeholder="Enter your institution code" required></div><button id="cnGateVerify" type="submit">Continue <span aria-hidden="true">→</span></button></form><div class="school" id="cnGateSchool"><div id="cnGateLogo"></div><div><strong id="cnGateName"></strong><small id="cnGateCodeLabel"></small></div></div><p class="status" id="cnGateStatus" role="status" aria-live="polite"></p><div class="portal-picker" id="cnGatePortalPicker"><label for="cnGatePortal">Choose the portal you want to access</label><select id="cnGatePortal"><option value="">Select portal</option><option value="exams">Examination Portal</option><option value="student">Student LMS Login</option><option value="lecturer">Lecturer LMS Login</option><option value="institution_admin">Institutional Admin Login</option></select></div><button type="button" class="continue" id="cnGateContinue">Continue to selected portal →</button><div class="roles"><div class="role"><b>♧</b>Students</div><div class="role"><b>♙</b>Lecturers</div><div class="role"><b>⚙</b>Administrators</div><div class="role"><b>▥</b>Institutions</div></div></div><aside class="loader" id="cnGateLoader"><div class="loader-mark">🎓</div><strong id="cnGateLoaderTitle">Your campus, one secure portal</strong><div class="spinner"></div><small id="cnGateLoaderText">Ready when you are</small><div class="loader-copy">Protected institutional access</div></aside></div><div class="powered">Powered by <strong>Campus Nexus</strong></div></div>';
+    gate.innerHTML = '<div class="shell"><div class="brand"><img src="/images/campus-nexus-original-logo.webp?v=1" alt="Campus Nexus"><div><div class="brand-name">Campus <span>Nexus</span></div><small>Academic Management Platform</small></div></div><div class="layout"><div class="card"><h1 id="cnGateTitle">Welcome to <span>Campus Nexus</span></h1><p class="intro">Login to your institutional portal</p><form id="cnGateForm" novalidate><label for="cnGateCode">Institution code</label><div class="entry"><span class="building" aria-hidden="true">⌂</span><input id="cnGateCode" name="school_code" type="text" inputmode="numeric" autocomplete="off" maxlength="3" pattern="[0-9]{3}" placeholder="Enter your institution code" required></div><button id="cnGateVerify" type="submit">Continue <span aria-hidden="true">→</span></button></form><div class="school" id="cnGateSchool"><div id="cnGateLogo"></div><div><strong id="cnGateName"></strong><small id="cnGateCodeLabel"></small></div></div><p class="status" id="cnGateStatus" role="status" aria-live="polite"></p><div class="portal-options" id="cnGatePortalPicker"><h2 class="portal-heading">Where would you like to go?</h2><p class="portal-subheading">Choose the service you want to access.</p><div class="portal-grid"><article class="portal-choice"><div class="portal-choice-icon">⌂</div><h3>Academic Portal</h3><p>Learning, student services, lecturer tools and institutional administration.</p><button type="button" class="portal-action" data-portal="academic">Continue to Academic Portal <span aria-hidden="true">→</span></button></article><article class="portal-choice"><div class="portal-choice-icon">✓</div><h3>Examination Portal</h3><p>Secure examinations, assessments and examination administration.</p><button type="button" class="portal-action" data-portal="exams">Continue to Examination Portal <span aria-hidden="true">→</span></button></article></div></div></div><aside class="loader" id="cnGateLoader"><div class="loader-mark" id="cnGateLoaderMark">🎓</div><strong id="cnGateLoaderTitle">Your campus, one secure portal</strong><div class="spinner"></div><small id="cnGateLoaderText">Ready when you are</small><div class="loader-copy">Protected institutional access</div></aside></div><div class="powered">Powered by <strong>Campus Nexus</strong></div></div>';
     document.body.append(gate);
     document.body.style.overflow="hidden";
     $("cnGateCode").addEventListener("input",()=>{
       $("cnGateCode").value=$("cnGateCode").value.replace(/\D/g,"").slice(0,3);
       selected=null;
       $("cnGateSchool").classList.remove("show");
-      $("cnGateContinue").classList.remove("show");
       $("cnGatePortalPicker").classList.remove("show");
-      $("cnGatePortal").value="";
       $("cnGateVerify").disabled=false;
       $("cnGateVerify").textContent="Continue →";
       say("");
     });
     $("cnGateForm").addEventListener("submit",verify);
-    $("cnGateContinue").addEventListener("click",continueLogin);
+    gate.querySelectorAll("[data-portal]").forEach(button=>button.addEventListener("click",()=>continueLogin(button.dataset.portal)));
   }
   function say(message,error){const el=$("cnGateStatus");el.textContent=message||"";el.classList.toggle("error",!!error);}
   async function verify(event){
@@ -159,68 +164,73 @@
       $("cnSchoolGate").style.background="linear-gradient(135deg,"+primary+"ed,"+secondary+"e8)";
       $("cnSchoolGate").style.setProperty("--cn-gate-primary",primary);
       $("cnSchoolGate").style.setProperty("--cn-gate-secondary",secondary);
-      $("cnGateSchool").classList.add("show");$("cnGatePortalPicker").classList.add("show");$("cnGateContinue").classList.add("show");button.textContent="Verified";$("cnGateLoader").classList.remove("busy");$("cnGateLoaderTitle").textContent="Institution verified";$("cnGateLoaderText").textContent="Your secure sign-in is ready.";say("");
-    }catch(error){selected=null;$("cnGateSchool").classList.remove("show");$("cnGatePortalPicker").classList.remove("show");$("cnGatePortal").value="";$("cnGateContinue").classList.remove("show");button.textContent="Continue →";$("cnGateLoader").classList.remove("busy");$("cnGateLoaderTitle").textContent="Ready when you are";$("cnGateLoaderText").textContent="Check the code and try again.";say(error?.message||"School code verification failed.",true);}
-    finally{busy=false;button.disabled=false;if(autoContinueAfterVerify&&selected){autoContinueAfterVerify=false;continueLogin();}}
+      $("cnGateSchool").classList.add("show");$("cnGatePortalPicker").classList.add("show");button.textContent="Verified";$("cnGateLoader").classList.remove("busy");$("cnGateLoader").classList.add("verified");$("cnGateLoaderMark").textContent="✓";$("cnGateLoaderTitle").textContent="Institution verified";$("cnGateLoaderText").textContent="Choose your portal to continue.";say("");
+    }catch(error){selected=null;$("cnGateSchool").classList.remove("show");$("cnGatePortalPicker").classList.remove("show");button.textContent="Continue →";$("cnGateLoader").classList.remove("busy","verified");$("cnGateLoaderMark").textContent="🎓";$("cnGateLoaderTitle").textContent="Ready when you are";$("cnGateLoaderText").textContent="Check the code and try again.";say(error?.message||"School code verification failed.",true);}
+    finally{busy=false;button.disabled=false;if(autoContinueAfterVerify&&selected){autoContinueAfterVerify=false;continueLogin(autoContinueProduct);}}
   }
-  async function continueLogin(){
+  async function continueLogin(product){
     if(!selected){say("Enter a valid school code first.",true);return;}
-    const product=$("cnGatePortal").value;
-    if(!["student","lecturer","institution_admin","exams"].includes(product)){say("Choose an examination or role-specific institutional portal.",true);$("cnGatePortal").focus();return;}
+    if(!["academic","exams"].includes(product)){say("Choose the Academic Portal or Examination Portal.",true);return;}
     const code=String(selected.school_code||$("cnGateCode").value).trim();
-    const continueButton=$("cnGateContinue");
-    if(continueButton.disabled)return;
-    continueButton.disabled=true;continueButton.textContent="Checking portal access…";
+    const buttons=[...$("cnGatePortalPicker").querySelectorAll("[data-portal]")];
+    buttons.forEach(button=>{button.disabled=true;if(button.dataset.portal===product)button.textContent="Checking access…";});
     try{
       const client=window.cnSchoolGateClient;
-      if(product==="exams"){
-        const {data:portalAccess,error:portalAccessError}=await client.rpc("check_institution_portal_login",{p_school_code:code,p_product:"exams"});
-        if(portalAccessError)throw new Error("Portal availability could not be verified. Please try again.");
-        if(!portalAccess?.enabled)throw new Error(portalAccess?.message||"Examination login is not enabled for this institution.");
-      } else {
-        const {data:roleAccess,error:roleAccessError}=await client.rpc("check_institution_role_login",{p_school_code:code,p_role:product});
-        if(roleAccessError)throw new Error("Role-specific portal access could not be verified. Please try again.");
-        if(!roleAccess?.enabled)throw new Error(roleAccess?.message||"This role's login is disabled for this institution.");
-      }
-    }catch(error){say(error?.message||"Portal access could not be verified.",true);continueButton.disabled=false;continueButton.textContent="Continue to selected portal →";return;}
-    continueButton.disabled=false;continueButton.textContent="Continue to selected portal →";
-    try{sessionStorage.setItem("campus_nexus_school_code",code);sessionStorage.setItem("campus_nexus_institution_context",JSON.stringify({institution_id:selected.institution_id,institution_name:selected.institution_name,school_code:code,logo_url:selected.logo_url||null,primary_color:selected.primary_color||null,secondary_color:selected.secondary_color||null}));}catch(_){}
-    // Keep the selected institution in sessionStorage for login scoping, but
-    // remove the code from the URL so a later reload does not repeat verification.
-    const nextUrl = new window.URL(window.location.href);
-    nextUrl.searchParams.delete("school_code");
-    nextUrl.searchParams.delete("institution_code");
-    window.history.replaceState({}, document.title, nextUrl.pathname + nextUrl.search + nextUrl.hash);
-
+      const productKey=product==="exams"?"exams":"lms";
+      const {data:portalAccess,error:portalAccessError}=await client.rpc("check_institution_portal_login",{p_school_code:code,p_product:productKey});
+      if(portalAccessError)throw new Error("Portal availability could not be verified. Please try again.");
+      if(!portalAccess?.enabled)throw new Error(portalAccess?.message||(product==="exams"?"Examination login is not enabled for this institution.":"Academic Portal access is not enabled for this institution."));
+    }catch(error){
+      say(error?.message||"Portal access could not be verified.",true);
+      buttons.forEach(button=>{button.disabled=false;button.innerHTML=button.dataset.portal==="academic"?"Continue to Academic Portal <span aria-hidden=\"true\">→</span>":"Continue to Examination Portal <span aria-hidden=\"true\">→</span>";});
+      return;
+    }
+    try{
+      sessionStorage.setItem("campus_nexus_school_code",code);
+      sessionStorage.setItem("campus_nexus_institution_context",JSON.stringify({
+        institution_id:selected.institution_id,
+        institution_name:selected.institution_name,
+        school_code:code,
+        logo_url:selected.logo_url||null,
+        primary_color:selected.primary_color||null,
+        secondary_color:selected.secondary_color||null
+      }));
+    }catch(_){}
     if(product==="exams"){
       const examUrl=new URL("/examlogin",window.location.origin);
       examUrl.searchParams.set("school_code",code);
+      const incoming=new URLSearchParams(window.location.search);
+      ["exam_id","activation_key","source"].forEach(key=>{
+        const value=incoming.get(key);
+        if(value)examUrl.searchParams.set(key,value);
+      });
+      const redirect=incoming.get("redirect");
+      if(redirect&&redirect.startsWith("/")&&!redirect.startsWith("//"))examUrl.searchParams.set("redirect",redirect);
       window.location.replace(examUrl.toString());
       return;
     }
-    try { sessionStorage.setItem("campus_nexus_login_portal",product); } catch(_) {}
-    const gate = $("cnSchoolGate");
-    if (gate) gate.remove();
-    const gateStyles = $("cnSchoolGateStyles");
-    if (gateStyles) gateStyles.remove();
-    document.body.style.overflow = "";
-
-    // Explicitly reveal the existing login interface before focusing it.
-    const loginForm = $("loginForm");
-    const loginCard = loginForm?.closest(".login-card");
-    const mainContent = loginForm?.closest(".main-content");
-    [loginForm, loginCard, mainContent].filter(Boolean).forEach(el => {
-      el.hidden = false;
+    // The Academic Portal is one shared login. The user's role is resolved
+    // after authentication, then the existing login controller routes the user.
+    const gate=$("cnSchoolGate");
+    if(gate)gate.remove();
+    const gateStyles=$("cnSchoolGateStyles");
+    if(gateStyles)gateStyles.remove();
+    document.body.style.overflow="";
+    const loginForm=$("loginForm");
+    const loginCard=loginForm?.closest(".login-card");
+    const mainContent=loginForm?.closest(".main-content");
+    [loginForm,loginCard,mainContent].filter(Boolean).forEach(el=>{
+      el.hidden=false;
       el.removeAttribute("aria-hidden");
       el.style.removeProperty("display");
       el.style.removeProperty("visibility");
       el.style.removeProperty("opacity");
     });
-    const field = $("email");
-    if (field) setTimeout(() => field.focus(), 120);
-    const branding = document.createElement("script");
-    branding.src = "/platform/js/institution-login-branding.js?v=20261128-mobile-login-v6";
-    branding.async = true;
+    const field=$("email");
+    if(field)setTimeout(()=>field.focus(),120);
+    const branding=document.createElement("script");
+    branding.src="/platform/js/institution-login-branding.js?v=20261212-universal-brand-v10";
+    branding.async=true;
     document.head.appendChild(branding);
     dispatchEvent(new CustomEvent("campusnexus:school-selected",{detail:{institutionId:selected.institution_id,schoolCode:code}}));
   }
@@ -238,7 +248,7 @@
     const nativeAppLaunch=params.get("source")==="android-app";
     if(nativeAppLaunch&&/^\d{3}$/.test(urlCode)){
       // Native app LMS launch defaults to the student login path; role is checked after authentication.
-      $("cnGatePortal").value="student";
+      autoContinueProduct="academic";
       autoContinueAfterVerify=true;
       const gate=$("cnSchoolGate");if(gate)gate.style.visibility="hidden";
       verify();
