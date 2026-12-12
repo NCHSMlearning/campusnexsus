@@ -200,6 +200,7 @@
         secondary_color:selected.secondary_color||null
       }));
     }catch(_){}
+    try{sessionStorage.removeItem("campus_nexus_login_portal");}catch(_){}
     if(product==="exams"){
       const examUrl=new URL("/examlogin",window.location.origin);
       examUrl.searchParams.set("school_code",code);
