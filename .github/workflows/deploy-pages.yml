@@ -80,6 +80,22 @@ jobs:
               raise SystemExit("Exam Action Audit script tag verification failed.")
           print("Global Exam Action Audit injected into Super Admin dashboard.")
           PY
+      - name: Verify Super Admin analytics loader and generated-route source
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path("platform/superadmin.html").read_text(encoding="utf-8")
+          required = [
+              '/js/campus-nexus-analytics.js?v=20261212-central-ga4-v4',
+              './js/platform-usage-analytics.js?v=20261212-platform-analytics-v1',
+              'id="platform-analytics"',
+              'data-tab="platform-analytics"',
+          ]
+          missing = [item for item in required if item not in source]
+          if missing:
+              raise SystemExit("Super Admin analytics source is incomplete: " + ", ".join(missing))
+          print("Super Admin source contains central GA4 and separate Platform Analytics module.")
+          PY
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Generate clean student portal routes
