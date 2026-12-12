@@ -5,7 +5,7 @@
     <meta charset="UTF-8"> 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Campus Nexus | Platform Admin</title>
-    <script src="/js/campus-nexus-analytics.js?v=20261212-central-ga4-v3"></script>
+    <script src="/js/campus-nexus-analytics.js?v=20261212-central-ga4-v4"></script>
     <script src="code-protection.js?v=20261209-loadfix1" defer></script> 
     <link rel="icon" type="image/png" href="../images/logo-icon.png?v=20261121" sizes="any">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" defer></script>
@@ -1767,6 +1767,7 @@ body{background:var(--admin-canvas)!important;color:var(--admin-ink)!important}
                         <span style="margin-left: auto; background: #ec4899; padding: 0 8px; border-radius: 20px; font-size: 9px; color: white; font-weight: 700;">NEW</span>
                     </a>
                 </li>
+<li style="margin-bottom:2px;"><a href="#" data-tab="platform-analytics" style="display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:10px;color:white;text-decoration:none;font-size:14px;font-weight:650;background:rgba(20,184,166,.16);border-left:3px solid #5eead4;"><i class="fas fa-chart-pie" style="width:20px;text-align:center;color:#5eead4;"></i><span>Platform Analytics</span><span style="margin-left:auto;background:#0f766e;padding:2px 7px;border-radius:12px;font-size:9px;">LIVE</span></a></li>
 <!-- 👇 ADD THIS NEW CERTIFICATE MANAGEMENT LINK 👇 -->
 <li style="margin-bottom: 2px;">
     <a 
@@ -15154,6 +15155,35 @@ body.profile-dark-mode #profile .profile-extra-panel select{background:#20364f!i
 
 
 <!-- ============================================ -->
+<section id="platform-analytics" class="tab-content" style="display:none;padding:22px 4px;">
+ <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;justify-content:space-between;margin-bottom:18px;">
+  <div><h2 style="margin:0;color:#0f2f46;">Campus Nexus Platform Analytics</h2><p style="margin:5px 0 0;color:#64748b;">Cross-institution platform usage and engagement from live Supabase records.</p></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;"><select id="cnpa-range" style="padding:10px;border:1px solid #cbd5e1;border-radius:9px;"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option></select><button id="cnpa-refresh" class="btn-action"><i class="fas fa-sync-alt"></i> Refresh</button></div>
+ </div>
+ <div id="cnpa-status" role="status" style="padding:11px 14px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:9px;color:#1e40af;margin-bottom:16px;">Waiting for secure data connection…</div>
+ <div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(155px,1fr));">
+  <div class="card"><div class="minor-data">Registered users</div><div class="data" id="cnpa-total-users">—</div><div class="minor-data">All platform profiles</div></div>
+  <div class="card"><div class="minor-data">Active users</div><div class="data" id="cnpa-active-users">—</div><div class="minor-data" id="cnpa-period-label">Last 30 days</div></div>
+  <div class="card"><div class="minor-data">Daily active users</div><div class="data" id="cnpa-dau">—</div><div class="minor-data">Last 24 hours</div></div>
+  <div class="card"><div class="minor-data">Weekly active users</div><div class="data" id="cnpa-wau">—</div><div class="minor-data">Last 7 days</div></div>
+  <div class="card"><div class="minor-data">Monthly active users</div><div class="data" id="cnpa-mau">—</div><div class="minor-data">Last 30 days</div></div>
+  <div class="card"><div class="minor-data">Login sessions</div><div class="data" id="cnpa-sessions">—</div><div class="minor-data">Selected period</div></div>
+ </div>
+ <div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(155px,1fr));">
+  <div class="card"><div class="minor-data">Students</div><div class="data" id="cnpa-students">—</div></div>
+  <div class="card"><div class="minor-data">Lecturers</div><div class="data" id="cnpa-lecturers">—</div></div>
+  <div class="card"><div class="minor-data">New profiles</div><div class="data" id="cnpa-new-users">—</div><div class="minor-data">Created in selected period</div></div>
+  <div class="card"><div class="minor-data">Returning users</div><div class="data" id="cnpa-returning-users">—</div><div class="minor-data">Login count greater than one</div></div>
+ </div>
+ <div class="analytics-grid">
+  <div class="analytics-card"><h3>Login trend</h3><div style="height:280px;"><canvas id="cnpa-login-trend"></canvas></div></div>
+  <div class="analytics-card"><h3>Platform user mix</h3><div style="height:280px;"><canvas id="cnpa-role-chart"></canvas></div></div>
+ </div>
+ <div class="analytics-card" style="margin-bottom:18px;"><h3>Institution-by-institution usage</h3><div class="table-responsive"><table><thead><tr><th>Institution</th><th>Registered users</th><th>Active users</th><th>Login sessions</th></tr></thead><tbody id="cnpa-institution-rows"><tr><td colspan="4">Loading…</td></tr></tbody></table></div></div>
+ <div class="analytics-card"><h3>Enabled modules by institution</h3><p class="minor-data">This reflects module entitlement, not actual feature clicks. Feature-level adoption requires event instrumentation.</p><div class="table-responsive"><table><thead><tr><th>Module</th><th>Institutions enabled</th></tr></thead><tbody id="cnpa-module-rows"><tr><td colspan="2">Loading…</td></tr></tbody></table></div></div>
+ <p id="cnpa-source-note" class="minor-data" style="margin-top:14px;">Live database source not yet loaded.</p>
+</section>
+
 <!-- EXTERNAL DEPENDENCIES                        -->
 <!-- ============================================ -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -15410,6 +15440,7 @@ body.profile-dark-mode #profile .profile-extra-panel select{background:#20364f!i
 
 <!-- 1. SUPER ADMIN ANALYTICS MODULE -->
 <script src="./js/superadmin-analytics.js?v=20261212-analytics-controls-v2"></script>
+<script src="./js/platform-usage-analytics.js?v=20261212-platform-analytics-v1" defer></script>
 <script src="./js/superadmin-marks-approval.js?v=20261123-approval-v2"></script>
 <script src="./js/superadmin-attendance.js?v=20261123-attendance-v3"></script>
 
