@@ -42,6 +42,14 @@
 console.log('🚀 Loading NCHSM Portal Configuration');
 
 // ============================================================
+// CAMPUS NEXUS BOT PROTECTION (PUBLIC SITE KEY ONLY)
+// The Turnstile secret belongs in Supabase/Edge Function secrets, never here.
+// ============================================================
+window.CAMPUS_NEXUS_SECURITY = {
+    turnstileSiteKey: '0x4AAAAAAGspBRW7fb7D3u9X'
+};
+
+// ============================================================
 // APPLICATION CONFIGURATION
 // ============================================================
 
