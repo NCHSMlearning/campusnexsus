@@ -564,13 +564,13 @@ class DashboardModule {
     trackResourceAction(action, resourceName, resourceType) {
         if (typeof gtag === 'undefined') return;
         
+        // Track the generic action and resource type, never a document title or filename.
         gtag('event', 'resource_' + action, {
             'event_category': 'Resources',
-            'event_label': resourceName,
-            'resource_type': resourceType || 'unknown'
+            'resource_type': String(resourceType || 'unknown').slice(0, 40)
         });
         
-        console.log(`📊 Resource tracked: ${action} - ${resourceName}`);
+        console.log(`📊 Resource action tracked: ${action}`);
     }
 
     /**
