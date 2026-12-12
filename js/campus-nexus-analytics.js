@@ -108,7 +108,17 @@
     identifyContext: identifyContext,
     track: function (eventName, parameters) {
       if (!/^[a-zA-Z][a-zA-Z0-9_]{0,39}$/.test(String(eventName || ""))) return;
+      var profile = readProfile() || {};
+      var institutionId = String(window.CURRENT_INSTITUTION_ID || window.currentInstitutionId ||
+        (window.CURRENT_INSTITUTION && window.CURRENT_INSTITUTION.id) || profile.institution_id || "").trim();
       var safe = { portal: portal };
+      if (portal === "superadmin" || /^(superadmin|super_admin)$/i.test(String(profile.role || ""))) {
+        safe.institution_id = "platform";
+        safe.user_role = "superadmin";
+      } else {
+        if (institutionId && /^[a-zA-Z0-9_-]{1,64}$/.test(institutionId)) safe.institution_id = institutionId;
+        if (profile.role) safe.user_role = String(profile.role).toLowerCase().replace(/[\\s-]+/g, "_").slice(0, 40);
+      }
       var allowed = ["method", "feature", "action", "status", "content_type"];
       if (parameters && typeof parameters === "object") {
         allowed.forEach(function (key) {
