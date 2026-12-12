@@ -18,6 +18,7 @@
     if (/superadmin/.test(path)) return "superadmin";
     if (/institution-admin/.test(path)) return "institution_admin";
     if (/lecturerexams|lecturer-exams/.test(path)) return "lecturer_exams";
+    if (/adminexams|examinations\\/source\\/admin/.test(path)) return "admin_exams";
     if (/lecturer/.test(path)) return "lecturer";
     if (/studentexam|secure-exam/.test(path)) return "student_exams";
     if (/student/.test(path)) return "student";
@@ -81,7 +82,11 @@
       profile.institution_id || ""
     ).trim();
 
-    if (portal === "superadmin" || role === "superadmin" || role === "super_admin") {
+    if (portal === "superadmin") {
+      if (role !== "superadmin" && role !== "super_admin") return false;
+      institutionId = "platform";
+      role = "superadmin";
+    } else if (role === "superadmin" || role === "super_admin") {
       institutionId = "platform";
       role = "superadmin";
     }
