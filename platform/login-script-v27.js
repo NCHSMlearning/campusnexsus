@@ -2205,7 +2205,7 @@ enforceInstitutionLmsAccess: async function(profile) {
     }
 },
 
-executeLogin: async function(identifier, password) {
+executeLogin: async function(identifier, password, captchaToken) {
     if (!this.supabase) throw new Error('Authentication service not available');
 
     let profileData = null;
@@ -2220,7 +2220,7 @@ executeLogin: async function(identifier, password) {
         let staffAuth = await this.supabase.auth.signInWithPassword({
             email: staffProfile.email,
             password: password
-        });
+        }, { captchaToken });
         if (staffAuth.error || !staffAuth.data?.session?.refresh_token || !staffAuth.data?.user?.id) {
             // Some staff accounts are provisioned through the server-side username resolver.
             // Ask it for a short-lived Supabase Auth session; never store the staff password.
@@ -2326,7 +2326,7 @@ executeLogin: async function(identifier, password) {
                         'Content-Type': 'application/json',
                         'apikey': publicKey
                     },
-                    body: JSON.stringify({ email: identifier.trim(), password })
+                    body: JSON.stringify({ email: identifier.trim(), password, gotrue_meta_security: { captcha_token: captchaToken } })
                 });
                 tokenPayload = await tokenResponse.json().catch(() => ({}));
             } catch (networkError) {
@@ -2368,7 +2368,7 @@ executeLogin: async function(identifier, password) {
             // First try the existing staff ID flow above. Otherwise authenticate a
             // username through the server-side resolver using the same password.
             const usernameResult = await this.supabase.functions.invoke('username-login', {
-                body: { username: identifier, password }
+                body: { username: identifier, password, captcha_token: captchaToken }
             });
 
             if (usernameResult.error || !usernameResult.data?.access_token || !usernameResult.data?.refresh_token) {
@@ -2714,10 +2714,11 @@ executeLogin: async function(identifier, password) {
             console.log(`🔐 Logging in: ${identifier}`);
             // Cloudflare must pass before any credential authentication.
             console.log('🛡️ Verifying Cloudflare Turnstile...');
-// await this.verifyCloudflareTurnstile(); // 🚫 CF disabled
+const captchaToken = document.querySelector('#loginForm [name="cf-turnstile-response"]')?.value?.trim() || '';
+            if (!captchaToken) throw new Error('Please complete the Cloudflare security verification.');
 
             
-            const result = await this.executeLogin(identifier, password);
+            const result = await this.executeLogin(identifier, password, captchaToken);
             
             this.resetFailedAttempts();
             
