@@ -90,14 +90,14 @@
       else if (portal === "lecturer" || portal === "lecturer_exams") role = "lecturer";
       else if (portal === "institution_admin") role = "institution_admin";
     }
-    if (!institutionId && !role) return false;
+    if (!institutionId && portal !== "superadmin") return false;
 
     var params = { portal: portal };
     if (role) params.user_role = role.slice(0, 40);
     if (institutionId && /^[a-zA-Z0-9_-]{1,64}$/.test(institutionId)) {
       params.institution_id = institutionId;
     }
-    window.gtag("event", "portal_context_ready", params);
+    window.gtag("event", "dashboard_view", params);
     contextSent = true;
     return true;
   }
