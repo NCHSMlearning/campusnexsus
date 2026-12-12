@@ -2137,11 +2137,10 @@ body .turnstile-wrapper,body .cf-turnstile{max-width:100%!important}
                 <div class="footer-content">
                     <p class="copyright">© 2026 Campus Nexus</p>
                     <div class="footer-links">
-                        <a href="privacy.html" class="footer-link">Privacy</a>
-                        <a href="terms.html" class="footer-link">Terms</a>
-                        <a href="contact.html" class="footer-link">Contact</a>
-                        <a href="support.html" class="footer-link">Support</a>
-                        <a href="/platform/superadminlogin.html" class="footer-link">Super Admin</a>
+                        <a href="/privacy.html" class="footer-link">Privacy</a>
+                        <a href="/terms.html" class="footer-link">Terms</a>
+                        <a href="/contact.html" class="footer-link">Contact</a>
+                        <a href="/support.html" class="footer-link">Support</a>
                     </div>
                 </div>
             </footer>
@@ -2644,6 +2643,15 @@ body .turnstile-wrapper,body .cf-turnstile{max-width:100%!important}
 .cn-homepage-shortcut:hover{transform:translateY(-2px)!important;background:#0b6596!important}
 @media(max-width:899px){.cn-homepage-shortcut{right:14px!important;bottom:14px!important;min-height:42px!important;padding:10px 15px!important;font-size:12px!important}}
 @media(prefers-reduced-motion:reduce){.cn-homepage-shortcut{transition:none!important}}
+
+/* Footer navigation: keep every link visible on narrow screens. */
+@media(max-width:720px){
+  .footer{padding:14px 16px!important}
+  .footer-content{max-width:100%!important;flex-wrap:wrap!important;justify-content:center!important;gap:8px 16px!important}
+  .copyright{width:100%!important;text-align:center!important}
+  .footer-links{width:100%!important;display:flex!important;justify-content:center!important;align-items:center!important;flex-wrap:wrap!important;gap:8px 16px!important}
+  .footer-link{font-size:10px!important;line-height:1.5!important;padding:3px 0!important}
+}
 </style>
 <a class="cn-homepage-shortcut" href="https://campusnexus.co.ke/" aria-label="Go to CampusNexus homepage">← Go to homepage</a>
 </body>
