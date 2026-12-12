@@ -541,20 +541,10 @@ class DashboardModule {
 
     trackResourceAction(action, resourceName, resourceType) {
         if (typeof gtag === 'undefined') return;
-        
-        // Track the generic action and resource type, never a document title or filename.
-        gtag('event', 'resource_' + action, {
-            'event_category': 'Resources',
-            'resource_type': String(resourceType || 'unknown').slice(0, 40)
-        });
-        
-        console.log(`📊 Resource action tracked: ${action}`);
+        // Keep both event name and parameters generic; never send filenames or labels.
+        gtag('event', 'resource_action', { event_category: 'Resources' });
     }
 
-    /**
-     * Track finance/payment activity
-     * Call this when a student makes a payment
-     */
     trackPayment(amount, method, period) {
         if (typeof gtag === 'undefined') return;
         
@@ -600,18 +590,10 @@ class DashboardModule {
 
     trackError(errorMessage, errorSource) {
         if (typeof gtag === 'undefined') return;
-        
-        // Error text can contain personal or record-level information.
-        gtag('event', 'exception', {
-            'fatal': false,
-            'source': String(errorSource || 'dashboard').slice(0, 40)
-        });
+        // Error messages and source labels can contain identifiers or record details.
+        gtag('event', 'exception', { fatal: false });
     }
 
-    /**
-     * Track feature usage
-     * Call this for any feature a student uses
-     */
     trackFeatureUsage(featureName) {
         if (typeof gtag === 'undefined') return;
         // Feature names can contain institution-specific or sensitive labels.
