@@ -86,10 +86,16 @@
         --nchsm-blue:${secondary};--nchsm-blue2:${accent2};--nchsm-green:${secondary};
       }
       .container:has(.login-card) .left-panel{
-        background:radial-gradient(ellipse at 82% 14%,color-mix(in srgb,${secondary} 28%,transparent),transparent 38%),
-          linear-gradient(145deg,color-mix(in srgb,${primary} 84%,#071b30),color-mix(in srgb,${secondary} 66%,#09243b))!important;
-        background-image:radial-gradient(ellipse at 82% 14%,color-mix(in srgb,${secondary} 28%,transparent),transparent 38%),
-          linear-gradient(145deg,color-mix(in srgb,${primary} 84%,#071b30),color-mix(in srgb,${secondary} 66%,#09243b))!important;
+        background-color:${primary}!important;
+        background-image:
+          linear-gradient(90deg,
+            color-mix(in srgb,${primary} 96%,#25051b) 0%,
+            color-mix(in srgb,${primary} 86%,transparent) 34%,
+            color-mix(in srgb,${primary} 55%,transparent) 58%,
+            color-mix(in srgb,${secondary} 22%,transparent) 100%),
+          linear-gradient(0deg,rgba(24,4,25,.62),rgba(24,4,25,.04) 62%),
+          url("https://upload.wikimedia.org/wikipedia/commons/5/51/Health_students.jpg")!important;
+        background-size:cover!important;background-position:center center!important;background-repeat:no-repeat!important;
       }
       .container:has(.login-card) .left-panel:before{background:radial-gradient(ellipse at 78% 12%,rgba(255,255,255,.17),transparent 34%),radial-gradient(ellipse at 8% 90%,rgba(3,20,38,.28),transparent 48%)!important}
       .container:has(.login-card) .left-panel:after{background:linear-gradient(110deg,rgba(3,19,35,.12),rgba(3,19,35,.02) 55%,rgba(3,19,35,.16))!important}
@@ -108,7 +114,7 @@
       .container:has(.login-card) .form-input:focus,
       .container:has(.login-card) input:focus,
       .container:has(.login-card) select:focus,
-      .container:has(.login-card) textarea:focus{border-color:${gold}!important;box-shadow:0 0 0 4px ${gold}22!important}
+      .container:has(.login-card) textarea:focus{border-color:${primary}!important;box-shadow:0 0 0 3px color-mix(in srgb,${primary} 18%,transparent)!important}
       .container:has(.login-card) .forgot-link,
       .container:has(.login-card) .signup-link{color:${secondary}!important}
       .container:has(.login-card) .login-button,
