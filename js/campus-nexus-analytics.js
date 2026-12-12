@@ -18,7 +18,7 @@
     if (/superadmin/.test(path)) return "superadmin";
     if (/institution-admin/.test(path)) return "institution_admin";
     if (/lecturerexams|lecturer-exams/.test(path)) return "lecturer_exams";
-    if (/adminexams|examinations\\/source\\/admin/.test(path)) return "admin_exams";
+    if (/adminexams|examinations\/source\/admin/.test(path)) return "admin_exams";
     if (/lecturer/.test(path)) return "lecturer";
     if (/studentexam|secure-exam/.test(path)) return "student_exams";
     if (/student/.test(path)) return "student";
