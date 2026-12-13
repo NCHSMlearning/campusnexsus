@@ -100,10 +100,22 @@ class UIModule {
     // ============================================================
     
     getSupabaseClient() {
-        if (window.supabase && typeof window.supabase.from === 'function') return window.supabase;
-        if (window.sb && typeof window.sb.from === 'function') return window.sb;
-        if (window.db && window.db.supabase && typeof window.db.supabase.from === 'function') return window.db.supabase;
-        return null;
+        // config.js normally exposes window.sb. During auth restoration the
+        // same ready client may temporarily be available through another
+        // shared bootstrap namespace, so resolve all supported aliases.
+        const candidates = [
+            window.sb,
+            window.NCHSMLogin?.supabase,
+            window.db?.supabase,
+            window.supabaseClient,
+            window.supabase
+        ];
+        return candidates.find(client =>
+            client &&
+            typeof client.from === 'function' &&
+            client.auth &&
+            typeof client.auth.getUser === 'function'
+        ) || null;
     }
     
     async safeInitialize() {
