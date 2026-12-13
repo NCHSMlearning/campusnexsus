@@ -265,6 +265,34 @@
       var submenu = parent.querySelector(':scope > .dropdown-submenu-premium');
       if (submenu) {
         submenu.style.setProperty('display', willOpen ? 'block' : 'none', 'important');
+        submenu.style.setProperty('position', 'static', 'important');
+        submenu.style.setProperty('height', 'auto', 'important');
+        submenu.style.setProperty('max-height', 'none', 'important');
+        submenu.style.setProperty('overflow', 'visible', 'important');
+        submenu.style.setProperty('visibility', willOpen ? 'visible' : 'hidden', 'important');
+        submenu.style.setProperty('opacity', willOpen ? '1' : '0', 'important');
+        submenu.style.setProperty('background', 'linear-gradient(145deg,#e8f1ff 0%,#f2eaff 55%,#e5f8ff 100%)', 'important');
+        submenu.style.setProperty('border', '1px solid #cbdaf2', 'important');
+        submenu.style.setProperty('border-left', '4px solid #4f72df', 'important');
+        submenu.style.setProperty('border-radius', '14px', 'important');
+        submenu.style.setProperty('padding', '8px', 'important');
+        submenu.style.setProperty('box-shadow', '0 8px 22px rgba(34,65,125,.12)', 'important');
+        submenu.querySelectorAll('a').forEach(function (item) {
+          item.style.setProperty('display', 'flex', 'important');
+          item.style.setProperty('align-items', 'center', 'important');
+          item.style.setProperty('gap', '10px', 'important');
+          item.style.setProperty('min-height', '42px', 'important');
+          item.style.setProperty('padding', '9px 11px', 'important');
+          item.style.setProperty('margin', '3px 0', 'important');
+          item.style.setProperty('border-radius', '10px', 'important');
+          item.style.setProperty('background', 'rgba(255,255,255,.96)', 'important');
+          item.style.setProperty('color', '#263b5c', 'important');
+          item.style.setProperty('font-size', '13px', 'important');
+          item.style.setProperty('font-weight', '700', 'important');
+          item.style.setProperty('visibility', 'visible', 'important');
+          item.style.setProperty('opacity', '1', 'important');
+          item.style.setProperty('filter', 'none', 'important');
+        });
         submenu.setAttribute('aria-hidden', String(!willOpen));
       }
       if (willOpen && submenu) {
@@ -291,36 +319,11 @@
     closeButton.addEventListener('click', closeMenu);
     scrim.addEventListener('click', function () { closeMenu(); closeQuickActions(); });
 
-    var sidebarHeader = sidebar.querySelector('.sidebar-header-premium');
-    var profileMini = sidebar.querySelector('.user-profile-mini');
-    function syncInstitutionBrand() {
-      if (!sidebarHeader) return;
-      var sourceBrand = document.querySelector('#main-header .nchsm-header-brand');
-      if (!sourceBrand) return;
-      var brand = sidebarHeader.querySelector('.cn-sidebar-institution-brand');
-      if (!brand) {
-        brand = sourceBrand.cloneNode(true);
-        brand.classList.add('cn-sidebar-institution-brand');
-        brand.removeAttribute('id');
-        brand.querySelectorAll('[id]').forEach(function (node) { node.removeAttribute('id'); });
-        if (profileMini && profileMini.parentNode === sidebarHeader) sidebarHeader.insertBefore(brand, profileMini);
-        else sidebarHeader.insertBefore(brand, sidebarHeader.firstChild);
-      } else {
-        var sourceLogo = sourceBrand.querySelector('img');
-        var targetLogo = brand.querySelector('img');
-        var sourceTitle = sourceBrand.querySelector('.nchsm-header-title');
-        var targetTitle = brand.querySelector('.nchsm-header-title');
-        var sourceSubtitle = sourceBrand.querySelector('.nchsm-header-subtitle');
-        var targetSubtitle = brand.querySelector('.nchsm-header-subtitle');
-        if (sourceLogo && targetLogo && targetLogo.src !== sourceLogo.src) targetLogo.src = sourceLogo.src;
-        if (sourceTitle && targetTitle) targetTitle.textContent = sourceTitle.textContent;
-        if (sourceSubtitle && targetSubtitle) targetSubtitle.textContent = sourceSubtitle.textContent;
-      }
-    }
-    syncInstitutionBrand();
-    var brandObserver = new MutationObserver(syncInstitutionBrand);
-    var headerBrandSource = document.querySelector('#main-header .nchsm-header-brand');
-    if (headerBrandSource) brandObserver.observe(headerBrandSource, {subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['src','alt']});
+    // The institution logo and name already appear in the main portal header.
+    // Do not clone them into the mobile drawer; keep the student profile as its header.
+    var duplicateInstitutionBrand = sidebar.querySelector('.cn-sidebar-institution-brand');
+    if (duplicateInstitutionBrand) duplicateInstitutionBrand.remove();
+
 
     var footer = sidebar.querySelector('.sidebar-footer-premium');
     // Keep the drawer crisp and independently scrollable above its dimming layer.
