@@ -210,6 +210,57 @@
       '#sidebar .nav-premium>li>a{color:#172b4d!important;background:linear-gradient(110deg,#fff,#f8fbff)!important;border:1px solid rgba(148,163,184,.16)!important;border-radius:15px!important;box-shadow:0 3px 12px rgba(29,59,105,.06)!important}',
       '#sidebar .nav-premium>li>a.active{background:linear-gradient(105deg,#e6f0ff,#f1eaff)!important;color:#1d4ed8!important;border-left:4px solid #2454d8!important}'
     ].join('');
+
+    /* Unified student-portal theme layer.
+       This is appended after the mobile drawer's legacy light-first rules so
+       theme selection controls surfaces and text without replacing institution
+       identity colours or branded hero gradients. */
+    style.textContent += [
+      'html body #sidebar .nav-premium>li>a .nav-text{display:block!important;background:transparent!important;color:inherit!important;box-shadow:none!important;text-shadow:none!important}',
+      'html body #sidebar .nav-premium>li>a .dropdown-arrow-premium{background:transparent!important;color:inherit!important}',
+      'html body #sidebar .nav-premium>li>a:not(.active){color:#253247!important}',
+      'html body #sidebar .nav-premium>li>a:not(.active) .nav-text{color:#253247!important}',
+      'html body #sidebar .nav-premium>li>a.active,html body #sidebar .nav-premium>li>a.active .nav-text{color:#fff!important;background:linear-gradient(105deg,var(--cn-institution-primary,var(--institution-primary,#2454d8)),var(--cn-institution-secondary,var(--institution-secondary,#4f7df0)))!important}',
+      'html body #sidebar .nav-premium>li>a.active .nav-icon-wrapper{background:rgba(255,255,255,.18)!important;color:#fff!important}',
+      'html body.dark-mode{background:#0b1220!important;color:#e6edf7!important;color-scheme:dark}',
+      'html body.dark-mode #app-content,html body.dark-mode #main-content,html body.dark-mode #main-content.main,html body.dark-mode main.main,html body.dark-mode #dashboard.tab-content,html body.dark-mode .nchsm-dashboard{background:#0b1220!important;color:#e6edf7!important}',
+      'html body.dark-mode #main-content .tab-content,html body.dark-mode #main-content .tab-pane,html body.dark-mode #main-content .dashboard-container{background:transparent!important;color:#e6edf7!important}',
+      'html body.dark-mode #main-content :is(.card,.panel,.panel_s,.stat-card,.dashboard-card,.section-card,.content-section,.quick-snapshot-card,.progress-card,.nchsm-card,.nchsm-panel,.mini-card,.attendance-card,.dashboard-metric-grid>div,.dashboard-announcement,.dashboard-streak-card,.enh-card,.enh-stats>div,.help-item,.pending-item,.date-row,.clinical-row){background:#172338!important;color:#e6edf7!important;border-color:#33445b!important;box-shadow:0 8px 24px rgba(0,0,0,.18)!important}',
+      'html body.dark-mode #main-content :is(h1,h2,h3,h4,h5,h6,.card-title,.section-title,.mini-card-title,.data,.mini-card-value,.stat-value,strong){color:#f1f5f9!important}',
+      'html body.dark-mode #main-content :is(p,small,label,.text-muted,.muted,.stat-label,.description,.helper-text){color:#b7c5d7!important}',
+      'html body.dark-mode #main-content :is(a:not(.btn),.link){color:#9fc5ff}',
+      'html body.dark-mode #main-content :is(input,select,textarea,.form-control,.form-select){background:#101c2e!important;color:#edf4fb!important;border-color:#3a4b63!important;box-shadow:none!important}',
+      'html body.dark-mode #main-content :is(input,textarea)::placeholder{color:#91a2b8!important}',
+      'html body.dark-mode #main-content :is(table,.table){background:transparent!important;color:#e5edf7!important}',
+      'html body.dark-mode #main-content :is(th,.table th){background:#142238!important;color:#dce7f4!important;border-color:#34445b!important}',
+      'html body.dark-mode #main-content :is(td,.table td){background:transparent!important;color:#d5e0ed!important;border-color:#34445b!important}',
+      'html body.dark-mode #main-content :is(.modal-content,.dropdown-menu,.popover,.offcanvas){background:#172338!important;color:#e5edf7!important;border-color:#34445b!important}',
+      'html body.dark-mode #main-content :is(.btn-light,.btn-default,.btn-outline-secondary){background:#26364d!important;color:#e5edf7!important;border-color:#455872!important}',
+      'html body.dark-mode #main-content :is(.alert,.notice,.empty-state){background:#1b2b43!important;color:#dce7f4!important;border-color:#3b4d66!important}',
+      'html body.dark-mode #main-content :is(.nd-hero,.nchsm-hero,.dashboard-hero,.enh-hero){color:#fff!important}',
+      '@media(max-width:1023px){',
+      'html body #sidebar.sidebar-premium{background:#fff!important;color:#253247!important}',
+      'html body #sidebar .sidebar-nav-premium,html body #sidebar .sidebar-nav-premium .nav-premium,html body #sidebar .sidebar-nav-premium .nav-premium>li{background:#f7faff!important}',
+      'html body #sidebar .nav-premium>li>a:not(.active),html body #sidebar .nav-premium>li>a:not(.active) .nav-text{background:linear-gradient(110deg,#fff 0%,#f8fbff 100%)!important;color:#253247!important}',
+      'html body #sidebar .sidebar-search-premium,html body #sidebar .sidebar-footer-premium{background:#fff!important}',
+      'html body.dark-mode #sidebar.sidebar-premium{background:#101a2b!important;color:#e5edf7!important}',
+      'html body.dark-mode #sidebar .sidebar-search-premium,html body.dark-mode #sidebar .sidebar-footer-premium,html body.dark-mode #sidebar .sidebar-nav-premium,html body.dark-mode #sidebar .sidebar-nav-premium .nav-premium,html body.dark-mode #sidebar .sidebar-nav-premium .nav-premium>li{background:#101a2b!important;color:#e5edf7!important}',
+      'html body.dark-mode #sidebar #sidebarPortalSearch{background:#172338!important;color:#f1f5f9!important;border-color:#3a4b63!important}',
+      'html body.dark-mode #sidebar #sidebarPortalSearch::placeholder{color:#a7b6c9!important}',
+      'html body.dark-mode #sidebar .nav-section-label,html body.dark-mode #sidebar .nav-section-label span{color:#aebed1!important}',
+      'html body.dark-mode #sidebar .nav-premium>li>a:not(.active),html body.dark-mode #sidebar .nav-premium>li>a:not(.active) .nav-text{background:#172338!important;color:#e5edf7!important;border-color:#34445b!important}',
+      'html body.dark-mode #sidebar .nav-premium>li>a .nav-icon-wrapper{background:#24354d!important;border-color:#3b4d66!important;color:#c8d8eb!important}',
+      'html body.dark-mode #sidebar .nav-premium .dropdown-submenu-premium{background:#142238!important;border-color:#344760!important}',
+      'html body.dark-mode #sidebar .nav-premium .dropdown-submenu-premium a{background:#1b2b43!important;color:#e5edf7!important;border-color:#344760!important}',
+      'html body.dark-mode #sidebar .sidebar-footer-premium{border-top-color:#34445b!important}',
+      'html body.dark-mode #sidebar .footer-btn{background:#1b2b43!important;color:#e5edf7!important;border:1px solid #344760!important}',
+      'html body.dark-mode #sidebar #sidebarThemeBtn{color:#f8d66d!important;background:#26354a!important}',
+      'html body.dark-mode #sidebar #sidebarLogoutBtn{color:#ff9a9f!important;background:#42252f!important}',
+      'html body.dark-mode #cn-student-quick-actions{background:#172338!important;border-color:#344760!important}',
+      'html body.dark-mode #cn-student-quick-actions h3{color:#f1f5f9!important}',
+      'html body.dark-mode #cn-student-quick-actions button{background:#24354d!important;color:#e5edf7!important}',
+      '}'
+    ].join('');
     document.head.appendChild(style);
 
     // Clear legacy glow effects directly on the live drawer nodes as well as
