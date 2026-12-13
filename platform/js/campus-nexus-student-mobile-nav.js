@@ -50,6 +50,7 @@
         closeQuickActions();
       }, 0);
     });
+    window.cnStudentCloseMenu = closeMenu;
     function openMenu() {
       sidebar.classList.add('active', 'cn-app-open');
       if (overlay) { overlay.classList.remove('active'); overlay.style.setProperty('display', 'none', 'important'); }
