@@ -121,7 +121,7 @@
   try{
    const {data,error}=await db().from("student_unit_registrations").select("*").eq("institution_id",tenant()).order("submitted_date",{ascending:false}).limit(5000);
    if(error)throw error;
-   registrations=data||[];loaded.registrations=true;
+   registrations=data||[];
    const studentIds=[...new Set(registrations.map(r=>r.student_id).filter(Boolean))];
    if(studentIds.length){
     const {data:profiles,error:profileError}=await db().from("consolidated_user_profiles_table")
@@ -131,7 +131,7 @@
     const byUser=new Map((profiles||[]).map(p=>[String(p.user_id),p]));
     registrations=registrations.map(r=>({...r,_studentProfile:byUser.get(String(r.student_id))||null}));
    }
-   renderRegistrations();
+   renderRegistrations();loaded.registrations=true;
   }catch(e){
    targets.forEach(id=>{const el=$(id);if(el)el.innerHTML='<tr><td colspan="6" class="ia-empty">Unable to load registrations: '+esc(e.message)+'</td></tr>';});
    console.warn("[Institution Admin] Unit registrations unavailable:",e);
