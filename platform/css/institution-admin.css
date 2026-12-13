@@ -2957,3 +2957,51 @@ body>#iaExamEditDialog .ia-module-form-head p{margin:5px 0 0;color:#64748b;font-
 #iaApp .ia-module-dialog[open],#iaApp .ia-users-dialog[open],#iaApp .ia-account-profile-dialog[open],#iaApp .ia-finance-account-dialog[open]{z-index:20000!important}
 #iaApp .ia-view .modal-overlay.active,#iaApp .ia-view .modal.active,#iaApp .ia-view [role="dialog"][aria-modal="true"]{position:fixed!important;inset:0!important;z-index:19000!important}
 @media(max-width:768px){#iaApp .ia-view form:not(dialog form){overflow-wrap:anywhere}#iaApp dialog[open],body>#iaApp dialog[open],body>dialog[open]{width:calc(100vw - 16px)!important;max-width:calc(100vw - 16px)!important;max-height:calc(100dvh - 16px)!important;margin:auto!important}}
+
+
+/* Campus Nexus sidebar typography refinement */
+#iaApp #iaSidebar,
+#iaApp #iaSidebar button,
+#iaApp #iaSidebar input{
+  font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+#iaApp #iaSidebar .ia-brand b{
+  font-size:22px!important;font-weight:700!important;letter-spacing:-.035em!important;line-height:1.15!important;
+}
+#iaApp #iaSidebar .ia-brand small{
+  font-size:11px!important;font-weight:500!important;letter-spacing:.105em!important;line-height:1.45!important;
+}
+#iaApp #iaSidebar .ia-institution-brand-copy b{
+  font-size:18px!important;font-weight:650!important;letter-spacing:-.025em!important;line-height:1.3!important;
+}
+#iaApp #iaSidebar .ia-institution-brand-copy small{
+  font-size:13px!important;font-weight:650!important;letter-spacing:.025em!important;line-height:1.4!important;
+}
+#iaApp #iaSidebar .ia-sidebar-search input{
+  font-size:16px!important;font-weight:450!important;letter-spacing:-.01em!important;
+}
+#iaApp #iaSidebar .ia-nav-label,
+#iaApp #iaSidebar .ia-nav-group-toggle{
+  font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;
+  font-size:13.5px!important;font-weight:650!important;letter-spacing:.015em!important;
+  line-height:1.35!important;text-transform:none!important;
+}
+#iaApp #iaSidebar .ia-nav-item{
+  font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;
+  font-size:15px!important;font-weight:550!important;letter-spacing:-.012em!important;
+  line-height:1.4!important;
+}
+#iaApp #iaSidebar .ia-support b{font-size:16px!important;font-weight:650!important;letter-spacing:-.015em!important}
+#iaApp #iaSidebar .ia-support small{font-size:14px!important;font-weight:450!important;letter-spacing:0!important;line-height:1.5!important}
+#iaApp #iaSidebar .ia-logout{
+  font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;
+  font-size:15px!important;font-weight:650!important;letter-spacing:-.01em!important;
+}
+@media(max-width:760px){
+ #iaApp #iaSidebar .ia-brand b{font-size:22px!important}
+ #iaApp #iaSidebar .ia-institution-brand-copy b{font-size:18px!important}
+ #iaApp #iaSidebar .ia-nav-label,#iaApp #iaSidebar .ia-nav-group-toggle{font-size:13.5px!important;letter-spacing:.015em!important}
+ #iaApp #iaSidebar .ia-nav-item{font-size:15px!important}
+}
