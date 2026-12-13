@@ -1,0 +1,76 @@
+/* Student portal theme contrast patch.
+   Uses the institution's existing branding colours and active-state treatments.
+   Light mode is intentionally untouched. */
+body.dark-mode #sidebar.sidebar-premium {
+  background:var(--cn-sidebar-bg,#101a2b)!important;
+  color:#e8eef7!important;
+}
+body.dark-mode #sidebar .sidebar-nav-premium {
+  background:var(--cn-sidebar-nav-bg,#101a2b)!important;
+}
+body.dark-mode #sidebar .nav-section-label,
+body.dark-mode #sidebar .nav-section-label span {
+  color:#aebed1!important;
+}
+body.dark-mode #sidebar .nav-premium>li>a:not(.active) {
+  color:#e5edf7!important;
+  background:rgba(255,255,255,.035)!important;
+  border-color:rgba(148,163,184,.16)!important;
+}
+body.dark-mode #sidebar .nav-premium>li>a:not(.active) .nav-text,
+body.dark-mode #sidebar .nav-premium>li>a:not(.active) .nav-icon-wrapper,
+body.dark-mode #sidebar .nav-premium>li>a:not(.active) .dropdown-arrow-premium {
+  color:#e5edf7!important;
+}
+body.dark-mode #sidebar .nav-premium .dropdown-submenu-premium {
+  background:#142238!important;
+  border-color:rgba(148,163,184,.22)!important;
+}
+body.dark-mode #sidebar .nav-premium .dropdown-submenu-premium a {
+  color:#dce7f4!important;
+  background:rgba(255,255,255,.035)!important;
+  border-color:rgba(148,163,184,.15)!important;
+}
+body.dark-mode #sidebar .sidebar-footer-premium {
+  background:#0c1627!important;
+  border-top-color:rgba(148,163,184,.2)!important;
+}
+body.dark-mode #sidebar .footer-btn {
+  color:#e5edf7!important;
+  background:rgba(255,255,255,.07)!important;
+  border-color:rgba(148,163,184,.2)!important;
+}
+body.dark-mode #main-content,
+body.dark-mode #main-content.main,
+body.dark-mode #main-content>.tab-content,
+body.dark-mode #dashboard {
+  background:#0f172a!important;
+  color:#e5edf7!important;
+}
+body.dark-mode #main-content :is(.card,.panel,.panel_s,.stat-card,.dashboard-card,.section-card,.content-section,.quick-snapshot-card,.progress-card,.nchsm-card,.nchsm-panel) {
+  background:#172338!important;
+  color:#e5edf7!important;
+  border-color:#2c3b52!important;
+}
+body.dark-mode #main-content :is(h1,h2,h3,h4,h5,h6,.card-title,.section-title) {
+  color:#f1f5f9;
+}
+body.dark-mode #main-content :is(p,small,label,.text-muted,.muted,.stat-label) {
+  color:#b4c2d3;
+}
+body.dark-mode #main-content :is(input,select,textarea,.form-control,.form-select) {
+  background:#101c2e!important;
+  color:#edf4fb!important;
+  border-color:#3a4b63!important;
+}
+body.dark-mode #main-content :is(input,textarea)::placeholder {color:#91a2b8!important}
+body.dark-mode #main-content :is(table,.table) {color:#e5edf7!important}
+body.dark-mode #main-content :is(th,.table th) {
+  background:#142238!important;color:#dce7f4!important;border-color:#2c3b52!important;
+}
+body.dark-mode #main-content :is(td,.table td) {
+  color:#d5e0ed!important;border-color:#2c3b52!important;
+}
+body.dark-mode #main-content :is(.modal-content,.dropdown-menu,.popover,.offcanvas) {
+  background:#172338!important;color:#e5edf7!important;border-color:#2c3b52!important;
+}
