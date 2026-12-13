@@ -2141,6 +2141,18 @@ document.addEventListener('appReady', (e) => {
     }
 });
 
+// The student auth bootstrap publishes appReady on window after exposing the
+// authenticated profile. Listen on window as well as document so the header
+// avatar is refreshed from the same signed-photo resolver as the sidebar.
+window.addEventListener('appReady', () => {
+    window.setTimeout(() => {
+        if (!window.ui) return;
+        const profile = window.currentUserProfile || window.db?.currentUserProfile || null;
+        if (profile) void window.ui.updateAllUserInfo(profile);
+        else void window.ui.updateProfilePhoto(null);
+    }, 600);
+});
+
 document.addEventListener('profilePhotoUpdated', () => {
     if (window.ui) window.ui.updateProfilePhoto(window.currentUserProfile || null);
 });
