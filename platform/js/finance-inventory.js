@@ -31,7 +31,7 @@ function markup(){
    <label>Reference<input name="reference" maxlength="100"></label><label>Notes<input name="notes" maxlength="250"></label>
   </div><p class="fin-ops-help">Stock balances are updated atomically. Issues and wastage cannot exceed available stock.</p><button class="fin-btn primary" type="submit">Record movement</button></form>
   <form class="fin-ops-form" id="finInventoryRequestForm"><h3>Raise staff requisition</h3><div class="fin-entry-grid">
-   <label>Requisition number<input name="requisition_number" required placeholder="REQ-2026-001"></label><label>Requested by<input name="requested_by_name" required maxlength="160"></label>
+   <label>Requisition number<input id="finReqNumber" value="Generated on submission" readonly></label><label>Requested by<input id="finReqRequester" value="Current finance user" readonly></label>
    <label>Staff / payroll number<input name="staff_number" maxlength="60"></label><label>Department<input name="department" required maxlength="120"></label>
    <label>Requested item<select name="item_id" id="finReqItem" required><option value="">Select stock item</option></select></label><label>Quantity requested<input name="requested_quantity" type="number" min=".001" step=".001" required></label>
    <label>Required by<input name="required_by" type="date"></label><label>Priority<select name="priority"><option value="normal">Normal</option><option value="low">Low</option><option value="high">High</option><option value="urgent">Urgent</option></select></label>
@@ -101,10 +101,9 @@ function bind(){
  });});
  $("finInventoryRequestForm").addEventListener("submit",e=>{e.preventDefault();runForm(e.currentTarget,async v=>{
   const item=items.find(x=>x.id===v.item_id);if(!item)throw Error("Select a valid stock item.");
-  const header=await ctx.db.from("finance_inventory_requisitions").insert({institution_id:ctx.institutionId,requisition_number:v.requisition_number.trim(),requested_by:ctx.user.id,requested_by_name:v.requested_by_name.trim(),staff_number:v.staff_number||null,department:v.department.trim(),purpose:v.purpose.trim(),required_by:v.required_by||null,priority:v.priority,status:"submitted"}).select("id").single();
-  if(header.error)throw header.error;
-  const line=await ctx.db.from("finance_inventory_requisition_items").insert({institution_id:ctx.institutionId,requisition_id:header.data.id,item_id:item.id,item_name_snapshot:item.item_name,unit_snapshot:item.unit,requested_quantity:Number(v.requested_quantity),approved_quantity:0,issued_quantity:0});
-  if(line.error)throw line.error;
+  const result=await ctx.db.rpc("finance_submit_inventory_requisition",{p_institution_id:ctx.institutionId,p_item_id:item.id,p_quantity:Number(v.requested_quantity),p_department:v.department.trim(),p_purpose:v.purpose.trim(),p_required_by:v.required_by||null,p_priority:v.priority,p_staff_number:v.staff_number||null});
+  if(result.error)throw result.error;
+  alert("Requisition "+(result.data?.requisition_number||"submitted")+" sent to the Finance / Stores team.");
  });});
  $("finInventoryRows").addEventListener("click",async e=>{
   const b=e.target.closest("[data-inv-edit]");if(!b)return;const item=items.find(x=>x.id===b.dataset.invEdit);if(!item)return;
@@ -139,7 +138,7 @@ function bind(){
  $("finInventoryRefresh").addEventListener("click",()=>load().catch(e=>alert(e.message)));
 }
 function start(){
- if(!ctx)return;markup();bind();load().catch(e=>{console.error("[Finance inventory]",e);alert("Inventory could not load: "+e.message);});
+ if(!ctx)return;markup();bind();const requester=$("finReqRequester");if(requester)requester.value=ctx.profile?.full_name||ctx.profile?.email||ctx.user.email||"Signed-in finance user";load().catch(e=>{console.error("[Finance inventory]",e);alert("Inventory could not load: "+e.message);});
  channel=ctx.db.channel("finance-inventory-"+ctx.institutionId);
  ["finance_inventory_items","finance_inventory_movements","finance_inventory_requisitions","finance_inventory_requisition_items"].forEach(table=>channel.on("postgres_changes",{event:"*",schema:"public",table,filter:"institution_id=eq."+ctx.institutionId},()=>load().catch(console.error)));
  channel.subscribe();
