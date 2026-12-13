@@ -260,6 +260,19 @@ async function loadStaff(){
   $("staffDirectoryEditClose")?.addEventListener("click",closeStaffEditModal);
   $("staffDirectoryEditCancel")?.addEventListener("click",closeStaffEditModal);
   $("staffDirectoryEditForm")?.addEventListener("submit",saveStaffEdit);
+  $("staffDirectorySendReset")?.addEventListener("click",async()=>{
+   const form=$("staffDirectoryEditForm"),button=$("staffDirectorySendReset"),status=$("staffDirectoryResetMessage");
+   const userId=form?.dataset.userId||"",email=String(form?.elements.email?.value||"").trim();
+   if(!userId){if(status)status.textContent="No linked Campus Nexus account. Invite or link an account before sending a reset.";return;}
+   if(!email){if(status)status.textContent="Add an email address first.";return;}
+   button.disabled=true;button.textContent="Sending…";if(status)status.textContent="";
+   try{
+    const result=await state.db.auth.resetPasswordForEmail(email,{redirectTo:"https://campusnexus.co.ke/admin-reset-password.html"});
+    if(result.error)throw result.error;
+    if(status)status.textContent="Password reset link accepted for delivery to "+email+".";
+    button.textContent="Reset link sent";
+   }catch(error){if(status)status.textContent=error.message||"Unable to send password reset link.";button.disabled=false;button.textContent="Send password reset link";}
+  });
   $("staffDirectoryDocsClose")?.addEventListener("click",closeStaffDocsModal);
   state.staffDirectoryBound=true;
  }
@@ -287,7 +300,7 @@ async function openStaffEditModal(person){
  if(profile.user_id){
   if(note)note.textContent="Loading linked user profile…";
   const lookup=await state.db.from("consolidated_user_profiles_table")
-   .select("user_id,full_name,email,phone,alt_phone,gender,date_of_birth,national_id,address,guardian_name,guardian_phone,parent_email,parent_address,staff_id,program,program_type,department,employment_date,doc_id,qualifications,specialization,professional_bio")
+   .select("user_id,full_name,email,phone,alt_phone,gender,date_of_birth,national_id,address,guardian_name,guardian_phone,parent_email,parent_address,staff_id,program,program_type,department,employment_date,doc_id,qualifications,specialization,professional_bio,role,status,login_enabled")
    .eq("user_id",profile.user_id).eq("institution_id",state.institutionId).maybeSingle();
   if(lookup.error){if(note)note.textContent="Unable to load the linked user profile: "+lookup.error.message;return;}
   profile={...profile,...(lookup.data||{})};
@@ -303,15 +316,17 @@ async function openStaffEditModal(person){
   national_id:profile.national_id||"",address:profile.address||"",guardian_name:profile.guardian_name||"",
   guardian_phone:profile.guardian_phone||"",parent_email:profile.parent_email||"",parent_address:profile.parent_address||"",
   program_type:profile.program_type||"",specialization:profile.specialization||"",qualifications:profile.qualifications||"",
-  doc_id:profile.doc_id||"",professional_bio:profile.professional_bio||""
+  doc_id:profile.doc_id||"",professional_bio:profile.professional_bio||"",
+  login_enabled:profile.login_enabled===false?"false":"true",portal_role_display:profile.role||profile.role_id||"No linked account"
  };
  Object.entries(fields).forEach(([key,value])=>{const control=form.elements[key];if(control)control.value=control.type==="date"&&value?String(value).slice(0,10):String(value??"");});
  form.dataset.userId=profile.user_id||"";
  form.dataset.originalEmail=String(person.email||profile.email||"").trim().toLowerCase();
  const portalNote=$("staffEditPortalNotice");
  if(portalNote)portalNote.textContent=profile.user_id
-  ?"Extended personal and professional fields will be saved to this linked Campus Nexus user profile."
-  :"This staff record has no linked Campus Nexus account. Only employment information can be saved here; link or invite an account to manage the full user profile.";
+  ?"Extended personal, professional and login access settings will be saved to this linked Campus Nexus user profile."
+  :"This staff record has no linked Campus Nexus account. Only employment information can be saved here; invite or link an account to manage login access."; 
+ const resetButton=$("staffDirectorySendReset");if(resetButton)resetButton.disabled=!profile.user_id;
  modal.hidden=false;modal.style.display="flex";
 }
 function closeStaffEditModal(){const modal=$("staffDirectoryEditModal");if(modal){modal.hidden=true;modal.style.display="none";}}
@@ -343,6 +358,7 @@ async function saveStaffEdit(event){
     department:v.department.trim(),employment_date:v.employment_date||null,
     doc_id:v.doc_id||null,qualifications:v.qualifications||null,
     specialization:v.specialization||null,professional_bio:v.professional_bio||null,
+    login_enabled:v.login_enabled==="true",
     updated_at:new Date().toISOString()
    };
    const update=await state.db.from("consolidated_user_profiles_table").update(profilePayload)
