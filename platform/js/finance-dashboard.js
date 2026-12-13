@@ -3,7 +3,7 @@
 const SUPABASE_URL="https://irahplkvocaakjxuisto.supabase.co";
 const SUPABASE_KEY="sb_publishable_5Cg5FFudf03UnmOXGNGMHQ_uK9S-uQX";
 const $=id=>document.getElementById(id);
-const state={db:null,user:null,profile:null,institution:null,institutionId:null,accounts:[],payments:[],adjustments:[],profiles:[],charts:{},channel:null,activeAccount:null,refreshing:false,refreshQueued:false};
+const state={db:null,user:null,profile:null,institution:null,institutionId:null,accounts:[],payments:[],adjustments:[],feeStructures:[],invoices:[],profiles:[],charts:{},channel:null,activeAccount:null,refreshing:false,refreshQueued:false};
 const money=n=>new Intl.NumberFormat("en-KE",{style:"currency",currency:"KES",maximumFractionDigits:2}).format(Number(n)||0);
 const num=n=>Number.isFinite(Number(n))?Number(n):0;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -54,10 +54,15 @@ async function loadAll(){
    loadPagedAccounts()
   ]);
   if(roster.error)throw roster.error;state.profiles=roster.data||[];state.accounts=accounts;
-  const p=await state.db.from("finance_payments").select("id,student_id,student_name,student_email,program,amount,payment_method,reference_number,payment_date,period,status,notes,recorded_by,recorded_by_name,created_at,program_type,checkout_request_id,merchant_request_id,phone_number,receipt_number,metadata,institution_id").eq("institution_id",state.institutionId).order("created_at",{ascending:false}).limit(1000);
-  if(p.error)throw p.error;state.payments=p.data||[];
-  const a=await state.db.from("finance_account_adjustments").select("id,institution_id,account_id,student_id,adjustment_type,amount,signed_amount,period,reason,reference_number,created_by,created_by_name,created_at").eq("institution_id",state.institutionId).order("created_at",{ascending:false}).limit(500);
-  if(a.error)throw a.error;state.adjustments=a.data||[];
+  const profileIds=state.profiles.map(p=>p.id).filter(Boolean);
+  const [p,a,f,inv]=await Promise.all([
+   state.db.from("finance_payments").select("id,student_id,student_name,student_email,program,amount,payment_method,reference_number,payment_date,period,status,notes,recorded_by,recorded_by_name,created_at,program_type,checkout_request_id,merchant_request_id,phone_number,receipt_number,metadata,institution_id").eq("institution_id",state.institutionId).order("created_at",{ascending:false}).limit(1000),
+   state.db.from("finance_account_adjustments").select("id,institution_id,account_id,student_id,adjustment_type,amount,signed_amount,period,reason,reference_number,created_by,created_by_name,created_at").eq("institution_id",state.institutionId).order("created_at",{ascending:false}).limit(500),
+   state.db.from("finance_fee_structure").select("id,program,program_code,block_term,intake_year,amount,total,description,level,duration,mode,approval_status,is_active,effective_from,effective_to,version_number,period_type,currency_code,published_at").eq("institution_id",state.institutionId).eq("is_active",true).eq("approval_status","approved").order("created_at",{ascending:false}).limit(500),
+   profileIds.length?state.db.from("finance_invoices").select("id,invoice_number,student_id,student_name,student_email,program,intake_year,invoice_date,due_date,period,total_amount,amount_paid,balance,status,items,notes,created_at,updated_at").in("student_id",profileIds).order("created_at",{ascending:false}).limit(1000):Promise.resolve({data:[],error:null})
+  ]);
+  if(p.error)throw p.error;if(a.error)throw a.error;if(f.error)throw f.error;if(inv.error)throw inv.error;
+  state.payments=p.data||[];state.adjustments=a.data||[];state.feeStructures=f.data||[];state.invoices=inv.data||[];
   render();$("finLastUpdated").textContent="Updated "+new Date().toLocaleString("en-KE");notice("");
  }finally{state.refreshing=false;if(state.refreshQueued){state.refreshQueued=false;queueRefresh();}}
 }
@@ -71,6 +76,8 @@ function setupRealtime(){
   .on("postgres_changes",{event:"*",schema:"public",table:"finance_account_adjustments",filter},queueRefresh)
   .on("postgres_changes",{event:"*",schema:"public",table:"consolidated_user_profiles_table",filter},queueRefresh)
   .on("postgres_changes",{event:"*",schema:"public",table:"institution_finance_clearance_settings",filter},loadSettings)
+  .on("postgres_changes",{event:"*",schema:"public",table:"finance_fee_structure",filter},queueRefresh)
+  .on("postgres_changes",{event:"*",schema:"public",table:"finance_invoices"},queueRefresh)
   .subscribe(status=>{
    const el=$("finLiveState");el.classList.toggle("offline",status!=="SUBSCRIBED");
    el.innerHTML=status==="SUBSCRIBED"?"<i></i> Live updates connected":"<i></i> "+(status==="CHANNEL_ERROR"?"Live connection error":"Connecting live updates");
@@ -88,10 +95,10 @@ function render(){
  const pending=state.payments.filter(p=>norm(p.status)==="pending").length;const unlinked=state.accounts.filter(a=>!matchedProfile(a)).length;
  $("finAccounts").textContent=state.accounts.length.toLocaleString("en-KE");$("finDue").textContent=money(t.due);$("finPaid").textContent=money(t.paid);$("finBalance").textContent=money(t.balance);
  $("finPending").textContent=pending.toLocaleString("en-KE");$("finMissing").textContent=missing.toLocaleString("en-KE");$("finUnlinked").textContent=unlinked.toLocaleString("en-KE");
- renderProgramFilter();renderAccounts();renderPayments();renderAdjustments();drawCharts();
+ renderProgramFilter();renderAccounts();renderPayments();renderAdjustments();renderFeeSchedules();renderInvoices();drawCharts();
  const rate=t.due>0?Math.min(100,t.paid/t.due*100):0;$("finCollectionRate").textContent=rate.toFixed(1)+"%";$("finCollectionBar").style.width=rate+"%";
  $("finCollectionText").textContent=money(t.paid)+" collected from "+money(t.due)+" assessed fees. Remaining balance: "+money(t.balance)+".";
- $("finReportMeta").textContent=state.accounts.length+" accounts · "+state.payments.length+" payment records · "+state.adjustments.length+" adjustments currently loaded.";
+ $("finReportMeta").textContent=state.accounts.length+" accounts · "+state.payments.length+" payments · "+state.adjustments.length+" adjustments · "+state.invoices.length+" invoices currently loaded.";
 }
 function renderProgramFilter(){
  const sel=$("finProgramFilter"),current=sel.value,programs=[...new Set(state.accounts.map(a=>a.program).filter(Boolean))].sort();
@@ -110,6 +117,54 @@ function renderPayments(){
 function renderAdjustments(){
  const names=new Map(state.accounts.map(a=>[String(a.student_id),a.student_name||"Student"]));
  $("finAdjustmentRows").innerHTML=state.adjustments.length?state.adjustments.map(a=>'<tr><td>'+esc(new Date(a.created_at).toLocaleDateString("en-KE"))+'</td><td>'+esc(names.get(String(a.student_id))||"Student")+'</td><td>'+esc(a.adjustment_type)+'</td><td>'+money(a.amount)+'</td><td>'+esc(a.reason)+'</td><td>'+esc(a.created_by_name||"—")+'</td></tr>').join(""):'<tr><td colspan="6" class="fin-empty">No adjustments have been recorded.</td></tr>';
+}
+function renderFeeSchedules(){
+ $("finFeeScheduleCount").textContent=state.feeStructures.length+" active approved schedules";
+ $("finFeeScheduleRows").innerHTML=state.feeStructures.length?state.feeStructures.map(f=>'<tr><td><strong>'+esc(f.program||"—")+'</strong></td><td>'+esc(f.program_code||"—")+'</td><td>'+esc(f.level||"—")+'</td><td>'+esc(f.block_term||f.period_type||"—")+'</td><td>'+esc(f.intake_year||"—")+'</td><td>'+money(num(f.total)>0?f.total:f.amount)+'</td><td>v'+esc(f.version_number||1)+'</td><td>'+esc([f.effective_from,f.effective_to].filter(Boolean).join(" → ")||"—")+'</td></tr>').join(""):'<tr><td colspan="8" class="fin-empty">No approved active fee schedules are published for this institution.</td></tr>';
+}
+function invoiceStatus(inv){
+ const bal=Math.max(0,num(inv.balance)),due=inv.due_date?new Date(inv.due_date+"T23:59:59"):null;
+ if(bal<=0)return "paid";
+ if(due&&due<new Date())return "overdue";
+ if(num(inv.amount_paid)>0)return "partial";
+ return norm(inv.status)||"pending";
+}
+function renderInvoices(){
+ const q=norm($("finInvoiceSearch").value),status=$("finInvoiceStatus").value;
+ const rows=state.invoices.filter(i=>{const s=invoiceStatus(i);return(!status||s===status)&&(!q||[i.invoice_number,i.student_name,i.student_email,i.program,i.period].join(" ").toLowerCase().includes(q));});
+ const due=state.invoices.reduce((s,i)=>s+num(i.balance),0);
+ $("finInvoiceSummary").textContent=state.invoices.length+" invoices · "+money(due)+" invoiced balance";
+ $("finInvoiceRows").innerHTML=rows.length?rows.map(i=>{const s=invoiceStatus(i);return '<tr><td><strong>'+esc(i.invoice_number||"—")+'</strong></td><td>'+esc(i.student_name||"Student")+'</td><td>'+esc(i.program||"—")+'</td><td>'+esc(i.invoice_date||"—")+'</td><td>'+esc(i.due_date||"—")+'</td><td>'+money(i.total_amount)+'</td><td>'+money(i.amount_paid)+'</td><td><strong>'+money(i.balance)+'</strong></td><td><span class="fin-pill '+s+'">'+esc(s.replace(/_/g," "))+'</span></td><td><button class="fin-row-action" data-print-invoice="'+esc(i.id)+'">Print</button></td></tr>';}).join(""):'<tr><td colspan="10" class="fin-empty">No invoices match this filter.</td></tr>';
+}
+function openInvoiceDialog(){
+ const select=$("finInvoiceStudent");
+ select.innerHTML='<option value="">Select student</option>'+state.profiles.map(p=>'<option value="'+esc(p.id)+'">'+esc((p.full_name||"Student")+" · "+(p.admission_number||p.student_id||p.email||""))+'</option>').join("");
+ $("finInvoiceAmount").value="";$("finInvoiceDueDate").value="";$("finInvoicePeriod").value="";$("finInvoiceNotes").value="";$("finInvoiceMessage").hidden=true;
+ $("finInvoiceDialog").showModal();
+}
+async function createInvoice(event){
+ event.preventDefault();const button=$("finInvoiceSave");button.disabled=true;button.textContent="Creating…";
+ const message=$("finInvoiceMessage");message.hidden=true;
+ try{
+  const profile=state.profiles.find(p=>String(p.id)===$("finInvoiceStudent").value);
+  const amount=Number($("finInvoiceAmount").value),dueDate=$("finInvoiceDueDate").value,period=$("finInvoicePeriod").value.trim()||"General";
+  if(!profile)throw new Error("Select a valid student from this institution.");
+  if(!Number.isFinite(amount)||amount<=0)throw new Error("Enter an invoice amount greater than zero.");
+  if(!dueDate)throw new Error("Select an invoice due date.");
+  const today=new Date().toISOString().slice(0,10);
+  const payload={student_id:profile.id,student_name:profile.full_name||"Student",student_email:profile.email||null,program:profile.program||null,intake_year:profile.intake_year||null,invoice_date:today,due_date:dueDate,period,total_amount:amount,amount_paid:0,balance:amount,status:"pending",items:[{description:period+" fees",amount}],notes:$("finInvoiceNotes").value.trim()||"Issued by Campus Nexus Finance",created_at:new Date().toISOString(),updated_at:new Date().toISOString()};
+  const {error}=await state.db.from("finance_invoices").insert(payload);if(error)throw error;
+  message.hidden=false;message.classList.remove("error");message.textContent="Invoice created successfully.";
+  await loadAll();$("finInvoiceDialog").close();
+ }catch(e){message.hidden=false;message.classList.add("error");message.textContent=e.message||"Could not create invoice.";}
+ finally{button.disabled=false;button.textContent="Create invoice";}
+}
+function printInvoice(id){
+ const inv=state.invoices.find(x=>String(x.id)===String(id));if(!inv)return;
+ const w=window.open("","_blank","width=900,height=700");if(!w){notice("Allow pop-ups to print invoices.",true);return;}
+ const i=state.institution||{};
+ w.document.write('<!doctype html><html><head><title>Invoice '+esc(inv.invoice_number)+'</title><style>body{font:14px Arial,sans-serif;color:#17233b;padding:42px;max-width:900px;margin:auto}.head{display:flex;justify-content:space-between;border-bottom:2px solid #172554;padding-bottom:20px}.brand{font-size:22px;font-weight:700}.muted{color:#64748b;font-size:12px}.box{margin:24px 0;padding:16px;background:#f8fafc;border-radius:10px}table{width:100%;border-collapse:collapse;margin-top:22px}th,td{padding:12px;border-bottom:1px solid #e2e8f0;text-align:left}.total{text-align:right;font-size:20px;font-weight:bold;margin-top:22px}.foot{margin-top:45px;text-align:center;color:#64748b;font-size:11px}@media print{body{padding:0}}</style></head><body><div class="head"><div><div class="brand">'+esc(i.name||"Campus Nexus Institution")+'</div><div class="muted">Finance Department</div></div><div><h1>INVOICE</h1><strong>'+esc(inv.invoice_number||"")+'</strong><div class="muted">Issued: '+esc(inv.invoice_date||"")+'</div><div class="muted">Due: '+esc(inv.due_date||"")+'</div></div></div><div class="box"><strong>Bill to</strong><p>'+esc(inv.student_name||"Student")+'<br>'+esc(inv.student_email||"")+'<br>'+esc(inv.program||"")+'</p></div><table><thead><tr><th>Description</th><th>Period</th><th>Amount</th></tr></thead><tbody><tr><td>Tuition / institutional fees</td><td>'+esc(inv.period||"")+'</td><td>'+money(inv.total_amount)+'</td></tr></tbody></table><div class="total">Total: '+money(inv.total_amount)+'</div><p>Paid: '+money(inv.amount_paid)+'<br><strong>Balance due: '+money(inv.balance)+'</strong></p><div class="foot">Generated by Campus Nexus Finance · All amounts in KES</div><script>window.onload=()=>window.print()<\/script></body></html>');
+ w.document.close();
 }
 function drawCharts(){
  if(!window.Chart)return;Object.values(state.charts).forEach(c=>c.destroy());state.charts={};
@@ -183,8 +238,8 @@ function bind(){
  $("finRefresh").addEventListener("click",async()=>{const b=$("finRefresh");b.disabled=true;b.textContent="Refreshing…";try{await loadAll();}catch(e){notice("Refresh failed: "+e.message,true);}finally{b.disabled=false;b.textContent="↻ Refresh";}});
  $("finLogout").addEventListener("click",async()=>{await state.db.auth.signOut();location.replace("/platform/login/");});
  $("finAccountSearch").addEventListener("input",renderAccounts);$("finAccountStatus").addEventListener("change",renderAccounts);$("finProgramFilter").addEventListener("change",renderAccounts);
- $("finPaymentSearch").addEventListener("input",renderPayments);$("finPaymentStatus").addEventListener("change",renderPayments);
- $("finAccountRows").addEventListener("click",e=>{const b=e.target.closest("[data-manage]");if(b)openAccount(b.dataset.manage).catch(err=>notice(err.message,true));});
+ $("finPaymentSearch").addEventListener("input",renderPayments);$("finPaymentStatus").addEventListener("change",renderPayments);$("finInvoiceSearch").addEventListener("input",renderInvoices);$("finInvoiceStatus").addEventListener("change",renderInvoices);
+ $("finAccountRows").addEventListener("click",e=>{const b=e.target.closest("[data-manage]");if(b)openAccount(b.dataset.manage).catch(err=>notice(err.message,true));});$("finInvoiceRows").addEventListener("click",e=>{const b=e.target.closest("[data-print-invoice]");if(b)printInvoice(b.dataset.printInvoice);});$("finCreateInvoice").addEventListener("click",openInvoiceDialog);$("finInvoiceForm").addEventListener("submit",createInvoice);["finInvoiceClose","finInvoiceCancel"].forEach(id=>$(id).addEventListener("click",()=>$("finInvoiceDialog").close()));
  $("finEntryType").addEventListener("change",setEntryControls);$("finAccountForm").addEventListener("submit",saveEntry);
  ["finDialogClose","finDialogCancel"].forEach(id=>$(id).addEventListener("click",()=>$("finAccountDialog").close()));
  $("finSaveSettings").addEventListener("click",saveSettings);$("finExportAccounts").addEventListener("click",exportAccounts);$("finExportPayments").addEventListener("click",exportPayments);$("finExportAll").addEventListener("click",exportAll);
