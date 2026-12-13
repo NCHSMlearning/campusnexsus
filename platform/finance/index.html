@@ -20,7 +20,7 @@
 </aside>
 <main class="fin-main">
 <header class="fin-top"><div class="fin-heading"><small>INSTITUTION FINANCE</small><h1>Finance dashboard</h1><p>Live financial operations, student accounts and collections.</p></div><div class="fin-actions"><span id="finLiveState" class="fin-live"><i></i> Connecting live data</span><button class="fin-btn" id="finRefresh">↻ Refresh</button><button class="fin-btn" id="finLogout">Sign out</button></div></header>
-<div id="finNotice" class="fin-alert" hidden></div>
+<div id="finNotice" class="fin-alert" hidden></div><div id="finReconcileNotice" class="fin-alert" hidden></div>
 <div class="fin-tenant"><img id="finTenantLogo" alt="" hidden><div><b id="finTenantName">Institution</b><small id="finTenantMeta">Verified institution assignment</small></div><span class="fin-tenant-spacer"></span><small id="finLastUpdated" class="fin-muted">Loading data…</small></div>
 <section id="overview">
  <div class="fin-grid fin-grid-six">
@@ -41,7 +41,7 @@
 </section>
 <section id="payments" class="fin-panel fin-section">
  <div class="fin-panel-head"><div><h2>Payment transactions</h2><p>PayHero and other payment records, including pending and failed attempts.</p></div><button class="fin-btn" id="finExportPayments">Export payments</button></div>
- <div class="fin-toolbar"><input id="finPaymentSearch" class="fin-search" type="search" placeholder="Search student, receipt, phone or reference"><select id="finPaymentStatus" class="fin-select"><option value="">All payment statuses</option><option value="completed">Completed</option><option value="success">Success</option><option value="pending">Pending</option><option value="failed">Failed</option></select></div>
+ <div class="fin-toolbar"><input id="finPaymentSearch" class="fin-search" type="search" placeholder="Search student, receipt, phone or reference"><select id="finPaymentStatus" class="fin-select"><option value="">All payment statuses</option><option value="completed">Completed</option><option value="success">Success</option><option value="successful">Successful</option><option value="paid">Paid</option><option value="pending">Pending</option><option value="pending_verification">Pending verification</option><option value="failed">Failed</option><option value="cancelled">Cancelled</option></select></div>
  <div class="fin-table-wrap"><table class="fin-table"><thead><tr><th>Date</th><th>Student</th><th>Amount</th><th>Method</th><th>Phone</th><th>Reference / Receipt</th><th>Status</th><th>Receipt</th></tr></thead><tbody id="finPaymentRows"><tr><td colspan="8" class="fin-empty">Loading payments…</td></tr></tbody></table></div>
 </section>
 <section id="fees" class="fin-panel fin-section">
