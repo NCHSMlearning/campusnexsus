@@ -279,25 +279,35 @@ async function loadStaff(){
  renderStaff();
 }
 
-function openStaffEditModal(person){
+async function openStaffEditModal(person){
  const modal=$("staffDirectoryEditModal"),form=$("staffDirectoryEditForm"),note=$("staffDirectoryEditMessage");
  if(!modal||!form)return;
  form.reset();if(note)note.textContent="";
- const profile=person.portalProfile||{};
+ let profile={...(person.portalProfile||{})};
+ if(profile.user_id){
+  if(note)note.textContent="Loading linked user profile…";
+  const lookup=await state.db.from("consolidated_user_profiles_table")
+   .select("user_id,full_name,email,phone,alt_phone,gender,date_of_birth,national_id,address,guardian_name,guardian_phone,parent_email,parent_address,staff_id,program,program_type,department,employment_date,doc_id,qualifications,specialization,professional_bio")
+   .eq("user_id",profile.user_id).eq("institution_id",state.institutionId).maybeSingle();
+  if(lookup.error){if(note)note.textContent="Unable to load the linked user profile: "+lookup.error.message;return;}
+  profile={...profile,...(lookup.data||{})};
+ }
+ if(note)note.textContent="";
+ const nameParts=String(profile.full_name||[person.first_name,person.other_names].filter(Boolean).join(" ")).trim().split(/\s+/);
  const fields={
-  staff_id:person.id,staff_id_display:person.id,title:person.title||"",first_name:person.first_name||"",
-  other_names:person.other_names||"",department:person.department||"",designation:person.designation||"",
-  email:person.email||"",phone:person.phone||"",program:person.program||"",status:person.status||"active",
-  employment_date:person.employment_date||"",alt_phone:profile.alt_phone||"",gender:profile.gender||"",
-  date_of_birth:profile.date_of_birth||"",national_id:profile.national_id||"",address:profile.address||"",
-  guardian_name:profile.guardian_name||"",guardian_phone:profile.guardian_phone||"",
-  parent_email:profile.parent_email||"",parent_address:profile.parent_address||"",
-  program_type:profile.program_type||"",specialization:profile.specialization||"",
-  qualifications:profile.qualifications||"",doc_id:profile.doc_id||"",professional_bio:profile.professional_bio||""
+  staff_id:person.id,staff_id_display:person.id,title:person.title||"",first_name:person.first_name||nameParts[0]||"",
+  other_names:person.other_names||nameParts.slice(1).join(" "),department:person.department||profile.department||"",
+  designation:person.designation||"",email:person.email||profile.email||"",phone:person.phone||profile.phone||"",
+  program:person.program||profile.program||"",status:person.status||"active",employment_date:profile.employment_date||"",
+  alt_phone:profile.alt_phone||"",gender:profile.gender||"",date_of_birth:profile.date_of_birth||"",
+  national_id:profile.national_id||"",address:profile.address||"",guardian_name:profile.guardian_name||"",
+  guardian_phone:profile.guardian_phone||"",parent_email:profile.parent_email||"",parent_address:profile.parent_address||"",
+  program_type:profile.program_type||"",specialization:profile.specialization||"",qualifications:profile.qualifications||"",
+  doc_id:profile.doc_id||"",professional_bio:profile.professional_bio||""
  };
  Object.entries(fields).forEach(([key,value])=>{const control=form.elements[key];if(control)control.value=control.type==="date"&&value?String(value).slice(0,10):String(value??"");});
  form.dataset.userId=profile.user_id||"";
- form.dataset.originalEmail=String(person.email||"").trim().toLowerCase();
+ form.dataset.originalEmail=String(person.email||profile.email||"").trim().toLowerCase();
  const portalNote=$("staffEditPortalNotice");
  if(portalNote)portalNote.textContent=profile.user_id
   ?"Extended personal and professional fields will be saved to this linked Campus Nexus user profile."
