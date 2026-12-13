@@ -166,3 +166,218 @@ body.dark-mode #main-content :is(.modal-content,.dropdown-menu,.popover,.offcanv
     color:#e5edf7!important;
   }
 }
+
+
+/* =========================================================
+   CAMPUS NEXUS STUDENT PORTAL — COMPLETE DARK THEME
+   Shared surfaces for every student tab/module. The institution
+   branding engine continues to own primary/secondary/accent colours.
+   ========================================================= */
+body.dark-mode #main-content {
+  --cn-theme-bg:#0b1422;
+  --cn-theme-surface:#121f31;
+  --cn-theme-surface-raised:#192a40;
+  --cn-theme-surface-soft:#16263a;
+  --cn-theme-border:#2b3d55;
+  --cn-theme-text:#e8eef7;
+  --cn-theme-muted:#a8b8cc;
+  --cn-theme-input:#0c192a;
+  background:var(--cn-theme-bg)!important;
+  color:var(--cn-theme-text)!important;
+}
+body.dark-mode #main-content,
+body.dark-mode #main-content.main,
+body.dark-mode #main-content>.tab-content,
+body.dark-mode #main-content>.tab-content.active,
+body.dark-mode #main-content .tab-content,
+body.dark-mode #main-content .tab-content.active,
+body.dark-mode #main-content .nchsm-dashboard,
+body.dark-mode #main-content .nchsm-dashboard section,
+body.dark-mode #main-content .nchsm-dashboard article {
+  color:var(--cn-theme-text);
+}
+body.dark-mode #main-content>.tab-content,
+body.dark-mode #main-content .tab-content {
+  background:transparent!important;
+}
+
+/* Cards, panels, tiles, list containers and repeated module surfaces. */
+body.dark-mode #main-content :is(
+  .card,.panel,.panel_s,.stat-card,.dashboard-card,.section-card,
+  .content-section,.quick-snapshot-card,.progress-card,.nchsm-card,
+  .nchsm-panel,.nchsm-metric,.metric-card,.stat-box,.summary-card,
+  .widget,.widget-card,.module-card,.feature-card,.info-card,
+  .announcement-card,.course-card,.class-card,.exam-card,.event-card,
+  .snapshot-card,.progress-panel,.list-card,.table-responsive,
+  .accordion-item,.accordion-panel,.tab-pane-card,.settings-card,
+  .profile-card,.profile-section,.form-section,.filter-card,
+  .toolbar-card,.calendar-stat,.calendar-toolbar,.calendar-panel,
+  .timetable-panel,.enh-card,.enh-stats>div,.help-item,.pending-item,
+  .date-row,.clinical-row
+) {
+  background:var(--cn-theme-surface)!important;
+  color:var(--cn-theme-text)!important;
+  border-color:var(--cn-theme-border)!important;
+  box-shadow:0 8px 24px rgba(0,0,0,.16);
+}
+body.dark-mode #main-content :is(
+  .card-header,.card-footer,.panel-heading,.panel-footer,
+  .section-header,.section-toolbar,.table-header,.list-header,
+  .accordion-header,.filter-header,.modal-header,.modal-footer
+) {
+  background:var(--cn-theme-surface-soft)!important;
+  color:var(--cn-theme-text)!important;
+  border-color:var(--cn-theme-border)!important;
+}
+
+/* Neutralize hard-coded light inline surfaces throughout modules.
+   Paper/document canvases and media previews intentionally remain light. */
+body.dark-mode #main-content :is(
+  [style*="background: white"],[style*="background:white"],
+  [style*="background: #fff"],[style*="background:#fff"],
+  [style*="background-color: white"],[style*="background-color:#fff"],
+  [style*="background-color: #fff"]
+):not(.ol-research-editor-page):not(.ol-rs-editor):not(.document-page):not(.pdf-page):not(.paper-page):not(.keep-light-surface) {
+  background:var(--cn-theme-surface)!important;
+  color:var(--cn-theme-text)!important;
+  border-color:var(--cn-theme-border)!important;
+}
+body.dark-mode #main-content :is(
+  .nchsm-dashboard,.nchsm-dashboard-bottom-grid,
+  .nchsm-snapshot-progress-grid,.nchsm-class-exam-grid,
+  .nchsm-courses-full-grid,.nchsm-streak-events-grid,
+  .nchsm-metrics,.nchsm-announcement
+) {
+  color:var(--cn-theme-text);
+}
+body.dark-mode #main-content :is(
+  .nchsm-metrics>*,.nchsm-announcement,.nchsm-snapshot-progress-grid>*,
+  .nchsm-class-exam-grid>*,.nchsm-dashboard-bottom-grid>*,
+  .nchsm-courses-full-grid>*,.nchsm-streak-events-grid>*
+) {
+  background-color:var(--cn-theme-surface)!important;
+  color:var(--cn-theme-text)!important;
+  border-color:var(--cn-theme-border)!important;
+}
+
+/* Typography: strong hierarchy with readable secondary copy. */
+body.dark-mode #main-content :is(
+  h1,h2,h3,h4,h5,h6,.card-title,.section-title,.panel-title,
+  .widget-title,.module-title,.table-title,.form-title,
+  .nchsm-dashboard h1,.nchsm-dashboard h2,.nchsm-dashboard h3,
+  .nchsm-dashboard h4,.enh-card-head h2,.enh-card-head h3
+) {color:#f4f7fc!important}
+body.dark-mode #main-content :is(
+  p,small,label,.text-muted,.muted,.stat-label,.description,
+  .helper-text,.form-text,.subheading,.meta,.timestamp,
+  .nchsm-dashboard p,.nchsm-dashboard small
+) {color:var(--cn-theme-muted)}
+body.dark-mode #main-content a:not(.btn):not(.nav-link):not(.dropdown-item) {
+  color:var(--cn-institution-accent,var(--cn-institution-primary,#8bbcff));
+}
+body.dark-mode #main-content a:not(.btn):not(.nav-link):not(.dropdown-item):hover {
+  color:#c6ddff;
+}
+
+/* Forms, search fields, selectors, date/time controls and editable areas. */
+body.dark-mode #main-content :is(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,textarea,.form-control,.form-select,
+  .custom-select,.search-input,.filter-input,.enh-search,
+  [contenteditable="true"]:not(.ol-research-editor-page)
+) {
+  background:var(--cn-theme-input)!important;
+  color:#edf4fb!important;
+  border-color:#3a4e68!important;
+  caret-color:#fff;
+}
+body.dark-mode #main-content :is(input,textarea,select)::placeholder,
+body.dark-mode #main-content .form-control::placeholder {
+  color:#91a4bb!important;opacity:1;
+}
+body.dark-mode #main-content :is(input,select,textarea):focus,
+body.dark-mode #main-content .form-control:focus {
+  border-color:var(--cn-institution-primary,var(--institution-primary,#4f8fe8))!important;
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--cn-institution-primary,var(--institution-primary,#4f8fe8)) 22%,transparent)!important;
+  outline:none;
+}
+body.dark-mode #main-content :is(input[type="checkbox"],input[type="radio"]) {
+  accent-color:var(--cn-institution-primary,var(--institution-primary,#4f8fe8));
+}
+
+/* Tables and data grids. */
+body.dark-mode #main-content :is(table,.table,.dataTable,.data-table) {
+  color:var(--cn-theme-text)!important;
+  border-color:var(--cn-theme-border)!important;
+  background:transparent!important;
+}
+body.dark-mode #main-content :is(th,.table th,thead th) {
+  background:#1b2c42!important;color:#e6eef8!important;
+  border-color:var(--cn-theme-border)!important;
+}
+body.dark-mode #main-content :is(td,.table td,tbody td) {
+  color:#d6e1ee!important;border-color:var(--cn-theme-border)!important;
+  background:transparent!important;
+}
+body.dark-mode #main-content :is(tbody tr:nth-child(even),.table-striped tbody tr:nth-of-type(even)) {
+  background:rgba(255,255,255,.025)!important;
+}
+body.dark-mode #main-content :is(tbody tr:hover,.table-hover tbody tr:hover) {
+  background:rgba(125,165,215,.10)!important;
+}
+
+/* Buttons retain their brand/status colours; neutral buttons become clear. */
+body.dark-mode #main-content :is(
+  .btn-secondary,.btn-default,.btn-light,.button-secondary,
+  .enh-secondary,.page-link,.pagination button,
+  .nav-tabs>li>a,.nav-pills>li>a
+) {
+  background:#22344b!important;color:#e5edf7!important;
+  border-color:#3a4e68!important;
+}
+body.dark-mode #main-content :is(
+  .btn-primary,.btn-success,.btn-danger,.btn-warning,.btn-info,
+  .badge,.status-badge,.nchsm-badge,.label
+) {color:#fff!important}
+body.dark-mode #main-content :is(button:disabled,.btn:disabled,[aria-disabled="true"]) {
+  opacity:.58;
+}
+
+/* Menus, dropdowns, tooltips, popovers and modal surfaces. */
+body.dark-mode #main-content :is(
+  .dropdown-menu,.dropdown-content,.popover,.tooltip-inner,
+  .modal-content,.offcanvas,.offcanvas-body,.toast,
+  .alert:not(.alert-success):not(.alert-danger):not(.alert-warning):not(.alert-info),
+  .list-group-item,.list-group
+) {
+  background:var(--cn-theme-surface)!important;
+  color:var(--cn-theme-text)!important;
+  border-color:var(--cn-theme-border)!important;
+}
+body.dark-mode #main-content .dropdown-menu :is(a,button,.dropdown-item) {
+  color:#e5edf7!important;
+}
+body.dark-mode #main-content .dropdown-menu :is(a,button,.dropdown-item):hover {
+  background:#24364e!important;color:#fff!important;
+}
+
+/* Tabs, progress indicators and dividers. */
+body.dark-mode #main-content :is(.nav-tabs,.nav-pills,.tab-navigation) {
+  border-color:var(--cn-theme-border)!important;
+}
+body.dark-mode #main-content :is(.nav-tabs>li.active>a,.nav-pills>li.active>a) {
+  color:#fff!important;
+  background:var(--cn-institution-primary,var(--institution-primary,#2454d8))!important;
+  border-color:var(--cn-institution-primary,var(--institution-primary,#2454d8))!important;
+}
+body.dark-mode #main-content :is(hr,.divider,.border-bottom,.border-top) {
+  border-color:var(--cn-theme-border)!important;
+}
+body.dark-mode #main-content :is(.progress,.progress-track) {
+  background:#26384e!important;
+}
+
+/* Keep the actual document page white for reading/editing/printing. */
+body.dark-mode #main-content :is(.ol-research-editor-page,.ol-rs-editor,.document-page,.pdf-page,.paper-page,.keep-light-surface) {
+  background:#fff!important;color:#172b45!important;
+}
