@@ -33,3 +33,5 @@
 .fin-dialog .fin-alert{margin:12px 0 0}
 @media(max-width:1100px){.fin-grid-six{grid-template-columns:repeat(2,minmax(0,1fr))}.fin-settings-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:760px){.fin-actions{flex-wrap:wrap}.fin-live{order:3;width:100%}.fin-tenant{flex-wrap:wrap}.fin-tenant-spacer{display:none}.fin-grid-six{grid-template-columns:repeat(2,minmax(0,1fr))}.fin-layout-equal{grid-template-columns:1fr}.fin-settings-grid{grid-template-columns:1fr}.fin-entry-grid{grid-template-columns:1fr}.fin-entry-wide{grid-column:auto}.fin-dialog form{padding:15px}.fin-dialog-summary{gap:7px}.fin-dialog-summary article{padding:10px}.fin-dialog-summary strong{font-size:14px}}
+
+.fin-invoice-dialog{max-width:720px}
