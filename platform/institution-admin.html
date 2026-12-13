@@ -1007,7 +1007,7 @@
     <div><h2 style="margin:0 0 6px;color:#0f172a;font-size:24px;">Staff Management</h2><p style="margin:0;color:#64748b;font-size:13px;">Institution staff directory and workforce overview</p></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="staffDirectoryAdd" type="button" class="btn-action" style="background:linear-gradient(120deg,#0f766e,#2563eb);color:#fff"><i class="fas fa-user-plus"></i> Add Staff</button><button id="staffDirectoryRefresh" type="button" class="btn-action"><i class="fas fa-rotate"></i> Refresh</button><button id="staffDirectoryExport" type="button" class="btn-action" style="background:#0f766e"><i class="fas fa-file-csv"></i> Export CSV</button></div>
   </div>
-  <div class="staff-directory-notice"><strong>Security notice:</strong> This directory intentionally excludes bank details, national ID data, payroll information and password fields. Staff account creation and password resets are being moved to secure authentication workflows; this page will not store passwords in browser-side encoding.</div>
+  
   <div class="staff-directory-grid">
     <div class="staff-directory-card"><small>Total staff</small><strong id="staffDirectoryTotal">—</strong></div><div class="staff-directory-card"><small>Active staff</small><strong id="staffDirectoryActive">—</strong></div><div class="staff-directory-card"><small>Academic staff</small><strong id="staffDirectoryAcademic">—</strong></div><div class="staff-directory-card"><small>Departments</small><strong id="staffDirectoryDepartments">—</strong></div>
   </div>
@@ -1018,8 +1018,10 @@
     <select id="staffDirectoryStatus" aria-label="Filter status"><option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select>
   </div>
   <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 2px 10px;color:#64748b;font-size:12px"><span id="staffDirectoryResultCount">Loading records…</span><span id="staffDirectoryUpdated"></span></div>
+  <div class="staff-directory-list-heading"><strong>Staff records</strong><span>Swipe horizontally to view all columns.</span></div>
   <div class="staff-directory-table-wrap"><table><thead><tr><th>Staff member</th><th>Staff ID</th><th>Department</th><th>Designation</th><th>Email</th><th>Phone</th><th>Employment status</th><th>Portal access</th><th>Actions</th></tr></thead><tbody id="staffDirectoryBody"><tr><td colspan="9" class="staff-directory-empty">Open Staff Management to load records.</td></tr></tbody></table></div>
   <div id="staffDirectoryMobileCards" class="staff-directory-mobile-cards" aria-label="Staff list for mobile"></div>
+  <div class="staff-directory-notice"><strong>Security notice:</strong> This directory intentionally excludes bank details, national ID data, payroll information and password fields. Staff account creation and password resets are being moved to secure authentication workflows; this page will not store passwords in browser-side encoding.</div>
   <style>
    .staff-directory-mobile-cards{display:none}
    @media(max-width:760px){
@@ -1035,6 +1037,18 @@
     .staff-directory-mobile-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
     .staff-directory-mobile-actions button{width:100%;min-height:42px;margin:0!important;border-radius:10px!important;font-size:12px!important;white-space:normal}
     .staff-directory-mobile-actions .staff-mobile-finance{grid-column:1/-1}
+   }
+  </style>
+  <style id="staff-directory-table-visibility-fix">
+   #view-staff .staff-directory-list-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:18px 2px 9px;color:#243b53;font-size:13px}
+   #view-staff .staff-directory-list-heading strong{font-size:15px;font-weight:800}
+   #view-staff .staff-directory-list-heading span{font-size:11px;color:#64748b}
+   @media(max-width:760px){
+    #view-staff .staff-directory-table-wrap{display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;overflow-x:auto!important;overflow-y:visible!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-x pan-y!important}
+    #view-staff .staff-directory-table-wrap table{display:table!important;width:max-content!important;min-width:1050px!important;table-layout:auto!important}
+    #view-staff .staff-directory-mobile-cards{display:none!important}
+    #view-staff .staff-directory-table-wrap:after{content:"Swipe left or right to view all staff columns";display:block;position:sticky;left:0;width:max-content;max-width:100%;padding:8px 12px;color:#64748b;font-size:11px;background:#f8fafc}
+    #view-staff .staff-directory-list-heading{align-items:flex-start;flex-direction:column}
    }
   </style>
   <div id="staffDirectoryModal" hidden role="dialog" aria-modal="true" aria-labelledby="staffDirectoryModalTitle" style="position:fixed;inset:0;z-index:10050;background:rgba(15,23,42,.62);padding:18px;display:none;align-items:center;justify-content:center">
