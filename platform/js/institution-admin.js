@@ -306,22 +306,24 @@ function renderStaff(){
 async function assignStaffFinanceAccess(person,button){
  const email=String(person.email||"").trim().toLowerCase(),profile=person.portalProfile;
  if(!email){message("This staff record has no email address.",true);return;}
- if(!profile?.user_id){message("No existing Campus Nexus login account matches "+email+". The account must first be created through the secure invitation workflow.",true);return;}
+ if(!profile?.user_id){message("No existing Campus Nexus login account matches "+email+". The account must first be created through the secure account invitation workflow.",true);return;}
  if(String(profile.institution_id)!==String(state.institutionId)){message("Security check failed: this account belongs to another institution.",true);return;}
  if(String(profile.role||profile.role_id)==="student"){message("A student account cannot be converted into a staff finance account.",true);return;}
  if(profile.login_enabled===false){message("This account's login is disabled. Enable login access before assigning a role.",true);return;}
  const fullName=[person.title,person.first_name,person.other_names].filter(Boolean).join(" ").trim();
  if(!window.confirm("Assign Finance Officer access to "+fullName+" ("+email+") for this institution?"))return;
- const oldRole=profile.role||profile.role_id||"lecturer",oldRoleId=profile.role_id||oldRole;
  button.disabled=true;button.textContent="Assigning…";
  try{
-  const update=await state.db.from("consolidated_user_profiles_table").update({role:"finance_officer",role_id:"finance_officer",status:"approved",login_enabled:true,updated_at:new Date().toISOString()}).eq("user_id",profile.user_id).eq("institution_id",state.institutionId).select("user_id").maybeSingle();
-  if(update.error)throw update.error;if(!update.data)throw new Error("The account was not updated for this institution.");
-  const membership=await state.db.from("institution_users").upsert({institution_id:state.institutionId,user_id:profile.user_id,role:"finance_officer",status:"active"},{onConflict:"institution_id,user_id"}).select("user_id").maybeSingle();
-  if(membership.error){await state.db.from("consolidated_user_profiles_table").update({role:oldRole,role_id:oldRoleId}).eq("user_id",profile.user_id).eq("institution_id",state.institutionId);throw membership.error;}
+  const result=await state.db.rpc("institution_admin_assign_finance_officer",{p_user_id:profile.user_id});
+  if(result.error)throw result.error;
+  if(!result.data?.success)throw new Error("The Finance Officer assignment was not confirmed by the server.");
   profile.role="finance_officer";profile.role_id="finance_officer";profile.status="approved";profile.login_enabled=true;
   message("Finance Officer access assigned to "+email+". They can now use the shared Campus Nexus login.");renderStaff();
- }catch(error){console.error("Finance role assignment failed:",error);message("Unable to assign Finance Officer access: "+(error.message||"Unknown error"),true);button.disabled=false;button.textContent="Assign Finance";}
+ }catch(error){
+  console.error("Finance role assignment failed:",error);
+  message("Unable to assign Finance Officer access: "+(error.message||"Unknown error"),true);
+  button.disabled=false;button.textContent="Assign Finance";
+ }
 }
 function exportStaffCsv(){
  const columns=["id","title","first_name","other_names","department","designation","email","phone","program","status","created_at"];
