@@ -1417,14 +1417,20 @@ class UIModule {
                 console.log('🎨 Using generated avatar');
             }
             
-            this.headerProfilePhoto.src = photoUrl;
-            this.headerProfilePhoto.alt = profile?.full_name || 'Profile';
-            
-            this.headerProfilePhoto.onerror = () => {
-                console.warn('⚠️ Failed to load image, using fallback avatar');
-                const name = profile?.full_name || 'Student';
-                this.headerProfilePhoto.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(name.substring(0, 2))}&background=4C1D95&color=fff&size=100&bold=true`;
+            const sidebarAvatar = document.getElementById('sidebar-avatar');
+            const applyPhoto = (image) => {
+                if (!image) return;
+                image.src = photoUrl;
+                image.alt = profile?.full_name || 'Profile';
+                image.onerror = () => {
+                    const name = profile?.full_name || 'Student';
+                    const fallback = `https://ui-avatars.com/api/?name=${encodeURIComponent(name.substring(0, 2))}&background=4C1D95&color=fff&size=100&bold=true`;
+                    image.onerror = null;
+                    image.src = fallback;
+                };
             };
+            applyPhoto(this.headerProfilePhoto);
+            applyPhoto(sidebarAvatar);
             
             if (photoUrl && !photoUrl.includes('ui-avatars')) {
                 localStorage.setItem('userProfilePhoto', photoUrl);
@@ -1564,10 +1570,15 @@ class UIModule {
             userProgram.textContent = userData.program || userData.program_type || 'KRCHN';
         }
         
-        // 3. Update avatar
+        // 3. Keep the uploaded profile photo in the sidebar.
+        // Do not replace it with generated initials during routine sidebar refreshes.
         const avatar = document.getElementById('sidebar-avatar');
-        if (avatar) {
-            const name = (userData.full_name || 'Student').replace(/\s+/g, '+');
+        const headerAvatar = document.getElementById('header-profile-photo');
+        if (avatar && headerAvatar && headerAvatar.src && !headerAvatar.src.includes('ui-avatars.com')) {
+            avatar.src = headerAvatar.src;
+            avatar.alt = (userData.full_name || 'Student') + ' profile';
+        } else if (avatar && !avatar.getAttribute('src')) {
+            const name = userData.full_name || userData.name || 'Student';
             avatar.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=4C1D95&color=fff&size=100&bold=true`;
         }
         
@@ -2118,10 +2129,14 @@ document.addEventListener('appReady', (e) => {
     }
 });
 
-document.addEventListener('profilePhotoUpdated', (e) => { 
-    if (window.ui && e.detail?.photoUrl) {
-        window.ui.updateProfilePhoto();
-    }
+document.addEventListener('profilePhotoUpdated', () => {
+    if (window.ui) window.ui.updateProfilePhoto(window.currentUserProfile || null);
+});
+
+// The Profile tab emits photoUpdated after saving to Storage and the profile row.
+// Refresh both header and sidebar so the newly uploaded photo appears immediately.
+document.addEventListener('photoUpdated', () => {
+    if (window.ui) window.ui.updateProfilePhoto(window.currentUserProfile || null);
 });
 
 document.addEventListener('dashboardUpdated', () => {
