@@ -1,0 +1,211 @@
+(function () {
+  'use strict';
+  function init() {
+    if (!/\/platform\/student(?:\.html)?\/?$/i.test(location.pathname)) return;
+    if (document.getElementById('cn-student-bottom-nav')) return;
+
+    var sidebar = document.getElementById('sidebar');
+    if (!sidebar) return;
+    var isMobile = function () { return window.matchMedia('(max-width: 1023px)').matches; };
+    var overlay = document.getElementById('overlay');
+    var sourceLinks = Array.from(sidebar.querySelectorAll('a[data-tab]'));
+    function linkFor(tab) { return sourceLinks.find(function (a) { return a.dataset.tab === tab; }) || null; }
+    function activate(tab) {
+      var link = linkFor(tab);
+      if (link) link.click();
+    }
+    function closeMenu() {
+      sidebar.classList.remove('active', 'cn-app-open');
+      if (overlay) overlay.classList.remove('active');
+      document.body.classList.remove('nchsm-nav-open');
+      scrim.classList.remove('show');
+      menuButton.setAttribute('aria-expanded', 'false');
+    }
+    function openMenu() {
+      sidebar.classList.add('active', 'cn-app-open');
+      if (overlay) overlay.classList.add('active');
+      document.body.classList.add('nchsm-nav-open');
+      scrim.classList.add('show');
+      menuButton.setAttribute('aria-expanded', 'true');
+      if (closeButton) closeButton.focus();
+    }
+
+    var style = document.createElement('style');
+    style.id = 'cn-student-bottom-nav-style';
+    style.textContent = [
+      '@media(max-width:1023px){',
+      'body{padding-bottom:calc(82px + env(safe-area-inset-bottom))!important}',
+      '#main-header #mobile-menu-toggle,.nchsm-header-menu{display:none!important}',
+      '#cn-student-bottom-nav{position:fixed!important;z-index:2147483000!important;left:0!important;right:0!important;bottom:0!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;align-items:end!important;gap:3px!important;padding:8px 9px calc(8px + env(safe-area-inset-bottom))!important;background:rgba(255,255,255,.97)!important;border-top:1px solid #e5eaf1!important;box-shadow:0 -8px 30px rgba(15,35,65,.12)!important;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);font-family:Inter,system-ui,sans-serif!important}',
+      '#cn-student-bottom-nav .cn-student-nav-item{position:relative!important;display:flex!important;min-width:0!important;min-height:54px!important;align-items:center!important;justify-content:center!important;flex-direction:column!important;gap:4px!important;border:0!important;border-radius:14px!important;background:transparent!important;color:#64748b!important;font:700 10px Inter,system-ui,sans-serif!important;cursor:pointer!important;padding:3px 1px!important;-webkit-tap-highlight-color:transparent!important}',
+      '#cn-student-bottom-nav .cn-student-nav-item svg{width:23px!important;height:23px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.9!important;stroke-linecap:round!important;stroke-linejoin:round!important}',
+      '#cn-student-bottom-nav .cn-student-nav-item.is-active{color:#2454d8!important}',
+      '#cn-student-bottom-nav .cn-student-nav-item span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+      '#cn-student-bottom-nav .cn-student-nav-new{margin-top:-29px!important;gap:3px!important;color:#2454d8!important}',
+      '#cn-student-bottom-nav .cn-student-nav-new .cn-new-circle{display:grid!important;place-items:center!important;width:66px!important;height:66px!important;border:5px solid #fff!important;border-radius:50%!important;background:linear-gradient(145deg,#3474f4,#1746c8)!important;color:#fff!important;box-shadow:0 8px 25px rgba(37,84,216,.32)!important}',
+      '#cn-student-bottom-nav .cn-student-nav-new svg{width:31px!important;height:31px!important;stroke-width:2.4!important}',
+      '#cn-student-menu-scrim{position:fixed!important;z-index:2147482990!important;inset:0!important;display:none!important;background:rgba(7,20,39,.48)!important;backdrop-filter:blur(3px)!important;-webkit-backdrop-filter:blur(3px)!important}',
+      '#cn-student-menu-scrim.show{display:block!important}',
+      '#sidebar.sidebar-premium,body #sidebar.sidebar-premium{position:fixed!important;left:auto!important;right:0!important;top:0!important;bottom:0!important;width:min(90vw,420px)!important;min-width:0!important;max-width:420px!important;height:100dvh!important;max-height:100dvh!important;margin:0!important;padding:0!important;border-radius:0 0 0 24px!important;overflow:hidden!important;display:flex!important;flex-direction:column!important;z-index:2147482995!important;background:#fff!important;box-shadow:-18px 0 48px rgba(5,20,45,.22)!important;transform:translateX(105%)!important;transition:transform .28s cubic-bezier(.2,.75,.25,1)!important;visibility:hidden!important}',
+      '#sidebar.sidebar-premium.active,#sidebar.sidebar-premium.cn-app-open{left:auto!important;right:0!important;transform:translateX(0)!important;visibility:visible!important}',
+      '#sidebar .nchsm-mobile-close{display:grid!important;place-items:center!important;position:absolute!important;right:18px!important;top:calc(env(safe-area-inset-top) + 18px)!important;width:42px!important;height:42px!important;border-radius:50%!important;background:rgba(255,255,255,.18)!important;color:#fff!important;border:1px solid rgba(255,255,255,.25)!important;z-index:8!important}',
+      '#sidebar .sidebar-header-premium{flex:0 0 auto!important;padding:calc(env(safe-area-inset-top) + 26px) 22px 22px!important;background:linear-gradient(125deg,#183e9b 0%,#2454d8 58%,#2469ed 100%)!important;color:#fff!important;border:0!important}',
+      '#sidebar .user-profile-mini{align-items:center!important;gap:14px!important}',
+      '#sidebar .user-avatar-wrapper{width:68px!important;height:68px!important;flex:0 0 68px!important;border:3px solid rgba(255,255,255,.9)!important;border-radius:50%!important;padding:3px!important}',
+      '#sidebar .user-avatar{width:100%!important;height:100%!important;border-radius:50%!important;object-fit:cover!important}',
+      '#sidebar .user-name{color:#fff!important;font-size:21px!important;font-weight:800!important}',
+      '#sidebar .user-program{display:inline-flex!important;margin-top:5px!important;padding:5px 11px!important;border-radius:999px!important;background:rgba(255,255,255,.17)!important;color:#eaf2ff!important;font-size:10px!important;font-weight:800!important;letter-spacing:1px!important}',
+      '#sidebar .sidebar-last-login,#sidebar .xp-mini-premium{display:none!important}',
+      '#sidebar .sidebar-search-premium{flex:0 0 auto!important;padding:12px 18px!important;background:#fff!important}',
+      '#sidebar #sidebarPortalSearch{background:#f4f7fb!important;color:#1e293b!important;border:1px solid #e5eaf1!important}',
+      '#sidebar #sidebarPortalSearch::placeholder{color:#8390a3!important}',
+      '#sidebar .sidebar-nav-premium{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;padding:12px 14px 18px!important;background:#fff!important}',
+      '#sidebar .nav-section-label{padding:17px 10px 8px!important;color:#64748b!important;font-size:11px!important;font-weight:850!important;letter-spacing:1.3px!important}',
+      '#sidebar .nav-premium>li>a{min-height:54px!important;margin:4px 0!important;padding:10px 14px!important;border-radius:15px!important;color:#253247!important;font-size:15px!important;font-weight:650!important}',
+      '#sidebar .nav-premium>li>a .nav-icon-wrapper{width:42px!important;height:42px!important;display:grid!important;place-items:center!important;border-radius:13px!important;background:#f0f4fa!important;color:#64748b!important}',
+      '#sidebar .nav-premium>li>a.active{background:#edf4ff!important;color:#2454d8!important;border-left:4px solid #2454d8!important}',
+      '#sidebar .nav-premium>li>a.active .nav-icon-wrapper{background:#dceaff!important;color:#2454d8!important}',
+      '#sidebar .sidebar-footer-premium{flex:0 0 auto!important;padding:14px 14px calc(14px + env(safe-area-inset-bottom))!important;border-top:1px solid #e5eaf1!important;background:#f8fafc!important}',
+      '#sidebar .footer-actions{display:grid!important;grid-template-columns:1fr 1fr 1fr!important;gap:8px!important}',
+      '#sidebar .footer-btn{width:auto!important;height:54px!important;min-height:54px!important;flex:1 1 auto!important;gap:7px!important;border-radius:14px!important;background:#e8eef7!important;color:#263449!important;font-size:12px!important;font-weight:800!important}',
+      '#sidebar #sidebarRefreshBtn{display:none!important}',
+      '#sidebar #sidebarThemeBtn{color:#3474c9!important;background:#edf4ff!important}',
+      '#sidebar #sidebarLogoutBtn{color:#d52f35!important;background:#fde8e8!important}',
+      '#sidebar .footer-version{display:none!important}',
+      '#cn-student-quick-actions{position:fixed!important;z-index:2147483001!important;left:12px!important;right:12px!important;bottom:calc(84px + env(safe-area-inset-bottom))!important;padding:17px!important;border:1px solid #e4eaf2!important;border-radius:22px!important;background:#fff!important;box-shadow:0 16px 45px rgba(8,27,56,.2)!important;display:none!important}',
+      '#cn-student-quick-actions.show{display:block!important}',
+      '#cn-student-quick-actions h3{margin:0 0 12px!important;color:#17243a!important;font:800 15px Inter,sans-serif!important}',
+      '#cn-student-quick-actions .cn-quick-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}',
+      '#cn-student-quick-actions button{min-height:48px!important;border:0!important;border-radius:13px!important;background:#f0f5ff!important;color:#2454d8!important;font:750 12px Inter,sans-serif!important}',
+      '}',
+      '@media(min-width:1024px){#cn-student-bottom-nav,#cn-student-menu-scrim,#cn-student-quick-actions{display:none!important}}',
+      '@media(prefers-reduced-motion:reduce){#sidebar.sidebar-premium{transition:none!important}}'
+    ].join('');
+    document.head.appendChild(style);
+
+    var scrim = document.createElement('div');
+    scrim.id = 'cn-student-menu-scrim';
+    document.body.appendChild(scrim);
+
+    var closeButton = document.getElementById('nchsmMobileClose');
+    if (!closeButton) {
+      closeButton = document.createElement('button');
+      closeButton.id = 'nchsmMobileClose';
+      closeButton.className = 'nchsm-mobile-close';
+      closeButton.type = 'button';
+      closeButton.setAttribute('aria-label', 'Close menu');
+      closeButton.innerHTML = '<i class="fas fa-times" aria-hidden="true"></i>';
+      sidebar.insertBefore(closeButton, sidebar.firstChild);
+    }
+    closeButton.addEventListener('click', closeMenu);
+    scrim.addEventListener('click', function () { closeMenu(); closeQuickActions(); });
+
+    var footer = sidebar.querySelector('.sidebar-footer-premium');
+    var profileLink = linkFor('profile');
+    var profileButton = footer && footer.querySelector('[data-cn-profile-action]');
+    if (footer && !profileButton) {
+      profileButton = document.createElement('button');
+      profileButton.type = 'button';
+      profileButton.className = 'footer-btn';
+      profileButton.setAttribute('data-cn-profile-action', 'true');
+      profileButton.innerHTML = '<i class="fas fa-user" aria-hidden="true"></i><span>Profile</span>';
+      profileButton.addEventListener('click', function () { if (profileLink) profileLink.click(); closeMenu(); });
+      var actions = footer.querySelector('.footer-actions');
+      if (actions) actions.insertBefore(profileButton, actions.children[1] || null);
+    }
+    var logoutLabel = footer && footer.querySelector('#sidebarLogoutBtn span');
+    if (logoutLabel) logoutLabel.textContent = 'Sign Out';
+
+    var nav = document.createElement('nav');
+    nav.id = 'cn-student-bottom-nav';
+    nav.setAttribute('aria-label', 'Student dashboard navigation');
+    var icon = {
+      home: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>',
+      learning: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21zM4 5.5v13A2.5 2.5 0 0 1 6.5 16H20"/></svg>',
+      plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+      bell: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>',
+      menu: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>'
+    };
+    function makeButton(label, svg, cls, action) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cn-student-nav-item' + (cls ? ' ' + cls : '');
+      b.innerHTML = svg + '<span></span>';
+      b.querySelector('span').textContent = label;
+      b.addEventListener('click', action);
+      nav.appendChild(b);
+      return b;
+    }
+    var homeButton = makeButton('Home', icon.home, '', function () { activate('dashboard'); closeMenu(); });
+    var learningButton = makeButton('Learning', icon.learning, '', function () { activate('hub-courses'); closeMenu(); });
+    var quickButton = makeButton('New', '<span class="cn-new-circle">' + icon.plus + '</span>', 'cn-student-nav-new', function () {
+      quickPanel.classList.toggle('show');
+      quickButton.setAttribute('aria-expanded', String(quickPanel.classList.contains('show')));
+    });
+    var alertsButton = makeButton('Alerts', icon.bell, '', function () {
+      var notification = document.getElementById('notificationToggle');
+      if (notification) notification.click();
+      else activate('messages');
+    });
+    var menuButton = makeButton('Menu', icon.menu, '', function () {
+      if (sidebar.classList.contains('active') || sidebar.classList.contains('cn-app-open')) closeMenu();
+      else openMenu();
+    });
+    menuButton.setAttribute('aria-controls', 'sidebar');
+    menuButton.setAttribute('aria-expanded', 'false');
+
+    var quickPanel = document.createElement('section');
+    quickPanel.id = 'cn-student-quick-actions';
+    quickPanel.setAttribute('aria-label', 'Quick actions');
+    quickPanel.innerHTML = '<h3>Quick actions</h3><div class="cn-quick-grid"></div>';
+    var quickGrid = quickPanel.querySelector('.cn-quick-grid');
+    [
+      {label:'Register Units',tab:'hub-register'},
+      {label:'Exams & Results',tab:'cats'},
+      {label:'My Finance',tab:'finance'},
+      {label:'Support',tab:'support-tickets'}
+    ].forEach(function (item) {
+      var button = document.createElement('button');
+      button.type = 'button'; button.textContent = item.label;
+      button.addEventListener('click', function () { closeQuickActions(); activate(item.tab); });
+      quickGrid.appendChild(button);
+    });
+    document.body.appendChild(quickPanel);
+    function closeQuickActions() { quickPanel.classList.remove('show'); quickButton.setAttribute('aria-expanded', 'false'); }
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') { closeMenu(); closeQuickActions(); }
+    });
+    document.addEventListener('click', function (event) {
+      if (quickPanel.classList.contains('show') && !quickPanel.contains(event.target) && !quickButton.contains(event.target)) closeQuickActions();
+    });
+
+    // The app shell may already have injected its older native tab bar; replace it
+    // with this shared Student Dashboard navigation in both browser and app modes.
+    var oldBar = document.getElementById('cn-native-tabbar');
+    if (oldBar) oldBar.remove();
+    document.body.appendChild(nav);
+
+    function syncActive() {
+      var active = sidebar.querySelector('a[data-tab].active');
+      var tab = active && active.dataset.tab;
+      homeButton.classList.toggle('is-active', !tab || tab === 'dashboard');
+      learningButton.classList.toggle('is-active', tab === 'hub-courses' || tab === 'hub-online-learning' || tab === 'hub-lecture-card');
+    }
+    var observer = new MutationObserver(syncActive);
+    observer.observe(sidebar, {subtree:true, attributes:true, attributeFilter:['class','hidden','aria-hidden','data-cn-entitlement-hidden']});
+    syncActive();
+
+    // Remove the legacy header trigger from the mobile interaction path.
+    var oldToggle = document.getElementById('mobile-menu-toggle');
+    if (oldToggle) {
+      oldToggle.setAttribute('aria-hidden', 'true');
+      oldToggle.setAttribute('tabindex', '-1');
+    }
+    window.addEventListener('resize', function () {
+      if (!isMobile()) { closeMenu(); closeQuickActions(); }
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, {once:true});
+  else init();
+  window.addEventListener('appReady', init);
+})();
