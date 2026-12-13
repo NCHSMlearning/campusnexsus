@@ -82,7 +82,7 @@ function mount(){
  let v=$("fee-governance");
  if(!v){v=document.createElement("section");v.id="fee-governance";v.className="fin-panel fin-section";main.append(v);}
  v.innerHTML=`
- <div class="fin-panel-head"><div><h2>Institutional fee structures</h2><p>Create, review, approve and publish fee schedules. This uses the same records as Institutional Admin.</p></div><button class="fin-btn primary" id="feeGovNew">+ Create fee schedule</button></div>
+ <div class="fin-panel-head"><div><h2>Institutional fee structures</h2><p>Create, review, approve and publish fee schedules. This uses the same records as Institutional Admin.</p></div><div class="fin-ops-actions"><button class="fin-btn" id="feeGovRefresh">↻ Refresh</button><button class="fin-btn primary" id="feeGovNew">+ Create fee schedule</button></div></div>
  <div id="feeGovNotice" class="fin-alert" hidden></div>
  <div class="fin-ops-grid"><div class="fin-ops-stat"><small>Total schedules</small><strong id="feeGovCount">0</strong></div><div class="fin-ops-stat"><small>Published / active</small><strong id="feeGovLive">0</strong></div><div class="fin-ops-stat"><small>Draft / pending approval</small><strong id="feeGovPending">0</strong></div><div class="fin-ops-stat"><small>Currency</small><strong>KES</strong></div></div>
  <div class="fin-table-wrap"><table class="fin-table"><thead><tr><th>Programme</th><th>Academic year</th><th>Period</th><th>Intake</th><th>Total</th><th>Status</th><th>Version</th><th>Actions</th></tr></thead><tbody id="feeGovRows"><tr><td colspan="8" class="fin-empty">Loading fee schedules…</td></tr></tbody></table></div>
