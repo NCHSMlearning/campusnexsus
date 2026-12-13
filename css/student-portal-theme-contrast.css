@@ -801,19 +801,16 @@ body.dark-mode #dashboard .nchsm-brand-strip {
   html body.dark-mode #dashboard .nchsm-dashboard>.nchsm-brand-strip {
     grid-column:1/-1!important;min-width:0!important;width:100%!important;
   }
-  html body.dark-mode #dashboard .nchsm-dashboard>.nchsm-dashboard-bottom-grid {
-    display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
-    gap:14px!important;margin:0!important;
-  }
-  html body.dark-mode #dashboard .nchsm-dashboard>.nchsm-dashboard-bottom-grid>.nchsm-card {
-    min-width:0!important;height:auto!important;min-height:220px!important;
-    margin:0!important;overflow:hidden!important;
-  }
+  html body.dark-mode #dashboard .nchsm-dashboard>.nchsm-dashboard-bottom-grid,
   html body.dark-mode #dashboard .nchsm-dashboard>.nchsm-courses-full-grid {
-    display:block!important;margin:0!important;
+    display:contents!important;
   }
+  html body.dark-mode #dashboard .nchsm-dashboard>.nchsm-dashboard-bottom-grid>.streak-card,
+  html body.dark-mode #dashboard .nchsm-dashboard>.nchsm-dashboard-bottom-grid>.events-card,
   html body.dark-mode #dashboard .nchsm-dashboard>.nchsm-courses-full-grid>.courses-card {
-    width:100%!important;height:auto!important;min-height:220px!important;
+    grid-column:span 1!important;min-width:0!important;width:100%!important;
+    height:auto!important;min-height:220px!important;margin:0!important;
+    overflow:hidden!important;
   }
 
   /* Dark canvas and layered surfaces across all dashboard widgets. */
