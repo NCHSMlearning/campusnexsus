@@ -352,8 +352,21 @@
         submenu.setAttribute('aria-hidden', String(!willOpen));
       }
       if (willOpen && submenu) {
+        // Keep disclosure scrolling inside the fixed drawer. scrollIntoView()
+        // can scroll the document behind the drawer on mobile Safari, making
+        // the dashboard appear to jump to the content underneath the menu.
         window.setTimeout(function () {
-          submenu.scrollIntoView({block:'nearest',behavior:'smooth'});
+          var navScroller = sidebar.querySelector('.sidebar-nav-premium');
+          if (!navScroller) return;
+          var itemTop = parent.offsetTop;
+          var itemBottom = itemTop + parent.offsetHeight;
+          var viewTop = navScroller.scrollTop;
+          var viewBottom = viewTop + navScroller.clientHeight;
+          if (itemBottom > viewBottom) {
+            navScroller.scrollTo({top: itemBottom - navScroller.clientHeight + 12, behavior:'smooth'});
+          } else if (itemTop < viewTop) {
+            navScroller.scrollTo({top: Math.max(0, itemTop - 12), behavior:'smooth'});
+          }
         }, 80);
       }
     }, true);
