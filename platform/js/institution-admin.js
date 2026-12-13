@@ -320,6 +320,22 @@ async function openStaffEditModal(person){
   login_enabled:profile.login_enabled===false?"false":"true",portal_role_display:profile.role||profile.role_id||"No linked account"
  };
  Object.entries(fields).forEach(([key,value])=>{const control=form.elements[key];if(control)control.value=control.type==="date"&&value?String(value).slice(0,10):String(value??"");});
+ const editSections=[...form.querySelectorAll(".staff-edit-section")];
+ let tabNav=form.querySelector(".staff-edit-tabs");
+ if(tabNav)tabNav.remove();
+ tabNav=document.createElement("nav");tabNav.className="staff-edit-tabs";tabNav.setAttribute("aria-label","Staff profile sections");
+ const tabNames=["Employment","Personal & Contact","Guardian","Professional","Login Access"];
+ editSections.forEach((panel,index)=>{
+  panel.hidden=index!==0;
+  const tab=document.createElement("button");tab.type="button";tab.className="staff-edit-tab";
+  tab.textContent=tabNames[index]||("Section "+(index+1));tab.setAttribute("aria-selected",String(index===0));
+  tab.addEventListener("click",()=>{
+   editSections.forEach((item,i)=>item.hidden=i!==index);
+   tabNav.querySelectorAll(".staff-edit-tab").forEach((item,i)=>item.setAttribute("aria-selected",String(i===index)));
+  });
+  tabNav.append(tab);
+ });
+ editSections[0]?.before(tabNav);
  form.dataset.userId=profile.user_id||"";
  form.dataset.originalEmail=String(person.email||profile.email||"").trim().toLowerCase();
  const portalNote=$("staffEditPortalNotice");
