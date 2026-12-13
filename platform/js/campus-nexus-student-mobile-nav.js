@@ -238,7 +238,7 @@
         node.style.setProperty('display','none','important');
       });
       var navArea = sidebar.querySelector('.sidebar-nav-premium');
-      if (navArea) navArea.style.setProperty('background', document.body.classList.contains('dark-mode') ? 'linear-gradient(180deg,#07152f 0%,#06122a 100%)' : 'linear-gradient(180deg,#f7faff 0%,#eef4ff 100%)', 'important');
+      if (navArea) navArea.style.setProperty('background','linear-gradient(180deg,#f7faff 0%,#eef4ff 100%)','important');
     }
     enforceCrispDrawerContent();
 
