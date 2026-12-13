@@ -74,3 +74,95 @@ body.dark-mode #main-content :is(td,.table td) {
 body.dark-mode #main-content :is(.modal-content,.dropdown-menu,.popover,.offcanvas) {
   background:#172338!important;color:#e5edf7!important;border-color:#2c3b52!important;
 }
+
+
+/* Mobile drawer dark mode: the legacy mobile-nav stylesheet is deliberately
+   light-first, so these scoped overrides restore readable contrast when dark
+   mode is selected. Institution identity colours remain CSS-variable driven. */
+@media (max-width:1023px) {
+  body.dark-mode #sidebar.sidebar-premium,
+  body.dark-mode html body #sidebar.sidebar-premium {
+    background:#101a2b!important;
+    color:#e5edf7!important;
+  }
+  body.dark-mode #sidebar .sidebar-search-premium,
+  body.dark-mode #sidebar .sidebar-footer-premium,
+  body.dark-mode #sidebar .sidebar-nav-premium,
+  body.dark-mode #sidebar .sidebar-nav-premium .nav-premium,
+  body.dark-mode #sidebar .sidebar-nav-premium .nav-premium>li {
+    background:#101a2b!important;
+    color:#e5edf7!important;
+  }
+  body.dark-mode #sidebar #sidebarPortalSearch {
+    background:#172338!important;
+    color:#f1f5f9!important;
+    border-color:#3a4b63!important;
+  }
+  body.dark-mode #sidebar #sidebarPortalSearch::placeholder {color:#a7b6c9!important}
+  body.dark-mode #sidebar .nav-section-label,
+  body.dark-mode #sidebar .nav-section-label span {
+    color:#aebed1!important;
+  }
+  body.dark-mode #sidebar .nav-premium>li>a,
+  body.dark-mode #sidebar .nav-premium>li>a .nav-text,
+  body.dark-mode #sidebar .nav-premium>li>a .dropdown-arrow-premium {
+    color:#e5edf7!important;
+    background:#172338!important;
+    border-color:#34445b!important;
+  }
+  body.dark-mode #sidebar .nav-premium>li>a .nav-icon-wrapper {
+    background:#24354d!important;
+    border-color:#3b4d66!important;
+    color:#c8d8eb!important;
+  }
+  body.dark-mode #sidebar .nav-premium>li>a .nav-icon-wrapper i,
+  body.dark-mode #sidebar .nav-premium>li>a .nav-icon-wrapper svg {
+    color:inherit!important;
+    stroke:currentColor!important;
+    fill:none!important;
+  }
+  body.dark-mode #sidebar .nav-premium>li>a.active,
+  body.dark-mode #sidebar .nav-premium>li>a.active .nav-text {
+    color:#fff!important;
+    background:linear-gradient(105deg,var(--cn-institution-primary,var(--institution-primary,#2454d8)),var(--cn-institution-secondary,var(--institution-secondary,#4f7df0)))!important;
+    border-color:var(--cn-institution-primary,var(--institution-primary,#2454d8))!important;
+  }
+  body.dark-mode #sidebar .nav-premium>li>a.active .nav-icon-wrapper {
+    background:rgba(255,255,255,.18)!important;
+    color:#fff!important;
+  }
+  body.dark-mode #sidebar .nav-premium .dropdown-submenu-premium {
+    background:#142238!important;
+    border-color:#344760!important;
+  }
+  body.dark-mode #sidebar .nav-premium .dropdown-submenu-premium a {
+    background:#1b2b43!important;
+    color:#e5edf7!important;
+    border-color:#344760!important;
+  }
+  body.dark-mode #sidebar .sidebar-footer-premium {
+    border-top-color:#34445b!important;
+  }
+  body.dark-mode #sidebar .footer-btn {
+    background:#1b2b43!important;
+    color:#e5edf7!important;
+    border:1px solid #344760!important;
+  }
+  body.dark-mode #sidebar #sidebarThemeBtn {
+    color:#f8d66d!important;
+    background:#26354a!important;
+  }
+  body.dark-mode #sidebar #sidebarLogoutBtn {
+    color:#ff9a9f!important;
+    background:#42252f!important;
+  }
+  body.dark-mode #cn-student-quick-actions {
+    background:#172338!important;
+    border-color:#344760!important;
+  }
+  body.dark-mode #cn-student-quick-actions h3 {color:#f1f5f9!important}
+  body.dark-mode #cn-student-quick-actions button {
+    background:#24354d!important;
+    color:#e5edf7!important;
+  }
+}
