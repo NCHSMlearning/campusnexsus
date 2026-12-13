@@ -13628,4 +13628,74 @@ body.dark-mode #dashboard .nchsm-events{color:#e8eef7!important}
 <script src="/platform/js/campus-nexus-app-install.js?v=1.0.1" defer></script>
 <script src="/platform/js/student-header-profile-menu.js?v=20261127-profile-dropdown-v1" defer></script>
 <script src="/platform/js/campus-nexus-student-mobile-nav.js?v=20261213-single-tab-fix-v22" defer></script>
+
+<style id="cn-student-dashboard-unit-card-overflow-fix">
+/* Repair the dashboard's registered-unit cards on narrow screens.
+   Each card has three children: code, name and chevron. */
+@media (max-width: 640px) {
+  #dashboard .nchsm-courses-full-grid > .courses-card {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  #dashboard .nchsm-courses-full-grid .nchsm-courses {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-auto-rows: auto !important;
+    align-items: stretch !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  #dashboard .nchsm-courses-full-grid .course-row {
+    display: grid !important;
+    grid-template-columns: max-content minmax(0, 1fr) 14px !important;
+    grid-auto-flow: row !important;
+    align-items: center !important;
+    column-gap: 10px !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 78px !important;
+    max-height: none !important;
+    padding: 10px 12px !important;
+    box-sizing: border-box !important;
+    overflow: visible !important;
+  }
+  #dashboard .nchsm-courses-full-grid .course-row > .course-code {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    justify-self: start !important;
+    max-width: 100% !important;
+  }
+  #dashboard .nchsm-courses-full-grid .course-row > strong {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    display: block !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    white-space: normal !important;
+    overflow: visible !important;
+    overflow-wrap: break-word !important;
+    word-break: normal !important;
+    text-overflow: clip !important;
+    line-height: 1.35 !important;
+  }
+  #dashboard .nchsm-courses-full-grid .course-row > i {
+    grid-column: 3 !important;
+    grid-row: 1 !important;
+    justify-self: end !important;
+  }
+  .app-footer.nchsm-compact-global-footer {
+    position: relative !important;
+    inset: auto !important;
+    float: none !important;
+    z-index: 1 !important;
+    clear: both !important;
+  }
+}
+</style>
+
 </html>
