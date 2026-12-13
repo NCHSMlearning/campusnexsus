@@ -283,9 +283,24 @@ function openStaffEditModal(person){
  const modal=$("staffDirectoryEditModal"),form=$("staffDirectoryEditForm"),note=$("staffDirectoryEditMessage");
  if(!modal||!form)return;
  form.reset();if(note)note.textContent="";
- const fields={staff_id:person.id,staff_id_display:person.id,title:person.title||"",first_name:person.first_name||"",other_names:person.other_names||"",department:person.department||"",designation:person.designation||"",email:person.email||"",phone:person.phone||"",program:person.program||"",status:person.status||"active"};
- Object.entries(fields).forEach(([key,value])=>{if(form.elements[key])form.elements[key].value=value;});
- form.dataset.userId=person.portalProfile?.user_id||"";
+ const profile=person.portalProfile||{};
+ const fields={
+  staff_id:person.id,staff_id_display:person.id,title:person.title||"",first_name:person.first_name||"",
+  other_names:person.other_names||"",department:person.department||"",designation:person.designation||"",
+  email:person.email||"",phone:person.phone||"",program:person.program||"",status:person.status||"active",
+  employment_date:person.employment_date||"",alt_phone:profile.alt_phone||"",gender:profile.gender||"",
+  date_of_birth:profile.date_of_birth||"",national_id:profile.national_id||"",address:profile.address||"",
+  guardian_name:profile.guardian_name||"",guardian_phone:profile.guardian_phone||"",
+  parent_email:profile.parent_email||"",parent_address:profile.parent_address||"",
+  program_type:profile.program_type||"",specialization:profile.specialization||"",
+  qualifications:profile.qualifications||"",doc_id:profile.doc_id||"",professional_bio:profile.professional_bio||""
+ };
+ Object.entries(fields).forEach(([key,value])=>{if(form.elements[key])form.elements[key].value=String(value??"").slice(0,10) && form.elements[key].type==="date"?String(value).slice(0,10):value;});
+ form.dataset.userId=profile.user_id||"";
+ const portalNote=$("staffEditPortalNotice");
+ if(portalNote)portalNote.textContent=profile.user_id
+  ?"Extended personal and professional fields will be saved to this linked Campus Nexus user profile."
+  :"This staff record has no linked Campus Nexus account. Only employment information can be saved here; link or invite an account to manage the full user profile.";
  modal.hidden=false;modal.style.display="flex";
 }
 function closeStaffEditModal(){const modal=$("staffDirectoryEditModal");if(modal){modal.hidden=true;modal.style.display="none";}}
@@ -294,17 +309,49 @@ async function saveStaffEdit(event){
  const form=event.currentTarget,button=$("staffDirectoryEditSave"),note=$("staffDirectoryEditMessage");
  const v=Object.fromEntries(new FormData(form).entries());
  if(!v.first_name?.trim()||!v.department?.trim()||!v.email?.trim()||!v.phone?.trim()){if(note)note.textContent="Complete all required fields.";return;}
- button.disabled=true;button.textContent="Saving…";
+ button.disabled=true;button.textContent="Saving…";if(note)note.textContent="";
  try{
+  const userId=form.dataset.userId||"";
   const result=await state.db.rpc("institution_admin_update_staff",{
-   p_staff_id:v.staff_id,p_user_id:form.dataset.userId||null,p_title:v.title||null,
+   p_staff_id:v.staff_id,p_user_id:userId||null,p_title:v.title||null,
    p_first_name:v.first_name.trim(),p_other_names:v.other_names||null,p_department:v.department.trim(),
    p_designation:v.designation||null,p_email:v.email.trim().toLowerCase(),p_phone:v.phone.trim(),
    p_program:v.program||null,p_status:v.status||"active"
   });
   if(result.error)throw result.error;
-  if(!result.data?.success)throw new Error("The server did not confirm the update.");
-  closeStaffEditModal();message("Staff details updated successfully.");await loadStaff();
+  if(!result.data?.success)throw new Error("The server did not confirm the employment record update.");
+  let profileNotice="";
+  if(userId){
+   const profilePayload={
+    full_name:[v.first_name,v.other_names].filter(Boolean).join(" ").trim(),
+    phone:v.phone.trim(),alt_phone:v.alt_phone||null,gender:v.gender||null,
+    date_of_birth:v.date_of_birth||null,national_id:v.national_id||null,address:v.address||null,
+    guardian_name:v.guardian_name||null,guardian_phone:v.guardian_phone||null,
+    parent_email:v.parent_email||null,parent_address:v.parent_address||null,
+    staff_id:v.staff_id,program:v.program||null,program_type:v.program_type||null,
+    department:v.department.trim(),employment_date:v.employment_date||null,
+    doc_id:v.doc_id||null,qualifications:v.qualifications||null,
+    specialization:v.specialization||null,professional_bio:v.professional_bio||null,
+    updated_at:new Date().toISOString()
+   };
+   const update=await state.db.from("consolidated_user_profiles_table").update(profilePayload)
+    .eq("user_id",userId).eq("institution_id",state.institutionId).select("user_id");
+   if(update.error)throw update.error;
+   if(!update.data?.length)throw new Error("Employment details were saved, but the linked Campus Nexus profile update was not confirmed. Refresh and check the account permissions.");
+   const oldEmail=String(result.data.email||"").trim().toLowerCase();
+   const newEmail=String(v.email||"").trim().toLowerCase();
+   if(newEmail&&oldEmail&&newEmail!==oldEmail){
+    const session=await state.db.auth.getSession();
+    if(session.error||!session.data?.session)throw new Error("Profile details were saved, but the login email could not be updated because the session expired.");
+    const response=await fetch("https://irahplkvocaakjxuisto.supabase.co/functions/v1/admin-update-institution-user-email",{
+     method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.data.session.access_token},
+     body:JSON.stringify({userId,newEmail})
+    });
+    const emailResult=await response.json();
+    if(!response.ok)profileNotice=" The staff record was saved, but the login email could not be changed: "+(emailResult.error||"email update failed")+".";
+   }
+  }
+  closeStaffEditModal();message("Staff details updated successfully."+profileNotice,!!profileNotice);await loadStaff();
  }catch(error){console.error("Staff update failed:",error);if(note)note.textContent=error.message||"Unable to update staff details.";}
  finally{button.disabled=false;button.textContent="Save changes";}
 }
