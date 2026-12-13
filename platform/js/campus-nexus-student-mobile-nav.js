@@ -7,7 +7,24 @@
     var sidebar = document.getElementById('sidebar');
     if (!sidebar) return;
     var isMobile = function () { return window.matchMedia('(max-width: 1023px)').matches; };
-    var overlay = null; // Avoid the legacy page-wide blur overlay; the dedicated scrim is used instead.
+    var sidebarOriginalParent = sidebar.parentNode;
+    var sidebarPlaceholder = document.createComment('Campus Nexus student sidebar position');
+    sidebarOriginalParent.insertBefore(sidebarPlaceholder, sidebar);
+    function placeSidebarForViewport() {
+      if (isMobile()) {
+        if (sidebar.parentNode !== document.body) document.body.appendChild(sidebar);
+      } else if (sidebarPlaceholder.parentNode && sidebar.parentNode !== sidebarOriginalParent) {
+        sidebarPlaceholder.parentNode.insertBefore(sidebar, sidebarPlaceholder.nextSibling);
+      }
+    }
+    placeSidebarForViewport();
+    var overlay = document.getElementById('overlay');
+    if (overlay) {
+      overlay.classList.remove('active');
+      overlay.setAttribute('aria-hidden', 'true');
+      overlay.style.setProperty('display', 'none', 'important');
+      overlay.style.setProperty('pointer-events', 'none', 'important');
+    }
     var sourceLinks = Array.from(sidebar.querySelectorAll('a[data-tab]'));
     function linkFor(tab) { return sourceLinks.find(function (a) { return a.dataset.tab === tab; }) || null; }
     function activate(tab) {
@@ -16,14 +33,14 @@
     }
     function closeMenu() {
       sidebar.classList.remove('active', 'cn-app-open');
-      if (overlay) overlay.classList.remove('active');
+      if (overlay) { overlay.classList.remove('active'); overlay.style.setProperty('display', 'none', 'important'); }
       document.body.classList.remove('nchsm-nav-open');
       scrim.classList.remove('show');
       menuButton.setAttribute('aria-expanded', 'false');
     }
     function openMenu() {
       sidebar.classList.add('active', 'cn-app-open');
-      if (overlay) overlay.classList.add('active');
+      if (overlay) { overlay.classList.remove('active'); overlay.style.setProperty('display', 'none', 'important'); }
       document.body.classList.add('nchsm-nav-open');
       scrim.classList.add('show');
       menuButton.setAttribute('aria-expanded', 'true');
@@ -46,10 +63,20 @@
       '#cn-student-bottom-nav .cn-student-nav-new svg{width:31px!important;height:31px!important;stroke-width:2.4!important}',
       '#cn-student-menu-scrim{position:fixed!important;z-index:2147482990!important;inset:0!important;display:none!important;background:rgba(7,20,39,.42)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important;touch-action:pan-y!important}',
       '#cn-student-menu-scrim.show{display:block!important}',
+      'html body #overlay,html body .overlay#overlay{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}',
+      'html body #sidebar.sidebar-premium,html body #sidebar.sidebar-premium *{filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}',
+      'html body #sidebar.sidebar-premium{opacity:1!important;visibility:visible!important;background:#fff!important}',
+      'html body #sidebar.sidebar-premium .sidebar-header-premium,html body #sidebar.sidebar-premium .sidebar-search-premium,html body #sidebar.sidebar-premium .sidebar-nav-premium,html body #sidebar.sidebar-premium .sidebar-footer-premium{opacity:1!important;filter:none!important}',
+      '#sidebar .cn-sidebar-institution-brand{display:flex!important;align-items:center!important;gap:11px!important;width:100%!important;max-width:calc(100% - 52px)!important;margin:0 0 17px!important;padding:0 0 13px!important;border-bottom:1px solid rgba(255,255,255,.24)!important;overflow:hidden!important}',
+      '#sidebar .cn-sidebar-institution-brand .nchsm-header-logo{display:block!important;width:48px!important;height:48px!important;min-width:48px!important;max-width:48px!important;object-fit:contain!important;flex:0 0 48px!important;background:#fff!important;border-radius:11px!important;padding:4px!important;box-sizing:border-box!important}',
+      '#sidebar .cn-sidebar-institution-brand>div{min-width:0!important;overflow:hidden!important}',
+      '#sidebar .cn-sidebar-institution-brand .nchsm-header-title{display:block!important;color:#fff!important;font-size:13px!important;font-weight:850!important;line-height:1.2!important;white-space:normal!important;overflow-wrap:anywhere!important}',
+      '#sidebar .cn-sidebar-institution-brand .nchsm-header-subtitle{display:block!important;color:rgba(255,255,255,.84)!important;font-size:10px!important;line-height:1.25!important;white-space:normal!important}',
+      '#sidebar .sidebar-header-premium .user-profile-mini{margin-top:0!important}',
       '#sidebar.sidebar-premium,html body #sidebar.sidebar-premium{position:fixed!important;left:auto!important;right:0!important;top:0!important;bottom:0!important;width:min(90vw,420px)!important;min-width:0!important;max-width:420px!important;height:100dvh!important;max-height:100dvh!important;margin:0!important;padding:0!important;border-radius:0 0 0 24px!important;overflow:hidden!important;display:flex!important;flex-direction:column!important;z-index:2147483002!important;background:#fff!important;color:#253247!important;opacity:1!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;isolation:isolate!important;box-shadow:-18px 0 48px rgba(5,20,45,.22)!important;transform:translateX(105%)!important;transition:transform .28s cubic-bezier(.2,.75,.25,1)!important;visibility:hidden!important}',
       'html body #sidebar.sidebar-premium.active,html body #sidebar.sidebar-premium.cn-app-open{left:auto!important;right:0!important;transform:translateX(0)!important;visibility:visible!important;pointer-events:auto!important}',
       '#sidebar .nchsm-mobile-close{display:grid!important;place-items:center!important;position:absolute!important;right:18px!important;top:calc(env(safe-area-inset-top) + 18px)!important;width:42px!important;height:42px!important;border-radius:50%!important;background:rgba(255,255,255,.18)!important;color:#fff!important;border:1px solid rgba(255,255,255,.25)!important;z-index:8!important}',
-      '#sidebar .sidebar-header-premium{flex:0 0 auto!important;padding:calc(env(safe-area-inset-top) + 26px) 22px 22px!important;background:linear-gradient(125deg,#183e9b 0%,#2454d8 58%,#2469ed 100%)!important;color:#fff!important;border:0!important}',
+      '#sidebar .sidebar-header-premium{flex:0 0 auto!important;padding:calc(env(safe-area-inset-top) + 22px) 18px 18px!important;background:linear-gradient(125deg,var(--cn-institution-primary,var(--institution-primary,#183e9b)) 0%,var(--cn-institution-secondary,var(--institution-secondary,#2454d8)) 100%)!important;color:#fff!important;border:0!important}',
       '#sidebar .user-profile-mini{align-items:center!important;gap:14px!important}',
       '#sidebar .user-avatar-wrapper{width:68px!important;height:68px!important;flex:0 0 68px!important;border:3px solid rgba(255,255,255,.9)!important;border-radius:50%!important;padding:3px!important}',
       '#sidebar .user-avatar{width:100%!important;height:100%!important;border-radius:50%!important;object-fit:cover!important}',
@@ -59,7 +86,7 @@
       '#sidebar .sidebar-search-premium{flex:0 0 auto!important;padding:12px 18px!important;background:#fff!important}',
       '#sidebar #sidebarPortalSearch{background:#f4f7fb!important;color:#1e293b!important;border:1px solid #e5eaf1!important}',
       '#sidebar #sidebarPortalSearch::placeholder{color:#8390a3!important}',
-      '#sidebar .sidebar-nav-premium{position:relative!important;display:block!important;flex:1 1 0%!important;flex-basis:0!important;height:0!important;min-height:0!important;max-height:none!important;overflow-x:hidden!important;overflow-y:scroll!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior-y:contain!important;touch-action:pan-y!important;pointer-events:auto!important;padding:12px 14px 18px!important;background:#fff!important}',
+      '#sidebar .sidebar-nav-premium{position:relative!important;display:block!important;flex:1 1 0!important;flex-basis:0!important;height:auto!important;min-height:0!important;max-height:none!important;overflow-x:hidden!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior-y:contain!important;touch-action:pan-y!important;pointer-events:auto!important;padding:12px 14px 18px!important;background:#fff!important}',
       '#sidebar .nav-section-label{padding:17px 10px 8px!important;color:#64748b!important;font-size:11px!important;font-weight:850!important;letter-spacing:1.3px!important}',
       '#sidebar .nav-premium>li>a{min-height:54px!important;margin:4px 0!important;padding:10px 14px!important;border-radius:15px!important;color:#253247!important;font-size:15px!important;font-weight:650!important}',
       '#sidebar .nav-premium>li>a .nav-icon-wrapper{width:42px!important;height:42px!important;display:grid!important;place-items:center!important;border-radius:13px!important;background:#f0f4fa!important;color:#64748b!important}',
@@ -100,6 +127,37 @@
     closeButton.addEventListener('click', closeMenu);
     scrim.addEventListener('click', function () { closeMenu(); closeQuickActions(); });
 
+    var sidebarHeader = sidebar.querySelector('.sidebar-header-premium');
+    var profileMini = sidebar.querySelector('.user-profile-mini');
+    function syncInstitutionBrand() {
+      if (!sidebarHeader) return;
+      var sourceBrand = document.querySelector('#main-header .nchsm-header-brand');
+      if (!sourceBrand) return;
+      var brand = sidebarHeader.querySelector('.cn-sidebar-institution-brand');
+      if (!brand) {
+        brand = sourceBrand.cloneNode(true);
+        brand.classList.add('cn-sidebar-institution-brand');
+        brand.removeAttribute('id');
+        brand.querySelectorAll('[id]').forEach(function (node) { node.removeAttribute('id'); });
+        if (profileMini && profileMini.parentNode === sidebarHeader) sidebarHeader.insertBefore(brand, profileMini);
+        else sidebarHeader.insertBefore(brand, sidebarHeader.firstChild);
+      } else {
+        var sourceLogo = sourceBrand.querySelector('img');
+        var targetLogo = brand.querySelector('img');
+        var sourceTitle = sourceBrand.querySelector('.nchsm-header-title');
+        var targetTitle = brand.querySelector('.nchsm-header-title');
+        var sourceSubtitle = sourceBrand.querySelector('.nchsm-header-subtitle');
+        var targetSubtitle = brand.querySelector('.nchsm-header-subtitle');
+        if (sourceLogo && targetLogo && targetLogo.src !== sourceLogo.src) targetLogo.src = sourceLogo.src;
+        if (sourceTitle && targetTitle) targetTitle.textContent = sourceTitle.textContent;
+        if (sourceSubtitle && targetSubtitle) targetSubtitle.textContent = sourceSubtitle.textContent;
+      }
+    }
+    syncInstitutionBrand();
+    var brandObserver = new MutationObserver(syncInstitutionBrand);
+    var headerBrandSource = document.querySelector('#main-header .nchsm-header-brand');
+    if (headerBrandSource) brandObserver.observe(headerBrandSource, {subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['src','alt']});
+
     var footer = sidebar.querySelector('.sidebar-footer-premium');
     // Keep the drawer crisp and independently scrollable above its dimming layer.
     sidebar.style.zIndex = '2147483002';
@@ -108,15 +166,20 @@
     sidebar.style.backdropFilter = 'none';
     sidebar.style.webkitBackdropFilter = 'none';
     sidebar.style.touchAction = 'pan-y';
-    var drawerScroll = sidebar.querySelector('.sidebar-nav-premium,#mainNav,.sidebar-nav,nav');
+    var drawerScroll = sidebar.querySelector('.sidebar-nav-premium');
     if (drawerScroll) {
-      drawerScroll.style.flex = '1 1 auto';
-      drawerScroll.style.minHeight = '0';
-      drawerScroll.style.overflowY = 'auto';
-      drawerScroll.style.overflowX = 'hidden';
-      drawerScroll.style.webkitOverflowScrolling = 'touch';
-      drawerScroll.style.touchAction = 'pan-y';
-      drawerScroll.style.overscrollBehavior = 'contain';
+      drawerScroll.style.setProperty('display', 'block', 'important');
+      drawerScroll.style.setProperty('flex', '1 1 0', 'important');
+      drawerScroll.style.setProperty('flex-basis', '0', 'important');
+      drawerScroll.style.setProperty('height', 'auto', 'important');
+      drawerScroll.style.setProperty('min-height', '0', 'important');
+      drawerScroll.style.setProperty('max-height', 'none', 'important');
+      drawerScroll.style.setProperty('overflow-y', 'auto', 'important');
+      drawerScroll.style.setProperty('overflow-x', 'hidden', 'important');
+      drawerScroll.style.setProperty('-webkit-overflow-scrolling', 'touch', 'important');
+      drawerScroll.style.setProperty('touch-action', 'pan-y', 'important');
+      drawerScroll.style.setProperty('overscroll-behavior-y', 'contain', 'important');
+      drawerScroll.style.setProperty('pointer-events', 'auto', 'important');
     }
     var profileLink = linkFor('profile');
     var profileButton = footer && footer.querySelector('[data-cn-profile-action]');
@@ -175,7 +238,6 @@
     var quickGrid = quickPanel.querySelector('.cn-quick-grid');
     [
       {label:'Register Units',tab:'hub-register'},
-      {label:'Exams & Results',tab:'cats'},
       {label:'My Finance',tab:'finance'},
       {label:'Support',tab:'support-tickets'},
       {label:'Resources',tab:'resources'}
@@ -220,6 +282,7 @@
       oldToggle.remove();
     }
     window.addEventListener('resize', function () {
+      placeSidebarForViewport();
       if (!isMobile()) { closeMenu(); closeQuickActions(); }
     });
   }
