@@ -287,9 +287,60 @@ async function loadStaff(){
   ["staffDirectorySearch","staffDirectoryDepartment","staffDirectoryProgram","staffDirectoryStatus"].forEach(id=>$(id)?.addEventListener(id==="staffDirectorySearch"?"input":"change",renderStaff));
   $("staffDirectoryRefresh")?.addEventListener("click",()=>loadStaff().catch(e=>message("Unable to refresh staff: "+e.message,true)));
   $("staffDirectoryExport")?.addEventListener("click",exportStaffCsv);
+  $("staffDirectoryAdd")?.addEventListener("click",openStaffAddModal);
+  $("staffDirectoryClose")?.addEventListener("click",closeStaffAddModal);
+  $("staffDirectoryCancel")?.addEventListener("click",closeStaffAddModal);
+  $("staffDirectoryModal")?.addEventListener("click",event=>{if(event.target.id==="staffDirectoryModal")closeStaffAddModal();});
+  $("staffDirectoryAddForm")?.addEventListener("submit",saveNewStaff);
   state.staffDirectoryBound=true;
  }
  renderStaff();
+}
+function openStaffAddModal(){
+ const modal=$("staffDirectoryModal"),form=$("staffDirectoryAddForm"),note=$("staffDirectoryFormMessage");
+ if(!modal||!form)return;
+ form.reset();if(note)note.textContent="";
+ modal.hidden=false;modal.style.display="flex";
+ $("staffDirectoryAdd")?.setAttribute("aria-expanded","true");
+ form.querySelector('[name="first_name"]')?.focus();
+}
+function closeStaffAddModal(){
+ const modal=$("staffDirectoryModal");if(!modal)return;
+ modal.hidden=true;modal.style.display="none";
+ $("staffDirectoryAdd")?.setAttribute("aria-expanded","false");
+}
+async function saveNewStaff(event){
+ event.preventDefault();
+ const form=event.currentTarget,button=$("staffDirectorySave"),note=$("staffDirectoryFormMessage");
+ if(!form||!button)return;
+ const values=Object.fromEntries(new FormData(form).entries());
+ const required=["first_name","department","email","phone"];
+ for(const key of required){if(!String(values[key]||"").trim()){if(note)note.textContent="Please complete all required fields.";form.elements[key]?.focus();return;}}
+ button.disabled=true;button.textContent="Saving…";if(note)note.textContent="";
+ try{
+  const result=await state.db.rpc("institution_admin_add_staff",{
+   p_staff_id:String(values.staff_id||"").trim()||null,
+   p_title:String(values.title||"").trim()||null,
+   p_first_name:String(values.first_name||"").trim(),
+   p_other_names:String(values.other_names||"").trim()||null,
+   p_department:String(values.department||"").trim(),
+   p_designation:String(values.designation||"").trim()||null,
+   p_email:String(values.email||"").trim().toLowerCase(),
+   p_phone:String(values.phone||"").trim(),
+   p_program:String(values.program||"").trim()||null
+  });
+  if(result.error)throw result.error;
+  if(!result.data?.success)throw new Error("The server did not confirm the staff record.");
+  message("Staff record created successfully. Staff ID: "+result.data.staff_id+". A separate secure invitation is required before this person can sign in.");
+  form.reset();closeStaffAddModal();
+  await loadStaff();
+ }catch(error){
+  console.error("Add staff failed:",error);
+  if(note)note.textContent=error.message||"Unable to save this staff record.";
+  else message("Unable to add staff: "+(error.message||"Unknown error"),true);
+ }finally{
+  button.disabled=false;button.innerHTML='<i class="fas fa-user-plus"></i> Save Staff';
+ }
 }
 function renderStaff(){
  const search=String($("staffDirectorySearch")?.value||"").trim().toLowerCase();
