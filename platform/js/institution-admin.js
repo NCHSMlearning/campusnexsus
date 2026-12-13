@@ -257,6 +257,10 @@ async function loadStaff(){
   $("staffDirectoryCancel")?.addEventListener("click",closeStaffAddModal);
   $("staffDirectoryModal")?.addEventListener("click",event=>{if(event.target.id==="staffDirectoryModal")closeStaffAddModal();});
   $("staffDirectoryAddForm")?.addEventListener("submit",saveNewStaff);
+  $("staffDirectoryEditClose")?.addEventListener("click",closeStaffEditModal);
+  $("staffDirectoryEditCancel")?.addEventListener("click",closeStaffEditModal);
+  $("staffDirectoryEditForm")?.addEventListener("submit",saveStaffEdit);
+  $("staffDirectoryDocsClose")?.addEventListener("click",closeStaffDocsModal);
   state.staffDirectoryBound=true;
  }
  const result=await state.db.rpc("institution_admin_list_staff",{p_institution_id:state.institutionId});
@@ -275,6 +279,76 @@ async function loadStaff(){
  renderStaff();
 }
 
+function openStaffEditModal(person){
+ const modal=$("staffDirectoryEditModal"),form=$("staffDirectoryEditForm"),note=$("staffDirectoryEditMessage");
+ if(!modal||!form)return;
+ form.reset();if(note)note.textContent="";
+ const fields={staff_id:person.id,staff_id_display:person.id,title:person.title||"",first_name:person.first_name||"",other_names:person.other_names||"",department:person.department||"",designation:person.designation||"",email:person.email||"",phone:person.phone||"",program:person.program||"",status:person.status||"active"};
+ Object.entries(fields).forEach(([key,value])=>{if(form.elements[key])form.elements[key].value=value;});
+ form.dataset.userId=person.portalProfile?.user_id||"";
+ modal.hidden=false;modal.style.display="flex";
+}
+function closeStaffEditModal(){const modal=$("staffDirectoryEditModal");if(modal){modal.hidden=true;modal.style.display="none";}}
+async function saveStaffEdit(event){
+ event.preventDefault();
+ const form=event.currentTarget,button=$("staffDirectoryEditSave"),note=$("staffDirectoryEditMessage");
+ const v=Object.fromEntries(new FormData(form).entries());
+ if(!v.first_name?.trim()||!v.department?.trim()||!v.email?.trim()||!v.phone?.trim()){if(note)note.textContent="Complete all required fields.";return;}
+ button.disabled=true;button.textContent="Saving…";
+ try{
+  const result=await state.db.rpc("institution_admin_update_staff",{
+   p_staff_id:v.staff_id,p_user_id:form.dataset.userId||null,p_title:v.title||null,
+   p_first_name:v.first_name.trim(),p_other_names:v.other_names||null,p_department:v.department.trim(),
+   p_designation:v.designation||null,p_email:v.email.trim().toLowerCase(),p_phone:v.phone.trim(),
+   p_program:v.program||null,p_status:v.status||"active"
+  });
+  if(result.error)throw result.error;
+  if(!result.data?.success)throw new Error("The server did not confirm the update.");
+  closeStaffEditModal();message("Staff details updated successfully.");await loadStaff();
+ }catch(error){console.error("Staff update failed:",error);if(note)note.textContent=error.message||"Unable to update staff details.";}
+ finally{button.disabled=false;button.textContent="Save changes";}
+}
+function closeStaffDocsModal(){const modal=$("staffDirectoryDocsModal");if(modal){modal.hidden=true;modal.style.display="none";}}
+async function openStaffDocsModal(person){
+ const modal=$("staffDirectoryDocsModal"),list=$("staffDirectoryDocsList");
+ if(!person.portalProfile?.user_id){message("This staff member has no linked portal account for document access.",true);return;}
+ $("staffDirectoryDocsTitle").textContent="Documents · "+[person.first_name,person.other_names].filter(Boolean).join(" ");
+ $("staffDirectoryDocsSubtitle").textContent=person.email||"";
+ list.replaceChildren();
+ const loading=document.createElement("p");loading.textContent="Loading secure documents…";list.append(loading);
+ modal.hidden=false;modal.style.display="flex";
+ try{
+  const result=await state.db.rpc("institution_admin_list_staff_documents",{p_user_id:person.portalProfile.user_id});
+  if(result.error)throw result.error;
+  const docs=Array.isArray(result.data)?result.data:[];
+  list.replaceChildren();
+  if(!docs.length){const empty=document.createElement("p");empty.textContent="No staff documents have been uploaded.";empty.style.color="#64748b";list.append(empty);return;}
+  docs.forEach(doc=>{
+   const card=document.createElement("div");card.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px;border:1px solid #e2e8f0;border-radius:12px;flex-wrap:wrap";
+   const info=document.createElement("div");info.style.minWidth="0";
+   const title=document.createElement("strong");title.textContent=String(doc.document_type||"Document").replace(/_/g," ").replace(/\\b\\w/g,c=>c.toUpperCase());title.style.display="block";
+   const meta=document.createElement("small");meta.textContent=(doc.file_name||"File")+" · "+new Date(doc.uploaded_at).toLocaleDateString()+" · "+Math.round(Number(doc.file_size||0)/1024)+" KB";meta.style.color="#64748b";
+   info.append(title,meta);
+   const view=document.createElement("button");view.type="button";view.className="btn-action";view.textContent="View";view.style.cssText="background:#0f766e;color:white;border:0;border-radius:8px;padding:8px 12px";
+   view.addEventListener("click",()=>viewStaffDocument(doc,view));
+   card.append(info,view);list.append(card);
+  });
+ }catch(error){console.error("Staff documents failed to load:",error);list.replaceChildren();const err=document.createElement("p");err.textContent="Unable to load documents: "+(error.message||"Unknown error");err.style.color="#b91c1c";list.append(err);}
+}
+async function viewStaffDocument(doc,button){
+ const preview=window.open("about:blank","_blank");
+ button.disabled=true;button.textContent="Opening…";
+ try{
+  const audit=await state.db.rpc("staff_profile_log_document_access",{p_document_id:doc.id,p_action:"view"});
+  if(audit.error)throw audit.error;
+  const signed=await state.db.storage.from("staff-profile-vault").createSignedUrl(doc.storage_path,90);
+  if(signed.error)throw signed.error;
+  if(!signed.data?.signedUrl)throw new Error("Secure document link could not be created.");
+  if(preview)preview.location.href=signed.data.signedUrl;
+  else{const a=document.createElement("a");a.href=signed.data.signedUrl;a.target="_blank";a.rel="noopener";a.click();}
+ }catch(error){if(preview)preview.close();message("Unable to open staff document: "+(error.message||"Unknown error"),true);}
+ finally{button.disabled=false;button.textContent="View";}
+}
 function openStaffAddModal(){
  const modal=$("staffDirectoryModal"),form=$("staffDirectoryAddForm"),note=$("staffDirectoryFormMessage");
  if(!modal||!form)return;
@@ -356,7 +430,14 @@ function renderStaff(){
    assign.textContent=profile&&String(profile.role||profile.role_id)==="finance_officer"?"Finance access assigned":"Assign Finance";
    assign.disabled=!x.email||!active||!profile||!profile.user_id||profile.login_enabled===false||String(profile.role||profile.role_id)==="student"||String(profile.role||profile.role_id)==="finance_officer";
    assign.title=!x.email?"Staff record has no email":!profile?"No existing Campus Nexus account matches this email":profile.login_enabled===false?"Portal login is disabled":String(profile.role||profile.role_id)==="student"?"A student account cannot be converted here":"Assign Finance Officer access to this existing account";
-   assign.addEventListener("click",()=>assignStaffFinanceAccess(x,assign));accessCell.append(assign);tr.append(accessCell);body.append(tr);
+   assign.addEventListener("click",()=>assignStaffFinanceAccess(x,assign));accessCell.append(assign);tr.append(accessCell);
+   const actions=document.createElement("td");
+   const edit=document.createElement("button");edit.type="button";edit.className="btn-action";edit.textContent="Edit";edit.style.cssText="padding:7px 10px;background:#334155;color:#fff;border:0;border-radius:8px;font-size:11px;font-weight:700";
+   edit.addEventListener("click",()=>openStaffEditModal(x));actions.append(edit);
+   const docs=document.createElement("button");docs.type="button";docs.className="btn-action";docs.textContent="Documents";docs.style.cssText="margin-left:6px;padding:7px 10px;background:#0f766e;color:#fff;border:0;border-radius:8px;font-size:11px;font-weight:700";
+   docs.disabled=!profile?.user_id;docs.title=profile?.user_id?"View staff documents":"No linked portal account for document access";
+   docs.addEventListener("click",()=>openStaffDocsModal(x));actions.append(docs);
+   tr.append(actions);body.append(tr);
   });
  }
  setText("staffDirectoryTotal",(state.rows.staff||[]).length);
