@@ -290,7 +290,7 @@ function renderStaff(){
    accessCell.append(accessBadge);
    const assign=document.createElement("button");assign.type="button";assign.className="btn-action";assign.style.cssText="margin-left:8px;padding:7px 10px;background:#075985;color:#fff;border:0;border-radius:8px;font-size:11px;font-weight:700";
    assign.textContent=profile&&String(profile.role||profile.role_id)==="finance_officer"?"Finance access assigned":"Assign Finance";
-   assign.disabled=!x.email||!active||!profile||!profile.user_id||profile.login_enabled===false||String(profile.role||profile.role_id)==="student";
+   assign.disabled=!x.email||!active||!profile||!profile.user_id||profile.login_enabled===false||String(profile.role||profile.role_id)==="student"||String(profile.role||profile.role_id)==="finance_officer";
    assign.title=!x.email?"Staff record has no email":!profile?"No existing Campus Nexus account matches this email":profile.login_enabled===false?"Portal login is disabled":String(profile.role||profile.role_id)==="student"?"A student account cannot be converted here":"Assign Finance Officer access to this existing account";
    assign.addEventListener("click",()=>assignStaffFinanceAccess(x,assign));accessCell.append(assign);tr.append(accessCell);body.append(tr);
   });
