@@ -6,6 +6,18 @@
  "use strict";
  const $=id=>document.getElementById(id);
  let api=null, catalog=[], registrations=[];
+ // Lazy curriculum data loading: do not query these datasets on the dashboard.
+ const loaded={catalog:false,registrations:false,control:false};
+ const activeView=()=>document.querySelector(".ia-view.active")?.id?.replace("view-","")||"overview";
+ async function loadForView(view){
+  if(view==="unit-catalog"&&!loaded.catalog)await loadCatalog();
+  if(view==="unit-registration"){
+   const tasks=[];
+   if(!loaded.registrations)tasks.push(loadRegistrations());
+   if(!loaded.control)tasks.push(loadUnitRegistrationControl());
+   if(tasks.length)await Promise.allSettled(tasks);
+  }
+ }
  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const tenant=()=>{if(!api?.institutionId)throw new Error("Institution session is not ready.");return api.institutionId;};
  const db=()=>{if(!api?.db)throw new Error("Institution database session is not ready.");return api.db;};
@@ -48,11 +60,13 @@
   try{
    const {data,error}=await db().rpc("get_my_unit_registration_control");
    if(error)throw error;
-   renderUnitRegistrationControl(data||{});
+   renderUnitRegistrationControl(data||{});loaded.control=true;
   }catch(e){
    if(status)status.textContent="Unable to read registration status";
    if(toggle)toggle.disabled=true;
-   notify("Could not load unit registration controls: "+e.message,"error");
+   console.warn("[Institution Admin] Unit-registration control unavailable:",e);
+   if(status)status.textContent="Registration access could not be reached. Tap Refresh to retry.";
+   const hint=$("iaUnitRegistrationControlHint");if(hint)hint.textContent="The database did not respond. Your existing registrations have not been changed.";
   }
  }
  async function persistUnitRegistrationControl(isOpen,showSuccess=true){
@@ -89,7 +103,7 @@
   const body=$("iaUnitCatalogRows");if(body)body.innerHTML='<tr><td colspan="6" class="ia-empty">Loading unit catalogue…</td></tr>';
   try{
    const {data,error}=await db().from("units_catalog").select("*").eq("institution_id",tenant()).order("program").order("block").order("unit_code").limit(5000);
-   if(error)throw error;catalog=data||[];
+   if(error)throw error;catalog=data||[];loaded.catalog=true;
    const select=$("iaUnitCatalogProgram"),previous=select?.value||"";
    if(select){const programs=[...new Set(catalog.map(x=>String(x.program||"").trim()).filter(Boolean))].sort();select.innerHTML='<option value="">All programmes</option>'+programs.map(p=>'<option value="'+esc(p)+'">'+esc(p)+'</option>').join("");select.value=programs.includes(previous)?previous:"";}
    renderCatalog();
@@ -107,7 +121,7 @@
   try{
    const {data,error}=await db().from("student_unit_registrations").select("*").eq("institution_id",tenant()).order("submitted_date",{ascending:false}).limit(5000);
    if(error)throw error;
-   registrations=data||[];
+   registrations=data||[];loaded.registrations=true;
    const studentIds=[...new Set(registrations.map(r=>r.student_id).filter(Boolean))];
    if(studentIds.length){
     const {data:profiles,error:profileError}=await db().from("consolidated_user_profiles_table")
@@ -120,7 +134,7 @@
    renderRegistrations();
   }catch(e){
    targets.forEach(id=>{const el=$(id);if(el)el.innerHTML='<tr><td colspan="6" class="ia-empty">Unable to load registrations: '+esc(e.message)+'</td></tr>';});
-   notify("Unit registrations could not be loaded: "+e.message,"error");
+   console.warn("[Institution Admin] Unit registrations unavailable:",e);
   }
  }
  const norm=v=>String(v??"").trim().toLowerCase();
@@ -228,10 +242,10 @@
   if((data||[]).length!==ids.length)throw new Error("Only "+(data||[]).length+" of "+ids.length+" units were updated. Refresh the list and review the remaining pending units.");
  }
  function bind(){
-  $("iaUnitCatalogRefresh")?.addEventListener("click",loadCatalog);
+  $("iaUnitCatalogRefresh")?.addEventListener("click",()=>{loaded.catalog=false;loadCatalog();});
   $("iaUnitCatalogSearch")?.addEventListener("input",renderCatalog);
   $("iaUnitCatalogProgram")?.addEventListener("change",renderCatalog);
-  $("iaUnitRegistrationRefresh")?.addEventListener("click",()=>{loadRegistrations();loadUnitRegistrationControl();});
+  $("iaUnitRegistrationRefresh")?.addEventListener("click",()=>{loaded.registrations=false;loaded.control=false;loadForView("unit-registration");});
   $("iaUnitRegistrationToggle")?.addEventListener("change",e=>persistUnitRegistrationControl(!!e.target.checked,true));
   $("iaUnitRegistrationSaveSchedule")?.addEventListener("click",saveUnitRegistrationSchedule);
   $("iaUnitRegistrationClearSchedule")?.addEventListener("click",async()=>{const o=$("iaUnitRegistrationOpensAt"),c=$("iaUnitRegistrationClosesAt");if(o)o.value="";if(c)c.value="";await persistUnitRegistrationControl(true,true);});
@@ -247,9 +261,10 @@
    const b=e.target.closest("[data-unit-reg-action]");
    if(b){b.disabled=true;try{await decideRegistration(b.dataset.unitRegId,b.dataset.unitRegAction);notify("Unit registration "+b.dataset.unitRegAction+".","success");await loadRegistrations();}catch(err){notify("Unable to update registration: "+err.message,"error");}finally{b.disabled=false;}}
   });
-  window.addEventListener("campusnexus:institution-change",()=>{loadCatalog();loadRegistrations();loadUnitRegistrationControl();});
-  window.addEventListener("campusnexus:curriculum-refresh",loadCatalog);
+  window.addEventListener("campusnexus:institution-view-changed",event=>{loadForView(event.detail?.view||activeView());});
+  window.addEventListener("campusnexus:institution-change",()=>{loaded.catalog=false;loaded.registrations=false;loaded.control=false;loadForView(activeView());});
+  window.addEventListener("campusnexus:curriculum-refresh",()=>{loaded.catalog=false;if(activeView()==="unit-catalog")loadCatalog();});
  }
- function start(){api=window.CampusInstitutionAdmin;if(!api?.db||!api?.institutionId){setTimeout(start,120);return;}bind();loadCatalog();loadRegistrations();loadUnitRegistrationControl();}
+ function start(){api=window.CampusInstitutionAdmin;if(!api?.db||!api?.institutionId){setTimeout(start,120);return;}bind();loadForView(activeView());}
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start();
 })();
