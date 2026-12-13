@@ -2369,16 +2369,47 @@ function ensureFinanceResponsiveStyles() {
             z-index:2;
             width:min(940px,calc(100vw - 28px)) !important;
             max-width:940px !important;
-            max-height:calc(100vh - 24px);
-            overflow:hidden;
+            max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+            overflow-x:hidden;
+            overflow-y:auto;
+            overscroll-behavior:contain;
+            -webkit-overflow-scrolling:touch;
+            padding-bottom:calc(24px + env(safe-area-inset-bottom));
             margin:auto;
             border-radius:18px !important;
         }
 
+        .nchsm-payment-inline-row {
+            display:grid !important;
+            grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important;
+            gap:12px !important;
+            align-items:start !important;
+            width:100% !important;
+            min-width:0 !important;
+        }
+        .nchsm-payment-inline-row > * {
+            min-width:0 !important;
+            width:100% !important;
+            margin:14px 0 !important;
+        }
+        .nchsm-payment-inline-row input,
+        .nchsm-payment-inline-row select {
+            max-width:100% !important;
+            min-width:0 !important;
+        }
         .nchsm-payment-phone {
             width:100%;
+            min-width:0;
             margin:14px 0;
             text-align:left;
+        }
+        .nchsm-payment-inline-row .nchsm-phone-box {
+            min-width:0;
+        }
+        .nchsm-payment-inline-row #finance-paymentPhone {
+            min-width:0;
+            padding:0 7px;
+            font-size:13px;
         }
 
         .nchsm-payment-phone label {
@@ -2452,8 +2483,26 @@ function ensureFinanceResponsiveStyles() {
             .nchsm-payment-dialog {
                 width:100% !important;
                 max-width:100% !important;
-                max-height:92vh;
+                max-height:calc(100dvh - env(safe-area-inset-top));
                 border-radius:18px 18px 0 0 !important;
+                padding-bottom:calc(96px + env(safe-area-inset-bottom)) !important;
+            }
+            .nchsm-payment-inline-row {
+                grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important;
+                gap:9px !important;
+            }
+            .nchsm-payment-inline-row > * {
+                margin:10px 0 !important;
+            }
+            .nchsm-payment-inline-row label {
+                font-size:12px !important;
+                line-height:1.25 !important;
+                overflow-wrap:anywhere;
+            }
+            .nchsm-payment-inline-row .nchsm-phone-prefix {
+                width:42px;
+                flex-basis:42px;
+                font-size:11px;
             }
 
             #finance-paymentPhone {
@@ -2546,6 +2595,22 @@ function ensurePaymentPhoneField(container, currentPhone='') {
         }
 
         input = wrap.querySelector('#finance-paymentPhone');
+    }
+
+    // Keep the phone number and amount together in a compact two-column row.
+    // The remaining payment fields retain their existing full-width layout.
+    const amountInput = container.querySelector('#finance-paymentAmount');
+    const phoneWrap = container.querySelector('.nchsm-payment-phone');
+    if (amountInput && phoneWrap && !container.querySelector('.nchsm-payment-inline-row')) {
+        const amountGroup = amountInput.closest('.form-group, .finance-form-group') || amountInput.parentElement;
+        const sharedParent = amountGroup?.parentElement;
+        if (amountGroup && sharedParent && phoneWrap.parentElement === sharedParent) {
+            const row = document.createElement('div');
+            row.className = 'nchsm-payment-inline-row';
+            sharedParent.insertBefore(row, amountGroup);
+            row.appendChild(amountGroup);
+            row.appendChild(phoneWrap);
+        }
     }
 
     if (input && !input.value && currentPhone) {
