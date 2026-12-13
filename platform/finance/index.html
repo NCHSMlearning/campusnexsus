@@ -1,12 +1,86 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0c1445"><title>Finance Dashboard | Campus Nexus</title><link rel="icon" href="/images/logo-icon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"><link rel="stylesheet" href="/css/finance-dashboard.css"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script></head>
-<body><div id="finBoot" class="fin-boot"><div class="fin-boot-card"><div class="fin-spinner"></div><h2>Opening your finance workspace</h2><p id="finBootMessage" class="fin-muted">Verifying your Campus Nexus session…</p></div></div>
-<div id="finApp" class="fin-shell" hidden><aside class="fin-sidebar"><div class="fin-brand"><img id="finLogo" alt="Institution logo" hidden><div id="finLogoMark" class="fin-brand-mark">CN</div><div><strong id="finSchoolName">Your Institution</strong><small id="finSchoolCode">Finance workspace</small></div></div><nav class="fin-nav"><a class="active" href="#overview">▦ Overview</a><a href="#accounts">▣ Student accounts</a><a href="#payments">↗ Payments</a><a href="#reports">▤ Reports</a></nav><div class="fin-side-foot">Secure institution workspace<br>Powered by Campus Nexus</div></aside>
-<main class="fin-main"><header class="fin-top"><div class="fin-heading"><small>INSTITUTION FINANCE</small><h1>Finance dashboard</h1><p>Financial performance and student accounts for your institution.</p></div><div class="fin-actions"><button class="fin-btn" id="finRefresh">↻ Refresh data</button><button class="fin-btn" id="finLogout">Sign out</button></div></header>
-<div id="finNotice" class="fin-alert" hidden></div><div class="fin-tenant"><img id="finTenantLogo" alt="" hidden><div><b id="finTenantName">Institution</b><small id="finTenantMeta">Verified institution assignment</small></div></div>
-<section id="overview"><div class="fin-grid" style="margin-top:16px"><article class="fin-card"><small>Student accounts</small><strong id="finAccounts">—</strong><span>Registered fee accounts</span></article><article class="fin-card"><small>Total fees due</small><strong id="finDue">—</strong><span>Assessed student fees</span></article><article class="fin-card"><small>Total received</small><strong id="finPaid">—</strong><span>Recorded payments</span></article><article class="fin-card"><small>Outstanding balance</small><strong id="finBalance">—</strong><span>Remaining student balances</span></article></div>
-<div class="fin-layout"><article class="fin-panel"><div class="fin-panel-head"><div><h2>Payment collections</h2><p>Recorded payments by month</p></div></div><div class="fin-chart"><canvas id="finCollectionsChart"></canvas></div></article><article class="fin-panel"><div class="fin-panel-head"><div><h2>Account status</h2><p>Current student account position</p></div></div><div class="fin-chart"><canvas id="finStatusChart"></canvas></div></article></div></section>
-<section id="accounts" class="fin-panel" style="margin-bottom:18px"><div class="fin-panel-head"><div><h2>Student fee accounts</h2><p>Only student accounts belonging to your verified institution are shown.</p></div></div><div class="fin-toolbar"><input id="finAccountSearch" class="fin-search" type="search" placeholder="Search student, admission number or programme"><select id="finAccountStatus" class="fin-select"><option value="">All account statuses</option><option value="paid">Paid</option><option value="partial">Partially paid</option><option value="outstanding">Outstanding</option></select></div><div class="fin-table-wrap"><table class="fin-table"><thead><tr><th>Student</th><th>Admission ID</th><th>Programme</th><th>Intake</th><th>Fees due</th><th>Paid</th><th>Balance</th><th>Status</th></tr></thead><tbody id="finAccountRows"><tr><td colspan="8" class="fin-empty">Loading accounts…</td></tr></tbody></table></div></section>
-<section id="payments" class="fin-panel" style="margin-bottom:18px"><div class="fin-panel-head"><div><h2>Recent payments</h2><p>Payment records associated with this institution's student accounts.</p></div></div><div class="fin-toolbar"><input id="finPaymentSearch" class="fin-search" type="search" placeholder="Search student, receipt or payment reference"><select id="finPaymentStatus" class="fin-select"><option value="">All payment statuses</option><option value="completed">Completed</option><option value="pending">Pending</option><option value="failed">Failed</option></select></div><div class="fin-table-wrap"><table class="fin-table"><thead><tr><th>Date</th><th>Student</th><th>Amount</th><th>Method</th><th>Reference / Receipt</th><th>Status</th></tr></thead><tbody id="finPaymentRows"><tr><td colspan="6" class="fin-empty">Loading payments…</td></tr></tbody></table></div></section>
-<section id="reports" class="fin-panel"><div class="fin-panel-head"><div><h2>Finance summary</h2><p>Export a CSV snapshot of the institution's account and payment records.</p></div><button class="fin-btn primary" id="finExport">Export CSV</button></div><p class="fin-muted" id="finLastUpdated">Data has not yet been refreshed.</p></section>
-</main></div><script src="/platform/js/finance-dashboard.js"></script></body></html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c1445"><title>Finance Dashboard | Campus Nexus</title>
+<link rel="icon" href="/images/logo-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="/css/finance-dashboard.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<div id="finBoot" class="fin-boot"><div class="fin-boot-card"><div class="fin-spinner"></div><h2>Opening your finance workspace</h2><p id="finBootMessage" class="fin-muted">Verifying your Campus Nexus session…</p></div></div>
+<div id="finApp" class="fin-shell" hidden>
+<aside class="fin-sidebar">
+ <div class="fin-brand"><img id="finLogo" alt="Institution logo" hidden><div id="finLogoMark" class="fin-brand-mark">CN</div><div><strong id="finSchoolName">Your Institution</strong><small id="finSchoolCode">Finance workspace</small></div></div>
+ <nav class="fin-nav"><a class="active" href="#overview">▦ Overview</a><a href="#accounts">▣ Student accounts</a><a href="#payments">↗ Payments</a><a href="#adjustments">± Adjustments</a><a href="#settings">⚙ Clearance</a><a href="#reports">▤ Reports</a></nav>
+ <div class="fin-side-foot">Secure institution workspace<br>Powered by Campus Nexus</div>
+</aside>
+<main class="fin-main">
+<header class="fin-top"><div class="fin-heading"><small>INSTITUTION FINANCE</small><h1>Finance dashboard</h1><p>Live financial operations, student accounts and collections.</p></div><div class="fin-actions"><span id="finLiveState" class="fin-live"><i></i> Connecting live data</span><button class="fin-btn" id="finRefresh">↻ Refresh</button><button class="fin-btn" id="finLogout">Sign out</button></div></header>
+<div id="finNotice" class="fin-alert" hidden></div>
+<div class="fin-tenant"><img id="finTenantLogo" alt="" hidden><div><b id="finTenantName">Institution</b><small id="finTenantMeta">Verified institution assignment</small></div><span class="fin-tenant-spacer"></span><small id="finLastUpdated" class="fin-muted">Loading data…</small></div>
+<section id="overview">
+ <div class="fin-grid fin-grid-six">
+  <article class="fin-card"><small>Student accounts</small><strong id="finAccounts">—</strong><span>Accounts in this institution</span></article>
+  <article class="fin-card"><small>Total fees assessed</small><strong id="finDue">—</strong><span>Current account charges</span></article>
+  <article class="fin-card"><small>Total collected</small><strong id="finPaid">—</strong><span>Payments credited to accounts</span></article>
+  <article class="fin-card"><small>Outstanding balance</small><strong id="finBalance">—</strong><span>Unpaid student balances</span></article>
+  <article class="fin-card"><small>Pending payments</small><strong id="finPending">—</strong><span>Awaiting confirmation</span></article>
+  <article class="fin-card"><small>Accounts not created</small><strong id="finMissing">—</strong><span>Enrolled students without accounts</span></article>
+ </div>
+ <div class="fin-layout"><article class="fin-panel"><div class="fin-panel-head"><div><h2>Collections trend</h2><p>Successful payments received over the last six months</p></div></div><div class="fin-chart"><canvas id="finCollectionsChart"></canvas></div></article><article class="fin-panel"><div class="fin-panel-head"><div><h2>Account distribution</h2><p>Paid, partially paid and outstanding</p></div></div><div class="fin-chart"><canvas id="finStatusChart"></canvas></div></article></div>
+ <div class="fin-layout fin-layout-equal"><article class="fin-panel"><div class="fin-panel-head"><div><h2>Payment channels</h2><p>Successful payment value by method</p></div></div><div class="fin-chart"><canvas id="finMethodsChart"></canvas></div></article><article class="fin-panel"><div class="fin-panel-head"><div><h2>Collection position</h2><p>Paid against assessed fees</p></div></div><div class="fin-progress"><div><strong id="finCollectionRate">0%</strong><span>collection rate</span></div><div class="fin-progress-track"><i id="finCollectionBar"></i></div><p id="finCollectionText">No collection data yet.</p></div></article></div>
+</section>
+<section id="accounts" class="fin-panel fin-section">
+ <div class="fin-panel-head"><div><h2>Student fee accounts</h2><p>Live balances linked to the institution's student profiles.</p></div><button class="fin-btn" id="finExportAccounts">Export accounts</button></div>
+ <div class="fin-toolbar"><input id="finAccountSearch" class="fin-search" type="search" placeholder="Search student, admission number or programme"><select id="finAccountStatus" class="fin-select"><option value="">All account statuses</option><option value="paid">Paid</option><option value="partial">Partially paid</option><option value="outstanding">Outstanding</option></select><select id="finProgramFilter" class="fin-select"><option value="">All programmes</option></select></div>
+ <div class="fin-table-wrap"><table class="fin-table"><thead><tr><th>Student</th><th>Admission ID</th><th>Programme</th><th>Intake</th><th>Fees due</th><th>Paid</th><th>Balance</th><th>Status</th><th>Action</th></tr></thead><tbody id="finAccountRows"><tr><td colspan="9" class="fin-empty">Loading accounts…</td></tr></tbody></table></div>
+</section>
+<section id="payments" class="fin-panel fin-section">
+ <div class="fin-panel-head"><div><h2>Payment transactions</h2><p>PayHero and other payment records, including pending and failed attempts.</p></div><button class="fin-btn" id="finExportPayments">Export payments</button></div>
+ <div class="fin-toolbar"><input id="finPaymentSearch" class="fin-search" type="search" placeholder="Search student, receipt, phone or reference"><select id="finPaymentStatus" class="fin-select"><option value="">All payment statuses</option><option value="completed">Completed</option><option value="success">Success</option><option value="pending">Pending</option><option value="failed">Failed</option></select></div>
+ <div class="fin-table-wrap"><table class="fin-table"><thead><tr><th>Date</th><th>Student</th><th>Amount</th><th>Method</th><th>Phone</th><th>Reference / Receipt</th><th>Status</th></tr></thead><tbody id="finPaymentRows"><tr><td colspan="7" class="fin-empty">Loading payments…</td></tr></tbody></table></div>
+</section>
+<section id="adjustments" class="fin-panel fin-section">
+ <div class="fin-panel-head"><div><h2>Recent account adjustments</h2><p>Auditable charges, discounts, scholarships, bursaries and waivers.</p></div></div>
+ <div class="fin-table-wrap"><table class="fin-table"><thead><tr><th>Date</th><th>Student</th><th>Type</th><th>Amount</th><th>Reason</th><th>Recorded by</th></tr></thead><tbody id="finAdjustmentRows"><tr><td colspan="6" class="fin-empty">Loading adjustments…</td></tr></tbody></table></div>
+</section>
+<section id="settings" class="fin-panel fin-section">
+ <div class="fin-panel-head"><div><h2>Finance clearance settings</h2><p>Configure payment thresholds used by the institution's student clearance rules.</p></div></div>
+ <div class="fin-settings-grid">
+  <label>Minimum payment for unit registration / lecture card<select id="finClearanceThreshold"><option value="20">20%</option><option value="30">30%</option><option value="40">40%</option><option value="45">45%</option><option value="50">50%</option><option value="55">55%</option></select></label>
+  <label>Require payment for exam card<select id="finExamRequired"><option value="true">Required</option><option value="false">Not required</option></select></label>
+  <label>Exam card minimum payment<select id="finExamThreshold"><option value="20">20%</option><option value="30">30%</option><option value="40">40%</option><option value="50">50%</option><option value="60">60%</option><option value="70">70%</option><option value="80">80%</option><option value="90">90%</option><option value="100">100%</option></select></label>
+  <div class="fin-settings-action"><button id="finSaveSettings" class="fin-btn primary">Save clearance settings</button><span id="finSettingsMessage" class="fin-muted"></span></div>
+ </div>
+</section>
+<section id="reports" class="fin-panel fin-section">
+ <div class="fin-panel-head"><div><h2>Finance reports</h2><p>Download institution-scoped account and transaction snapshots for reconciliation and reporting.</p></div></div>
+ <div class="fin-report-actions"><button class="fin-btn primary" id="finExportAll">Export finance report (CSV)</button><span id="finReportMeta" class="fin-muted">Includes the loaded account and payment records.</span></div>
+ <p class="fin-muted">All amounts are shown in Kenyan Shillings (KES). Reports reflect the records currently accessible to your finance account.</p>
+</section>
+</main>
+</div>
+<dialog id="finAccountDialog" class="fin-dialog">
+ <form id="finAccountForm">
+  <div class="fin-dialog-head"><div><small>STUDENT FINANCE RECORD</small><h2 id="finDialogName">Student account</h2><p id="finDialogMeta"></p></div><button type="button" id="finDialogClose" class="fin-icon-btn" aria-label="Close">×</button></div>
+  <div class="fin-dialog-summary"><article><small>Fees assessed</small><strong id="finDialogDue">KES 0</strong></article><article><small>Paid</small><strong id="finDialogPaid">KES 0</strong></article><article><small>Balance</small><strong id="finDialogBalance">KES 0</strong></article></div>
+  <div class="fin-entry-grid">
+   <label>Entry type<select id="finEntryType"><option value="payment">Record payment</option><option value="charge">Additional charge</option><option value="discount">Discount</option><option value="scholarship">Scholarship</option><option value="bursary">Bursary</option><option value="waiver">Fee waiver</option><option value="correction">Balance correction</option></select></label>
+   <label>Amount (KES)<input id="finEntryAmount" type="number" min="1" step="0.01" required placeholder="Enter amount"></label>
+   <label>Payment method (for payments)<select id="finEntryMethod"><option value="">Select method</option><option value="mpesa">M-Pesa</option><option value="payhero">PayHero</option><option value="bank">Bank</option><option value="cash">Cash</option><option value="cheque">Cheque</option><option value="other">Other</option></select></label>
+   <label>Period / semester<input id="finEntryPeriod" type="text" maxlength="100" placeholder="e.g. Semester 1"></label>
+   <label>Reference / receipt number<input id="finEntryReference" type="text" maxlength="120" placeholder="Optional reference"></label>
+   <label class="fin-entry-wide">Reason / narration<textarea id="finEntryReason" rows="2" minlength="5" maxlength="500" required placeholder="Explain this account entry"></textarea></label>
+  </div>
+  <div id="finDialogMessage" class="fin-alert" hidden></div>
+  <div class="fin-dialog-actions"><button type="button" class="fin-btn" id="finDialogCancel">Cancel</button><button type="submit" class="fin-btn primary" id="finEntrySave">Save account entry</button></div>
+  <div class="fin-history"><h3>Recent payment history</h3><div class="fin-table-wrap"><table class="fin-table"><thead><tr><th>Date</th><th>Method</th><th>Reference</th><th>Amount</th><th>Status</th></tr></thead><tbody id="finDialogPayments"><tr><td colspan="5" class="fin-empty">Select an account.</td></tr></tbody></table></div></div>
+  <div class="fin-history"><h3>Adjustment history</h3><div class="fin-table-wrap"><table class="fin-table"><thead><tr><th>Date</th><th>Type</th><th>Amount</th><th>Reason</th></tr></thead><tbody id="finDialogAdjustments"><tr><td colspan="4" class="fin-empty">Select an account.</td></tr></tbody></table></div></div>
+ </form>
+</dialog>
+<script src="/platform/js/finance-dashboard.js"></script>
+</body></html>
