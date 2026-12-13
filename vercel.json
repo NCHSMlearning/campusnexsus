@@ -175,7 +175,7 @@
     },
     {
       "source": "/institution-admin",
-      "destination": "/platform/institution-admin"
+      "destination": "/platform/institution-admin.html"
     },
     {
       "source": "/student",
@@ -191,6 +191,33 @@
     }
   ],
   "headers": [
+    {
+      "source": "/platform/institution-admin.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store, no-cache, must-revalidate, max-age=0"
+        }
+      ]
+    },
+    {
+      "source": "/platform/institution-admin",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store, no-cache, must-revalidate, max-age=0"
+        }
+      ]
+    },
+    {
+      "source": "/institution-admin",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store, no-cache, must-revalidate, max-age=0"
+        }
+      ]
+    },
     {
       "source": "/exam",
       "headers": [
