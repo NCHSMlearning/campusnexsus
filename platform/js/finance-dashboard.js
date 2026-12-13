@@ -261,7 +261,7 @@ async function start(){
   if(!window.supabase?.createClient)throw new Error("Campus Nexus authentication library did not load.");
   state.db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
   await verifyAccess();applyBrand();bind();setEntryControls();await Promise.all([loadAll(),loadSettings()]);
-  $("finBoot").hidden=true;$("finApp").hidden=false;setupRealtime();window.CampusNexusFinance={db:state.db,user:state.user,institutionId:state.institutionId,institution:state.institution};window.dispatchEvent(new CustomEvent("campusnexus:finance-ready"));
+  $("finBoot").hidden=true;$("finApp").hidden=false;setupRealtime();window.CampusNexusFinance={db:state.db,user:state.user,profile:state.profile,institutionId:state.institutionId,institution:state.institution};window.dispatchEvent(new CustomEvent("campusnexus:finance-ready"));
  }catch(e){console.error("[Finance Dashboard]",e);fail(e.message||"Unable to open finance dashboard.");}
 }
 window.addEventListener("beforeunload",()=>{if(state.channel)state.db.removeChannel(state.channel);});
