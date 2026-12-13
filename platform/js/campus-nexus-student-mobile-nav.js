@@ -205,7 +205,7 @@
       if (!isMobile()) { closeMenu(); closeQuickActions(); }
     });
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, {once:true});
+  if (document.readyState !== 'complete') document.addEventListener('DOMContentLoaded', init, {once:true});
   else init();
   window.addEventListener('appReady', init);
 })();
