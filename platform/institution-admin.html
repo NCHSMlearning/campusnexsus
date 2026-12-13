@@ -1123,6 +1123,10 @@
   </div>
   <style id="staff-directory-full-edit-styles">
    #staffDirectoryEditForm [name="portal_role_display"]{background:#f1f5f9;color:#64748b}
+   #staffDirectoryEditForm .staff-edit-tabs{display:flex;gap:7px;overflow-x:auto;padding:4px 1px 12px;margin:4px 0 8px;scrollbar-width:thin}
+   #staffDirectoryEditForm .staff-edit-tab{flex:0 0 auto;border:1px solid #dbe4ee;background:#f8fafc;color:#334155;border-radius:10px;padding:10px 13px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap}
+   #staffDirectoryEditForm .staff-edit-tab[aria-selected="true"]{background:linear-gradient(120deg,#0f766e,#2563eb);border-color:transparent;color:#fff;box-shadow:0 5px 14px rgba(37,99,235,.18)}
+   #staffDirectoryEditForm .staff-edit-section[hidden]{display:none!important}
    #staffDirectoryEditForm .staff-edit-section{margin-top:16px;padding:15px;border:1px solid #e2e8f0;border-radius:13px;background:#fbfdff}
    #staffDirectoryEditForm .staff-edit-section h4{margin:0 0 13px;color:#0c1445;font-size:14px;font-weight:800}
    #staffDirectoryEditForm .staff-edit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
