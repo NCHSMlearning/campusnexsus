@@ -69,7 +69,7 @@ function sectionMarkup(){
  <div class="fin-panel-head fin-ops-table"><div><h2>Supplier invoices & payments</h2><p>Record invoice payments and monitor outstanding supplier balances.</p></div></div>
  <div class="fin-table-wrap"><table class="fin-table"><thead><tr><th>Invoice</th><th>Supplier</th><th>Invoice date</th><th>Due date</th><th>Amount</th><th>Paid</th><th>Balance</th><th>Status / Action</th></tr></thead><tbody id="finSupplierInvoiceRows"><tr><td colspan="8" class="fin-empty">Loading supplier invoices…</td></tr></tbody></table></div>
  <div class="fin-panel-head fin-ops-table"><div><h2>Supplier payment ledger</h2><p>Confirmed payments applied to supplier invoices.</p></div></div><div class="fin-table-wrap"><table class="fin-table"><thead><tr><th>Date</th><th>Invoice</th><th>Supplier</th><th>Amount</th><th>Method</th><th>Reference</th><th>Status</th></tr></thead><tbody id="finSupplierPaymentRows"><tr><td colspan="7" class="fin-empty">Loading supplier payments…</td></tr></tbody></table></div>`;
- const before=$("finAccountDialog");before.parentNode.insertBefore(payroll,before);before.parentNode.insertBefore(procurement,before);
+ const main=document.querySelector(".fin-main");if(!main)throw new Error("Finance dashboard main container was not found.");main.append(payroll,procurement);
 }
 function formObj(form){return Object.fromEntries(new FormData(form).entries());}
 function dateNow(){return new Date().toISOString().slice(0,10);}
