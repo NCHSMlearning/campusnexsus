@@ -1106,12 +1106,23 @@
      <label>Employment document status<select name="doc_id"><option value="">Not specified</option><option value="pending">Pending</option><option value="uploaded">Uploaded</option><option value="verified">Verified</option><option value="rejected">Rejected</option></select></label>
      <label class="staff-edit-wide">Professional bio<textarea name="professional_bio" rows="4" maxlength="3000"></textarea></label>
     </div></div>
+    <div class="staff-edit-section"><h4>Login access</h4><div class="staff-edit-grid">
+     <label>Portal login access<select name="login_enabled"><option value="true">Enabled — can sign in</option><option value="false">Disabled — sign-in blocked</option></select></label>
+     <label>Campus Nexus account role<input name="portal_role_display" readonly value="No linked account"></label>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px">
+     <button type="button" id="staffDirectorySendReset" class="btn-action" style="background:#1d4ed8;color:#fff">Send password reset link</button>
+     <span id="staffDirectoryResetMessage" role="status" style="font-size:12px;color:#64748b">Uses the secure account recovery workflow. Passwords are never displayed or stored here.</span>
+    </div>
+    <p style="font-size:12px;color:#64748b;margin:12px 0 0">Disabling login prevents portal sign-in without deleting the staff record or uploaded documents. Re-enable access here when appropriate.</p>
+    </div>
     <div id="staffEditPortalNotice" role="note" style="margin-top:14px;padding:12px;border-radius:10px;background:#eff6ff;color:#1e40af;font-size:12px">Extended personal and professional fields are saved to the linked Campus Nexus user profile. Staff without a linked portal account can still update the employment information above.</div>
     <p id="staffDirectoryEditMessage" role="status" style="color:#b91c1c;font-size:13px;margin:12px 0"></p>
     <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid #e2e8f0"><button type="button" id="staffDirectoryEditCancel" class="btn-action" style="background:#e2e8f0;color:#334155">Cancel</button><button type="submit" id="staffDirectoryEditSave" class="btn-action" style="background:linear-gradient(120deg,#0f766e,#2563eb);color:#fff">Save changes</button></div>
    </form>
   </div>
   <style id="staff-directory-full-edit-styles">
+   #staffDirectoryEditForm [name="portal_role_display"]{background:#f1f5f9;color:#64748b}
    #staffDirectoryEditForm .staff-edit-section{margin-top:16px;padding:15px;border:1px solid #e2e8f0;border-radius:13px;background:#fbfdff}
    #staffDirectoryEditForm .staff-edit-section h4{margin:0 0 13px;color:#0c1445;font-size:14px;font-weight:800}
    #staffDirectoryEditForm .staff-edit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
