@@ -85,6 +85,9 @@ class UIModule {
         // 🚀 AUTO-UPDATE SIDEBAR ON LOAD
         // ============================================
         setTimeout(() => this.updateSidebarUserData(), 800);
+        // Also resolve the uploaded photo after the auth bootstrap has had time
+        // to populate currentUserProfile, even if appReady fired before ui.js loaded.
+        setTimeout(() => this.updateProfilePhoto(window.currentUserProfile || null), 1500);
         document.addEventListener('appReady', () => setTimeout(() => this.updateSidebarUserData(), 300));
         document.addEventListener('dashboardUpdated', () => setTimeout(() => this.updateSidebarUserData(), 300));
         document.addEventListener('profileUpdated', () => setTimeout(() => this.updateSidebarUserData(), 300));
@@ -1376,7 +1379,15 @@ class UIModule {
         // Student boot is owned by student.html, so UIModule.safeInitialize()
         // intentionally skips its own setup. Resolve the shared Supabase client
         // here instead of relying on this.supabase having been initialized.
-        const supabase = this.getSupabaseClient();
+        let supabase = this.getSupabaseClient();
+        if (!supabase && typeof window.db?.initialize === 'function') {
+            try {
+                await window.db.initialize();
+                supabase = this.getSupabaseClient();
+            } catch (dbInitError) {
+                console.warn('[Campus Nexus] Waiting for the shared database client:', dbInitError);
+            }
+        }
         if (supabase) this.supabase = supabase;
 
         let profile = userProfile || window.currentUserProfile || null;
