@@ -61,7 +61,15 @@
       '#cn-student-bottom-nav .cn-student-nav-new{margin-top:-29px!important;gap:3px!important;color:#2454d8!important}',
       '#cn-student-bottom-nav .cn-student-nav-new .cn-new-circle{display:grid!important;place-items:center!important;width:66px!important;height:66px!important;border:5px solid #fff!important;border-radius:50%!important;background:linear-gradient(145deg,#3474f4,#1746c8)!important;color:#fff!important;box-shadow:0 8px 25px rgba(37,84,216,.32)!important}',
       '#cn-student-bottom-nav .cn-student-nav-new svg{width:31px!important;height:31px!important;stroke-width:2.4!important}',
-      '#cn-student-menu-scrim{position:fixed!important;z-index:2147482990!important;inset:0!important;display:none!important;background:rgba(7,20,39,.42)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important;touch-action:pan-y!important}',
+      '#cn-student-menu-scrim{position:fixed!important;z-index:2147483645!important;inset:0!important;display:none!important;background:rgba(7,20,39,.42)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important;touch-action:pan-y!important}',
+      'body.nchsm-nav-open #cn-student-bottom-nav{display:none!important}',
+      'body.nchsm-nav-open #cn-student-menu-scrim{display:block!important}',
+      'body.nchsm-nav-open #sidebar.sidebar-premium{z-index:2147483647!important;opacity:1!important;filter:none!important;visibility:visible!important;pointer-events:auto!important}',
+      '#sidebar.sidebar-premium{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto minmax(0,1fr) auto!important;align-content:stretch!important}',
+      '#sidebar .sidebar-header-premium{grid-row:1!important;min-height:0!important}',
+      '#sidebar .sidebar-search-premium{grid-row:2!important;min-height:0!important}',
+      '#sidebar .sidebar-nav-premium{grid-row:3!important;min-height:0!important;height:100%!important;max-height:none!important;overflow-y:scroll!important;overflow-x:hidden!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-y!important;contain:layout paint!important}',
+      '#sidebar .sidebar-footer-premium{grid-row:4!important;min-height:0!important;position:relative!important;z-index:4!important}',
       '#cn-student-menu-scrim.show{display:block!important}',
       'html body #overlay,html body .overlay#overlay{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}',
       'html body #sidebar.sidebar-premium,html body #sidebar.sidebar-premium *{filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}',
@@ -73,7 +81,7 @@
       '#sidebar .cn-sidebar-institution-brand .nchsm-header-title{display:block!important;color:#fff!important;font-size:13px!important;font-weight:850!important;line-height:1.2!important;white-space:normal!important;overflow-wrap:anywhere!important}',
       '#sidebar .cn-sidebar-institution-brand .nchsm-header-subtitle{display:block!important;color:rgba(255,255,255,.84)!important;font-size:10px!important;line-height:1.25!important;white-space:normal!important}',
       '#sidebar .sidebar-header-premium .user-profile-mini{margin-top:0!important}',
-      '#sidebar.sidebar-premium,html body #sidebar.sidebar-premium{position:fixed!important;left:auto!important;right:0!important;top:0!important;bottom:0!important;width:min(90vw,420px)!important;min-width:0!important;max-width:420px!important;height:100dvh!important;max-height:100dvh!important;margin:0!important;padding:0!important;border-radius:0 0 0 24px!important;overflow:hidden!important;display:flex!important;flex-direction:column!important;z-index:2147483002!important;background:#fff!important;color:#253247!important;opacity:1!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;isolation:isolate!important;box-shadow:-18px 0 48px rgba(5,20,45,.22)!important;transform:translateX(105%)!important;transition:transform .28s cubic-bezier(.2,.75,.25,1)!important;visibility:hidden!important}',
+      '#sidebar.sidebar-premium,html body #sidebar.sidebar-premium{position:fixed!important;left:auto!important;right:0!important;top:0!important;bottom:0!important;width:min(90vw,420px)!important;min-width:0!important;max-width:420px!important;height:100dvh!important;max-height:100dvh!important;margin:0!important;padding:0!important;border-radius:0 0 0 24px!important;overflow:hidden!important;display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto minmax(0,1fr) auto!important;z-index:2147483647!important;background:#fff!important;color:#253247!important;opacity:1!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;isolation:isolate!important;box-shadow:-18px 0 48px rgba(5,20,45,.22)!important;transform:translateX(105%)!important;transition:transform .28s cubic-bezier(.2,.75,.25,1)!important;visibility:hidden!important}',
       'html body #sidebar.sidebar-premium.active,html body #sidebar.sidebar-premium.cn-app-open{left:auto!important;right:0!important;transform:translateX(0)!important;visibility:visible!important;pointer-events:auto!important}',
       '#sidebar .nchsm-mobile-close{display:grid!important;place-items:center!important;position:absolute!important;right:18px!important;top:calc(env(safe-area-inset-top) + 18px)!important;width:42px!important;height:42px!important;border-radius:50%!important;background:rgba(255,255,255,.18)!important;color:#fff!important;border:1px solid rgba(255,255,255,.25)!important;z-index:8!important}',
       '#sidebar .sidebar-header-premium{flex:0 0 auto!important;padding:calc(env(safe-area-inset-top) + 22px) 18px 18px!important;background:linear-gradient(125deg,var(--cn-institution-primary,var(--institution-primary,#183e9b)) 0%,var(--cn-institution-secondary,var(--institution-secondary,#2454d8)) 100%)!important;color:#fff!important;border:0!important}',
@@ -160,26 +168,33 @@
 
     var footer = sidebar.querySelector('.sidebar-footer-premium');
     // Keep the drawer crisp and independently scrollable above its dimming layer.
-    sidebar.style.zIndex = '2147483002';
+    sidebar.style.zIndex = '2147483647';
     sidebar.style.filter = 'none';
     sidebar.style.opacity = '1';
     sidebar.style.backdropFilter = 'none';
     sidebar.style.webkitBackdropFilter = 'none';
     sidebar.style.touchAction = 'pan-y';
+    sidebar.style.display = 'grid';
+    sidebar.style.gridTemplateRows = 'auto auto minmax(0, 1fr) auto';
+    scrim.style.zIndex = '2147483645';
     var drawerScroll = sidebar.querySelector('.sidebar-nav-premium');
     if (drawerScroll) {
       drawerScroll.style.setProperty('display', 'block', 'important');
-      drawerScroll.style.setProperty('flex', '1 1 0', 'important');
-      drawerScroll.style.setProperty('flex-basis', '0', 'important');
-      drawerScroll.style.setProperty('height', 'auto', 'important');
+      drawerScroll.style.setProperty('grid-row', '3', 'important');
+      drawerScroll.style.setProperty('flex', 'none', 'important');
+      drawerScroll.style.setProperty('flex-basis', 'auto', 'important');
+      drawerScroll.style.setProperty('height', '100%', 'important');
       drawerScroll.style.setProperty('min-height', '0', 'important');
       drawerScroll.style.setProperty('max-height', 'none', 'important');
-      drawerScroll.style.setProperty('overflow-y', 'auto', 'important');
+      drawerScroll.style.setProperty('overflow-y', 'scroll', 'important');
       drawerScroll.style.setProperty('overflow-x', 'hidden', 'important');
       drawerScroll.style.setProperty('-webkit-overflow-scrolling', 'touch', 'important');
       drawerScroll.style.setProperty('touch-action', 'pan-y', 'important');
       drawerScroll.style.setProperty('overscroll-behavior-y', 'contain', 'important');
       drawerScroll.style.setProperty('pointer-events', 'auto', 'important');
+      drawerScroll.style.setProperty('contain', 'layout paint', 'important');
+      drawerScroll.style.setProperty('position', 'relative', 'important');
+      drawerScroll.style.setProperty('z-index', '2', 'important');
     }
     var profileLink = linkFor('profile');
     var profileButton = footer && footer.querySelector('[data-cn-profile-action]');
