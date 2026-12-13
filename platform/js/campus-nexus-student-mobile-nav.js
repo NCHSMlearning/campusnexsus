@@ -177,7 +177,8 @@
       {label:'Register Units',tab:'hub-register'},
       {label:'Exams & Results',tab:'cats'},
       {label:'My Finance',tab:'finance'},
-      {label:'Support',tab:'support-tickets'}
+      {label:'Support',tab:'support-tickets'},
+      {label:'Resources',tab:'resources'}
     ].forEach(function (item) {
       var button = document.createElement('button');
       button.type = 'button'; button.textContent = item.label;
