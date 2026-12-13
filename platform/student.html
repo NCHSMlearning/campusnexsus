@@ -10893,13 +10893,43 @@ body.dark-mode #ol-research-correction-modal .ol-research-editor-page{background
             overflow: visible !important;
             padding: 14px 14px 18px !important;
         }
+        /* Compact two-column mobile payment form: all key fields visible. */
         #finance-paymentModal .nchsm-payment-fields {
-            grid-template-columns: minmax(0, 1fr) !important;
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
             gap: 12px !important;
+            align-items: start !important;
         }
-        #finance-paymentModal .nchsm-payment-field,
-        #finance-paymentModal .nchsm-payment-field.full {
+        #finance-paymentModal .nchsm-payment-field {
+            grid-column: auto !important;
+            min-width: 0 !important;
+            width: 100% !important;
+        }
+        #finance-paymentModal #finance-paymentPeriodWrap { grid-column: 1 !important; grid-row: 1 !important; }
+        #finance-paymentModal #finance-paymentBlockWrap { grid-column: 2 !important; grid-row: 1 !important; }
+        #finance-paymentModal #finance-paymentMethodWrap { grid-column: 1 / -1 !important; grid-row: 2 !important; }
+        #finance-paymentModal #finance-mpesaFields { grid-column: 1 !important; grid-row: 3 !important; }
+        #finance-paymentModal #finance-paymentAmountWrap { grid-column: 2 !important; grid-row: 3 !important; }
+        #finance-paymentModal #finance-bankFields { grid-column: 1 / -1 !important; grid-row: 3 !important; }
+        #finance-paymentModal #finance-paymentInfo { grid-column: 1 / -1 !important; grid-row: 4 !important; }
+        #finance-paymentModal .nchsm-payment-actions {
             grid-column: 1 / -1 !important;
+            grid-row: 5 !important;
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 10px !important;
+        }
+        #finance-paymentModal .nchsm-payment-field label {
+            min-height: 30px;
+            line-height: 1.25 !important;
+            overflow-wrap: anywhere;
+        }
+        #finance-paymentModal .nchsm-payment-field select,
+        #finance-paymentModal .nchsm-payment-field input,
+        #finance-paymentModal .nchsm-payment-phone-box,
+        #finance-paymentModal .nchsm-payment-amount-box {
+            width: 100% !important;
+            max-width: 100% !important;
             min-width: 0 !important;
         }
         #finance-paymentModal .nchsm-payment-field select,
@@ -11126,7 +11156,7 @@ body.dark-mode #ol-research-correction-modal .ol-research-editor-page{background
                     <div class="nchsm-payment-fields">
 
                         <!-- PERIOD -->
-                        <div class="nchsm-payment-field">
+                        <div id="finance-paymentPeriodWrap" class="nchsm-payment-field">
                             <label for="finance-paymentPeriod">
                                 <i class="fas fa-graduation-cap"></i>
                                 Fee Period / Semester
@@ -11159,7 +11189,7 @@ body.dark-mode #ol-research-correction-modal .ol-research-editor-page{background
                         </div>
 
                         <!-- AMOUNT -->
-                        <div class="nchsm-payment-field">
+                        <div id="finance-paymentAmountWrap" class="nchsm-payment-field">
                             <label for="finance-paymentAmount">
                                 <i class="fas fa-money-bill-wave"></i>
                                 Payment Amount
@@ -11185,7 +11215,7 @@ body.dark-mode #ol-research-correction-modal .ol-research-editor-page{background
                         </div>
 
                         <!-- METHOD -->
-                        <div class="nchsm-payment-field">
+                        <div id="finance-paymentMethodWrap" class="nchsm-payment-field">
                             <label for="finance-paymentMethod">
                                 <i class="fas fa-credit-card"></i>
                                 Payment Method
