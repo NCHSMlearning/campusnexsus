@@ -15,7 +15,7 @@
 <div id="finApp" class="fin-shell" hidden>
 <aside class="fin-sidebar">
  <div class="fin-brand"><img id="finLogo" alt="Institution logo" hidden><div id="finLogoMark" class="fin-brand-mark">CN</div><div><strong id="finSchoolName">Your Institution</strong><small id="finSchoolCode">Finance workspace</small></div></div>
- <nav class="fin-nav"><a class="active" href="#overview">▦ Overview</a><a href="#accounts">▣ Student accounts</a><a href="#payments">↗ Payments</a><a href="#adjustments">± Adjustments</a><a href="#settings">⚙ Clearance</a><a href="#reports">▤ Reports</a></nav>
+ <nav class="fin-nav"><a class="active" href="#overview">▦ Overview</a><a href="#accounts">▣ Student accounts</a><a href="#payments">↗ Payments</a><a href="#fees">▤ Fee schedules</a><a href="#invoices">▧ Invoices</a><a href="#adjustments">± Adjustments</a><a href="#settings">⚙ Clearance</a><a href="#reports">▤ Reports</a></nav>
  <div class="fin-side-foot">Secure institution workspace<br>Powered by Campus Nexus</div>
 </aside>
 <main class="fin-main">
@@ -43,6 +43,15 @@
  <div class="fin-panel-head"><div><h2>Payment transactions</h2><p>PayHero and other payment records, including pending and failed attempts.</p></div><button class="fin-btn" id="finExportPayments">Export payments</button></div>
  <div class="fin-toolbar"><input id="finPaymentSearch" class="fin-search" type="search" placeholder="Search student, receipt, phone or reference"><select id="finPaymentStatus" class="fin-select"><option value="">All payment statuses</option><option value="completed">Completed</option><option value="success">Success</option><option value="pending">Pending</option><option value="failed">Failed</option></select></div>
  <div class="fin-table-wrap"><table class="fin-table"><thead><tr><th>Date</th><th>Student</th><th>Amount</th><th>Method</th><th>Phone</th><th>Reference / Receipt</th><th>Status</th></tr></thead><tbody id="finPaymentRows"><tr><td colspan="7" class="fin-empty">Loading payments…</td></tr></tbody></table></div>
+</section>
+<section id="fees" class="fin-panel fin-section">
+ <div class="fin-panel-head"><div><h2>Published fee schedules</h2><p>Approved fee structures available to this institution's students.</p></div><span id="finFeeScheduleCount" class="fin-muted">Loading…</span></div>
+ <div class="fin-table-wrap"><table class="fin-table"><thead><tr><th>Programme</th><th>Code</th><th>Level</th><th>Period / Block</th><th>Intake</th><th>Fee amount</th><th>Version</th><th>Effective dates</th></tr></thead><tbody id="finFeeScheduleRows"><tr><td colspan="8" class="fin-empty">Loading fee schedules…</td></tr></tbody></table></div>
+</section>
+<section id="invoices" class="fin-panel fin-section">
+ <div class="fin-panel-head"><div><h2>Student invoices</h2><p>Create, track and print institution-scoped student invoices.</p><small id="finInvoiceSummary" class="fin-muted">Loading invoices…</small></div><button class="fin-btn primary" id="finCreateInvoice">+ Create invoice</button></div>
+ <div class="fin-toolbar"><input id="finInvoiceSearch" class="fin-search" type="search" placeholder="Search invoice number, student or programme"><select id="finInvoiceStatus" class="fin-select"><option value="">All invoice statuses</option><option value="pending">Pending</option><option value="partial">Partially paid</option><option value="paid">Paid</option><option value="overdue">Overdue</option></select></div>
+ <div class="fin-table-wrap"><table class="fin-table"><thead><tr><th>Invoice</th><th>Student</th><th>Programme</th><th>Invoice date</th><th>Due date</th><th>Total</th><th>Paid</th><th>Balance</th><th>Status</th><th>Action</th></tr></thead><tbody id="finInvoiceRows"><tr><td colspan="10" class="fin-empty">Loading invoices…</td></tr></tbody></table></div>
 </section>
 <section id="adjustments" class="fin-panel fin-section">
  <div class="fin-panel-head"><div><h2>Recent account adjustments</h2><p>Auditable charges, discounts, scholarships, bursaries and waivers.</p></div></div>
@@ -80,6 +89,20 @@
   <div class="fin-dialog-actions"><button type="button" class="fin-btn" id="finDialogCancel">Cancel</button><button type="submit" class="fin-btn primary" id="finEntrySave">Save account entry</button></div>
   <div class="fin-history"><h3>Recent payment history</h3><div class="fin-table-wrap"><table class="fin-table"><thead><tr><th>Date</th><th>Method</th><th>Reference</th><th>Amount</th><th>Status</th></tr></thead><tbody id="finDialogPayments"><tr><td colspan="5" class="fin-empty">Select an account.</td></tr></tbody></table></div></div>
   <div class="fin-history"><h3>Adjustment history</h3><div class="fin-table-wrap"><table class="fin-table"><thead><tr><th>Date</th><th>Type</th><th>Amount</th><th>Reason</th></tr></thead><tbody id="finDialogAdjustments"><tr><td colspan="4" class="fin-empty">Select an account.</td></tr></tbody></table></div></div>
+ </form>
+</dialog>
+<dialog id="finInvoiceDialog" class="fin-dialog fin-invoice-dialog">
+ <form id="finInvoiceForm">
+  <div class="fin-dialog-head"><div><small>NEW STUDENT INVOICE</small><h2>Create invoice</h2><p>Issue an invoice to a student in this institution.</p></div><button type="button" id="finInvoiceClose" class="fin-icon-btn" aria-label="Close">×</button></div>
+  <div class="fin-entry-grid">
+   <label class="fin-entry-wide">Student<select id="finInvoiceStudent" required><option value="">Select student</option></select></label>
+   <label>Invoice amount (KES)<input id="finInvoiceAmount" type="number" min="1" step="0.01" required placeholder="Enter amount"></label>
+   <label>Due date<input id="finInvoiceDueDate" type="date" required></label>
+   <label>Fee period / semester<input id="finInvoicePeriod" type="text" maxlength="100" placeholder="e.g. Semester 1"></label>
+   <label>Invoice notes<input id="finInvoiceNotes" type="text" maxlength="300" placeholder="Optional note"></label>
+  </div>
+  <div id="finInvoiceMessage" class="fin-alert" hidden></div>
+  <div class="fin-dialog-actions"><button type="button" class="fin-btn" id="finInvoiceCancel">Cancel</button><button type="submit" class="fin-btn primary" id="finInvoiceSave">Create invoice</button></div>
  </form>
 </dialog>
 <script src="/platform/js/finance-dashboard.js"></script>
