@@ -45,10 +45,33 @@
     sidebar.addEventListener('click', function (event) {
       var destination = event.target && event.target.closest ? event.target.closest('a[data-tab]') : null;
       if (!destination || !sidebar.contains(destination)) return;
+      var tabId = destination.getAttribute('data-tab');
+      // Several legacy navigation handlers are registered on this page. On
+      // mobile, normalize the final state after they have all run so exactly
+      // one portal section is visible (never the dashboard plus a module).
       window.setTimeout(function () {
+        var target = tabId && document.getElementById(tabId);
+        if (target && target.classList.contains('tab-content')) {
+          if (typeof window.showTab === 'function') {
+            try { window.showTab(tabId); } catch (error) { console.warn('[Campus Nexus] Tab normalization failed', error); }
+          }
+          document.querySelectorAll('#main-content .tab-content').forEach(function (panel) {
+            var selected = panel === target;
+            panel.classList.toggle('active', selected);
+            if (selected) {
+              panel.removeAttribute('hidden');
+              panel.style.setProperty('display', 'block', 'important');
+              panel.setAttribute('aria-hidden', 'false');
+            } else {
+              panel.setAttribute('hidden', '');
+              panel.style.setProperty('display', 'none', 'important');
+              panel.setAttribute('aria-hidden', 'true');
+            }
+          });
+        }
         closeMenu();
         closeQuickActions();
-      }, 0);
+      }, 90);
     });
     window.cnStudentCloseMenu = closeMenu;
     function openMenu() {
