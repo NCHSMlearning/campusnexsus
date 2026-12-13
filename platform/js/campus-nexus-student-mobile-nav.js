@@ -198,9 +198,12 @@
 
     // Remove the legacy header trigger from the mobile interaction path.
     var oldToggle = document.getElementById('mobile-menu-toggle');
-    if (oldToggle) {
+    if (oldToggle && isMobile()) {
+      // The bottom navigation is the single mobile navigation entry point.
+      // Remove the legacy header hamburger so users do not see two Menu controls.
       oldToggle.setAttribute('aria-hidden', 'true');
       oldToggle.setAttribute('tabindex', '-1');
+      oldToggle.remove();
     }
     window.addEventListener('resize', function () {
       if (!isMobile()) { closeMenu(); closeQuickActions(); }
