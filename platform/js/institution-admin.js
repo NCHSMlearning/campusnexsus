@@ -242,12 +242,46 @@ async function loadDashboard(){
 async function loadStaff(){
  const data=await loadRows("staff_records","id,title,first_name,other_names,department,designation,email,phone,program,status,login_enabled,created_at",500);
  state.rows.staff=data;
- // Resolve existing authenticated portal profiles by institution and email.
+ // Link staff records to existing institutional portal accounts, then include
+ // approved staff-role accounts that have not yet been entered in HR staff_records.
+ // Student and administrator accounts are deliberately excluded.
  try{
-  const profiles=await state.db.from("consolidated_user_profiles_table").select("user_id,email,role,role_id,status,login_enabled,institution_id").eq("institution_id",state.institutionId);
+  const profiles=await state.db.from("consolidated_user_profiles_table")
+   .select("user_id,email,full_name,phone,department,program,staff_id,role,role_id,status,login_enabled,institution_id")
+   .eq("institution_id",state.institutionId);
   if(profiles.error)throw profiles.error;
-  const byEmail=new Map((profiles.data||[]).filter(p=>p.email).map(p=>[String(p.email).trim().toLowerCase(),p]));
-  state.rows.staff.forEach(person=>{person.portalProfile=byEmail.get(String(person.email||"").trim().toLowerCase())||null;});
+  const eligible=(profiles.data||[]).filter(p=>{
+   const role=String(p.role||p.role_id||"").toLowerCase();
+   return p.email&&!["student","applicant","institution_admin","admin","superadmin","super_admin"].includes(role);
+  });
+  const byEmail=new Map(eligible.map(p=>[String(p.email).trim().toLowerCase(),p]));
+  const existingEmails=new Set();
+  state.rows.staff.forEach(person=>{
+   const email=String(person.email||"").trim().toLowerCase();
+   if(email){existingEmails.add(email);person.portalProfile=byEmail.get(email)||null;}
+  });
+  eligible.forEach(profile=>{
+   const email=String(profile.email).trim().toLowerCase();
+   if(existingEmails.has(email))return;
+   const role=String(profile.role||profile.role_id||"staff").toLowerCase();
+   const fullName=String(profile.full_name||"").trim();
+   const parts=fullName.split(/\\s+/).filter(Boolean);
+   state.rows.staff.push({
+    id:profile.staff_id||("PORTAL-"+String(profile.user_id||"").slice(0,8).toUpperCase()),
+    title:"",
+    first_name:parts.shift()||fullName||email,
+    other_names:parts.join(" "),
+    department:profile.department||(role==="lecturer"?"Academic":"Administration"),
+    designation:role.replace(/[_-]/g," ").replace(/\\b\\w/g,c=>c.toUpperCase()),
+    email,
+    phone:profile.phone||"",
+    program:profile.program||"",
+    status:profile.status||"pending",
+    login_enabled:profile.login_enabled,
+    portalProfile:profile
+   });
+   existingEmails.add(email);
+  });
  }catch(error){console.warn("Staff portal assignments could not be loaded:",error.message);state.rows.staff.forEach(person=>{person.portalProfile=null;});}
  if(!state.staffDirectoryBound){
   ["staffDirectorySearch","staffDirectoryDepartment","staffDirectoryProgram","staffDirectoryStatus"].forEach(id=>$(id)?.addEventListener(id==="staffDirectorySearch"?"input":"change",renderStaff));
