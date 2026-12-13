@@ -21,6 +21,7 @@
   var dismissedNoticeKey = null;
   var noticeKeyPrefix = 'cn-update-notice-dismissed:';
   var isExamPage = /\/(?:exam(?:\.html)?\/?)$/.test(window.location.pathname);
+  var isStudentPortalPage = /^\/(?:student(?:\/|$)|platform\/student(?:\.html|\/|$))/.test(window.location.pathname);
 
   function examIsActive() {
     try {
@@ -77,7 +78,7 @@
     return banner;
   }
 
-  function forceReload(build, allowRetry) {
+  async function forceReload(build, allowRetry) {
     var key = 'cn-version-reload:' + String(build);
     try {
       if (!allowRetry && sessionStorage.getItem(key) === '1') {
@@ -89,6 +90,21 @@
       }
       sessionStorage.setItem(key, '1');
     } catch (_) {}
+
+    // Remove stale Campus Nexus CacheStorage entries before navigating to the
+    // freshly deployed page. The deployment workflow also versions sw.js on
+    // every commit, so the new worker activates and retires old app caches.
+    try {
+      if ('caches' in window) {
+        var cacheNames = await caches.keys();
+        await Promise.all(cacheNames
+          .filter(function (name) { return /^campusnexus/i.test(name); })
+          .map(function (name) { return caches.delete(name); }));
+      }
+    } catch (cacheError) {
+      console.warn('[Campus Nexus] Could not clear an old application cache:', cacheError);
+    }
+
     var target = new URL(window.location.href);
     target.searchParams.set('cn_force_update', String(build));
     target.searchParams.set('cn_reload_at', String(Date.now()));
@@ -107,6 +123,13 @@
     }
     latestBuild = build;
     mismatch = true;
+
+    // Student portal pages update themselves when a new deployment is live.
+    // Never interrupt an active examination; the existing exam gate remains in control.
+    if (isStudentPortalPage && !examIsActive()) {
+      forceReload(build);
+      return;
+    }
 
     // Ordinary pages show one notice per genuinely new deployment. Dismissing
     // it suppresses repeats across polling cycles, reloads, and browser sessions.
