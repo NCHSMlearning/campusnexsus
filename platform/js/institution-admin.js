@@ -295,8 +295,9 @@ function openStaffEditModal(person){
   program_type:profile.program_type||"",specialization:profile.specialization||"",
   qualifications:profile.qualifications||"",doc_id:profile.doc_id||"",professional_bio:profile.professional_bio||""
  };
- Object.entries(fields).forEach(([key,value])=>{if(form.elements[key])form.elements[key].value=String(value??"").slice(0,10) && form.elements[key].type==="date"?String(value).slice(0,10):value;});
+ Object.entries(fields).forEach(([key,value])=>{const control=form.elements[key];if(control)control.value=control.type==="date"&&value?String(value).slice(0,10):String(value??"");});
  form.dataset.userId=profile.user_id||"";
+ form.dataset.originalEmail=String(person.email||"").trim().toLowerCase();
  const portalNote=$("staffEditPortalNotice");
  if(portalNote)portalNote.textContent=profile.user_id
   ?"Extended personal and professional fields will be saved to this linked Campus Nexus user profile."
@@ -338,7 +339,7 @@ async function saveStaffEdit(event){
     .eq("user_id",userId).eq("institution_id",state.institutionId).select("user_id");
    if(update.error)throw update.error;
    if(!update.data?.length)throw new Error("Employment details were saved, but the linked Campus Nexus profile update was not confirmed. Refresh and check the account permissions.");
-   const oldEmail=String(result.data.email||"").trim().toLowerCase();
+   const oldEmail=String(form.dataset.originalEmail||"").trim().toLowerCase();
    const newEmail=String(v.email||"").trim().toLowerCase();
    if(newEmail&&oldEmail&&newEmail!==oldEmail){
     const session=await state.db.auth.getSession();
