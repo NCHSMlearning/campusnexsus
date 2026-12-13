@@ -96,6 +96,10 @@ function render(){
  $("finAccounts").textContent=state.accounts.length.toLocaleString("en-KE");$("finDue").textContent=money(t.due);$("finPaid").textContent=money(t.paid);$("finBalance").textContent=money(t.balance);
  $("finPending").textContent=pending.toLocaleString("en-KE");$("finMissing").textContent=missing.toLocaleString("en-KE");$("finUnlinked").textContent=unlinked.toLocaleString("en-KE");
  renderProgramFilter();renderAccounts();renderPayments();renderAdjustments();renderFeeSchedules();renderInvoices();drawCharts();
+ const ledgerPaid=state.payments.filter(p=>["completed","success","successful","paid"].includes(norm(p.status))).reduce((s,p)=>s+num(p.amount),0);
+ const reconcile=[];if(unlinked>0)reconcile.push(unlinked+" finance account record(s) are not matched to a current student profile.");if(missing>0)reconcile.push(missing+" active student profile(s) do not yet have a finance account.");
+ if(t.paid>ledgerPaid+0.01)reconcile.push("Account balances include "+money(t.paid)+" in credited payments, while the loaded settled payment ledger contains "+money(ledgerPaid)+". Historical payment records may be missing; reconcile the ledger before relying on transaction-level reports.");
+ const reconcileEl=$("finReconcileNotice");reconcileEl.hidden=reconcile.length===0;reconcileEl.textContent=reconcile.join(" ");
  const rate=t.due>0?Math.min(100,t.paid/t.due*100):0;$("finCollectionRate").textContent=rate.toFixed(1)+"%";$("finCollectionBar").style.width=rate+"%";
  $("finCollectionText").textContent=money(t.paid)+" collected from "+money(t.due)+" assessed fees. Remaining balance: "+money(t.balance)+".";
  $("finReportMeta").textContent=state.accounts.length+" accounts · "+state.payments.length+" payments · "+state.adjustments.length+" adjustments · "+state.invoices.length+" invoices currently loaded.";
