@@ -240,52 +240,17 @@ async function loadDashboard(){
 }
 // Student directory is owned by User Management > Students; no duplicate loader here.
 async function loadStaff(){
- const data=await loadRows("staff_records","id,title,first_name,other_names,department,designation,email,phone,program,status,login_enabled,created_at",500);
- state.rows.staff=data;
- // Link staff records to existing institutional portal accounts, then include
- // approved staff-role accounts that have not yet been entered in HR staff_records.
- // Student and administrator accounts are deliberately excluded.
- try{
-  const profiles=await state.db.from("consolidated_user_profiles_table")
-   .select("user_id,email,full_name,phone,department,program,staff_id,role,role_id,status,login_enabled,institution_id")
-   .eq("institution_id",state.institutionId);
-  if(profiles.error)throw profiles.error;
-  const eligible=(profiles.data||[]).filter(p=>{
-   const role=String(p.role||p.role_id||"").toLowerCase();
-   return p.email&&!["student","applicant","institution_admin","admin","superadmin","super_admin"].includes(role);
-  });
-  const byEmail=new Map(eligible.map(p=>[String(p.email).trim().toLowerCase(),p]));
-  const existingEmails=new Set();
-  state.rows.staff.forEach(person=>{
-   const email=String(person.email||"").trim().toLowerCase();
-   if(email){existingEmails.add(email);person.portalProfile=byEmail.get(email)||null;}
-  });
-  eligible.forEach(profile=>{
-   const email=String(profile.email).trim().toLowerCase();
-   if(existingEmails.has(email))return;
-   const role=String(profile.role||profile.role_id||"staff").toLowerCase();
-   const fullName=String(profile.full_name||"").trim();
-   const parts=fullName.split(/\\s+/).filter(Boolean);
-   state.rows.staff.push({
-    id:profile.staff_id||("PORTAL-"+String(profile.user_id||"").slice(0,8).toUpperCase()),
-    title:"",
-    first_name:parts.shift()||fullName||email,
-    other_names:parts.join(" "),
-    department:profile.department||(role==="lecturer"?"Academic":"Administration"),
-    designation:role.replace(/[_-]/g," ").replace(/\\b\\w/g,c=>c.toUpperCase()),
-    email,
-    phone:profile.phone||"",
-    program:profile.program||"",
-    status:profile.status||"pending",
-    login_enabled:profile.login_enabled,
-    portalProfile:profile
-   });
-   existingEmails.add(email);
-  });
- }catch(error){console.warn("Staff portal assignments could not be loaded:",error.message);state.rows.staff.forEach(person=>{person.portalProfile=null;});}
+ // Bind controls before any network request so Refresh remains usable even if
+ // the first directory request fails.
  if(!state.staffDirectoryBound){
   ["staffDirectorySearch","staffDirectoryDepartment","staffDirectoryProgram","staffDirectoryStatus"].forEach(id=>$(id)?.addEventListener(id==="staffDirectorySearch"?"input":"change",renderStaff));
-  $("staffDirectoryRefresh")?.addEventListener("click",()=>loadStaff().catch(e=>message("Unable to refresh staff: "+e.message,true)));
+  $("staffDirectoryRefresh")?.addEventListener("click",async()=>{
+   const button=$("staffDirectoryRefresh");
+   if(button){button.disabled=true;button.dataset.originalText=button.innerHTML;button.innerHTML='<i class="fas fa-spinner fa-spin"></i> Refreshing…';}
+   try{await loadStaff();message("Staff directory refreshed.");}
+   catch(e){console.error("Staff directory refresh failed:",e);message("Unable to refresh staff: "+(e.message||"Please try again."),true);}
+   finally{if(button){button.disabled=false;button.innerHTML=button.dataset.originalText||'<i class="fas fa-rotate"></i> Refresh';}}
+  });
   $("staffDirectoryExport")?.addEventListener("click",exportStaffCsv);
   $("staffDirectoryAdd")?.addEventListener("click",openStaffAddModal);
   $("staffDirectoryClose")?.addEventListener("click",closeStaffAddModal);
@@ -294,8 +259,22 @@ async function loadStaff(){
   $("staffDirectoryAddForm")?.addEventListener("submit",saveNewStaff);
   state.staffDirectoryBound=true;
  }
+ const result=await state.db.rpc("institution_admin_list_staff",{p_institution_id:state.institutionId});
+ if(result.error)throw result.error;
+ state.rows.staff=(Array.isArray(result.data)?result.data:[]).map(row=>({
+  ...row,
+  portalProfile:row.portal_user_id?{
+   user_id:row.portal_user_id,
+   role:row.portal_role,
+   role_id:row.portal_role_id,
+   status:row.portal_status,
+   login_enabled:row.portal_login_enabled,
+   institution_id:row.portal_institution_id
+  }:null
+ }));
  renderStaff();
 }
+
 function openStaffAddModal(){
  const modal=$("staffDirectoryModal"),form=$("staffDirectoryAddForm"),note=$("staffDirectoryFormMessage");
  if(!modal||!form)return;
