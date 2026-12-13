@@ -2,15 +2,20 @@
   "name": "Campus Nexus",
   "short_name": "Campus Nexus",
   "description": "One connected campus for students, lecturers and institution administrators.",
-  "start_url": "/app-download.html?source=pwa",
+  "id": "/platform/login.html?source=pwa",
+  "start_url": "/platform/login.html?source=pwa",
   "scope": "/",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "any",
   "theme_color": "#062b57",
   "background_color": "#ffffff",
+  "categories": [
+    "education",
+    "productivity"
+  ],
   "icons": [
     {
-      "src": "/images/logo-icon.png?v=11",
+      "src": "/images/logo-icon.png?v=12",
       "sizes": "1024x1024",
       "type": "image/png",
       "purpose": "any"
