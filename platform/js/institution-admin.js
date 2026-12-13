@@ -24,7 +24,7 @@ function readBootCache(userId){
   if(!cached||cached.version!==1||cached.user_id!==userId||!cached.profile||!cached.institution||!cached.institution_id||!Array.isArray(cached.modules))return null;
   if(String(cached.profile.user_id)!==String(userId)||String(cached.institution.id)!==String(cached.institution_id))return null;
   if(!["institution_admin","admin"].includes(String(cached.profile.role||"").toLowerCase()))return null;
-  if(!["active","approved"].includes(String(cached.profile.status||"").toLowerCase())||cached.profile.login_enabled===false)return null;
+  if((cached.profile.status&&!["active","approved"].includes(String(cached.profile.status).toLowerCase()))||cached.profile.login_enabled===false)return null;
   return cached;
  }catch(_){return null;}
 }
@@ -36,6 +36,41 @@ function writeBootCache(){
    institution_id:state.institutionId,institution:state.institution,modules:[...state.modules]
   }));
  }catch(error){console.warn("[Institution Admin] Could not save workspace cache:",error);}
+}
+function readLoginSnapshot(userId){
+ try{
+  const profile=JSON.parse(localStorage.getItem("userProfile")||sessionStorage.getItem("userProfile")||"null");
+  const context=JSON.parse(sessionStorage.getItem("campus_nexus_institution_context")||"null");
+  if(!profile||!context||String(profile.user_id)!==String(userId))return null;
+  if(!["institution_admin","admin"].includes(String(profile.role||"").toLowerCase()))return null;
+  const institutionId=context.institution_id||profile.institution_id;
+  if(!institutionId||!profile.institution_id||String(institutionId)!==String(profile.institution_id))return null;
+  const institution={
+   id:institutionId,name:context.institution_name||profile.school_name||profile.school||"Your Institution",
+   school_code:context.school_code||"",logo_url:context.logo_url||null,
+   primary_color:context.primary_color||null,secondary_color:context.secondary_color||null,
+   brand_colors:context.brand_colors||[],status:"active"
+  };
+  return {version:1,user_id:userId,verified_at:Date.now(),profile:{...profile,status:profile.status||"active"},institution_id:institutionId,institution,modules:[]};
+ }catch(_){return null;}
+}
+async function hydrateLoginSnapshot(){
+ try{
+  const [institutionResult,entitlementResult]=await Promise.all([
+   state.db.from("institutions").select("id,name,school_code,short_code,institution_type,logo_url,primary_color,secondary_color,brand_colors,status,admin_email,contact_email,contact_phone,website_url").eq("id",state.institutionId).maybeSingle(),
+   state.db.rpc("current_user_module_entitlements")
+  ]);
+  if(institutionResult.error)throw institutionResult.error;
+  if(institutionResult.data)state.institution=institutionResult.data;
+  if(!entitlementResult.error&&Array.isArray(entitlementResult.data))state.modules=new Set(entitlementResult.data.map(x=>String(x).toLowerCase()));
+  else{
+   const mods=await state.db.from("institution_modules").select("module_key").eq("institution_id",state.institutionId).eq("enabled",true);
+   if(mods.error)throw mods.error;
+   state.modules=new Set((mods.data||[]).map(x=>String(x.module_key).toLowerCase()));
+  }
+  applyIdentity();writeBootCache();
+  await loadWorkspaceDashboardStats();
+ }catch(error){console.warn("[Institution Admin] Background workspace details could not be refreshed:",error);}
 }
 function restoreBootCache(cached,user){
  state.user=user;state.profile=cached.profile;state.institution=cached.institution;
@@ -807,9 +842,12 @@ async function start(){try{
  const sessionResult=await withTimeout(state.db.auth.getSession(),"Saved session lookup",8000);
  const session=sessionResult.data?.session;
  if(session?.user?.id){
-  const cached=readBootCache(session.user.id);
+  const savedCache=readBootCache(session.user.id);
+  const cached=savedCache||readLoginSnapshot(session.user.id);
   if(cached){
+   const needsHydration=!savedCache;
    restoreBootCache(cached,session.user);
+   if(needsHydration)hydrateLoginSnapshot();
    window.CampusInstitutionAdmin={db:state.db,user:state.user,profile:state.profile,institution:state.institution,institutionId:state.institutionId,modules:state.modules,refresh};
    window.dispatchEvent(new CustomEvent("campus:institution-context-ready",{detail:{institutionId:state.institutionId}}));
    // Recheck server-side authorization periodically, not on every page reload.
