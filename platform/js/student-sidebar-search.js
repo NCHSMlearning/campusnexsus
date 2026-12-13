@@ -1,19 +1,125 @@
-// NCHSM SIDEBAR SEARCH — surgical HTML enhancement
-(function(){
-'use strict';
-function initSidebarSearch(){
- const input=document.getElementById('sidebarPortalSearch'),clear=document.getElementById('sidebarSearchClear'),results=document.getElementById('sidebarSearchResults'),empty=document.getElementById('sidebarSearchEmpty'),nav=document.querySelector('.sidebar-nav-premium');
- if(!input||!clear||!results||!empty||!nav||input.dataset.bound==='1')return;
- input.dataset.bound='1';
- const isAvailable=a=>!a.hidden&&a.dataset.cnEntitlementHidden!=='true'&&a.getAttribute('aria-hidden')!=='true'&&!a.closest('[hidden]');
- const getItems=()=>Array.from(nav.querySelectorAll('a[data-tab]')).filter(isAvailable).map(a=>({a,label:(a.querySelector('.nav-text')?.textContent||a.textContent||'').replace(/\s+/g,' ').trim(),tab:a.getAttribute('data-tab')})).filter(x=>x.label);
- const close=()=>{results.hidden=true;results.innerHTML='';empty.hidden=true;};
- const render=()=>{const q=input.value.trim().toLowerCase();clear.style.display=q?'block':'none';if(!q){close();return;}const m=getItems().filter(x=>x.label.toLowerCase().includes(q)).slice(0,8);results.innerHTML='';empty.hidden=m.length>0;if(!m.length){results.hidden=true;return;}m.forEach(x=>{const b=document.createElement('button');b.type='button';b.className='sidebar-search-result';b.setAttribute('role','option');b.textContent=x.label;b.onclick=()=>{input.value='';clear.style.display='none';close();if(typeof window.nchsmNavigateToTab==='function')window.nchsmNavigateToTab(x.tab);else if(typeof window.showTab==='function')window.showTab(x.tab);else x.a.click();};results.appendChild(b);});results.hidden=false;};
- input.addEventListener('input',render);
- if(window.MutationObserver){const observer=new MutationObserver(()=>{if(input.value.trim())render();});observer.observe(nav,{subtree:true,attributes:true,attributeFilter:['hidden','aria-hidden','data-cn-entitlement-hidden']});}
- clear.addEventListener('click',()=>{input.value='';clear.style.display='none';close();input.focus();});input.addEventListener('keydown',e=>{if(e.key==='Escape'){input.value='';clear.style.display='none';close();input.blur();}else if(e.key==='Enter'){const b=results.querySelector('.sidebar-search-result');if(b){e.preventDefault();b.click();}}});document.addEventListener('click',e=>{if(!e.target.closest('#sidebarSearchWrap'))close();});
-}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initSidebarSearch,{once:true});else initSidebarSearch();document.addEventListener('appReady',initSidebarSearch);
+// CAMPUS NEXUS STUDENT SIDEBAR SEARCH — mobile-safe, non-blocking navigation
+(function () {
+  'use strict';
+  function initSidebarSearch() {
+    var input = document.getElementById('sidebarPortalSearch');
+    var clear = document.getElementById('sidebarSearchClear');
+    var results = document.getElementById('sidebarSearchResults');
+    var empty = document.getElementById('sidebarSearchEmpty');
+    var nav = document.querySelector('.sidebar-nav-premium');
+    if (!input || !clear || !results || !empty || !nav || input.dataset.cnSearchBound === '1') return;
+    input.dataset.cnSearchBound = '1';
+
+    var cachedItems = [];
+    var debounceId = 0;
+    function refreshItems() {
+      cachedItems = Array.from(nav.querySelectorAll('a[data-tab]')).map(function (a) {
+        var labelNode = a.querySelector('.nav-text');
+        var label = (labelNode ? labelNode.textContent : a.textContent || '').replace(/\\s+/g, ' ').trim();
+        return { element: a, label: label, tab: a.getAttribute('data-tab'), parent: a.closest('li') };
+      }).filter(function (item) {
+        return item.label && item.tab && !item.element.hidden &&
+          item.element.dataset.cnEntitlementHidden !== 'true' &&
+          item.element.getAttribute('aria-hidden') !== 'true' &&
+          !(item.parent && (item.parent.hidden || item.parent.getAttribute('aria-hidden') === 'true'));
+      });
+    }
+    function closeResults() {
+      results.hidden = true;
+      results.replaceChildren();
+      empty.hidden = true;
+    }
+    function renderResults() {
+      var query = input.value.trim().toLocaleLowerCase();
+      clear.style.display = query ? 'grid' : 'none';
+      if (!query) { closeResults(); return; }
+      var matches = cachedItems.filter(function (item) {
+        return item.label.toLocaleLowerCase().indexOf(query) !== -1;
+      }).slice(0, 8);
+      results.replaceChildren();
+      empty.hidden = matches.length > 0;
+      if (!matches.length) { results.hidden = true; return; }
+      var fragment = document.createDocumentFragment();
+      matches.forEach(function (item) {
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'sidebar-search-result';
+        button.setAttribute('role', 'option');
+        button.dataset.cnSearchTab = item.tab;
+        button.textContent = item.label;
+        fragment.appendChild(button);
+      });
+      results.appendChild(fragment);
+      results.hidden = false;
+    }
+    function scheduleRender() {
+      window.clearTimeout(debounceId);
+      debounceId = window.setTimeout(renderResults, 80);
+    }
+    input.addEventListener('focus', function () {
+      if (input.value.trim()) scheduleRender();
+    });
+    input.addEventListener('input', scheduleRender);
+    input.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') {
+        input.value = '';
+        closeResults();
+        input.blur();
+      } else if (event.key === 'Enter') {
+        var first = results.querySelector('[data-cn-search-tab]');
+        if (first) { event.preventDefault(); first.click(); }
+      }
+    });
+    results.addEventListener('click', function (event) {
+      var button = event.target.closest('[data-cn-search-tab]');
+      if (!button) return;
+      event.preventDefault();
+      event.stopPropagation();
+      var tab = button.dataset.cnSearchTab;
+      input.value = '';
+      closeResults();
+      input.blur();
+      // Use the single navigation controller, then close the custom mobile drawer.
+      if (typeof window.nchsmNavigateToTab === 'function') {
+        window.nchsmNavigateToTab(tab);
+      } else if (typeof window.showTab === 'function') {
+        window.showTab(tab);
+      } else {
+        var link = cachedItems.find(function (item) { return item.tab === tab; });
+        if (link) link.element.click();
+      }
+      if (typeof window.cnStudentCloseMenu === 'function') {
+        window.cnStudentCloseMenu();
+      }
+    });
+    clear.addEventListener('click', function (event) {
+      event.preventDefault();
+      event.stopPropagation();
+      window.clearTimeout(debounceId);
+      input.value = '';
+      closeResults();
+      input.focus();
+    });
+    document.addEventListener('click', function (event) {
+      if (!event.target.closest('#sidebarSearchWrap')) closeResults();
+    });
+    refreshItems();
+    if (window.MutationObserver) {
+      var observer = new MutationObserver(function () {
+        refreshItems();
+        if (input.value.trim()) scheduleRender();
+      });
+      observer.observe(nav, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        attributeFilter: ['hidden', 'aria-hidden', 'data-cn-entitlement-hidden']
+      });
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initSidebarSearch, { once: true });
+  else initSidebarSearch();
+  document.addEventListener('appReady', initSidebarSearch);
 })();
 
 // NCHSM SIDEBAR FOOTER CONTROLS — surgical HTML enhancement
