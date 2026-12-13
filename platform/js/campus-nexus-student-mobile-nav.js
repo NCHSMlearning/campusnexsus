@@ -40,6 +40,16 @@
       sidebar.style.setProperty('visibility','hidden','important');
       menuButton.setAttribute('aria-expanded', 'false');
     }
+    // Selecting a destination should navigate first, then dismiss the drawer.
+    // This runs after the existing portal tab handler so the selected view is not blocked.
+    sidebar.addEventListener('click', function (event) {
+      var destination = event.target && event.target.closest ? event.target.closest('a[data-tab]') : null;
+      if (!destination || !sidebar.contains(destination)) return;
+      window.setTimeout(function () {
+        closeMenu();
+        closeQuickActions();
+      }, 0);
+    });
     function openMenu() {
       sidebar.classList.add('active', 'cn-app-open');
       if (overlay) { overlay.classList.remove('active'); overlay.style.setProperty('display', 'none', 'important'); }
@@ -95,6 +105,9 @@
       'html body #sidebar.sidebar-premium .nav-section-label,html body #sidebar.sidebar-premium .nav-section-label span{color:#64748b!important;text-shadow:none!important;opacity:1!important}',
       'html body #sidebar.sidebar-premium .nav-premium>li>a,html body #sidebar.sidebar-premium .nav-premium>li>a .nav-text{color:#253247!important;text-shadow:none!important;opacity:1!important}',
       'html body #sidebar.sidebar-premium .nav-premium>li>a .nav-icon-wrapper{box-shadow:none!important;text-shadow:none!important}',
+      'html body #sidebar.sidebar-premium .nav-premium>li>a .nav-icon-wrapper{display:grid!important;place-items:center!important;color:#52647b!important;background:#f0f4fa!important;opacity:1!important}',
+      'html body #sidebar.sidebar-premium .nav-premium>li>a .nav-icon-wrapper i,html body #sidebar.sidebar-premium .nav-premium>li>a .nav-icon-wrapper svg{display:inline-block!important;visibility:visible!important;opacity:1!important;color:#52647b!important;fill:currentColor!important;position:relative!important;z-index:2!important;font-size:19px!important;text-shadow:none!important}',
+      'html body #sidebar.sidebar-premium .nav-premium>li>a .nav-icon-wrapper .nav-icon-bg{display:none!important}',
       'html body #sidebar.sidebar-premium .sidebar-search-premium,html body #sidebar.sidebar-premium .sidebar-footer-premium{background:#fff!important;opacity:1!important}',
       '#cn-student-menu-scrim{background:rgba(5,16,34,.72)!important;backdrop-filter:blur(9px)!important;-webkit-backdrop-filter:blur(9px)!important}',
       'html body #sidebar.sidebar-premium .nav-section-label,html body #sidebar.sidebar-premium .nav-section-label span{color:#64748b!important;text-shadow:none!important;filter:none!important;-webkit-filter:none!important;opacity:1!important}',
@@ -154,8 +167,22 @@
         node.style.setProperty('filter','none','important');
         node.style.setProperty('-webkit-filter','none','important');
       });
-      sidebar.querySelectorAll('.nav-premium .nav-icon-wrapper, .nav-premium .nav-icon-wrapper *').forEach(function (node) {
-        node.style.setProperty('box-shadow','none','important');
+      sidebar.querySelectorAll('.nav-premium .nav-icon-wrapper').forEach(function (node) {
+        node.style.setProperty('color','#64748b','important');
+        node.style.setProperty('background','#f0f4fa','important');
+        node.style.setProperty('opacity','1','important');
+      });
+      sidebar.querySelectorAll('.nav-premium .nav-icon-wrapper i, .nav-premium .nav-icon-wrapper svg').forEach(function (node) {
+        node.style.setProperty('color','#52647b','important');
+        node.style.setProperty('fill','currentColor','important');
+        node.style.setProperty('opacity','1','important');
+        node.style.setProperty('visibility','visible','important');
+        node.style.setProperty('position','relative','important');
+        node.style.setProperty('z-index','2','important');
+        node.style.setProperty('font-size','19px','important');
+      });
+      sidebar.querySelectorAll('.nav-premium .nav-icon-bg').forEach(function (node) {
+        node.style.setProperty('display','none','important');
       });
       var navArea = sidebar.querySelector('.sidebar-nav-premium');
       if (navArea) navArea.style.setProperty('background','#fff','important');
