@@ -23,6 +23,13 @@
     event.stopPropagation();
     event.stopImmediatePropagation();
     navigate(destination);
+    // The capture-phase guard intentionally stops legacy click handlers.
+    // Close the mobile drawer here, after the selected tab has been activated.
+    if (window.matchMedia && window.matchMedia('(max-width: 1023px)').matches) {
+      window.setTimeout(function () {
+        if (typeof window.cnStudentCloseMenu === 'function') window.cnStudentCloseMenu();
+      }, 0);
+    }
     if (scrollTarget) window.setTimeout(function () {
       scrollTarget.scrollIntoView({ behavior: 'auto', block: 'start' });
     }, 120);
