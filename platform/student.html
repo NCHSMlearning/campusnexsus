@@ -2111,6 +2111,7 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
 #sidebar .sidebar-nav-premium a:hover .nav-icon-wrapper{transform:translateY(-1px)}
 #sidebar .sidebar-nav-premium a.active .nav-icon-wrapper{color:var(--cn-institution-primary,var(--institution-primary,#2454d8))!important;background:color-mix(in srgb,var(--cn-institution-primary,var(--institution-primary,#2454d8)) 12%,white)!important}
 </style>
+<link href="/css/student-portal-dual-theme.css?v=20261213-dual-theme-v1" rel="stylesheet"/>
 </head>
 <body>
 <!-- LOADING SCREEN -->
@@ -12117,9 +12118,13 @@ body.dark-mode #ol-research-correction-modal .ol-research-editor-page{background
 
   function setTheme(theme) {
     const dark = theme === 'dark' || theme === 'dark-mode';
+    // Keep html + body in sync so every portal surface and runtime-injected
+    // mobile navigation component receives the same theme state.
+    document.documentElement.classList.toggle('dark-mode', dark);
     document.body.classList.toggle('dark-mode', dark);
-    document.body.setAttribute('data-theme', dark ? 'dark' : 'purple');
-    try { localStorage.setItem('nchsm_theme', dark ? 'dark' : 'purple'); } catch (_) {}
+    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    document.body.setAttribute('data-theme', dark ? 'dark' : 'light');
+    try { localStorage.setItem('nchsm_theme', dark ? 'dark' : 'light'); } catch (_) {}
 
     const btn = document.getElementById('sidebarThemeBtn');
     if (btn) {
@@ -12128,14 +12133,19 @@ body.dark-mode #ol-research-correction-modal .ol-research-editor-page{background
       btn.setAttribute('aria-label', dark ? 'Switch to Light Theme' : 'Switch to Dark Theme');
       const icon = btn.querySelector('i');
       if (icon) icon.className = dark ? 'fas fa-sun' : 'fas fa-moon';
+      const label = btn.querySelector('span');
+      if (label) label.textContent = dark ? 'Light' : 'Dark';
     }
+    const themeColor = document.querySelector('meta[name="theme-color"]');
+    if (themeColor) themeColor.setAttribute('content', dark ? '#050d20' : '#f3f7fc');
+    document.dispatchEvent(new CustomEvent('campusnexus:themechange', { detail: { theme: dark ? 'dark' : 'light' } }));
     return dark;
   }
 
   function loadTheme() {
-    let saved = 'purple';
-    try { saved = localStorage.getItem('nchsm_theme') || 'purple'; } catch (_) {}
-    setTheme(saved === 'dark' ? 'dark' : 'purple');
+    let saved = 'light';
+    try { saved = localStorage.getItem('nchsm_theme') || 'light'; } catch (_) {}
+    setTheme(saved === 'dark' ? 'dark' : 'light');
   }
 
   window.setTheme = setTheme;
