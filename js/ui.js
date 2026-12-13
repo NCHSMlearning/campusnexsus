@@ -88,7 +88,13 @@ class UIModule {
         // Also resolve the uploaded photo after the auth bootstrap has had time
         // to populate currentUserProfile, even if appReady fired before ui.js loaded.
         setTimeout(() => this.updateProfilePhoto(window.currentUserProfile || null), 1500);
-        document.addEventListener('appReady', () => setTimeout(() => this.updateSidebarUserData(), 300));
+        document.addEventListener('appReady', () => setTimeout(() => {
+            // Authentication publishes the authoritative profile only after the
+            // student session is restored. Resolve the private Storage photo at
+            // this point; the constructor's early attempt may run before login.
+            this.updateSidebarUserData();
+            void this.updateProfilePhoto(window.currentUserProfile || null);
+        }, 300));
         document.addEventListener('dashboardUpdated', () => setTimeout(() => this.updateSidebarUserData(), 300));
         document.addEventListener('profileUpdated', () => setTimeout(() => this.updateSidebarUserData(), 300));
         
