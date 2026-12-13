@@ -1361,27 +1361,58 @@ class UIModule {
     }
     
     async updateProfilePhoto(userProfile = null) {
-        if (!this.headerProfilePhoto) return;
-        
+        // Student boot is owned by student.html, so UIModule.safeInitialize()
+        // intentionally skips its own setup. Resolve the shared Supabase client
+        // here instead of relying on this.supabase having been initialized.
+        const supabase = this.getSupabaseClient();
+        if (supabase) this.supabase = supabase;
+
+        let profile = userProfile || window.currentUserProfile || null;
+        const imageTargets = new Set(
+            document.querySelectorAll(
+                '#header-profile-photo, #sidebar-avatar, [data-profile-photo], .profile-avatar, .user-avatar'
+            )
+        );
+        if (!imageTargets.size) return;
+
+        const studentName = profile?.full_name || profile?.name ||
+            profile?.email?.split('@')[0] || 'Student';
+
+        const applyFallback = (image) => {
+            if (!image) return;
+            const fallback = 'https://ui-avatars.com/api/?name=' +
+                encodeURIComponent(studentName) +
+                '&background=4C1D95&color=fff&size=100&bold=true&length=2';
+            image.onerror = null;
+            image.src = fallback;
+            image.alt = studentName + ' profile';
+        };
+
         try {
-            let profile = userProfile || window.currentUserProfile;
-            let photoUrl = null;
-            const storedPhoto = profile?.profile_photo_url || profile?.passport_url || null;
-            
-            if ((!profile || !profile.passport_url) && window.currentUserId && this.supabase) {
-                const { data } = await this.supabase
-                    .from('consolidated_user_profiles_table')
-                    .select('full_name, profile_photo_url, passport_url')
-                    .eq('user_id', window.currentUserId)
-                    .single();
-                profile = data;
+            // Refresh the profile row when the in-memory profile has no photo.
+            let photoValue = profile?.profile_photo_url || profile?.passport_url ||
+                profile?.avatar_url || profile?.photo_url || null;
+
+            if (!photoValue && window.currentUserId && this.supabase) {
+                const dbProfile = await this.loadUserFromDatabase(window.currentUserId);
+                if (dbProfile) {
+                    profile = dbProfile;
+                    window.currentUserProfile = dbProfile;
+                    photoValue = dbProfile.profile_photo_url || dbProfile.passport_url ||
+                        dbProfile.avatar_url || dbProfile.photo_url || null;
+                }
             }
-            
-            const photoValue = profile?.profile_photo_url || profile?.passport_url || storedPhoto;
+
+            let photoUrl = null;
             if (photoValue) {
                 let bucket = profile?.profile_photo_url ? 'user-documents' : 'passports';
-                let objectPath = String(photoValue);
-                const storageMatch = objectPath.match(/\/storage\/v1\/object\/(?:public|sign)\/([^/]+)\/(.+?)(?:\?.*)?$/);
+                let objectPath = String(photoValue).trim();
+
+                // Convert stored Supabase object URLs back to bucket + object path.
+                // This also refreshes expired signed URLs instead of reusing them.
+                const storageMatch = objectPath.match(
+                    /\/storage\/v1\/object\/(?:public|sign|authenticated)\/([^/]+)\/(.+?)(?:\?.*)?$/i
+                );
                 if (storageMatch) {
                     bucket = decodeURIComponent(storageMatch[1]);
                     objectPath = decodeURIComponent(storageMatch[2]);
@@ -1396,52 +1427,50 @@ class UIModule {
                 } else if (objectPath.startsWith('profiles/') || objectPath.startsWith('documents/')) {
                     bucket = 'user-documents';
                 } else if (profile?.profile_photo_url && window.currentUserId) {
-                    objectPath = `profiles/${window.currentUserId}/${objectPath}`;
+                    objectPath = 'profiles/' + window.currentUserId + '/' + objectPath;
                 }
+
                 if (!photoUrl && this.supabase?.storage?.from) {
-                    const { data, error } = await this.supabase.storage.from(bucket).createSignedUrl(objectPath, 3600);
+                    const { data, error } = await this.supabase.storage
+                        .from(bucket)
+                        .createSignedUrl(objectPath, 3600);
                     if (error) throw error;
                     photoUrl = data?.signedUrl || null;
                 }
-                console.log('✅ Using secured profile photo URL');
             }
-            
+
+            // Do not reuse a cached Supabase signed URL from localStorage: it may
+            // have expired and would make the uploaded photo look like initials.
             if (!photoUrl) {
-                photoUrl = localStorage.getItem('userProfilePhoto');
+                const cachedPhoto = localStorage.getItem('userProfilePhoto');
+                if (cachedPhoto && !/\/storage\/v1\/object\/sign\//i.test(cachedPhoto)) {
+                    photoUrl = cachedPhoto;
+                }
             }
-            
+
             if (!photoUrl) {
-                const name = profile?.full_name || profile?.email?.split('@')[0] || 'Student';
-                const cleanName = name.replace(/\s+/g, '+');
-                photoUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(cleanName)}&background=4C1D95&color=fff&size=100&bold=true&length=2`;
-                console.log('🎨 Using generated avatar');
+                imageTargets.forEach(applyFallback);
+                console.info('[Campus Nexus] No uploaded profile photo is available; using initials.');
+                return;
             }
-            
-            const sidebarAvatar = document.getElementById('sidebar-avatar');
-            const applyPhoto = (image) => {
-                if (!image) return;
+
+            imageTargets.forEach((image) => {
+                image.alt = studentName + ' profile';
+                image.onerror = () => applyFallback(image);
                 image.src = photoUrl;
-                image.alt = profile?.full_name || 'Profile';
-                image.onerror = () => {
-                    const name = profile?.full_name || 'Student';
-                    const fallback = `https://ui-avatars.com/api/?name=${encodeURIComponent(name.substring(0, 2))}&background=4C1D95&color=fff&size=100&bold=true`;
-                    image.onerror = null;
-                    image.src = fallback;
-                };
-            };
-            applyPhoto(this.headerProfilePhoto);
-            applyPhoto(sidebarAvatar);
-            
-            if (photoUrl && !photoUrl.includes('ui-avatars')) {
-                localStorage.setItem('userProfilePhoto', photoUrl);
+            });
+
+            // Keep only stable external/public URLs; never persist expiring signed URLs.
+            if (!photoUrl.includes('/storage/v1/object/sign/')) {
+                try { localStorage.setItem('userProfilePhoto', photoUrl); } catch (_) {}
             }
-            
+            console.log('[Campus Nexus] Uploaded profile photo applied to', imageTargets.size, 'profile image(s).');
         } catch (error) {
-            console.error('❌ Error updating profile photo:', error);
-            this.headerProfilePhoto.src = 'https://ui-avatars.com/api/?name=User&background=4C1D95&color=fff&size=100&bold=true';
+            console.error('[Campus Nexus] Error resolving uploaded profile photo:', error);
+            imageTargets.forEach(applyFallback);
         }
     }
-    
+
     async loadLastLogin() {
         try {
             const userId = window.currentUserId;
