@@ -2051,6 +2051,16 @@ body.dark-mode > #ol-research-modal > #ol-research-dialog .ol-rs-tool{background
   }
 }
 </style>
+<style id="cn-student-single-visible-panel-v1">
+/* Student portal navigation: only the selected main panel may occupy layout space. */
+#main-content > .tab-content[hidden],
+#main-content > .tab-content:not(.active) {
+  display: none !important;
+}
+#main-content > .tab-content.active:not([hidden]) {
+  display: block !important;
+}
+</style>
 <style id="student-dashboard-academic-polish-v1">
 #dashboard .nchsm-snapshot-progress-grid{align-items:stretch!important;gap:14px!important}
 #dashboard .quick-snapshot-card,#dashboard .nchsm-snapshot-progress-grid>.progress-card{height:auto!important;min-height:0!important;overflow:visible!important}
@@ -12084,7 +12094,7 @@ body.dark-mode #ol-research-correction-modal .ol-research-editor-page{background
 <!-- ============================================================ -->
 <!-- MAIN NAVIGATION HANDLER                                      -->
 <!-- ============================================================ -->
-<script src="/platform/js/student-navigation.js?v=20261124-student-modular-v1"></script>
+<script src="/platform/js/student-navigation.js?v=20261213-single-panel-v2"></script>
 <!-- ============================================================ -->
 <!-- INITIALIZATION SCRIPT                                         -->
 <!-- ============================================================ -->
