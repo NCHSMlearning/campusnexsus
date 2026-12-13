@@ -732,8 +732,7 @@ class ProfileModule {
     async loadProfilePhoto() {
         if (!this.userProfile) return;
 
-        const profilePhotoPath = this.userProfile.profile_photo_url || null;
-        const photoValue = profilePhotoPath || this.userProfile.passport_url || null;
+        const photoValue = this.userProfile.profile_photo_url || this.userProfile.passport_url || null;
         const fallback = 'https://ui-avatars.com/api/?name=' +
             encodeURIComponent(this.userProfile.full_name || 'Student') +
             '&background=4C1D95&color=fff&size=120';
@@ -741,38 +740,10 @@ class ProfileModule {
 
         if (photoValue) {
             try {
-                const supabase = this.getSupabaseClient();
-                let bucket = profilePhotoPath ? 'user-documents' : 'passports';
-                let objectPath = String(photoValue);
-                let resolvedUrl = null;
-                const storageMatch = objectPath.match(/\/storage\/v1\/object\/(?:public|sign)\/([^/]+)\/(.+?)(?:\?.*)?$/);
-
-                if (storageMatch) {
-                    bucket = decodeURIComponent(storageMatch[1]);
-                    objectPath = decodeURIComponent(storageMatch[2]);
-                 } else if (/^https?:\/\//i.test(objectPath)) {
-                    resolvedUrl = objectPath;
-                } else if (objectPath.startsWith('user-documents/')) {
-                    bucket = 'user-documents';
-                    objectPath = objectPath.slice('user-documents/'.length);
-                } else if (objectPath.startsWith('passports/')) {
-                    bucket = 'passports';
-                    objectPath = objectPath.slice('passports/'.length);
-                } else if (objectPath.startsWith('profiles/') || objectPath.startsWith('documents/')) {
-                    bucket = 'user-documents';
-                } else if (profilePhotoPath) {
-                    objectPath = `profiles/${this.userId}/${objectPath}`;
-                }
-
-                if (!resolvedUrl) {
-                    if (!supabase?.storage?.from) throw new Error('Storage service is unavailable');
-                    const { data, error } = await supabase.storage.from(bucket).createSignedUrl(objectPath, 3600);
-                    if (error) throw error;
-                    resolvedUrl = data?.signedUrl || null;
-                }
-                if (!resolvedUrl) throw new Error('Could not create a secure photo link');
-                finalPhotoSrc = resolvedUrl;
-
+                // Use the same resolver as the header and sidebar. This keeps
+                // bucket/path handling and signed-URL refresh in one place.
+                finalPhotoSrc = await this.getPhotoUrl(this.userProfile);
+                if (!finalPhotoSrc) throw new Error('No profile photo URL was returned');
                 await new Promise((resolve, reject) => {
                     const img = new Image();
                     img.onload = resolve;
@@ -780,7 +751,7 @@ class ProfileModule {
                     img.src = finalPhotoSrc;
                 });
             } catch (error) {
-                console.warn('Photo load error:', error);
+                console.warn('[Campus Nexus] Profile photo could not be resolved:', error);
                 finalPhotoSrc = fallback;
             }
         }
@@ -797,19 +768,27 @@ class ProfileModule {
     
     async getPhotoUrl(profile) {
         if (!profile) return null;
-        const profilePhotoPath = profile.profile_photo_url || null;
-        const photoValue = profilePhotoPath || profile.passport_url || null;
+        const profilePhotoPath = String(profile.profile_photo_url || '').trim();
+        const photoValue = profilePhotoPath || String(profile.passport_url || '').trim();
         if (!photoValue) return null;
 
+        // A fully-qualified external URL can be used directly. Supabase Storage
+        // URLs are parsed back into bucket + object path so expired signed URLs
+        // are renewed instead of being reused.
+        if (/^https?:\/\//i.test(photoValue) &&
+            !/\/storage\/v1\/object\/(?:public|sign|authenticated)\//i.test(photoValue)) {
+            return photoValue;
+        }
+
         const supabase = this.getSupabaseClient();
+        if (!supabase?.storage?.from) throw new Error('Supabase Storage is unavailable');
+
         let bucket = profilePhotoPath ? 'user-documents' : 'passports';
-        let objectPath = String(photoValue);
-        const storageMatch = objectPath.match(/\/storage\/v1\/object\/(?:public|sign)\/([^/]+)\/(.+?)(?:\?.*)?$/);
+        let objectPath = photoValue;
+        const storageMatch = objectPath.match(/\/storage\/v1\/object\/(?:public|sign|authenticated)\/([^/]+)\/(.+?)(?:\?.*)?$/i);
         if (storageMatch) {
             bucket = decodeURIComponent(storageMatch[1]);
             objectPath = decodeURIComponent(storageMatch[2]);
-         } else if (/^https?:\/\//i.test(objectPath)) {
-            return objectPath;
         } else if (objectPath.startsWith('user-documents/')) {
             bucket = 'user-documents';
             objectPath = objectPath.slice('user-documents/'.length);
@@ -819,8 +798,11 @@ class ProfileModule {
         } else if (objectPath.startsWith('profiles/') || objectPath.startsWith('documents/')) {
             bucket = 'user-documents';
         } else if (profilePhotoPath) {
-            objectPath = `profiles/${this.userId}/${objectPath}`;
+            const userId = this.userId || window.currentUserId || window.db?.currentUserId;
+            if (!userId) throw new Error('Student identity is not ready for profile photo lookup');
+            objectPath = `profiles/${userId}/${objectPath}`;
         }
+
         const { data, error } = await supabase.storage.from(bucket).createSignedUrl(objectPath, 3600);
         if (error) throw error;
         return data?.signedUrl || null;
