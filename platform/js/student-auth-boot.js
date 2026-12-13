@@ -433,41 +433,33 @@ async function initializeApp() {
                 ? `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=4C1D95&color=fff&size=100&bold=true`
                 : 'https://ui-avatars.com/api/?name=Student&background=4C1D95&color=fff&size=100&bold=true';
 
-            // Database photo fields are storage object paths, not browser URLs.
-            // Never assign a private Storage path directly to img.src. The
-            // Profile module resolves it through a signed URL after auth.
-            const finalPhotoUrl = /^https?:\/\//i.test(profilePhotoUrl)
-                ? profilePhotoUrl
-                : fallbackAvatar;
+            // Database photo fields may be private Storage object paths, not
+            // browser URLs. Never overwrite an existing/real photo with initials
+            // while ProfileModule is preparing a signed URL for the shell.
+            const isDirectPhotoUrl = /^https?:\/\//i.test(profilePhotoUrl) &&
+                !/\/storage\/v1\/object\/(?:public|sign|authenticated)\//i.test(profilePhotoUrl);
+            const hasStoredPhoto = Boolean(profilePhotoUrl);
 
-            const photo = document.getElementById('header-profile-photo');
-            if (photo) {
-                photo.src = finalPhotoUrl;
-                photo.alt = displayName ? displayName + ' profile' : 'Student profile';
-                // If an uploaded photo is invalid/expired, gracefully fall back
-                // to the student's initials instead of leaving a broken image.
-                photo.onerror = function () {
-                    if (this.src !== fallbackAvatar) {
+            const applyDirectPhotoOrFallback = (photo) => {
+                if (!photo) return;
+                if (isDirectPhotoUrl) {
+                    photo.src = profilePhotoUrl;
+                    photo.onerror = function () {
+                        this.onerror = null;
                         this.src = fallbackAvatar;
-                        this.alt = displayName ? displayName + ' profile' : 'Student profile';
-                    }
-                };
-            }
+                    };
+                } else if (!hasStoredPhoto && !photo.getAttribute('src')) {
+                    photo.src = fallbackAvatar;
+                }
+                photo.alt = displayName ? displayName + ' profile' : 'Student profile';
+            };
+
+            applyDirectPhotoOrFallback(document.getElementById('header-profile-photo'));
 
             const sidebarName = document.getElementById('sidebarUserName');
             if (sidebarName && displayName) sidebarName.textContent = displayName;
 
-            const sidebarAvatar = document.getElementById('sidebar-avatar');
-            if (sidebarAvatar) {
-                sidebarAvatar.src = finalPhotoUrl;
-                sidebarAvatar.alt = displayName ? displayName + ' profile' : 'Student profile';
-                sidebarAvatar.onerror = function () {
-                    if (this.src !== fallbackAvatar) {
-                        this.src = fallbackAvatar;
-                        this.alt = displayName ? displayName + ' profile' : 'Student profile';
-                    }
-                };
-            }
+            applyDirectPhotoOrFallback(document.getElementById('sidebar-avatar'));
 
             return displayName;
         }
