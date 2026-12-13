@@ -3029,7 +3029,8 @@ executeLogin: async function(identifier, password) {
             institution_admin: 'institution_admin',
             head_of_department: 'hod',
             nursinghod: 'nursing_hod',
-            tvethod: 'tvet_hod'
+            tvethod: 'tvet_hod',
+            finance: 'finance_officer'
         };
         let role = roleAliases[rawRole] || rawRole;
 
@@ -3044,6 +3045,7 @@ executeLogin: async function(identifier, password) {
             institution_admin: '/platform/institution-admin',
             student: '/platform/student.html#dashboard',
             lecturer: '/platform/lecturer.html',
+            finance_officer: '/platform/finance/',
             hod: 'admin.html',
             nursing_hod: 'admin.html',
             tvet_hod: 'admin.html'
@@ -3067,6 +3069,7 @@ executeLogin: async function(identifier, password) {
                     (role === 'student' && (path === '/student.html' || path === '/student' || path === '/platform/student' || path === '/platform/student.html')) ||
                     ((role === 'admin' || hodRoles.includes(role)) && (path === '/admin.html' || path === '/admin')) ||
                     (role === 'lecturer' && (path === '/lecturer.html' || path === '/lecturer' || path === '/platform/lecturer.html')) ||
+                    (role === 'finance_officer' && (path === '/platform/finance' || path === '/platform/finance/' || path === '/platform/finance.html')) ||
                     (role === 'superadmin' && (
                         path === '/superadmin.html' || path === '/superadmin' ||
                         path === '/platform/superadmin' || path === '/platform/superadmin/'
