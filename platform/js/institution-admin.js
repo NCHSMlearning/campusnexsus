@@ -440,6 +440,28 @@ function renderStaff(){
    tr.append(actions);body.append(tr);
   });
  }
+ const mobile=$("staffDirectoryMobileCards");
+ if(mobile){
+  mobile.replaceChildren();
+  if(!data.length){const empty=document.createElement("div");empty.className="staff-directory-mobile-card";empty.textContent=(state.rows.staff||[]).length?"No staff match these filters.":"No staff records are available.";mobile.append(empty);}
+  data.forEach(x=>{
+   const profile=x.portalProfile,card=document.createElement("article");card.className="staff-directory-mobile-card";
+   const heading=document.createElement("h4");heading.textContent=[x.title,x.first_name,x.other_names].filter(Boolean).join(" ")||"Staff member";card.append(heading);
+   const sub=document.createElement("div");sub.className="staff-mobile-sub";sub.textContent=(x.designation||"Staff")+" · "+(x.id||"No staff ID");card.append(sub);
+   const meta=document.createElement("div");meta.className="staff-directory-mobile-meta";
+   [["Department",x.department],["Email",x.email],["Phone",x.phone],["Employment",statusLabel(x.status)]].forEach(([label,value])=>{const item=document.createElement("span"),small=document.createElement("small");small.textContent=label;item.append(small,document.createTextNode(value||"—"));meta.append(item);});
+   card.append(meta);
+   const access=document.createElement("div");access.className="staff-directory-mobile-access";access.textContent="Portal access: "+(profile?(profile.login_enabled===false?"Login disabled":String(profile.role||profile.role_id||"Account").replace(/[_-]/g," ")):"No portal account");card.append(access);
+   const actions=document.createElement("div");actions.className="staff-directory-mobile-actions";
+   const edit=document.createElement("button");edit.type="button";edit.className="btn-action";edit.textContent="Edit details";edit.style.cssText="background:#334155;color:#fff;border:0;padding:10px";edit.addEventListener("click",()=>openStaffEditModal(x));actions.append(edit);
+   const docs=document.createElement("button");docs.type="button";docs.className="btn-action";docs.textContent="View documents";docs.disabled=!profile?.user_id;docs.title=profile?.user_id?"View staff documents":"No linked portal account";docs.style.cssText="background:#0f766e;color:#fff;border:0;padding:10px";docs.addEventListener("click",()=>openStaffDocsModal(x));actions.append(docs);
+   const finance=document.createElement("button");finance.type="button";finance.className="btn-action staff-mobile-finance";const active=["active","approved"].includes(String(x.status||"").toLowerCase());
+   finance.textContent=profile&&String(profile.role||profile.role_id)==="finance_officer"?"Finance access assigned":"Assign Finance";
+   finance.disabled=!x.email||!active||!profile||!profile.user_id||profile.login_enabled===false||String(profile.role||profile.role_id)==="student"||String(profile.role||profile.role_id)==="finance_officer";
+   finance.style.cssText="background:#075985;color:#fff;border:0;padding:10px";finance.addEventListener("click",()=>assignStaffFinanceAccess(x,finance));actions.append(finance);
+   card.append(actions);mobile.append(card);
+  });
+ }
  setText("staffDirectoryTotal",(state.rows.staff||[]).length);
  setText("staffDirectoryActive",(state.rows.staff||[]).filter(x=>["active","approved"].includes(String(x.status||"").toLowerCase())).length);
  setText("staffDirectoryAcademic",(state.rows.staff||[]).filter(x=>["lecturer","tutor","clinical instructor"].includes(String(x.designation||"").toLowerCase())).length);
