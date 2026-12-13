@@ -3,97 +3,201 @@
 const SUPABASE_URL="https://irahplkvocaakjxuisto.supabase.co";
 const SUPABASE_KEY="sb_publishable_5Cg5FFudf03UnmOXGNGMHQ_uK9S-uQX";
 const $=id=>document.getElementById(id);
-const state={db:null,user:null,profile:null,institution:null,institutionId:null,accounts:[],payments:[],profiles:[],charts:{}};
+const state={db:null,user:null,profile:null,institution:null,institutionId:null,accounts:[],payments:[],adjustments:[],profiles:[],charts:{},channel:null,activeAccount:null,refreshing:false,refreshQueued:false};
 const money=n=>new Intl.NumberFormat("en-KE",{style:"currency",currency:"KES",maximumFractionDigits:2}).format(Number(n)||0);
+const num=n=>Number.isFinite(Number(n))?Number(n):0;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>String(s??"").trim().toLowerCase();
 function boot(msg){$("finBootMessage").textContent=msg;}
+function notice(msg,bad=false){const n=$("finNotice");n.hidden=!msg;n.textContent=msg||"";n.classList.toggle("error",!!bad);}
 function fail(msg){$("finBoot").innerHTML='<div class="fin-boot-card"><h2>Finance access unavailable</h2><p class="fin-muted">'+esc(msg)+'</p><button class="fin-btn primary" onclick="location.replace(\'/platform/login/\')">Return to sign in</button></div>';}
+function amounts(a){const due=num(a.total_fees_due)>0?num(a.total_fees_due):num(a.total_due);const paid=num(a.total_paid);const stored=a.balance!==null&&a.balance!==undefined?num(a.balance):num(a.outstanding);const balance=Math.max(0,stored);return{due,paid,balance,status:balance<=0?"paid":paid>0?"partial":"outstanding"};}
 async function verifyAccess(){
  const auth=await state.db.auth.getUser();if(auth.error||!auth.data?.user)throw new Error("Your Campus Nexus session has expired. Sign in again.");
  state.user=auth.data.user;boot("Checking your verified Campus Nexus profile…");
  const p=await state.db.rpc("get_my_login_profile");if(p.error)throw new Error("Could not verify your Campus Nexus profile: "+p.error.message);
  const profile=Array.isArray(p.data)?p.data[0]:p.data;
  if(!profile||profile.user_id!==state.user.id)throw new Error("No verified Campus Nexus profile was found for this account.");
- state.profile=profile;
- const role=String(profile.role||"").toLowerCase().replace(/[\s-]+/g,"_");
+ state.profile=profile;const role=norm(profile.role).replace(/[\s-]+/g,"_");
  if(!["finance_officer","finance"].includes(role))throw new Error("This dashboard is restricted to verified finance officers.");
- if(!["active","approved"].includes(String(profile.status||"").toLowerCase())||profile.login_enabled===false)throw new Error("Your finance account is not active. Contact your institution administrator.");
+ if(!["active","approved"].includes(norm(profile.status))||profile.login_enabled===false)throw new Error("Your finance account is not active. Contact your institution administrator.");
  boot("Verifying your institution assignment…");
  const m=await state.db.from("institution_users").select("institution_id,role,status").eq("user_id",state.user.id).eq("status","active");
  if(m.error)throw new Error("Could not verify institution membership: "+m.error.message);
- const memberships=(m.data||[]).filter(x=>["finance_officer","finance"].includes(String(x.role||"").toLowerCase())&&(!profile.institution_id||x.institution_id===profile.institution_id));
+ const memberships=(m.data||[]).filter(x=>["finance_officer","finance"].includes(norm(x.role))&&(!profile.institution_id||String(x.institution_id)===String(profile.institution_id)));
  if(memberships.length!==1)throw new Error("Your account must have exactly one active finance-officer assignment at one institution.");
  state.institutionId=memberships[0].institution_id;
  if(profile.institution_id&&String(profile.institution_id)!==String(state.institutionId))throw new Error("Your profile and institution assignment do not match. Contact platform support.");
- boot("Loading your institution branding…");
  const i=await state.db.from("institutions").select("id,name,school_code,short_code,logo_url,primary_color,secondary_color,brand_colors,status").eq("id",state.institutionId).single();
- if(i.error)throw new Error("Could not load your institution: "+i.error.message);
- state.institution=i.data;
+ if(i.error)throw new Error("Could not load your institution: "+i.error.message);state.institution=i.data;
 }
 function applyBrand(){
  const i=state.institution||{},name=i.name||"Your Institution",code=i.school_code||i.short_code||"";
- document.title=name+" | Finance Dashboard";
- $("finSchoolName").textContent=name;$("finSchoolCode").textContent=code?"School code "+code:"Finance workspace";
+ document.title=name+" | Finance Dashboard";$("finSchoolName").textContent=name;$("finSchoolCode").textContent=code?"School code "+code:"Finance workspace";
  $("finTenantName").textContent=name;$("finTenantMeta").textContent=code?"School code "+code+" · Verified finance access":"Verified finance access";
  const logo=i.logo_url&&/^https:\/\//i.test(i.logo_url)?i.logo_url:"";
  if(logo){["finLogo","finTenantLogo"].forEach(id=>{const el=$(id);el.src=logo;el.hidden=false;});$("finLogoMark").hidden=true;}
  const valid=(v,f)=>typeof v==="string"&&/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(v)?v:f;
  const palette=Array.isArray(i.brand_colors)?i.brand_colors:[];
- const primary=valid(i.primary_color||palette[0],"#0c1445"),secondary=valid(i.secondary_color||palette[1],"#0f766e"),accent=valid(palette[2],"#f59e0b");
- document.documentElement.style.setProperty("--fin-primary",primary);document.documentElement.style.setProperty("--fin-secondary",secondary);document.documentElement.style.setProperty("--fin-accent",accent);
+ document.documentElement.style.setProperty("--fin-primary",valid(i.primary_color,"#0c1445"));
+ document.documentElement.style.setProperty("--fin-secondary",valid(i.secondary_color,"#0f766e"));
+ document.documentElement.style.setProperty("--fin-accent",valid(palette[2],"#f59e0b"));
 }
-function amounts(a){const due=Number(a.total_fees_due)>0?Number(a.total_fees_due):Number(a.total_due)||0;const paid=Number(a.total_paid)||0;const raw=Number(a.balance??a.outstanding);const balance=Number.isFinite(raw)&&raw>=0?raw:Math.max(due-paid,0);return{due,paid,balance,status:balance<=0?"paid":paid>0?"partial":"outstanding"};}
+async function loadPagedAccounts(){
+ const all=[];for(let from=0;;from+=1000){const r=await state.db.from("finance_student_accounts").select("id,institution_id,student_id,student_name,student_email,program,intake_year,current_block,total_fees_due,total_paid,balance,outstanding,last_payment_date,payment_status,updated_at,display_id,program_type,program_level,current_period,current_period_index,total_periods,academic_year,account_status,intake,total_due,created_at").eq("institution_id",state.institutionId).order("student_name").range(from,from+999);if(r.error)throw r.error;all.push(...(r.data||[]));if((r.data||[]).length<1000)break;}return all;
+}
 async function loadAll(){
- $("finAccountRows").innerHTML='<tr><td colspan="8" class="fin-empty">Loading student accounts…</td></tr>';
- $("finPaymentRows").innerHTML='<tr><td colspan="6" class="fin-empty">Loading payments…</td></tr>';
- const roster=await state.db.from("consolidated_user_profiles_table").select("id,user_id,student_id,admission_number,full_name,email,program,intake_year").eq("institution_id",state.institutionId).ilike("role","student").order("full_name");
- if(roster.error)throw roster.error;state.profiles=roster.data||[];
- state.accounts=[];
- for(let from=0;;from+=1000){const r=await state.db.from("finance_student_accounts").select("id,student_id,student_name,student_email,program,intake_year,intake,total_due,total_fees_due,total_paid,balance,outstanding,payment_status,account_status,display_id").eq("institution_id",state.institutionId).order("student_name").range(from,from+999);if(r.error)throw r.error;const page=r.data||[];state.accounts.push(...page);if(page.length<1000)break;}
- const paymentResult=await state.db.from("finance_payments").select("id,student_id,student_name,amount,payment_date,created_at,payment_method,reference_number,receipt_number,status,period").eq("institution_id",state.institutionId).order("payment_date",{ascending:false}).limit(500);
- if(paymentResult.error)throw paymentResult.error;state.payments=paymentResult.data||[];
- render();$("finLastUpdated").textContent="Last refreshed "+new Date().toLocaleString("en-KE");
+ if(state.refreshing){state.refreshQueued=true;return;}state.refreshing=true;
+ try{
+  const [roster,accounts]=await Promise.all([
+   state.db.from("consolidated_user_profiles_table").select("id,user_id,student_uuid,student_id,admission_number,full_name,email,program,intake_year,current_block,status").eq("institution_id",state.institutionId).ilike("role","student").order("full_name"),
+   loadPagedAccounts()
+  ]);
+  if(roster.error)throw roster.error;state.profiles=roster.data||[];state.accounts=accounts;
+  const p=await state.db.from("finance_payments").select("id,student_id,student_name,student_email,program,amount,payment_method,reference_number,payment_date,period,status,notes,recorded_by,recorded_by_name,created_at,program_type,checkout_request_id,merchant_request_id,phone_number,receipt_number,metadata,institution_id").eq("institution_id",state.institutionId).order("created_at",{ascending:false}).limit(1000);
+  if(p.error)throw p.error;state.payments=p.data||[];
+  const a=await state.db.from("finance_account_adjustments").select("id,institution_id,account_id,student_id,adjustment_type,amount,signed_amount,period,reason,reference_number,created_by,created_by_name,created_at").eq("institution_id",state.institutionId).order("created_at",{ascending:false}).limit(500);
+  if(a.error)throw a.error;state.adjustments=a.data||[];
+  render();$("finLastUpdated").textContent="Updated "+new Date().toLocaleString("en-KE");notice("");
+ }finally{state.refreshing=false;if(state.refreshQueued){state.refreshQueued=false;queueRefresh();}}
+}
+let refreshTimer=null;
+function queueRefresh(){clearTimeout(refreshTimer);refreshTimer=setTimeout(()=>loadAll().catch(e=>{console.error("[Finance live refresh]",e);notice("Live data refresh failed: "+(e.message||"Unknown error"),true);}),250);}
+function setupRealtime(){
+ const filter="institution_id=eq."+state.institutionId;
+ state.channel=state.db.channel("finance-dashboard-"+state.institutionId)
+  .on("postgres_changes",{event:"*",schema:"public",table:"finance_student_accounts",filter},queueRefresh)
+  .on("postgres_changes",{event:"*",schema:"public",table:"finance_payments",filter},queueRefresh)
+  .on("postgres_changes",{event:"*",schema:"public",table:"finance_account_adjustments",filter},queueRefresh)
+  .on("postgres_changes",{event:"*",schema:"public",table:"consolidated_user_profiles_table",filter},queueRefresh)
+  .on("postgres_changes",{event:"*",schema:"public",table:"institution_finance_clearance_settings",filter},loadSettings)
+  .subscribe(status=>{
+   const el=$("finLiveState");el.classList.toggle("offline",status!=="SUBSCRIBED");
+   el.innerHTML=status==="SUBSCRIBED"?"<i></i> Live updates connected":"<i></i> "+(status==="CHANNEL_ERROR"?"Live connection error":"Connecting live updates");
+   if(status==="SUBSCRIBED")queueRefresh();
+  });
+}
+function totals(){
+ return state.accounts.reduce((s,a)=>{const x=amounts(a);s.due+=x.due;s.paid+=x.paid;s.balance+=x.balance;return s;},{due:0,paid:0,balance:0});
+}
+function matchedProfile(account){
+ return state.profiles.find(p=>[p.id,p.user_id,p.student_uuid,p.student_id].filter(Boolean).some(v=>String(v)===String(account.student_id)));
 }
 function render(){
- const totals=state.accounts.reduce((s,a)=>{const x=amounts(a);s.due+=x.due;s.paid+=x.paid;s.balance+=x.balance;return s;},{due:0,paid:0,balance:0});
- $("finAccounts").textContent=state.accounts.length.toLocaleString("en-KE");$("finDue").textContent=money(totals.due);$("finPaid").textContent=money(totals.paid);$("finBalance").textContent=money(totals.balance);
- renderAccounts();renderPayments();drawCharts();
+ const t=totals(),missing=state.profiles.filter(p=>!state.accounts.some(a=>[p.id,p.user_id,p.student_uuid,p.student_id].filter(Boolean).some(v=>String(v)===String(a.student_id)))).length;
+ const pending=state.payments.filter(p=>norm(p.status)==="pending").length;
+ $("finAccounts").textContent=state.accounts.length.toLocaleString("en-KE");$("finDue").textContent=money(t.due);$("finPaid").textContent=money(t.paid);$("finBalance").textContent=money(t.balance);
+ $("finPending").textContent=pending.toLocaleString("en-KE");$("finMissing").textContent=missing.toLocaleString("en-KE");
+ renderProgramFilter();renderAccounts();renderPayments();renderAdjustments();drawCharts();
+ const rate=t.due>0?Math.min(100,t.paid/t.due*100):0;$("finCollectionRate").textContent=rate.toFixed(1)+"%";$("finCollectionBar").style.width=rate+"%";
+ $("finCollectionText").textContent=money(t.paid)+" collected from "+money(t.due)+" assessed fees. Remaining balance: "+money(t.balance)+".";
+ $("finReportMeta").textContent=state.accounts.length+" accounts · "+state.payments.length+" payment records · "+state.adjustments.length+" adjustments currently loaded.";
+}
+function renderProgramFilter(){
+ const sel=$("finProgramFilter"),current=sel.value,programs=[...new Set(state.accounts.map(a=>a.program).filter(Boolean))].sort();
+ sel.innerHTML='<option value="">All programmes</option>'+programs.map(p=>'<option value="'+esc(p)+'">'+esc(p)+'</option>').join("");if(programs.includes(current))sel.value=current;
 }
 function renderAccounts(){
- const q=($("finAccountSearch").value||"").trim().toLowerCase(),status=$("finAccountStatus").value;
- const rows=state.accounts.filter(a=>{const x=amounts(a),hay=[a.student_name,a.student_email,a.display_id,a.program,a.intake,a.intake_year].join(" ").toLowerCase();return(!q||hay.includes(q))&&(!status||x.status===status);});
- $("finAccountRows").innerHTML=rows.length?rows.map(a=>{const x=amounts(a);return '<tr><td><strong>'+esc(a.student_name||"Student")+'</strong><br><span class="fin-muted">'+esc(a.student_email||"")+'</span></td><td>'+esc(a.display_id||"—")+'</td><td>'+esc(a.program||"—")+'</td><td>'+esc(a.intake||a.intake_year||"—")+'</td><td>'+money(x.due)+'</td><td>'+money(x.paid)+'</td><td>'+money(x.balance)+'</td><td><span class="fin-pill '+x.status+'">'+(x.status==="partial"?"Partially paid":x.status[0].toUpperCase()+x.status.slice(1))+'</span></td></tr>';}).join(""):'<tr><td colspan="8" class="fin-empty">No student accounts match this filter.</td></tr>';
+ const q=norm($("finAccountSearch").value),status=$("finAccountStatus").value,program=$("finProgramFilter").value;
+ const rows=state.accounts.filter(a=>{const x=amounts(a),hay=[a.student_name,a.student_email,a.display_id,a.program,a.intake,a.intake_year,a.current_block].join(" ").toLowerCase();return(!q||hay.includes(q))&&(!status||x.status===status)&&(!program||a.program===program);});
+ $("finAccountRows").innerHTML=rows.length?rows.map(a=>{const x=amounts(a);return '<tr><td><strong>'+esc(a.student_name||"Student")+'</strong><br><span class="fin-muted">'+esc(a.student_email||"")+'</span></td><td>'+esc(a.display_id||"—")+'</td><td>'+esc(a.program||"—")+'</td><td>'+esc(a.intake||a.intake_year||"—")+'</td><td>'+money(x.due)+'</td><td>'+money(x.paid)+'</td><td><strong>'+money(x.balance)+'</strong></td><td><span class="fin-pill '+x.status+'">'+(x.status==="partial"?"Partially paid":x.status[0].toUpperCase()+x.status.slice(1))+'</span></td><td><button class="fin-row-action" data-manage="'+esc(a.id)+'">Manage</button></td></tr>';}).join(""):'<tr><td colspan="9" class="fin-empty">No student accounts match this filter.</td></tr>';
 }
 function renderPayments(){
- const q=($("finPaymentSearch").value||"").trim().toLowerCase(),status=$("finPaymentStatus").value;
- const rows=state.payments.filter(p=>(!status||String(p.status||"").toLowerCase()===status)&&(!q||[p.student_name,p.receipt_number,p.reference_number,p.payment_method].join(" ").toLowerCase().includes(q)));
- $("finPaymentRows").innerHTML=rows.length?rows.map(p=>{const s=String(p.status||"pending").toLowerCase();return '<tr><td>'+esc(p.payment_date||p.created_at||"—")+'</td><td><strong>'+esc(p.student_name||"—")+'</strong></td><td>'+money(p.amount)+'</td><td>'+esc(p.payment_method||"—")+'</td><td>'+esc(p.receipt_number||p.reference_number||"—")+'</td><td><span class="fin-pill '+esc(s)+'">'+esc(s.replace(/_/g," "))+'</span></td></tr>';}).join(""):'<tr><td colspan="6" class="fin-empty">No payment records match this filter.</td></tr>';
+ const q=norm($("finPaymentSearch").value),status=$("finPaymentStatus").value;
+ const rows=state.payments.filter(p=>(!status||norm(p.status)===status)&&(!q||[p.student_name,p.receipt_number,p.reference_number,p.payment_method,p.phone_number,p.checkout_request_id].join(" ").toLowerCase().includes(q)));
+ $("finPaymentRows").innerHTML=rows.length?rows.map(p=>{const s=norm(p.status)||"pending";return '<tr><td>'+esc(p.payment_date||p.created_at||"—")+'</td><td><strong>'+esc(p.student_name||"—")+'</strong></td><td>'+money(p.amount)+'</td><td>'+esc(p.payment_method||"—")+'</td><td>'+esc(p.phone_number||"—")+'</td><td>'+esc(p.receipt_number||p.reference_number||p.checkout_request_id||"—")+'</td><td><span class="fin-pill '+esc(s)+'">'+esc(s.replace(/_/g," "))+'</span></td></tr>';}).join(""):'<tr><td colspan="7" class="fin-empty">No payment records match this filter.</td></tr>';
+}
+function renderAdjustments(){
+ const names=new Map(state.accounts.map(a=>[String(a.student_id),a.student_name||"Student"]));
+ $("finAdjustmentRows").innerHTML=state.adjustments.length?state.adjustments.map(a=>'<tr><td>'+esc(new Date(a.created_at).toLocaleDateString("en-KE"))+'</td><td>'+esc(names.get(String(a.student_id))||"Student")+'</td><td>'+esc(a.adjustment_type)+'</td><td>'+money(a.amount)+'</td><td>'+esc(a.reason)+'</td><td>'+esc(a.created_by_name||"—")+'</td></tr>').join(""):'<tr><td colspan="6" class="fin-empty">No adjustments have been recorded.</td></tr>';
 }
 function drawCharts(){
- if(!window.Chart)return;
- Object.values(state.charts).forEach(c=>c.destroy());state.charts={};
+ if(!window.Chart)return;Object.values(state.charts).forEach(c=>c.destroy());state.charts={};
  const monthMap=new Map();for(let n=5;n>=0;n--){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-n);monthMap.set(d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"),0);}
- state.payments.filter(p=>["completed","success","paid"].includes(String(p.status||"").toLowerCase())).forEach(p=>{const d=new Date(p.payment_date||p.created_at);if(Number.isNaN(d.getTime()))return;const k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");if(monthMap.has(k))monthMap.set(k,monthMap.get(k)+Number(p.amount||0));});
- state.charts.collections=new Chart($("finCollectionsChart"),{type:"bar",data:{labels:[...monthMap.keys()].map(k=>new Date(k+"-01").toLocaleDateString("en-KE",{month:"short"})),datasets:[{label:"Collections (KES)",data:[...monthMap.values()],backgroundColor:"#0f766e",borderRadius:7,maxBarThickness:36}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{callback:v=>"KES "+Number(v).toLocaleString("en-KE")}},x:{grid:{display:false}}}}});
+ const successful=state.payments.filter(p=>["completed","success","paid"].includes(norm(p.status)));
+ successful.forEach(p=>{const d=new Date(p.payment_date||p.created_at);if(Number.isNaN(d.getTime()))return;const k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");if(monthMap.has(k))monthMap.set(k,monthMap.get(k)+num(p.amount));});
+ state.charts.collections=new Chart($("finCollectionsChart"),{type:"bar",data:{labels:[...monthMap.keys()].map(k=>new Date(k+"-01").toLocaleDateString("en-KE",{month:"short",year:"2-digit"})),datasets:[{label:"Collections (KES)",data:[...monthMap.values()],backgroundColor:"#0f766e",borderRadius:7,maxBarThickness:36}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{callback:v=>"KES "+Number(v).toLocaleString("en-KE")}},x:{grid:{display:false}}}}});
  const counts={Paid:0,"Partially paid":0,Outstanding:0};state.accounts.forEach(a=>{const s=amounts(a).status;counts[s==="paid"?"Paid":s==="partial"?"Partially paid":"Outstanding"]++;});
  state.charts.status=new Chart($("finStatusChart"),{type:"doughnut",data:{labels:Object.keys(counts),datasets:[{data:Object.values(counts),backgroundColor:["#0f9f6e","#f59e0b","#64748b"],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,cutout:"68%",plugins:{legend:{position:"bottom"}}}});
+ const methods={};successful.forEach(p=>{const k=p.payment_method||"Other";methods[k]=(methods[k]||0)+num(p.amount);});
+ state.charts.methods=new Chart($("finMethodsChart"),{type:"doughnut",data:{labels:Object.keys(methods),datasets:[{data:Object.values(methods),backgroundColor:["#0f766e","#2563eb","#f59e0b","#8b5cf6","#64748b"],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,cutout:"60%",plugins:{legend:{position:"bottom"}}}});
 }
-function exportCsv(){
- const headers=["Student","Admission ID","Programme","Intake","Fees Due KES","Paid KES","Balance KES","Status"];
- const lines=[headers,...state.accounts.map(a=>{const x=amounts(a);return[a.student_name,a.display_id,a.program,a.intake||a.intake_year,x.due,x.paid,x.balance,x.status];})].map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
- const blob=new Blob([lines],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="institution-finance-accounts-"+new Date().toISOString().slice(0,10)+".csv";a.click();URL.revokeObjectURL(url);
+function csvDownload(filename,rows){
+ const data=rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
+ const blob=new Blob(["\ufeff"+data],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function exportAccounts(){const rows=[["Student","Email","Admission ID","Programme","Intake","Fees due KES","Paid KES","Balance KES","Status"],...state.accounts.map(a=>{const x=amounts(a);return[a.student_name,a.student_email,a.display_id,a.program,a.intake||a.intake_year,x.due,x.paid,x.balance,x.status];})];csvDownload("campus-nexus-student-accounts-"+new Date().toISOString().slice(0,10)+".csv",rows);}
+function exportPayments(){const rows=[["Date","Student","Amount KES","Method","Phone","Reference","Receipt","Status","Period"],...state.payments.map(p=>[p.payment_date||p.created_at,p.student_name,p.amount,p.payment_method,p.phone_number,p.reference_number,p.receipt_number,p.status,p.period])];csvDownload("campus-nexus-payments-"+new Date().toISOString().slice(0,10)+".csv",rows);}
+function exportAll(){const rows=[["SECTION","STUDENT","ADMISSION ID","PROGRAMME","DATE","TYPE / METHOD","REFERENCE","DUE KES","PAID KES","BALANCE KES","AMOUNT KES","STATUS","DETAILS"]];state.accounts.forEach(a=>{const x=amounts(a);rows.push(["ACCOUNT",a.student_name,a.display_id,a.program,"","","",x.due,x.paid,x.balance,"",x.status,a.intake||a.intake_year]);});state.payments.forEach(p=>rows.push(["PAYMENT",p.student_name,"",p.program,p.payment_date,p.payment_method,p.reference_number,"","","",p.amount,p.status,p.period]));state.adjustments.forEach(a=>rows.push(["ADJUSTMENT",state.accounts.find(x=>String(x.student_id)===String(a.student_id))?.student_name||"Student","","",a.created_at,a.adjustment_type,a.reference_number,"","","",a.amount,"recorded",a.reason]));csvDownload("campus-nexus-finance-report-"+new Date().toISOString().slice(0,10)+".csv",rows);}
+function showAccountSummary(a){const x=amounts(a);$("finDialogDue").textContent=money(x.due);$("finDialogPaid").textContent=money(x.paid);$("finDialogBalance").textContent=money(x.balance);}
+async function openAccount(id){
+ const a=state.accounts.find(x=>String(x.id)===String(id));if(!a)return;state.activeAccount=a;
+ $("finDialogName").textContent=a.student_name||"Student account";$("finDialogMeta").textContent=[a.display_id,a.program,a.intake||a.intake_year,a.current_period||a.current_block].filter(Boolean).join(" · ");
+ showAccountSummary(a);$("finEntryType").value="payment";$("finEntryAmount").value="";$("finEntryMethod").value="";$("finEntryPeriod").value=a.current_period||a.current_block||"General";$("finEntryReference").value="";$("finEntryReason").value="";$("finDialogMessage").hidden=true;
+ $("finEntryMethod").disabled=false;
+ $("finDialogPayments").innerHTML='<tr><td colspan="5" class="fin-empty">Loading payment history…</td></tr>';$("finDialogAdjustments").innerHTML='<tr><td colspan="4" class="fin-empty">Loading adjustment history…</td></tr>';
+ $("finAccountDialog").showModal();
+ const [p,ad]=await Promise.all([
+  state.db.from("finance_payments").select("payment_date,payment_method,reference_number,receipt_number,amount,status").eq("institution_id",state.institutionId).eq("student_id",a.student_id).order("created_at",{ascending:false}).limit(100),
+  state.db.from("finance_account_adjustments").select("created_at,adjustment_type,amount,reason").eq("institution_id",state.institutionId).eq("account_id",a.id).order("created_at",{ascending:false}).limit(100)
+ ]);
+ $("finDialogPayments").innerHTML=p.error?'<tr><td colspan="5" class="fin-empty">Payment history unavailable.</td></tr>':(p.data||[]).map(x=>'<tr><td>'+esc(x.payment_date||"—")+'</td><td>'+esc(x.payment_method||"—")+'</td><td>'+esc(x.receipt_number||x.reference_number||"—")+'</td><td>'+money(x.amount)+'</td><td>'+esc(x.status||"—")+'</td></tr>').join("")||'<tr><td colspan="5" class="fin-empty">No payments recorded.</td></tr>';
+ $("finDialogAdjustments").innerHTML=ad.error?'<tr><td colspan="4" class="fin-empty">Adjustment history unavailable.</td></tr>':(ad.data||[]).map(x=>'<tr><td>'+esc(new Date(x.created_at).toLocaleDateString("en-KE"))+'</td><td>'+esc(x.adjustment_type)+'</td><td>'+money(x.amount)+'</td><td>'+esc(x.reason)+'</td></tr>').join("")||'<tr><td colspan="4" class="fin-empty">No adjustments recorded.</td></tr>';
+}
+function setEntryControls(){const payment=$("finEntryType").value==="payment";$("finEntryMethod").disabled=!payment;$("finEntryMethod").required=payment;}
+async function saveEntry(event){
+ event.preventDefault();const a=state.activeAccount;if(!a)return;
+ const button=$("finEntrySave");button.disabled=true;button.textContent="Saving…";const msg=$("finDialogMessage");msg.hidden=true;
+ try{
+  const type=$("finEntryType").value,amount=Number($("finEntryAmount").value),reason=$("finEntryReason").value.trim(),method=$("finEntryMethod").value;
+  if(!Number.isFinite(amount)||amount<=0)throw new Error("Enter an amount greater than zero.");
+  if(reason.length<5)throw new Error("Enter a reason of at least five characters.");
+  if(type==="payment"&&!method)throw new Error("Select the payment method.");
+  const {data,error}=await state.db.rpc("finance_apply_student_account_entry",{p_account_id:a.id,p_entry_type:type,p_amount:amount,p_reason:reason,p_period:$("finEntryPeriod").value.trim()||"General",p_payment_method:type==="payment"?method:null,p_reference_number:$("finEntryReference").value.trim()||null,p_payment_date:new Date().toISOString().slice(0,10)});
+  if(error)throw error;const result=Array.isArray(data)?data[0]:data;if(!result?.success)throw new Error("The finance service did not confirm this entry.");
+  msg.hidden=false;msg.classList.remove("error");msg.textContent="Entry saved. Student account totals have been recalculated.";
+  await loadAll();const updated=state.accounts.find(x=>x.id===a.id);if(updated){state.activeAccount=updated;showAccountSummary(updated);}
+  $("finEntryAmount").value="";$("finEntryReference").value="";$("finEntryReason").value="";
+  await openAccount(a.id);
+  const success=$("finDialogMessage");success.hidden=false;success.classList.remove("error");success.textContent="Entry saved successfully. The student's finance account is updated.";
+ }catch(e){msg.hidden=false;msg.classList.add("error");msg.textContent=e.message||"Unable to save the account entry.";console.error("[Finance entry]",e);}
+ finally{button.disabled=false;button.textContent="Save account entry";}
+}
+async function loadSettings(){
+ const r=await state.db.from("institution_finance_clearance_settings").select("minimum_payment_percentage,exam_card_payment_required,exam_card_minimum_payment_percentage").eq("institution_id",state.institutionId).maybeSingle();
+ if(r.error){$("finSettingsMessage").textContent="Unable to load settings: "+r.error.message;return;}
+ $("finClearanceThreshold").value=String(r.data?.minimum_payment_percentage??20);
+ $("finExamRequired").value=String(r.data?.exam_card_payment_required??true);
+ $("finExamThreshold").value=String(r.data?.exam_card_minimum_payment_percentage??100);
+}
+async function saveSettings(){
+ const b=$("finSaveSettings");b.disabled=true;b.textContent="Saving…";$("finSettingsMessage").textContent="";
+ try{
+  const payload={institution_id:state.institutionId,minimum_payment_percentage:Number($("finClearanceThreshold").value),exam_card_payment_required:$("finExamRequired").value==="true",exam_card_minimum_payment_percentage:Number($("finExamThreshold").value),updated_at:new Date().toISOString(),updated_by:state.user.id};
+  const r=await state.db.from("institution_finance_clearance_settings").upsert(payload,{onConflict:"institution_id"});if(r.error)throw r.error;
+  $("finSettingsMessage").textContent="Clearance settings saved."; 
+ }catch(e){$("finSettingsMessage").textContent="Save failed: "+e.message;}
+ finally{b.disabled=false;b.textContent="Save clearance settings";}
+}
+function bind(){
+ $("finRefresh").addEventListener("click",async()=>{const b=$("finRefresh");b.disabled=true;b.textContent="Refreshing…";try{await loadAll();}catch(e){notice("Refresh failed: "+e.message,true);}finally{b.disabled=false;b.textContent="↻ Refresh";}});
+ $("finLogout").addEventListener("click",async()=>{await state.db.auth.signOut();location.replace("/platform/login/");});
+ $("finAccountSearch").addEventListener("input",renderAccounts);$("finAccountStatus").addEventListener("change",renderAccounts);$("finProgramFilter").addEventListener("change",renderAccounts);
+ $("finPaymentSearch").addEventListener("input",renderPayments);$("finPaymentStatus").addEventListener("change",renderPayments);
+ $("finAccountRows").addEventListener("click",e=>{const b=e.target.closest("[data-manage]");if(b)openAccount(b.dataset.manage).catch(err=>notice(err.message,true));});
+ $("finEntryType").addEventListener("change",setEntryControls);$("finAccountForm").addEventListener("submit",saveEntry);
+ ["finDialogClose","finDialogCancel"].forEach(id=>$(id).addEventListener("click",()=>$("finAccountDialog").close()));
+ $("finSaveSettings").addEventListener("click",saveSettings);$("finExportAccounts").addEventListener("click",exportAccounts);$("finExportPayments").addEventListener("click",exportPayments);$("finExportAll").addEventListener("click",exportAll);
+ document.querySelectorAll(".fin-nav a").forEach(a=>a.addEventListener("click",()=>{document.querySelectorAll(".fin-nav a").forEach(x=>x.classList.remove("active"));a.classList.add("active");}));
 }
 async function start(){
  try{
   if(!window.supabase?.createClient)throw new Error("Campus Nexus authentication library did not load.");
   state.db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-  await verifyAccess();applyBrand();await loadAll();
-  $("finBoot").hidden=true;$("finApp").hidden=false;
+  await verifyAccess();applyBrand();bind();setEntryControls();await Promise.all([loadAll(),loadSettings()]);
+  $("finBoot").hidden=true;$("finApp").hidden=false;setupRealtime();
  }catch(e){console.error("[Finance Dashboard]",e);fail(e.message||"Unable to open finance dashboard.");}
 }
-$("finRefresh").addEventListener("click",async()=>{const b=$("finRefresh");b.disabled=true;b.textContent="Refreshing…";try{await loadAll();}catch(e){$("finNotice").hidden=false;$("finNotice").textContent=e.message;}finally{b.disabled=false;b.textContent="↻ Refresh data";}});
-$("finAccountSearch").addEventListener("input",renderAccounts);$("finAccountStatus").addEventListener("change",renderAccounts);$("finPaymentSearch").addEventListener("input",renderPayments);$("finPaymentStatus").addEventListener("change",renderPayments);$("finExport").addEventListener("click",exportCsv);
-$("finLogout").addEventListener("click",async()=>{await state.db.auth.signOut();location.replace("/platform/login/");});
-document.querySelectorAll(".fin-nav a").forEach(a=>a.addEventListener("click",()=>{document.querySelectorAll(".fin-nav a").forEach(x=>x.classList.remove("active"));a.classList.add("active");}));
+window.addEventListener("beforeunload",()=>{if(state.channel)state.db.removeChannel(state.channel);});
 start();
 })();
