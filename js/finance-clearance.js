@@ -1,8 +1,8 @@
 /* Shared institution-controlled finance clearance. Loaded before student academic cards. */
 (function(){
  'use strict';
- const OPTIONS=[20,30,40,45,50,55];
- const EXAM_OPTIONS=[20,25,30,35,40,45,50,55,60,65,70,75,80,85,90,95,100];
+ const OPTIONS=Array.from({length:21},(_,i)=>i*5);
+ const EXAM_OPTIONS=Array.from({length:21},(_,i)=>i*5);
  const settled=new Set(['completed','paid','success','successful']);
  async function get(profile){
   const sb=window.db?.supabase||window.supabase;
