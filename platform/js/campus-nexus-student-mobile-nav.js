@@ -12,9 +12,26 @@
     function restoreDesktopSidebar() {
       if (sidebarOriginalStyle === null) sidebar.removeAttribute('style');
       else sidebar.setAttribute('style', sidebarOriginalStyle);
+      // A mobile drawer can leave an inline translateX(-105%) behind.
+      // Explicitly reassert the original desktop sidebar geometry after every
+      // mobile-to-desktop transition instead of relying on the drawer's state.
+      [
+        ['position','fixed'],['left','0'],['right','auto'],['top','70px'],
+        ['bottom','0'],['width','260px'],['min-width','260px'],
+        ['max-width','260px'],['height','auto'],['max-height','none'],
+        ['transform','translateX(0)'],['visibility','visible'],['opacity','1'],
+        ['display','flex'],['flex-direction','column'],['overflow','hidden'],
+        ['z-index','1001']
+      ].forEach(function (pair) { sidebar.style.setProperty(pair[0], pair[1], 'important'); });
       if (sidebarNavElement) {
         if (sidebarNavOriginalStyle === null) sidebarNavElement.removeAttribute('style');
         else sidebarNavElement.setAttribute('style', sidebarNavOriginalStyle);
+        sidebarNavElement.style.setProperty('flex','1 1 auto','important');
+        sidebarNavElement.style.setProperty('min-height','0','important');
+        sidebarNavElement.style.setProperty('height','auto','important');
+        sidebarNavElement.style.setProperty('max-height','none','important');
+        sidebarNavElement.style.setProperty('overflow-y','auto','important');
+        sidebarNavElement.style.setProperty('overflow-x','hidden','important');
       }
       sidebar.classList.remove('active', 'cn-app-open');
       document.body.classList.remove('nchsm-nav-open');
