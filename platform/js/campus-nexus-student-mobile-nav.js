@@ -7,7 +7,7 @@
     var sidebar = document.getElementById('sidebar');
     if (!sidebar) return;
     var isMobile = function () { return window.matchMedia('(max-width: 1023px)').matches; };
-    var overlay = document.getElementById('overlay');
+    var overlay = null; // Avoid the legacy page-wide blur overlay; the dedicated scrim is used instead.
     var sourceLinks = Array.from(sidebar.querySelectorAll('a[data-tab]'));
     function linkFor(tab) { return sourceLinks.find(function (a) { return a.dataset.tab === tab; }) || null; }
     function activate(tab) {
