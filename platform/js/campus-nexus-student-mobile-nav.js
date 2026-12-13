@@ -226,8 +226,8 @@
         node.style.setProperty('opacity','1','important');
       });
       sidebar.querySelectorAll('.nav-premium .nav-icon-wrapper i, .nav-premium .nav-icon-wrapper svg').forEach(function (node) {
-        node.style.setProperty('color','#52647b','important');
-        node.style.setProperty('fill','currentColor','important');
+        node.style.setProperty('color','inherit','important');
+        node.style.setProperty('fill','none','important');
         node.style.setProperty('opacity','1','important');
         node.style.setProperty('visibility','visible','important');
         node.style.setProperty('position','relative','important');
