@@ -61,6 +61,17 @@ function applyIdentity(){
  setText("iaMyProfileStatus",statusLabel(p.status));setText("iaMyProfileInstitution",name);
  setText("iaMyProfileAvatar",initials(p.full_name||p.email));
  setText("iaWelcomeName",(p.full_name||"Administrator").split(/\s+/)[0]);
+ const updateWelcomeDaypart=()=>{
+  const hour=Number(new Intl.DateTimeFormat("en-KE",{timeZone:"Africa/Nairobi",hour:"2-digit",hourCycle:"h23"}).format(new Date()));
+  const greeting=hour>=5&&hour<12?"Good morning":hour>=12&&hour<17?"Good afternoon":hour>=17&&hour<21?"Good evening":"Good night";
+  setText("iaWelcomeDaypart",greeting);
+ };
+ updateWelcomeDaypart();
+ if(!window.__iaWelcomeGreetingBound){
+  window.addEventListener("focus",updateWelcomeDaypart);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)updateWelcomeDaypart();});
+  window.__iaWelcomeGreetingBound=true;
+ }
  // The old iaAvatar selector was removed when the account menu was redesigned.
  // Keep this optional so a missing legacy avatar can never stop the entire portal boot.
  setText("iaAvatar",initials(p.full_name||p.email));
