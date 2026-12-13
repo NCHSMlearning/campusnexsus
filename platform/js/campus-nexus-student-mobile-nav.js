@@ -6,6 +6,19 @@
 
     var sidebar = document.getElementById('sidebar');
     if (!sidebar) return;
+    var sidebarOriginalStyle = sidebar.getAttribute('style');
+    var sidebarNavElement = sidebar.querySelector('.sidebar-nav-premium');
+    var sidebarNavOriginalStyle = sidebarNavElement ? sidebarNavElement.getAttribute('style') : null;
+    function restoreDesktopSidebar() {
+      if (sidebarOriginalStyle === null) sidebar.removeAttribute('style');
+      else sidebar.setAttribute('style', sidebarOriginalStyle);
+      if (sidebarNavElement) {
+        if (sidebarNavOriginalStyle === null) sidebarNavElement.removeAttribute('style');
+        else sidebarNavElement.setAttribute('style', sidebarNavOriginalStyle);
+      }
+      sidebar.classList.remove('active', 'cn-app-open');
+      document.body.classList.remove('nchsm-nav-open');
+    }
     var isMobile = function () { return window.matchMedia('(max-width: 1023px)').matches; };
     var sidebarOriginalParent = sidebar.parentNode;
     var sidebarPlaceholder = document.createComment('Campus Nexus student sidebar position');
@@ -13,8 +26,11 @@
     function placeSidebarForViewport() {
       if (isMobile()) {
         if (sidebar.parentNode !== document.body) document.body.appendChild(sidebar);
-      } else if (sidebarPlaceholder.parentNode && sidebar.parentNode !== sidebarOriginalParent) {
-        sidebarPlaceholder.parentNode.insertBefore(sidebar, sidebarPlaceholder.nextSibling);
+      } else {
+        if (sidebarPlaceholder.parentNode && sidebar.parentNode !== sidebarOriginalParent) {
+          sidebarPlaceholder.parentNode.insertBefore(sidebar, sidebarPlaceholder.nextSibling);
+        }
+        restoreDesktopSidebar();
       }
     }
     placeSidebarForViewport();
@@ -36,8 +52,12 @@
       if (overlay) { overlay.classList.remove('active'); overlay.style.setProperty('display', 'none', 'important'); }
       document.body.classList.remove('nchsm-nav-open');
       scrim.classList.remove('show');
-      sidebar.style.setProperty('transform','translateX(105%)','important');
-      sidebar.style.setProperty('visibility','hidden','important');
+      if (isMobile()) {
+        sidebar.style.setProperty('transform','translateX(105%)','important');
+        sidebar.style.setProperty('visibility','hidden','important');
+      } else {
+        restoreDesktopSidebar();
+      }
       menuButton.setAttribute('aria-expanded', 'false');
     }
     // Selecting a destination should navigate first, then dismiss the drawer.
@@ -75,6 +95,7 @@
     });
     window.cnStudentCloseMenu = closeMenu;
     function openMenu() {
+      if (!isMobile()) return;
       sidebar.classList.add('active', 'cn-app-open');
       if (overlay) { overlay.classList.remove('active'); overlay.style.setProperty('display', 'none', 'important'); }
       document.body.classList.add('nchsm-nav-open');
@@ -115,6 +136,7 @@
       'body.nchsm-nav-open #cn-student-bottom-nav{display:none!important}',
       'body.nchsm-nav-open #cn-student-menu-scrim{display:block!important}',
       'body.nchsm-nav-open #sidebar.sidebar-premium{z-index:2147483647!important;opacity:1!important;filter:none!important;visibility:visible!important;pointer-events:auto!important}',
+      '@media(max-width:1023px){',
       '#sidebar.sidebar-premium{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto minmax(0,1fr) auto!important;align-content:stretch!important}',
       '#sidebar .sidebar-header-premium{grid-row:1!important;min-height:0!important}',
       '#sidebar .sidebar-search-premium{grid-row:2!important;min-height:0!important}',
@@ -177,12 +199,13 @@
       '#cn-student-quick-actions .cn-quick-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}',
       '#cn-student-quick-actions button{min-height:48px!important;border:0!important;border-radius:13px!important;background:#f0f5ff!important;color:#2454d8!important;font:750 12px Inter,sans-serif!important}',
       '}',
+      '}',
       '@media(min-width:1024px){#cn-student-bottom-nav,#cn-student-menu-scrim,#cn-student-quick-actions{display:none!important}}',
       '@media(prefers-reduced-motion:reduce){#sidebar.sidebar-premium{transition:none!important}}'
     ].join('');
 
     /* Premium, colorful student navigation and readable Learning Hub submenu. */
-    style.textContent += [
+    style.textContent += '@media(max-width:1023px){' + [
       '#sidebar .sidebar-nav-premium{background:linear-gradient(180deg,#f7faff 0%,#eef4ff 100%)!important}',
       '#sidebar .nav-premium>li{background:transparent!important}',
       '#sidebar .nav-premium>li>a{border:1px solid rgba(148,163,184,.13)!important;background:linear-gradient(110deg,#fff 0%,#f8fbff 100%)!important;color:#172b4d!important;box-shadow:0 3px 12px rgba(29,59,105,.055)!important;transition:transform .18s ease,box-shadow .18s ease,background .18s ease!important}',
@@ -209,8 +232,8 @@
       '#sidebar .nav-premium .dropdown-submenu-premium a .cn-menu-icon{flex:0 0 20px!important;width:20px!important;height:20px!important;margin:0!important;color:#4266c9!important;stroke:currentColor!important;fill:none!important;opacity:1!important;visibility:visible!important}',
       '#sidebar .nav-premium .dropdown-divider-premium{height:1px!important;margin:7px 5px!important;background:linear-gradient(90deg,transparent,#b8c9e5,transparent)!important}',
       '#sidebar .nav-section-label{color:#60738f!important}'
-    ].join('');
-    style.textContent += [
+    ].join('') + '}';
+    style.textContent += '@media(max-width:1023px){' + [
       '#sidebar .sidebar-nav-premium{background:linear-gradient(180deg,#f7faff 0%,#edf3ff 55%,#f7f9ff 100%)!important}',
       '#sidebar .nav-premium>li>a .nav-icon-wrapper{display:grid!important;place-items:center!important;width:42px!important;height:42px!important;border-radius:14px!important;border:1px solid rgba(255,255,255,.95)!important;box-shadow:0 5px 13px rgba(24,48,88,.10)!important}',
       '#sidebar .nav-premium>li:nth-child(8n+1)>a .nav-icon-wrapper{background:linear-gradient(145deg,#dbeafe,#bfdbfe)!important;color:#1d4ed8!important}',
@@ -232,19 +255,21 @@
       '#sidebar .nav-premium .dropdown-divider-premium{height:1px!important;margin:7px 5px!important;background:linear-gradient(90deg,transparent,#b8c9e5,transparent)!important}',
       '#sidebar .nav-premium>li>a{color:#172b4d!important;background:linear-gradient(110deg,#fff,#f8fbff)!important;border:1px solid rgba(148,163,184,.16)!important;border-radius:15px!important;box-shadow:0 3px 12px rgba(29,59,105,.06)!important}',
       '#sidebar .nav-premium>li>a.active{background:linear-gradient(105deg,#e6f0ff,#f1eaff)!important;color:#1d4ed8!important;border-left:4px solid #2454d8!important}'
-    ].join('');
+    ].join('') + '}';
 
     /* Unified student-portal theme layer.
        This is appended after the mobile drawer's legacy light-first rules so
        theme selection controls surfaces and text without replacing institution
        identity colours or branded hero gradients. */
     style.textContent += [
+      '@media(max-width:1023px){',
       'html body #sidebar .nav-premium>li>a .nav-text{display:block!important;background:transparent!important;color:inherit!important;box-shadow:none!important;text-shadow:none!important}',
       'html body #sidebar .nav-premium>li>a .dropdown-arrow-premium{background:transparent!important;color:inherit!important}',
       'html body #sidebar .nav-premium>li>a:not(.active){color:#253247!important}',
       'html body #sidebar .nav-premium>li>a:not(.active) .nav-text{color:#253247!important}',
       'html body #sidebar .nav-premium>li>a.active,html body #sidebar .nav-premium>li>a.active .nav-text{color:#fff!important;background:linear-gradient(105deg,var(--cn-institution-primary,var(--institution-primary,#2454d8)),var(--cn-institution-secondary,var(--institution-secondary,#4f7df0)))!important}',
       'html body #sidebar .nav-premium>li>a.active .nav-icon-wrapper{background:rgba(255,255,255,.18)!important;color:#fff!important}',
+      '}',
       'html body.dark-mode{background:#0b1220!important;color:#e6edf7!important;color-scheme:dark}',
       'html body.dark-mode #app-content,html body.dark-mode #main-content,html body.dark-mode #main-content.main,html body.dark-mode main.main,html body.dark-mode #dashboard.tab-content,html body.dark-mode .nchsm-dashboard{background:#0b1220!important;color:#e6edf7!important}',
       'html body.dark-mode #main-content .tab-content,html body.dark-mode #main-content .tab-pane,html body.dark-mode #main-content .dashboard-container{background:transparent!important;color:#e6edf7!important}',
@@ -422,7 +447,7 @@
     // Apply important inline layout overrides: legacy student.html has more-specific
     // active-sidebar rules (top:60px / z-index:10020) that otherwise keep this
     // drawer trapped below the header and beneath the dimming layer.
-    [
+    if (isMobile()) [
       ['position','fixed'],['top','0'],['right','0'],['bottom','0'],['left','auto'],
       ['width','min(88vw, 420px)'],['height','100dvh'],['max-height','100dvh'],
       ['z-index','2147483647'],['display','grid'],
@@ -439,7 +464,7 @@
     scrim.style.setProperty('backdrop-filter','blur(9px)','important');
     scrim.style.setProperty('-webkit-backdrop-filter','blur(9px)','important');
     var drawerScroll = sidebar.querySelector('.sidebar-nav-premium');
-    if (drawerScroll) {
+    if (drawerScroll && isMobile()) {
       drawerScroll.style.setProperty('display', 'block', 'important');
       drawerScroll.style.setProperty('grid-row', '3', 'important');
       drawerScroll.style.setProperty('flex', 'none', 'important');
