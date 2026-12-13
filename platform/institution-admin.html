@@ -1070,25 +1070,58 @@
    </form>
   </div>
   <div id="staffDirectoryEditModal" hidden role="dialog" aria-modal="true" aria-labelledby="staffDirectoryEditTitle" style="position:fixed;inset:0;z-index:10051;background:rgba(15,23,42,.65);padding:16px;display:none;align-items:center;justify-content:center">
-   <form id="staffDirectoryEditForm" style="width:min(100%,620px);max-height:90vh;overflow:auto;background:#fff;border-radius:18px;padding:22px;color:#0f172a">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px"><h3 id="staffDirectoryEditTitle" style="margin:0">Edit staff details</h3><button type="button" id="staffDirectoryEditClose" style="border:0;background:#f1f5f9;border-radius:9px;padding:8px 12px">×</button></div>
+   <form id="staffDirectoryEditForm" style="width:min(100%,820px);max-height:92vh;overflow:auto;background:#fff;border-radius:18px;padding:22px;color:#0f172a;box-shadow:0 24px 70px rgba(0,0,0,.28)">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px"><div><span style="font-size:10px;font-weight:800;letter-spacing:.12em;color:#64748b">HUMAN RESOURCES · STAFF PROFILE</span><h3 id="staffDirectoryEditTitle" style="margin:4px 0 0;font-size:22px;color:#0c1445">Edit staff details</h3><p style="margin:4px 0 0;color:#64748b;font-size:12px">Update employment details and the linked Campus Nexus user profile.</p></div><button type="button" id="staffDirectoryEditClose" aria-label="Close" style="border:0;background:#f1f5f9;border-radius:10px;padding:10px 13px;font-size:20px">×</button></div>
     <input type="hidden" name="staff_id">
-    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
-     <label>Title<select name="title" style="display:block;width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px"><option value="">—</option><option>Mr</option><option>Mrs</option><option>Ms</option><option>Dr</option><option>Prof</option><option>Rev</option></select></label>
-     <label>Staff ID<input name="staff_id_display" readonly style="display:block;width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px"></label>
-     <label>First name *<input name="first_name" required style="display:block;width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px"></label>
-     <label>Other names<input name="other_names" style="display:block;width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px"></label>
-     <label>Department *<input name="department" required style="display:block;width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px"></label>
-     <label>Designation<input name="designation" style="display:block;width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px"></label>
-     <label>Email *<input name="email" type="email" required style="display:block;width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px"></label>
-     <label>Phone *<input name="phone" required style="display:block;width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px"></label>
-     <label>Programme<select name="program" style="display:block;width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px"><option value="">Not programme-specific</option><option>KRCHN</option><option>TVET</option></select></label>
-     <label>Employment status<select name="status" style="display:block;width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px"><option value="active">Active</option><option value="inactive">Inactive</option><option value="approved">Approved</option><option value="suspended">Suspended</option></select></label>
-    </div>
-    <p id="staffDirectoryEditMessage" role="status" style="color:#b91c1c;font-size:13px"></p>
-    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px"><button type="button" id="staffDirectoryEditCancel" class="btn-action" style="background:#e2e8f0;color:#334155">Cancel</button><button type="submit" id="staffDirectoryEditSave" class="btn-action" style="background:#0f766e;color:#fff">Save changes</button></div>
+    <div class="staff-edit-section"><h4>Employment information</h4><div class="staff-edit-grid">
+     <label>Title<select name="title"><option value="">Select title</option><option>Mr</option><option>Mrs</option><option>Ms</option><option>Dr</option><option>Prof</option><option>Rev</option></select></label>
+     <label>Staff ID<input name="staff_id_display" readonly></label>
+     <label>First name *<input name="first_name" required maxlength="100"></label>
+     <label>Other names<input name="other_names" maxlength="150"></label>
+     <label>Department *<input name="department" required maxlength="120"></label>
+     <label>Designation / Job title<input name="designation" maxlength="120"></label>
+     <label>Programme<select name="program"><option value="">Not programme-specific</option><option value="KRCHN">KRCHN</option><option value="TVET">TVET</option></select></label>
+     <label>Employment date<input name="employment_date" type="date"></label>
+     <label>Employment status<select name="status"><option value="active">Active</option><option value="inactive">Inactive</option><option value="approved">Approved</option><option value="suspended">Suspended</option></select></label>
+    </div></div>
+    <div class="staff-edit-section"><h4>Personal information & contact</h4><div class="staff-edit-grid">
+     <label>Email address *<input name="email" type="email" required maxlength="254"></label>
+     <label>Phone number *<input name="phone" type="tel" required maxlength="30"></label>
+     <label>Alternative phone<input name="alt_phone" type="tel" maxlength="30"></label>
+     <label>Gender<select name="gender"><option value="">Select gender</option><option>Male</option><option>Female</option><option>Other</option></select></label>
+     <label>Date of birth<input name="date_of_birth" type="date"></label>
+     <label>National ID / Passport number<input name="national_id" maxlength="80"></label>
+     <label class="staff-edit-wide">Residential / Postal address<input name="address" maxlength="250"></label>
+    </div></div>
+    <div class="staff-edit-section"><h4>Guardian / emergency contact</h4><div class="staff-edit-grid">
+     <label>Guardian / next of kin name<input name="guardian_name" maxlength="150"></label>
+     <label>Guardian phone<input name="guardian_phone" type="tel" maxlength="30"></label>
+     <label>Parent / guardian email<input name="parent_email" type="email" maxlength="254"></label>
+     <label>Parent / guardian address<input name="parent_address" maxlength="250"></label>
+    </div></div>
+    <div class="staff-edit-section"><h4>Professional profile & qualifications</h4><div class="staff-edit-grid">
+     <label>Programme type<select name="program_type"><option value="">Select type</option><option value="Nursing">Nursing</option><option value="TVET">TVET</option><option value="Other">Other</option></select></label>
+     <label>Specialization<input name="specialization" maxlength="180"></label>
+     <label>Qualifications<input name="qualifications" maxlength="500"></label>
+     <label>Employment document status<select name="doc_id"><option value="">Not specified</option><option value="pending">Pending</option><option value="uploaded">Uploaded</option><option value="verified">Verified</option><option value="rejected">Rejected</option></select></label>
+     <label class="staff-edit-wide">Professional bio<textarea name="professional_bio" rows="4" maxlength="3000"></textarea></label>
+    </div></div>
+    <div id="staffEditPortalNotice" role="note" style="margin-top:14px;padding:12px;border-radius:10px;background:#eff6ff;color:#1e40af;font-size:12px">Extended personal and professional fields are saved to the linked Campus Nexus user profile. Staff without a linked portal account can still update the employment information above.</div>
+    <p id="staffDirectoryEditMessage" role="status" style="color:#b91c1c;font-size:13px;margin:12px 0"></p>
+    <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid #e2e8f0"><button type="button" id="staffDirectoryEditCancel" class="btn-action" style="background:#e2e8f0;color:#334155">Cancel</button><button type="submit" id="staffDirectoryEditSave" class="btn-action" style="background:linear-gradient(120deg,#0f766e,#2563eb);color:#fff">Save changes</button></div>
    </form>
   </div>
+  <style id="staff-directory-full-edit-styles">
+   #staffDirectoryEditForm .staff-edit-section{margin-top:16px;padding:15px;border:1px solid #e2e8f0;border-radius:13px;background:#fbfdff}
+   #staffDirectoryEditForm .staff-edit-section h4{margin:0 0 13px;color:#0c1445;font-size:14px;font-weight:800}
+   #staffDirectoryEditForm .staff-edit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+   #staffDirectoryEditForm label{display:block;min-width:0;color:#334155;font-size:12px;font-weight:700}
+   #staffDirectoryEditForm input,#staffDirectoryEditForm select,#staffDirectoryEditForm textarea{display:block;box-sizing:border-box;width:100%;min-width:0;margin-top:5px;padding:11px 12px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;color:#0f172a;font:500 14px inherit}
+   #staffDirectoryEditForm input:focus,#staffDirectoryEditForm select:focus,#staffDirectoryEditForm textarea:focus{outline:2px solid #bfdbfe;border-color:#3b82f6}
+   #staffDirectoryEditForm [readonly]{background:#f1f5f9;color:#64748b}
+   #staffDirectoryEditForm .staff-edit-wide{grid-column:1/-1}
+   @media(max-width:560px){#staffDirectoryEditForm{padding:16px!important}#staffDirectoryEditForm .staff-edit-grid{grid-template-columns:1fr}#staffDirectoryEditForm .staff-edit-wide{grid-column:auto}#staffDirectoryEditForm .staff-edit-section{padding:12px}}
+  </style>
   <div id="staffDirectoryDocsModal" hidden role="dialog" aria-modal="true" aria-labelledby="staffDirectoryDocsTitle" style="position:fixed;inset:0;z-index:10052;background:rgba(15,23,42,.65);padding:16px;display:none;align-items:center;justify-content:center">
    <section style="width:min(100%,680px);max-height:90vh;overflow:auto;background:#fff;border-radius:18px;padding:22px;color:#0f172a">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><div><h3 id="staffDirectoryDocsTitle" style="margin:0">Staff documents</h3><p id="staffDirectoryDocsSubtitle" style="margin:5px 0;color:#64748b;font-size:13px"></p></div><button type="button" id="staffDirectoryDocsClose" style="border:0;background:#f1f5f9;border-radius:9px;padding:8px 12px">×</button></div>
