@@ -521,3 +521,184 @@ html body.dark-mode #cn-student-quick-actions {
   color:#eaf1fa!important;
   border-color:#344a64!important;
 }
+
+
+/* Dashboard-specific dark surfaces: streak, events, units and leaderboard.
+   Keep institution accents on icons/active states; remove legacy light fills. */
+body.dark-mode #dashboard .nchsm-card-head {
+  background:#142238!important;
+  border-bottom-color:#2b3d55!important;
+}
+body.dark-mode #dashboard .nchsm-card-title h2,
+body.dark-mode #dashboard .nchsm-card-title strong {
+  color:#f2f6fc!important;
+}
+body.dark-mode #dashboard .nchsm-card-title small {
+  color:#a8b8cc!important;
+}
+body.dark-mode #dashboard .nchsm-view-btn {
+  background:#20334b!important;
+  color:var(--cn-institution-accent,var(--cn-institution-primary,#ff4d91))!important;
+  border:1px solid #3b526e!important;
+  box-shadow:none!important;
+}
+body.dark-mode #dashboard .nchsm-view-btn:hover {
+  background:#29415e!important;
+  filter:none!important;
+}
+
+/* Daily streak */
+body.dark-mode #dashboard .streak-card .nchsm-days-pill {
+  background:#3b2c16!important;
+  color:#ffd477!important;
+  border:1px solid #725323!important;
+}
+body.dark-mode #dashboard .streak-card .nchsm-streak-body {
+  background:#101d2e!important;
+}
+body.dark-mode #dashboard .streak-card .nchsm-milestones .streak-milestone {
+  background:#22344b!important;
+  color:#d5e2f0!important;
+  border:1px solid #3a4e68!important;
+  outline:none!important;
+}
+body.dark-mode #dashboard .streak-card .nchsm-milestones .streak-milestone.reached {
+  background:color-mix(in srgb,var(--cn-institution-color-2,#168a70) 24%,#142238)!important;
+  color:#a9f0d4!important;
+  border-color:color-mix(in srgb,var(--cn-institution-color-2,#168a70) 50%,#26384e)!important;
+}
+body.dark-mode #dashboard .streak-card .nchsm-milestones .streak-milestone.active {
+  background:color-mix(in srgb,var(--cn-institution-color-1,#397bd8) 30%,#142238)!important;
+  color:#e5f0ff!important;
+  outline:1px solid color-mix(in srgb,var(--cn-institution-color-1,#397bd8) 65%,#26384e)!important;
+}
+body.dark-mode #dashboard .streak-card .nchsm-streak-line {
+  background:#293b52!important;
+}
+body.dark-mode #dashboard .streak-card .nchsm-start-streak {
+  background:color-mix(in srgb,var(--cn-institution-primary,var(--institution-primary,#397bd8)) 20%,#142238)!important;
+  color:#dceaff!important;
+  border-color:color-mix(in srgb,var(--cn-institution-primary,var(--institution-primary,#397bd8)) 55%,#26384e)!important;
+}
+body.dark-mode #dashboard .streak-card .nchsm-streak-status {
+  color:#a8b8cc!important;
+}
+
+/* Upcoming events and empty state */
+body.dark-mode #dashboard .events-card .nchsm-events {
+  background:#101d2e!important;
+  color:#e8eef7!important;
+}
+body.dark-mode #dashboard .events-card .nchsm-events-empty {
+  background:#17283d!important;
+  border-color:#405673!important;
+  color:#e8eef7!important;
+}
+body.dark-mode #dashboard .events-card .nchsm-events-empty strong {
+  color:#f1f5fb!important;
+}
+body.dark-mode #dashboard .events-card .nchsm-events-empty span:not(.nchsm-events-empty-icon) {
+  color:#bdcad9!important;
+}
+body.dark-mode #dashboard .events-card .nchsm-events-empty-icon {
+  background:#243b55!important;
+  color:#9bc8ff!important;
+}
+body.dark-mode #dashboard .events-card .nchsm-events-calendar-link {
+  color:var(--cn-institution-accent,var(--cn-institution-primary,#ff4d91))!important;
+}
+body.dark-mode #dashboard .events-card .nchsm-event {
+  border-bottom-color:#2b3d55!important;
+}
+body.dark-mode #dashboard .events-card .event-date {
+  background:#1b2c42!important;
+  border-color:#405673!important;
+}
+body.dark-mode #dashboard .events-card .event-date strong,
+body.dark-mode #dashboard .events-card .event-info>strong {
+  color:#edf4fb!important;
+}
+body.dark-mode #dashboard .events-card .event-info>span {
+  color:#a8b8cc!important;
+}
+
+/* My Units — override the legacy inline white course tiles. */
+body.dark-mode #dashboard .nchsm-courses,
+body.dark-mode #dashboard .nchsm-courses-full-grid .nchsm-courses {
+  background:#101d2e!important;
+}
+body.dark-mode #dashboard .nchsm-courses .course-row,
+body.dark-mode #dashboard .nchsm-courses-full-grid .course-row {
+  background:#17283d!important;
+  border:1px solid #344b66!important;
+  color:#e8eef7!important;
+  box-shadow:none!important;
+}
+body.dark-mode #dashboard .nchsm-courses .course-row strong,
+body.dark-mode #dashboard .nchsm-courses-full-grid .course-row strong {
+  color:#edf4fb!important;
+}
+body.dark-mode #dashboard .nchsm-courses .course-row>i {
+  color:#b9d5f4!important;
+}
+body.dark-mode #dashboard .nchsm-courses .course-row .course-code,
+body.dark-mode #dashboard .nchsm-courses .course-row .code-blue,
+body.dark-mode #dashboard .nchsm-courses .course-row .code-green,
+body.dark-mode #dashboard .nchsm-courses .course-row .code-purple,
+body.dark-mode #dashboard .nchsm-courses .course-row .code-orange {
+  background:#263b55!important;
+  color:#dceaff!important;
+  border:1px solid #405a78!important;
+}
+
+/* Leaderboard — dark rows, with gold/silver/bronze rank markers retained. */
+body.dark-mode #dashboard .leaderboard-card .nchsm-leaderboard {
+  background:#101d2e!important;
+}
+body.dark-mode #dashboard .leaderboard-card .nchsm-leaderboard .leader-row:not(.leader-head) {
+  background:#17283d!important;
+  color:#e8eef7!important;
+  border-color:#344b66!important;
+  box-shadow:none!important;
+}
+body.dark-mode #dashboard .leaderboard-card .nchsm-leaderboard .leader-row>strong {
+  color:#edf4fb!important;
+}
+body.dark-mode #dashboard .leaderboard-card .nchsm-leaderboard .leader-row>b:last-child {
+  color:#9fc7ff!important;
+}
+body.dark-mode #dashboard .leaderboard-card .nchsm-leaderboard .leader-current {
+  background:#27364a!important;
+  border-color:#d6a936!important;
+  color:#fff!important;
+}
+body.dark-mode #dashboard .leaderboard-card .nchsm-leaderboard .leader-current>strong {
+  color:#fff!important;
+}
+body.dark-mode #dashboard .leaderboard-card .nchsm-leaderboard .leader-head {
+  background:#1b2c42!important;
+  color:#e8eef7!important;
+}
+
+/* Dashboard announcement uses a subdued dark gold surface, not a white panel. */
+body.dark-mode #dashboard .nchsm-announcement {
+  background:linear-gradient(110deg,#292719,#1b2634)!important;
+  border-color:#79612a!important;
+  color:#f4e5bd!important;
+}
+body.dark-mode #dashboard .nchsm-announcement strong {
+  color:#ffdc83!important;
+}
+body.dark-mode #dashboard .nchsm-announcement p {
+  color:#d2dbea!important;
+}
+body.dark-mode #dashboard .nchsm-announcement>i,
+body.dark-mode #dashboard .nchsm-announcement-arrow {
+  color:#ffd36a!important;
+}
+
+/* Brand strip remains a branded panel, with readable copy. */
+body.dark-mode #dashboard .nchsm-brand-strip {
+  color:#fff!important;
+  border:1px solid color-mix(in srgb,var(--cn-institution-primary,var(--institution-primary,#2454d8)) 55%,#2b3d55)!important;
+}
