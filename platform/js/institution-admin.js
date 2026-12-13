@@ -242,6 +242,13 @@ async function loadDashboard(){
 async function loadStaff(){
  const data=await loadRows("staff_records","id,title,first_name,other_names,department,designation,email,phone,program,status,login_enabled,created_at",500);
  state.rows.staff=data;
+ // Resolve existing authenticated portal profiles by institution and email.
+ try{
+  const profiles=await state.db.from("consolidated_user_profiles_table").select("user_id,email,role,role_id,status,login_enabled,institution_id").eq("institution_id",state.institutionId);
+  if(profiles.error)throw profiles.error;
+  const byEmail=new Map((profiles.data||[]).filter(p=>p.email).map(p=>[String(p.email).trim().toLowerCase(),p]));
+  state.rows.staff.forEach(person=>{person.portalProfile=byEmail.get(String(person.email||"").trim().toLowerCase())||null;});
+ }catch(error){console.warn("Staff portal assignments could not be loaded:",error.message);state.rows.staff.forEach(person=>{person.portalProfile=null;});}
  if(!state.staffDirectoryBound){
   ["staffDirectorySearch","staffDirectoryDepartment","staffDirectoryProgram","staffDirectoryStatus"].forEach(id=>$(id)?.addEventListener(id==="staffDirectorySearch"?"input":"change",renderStaff));
   $("staffDirectoryRefresh")?.addEventListener("click",()=>loadStaff().catch(e=>message("Unable to refresh staff: "+e.message,true)));
@@ -271,8 +278,22 @@ function renderStaff(){
  const body=$("staffDirectoryBody");
  if(body){
   body.replaceChildren();
-  if(!data.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=7;td.className="staff-directory-empty";td.textContent=(state.rows.staff||[]).length?"No staff match these filters.":"No staff records are available.";tr.append(td);body.append(tr);}
-  else data.forEach(x=>{const tr=document.createElement("tr");const name=[x.title,x.first_name,x.other_names].filter(Boolean).join(" ")||"—";[name,x.id,x.department,x.designation,x.email,x.phone].forEach(v=>cell(tr,v||"—"));const td=document.createElement("td"),badge=document.createElement("span"),active=["active","approved"].includes(String(x.status||"").toLowerCase());badge.className="staff-directory-status "+(active?"is-active":"is-inactive");badge.textContent=active?"Active":statusLabel(x.status);td.append(badge);tr.append(td);body.append(tr);});
+  if(!data.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=8;td.className="staff-directory-empty";td.textContent=(state.rows.staff||[]).length?"No staff match these filters.":"No staff records are available.";tr.append(td);body.append(tr);}
+  else data.forEach(x=>{
+   const tr=document.createElement("tr"),name=[x.title,x.first_name,x.other_names].filter(Boolean).join(" ")||"—";
+   [name,x.id,x.department,x.designation,x.email,x.phone].forEach(v=>cell(tr,v||"—"));
+   const statusCell=document.createElement("td"),badge=document.createElement("span"),active=["active","approved"].includes(String(x.status||"").toLowerCase());
+   badge.className="staff-directory-status "+(active?"is-active":"is-inactive");badge.textContent=active?"Active":statusLabel(x.status);statusCell.append(badge);tr.append(statusCell);
+   const accessCell=document.createElement("td"),profile=x.portalProfile,accessBadge=document.createElement("span");
+   accessBadge.className="staff-directory-status "+(profile&&profile.login_enabled!==false?"is-active":"is-inactive");
+   accessBadge.textContent=profile?(profile.login_enabled===false?"Login disabled":String(profile.role||profile.role_id||"Account").replace(/[_-]/g," ")):"No portal account";
+   accessCell.append(accessBadge);
+   const assign=document.createElement("button");assign.type="button";assign.className="btn-action";assign.style.cssText="margin-left:8px;padding:7px 10px;background:#075985;color:#fff;border:0;border-radius:8px;font-size:11px;font-weight:700";
+   assign.textContent=profile&&String(profile.role||profile.role_id)==="finance_officer"?"Finance access assigned":"Assign Finance";
+   assign.disabled=!x.email||!active||!profile||!profile.user_id||profile.login_enabled===false||String(profile.role||profile.role_id)==="student";
+   assign.title=!x.email?"Staff record has no email":!profile?"No existing Campus Nexus account matches this email":profile.login_enabled===false?"Portal login is disabled":String(profile.role||profile.role_id)==="student"?"A student account cannot be converted here":"Assign Finance Officer access to this existing account";
+   assign.addEventListener("click",()=>assignStaffFinanceAccess(x,assign));accessCell.append(assign);tr.append(accessCell);body.append(tr);
+  });
  }
  setText("staffDirectoryTotal",(state.rows.staff||[]).length);
  setText("staffDirectoryActive",(state.rows.staff||[]).filter(x=>["active","approved"].includes(String(x.status||"").toLowerCase())).length);
@@ -281,6 +302,26 @@ function renderStaff(){
  setText("staffDirectoryResultCount",data.length+(data.length===1?" record":" records"));
  setText("staffDirectoryError","");
  setText("staffDirectoryUpdated","Updated "+new Date().toLocaleString());
+}
+async function assignStaffFinanceAccess(person,button){
+ const email=String(person.email||"").trim().toLowerCase(),profile=person.portalProfile;
+ if(!email){message("This staff record has no email address.",true);return;}
+ if(!profile?.user_id){message("No existing Campus Nexus login account matches "+email+". The account must first be created through the secure invitation workflow.",true);return;}
+ if(String(profile.institution_id)!==String(state.institutionId)){message("Security check failed: this account belongs to another institution.",true);return;}
+ if(String(profile.role||profile.role_id)==="student"){message("A student account cannot be converted into a staff finance account.",true);return;}
+ if(profile.login_enabled===false){message("This account's login is disabled. Enable login access before assigning a role.",true);return;}
+ const fullName=[person.title,person.first_name,person.other_names].filter(Boolean).join(" ").trim();
+ if(!window.confirm("Assign Finance Officer access to "+fullName+" ("+email+") for this institution?"))return;
+ const oldRole=profile.role||profile.role_id||"lecturer",oldRoleId=profile.role_id||oldRole;
+ button.disabled=true;button.textContent="Assigning…";
+ try{
+  const update=await state.db.from("consolidated_user_profiles_table").update({role:"finance_officer",role_id:"finance_officer",status:"approved",login_enabled:true,updated_at:new Date().toISOString()}).eq("user_id",profile.user_id).eq("institution_id",state.institutionId).select("user_id").maybeSingle();
+  if(update.error)throw update.error;if(!update.data)throw new Error("The account was not updated for this institution.");
+  const membership=await state.db.from("institution_users").upsert({institution_id:state.institutionId,user_id:profile.user_id,role:"finance_officer",status:"active"},{onConflict:"institution_id,user_id"}).select("user_id").maybeSingle();
+  if(membership.error){await state.db.from("consolidated_user_profiles_table").update({role:oldRole,role_id:oldRoleId}).eq("user_id",profile.user_id).eq("institution_id",state.institutionId);throw membership.error;}
+  profile.role="finance_officer";profile.role_id="finance_officer";profile.status="approved";profile.login_enabled=true;
+  message("Finance Officer access assigned to "+email+". They can now use the shared Campus Nexus login.");renderStaff();
+ }catch(error){console.error("Finance role assignment failed:",error);message("Unable to assign Finance Officer access: "+(error.message||"Unknown error"),true);button.disabled=false;button.textContent="Assign Finance";}
 }
 function exportStaffCsv(){
  const columns=["id","title","first_name","other_names","department","designation","email","phone","program","status","created_at"];
