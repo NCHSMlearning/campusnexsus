@@ -85,9 +85,9 @@ function matchedProfile(account){
 }
 function render(){
  const t=totals(),missing=state.profiles.filter(p=>!state.accounts.some(a=>[p.id,p.user_id,p.student_uuid,p.student_id].filter(Boolean).some(v=>String(v)===String(a.student_id)))).length;
- const pending=state.payments.filter(p=>norm(p.status)==="pending").length;
+ const pending=state.payments.filter(p=>norm(p.status)==="pending").length;const unlinked=state.accounts.filter(a=>!matchedProfile(a)).length;
  $("finAccounts").textContent=state.accounts.length.toLocaleString("en-KE");$("finDue").textContent=money(t.due);$("finPaid").textContent=money(t.paid);$("finBalance").textContent=money(t.balance);
- $("finPending").textContent=pending.toLocaleString("en-KE");$("finMissing").textContent=missing.toLocaleString("en-KE");
+ $("finPending").textContent=pending.toLocaleString("en-KE");$("finMissing").textContent=missing.toLocaleString("en-KE");$("finUnlinked").textContent=unlinked.toLocaleString("en-KE");
  renderProgramFilter();renderAccounts();renderPayments();renderAdjustments();drawCharts();
  const rate=t.due>0?Math.min(100,t.paid/t.due*100):0;$("finCollectionRate").textContent=rate.toFixed(1)+"%";$("finCollectionBar").style.width=rate+"%";
  $("finCollectionText").textContent=money(t.paid)+" collected from "+money(t.due)+" assessed fees. Remaining balance: "+money(t.balance)+".";
