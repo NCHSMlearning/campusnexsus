@@ -36,12 +36,24 @@
       if (overlay) { overlay.classList.remove('active'); overlay.style.setProperty('display', 'none', 'important'); }
       document.body.classList.remove('nchsm-nav-open');
       scrim.classList.remove('show');
+      sidebar.style.setProperty('transform','translateX(105%)','important');
+      sidebar.style.setProperty('visibility','hidden','important');
       menuButton.setAttribute('aria-expanded', 'false');
     }
     function openMenu() {
       sidebar.classList.add('active', 'cn-app-open');
       if (overlay) { overlay.classList.remove('active'); overlay.style.setProperty('display', 'none', 'important'); }
       document.body.classList.add('nchsm-nav-open');
+      // Reassert full-viewport geometry at the moment of opening, after legacy
+      // dashboard handlers and styles have had a chance to run.
+      sidebar.style.setProperty('top','0','important');
+      sidebar.style.setProperty('height','100dvh','important');
+      sidebar.style.setProperty('max-height','100dvh','important');
+      sidebar.style.setProperty('z-index','2147483647','important');
+      sidebar.style.setProperty('transform','translateX(0)','important');
+      sidebar.style.setProperty('visibility','visible','important');
+      sidebar.style.setProperty('opacity','1','important');
+      scrim.style.setProperty('z-index','2147483646','important');
       scrim.classList.add('show');
       menuButton.setAttribute('aria-expanded', 'true');
       if (closeButton) closeButton.focus();
@@ -168,15 +180,25 @@
 
     var footer = sidebar.querySelector('.sidebar-footer-premium');
     // Keep the drawer crisp and independently scrollable above its dimming layer.
-    sidebar.style.zIndex = '2147483647';
-    sidebar.style.filter = 'none';
-    sidebar.style.opacity = '1';
-    sidebar.style.backdropFilter = 'none';
-    sidebar.style.webkitBackdropFilter = 'none';
-    sidebar.style.touchAction = 'pan-y';
-    sidebar.style.display = 'grid';
-    sidebar.style.gridTemplateRows = 'auto auto minmax(0, 1fr) auto';
-    scrim.style.zIndex = '2147483645';
+    // Apply important inline layout overrides: legacy student.html has more-specific
+    // active-sidebar rules (top:60px / z-index:10020) that otherwise keep this
+    // drawer trapped below the header and beneath the dimming layer.
+    [
+      ['position','fixed'],['top','0'],['right','0'],['bottom','0'],['left','auto'],
+      ['width','min(88vw, 420px)'],['height','100dvh'],['max-height','100dvh'],
+      ['z-index','2147483647'],['display','grid'],
+      ['grid-template-columns','minmax(0, 1fr)'],
+      ['grid-template-rows','auto auto minmax(0, 1fr) auto'],
+      ['overflow','hidden'],['transform','translateX(105%)'],
+      ['opacity','1'],['visibility','hidden'],['filter','none'],
+      ['backdrop-filter','none'],['-webkit-backdrop-filter','none']
+    ].forEach(function (pair) { sidebar.style.setProperty(pair[0], pair[1], 'important'); });
+    scrim.style.setProperty('position','fixed','important');
+    scrim.style.setProperty('inset','0','important');
+    scrim.style.setProperty('z-index','2147483646','important');
+    scrim.style.setProperty('background','rgba(7,20,39,.42)','important');
+    scrim.style.setProperty('backdrop-filter','none','important');
+    scrim.style.setProperty('-webkit-backdrop-filter','none','important');
     var drawerScroll = sidebar.querySelector('.sidebar-nav-premium');
     if (drawerScroll) {
       drawerScroll.style.setProperty('display', 'block', 'important');
