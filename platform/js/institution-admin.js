@@ -117,17 +117,23 @@ async function verifyAccess(){
  else {const mods=await withTimeout(state.db.from("institution_modules").select("module_key").eq("institution_id",state.institutionId).eq("enabled",true),"Institution modules lookup");if(mods.error)throw mods.error;state.modules=new Set((mods.data||[]).map(x=>String(x.module_key).toLowerCase()));}
  writeBootCache();
 }
+function formatInstitutionDisplayName(value){
+ return String(value||"Your Institution").trim().toLowerCase().replace(/\b([a-z0-9]+)/g,(word)=>{
+  if(word.length<=4&&/[a-z]/.test(word))return word.toUpperCase();
+  return word.charAt(0).toUpperCase()+word.slice(1);
+ });
+}
 function applyIdentity(){
- const i=state.institution||{},p=state.profile||{},name=i.name||"Your Institution",code=i.school_code||i.short_code||"";
+ const i=state.institution||{},p=state.profile||{},name=i.name||"Your Institution",displayName=formatInstitutionDisplayName(name),code=i.school_code||i.short_code||"";
  document.title=name+" | Institution Admin";
- setText("iaTenantName",name);setText("iaSchoolCode",code?"School code "+code:"Institution workspace");
- setText("iaTopInstitution",name);setText("iaTopCode",code?"School code "+code:"");
- setText("iaTopInstitutionName",name);setText("iaDropdownInstitutionName",name);
+ setText("iaTenantName",displayName);setText("iaSchoolCode",code?"School code "+code:"Institution workspace");
+ setText("iaTopInstitution",displayName);setText("iaTopCode",code?"School code "+code:"");
+ setText("iaTopInstitutionName",displayName);setText("iaDropdownInstitutionName",displayName);
  setText("iaDropdownAdminName",p.full_name||p.email||"Administrator");
  setText("iaTopInstitutionRole",p.full_name||p.email||"Institution administrator");
  setText("iaMyProfileName",p.full_name||"Administrator");setText("iaMyProfileEmail",p.email||state.user?.email||"—");
  setText("iaMyProfileRole",String(p.role||"institution_admin").replace(/_/g," ").replace(/\b\w/g,x=>x.toUpperCase()));
- setText("iaMyProfileStatus",statusLabel(p.status));setText("iaMyProfileInstitution",name);
+ setText("iaMyProfileStatus",statusLabel(p.status));setText("iaMyProfileInstitution",displayName);
  setText("iaMyProfileAvatar",initials(p.full_name||p.email));
  setText("iaWelcomeName",(p.full_name||"Administrator").split(/\s+/)[0]);
  const updateWelcomeDaypart=()=>{
@@ -145,9 +151,9 @@ function applyIdentity(){
  // Keep this optional so a missing legacy avatar can never stop the entire portal boot.
  setText("iaAvatar",initials(p.full_name||p.email));
  setText("iaToday",new Intl.DateTimeFormat("en-KE",{weekday:"short",day:"numeric",month:"short",year:"numeric"}).format(new Date()));
- setText("iaProfileName",name);setText("iaProfileType",i.institution_type||"Institution");setText("iaProfileEmail",i.contact_email||i.admin_email||"");
+ setText("iaProfileName",displayName);setText("iaProfileType",i.institution_type||"Institution");setText("iaProfileEmail",i.contact_email||i.admin_email||"");
  setText("iaProfileCode",code||"—");setText("iaProfileStatus",statusLabel(i.status));setText("iaProfileModules",state.modules.size+" enabled");
- setText("iaSettingsName",name);setText("iaSettingsType",i.institution_type||"Institution");
+ setText("iaSettingsName",displayName);setText("iaSettingsType",i.institution_type||"Institution");
  setText("setCode",code||"—");setText("setAdminEmail",i.admin_email||"—");setText("setContactEmail",i.contact_email||"—");setText("setPhone",i.contact_phone||"—");setText("setWebsite",i.website_url||"—");setText("setStatus",statusLabel(i.status));
  const logo=i.logo_url&&/^https:\/\//i.test(i.logo_url)?i.logo_url:"";
  const validColor=(value,fallback)=>typeof value==="string"&&/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(value)?value:fallback;
@@ -156,7 +162,7 @@ function applyIdentity(){
  const secondary=validColor(i.secondary_color||palette[1],"#0f766e");
  const gold=validColor(palette[2]||i.accent_color,"#fdb913");
  const accentColors=[primary,secondary,gold,validColor(palette[3],"#2563eb"),validColor(palette[4],"#7c3aed"),validColor(palette[5],"#db2777")];
- setText("iaBrandPreviewName",name);
+ setText("iaBrandPreviewName",displayName);
  setText("iaPrimaryColour",primary);setText("iaSecondaryColour",secondary);
  const previewColours=[primary,secondary,gold,accentColors[3],accentColors[4],accentColors[5]];
  previewColours.forEach((color,index)=>{
@@ -209,7 +215,7 @@ function applyIdentity(){
   "#iaApp #iaSidebar .ia-institution-logo{border:2px solid var(--cn-institution-gold)!important;box-shadow:0 3px 12px rgba(0,0,0,.16)!important}",
   "#iaApp #iaSidebar .ia-nav-item{border-radius:10px!important;transition:background .18s ease,border-color .18s ease,transform .18s ease!important}",
   "#iaApp #iaSidebar .ia-nav-item.active{background:linear-gradient(105deg,color-mix(in srgb,var(--cn-institution-primary) 82%,#071b35),color-mix(in srgb,var(--cn-institution-secondary) 76%,#071b35))!important;border:1px solid color-mix(in srgb,var(--cn-institution-gold) 70%,transparent)!important;border-left:4px solid var(--cn-institution-gold)!important;box-shadow:0 7px 18px color-mix(in srgb,var(--cn-institution-primary) 22%,transparent)!important}",
-  "#iaApp #iaSidebar .ia-nav-group-toggle{color:var(--cn-institution-gold)!important;letter-spacing:.09em!important}",
+  "#iaApp #iaSidebar .ia-nav-group-toggle{color:var(--cn-institution-gold)!important;letter-spacing:.015em!important;text-transform:none!important;font-family:Inter,-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif!important;font-size:13.5px!important;font-weight:650!important}",
   "#iaApp #iaSidebar .ia-nav-group-toggle>i{color:var(--cn-institution-secondary)!important}",
   "#iaApp #iaSidebar .ia-nav-item>i,#iaApp #iaSidebar .ia-support>i{color:var(--cn-institution-secondary)!important}",
   "#iaApp #iaSidebar .ia-nav-item.active>i{color:#fff!important}",
