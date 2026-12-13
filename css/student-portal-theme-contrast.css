@@ -381,3 +381,143 @@ body.dark-mode #main-content :is(.progress,.progress-track) {
 body.dark-mode #main-content :is(.ol-research-editor-page,.ol-rs-editor,.document-page,.pdf-page,.paper-page,.keep-light-surface) {
   background:#fff!important;color:#172b45!important;
 }
+
+
+/* Screenshot-led refinements: dashboard metrics, announcement and fixed chrome. */
+body.dark-mode #main-content .nchsm-metric,
+body.dark-mode #main-content .nchsm-metric.metric-level,
+body.dark-mode #main-content .nchsm-metric.metric-nurseiq,
+body.dark-mode #main-content .nchsm-metric.metric-attendance,
+body.dark-mode #main-content .nchsm-metric.metric-login,
+body.dark-mode #main-content .nchsm-metric.metric-total,
+body.dark-mode #main-content .nchsm-metric.metric-finance {
+  background:#142338!important;
+  border-color:#52627a!important;
+  color:#f1f5fb!important;
+}
+body.dark-mode #main-content .nchsm-metric :is(.nchsm-metric-label,.nchsm-metric-label strong,.nchsm-metric-value,.nchsm-metric-sub,.nchsm-metric-body,.nchsm-metric-body span,.nchsm-metric-body strong) {
+  color:#eaf1fa!important;
+  opacity:1!important;
+}
+body.dark-mode #main-content .nchsm-metric .nchsm-metric-label {
+  color:#d6e2f0!important;
+  font-weight:700!important;
+}
+body.dark-mode #main-content .nchsm-metric .nchsm-metric-value {
+  color:#f5f8fc!important;
+  font-weight:850!important;
+}
+body.dark-mode #main-content .nchsm-metric .nchsm-metric-sub {
+  color:#b9c9dc!important;
+}
+body.dark-mode #main-content .nchsm-metric .nchsm-metric-icon {
+  background:#e8f8f0!important;
+  color:#169b69!important;
+  border-color:rgba(255,255,255,.18)!important;
+}
+body.dark-mode #main-content .metric-total .nchsm-metric-icon {
+  background:#e8eaf5!important;color:#d81b60!important;
+}
+body.dark-mode #main-content .nchsm-metric .nchsm-xpbar {
+  background:#34465d!important;
+}
+body.dark-mode #main-content .nchsm-metric .nchsm-xpbar span {
+  background:#8bb9ef!important;
+}
+
+/* The announcement panel was retaining its light-mode surface. */
+body.dark-mode #main-content .nchsm-announcement {
+  background:#182a40!important;
+  color:#edf4fb!important;
+  border:1px solid var(--cn-institution-primary,var(--institution-primary,#477bd4))!important;
+  box-shadow:0 8px 24px rgba(0,0,0,.18)!important;
+}
+body.dark-mode #main-content .nchsm-announcement>i {
+  color:#8ce0b8!important;
+}
+body.dark-mode #main-content .nchsm-announcement strong {
+  color:#ff5b9a!important;
+}
+body.dark-mode #main-content .nchsm-announcement p {
+  color:#c0cede!important;
+}
+body.dark-mode #main-content .nchsm-announcement-arrow {
+  color:#e8f1fb!important;
+  background:#243a54!important;
+  border-color:#3a526e!important;
+}
+
+/* Main institutional header follows the selected theme without recolouring
+   the uploaded crest or the institution's configured identity colours. */
+html body.dark-mode #main-header,
+html body.dark-mode header#main-header {
+  background:#101c2d!important;
+  color:#eef4fb!important;
+  border-bottom:1px solid #2c4059!important;
+  box-shadow:0 5px 18px rgba(0,0,0,.2)!important;
+}
+html body.dark-mode #main-header :is(.nchsm-header-title,.nchsm-header-subtitle,.profile-name,.profile-role,.dropdown-icon) {
+  color:#edf4fb!important;
+}
+html body.dark-mode #main-header .nchsm-header-icon {
+  background:#1c2d44!important;
+  color:#eaf2fb!important;
+  border-color:#3a506b!important;
+}
+html body.dark-mode #main-header .nchsm-header-search {
+  background:#17283d!important;
+  border-color:#3a506b!important;
+  color:#dce8f5!important;
+}
+html body.dark-mode #main-header .nchsm-header-search input {
+  background:transparent!important;
+  color:#f1f5fb!important;
+}
+html body.dark-mode #main-header .nchsm-header-search input::placeholder {
+  color:#9fb1c7!important;
+}
+html body.dark-mode #main-header .nchsm-header-search kbd {
+  background:#263a53!important;
+  color:#dce8f5!important;
+  border-color:#425a76!important;
+}
+html body.dark-mode #main-header .nchsm-notification-panel {
+  background:#142338!important;
+  color:#edf4fb!important;
+  border-color:#344a64!important;
+  box-shadow:0 16px 38px rgba(0,0,0,.38)!important;
+}
+html body.dark-mode #main-header .nchsm-notification-panel :is(strong,small) {
+  color:#eaf1fa!important;
+}
+html body.dark-mode #main-header .nchsm-notification-link {
+  background:#1b2d44!important;
+  color:#eaf1fa!important;
+  border-color:#344a64!important;
+}
+
+/* Mobile bottom navigation was also hard-coded to a white surface. */
+html body.dark-mode #cn-student-bottom-nav {
+  background:rgba(12,22,37,.97)!important;
+  border-top:1px solid #2b3e57!important;
+  box-shadow:0 -10px 32px rgba(0,0,0,.42)!important;
+  color:#eaf1fa!important;
+}
+html body.dark-mode #cn-student-bottom-nav .cn-student-nav-item {
+  color:#b8c8dc!important;
+}
+html body.dark-mode #cn-student-bottom-nav .cn-student-nav-item.is-active {
+  color:var(--cn-institution-primary,var(--institution-primary,#79a9ff))!important;
+}
+html body.dark-mode #cn-student-bottom-nav .cn-student-nav-new {
+  color:#eaf1fa!important;
+}
+html body.dark-mode #cn-student-bottom-nav .cn-student-nav-new .cn-new-circle {
+  border-color:#0c1625!important;
+  box-shadow:0 8px 26px rgba(37,84,216,.42)!important;
+}
+html body.dark-mode #cn-student-quick-actions {
+  background:#142338!important;
+  color:#eaf1fa!important;
+  border-color:#344a64!important;
+}
