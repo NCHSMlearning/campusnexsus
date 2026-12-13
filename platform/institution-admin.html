@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#082f49"><title>Institution Admin | Campus Nexus</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-<link rel="stylesheet" href="/platform/css/institution-admin.css?v=20261213-sidebar-typography-v1">
+<link rel="stylesheet" href="/platform/css/institution-admin.css?v=20261213-sidebar-typography-final-v2">
 <link rel="stylesheet" href="/css/campus-nexus-uiverse-system.css?v=20261212-uiverse-v1">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
@@ -246,6 +246,59 @@
  #iaSidebar .ia-support-card strong{font-size:17px!important}
  #iaSidebar .ia-support-card small{font-size:14px!important;line-height:1.45!important}
  #iaSidebar button{ -webkit-tap-highlight-color:transparent }
+}
+</style>
+
+
+<style id="ia-sidebar-typography-final">
+/* Final, high-specificity rules for the actual Institution Admin sidebar. */
+#iaApp #iaSidebar,
+#iaApp #iaSidebar *{
+  font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+#iaApp #iaSidebar .ia-platform-brand b{
+  font-size:21px!important;font-weight:700!important;letter-spacing:-.035em!important;line-height:1.2!important;
+}
+#iaApp #iaSidebar .ia-platform-brand small{
+  font-size:10px!important;font-weight:500!important;letter-spacing:.075em!important;line-height:1.4!important;
+}
+#iaApp #iaSidebar .ia-institution-brand-copy b{
+  font-size:16px!important;font-weight:650!important;letter-spacing:-.02em!important;line-height:1.3!important;
+  text-transform:none!important;
+}
+#iaApp #iaSidebar .ia-institution-brand-copy small{
+  font-size:12px!important;font-weight:550!important;letter-spacing:.015em!important;line-height:1.4!important;
+}
+#iaApp #iaSidebar .ia-sidebar-search input{
+  font-size:15px!important;font-weight:450!important;letter-spacing:-.01em!important;
+}
+#iaApp #iaSidebar .ia-nav-label,
+#iaApp #iaSidebar .ia-nav-group-toggle{
+  font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;
+  font-size:13.5px!important;font-weight:600!important;
+  letter-spacing:0!important;line-height:1.4!important;
+  text-transform:none!important;
+}
+#iaApp #iaSidebar .ia-nav-item,
+#iaApp #iaSidebar .ia-nav-group .ia-nav-item{
+  font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;
+  font-size:14.5px!important;font-weight:500!important;
+  letter-spacing:-.01em!important;line-height:1.4!important;
+}
+#iaApp #iaSidebar .ia-nav-item i{font-size:16px!important}
+#iaApp #iaSidebar .ia-support b{font-size:15px!important;font-weight:650!important;letter-spacing:-.015em!important}
+#iaApp #iaSidebar .ia-support small{font-size:13px!important;font-weight:450!important;letter-spacing:0!important;line-height:1.5!important}
+#iaApp #iaSidebar .ia-logout{
+  font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;
+  font-size:14.5px!important;font-weight:600!important;letter-spacing:0!important;
+}
+@media(max-width:760px){
+ #iaApp #iaSidebar .ia-nav-label,
+ #iaApp #iaSidebar .ia-nav-group-toggle{font-size:13.5px!important;font-weight:600!important;letter-spacing:0!important;text-transform:none!important}
+ #iaApp #iaSidebar .ia-nav-item,
+ #iaApp #iaSidebar .ia-nav-group .ia-nav-item{font-size:14.5px!important;font-weight:500!important}
 }
 </style>
 
