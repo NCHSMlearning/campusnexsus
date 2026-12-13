@@ -237,10 +237,12 @@
       sidebar.querySelectorAll('.nav-premium .nav-icon-bg').forEach(function (node) {
         node.style.setProperty('display','none','important');
       });
-      var navArea = sidebar.querySelector('.sidebar-nav-premium');
-      if (navArea) navArea.style.setProperty('background','linear-gradient(180deg,#f7faff 0%,#eef4ff 100%)','important');
+      // Let the theme stylesheet control the surface; do not pin the drawer to light mode.
     }
     enforceCrispDrawerContent();
+    // Re-apply drawer contrast whenever the user switches portal theme.
+    var drawerThemeObserver = new MutationObserver(function () { enforceCrispDrawerContent(); });
+    drawerThemeObserver.observe(document.body, {attributes:true, attributeFilter:['class']});
 
     // Make the Learning Hub disclosure deterministic on touch and desktop.
     // Capture the toggle before legacy handlers can cancel or mis-handle it.
@@ -264,6 +266,7 @@
       toggle.setAttribute('aria-expanded', String(willOpen));
       var submenu = parent.querySelector(':scope > .dropdown-submenu-premium');
       if (submenu) {
+        var darkTheme = document.body.classList.contains('dark-mode');
         submenu.style.setProperty('display', willOpen ? 'block' : 'none', 'important');
         submenu.style.setProperty('position', 'static', 'important');
         submenu.style.setProperty('height', 'auto', 'important');
@@ -271,9 +274,9 @@
         submenu.style.setProperty('overflow', 'visible', 'important');
         submenu.style.setProperty('visibility', willOpen ? 'visible' : 'hidden', 'important');
         submenu.style.setProperty('opacity', willOpen ? '1' : '0', 'important');
-        submenu.style.setProperty('background', 'linear-gradient(145deg,#e8f1ff 0%,#f2eaff 55%,#e5f8ff 100%)', 'important');
-        submenu.style.setProperty('border', '1px solid #cbdaf2', 'important');
-        submenu.style.setProperty('border-left', '4px solid #4f72df', 'important');
+        submenu.style.setProperty('background', darkTheme ? '#142238' : 'linear-gradient(145deg,#e8f1ff 0%,#f2eaff 55%,#e5f8ff 100%)', 'important');
+        submenu.style.setProperty('border', darkTheme ? '1px solid #344760' : '1px solid #cbdaf2', 'important');
+        submenu.style.setProperty('border-left', '4px solid var(--cn-institution-primary,var(--institution-primary,#4f72df))', 'important');
         submenu.style.setProperty('border-radius', '14px', 'important');
         submenu.style.setProperty('padding', '8px', 'important');
         submenu.style.setProperty('box-shadow', '0 8px 22px rgba(34,65,125,.12)', 'important');
@@ -285,8 +288,8 @@
           item.style.setProperty('padding', '9px 11px', 'important');
           item.style.setProperty('margin', '3px 0', 'important');
           item.style.setProperty('border-radius', '10px', 'important');
-          item.style.setProperty('background', 'rgba(255,255,255,.96)', 'important');
-          item.style.setProperty('color', '#263b5c', 'important');
+          item.style.setProperty('background', darkTheme ? '#1b2b43' : 'rgba(255,255,255,.96)', 'important');
+          item.style.setProperty('color', darkTheme ? '#e5edf7' : '#263b5c', 'important');
           item.style.setProperty('font-size', '13px', 'important');
           item.style.setProperty('font-weight', '700', 'important');
           item.style.setProperty('visibility', 'visible', 'important');
