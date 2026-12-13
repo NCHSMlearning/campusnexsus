@@ -33,15 +33,17 @@
         // Keep CSS visibility and the HTML hidden attribute in sync.
         // Legacy tab handlers may set [hidden] on every inactive section;
         // changing only style.display would leave the selected tab invisible.
-        document.querySelectorAll('.tab-content').forEach(tab => {
+        const tabPanels = document.querySelectorAll('#main-content > .tab-content');
+        tabPanels.forEach(tab => {
             const isSelected = tab.id === tabId;
             tab.classList.toggle('active', isSelected);
-            tab.style.display = isSelected ? 'block' : 'none';
             if (isSelected) {
                 tab.removeAttribute('hidden');
+                tab.style.setProperty('display', 'block', 'important');
                 tab.setAttribute('aria-hidden', 'false');
             } else {
                 tab.setAttribute('hidden', '');
+                tab.style.setProperty('display', 'none', 'important');
                 tab.setAttribute('aria-hidden', 'true');
             }
         });
