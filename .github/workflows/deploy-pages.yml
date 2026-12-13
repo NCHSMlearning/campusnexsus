@@ -419,6 +419,20 @@ jobs:
           }
           (root / "site-version.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
+          # Give the service worker a unique cache namespace for every deployment.
+          # Its activate handler then removes the previous Campus Nexus caches.
+          sw_path = root / "sw.js"
+          sw_source = sw_path.read_text(encoding="utf-8")
+          sw_source, sw_count = re.subn(
+              r"const CACHE_NAME = ['\"]campusnexus-[^'\"]+['\"];",
+              "const CACHE_NAME = 'campusnexus-" + build + "';",
+              sw_source,
+              count=1,
+          )
+          if sw_count != 1:
+              raise SystemExit("Could not update the Campus Nexus service-worker cache version.")
+          sw_path.write_text(sw_source, encoding="utf-8")
+
           tag = f'<script src="/js/global-version-check.js?v={build}" data-build="{build}" defer></script>'
           changed = 0
           # Stamp the live exam runtime URL on every deployment so browser HTTP
