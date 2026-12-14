@@ -72,12 +72,21 @@ async function hydrateLoginSnapshot(){
   await loadWorkspaceDashboardStats();
  }catch(error){console.warn("[Institution Admin] Background workspace details could not be refreshed:",error);}
 }
+function ensureInstitutionWorkspaceMounted(){
+ const app=$("iaApp"),main=document.querySelector("#iaApp .ia-main-wrap"),content=document.querySelector("#iaApp .ia-content"),overview=$("view-overview");
+ if(app){app.hidden=false;app.style.display="block";}
+ if(main){main.hidden=false;main.style.display="block";main.style.visibility="visible";}
+ if(content){content.hidden=false;content.style.display="block";content.style.visibility="visible";}
+ if(overview){overview.hidden=false;overview.style.display="block";overview.style.visibility="visible";}
+ // Reassert the default dashboard after the shell and module scripts have loaded.
+ activate("overview");
+}
 function restoreBootCache(cached,user){
  state.user=user;state.profile=cached.profile;state.institution=cached.institution;
  state.institutionId=cached.institution_id;state.modules=new Set(cached.modules);
  const code=state.institution.school_code||state.institution.short_code||"";
  if(code){const el=$("iaBootInstitutionCode");if(el){el.textContent="Institution code: "+code;el.hidden=false;}}
- applyIdentity();bind();
+ applyIdentity();bind();ensureInstitutionWorkspaceMounted();
  const boot=$("iaBoot"),app=$("iaApp");if(app)app.hidden=false;if(boot)boot.hidden=true;
  requestAnimationFrame(()=>{withTimeout(loadDashboard(),"Dashboard data loading",15000).catch(error=>{
   console.warn("[Institution Admin] Cached workspace opened; dashboard data is delayed:",error);
@@ -902,7 +911,7 @@ async function start(){try{
  await verifyAccess(session);
  window.CampusInstitutionAdmin={db:state.db,user:state.user,profile:state.profile,institution:state.institution,institutionId:state.institutionId,modules:state.modules,refresh};
  window.dispatchEvent(new CustomEvent("campus:institution-context-ready",{detail:{institutionId:state.institutionId}}));
- bootStage("Opening your institution workspace…");applyIdentity();bind();
+ bootStage("Opening your institution workspace…");applyIdentity();bind();ensureInstitutionWorkspaceMounted();
  const boot=$("iaBoot"),app=$("iaApp");if(app)app.hidden=false;if(boot)boot.hidden=true;
  requestAnimationFrame(()=>{withTimeout(loadDashboard(),"Dashboard data loading",15000).catch(error=>{console.warn("[Institution Admin] Workspace opened; dashboard data is delayed:",error);message("Your workspace is open, but some dashboard data is taking longer than expected. Use Refresh to try again.",true);});});
  }catch(e){console.error("[Institution Admin]",e);fail(e.message);if(/session|sign in|administrator profile/i.test(e.message))setTimeout(()=>location.replace("/login/"),2800);}}
