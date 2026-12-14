@@ -16,96 +16,10 @@ function rows(id,data,cols,mapper,emptyText="No records found."){const body=$(id
 function statusLabel(v){return String(v||"pending").replace(/_/g," ").replace(/\b\w/g,x=>x.toUpperCase());}
 async function count(table,filters={}){let q=state.db.from(table).select("id",{count:"exact",head:true}).eq("institution_id",state.institutionId);Object.entries(filters).forEach(([k,v])=>q=q.eq(k,v));const r=await q;if(r.error)throw r.error;return r.count||0;}
 async function loadRows(table,select,limit=100,order="created_at"){let q=state.db.from(table).select(select).eq("institution_id",state.institutionId);if(order)q=q.order(order,{ascending:false}).limit(limit);else q=q.limit(limit);const r=await q;if(r.error)throw r.error;return r.data||[];}
-const BOOT_CACHE_KEY="cn_institution_admin_bootstrap_v1";
-const BOOT_CACHE_MAX_AGE=15*60*1000;
-function readBootCache(userId){
- try{
-  const cached=JSON.parse(localStorage.getItem(BOOT_CACHE_KEY)||"null");
-  if(!cached||cached.version!==1||cached.user_id!==userId||!cached.profile||!cached.institution||!cached.institution_id||!Array.isArray(cached.modules))return null;
-  if(String(cached.profile.user_id)!==String(userId)||String(cached.institution.id)!==String(cached.institution_id))return null;
-  if(!["institution_admin","admin"].includes(String(cached.profile.role||"").toLowerCase()))return null;
-  if((cached.profile.status&&!["active","approved"].includes(String(cached.profile.status).toLowerCase()))||cached.profile.login_enabled===false)return null;
-  return cached;
- }catch(_){return null;}
-}
-function writeBootCache(){
- if(!state.user?.id||!state.profile||!state.institution||!state.institutionId)return;
- try{
-  localStorage.setItem(BOOT_CACHE_KEY,JSON.stringify({
-   version:1,user_id:state.user.id,verified_at:Date.now(),profile:state.profile,
-   institution_id:state.institutionId,institution:state.institution,modules:[...state.modules]
-  }));
- }catch(error){console.warn("[Institution Admin] Could not save workspace cache:",error);}
-}
-function readLoginSnapshot(userId){
- try{
-  const profile=JSON.parse(localStorage.getItem("userProfile")||sessionStorage.getItem("userProfile")||"null");
-  const context=JSON.parse(sessionStorage.getItem("campus_nexus_institution_context")||"null");
-  if(!profile||!context||String(profile.user_id)!==String(userId))return null;
-  if(!["institution_admin","admin"].includes(String(profile.role||"").toLowerCase()))return null;
-  const institutionId=context.institution_id||profile.institution_id;
-  if(!institutionId||!profile.institution_id||String(institutionId)!==String(profile.institution_id))return null;
-  const institution={
-   id:institutionId,name:context.institution_name||profile.school_name||profile.school||"Your Institution",
-   school_code:context.school_code||"",logo_url:context.logo_url||null,
-   primary_color:context.primary_color||null,secondary_color:context.secondary_color||null,
-   brand_colors:context.brand_colors||[],status:"active"
-  };
-  return {version:1,user_id:userId,verified_at:Date.now(),profile:{...profile,status:profile.status||"active"},institution_id:institutionId,institution,modules:[]};
- }catch(_){return null;}
-}
-async function hydrateLoginSnapshot(){
- try{
-  const [institutionResult,entitlementResult]=await Promise.all([
-   state.db.from("institutions").select("id,name,school_code,short_code,institution_type,logo_url,primary_color,secondary_color,brand_colors,status,admin_email,contact_email,contact_phone,website_url").eq("id",state.institutionId).maybeSingle(),
-   state.db.rpc("current_user_module_entitlements")
-  ]);
-  if(institutionResult.error)throw institutionResult.error;
-  if(institutionResult.data)state.institution=institutionResult.data;
-  if(!entitlementResult.error&&Array.isArray(entitlementResult.data))state.modules=new Set(entitlementResult.data.map(x=>String(x).toLowerCase()));
-  else{
-   const mods=await state.db.from("institution_modules").select("module_key").eq("institution_id",state.institutionId).eq("enabled",true);
-   if(mods.error)throw mods.error;
-   state.modules=new Set((mods.data||[]).map(x=>String(x.module_key).toLowerCase()));
-  }
-  applyIdentity();writeBootCache();
-  await loadWorkspaceDashboardStats();
- }catch(error){console.warn("[Institution Admin] Background workspace details could not be refreshed:",error);}
-}
-function ensureInstitutionWorkspaceMounted(){
- const app=$("iaApp"),main=document.querySelector("#iaApp .ia-main-wrap"),content=document.querySelector("#iaApp .ia-content"),overview=$("view-overview");
- if(app){app.hidden=false;app.style.display="block";}
- if(main){main.hidden=false;main.style.display="block";main.style.visibility="visible";}
- if(content){content.hidden=false;content.style.display="block";content.style.visibility="visible";}
- if(overview){overview.hidden=false;overview.style.display="block";overview.style.visibility="visible";}
- // Reassert the default dashboard after the shell and module scripts have loaded.
- activate("overview");
-}
-function restoreBootCache(cached,user){
- state.user=user;state.profile=cached.profile;state.institution=cached.institution;
- state.institutionId=cached.institution_id;state.modules=new Set(cached.modules);
- const code=state.institution.school_code||state.institution.short_code||"";
- if(code){const el=$("iaBootInstitutionCode");if(el){el.textContent="Institution code: "+code;el.hidden=false;}}
- applyIdentity();bind();ensureInstitutionWorkspaceMounted();
- const boot=$("iaBoot"),app=$("iaApp");if(app)app.hidden=false;if(boot)boot.hidden=true;
- requestAnimationFrame(()=>{withTimeout(loadDashboard(),"Dashboard data loading",15000).catch(error=>{
-  console.warn("[Institution Admin] Cached workspace opened; dashboard data is delayed:",error);
-  message("Your workspace is open. Some dashboard data is delayed; use Refresh to try again.",true);
- });});
-}
-async function verifyAccess(restoredSession=null){
+async function verifyAccess(){
  bootStage("Checking your sign-in session…");
- // Cached-workspace revalidation also calls this function after the dashboard
- // has already opened. Reuse the active Supabase session in that path rather
- // than treating the intentionally omitted argument as an expired login.
- if(!restoredSession?.access_token){
-  const current=await withTimeout(state.db.auth.getSession(),"Saved session lookup",8000);
-  restoredSession=current.data?.session||null;
- }
- if(!restoredSession?.access_token)throw new Error("No active Campus Nexus sign-in session was restored. Please return to the institution sign-in page and sign in again.");
- const auth=await withTimeout(state.db.auth.getUser(restoredSession.access_token),"Session verification");
- if(auth.error)throw new Error("Campus Nexus could not verify your sign-in session: "+(auth.error.message||"Authentication service unavailable."));
- if(!auth.data?.user)throw new Error("Your sign-in session is no longer valid. Please sign in again.");
+ const auth=await withTimeout(state.db.auth.getUser(),"Session verification");
+ if(auth.error||!auth.data?.user)throw new Error("Your session has expired. Please sign in again.");
  state.user=auth.data.user;
  bootStage("Loading your administrator profile…");
  // Use the authenticated self-profile RPC (SECURITY DEFINER) so profile lookup is not blocked by table RLS.
@@ -133,25 +47,18 @@ async function verifyAccess(restoredSession=null){
  const ent=await withTimeout(state.db.rpc("current_user_module_entitlements"),"Module permissions lookup");
  if(!ent.error&&Array.isArray(ent.data))state.modules=new Set(ent.data.map(x=>String(x).toLowerCase()));
  else {const mods=await withTimeout(state.db.from("institution_modules").select("module_key").eq("institution_id",state.institutionId).eq("enabled",true),"Institution modules lookup");if(mods.error)throw mods.error;state.modules=new Set((mods.data||[]).map(x=>String(x.module_key).toLowerCase()));}
- writeBootCache();
-}
-function formatInstitutionDisplayName(value){
- return String(value||"Your Institution").trim().toLowerCase().replace(/\b([a-z0-9]+)/g,(word)=>{
-  if(word.length<=4&&/[a-z]/.test(word))return word.toUpperCase();
-  return word.charAt(0).toUpperCase()+word.slice(1);
- });
 }
 function applyIdentity(){
- const i=state.institution||{},p=state.profile||{},name=i.name||"Your Institution",displayName=formatInstitutionDisplayName(name),code=i.school_code||i.short_code||"";
+ const i=state.institution||{},p=state.profile||{},name=i.name||"Your Institution",code=i.school_code||i.short_code||"";
  document.title=name+" | Institution Admin";
- setText("iaTenantName",displayName);setText("iaSchoolCode",code?"School code "+code:"Institution workspace");
- setText("iaTopInstitution",displayName);setText("iaTopCode",code?"School code "+code:"");
- setText("iaTopInstitutionName",displayName);setText("iaDropdownInstitutionName",displayName);
+ setText("iaTenantName",name);setText("iaSchoolCode",code?"School code "+code:"Institution workspace");
+ setText("iaTopInstitution",name);setText("iaTopCode",code?"School code "+code:"");
+ setText("iaTopInstitutionName",name);setText("iaDropdownInstitutionName",name);
  setText("iaDropdownAdminName",p.full_name||p.email||"Administrator");
  setText("iaTopInstitutionRole",p.full_name||p.email||"Institution administrator");
  setText("iaMyProfileName",p.full_name||"Administrator");setText("iaMyProfileEmail",p.email||state.user?.email||"—");
  setText("iaMyProfileRole",String(p.role||"institution_admin").replace(/_/g," ").replace(/\b\w/g,x=>x.toUpperCase()));
- setText("iaMyProfileStatus",statusLabel(p.status));setText("iaMyProfileInstitution",displayName);
+ setText("iaMyProfileStatus",statusLabel(p.status));setText("iaMyProfileInstitution",name);
  setText("iaMyProfileAvatar",initials(p.full_name||p.email));
  setText("iaWelcomeName",(p.full_name||"Administrator").split(/\s+/)[0]);
  const updateWelcomeDaypart=()=>{
@@ -169,9 +76,9 @@ function applyIdentity(){
  // Keep this optional so a missing legacy avatar can never stop the entire portal boot.
  setText("iaAvatar",initials(p.full_name||p.email));
  setText("iaToday",new Intl.DateTimeFormat("en-KE",{weekday:"short",day:"numeric",month:"short",year:"numeric"}).format(new Date()));
- setText("iaProfileName",displayName);setText("iaProfileType",i.institution_type||"Institution");setText("iaProfileEmail",i.contact_email||i.admin_email||"");
+ setText("iaProfileName",name);setText("iaProfileType",i.institution_type||"Institution");setText("iaProfileEmail",i.contact_email||i.admin_email||"");
  setText("iaProfileCode",code||"—");setText("iaProfileStatus",statusLabel(i.status));setText("iaProfileModules",state.modules.size+" enabled");
- setText("iaSettingsName",displayName);setText("iaSettingsType",i.institution_type||"Institution");
+ setText("iaSettingsName",name);setText("iaSettingsType",i.institution_type||"Institution");
  setText("setCode",code||"—");setText("setAdminEmail",i.admin_email||"—");setText("setContactEmail",i.contact_email||"—");setText("setPhone",i.contact_phone||"—");setText("setWebsite",i.website_url||"—");setText("setStatus",statusLabel(i.status));
  const logo=i.logo_url&&/^https:\/\//i.test(i.logo_url)?i.logo_url:"";
  const validColor=(value,fallback)=>typeof value==="string"&&/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(value)?value:fallback;
@@ -180,7 +87,7 @@ function applyIdentity(){
  const secondary=validColor(i.secondary_color||palette[1],"#0f766e");
  const gold=validColor(palette[2]||i.accent_color,"#fdb913");
  const accentColors=[primary,secondary,gold,validColor(palette[3],"#2563eb"),validColor(palette[4],"#7c3aed"),validColor(palette[5],"#db2777")];
- setText("iaBrandPreviewName",displayName);
+ setText("iaBrandPreviewName",name);
  setText("iaPrimaryColour",primary);setText("iaSecondaryColour",secondary);
  const previewColours=[primary,secondary,gold,accentColors[3],accentColors[4],accentColors[5]];
  previewColours.forEach((color,index)=>{
@@ -233,7 +140,7 @@ function applyIdentity(){
   "#iaApp #iaSidebar .ia-institution-logo{border:2px solid var(--cn-institution-gold)!important;box-shadow:0 3px 12px rgba(0,0,0,.16)!important}",
   "#iaApp #iaSidebar .ia-nav-item{border-radius:10px!important;transition:background .18s ease,border-color .18s ease,transform .18s ease!important}",
   "#iaApp #iaSidebar .ia-nav-item.active{background:linear-gradient(105deg,color-mix(in srgb,var(--cn-institution-primary) 82%,#071b35),color-mix(in srgb,var(--cn-institution-secondary) 76%,#071b35))!important;border:1px solid color-mix(in srgb,var(--cn-institution-gold) 70%,transparent)!important;border-left:4px solid var(--cn-institution-gold)!important;box-shadow:0 7px 18px color-mix(in srgb,var(--cn-institution-primary) 22%,transparent)!important}",
-  "#iaApp #iaSidebar .ia-nav-group-toggle{color:var(--cn-institution-gold)!important;letter-spacing:.015em!important;text-transform:none!important;font-family:Inter,-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif!important;font-size:13.5px!important;font-weight:650!important}",
+  "#iaApp #iaSidebar .ia-nav-group-toggle{color:var(--cn-institution-gold)!important;letter-spacing:.09em!important}",
   "#iaApp #iaSidebar .ia-nav-group-toggle>i{color:var(--cn-institution-secondary)!important}",
   "#iaApp #iaSidebar .ia-nav-item>i,#iaApp #iaSidebar .ia-support>i{color:var(--cn-institution-secondary)!important}",
   "#iaApp #iaSidebar .ia-nav-item.active>i{color:#fff!important}",
@@ -264,7 +171,7 @@ function applyIdentity(){
  const list=$("iaModuleList");if(list){list.replaceChildren();const keys=[...state.modules].filter(k=>MODULES[k]);if(!keys.length){const s=document.createElement("p");s.className="ia-empty";s.textContent="No module entitlements were returned.";list.append(s);}keys.forEach(k=>{const row=document.createElement("div");row.className="ia-module-row";const ic=document.createElement("i");ic.className="fa-solid fa-circle-check";const label=document.createElement("b");label.textContent=MODULES[k];const stateEl=document.createElement("span");stateEl.className="ia-module-state";stateEl.textContent="Enabled";row.append(ic,label,stateEl);list.append(row);});}
  document.querySelectorAll("[data-module]").forEach(el=>{const key=el.dataset.module;const allowed=key==="administrator_portal"||state.modules.has(key)||(key==="admin_exams"&&state.modules.has("examinations"));el.hidden=!allowed;});
 }
-function activate(view){if(!$("view-"+view))return;document.querySelectorAll(".ia-view").forEach(x=>x.classList.toggle("active",x.id==="view-"+view));document.querySelectorAll(".ia-nav-item").forEach(x=>x.classList.toggle("active",x.dataset.view===view));const selected=document.querySelector("#iaNav [data-view=\""+view+"\"]");const group=selected?.closest(".ia-nav-group");if(group){group.classList.add("open");group.dataset.userOpened="true";group.dataset.userCollapsed="false";group.querySelector(".ia-nav-group-toggle")?.setAttribute("aria-expanded","true");} $("iaSidebar")?.classList.remove("open");$("iaScrim")?.classList.remove("show");window.dispatchEvent(new CustomEvent("campusnexus:institution-view-changed",{detail:{view}}));}
+function activate(view){if(!$("view-"+view))return;document.querySelectorAll(".ia-view").forEach(x=>x.classList.toggle("active",x.id==="view-"+view));document.querySelectorAll(".ia-nav-item").forEach(x=>x.classList.toggle("active",x.dataset.view===view));const selected=document.querySelector("#iaNav [data-view=\""+view+"\"]");const group=selected?.closest(".ia-nav-group");if(group){group.classList.add("open");group.dataset.userOpened="true";group.dataset.userCollapsed="false";group.querySelector(".ia-nav-group-toggle")?.setAttribute("aria-expanded","true");} $("iaSidebar")?.classList.remove("open");$("iaScrim")?.classList.remove("show");}
 const studentCharts={};
 function chartEmpty(id,text){const canvas=$(id);if(!canvas)return;const wrap=canvas.parentElement;wrap.innerHTML='<div class="ia-chart-empty">'+text+'</div>';}
 function drawStudentChart(id,type,labels,data,label){const canvas=$(id);if(!canvas||!window.Chart)return;if(studentCharts[id])studentCharts[id].destroy();const colors=['#2563eb','#0d9488','#f59e0b','#8b5cf6','#ec4899','#0891b2','#65a30d','#ea580c','#64748b','#be123c'];studentCharts[id]=new Chart(canvas,{type,data:{labels,datasets:[{label,data,backgroundColor:type==='line'?'rgba(13,148,136,.14)':colors,borderColor:type==='line'?'#0d9488':colors,borderWidth:type==='line'?3:1,fill:type==='line',tension:.35,pointRadius:type==='line'?3:0,pointHoverRadius:5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:type==='doughnut',position:'bottom',labels:{usePointStyle:true,boxWidth:8,padding:14}},tooltip:{enabled:true}},scales:type==='doughnut'?{}:{y:{beginAtZero:true,ticks:{precision:0},grid:{color:'rgba(148,163,184,.16)'}},x:{grid:{display:false}}}}});}
@@ -857,61 +764,10 @@ $("iaStaffSearch")?.addEventListener("input",renderStaff);
  document.addEventListener("keydown",event=>{if(event.key==="Escape")closeAccountMenu();});
 }
 async function refresh(){message("");try{state.rows={};await loadDashboard();const active=document.querySelector(".ia-view.active")?.id?.replace("view-","");if(active&&active!=="overview")await loadView(active);message("Institution data refreshed.");}catch(e){message(e.message,true);}}
-async function start(){try{
- bootStage("Restoring your secure Campus Nexus session…");
- if(!window.supabase?.createClient)throw new Error("Secure database client could not load. Refresh the page.");
- state.db=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
- // Restore the persisted session once. Do not poll getSession repeatedly:
- // timed-out SDK calls are not cancelled and can retain the auth lock, causing
- // later reads to queue behind them indefinitely on mobile browsers.
- let session=null,lastSessionError=null;
- try{
-  const sessionResult=await withTimeout(
-   state.db.auth.getSession(),
-   "Saved session lookup",
-   10000
-  );
-  if(sessionResult.error)lastSessionError=sessionResult.error;
-  session=sessionResult.data?.session||null;
- }catch(error){
-  lastSessionError=error;
- }
- if(!session?.user?.id){
-  console.error("[Institution Admin] Supabase session restore failed:",lastSessionError);
-  throw new Error("Campus Nexus could not restore your saved sign-in session. Check your internet connection, then sign in again. If this repeats, open the page in Safari.");
- }
- if(session?.user?.id){
-  const savedCache=readBootCache(session.user.id);
-  const cached=savedCache||readLoginSnapshot(session.user.id);
-  if(cached){
-   const needsHydration=!savedCache;
-   restoreBootCache(cached,session.user);
-   if(needsHydration)hydrateLoginSnapshot();
-   window.CampusInstitutionAdmin={db:state.db,user:state.user,profile:state.profile,institution:state.institution,institutionId:state.institutionId,modules:state.modules,refresh};
-   window.dispatchEvent(new CustomEvent("campus:institution-context-ready",{detail:{institutionId:state.institutionId}}));
-   // restoreBootCache() has already mounted the workspace exactly once.
-   // Recheck server-side authorization periodically, not on every page reload.
-   // Database RLS remains authoritative for every protected data request.
-   const cacheAge=Date.now()-Number(cached.verified_at||0);
-   if(cacheAge>BOOT_CACHE_MAX_AGE){
-    verifyAccess().then(()=>{
-     window.CampusInstitutionAdmin={db:state.db,user:state.user,profile:state.profile,institution:state.institution,institutionId:state.institutionId,modules:state.modules,refresh};
-     applyIdentity();
-    }).catch(error=>{
-     console.warn("[Institution Admin] Background access revalidation failed:",error);
-     if(/not active|only for institutional administrators|exactly one active|do not match|no matching Campus Nexus administrator profile/i.test(error.message||"")){
-      localStorage.removeItem(BOOT_CACHE_KEY);state.db.auth.signOut().finally(()=>location.replace("/login/"));
-     } else message("Your saved workspace is open, but access verification could not reach the server. Check your connection.",true);
-    });
-   }
-   return;
-  }
- }
- // First sign-in, expired session, or missing cache: perform full authoritative checks once.
- await verifyAccess(session);
- window.CampusInstitutionAdmin={db:state.db,user:state.user,profile:state.profile,institution:state.institution,institutionId:state.institutionId,modules:state.modules,refresh};
- window.dispatchEvent(new CustomEvent("campus:institution-context-ready",{detail:{institutionId:state.institutionId}}));
- bootStage("Opening your institution workspace…");applyIdentity();bind();ensureInstitutionWorkspaceMounted();
+async function start(){try{bootStage("Connecting securely to Campus Nexus…");if(!window.supabase?.createClient)throw new Error("Secure database client could not load. Refresh the page.");state.db=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});await verifyAccess();window.CampusInstitutionAdmin={db:state.db,user:state.user,profile:state.profile,institution:state.institution,institutionId:state.institutionId,modules:state.modules,refresh};window.dispatchEvent(new CustomEvent("campus:institution-context-ready",{detail:{institutionId:state.institutionId}}));bootStage("Opening your institution workspace…");applyIdentity();bind();
+ // Authentication and tenant verification are the only prerequisites for showing
+ // the workspace. Dashboard analytics and optional module metrics must never hold
+ // the entire application behind the boot screen on reload or a slow connection.
  const boot=$("iaBoot"),app=$("iaApp");if(app)app.hidden=false;if(boot)boot.hidden=true;
  requestAnimationFrame(()=>{withTimeout(loadDashboard(),"Dashboard data loading",15000).catch(error=>{console.warn("[Institution Admin] Workspace opened; dashboard data is delayed:",error);message("Your workspace is open, but some dashboard data is taking longer than expected. Use Refresh to try again.",true);});});
  }catch(e){console.error("[Institution Admin]",e);fail(e.message);if(/session|sign in|administrator profile/i.test(e.message))setTimeout(()=>location.replace("/login/"),2800);}}
