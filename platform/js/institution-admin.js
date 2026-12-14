@@ -84,10 +84,12 @@ function restoreBootCache(cached,user){
   message("Your workspace is open. Some dashboard data is delayed; use Refresh to try again.",true);
  });});
 }
-async function verifyAccess(){
+async function verifyAccess(restoredSession=null){
  bootStage("Checking your sign-in session…");
- const auth=await withTimeout(state.db.auth.getUser(),"Session verification");
- if(auth.error||!auth.data?.user)throw new Error("Your session has expired. Please sign in again.");
+ if(!restoredSession?.access_token)throw new Error("No active Campus Nexus sign-in session was restored. Please return to the institution sign-in page and sign in again.");
+ const auth=await withTimeout(state.db.auth.getUser(restoredSession.access_token),"Session verification");
+ if(auth.error)throw new Error("Campus Nexus could not verify your sign-in session: "+(auth.error.message||"Authentication service unavailable."));
+ if(!auth.data?.user)throw new Error("Your sign-in session is no longer valid. Please sign in again.");
  state.user=auth.data.user;
  bootStage("Loading your administrator profile…");
  // Use the authenticated self-profile RPC (SECURITY DEFINER) so profile lookup is not blocked by table RLS.
@@ -845,8 +847,25 @@ async function start(){try{
  state.db=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
  // getSession reads the persisted Supabase session locally in the normal case;
  // unlike getUser(), it does not require a user-profile round trip on every reload.
- const sessionResult=await withTimeout(state.db.auth.getSession(),"Saved session lookup",8000);
- const session=sessionResult.data?.session;
+ // Mobile Safari and embedded browsers can finish navigation before the Supabase
+ // auth storage adapter has restored the persisted refreshable session. Wait for
+ // either the storage read or the auth-state event; never immediately label a
+ // just-completed login as expired because the first read was empty.
+ let session=null,lastSessionError=null;
+ const sessionStarted=Date.now();
+ while(Date.now()-sessionStarted<12000&&!session){
+  try{
+   const sessionResult=await withTimeout(state.db.auth.getSession(),"Saved session lookup",5000);
+   if(sessionResult.error)lastSessionError=sessionResult.error;
+   session=sessionResult.data?.session||null;
+  }catch(error){lastSessionError=error;}
+  if(session?.user?.id)break;
+  await new Promise(resolve=>setTimeout(resolve,400));
+ }
+ if(!session?.user?.id){
+  console.error("[Institution Admin] Supabase session restore failed:",lastSessionError);
+  throw new Error("Campus Nexus could not restore the sign-in session on this browser. Please sign in again. If this repeats, use Safari rather than an in-app browser.");
+ }
  if(session?.user?.id){
   const savedCache=readBootCache(session.user.id);
   const cached=savedCache||readLoginSnapshot(session.user.id);
@@ -874,7 +893,7 @@ async function start(){try{
   }
  }
  // First sign-in, expired session, or missing cache: perform full authoritative checks once.
- await verifyAccess();
+ await verifyAccess(session);
  window.CampusInstitutionAdmin={db:state.db,user:state.user,profile:state.profile,institution:state.institution,institutionId:state.institutionId,modules:state.modules,refresh};
  window.dispatchEvent(new CustomEvent("campus:institution-context-ready",{detail:{institutionId:state.institutionId}}));
  bootStage("Opening your institution workspace…");applyIdentity();bind();
