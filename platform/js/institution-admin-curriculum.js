@@ -100,20 +100,54 @@
   finally{if(button){button.disabled=false;button.innerHTML='<i class="fa-solid fa-calendar-check"></i> Save registration schedule';}}
  }
  async function loadCatalog(){
-  const body=$("iaUnitCatalogRows");if(body)body.innerHTML='<tr><td colspan="6" class="ia-empty">Loading unit catalogue…</td></tr>';
+  const body=$("iaUnitCatalogRows");
+  if(body)body.innerHTML='<tr><td colspan="6" class="ia-empty"><span class="ia-catalog-loading"><i class="fa-solid fa-circle-notch fa-spin"></i> Loading this institution’s academic units…</span></td></tr>';
+  const refresh=$("iaUnitCatalogRefresh");if(refresh){refresh.disabled=true;refresh.dataset.originalText=refresh.innerHTML;refresh.innerHTML='<i class="fa-solid fa-circle-notch fa-spin"></i> Loading…';}
   try{
-   const {data,error}=await db().from("units_catalog").select("*").eq("institution_id",tenant()).order("program").order("block").order("unit_code").limit(5000);
-   if(error)throw error;catalog=data||[];loaded.catalog=true;
+   const institutionId=tenant();
+   const {data,error}=await db().from("units_catalog")
+    .select("id,institution_id,unit_code,unit_name,program,block,term,year,credits,hours,total_hours,unit_type,status")
+    .eq("institution_id",institutionId)
+    .order("program",{ascending:true}).order("block",{ascending:true}).order("unit_code",{ascending:true}).limit(5000);
+   if(error)throw error;
+   catalog=Array.isArray(data)?data:[];
+   loaded.catalog=true;
    const select=$("iaUnitCatalogProgram"),previous=select?.value||"";
-   if(select){const programs=[...new Set(catalog.map(x=>String(x.program||"").trim()).filter(Boolean))].sort();select.innerHTML='<option value="">All programmes</option>'+programs.map(p=>'<option value="'+esc(p)+'">'+esc(p)+'</option>').join("");select.value=programs.includes(previous)?previous:"";}
+   if(select){
+    const programs=[...new Set(catalog.map(x=>String(x.program||"").trim()).filter(Boolean))].sort();
+    select.innerHTML='<option value="">All programmes</option>'+programs.map(p=>'<option value="'+esc(p)+'">'+esc(p)+'</option>').join("");
+    select.value=programs.includes(previous)?previous:"";
+   }
    renderCatalog();
-  }catch(e){if(body)body.innerHTML='<tr><td colspan="6" class="ia-empty">Unable to load this institution’s unit catalogue: '+esc(e.message)+'</td></tr>';}
+  }catch(e){
+   loaded.catalog=false;
+   if(body)body.innerHTML='<tr><td colspan="6" class="ia-empty ia-catalog-error"><i class="fa-solid fa-triangle-exclamation"></i><strong>Could not load the unit catalogue</strong><span>'+esc(e.message||"Please check your connection and institution access.")+'</span><button type="button" class="ia-secondary-btn" id="iaUnitCatalogRetry">Try again</button></td></tr>';
+   $("iaUnitCatalogRetry")?.addEventListener("click",loadCatalog);
+   console.error("[Institution unit catalogue]",e);
+  }finally{
+   if(refresh){refresh.disabled=false;refresh.innerHTML=refresh.dataset.originalText||'<i class="fa-solid fa-rotate"></i> Refresh';}
+  }
  }
  function renderCatalog(){
   const body=$("iaUnitCatalogRows");if(!body)return;
   const q=($("iaUnitCatalogSearch")?.value||"").trim().toLowerCase(),program=$("iaUnitCatalogProgram")?.value||"";
-  const rows=catalog.filter(x=>(!program||String(x.program||"")===program)&&(!q||[x.unit_code,x.unit_name,x.program,x.block].some(v=>String(v||"").toLowerCase().includes(q))));
-  body.innerHTML=rows.length?rows.map(x=>'<tr><td>'+esc(x.unit_code)+'</td><td>'+esc(x.unit_name)+'</td><td>'+esc(x.program)+'</td><td>'+esc(x.block)+'</td><td>'+esc(x.credits??"—")+'</td><td>'+esc(x.status||"—")+'</td></tr>').join(""):'<tr><td colspan="6" class="ia-empty">No units match the selected filters.</td></tr>';
+  const rows=catalog.filter(x=>(!program||String(x.program||"")===program)&&(!q||[x.unit_code,x.unit_name,x.program,x.block,x.term,x.year,x.unit_type].some(v=>String(v??"").toLowerCase().includes(q))));
+  const active=catalog.filter(x=>String(x.status||"active").toLowerCase()==="active").length;
+  const programs=new Set(catalog.map(x=>String(x.program||"").trim()).filter(Boolean)).size;
+  const blocks=new Set(catalog.map(x=>String(x.block||"").trim()).filter(Boolean)).size;
+  [["iaUnitCatalogTotal",catalog.length],["iaUnitCatalogActive",active],["iaUnitCatalogPrograms",programs],["iaUnitCatalogBlocks",blocks]].forEach(([id,value])=>{const el=$(id);if(el)el.textContent=Number(value).toLocaleString();});
+  if(!rows.length){
+   body.innerHTML='<tr><td colspan="6" class="ia-empty">'+(catalog.length?'No units match your search or programme filter.':'No academic units have been assigned to this institution yet.')+'</td></tr>';
+   return;
+  }
+  body.innerHTML=rows.map(x=>'<tr>'+
+   '<td data-label="Unit code"><strong class="ia-catalog-code">'+esc(x.unit_code||"—")+'</strong></td>'+
+   '<td data-label="Unit name"><span class="ia-catalog-name">'+esc(x.unit_name||"—")+'</span></td>'+
+   '<td data-label="Programme">'+esc(x.program||"—")+'</td>'+
+   '<td data-label="Academic period">'+esc(x.block||x.term||"—")+(x.year?' · '+esc(x.year):"")+'</td>'+
+   '<td data-label="Credits">'+esc(x.credits??"—")+'</td>'+
+   '<td data-label="Status"><span class="ia-catalog-status '+(String(x.status||"active").toLowerCase()==="active"?"is-active":"is-inactive")+'">'+esc(x.status||"Active")+'</span></td>'+
+  '</tr>').join("");
  }
  async function loadRegistrations(){
   const targets=["iaUnitRegistrationPendingRows","iaUnitRegistrationApprovedRows","iaUnitRegistrationRejectedRows"];
