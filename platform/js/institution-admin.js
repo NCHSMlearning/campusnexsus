@@ -882,6 +882,18 @@ async function start(){try{
    if(needsHydration)hydrateLoginSnapshot();
    window.CampusInstitutionAdmin={db:state.db,user:state.user,profile:state.profile,institution:state.institution,institutionId:state.institutionId,modules:state.modules,refresh};
    window.dispatchEvent(new CustomEvent("campus:institution-context-ready",{detail:{institutionId:state.institutionId}}));
+   // Cached-session fast path must complete the same workspace mount as fresh sign-in.
+   // Without this, the boot screen remains visible and the dashboard appears blank.
+   bootStage("Opening your institution workspace…");
+   applyIdentity();
+   bind();
+   const boot=$("iaBoot"),app=$("iaApp");
+   if(app)app.hidden=false;
+   if(boot)boot.hidden=true;
+   requestAnimationFrame(()=>{withTimeout(loadDashboard(),"Dashboard data loading",15000).catch(error=>{
+    console.warn("[Institution Admin] Cached-session dashboard data is delayed:",error);
+    message("Your workspace is open, but some dashboard data is taking longer than expected. Use Refresh to try again.",true);
+   });});
    // Recheck server-side authorization periodically, not on every page reload.
    // Database RLS remains authoritative for every protected data request.
    const cacheAge=Date.now()-Number(cached.verified_at||0);
