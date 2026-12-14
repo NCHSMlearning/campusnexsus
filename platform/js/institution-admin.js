@@ -86,6 +86,13 @@ function restoreBootCache(cached,user){
 }
 async function verifyAccess(restoredSession=null){
  bootStage("Checking your sign-in session…");
+ // Cached-workspace revalidation also calls this function after the dashboard
+ // has already opened. Reuse the active Supabase session in that path rather
+ // than treating the intentionally omitted argument as an expired login.
+ if(!restoredSession?.access_token){
+  const current=await withTimeout(state.db.auth.getSession(),"Saved session lookup",8000);
+  restoredSession=current.data?.session||null;
+ }
  if(!restoredSession?.access_token)throw new Error("No active Campus Nexus sign-in session was restored. Please return to the institution sign-in page and sign in again.");
  const auth=await withTimeout(state.db.auth.getUser(restoredSession.access_token),"Session verification");
  if(auth.error)throw new Error("Campus Nexus could not verify your sign-in session: "+(auth.error.message||"Authentication service unavailable."));
