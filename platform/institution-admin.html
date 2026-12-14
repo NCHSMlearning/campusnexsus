@@ -12,7 +12,7 @@
 <script src="/platform/js/institution-admin.js?v=20261213-lazy-view-load-v1" defer></script><script src="/platform/js/academic-structure.js?v=20261130-krchn-alias-v2" defer></script>
 
 <script src="/platform/js/institution-admin-programs.js?v=20261129-tenant-program-code-unique-v2" defer></script>
-<script src="/platform/js/institution-admin-curriculum.js?v=20261213-lazy-view-load-v2" defer></script>
+<script src="/platform/js/institution-admin-curriculum.js?v=20261214-catalogue-mobile-fix-v3" defer></script>
 <script src="/platform/js/institution-admin-modules.js?v=20261212-workspace-edit-fix-v1" defer></script>
 <script src="/platform/js/institution-admin-results.js?v=20261129-results-syntax-fix-v4" defer></script>
 <script src="/platform/js/institution-admin-reports.js?v=20261212-tenant-ready-v4" defer></script>
@@ -1215,9 +1215,15 @@
 </section>
 <section class="ia-view" id="view-unit-catalog">
  <div class="ia-page-heading"><div><span class="ia-eyebrow">CURRICULUM · INSTITUTION WORKSPACE</span><h1>Unit Catalog</h1><p>Browse this institution’s academic units across KRCHN and TVET programmes. Programme ownership and academic periods follow your institution settings.</p></div><button class="ia-secondary-btn" id="iaUnitCatalogRefresh"><i class="fa-solid fa-rotate"></i> Refresh</button></div>
- <div class="ia-panel ia-table-panel">
-  <div class="ia-panel-head"><div><h2>Academic unit catalogue</h2><p>Read-only catalogue view. Unit creation and curriculum structure are managed through programme settings.</p></div><input id="iaUnitCatalogSearch" type="search" placeholder="Search code, unit, programme…"><select id="iaUnitCatalogProgram"><option value="">All programmes</option></select></div>
-  <div class="ia-table-scroll"><table><thead><tr><th>Unit code</th><th>Unit name</th><th>Programme</th><th>Academic period</th><th>Credits</th><th>Status</th></tr></thead><tbody id="iaUnitCatalogRows"><tr><td colspan="6" class="ia-empty">Loading unit catalogue…</td></tr></tbody></table></div>
+ <div class="ia-stat-grid ia-catalog-stats">
+  <article class="ia-stat-card"><small>Total academic units</small><strong id="iaUnitCatalogTotal">—</strong><span>Assigned to this institution</span></article>
+  <article class="ia-stat-card"><small>Active units</small><strong id="iaUnitCatalogActive">—</strong><span>Available in the catalogue</span></article>
+  <article class="ia-stat-card"><small>Programmes</small><strong id="iaUnitCatalogPrograms">—</strong><span>With catalogue entries</span></article>
+  <article class="ia-stat-card"><small>Academic periods</small><strong id="iaUnitCatalogBlocks">—</strong><span>Blocks and terms</span></article>
+ </div>
+ <div class="ia-panel ia-table-panel ia-catalog-panel">
+  <div class="ia-panel-head"><div><h2>Academic unit catalogue</h2><p>Institution-scoped catalogue. Unit creation and curriculum structure remain managed through programme settings.</p></div><input id="iaUnitCatalogSearch" type="search" placeholder="Search code, unit, programme…"><select id="iaUnitCatalogProgram"><option value="">All programmes</option></select></div>
+  <div class="ia-table-scroll"><table><thead><tr><th>Unit code</th><th>Unit name</th><th>Programme</th><th>Academic period</th><th>Credits</th><th>Status</th></tr></thead><tbody id="iaUnitCatalogRows"><tr><td colspan="6" class="ia-empty">Loading this institution’s academic units…</td></tr></tbody></table></div>
  </div>
 </section>
 <section class="ia-view" id="view-unit-registration">
@@ -4054,4 +4060,57 @@
 
 
 
+<style id="ia-unit-catalogue-premium-fix">
+#view-unit-catalog .ia-page-heading{background:linear-gradient(115deg,#102f49 0%,#174b62 58%,#0f766e 100%);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:24px 26px;margin-bottom:18px;box-shadow:0 12px 30px rgba(16,47,73,.12)}
+#view-unit-catalog .ia-page-heading .ia-eyebrow{color:#a7f3d0!important;font-weight:800;letter-spacing:.14em}
+#view-unit-catalog .ia-page-heading h1{color:#fff!important}
+#view-unit-catalog .ia-page-heading p{color:rgba(255,255,255,.84)!important;max-width:720px}
+#view-unit-catalog #iaUnitCatalogRefresh{background:rgba(255,255,255,.12)!important;color:#fff!important;border:1px solid rgba(255,255,255,.42)!important;min-height:44px}
+#view-unit-catalog #iaUnitCatalogRefresh:disabled{opacity:.8}
+#view-unit-catalog .ia-catalog-stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
+#view-unit-catalog .ia-catalog-stats .ia-stat-card{min-width:0;padding:17px 18px;border-top:3px solid #0f766e}
+#view-unit-catalog .ia-catalog-stats .ia-stat-card strong{display:block;font-size:28px;color:#102f49;font-variant-numeric:tabular-nums}
+#view-unit-catalog .ia-catalog-stats .ia-stat-card span{display:block;margin-top:5px;color:#718195;font-size:11px}
+#view-unit-catalog .ia-catalog-panel{min-width:0;overflow:hidden}
+#view-unit-catalog .ia-catalog-panel .ia-panel-head{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+#view-unit-catalog .ia-catalog-panel .ia-panel-head>div{flex:1 1 280px;min-width:220px}
+#view-unit-catalog .ia-catalog-panel .ia-panel-head input{flex:1 1 220px;min-width:180px;max-width:320px;min-height:44px}
+#view-unit-catalog .ia-catalog-panel .ia-panel-head select{min-width:160px;min-height:44px}
+#view-unit-catalog .ia-catalog-panel .ia-table-scroll{width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+#view-unit-catalog .ia-catalog-panel table{width:100%;min-width:760px}
+#view-unit-catalog .ia-catalog-panel td{vertical-align:middle}
+#view-unit-catalog .ia-catalog-code{color:#123b59;font-size:12px;font-weight:800}
+#view-unit-catalog .ia-catalog-name{font-weight:650;color:#243b53}
+#view-unit-catalog .ia-catalog-status{display:inline-flex;padding:5px 9px;border-radius:30px;font-size:10px;font-weight:800;text-transform:capitalize}
+#view-unit-catalog .ia-catalog-status.is-active{background:#e7f8ef;color:#167347}
+#view-unit-catalog .ia-catalog-status.is-inactive{background:#fff1f2;color:#be123c}
+#view-unit-catalog .ia-catalog-loading,#view-unit-catalog .ia-catalog-error{display:flex;flex-direction:column;align-items:center;gap:10px;padding:32px 16px;text-align:center}
+#view-unit-catalog .ia-catalog-loading{color:#64748b}
+#view-unit-catalog .ia-catalog-error{color:#b91c1c}
+#view-unit-catalog .ia-catalog-error strong{color:#991b1b}
+#view-unit-catalog .ia-catalog-error span{font-weight:500}
+@media(max-width:700px){
+ #view-unit-catalog .ia-page-heading{padding:20px 18px;border-radius:16px}
+ #view-unit-catalog .ia-page-heading h1{font-size:25px;line-height:1.2}
+ #view-unit-catalog .ia-page-heading p{font-size:13px;line-height:1.6}
+ #view-unit-catalog #iaUnitCatalogRefresh{width:100%;justify-content:center}
+ #view-unit-catalog .ia-catalog-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px}
+ #view-unit-catalog .ia-catalog-stats .ia-stat-card{padding:14px 13px;min-height:102px}
+ #view-unit-catalog .ia-catalog-stats .ia-stat-card small{font-size:10px}
+ #view-unit-catalog .ia-catalog-stats .ia-stat-card strong{font-size:24px}
+ #view-unit-catalog .ia-catalog-stats .ia-stat-card span{font-size:10px}
+ #view-unit-catalog .ia-catalog-panel .ia-panel-head{padding:16px;align-items:stretch}
+ #view-unit-catalog .ia-catalog-panel .ia-panel-head>div{flex-basis:100%;min-width:0}
+ #view-unit-catalog .ia-catalog-panel .ia-panel-head input,#view-unit-catalog .ia-catalog-panel .ia-panel-head select{width:100%;max-width:none;min-width:0;flex:1 1 100%}
+ #view-unit-catalog .ia-catalog-panel .ia-table-scroll{overflow:visible;padding:0 12px 14px}
+ #view-unit-catalog .ia-catalog-panel table{min-width:0;width:100%;border-collapse:separate;border-spacing:0 10px}
+ #view-unit-catalog .ia-catalog-panel thead{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+ #view-unit-catalog .ia-catalog-panel tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;padding:10px 13px;border:1px solid #e5ebf3;border-radius:13px;background:#fff;box-shadow:0 3px 12px rgba(15,35,65,.045)}
+ #view-unit-catalog .ia-catalog-panel tbody td{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0;padding:10px 3px;white-space:normal;border-bottom:1px solid #f0f3f7;font-size:12px;overflow-wrap:anywhere}
+ #view-unit-catalog .ia-catalog-panel tbody td::before{content:attr(data-label);font-size:9px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#8291a3}
+ #view-unit-catalog .ia-catalog-panel tbody td:nth-child(1),#view-unit-catalog .ia-catalog-panel tbody td:nth-child(2){grid-column:1/-1}
+ #view-unit-catalog .ia-catalog-panel tbody td:last-child{border-bottom:0}
+ #view-unit-catalog .ia-catalog-panel tbody td:nth-child(2) .ia-catalog-name{font-size:14px}
+}
+</style>
 </body></html>
