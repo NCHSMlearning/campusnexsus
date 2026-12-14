@@ -852,26 +852,24 @@ async function start(){try{
  bootStage("Restoring your secure Campus Nexus session…");
  if(!window.supabase?.createClient)throw new Error("Secure database client could not load. Refresh the page.");
  state.db=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
- // getSession reads the persisted Supabase session locally in the normal case;
- // unlike getUser(), it does not require a user-profile round trip on every reload.
- // Mobile Safari and embedded browsers can finish navigation before the Supabase
- // auth storage adapter has restored the persisted refreshable session. Wait for
- // either the storage read or the auth-state event; never immediately label a
- // just-completed login as expired because the first read was empty.
+ // Restore the persisted session once. Do not poll getSession repeatedly:
+ // timed-out SDK calls are not cancelled and can retain the auth lock, causing
+ // later reads to queue behind them indefinitely on mobile browsers.
  let session=null,lastSessionError=null;
- const sessionStarted=Date.now();
- while(Date.now()-sessionStarted<12000&&!session){
-  try{
-   const sessionResult=await withTimeout(state.db.auth.getSession(),"Saved session lookup",5000);
-   if(sessionResult.error)lastSessionError=sessionResult.error;
-   session=sessionResult.data?.session||null;
-  }catch(error){lastSessionError=error;}
-  if(session?.user?.id)break;
-  await new Promise(resolve=>setTimeout(resolve,400));
+ try{
+  const sessionResult=await withTimeout(
+   state.db.auth.getSession(),
+   "Saved session lookup",
+   10000
+  );
+  if(sessionResult.error)lastSessionError=sessionResult.error;
+  session=sessionResult.data?.session||null;
+ }catch(error){
+  lastSessionError=error;
  }
  if(!session?.user?.id){
   console.error("[Institution Admin] Supabase session restore failed:",lastSessionError);
-  throw new Error("Campus Nexus could not restore the sign-in session on this browser. Please sign in again. If this repeats, use Safari rather than an in-app browser.");
+  throw new Error("Campus Nexus could not restore your saved sign-in session. Check your internet connection, then sign in again. If this repeats, open the page in Safari.");
  }
  if(session?.user?.id){
   const savedCache=readBootCache(session.user.id);
