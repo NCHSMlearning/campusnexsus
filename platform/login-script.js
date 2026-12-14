@@ -727,6 +727,26 @@ window.NCHSMLogin = {
             }
         }
 
+        // Re-commit the exact refreshable session returned by the successful
+        // password grant before navigating. Some mobile/embedded browsers can
+        // return valid tokens while their first SDK storage write is still pending.
+        // The next dashboard page must restore this same authenticated identity.
+        if (!authenticatedSession?.access_token || !authenticatedSession?.refresh_token) {
+            throw new Error('Secure sign-in did not provide a complete refreshable session. Please sign in again.');
+        }
+        const persistedAuth = await this.supabase.auth.setSession({
+            access_token: authenticatedSession.access_token,
+            refresh_token: authenticatedSession.refresh_token
+        });
+        const persistedSession = persistedAuth.data?.session;
+        const expectedUserId = String(profileData.user_id || authenticatedSession.user?.id || '');
+        if (persistedAuth.error || !persistedSession?.refresh_token ||
+            !persistedSession.user?.id || persistedSession.user.id !== expectedUserId) {
+            console.error('Supabase session persistence could not be confirmed before dashboard navigation:', persistedAuth.error);
+            throw new Error('Your password was accepted, but Campus Nexus could not securely save the sign-in session on this browser. Please try Safari or reopen the browser and sign in again.');
+        }
+        authenticatedSession = persistedSession;
+
         trackGALogin('login_attempt', {
             'event_category': 'Authentication',
             'event_label': profileData.email,
