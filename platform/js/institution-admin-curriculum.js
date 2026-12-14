@@ -112,12 +112,20 @@
    if(error)throw error;
    catalog=Array.isArray(data)?data:[];
    loaded.catalog=true;
-   const select=$("iaUnitCatalogProgram"),previous=select?.value||"";
-   if(select){
-    const programs=[...new Set(catalog.map(x=>String(x.program||"").trim()).filter(Boolean))].sort();
-    select.innerHTML='<option value="">All programmes</option>'+programs.map(p=>'<option value="'+esc(p)+'">'+esc(p)+'</option>').join("");
-    select.value=programs.includes(previous)?previous:"";
-   }
+   const filterOptions=[
+    ["iaUnitCatalogProgram","program","All programmes"],
+    ["iaUnitCatalogYear","year","All academic years"],
+    ["iaUnitCatalogBlock","block","All blocks / terms"],
+    ["iaUnitCatalogType","unit_type","All unit types"],
+    ["iaUnitCatalogStatus","status","All statuses"]
+   ];
+   filterOptions.forEach(([id,key,label])=>{
+    const select=$(id);if(!select)return;
+    const previous=select.value;
+    const values=[...new Set(catalog.map(x=>String(x[key]??"").trim()).filter(Boolean))].sort((x,y)=>key==="year"?Number(x)-Number(y):x.localeCompare(y));
+    select.innerHTML='<option value="">'+label+'</option>'+values.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join("");
+    select.value=values.includes(previous)?previous:"";
+   });
    renderCatalog();
   }catch(e){
    loaded.catalog=false;
@@ -130,8 +138,12 @@
  }
  function renderCatalog(){
   const body=$("iaUnitCatalogRows");if(!body)return;
-  const q=($("iaUnitCatalogSearch")?.value||"").trim().toLowerCase(),program=$("iaUnitCatalogProgram")?.value||"";
-  const rows=catalog.filter(x=>(!program||String(x.program||"")===program)&&(!q||[x.unit_code,x.unit_name,x.program,x.block,x.term,x.year,x.unit_type].some(v=>String(v??"").toLowerCase().includes(q))));
+  const q=($("iaUnitCatalogSearch")?.value||"").trim().toLowerCase();
+  const filters={program:$("iaUnitCatalogProgram")?.value||"",year:$("iaUnitCatalogYear")?.value||"",block:$("iaUnitCatalogBlock")?.value||"",unit_type:$("iaUnitCatalogType")?.value||"",status:$("iaUnitCatalogStatus")?.value||""};
+  const rows=catalog.filter(x=>
+   Object.entries(filters).every(([key,value])=>!value||String(x[key]??"")===value)&&
+   (!q||[x.unit_code,x.unit_name,x.program,x.block,x.term,x.year,x.unit_type,x.status].some(v=>String(v??"").toLowerCase().includes(q)))
+  );
   const active=catalog.filter(x=>String(x.status||"active").toLowerCase()==="active").length;
   const programs=new Set(catalog.map(x=>String(x.program||"").trim()).filter(Boolean)).size;
   const blocks=new Set(catalog.map(x=>String(x.block||"").trim()).filter(Boolean)).size;
@@ -144,8 +156,11 @@
    '<td data-label="Unit code"><strong class="ia-catalog-code">'+esc(x.unit_code||"—")+'</strong></td>'+
    '<td data-label="Unit name"><span class="ia-catalog-name">'+esc(x.unit_name||"—")+'</span></td>'+
    '<td data-label="Programme">'+esc(x.program||"—")+'</td>'+
-   '<td data-label="Academic period">'+esc(x.block||x.term||"—")+(x.year?' · '+esc(x.year):"")+'</td>'+
+   '<td data-label="Block / term">'+esc(x.block||x.term||"—")+'</td>'+
+   '<td data-label="Academic year">'+esc(x.year??"—")+'</td>'+
    '<td data-label="Credits">'+esc(x.credits??"—")+'</td>'+
+   '<td data-label="Hours">'+esc(x.total_hours??x.hours??"—")+'</td>'+
+   '<td data-label="Unit type">'+esc(x.unit_type||"—")+'</td>'+
    '<td data-label="Status"><span class="ia-catalog-status '+(String(x.status||"active").toLowerCase()==="active"?"is-active":"is-inactive")+'">'+esc(x.status||"Active")+'</span></td>'+
   '</tr>').join("");
  }
@@ -278,7 +293,7 @@
  function bind(){
   $("iaUnitCatalogRefresh")?.addEventListener("click",()=>{loaded.catalog=false;loadCatalog();});
   $("iaUnitCatalogSearch")?.addEventListener("input",renderCatalog);
-  $("iaUnitCatalogProgram")?.addEventListener("change",renderCatalog);
+  ["iaUnitCatalogProgram","iaUnitCatalogYear","iaUnitCatalogBlock","iaUnitCatalogType","iaUnitCatalogStatus"].forEach(id=>$(id)?.addEventListener("change",renderCatalog));
   $("iaUnitRegistrationRefresh")?.addEventListener("click",()=>{loaded.registrations=false;loaded.control=false;loadForView("unit-registration");});
   $("iaUnitRegistrationToggle")?.addEventListener("change",e=>persistUnitRegistrationControl(!!e.target.checked,true));
   $("iaUnitRegistrationSaveSchedule")?.addEventListener("click",saveUnitRegistrationSchedule);
