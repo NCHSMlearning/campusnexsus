@@ -377,7 +377,7 @@
   const body=$(targetId);if(!body)return;
   const rows=filteredRegistrationRows(status);
   const groups=registrationGroups(rows);
-  const countNode=$(status==="pending"?"iaRegPendingGroups":status==="approved"?"iaRegApprovedGroups":"iaRegRejectedGroups");
+  const countNode=$(status==="pending"?"iaRegPendingGroups":status==="approved"?"iaRegApprovedGroups":status==="completed"?"iaRegCompletedGroups":"iaRegRejectedGroups");
   if(countNode)countNode.textContent=groups.length+" student group"+(groups.length===1?"":"s");
   body.innerHTML=groups.length?groups.map(g=>renderRegistrationGroup(g,status)).join(""):'<tr><td colspan="'+(status==="pending"?7:6)+'" class="ia-empty">No '+status+' registrations found.</td></tr>';
  }
@@ -385,6 +385,7 @@
   populateRegistrationFilters();
   const count=s=>registrations.filter(r=>norm(r.status||"pending")===s).length;
   $("iaRegTotal").textContent=registrations.length;$("iaRegPending").textContent=count("pending");$("iaRegApproved").textContent=count("approved");$("iaRegRejected").textContent=count("rejected");if($("iaRegCompleted"))$("iaRegCompleted").textContent=count("completed");
+  [["Pending","pending"],["Approved","approved"],["Completed","completed"],["Rejected","rejected"]].forEach(([label,status])=>{const node=$("iaRegTab"+label);if(node)node.textContent=count(status);});
   renderRegistrationTable("pending","iaUnitRegistrationPendingRows");
   renderRegistrationTable("approved","iaUnitRegistrationApprovedRows");
   renderRegistrationTable("rejected","iaUnitRegistrationRejectedRows");
@@ -520,6 +521,7 @@
 
   ["iaUnitCatalogProgram","iaUnitCatalogYear","iaUnitCatalogBlock","iaUnitCatalogType","iaUnitCatalogStatus"].forEach(id=>$(id)?.addEventListener("change",renderCatalog));
   $("iaUnitRegistrationRefresh")?.addEventListener("click",()=>{loaded.registrations=false;loaded.control=false;loadForView("unit-registration");});
+  document.querySelector("#view-unit-registration .ia-reg-status-tabs")?.addEventListener("click",event=>{const button=event.target.closest("[data-reg-status-tab]");if(!button)return;const status=button.dataset.regStatusTab;document.querySelectorAll("#view-unit-registration [data-reg-status-tab]").forEach(el=>el.classList.toggle("active",el===button));document.querySelectorAll("#view-unit-registration [data-reg-panel]").forEach(panel=>{panel.hidden=panel.dataset.regPanel!==status;});});
   $("iaUnitRegistrationToggle")?.addEventListener("change",e=>persistUnitRegistrationControl(!!e.target.checked,true));
   $("iaUnitRegistrationSaveSchedule")?.addEventListener("click",saveUnitRegistrationSchedule);
   $("iaUnitRegistrationClearSchedule")?.addEventListener("click",async()=>{const o=$("iaUnitRegistrationOpensAt"),c=$("iaUnitRegistrationClosesAt");if(o)o.value="";if(c)c.value="";await persistUnitRegistrationControl(true,true);});
