@@ -759,7 +759,7 @@ $("iaStaffSearch")?.addEventListener("input",renderStaff);
  profileDialog?.addEventListener("click",event=>{if(event.target===profileDialog)profileDialog.close();});
  $("iaOpenInstitutionProfile")?.addEventListener("click",()=>{closeAccountMenu();activate("settings");loadView("settings");});
  accountDropdown?.addEventListener("click",event=>{if(event.target.closest("[data-open-view]"))closeAccountMenu();});
- const signOut=async()=>{closeAccountMenu();await state.db.auth.signOut();localStorage.removeItem("userProfile");location.replace("/platform/login.html?expired=1&redirect=%2Fplatform%2Finstitution-admin");};
+ const signOut=async()=>{closeAccountMenu();await state.db.auth.signOut();localStorage.removeItem("userProfile");location.replace("/platform/login.html?redirect=%2Fplatform%2Finstitution-admin");};
  $("iaLogout")?.addEventListener("click",signOut);$("iaTopLogout")?.addEventListener("click",signOut);
  document.addEventListener("keydown",event=>{if(event.key==="Escape")closeAccountMenu();});
 }
