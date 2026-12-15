@@ -167,10 +167,11 @@
   if(scroller)scroller.scrollLeft=0;
  }
 
+
  function ensureCatalogDialog(){
   if(catalogFormReady)return;
   const host=document.createElement("div");
-  host.innerHTML='<dialog id="iaUnitCatalogDialog" class="ia-catalog-dialog" aria-labelledby="iaUnitCatalogDialogTitle"><form id="iaUnitCatalogForm" method="dialog"><div class="ia-catalog-dialog-head"><div><span class="ia-eyebrow">INSTITUTION CURRICULUM</span><h2 id="iaUnitCatalogDialogTitle">Add academic unit</h2><p>Changes are saved to this institution unit catalogue.</p></div><button type="button" class="ia-icon-btn" id="iaUnitCatalogClose" aria-label="Close">×</button></div><div class="ia-catalog-form-grid"><label>Unit code<input name="unit_code" required maxlength="60"></label><label>Unit name<input name="unit_name" required maxlength="200"></label><label>Programme<input name="program" required maxlength="160" list="iaUnitCatalogProgrammeOptions"></label><label>Block<input name="block" maxlength="80" placeholder="e.g. Block 1"></label><label>Term / semester<input name="term" maxlength="80"></label><label>Academic year<input name="year" maxlength="30" placeholder="e.g. Year 1"></label><label>Credits<input name="credits" type="number" min="0" step="0.5"></label><label>Contact hours<input name="hours" type="number" min="0" step="0.5"></label><label>Total hours<input name="total_hours" type="number" min="0" step="0.5"></label><label>Unit type<select name="unit_type"><option value="">Select type</option><option value="core">Core</option><option value="elective">Elective</option><option value="clinical">Clinical</option><option value="practical">Practical</option><option value="theory">Theory</option></select></label><label>Status<select name="status"><option value="active">Active</option><option value="inactive">Inactive</option></select></label></div><datalist id="iaUnitCatalogProgrammeOptions"></datalist><p class="ia-catalog-form-error" id="iaUnitCatalogFormError" role="alert"></p><div class="ia-catalog-dialog-actions"><button type="button" class="ia-secondary-btn" id="iaUnitCatalogCancel">Cancel</button><button type="submit" class="ia-primary-btn" id="iaUnitCatalogSave">Save unit</button></div></form></dialog>';
+  host.innerHTML='<dialog id="iaUnitCatalogDialog" class="ia-catalog-dialog" aria-labelledby="iaUnitCatalogDialogTitle"><form id="iaUnitCatalogForm" method="dialog"><div class="ia-catalog-dialog-head"><div><span class="ia-eyebrow">INSTITUTION CURRICULUM</span><h2 id="iaUnitCatalogDialogTitle">Add academic unit</h2><p>Choose values configured in this institution academic settings.</p></div><button type="button" class="ia-icon-btn" id="iaUnitCatalogClose" aria-label="Close">×</button></div><div class="ia-catalog-form-grid"><label>Unit code<input name="unit_code" required maxlength="60"></label><label>Unit name<input name="unit_name" required maxlength="200"></label><label>Programme<select name="program" required><option value="">Loading institution programmes…</option></select></label><label>Block / semester<select name="block" required><option value="">Select programme first</option></select></label><label>Term / semester<select name="term"><option value="">Select programme first</option></select></label><label>Academic year<select name="year"><option value="">Select programme first</option></select></label><label>Credits<input name="credits" type="number" min="0" step="0.5"></label><label>Contact hours<input name="hours" type="number" min="0" step="0.5"></label><label>Total hours<input name="total_hours" type="number" min="0" step="0.5" required></label><label>Unit type<select name="unit_type"><option value="">Select type</option><option value="core">Core</option><option value="elective">Elective</option><option value="clinical">Clinical</option><option value="practical">Practical</option><option value="theory">Theory</option></select></label><label>Status<select name="status"><option value="active">Active</option><option value="inactive">Inactive</option></select></label></div><p class="ia-catalog-settings-note" id="iaCatalogSettingsNote">Programme, block and academic year options are loaded from this institution settings.</p><p class="ia-catalog-form-error" id="iaUnitCatalogFormError" role="alert"></p><div class="ia-catalog-dialog-actions"><button type="button" class="ia-secondary-btn" id="iaUnitCatalogCancel">Cancel</button><button type="submit" class="ia-primary-btn" id="iaUnitCatalogSave">Save unit</button></div></form></dialog>';
   document.body.append(host);
   const dialog=$("iaUnitCatalogDialog"),form=$("iaUnitCatalogForm");
   const close=()=>{if(dialog?.open)dialog.close();};
@@ -178,31 +179,90 @@
   $("iaUnitCatalogCancel")?.addEventListener("click",close);
   dialog?.addEventListener("click",event=>{if(event.target===dialog)close();});
   form?.addEventListener("submit",saveCatalogUnit);
+  form?.elements.namedItem("program")?.addEventListener("change",async()=>{try{await loadCatalogProgramSettings("","","");}catch(error){$("iaUnitCatalogFormError").textContent=error.message;}});
+  form?.elements.namedItem("hours")?.addEventListener("input",event=>{
+   const total=form.elements.namedItem("total_hours");
+   if(total&&!total.dataset.userEdited)total.value=event.target.value;
+  });
+  form?.elements.namedItem("total_hours")?.addEventListener("input",event=>{event.target.dataset.userEdited="1";});
   catalogFormReady=true;
  }
- function openCatalogForm(row=null){
+ function setCatalogSelect(select,items,placeholder,current=""){
+  if(!select)return;
+  const values=[...new Set((items||[]).map(v=>String(v??"").trim()).filter(Boolean))];
+  if(current&&!values.includes(String(current)))values.unshift(String(current));
+  select.innerHTML='<option value="">'+esc(placeholder)+'</option>'+values.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join("");
+  select.value=current&&values.includes(String(current))?String(current):"";
+ }
+ async function loadCatalogProgramSettings(currentBlock="",currentTerm="",currentYear=""){
+  const form=$("iaUnitCatalogForm");if(!form)return;
+  const programSelect=form.elements.namedItem("program"),blockSelect=form.elements.namedItem("block"),termSelect=form.elements.namedItem("term"),yearSelect=form.elements.namedItem("year");
+  const programCode=programSelect?.value||"";
+  if(!programCode){
+   setCatalogSelect(blockSelect,[],"Select programme first");
+   setCatalogSelect(termSelect,[],"Select programme first");
+   setCatalogSelect(yearSelect,[],"Select programme first");
+   return;
+  }
+  const program=window.__iaCatalogPrograms?.find(p=>String(p.program_code)===programCode);
+  if(!program)throw new Error("The selected programme is not configured for this institution.");
+  const [blocksResult,intakesResult]=await Promise.all([
+   db().from("program_blocks").select("block_name,block_sequence").eq("institution_id",tenant()).eq("program_id",program.id).eq("status","active").order("block_sequence",{ascending:true}),
+   db().from("program_intakes").select("intake_year,intake_name").eq("institution_id",tenant()).eq("program_id",program.id).eq("status","active").order("intake_year",{ascending:false})
+  ]);
+  if(blocksResult.error)throw blocksResult.error;
+  if(intakesResult.error)throw intakesResult.error;
+  const terms=[...new Set(catalog.filter(x=>String(x.program||"").toLowerCase()===programCode.toLowerCase()).map(x=>String(x.term||"").trim()).filter(Boolean))].sort((x,y)=>x.localeCompare(y,undefined,{numeric:true}));
+  setCatalogSelect(blockSelect,(blocksResult.data||[]).map(x=>x.block_name),"Select configured block / semester",currentBlock);
+  setCatalogSelect(termSelect,terms,"Select configured term / semester",currentTerm);
+  const years=[...new Set((intakesResult.data||[]).map(x=>String(x.intake_year||"").trim()).filter(Boolean))].sort((x,y)=>Number(y)-Number(x));
+  setCatalogSelect(yearSelect,years,"Select configured academic year",currentYear);
+  const note=$("iaCatalogSettingsNote");
+  if(note)note.textContent="Options are institution-scoped. Blocks come from Programme Structure; academic years come from Programme Intakes; terms use existing catalogue terms for this programme.";
+ }
+ async function openCatalogForm(row=null){
   ensureCatalogDialog();
   const form=$("iaUnitCatalogForm"),dialog=$("iaUnitCatalogDialog");
   if(!form||!dialog)return;
   form.reset();$("iaUnitCatalogFormError").textContent="";
-  Object.entries(row||{status:"active"}).forEach(([key,value])=>{const field=form.elements.namedItem(key);if(field&&value!=null)field.value=String(value);});
+  form.elements.namedItem("total_hours").dataset.userEdited="";
+  const values=row||{status:"active"};
+  for(const key of ["unit_code","unit_name","credits","hours","total_hours","unit_type","status"]){
+   const field=form.elements.namedItem(key);if(field&&values[key]!=null)field.value=String(values[key]);
+  }
   $("iaUnitCatalogDialogTitle").textContent=row?"Edit academic unit":"Add academic unit";
   $("iaUnitCatalogSave").textContent=row?"Save changes":"Add unit";
   form.dataset.editId=row?String(row.id):"";
-  $("iaUnitCatalogProgrammeOptions").innerHTML=[...new Set(catalog.map(x=>String(x.program||"").trim()).filter(Boolean))].sort().map(v=>'<option value="'+esc(v)+'"></option>').join("");
-  if(!dialog.open)dialog.showModal();
+  const programSelect=form.elements.namedItem("program");
+  try{
+   const {data,error}=await db().from("programs").select("id,program_code,program_name,structure_type,status").eq("institution_id",tenant()).eq("status","active").order("program_code");
+   if(error)throw error;
+   window.__iaCatalogPrograms=data||[];
+   setCatalogSelect(programSelect,window.__iaCatalogPrograms.map(p=>p.program_code+"|"+p.program_name),"Select institution programme");
+   // Use programme code as the stored units_catalog.program value.
+   if(row?.program)programSelect.value=String(row.program);
+   if(!row?.program&&programSelect.options.length>1)programSelect.selectedIndex=1;
+   await loadCatalogProgramSettings(row?.block||"",row?.term||"",row?.year||"");
+   if(!dialog.open)dialog.showModal();
+  }catch(error){
+   $("iaUnitCatalogFormError").textContent="Unable to load institutional academic settings: "+error.message;
+   if(!dialog.open)dialog.showModal();
+  }
  }
  async function saveCatalogUnit(event){
   event.preventDefault();
   const form=$("iaUnitCatalogForm"),button=$("iaUnitCatalogSave"),errorNode=$("iaUnitCatalogFormError");
   const values=Object.fromEntries(new FormData(form).entries());
+  const contactHours=values.hours===""?0:Number(values.hours);
+  const totalHours=values.total_hours===""?contactHours:Number(values.total_hours);
+  const selectedProgram=window.__iaCatalogPrograms?.find(p=>String(p.program_code+"|"+p.program_name)===String(values.program||""));
   const payload={
-   unit_code:String(values.unit_code||"").trim(),unit_name:String(values.unit_name||"").trim(),program:String(values.program||"").trim(),
-   block:String(values.block||"").trim()||null,term:String(values.term||"").trim()||null,year:String(values.year||"").trim()||null,
-   credits:values.credits===""?null:Number(values.credits),hours:values.hours===""?null:Number(values.hours),total_hours:values.total_hours===""?null:Number(values.total_hours),
+   unit_code:String(values.unit_code||"").trim(),unit_name:String(values.unit_name||"").trim(),program:String(selectedProgram?.program_code||"").trim(),
+   block:String(values.block||"").trim(),term:String(values.term||"").trim()||null,year:String(values.year||"").trim()||null,
+   credits:values.credits===""?null:Number(values.credits),hours:contactHours,total_hours:totalHours,
    unit_type:values.unit_type||null,status:values.status||"active",institution_id:tenant(),updated_at:new Date().toISOString()
   };
-  if(!payload.unit_code||!payload.unit_name||!payload.program){errorNode.textContent="Unit code, unit name and programme are required.";return;}
+  if(!payload.unit_code||!payload.unit_name||!payload.program||!payload.block){errorNode.textContent="Unit code, unit name, programme and configured block / semester are required.";return;}
   if([payload.credits,payload.hours,payload.total_hours].some(v=>v!==null&&(!Number.isFinite(v)||v<0))){errorNode.textContent="Credits and hours must be valid non-negative numbers.";return;}
   const editId=form.dataset.editId||"";
   button.disabled=true;button.textContent=editId?"Saving…":"Adding…";errorNode.textContent="";
