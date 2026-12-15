@@ -12,7 +12,7 @@
 <script src="/platform/js/institution-admin.js?v=20261213-time-aware-welcome-v1" defer></script><script src="/platform/js/academic-structure.js?v=20261130-krchn-alias-v2" defer></script>
 
 <script src="/platform/js/institution-admin-programs.js?v=20261129-tenant-program-code-unique-v2" defer></script>
-<script src="/platform/js/institution-admin-curriculum.js?v=20261127-registration-schedule-v6" defer></script>
+<script src="/platform/js/institution-admin-curriculum.js?v=20261214-catalogue-mobile-fix-v4" defer></script>
 <script src="/platform/js/institution-admin-modules.js?v=20261212-workspace-edit-fix-v1" defer></script>
 <script src="/platform/js/institution-admin-results.js?v=20261129-results-syntax-fix-v4" defer></script>
 <script src="/platform/js/institution-admin-reports.js?v=20261212-tenant-ready-v4" defer></script>
@@ -33,7 +33,7 @@
 <script src="/platform/js/institution-admin-users.js?v=20261201-simple-delete-confirm-v16" defer></script>
 <script src="/platform/js/institution-admin-parity-bridge.js?v=20261128-filter-wiring-v4" defer></script>
 <script src="/platform/js/institution-admin-student-management.js?v=20261129-session-actions-email-v12" defer></script>
-<script src="/platform/js/institution-admin-marks-entry.js?v=20261128-effective-type-fix-v15" defer></script>
+<script src="/platform/js/institution-admin-marks-entry.js?v=20261214-student-uuid-fix-v16" defer></script>
 <script src="/platform/js/institution-admin-exams.js?v=20261208-exam-workflow-v9" defer></script>
 <script src="/code-protection.js?v=20261121-global-v4" defer></script>
 <style id="ia-canonical-program-styles">
@@ -1149,10 +1149,16 @@
 <!-- Exam records are rendered by the dedicated, tenant-scoped institution-admin-exams.js workspace. -->
 </section>
 <section class="ia-view" id="view-unit-catalog">
- <div class="ia-page-heading"><div><span class="ia-eyebrow">CURRICULUM · INSTITUTION WORKSPACE</span><h1>Unit Catalog</h1><p>Browse this institution’s academic units across KRCHN and TVET programmes. Programme ownership and academic periods follow your institution settings.</p></div><button class="ia-secondary-btn" id="iaUnitCatalogRefresh"><i class="fa-solid fa-rotate"></i> Refresh</button></div>
- <div class="ia-panel ia-table-panel">
-  <div class="ia-panel-head"><div><h2>Academic unit catalogue</h2><p>Read-only catalogue view. Unit creation and curriculum structure are managed through programme settings.</p></div><input id="iaUnitCatalogSearch" type="search" placeholder="Search code, unit, programme…"><select id="iaUnitCatalogProgram"><option value="">All programmes</option></select></div>
-  <div class="ia-table-scroll"><table><thead><tr><th>Unit code</th><th>Unit name</th><th>Programme</th><th>Academic period</th><th>Credits</th><th>Status</th></tr></thead><tbody id="iaUnitCatalogRows"><tr><td colspan="6" class="ia-empty">Loading unit catalogue…</td></tr></tbody></table></div>
+ <div class="ia-page-heading"><div><span class="ia-eyebrow">CURRICULUM · INSTITUTION WORKSPACE</span><h1>Unit Catalog</h1><p>Browse all academic units assigned to this institution, across its programmes and academic periods.</p></div><button class="ia-secondary-btn" id="iaUnitCatalogRefresh"><i class="fa-solid fa-rotate"></i> Refresh</button></div>
+ <div class="ia-stat-grid ia-catalog-stats">
+  <article class="ia-stat-card"><small>Total academic units</small><strong id="iaUnitCatalogTotal">—</strong><span>Assigned to this institution</span></article>
+  <article class="ia-stat-card"><small>Active units</small><strong id="iaUnitCatalogActive">—</strong><span>Available in the catalogue</span></article>
+  <article class="ia-stat-card"><small>Programmes</small><strong id="iaUnitCatalogPrograms">—</strong><span>With catalogue entries</span></article>
+  <article class="ia-stat-card"><small>Academic periods</small><strong id="iaUnitCatalogBlocks">—</strong><span>Blocks and terms</span></article>
+ </div>
+ <div class="ia-panel ia-table-panel ia-catalog-panel">
+  <div class="ia-panel-head"><div><h2>Academic unit catalogue</h2><p>Institution-scoped catalogue. Unit creation and curriculum structure remain managed through programme settings.</p></div><input id="iaUnitCatalogSearch" type="search" placeholder="Search code, unit, programme…"><select id="iaUnitCatalogProgram"><option value="">All programmes</option></select><select id="iaUnitCatalogYear"><option value="">All academic years</option></select><select id="iaUnitCatalogBlock"><option value="">All blocks / terms</option></select><select id="iaUnitCatalogType"><option value="">All unit types</option></select><select id="iaUnitCatalogStatus"><option value="">All statuses</option></select></div>
+  <div class="ia-table-scroll"><table><thead><tr><th>Unit code</th><th>Unit name</th><th>Programme</th><th>Block / term</th><th>Academic year</th><th>Credits</th><th>Hours</th><th>Unit type</th><th>Status</th></tr></thead><tbody id="iaUnitCatalogRows"><tr><td colspan="9" class="ia-empty">Loading this institution’s academic units…</td></tr></tbody></table></div>
  </div>
 </section>
 <section class="ia-view" id="view-unit-registration">
