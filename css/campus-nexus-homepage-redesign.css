@@ -298,3 +298,39 @@ html[data-theme="dark"] body:has(#home) .window{background:#12243a;border-color:
 html[data-theme="dark"] body:has(#home) .case-tags i{background:#1c3651;color:#c6d8eb}
 html[data-theme="dark"] body:has(#home) .industry i{background:#1b3652;color:#83c6ff}
 html[data-theme="dark"] body:has(#home) .portfolio-note{background:#12243a}
+
+/* Light-theme contrast repair for the primary navigation.
+   Keep this selector scoped to the public homepage only. */
+html:not([data-theme="dark"]) body:has(#home) .nav,
+html[data-theme="light"] body:has(#home) .nav{
+  background:#ffffff!important;
+  background-color:#ffffff!important;
+  border-bottom:1px solid #dce7f2!important;
+  box-shadow:0 8px 28px rgba(7,37,69,.07)!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+html:not([data-theme="dark"]) body:has(#home) .links a:not(.nav-button),
+html[data-theme="light"] body:has(#home) .links a:not(.nav-button){
+  color:#183b5c!important;
+  opacity:1!important;
+  visibility:visible!important;
+}
+html:not([data-theme="dark"]) body:has(#home) .links a:not(.nav-button):hover,
+html[data-theme="light"] body:has(#home) .links a:not(.nav-button):hover{
+  color:#087cf2!important;
+}
+html:not([data-theme="dark"]) body:has(#home) .login-entry,
+html[data-theme="light"] body:has(#home) .login-entry{
+  color:#ffffff!important;background:#087cf2!important;
+}
+html:not([data-theme="dark"]) body:has(#home) .theme-toggle,
+html[data-theme="light"] body:has(#home) .theme-toggle{
+  color:#183b5c!important;background:#f4f8fc!important;border:1px solid #d7e3ef!important;
+}
+html:not([data-theme="dark"]) body:has(#home) .brand-image,
+html:not([data-theme="dark"]) body:has(#home) .brand-image img,
+html[data-theme="light"] body:has(#home) .brand-image,
+html[data-theme="light"] body:has(#home) .brand-image img{
+  opacity:1!important;visibility:visible!important;
+}
