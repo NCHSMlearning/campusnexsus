@@ -296,7 +296,7 @@
     const {data:profiles,error:profileError}=await db().from("consolidated_user_profiles_table")
      .select("user_id,full_name,student_id,admission_number,email")
      .eq("institution_id",tenant()).in("user_id",studentIds);
-    if(profileError)throw new Error("Student names could not be resolved: "+profileError.message);
+    if(profileError)console.warn("[Institution Admin] Student profile lookup failed; displaying registration records with available identifiers:",profileError.message);
     const byUser=new Map((profiles||[]).map(p=>[String(p.user_id),p]));
     registrations=registrations.map(r=>({...r,_studentProfile:byUser.get(String(r.student_id))||null}));
    }
@@ -384,10 +384,11 @@
  function renderRegistrations(){
   populateRegistrationFilters();
   const count=s=>registrations.filter(r=>norm(r.status||"pending")===s).length;
-  $("iaRegTotal").textContent=registrations.length;$("iaRegPending").textContent=count("pending");$("iaRegApproved").textContent=count("approved");$("iaRegRejected").textContent=count("rejected");
+  $("iaRegTotal").textContent=registrations.length;$("iaRegPending").textContent=count("pending");$("iaRegApproved").textContent=count("approved");$("iaRegRejected").textContent=count("rejected");if($("iaRegCompleted"))$("iaRegCompleted").textContent=count("completed");
   renderRegistrationTable("pending","iaUnitRegistrationPendingRows");
   renderRegistrationTable("approved","iaUnitRegistrationApprovedRows");
   renderRegistrationTable("rejected","iaUnitRegistrationRejectedRows");
+  renderRegistrationTable("completed","iaUnitRegistrationCompletedRows");
  }
  async function decideRegistration(id,status){
   const row=registrations.find(r=>String(r.id)===String(id));if(!row)throw new Error("Registration was not found in this institution.");
