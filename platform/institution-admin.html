@@ -12,7 +12,7 @@
 <script src="/platform/js/institution-admin.js?v=20261213-time-aware-welcome-v1" defer></script><script src="/platform/js/academic-structure.js?v=20261130-krchn-alias-v2" defer></script>
 
 <script src="/platform/js/institution-admin-programs.js?v=20261129-tenant-program-code-unique-v2" defer></script>
-<script src="/platform/js/institution-admin-curriculum.js?v=20261214-catalogue-mobile-fix-v4" defer></script>
+<script src="/platform/js/institution-admin-curriculum.js?v=20261215-catalogue-table-actions-v5" defer></script>
 <script src="/platform/js/institution-admin-modules.js?v=20261212-workspace-edit-fix-v1" defer></script>
 <script src="/platform/js/institution-admin-results.js?v=20261129-results-syntax-fix-v4" defer></script>
 <script src="/platform/js/institution-admin-reports.js?v=20261212-tenant-ready-v4" defer></script>
@@ -84,6 +84,21 @@
 @media print{body *{visibility:hidden!important}#iaPublishedPrintArea,#iaPublishedPrintArea *{visibility:visible!important}#iaPublishedPrintArea{position:absolute;inset:0;width:100%;border:0!important;box-shadow:none!important}#iaPublishedPrintArea .ia-panel-head{display:block}#iaPublishedPrintArea table{width:100%;font-size:10pt}}
 .ia-nav-subitem{padding-left:24px!important;font-size:13px!important;border-left:2px solid rgba(148,163,184,.24);margin-left:8px;width:calc(100% - 8px)}.ia-nav-subitem em{font-size:9px;font-style:normal;opacity:.65;margin-left:auto}.ia-nav-subitem span{white-space:nowrap}
 
+
+/* Unit catalogue table: keep the first columns visible and expose Actions by scrolling */
+#view-unit-catalog .ia-catalog-panel{min-width:0;overflow:hidden}
+#view-unit-catalog .ia-catalog-panel .ia-table-scroll{display:block;width:100%;max-width:100%;min-width:0;overflow-x:auto!important;overflow-y:hidden;box-sizing:border-box;padding:0 12px 14px;overscroll-behavior-x:contain;direction:ltr;scrollbar-gutter:stable}
+#view-unit-catalog .ia-catalog-panel table{display:table;width:max-content;min-width:1280px;max-width:none;table-layout:auto;border-collapse:separate;border-spacing:0;margin:0}
+#view-unit-catalog .ia-catalog-panel th,#view-unit-catalog .ia-catalog-panel td{box-sizing:border-box;padding:13px 14px;white-space:nowrap;vertical-align:middle}
+#view-unit-catalog .ia-catalog-panel th:nth-child(1),#view-unit-catalog .ia-catalog-panel td:nth-child(1){min-width:130px}
+#view-unit-catalog .ia-catalog-panel th:nth-child(2),#view-unit-catalog .ia-catalog-panel td:nth-child(2){min-width:250px}
+#view-unit-catalog .ia-catalog-panel th:nth-child(10),#view-unit-catalog .ia-catalog-panel td:nth-child(10){min-width:115px;text-align:center}
+#view-unit-catalog .ia-catalog-panel td .ia-catalog-edit{display:inline-flex!important;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:7px 11px;border:1px solid #bfdbfe!important;border-radius:8px;background:#eff6ff!important;color:#1d4ed8!important;font-size:12px;font-weight:700;white-space:nowrap;visibility:visible!important;opacity:1!important;position:relative;z-index:1}
+#view-unit-catalog .ia-catalog-panel td .ia-catalog-edit:hover{background:#dbeafe!important}
+@media(max-width:1050px){
+ #view-unit-catalog .ia-catalog-panel .ia-table-scroll{overflow-x:auto!important;padding:0 10px 14px}
+ #view-unit-catalog .ia-catalog-panel table{min-width:1280px!important;width:max-content!important}
+}
 /* Institution-scoped Unit Catalogue dialog */
 .ia-catalog-dialog{width:min(760px,calc(100vw - 28px));max-width:760px;max-height:88vh;padding:0;border:1px solid #dbe5ef;border-radius:18px;box-shadow:0 24px 80px rgba(15,35,65,.25);color:#16324a}
 .ia-catalog-dialog::backdrop{background:rgba(8,24,42,.58);backdrop-filter:blur(3px)}
