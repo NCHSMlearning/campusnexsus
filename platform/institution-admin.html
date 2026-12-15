@@ -12,7 +12,7 @@
 <script src="/platform/js/institution-admin.js?v=20261215-canonical-login-route-v3" defer></script><script src="/platform/js/academic-structure.js?v=20261130-krchn-alias-v2" defer></script>
 
 <script src="/platform/js/institution-admin-programs.js?v=20261129-tenant-program-code-unique-v2" defer></script>
-<script src="/platform/js/institution-admin-curriculum.js?v=20261215-catalogue-delete-v7" defer></script>
+<script src="/platform/js/institution-admin-curriculum.js?v=20261215-catalogue-management-v8" defer></script>
 <script src="/platform/js/institution-admin-modules.js?v=20261212-workspace-edit-fix-v1" defer></script>
 <script src="/platform/js/institution-admin-results.js?v=20261129-results-syntax-fix-v4" defer></script>
 <script src="/platform/js/institution-admin-reports.js?v=20261212-tenant-ready-v4" defer></script>
@@ -86,6 +86,7 @@
 
 
 .ia-catalog-settings-note{margin:0;padding:0 24px 8px;color:#64748b;font-size:11px;line-height:1.5}.ia-catalog-form-grid select{appearance:auto;cursor:pointer}.ia-catalog-form-grid select:disabled{background:#f1f5f9;color:#94a3b8}@media(max-width:640px){.ia-catalog-settings-note{padding:0 16px 8px}}
+.ia-catalog-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ia-catalog-toolbar button{white-space:nowrap}#view-unit-catalog table th:first-child,#view-unit-catalog table td:first-child{min-width:42px;width:42px;text-align:center}#view-unit-catalog .ia-catalog-panel table{min-width:1320px!important}
 .ia-catalog-row-actions{display:flex;align-items:center;justify-content:center;gap:7px;min-width:150px}.ia-catalog-delete{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:7px 10px;border:1px solid #fecaca!important;border-radius:8px;background:#fff1f2!important;color:#be123c!important;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer}.ia-catalog-delete:hover{background:#ffe4e6!important}.ia-catalog-delete:disabled{opacity:.55;cursor:wait}#view-unit-catalog .ia-catalog-panel th:nth-child(10),#view-unit-catalog .ia-catalog-panel td:nth-child(10){min-width:190px;text-align:center}
 /* Unit catalogue table: keep the first columns visible and expose Actions by scrolling */
 #view-unit-catalog .ia-catalog-panel{min-width:0;overflow:hidden}
@@ -1193,8 +1194,8 @@
   <article class="ia-stat-card"><small>Academic periods</small><strong id="iaUnitCatalogBlocks">—</strong><span>Blocks and terms</span></article>
  </div>
  <div class="ia-panel ia-table-panel ia-catalog-panel">
-  <div class="ia-panel-head"><div><h2>Academic unit catalogue</h2><p>Institution-scoped catalogue. Add or update academic units assigned to this institution.</p></div><button type="button" class="ia-primary-btn" id="iaUnitCatalogAdd"><i class="fa-solid fa-plus"></i> Add unit</button><input id="iaUnitCatalogSearch" type="search" placeholder="Search code, unit, programme…"><select id="iaUnitCatalogProgram"><option value="">All programmes</option></select><select id="iaUnitCatalogYear"><option value="">All academic years</option></select><select id="iaUnitCatalogBlock"><option value="">All blocks / terms</option></select><select id="iaUnitCatalogType"><option value="">All unit types</option></select><select id="iaUnitCatalogStatus"><option value="">All statuses</option></select></div>
-  <div class="ia-table-scroll"><table><thead><tr><th>Unit code</th><th>Unit name</th><th>Programme</th><th>Block / term</th><th>Academic year</th><th>Credits</th><th>Hours</th><th>Unit type</th><th>Status</th><th>Actions</th></tr></thead><tbody id="iaUnitCatalogRows"><tr><td colspan="9" class="ia-empty">Loading this institution’s academic units…</td></tr></tbody></table></div>
+  <div class="ia-panel-head"><div><h2>Academic unit catalogue</h2><p>Institution-scoped catalogue. Add, update and manage academic units.</p></div><div class="ia-catalog-toolbar"><button type="button" class="ia-secondary-btn" id="iaUnitCatalogImportBtn"><i class="fa-solid fa-file-import"></i> Import CSV</button><button type="button" class="ia-secondary-btn" id="iaUnitCatalogExport"><i class="fa-solid fa-file-export"></i> Export CSV</button><button type="button" class="ia-primary-btn" id="iaUnitCatalogAdd"><i class="fa-solid fa-plus"></i> Add unit</button><input type="file" id="iaUnitCatalogImportFile" accept=".csv,text/csv" hidden></div><input id="iaUnitCatalogSearch" type="search" placeholder="Search code, unit, programme…"><select id="iaUnitCatalogProgram"><option value="">All programmes</option></select><select id="iaUnitCatalogYear"><option value="">All academic years</option></select><select id="iaUnitCatalogBlock"><option value="">All blocks / terms</option></select><select id="iaUnitCatalogType"><option value="">All unit types</option></select><select id="iaUnitCatalogStatus"><option value="">All statuses</option></select></div>
+  <div class="ia-table-scroll"><table><thead><tr><th><input type="checkbox" id="iaUnitCatalogSelectAll" aria-label="Select all visible units"></th><th>Unit code</th><th>Unit name</th><th>Programme</th><th>Block / term</th><th>Academic year</th><th>Credits</th><th>Hours</th><th>Unit type</th><th>Status</th><th>Actions</th></tr></thead><tbody id="iaUnitCatalogRows"><tr><td colspan="9" class="ia-empty">Loading this institution’s academic units…</td></tr></tbody></table></div>
  </div>
 </section>
 <section class="ia-view" id="view-unit-registration">
