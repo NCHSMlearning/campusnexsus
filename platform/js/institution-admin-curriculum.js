@@ -238,7 +238,7 @@
    const {data,error}=await db().from("programs").select("id,program_code,program_name,structure_type,status").eq("institution_id",tenant()).eq("status","active").order("program_code");
    if(error)throw error;
    window.__iaCatalogPrograms=data||[];
-   setCatalogSelect(programSelect,window.__iaCatalogPrograms.map(p=>p.program_code+"|"+p.program_name),"Select institution programme");
+   programSelect.innerHTML='<option value="">Select institution programme</option>'+window.__iaCatalogPrograms.map(p=>'<option value="'+esc(p.program_code)+'">'+esc(p.program_code+" — "+p.program_name)+'</option>').join("");
    // Use programme code as the stored units_catalog.program value.
    if(row?.program)programSelect.value=String(row.program);
    if(!row?.program&&programSelect.options.length>1)programSelect.selectedIndex=1;
