@@ -126,7 +126,7 @@
    renderCatalog();
   }catch(e){
    loaded.catalog=false;
-   if(body)body.innerHTML='<tr><td colspan="6" class="ia-empty ia-catalog-error"><i class="fa-solid fa-triangle-exclamation"></i><strong>Could not load the unit catalogue</strong><span>'+esc(e.message||"Please check your connection and institution access.")+'</span><button type="button" class="ia-secondary-btn" id="iaUnitCatalogRetry">Try again</button></td></tr>';
+   if(body)body.innerHTML='<tr><td colspan="10" class="ia-empty ia-catalog-error"><i class="fa-solid fa-triangle-exclamation"></i><strong>Could not load the unit catalogue</strong><span>'+esc(e.message||"Please check your connection and institution access.")+'</span><button type="button" class="ia-secondary-btn" id="iaUnitCatalogRetry">Try again</button></td></tr>';
    $("iaUnitCatalogRetry")?.addEventListener("click",loadCatalog);
    console.error("[Institution unit catalogue]",e);
   }finally{
@@ -161,6 +161,10 @@
    '<td data-label="Status"><span class="ia-catalog-status '+(String(x.status||"active").toLowerCase()==="active"?"is-active":"is-inactive")+'">'+esc(x.status||"Active")+'</span></td>'+
    '<td data-label="Actions"><button type="button" class="ia-secondary-btn ia-catalog-edit" data-catalog-edit="'+esc(x.id)+'"><i class="fa-solid fa-pen"></i> Edit</button></td>'+
   '</tr>').join("");
+  // Always return to the first columns after filtering/reloading. The remaining
+  // columns, including Actions, stay available through the horizontal scroller.
+  const scroller=body.closest(".ia-table-scroll");
+  if(scroller)scroller.scrollLeft=0;
  }
 
  function ensureCatalogDialog(){
@@ -348,7 +352,11 @@
  function bind(){
   $("iaUnitCatalogRefresh")?.addEventListener("click",()=>{loaded.catalog=false;loadCatalog();});
   $("iaUnitCatalogAdd")?.addEventListener("click",()=>openCatalogForm());
-  $("iaUnitCatalogRows")?.addEventListener("click",event=>{const button=event.target.closest("[data-catalog-edit]");if(!button)return;const row=catalog.find(x=>String(x.id)===button.dataset.catalogEdit);if(row)openCatalogForm(row);});
+  $("iaUnitCatalogRows")?.addEventListener("click",event=>{
+   const button=event.target.closest("[data-catalog-edit]");if(!button)return;
+   const row=catalog.find(x=>String(x.id)===button.dataset.catalogEdit);
+   if(row)openCatalogForm(row);else notify("This unit could not be identified. Refresh the catalogue and try again.","error");
+  });
 
   $("iaUnitCatalogSearch")?.addEventListener("input",renderCatalog);
   ["iaUnitCatalogProgram","iaUnitCatalogYear","iaUnitCatalogBlock","iaUnitCatalogType","iaUnitCatalogStatus"].forEach(id=>$(id)?.addEventListener("change",renderCatalog));
