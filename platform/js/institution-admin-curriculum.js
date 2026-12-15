@@ -310,6 +310,14 @@
    const b=e.target.closest("[data-unit-reg-action]");
    if(b){b.disabled=true;try{await decideRegistration(b.dataset.unitRegId,b.dataset.unitRegAction);notify("Unit registration "+b.dataset.unitRegAction+".","success");await loadRegistrations();}catch(err){notify("Unable to update registration: "+err.message,"error");}finally{b.disabled=false;}}
   });
+  // Module-owned navigation hook: lazy-load curriculum when its view is opened.
+  // This deliberately avoids changing the Institution Admin boot/auth sequence.
+  document.addEventListener("click",event=>{
+   const nav=event.target.closest("#iaNav [data-view]");
+   if(!nav)return;
+   const view=nav.dataset.view;
+   Promise.resolve().then(()=>loadForView(view));
+  });
   window.addEventListener("campusnexus:institution-view-changed",event=>{loadForView(event.detail?.view||activeView());});
   window.addEventListener("campusnexus:institution-change",()=>{loaded.catalog=false;loaded.registrations=false;loaded.control=false;loadForView(activeView());});
   window.addEventListener("campusnexus:curriculum-refresh",()=>{loaded.catalog=false;if(activeView()==="unit-catalog")loadCatalog();});
