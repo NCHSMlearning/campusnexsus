@@ -324,6 +324,7 @@
   return val(p,"full_name")!=="—"?p.full_name:val(r,"student_name","full_name","name","admission_number","student_id");
  }
  function renderRegistrationGroup(g,status){
+  const selected=window.__iaSelectedRegistrationGroups?.has(g.key)||false;
   const r=g.first,p=g.profile||{},name=groupStudentName(g),admission=val(p,"admission_number","student_id")!=="—"?val(p,"admission_number","student_id"):val(r,"admission_number");
   const id=esc(g.key),period=groupPeriod(r),pending=status==="pending";
   const expanded=!!window.__iaExpandedRegistrationGroups?.has(g.key);
@@ -333,13 +334,14 @@
   }).join("");
   const bulk=pending?'<button class="ia-primary-btn" data-unit-reg-group-action="approved" data-unit-reg-group="'+id+'">Approve all '+g.rows.length+' units</button>':'';
   const submitted=date(g.rows.map(x=>x.submitted_date||x.created_at).filter(Boolean).sort().at(-1));
-  return '<tr class="ia-reg-group-row"><td><button type="button" class="ia-reg-expand" data-reg-group-toggle="'+id+'" aria-expanded="'+expanded+'"><i class="fa-solid fa-chevron-'+(expanded?"down":"right")+'"></i><span><b>'+esc(name)+'</b><small>'+esc(admission)+'</small></span></button></td><td>'+esc(val(r,"program"))+'</td><td>'+esc(period)+'</td><td><span class="ia-reg-unit-count">'+g.rows.length+' unit'+(g.rows.length===1?"":"s")+'</span></td><td>'+submitted+'</td><td><div class="ia-reg-actions">'+bulk+'<button type="button" class="ia-secondary-btn" data-reg-group-toggle="'+id+'">'+(expanded?"Hide units":"View units")+'</button></div></td></tr>'+
-  (expanded?'<tr class="ia-reg-detail-row"><td colspan="6"><div class="ia-reg-unit-list">'+units+'</div></td></tr>':"");
+  return '<tr class="ia-reg-group-row"><td>'+(pending?'<input type="checkbox" class="ia-reg-group-select" data-reg-group-select="'+id+'" '+(selected?"checked":"")+' aria-label="Select student registration group">':"")+'</td><td><button type="button" class="ia-reg-expand" data-reg-group-toggle="'+id+'" aria-expanded="'+expanded+'"><i class="fa-solid fa-chevron-'+(expanded?"down":"right")+'"></i><span><b>'+esc(name)+'</b><small>'+esc(admission)+'</small></span></button></td><td>'+esc(val(r,"program"))+'</td><td>'+esc(period)+'</td><td><span class="ia-reg-unit-count">'+g.rows.length+' unit'+(g.rows.length===1?"":"s")+'</span></td><td>'+submitted+'</td><td><div class="ia-reg-actions">'+bulk+'<button type="button" class="ia-secondary-btn" data-reg-group-toggle="'+id+'">'+(expanded?"Hide units":"View units")+'</button></div></td></tr>'+
+  (expanded?'<tr class="ia-reg-detail-row"><td colspan="7"><div class="ia-reg-unit-list">'+units+'</div></td></tr>':"");
  }
  function selectedFilter(id){return norm($(id)?.value);}
  function filteredRegistrationRows(status){
   const q=norm($("iaUnitRegistrationSearch")?.value);
   const program=selectedFilter("iaRegFilterProgramme"),year=selectedFilter("iaRegFilterAcademicYear"),intake=selectedFilter("iaRegFilterIntake"),block=selectedFilter("iaRegFilterBlock"),term=selectedFilter("iaRegFilterTerm");
+  const regType=selectedFilter("iaRegFilterType");
   return registrations.filter(r=>{
    if(norm(r.status||"pending")!==status)return false;
    if(program&&norm(r.program)!==program)return false;
@@ -347,6 +349,7 @@
    if(intake&&norm(r.intake_year)!==intake)return false;
    if(block&&norm(r.block)!==block)return false;
    if(term&&norm(r.term)!==term)return false;
+   if(regType&&norm(r.reg_type||"normal")!==regType)return false;
    return !q||[groupStudentName({first:r,profile:r._studentProfile}),r._studentProfile?.student_id,r._studentProfile?.admission_number,r._studentProfile?.email,r.unit_name,r.unit_code,r.program,r.block,r.term,r.academic_year,r.intake_year].some(v=>norm(v).includes(q));
   });
  }
@@ -367,7 +370,7 @@
   });
  }
  function clearRegistrationFilters(){
-  ["iaUnitRegistrationSearch","iaRegFilterProgramme","iaRegFilterAcademicYear","iaRegFilterIntake","iaRegFilterBlock","iaRegFilterTerm"].forEach(id=>{const el=$(id);if(el)el.value="";});
+  ["iaUnitRegistrationSearch","iaRegFilterProgramme","iaRegFilterAcademicYear","iaRegFilterIntake","iaRegFilterBlock","iaRegFilterTerm","iaRegFilterType"].forEach(id=>{const el=$(id);if(el)el.value="";});
   renderRegistrations();
  }
  function renderRegistrationTable(status,targetId){
@@ -385,6 +388,7 @@
   renderRegistrationTable("pending","iaUnitRegistrationPendingRows");
   renderRegistrationTable("approved","iaUnitRegistrationApprovedRows");
   renderRegistrationTable("rejected","iaUnitRegistrationRejectedRows");
+  if(typeof syncRegistrationBulkControls==="function")syncRegistrationBulkControls();
  }
  async function decideRegistration(id,status){
   const row=registrations.find(r=>String(r.id)===String(id));if(!row)throw new Error("Registration was not found in this institution.");
@@ -520,9 +524,48 @@
   $("iaUnitRegistrationSaveSchedule")?.addEventListener("click",saveUnitRegistrationSchedule);
   $("iaUnitRegistrationClearSchedule")?.addEventListener("click",async()=>{const o=$("iaUnitRegistrationOpensAt"),c=$("iaUnitRegistrationClosesAt");if(o)o.value="";if(c)c.value="";await persistUnitRegistrationControl(true,true);});
   $("iaUnitRegistrationSearch")?.addEventListener("input",renderRegistrations);
-  ["iaRegFilterProgramme","iaRegFilterAcademicYear","iaRegFilterIntake","iaRegFilterBlock","iaRegFilterTerm"].forEach(id=>$(id)?.addEventListener("change",renderRegistrations));
+  ["iaRegFilterProgramme","iaRegFilterAcademicYear","iaRegFilterIntake","iaRegFilterBlock","iaRegFilterTerm","iaRegFilterType"].forEach(id=>$(id)?.addEventListener("change",renderRegistrations));
   $("iaRegFiltersReset")?.addEventListener("click",clearRegistrationFilters);
+  window.__iaSelectedRegistrationGroups=window.__iaSelectedRegistrationGroups||new Set();
+  function syncRegistrationBulkControls(){
+   const selected=window.__iaSelectedRegistrationGroups;
+   const count=$("iaRegSelectedGroupsCount");if(count)count.textContent=selected.size+" selected";
+   const approve=$("iaRegBulkApprove"),reject=$("iaRegBulkReject");
+   if(approve)approve.disabled=!selected.size;if(reject)reject.disabled=!selected.size;
+   const all=[...document.querySelectorAll("#iaUnitRegistrationPendingRows [data-reg-group-select]")];
+   const selectAll=$("iaRegSelectAllPending");
+   if(selectAll){selectAll.checked=all.length>0&&all.every(el=>el.checked);selectAll.indeterminate=all.some(el=>el.checked)&&!selectAll.checked;}
+  }
+  async function bulkDecideRegistrationGroups(status){
+   const keys=[...window.__iaSelectedRegistrationGroups];if(!keys.length)return;
+   if(!confirm((status==="approved"?"Approve":"Reject")+" all pending units in "+keys.length+" selected student group(s)?"))return;
+   const buttons=[$("iaRegBulkApprove"),$("iaRegBulkReject")];buttons.forEach(b=>{if(b)b.disabled=true;});
+   let completed=0,failed=[];
+   for(const key of keys){
+    try{await decideRegistrationGroup(key,status);completed++;window.__iaSelectedRegistrationGroups.delete(key);}
+    catch(error){failed.push(error.message||"Unknown error");}
+   }
+   loaded.registrations=false;await loadRegistrations();
+   syncRegistrationBulkControls();
+   if(failed.length)notify(completed+" group(s) updated; "+failed.length+" failed. "+failed[0],"warning");
+   else notify(completed+" student group(s) "+status+".","success");
+  }
+
+  $("iaRegBulkApprove")?.addEventListener("click",()=>bulkDecideRegistrationGroups("approved"));
+  $("iaRegBulkReject")?.addEventListener("click",()=>bulkDecideRegistrationGroups("rejected"));
+  $("iaRegSelectAllPending")?.addEventListener("change",event=>{
+   const visible=registrationGroups(filteredRegistrationRows("pending"));
+   visible.forEach(g=>event.target.checked?window.__iaSelectedRegistrationGroups.add(g.key):window.__iaSelectedRegistrationGroups.delete(g.key));
+   renderRegistrations();syncRegistrationBulkControls();
+  });
+  $("iaUnitRegistrationPendingRows")?.addEventListener("change",event=>{
+   const box=event.target.closest("[data-reg-group-select]");if(!box)return;
+   if(box.checked)window.__iaSelectedRegistrationGroups.add(box.dataset.regGroupSelect);else window.__iaSelectedRegistrationGroups.delete(box.dataset.regGroupSelect);
+   syncRegistrationBulkControls();
+  });
+
   window.__iaExpandedRegistrationGroups=window.__iaExpandedRegistrationGroups||new Set();
+  window.__iaSelectedRegistrationGroups=window.__iaSelectedRegistrationGroups||new Set();
   document.addEventListener("click",async e=>{
    const toggle=e.target.closest("[data-reg-group-toggle]");
    if(toggle){const key=toggle.dataset.regGroupToggle;if(window.__iaExpandedRegistrationGroups.has(key))window.__iaExpandedRegistrationGroups.delete(key);else window.__iaExpandedRegistrationGroups.add(key);renderRegistrations();return;}
