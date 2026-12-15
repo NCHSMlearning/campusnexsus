@@ -159,7 +159,7 @@
    '<td data-label="Hours">'+esc(x.total_hours??x.hours??"—")+'</td>'+
    '<td data-label="Unit type">'+esc(x.unit_type||"—")+'</td>'+
    '<td data-label="Status"><span class="ia-catalog-status '+(String(x.status||"active").toLowerCase()==="active"?"is-active":"is-inactive")+'">'+esc(x.status||"Active")+'</span></td>'+
-   '<td data-label="Actions"><button type="button" class="ia-secondary-btn ia-catalog-edit" data-catalog-edit="'+esc(x.id)+'"><i class="fa-solid fa-pen"></i> Edit</button></td>'+
+   '<td data-label="Actions"><div class="ia-catalog-row-actions"><button type="button" class="ia-secondary-btn ia-catalog-edit" data-catalog-edit="'+esc(x.id)+'"><i class="fa-solid fa-pen"></i> Edit</button><button type="button" class="ia-catalog-delete" data-catalog-delete="'+esc(x.id)+'"><i class="fa-solid fa-trash"></i> Delete</button></div></td>'+
   '</tr>').join("");
   // Always return to the first columns after filtering/reloading. The remaining
   // columns, including Actions, stay available through the horizontal scroller.
@@ -409,6 +409,27 @@
   if(error)throw error;
   if((data||[]).length!==ids.length)throw new Error("Only "+(data||[]).length+" of "+ids.length+" units were updated. Refresh the list and review the remaining pending units.");
  }
+
+ async function deleteCatalogUnit(id,button){
+  const unit=catalog.find(x=>String(x.id)===String(id));
+  if(!unit){notify("Unit not found. Refresh the catalogue and try again.","error");return;}
+  const label=[unit.unit_code,unit.unit_name].filter(Boolean).join(" - ");
+  if(!window.confirm("Delete this academic unit?\n\n"+label+"\n\nThis cannot be undone. If registrations or other records depend on it, deletion will be blocked."))return;
+  const original=button?.innerHTML;
+  if(button){button.disabled=true;button.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> Deleting';}
+  try{
+   const {data,error}=await db().from("units_catalog").delete().eq("id",id).eq("institution_id",tenant()).select("id").maybeSingle();
+   if(error)throw error;
+   if(!data)throw new Error("No unit was deleted. Check institution permissions and refresh the catalogue.");
+   catalog=catalog.filter(x=>String(x.id)!==String(id));
+   loaded.catalog=true;
+   renderCatalog();
+   notify("Academic unit deleted successfully.","success");
+  }catch(error){
+   console.error("[Institution unit catalogue delete]",error);
+   notify("Unable to delete unit: "+(error.message||"The record may be referenced by registrations or other records."),"error");
+  }finally{if(button){button.disabled=false;button.innerHTML=original||'<i class="fa-solid fa-trash"></i> Delete';}}
+ }
  function bind(){
   $("iaUnitCatalogRefresh")?.addEventListener("click",()=>{loaded.catalog=false;loadCatalog();});
   $("iaUnitCatalogAdd")?.addEventListener("click",()=>openCatalogForm());
@@ -416,6 +437,11 @@
    const button=event.target.closest("[data-catalog-edit]");if(!button)return;
    const row=catalog.find(x=>String(x.id)===button.dataset.catalogEdit);
    if(row)openCatalogForm(row);else notify("This unit could not be identified. Refresh the catalogue and try again.","error");
+  });
+  $("iaUnitCatalogRows")?.addEventListener("click",event=>{
+   const button=event.target.closest("[data-catalog-delete]");
+   if(!button)return;
+   deleteCatalogUnit(button.dataset.catalogDelete,button);
   });
 
   $("iaUnitCatalogSearch")?.addEventListener("input",renderCatalog);
