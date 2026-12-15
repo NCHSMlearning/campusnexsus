@@ -252,3 +252,49 @@ body:has(#home) .back{background:#087cf2}
 @media(prefers-reduced-motion:reduce){
   #home .hero-slide,body:has(#home) .case-image img{transition:none!important}
 }
+
+/* Preserve the existing theme switcher: dark-mode homepage surfaces. */
+html[data-theme="dark"] body:has(#home){background:#0b1726;color:#eaf3fc}
+html[data-theme="dark"] #home.cn-hero-founder{
+ background:radial-gradient(ellipse at 88% 25%,rgba(8,124,242,.18),transparent 34%),linear-gradient(120deg,#091a2d,#102943 62%,#0c223a)!important;
+}
+html[data-theme="dark"] #home .cn-hero-copy h1{color:#f0f6ff}
+html[data-theme="dark"] #home .cn-hero-copy h1 span{
+ background:linear-gradient(100deg,#62b1ff,#54d1d5);-webkit-background-clip:text;background-clip:text
+}
+html[data-theme="dark"] #home .cn-hero-copy>p,
+html[data-theme="dark"] #home .cn-hero-proof{color:#b6c9dc}
+html[data-theme="dark"] #home .cn-hero-proof strong{color:#edf5ff}
+html[data-theme="dark"] #home .cn-hero-copy .eyebrow{background:#142b43;color:#8ecbff;border-color:#2b4c6a}
+html[data-theme="dark"] #home .cn-hero-copy .actions .btn.white{background:#172f49;color:#eaf4ff;border-color:#3a5875}
+html[data-theme="dark"] body:has(#home) .nav{background:rgba(7,19,33,.96);border-color:#29425b}
+html[data-theme="dark"] body:has(#home) .links a:not(.nav-button):not(.login-entry){color:#c4d6e8}
+html[data-theme="dark"] body:has(#home) .theme-toggle{background:#14283d;color:#eaf3fc;border-color:#35516c}
+html[data-theme="dark"] body:has(#home) .trust{background:#0b1726;border-color:#263e56}
+html[data-theme="dark"] body:has(#home) .trust-item,
+html[data-theme="dark"] body:has(#home) #solutions .solution,
+html[data-theme="dark"] body:has(#home) #platform .solution,
+html[data-theme="dark"] body:has(#home) .eco-card,
+html[data-theme="dark"] body:has(#home) .industry,
+html[data-theme="dark"] body:has(#home) .case-card,
+html[data-theme="dark"] body:has(#home) .portfolio-note{
+ background:#12243a;color:#eaf3fc;border-color:#2b435c
+}
+html[data-theme="dark"] body:has(#home) section .head h2,
+html[data-theme="dark"] body:has(#home) .solution h3,
+html[data-theme="dark"] body:has(#home) .eco-card h3,
+html[data-theme="dark"] body:has(#home) .industry b,
+html[data-theme="dark"] body:has(#home) .case-content h3,
+html[data-theme="dark"] body:has(#home) .portfolio-note strong{color:#edf5ff}
+html[data-theme="dark"] body:has(#home) section .head p,
+html[data-theme="dark"] body:has(#home) .solution p,
+html[data-theme="dark"] body:has(#home) .eco-card p,
+html[data-theme="dark"] body:has(#home) .industry span,
+html[data-theme="dark"] body:has(#home) .case-content p,
+html[data-theme="dark"] body:has(#home) .portfolio-note span{color:#b5c8dc}
+html[data-theme="dark"] body:has(#home) .stats-grid,
+html[data-theme="dark"] body:has(#home) .ui,
+html[data-theme="dark"] body:has(#home) .window{background:#12243a;border-color:#2b435c}
+html[data-theme="dark"] body:has(#home) .case-tags i{background:#1c3651;color:#c6d8eb}
+html[data-theme="dark"] body:has(#home) .industry i{background:#1b3652;color:#83c6ff}
+html[data-theme="dark"] body:has(#home) .portfolio-note{background:#12243a}
