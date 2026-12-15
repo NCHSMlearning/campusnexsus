@@ -1,11 +1,8 @@
-/* Institution Admin Curriculum workspace.
- * Mirrors the Super Admin Curriculum destinations while enforcing tenant scope.
- * Unit catalogue is a read-only view; programme settings remain the source of truth.
- */
+/* Institution Admin Curriculum workspace. Tenant-scoped catalogue and registration workflows. */
 (() => {
  "use strict";
  const $=id=>document.getElementById(id);
- let api=null, catalog=[], registrations=[];
+ let api=null, catalog=[], registrations=[], catalogFormReady=false;
  // Lazy curriculum data loading: do not query these datasets on the dashboard.
  const loaded={catalog:false,registrations:false,control:false};
  const activeView=()=>document.querySelector(".ia-view.active")?.id?.replace("view-","")||"overview";
@@ -101,7 +98,7 @@
  }
  async function loadCatalog(){
   const body=$("iaUnitCatalogRows");
-  if(body)body.innerHTML='<tr><td colspan="6" class="ia-empty"><span class="ia-catalog-loading"><i class="fa-solid fa-circle-notch fa-spin"></i> Loading this institution’s academic units…</span></td></tr>';
+  if(body)body.innerHTML='<tr><td colspan="10" class="ia-empty"><span class="ia-catalog-loading"><i class="fa-solid fa-circle-notch fa-spin"></i> Loading this institution’s academic units…</span></td></tr>';
   const refresh=$("iaUnitCatalogRefresh");if(refresh){refresh.disabled=true;refresh.dataset.originalText=refresh.innerHTML;refresh.innerHTML='<i class="fa-solid fa-circle-notch fa-spin"></i> Loading…';}
   try{
    const institutionId=tenant();
@@ -149,7 +146,7 @@
   const blocks=new Set(catalog.map(x=>String(x.block||"").trim()).filter(Boolean)).size;
   [["iaUnitCatalogTotal",catalog.length],["iaUnitCatalogActive",active],["iaUnitCatalogPrograms",programs],["iaUnitCatalogBlocks",blocks]].forEach(([id,value])=>{const el=$(id);if(el)el.textContent=Number(value).toLocaleString();});
   if(!rows.length){
-   body.innerHTML='<tr><td colspan="6" class="ia-empty">'+(catalog.length?'No units match your search or programme filter.':'No academic units have been assigned to this institution yet.')+'</td></tr>';
+   body.innerHTML='<tr><td colspan="10" class="ia-empty">'+(catalog.length?'No units match your search or programme filter.':'No academic units have been assigned to this institution yet.')+'</td></tr>';
    return;
   }
   body.innerHTML=rows.map(x=>'<tr>'+
@@ -162,7 +159,65 @@
    '<td data-label="Hours">'+esc(x.total_hours??x.hours??"—")+'</td>'+
    '<td data-label="Unit type">'+esc(x.unit_type||"—")+'</td>'+
    '<td data-label="Status"><span class="ia-catalog-status '+(String(x.status||"active").toLowerCase()==="active"?"is-active":"is-inactive")+'">'+esc(x.status||"Active")+'</span></td>'+
+   '<td data-label="Actions"><button type="button" class="ia-secondary-btn ia-catalog-edit" data-catalog-edit="'+esc(x.id)+'"><i class="fa-solid fa-pen"></i> Edit</button></td>'+
   '</tr>').join("");
+ }
+
+ function ensureCatalogDialog(){
+  if(catalogFormReady)return;
+  const host=document.createElement("div");
+  host.innerHTML='<dialog id="iaUnitCatalogDialog" class="ia-catalog-dialog" aria-labelledby="iaUnitCatalogDialogTitle"><form id="iaUnitCatalogForm" method="dialog"><div class="ia-catalog-dialog-head"><div><span class="ia-eyebrow">INSTITUTION CURRICULUM</span><h2 id="iaUnitCatalogDialogTitle">Add academic unit</h2><p>Changes are saved to this institution unit catalogue.</p></div><button type="button" class="ia-icon-btn" id="iaUnitCatalogClose" aria-label="Close">×</button></div><div class="ia-catalog-form-grid"><label>Unit code<input name="unit_code" required maxlength="60"></label><label>Unit name<input name="unit_name" required maxlength="200"></label><label>Programme<input name="program" required maxlength="160" list="iaUnitCatalogProgrammeOptions"></label><label>Block<input name="block" maxlength="80" placeholder="e.g. Block 1"></label><label>Term / semester<input name="term" maxlength="80"></label><label>Academic year<input name="year" maxlength="30" placeholder="e.g. Year 1"></label><label>Credits<input name="credits" type="number" min="0" step="0.5"></label><label>Contact hours<input name="hours" type="number" min="0" step="0.5"></label><label>Total hours<input name="total_hours" type="number" min="0" step="0.5"></label><label>Unit type<select name="unit_type"><option value="">Select type</option><option value="core">Core</option><option value="elective">Elective</option><option value="clinical">Clinical</option><option value="practical">Practical</option><option value="theory">Theory</option></select></label><label>Status<select name="status"><option value="active">Active</option><option value="inactive">Inactive</option></select></label></div><datalist id="iaUnitCatalogProgrammeOptions"></datalist><p class="ia-catalog-form-error" id="iaUnitCatalogFormError" role="alert"></p><div class="ia-catalog-dialog-actions"><button type="button" class="ia-secondary-btn" id="iaUnitCatalogCancel">Cancel</button><button type="submit" class="ia-primary-btn" id="iaUnitCatalogSave">Save unit</button></div></form></dialog>';
+  document.body.append(host);
+  const dialog=$("iaUnitCatalogDialog"),form=$("iaUnitCatalogForm");
+  const close=()=>{if(dialog?.open)dialog.close();};
+  $("iaUnitCatalogClose")?.addEventListener("click",close);
+  $("iaUnitCatalogCancel")?.addEventListener("click",close);
+  dialog?.addEventListener("click",event=>{if(event.target===dialog)close();});
+  form?.addEventListener("submit",saveCatalogUnit);
+  catalogFormReady=true;
+ }
+ function openCatalogForm(row=null){
+  ensureCatalogDialog();
+  const form=$("iaUnitCatalogForm"),dialog=$("iaUnitCatalogDialog");
+  if(!form||!dialog)return;
+  form.reset();$("iaUnitCatalogFormError").textContent="";
+  Object.entries(row||{status:"active"}).forEach(([key,value])=>{const field=form.elements.namedItem(key);if(field&&value!=null)field.value=String(value);});
+  $("iaUnitCatalogDialogTitle").textContent=row?"Edit academic unit":"Add academic unit";
+  $("iaUnitCatalogSave").textContent=row?"Save changes":"Add unit";
+  form.dataset.editId=row?String(row.id):"";
+  $("iaUnitCatalogProgrammeOptions").innerHTML=[...new Set(catalog.map(x=>String(x.program||"").trim()).filter(Boolean))].sort().map(v=>'<option value="'+esc(v)+'"></option>').join("");
+  if(!dialog.open)dialog.showModal();
+ }
+ async function saveCatalogUnit(event){
+  event.preventDefault();
+  const form=$("iaUnitCatalogForm"),button=$("iaUnitCatalogSave"),errorNode=$("iaUnitCatalogFormError");
+  const values=Object.fromEntries(new FormData(form).entries());
+  const payload={
+   unit_code:String(values.unit_code||"").trim(),unit_name:String(values.unit_name||"").trim(),program:String(values.program||"").trim(),
+   block:String(values.block||"").trim()||null,term:String(values.term||"").trim()||null,year:String(values.year||"").trim()||null,
+   credits:values.credits===""?null:Number(values.credits),hours:values.hours===""?null:Number(values.hours),total_hours:values.total_hours===""?null:Number(values.total_hours),
+   unit_type:values.unit_type||null,status:values.status||"active",institution_id:tenant(),updated_at:new Date().toISOString()
+  };
+  if(!payload.unit_code||!payload.unit_name||!payload.program){errorNode.textContent="Unit code, unit name and programme are required.";return;}
+  if([payload.credits,payload.hours,payload.total_hours].some(v=>v!==null&&(!Number.isFinite(v)||v<0))){errorNode.textContent="Credits and hours must be valid non-negative numbers.";return;}
+  const editId=form.dataset.editId||"";
+  button.disabled=true;button.textContent=editId?"Saving…":"Adding…";errorNode.textContent="";
+  try{
+   const duplicate=catalog.find(x=>String(x.unit_code||"").toLowerCase()===payload.unit_code.toLowerCase()&&String(x.program||"").toLowerCase()===payload.program.toLowerCase()&&String(x.id)!==editId);
+   if(duplicate)throw new Error("A unit with this code already exists in this programme.");
+   if(editId){
+    const {data,error}=await db().from("units_catalog").update(payload).eq("id",editId).eq("institution_id",tenant()).select("id").maybeSingle();
+    if(error)throw error;
+    if(!data)throw new Error("No unit was updated. Check your institution permissions and refresh the catalogue.");
+   }else{
+    const {data,error}=await db().from("units_catalog").insert(payload).select("id").single();
+    if(error)throw error;
+    if(!data?.id)throw new Error("The unit was not confirmed as saved.");
+   }
+   $("iaUnitCatalogDialog").close();notify(editId?"Unit details updated successfully.":"Unit added successfully.","success");
+   loaded.catalog=false;await loadCatalog();
+  }catch(err){errorNode.textContent=err.message||"Unable to save this unit.";}
+  finally{button.disabled=false;button.textContent=editId?"Save changes":"Add unit";}
  }
  async function loadRegistrations(){
   const targets=["iaUnitRegistrationPendingRows","iaUnitRegistrationApprovedRows","iaUnitRegistrationRejectedRows"];
@@ -292,6 +347,9 @@
  }
  function bind(){
   $("iaUnitCatalogRefresh")?.addEventListener("click",()=>{loaded.catalog=false;loadCatalog();});
+  $("iaUnitCatalogAdd")?.addEventListener("click",()=>openCatalogForm());
+  $("iaUnitCatalogRows")?.addEventListener("click",event=>{const button=event.target.closest("[data-catalog-edit]");if(!button)return;const row=catalog.find(x=>String(x.id)===button.dataset.catalogEdit);if(row)openCatalogForm(row);});
+
   $("iaUnitCatalogSearch")?.addEventListener("input",renderCatalog);
   ["iaUnitCatalogProgram","iaUnitCatalogYear","iaUnitCatalogBlock","iaUnitCatalogType","iaUnitCatalogStatus"].forEach(id=>$(id)?.addEventListener("change",renderCatalog));
   $("iaUnitRegistrationRefresh")?.addEventListener("click",()=>{loaded.registrations=false;loaded.control=false;loadForView("unit-registration");});
