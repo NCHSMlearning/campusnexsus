@@ -83,6 +83,25 @@
 #view-published-marks .ia-stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px}#view-published-marks .ia-stat-card{border-top:3px solid #0f766e;min-width:0}#view-published-marks .ia-stat-card strong{font-variant-numeric:tabular-nums}#view-published-marks .ia-pm-quick{min-height:36px}@media(max-width:640px){#view-published-marks .ia-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px}#view-published-marks .ia-stat-card{padding:15px 13px;min-height:112px}#view-published-marks .ia-stat-card small{font-size:12px}#view-published-marks .ia-stat-card strong{font-size:25px}#view-published-marks .ia-panel-head{align-items:flex-start;flex-direction:column}#view-published-marks .ia-page-actions{width:100%;flex-wrap:wrap}#view-published-marks .ia-pm-quick{flex:1}}
 @media print{body *{visibility:hidden!important}#iaPublishedPrintArea,#iaPublishedPrintArea *{visibility:visible!important}#iaPublishedPrintArea{position:absolute;inset:0;width:100%;border:0!important;box-shadow:none!important}#iaPublishedPrintArea .ia-panel-head{display:block}#iaPublishedPrintArea table{width:100%;font-size:10pt}}
 .ia-nav-subitem{padding-left:24px!important;font-size:13px!important;border-left:2px solid rgba(148,163,184,.24);margin-left:8px;width:calc(100% - 8px)}.ia-nav-subitem em{font-size:9px;font-style:normal;opacity:.65;margin-left:auto}.ia-nav-subitem span{white-space:nowrap}
+
+/* Institution-scoped Unit Catalogue dialog */
+.ia-catalog-dialog{width:min(760px,calc(100vw - 28px));max-width:760px;max-height:88vh;padding:0;border:1px solid #dbe5ef;border-radius:18px;box-shadow:0 24px 80px rgba(15,35,65,.25);color:#16324a}
+.ia-catalog-dialog::backdrop{background:rgba(8,24,42,.58);backdrop-filter:blur(3px)}
+.ia-catalog-dialog form{padding:0}
+.ia-catalog-dialog-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:22px 24px;border-bottom:1px solid #e6edf4}
+.ia-catalog-dialog-head h2{margin:5px 0;font-size:21px}.ia-catalog-dialog-head p{margin:0;color:#718096;font-size:12px}
+.ia-catalog-dialog .ia-icon-btn{border:0;border-radius:10px;background:#f1f5f9;font-size:24px;width:38px;height:38px;cursor:pointer}
+.ia-catalog-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:22px 24px}
+.ia-catalog-form-grid label{display:flex;flex-direction:column;gap:7px;font-size:12px;font-weight:700;color:#40566b;min-width:0}
+.ia-catalog-form-grid input,.ia-catalog-form-grid select{width:100%;min-height:42px;border:1px solid #d7e1ec;border-radius:10px;padding:9px 11px;background:#fff;color:#17324a;font:500 13px Inter,system-ui,sans-serif}
+.ia-catalog-form-grid input:focus,.ia-catalog-form-grid select:focus{outline:2px solid rgba(14,165,233,.2);border-color:#0ea5e9}
+.ia-catalog-form-error{color:#b91c1c;font-size:12px;padding:0 24px;min-height:16px}
+.ia-catalog-dialog-actions{display:flex;justify-content:flex-end;gap:9px;padding:16px 24px 22px;border-top:1px solid #e6edf4}
+.ia-catalog-edit{padding:7px 10px;white-space:nowrap}
+#view-unit-catalog .ia-panel-head{flex-wrap:wrap}
+#view-unit-catalog .ia-catalog-panel table{min-width:1120px}
+@media(max-width:640px){.ia-catalog-form-grid{grid-template-columns:1fr;padding:16px}.ia-catalog-dialog-head,.ia-catalog-dialog-actions{padding:16px}.ia-catalog-form-error{padding:0 16px}#view-unit-catalog .ia-page-heading{align-items:flex-start}}
+
 </style>
 
 <style id="ia-unit-registration-responsive-fix">
@@ -1157,8 +1176,8 @@
   <article class="ia-stat-card"><small>Academic periods</small><strong id="iaUnitCatalogBlocks">—</strong><span>Blocks and terms</span></article>
  </div>
  <div class="ia-panel ia-table-panel ia-catalog-panel">
-  <div class="ia-panel-head"><div><h2>Academic unit catalogue</h2><p>Institution-scoped catalogue. Unit creation and curriculum structure remain managed through programme settings.</p></div><input id="iaUnitCatalogSearch" type="search" placeholder="Search code, unit, programme…"><select id="iaUnitCatalogProgram"><option value="">All programmes</option></select><select id="iaUnitCatalogYear"><option value="">All academic years</option></select><select id="iaUnitCatalogBlock"><option value="">All blocks / terms</option></select><select id="iaUnitCatalogType"><option value="">All unit types</option></select><select id="iaUnitCatalogStatus"><option value="">All statuses</option></select></div>
-  <div class="ia-table-scroll"><table><thead><tr><th>Unit code</th><th>Unit name</th><th>Programme</th><th>Block / term</th><th>Academic year</th><th>Credits</th><th>Hours</th><th>Unit type</th><th>Status</th></tr></thead><tbody id="iaUnitCatalogRows"><tr><td colspan="9" class="ia-empty">Loading this institution’s academic units…</td></tr></tbody></table></div>
+  <div class="ia-panel-head"><div><h2>Academic unit catalogue</h2><p>Institution-scoped catalogue. Add or update academic units assigned to this institution.</p></div><button type="button" class="ia-primary-btn" id="iaUnitCatalogAdd"><i class="fa-solid fa-plus"></i> Add unit</button><input id="iaUnitCatalogSearch" type="search" placeholder="Search code, unit, programme…"><select id="iaUnitCatalogProgram"><option value="">All programmes</option></select><select id="iaUnitCatalogYear"><option value="">All academic years</option></select><select id="iaUnitCatalogBlock"><option value="">All blocks / terms</option></select><select id="iaUnitCatalogType"><option value="">All unit types</option></select><select id="iaUnitCatalogStatus"><option value="">All statuses</option></select></div>
+  <div class="ia-table-scroll"><table><thead><tr><th>Unit code</th><th>Unit name</th><th>Programme</th><th>Block / term</th><th>Academic year</th><th>Credits</th><th>Hours</th><th>Unit type</th><th>Status</th><th>Actions</th></tr></thead><tbody id="iaUnitCatalogRows"><tr><td colspan="9" class="ia-empty">Loading this institution’s academic units…</td></tr></tbody></table></div>
  </div>
 </section>
 <section class="ia-view" id="view-unit-registration">
