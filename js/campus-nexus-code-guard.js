@@ -14,7 +14,7 @@
   document.documentElement.dataset.cnGuard = 'active';
   if (!document.querySelector('script[data-cn-inactivity-timeout]')) {
     const idleScript = document.createElement('script');
-    idleScript.src = '/js/campus-nexus-inactivity-timeout.js?v=20261215-institution-login-route-v4';
+    idleScript.src = '/js/campus-nexus-inactivity-timeout.js?v=20261215-canonical-login-route-v5';
     idleScript.async = true;
     idleScript.dataset.cnInactivityTimeout = 'true';
     (document.head || document.documentElement).appendChild(idleScript);
