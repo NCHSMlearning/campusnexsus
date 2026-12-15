@@ -326,7 +326,7 @@
  function renderRegistrationGroup(g,status){
   const selected=window.__iaSelectedRegistrationGroups?.has(g.key)||false;
   const r=g.first,p=g.profile||{},name=groupStudentName(g),admission=val(p,"admission_number","student_id")!=="—"?val(p,"admission_number","student_id"):val(r,"admission_number");
-  const id=esc(g.key),period=groupPeriod(r),pending=status==="pending";
+  const id=esc(g.key),period=groupPeriod(r),pending=status==="pending",detailColspan=pending?7:6;
   const expanded=!!window.__iaExpandedRegistrationGroups?.has(g.key);
   const units=g.rows.map(x=>{
    const canAct=pending;
@@ -334,8 +334,8 @@
   }).join("");
   const bulk=pending?'<button class="ia-primary-btn" data-unit-reg-group-action="approved" data-unit-reg-group="'+id+'">Approve all '+g.rows.length+' units</button>':'';
   const submitted=date(g.rows.map(x=>x.submitted_date||x.created_at).filter(Boolean).sort().at(-1));
-  return '<tr class="ia-reg-group-row"><td>'+(pending?'<input type="checkbox" class="ia-reg-group-select" data-reg-group-select="'+id+'" '+(selected?"checked":"")+' aria-label="Select student registration group">':"")+'</td><td><button type="button" class="ia-reg-expand" data-reg-group-toggle="'+id+'" aria-expanded="'+expanded+'"><i class="fa-solid fa-chevron-'+(expanded?"down":"right")+'"></i><span><b>'+esc(name)+'</b><small>'+esc(admission)+'</small></span></button></td><td>'+esc(val(r,"program"))+'</td><td>'+esc(period)+'</td><td><span class="ia-reg-unit-count">'+g.rows.length+' unit'+(g.rows.length===1?"":"s")+'</span></td><td>'+submitted+'</td><td><div class="ia-reg-actions">'+bulk+'<button type="button" class="ia-secondary-btn" data-reg-group-toggle="'+id+'">'+(expanded?"Hide units":"View units")+'</button></div></td></tr>'+
-  (expanded?'<tr class="ia-reg-detail-row"><td colspan="7"><div class="ia-reg-unit-list">'+units+'</div></td></tr>':"");
+  return '<tr class="ia-reg-group-row">'+(pending?'<td><input type="checkbox" class="ia-reg-group-select" data-reg-group-select="'+id+'" '+(selected?"checked":"")+' aria-label="Select student registration group"></td>':"")+'<td><button type="button" class="ia-reg-expand" data-reg-group-toggle="'+id+'" aria-expanded="'+expanded+'"><i class="fa-solid fa-chevron-'+(expanded?"down":"right")+'"></i><span><b>'+esc(name)+'</b><small>'+esc(admission)+'</small></span></button></td><td>'+esc(val(r,"program"))+'</td><td>'+esc(period)+'</td><td><span class="ia-reg-unit-count">'+g.rows.length+' unit'+(g.rows.length===1?"":"s")+'</span></td><td>'+submitted+'</td><td><div class="ia-reg-actions">'+bulk+'<button type="button" class="ia-secondary-btn" data-reg-group-toggle="'+id+'">'+(expanded?"Hide units":"View units")+'</button></div></td></tr>'+
+  (expanded?'<tr class="ia-reg-detail-row"><td colspan="'+detailColspan+'"><div class="ia-reg-unit-list">'+units+'</div></td></tr>':"");
  }
  function selectedFilter(id){return norm($(id)?.value);}
  function filteredRegistrationRows(status){
@@ -379,7 +379,7 @@
   const groups=registrationGroups(rows);
   const countNode=$(status==="pending"?"iaRegPendingGroups":status==="approved"?"iaRegApprovedGroups":"iaRegRejectedGroups");
   if(countNode)countNode.textContent=groups.length+" student group"+(groups.length===1?"":"s");
-  body.innerHTML=groups.length?groups.map(g=>renderRegistrationGroup(g,status)).join(""):'<tr><td colspan="6" class="ia-empty">No '+status+' registrations found.</td></tr>';
+  body.innerHTML=groups.length?groups.map(g=>renderRegistrationGroup(g,status)).join(""):'<tr><td colspan="'+(status==="pending"?7:6)+'" class="ia-empty">No '+status+' registrations found.</td></tr>';
  }
  function renderRegistrations(){
   populateRegistrationFilters();
@@ -388,7 +388,6 @@
   renderRegistrationTable("pending","iaUnitRegistrationPendingRows");
   renderRegistrationTable("approved","iaUnitRegistrationApprovedRows");
   renderRegistrationTable("rejected","iaUnitRegistrationRejectedRows");
-  if(typeof syncRegistrationBulkControls==="function")syncRegistrationBulkControls();
  }
  async function decideRegistration(id,status){
   const row=registrations.find(r=>String(r.id)===String(id));if(!row)throw new Error("Registration was not found in this institution.");
@@ -570,7 +569,7 @@
    const toggle=e.target.closest("[data-reg-group-toggle]");
    if(toggle){const key=toggle.dataset.regGroupToggle;if(window.__iaExpandedRegistrationGroups.has(key))window.__iaExpandedRegistrationGroups.delete(key);else window.__iaExpandedRegistrationGroups.add(key);renderRegistrations();return;}
    const bulk=e.target.closest("[data-unit-reg-group-action]");
-   if(bulk){bulk.disabled=true;try{await decideRegistrationGroup(bulk.dataset.unitRegGroup,bulk.dataset.unitRegGroupAction);notify("All units in this student period were "+bulk.dataset.unitRegGroupAction+".","success");await loadRegistrations();}catch(err){notify("Unable to update student registrations: "+err.message,"error");}finally{bulk.disabled=false;}return;}
+   if(bulk){bulk.disabled=true;try{await decideRegistrationGroup(bulk.dataset.unitRegGroup,bulk.dataset.unitRegGroupAction);window.__iaSelectedRegistrationGroups?.delete(bulk.dataset.unitRegGroup);notify("All units in this student period were "+bulk.dataset.unitRegGroupAction+".","success");await loadRegistrations();}catch(err){notify("Unable to update student registrations: "+err.message,"error");}finally{bulk.disabled=false;}return;}
    const b=e.target.closest("[data-unit-reg-action]");
    if(b){b.disabled=true;try{await decideRegistration(b.dataset.unitRegId,b.dataset.unitRegAction);notify("Unit registration "+b.dataset.unitRegAction+".","success");await loadRegistrations();}catch(err){notify("Unable to update registration: "+err.message,"error");}finally{b.disabled=false;}}
   });
