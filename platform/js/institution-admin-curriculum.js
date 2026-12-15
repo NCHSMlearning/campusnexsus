@@ -98,7 +98,7 @@
  }
  async function loadCatalog(){
   const body=$("iaUnitCatalogRows");
-  if(body)body.innerHTML='<tr><td colspan="10" class="ia-empty"><span class="ia-catalog-loading"><i class="fa-solid fa-circle-notch fa-spin"></i> Loading this institution’s academic units…</span></td></tr>';
+  if(body)body.innerHTML='<tr><td colspan="11" class="ia-empty"><span class="ia-catalog-loading"><i class="fa-solid fa-circle-notch fa-spin"></i> Loading this institution’s academic units…</span></td></tr>';
   const refresh=$("iaUnitCatalogRefresh");if(refresh){refresh.disabled=true;refresh.dataset.originalText=refresh.innerHTML;refresh.innerHTML='<i class="fa-solid fa-circle-notch fa-spin"></i> Loading…';}
   try{
    const institutionId=tenant();
@@ -150,6 +150,7 @@
    return;
   }
   body.innerHTML=rows.map(x=>'<tr>'+
+   '<td data-label="Select"><input type="checkbox" class="ia-catalog-select" data-catalog-select="'+esc(x.id)+'" aria-label="Select '+esc(x.unit_code||x.unit_name)+'"></td>'+
    '<td data-label="Unit code"><strong class="ia-catalog-code">'+esc(x.unit_code||"—")+'</strong></td>'+
    '<td data-label="Unit name"><span class="ia-catalog-name">'+esc(x.unit_name||"—")+'</span></td>'+
    '<td data-label="Programme">'+esc(x.program||"—")+'</td>'+
@@ -430,9 +431,72 @@
    notify("Unable to delete unit: "+(error.message||"The record may be referenced by registrations or other records."),"error");
   }finally{if(button){button.disabled=false;button.innerHTML=original||'<i class="fa-solid fa-trash"></i> Delete';}}
  }
+
+ function selectedCatalogIds(){
+  return [...document.querySelectorAll("#iaUnitCatalogRows [data-catalog-select]:checked")].map(el=>el.dataset.catalogSelect);
+ }
+ function csvCell(value){const s=String(value??"");return '"'+s.replace(/"/g,'""')+'"';}
+ function exportCatalogCSV(){
+  const headers=["unit_code","unit_name","program","block","term","year","credits","hours","total_hours","unit_type","status"];
+  const lines=[headers.join(","),...catalog.map(row=>headers.map(k=>csvCell(row[k])).join(","))];
+  const blob=new Blob(["\ufeff"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"});
+  const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="institution-unit-catalogue.csv";a.click();URL.revokeObjectURL(url);
+ }
+ function parseCatalogCSV(text){
+  const rows=[];let row=[],cell="",quoted=false;
+  for(let i=0;i<text.length;i++){const ch=text[i],next=text[i+1];
+   if(ch==='"'&&quoted&&next==='"'){cell+='"';i++;}
+   else if(ch==='"')quoted=!quoted;
+   else if(ch===","&&!quoted){row.push(cell);cell="";}
+   else if((ch==="\n"||ch==="\r")&&!quoted){if(ch==="\r"&&next==="\n")i++;row.push(cell);if(row.some(v=>v.trim()))rows.push(row);row=[];cell="";}
+   else cell+=ch;
+  }
+  row.push(cell);if(row.some(v=>v.trim()))rows.push(row);
+  if(rows.length<2)throw new Error("The CSV file has no unit rows.");
+  const headers=rows.shift().map(v=>v.trim().toLowerCase());
+  const required=["unit_code","unit_name","program","block"];
+  required.forEach(k=>{if(!headers.includes(k))throw new Error("Missing required CSV column: "+k);});
+  return rows.map((cells,index)=>{const item={};headers.forEach((h,i)=>item[h]=(cells[i]||"").trim());if(!item.unit_code||!item.unit_name||!item.program||!item.block)throw new Error("Row "+(index+2)+" is missing unit code, unit name, programme or block.");return item;});
+ }
+ async function importCatalogCSV(file){
+  const button=$("iaUnitCatalogImportBtn");if(!file)return;
+  try{
+   const rows=parseCatalogCSV(await file.text());
+   const existing=new Set(catalog.map(x=>(String(x.unit_code).toLowerCase()+"|"+String(x.program).toLowerCase())));
+   const seen=new Set();
+   for(let i=0;i<rows.length;i++){const key=rows[i].unit_code.toLowerCase()+"|"+rows[i].program.toLowerCase();if(existing.has(key)||seen.has(key))throw new Error("Duplicate unit code in programme: "+rows[i].unit_code+" (CSV row "+(i+2)+").");seen.add(key);}
+   if(!confirm("Import "+rows.length+" units into this institution catalogue?\n\nExisting records will not be overwritten."))return;
+   button.disabled=true;
+   const payload=rows.map(x=>({
+    unit_code:x.unit_code,unit_name:x.unit_name,program:x.program,block:x.block,term:x.term||null,year:x.year||null,
+    credits:x.credits===""?null:Number(x.credits),hours:x.hours===""?0:Number(x.hours),
+    total_hours:x.total_hours===""?(x.hours===""?0:Number(x.hours)):Number(x.total_hours),
+    unit_type:x.unit_type||null,status:x.status||"active",institution_id:tenant()
+   }));
+   const {error}=await db().from("units_catalog").insert(payload);
+   if(error)throw error;
+   notify(rows.length+" units imported successfully.","success");loaded.catalog=false;await loadCatalog();
+  }catch(error){notify("CSV import failed: "+error.message,"error");}
+  finally{if(button)button.disabled=false;$("iaUnitCatalogImportFile").value="";}
+ }
+ async function bulkSetCatalogStatus(status){
+  const ids=selectedCatalogIds();if(!ids.length){notify("Select at least one unit first.","warning");return;}
+  if(!confirm("Set "+ids.length+" selected unit(s) to "+status+"?"))return;
+  try{
+   const {data,error}=await db().from("units_catalog").update({status,updated_at:new Date().toISOString()}).eq("institution_id",tenant()).in("id",ids).select("id");
+   if(error)throw error;
+   if((data||[]).length!==ids.length)throw new Error("Only "+(data||[]).length+" of "+ids.length+" units were updated.");
+   notify(ids.length+" units updated.","success");loaded.catalog=false;await loadCatalog();
+  }catch(error){notify("Bulk update failed: "+error.message,"error");}
+ }
  function bind(){
   $("iaUnitCatalogRefresh")?.addEventListener("click",()=>{loaded.catalog=false;loadCatalog();});
   $("iaUnitCatalogAdd")?.addEventListener("click",()=>openCatalogForm());
+  $("iaUnitCatalogExport")?.addEventListener("click",exportCatalogCSV);
+  $("iaUnitCatalogImportBtn")?.addEventListener("click",()=>$("iaUnitCatalogImportFile")?.click());
+  $("iaUnitCatalogImportFile")?.addEventListener("change",event=>importCatalogCSV(event.target.files?.[0]));
+  $("iaUnitCatalogSelectAll")?.addEventListener("change",event=>document.querySelectorAll("#iaUnitCatalogRows [data-catalog-select]").forEach(el=>el.checked=event.target.checked));
+
   $("iaUnitCatalogRows")?.addEventListener("click",event=>{
    const button=event.target.closest("[data-catalog-edit]");if(!button)return;
    const row=catalog.find(x=>String(x.id)===button.dataset.catalogEdit);
@@ -445,6 +509,8 @@
   });
 
   $("iaUnitCatalogSearch")?.addEventListener("input",renderCatalog);
+  $("iaUnitCatalogRows")?.addEventListener("change",event=>{if(event.target.matches("[data-catalog-select]")){const all=[...document.querySelectorAll("#iaUnitCatalogRows [data-catalog-select]")];const selectAll=$("iaUnitCatalogSelectAll");if(selectAll)selectAll.checked=all.length>0&&all.every(el=>el.checked);}});
+
   ["iaUnitCatalogProgram","iaUnitCatalogYear","iaUnitCatalogBlock","iaUnitCatalogType","iaUnitCatalogStatus"].forEach(id=>$(id)?.addEventListener("change",renderCatalog));
   $("iaUnitRegistrationRefresh")?.addEventListener("click",()=>{loaded.registrations=false;loaded.control=false;loadForView("unit-registration");});
   $("iaUnitRegistrationToggle")?.addEventListener("change",e=>persistUnitRegistrationControl(!!e.target.checked,true));
