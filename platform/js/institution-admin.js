@@ -759,7 +759,7 @@ $("iaStaffSearch")?.addEventListener("input",renderStaff);
  profileDialog?.addEventListener("click",event=>{if(event.target===profileDialog)profileDialog.close();});
  $("iaOpenInstitutionProfile")?.addEventListener("click",()=>{closeAccountMenu();activate("settings");loadView("settings");});
  accountDropdown?.addEventListener("click",event=>{if(event.target.closest("[data-open-view]"))closeAccountMenu();});
- const signOut=async()=>{closeAccountMenu();await state.db.auth.signOut();localStorage.removeItem("userProfile");location.replace("/platform/login.html?redirect=%2Fplatform%2Finstitution-admin");};
+ const signOut=async()=>{closeAccountMenu();await state.db.auth.signOut();localStorage.removeItem("userProfile");location.replace("/platform/login?redirect=%2Fplatform%2Finstitution-admin");};
  $("iaLogout")?.addEventListener("click",signOut);$("iaTopLogout")?.addEventListener("click",signOut);
  document.addEventListener("keydown",event=>{if(event.key==="Escape")closeAccountMenu();});
 }
@@ -770,6 +770,6 @@ async function start(){try{bootStage("Connecting securely to Campus Nexus…");i
  // the entire application behind the boot screen on reload or a slow connection.
  const boot=$("iaBoot"),app=$("iaApp");if(app)app.hidden=false;if(boot)boot.hidden=true;
  requestAnimationFrame(()=>{withTimeout(loadDashboard(),"Dashboard data loading",15000).catch(error=>{console.warn("[Institution Admin] Workspace opened; dashboard data is delayed:",error);message("Your workspace is open, but some dashboard data is taking longer than expected. Use Refresh to try again.",true);});});
- }catch(e){console.error("[Institution Admin]",e);fail(e.message);if(/session|sign in|administrator profile/i.test(e.message))setTimeout(()=>location.replace("/platform/login.html?expired=1&redirect=%2Fplatform%2Finstitution-admin"),2800);}}
+ }catch(e){console.error("[Institution Admin]",e);fail(e.message);if(/session|sign in|administrator profile/i.test(e.message))setTimeout(()=>location.replace("/platform/login?expired=1&redirect=%2Fplatform%2Finstitution-admin"),2800);}}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start();
 })();
