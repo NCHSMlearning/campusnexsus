@@ -334,3 +334,49 @@ html[data-theme="light"] body:has(#home) .brand-image,
 html[data-theme="light"] body:has(#home) .brand-image img{
   opacity:1!important;visibility:visible!important;
 }
+
+/* FINAL LIGHT-MODE NAV FIX — deliberately overrides legacy theme tokens. */
+html[data-theme="light"] body .nav,
+html[data-theme="light"] body:has(#home) .nav{
+  background:#fff!important;
+  background-image:none!important;
+  opacity:1!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+  border-bottom:1px solid #dbe6f0!important;
+  box-shadow:0 6px 24px rgba(9,39,70,.07)!important;
+}
+html[data-theme="light"] body .nav .links,
+html[data-theme="light"] body:has(#home) .nav .links{
+  opacity:1!important;visibility:visible!important;
+}
+html[data-theme="light"] body .nav .links>a:not(.nav-button),
+html[data-theme="light"] body:has(#home) .nav .links>a:not(.nav-button){
+  color:#183b5c!important;
+  opacity:1!important;
+  visibility:visible!important;
+  text-shadow:none!important;
+  filter:none!important;
+}
+html[data-theme="light"] body .nav .links>a:not(.nav-button):hover,
+html[data-theme="light"] body:has(#home) .nav .links>a:not(.nav-button):hover{
+  color:#087cf2!important;
+}
+html[data-theme="light"] body .nav .links>a.login-entry,
+html[data-theme="light"] body:has(#home) .nav .links>a.login-entry{
+  color:#fff!important;background:linear-gradient(135deg,#087cf2,#075fc5)!important;
+  border-color:transparent!important;
+}
+html[data-theme="light"] body .nav .links>a.nav-button,
+html[data-theme="light"] body:has(#home) .nav .links>a.nav-button{
+  color:#fff!important;background:linear-gradient(110deg,#087cf2,#075fc5)!important;
+}
+html[data-theme="light"] body .nav .theme-toggle,
+html[data-theme="light"] body:has(#home) .nav .theme-toggle{
+  color:#183b5c!important;background:#f4f8fc!important;border:1px solid #d7e3ef!important;
+  opacity:1!important;
+}
+html[data-theme="light"] body .nav .brand-image,
+html[data-theme="light"] body .nav .brand-image img{
+  opacity:1!important;visibility:visible!important;filter:none!important;
+}
