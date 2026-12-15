@@ -255,7 +255,7 @@
   const values=Object.fromEntries(new FormData(form).entries());
   const contactHours=values.hours===""?0:Number(values.hours);
   const totalHours=values.total_hours===""?contactHours:Number(values.total_hours);
-  const selectedProgram=window.__iaCatalogPrograms?.find(p=>String(p.program_code+"|"+p.program_name)===String(values.program||""));
+  const selectedProgram=window.__iaCatalogPrograms?.find(p=>String(p.program_code)===String(values.program||""));
   const payload={
    unit_code:String(values.unit_code||"").trim(),unit_name:String(values.unit_name||"").trim(),program:String(selectedProgram?.program_code||"").trim(),
    block:String(values.block||"").trim(),term:String(values.term||"").trim()||null,year:String(values.year||"").trim()||null,
