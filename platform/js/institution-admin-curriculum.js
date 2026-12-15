@@ -493,6 +493,9 @@
   $("iaUnitCatalogRefresh")?.addEventListener("click",()=>{loaded.catalog=false;loadCatalog();});
   $("iaUnitCatalogAdd")?.addEventListener("click",()=>openCatalogForm());
   $("iaUnitCatalogExport")?.addEventListener("click",exportCatalogCSV);
+  $("iaUnitCatalogActivate")?.addEventListener("click",()=>bulkSetCatalogStatus("active"));
+  $("iaUnitCatalogDeactivate")?.addEventListener("click",()=>bulkSetCatalogStatus("inactive"));
+
   $("iaUnitCatalogImportBtn")?.addEventListener("click",()=>$("iaUnitCatalogImportFile")?.click());
   $("iaUnitCatalogImportFile")?.addEventListener("change",event=>importCatalogCSV(event.target.files?.[0]));
   $("iaUnitCatalogSelectAll")?.addEventListener("change",event=>document.querySelectorAll("#iaUnitCatalogRows [data-catalog-select]").forEach(el=>el.checked=event.target.checked));
