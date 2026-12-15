@@ -773,6 +773,42 @@ html[data-theme="dark"] :focus-visible{outline-color:#70bdff!important}
 <link rel="stylesheet" href="/css/campus-nexus-glass-responsive.css?v=20261212-glass-v1">
 <link rel="stylesheet" href="/css/campus-nexus-homepage-redesign.css?v=20261215-lightnav-v2">
 <link rel="stylesheet" href="/css/campus-nexus-uiverse-system.css?v=20261212-uiverse-v1">
+<style id="cn-home-light-navigation-emergency-fix">
+/* High-specificity light-mode navigation correction, loaded after all homepage styles. */
+html[data-theme="light"] body:has(#home) nav.nav,
+html[data-theme="light"] body:has(#home) nav.nav[data-cms-component="navigation"]{
+  display:block!important;visibility:visible!important;opacity:1!important;
+  background:#fff!important;background-color:#fff!important;background-image:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;filter:none!important;
+  mix-blend-mode:normal!important;isolation:isolate!important;
+  border-bottom:1px solid #dce7f2!important;
+  box-shadow:0 8px 24px rgba(7,37,69,.08)!important;
+}
+html[data-theme="light"] body:has(#home) nav.nav .container,
+html[data-theme="light"] body:has(#home) nav.nav .links{
+  opacity:1!important;visibility:visible!important;filter:none!important;
+}
+html[data-theme="light"] body:has(#home) nav.nav .links{
+  display:flex!important;align-items:center!important;
+}
+html[data-theme="light"] body:has(#home) nav.nav .links a:not(.nav-button){
+  color:#173b5d!important;opacity:1!important;visibility:visible!important;
+  text-shadow:none!important;filter:none!important;
+}
+html[data-theme="light"] body:has(#home) nav.nav .links a.login-entry{
+  color:#fff!important;background:#087cf2!important;
+}
+html[data-theme="light"] body:has(#home) nav.nav .links a.nav-button{
+  color:#fff!important;background:#075fc5!important;
+}
+html[data-theme="light"] body:has(#home) nav.nav .theme-toggle{
+  color:#173b5d!important;background:#f4f8fc!important;border:1px solid #d7e3ef!important;
+}
+html[data-theme="light"] body:has(#home) nav.nav .brand-image,
+html[data-theme="light"] body:has(#home) nav.nav .brand-image img{
+  opacity:1!important;visibility:visible!important;filter:none!important;
+}
+</style>
 <script src="/js/campus-nexus-analytics.js?v=20261212-central-ga4-v3" defer></script>
 
 <!-- Campus Nexus performance optimization layer: keeps hero geometry stable and defers non-critical effects. -->
