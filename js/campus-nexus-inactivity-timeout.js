@@ -41,7 +41,7 @@
 
   function getLoginTarget() {
     let target = '/login?reason=inactivity';
-    if (/\/institution-admin(?:\.html|\/|$)/.test(path)) target = '/platform/login.html?expired=1&redirect=%2Fplatform%2Finstitution-admin';
+    if (/\/institution-admin(?:\.html|\/|$)/.test(path)) target = '/platform/login?expired=1&redirect=%2Fplatform%2Finstitution-admin';
     else if (/\/superadmin(?:\.html|\/|$)/.test(path) || /\/superadminlogin/.test(path)) target = '/platform/superadminlogin?reason=inactivity';
     else if (/\/(?:lecturerexams|adminexams|examinations\/source\/adminexams)(?:\.html|\/|$)/.test(path)) target = '/examlogin?reason=inactivity';
     const params = new URLSearchParams(location.search);
