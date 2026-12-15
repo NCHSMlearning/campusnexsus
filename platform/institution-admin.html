@@ -316,6 +316,39 @@
 @media(max-width:1050px){#view-unit-registration .ia-reg-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:650px){#view-unit-registration .ia-reg-page-heading{align-items:flex-start;gap:12px}#view-unit-registration .ia-reg-page-heading>button{min-width:44px;padding:10px 12px;font-size:0}#view-unit-registration .ia-reg-page-heading>button i{font-size:14px}#view-unit-registration .ia-reg-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:14px 0}#view-unit-registration .ia-reg-stats .ia-stat-card{padding:14px 13px;border-radius:14px}#view-unit-registration .ia-reg-stats .ia-stat-card strong{font-size:26px}#view-unit-registration .ia-reg-stats .ia-stat-card small{font-size:9px}#view-unit-registration .ia-reg-status-tabs{margin:14px -2px 9px}#view-unit-registration .ia-reg-status-tabs button{min-width:96px;padding:10px 11px;font-size:11px}#view-unit-registration .ia-reg-bulk-toolbar{align-items:flex-start;gap:10px}#view-unit-registration .ia-reg-bulk-toolbar>div{width:100%}#view-unit-registration .ia-reg-bulk-toolbar>div button{flex:1}}
 </style>
+<style id="ia-mobile-sidebar-scroll-layout-fix">
+/* Keep branding and search fixed; only the menu list scrolls. This prevents
+   the first navigation row from sliding underneath the search field on iOS. */
+@media(max-width:760px){
+ #iaSidebar{
+  display:flex!important;flex-direction:column!important;
+  height:100dvh!important;max-height:100dvh!important;
+  overflow:hidden!important;
+  padding-top:calc(14px + env(safe-area-inset-top,0px))!important;
+  padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))!important;
+  box-sizing:border-box!important;
+ }
+ #iaSidebar .ia-brand,#iaSidebar .ia-tenant,#iaSidebar .ia-sidebar-search,#iaSidebar .ia-sidebar-bottom{
+  position:relative!important;z-index:2!important;flex:0 0 auto!important;
+ }
+ #iaSidebar .ia-sidebar-search{
+  margin:0 4px 12px!important;background:#174873!important;
+  min-height:62px!important;box-shadow:0 5px 16px rgba(0,0,0,.16)!important;
+ }
+ #iaSidebar .ia-nav{
+  position:relative!important;z-index:1!important;
+  display:flex!important;flex:1 1 auto!important;min-height:0!important;
+  height:auto!important;overflow-x:hidden!important;overflow-y:auto!important;
+  overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;
+  padding:12px 2px 18px!important;margin:0!important;
+  scroll-padding-top:12px!important;
+ }
+ #iaSidebar .ia-nav-group{flex:0 0 auto!important}
+ #iaSidebar .ia-nav-label{min-height:60px!important;padding:15px 18px!important}
+ #iaSidebar .ia-nav-group-items{position:static!important}
+ #iaSidebar .ia-sidebar-bottom{padding-top:10px!important;background:#082f49!important}
+}
+</style>
 </head>
 <body>
 <div id="iaBoot" class="ia-boot"><div class="ia-boot-card"><div class="ia-brand-mark" id="iaBootLogo">CN</div><h1 id="iaBootTitle">Your Institution</h1><p id="iaBootMessage">Verifying your institution administrator access…</p>
