@@ -4104,7 +4104,7 @@
  <div class="ia-panel" style="padding:16px;margin-bottom:16px">
   <div class="ia-panel-head"><div><h2>Graduation authority assignment</h2><p>Assign a Registrar or departmental clearance authority to an active staff member in this institution. Use the staff member's account UUID.</p></div></div>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;align-items:end">
-   <label>Staff account UUID<input id="iaGradAuthorityUser" class="ia-module-search" placeholder="User UUID" autocomplete="off"></label>
+   <label>Choose staff member<select id="iaGradAuthorityUser" class="ia-module-search" required><option value="">Loading staff list…</option></select></label>
    <label>Authority<select id="iaGradAuthorityKey" class="ia-module-search"><option value="registrar">Registrar</option><option value="finance">Finance clearance</option><option value="library">Library clearance</option><option value="clinical">Clinical clearance</option><option value="administration">Administration clearance</option><option value="final_approver">Final approver</option></select></label>
    <label>Assignment status<select id="iaGradAuthorityActive" class="ia-module-search"><option value="true">Active</option><option value="false">Deactivate</option></select></label>
   </div>
