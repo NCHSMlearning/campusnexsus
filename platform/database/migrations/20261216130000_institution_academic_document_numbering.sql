@@ -26,7 +26,26 @@ CREATE TABLE IF NOT EXISTS public.institution_academic_document_sequences (
 );
 
 ALTER TABLE public.institution_academic_document_sequences ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON public.institution_academic_document_sequences FROM PUBLIC, anon, authenticated;
+GRANT SELECT, INSERT, UPDATE ON public.institution_academic_document_sequences TO authenticated;
+
+DROP POLICY IF EXISTS institution_document_sequences_admin_select ON public.institution_academic_document_sequences;
+CREATE POLICY institution_document_sequences_admin_select
+  ON public.institution_academic_document_sequences
+  FOR SELECT TO authenticated
+  USING ((SELECT private.has_active_institution_admin_access(institution_id)));
+
+DROP POLICY IF EXISTS institution_document_sequences_admin_insert ON public.institution_academic_document_sequences;
+CREATE POLICY institution_document_sequences_admin_insert
+  ON public.institution_academic_document_sequences
+  FOR INSERT TO authenticated
+  WITH CHECK ((SELECT private.has_active_institution_admin_access(institution_id)));
+
+DROP POLICY IF EXISTS institution_document_sequences_admin_update ON public.institution_academic_document_sequences;
+CREATE POLICY institution_document_sequences_admin_update
+  ON public.institution_academic_document_sequences
+  FOR UPDATE TO authenticated
+  USING ((SELECT private.has_active_institution_admin_access(institution_id)))
+  WITH CHECK ((SELECT private.has_active_institution_admin_access(institution_id)));
 
 CREATE OR REPLACE FUNCTION public.next_institution_academic_document_number(
   p_institution_id uuid,
@@ -35,7 +54,7 @@ CREATE OR REPLACE FUNCTION public.next_institution_academic_document_number(
 RETURNS text
 LANGUAGE plpgsql
 VOLATILE
-SECURITY DEFINER
+SECURITY INVOKER
 SET search_path = pg_catalog, public, private, auth
 AS $$
 DECLARE
