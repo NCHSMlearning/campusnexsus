@@ -134,6 +134,10 @@
   ],
   "rewrites": [
     {
+      "source": "/platform/verify-credential",
+      "destination": "/platform/verify-credential.html"
+    },
+    {
       "source": "/blog",
       "destination": "/blog.html"
     },
