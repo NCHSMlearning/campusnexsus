@@ -120,7 +120,7 @@ async function loadInstitutionBlocks(programCode){
   notice("Could not load blocks for this programme: "+(error.message||"Unknown error"),true);
  }finally{select.disabled=false;}
 }
-async function applyInstitutionBranding(){
+async async function applyInstitutionBranding(){
   if(allInstitutionsView){$("institutionName").textContent="All institutions";$("institutionLogo").textContent="CN";document.documentElement.style.setProperty("--navy","#0b3553");$("newExamBtn").disabled=true;$("listCreateBtn").disabled=true;$("quickCreate").disabled=true;$("saveMarkBtn").disabled=true;return;}
   const inst=institution;if(!inst)throw new Error("Select an institution to continue.");
   const {data:mods,error:modError}=await sb.from("institution_modules").select("module_key,enabled").eq("institution_id",inst.id).in("module_key",["admin_exams","examinations","proctoring"]).eq("enabled",true);
