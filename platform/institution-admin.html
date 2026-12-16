@@ -4097,9 +4097,22 @@
   <article class="ia-stat-card"><small>Graduation approved</small><strong id="iaGradApproved">—</strong></article>
   <article class="ia-stat-card"><small>Certificates issued</small><strong id="iaGradCertificates">—</strong></article>
  </div>
- <div class="ia-panel" class="ia-panel" style="padding:16px;margin-bottom:16px">
+ <div class="ia-panel" style="padding:16px;margin-bottom:16px">
   <div class="ia-panel-head"><div><h2>Graduation clearance & certification</h2><p>Academically eligible students appear here automatically. Complete departmental clearance before final approval and certificate issuance.</p></div><span class="ia-eyebrow">INSTITUTION CONTROLLED</span></div>
-  <div class="ia-table-scroll"><table><thead><tr><th>Student / admission ID</th><th>Programme</th><th>Academic status</th><th>Departmental clearance</th><th>Workflow status</th><th>Final action</th></tr></thead><tbody id="iaGraduationClearanceRows"><tr><td colspan="6" class="ia-empty">Load academic records to identify eligible students.</td></tr></tbody></table></div>
+  <div class="ia-table-scroll"><table><thead><tr><th>Student / admission ID</th><th>Programme</th><th>Academic status</th><th>Departmental clearance</th><th>Workflow status</th><th>Final action</th></tr></thead><tbody id="iaGraduationClearanceRows"><tr><td colspan="6" class="ia-empty">Loading academic eligibility…</td></tr></tbody></table></div>
+ </div>
+ <div class="ia-panel" style="padding:16px;margin-bottom:16px">
+  <div class="ia-panel-head"><div><h2>Graduation authority assignment</h2><p>Assign a Registrar or departmental clearance authority to an active staff member in this institution. Use the staff member's account UUID.</p></div></div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;align-items:end">
+   <label>Staff account UUID<input id="iaGradAuthorityUser" class="ia-module-search" placeholder="User UUID" autocomplete="off"></label>
+   <label>Authority<select id="iaGradAuthorityKey" class="ia-module-search"><option value="registrar">Registrar</option><option value="finance">Finance clearance</option><option value="library">Library clearance</option><option value="clinical">Clinical clearance</option><option value="administration">Administration clearance</option><option value="final_approver">Final approver</option></select></label>
+   <label>Assignment status<select id="iaGradAuthorityActive" class="ia-module-search"><option value="true">Active</option><option value="false">Deactivate</option></select></label>
+  </div>
+  <button type="button" class="ia-primary-btn" id="iaGradAssignAuthority" style="margin-top:12px">Save authority assignment</button><span id="iaGradAuthorityStatus" role="status" style="margin-left:10px"></span>
+ </div>
+ <div class="ia-panel" style="padding:16px">
+  <div class="ia-panel-head"><div><h2>Graduation decision audit trail</h2><p>Institution-scoped history of departmental clearances, Registrar recommendations and final decisions.</p></div><button type="button" class="ia-secondary-btn" id="iaGradAuditRefresh">Refresh audit</button></div>
+  <div class="ia-table-scroll"><table><thead><tr><th>Date</th><th>Student</th><th>Action</th><th>Field</th><th>Previous value</th><th>New value</th><th>Reason</th><th>Actor</th></tr></thead><tbody id="iaGradAuditRows"><tr><td colspan="8" class="ia-empty">Loading graduation audit…</td></tr></tbody></table></div>
  </div>
  
 </section>
