@@ -78,25 +78,11 @@
         throw new Error('Your authenticated student profile is not ready. Please refresh the portal.');
       }
 
-      let clearance = null;
-      if (studentId) {
-        const result = await sb.from('institution_graduation_clearances')
-          .select('academic_completion,finance_status,library_status,clinical_status,administration_status,final_status,final_approved_at,certificate_document_id')
-          .eq('institution_id', institutionId)
-          .eq('student_id', studentId)
-          .maybeSingle();
-        if (result.error) throw result.error;
-        clearance = result.data || null;
-      }
-
-      const docsResult = await sb.from('institution_academic_documents')
-        .select('id,document_type,document_number,status,issued_at,created_at')
-        .eq('institution_id', institutionId)
-        .eq('student_user_id', userId)
-        .eq('status', 'issued')
-        .order('issued_at', { ascending: false })
-        .limit(50);
-      if (docsResult.error) throw docsResult.error;
+      const result = await sb.rpc('get_my_graduation_documents_status');
+      if (result.error) throw result.error;
+      const payload = result.data || {};
+      const clearance = payload.clearance || null;
+      const documents = Array.isArray(payload.documents) ? payload.documents : [];
 
       const completed = clearance?.academic_completion === true;
       const statuses = clearance ? [
@@ -119,7 +105,7 @@
       setText('studentDocsOverallBadge', !clearance ? 'Awaiting review' : (completed && done === 4 ? 'Ready for final review' : 'Clearance in progress'));
 
       renderClearance(clearance);
-      renderDocuments(docsResult.data || []);
+      renderDocuments(documents);
     } catch (error) {
       console.error('[Student Graduation Documents] Load failed:', error);
       setText('studentDocsAcademicStatus', 'Unavailable');
