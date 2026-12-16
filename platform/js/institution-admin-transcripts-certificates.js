@@ -266,6 +266,49 @@ function docHtml(d){
  const passed=units.filter(m=>Number(m.score)>=passMark).length,passRate=units.length?Math.round(passed/units.length*100):0;
  const grouped=new Map();units.forEach(m=>{const key=m.block||'General';if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(m);});
  const rows=[...grouped.entries()].map(([block,items])=>'<tr class="section-row"><td colspan="7">'+esc(block)+'</td></tr>'+items.map((m,i)=>'<tr><td class="center">'+(i+1)+'</td><td class="code">'+esc(m.unit_code||'—')+'</td><td>'+esc(m.subject_name||m.unit_name||'—')+(m.retake?' <b title="Retake">☆</b>':'')+'</td><td class="center">'+Number(m.credits||GRADE_CONFIG.creditHours)+'</td><td class="center grade">'+esc(m.grade||'—')+'</td><td class="center">'+(Number(m.points)||0).toFixed(1)+'</td><td class="center">'+(m.score===null||m.score===undefined||m.score===''?'PENDING':Number(m.score)>=passMark?'PASS':'FAIL')+'</td></tr>').join('')).join('');
+ if(isCert){
+  const code=String(s.program_code||s.programCode||s.course_code||'').toUpperCase();
+  const program=String(s.program||d.program||'').trim();
+  const qualification=String(s.qualification||s.award_title||(/^(D|DIP)/.test(code)?'DIPLOMA':/^(C|CERT)/.test(code)?'CERTIFICATE':/^(A|ART)/.test(code)?'ARTISAN CERTIFICATE':'DIPLOMA')).toUpperCase();
+  const level=String(s.level||s.nqf_level||s.qualification_level||'').trim();
+  const issueDate=new Date(d.issued_at||settings.graduation_date||Date.now()).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+  const seal=institution.seal_url&&/^https?:\/\//i.test(institution.seal_url)?institution.seal_url:logo;
+  const draftQr=d.preview?'<div class="nchsm-qr-placeholder">QR VERIFICATION<br><b>Generated when issued</b></div>':'<div class="nchsm-qr" id="docQr"></div>';
+  return `<style>
+  *{box-sizing:border-box}.nchsm-certificate{width:100%;max-width:820px;min-height:1120px;margin:0 auto;padding:48px 54px 38px;background:#fff;color:#17233f;position:relative;overflow:hidden;text-align:center;font-family:Georgia,'Times New Roman',serif;border:1px solid #e8dfc9}
+  .nchsm-certificate:before{content:"";position:absolute;inset:13px;border:1px solid #d8c28a;pointer-events:none}
+  .nchsm-cert-top{display:grid;grid-template-columns:115px 1fr 150px;align-items:start;gap:12px;position:relative;z-index:1;min-height:175px}
+  .nchsm-qr-wrap{font:10px Arial,sans-serif;color:#29324a;text-transform:uppercase;letter-spacing:.5px}.nchsm-qr img{width:92px;height:92px;object-fit:contain}.nchsm-qr-placeholder{width:92px;height:92px;border:1px dashed #b89a54;display:grid;place-content:center;margin:0 auto 8px;font-size:9px;line-height:1.5}.nchsm-qr-wrap small{display:block;margin-top:8px}
+  .nchsm-crest{width:180px;height:170px;object-fit:contain;margin:0 auto}.nchsm-cert-meta{text-align:center;font:10px/1.6 Georgia,serif;color:#263047}.nchsm-cert-meta strong{display:block;border-bottom:1px dotted #9c8b66;padding:4px 0 8px;margin-bottom:12px;overflow-wrap:anywhere}
+  .nchsm-school-name{font:bold 31px/1.18 Georgia,serif;text-transform:uppercase;color:#101e45;margin:0 auto 18px;max-width:720px;position:relative;z-index:1}
+  .nchsm-ornament{height:16px;max-width:470px;margin:0 auto 20px;border-top:2px solid #c5a65b;position:relative}.nchsm-ornament:after{content:"❖";position:absolute;top:-12px;left:calc(50% - 15px);width:30px;background:#fff;color:#b08b3f;font-size:19px}
+  .nchsm-awarding{font:16px/1.55 Georgia,serif;color:#29324a;margin:0 auto 22px;max-width:560px}
+  .nchsm-recipient{font:italic 44px/1.2 'Brush Script MT','Segoe Script',cursive;color:#6e2637;margin:10px auto 14px;padding:0 10px;overflow-wrap:anywhere}
+  .nchsm-the{font:18px Georgia,serif;margin:10px auto;color:#263047}
+  .nchsm-qualification{font:bold 44px/1.1 Georgia,serif;letter-spacing:2px;color:#6b1822;margin:12px auto 8px}
+  .nchsm-in{font:18px Georgia,serif;margin:8px auto}
+  .nchsm-programme{font:bold 25px/1.3 Georgia,serif;text-transform:uppercase;color:#101e45;margin:8px auto 4px;max-width:680px}
+  .nchsm-level{font:bold 19px Georgia,serif;color:#762b35;margin:4px auto 14px}
+  .nchsm-award-copy{font:15px/1.55 Georgia,serif;color:#30384a;max-width:650px;margin:8px auto}
+  .nchsm-date{font:15px Georgia,serif;margin:22px auto 10px}
+  .nchsm-cert-bottom{display:grid;grid-template-columns:1fr 160px 1fr;gap:16px;align-items:end;margin:12px 12px 0;position:relative;z-index:1}
+  .nchsm-signature{font:11px Arial,sans-serif;text-transform:uppercase;color:#29324a}.nchsm-signature .line{height:34px;border-bottom:1px solid #1f2937;margin-bottom:10px}
+  .nchsm-seal{width:150px;height:150px;object-fit:contain;justify-self:center}
+  .nchsm-cert-watermark{position:absolute;left:0;right:0;top:48%;transform:rotate(-25deg);font:bold 58px Arial;color:rgba(145,110,48,.07);letter-spacing:7px;pointer-events:none}
+  @media(max-width:650px){.nchsm-certificate{min-height:0;padding:30px 22px}.nchsm-cert-top{grid-template-columns:75px 1fr 100px;gap:5px;min-height:130px}.nchsm-crest{width:110px;height:115px}.nchsm-qr img,.nchsm-qr-placeholder{width:65px;height:65px}.nchsm-cert-meta{font-size:8px}.nchsm-school-name{font-size:22px}.nchsm-recipient{font-size:32px}.nchsm-qualification{font-size:34px}.nchsm-programme{font-size:19px}.nchsm-cert-bottom{grid-template-columns:1fr 90px 1fr;gap:8px;margin-left:0;margin-right:0}.nchsm-seal{width:85px;height:85px}.nchsm-signature{font-size:8px}}
+  @media print{@page{size:A4 portrait;margin:0}html,body{margin:0!important;padding:0!important;background:#fff!important}.nchsm-certificate{width:210mm;min-height:297mm;max-width:none;margin:0;padding:13mm 14mm 10mm;border:0;print-color-adjust:exact;-webkit-print-color-adjust:exact}.nchsm-certificate:before{inset:5mm}.no-print{display:none!important}}
+  </style><main class="nchsm-certificate">${d.preview?'<div class="nchsm-cert-watermark">DRAFT PREVIEW</div>':''}
+  <header class="nchsm-cert-top"><div class="nchsm-qr-wrap">${draftQr}<small>SCAN TO VERIFY</small></div><div>${logo?'<img class="nchsm-crest" src="'+esc(logo)+'" alt="Institution crest">':'<div class="nchsm-crest"></div>'}</div><div class="nchsm-cert-meta">CERTIFICATE NO.<strong>${esc(d.document_number||(d.preview?'PREVIEW — NOT ISSUED':'—'))}</strong>DATE OF ISSUE<strong>${esc(issueDate)}</strong></div></header>
+  <h1 class="nchsm-school-name">${esc(institutionName)}</h1><div class="nchsm-ornament"></div>
+  <p class="nchsm-awarding">The Academic Board, in accordance with the authority<br>of the Council, hereby awards</p>
+  <div class="nchsm-recipient">${esc(s.student_name||d.student_name||'Recipient Name')}</div>
+  <div class="nchsm-the">— &nbsp; the &nbsp; —</div><div class="nchsm-qualification">${esc(qualification)}</div><div class="nchsm-in">in</div>
+  <div class="nchsm-programme">${esc(program||'Programme Name')}</div>${level?'<div class="nchsm-level">('+esc(level.toUpperCase())+')</div>':''}
+  <p class="nchsm-award-copy">with all the honours, rights and privileges thereto pertaining,<br>in witness whereof, the Seal of the College is affixed.</p>
+  <div class="nchsm-date">Dated this <b>${esc(issueDate)}</b></div>
+  <footer class="nchsm-cert-bottom"><div class="nchsm-signature"><div class="line"></div><b>Academic Registrar</b></div>${seal?'<img class="nchsm-seal" src="'+esc(seal)+'" alt="Institution seal">':'<div class="nchsm-seal"></div>'}<div class="nchsm-signature"><div class="line"></div><b>Director</b></div></footer>
+  </main>`;
+ }
  const grading=(isTVETProgram(s.program)?[['A','80–100','4.0','Mastery'],['B','65–79.99','3.0','Proficient'],['C','50–64.99','2.0','Competent'],['E','0–49.99','0.0','Not yet competent']]:[['A','75–100','4.0','Distinction'],['B','65–74.99','3.0','Credit'],['C','60–64.99','2.0','Pass'],['D','0–59.99','0.0','Fail']]);
  return `<style>
  *{box-sizing:border-box}.cn-transcript{--brand:${primary};font:10px/1.35 Georgia,'Times New Roman',serif;color:#172033;background:#fff;max-width:980px;margin:0 auto;padding:22px;border:2px solid var(--brand);border-top:5px solid var(--brand);position:relative;overflow:hidden}
