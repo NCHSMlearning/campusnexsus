@@ -422,6 +422,37 @@ async function previewGraduationCertificate(student){
 }
 async function preview(d){$('iaDocsPreviewTitle').textContent=d.document_number;$('iaDocsPreviewBody').innerHTML=docHtml(d);const qrHost=$('iaDocsPreviewBody').querySelector('#docQr');try{const q=await qrUrl(d);if(q&&qrHost){const img=document.createElement('img');img.src=q;img.alt='Scan to verify credential';img.style='display:block;width:88px;height:88px;object-fit:contain;margin:8px auto';qrHost.append(img);}}catch(err){console.error('[Institution documents] QR generation failed:',err);if(qrHost)qrHost.innerHTML='<small style="color:#b42318">QR unavailable — use document number to verify.</small>';}previewHtml=$('iaDocsPreviewBody').innerHTML;$('iaDocsPreviewDialog').showModal();}
 function renderDocs(){const q=$('iaDocsRegisterSearch').value.toLowerCase(),list=docs.filter(d=>(docTypeFilter==='all'||(docTypeFilter==='revoked'?d.status==='revoked':d.document_type===docTypeFilter))&&[d.document_number,d.student_name,d.admission_number,d.program].join(' ').toLowerCase().includes(q));document.querySelectorAll('[data-doc-filter]').forEach(b=>{const active=b.dataset.docFilter===docTypeFilter;b.classList.toggle('ia-primary-btn',active);b.classList.toggle('ia-secondary-btn',!active);b.setAttribute('aria-pressed',String(active));});$('iaDocsRegisterRows').innerHTML=list.length?list.map(d=>'<tr><td><b>'+esc(d.document_number)+'</b></td><td>'+esc(d.student_name)+'<br>'+esc(d.admission_number)+'</td><td>'+esc(d.program)+'</td><td>'+esc(d.document_type)+'</td><td>'+new Date(d.issued_at).toLocaleDateString('en-KE')+'</td><td>'+esc(d.status)+'</td><td><button class="ia-secondary-btn" data-act="view" data-id="'+d.id+'">Preview / print</button> <button class="ia-secondary-btn" data-act="qr" data-id="'+d.id+'">Download QR</button> '+(d.status==='issued'?'<button class="ia-secondary-btn" data-act="revoke" data-id="'+d.id+'">Revoke</button>':'')+'</td></tr>').join(''):'<tr><td colspan="7" class="ia-empty">No issued documents.</td></tr>';setStats();}
+async function loadGraduationStaffOptions(){
+ const select=$('iaGradAuthorityUser');if(!select)return;
+ const api=window.CampusInstitutionAdmin||{};ctx={...ctx,...api};
+ const institutionId=String(api.institutionId||ctx.institutionId||'').trim();
+ if(!ctx.db||!institutionId){select.innerHTML='<option value="">Institution session unavailable</option>';return;}
+ select.innerHTML='<option value="">Loading staff list…</option>';
+ const {data,error}=await ctx.db.rpc('institution_admin_list_staff',{p_institution_id:institutionId});
+ if(error){console.error('[Graduation] Staff directory lookup failed',error);select.innerHTML='<option value="">Unable to load staff: '+esc(error.message)+'</option>';return;}
+ const rows=(Array.isArray(data)?data:[]).filter(p=>p.portal_user_id&&['active','approved'].includes(String(p.portal_status||p.status||'').toLowerCase()));
+ rows.sort((a,b)=>String([a.first_name,a.other_names].filter(Boolean).join(' ')||a.email||'').localeCompare(String([b.first_name,b.other_names].filter(Boolean).join(' ')||b.email||'')));
+ select.innerHTML='<option value="">Select an active staff member</option>'+rows.map(p=>{
+  const name=[p.title,p.first_name,p.other_names].filter(Boolean).join(' ')||p.email||'Staff member';
+  const role=p.designation||p.portal_role||p.portal_role_id||'Staff';
+  return '<option value="'+esc(p.portal_user_id)+'">'+esc(name)+' · '+esc(role)+(p.email?' · '+esc(p.email):'')+'</option>';
+ }).join('');
+ if(!rows.length)select.innerHTML='<option value="">No active staff accounts found</option>';
+}
+async function assignGraduationAuthority(){
+ const status=$('iaGradAuthorityStatus'),userId=$('iaGradAuthorityUser')?.value,key=$('iaGradAuthorityKey')?.value,active=$('iaGradAuthorityActive')?.value==='true';
+ if(!userId){if(status)status.textContent='Select a staff member from the list.';return;}
+ if(!ctx?.db){if(status)status.textContent='Database connection unavailable.';return;}
+ const button=$('iaGradAssignAuthority');if(button){button.disabled=true;button.textContent='Saving assignment…';}
+ if(status)status.textContent='Saving authority assignment…';
+ try{
+  const {error}=await ctx.db.rpc('institution_manage_graduation_authority',{p_user_id:userId,p_authority_key:key,p_active:active});
+  if(error)throw error;
+  if(status)status.textContent=active?'Staff authority assigned successfully.':'Staff authority deactivated.';
+  await loadGraduationStaffOptions();await loadGraduationAudit();
+ }catch(error){console.error('[Graduation] Authority assignment failed',error);if(status)status.textContent='Assignment failed: '+(error.message||'Unknown error');}
+ finally{if(button){button.disabled=false;button.textContent='Save authority assignment';}}
+}
 async function load(){
  const api=window.CampusInstitutionAdmin||{};
  ctx={...ctx,...api};
