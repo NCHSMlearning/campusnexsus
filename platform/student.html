@@ -2327,6 +2327,7 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
 <li role="none"><a data-tab="hub-exam-card" href="#" role="menuitem"><svg aria-hidden="true" class="cn-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8" cy="11" r="2"/><path d="M5 16c1-2 5-2 6 0M13 10h5M13 14h5"/></svg><span>Exam Card</span></a></li>
 <li class="dropdown-divider-premium" role="separator"></li>
 <li role="none"><a data-tab="academic-reports" href="#" role="menuitem"><svg aria-hidden="true" class="cn-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h5M9 12h6M9 16h6"/></svg><span>Academic Reports</span></a></li>
+<li role="none"><a data-tab="graduation-documents" href="#" role="menuitem"><svg aria-hidden="true" class="cn-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><span>Graduation &amp; Documents</span></a></li>
 <li role="none"><a data-tab="nurseiq" href="#" role="menuitem"><svg aria-hidden="true" class="cn-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4a3 3 0 0 0-5.8 1A3.5 3.5 0 0 0 4 11a3.5 3.5 0 0 0 2 6.5A3 3 0 0 0 12 19z"/><path d="M12 4a3 3 0 0 1 5.8 1A3.5 3.5 0 0 1 20 11a3.5 3.5 0 0 1-2 6.5A3 3 0 0 1 12 19zM12 4v16M8 9h2M14 14h2"/></svg><span>NurseIQ</span></a></li>
 <li role="none"><a data-tab="resources" href="#" role="menuitem"><svg aria-hidden="true" class="cn-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2l-2 9H4z"/><path d="M3 10h18"/></svg><span>Resources</span></a></li>
 <li role="none"><a data-tab="hub-online-learning" href="#" role="menuitem"><svg aria-hidden="true" class="cn-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3z"/></svg><span>Online Learning</span></a></li>
@@ -7654,6 +7655,61 @@ body.dark-mode #ol-research-correction-modal .ol-research-editor-page{background
 </style>
 </section>
 <!-- END ATTENDANCE -->
+<!-- ==================== STUDENT GRADUATION & DOCUMENTS ==================== -->
+<section class="tab-content" id="graduation-documents" style="display:none;padding:22px;max-width:100%;overflow-x:hidden;">
+  <div class="student-docs-hero">
+    <div><span class="student-docs-eyebrow">ACADEMIC SERVICES</span><h2>Graduation &amp; Academic Documents</h2><p>Track your academic completion, school clearances and officially issued documents.</p></div>
+    <button type="button" id="studentDocsRefresh" class="student-docs-refresh"><i class="fas fa-rotate"></i> Refresh status</button>
+  </div>
+  <div class="student-docs-status-grid">
+    <article class="student-docs-status-card"><span>Academic completion</span><strong id="studentDocsAcademicStatus">Checking…</strong><small id="studentDocsAcademicNote">Based on the institution's academic review</small></article>
+    <article class="student-docs-status-card"><span>Clearance progress</span><strong id="studentDocsClearanceProgress">—</strong><small id="studentDocsClearanceNote">Finance, Library, Clinical and Administration</small></article>
+    <article class="student-docs-status-card"><span>Graduation decision</span><strong id="studentDocsFinalStatus">Pending</strong><small id="studentDocsFinalNote">Final approval is made by the institution</small></article>
+  </div>
+  <div class="student-docs-panel">
+    <div class="student-docs-panel-head"><div><h3>School clearance checklist</h3><p>Only authorised institutional staff can update these items.</p></div><span id="studentDocsOverallBadge" class="student-docs-badge">Awaiting review</span></div>
+    <div class="student-docs-clearance-list" id="studentDocsClearanceList"><div class="student-docs-loading">Your clearance status will appear here once loaded.</div></div>
+  </div>
+  <div class="student-docs-panel">
+    <div class="student-docs-panel-head"><div><h3>My issued academic documents</h3><p>Official documents released by your institution.</p></div><span id="studentDocsCount" class="student-docs-count">0 documents</span></div>
+    <div id="studentDocsIssuedList"><div class="student-docs-loading">Loading your documents…</div></div>
+  </div>
+  <p class="student-docs-footnote"><i class="fas fa-lock"></i> This page displays records linked to your signed-in student account. It does not allow students to change clearance decisions or issue certificates.</p>
+</section>
+<style id="student-graduation-documents-styles">
+#graduation-documents{color:#172b45}
+#graduation-documents .student-docs-hero{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;padding:25px 28px;border-radius:18px;background:linear-gradient(120deg,#082f52,#12628a);color:#fff;margin-bottom:18px;box-shadow:0 10px 26px rgba(8,47,82,.14)}
+#graduation-documents .student-docs-eyebrow{font-size:10px;letter-spacing:1.4px;font-weight:800;color:#f5c64b}
+#graduation-documents .student-docs-hero h2{margin:7px 0;font-size:clamp(21px,3vw,28px);color:#fff}
+#graduation-documents .student-docs-hero p{margin:0;color:#d9e8f4;font-size:13px}
+#graduation-documents .student-docs-refresh{border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.13);color:#fff;border-radius:10px;padding:11px 14px;font-weight:700;cursor:pointer}
+#graduation-documents .student-docs-status-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}
+#graduation-documents .student-docs-status-card,#graduation-documents .student-docs-panel{background:#fff;border:1px solid #e2eaf2;border-radius:15px;box-shadow:0 4px 16px rgba(15,40,70,.045)}
+#graduation-documents .student-docs-status-card{padding:16px;min-width:0}
+#graduation-documents .student-docs-status-card span{display:block;color:#6b7f94;font-size:11px;font-weight:700}
+#graduation-documents .student-docs-status-card strong{display:block;margin:8px 0 4px;font-size:19px;color:#123b5e}
+#graduation-documents .student-docs-status-card small{color:#8493a5;font-size:10px;line-height:1.4}
+#graduation-documents .student-docs-panel{padding:18px;margin-bottom:15px}
+#graduation-documents .student-docs-panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+#graduation-documents .student-docs-panel-head h3{margin:0;color:#173b5e;font-size:16px}
+#graduation-documents .student-docs-panel-head p{margin:4px 0 0;color:#8291a3;font-size:11px}
+#graduation-documents .student-docs-badge,#graduation-documents .student-docs-count{padding:6px 10px;border-radius:999px;background:#edf4fa;color:#315d80;font-size:10px;font-weight:800}
+#graduation-documents .student-docs-clearance-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 2px;border-bottom:1px solid #edf1f5}
+#graduation-documents .student-docs-clearance-row:last-child{border-bottom:0}
+#graduation-documents .student-docs-clearance-row strong{display:block;font-size:13px;color:#263f59}
+#graduation-documents .student-docs-clearance-row small{display:block;margin-top:3px;color:#8493a5;font-size:10px}
+#graduation-documents .student-docs-state{white-space:nowrap;border-radius:999px;padding:6px 9px;font-size:10px;font-weight:800;background:#fff6e6;color:#9a6200}
+#graduation-documents .student-docs-state.cleared{background:#e8f7ef;color:#08784a}
+#graduation-documents .student-docs-state.waived{background:#edf2ff;color:#435da8}
+#graduation-documents .student-docs-doc{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 2px;border-bottom:1px solid #edf1f5}
+#graduation-documents .student-docs-doc:last-child{border-bottom:0}
+#graduation-documents .student-docs-doc strong{display:block;color:#203d5b;font-size:13px}
+#graduation-documents .student-docs-doc small{display:block;color:#8190a2;font-size:10px;margin-top:4px}
+#graduation-documents .student-docs-loading{padding:22px;text-align:center;color:#8493a5;font-size:12px}
+#graduation-documents .student-docs-footnote{font-size:10px;color:#8391a2;padding:4px 2px}
+@media(max-width:700px){#graduation-documents{padding:14px!important}#graduation-documents .student-docs-status-grid{grid-template-columns:1fr 1fr;gap:8px}#graduation-documents .student-docs-status-card{padding:12px}#graduation-documents .student-docs-status-card:last-child{grid-column:1/-1}#graduation-documents .student-docs-hero{padding:19px;align-items:flex-start}#graduation-documents .student-docs-panel{padding:13px}#graduation-documents .student-docs-panel-head h3{font-size:14px}}
+</style>
+<!-- ==================== END STUDENT GRADUATION & DOCUMENTS ==================== -->
 <!-- ==================== RESOURCES TAB ==================== -->
 <section class="tab-content" id="resources" style="padding: 20px; max-width: 100%; overflow-x: hidden;">
 <!-- ========== HEADER ========== -->
@@ -13017,6 +13073,7 @@ html,body{max-width:100%!important}
 <script src="/platform/js/institution-portal-branding.js?v=20261211-exam-signatories-v5" defer></script>
 <script src="/js/campus-nexus-code-guard.js?v=20261124-global-guard-v1" defer></script>
 <script src="/js/campus-nexus-scroll-repair.js?v=20261128-sidebar-scroll-v4" defer></script>
+<script src="/platform/js/student-graduation-documents.js?v=20261216-student-docs-v1" defer></script>
 </body>
 <style id="nchsm-final-reference-lock">
 /* FINAL VISUAL LOCK — keeps the desktop dashboard close to the supplied reference image. */
