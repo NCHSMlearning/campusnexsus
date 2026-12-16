@@ -97,7 +97,7 @@
         ? (completed ? 'Academic requirements have been marked complete.' : 'Your academic completion has not yet been confirmed.')
         : 'The institution has not created your clearance record yet.');
       setText('studentDocsClearanceProgress', clearance ? done + ' of 4 cleared' : 'Not started');
-      setText('studentDocsClearanceNote', clearance ? 'Finance · Library · Clinical · Administration' : 'Awaiting institution review');
+      setText('studentDocsClearanceNote', clearance ? ('Academic Completion ID: ' + (clearance.academic_completion_id || 'Being assigned') + ' · Finance · Library · Clinical · Administration') : 'Awaiting institution review');
       setText('studentDocsFinalStatus', label(finalStatus));
       setText('studentDocsFinalNote', finalStatus === 'approved'
         ? 'Your institution has approved your graduation.'
