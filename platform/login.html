@@ -2975,5 +2975,43 @@ body.dark-theme .container:has(.login-card) .footer-link{color:#b1bfd0!important
 }
 </style>
 <script src="/js/campus-nexus-pwa-install.js?v=20261213-pwa-v1" defer></script>
+
+<style id="cn-auth-panel-transition-v1">
+/* Campus Nexus animated sign-in / registration handoff */
+.container{position:relative;isolation:isolate}
+.container>.left-panel,.container>.right-panel{will-change:transform,clip-path;transition:transform .58s cubic-bezier(.22,.8,.24,1),filter .58s ease}
+.container>.left-panel{clip-path:polygon(0 0,100% 0,100% 100%,0 100%);transform-origin:right center}
+.container>.right-panel{transform-origin:left center}
+body.cn-auth-leaving-register .container>.left-panel{transform:translateX(7%) scale(1.025);clip-path:polygon(0 0,100% 0,77% 100%,0 100%);filter:brightness(1.12)}
+body.cn-auth-leaving-register .container>.right-panel{transform:translateX(5%) scale(.985);filter:blur(2px);opacity:.78}
+body.cn-auth-leaving-register .login-card{transform:translateX(32px);opacity:0;transition:transform .34s ease,opacity .28s ease}
+.container>.left-panel:after{transition:opacity .45s ease}
+#campus-nexus-signup-link{position:relative;overflow:hidden}
+#campus-nexus-signup-link:after{content:"";position:absolute;inset:-1px;background:linear-gradient(110deg,transparent 20%,rgba(255,255,255,.32) 48%,transparent 76%);transform:translateX(-120%);transition:transform .65s ease;pointer-events:none}
+#campus-nexus-signup-link:hover:after{transform:translateX(120%)}
+@media(prefers-reduced-motion:reduce){
+ .container>.left-panel,.container>.right-panel,.login-card,#campus-nexus-signup-link:after{transition:none!important}
+ body.cn-auth-leaving-register .container>.left-panel,body.cn-auth-leaving-register .container>.right-panel{transform:none!important;filter:none!important}
+}
+</style>
+<script id="cn-auth-register-transition-v1">
+(function(){
+ const link=document.getElementById('campus-nexus-signup-link');
+ if(!link)return;
+ link.addEventListener('click',function(event){
+   if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+   const target=new URL(link.href,location.href);
+   if(target.origin!==location.origin)return;
+   event.preventDefault();
+   try{
+     const code=new URLSearchParams(location.search).get('school_code')||sessionStorage.getItem('campus_nexus_school_code');
+     if(code&&!target.searchParams.has('school_code'))target.searchParams.set('school_code',code);
+   }catch(_){}
+   if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){location.href=target.href;return;}
+   document.body.classList.add('cn-auth-leaving-register');
+   window.setTimeout(()=>{location.href=target.href;},390);
+ });
+})();
+</script>
 </body>
 </html>
