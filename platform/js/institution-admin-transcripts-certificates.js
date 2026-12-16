@@ -248,11 +248,19 @@ function renderClearances(){
  body.innerHTML=rows.length?rows.map(st=>{const c=clearanceFor(st.id)||{},done=['cleared','waived'];const all=done.includes(c.finance_status)&&done.includes(c.library_status)&&done.includes(c.clinical_status)&&done.includes(c.administration_status);const status=c.final_status==='approved'?'Approved':c.final_status==='rejected'?'Rejected':all?'Ready for final approval':'Clearance pending';const cell=(key,label)=>'<button type="button" class="ia-secondary-btn" data-clearance-act="toggle" data-student="'+esc(st.id)+'" data-field="'+key+'" data-value="'+(done.includes(c[key])?'pending':'cleared')+'">'+label+': '+(c[key]||'pending')+'</button>';return '<tr><td><b>'+esc(st.full_name)+'</b><small style="display:block;color:#64748b">'+esc(st.admission_number)+'</small></td><td>'+esc(st.course||st.program)+'</td><td><span class="ia-status-pill ia-status-success">Complete</span></td><td>'+cell('finance_status','Finance')+' '+cell('library_status','Library')+' '+cell('clinical_status','Clinical')+' '+cell('administration_status','Admin')+'</td><td>'+esc(status)+'</td><td>'+(c.final_status==='approved'?(c.certificate_document_id?'Certificate issued':'Approved — issuing pending'):'<button type="button" class="ia-primary-btn" data-clearance-act="approve" data-student="'+esc(st.id)+'" '+(!all?'disabled title="Complete all departmental clearances first"':'')+'>Approve & issue certificate</button>')+'</td></tr>';}).join(''):'<tr><td colspan="6" class="ia-empty">No academically eligible students yet. Eligibility updates automatically when approved and published results are loaded.</td></tr>';
 }
 async function syncAcademicCompletion(){
- const eligible=students.filter(st=>st.eligible);if(!eligible.length)return;
- const payload=eligible.map(st=>({institution_id:ctx.institutionId,student_id:st.id,admission_number:st.admission_number,academic_completion:true,academic_completion_checked_at:new Date().toISOString(),updated_at:new Date().toISOString()}));
+ if(!ctx?.institutionId||!students.length)return;
+ const checkedAt=new Date().toISOString();
+ // Sync both eligible and newly-ineligible students. Never leave a stale
+ // academic_completion=true flag after a mark is unpublished or corrected.
+ const payload=students.map(st=>({
+  institution_id:ctx.institutionId,student_id:st.id,admission_number:st.admission_number,
+  academic_completion:!!st.eligible,academic_completion_checked_at:checkedAt,updated_at:checkedAt
+ }));
  const {data,error}=await ctx.db.from('institution_graduation_clearances').upsert(payload,{onConflict:'institution_id,student_id'}).select('*');
  if(error){console.warn('[Graduation clearance] Academic completion sync failed',error);return;}
- const byId=new Map((data||[]).map(x=>[String(x.student_id),x]));clearances=clearances.filter(c=>!byId.has(String(c.student_id))).concat(data||[]);renderClearances();
+ const byId=new Map((data||[]).map(x=>[String(x.student_id),x]));
+ clearances=clearances.filter(c=>!byId.has(String(c.student_id))).concat(data||[]);
+ renderClearances();
 }
 async function updateClearance(studentId,field,value){
  const student=students.find(st=>String(st.id)===String(studentId));if(!student?.eligible)throw new Error('Student must first meet all academic completion requirements.');
