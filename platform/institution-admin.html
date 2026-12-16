@@ -4088,7 +4088,7 @@
 <p id="iaCnsebUpdated" style="font-size:11px;color:#64748b;margin:10px 0 0">Session monitoring is limited to this institution.</p></div>
 <div class="ia-panel ia-table-panel"><div class="ia-panel-head"><div><h2>Exam proctoring register</h2><p>Records are restricted to this institution and this enabled module.</p></div><input class="ia-module-search" id="ws-proctoring-search" type="search" placeholder="Search records…"><button class="ia-primary-btn" data-workspace-create="proctoring"><i class="fa-solid fa-plus"></i> Add record</button></div><div class="ia-table-scroll"><table><thead><tr><th>Title / name</th><th>Reference</th><th>Category</th><th>Assigned to</th><th>Start date</th><th>Due date</th><th>Status</th><th>Actions</th></tr></thead><tbody id="ws-proctoring-rows"><tr><td colspan="8" class="ia-empty">Loading records…</td></tr></tbody></table></div></div></section>
 <section class="ia-view" id="view-graduation-management">
- <div class="ia-page-heading"><div><span class="ia-eyebrow">ACADEMIC GOVERNANCE · INSTITUTION ONLY</span><h1>Graduation management</h1><p>Monitor academic eligibility, departmental clearance, Registrar recommendations and final graduation approvals.</p></div><button class="ia-secondary-btn" id="iaGraduationRefresh"><i class="fa-solid fa-rotate"></i> Refresh graduation</button></div>
+ <div class="ia-page-heading"><div><span class="ia-eyebrow">ACADEMIC GOVERNANCE · INSTITUTION ONLY</span><h1>Graduation management</h1><p>Monitor academic eligibility, departmental clearance, Registrar recommendations and final graduation approvals.</p></div><button class="ia-secondary-btn" id="iaGraduationRefresh"><i class="fa-solid fa-rotate"></i> Refresh graduation</button></div>\n  <div id="iaDocsLoadStatus" role="status" aria-live="polite" style="margin:10px 0 16px;padding:10px 14px;border-radius:10px;background:#fff;border:1px solid #dbe3ef;color:#475569;font-size:13px;overflow-wrap:anywhere">Connecting to institution records…</div>
  <div class="ia-stat-grid ia-report-grid" style="margin-bottom:16px">
   <article class="ia-stat-card"><small>Academically eligible</small><strong id="iaGradEligible">—</strong></article>
   <article class="ia-stat-card"><small>Pending departmental clearance</small><strong id="iaGradPendingDepartments">—</strong></article>
@@ -4123,7 +4123,7 @@
  </div>
   <nav id="iaAcademicDocsTabs" aria-label="Academic document sections" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:8px;padding:4px 0 14px;margin-bottom:12px;overflow:visible">
   <button type="button" class="ia-secondary-btn" data-doc-section-tab="generator" style="width:100%;min-width:0;min-height:48px;white-space:normal">Generate documents</button><button type="button" class="ia-secondary-btn" data-doc-section-tab="register" style="width:100%;min-width:0;min-height:48px;white-space:normal">Issued register</button><button type="button" class="ia-secondary-btn" data-doc-section-tab="verification" style="width:100%;min-width:0;min-height:48px;white-space:normal">Verification</button><button type="button" class="ia-secondary-btn" data-doc-section-tab="settings" style="width:100%;min-width:0;min-height:48px;white-space:normal">Settings</button><button type="button" class="ia-secondary-btn" data-doc-section-tab="audit" style="width:100%;min-width:0;min-height:48px;white-space:normal">Audit trail</button></nav><div data-doc-section="generator" class="ia-panel" style="padding:16px;margin-bottom:16px">
-  <div class="ia-panel-head"><div><h2>Student eligibility & transcript generator</h2><p>Only institution students with approved and published marks are included. Filters apply to this institution only.</p></div><span id="iaDocsLoadStatus" class="ia-eyebrow">Ready to load</span></div>
+  <div class="ia-panel-head"><div><h2>Student eligibility & transcript generator</h2><p>Only institution students with approved and published marks are included. Filters apply to this institution only.</p></div></div>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0">
    <label>Programme<select id="iaDocsProgram" class="ia-module-search"><option value="all">All programmes</option></select></label>
    <label>Intake year<select id="iaDocsIntake" class="ia-module-search"><option value="all">All intakes</option></select></label>
@@ -4189,5 +4189,5 @@
 <script src="/platform/js/cnseb-live-viewer.js?v=20261125-live-viewer-v1" defer></script>
 <script src="/js/campus-nexus-scroll-repair.js?v=20261128-sidebar-scroll-v4" defer></script>
 <script src="/platform/js/institution-admin-fee-governance.js?v=20261213-fee-governance-sync-v7" defer></script>
-<script src="/platform/js/institution-admin-transcripts-certificates.js?v=20261216-graduation-db-reconnect-v13" defer></script>
+<script src="/platform/js/institution-admin-transcripts-certificates.js?v=20261216-visible-db-error-v14" defer></script>
 </body></html>
