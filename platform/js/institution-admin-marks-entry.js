@@ -5,7 +5,7 @@
 (() => {
  "use strict";
  const aliases={"iaMECaptureNotice":"iaMECaptureNotice","iaMEProgramSelect":"me_program_select","iaMEBlockSelect":"me_block_select","iaMEUnitSelect":"me_subject_select","iaMEAssessmentType":"me_assessment_type","iaMEYearSelect":"me_year_select"}; const $=id=>document.getElementById(id)||document.getElementById(aliases[id]||"");
- let api=null,units=[],rows=[],programTypes=new Map(),programsLoading=false,marksLoading=false,marksLoadRequest=0,saving=false,page=1,pageSize=30,academicStructure=null,lastNotice="",lastNoticeBad=false;
+ let api=null,units=[],rows=[],retakesByAdmission=new Map(),programTypes=new Map(),programsLoading=false,marksLoading=false,marksLoadRequest=0,saving=false,page=1,pageSize=30,academicStructure=null,lastNotice="",lastNoticeBad=false;
  const db=()=>{if(!api?.db||!api?.institutionId||!api?.user?.id)throw new Error("Your institution administrator session is not ready.");return api.db;};
  const tenant=()=>api.institutionId;
  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -136,6 +136,9 @@
    const missingIdentityCount=matching.filter(reg=>{const p=byKey.get(String(reg.student_id))||{};return !String(reg.admission_number||p.admission_number||p.student_id||"").trim();}).length;
    const {data:marks,error:markError}=await db().from("student_marks").select("id,student_id,admission_number,student_name,program,block,subject_name,academic_year,assessment_type,cat1_score,cat2_score,exam_score,final_score,grade,final_grade,approval_status,published,retake_status,retake_score,created_at").eq("institution_id",tenant()).eq("program",program).eq("block",block).eq("subject_name",unit).eq("academic_year",Number(year)).order("created_at",{ascending:true}).limit(5000);
    if(markError)throw markError;
+   const {data:retakes,error:retakeError}=await db().from("student_retakes").select("admission_number,subject_name,attempt_number,exam_score,total_score,grade,status,remarks,created_at").eq("institution_id",tenant()).eq("program",program).eq("block",block).eq("subject_name",unit).eq("academic_year",String(year)).order("attempt_number",{ascending:true});
+   if(retakeError)throw retakeError;
+   retakesByAdmission=new Map();(retakes||[]).forEach(x=>{const key=String(x.admission_number||"");if(!retakesByAdmission.has(key))retakesByAdmission.set(key,[]);retakesByAdmission.get(key).push(x);});
    if(requestId!==marksLoadRequest)return;
    const byMarkKey=new Map();(marks||[]).forEach(m=>[m.student_id,m.admission_number].filter(Boolean).forEach(k=>byMarkKey.set(String(k),m)));
    const built=matching.map(reg=>{
@@ -187,7 +190,9 @@
    html+='<tr data-index="'+index+'" data-result-status="'+status+'" style="background:'+(status==="pass"?"#dcfce7":status==="fail"?"#fef9c3":"#fff")+'"><td style="'+cell+'">'+(i+1+(page-1)*pageSize)+'</td><td style="'+cell+';text-align:left">'+esc(r.admission_number)+'</td><td style="'+cell+';text-align:left">'+esc(r.student_name)+'</td>';
    const input=(key,max)=>'<input type="number" min="0" max="'+max+'" step="0.5" data-score="'+key+'" value="'+esc(r[key]??0)+'" '+(lock?"disabled":"")+' style="width:68px;padding:6px;border:1px solid #cbd5e1;border-radius:6px;text-align:center" />';
    if(showCat1)html+='<td style="'+cell+'">'+input("cat1_score",30)+'</td>';if(showCat2)html+='<td style="'+cell+'">'+input("cat2_score",30)+'</td>';if(showExam)html+='<td style="'+cell+'">'+input("exam_score",examMax)+'</td>';
-   html+='<td data-final style="'+cell+';font-weight:700">'+(score>0?score.toFixed(1):"—")+'</td><td data-grade style="'+cell+';font-weight:700">'+(score>0?grade:"—")+'</td><td data-points style="'+cell+'">'+(score>0?points.toFixed(1):"—")+'</td><td data-rating style="'+cell+'">'+(score>0?rating.toUpperCase():"PENDING")+'</td><td style="'+cell+'">'+esc(r.retake_status||(r.retake_score!==null&&r.retake_score!==undefined?String(r.retake_score):"—"))+'</td><td style="'+cell+'">'+(lock?'<span style="color:#047857;font-weight:700">Published · locked</span>':esc(r.approval_status||"Draft"))+'</td></tr>';
+   const attempts=retakesByAdmission.get(String(r.admission_number||""))||[];
+   const retakeCell=status==="fail"?'<button type="button" data-init-retake="'+index+'" style="padding:6px 10px;border:0;border-radius:7px;background:#b45309;color:#fff;font-weight:700;cursor:pointer">Retake</button>':(attempts.length?esc("Attempt "+attempts.length+" · "+(attempts[attempts.length-1].status||"Recorded")):"—");
+   html+='<td data-final style="'+cell+';font-weight:700">'+(score>0?score.toFixed(1):"—")+'</td><td data-grade style="'+cell+';font-weight:700">'+(score>0?grade:"—")+'</td><td data-points style="'+cell+'">'+(score>0?points.toFixed(1):"—")+'</td><td data-rating style="'+cell+'">'+(score>0?rating.toUpperCase():"PENDING")+'</td><td style="'+cell+'">'+retakeCell+'</td><td style="'+cell+'">'+(lock?'<span style="color:#047857;font-weight:700">Published · locked</span>':esc(r.approval_status||"Draft"))+'</td></tr>';
   });
   html+='</tbody></table></div><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap"><span id="meMarksPageInfo" style="font-size:12px;color:#64748b"></span><div><button id="meMarksPrevPage" type="button" style="padding:7px 12px;border:1px solid #cbd5e1;border-radius:6px;background:#fff">Previous</button> <button id="meMarksNextPage" type="button" style="padding:7px 12px;border:1px solid #cbd5e1;border-radius:6px;background:#fff">Next</button></div></div><div style="margin-top:10px;color:#64748b;font-size:12px">Green = pass · Yellow = below pass mark · Published marks are locked. Saving submits changes for approval; it does not publish results.</div>';
   host.innerHTML=html;
@@ -195,6 +200,28 @@
   if(save)save.disabled=!rows.some(r=>!r.published);
   const compat=$("iaMEEditorRows")?.closest(".ia-parity-tenant-controls");if(compat)compat.hidden=true;
  }
+ async function initiateInstitutionRetake(index){
+  const r=rows[index];if(!r)return;
+  const score=Number(r.final_score)||0;
+  if(score<=0||score>=passThreshold(r.program)){say("Retakes are available only for students with a recorded failing result.",true);return;}
+  const prior=retakesByAdmission.get(String(r.admission_number||""))||[];
+  const attemptNumber=prior.length+1;
+  const raw=prompt("Enter retake examination score (0–100) for "+r.student_name+". Attempt #"+attemptNumber+":");
+  if(raw===null)return;
+  if(String(raw).trim()===""||!Number.isFinite(Number(raw))||Number(raw)<0||Number(raw)>100){say("Enter a valid retake score between 0 and 100.",true);return;}
+  const examScore=Number(raw),total=calculate(0,0,examScore,"exam_only",r.program),grade=gradeFor(total,r.program);
+  const remarks=prompt("Retake remarks (optional):","Retake attempt #"+attemptNumber)||"";
+  const payload={admission_number:r.admission_number,student_name:r.student_name,block:r.block,subject_name:r.subject_name,program:r.program,academic_year:String(r.academic_year),attempt_number:attemptNumber,exam_score:examScore,total_score:total,grade,status:total>=passThreshold(r.program)?"PASS":"FAIL",remarks,institution_id:tenant(),created_at:new Date().toISOString(),updated_at:new Date().toISOString()};
+  try{
+   const {data,error}=await db().from("student_retakes").insert(payload).select("id,admission_number,attempt_number,exam_score,total_score,grade,status,remarks,created_at").single();
+   if(error)throw error;
+   if(!retakesByAdmission.has(String(r.admission_number)))retakesByAdmission.set(String(r.admission_number),[]);
+   retakesByAdmission.get(String(r.admission_number)).push(data);
+   say("Retake attempt #"+attemptNumber+" recorded for "+r.student_name+". Result: "+payload.status+".");
+   renderRows();
+  }catch(e){console.error("[Institution retake]",e);say("Retake could not be recorded: "+e.message,true);}
+ }
+ window.initiateInstitutionRetake=initiateInstitutionRetake;
  function updatePreview(index){
   const row=rows[index],tr=$("me_marks_container")?.querySelector('tr[data-index="'+index+'"]');if(!row||!tr)return;
   const vals={};tr.querySelectorAll("[data-score]").forEach(input=>{const max=Number(input.max)||100;vals[input.dataset.score]=Math.min(max,Math.max(0,Number(input.value)||0));});
@@ -275,7 +302,7 @@
   $("iaMESaveCapture")?.addEventListener("click",saveMarks);$("iaMEExportCapture")?.addEventListener("click",exportCaptureCsv);$("iaMECaptureSearch")?.addEventListener("input",()=>{page=1;renderRows();});$("iaMEPrevPage")?.addEventListener("click",()=>{page=Math.max(1,page-1);renderRows();});$("iaMENextPage")?.addEventListener("click",()=>{page++;renderRows();});
   $("iaMEAssessmentType")?.addEventListener("change",()=>rows.forEach((r,i)=>updatePreview(i)));
   document.addEventListener("input",e=>{if(e.target.id==="iaMarksManagerSearch")renderMarksStudentManager();if(e.target.id==="meMarksSearch"){page=1;renderRows();}});
-  document.addEventListener("click",e=>{if(e.target.closest("#meMarksPrevPage")){page=Math.max(1,page-1);renderRows();}else if(e.target.closest("#meMarksNextPage")){page++;renderRows();}if(e.target.closest('#iaNav [data-view="marks-entry"]')){if(!$("iaMEProgramSelect")?.options?.length||$("iaMEProgramSelect")?.options?.length<=1)loadPrograms();}});
+  document.addEventListener("click",e=>{const retakeButton=e.target.closest("[data-init-retake]");if(retakeButton){initiateInstitutionRetake(Number(retakeButton.dataset.initRetake));return;}if(e.target.closest("#meMarksPrevPage")){page=Math.max(1,page-1);renderRows();}else if(e.target.closest("#meMarksNextPage")){page++;renderRows();}if(e.target.closest('#iaNav [data-view="marks-entry"]')){if(!$("iaMEProgramSelect")?.options?.length||$("iaMEProgramSelect")?.options?.length<=1)loadPrograms();}});
  }
  function wait(){api=window.CampusInstitutionAdmin;if(!api?.db||!api?.institutionId||!api?.user){setTimeout(wait,150);return;}bind();loadPrograms();}
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",wait,{once:true});else wait();
