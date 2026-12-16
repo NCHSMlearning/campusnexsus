@@ -1264,5 +1264,95 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 </script>
 
+
+<style id="cn-register-split-transition-v1">
+/* Matching diagonal welcome panel for the existing multi-step registration form */
+body{
+ display:grid!important;grid-template-columns:minmax(280px,42%) minmax(0,58%)!important;
+ align-items:center!important;justify-content:stretch!important;gap:0!important;
+ padding:28px clamp(18px,3vw,48px) 28px 0!important;overflow-x:hidden!important;
+ background:#071a2c!important;
+}
+body:before{
+ content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
+ background:linear-gradient(135deg,#06243b 0%,#075d79 52%,#06243b 100%);
+ clip-path:polygon(0 0,58% 0,40% 100%,0 100%);
+ animation:cnRegisterPanelReveal .85s cubic-bezier(.2,.8,.2,1) both;
+}
+body:after{
+ content:"WELCOME TO CAMPUS NEXUS\\A One connected platform for every campus";
+ white-space:pre-line;position:fixed;z-index:-1;left:clamp(24px,6vw,100px);top:50%;
+ width:min(31vw,430px);transform:translateY(-50%);
+ color:#fff;font:800 clamp(25px,3vw,44px)/1.12 Poppins,system-ui,sans-serif;
+ letter-spacing:-.04em;text-shadow:0 8px 30px rgba(0,0,0,.22);
+ animation:cnRegisterCopyReveal .75s .12s both;
+}
+.register-container{
+ grid-column:2!important;justify-self:center!important;align-self:center!important;
+ width:min(100%,900px)!important;max-width:900px!important;max-height:calc(100svh - 56px)!important;
+ overflow:auto!important;overscroll-behavior:contain!important;
+ border:1px solid rgba(130,220,245,.35)!important;
+ box-shadow:0 22px 70px rgba(0,0,0,.30),0 0 28px rgba(0,190,225,.12)!important;
+ animation:cnRegisterCardReveal .72s cubic-bezier(.2,.8,.2,1) both!important;
+}
+.cn-register-back{
+ display:inline-flex;align-items:center;gap:8px;margin:0 0 16px;padding:9px 13px;
+ border:1px solid #d5e4ee;border-radius:10px;background:#f4f9fc;color:#075b83;
+ font:700 12px Poppins,system-ui,sans-serif;text-decoration:none;
+ transition:transform .2s ease,background .2s ease,box-shadow .2s ease;
+}
+.cn-register-back:hover{transform:translateX(-3px);background:#e9f6fb;box-shadow:0 5px 16px rgba(7,91,131,.12)}
+@keyframes cnRegisterPanelReveal{from{clip-path:polygon(0 0,0 0,0 100%,0 100%);filter:brightness(.7)}to{clip-path:polygon(0 0,58% 0,40% 100%,0 100%);filter:brightness(1)}}
+@keyframes cnRegisterCopyReveal{from{opacity:0;transform:translate(-22px,-50%)}to{opacity:1;transform:translate(0,-50%)}}
+@keyframes cnRegisterCardReveal{from{opacity:0;transform:translateX(42px) scale(.985)}to{opacity:1;transform:translateX(0) scale(1)}}
+@media(max-width:1000px){
+ body{display:block!important;padding:18px!important;background:#edf4f8!important}
+ body:before{clip-path:none!important;opacity:.12!important}
+ body:after{content:none!important}
+ .register-container{width:min(100%,900px)!important;max-height:none!important;margin:0 auto!important}
+}
+@media(max-width:600px){
+ body{padding:10px!important}
+ .register-container{padding:20px 15px!important;border-radius:18px!important}
+ .cn-register-back{margin-bottom:12px}
+}
+@media(prefers-reduced-motion:reduce){
+ body:before,body:after,.register-container{animation:none!important}
+ .cn-register-back{transition:none!important}
+}
+</style>
+<script id="cn-register-back-transition-v1">
+(function(){
+ const header=document.getElementById('campus-nexus-registration-brand');
+ if(!header||document.querySelector('.cn-register-back'))return;
+ const back=document.createElement('a');
+ back.className='cn-register-back';
+ back.href='/platform/login.html';
+ back.textContent='← Back to Sign In';
+ try{
+   const code=new URLSearchParams(location.search).get('school_code')||sessionStorage.getItem('campus_nexus_school_code');
+   if(code)back.href+='#school-code='+encodeURIComponent(code);
+ }catch(_){}
+ header.insertAdjacentElement('afterend',back);
+ back.addEventListener('click',function(event){
+   if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+   const target=new URL('/platform/login.html',location.origin);
+   try{
+     const code=new URLSearchParams(location.search).get('school_code')||sessionStorage.getItem('campus_nexus_school_code');
+     if(code)target.searchParams.set('school_code',code);
+   }catch(_){}
+   event.preventDefault();
+   if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){location.href=target.href;return;}
+   document.body.classList.add('cn-auth-returning-login');
+   const card=document.querySelector('.register-container');
+   if(card){card.style.transition='transform .34s ease,opacity .28s ease';card.style.transform='translateX(36px) scale(.985)';card.style.opacity='0';}
+   setTimeout(()=>location.href=target.href,360);
+ });
+})();
+</script>
+<style id="cn-register-return-animation">
+body.cn-auth-returning-login:before{transition:clip-path .4s ease;clip-path:polygon(100% 0,100% 0,100% 100%,100% 100%)}
+body.cn-auth-returning-login:after{opacity:0;transition:opacity .25s ease}
+</style>
 </body>
 </html>
