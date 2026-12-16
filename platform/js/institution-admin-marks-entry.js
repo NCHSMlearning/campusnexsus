@@ -20,7 +20,7 @@
    return key!=="";
   };
  const passThreshold=program=>Number(activeAssessmentConfig?.pass_mark??(isTVET(program)?50:60));
- const gradeFor=(score,program)=>{const n=Number(score);if(!Number.isFinite(n))return "PENDING";const rules=[...(activeAssessmentConfig?.grades||legacyAssessmentConfig(program).grades)].sort((a,b)=>Number(b.min)-Number(a.min));return rules.find(x=>n>=Number(x.min))?.grade||"PENDING";};
+ const gradeFor=(score,program)=>{const n=Number(score);if(!Number.isFinite(n))return "PENDING";const rules=[...(activeAssessmentConfig?.grades||legacyAssessmentConfig(program,currentAssessmentType()).grades)].sort((a,b)=>Number(b.min)-Number(a.min));return rules.find(x=>n>=Number(x.min))?.grade||"PENDING";};
  function calculate(cat1,cat2,exam,type,program){
   const c1=Math.min(Math.max(Number(cat1)||0,0),30),c2=Math.min(Math.max(Number(cat2)||0,0),30),e=Math.min(Math.max(Number(exam)||0,0),100);
   let total=0;
@@ -32,11 +32,11 @@
   return Math.min(Math.round(total*10)/10,100);
  }
  let activeAssessmentConfig=null;
- const legacyAssessmentConfig=program=>{const tvet=isTVET(program);return {components:[{key:"cat1_score",label:"CAT 1",max:30,weight:tvet?18.75:15},{key:"cat2_score",label:"CAT 2",max:30,weight:tvet?18.75:15},{key:"exam_score",label:"Exam",max:tvet?100:70,weight:tvet?62.5:70}],pass_mark:tvet?50:60,grades:tvet?[{grade:"A",min:80},{grade:"B",min:65},{grade:"C",min:50},{grade:"E",min:0}]:[{grade:"A",min:75},{grade:"B",min:65},{grade:"C",min:60},{grade:"D",min:0}]};};
+ const legacyAssessmentConfig=(program,type="full")=>{const tvet=isTVET(program);let weights=tvet?[18.75,18.75,62.5]:[15,15,70];if(type==="exam_only")weights=[0,0,100];else if(type==="cats_only")weights=[50,50,0];else if(type==="cat_only")weights=[100,0,0];else if(type==="single_cat")weights=tvet?[0,23.076923,76.923077]:[0,30,70];return {components:[{key:"cat1_score",label:"CAT 1",max:30,weight:weights[0]},{key:"cat2_score",label:"CAT 2",max:30,weight:weights[1]},{key:"exam_score",label:"Exam",max:type==="full"?(tvet?100:70):100,weight:weights[2]}],pass_mark:tvet?50:60,grades:tvet?[{grade:"A",min:80},{grade:"B",min:65},{grade:"C",min:50},{grade:"E",min:0}]:[{grade:"A",min:75},{grade:"B",min:65},{grade:"C",min:60},{grade:"D",min:0}]};};
  async function loadAssessmentConfig(){
   const program=$("iaMEProgramSelect")?.value||"",unit=$("iaMEUnitSelect")?.value||"",type=currentAssessmentType();
   if(!program){activeAssessmentConfig=null;return;}
-  const fallback=legacyAssessmentConfig(program);
+  const fallback=legacyAssessmentConfig(program,type);
   try{
    const {data,error}=await db().from("institution_assessment_configs").select("config,version").eq("institution_id",tenant()).eq("program_code",program).eq("unit_name",unit||"*").eq("assessment_type",type).maybeSingle();
    if(error)throw error;
@@ -53,7 +53,7 @@
   return Math.min(100,Math.round(components.reduce((s,x)=>s+(vals[x.key]/Number(x.max))*Number(x.weight),0)*10)/10);
  }
  function openAssessmentConfig(){
-  const cfg=activeAssessmentConfig||legacyAssessmentConfig($("iaMEProgramSelect")?.value||"");
+  const cfg=activeAssessmentConfig||legacyAssessmentConfig($("iaMEProgramSelect")?.value||"",currentAssessmentType());
   const program=$("iaMEProgramSelect")?.value||"",unit=$("iaMEUnitSelect")?.value||"*";
   let modal=document.getElementById("iaAssessmentConfigModal");
   if(!modal){modal=document.createElement("div");modal.id="iaAssessmentConfigModal";modal.style.cssText="position:fixed;inset:0;z-index:100520;background:rgba(15,23,42,.62);display:none;align-items:center;justify-content:center;padding:16px";document.body.append(modal);}
@@ -70,7 +70,7 @@
    if(!components.length||components.some(x=>!Number.isFinite(x.max)||x.max<=0||!Number.isFinite(x.weight)||x.weight<0)||Math.abs(sum-100)>.001){status.textContent="Enter valid positive maximums and weights that total exactly 100%.";status.style.color="#b91c1c";return;}
    if(components.length!==3||components.some((x,i)=>x.key!==["cat1_score","cat2_score","exam_score"][i])){status.textContent="This marks-entry screen currently supports CAT 1, CAT 2 and Exam. Additional assessment fields need a matching database marks column before they can be enabled.";status.style.color="#b91c1c";return;}
    const pass=Number(modal.querySelector("#iaAssessmentPass").value);if(!Number.isFinite(pass)||pass<0||pass>100){status.textContent="Pass mark must be between 0 and 100.";status.style.color="#b91c1c";return;}
-   const config={components,pass_mark:pass,grades:cfg.grades||legacyAssessmentConfig(program).grades};
+   const config={components,pass_mark:pass,grades:cfg.grades||legacyAssessmentConfig(program,currentAssessmentType()).grades};
    const button=modal.querySelector("#iaAssessmentConfigSave");button.disabled=true;button.textContent="Saving…";
    try{
     const payload={institution_id:tenant(),program_code:program,unit_name:unit,assessment_type:currentAssessmentType(),config,version:Number(cfg.version||0)+1,updated_by:api.user.id,updated_at:new Date().toISOString()};
