@@ -211,10 +211,10 @@ function getEffectiveMarkScore(mark) {
  const raw = mark.final_score ?? mark.published_score ?? mark.overall_score ?? mark.final_total ?? mark.total_score ?? mark.total ?? mark.score ?? mark.marks;
  if (raw === null || raw === undefined || raw === '') return null; const n = Number(raw); return Number.isFinite(n) ? n : null;
 }
-function normalizePeriod(value){return String(value||'General').trim().toLowerCase().replace(/[_-]+/g,' ').replace(/\\s+/g,' ');}
+function normalizePeriod(value){return String(value||'General').trim().toLowerCase().replace(/[_-]+/g,' ').replace(/\s+/g,' ');}
 function getEffectiveUnitMarks(marks) {
  const chosen = new Map(); const time = m => { const n = Date.parse(m.updated_at || m.created_at || m.marked_at || m.published_at || ''); return Number.isFinite(n) ? n : 0; }; const rank = m => (Number(m.retake_count) > 0 || m.retake_score !== null && m.retake_score !== undefined || Boolean(m.retake_status)) ? 1 : 0;
- (Array.isArray(marks) ? marks : []).forEach(m => { if (!m) return; const period = normalizePeriod(m.block || 'General'); const unit = String(m.subject_name || m.unit_name || m.unit_code || m.course_code || m.id || m.mark_id || 'unknown-unit').trim().toLowerCase().replace(/\\s+/g, ' '); const key = period + '::' + unit; const old = chosen.get(key); if (!old || rank(m) > rank(old) || (rank(m) === rank(old) && time(m) >= time(old))) chosen.set(key, m); }); return Array.from(chosen.values());
+ (Array.isArray(marks) ? marks : []).forEach(m => { if (!m) return; const period = normalizePeriod(m.block || 'General'); const unit = String(m.subject_name || m.unit_name || m.unit_code || m.course_code || m.id || m.mark_id || 'unknown-unit').trim().toLowerCase().replace(/\s+/g, ' '); const key = period + '::' + unit; const old = chosen.get(key); if (!old || rank(m) > rank(old) || (rank(m) === rank(old) && time(m) >= time(old))) chosen.set(key, m); }); return Array.from(chosen.values());
 }
 
 
