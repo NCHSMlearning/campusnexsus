@@ -2382,6 +2382,50 @@ console.log('   - printConsolidatedMarksheet()');
 // Institutional Admin entry point: load only after the institution workspace is ready.
 (function bindInstitutionAdminReports() {
     const bind = () => {
+        // Bind the Academic Intelligence header controls directly. These controls
+        // must not depend on inline onclick/global-name resolution.
+        const refreshButton = document.getElementById('iaAcademicAnalyticsRefresh');
+        const exportButton = document.getElementById('iaAcademicAnalyticsExport');
+
+        if (refreshButton && !refreshButton.dataset.reportsBound) {
+            refreshButton.dataset.reportsBound = 'true';
+            refreshButton.addEventListener('click', async () => {
+                if (refreshButton.disabled) return;
+                refreshButton.disabled = true;
+                refreshButton.setAttribute('aria-busy', 'true');
+                try {
+                    await Promise.resolve(window.refreshAnalytics?.());
+                } catch (error) {
+                    console.error('[Institution Reports] Refresh button failed:', error);
+                    window.showNotification?.('Could not refresh academic analytics. Check the console for details.', 'error');
+                } finally {
+                    refreshButton.disabled = false;
+                    refreshButton.removeAttribute('aria-busy');
+                }
+            });
+        }
+
+        if (exportButton && !exportButton.dataset.reportsBound) {
+            exportButton.dataset.reportsBound = 'true';
+            exportButton.addEventListener('click', async () => {
+                if (exportButton.disabled) return;
+                exportButton.disabled = true;
+                exportButton.setAttribute('aria-busy', 'true');
+                const originalLabel = exportButton.innerHTML;
+                exportButton.innerHTML = '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Preparing report…';
+                try {
+                    await window.exportAnalyticsReport?.();
+                } catch (error) {
+                    console.error('[Institution Reports] Export button failed:', error);
+                    window.showNotification?.('Could not export the academic report. Check the console for details.', 'error');
+                } finally {
+                    exportButton.disabled = false;
+                    exportButton.removeAttribute('aria-busy');
+                    exportButton.innerHTML = originalLabel;
+                }
+            });
+        }
+
         document.addEventListener('click', event => {
             const reportsNav = event.target.closest('#iaNav [data-view="reports"]');
             if (reportsNav) window.setTimeout(() => window.loadAnalyticsData?.(), 120);
