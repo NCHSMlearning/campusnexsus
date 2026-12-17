@@ -438,6 +438,14 @@ class ProfileModule {
                         this.userProfile.program
                     );
                     window.currentAcademicStructure = this.academicStructure;
+                    this.cohortProgression = await window.CampusAcademicStructure.resolveCohortProgression(
+                        academicClient, this.userProfile, this.academicStructure
+                    );
+                    if (this.cohortProgression?.status === 'in_progress' && this.cohortProgression.periodName) {
+                        this.userProfile = { ...this.userProfile, _derived_academic_period: this.cohortProgression.periodName, _derived_academic_year: this.cohortProgression.academicYear };
+                        window.currentUserProfile = this.userProfile;
+                        if (window.db) window.db.currentUserProfile = this.userProfile;
+                    }
                 } catch (structureError) {
                     console.warn('[Student Profile] Institution academic structure lookup failed; using legacy labels:', structureError.message);
                 }
@@ -527,7 +535,7 @@ class ProfileModule {
         const programInput = document.getElementById('profile-program-input');
         if (programInput) programInput.value = p.program || '';
         
-        const blockOrTerm = p.current_block || p.block || p.term || '';
+        const blockOrTerm = p._derived_academic_period || p.current_semester || p.current_term || p.current_block || p.block || p.term || '';
         
         const blockInput = document.getElementById('profile-block-input');
         if (blockInput) blockInput.value = blockOrTerm || 'Introductory';
@@ -654,7 +662,7 @@ class ProfileModule {
 
     getCurrentAcademicPeriod() {
         const profile = this.userProfile || {};
-        return String(profile.current_block || profile.block || profile.term || '').trim();
+        return String(profile._derived_academic_period || profile.current_semester || profile.current_term || profile.current_block || profile.block || profile.term || '').trim();
     }
 
     updateDynamicLabels() {
