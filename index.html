@@ -1422,7 +1422,7 @@ html[data-theme="dark"] .cn-mission-erp{background:#211d3b!important;border-colo
 </style>
 
 <style id="campusnexus-founder-original-photo-blend-2026-12">
-/* Keep Kevin's original photograph; integrate it into the desktop founder composition. */
+/* Preserve the original photograph exactly; change layout only, never crop or mask it. */
 @media(min-width:761px){
  #founder.cn-founder-hero{
   position:relative!important;
@@ -1494,19 +1494,21 @@ html[data-theme="dark"] .cn-mission-erp{background:#211d3b!important;border-colo
   background:transparent!important;
   box-shadow:none!important;
   overflow:visible!important;
-  -webkit-mask-image:radial-gradient(ellipse 78% 86% at 62% 48%,#000 61%,rgba(0,0,0,.94) 72%,rgba(0,0,0,.5) 86%,transparent 100%)!important;
-  mask-image:radial-gradient(ellipse 78% 86% at 62% 48%,#000 61%,rgba(0,0,0,.94) 72%,rgba(0,0,0,.5) 86%,transparent 100%)!important;
+  -webkit-mask-image:none!important;
+  mask-image:none!important;
  }
  #founder .cn-founder-portrait img{
   display:block!important;
   width:100%!important;
-  height:100%!important;
+  height:auto!important;
   aspect-ratio:1 / 1!important;
-  object-fit:cover!important;
-  object-position:center 28%!important;
+  object-fit:contain!important;
+  object-position:center center!important;
   border:0!important;
   border-radius:0!important;
   box-shadow:none!important;
+  filter:none!important;
+  transform:none!important;
  }
 }
 @media(min-width:761px) and (max-width:1120px){
