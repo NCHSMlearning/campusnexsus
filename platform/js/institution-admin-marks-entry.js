@@ -84,16 +84,21 @@
  async function loadPrograms(){
   if(programsLoading)return;programsLoading=true;
   try{
-   const [catalog,legacy]=await Promise.all([
+   const [catalog,legacy,markYears,intakes]=await Promise.all([
     db().from("programs").select("program_code,program_name,status,category,program_type").eq("institution_id",tenant()).order("program_code"),
-    db().from("units_catalog").select("program").eq("institution_id",tenant()).eq("status","active").limit(5000)
+    db().from("units_catalog").select("program").eq("institution_id",tenant()).eq("status","active").limit(5000),
+    db().from("student_marks").select("academic_year").eq("institution_id",tenant()).not("academic_year","is",null).limit(5000),
+    db().from("program_intakes").select("intake_year").eq("institution_id",tenant()).not("intake_year","is",null).limit(1000)
    ]);
-   if(catalog.error)throw catalog.error;if(legacy.error)throw legacy.error;
+   if(catalog.error)throw catalog.error;if(legacy.error)throw legacy.error;if(markYears.error)throw markYears.error;if(intakes.error)throw intakes.error;
    // Keep legacy programme codes visible until every existing catalogue has been
    // reconciled to a programme row; prefer the canonical programme table.
    const codes=[...(catalog.data||[]).filter(x=>!x.status||String(x.status).toLowerCase()==="active").map(x=>x.program_code),...(legacy.data||[]).map(x=>x.program)];
    fill("iaMEProgramSelect",codes,"Select programme");
-   say("Choose a programme, academic period, unit and academic year.");
+   const yearValues=[...new Set([...(markYears.data||[]).map(x=>String(x.academic_year||"").trim()),...(intakes.data||[]).map(x=>String(x.intake_year||"").trim()),String(new Date().getFullYear())].filter(Boolean))].sort((a,b)=>b.localeCompare(a,undefined,{numeric:true}));
+   fill("iaMEYearSelect",yearValues,"Select marks year");
+   const yearSelect=$("iaMEYearSelect");if(yearSelect&&!yearSelect.value&&yearValues.includes(String(new Date().getFullYear())))yearSelect.value=String(new Date().getFullYear());
+   say("Choose a programme, academic period, year of study, unit and marks year.");
   }catch(e){say("Programmes could not be loaded: "+e.message,true);}
   finally{programsLoading=false;}
  }
