@@ -105,7 +105,7 @@
  async function loadBlocks(){
   marksLoadRequest++;rows=[];page=1;
   const program=$("iaMEProgramSelect")?.value||"";
-  fill("iaMEBlockSelect",[],"Select academic period");fill("iaMEStudyYearSelect",[],"All years of study");fill("iaMEUnitSelect",[],"Select unit");units=[];academicStructure=null;
+  fill("iaMEBlockSelect",[],"Select academic period");fill("iaMEStudyYearSelect",[],"All years of study");fill("iaMEUnitSelect",[],"Select unit");units=[];academicStructure=null;fill("iaMEIntakeSelect",[],"All intakes");
   if(!program)return;
   try{
    // Load configured periods and the actual active unit catalogue independently.
@@ -121,6 +121,15 @@
     structurePeriods=(academicStructure.periods||[]).map(x=>typeof x==="string"?x:(x?.name||x?.block_name||"")).filter(Boolean);
    }
    const programResult=await db().from("programs").select("id,structure_type,category,program_type,program_name").eq("program_code",program).eq("institution_id",tenant()).maybeSingle();
+   const intakeSelect=$("iaMEIntakeSelect");
+   if(intakeSelect){
+    const {data:intakeRows,error:intakeError}=await db().from("program_intakes").select("intake_name,intake_year,intake_month,status").eq("institution_id",tenant()).eq("program_id",(await db().from("programs").select("id").eq("program_code",program).eq("institution_id",tenant()).maybeSingle()).data?.id).order("intake_year",{ascending:false});
+    if(intakeError)throw intakeError;
+    const previous=intakeSelect.value;intakeSelect.replaceChildren();const all=document.createElement("option");all.value="all";all.textContent="All intakes";intakeSelect.append(all);
+    const monthCode=v=>{const raw=String(v||"").trim().toLowerCase();const names={january:"01",jan:"01",february:"02",feb:"02",march:"03",mar:"03",april:"04",apr:"04",may:"05",june:"06",jun:"06",july:"07",jul:"07",august:"08",aug:"08",september:"09",sep:"09",sept:"09",october:"10",oct:"10",november:"11",nov:"11",december:"12",dec:"12"};return names[raw]||(/^\\d{1,2}$/.test(raw)?raw.padStart(2,"0"):"00");};
+    (intakeRows||[]).filter(x=>!["inactive","cancelled"].includes(String(x.status||"").toLowerCase())).forEach(x=>{const y=String(x.intake_year||"").trim();if(!y)return;const m=monthCode(x.intake_month);const o=document.createElement("option");o.value=y+"-"+m;o.textContent=x.intake_name||((x.intake_month?x.intake_month+" ":"Intake ")+y);intakeSelect.append(o);});
+    intakeSelect.value=[...intakeSelect.options].some(o=>o.value===previous)?previous:"all";
+   }
    if(programResult.error)throw programResult.error;
    programRow=programResult.data;
    if(programRow?.structure_type)configuredType=programRow.structure_type;
@@ -185,12 +194,16 @@
    let profiles=[];
    for(let i=0;i<studentIds.length;i+=150){
     const batch=studentIds.slice(i,i+150);
-    const p=await db().from("consolidated_user_profiles_table").select("user_id,student_id,admission_number,full_name,program,institution_id").eq("institution_id",tenant()).in("user_id",batch).limit(1000);
+    const p=await db().from("consolidated_user_profiles_table").select("user_id,student_id,admission_number,full_name,program,institution_id,intake_year,intake_month").eq("institution_id",tenant()).in("user_id",batch).limit(1000);
     if(p.error)console.warn("[Institution marks capture] Student profile lookup unavailable:",p.error.message);else profiles.push(...(p.data||[]));
    }
    if(requestId!==marksLoadRequest)return;
-   const byKey=profileIndex(profiles);
-   const missingIdentityCount=matching.filter(reg=>{const p=byKey.get(String(reg.student_id))||{};return !String(reg.admission_number||p.admission_number||p.student_id||"").trim();}).length;
+   const intakeChoice=$("iaMEIntakeSelect")?.value||"all";
+    const intakeMatches=p=>{if(intakeChoice==="all")return true;const [wantedYear,wantedMonth]=intakeChoice.split("-");const y=String(p?.intake_year||"").match(/(?:19|20)\\d{2}/)?.[0]||String(p?.intake_year||"");if(y!==wantedYear)return false;if(wantedMonth==="00")return true;const raw=String(p?.intake_month||"").trim().toLowerCase();const aliases={jan:"01",january:"01",feb:"02",february:"02",mar:"03",march:"03",apr:"04",april:"04",may:"05",jun:"06",june:"06",jul:"07",july:"07",aug:"08",august:"08",sep:"09",sept:"09",september:"09",oct:"10",october:"10",nov:"11",november:"11",dec:"12",december:"12"};const month=aliases[raw]||(/^\\d{1,2}$/.test(raw)?raw.padStart(2,"0"):"");return month===wantedMonth;};
+    const intakeStudentIds=new Set(profiles.filter(intakeMatches).flatMap(p=>[p.user_id,p.student_id,p.admission_number].filter(Boolean).map(String)));
+    const filteredMatching=matching.filter(reg=>intakeChoice==="all"||intakeStudentIds.has(String(reg.student_id)));
+    const byKey=profileIndex(profiles);
+   const missingIdentityCount=filteredMatching.filter(reg=>{const p=byKey.get(String(reg.student_id))||{};return !String(reg.admission_number||p.admission_number||p.student_id||"").trim();}).length;
    const {data:marks,error:markError}=await db().from("student_marks").select("id,student_id,admission_number,student_name,program,block,subject_name,academic_year,assessment_type,cat1_score,cat2_score,exam_score,final_score,grade,final_grade,approval_status,published,retake_status,retake_score,created_at").eq("institution_id",tenant()).eq("program",program).eq("block",block).eq("subject_name",unit).eq("academic_year",Number(year)).order("created_at",{ascending:true}).limit(5000);
    if(markError)throw markError;
    const {data:retakes,error:retakeError}=await db().from("student_retakes").select("admission_number,subject_name,attempt_number,exam_score,total_score,grade,status,remarks,created_at").eq("institution_id",tenant()).eq("program",program).eq("block",block).eq("subject_name",unit).eq("academic_year",String(year)).order("attempt_number",{ascending:true});
@@ -198,7 +211,7 @@
    retakesByAdmission=new Map();(retakes||[]).forEach(x=>{const key=String(x.admission_number||"");if(!retakesByAdmission.has(key))retakesByAdmission.set(key,[]);retakesByAdmission.get(key).push(x);});
    if(requestId!==marksLoadRequest)return;
    const byMarkKey=new Map();(marks||[]).forEach(m=>[m.student_id,m.admission_number].filter(Boolean).forEach(k=>byMarkKey.set(String(k),m)));
-   const built=matching.map(reg=>{
+   const built=filteredMatching.map(reg=>{
     const p=byKey.get(String(reg.student_id))||{};
     const admission=String(reg.admission_number||p.admission_number||p.student_id||"").trim();
     if(!admission)return null;
