@@ -2498,11 +2498,24 @@ console.log('   - printConsolidatedMarksheet()');
 
 // Register at script evaluation time, before institution-admin.js runs its
 // DOMContentLoaded boot sequence and dispatches the readiness event.
-window.addEventListener('campus:institution-context-ready', () => {
+window.addEventListener('campus:institution-context-ready', async () => {
     const yearSelect = document.getElementById('analytics_year_select');
     const currentYear = String(new Date().getFullYear());
     if (yearSelect && [...yearSelect.options].some(option => option.value === currentYear)) yearSelect.value = currentYear;
-    window.loadInstitutionAcademicFilterOptions?.().then(() => {
+    try {
+        await window.loadInstitutionAcademicFilterOptions?.();
         console.info('[Institution Reports] Academic filters initialized for institution', window.CampusInstitutionAdmin?.institutionId);
-    }).catch(error => console.error('[Institution Reports] Academic filter initialization failed:', error));
+        // If Institutional Admin opens directly on Marks Analytics, do not wait
+        // for a navigation click that has already happened during boot.
+        if (document.getElementById('view-reports')?.classList.contains('active')) {
+            await window.loadAnalyticsData?.();
+        }
+    } catch (error) {
+        console.error('[Institution Reports] Academic filter initialization failed:', error);
+        const placeholder = document.getElementById('analyticsPlaceholder');
+        if (placeholder) {
+            placeholder.style.display = 'block';
+            placeholder.textContent = 'Academic filters could not be loaded: ' + (error?.message || 'Please refresh and try again.');
+        }
+    }
 });
