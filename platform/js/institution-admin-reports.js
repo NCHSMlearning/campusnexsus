@@ -285,7 +285,8 @@ window.loadInstitutionAcademicFilterOptions = async function() {
             if(!year)return;
             const option=document.createElement('option');
             option.value=month?year+'-'+month:year+'-00';
-            option.textContent=item.intake_name||((item.intake_month?item.intake_month+' ':'Intake ')+year);
+            const label=String(item.intake_name||item.intake_month||'Intake').trim();
+            option.textContent=new RegExp('(^|\\\\D)'+year+'($|\\\\D)').test(label)?label:label+' '+year;
             intakeSelect.append(option);
         });
         if([...intakeSelect.options].some(o=>o.value===selectedIntake))intakeSelect.value=selectedIntake;
