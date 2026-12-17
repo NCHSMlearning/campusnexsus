@@ -167,11 +167,12 @@
   fill("iaMEUnitSelect",[],"Select unit");units=[];
   if(!program||!block)return;
   try{
-   const {data:programRow,error:programError}=await db().from("programs").select("id,category,program_type,program_name").eq("program_code",program).eq("institution_id",tenant()).maybeSingle();if(programError)throw programError;
+   const {data:directProgram,error:programError}=await db().from("programs").select("id,category,program_type,program_name,program_code").eq("program_code",program).eq("institution_id",tenant()).maybeSingle();if(programError)throw programError;
+   const programRow=directProgram||academicStructure?.program||null,programCode=programRow?.program_code||program;
    let mappedIds=[];
    if(programRow?.id){const mapped=await db().from("program_courses").select("unit_catalog_id,block_name").eq("program_id",programRow.id).not("unit_catalog_id","is",null);if(mapped.error)throw mapped.error;mappedIds=(mapped.data||[]).filter(x=>!x.block_name||x.block_name===block).map(x=>x.unit_catalog_id).filter(Boolean);// A mapping can use a legacy block label. Do not hide valid catalogue units merely because its block_name differs from the selected label.
    if((mapped.data||[]).length&&!mappedIds.length)console.warn("[Institution marks capture] No exact program-course block mapping; using institution unit catalogue.");}
-   let query=db().from("units_catalog").select("id,unit_code,unit_name,assessment_type,program,block,year").eq("program",program).eq("block",block).eq("status","active").eq("institution_id",tenant()).order("unit_name",{ascending:true}).limit(1000);
+   let query=db().from("units_catalog").select("id,unit_code,unit_name,assessment_type,program,block,year").eq("program",programCode).eq("block",block).eq("status","active").eq("institution_id",tenant()).order("unit_name",{ascending:true}).limit(1000);
    if(studyYear)query=query.eq("year",Number(studyYear));
    if(mappedIds.length)query=query.in("id",mappedIds);
    const {data,error}=await query;if(error)throw error;units=data||[];
