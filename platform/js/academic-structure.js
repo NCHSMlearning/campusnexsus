@@ -64,5 +64,83 @@
   if(!profile)throw Error('Signed-in profile is unavailable for academic structure lookup.');
   return resolve(client,profile.institution_id||global.CURRENT_INSTITUTION_ID||global.currentInstitutionId,programCode||profile.program||profile.department);
  }
- global.CampusAcademicStructure={resolve,resolveCurrent,fillSelect,applyLabels,labels,clearCache(){cache.clear();}};
+
+ async function resolveCohortProgression(client,profile,structure,asOf){
+  if(!valid(client))throw Error('Academic calendar database client is unavailable.');
+  const institution=clean(profile?.institution_id||global.CURRENT_INSTITUTION_ID||global.currentInstitutionId);
+  const program=structure?.program;
+  if(!institution||!program?.id)return null;
+  const {data:configs,error:configError}=await client.from('program_config').select('*').eq('institution_id',institution);
+  if(configError)throw configError;
+  const rows=configs||[];
+  const profileType=clean(profile?.program_type||profile?.program_level||'').toLowerCase();
+  const programType=clean(program?.program_type||program?.program_level||'').toLowerCase();
+  const wanted=programType||profileType;
+  let config=wanted?rows.find(x=>clean(x.program_type||x.program_level).toLowerCase()===wanted):null;
+  if(!config&&rows.length===1)config=rows[0];
+  if(!config)return null;
+  const yearStart=Number(config.academic_year_start_month);
+  const starts=Array.isArray(config.period_start_months)?config.period_start_months.map(Number):[];
+  const total=Number(config.total_periods),perYear=Number(config.periods_per_year);
+  if(!Number.isInteger(yearStart)||yearStart<1||yearStart>12||!starts.length||!Number.isInteger(total)||total<1||!Number.isInteger(perYear)||perYear<1)return null;
+  const validStarts=starts.filter((m,i)=>Number.isInteger(m)&&m>=1&&m<=12&&starts.indexOf(m)===i);
+  if(validStarts.length!==perYear)return null;
+  const monthNumber=value=>{
+   const raw=clean(value);
+   if(/^\\d{1,2}$/.test(raw)){const n=Number(raw);return n>=1&&n<=12?n:null;}
+   const names=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+   const index=names.indexOf(raw.slice(0,3).toLowerCase());
+   return index<0?null:index+1;
+  };
+  let intakeYear=Number(profile?.intake_year||profile?.year_of_intake);
+  let intakeMonth=monthNumber(profile?.intake_month);
+  if(!Number.isInteger(intakeYear)||intakeYear<1900||intakeYear>3000)intakeYear=null;
+  if(!intakeYear||!intakeMonth){
+   const {data:intakes,error:intakeError}=await client.from('program_intakes')
+    .select('intake_year,intake_month,start_date,status')
+    .eq('institution_id',institution).eq('program_id',program.id)
+    .order('start_date',{ascending:true});
+   if(intakeError)throw intakeError;
+   const candidates=(intakes||[]).filter(x=>String(x.status||'active').toLowerCase()!=='cancelled');
+   const matched=candidates.find(x=>intakeYear&&Number(x.intake_year)===intakeYear)||candidates.find(x=>String(x.status||'').toLowerCase()==='active')||candidates[0];
+   if(matched){
+    const startDate=matched.start_date?new Date(matched.start_date+'T00:00:00'):null;
+    intakeYear=intakeYear||Number(matched.intake_year)|| (startDate&&!Number.isNaN(startDate.getTime())?startDate.getFullYear():null);
+    intakeMonth=intakeMonth||monthNumber(matched.intake_month)||(startDate&&!Number.isNaN(startDate.getTime())?startDate.getMonth()+1:null);
+   }
+  }
+  if(!intakeYear||!intakeMonth)return null;
+  const now=asOf instanceof Date?asOf:new Date(asOf||Date.now());
+  if(Number.isNaN(now.getTime()))return null;
+  const cycleStartYear=date=>date.getMonth()+1>=yearStart?date.getFullYear():date.getFullYear()-1;
+  const periodFor=date=>{
+   const cycle=cycleStartYear(date),month=date.getMonth()+1;
+   let index=-1,latest=-1;
+   validStarts.forEach((start,i)=>{
+    const effectiveYear=start>=yearStart?cycle:cycle+1;
+    const key=effectiveYear*12+start;
+    const current=date.getFullYear()*12+month;
+    if(key<=current&&key>latest){latest=key;index=i;}
+   });
+   if(index<0){
+    const priorCycle=cycle-1;
+    validStarts.forEach((start,i)=>{
+     const effectiveYear=start>=yearStart?priorCycle:cycle;
+     const key=effectiveYear*12+start;
+     if(key<=date.getFullYear()*12+month&&key>latest){latest=key;index=i;}
+    });
+   }
+   return {cycle,index};
+  };
+  const intakeDate=new Date(intakeYear,intakeMonth-1,1);
+  const current=periodFor(now),started=periodFor(intakeDate);
+  const elapsed=(current.cycle-started.cycle)*perYear+(current.index-started.index);
+  const sequence=elapsed+1;
+  if(sequence<1)return {status:'not_started',intakeYear,intakeMonth,sequence:0,config};
+  if(sequence>total)return {status:'completed',intakeYear,intakeMonth,sequence,totalPeriods:total,config};
+  const period=structure?.periods?.find(x=>Number(x.sequence)===sequence-1)||structure?.periods?.[sequence-1]||null;
+  return {status:'in_progress',intakeYear,intakeMonth,sequence,totalPeriods:total,academicYear:Math.floor((sequence-1)/perYear)+1,periodIndex:((sequence-1)%perYear)+1,periodName:period?.name||null,period,config};
+ }
+
+ global.CampusAcademicStructure={resolve,resolveCurrent,resolveCohortProgression,fillSelect,applyLabels,labels,clearCache(){cache.clear();}};
 })(window);
