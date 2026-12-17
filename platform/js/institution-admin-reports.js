@@ -422,10 +422,12 @@ const client = window.getInstitutionAnalyticsClient?.();
             const intakeYearRaw = String(student.intake_year || '').trim();
             const intakeYearMatch = intakeYearRaw.match(/(?:19|20)\d{2}/);
             const intakeYear = intakeYearMatch ? intakeYearMatch[0] : intakeYearRaw;
-            if (intake === 'all') {
-                const numericIntakeYear = Number(intakeYear);
-                return !intakeYear || !Number.isFinite(numericIntakeYear) || numericIntakeYear <= Number(year);
-            }
+            // Academic year selects the year of the MARKS, not the learner's
+            // admission cohort. With "All intakes", retain every approved learner
+            // in this institution/programme, including learners admitted after the
+            // selected marks year. Only apply cohort filtering when an intake is
+            // explicitly selected below.
+            if (intake === 'all') return true;
             const [wantedYear, wantedMonthCode] = intake.split('-');
             if (wantedMonthCode === '00') return intakeYear === wantedYear;
             const wantedMonth = monthAliases[wantedMonthCode] || wantedMonthCode;
