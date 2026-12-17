@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 const $=id=>document.getElementById(id), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let ctx=null,students=[],marks=[],registrations=[],catalog=[],docs=[],clearances=[],filtered=[],page=1,previewHtml='',scannerStream=null,docTypeFilter='all',programStructures=new Map(),programDurations=[],settings={nursing_pass_mark:60,tvet_pass_mark:50,certificate_template:'standard'};
+let ctx=null,students=[],marks=[],registrations=[],catalog=[],docs=[],clearances=[],filtered=[],page=1,previewHtml='',scannerStream=null,scannerFrame=null,docTypeFilter='all',programStructures=new Map(),programDurations=[],settings={nursing_pass_mark:60,tvet_pass_mark:50,certificate_template:'standard'};
 const say=(s,bad=false)=>{const e=$('iaDocsLoadStatus');if(e){e.textContent=s;e.style.color=bad?'#b42318':'#047857';}};
 const GRADE_CONFIG = {
     // TVET Competency-Based Grading
@@ -627,6 +627,95 @@ async function bulkIssueDocuments(type){
 }
 async function bulkTranscript(){return bulkIssueDocuments('transcript');}
 async function bulkCert(){return bulkIssueDocuments('certificate');}
+
+
+/* QR credential scanner — use the browser's native BarcodeDetector API.
+   Camera access requires HTTPS and user permission. */
+function scannedDocumentNumber(rawValue){
+ const raw=String(rawValue||'').trim();
+ if(!raw)return '';
+ try{
+  const url=new URL(raw,location.origin);
+  const number=url.searchParams.get('number')||url.searchParams.get('document_number');
+  if(number)return number.trim();
+ }catch(_){}
+ return raw;
+}
+function applyScannedCredential(rawValue){
+ const number=scannedDocumentNumber(rawValue);
+ if(!number)return;
+ const input=$('iaDocsVerifyInput'),result=$('iaDocsVerifyResult');
+ if(input){input.value=number;input.dispatchEvent(new Event('input',{bubbles:true}));}
+ if(result)result.textContent='QR code detected. Document number '+number+' is ready for verification.';
+ stopScanner();
+}
+async function startScanner(){
+ const video=$('iaDocsQrVideo'),result=$('iaDocsVerifyResult');
+ if(!video)return;
+ if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){
+  if(result)result.textContent='Camera scanning requires a secure HTTPS connection and browser camera access.';
+  return;
+ }
+ if(!('BarcodeDetector' in window)){
+  if(result)result.textContent='QR scanning is not supported by this browser. Use “Upload QR image” or enter the document number manually.';
+  return;
+ }
+ try{
+  stopScanner();
+  const supported=await BarcodeDetector.getSupportedFormats();
+  if(!supported.includes('qr_code'))throw new Error('This browser does not support QR-code detection.');
+  const detector=new BarcodeDetector({formats:['qr_code']});
+  scannerStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+  video.srcObject=scannerStream;video.hidden=false;
+  await video.play();
+  if(result)result.textContent='Camera active. Hold the QR code steady inside the camera view.';
+  const scanFrame=async()=>{
+   if(!scannerStream||!video.srcObject)return;
+   try{
+    if(video.readyState>=HTMLMediaElement.HAVE_CURRENT_DATA){
+     const codes=await detector.detect(video);
+     if(codes.length&&codes[0].rawValue){applyScannedCredential(codes[0].rawValue);return;}
+    }
+   }catch(error){console.warn('[Institution documents] QR camera detection:',error);}
+   scannerFrame=requestAnimationFrame(scanFrame);
+  };
+  scannerFrame=requestAnimationFrame(scanFrame);
+ }catch(error){
+  stopScanner();
+  if(result)result.textContent='Could not start QR scanner: '+(error.message||'Camera permission was denied.');
+  console.error('[Institution documents] QR scanner start failed',error);
+ }
+}
+function stopScanner(){
+ if(scannerFrame){cancelAnimationFrame(scannerFrame);scannerFrame=null;}
+ if(scannerStream){scannerStream.getTracks().forEach(track=>track.stop());scannerStream=null;}
+ const video=$('iaDocsQrVideo');
+ if(video){video.pause();video.srcObject=null;video.hidden=true;}
+}
+async function scanImage(file){
+ const result=$('iaDocsVerifyResult');
+ if(!file)return;
+ if(!('BarcodeDetector' in window)||!window.createImageBitmap){
+  if(result)result.textContent='QR image scanning is not supported by this browser. Enter the document number manually.';
+  return;
+ }
+ let bitmap;
+ try{
+  const supported=await BarcodeDetector.getSupportedFormats();
+  if(!supported.includes('qr_code'))throw new Error('QR-code detection is unavailable in this browser.');
+  bitmap=await createImageBitmap(file);
+  const detector=new BarcodeDetector({formats:['qr_code']});
+  const codes=await detector.detect(bitmap);
+  if(!codes.length||!codes[0].rawValue)throw new Error('No QR code was found in that image. Try a clearer image.');
+  applyScannedCredential(codes[0].rawValue);
+ }catch(error){
+  if(result)result.textContent=error.message||'Unable to read the QR image.';
+  console.error('[Institution documents] QR image scan failed',error);
+ }finally{
+  if(bitmap)bitmap.close();
+  const input=$('iaDocsQrImage');if(input)input.value='';
+ }
+}
 
 function bind(){if(window.__iaDocsBound)return;window.__iaDocsBound=true;const setDocSection=key=>{document.querySelectorAll('[data-doc-section]').forEach(p=>p.hidden=p.dataset.docSection!==key);document.querySelectorAll('[data-doc-section-tab]').forEach(b=>{const active=b.dataset.docSectionTab===key;b.classList.toggle('ia-primary-btn',active);b.classList.toggle('ia-secondary-btn',!active);b.setAttribute('aria-pressed',String(active));});};document.querySelectorAll('[data-doc-section-tab]').forEach(b=>b.addEventListener('click',()=>setDocSection(b.dataset.docSectionTab)));setDocSection('generator');$('iaAcademicDocsRefresh').onclick=load;$('iaGraduationRefresh')?.addEventListener('click',async()=>{
  const button=$('iaGraduationRefresh');if(!button||button.dataset.refreshing==='true')return;
