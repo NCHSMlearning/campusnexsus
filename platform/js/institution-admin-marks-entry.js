@@ -137,6 +137,8 @@
    const type=configuredType||"Block",singular=String(type).toLowerCase();
    const select=$("iaMEBlockSelect");if(select){select.setAttribute("aria-label","Marks entry "+singular);select.setAttribute("data-academic-structure",type);}
    fill("iaMEBlockSelect",periodNames,"Select "+singular);
+   const studyYears=[...new Set((catalogue.data||[]).filter(x=>!x.block||periodNames.includes(String(x.block).trim())).map(x=>Number(x.year)).filter(x=>Number.isInteger(x)&&x>0))].sort((a,b)=>a-b);
+   fill("iaMEStudyYearSelect",studyYears.map(String),"All years of study");
    if(!periodNames.length)throw new Error(periodError?.message||"No active academic periods or active units were found for "+program+". Check the programme's unit catalogue.");
    say(periodNames.length+" academic period(s) loaded for "+program+". Choose a "+singular+", unit and academic year.");
   }catch(e){say("Academic periods could not be loaded: "+e.message,true);}
@@ -151,7 +153,8 @@
    let mappedIds=[];
    if(programRow?.id){const mapped=await db().from("program_courses").select("unit_catalog_id,block_name").eq("program_id",programRow.id).not("unit_catalog_id","is",null);if(mapped.error)throw mapped.error;mappedIds=(mapped.data||[]).filter(x=>!x.block_name||x.block_name===block).map(x=>x.unit_catalog_id).filter(Boolean);// A mapping can use a legacy block label. Do not hide valid catalogue units merely because its block_name differs from the selected label.
    if((mapped.data||[]).length&&!mappedIds.length)console.warn("[Institution marks capture] No exact program-course block mapping; using institution unit catalogue.");}
-   let query=db().from("units_catalog").select("id,unit_code,unit_name,assessment_type,program,block").eq("program",program).eq("block",block).eq("status","active").eq("institution_id",tenant()).order("unit_name",{ascending:true}).limit(1000);
+   let query=db().from("units_catalog").select("id,unit_code,unit_name,assessment_type,program,block,year").eq("program",program).eq("block",block).eq("status","active").eq("institution_id",tenant()).order("unit_name",{ascending:true}).limit(1000);
+   if(studyYear)query=query.eq("year",Number(studyYear));
    if(mappedIds.length)query=query.in("id",mappedIds);
    const {data,error}=await query;if(error)throw error;units=data||[];
    const el=$("iaMEUnitSelect");el.replaceChildren();option(el,"","Select unit");units.forEach(u=>{const o=document.createElement("option");o.value=u.unit_name;o.textContent=(u.unit_code?u.unit_code+" · ":"")+u.unit_name;o.dataset.code=u.unit_code||"";o.dataset.assessment=u.assessment_type||"full";el.append(o);});if(units.length===1){el.value=units[0].unit_name;syncAssessmentType();await loadStudents();}else syncAssessmentType();
