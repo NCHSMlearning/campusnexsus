@@ -429,6 +429,7 @@ class ProfileModule {
             // Resolve the period terminology from this student's own
             // institution + programme configuration (Block, Semester or Term).
             this.academicStructure = null;
+            this.cohortProgression = null;
             const academicClient = supabase;
             if (window.CampusAcademicStructure && this.userProfile.institution_id && this.userProfile.program) {
                 try {
