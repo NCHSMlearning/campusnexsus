@@ -600,43 +600,45 @@ const client = window.getInstitutionAnalyticsClient?.();
         // The selected block filter is for the other analytics panels only.
         // Fetch every page: Supabase commonly caps a single select response at 1,000 rows.
         // A single-page query can silently omit later learners' Block 4 results.
-        const progressionMarks = [];
-        const progressionPageSize = 1000;
-        for (let from = 0; ; from += progressionPageSize) {
-            let progressionQuery = client
-                .from('student_marks')
-                .select('*')
-                .eq('academic_year', year)
-                .eq('institution_id', selectedInstitutionId);
-            if (program !== 'all' && program !== 'TVET') progressionQuery = progressionQuery.eq('program', program);
-            if (program === 'TVET') progressionQuery = progressionQuery.neq('program', 'KRCHN');
+        await window.runInstitutionAnalyticsPanel('Progression table', async () => {
+    const progressionMarks = [];
+    const progressionPageSize = 1000;
+    for (let from = 0; ; from += progressionPageSize) {
+        let progressionQuery = client
+            .from('student_marks')
+            .select('*')
+            .eq('academic_year', year)
+            .eq('institution_id', selectedInstitutionId);
+        if (program !== 'all' && program !== 'TVET') progressionQuery = progressionQuery.eq('program', program);
+        if (program === 'TVET') progressionQuery = progressionQuery.neq('program', 'KRCHN');
 
-            const { data: progressionPage, error: progressionError } = await progressionQuery
-                .order('id', { ascending: true })
-                .range(from, from + progressionPageSize - 1);
-            if (progressionError) throw progressionError;
-            if (requestId !== window._analyticsLoadRequestId) return;
-            progressionMarks.push(...(progressionPage || []));
-            if (!progressionPage || progressionPage.length < progressionPageSize) break;
-        }
+        const { data: progressionPage, error: progressionError } = await progressionQuery
+            .order('id', { ascending: true })
+            .range(from, from + progressionPageSize - 1);
+        if (progressionError) throw progressionError;
+        if (requestId !== window._analyticsLoadRequestId) return;
+        progressionMarks.push(...(progressionPage || []));
+        if (!progressionPage || progressionPage.length < progressionPageSize) break;
+    }
 
-        const normalizeProgressionId = value => String(value ?? '').trim().toLowerCase();
-        const progressionCohortIdentifiers = new Set((students || []).flatMap(student =>
-            [student.admission_number, student.student_id, student.student_uuid, student.id]
-                .map(normalizeProgressionId).filter(Boolean)
-        ));
-        const progressionRows = progressionMarks
-            .filter(window.isAnalyticsMarkEligible)
-            .filter(mark =>
-                window.getAnalyticsStudentIdentifiers(mark).some(id => progressionCohortIdentifiers.has(id))
-            );
-        // Learner Progress should be limited to learners in the currently selected
-        // analytics class/cohort (programme + intake + academic year/block filters).
-        // Keep all-block marks only for calculating each learner's progression trend.
-        // Pass the full selected programme/intake cohort, not only learners
-        // who already have marks; learners without results must still be listed.
-        await window.runInstitutionAnalyticsPanel('Progression table', () => window.renderProgressionTable(students || [], progressionRows));
-        
+    const normalizeProgressionId = value => String(value ?? '').trim().toLowerCase();
+    const progressionCohortIdentifiers = new Set((students || []).flatMap(student =>
+        [student.admission_number, student.student_id, student.student_uuid, student.id]
+            .map(normalizeProgressionId).filter(Boolean)
+    ));
+    const progressionRows = progressionMarks
+        .filter(window.isAnalyticsMarkEligible)
+        .filter(mark =>
+            window.getAnalyticsStudentIdentifiers(mark).some(id => progressionCohortIdentifiers.has(id))
+        );
+    // Learner Progress should be limited to learners in the currently selected
+    // analytics class/cohort (programme + intake + academic year/block filters).
+    // Keep all-block marks only for calculating each learner's progression trend.
+    // Pass the full selected programme/intake cohort, not only learners
+    // who already have marks; learners without results must still be listed.
+    await window.runInstitutionAnalyticsPanel('Progression table', () => window.renderProgressionTable(students || [], progressionRows));
+    
+        });
         // ============================================
         // 11. STORE DATA FOR CONSOLIDATED MARKSHEET
         // ============================================
