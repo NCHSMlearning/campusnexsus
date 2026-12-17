@@ -1420,19 +1420,103 @@ html[data-theme="dark"] .cn-mission-erp{background:#211d3b!important;border-colo
  #founder .cn-founder-portrait{width:100%!important;border-radius:13px!important}
 }
 </style>
-<style id="campusnexus-founder-scene-single-image-fix-2026-12">
-/* Replace the broken four-strip composition with one complete, full-width office image. */
+
+<style id="campusnexus-founder-original-photo-blend-2026-12">
+/* Keep Kevin's original photograph; integrate it into the desktop founder composition. */
 @media(min-width:761px){
  #founder.cn-founder-hero{
-  background-color:#061d39!important;
-  background-image:
-   linear-gradient(90deg,rgba(4,24,48,.24) 0%,rgba(4,24,48,.15) 38%,rgba(4,24,48,.04) 58%,rgba(4,24,48,0) 82%),
-   url("/images/founder/founder-scene.webp"),
-   linear-gradient(110deg,#061d39 0%,#082d56 58%,#0b3768 100%)!important;
-  background-size:100% 100%,auto 100%,cover!important;
-  background-position:center,right center,center!important;
-  background-repeat:no-repeat!important;
+  position:relative!important;
+  overflow:hidden!important;
+  min-height:clamp(620px,45vw,760px)!important;
+  background:
+   radial-gradient(ellipse at 78% 48%,rgba(20,75,133,.42) 0%,rgba(6,29,57,0) 52%),
+   linear-gradient(112deg,#061d39 0%,#082b50 58%,#0b3768 100%)!important;
  }
+ #founder.cn-founder-hero>.cn-founder-hero-grid{
+  width:min(1680px,calc(100% - 120px))!important;
+  max-width:1680px!important;
+  min-height:inherit!important;
+  height:auto!important;
+  margin:0 auto!important;
+  display:grid!important;
+  grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)!important;
+  gap:clamp(20px,2.3vw,42px)!important;
+  align-items:center!important;
+  padding:38px 0!important;
+ }
+ #founder .cn-founder-hero-copy{
+  width:100%!important;
+  max-width:790px!important;
+  padding:0!important;
+  position:relative!important;
+  z-index:3!important;
+ }
+ #founder .cn-founder-hero-copy h1{
+  max-width:100%!important;
+  white-space:nowrap!important;
+  font-size:clamp(45px,4.05vw,66px)!important;
+  letter-spacing:-2px!important;
+  line-height:1.04!important;
+ }
+ #founder .cn-founder-hero-visual{
+  display:flex!important;
+  position:relative!important;
+  z-index:2!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  height:auto!important;
+  align-items:center!important;
+  justify-content:center!important;
+  padding:0!important;
+  overflow:visible!important;
+ }
+ #founder .cn-founder-photo-glow{
+  display:block!important;
+  position:absolute!important;
+  inset:10% 3% 5% 3%!important;
+  border-radius:50%!important;
+  background:radial-gradient(ellipse,rgba(28,104,183,.44) 0%,rgba(13,63,119,.18) 44%,transparent 72%)!important;
+  filter:blur(24px)!important;
+  z-index:0!important;
+ }
+ #founder .cn-founder-portrait{
+  position:relative!important;
+  z-index:1!important;
+  display:block!important;
+  width:min(100%,650px)!important;
+  height:auto!important;
+  aspect-ratio:1 / 1!important;
+  margin:0 auto!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  overflow:visible!important;
+  -webkit-mask-image:radial-gradient(ellipse 78% 86% at 62% 48%,#000 61%,rgba(0,0,0,.94) 72%,rgba(0,0,0,.5) 86%,transparent 100%)!important;
+  mask-image:radial-gradient(ellipse 78% 86% at 62% 48%,#000 61%,rgba(0,0,0,.94) 72%,rgba(0,0,0,.5) 86%,transparent 100%)!important;
+ }
+ #founder .cn-founder-portrait img{
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  aspect-ratio:1 / 1!important;
+  object-fit:cover!important;
+  object-position:center 28%!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+ }
+}
+@media(min-width:761px) and (max-width:1120px){
+ #founder.cn-founder-hero>.cn-founder-hero-grid{
+  width:calc(100% - 64px)!important;
+  grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr)!important;
+  gap:18px!important;
+ }
+ #founder .cn-founder-hero-copy h1{font-size:clamp(41px,4.3vw,52px)!important;letter-spacing:-1.5px!important}
+ #founder .cn-founder-portrait{width:100%!important}
 }
 </style>
 </head>
@@ -1512,7 +1596,7 @@ html[data-theme="dark"] .cn-mission-erp{background:#211d3b!important;border-colo
  <div class="cn-founder-hero-visual">
   <div class="cn-founder-photo-glow" aria-hidden="true"></div>
   <figure class="cn-founder-portrait">
-   <img src="/images/founder/kevin-founder-mobile.webp" width="360" height="375" alt="Kevin Matoka Tiong’i, Founder and Main Engineer of CampusNexus, in a softly blended office portrait" loading="eager" fetchpriority="high" decoding="async">
+   <img src="https://raw.githubusercontent.com/matoka1/kevin-matoka-portfolio/main/assets/images/WhatsApp%20Image%202026-02-26%20at%2022.23.05.jpeg" width="1440" height="1440" alt="Kevin Matoka Tiong’i, Founder and Main Engineer of CampusNexus" loading="eager" fetchpriority="high" decoding="async">
   </figure>
  </div>
 </div>
