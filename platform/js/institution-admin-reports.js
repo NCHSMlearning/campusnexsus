@@ -353,6 +353,7 @@ window.runInstitutionAnalyticsPanel = async function(label, task) {
 
 window.loadAnalyticsData = async function() {
     const requestId = (window._analyticsLoadRequestId || 0) + 1;
+    window.__iaAnalyticsLog?.('loadAnalyticsData START',{requestId,institutionId:window.CampusInstitutionAdmin?.institutionId||null,clientAvailable:!!window.getInstitutionAnalyticsClient?.()});
     window._analyticsLoadRequestId = requestId;
     console.log('📊 Loading analytics data...');
     let analyticsLoadFailed = false;
@@ -398,7 +399,9 @@ const client = window.getInstitutionAnalyticsClient?.();
         // Do not filter profiles by their CURRENT block or intake year.
         // Those fields can change as students progress; historical marks must
         // be selected by the academic year and block recorded on the marks.
+        window.__iaAnalyticsLog?.('Fetching learner profiles',{institutionId:selectedInstitutionId,programme:program,intake,academicYear:year});
         const allStudents = await window.fetchAllAnalyticsPages(buildStudentQuery);
+        window.__iaAnalyticsLog?.('Learner query completed',{rows:allStudents?.length||0,firstRowFields:allStudents?.[0]?Object.keys(allStudents[0]):[]});
         if (requestId !== window._analyticsLoadRequestId) return;
         // Intake is separate from academic year. Current block is never used to
         // decide which historical marks belong to a learner.
@@ -446,7 +449,9 @@ const client = window.getInstitutionAnalyticsClient?.();
             if (program === 'TVET') query = query.neq('program', 'KRCHN');
             return query;
         };
+        window.__iaAnalyticsLog?.('Fetching marks',{institutionId:selectedInstitutionId,academicYear:year,programme:program,block,intake});
         const marks = await window.fetchAllAnalyticsPages(buildMarksQuery);
+        window.__iaAnalyticsLog?.('Marks query completed',{rows:marks?.length||0,firstRowFields:marks?.[0]?Object.keys(marks[0]):[]});
         if (requestId !== window._analyticsLoadRequestId) return;
         const eligibleMarks = (marks || []).filter(window.isAnalyticsMarkEligible);
         const cohortIdentifiers = new Set((students || []).flatMap(window.getAnalyticsStudentIdentifiers));
@@ -659,11 +664,13 @@ const client = window.getInstitutionAnalyticsClient?.();
         if (dynamicContent) dynamicContent.style.display = 'block';
         window.applyAnalyticsMetricView(metric);
         
+        window.__iaAnalyticsLog?.('LOAD SUCCESS',{requestId,institutionId:selectedInstitutionId,learnerCount:totalStudents,marksRows:filteredMarks.length,scoredCount,totalSubjects,passRate,avgScore});
         console.log('✅ Analytics loaded successfully');
         
     } catch (error) {
         if (requestId !== window._analyticsLoadRequestId) return;
         analyticsLoadFailed = true;
+        window.__iaAnalyticsLog?.('LOAD FAILED',{requestId,message:error?.message,code:error?.code,details:error?.details,hint:error?.hint,institutionId:window.CampusInstitutionAdmin?.institutionId||null});
         console.error('❌ Error loading analytics:', error);
         const placeholder = document.getElementById('analyticsPlaceholder');
         const dynamicContent = document.getElementById('analyticsDynamicContent');
@@ -2407,6 +2414,21 @@ console.log('   - exportConsolidatedMarksheet()');
 console.log('   - printConsolidatedMarksheet()');
 
 
+// Academic Intelligence diagnostics for boot, interactions and data pipeline.
+(function installInstitutionAnalyticsDiagnostics() {
+    if (window.__institutionAnalyticsDiagnosticsInstalled) return;
+    window.__institutionAnalyticsDiagnosticsInstalled = true;
+    const log = (...args) => console.info('[IA Academic Analytics]', ...args);
+    window.__iaAnalyticsLog = log;
+    log('Diagnostics installed', {readyState:document.readyState, reportsViewFound:!!document.getElementById('view-reports'), refreshButtonFound:!!document.getElementById('iaAcademicAnalyticsRefresh'), exportButtonFound:!!document.getElementById('iaAcademicAnalyticsExport'), clientAvailable:!!window.getInstitutionAnalyticsClient?.(), institutionId:window.CampusInstitutionAdmin?.institutionId || null});
+    window.addEventListener('error', e => console.error('[IA Academic Analytics] Uncaught browser error', {message:e.message,file:e.filename,line:e.lineno,column:e.colno,error:e.error}));
+    window.addEventListener('unhandledrejection', e => console.error('[IA Academic Analytics] Unhandled promise rejection', e.reason));
+    document.addEventListener('click', e => {
+        const t=e.target?.closest?.('#view-reports button, #view-reports a, #iaAcademicAnalyticsRefresh, #iaAcademicAnalyticsExport');
+        if(t) log('Click received',{id:t.id||null,text:(t.innerText||t.getAttribute('aria-label')||'').trim().slice(0,100),disabled:!!t.disabled,onclick:t.getAttribute('onclick'),reportsActive:document.getElementById('view-reports')?.classList.contains('active')});
+    },true);
+    document.addEventListener('change',e=>{const t=e.target?.closest?.('#analytics_program_select,#analytics_year_select,#analytics_intake_select,#analytics_block_select,#analytics_metric_select');if(t)log('Filter changed',{id:t.id,value:t.value});},true);
+})();
 // Institutional Admin entry point: load only after the institution workspace is ready.
 (function bindInstitutionAdminReports() {
     const bind = () => {
