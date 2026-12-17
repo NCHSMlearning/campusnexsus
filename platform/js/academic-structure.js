@@ -95,19 +95,27 @@
   let intakeYear=Number(profile?.intake_year||profile?.year_of_intake);
   let intakeMonth=monthNumber(profile?.intake_month);
   if(!Number.isInteger(intakeYear)||intakeYear<1900||intakeYear>3000)intakeYear=null;
-  if(!intakeYear||!intakeMonth){
-   const {data:intakes,error:intakeError}=await client.from('program_intakes')
-    .select('intake_year,intake_month,start_date,status')
-    .eq('institution_id',institution).eq('program_id',program.id)
-    .order('start_date',{ascending:true});
-   if(intakeError)throw intakeError;
-   const candidates=(intakes||[]).filter(x=>String(x.status||'active').toLowerCase()!=='cancelled');
-   const matched=candidates.find(x=>intakeYear&&Number(x.intake_year)===intakeYear)||candidates.find(x=>String(x.status||'').toLowerCase()==='active')||candidates[0];
-   if(matched){
-    const startDate=matched.start_date?new Date(matched.start_date+'T00:00:00'):null;
-    intakeYear=intakeYear||Number(matched.intake_year)|| (startDate&&!Number.isNaN(startDate.getTime())?startDate.getFullYear():null);
-    intakeMonth=intakeMonth||monthNumber(matched.intake_month)||(startDate&&!Number.isNaN(startDate.getTime())?startDate.getMonth()+1:null);
-   }
+  const {data:intakes,error:intakeError}=await client.from('program_intakes')
+   .select('intake_year,intake_month,start_date,status')
+   .eq('institution_id',institution).eq('program_id',program.id)
+   .order('start_date',{ascending:true});
+  if(intakeError)throw intakeError;
+  const candidates=(intakes||[]).filter(x=>!['cancelled','inactive'].includes(String(x.status||'').toLowerCase()));
+  const sameYear=intakeYear?candidates.filter(x=>Number(x.intake_year)===intakeYear):[];
+  let matched=null;
+  if(sameYear.length===1)matched=sameYear[0];
+  else if(sameYear.length>1)matched=sameYear.find(x=>monthNumber(x.intake_month)===intakeMonth)||null;
+  else if(!intakeYear){
+   const active=candidates.filter(x=>String(x.status||'').toLowerCase()==='active');
+   if(active.length===1)matched=active[0];
+  }
+  // The official programme intake record is the cohort anchor when one
+  // uniquely matches the student's intake year. Student intake fields are
+  // the fallback for legacy cohorts that have no configured intake record.
+  if(matched){
+   const startDate=matched.start_date?new Date(matched.start_date+'T00:00:00'):null;
+   intakeYear=Number(matched.intake_year)||(startDate&&!Number.isNaN(startDate.getTime())?startDate.getFullYear():intakeYear);
+   intakeMonth=monthNumber(matched.intake_month)||(startDate&&!Number.isNaN(startDate.getTime())?startDate.getMonth()+1:intakeMonth);
   }
   if(!intakeYear||!intakeMonth)return null;
   const now=asOf instanceof Date?asOf:new Date(asOf||Date.now());
