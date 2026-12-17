@@ -330,6 +330,23 @@ window.fetchAllAnalyticsPages = async function(queryFactory, pageSize = 1000) {
     }
     return rows;
 };
+// Isolate optional analytics panels so one secondary query/chart cannot blank
+// the entire Academic Intelligence workspace. Core tenant-scoped KPIs remain visible.
+window.runInstitutionAnalyticsPanel = async function(label, task) {
+    try { return await task(); }
+    catch (error) {
+        console.error('[Institution Reports] ' + label + ' panel failed:', error);
+        const targets = {
+            'Subject table':'analyticsSubjectTableBody', 'Lecturer table':'analyticsLecturerTableBody',
+            'Trend table':'analyticsTrendsTableBody', 'Exam details':'analyticsExamDetailsBody',
+            'Progression table':'analyticsProgressionTableBody'
+        };
+        const target = document.getElementById(targets[label] || '');
+        if (target) target.innerHTML = '<tr><td colspan="12" class="ia-empty">' + window.escapeHtml(error?.message || 'Data unavailable') + '</td></tr>';
+        return null;
+    }
+};
+
 // ============================================================
 // LOAD ANALYTICS DATA - MAIN FUNCTION
 // ============================================================
@@ -535,18 +552,18 @@ const client = window.getInstitutionAnalyticsClient?.();
         document.getElementById('analytics_block_year_display').textContent = `${year} - ${block === 'all' ? 'All Blocks' : block}`;
         
         // 8. RENDER CHARTS
-        window.renderGradeDistributionChart(filteredMarks);
-        window.renderSubjectPerformanceChart(filteredMarks);
-        window.renderBlockPerformanceChart(filteredStudents, filteredMarks);
-        window.renderProgramComparisonChart(filteredStudents, filteredMarks);
-        window.renderUnitRankingChart(filteredMarks);
-        window.renderGenderChart(filteredStudents, filteredMarks);
-        window.renderExamTypeChart(filteredMarks);
-        window.renderGradeByExamChart(filteredMarks);
+        await window.runInstitutionAnalyticsPanel('Grade distribution', () => window.renderGradeDistributionChart(filteredMarks));
+        await window.runInstitutionAnalyticsPanel('Subject performance', () => window.renderSubjectPerformanceChart(filteredMarks));
+        await window.runInstitutionAnalyticsPanel('Block performance', () => window.renderBlockPerformanceChart(filteredStudents, filteredMarks));
+        await window.runInstitutionAnalyticsPanel('Programme comparison', () => window.renderProgramComparisonChart(filteredStudents, filteredMarks));
+        await window.runInstitutionAnalyticsPanel('Unit ranking', () => window.renderUnitRankingChart(filteredMarks));
+        await window.runInstitutionAnalyticsPanel('Gender distribution', () => window.renderGenderChart(filteredStudents, filteredMarks));
+        await window.runInstitutionAnalyticsPanel('Exam type', () => window.renderExamTypeChart(filteredMarks));
+        await window.runInstitutionAnalyticsPanel('Grade by exam', () => window.renderGradeByExamChart(filteredMarks));
         
         // 9. RENDER TABLES
-        await window.renderAnalyticsSubjectTable(filteredMarks, filteredStudents, program, block);
-        await window.renderAnalyticsLecturerTable(filteredMarks, program, block, year, selectedInstitutionId);
+        await window.runInstitutionAnalyticsPanel('Subject table', () => window.renderAnalyticsSubjectTable(filteredMarks, filteredStudents, program, block));
+        await window.runInstitutionAnalyticsPanel('Lecturer table', () => window.renderAnalyticsLecturerTable(filteredMarks, program, block, year, selectedInstitutionId));
         if (requestId !== window._analyticsLoadRequestId) return;
         window.renderAnalyticsStudentTable(filteredStudents, filteredMarks);
         window.renderAnalyticsBlockTable(filteredStudents, filteredMarks, block);
@@ -560,22 +577,25 @@ const client = window.getInstitutionAnalyticsClient?.();
             if (program === 'TVET') query = query.neq('program', 'KRCHN');
             return query;
         };
-        const allTrendMarks = await window.fetchAllAnalyticsPages(buildTrendMarksQuery);
-        if (requestId !== window._analyticsLoadRequestId) return;
-        const trendRows = allTrendMarks.filter(window.isAnalyticsMarkEligible).filter(mark => {
-            if (!window.getAnalyticsStudentIdentifiers(mark).some(id => cohortIdentifiers.has(id))) return false;
-            const match = String(mark.academic_year || '').match(/(?:19|20)\d{2}/);
-            return !match || Number(match[0]) <= Number(year);
+        let trendRows = [];
+        await window.runInstitutionAnalyticsPanel('Trend table', async () => {
+            const allTrendMarks = await window.fetchAllAnalyticsPages(buildTrendMarksQuery);
+            if (requestId !== window._analyticsLoadRequestId) return;
+            trendRows = allTrendMarks.filter(window.isAnalyticsMarkEligible).filter(mark => {
+                if (!window.getAnalyticsStudentIdentifiers(mark).some(id => cohortIdentifiers.has(id))) return false;
+                const match = String(mark.academic_year || '').match(/(?:19|20)\d{2}/);
+                return !match || Number(match[0]) <= Number(year);
+            });
+            window.renderAnalyticsTrendsTable(filteredStudents, trendRows);
         });
-        window.renderAnalyticsTrendsTable(filteredStudents, trendRows);
-        window.renderAnalyticsExamDetails(filteredMarks, filteredStudents);
+        await window.runInstitutionAnalyticsPanel('Exam details', () => window.renderAnalyticsExamDetails(filteredMarks, filteredStudents));
         
         // 10. RENDER NEW SECTIONS
-        window.renderUnitRankings(filteredMarks, filteredStudents, program, block);
-        window.renderTopStudents(filteredStudents, filteredMarks);
-        window.renderWeakStudents(filteredStudents, filteredMarks);
-        window.renderBlockFilterStats(filteredStudents, filteredMarks, block);
-        window.renderDifficultyHeatmap(filteredMarks);
+        await window.runInstitutionAnalyticsPanel('Unit rankings', () => window.renderUnitRankings(filteredMarks, filteredStudents, program, block));
+        await window.runInstitutionAnalyticsPanel('Top learners', () => window.renderTopStudents(filteredStudents, filteredMarks));
+        await window.runInstitutionAnalyticsPanel('Learner support', () => window.renderWeakStudents(filteredStudents, filteredMarks));
+        await window.runInstitutionAnalyticsPanel('Block summary', () => window.renderBlockFilterStats(filteredStudents, filteredMarks, block));
+        await window.runInstitutionAnalyticsPanel('Assessment heatmap', () => window.renderDifficultyHeatmap(filteredMarks));
         // Progression must use all blocks for the selected academic year.
         // The selected block filter is for the other analytics panels only.
         // Fetch every page: Supabase commonly caps a single select response at 1,000 rows.
@@ -615,7 +635,7 @@ const client = window.getInstitutionAnalyticsClient?.();
         // Keep all-block marks only for calculating each learner's progression trend.
         // Pass the full selected programme/intake cohort, not only learners
         // who already have marks; learners without results must still be listed.
-        window.renderProgressionTable(students || [], progressionRows);
+        await window.runInstitutionAnalyticsPanel('Progression table', () => window.renderProgressionTable(students || [], progressionRows));
         
         // ============================================
         // 11. STORE DATA FOR CONSOLIDATED MARKSHEET
@@ -629,8 +649,10 @@ const client = window.getInstitutionAnalyticsClient?.();
         }
         
         // 13. SHOW CONTENT
-        document.getElementById('analyticsPlaceholder').style.display = 'none';
-        document.getElementById('analyticsDynamicContent').style.display = 'block';
+        const placeholder = document.getElementById('analyticsPlaceholder');
+        const dynamicContent = document.getElementById('analyticsDynamicContent');
+        if (placeholder) placeholder.style.display = 'none';
+        if (dynamicContent) dynamicContent.style.display = 'block';
         window.applyAnalyticsMetricView(metric);
         
         console.log('✅ Analytics loaded successfully');
