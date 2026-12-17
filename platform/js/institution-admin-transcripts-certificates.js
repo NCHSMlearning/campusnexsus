@@ -568,6 +568,36 @@ async function load(){
   if($('iaGraduationClearanceRows'))$('iaGraduationClearanceRows').innerHTML='<tr><td colspan="6">'+esc(e.message||'Database load failed')+'</td></tr>';
  }
 }
+// Bulk document actions used by the generator toolbar. Keep the same issue()
+// validation, institution-scoped numbering, audit trail and preview pipeline as
+// single-student issuance; never bypass eligibility or final clearance checks.
+async function bulkIssueDocuments(type){
+ const selectedIds=[...document.querySelectorAll('.ia-doc-check:checked')].map(el=>String(el.value||''));
+ if(!selectedIds.length){alert('Select at least one student first.');return;}
+ const selectedStudents=selectedIds.map(id=>students.find(s=>String(s.id)===id)).filter(Boolean);
+ if(!selectedStudents.length){alert('The selected student records are no longer available. Refresh the list and try again.');return;}
+ const label=type==='certificate'?'certificates':'academic transcripts';
+ if(!confirm('Generate '+label+' for '+selectedStudents.length+' selected student(s)? Each document will be checked against the institution’s current academic records and eligibility rules.'))return;
+ const button=$(type==='certificate'?'iaDocsBulkCertificate':'iaDocsBulkTranscript');
+ const original=button?.textContent;
+ if(button){button.disabled=true;button.setAttribute('aria-busy','true');button.textContent='Generating…';}
+ let issued=0,failed=0,firstIssued=null;
+ try{
+  for(const student of selectedStudents){
+   try{
+    const documentRecord=await issue(student,type,false,'all','all','all');
+    if(documentRecord){issued++;if(!firstIssued)firstIssued=documentRecord;}else failed++;
+   }catch(error){failed++;console.error('[Institution documents] Bulk '+type+' failed for student',student.id,error);}
+  }
+  if(firstIssued)await preview(firstIssued);
+  alert('Bulk generation finished. Issued: '+issued+'. Not issued: '+failed+'. Review the document register for the results.');
+ }finally{
+  if(button){button.disabled=false;button.removeAttribute('aria-busy');button.textContent=original|| (type==='certificate'?'Generate selected certificates':'Generate selected transcripts');}
+ }
+}
+async function bulkTranscript(){return bulkIssueDocuments('transcript');}
+async function bulkCert(){return bulkIssueDocuments('certificate');}
+
 function bind(){if(window.__iaDocsBound)return;window.__iaDocsBound=true;const setDocSection=key=>{document.querySelectorAll('[data-doc-section]').forEach(p=>p.hidden=p.dataset.docSection!==key);document.querySelectorAll('[data-doc-section-tab]').forEach(b=>{const active=b.dataset.docSectionTab===key;b.classList.toggle('ia-primary-btn',active);b.classList.toggle('ia-secondary-btn',!active);b.setAttribute('aria-pressed',String(active));});};document.querySelectorAll('[data-doc-section-tab]').forEach(b=>b.addEventListener('click',()=>setDocSection(b.dataset.docSectionTab)));setDocSection('generator');$('iaAcademicDocsRefresh').onclick=load;$('iaGraduationRefresh')?.addEventListener('click',async()=>{
  const button=$('iaGraduationRefresh');if(!button||button.dataset.refreshing==='true')return;
  const original=button.innerHTML;button.dataset.refreshing='true';button.disabled=true;button.setAttribute('aria-busy','true');
