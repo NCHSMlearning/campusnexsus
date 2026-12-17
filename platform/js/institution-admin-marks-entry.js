@@ -137,7 +137,7 @@
     const previous=intakeSelect.value;intakeSelect.replaceChildren();
     const all=document.createElement("option");all.value="all";all.textContent="All intakes";intakeSelect.append(all);
     const monthCode=v=>{const raw=String(v||"").trim().toLowerCase();const names={january:"01",jan:"01",february:"02",feb:"02",march:"03",mar:"03",april:"04",apr:"04",may:"05",june:"06",jun:"06",july:"07",jul:"07",august:"08",aug:"08",september:"09",sep:"09",sept:"09",october:"10",oct:"10",november:"11",nov:"11",december:"12",dec:"12"};return names[raw]||(/^\\d{1,2}$/.test(raw)?raw.padStart(2,"0"):"00");};
-    intakeRows.filter(x=>!["inactive","cancelled"].includes(String(x.status||"").toLowerCase())).forEach(x=>{const y=String(x.intake_year||"").trim();if(!y)return;const m=monthCode(x.intake_month);const o=document.createElement("option");o.value=y+"-"+m;o.textContent=x.intake_name||((x.intake_month?x.intake_month+" ":"Intake ")+y);intakeSelect.append(o);});
+    intakeRows.filter(x=>!["inactive","cancelled"].includes(String(x.status||"").toLowerCase())).forEach(x=>{const y=String(x.intake_year||"").trim();if(!y)return;const m=monthCode(x.intake_month);const o=document.createElement("option");o.value=y+"-"+m;const label=String(x.intake_name||x.intake_month||"Intake").trim();o.textContent=new RegExp("(^|\\\\D)"+y+"($|\\\\D)").test(label)?label:label+" "+y;intakeSelect.append(o);});
     intakeSelect.value=[...intakeSelect.options].some(o=>o.value===previous)?previous:"all";
    }
 
