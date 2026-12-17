@@ -568,6 +568,36 @@ async function load(){
   if($('iaGraduationClearanceRows'))$('iaGraduationClearanceRows').innerHTML='<tr><td colspan="6">'+esc(e.message||'Database load failed')+'</td></tr>';
  }
 }
+// Persist institution-scoped academic document and graduation settings.
+async function saveSettings(){
+ const button=$('iaDocsSaveSettings'),status=$('iaDocsSettingsStatus');
+ const setStatus=(message,bad=false)=>{if(status){status.textContent=message;status.style.color=bad?'#b42318':'#047857';}};
+ if(!ctx?.db||!ctx.institutionId){setStatus('Institution database is not ready. Refresh and try again.',true);return;}
+ const nursing=Number($('iaDocsNursingPass')?.value),tvet=Number($('iaDocsTvetPass')?.value);
+ const fee=Number($('iaDocsCertificateFee')?.value);
+ const graduationDate=$('iaDocsGraduationDate')?.value||null;
+ if(!Number.isFinite(nursing)||nursing<0||nursing>100||!Number.isFinite(tvet)||tvet<0||tvet>100){
+  setStatus('Pass marks must be numbers between 0 and 100.',true);return;
+ }
+ if(!Number.isFinite(fee)||fee<0){setStatus('Certificate fee must be zero or a positive amount.',true);return;}
+ const original=button?.textContent;
+ if(button){button.disabled=true;button.textContent='Saving…';button.setAttribute('aria-busy','true');}
+ setStatus('Saving institution settings…');
+ try{
+  const payload={institution_id:ctx.institutionId,nursing_pass_mark:nursing,tvet_pass_mark:tvet,graduation_date:graduationDate,certificate_fee:fee};
+  const {data,error}=await ctx.db.from('institution_academic_document_settings')
+   .upsert(payload,{onConflict:'institution_id'}).select().single();
+  if(error)throw error;
+  settings={...settings,...(data||payload)};
+  setStatus('Graduation settings saved successfully.');
+ }catch(error){
+  console.error('[Institution documents] Saving graduation settings failed',error);
+  setStatus('Could not save settings: '+(error.message||'Database error'),true);
+ }finally{
+  if(button){button.disabled=false;button.removeAttribute('aria-busy');button.textContent=original||'Save graduation settings';}
+ }
+}
+
 // Bulk document actions used by the generator toolbar. Keep the same issue()
 // validation, institution-scoped numbering, audit trail and preview pipeline as
 // single-student issuance; never bypass eligibility or final clearance checks.
