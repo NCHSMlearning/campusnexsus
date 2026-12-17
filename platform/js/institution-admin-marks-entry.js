@@ -100,7 +100,7 @@
  async function loadBlocks(){
   marksLoadRequest++;rows=[];page=1;
   const program=$("iaMEProgramSelect")?.value||"";
-  fill("iaMEBlockSelect",[],"Select academic period");fill("iaMEUnitSelect",[],"Select unit");units=[];academicStructure=null;
+  fill("iaMEBlockSelect",[],"Select academic period");fill("iaMEStudyYearSelect",[],"All years of study");fill("iaMEUnitSelect",[],"Select unit");units=[];academicStructure=null;
   if(!program)return;
   try{
    // Load configured periods and the actual active unit catalogue independently.
@@ -125,7 +125,7 @@
     if(!canonical.error)configuredRows=(canonical.data||[]).map(x=>x.block_name).filter(Boolean);
     else periodError=periodError||canonical.error;
    }
-   const catalogue=await db().from("units_catalog").select("block").eq("program",program).eq("institution_id",tenant()).eq("status","active").not("block","is",null).limit(5000);
+   const catalogue=await db().from("units_catalog").select("block,year").eq("program",program).eq("institution_id",tenant()).eq("status","active").not("block","is",null).limit(5000);
    if(catalogue.error)throw catalogue.error;
    const cataloguePeriods=(catalogue.data||[]).map(x=>String(x.block||"").trim()).filter(Boolean);
    const periodNames=[...new Set([...structurePeriods,...configuredRows,...cataloguePeriods])];
@@ -138,7 +138,7 @@
  }
  async function loadUnits(){
   marksLoadRequest++;rows=[];page=1;
-  const program=$("iaMEProgramSelect")?.value||"",block=$("iaMEBlockSelect")?.value||"";
+  const program=$("iaMEProgramSelect")?.value||"",block=$("iaMEBlockSelect")?.value||"",studyYear=$("iaMEStudyYearSelect")?.value||"";
   fill("iaMEUnitSelect",[],"Select unit");units=[];
   if(!program||!block)return;
   try{
