@@ -2228,7 +2228,7 @@ window.printConsolidatedMarksheet = function() {
 
 window.refreshAnalytics = function() {
     console.log('🔄 Refreshing analytics...');
-    window.loadAnalyticsData();
+    return window.loadAnalyticsData();
 };
 
 // ============================================================
