@@ -177,7 +177,7 @@ window.scrollToSection = function(sectionId) {
 // ============================================================
 
 // Resolve filters from the same canonical academic records used by Institutional Academic.
-window._institutionAcademicFilterCache = { programs: [], intakes: [], periods: [] };
+window._institutionAcademicFilterCache = { programs: [], intakes: [], periods: [], unitYears: [] };
 window.loadInstitutionAcademicFilterOptions = async function() {
     const client = window.getInstitutionAnalyticsClient?.();
     const institutionId = String(window.CampusInstitutionAdmin?.institutionId || '').trim();
@@ -204,12 +204,29 @@ window.loadInstitutionAcademicFilterOptions = async function() {
     const intakes = intakeResult.data || [];
     if (yearSelect) {
         const years = [...new Set((marksYearResult.data || []).map(row=>String(row.academic_year||'').trim()).filter(Boolean))].sort((a,b)=>b.localeCompare(a,undefined,{numeric:true}));
-        const choices = years.length ? years : [...new Set(intakes.map(row=>String(row.intake_year||'').trim()).filter(Boolean))].sort((a,b)=>b.localeCompare(a,undefined,{numeric:true}));
+        const choices = [...new Set((marksYearResult.data || []).map(row=>String(row.academic_year||'').trim()).filter(Boolean))].sort((a,b)=>b.localeCompare(a,undefined,{numeric:true}));
         yearSelect.replaceChildren();
+        const allMarksYears=document.createElement('option');allMarksYears.value='all';allMarksYears.textContent='All marks years';yearSelect.append(allMarksYears);
         choices.forEach(value=>{const option=document.createElement('option');option.value=value;option.textContent=value;yearSelect.append(option);});
-        if (choices.includes(selectedYear)) yearSelect.value=selectedYear;
-        else if (choices.length) yearSelect.value=choices.includes(String(new Date().getFullYear()))?String(new Date().getFullYear()):choices[0];
-        else {const option=document.createElement('option');option.value=String(new Date().getFullYear());option.textContent=String(new Date().getFullYear());yearSelect.append(option);}
+        yearSelect.value=choices.includes(selectedYear)?selectedYear:'all';
+    }
+    const selectedProgramRow=programs.find(p=>p.program_code===selectedProgram);
+    let unitQuery=client.from('units_catalog').select('program,unit_name,unit_code,block,year')
+        .eq('institution_id',institutionId).eq('status','active').not('year','is',null);
+    if(selectedProgramRow)unitQuery=unitQuery.eq('program',selectedProgramRow.program_code);
+    else if(selectedProgram==='TVET')unitQuery=unitQuery.neq('program','KRCHN');
+    const unitYearResult=await unitQuery.limit(10000);
+    if(unitYearResult.error)throw unitYearResult.error;
+    const unitYears=unitYearResult.data||[];
+    window._institutionAcademicFilterCache.unitYears=unitYears;
+    const studyYearSelect=document.getElementById('analytics_study_year_select');
+    if(studyYearSelect){
+        const selectedStudyYear=studyYearSelect.value||'all';
+        const studyYears=[...new Set(unitYears.map(row=>Number(row.year)).filter(value=>Number.isInteger(value)&&value>0))].sort((a,b)=>a-b);
+        studyYearSelect.replaceChildren();
+        const allStudyYears=document.createElement('option');allStudyYears.value='all';allStudyYears.textContent='All years of study';studyYearSelect.append(allStudyYears);
+        studyYears.forEach(value=>{const option=document.createElement('option');option.value=String(value);option.textContent='Year '+value;studyYearSelect.append(option);});
+        studyYearSelect.value=studyYears.map(String).includes(selectedStudyYear)?selectedStudyYear:'all';
     }
     window._institutionAcademicFilterCache.programs = programs;
     window._institutionAcademicFilterCache.intakes = intakes;
@@ -369,7 +386,8 @@ window.loadAnalyticsData = async function() {
     }
 
     const program = document.getElementById('analytics_program_select')?.value || 'all';
-    const year = document.getElementById('analytics_year_select')?.value || String(new Date().getFullYear());
+    const year = document.getElementById('analytics_year_select')?.value || 'all';
+    const studyYear = document.getElementById('analytics_study_year_select')?.value || 'all';
     const intake = document.getElementById('analytics_intake_select')?.value || 'all';
     const block = document.getElementById('analytics_block_select')?.value || 'all';
     const metric = document.getElementById('analytics_metric_select')?.value || 'overview';
@@ -443,7 +461,8 @@ const client = window.getInstitutionAnalyticsClient?.();
         // doing so hides valid marks when a student's profile block/intake changes.
         const buildMarksQuery = () => {
             let query = client.from('student_marks').select('*')
-                .eq('academic_year', year).eq('institution_id', selectedInstitutionId);
+                .eq('institution_id', selectedInstitutionId);
+            if(year!=='all') query=query.eq('academic_year',year);
             if (block !== 'all') query = query.eq('block', block);
             if (program !== 'all' && program !== 'TVET') query = query.eq('program', program);
             if (program === 'TVET') query = query.neq('program', 'KRCHN');
@@ -455,12 +474,23 @@ const client = window.getInstitutionAnalyticsClient?.();
         if (requestId !== window._analyticsLoadRequestId) return;
         const eligibleMarks = (marks || []).filter(window.isAnalyticsMarkEligible);
         const cohortIdentifiers = new Set((students || []).flatMap(window.getAnalyticsStudentIdentifiers));
+        const unitYearRows=window._institutionAcademicFilterCache?.unitYears||[];
+        const normalizeUnit=value=>String(value||'').trim().toLowerCase();
+        const unitYearMap=new Map();
+        unitYearRows.forEach(unit=>{
+            const key=[normalizeUnit(unit.program),normalizeUnit(unit.block),normalizeUnit(unit.unit_name)].join('|');
+            if(unit.year!==null&&unit.year!==undefined)unitYearMap.set(key,Number(unit.year));
+            if(unit.unit_code){const codeKey=[normalizeUnit(unit.program),normalizeUnit(unit.block),normalizeUnit(unit.unit_code)].join('|');if(unit.year!==null&&unit.year!==undefined)unitYearMap.set(codeKey,Number(unit.year));}
+        });
         console.log(`📊 Found ${marks?.length || 0} marks records before cohort matching for academic year ${year}, block ${block}`);
 
         // 3. PROCESS DATA
-        const filteredMarks = eligibleMarks.filter(mark =>
-            window.getAnalyticsStudentIdentifiers(mark).some(id => cohortIdentifiers.has(id))
-        );
+        const filteredMarks = eligibleMarks.filter(mark => {
+            if(!window.getAnalyticsStudentIdentifiers(mark).some(id => cohortIdentifiers.has(id)))return false;
+            if(studyYear==='all')return true;
+            const key=[normalizeUnit(mark.program),normalizeUnit(mark.block),normalizeUnit(mark.subject_name)].join('|');
+            return unitYearMap.get(key)===Number(studyYear);
+        });
         // Match Super Admin's Academic Intelligence population: KPI totals and
         // performance charts represent learners with eligible marks in the selected
         // filters. Keep the complete approved cohort separately for pending/progression
