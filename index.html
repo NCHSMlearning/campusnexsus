@@ -1521,6 +1521,38 @@ html[data-theme="dark"] .cn-mission-erp{background:#211d3b!important;border-colo
  #founder .cn-founder-portrait{width:100%!important}
 }
 </style>
+<style id="campusnexus-founder-original-photo-ambient-blend-2026-12">
+/* The original foreground photo stays untouched. A soft, enlarged duplicate of the
+   same source sits behind it to carry its purple tones into the surrounding hero. */
+@media(min-width:761px){
+ #founder .cn-founder-hero-visual{
+  isolation:isolate!important;
+ }
+ #founder .cn-founder-hero-visual::before{
+  content:""!important;
+  display:block!important;
+  position:absolute!important;
+  z-index:0!important;
+  inset:-9% -8%!important;
+  background-image:url("https://raw.githubusercontent.com/matoka1/kevin-matoka-portfolio/main/assets/images/WhatsApp%20Image%202026-02-26%20at%2022.23.05.jpeg")!important;
+  background-size:cover!important;
+  background-position:center 30%!important;
+  background-repeat:no-repeat!important;
+  filter:blur(42px)!important;
+  opacity:.58!important;
+  transform:scale(1.08)!important;
+  pointer-events:none!important;
+ }
+ #founder .cn-founder-photo-glow{
+  background:radial-gradient(ellipse,rgba(153,119,225,.30) 0%,rgba(95,85,176,.16) 46%,transparent 74%)!important;
+ }
+ #founder .cn-founder-portrait,
+ #founder .cn-founder-portrait img{
+  position:relative!important;
+  z-index:1!important;
+ }
+}
+</style>
 </head>
 <body>
 
