@@ -146,8 +146,13 @@
   const sequence=elapsed+1;
   if(sequence<1)return {status:'not_started',intakeYear,intakeMonth,sequence:0,config};
   if(sequence>total)return {status:'completed',intakeYear,intakeMonth,sequence,totalPeriods:total,config};
-  const period=structure?.periods?.find(x=>Number(x.sequence)===sequence-1)||structure?.periods?.[sequence-1]||null;
-  return {status:'in_progress',intakeYear,intakeMonth,sequence,totalPeriods:total,academicYear:Math.floor((sequence-1)/perYear)+1,periodIndex:((sequence-1)%perYear)+1,periodName:period?.name||null,period,config};
+  const academicYear=Math.floor((sequence-1)/perYear)+1;
+  const periodIndex=((sequence-1)%perYear)+1;
+  // Semester labels restart at Semester 1 in every academic year.
+  const isSemester=normalizeType(structure?.type)==='Semester';
+  const periodName=isSemester?`${structure.singular} ${periodIndex}`:((structure?.periods?.find(x=>Number(x.sequence)===sequence-1)||structure?.periods?.[sequence-1])?.name||null);
+  const period=isSemester?{name:periodName,sequence:periodIndex-1}:(structure?.periods?.find(x=>Number(x.sequence)===sequence-1)||structure?.periods?.[sequence-1]||null);
+  return {status:'in_progress',intakeYear,intakeMonth,sequence,totalPeriods:total,academicYear,periodIndex,periodName,period,config};
  }
 
  global.CampusAcademicStructure={resolve,resolveCurrent,resolveCohortProgression,fillSelect,applyLabels,labels,clearCache(){cache.clear();}};
