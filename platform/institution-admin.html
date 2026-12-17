@@ -4098,6 +4098,19 @@
   <article class="ia-stat-card"><small>Certificates issued</small><strong id="iaGradCertificates">—</strong></article>
  </div>
  <div class="ia-panel" style="padding:16px;margin-bottom:16px">
+  <div class="ia-panel-head"><div><h2>Graduation forecast</h2><p>Expected dates are calculated from each student's recorded intake and the active programme duration.</p></div><span class="ia-eyebrow">LIVE STUDENT REGISTER</span></div>
+  <div class="ia-stat-grid ia-report-grid" style="margin-bottom:14px">
+   <article class="ia-stat-card"><small>Due now / overdue</small><strong id="iaGradDueNow">—</strong></article>
+   <article class="ia-stat-card"><small>Due within 6 months</small><strong id="iaGradNextSix">—</strong></article>
+   <article class="ia-stat-card"><small>Due within 7–12 months</small><strong id="iaGradNextTwelve">—</strong></article>
+   <article class="ia-stat-card"><small>Missing intake / duration</small><strong id="iaGradMissingDates">—</strong></article>
+  </div>
+  <h3>Forecast by programme and intake</h3>
+  <div class="ia-table-scroll"><table><thead><tr><th>Programme</th><th>Intake</th><th>Expected graduation</th><th>Students</th></tr></thead><tbody id="iaGradForecastRows"><tr><td colspan="4">Loading forecast…</td></tr></tbody></table></div>
+  <div class="ia-panel-head" style="margin-top:18px"><div><h3>Student graduation register</h3><p>Students with incomplete intake or programme duration are explicitly flagged.</p></div><input id="iaGradForecastSearch" class="ia-module-search" type="search" placeholder="Search name, admission or programme" style="max-width:320px"></div>
+  <div class="ia-table-scroll"><table><thead><tr><th>Student</th><th>Programme</th><th>Intake</th><th>Current block</th><th>Expected graduation</th><th>Forecast status</th></tr></thead><tbody id="iaGradForecastStudentRows"><tr><td colspan="6">Loading students…</td></tr></tbody></table></div>
+ </div>
+ <div class="ia-panel" style="padding:16px;margin-bottom:16px">
   <div class="ia-panel-head"><div><h2>Graduation clearance & certification</h2><p>Academically eligible students appear here automatically. Complete departmental clearance before final approval and certificate issuance.</p></div><span class="ia-eyebrow">INSTITUTION CONTROLLED</span></div>
   <div class="ia-table-scroll"><table><thead><tr><th>Student / admission ID</th><th>Programme</th><th>Academic status</th><th>Departmental clearance</th><th>Workflow status</th><th>Final action</th></tr></thead><tbody id="iaGraduationClearanceRows"><tr><td colspan="6" class="ia-empty">Loading academic eligibility…</td></tr></tbody></table></div>
  </div>
@@ -4189,5 +4202,5 @@
 <script src="/platform/js/cnseb-live-viewer.js?v=20261125-live-viewer-v1" defer></script>
 <script src="/js/campus-nexus-scroll-repair.js?v=20261128-sidebar-scroll-v4" defer></script>
 <script src="/platform/js/institution-admin-fee-governance.js?v=20261213-fee-governance-sync-v7" defer></script>
-<script src="/platform/js/institution-admin-transcripts-certificates.js?v=20261217-graduation-audit-fix-v17" defer></script>
+<script src="/platform/js/institution-admin-transcripts-certificates.js?v=20261217-graduation-forecast-v18" defer></script>
 </body></html>
