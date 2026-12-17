@@ -2429,80 +2429,73 @@ console.log('   - printConsolidatedMarksheet()');
     },true);
     document.addEventListener('change',e=>{const t=e.target?.closest?.('#analytics_program_select,#analytics_year_select,#analytics_intake_select,#analytics_block_select,#analytics_metric_select');if(t)log('Filter changed',{id:t.id,value:t.value});},true);
 })();
-// Institutional Admin entry point: load only after the institution workspace is ready.
+// Institutional Admin entry point: delegated controls remain active if the
+// reports view is re-rendered or the buttons are replaced after initialization.
 (function bindInstitutionAdminReports() {
     const bind = () => {
-        // Bind the Academic Intelligence header controls directly. These controls
-        // must not depend on inline onclick/global-name resolution.
-        const refreshButton = document.getElementById('iaAcademicAnalyticsRefresh');
-        const exportButton = document.getElementById('iaAcademicAnalyticsExport');
-
-        if (refreshButton && !refreshButton.dataset.reportsBound) {
-            refreshButton.dataset.reportsBound = 'true';
-            refreshButton.addEventListener('click', async () => {
-                if (refreshButton.disabled) return;
-                refreshButton.disabled = true;
-                refreshButton.setAttribute('aria-busy', 'true');
-                try {
-                    await Promise.resolve(window.refreshAnalytics?.());
-                } catch (error) {
-                    console.error('[Institution Reports] Refresh button failed:', error);
-                    window.showNotification?.('Could not refresh academic analytics. Check the console for details.', 'error');
-                } finally {
-                    refreshButton.disabled = false;
-                    refreshButton.removeAttribute('aria-busy');
-                }
-            });
-        }
-
-        if (exportButton && !exportButton.dataset.reportsBound) {
-            exportButton.dataset.reportsBound = 'true';
-            exportButton.addEventListener('click', async () => {
-                if (exportButton.disabled) return;
-                exportButton.disabled = true;
-                exportButton.setAttribute('aria-busy', 'true');
-                const originalLabel = exportButton.innerHTML;
-                exportButton.innerHTML = '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Preparing report…';
-                try {
-                    await window.exportAnalyticsReport?.();
-                } catch (error) {
-                    console.error('[Institution Reports] Export button failed:', error);
-                    window.showNotification?.('Could not export the academic report. Check the console for details.', 'error');
-                } finally {
-                    exportButton.disabled = false;
-                    exportButton.removeAttribute('aria-busy');
-                    exportButton.innerHTML = originalLabel;
-                }
-            });
-        }
-
         const reportsView = document.getElementById('view-reports');
-        if (reportsView && !reportsView.dataset.jumpLinksBound) {
-            reportsView.dataset.jumpLinksBound = 'true';
-            reportsView.addEventListener('click', event => {
-                const jumpLink = event.target.closest('a[href^="#section-"]');
-                if (!jumpLink || !reportsView.contains(jumpLink)) return;
-                const targetId = jumpLink.getAttribute('href')?.slice(1);
-                if (!targetId) return;
-                event.preventDefault();
-                window.scrollToSection?.(targetId);
-            });
-        }
-
-        document.addEventListener('click', event => {
-            const reportsNav = event.target.closest('#iaNav [data-view="reports"]');
-            if (reportsNav) window.setTimeout(() => window.loadAnalyticsData?.(), 120);
+        window.__iaAnalyticsLog?.('Binding report controls', {
+            reportsViewFound: !!reportsView,
+            refreshButtonFound: !!document.getElementById('iaAcademicAnalyticsRefresh'),
+            exportButtonFound: !!document.getElementById('iaAcademicAnalyticsExport'),
+            loadFunction: typeof window.loadAnalyticsData,
+            refreshFunction: typeof window.refreshAnalytics,
+            exportFunction: typeof window.exportAnalyticsReport
         });
-        if (window.CampusInstitutionAdmin?.institutionId &&
-            document.getElementById('view-reports')?.classList.contains('active')) {
-            window.loadAnalyticsData();
-        }
+        if (!reportsView || reportsView.dataset.analyticsDelegationBound === 'true') return;
+        reportsView.dataset.analyticsDelegationBound = 'true';
+
+        reportsView.addEventListener('click', async event => {
+            const button = event.target.closest('#iaAcademicAnalyticsRefresh, #iaAcademicAnalyticsExport');
+            if (button && reportsView.contains(button)) {
+                event.preventDefault();
+                event.stopPropagation();
+                if (button.disabled) return;
+                const isRefresh = button.id === 'iaAcademicAnalyticsRefresh';
+                const action = isRefresh ? window.refreshAnalytics : window.exportAnalyticsReport;
+                window.__iaAnalyticsLog?.('Header action handler entered', {
+                    action: isRefresh ? 'refresh' : 'export',
+                    functionType: typeof action,
+                    institutionId: window.CampusInstitutionAdmin?.institutionId || null
+                });
+                if (typeof action !== 'function') {
+                    console.error('[IA Academic Analytics] Required action is not available on window', button.id);
+                    return;
+                }
+                const originalLabel = button.innerHTML;
+                button.disabled = true;
+                button.setAttribute('aria-busy', 'true');
+                if (!isRefresh) button.innerHTML = '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Preparing report…';
+                try {
+                    await action();
+                    window.__iaAnalyticsLog?.('Header action completed', {action:isRefresh?'refresh':'export'});
+                } catch (error) {
+                    console.error('[IA Academic Analytics] Header action failed', {action:isRefresh?'refresh':'export',error});
+                    window.showNotification?.('Academic analytics action failed: ' + (error?.message || 'Unknown error'), 'error');
+                } finally {
+                    button.disabled = false;
+                    button.removeAttribute('aria-busy');
+                    button.innerHTML = originalLabel;
+                }
+                return;
+            }
+
+            const jumpLink = event.target.closest('a[href^="#section-"]');
+            if (jumpLink && reportsView.contains(jumpLink)) {
+                const targetId = jumpLink.getAttribute('href')?.slice(1);
+                if (targetId) {
+                    event.preventDefault();
+                    window.scrollToSection?.(targetId);
+                }
+            }
+        });
+
+        window.__iaAnalyticsLog?.('Report controls delegated successfully');
     };
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind, { once: true });
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind, {once:true});
     else bind();
-    // Academic context is created asynchronously by institution-admin.js after
-    // session, membership and tenant verification. Initialize only after that
-    // module explicitly announces readiness; never query with a null tenant.
+
     const initializeFilters = async () => {
         if (!window.CampusInstitutionAdmin?.db || !window.CampusInstitutionAdmin?.institutionId) return;
         const yearSelect = document.getElementById('analytics_year_select');
@@ -2515,9 +2508,7 @@ console.log('   - printConsolidatedMarksheet()');
             console.error('[Institution Reports] Academic filter initialization failed:', error);
         }
     };
-    if (window.CampusInstitutionAdmin?.db && window.CampusInstitutionAdmin?.institutionId) {
-        initializeFilters();
-    }
+    if (window.CampusInstitutionAdmin?.db && window.CampusInstitutionAdmin?.institutionId) initializeFilters();
 })();
 
 // Register at script evaluation time, before institution-admin.js runs its
