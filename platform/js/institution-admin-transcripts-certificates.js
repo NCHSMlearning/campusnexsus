@@ -288,7 +288,7 @@ function renderGraduationIntelligence(rows){
   if(c.final_status==='approved')approved++;
  });
  const notReady=rows.filter(r=>!r.eligible).length;
- const eligiblePending=rows.filter(r=>r.eligible&&!['cleared','waived'].every(()=>false)&&!['finance_status','library_status','clinical_status','administration_status'].every(k=>done.includes(clearanceFor(r.id)?.[k]))).length;
+ const eligiblePending=rows.filter(r=>r.eligible&&!['finance_status','library_status','clinical_status','administration_status'].every(k=>done.includes(clearanceFor(r.id)?.[k]))).length;
  const set=(id,v)=>{const el=$(id);if(el)el.textContent=String(v);};
  set('iaGradIntelStudents',rows.length);
  set('iaGradIntelNextYear',valid.filter(r=>r.expectedGraduation>today&&r.expectedGraduation<=new Date(Date.UTC(today.getUTCFullYear()+1,today.getUTCMonth(),today.getUTCDate()))).length);
