@@ -135,7 +135,7 @@
    const cataloguePeriods=(catalogue.data||[]).map(x=>String(x.block||"").trim()).filter(Boolean);
    const periodNames=[...new Set([...structurePeriods,...configuredRows,...cataloguePeriods])];
    const type=configuredType||"Block",singular=String(type).toLowerCase();
-   const select=$("iaMEBlockSelect");if(select){select.setAttribute("aria-label","Marks entry "+singular);select.setAttribute("data-academic-structure",type);}
+   const select=$("iaMEBlockSelect");if(select){select.setAttribute("aria-label","Marks entry "+singular);select.setAttribute("data-academic-structure",type);}const periodLabel=$("me_period_label");if(periodLabel)periodLabel.textContent=type;
    fill("iaMEBlockSelect",periodNames,"Select "+singular);
    const studyYears=[...new Set((catalogue.data||[]).filter(x=>!x.block||periodNames.includes(String(x.block).trim())).map(x=>Number(x.year)).filter(x=>Number.isInteger(x)&&x>0))].sort((a,b)=>a-b);
    fill("iaMEStudyYearSelect",studyYears.map(String),"All years of study");
