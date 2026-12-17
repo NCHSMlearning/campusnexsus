@@ -461,31 +461,33 @@ const client = window.getInstitutionAnalyticsClient?.();
         const filteredMarks = eligibleMarks.filter(mark =>
             window.getAnalyticsStudentIdentifiers(mark).some(id => cohortIdentifiers.has(id))
         );
-        // Keep the full selected institution/programme/intake cohort so learners
-        // without published marks remain visible as pending rather than disappearing.
-        const filteredStudents = students || [];
-        const totalStudents = filteredStudents.length;
+        // Match Super Admin's Academic Intelligence population: KPI totals and
+        // performance charts represent learners with eligible marks in the selected
+        // filters. Keep the complete approved cohort separately for pending/progression
+        // views so learners without results are not lost from institutional follow-up.
+        const markedStudentIdentifiers = new Set(filteredMarks.flatMap(mark => window.getAnalyticsStudentIdentifiers(mark)));
+        const filteredStudents = (students || []).filter(student =>
+            window.getAnalyticsStudentIdentifiers(student).some(id => markedStudentIdentifiers.has(id))
+        );
+        const totalStudents = new Set(filteredMarks.map(mark =>
+            String(mark.admission_number || mark.student_id || window.getAnalyticsStudentIdentifiers(mark)[0] || '').trim()
+        ).filter(Boolean)).size;
         
         const totalSubjects = [...new Set(filteredMarks?.map(m => m.subject_name) || [])].length;
         
-        // 4. CALCULATE STATISTICS
+        // 4. CALCULATE STATISTICS — use the same mark-level pass/at-risk definitions
+        // as Super Admin so both dashboards report comparable percentages and counts.
         let totalScore = 0, scoredCount = 0, passedCount = 0, atRiskCount = 0;
         let totalPoints = 0, aCount = 0, bCount = 0, cCount = 0, failCount = 0;
-        const learnerScoreTotals = new Map();
         filteredMarks.forEach(mark => {
             const score = window.getAnalyticsEffectiveScore(mark);
             if (score === null) return;
             const gradeInfo = window.getGradeInfo(score);
             totalScore += score; scoredCount++; totalPoints += gradeInfo.points;
             if (score >= 60) passedCount++;
+            else atRiskCount++;
             if (score >= 75) aCount++; else if (score >= 65) bCount++; else if (score >= 60) cCount++; else failCount++;
-            const learnerId = window.getAnalyticsStudentIdentifiers(mark)[0] || String(mark.student_name || '').trim().toLowerCase();
-            if (learnerId) {
-                if (!learnerScoreTotals.has(learnerId)) learnerScoreTotals.set(learnerId,{total:0,count:0});
-                const item=learnerScoreTotals.get(learnerId); item.total+=score; item.count++;
-            }
         });
-        atRiskCount = [...learnerScoreTotals.values()].filter(item=>item.count && item.total/item.count<60).length;
         
         const avgScore = scoredCount > 0 ? Math.round((totalScore / scoredCount) * 10) / 10 : null;
         const passRate = scoredCount > 0 ? Math.round((passedCount / scoredCount) * 100) : null;
