@@ -157,17 +157,19 @@ window.getProgramDisplayName = function(programCode) {
 // ============================================================
 
 window.scrollToSection = function(sectionId) {
-    const element = document.getElementById(sectionId);
-    if (element) {
-        const offset = 80;
-        const elementPosition = element.getBoundingClientRect().top;
-        const offsetPosition = elementPosition + window.pageYOffset - offset;
-        
-        window.scrollTo({
-            top: offsetPosition,
-            behavior: 'smooth'
-        });
+    const targetId = String(sectionId || '').replace(/^#/, '').trim();
+    const element = targetId ? document.getElementById(targetId) : null;
+    const reportsView = document.getElementById('view-reports');
+    if (!element || !reportsView || !reportsView.contains(element)) {
+        console.warn('[Institution Reports] Jump target was not found inside Academic Intelligence:', targetId);
+        return false;
     }
+
+    // scrollIntoView scrolls the nearest scrollable ancestor, not only window.
+    // This supports desktop, tablet and mobile layouts where the workspace has
+    // its own scrolling container.
+    element.scrollIntoView({ behavior: 'smooth', block: 'start', inline: 'nearest' });
+    return true;
 };
 
 // ============================================================
@@ -2423,6 +2425,19 @@ console.log('   - printConsolidatedMarksheet()');
                     exportButton.removeAttribute('aria-busy');
                     exportButton.innerHTML = originalLabel;
                 }
+            });
+        }
+
+        const reportsView = document.getElementById('view-reports');
+        if (reportsView && !reportsView.dataset.jumpLinksBound) {
+            reportsView.dataset.jumpLinksBound = 'true';
+            reportsView.addEventListener('click', event => {
+                const jumpLink = event.target.closest('a[href^="#section-"]');
+                if (!jumpLink || !reportsView.contains(jumpLink)) return;
+                const targetId = jumpLink.getAttribute('href')?.slice(1);
+                if (!targetId) return;
+                event.preventDefault();
+                window.scrollToSection?.(targetId);
             });
         }
 
