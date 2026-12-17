@@ -2258,6 +2258,11 @@ window.printConsolidatedMarksheet = function() {
 };
 
 // ============================================================
+// Keep a private, stable reference to this module's async loader. Other admin
+// scripts may expose generic analytics globals; this tenant module must call its
+// own implementation and never whichever function last wrote window.loadAnalyticsData.
+window.__iaAcademicAnalyticsLoad = window.loadAnalyticsData;
+
 // REFRESH ANALYTICS DATA
 // ============================================================
 
@@ -2381,7 +2386,7 @@ window.updateAnalyticsMetric = function() {
 // EXPOSE FUNCTIONS TO GLOBAL SCOPE
 // ============================================================
 
-window.loadAnalyticsData = window.loadAnalyticsData;
+window.loadAnalyticsData = window.__iaAcademicAnalyticsLoad;
 window.refreshAnalytics = window.refreshAnalytics;
 window.exportAnalyticsReport = window.exportAnalyticsReport;
 window.filterAnalytics = window.filterAnalytics;
@@ -2452,10 +2457,12 @@ console.log('   - printConsolidatedMarksheet()');
                 event.stopPropagation();
                 if (button.disabled) return;
                 const isRefresh = button.id === 'iaAcademicAnalyticsRefresh';
-                const action = isRefresh ? window.loadAnalyticsData : window.exportAnalyticsReport;
+                const action = isRefresh ? window.__iaAcademicAnalyticsLoad : window.exportAnalyticsReport;
                 window.__iaAnalyticsLog?.('Header action handler entered', {
                     action: isRefresh ? 'refresh -> loadAnalyticsData' : 'export',
                     functionType: typeof action,
+                    actionName: action?.name || null,
+                    isTenantLoader: isRefresh && action === window.__iaAcademicAnalyticsLoad,
                     institutionId: window.CampusInstitutionAdmin?.institutionId || null
                 });
                 if (typeof action !== 'function') {
@@ -2468,7 +2475,9 @@ console.log('   - printConsolidatedMarksheet()');
                 if (!isRefresh) button.innerHTML = '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Preparing report…';
                 try {
                     window.__iaAnalyticsLog?.('Invoking action now', {action:isRefresh?'loadAnalyticsData':'exportAnalyticsReport'});
-                    const result = await action();
+                    const actionResult = action.call(window);
+                    window.__iaAnalyticsLog?.('Action returned', {action:isRefresh?'loadAnalyticsData':'exportAnalyticsReport', isPromise:!!actionResult && typeof actionResult.then === 'function'});
+                    const result = await actionResult;
                     window.__iaAnalyticsLog?.('Header action completed', {action:isRefresh?'refresh':'export', resultType:typeof result, result});
                 } catch (error) {
                     console.error('[IA Academic Analytics] Header action failed', {action:isRefresh?'refresh':'export',error});
@@ -2524,7 +2533,7 @@ window.addEventListener('campus:institution-context-ready', async () => {
         // If Institutional Admin opens directly on Marks Analytics, do not wait
         // for a navigation click that has already happened during boot.
         if (document.getElementById('view-reports')?.classList.contains('active')) {
-            await window.loadAnalyticsData?.();
+            await window.__iaAcademicAnalyticsLoad?.();
         }
     } catch (error) {
         console.error('[Institution Reports] Academic filter initialization failed:', error);
