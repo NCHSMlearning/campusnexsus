@@ -353,7 +353,7 @@ window.runInstitutionAnalyticsPanel = async function(label, task) {
 
 window.loadAnalyticsData = async function() {
     const requestId = (window._analyticsLoadRequestId || 0) + 1;
-    window.__iaAnalyticsLog?.('loadAnalyticsData START',{requestId,institutionId:window.CampusInstitutionAdmin?.institutionId||null,clientAvailable:!!window.getInstitutionAnalyticsClient?.()});
+    console.info('[IA Academic Analytics] loadAnalyticsData START', {requestId, institutionId:window.CampusInstitutionAdmin?.institutionId||null, clientAvailable:!!window.getInstitutionAnalyticsClient?.()});
     window._analyticsLoadRequestId = requestId;
     console.log('📊 Loading analytics data...');
     let analyticsLoadFailed = false;
@@ -2452,9 +2452,9 @@ console.log('   - printConsolidatedMarksheet()');
                 event.stopPropagation();
                 if (button.disabled) return;
                 const isRefresh = button.id === 'iaAcademicAnalyticsRefresh';
-                const action = isRefresh ? window.refreshAnalytics : window.exportAnalyticsReport;
+                const action = isRefresh ? window.loadAnalyticsData : window.exportAnalyticsReport;
                 window.__iaAnalyticsLog?.('Header action handler entered', {
-                    action: isRefresh ? 'refresh' : 'export',
+                    action: isRefresh ? 'refresh -> loadAnalyticsData' : 'export',
                     functionType: typeof action,
                     institutionId: window.CampusInstitutionAdmin?.institutionId || null
                 });
@@ -2467,8 +2467,9 @@ console.log('   - printConsolidatedMarksheet()');
                 button.setAttribute('aria-busy', 'true');
                 if (!isRefresh) button.innerHTML = '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Preparing report…';
                 try {
-                    await action();
-                    window.__iaAnalyticsLog?.('Header action completed', {action:isRefresh?'refresh':'export'});
+                    window.__iaAnalyticsLog?.('Invoking action now', {action:isRefresh?'loadAnalyticsData':'exportAnalyticsReport'});
+                    const result = await action();
+                    window.__iaAnalyticsLog?.('Header action completed', {action:isRefresh?'refresh':'export', resultType:typeof result, result});
                 } catch (error) {
                     console.error('[IA Academic Analytics] Header action failed', {action:isRefresh?'refresh':'export',error});
                     window.showNotification?.('Academic analytics action failed: ' + (error?.message || 'Unknown error'), 'error');
