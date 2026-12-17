@@ -1112,11 +1112,11 @@ class ProfileModule {
         
         if (this.blockProgressFill) this.blockProgressFill.style.width = `${progressPercent}%`;
         if (this.blockProgressText) this.blockProgressText.textContent = `${progressPercent}% Complete`;
-        if (this.currentBlockStatus) this.currentBlockStatus.textContent = `Current: ${currentPeriod}`;
+        if (this.currentBlockStatus) this.currentBlockStatus.textContent = `Current: ${currentPeriod}${this.cohortProgression?.academicYear ? ' · Year ' + this.cohortProgression.academicYear : ''}`;
         
         if (this.blockProgressFillMobile) this.blockProgressFillMobile.style.width = `${progressPercent}%`;
         if (this.blockProgressTextMobile) this.blockProgressTextMobile.textContent = `${progressPercent}% Complete`;
-        if (this.currentBlockStatusMobile) this.currentBlockStatusMobile.textContent = `Current: ${currentPeriod}`;
+        if (this.currentBlockStatusMobile) this.currentBlockStatusMobile.textContent = `Current: ${currentPeriod}${this.cohortProgression?.academicYear ? ' · Year ' + this.cohortProgression.academicYear : ''}`;
         
         this.updateQuickStats(currentPeriodNumber, completedCount, progressPercent);
         this.updateBlockTimeline(currentPeriod, periodType);
