@@ -104,52 +104,61 @@
  }
  async function loadBlocks(){
   marksLoadRequest++;rows=[];page=1;
-  const program=$("iaMEProgramSelect")?.value||"";
+  const selectedProgram=$("iaMEProgramSelect")?.value||"";
   fill("iaMEBlockSelect",[],"Select academic period");fill("iaMEStudyYearSelect",[],"All years of study");fill("iaMEUnitSelect",[],"Select unit");units=[];academicStructure=null;fill("iaMEIntakeSelect",[],"All intakes");
-  if(!program)return;
+  if(!selectedProgram)return;
   try{
-   // Load configured periods and the actual active unit catalogue independently.
-   // Some institutions have older catalogue periods that are not yet represented
-   // in program_blocks; the selector must still expose every period containing units.
-   let structurePeriods=[],configuredType="Block",programRow=null,periodError=null;
+   // Resolve the institution's configured programme first. The resolver may
+   // return its canonical programme when a legacy profile code is used.
+   let structurePeriods=[],configuredType="Block",periodError=null;
    if(window.CampusAcademicStructure){
-    try{academicStructure=await window.CampusAcademicStructure.resolve(db(),tenant(),program,{refresh:true});}
+    try{academicStructure=await window.CampusAcademicStructure.resolve(db(),tenant(),selectedProgram,{refresh:true});}
     catch(e){periodError=e;}
    }
    if(academicStructure){
     configuredType=academicStructure.type||configuredType;
     structurePeriods=(academicStructure.periods||[]).map(x=>typeof x==="string"?x:(x?.name||x?.block_name||"")).filter(Boolean);
    }
-   const programResult=await db().from("programs").select("id,structure_type,category,program_type,program_name").eq("program_code",program).eq("institution_id",tenant()).maybeSingle();
+   const programResult=await db().from("programs").select("id,structure_type,category,program_type,program_name,program_code").eq("program_code",selectedProgram).eq("institution_id",tenant()).maybeSingle();
+   if(programResult.error)throw programResult.error;
+   const programRow=programResult.data||academicStructure?.program||null;
+   const programId=programRow?.id||null;
+   const programCode=programRow?.program_code||selectedProgram;
+   if(programRow?.structure_type)configuredType=programRow.structure_type;
+
    const intakeSelect=$("iaMEIntakeSelect");
    if(intakeSelect){
-    const {data:intakeRows,error:intakeError}=await db().from("program_intakes").select("intake_name,intake_year,intake_month,status").eq("institution_id",tenant()).eq("program_id",(await db().from("programs").select("id").eq("program_code",program).eq("institution_id",tenant()).maybeSingle()).data?.id).order("intake_year",{ascending:false});
-    if(intakeError)throw intakeError;
-    const previous=intakeSelect.value;intakeSelect.replaceChildren();const all=document.createElement("option");all.value="all";all.textContent="All intakes";intakeSelect.append(all);
+    let intakeRows=[];
+    if(programId){
+     const result=await db().from("program_intakes").select("intake_name,intake_year,intake_month,status").eq("institution_id",tenant()).eq("program_id",programId).order("intake_year",{ascending:false});
+     if(result.error)throw result.error;
+     intakeRows=result.data||[];
+    }
+    const previous=intakeSelect.value;intakeSelect.replaceChildren();
+    const all=document.createElement("option");all.value="all";all.textContent="All intakes";intakeSelect.append(all);
     const monthCode=v=>{const raw=String(v||"").trim().toLowerCase();const names={january:"01",jan:"01",february:"02",feb:"02",march:"03",mar:"03",april:"04",apr:"04",may:"05",june:"06",jun:"06",july:"07",jul:"07",august:"08",aug:"08",september:"09",sep:"09",sept:"09",october:"10",oct:"10",november:"11",nov:"11",december:"12",dec:"12"};return names[raw]||(/^\\d{1,2}$/.test(raw)?raw.padStart(2,"0"):"00");};
-    (intakeRows||[]).filter(x=>!["inactive","cancelled"].includes(String(x.status||"").toLowerCase())).forEach(x=>{const y=String(x.intake_year||"").trim();if(!y)return;const m=monthCode(x.intake_month);const o=document.createElement("option");o.value=y+"-"+m;o.textContent=x.intake_name||((x.intake_month?x.intake_month+" ":"Intake ")+y);intakeSelect.append(o);});
+    intakeRows.filter(x=>!["inactive","cancelled"].includes(String(x.status||"").toLowerCase())).forEach(x=>{const y=String(x.intake_year||"").trim();if(!y)return;const m=monthCode(x.intake_month);const o=document.createElement("option");o.value=y+"-"+m;o.textContent=x.intake_name||((x.intake_month?x.intake_month+" ":"Intake ")+y);intakeSelect.append(o);});
     intakeSelect.value=[...intakeSelect.options].some(o=>o.value===previous)?previous:"all";
    }
-   if(programResult.error)throw programResult.error;
-   programRow=programResult.data;
-   if(programRow?.structure_type)configuredType=programRow.structure_type;
+
    let configuredRows=[];
-   if(programRow?.id){
-    const canonical=await db().from("program_blocks").select("block_name,block_sequence").eq("program_id",programRow.id).eq("institution_id",tenant()).eq("status","active").order("block_sequence");
+   if(programId){
+    const canonical=await db().from("program_blocks").select("block_name,block_sequence").eq("program_id",programId).eq("institution_id",tenant()).eq("status","active").order("block_sequence");
     if(!canonical.error)configuredRows=(canonical.data||[]).map(x=>x.block_name).filter(Boolean);
     else periodError=periodError||canonical.error;
    }
-   const catalogue=await db().from("units_catalog").select("block,year").eq("program",program).eq("institution_id",tenant()).eq("status","active").not("block","is",null).limit(5000);
+   const catalogue=await db().from("units_catalog").select("block,year").eq("program",programCode).eq("institution_id",tenant()).eq("status","active").not("block","is",null).limit(5000);
    if(catalogue.error)throw catalogue.error;
    const cataloguePeriods=(catalogue.data||[]).map(x=>String(x.block||"").trim()).filter(Boolean);
    const periodNames=[...new Set([...structurePeriods,...configuredRows,...cataloguePeriods])];
    const type=configuredType||"Block",singular=String(type).toLowerCase();
-   const select=$("iaMEBlockSelect");if(select){select.setAttribute("aria-label","Marks entry "+singular);select.setAttribute("data-academic-structure",type);}const periodLabel=$("me_period_label");if(periodLabel)periodLabel.textContent=type;
+   const select=$("iaMEBlockSelect");if(select){select.setAttribute("aria-label","Marks entry "+singular);select.setAttribute("data-academic-structure",type);}
+   const periodLabel=$("me_period_label");if(periodLabel)periodLabel.textContent=type;
    fill("iaMEBlockSelect",periodNames,"Select "+singular);
    const studyYears=[...new Set((catalogue.data||[]).filter(x=>!x.block||periodNames.includes(String(x.block).trim())).map(x=>Number(x.year)).filter(x=>Number.isInteger(x)&&x>0))].sort((a,b)=>a-b);
    fill("iaMEStudyYearSelect",studyYears.map(String),"All years of study");
-   if(!periodNames.length)throw new Error(periodError?.message||"No active academic periods or active units were found for "+program+". Check the programme's unit catalogue.");
-   say(periodNames.length+" academic period(s) loaded for "+program+". Choose a "+singular+", unit and academic year.");
+   if(!periodNames.length)throw new Error(periodError?.message||"No active academic periods or active units were found for "+selectedProgram+". Check the programme's academic structure.");
+   say(periodNames.length+" academic period(s) loaded for "+selectedProgram+". Choose a "+singular+", unit and academic year.");
   }catch(e){say("Academic periods could not be loaded: "+e.message,true);}
  }
  async function loadUnits(){
