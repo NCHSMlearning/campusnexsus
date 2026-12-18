@@ -32,10 +32,12 @@
     // CONFIGURATION
     // ============================================
 
-    const CAMPUS_COORDINATES = {
-        latitude: -0.2607276,
-        longitude: 36.0112599
-    };
+    // No hardcoded campus GPS: use only institution/session-configured venues.
+    const isValidGeoPoint = (latitude, longitude) =>
+        Number.isFinite(Number(latitude)) && Number.isFinite(Number(longitude)) &&
+        Number(latitude) >= -90 && Number(latitude) <= 90 &&
+        Number(longitude) >= -180 && Number(longitude) <= 180 &&
+        !(Number(latitude) === 0 && Number(longitude) === 0);
 
     const ACCURACY_CONFIG = {
         STRICT_MODE: true,
@@ -768,8 +770,8 @@
                 unit_code: u.unit_code,
                 unit_name: u.unit_name,
                 block: u.block,
-                latitude: u.latitude || CAMPUS_COORDINATES.latitude,
-                longitude: u.longitude || CAMPUS_COORDINATES.longitude,
+                latitude: isValidGeoPoint(u.latitude, u.longitude) ? Number(u.latitude) : null,
+                longitude: isValidGeoPoint(u.latitude, u.longitude) ? Number(u.longitude) : null,
                 radius: u.radius || 50
             }));
             return approvedUnits;
@@ -1097,14 +1099,14 @@
         let lon = session.target_longitude ? parseFloat(session.target_longitude) : null;
         let radius = session.target_radius ? parseInt(session.target_radius) : null;
 
-        if (!lat || !lon) {
+        if (!isValidGeoPoint(lat, lon)) {
             const matchedUnit = approvedUnits.find(u =>
                 (u.unit_name && unitName &&
                  u.unit_name.toLowerCase().includes(unitName.toLowerCase().substring(0, 20))) ||
                 (u.unit_name && session.unit_name &&
                  u.unit_name.toLowerCase() === session.unit_name.toLowerCase())
             );
-            if (matchedUnit?.latitude && matchedUnit?.longitude) {
+            if (matchedUnit && isValidGeoPoint(matchedUnit.latitude, matchedUnit.longitude)) {
                 lat = matchedUnit.latitude;
                 lon = matchedUnit.longitude;
                 if (!radius) radius = matchedUnit.radius || ACCURACY_CONFIG.CLASSROOM_RADIUS;
@@ -1112,10 +1114,9 @@
             }
         }
 
-        if (!lat || !lon) {
-            lat = CAMPUS_COORDINATES.latitude;
-            lon = CAMPUS_COORDINATES.longitude;
-            console.log('📍 Using campus center fallback');
+        if (!isValidGeoPoint(lat, lon)) {
+            showToast('This session has no configured GPS venue. Ask your institution administrator to set the venue coordinates and geofence radius.', 'error', 7000);
+            return;
         }
 
         if (!radius) {
@@ -1197,8 +1198,8 @@
                 id: `unit_${unit.id}`,
                 name: `${unit.unit_code} - ${unit.unit_name}`,
                 type: sessionType,
-                latitude: unit.latitude || CAMPUS_COORDINATES.latitude,
-                longitude: unit.longitude || CAMPUS_COORDINATES.longitude,
+                latitude: isValidGeoPoint(unit.latitude, unit.longitude) ? Number(unit.latitude) : null,
+                longitude: isValidGeoPoint(unit.latitude, unit.longitude) ? Number(unit.longitude) : null,
                 radius: unit.radius || 100
             }));
             console.log(`📚 Found ${options.length} units`);
@@ -2428,16 +2429,11 @@
                 selectedTarget.radius = 0;
             }
 
-            if (selectedTarget.type === 'clinical') {
-                const lowerName = selectedTarget.name.toLowerCase();
-                radius = lowerName.includes('nakuru county referral hospital') ? 280 : 200;
-            }
-
-            if ((selectedTarget.type === 'class' ||
-                selectedTarget.type === 'lab' ||
-                selectedTarget.type === 'tutorial') &&
-                String(currentSession?.session_type || '').toUpperCase() !== 'EXAMINATION') {
-                radius = ACCURACY_CONFIG.CLASSROOM_RADIUS; // Standard classroom geofence: 100 metres
+            // Preserve the radius saved for this institution's venue/session.
+            if (!Number.isFinite(Number(radius)) || Number(radius) <= 0) {
+                radius = selectedTarget.type === 'clinical'
+                    ? ACCURACY_CONFIG.CLINICAL_RADIUS
+                    : ACCURACY_CONFIG.CLASSROOM_RADIUS;
             }
 
             const accuracy = location.accuracy || 0;
@@ -2897,13 +2893,21 @@
         }
         currentSession = session;
         const type = String(session.session_type || 'EXAMINATION').toLowerCase();
+        const examVenues = Array.isArray(session.allowed_venues) ? session.allowed_venues.filter(v => v && isValidGeoPoint(v.latitude, v.longitude)) : [];
+        const primaryExamVenue = examVenues[0] || null;
+        const examLat = primaryExamVenue ? Number(primaryExamVenue.latitude) : Number(session.target_latitude);
+        const examLon = primaryExamVenue ? Number(primaryExamVenue.longitude) : Number(session.target_longitude);
+        if (!isValidGeoPoint(examLat, examLon)) {
+            throw new Error('This examination has no GPS venue configured. Ask the institution administrator to set its own venue coordinates before check-in.');
+        }
         selectedTarget = {
             id: 'session_' + session.id,
-            name: session.location_name || session.unit_name || session.session_title || session.title || 'Examination venue',
+            name: (primaryExamVenue && primaryExamVenue.venue_name) || session.location_name || session.unit_name || session.session_title || session.title || 'Examination venue',
             type: type === 'clinical' ? 'clinical' : 'class',
-            latitude: Number(session.target_latitude) || CAMPUS_COORDINATES.latitude,
-            longitude: Number(session.target_longitude) || CAMPUS_COORDINATES.longitude,
-            radius: Number(session.target_radius) || ACCURACY_CONFIG.CLASSROOM_RADIUS
+            latitude: examLat,
+            longitude: examLon,
+            radius: Number((primaryExamVenue && primaryExamVenue.radius_meters) || session.target_radius) || ACCURACY_CONFIG.CLASSROOM_RADIUS,
+            allowedVenues: examVenues
         };
         const result = await doCheckIn(session);
         if (!result || result.success !== true) {
