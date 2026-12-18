@@ -745,7 +745,7 @@ async function saveInstitutionResource(event){
  button.disabled=true;button.textContent=editId?"Saving…":"Uploading…";const uploaded=[];
  try{
   const auth=await state.db.auth.getUser();const user=auth.data?.user;if(auth.error||!user)throw auth.error||new Error("Please sign in again.");
-  const safe=s=>String(s||"file").replace(/[^a-zA-Z0-9._-]/g,"_"),base="institutions/"+state.institutionId+"/resources/"+user.id+"/"+Date.now();
+  const safe=s=>String(s||"file").replace(/[^a-zA-Z0-9._-]/g,"_"),base="resources/"+program+"/"+($("iaResourceIntake").value||"all")+"/"+($("iaResourcePeriod").value.trim().replace(/\\s+/g,"-")||"all")+"/"+Date.now();
   const values={institution_id:state.institutionId,title,description:$("iaResourceDescription").value.trim(),category:$("iaResourceCategory").value||"General",resource_type:$("iaResourceType").value||"material",program_type:program,target_program:program,intake:$("iaResourceIntake").value?Number($("iaResourceIntake").value):null,block:$("iaResourcePeriod").value.trim()||null,block_term:$("iaResourcePeriod").value.trim()||null,pastpaper_year:$("iaResourcePastYear").value?Number($("iaResourcePastYear").value):null,exam_type:$("iaResourceExamType").value||null,course_name:$("iaResourceCourse").value.trim()||null,unit_name:$("iaResourceCourse").value.trim()||null,approval_status:"approved",uploaded_by:user.id,uploaded_by_name:state.profile?.full_name||user.email,updated_at:new Date().toISOString()};
   if(file){const path=base+"/"+safe(file.name),up=await state.db.storage.from("resources").upload(path,file,{upsert:false,contentType:file.type||"application/octet-stream"});if(up.error)throw up.error;uploaded.push(path);const pub=state.db.storage.from("resources").getPublicUrl(path);Object.assign(values,{file_path:path,file_url:pub.data?.publicUrl||"",file_name:file.name,file_size:file.size,file_type:file.type||"application/octet-stream"});}
   if(audio){const path=base+"/audio-"+safe(audio.name),up=await state.db.storage.from("resources").upload(path,audio,{upsert:false,contentType:audio.type||"audio/mpeg"});if(up.error)throw up.error;uploaded.push(path);const pub=state.db.storage.from("resources").getPublicUrl(path);Object.assign(values,{podcast_path:path,podcast_url:pub.data?.publicUrl||""});}
@@ -1428,6 +1428,9 @@ function bind(){
  document.querySelectorAll(".ia-stat-card-clickable[data-open-view]").forEach(el=>el.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();el.click();}}));
  document.querySelectorAll("[data-action-module]").forEach(el=>{el.hidden=!state.modules.has(el.dataset.actionModule);});
 $("iaStaffSearch")?.addEventListener("input",renderStaff);
+ $("iaResourceForm")?.addEventListener("submit",saveInstitutionResource);
+ $("iaResourceCancel")?.addEventListener("click",iaResourceResetForm);
+
  $("iaResourceRefresh")?.addEventListener("click",loadLearning);$("iaResourceExport")?.addEventListener("click",exportInstitutionResources);
  ["iaResourceSearch","iaResourceTypeFilter","iaResourceProgramFilter","iaResourceIntakeFilter","iaResourcePeriodFilter","iaResourceStatusFilter"].forEach(id=>$(id)?.addEventListener(id==="iaResourceSearch"||id==="iaResourcePeriodFilter"?"input":"change",loadLearning));
  $("iaResources")?.addEventListener("click",event=>{const e=event.target.closest("[data-resource-edit]"),d=event.target.closest("[data-resource-delete]");if(e)iaResourceSetEdit((state.rows.resources||[]).find(x=>String(x.id)===e.dataset.resourceEdit));if(d)deleteInstitutionResource(d.dataset.resourceDelete);});
