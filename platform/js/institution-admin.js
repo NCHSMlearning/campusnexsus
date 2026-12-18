@@ -736,7 +736,7 @@ async function loadLearning(){
 }
 function iaResourceNotice(text,error=false){const e=$("iaResourceNotice");if(e){e.hidden=false;e.textContent=text;e.style.color=error?"#b91c1c":"#047857";}}
 function iaResourceResetForm(){ $("iaResourceForm")?.reset();$("iaResourceEditId").value="";$("iaResourceFormTitle").textContent="Upload learning resource";$("iaResourceSubmit").textContent="Publish resource";$("iaResourceCancel").hidden=true;$("iaResourceCurrentFile").textContent=""; }
-function iaResourceSetEdit(r){if(!r)return;$("iaResourceEditId").value=r.id;$("iaResourceTitle").value=r.title||"";$("iaResourceDescription").value=r.description||"";$("iaResourceType").value=r.resource_type||"material";$("iaResourceCategory").value=r.category||"General";$("iaResourceProgram").value=r.target_program||r.program_type||"";$("iaResourceIntake").value=r.intake??"";$("iaResourcePeriod").value=r.block||r.block_term||"";$("iaResourcePastYear").value=r.pastpaper_year||"";$("iaResourceExamType").value=r.exam_type||"";$("iaResourceCourse").value=r.course_name||r.unit_name||"";$("iaResourceFormTitle").textContent="Edit resource";$("iaResourceSubmit").textContent="Save changes";$("iaResourceCancel").hidden=false;$("iaResourceCurrentFile").textContent=r.file_name?"Current file: "+r.file_name:"No document attached";$("iaResourceForm")?.scrollIntoView({behavior:"smooth",block:"start"});}
+function iaResourceSetEdit(r){if(!r)return;$("iaResourceEditId").value=r.id;$("iaResourceTitle").value=r.title||"";$("iaResourceDescription").value=r.description||"";$("iaResourceType").value=r.resource_type||"material";$("iaResourceCategory").value=r.category||"General";$("iaResourceProgram").value=r.target_program||r.program_type||"";iaResourceUpdateAcademicDropdowns($("iaResourceProgram").value,{intake:r.intake??r.intake_year??"",period:r.block||r.block_term||"",course:r.course_name||r.unit_name||""});$("iaResourcePastYear").value=r.pastpaper_year||"";$("iaResourceExamType").value=r.exam_type||"";$("iaResourceFormTitle").textContent="Edit resource";$("iaResourceSubmit").textContent="Save changes";$("iaResourceCancel").hidden=false;$("iaResourceCurrentFile").textContent=r.file_name?"Current file: "+r.file_name:"No document attached";$("iaResourceForm")?.scrollIntoView({behavior:"smooth",block:"start"});}
 async function saveInstitutionResource(event){
  event?.preventDefault?.();const button=$("iaResourceSubmit"),editId=$("iaResourceEditId").value||null,old=(state.rows.resources||[]).find(x=>String(x.id)===String(editId));
  const title=$("iaResourceTitle").value.trim(),program=$("iaResourceProgram").value,file=$("iaResourceFile").files?.[0]||null,audio=$("iaResourcePodcast").files?.[0]||null;
@@ -757,15 +757,54 @@ async function saveInstitutionResource(event){
  finally{button.disabled=false;button.textContent=$("iaResourceEditId").value?"Save changes":"Publish resource";}
 }
 async function deleteInstitutionResource(id){const r=(state.rows.resources||[]).find(x=>String(x.id)===String(id));if(!r||!confirm("Delete this resource and its uploaded files?"))return;try{const d=await state.db.from("resources").delete().eq("id",id).eq("institution_id",state.institutionId).select("id").maybeSingle();if(d.error)throw d.error;if(!d.data)throw new Error("Resource not found in this institution.");const paths=[r.file_path,r.podcast_path].filter(p=>p&&String(p).startsWith(String(state.institutionId)+"/"));if(paths.length){const rm=await state.db.storage.from("resources").remove(paths);if(rm.error)console.warn("Storage cleanup failed",rm.error);}iaResourceNotice("Resource deleted.");await loadLearning();}catch(e){iaResourceNotice("Unable to delete resource: "+String(e.message||e),true);}}
+let iaResourceAcademic={programmes:[],intakes:[],blocks:[],courses:[]};
+function iaResourceEsc(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function iaResourceFillSelect(id,items,placeholder,valueFn,labelFn){
+ const el=$(id);if(!el)return;
+ const previous=el.value;
+ el.innerHTML='<option value="">'+iaResourceEsc(placeholder)+'</option>'+items.map(item=>'<option value="'+iaResourceEsc(valueFn(item))+'">'+iaResourceEsc(labelFn(item))+'</option>').join("");
+ if(previous&&[...el.options].some(option=>option.value===previous))el.value=previous;
+}
+function iaResourceUpdateAcademicDropdowns(programValue,selected={}){
+ const programme=iaResourceAcademic.programmes.find(x=>(x.program_code||x.program_name)===String(programValue||""));
+ const intakes=iaResourceAcademic.intakes.filter(x=>!programme||String(x.program_id)===String(programme.id));
+ const blocks=iaResourceAcademic.blocks.filter(x=>!programme||String(x.program_id)===String(programme.id));
+ const courses=iaResourceAcademic.courses.filter(x=>{
+  if(!programme)return false;
+  const target=String(x.target_program||"").trim().toLowerCase();
+  return !target||target===String(programme.program_code||"").toLowerCase()||target===String(programme.program_name||"").toLowerCase();
+ });
+ iaResourceFillSelect("iaResourceIntake",intakes,"Select intake",x=>String(x.intake_year),x=>x.intake_name?String(x.intake_year)+" · "+x.intake_name:String(x.intake_year));
+ iaResourceFillSelect("iaResourcePeriod",blocks,"Select academic period",x=>x.block_name,x=>x.block_name);
+ iaResourceFillSelect("iaResourceCourse",courses,"Select course / unit",x=>x.course_name||x.name||x.unit_code||x.code,x=>[x.unit_code||x.code,x.course_name||x.name].filter(Boolean).join(" · "));
+ if(selected.intake!=null) $("iaResourceIntake").value=String(selected.intake);
+ if(selected.period) $("iaResourcePeriod").value=String(selected.period);
+ if(selected.course) $("iaResourceCourse").value=String(selected.course);
+}
 async function loadInstitutionResourceOptions(){
- const [pr,ir]=await Promise.all([
-  state.db.from("programs").select("program_code,program_name").eq("institution_id",state.institutionId).order("program_name").limit(300),
-  state.db.from("students").select("intake_year").eq("institution_id",state.institutionId).not("intake_year","is",null).limit(500)
+ const queries=await Promise.all([
+  state.db.from("programs").select("id,program_code,program_name").eq("institution_id",state.institutionId).order("program_name").limit(500),
+  state.db.from("program_intakes").select("program_id,intake_year,intake_name").eq("institution_id",state.institutionId).order("intake_year",{ascending:false}).limit(1000),
+  state.db.from("program_blocks").select("program_id,block_name,block_sequence").eq("institution_id",state.institutionId).eq("status","active").order("block_sequence").limit(1000),
+  state.db.from("courses").select("id,course_name,name,code,unit_code,target_program,block").eq("institution_id",state.institutionId).order("course_name").limit(2000)
  ]);
- if(pr.error)throw pr.error;if(ir.error)throw ir.error;
- const opts=(pr.data||[]).map(x=>({v:x.program_code||x.program_name,n:x.program_name||x.program_code})).filter(x=>x.v);
- for(const id of ["iaResourceProgram","iaResourceProgramFilter"]){const el=$(id);if(el)el.innerHTML=(id==="iaResourceProgram"?'<option value="">Select programme</option>':'<option value="all">All programmes</option>')+opts.map(x=>'<option value="'+String(x.v).replace(/&/g,"&amp;").replace(/"/g,"&quot;")+'">'+String(x.n).replace(/&/g,"&amp;").replace(/</g,"&lt;")+'</option>').join("");}
- const years=[...new Set((ir.data||[]).map(x=>String(x.intake_year)).filter(Boolean))].sort(),yf=$("iaResourceIntakeFilter");if(yf)yf.innerHTML='<option value="all">All intakes</option>'+years.map(y=>'<option value="'+y+'">'+y+'</option>').join("");
+ for(const result of queries)if(result.error)throw result.error;
+ iaResourceAcademic={programmes:queries[0].data||[],intakes:queries[1].data||[],blocks:queries[2].data||[],courses:queries[3].data||[]};
+ const programmes=iaResourceAcademic.programmes;
+ const programmeOptions=programmes.map(x=>({value:x.program_code||x.program_name,label:x.program_name||x.program_code})).filter(x=>x.value);
+ const programmeEl=$("iaResourceProgram");
+ if(programmeEl)programmeEl.innerHTML='<option value="">Select programme</option>'+programmeOptions.map(x=>'<option value="'+iaResourceEsc(x.value)+'">'+iaResourceEsc(x.label)+'</option>').join("");
+ const filter=$("iaResourceProgramFilter");
+ if(filter)filter.innerHTML='<option value="all">All programmes</option>'+programmeOptions.map(x=>'<option value="'+iaResourceEsc(x.value)+'">'+iaResourceEsc(x.label)+'</option>').join("");
+ const years=[...new Set(iaResourceAcademic.intakes.map(x=>String(x.intake_year)).filter(Boolean))].sort((a,b)=>Number(b)-Number(a));
+ const intakeFilter=$("iaResourceIntakeFilter");
+ if(intakeFilter)intakeFilter.innerHTML='<option value="all">All intakes</option>'+years.map(y=>'<option value="'+iaResourceEsc(y)+'">'+iaResourceEsc(y)+'</option>').join("");
+ iaResourceUpdateAcademicDropdowns(programmeEl?.value||"");
+ if(!window.__iaResourceAcademicDropdownsBound){
+  programmeEl?.addEventListener("change",()=>iaResourceUpdateAcademicDropdowns(programmeEl.value));
+  $("iaResourceType")?.addEventListener("change",()=>{const paper=$("iaResourceType").value==="pastpaper";["iaResourcePastYear","iaResourceExamType","iaResourceCourse"].forEach(id=>{const el=$(id);if(el)el.required=paper&&id!=="iaResourceCourse"?true:false;});});
+  window.__iaResourceAcademicDropdownsBound=true;
+ }
 }
 function exportInstitutionResources(){const rows=state.rows.resources||[],cols=["title","resource_type","category","target_program","intake","block","pastpaper_year","exam_type","course_name","approval_status","uploaded_by_name","created_at","file_url"];const csv=[cols.join(","),...rows.map(r=>cols.map(k=>'"'+String(r[k]??"").replace(/"/g,'""')+'"').join(","))].join("\r\n");const url=window.URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download="institution-resources-"+new Date().toISOString().slice(0,10)+".csv";a.click();window.URL.revokeObjectURL(url);}
 async function loadAttendance(){const d=await loadRows("attendance","id,student_id,date,timestamp,course_or_rotation,status,marked_by",200);const ids=[...new Set(d.map(x=>x.student_id).filter(Boolean))];let names={};if(ids.length){const s=await state.db.from("students").select("id,full_name,admission_number").eq("institution_id",state.institutionId).in("id",ids);if(!s.error)(s.data||[]).forEach(x=>names[x.id]=x.full_name||x.admission_number||x.id);}rows("iaAttendance",d,5,(tr,x)=>{cell(tr,x.date||x.timestamp);cell(tr,names[x.student_id]||x.student_id);cell(tr,x.course_or_rotation);cell(tr,statusLabel(x.status));cell(tr,x.marked_by);});}
