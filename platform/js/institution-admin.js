@@ -1132,8 +1132,60 @@ async function actOperationalSession(id,action){
  }catch(error){iaSessionNotice("Unable to update attendance session: "+error.message,true);}
  finally{iaSessionState.busy=false;}
 }
-async function loadView(view){try{if(view==="staff"&&!state.rows.staff)await loadStaff();if(view==="academic")await loadAcademic();if(view==="proctoring")await loadCNSEBInstitutionMonitor();/* Individual session operations are loaded only in the Sessions module. Timetabling has its own planner. */if(view==="sessions")await loadOperationalSessions();if(view==="learning")await loadLearning();}catch(e){message("Unable to load "+view+": "+e.message,true);}}
+
+let iaTimetableEntries=[];
+function iaTimetableDateValue(d){return String(d||"").slice(0,10);}
+function iaTimetableWeekStart(value){const d=new Date((value||new Date().toISOString().slice(0,10))+"T12:00:00");const day=(d.getDay()+6)%7;d.setDate(d.getDate()-day);return d.toISOString().slice(0,10);}
+function iaTimetableEsc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+async function loadInstitutionTimetable(){
+ const body=$("iaTimetableRows");if(!body)return;
+ body.innerHTML='<tr><td colspan="7" class="ia-empty">Loading timetable…</td></tr>';
+ try{
+  const {data,error}=await state.db.from("institution_timetable_entries").select("*").eq("institution_id",state.institutionId).order("session_date",{ascending:true}).order("start_time",{ascending:true}).limit(1000);
+  if(error)throw error;iaTimetableEntries=data||[];
+  const programs=[...new Set(iaTimetableEntries.map(x=>x.programme).filter(Boolean))].sort();
+  const pf=$("iaTimetableProgrammeFilter"),old=pf.value;pf.innerHTML='<option value="">All programmes</option>'+programs.map(x=>'<option>'+iaTimetableEsc(x)+'</option>').join("");pf.value=programs.includes(old)?old:"";
+  const blocks=[...new Set(iaTimetableEntries.map(x=>x.block).filter(Boolean))].sort();const bf=$("iaTimetableBlockFilter"),oldb=bf.value;bf.innerHTML='<option value="">All periods</option>'+blocks.map(x=>'<option>'+iaTimetableEsc(x)+'</option>').join("");bf.value=blocks.includes(oldb)?oldb:"";
+  const week=$("iaTimetableWeek");if(!week.value)week.value=iaTimetableWeekStart(new Date().toISOString().slice(0,10));
+  renderInstitutionTimetable();
+ }catch(error){body.innerHTML='<tr><td colspan="7" class="ia-empty">Timetable loading failed: '+iaTimetableEsc(error.message)+'</td></tr>';message("Unable to load institutional timetable: "+error.message,true);}
+}
+function renderInstitutionTimetable(){
+ const start=iaTimetableWeekStart($("iaTimetableWeek")?.value),endDate=new Date(start+"T12:00:00");endDate.setDate(endDate.getDate()+6);const end=endDate.toISOString().slice(0,10);
+ const program=$("iaTimetableProgrammeFilter")?.value||"",block=$("iaTimetableBlockFilter")?.value||"";
+ const filtered=iaTimetableEntries.filter(x=>(!program||x.programme===program)&&(!block||x.block===block)&&iaTimetableDateValue(x.session_date)>=start&&iaTimetableDateValue(x.session_date)<=end);
+ const body=$("iaTimetableRows");body.replaceChildren();
+ if(!filtered.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=7;td.className="ia-empty";td.textContent="No timetable entries for this week and filter. Use Add Timetable Entry to create the academic schedule.";tr.append(td);body.append(tr);}
+ filtered.forEach(x=>{const tr=document.createElement("tr");const day=new Date(x.session_date+"T12:00:00").toLocaleDateString("en-KE",{weekday:"short",day:"2-digit",month:"short"});[day,(String(x.start_time||"").slice(0,5)+" – "+String(x.end_time||"").slice(0,5)),x.course_name||x.session_title,(x.programme||"—")+(x.block?" / "+x.block:""),x.lecturer_name||"—",x.venue||"—"].forEach(v=>{const td=document.createElement("td");td.textContent=v||"—";tr.append(td);});const td=document.createElement("td");td.innerHTML='<button type="button" class="ia-secondary-btn" data-timetable-edit="'+iaTimetableEsc(x.id)+'">Edit</button> <button type="button" class="ia-secondary-btn" data-timetable-delete="'+iaTimetableEsc(x.id)+'">Delete</button>';tr.append(td);body.append(tr);});
+ $("iaTimetableEntryCount").textContent=iaTimetableEntries.length.toLocaleString();$("iaTimetableWeekCount").textContent=filtered.length.toLocaleString();$("iaTimetableProgrammeCount").textContent=new Set(filtered.map(x=>x.programme).filter(Boolean)).size.toLocaleString();$("iaTimetableDayCount").textContent=new Set(filtered.map(x=>x.session_date)).size.toLocaleString();
+}
+function openTimetableEntry(entry){
+ const form=$("iaTimetableEntryForm");form.reset();$("iaTimetableEntryId").value=entry?.id||"";
+ $("iaTimetableDialogTitle").textContent=entry?"Edit timetable entry":"Add timetable entry";
+ $("iaTimetableTitle").value=entry?.session_title||"";$("iaTimetableProgramme").value=entry?.programme||"";$("iaTimetableBlock").value=entry?.block||"";$("iaTimetableCourse").value=entry?.course_name||"";$("iaTimetableLecturer").value=entry?.lecturer_name||"";$("iaTimetableType").value=entry?.session_type||"lecture";$("iaTimetableDate").value=iaTimetableDateValue(entry?.session_date)||new Date().toISOString().slice(0,10);$("iaTimetableStart").value=String(entry?.start_time||"08:00").slice(0,5);$("iaTimetableEnd").value=String(entry?.end_time||"10:00").slice(0,5);$("iaTimetableVenue").value=entry?.venue||"";$("iaTimetableFormStatus").textContent="";
+ const list=$("iaTimetableProgrammeOptions");list.innerHTML=[...new Set([...iaTimetableEntries.map(x=>x.programme),...Array.from(state.rows.programs||[]).map(x=>x.program_name)].filter(Boolean))].map(x=>'<option value="'+iaTimetableEsc(x)+'"></option>').join("");
+ $("iaTimetableEntryDialog").showModal();
+}
+async function saveInstitutionTimetableEntry(event){
+ event.preventDefault();const id=$("iaTimetableEntryId").value,start=$("iaTimetableStart").value,end=$("iaTimetableEnd").value;
+ if(end<=start){$("iaTimetableFormStatus").textContent="End time must be later than start time.";return;}
+ const payload={institution_id:state.institutionId,session_title:$("iaTimetableTitle").value.trim(),programme:$("iaTimetableProgramme").value.trim(),block:$("iaTimetableBlock").value.trim()||null,course_name:$("iaTimetableCourse").value.trim()||null,lecturer_name:$("iaTimetableLecturer").value.trim()||null,session_type:$("iaTimetableType").value,session_date:$("iaTimetableDate").value,start_time:start,end_time:end,venue:$("iaTimetableVenue").value.trim()||null,updated_at:new Date().toISOString()};
+ const btn=$("iaTimetableSave");btn.disabled=true;$("iaTimetableFormStatus").textContent="Saving…";
+ try{let result=id?await state.db.from("institution_timetable_entries").update(payload).eq("id",id).eq("institution_id",state.institutionId).select("id"):await state.db.from("institution_timetable_entries").insert({...payload,created_by:state.user?.id}).select("id");if(result.error)throw result.error;if(!result.data?.length)throw new Error("No timetable entry was saved. Check your permissions.");$("iaTimetableEntryDialog").close();await loadInstitutionTimetable();message(id?"Timetable entry updated.":"Timetable entry added.");}
+ catch(error){$("iaTimetableFormStatus").textContent="Could not save: "+error.message;}
+ finally{btn.disabled=false;}
+}
+async function deleteInstitutionTimetableEntry(id){const entry=iaTimetableEntries.find(x=>String(x.id)===String(id));if(!entry||!confirm("Delete timetable entry "+(entry.session_title||"this entry")+"?"))return;const {error}=await state.db.from("institution_timetable_entries").delete().eq("id",id).eq("institution_id",state.institutionId);if(error){message("Could not delete timetable entry: "+error.message,true);return;}await loadInstitutionTimetable();message("Timetable entry deleted.");}
+async function loadView(view){try{if(view==="staff"&&!state.rows.staff)await loadStaff();if(view==="academic")await loadAcademic();if(view==="proctoring")await loadCNSEBInstitutionMonitor();/* Timetable planning and operational sessions use separate tables and views. */if(view==="timetable")await loadInstitutionTimetable();if(view==="sessions")await loadOperationalSessions();if(view==="learning")await loadLearning();}catch(e){message("Unable to load "+view+": "+e.message,true);}}
 function bind(){
+ $("iaTimetableEntryForm")?.addEventListener("submit",saveInstitutionTimetableEntry);
+ $("iaAddTimetableEntry")?.addEventListener("click",()=>openTimetableEntry(null));
+ $("iaTimetableDialogClose")?.addEventListener("click",()=>$("iaTimetableEntryDialog").close());
+ $("iaTimetableCancel")?.addEventListener("click",()=>$("iaTimetableEntryDialog").close());
+ $("iaTimetableRefresh")?.addEventListener("click",loadInstitutionTimetable);
+ $("iaTimetableToday")?.addEventListener("click",()=>{$("iaTimetableWeek").value=iaTimetableWeekStart(new Date().toISOString().slice(0,10));renderInstitutionTimetable();});
+ ["iaTimetableWeek","iaTimetableProgrammeFilter","iaTimetableBlockFilter"].forEach(id=>$(id)?.addEventListener("change",renderInstitutionTimetable));
+ $("iaTimetableRows")?.addEventListener("click",event=>{const edit=event.target.closest("[data-timetable-edit]"),del=event.target.closest("[data-timetable-delete]");if(edit)openTimetableEntry(iaTimetableEntries.find(x=>String(x.id)===edit.dataset.timetableEdit));if(del)deleteInstitutionTimetableEntry(del.dataset.timetableDelete);});
  $("iaSessionForm")?.addEventListener("submit",saveOperationalSession);
  $("iaAddSession")?.addEventListener("click",()=>{
   resetOperationalSessionForm();
