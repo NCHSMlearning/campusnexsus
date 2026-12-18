@@ -33,7 +33,7 @@
 <script src="/platform/js/institution-admin-users.js?v=20261201-simple-delete-confirm-v16" defer></script>
 <script src="/platform/js/institution-admin-parity-bridge.js?v=20261128-filter-wiring-v4" defer></script>
 <script src="/platform/js/institution-admin-student-management.js?v=20261129-session-actions-email-v12" defer></script>
-<script src="/platform/js/institution-admin-marks-entry.js?v=20261217-intake-year-label-v22" defer></script>
+<script src="/platform/js/institution-admin-marks-entry.js?v=20261218-marks-period-selector-fix-v23" defer></script>
 <script src="/platform/js/institution-admin-exams.js?v=20261208-exam-workflow-v9" defer></script>
 <script src="/code-protection.js?v=20261121-global-v4" defer></script>
 <style id="ia-canonical-program-styles">
@@ -2343,7 +2343,7 @@
                 <label style="font-weight: 600; font-size: 13px; color: #475569; display: block; margin-bottom: 5px;">
                     <i class="fas fa-layer-group"></i> <span id="me_period_label">Academic Period</span>
                 </label>
-                <select id="me_block_select class="form-control" onchange="loadMEUnits()" style="width: 100%; padding: 10px 14px; border-radius: 8px; border: 1px solid #e2e8f0; background: #f8fafc; font-size: 14px;">
+                <select id="me_block_select" class="form-control" onchange="loadMEUnits()" style="width: 100%; padding: 10px 14px; border-radius: 8px; border: 1px solid #e2e8f0; background: #f8fafc; font-size: 14px;">
                     <option value="">-- Select Block --</option>
                 </select>
             </div>
