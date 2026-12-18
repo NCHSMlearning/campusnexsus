@@ -940,7 +940,7 @@ function resetOperationalSessionForm(){
 function ensureSessionEditorDialog(){
  const form=$("iaSessionForm");if(!form)return null;
  if(window.__iaSessionEditorDialog)return window.__iaSessionEditorDialog;
- const marker=document.createComment("Institution timetable form position");
+ const marker=document.createComment("Sessions editor form position");
  form.parentNode.insertBefore(marker,form);
  const dialog=document.createElement("dialog");dialog.id="iaSessionEditorDialog";dialog.className="ia-session-editor-dialog";
  const style=document.createElement("style");style.textContent=`
@@ -958,7 +958,7 @@ function ensureSessionEditorDialog(){
  @media(max-width:640px){#iaSessionEditorDialog{width:calc(100vw - 16px);max-height:calc(100dvh - 16px);border-radius:14px}#iaSessionEditorDialog .ia-session-editor-head{padding:16px}#iaSessionEditorDialog .ia-session-editor-content{padding:14px 16px 18px}}
  `;
  const head=document.createElement("div");head.className="ia-session-editor-head";
- const copy=document.createElement("div");const title=document.createElement("h2");title.id="iaSessionEditorTitle";title.textContent="Edit scheduled session";const desc=document.createElement("p");desc.textContent="Update the session details below. Changes are saved to the institution timetable and connected portals.";copy.append(title,desc);
+ const copy=document.createElement("div");const title=document.createElement("h2");title.id="iaSessionEditorTitle";title.textContent="Edit scheduled session";const desc=document.createElement("p");desc.textContent="Update this individual teaching session. Changes are saved to the session register and connected portals.";copy.append(title,desc);
  const close=document.createElement("button");close.type="button";close.className="ia-session-editor-close";close.setAttribute("aria-label","Close editor");close.textContent="×";close.addEventListener("click",()=>resetOperationalSessionForm());head.append(copy,close);
  const content=document.createElement("div");content.className="ia-session-editor-content";dialog.append(style,head,content);document.body.append(dialog);
  dialog.addEventListener("cancel",event=>{event.preventDefault();resetOperationalSessionForm();});
@@ -970,7 +970,7 @@ function openSessionEditorDialog(session){
  const editor=ensureSessionEditorDialog();if(!editor)return;
  editor.title.textContent="Edit scheduled session";
  const desc=editor.dialog.querySelector(".ia-session-editor-head p");
- if(desc)desc.textContent="Editing: "+(session.session_title||session.title||"Scheduled session")+" · Update the fields and save your changes.";
+ if(desc)desc.textContent="Editing: "+(session.session_title||session.title||"Scheduled session")+" · Update the session details and save your changes.";
  if(!editor.dialog.open)editor.dialog.showModal();
 }
 function closeSessionEditorDialog(){
@@ -1135,6 +1135,15 @@ async function actOperationalSession(id,action){
 async function loadView(view){try{if(view==="staff"&&!state.rows.staff)await loadStaff();if(view==="academic")await loadAcademic();if(view==="proctoring")await loadCNSEBInstitutionMonitor();/* Timetabling and session operations share scheduled_sessions as their operational source. */if(view==="timetable"||view==="sessions")await loadOperationalSessions();if(view==="learning")await loadLearning();}catch(e){message("Unable to load "+view+": "+e.message,true);}}
 function bind(){
  $("iaSessionForm")?.addEventListener("submit",saveOperationalSession);
+ $("iaAddSession")?.addEventListener("click",()=>{
+  resetOperationalSessionForm();
+  const editor=ensureSessionEditorDialog();if(!editor)return;
+  editor.title.textContent="Add teaching session";
+  const desc=editor.dialog.querySelector(".ia-session-editor-head p");
+  if(desc)desc.textContent="Create an individual teaching session. Select the programme, cohort, unit, lecturer, venue and attendance settings.";
+  if(!editor.dialog.open)editor.dialog.showModal();
+  $("iaSessionTitle")?.focus();
+ });
  $("iaSessionCancelEdit")?.addEventListener("click",resetOperationalSessionForm);
  $("iaVenueAdd")?.addEventListener("click",addInstitutionVenue);
  $("iaVenueEdit")?.addEventListener("click",editInstitutionVenue);
