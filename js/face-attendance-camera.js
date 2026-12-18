@@ -80,7 +80,7 @@
         <section style="width:min(620px,100%);max-height:94vh;overflow:auto;background:#fff;color:#10243a;border-radius:20px;padding:18px;box-shadow:0 24px 80px rgba(0,0,0,.4)">
           <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
             <div style="width:42px;height:42px;border-radius:13px;background:#e8f3ff;color:#0877c9;display:grid;place-items:center;font-size:20px">◉</div>
-            <div><div style="font-size:17px;font-weight:800">Face positioning check</div><div style="font-size:12px;color:#64748b">Keep your face inside the frame</div></div>
+            <div><div style="font-size:17px;font-weight:800">Face positioning check</div><div style="font-size:12px;color:#64748b">Only a fully positioned face inside the circle is accepted</div></div>
             <button type="button" id="cnFaceClose" aria-label="Close" style="margin-left:auto;border:0;background:#eef2f7;border-radius:9px;padding:8px 11px;font-size:18px">×</button>
           </div>
           <div id="cnFaceStage" style="position:relative;overflow:hidden;border-radius:15px;background:#07182a;aspect-ratio:4/3">
@@ -100,7 +100,7 @@
           </div>
           <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
             <button type="button" id="cnFaceCancel" style="border:1px solid #d8e1eb;background:#fff;color:#334155;padding:11px 16px;border-radius:10px;font-weight:700">Cancel</button>
-            <button type="button" id="cnFaceContinue" disabled style="border:0;background:#0877c9;color:#fff;padding:11px 16px;border-radius:10px;font-weight:800;opacity:.45">Face detected — Continue</button>
+            <button type="button" id="cnFaceContinue" disabled style="border:0;background:#0877c9;color:#fff;padding:11px 16px;border-radius:10px;font-weight:800;opacity:.45">Face confirmed — Continue</button>
           </div>
           <p style="font-size:11px;color:#718096;margin:12px 2px 0">Face detection uses the same model family as exam camera checks. This confirms face presence and framing only; it does not identify you or verify liveness. No image is saved or uploaded.</p>
         </section>`;
@@ -132,102 +132,98 @@
         status.textContent = 'Loading fast face detector…';
         await ensureFaceModels();
         if (settled) return;
-        status.textContent = 'Look directly at the camera. Keep one face in the oval.';
+        status.textContent = 'Place your entire face inside the circular guide.';
         const detect = async () => {
           if (settled || detectorBusy || !video.videoWidth || !video.videoHeight) return;
           detectorBusy = true;
           try {
-            const width = video.videoWidth, height = video.videoHeight;
-            if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
-            // Lightly enhance a downscaled copy for more reliable low-light detection.
+            const videoWidth = video.videoWidth, videoHeight = video.videoHeight;
+            const stage = modal.querySelector('#cnFaceStage');
+            const stageWidth = stage.clientWidth, stageHeight = stage.clientHeight;
+            if (canvas.width !== videoWidth || canvas.height !== videoHeight) {
+              canvas.width = videoWidth; canvas.height = videoHeight;
+            }
             if (!detectionCanvas) detectionCanvas = document.createElement('canvas');
-            const detectWidth = Math.min(width, 640);
-            const detectHeight = Math.round(height * detectWidth / width);
+            const detectWidth = Math.min(videoWidth, 640);
+            const detectHeight = Math.round(videoHeight * detectWidth / videoWidth);
             if (detectionCanvas.width !== detectWidth || detectionCanvas.height !== detectHeight) {
               detectionCanvas.width = detectWidth; detectionCanvas.height = detectHeight;
             }
             const detectCtx = detectionCanvas.getContext('2d');
-            detectCtx.filter = 'brightness(1.22) contrast(1.10)';
+            detectCtx.filter = 'brightness(1.18) contrast(1.08)';
             detectCtx.drawImage(video, 0, 0, detectWidth, detectHeight);
             detectCtx.filter = 'none';
             const detections = await faceapi.detectAllFaces(
               detectionCanvas,
-              new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.35 })
+              new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.40 })
             );
-            ctx.clearRect(0, 0, width, height);
-            const scaleX = width / detectWidth, scaleY = height / detectHeight;
-            // Only consider faces whose centre is already inside the visible guide.
-            // The preview is mirrored, so evaluate candidate centres in mirrored coordinates.
-            const guideBounds = { left: guide.offsetLeft, top: guide.offsetTop,
-              width: guide.offsetWidth, height: guide.offsetHeight };
-            const guideCx = guideBounds.left + guideBounds.width / 2;
-            const guideCy = guideBounds.top + guideBounds.height / 2;
-            const guideRadius = Math.min(guideBounds.width, guideBounds.height) / 2;
-            const facesInsideGuide = detections.map(d => {
+
+            ctx.clearRect(0, 0, videoWidth, videoHeight);
+            // The video uses object-fit:cover and is mirrored in the preview.
+            // Convert detector coordinates to the visible, mirrored stage coordinate space.
+            const coverScale = Math.max(stageWidth / videoWidth, stageHeight / videoHeight);
+            const renderedWidth = videoWidth * coverScale;
+            const renderedHeight = videoHeight * coverScale;
+            const cropX = (renderedWidth - stageWidth) / 2;
+            const cropY = (renderedHeight - stageHeight) / 2;
+            const guideRect = guide.getBoundingClientRect();
+            const stageRect = stage.getBoundingClientRect();
+            const circle = {
+              cx: guideRect.left - stageRect.left + guideRect.width / 2,
+              cy: guideRect.top - stageRect.top + guideRect.height / 2,
+              r: Math.min(guideRect.width, guideRect.height) / 2
+            };
+            const candidates = detections.map(d => {
               const b = d.box;
-              const bx = b.x * scaleX, by = b.y * scaleY;
-              const bw = b.width * scaleX, bh = b.height * scaleY;
-              const centerX = bx + bw / 2, centerY = by + bh / 2;
-              const mirroredX = width - centerX;
-              const centerInsideGuide = Math.hypot(mirroredX - guideCx, centerY - guideCy) <= guideRadius * 0.88;
-              return { detection: d, bx, by, bw, bh, centerX, centerY, mirroredX, centerInsideGuide };
-            }).filter(face => face.centerInsideGuide);
-            lastFaceCount = facesInsideGuide.length;
-            count.textContent = facesInsideGuide.length === 1
-              ? '1 face inside guide'
-              : facesInsideGuide.length + ' faces inside guide';
-            if (facesInsideGuide.length === 1) {
-              const candidate = facesInsideGuide[0];
-              const d = candidate.detection;
-              const box = d.box;
-              const bx = candidate.bx, by = candidate.by, bw = candidate.bw, bh = candidate.bh;
-              const centerX = candidate.centerX, centerY = candidate.centerY;
-              const centerX = bx + bw / 2, centerY = by + bh / 2;
-              // Grow the guide around the detected face, with a little breathing room.
-              // The preview is mirrored, so mirror the guide's horizontal position too.
-              // Use a true pixel-sized circle (not independent width/height scaling),
-              // with enough clearance for the full face. The live preview is mirrored.
-              const faceDiagonal = Math.hypot(bw, bh);
-              const minDimension = Math.min(width, height);
-              // Size the circular guide from the full detected face diagonal so
-              // forehead, cheeks and chin have room inside the same true circle.
-              const diameter = Math.min(
-                minDimension * 0.96,
-                Math.max(faceDiagonal * 1.38, minDimension * 0.40)
+              const x = b.x * (videoWidth / detectWidth);
+              const y = b.y * (videoHeight / detectHeight);
+              const w = b.width * (videoWidth / detectWidth);
+              const h = b.height * (videoHeight / detectHeight);
+              const left = stageWidth - ((x + w) * coverScale - cropX);
+              const right = stageWidth - (x * coverScale - cropX);
+              const top = y * coverScale - cropY;
+              const bottom = (y + h) * coverScale - cropY;
+              const corners = [[left,top],[right,top],[left,bottom],[right,bottom]];
+              const fullyInside = corners.every(([px,py]) =>
+                Math.hypot(px - circle.cx, py - circle.cy) <= circle.r * 0.94
               );
-              const guideW = diameter, guideH = diameter;
-              const mirroredCenterX = candidate.mirroredX;
-              const guideLeft = Math.max(0, Math.min(width - diameter, mirroredCenterX - diameter / 2));
-              const guideTop = Math.max(0, Math.min(height - diameter, centerY - diameter / 2));
-              guide.style.left = (guideLeft / width * 100) + '%';
-              guide.style.top = (guideTop / height * 100) + '%';
-              guide.style.width = (guideW / width * 100) + '%';
-              guide.style.height = (guideH / height * 100) + '%';
-              guide.style.borderRadius = '50%';
-              guide.style.aspectRatio = '1 / 1';
-              const centered = candidate.centerInsideGuide;
-              const largeEnough = bw > width * .17 && bh > height * .20;
-              const plausibleShape = bh > 0 && bw > 0 && (bw / bh) >= 0.50 && (bw / bh) <= 1.60;
-              const insideFrame = bx >= 0 && by >= 0 && (bx + bw) <= width && (by + bh) <= height;
-              // Check the furthest face-box corner against a true circle.
-              const circleCx = guideLeft + guideW / 2, circleCy = guideTop + guideH / 2;
-              const circleRadius = diameter / 2;
-              const corners = [[bx,by],[bx+bw,by],[bx,by+bh],[bx+bw,by+bh]];
-              const furthestCorner = Math.max(...corners.map(([x,y]) =>
-                Math.hypot(x-circleCx, y-circleCy)
-              ));
-              const fullyInsideCircle = furthestCorner <= circleRadius * 0.90;
-              const good = centered && largeEnough && plausibleShape && insideFrame &&
-                fullyInsideCircle && d.score >= 0.35;
+              const visibleInGuide = Math.hypot(
+                (left + right) / 2 - circle.cx,
+                (top + bottom) / 2 - circle.cy
+              ) <= circle.r;
+              return { detection:d, left, right, top, bottom, fullyInside, visibleInGuide,
+                width:right-left, height:bottom-top };
+            });
+            // Strict acceptance: the complete detected face rectangle must fit inside
+            // the circular guide. Partial overlaps and faces outside are never accepted.
+            const acceptedFaces = candidates.filter(face => face.fullyInside);
+            const partialFaces = candidates.filter(face => face.visibleInGuide && !face.fullyInside);
+            lastFaceCount = acceptedFaces.length;
+            count.textContent = acceptedFaces.length === 1
+              ? '1 fully positioned face'
+              : acceptedFaces.length + ' fully positioned faces';
+
+            // Keep the guide fixed and perfectly circular. Never move it to follow a face.
+            guide.style.left = '20%';
+            guide.style.top = '10%';
+            guide.style.width = '60%';
+            guide.style.height = 'auto';
+            guide.style.aspectRatio = '1 / 1';
+            guide.style.borderRadius = '50%';
+
+            if (acceptedFaces.length === 1 && candidates.filter(f => f.visibleInGuide).length === 1) {
+              const face = acceptedFaces[0];
+              const d = face.detection;
+              const largeEnough = face.width >= stageWidth * 0.12 && face.height >= stageHeight * 0.16;
+              const plausibleShape = face.height > 0 && face.width / face.height >= 0.50 && face.width / face.height <= 1.60;
+              const clearEnough = d.score >= 0.40;
+              const good = largeEnough && plausibleShape && clearEnough;
               guide.style.borderColor = good ? '#22c55e' : '#f59e0b';
               guide.style.borderStyle = good ? 'solid' : 'dashed';
               guide.style.boxShadow = good ? '0 0 0 999px rgba(34,197,94,.08)' : '0 0 0 999px rgba(0,0,0,.12)';
-              // Keep the oval as the single positioning guide; no extra rectangle.
-              quality.textContent = good ? 'Face is well placed inside the circle' :
-                (!plausibleShape ? 'Face not clear — face the camera directly' :
+              quality.textContent = good ? 'Entire face is inside the circle' :
                 (!largeEnough ? 'Move a little closer' :
-                (!centered ? 'Move your face towards the centre' :
-                (!fullyInsideCircle ? 'Fit your whole face inside the circle' : 'Hold still'))));
+                (!plausibleShape ? 'Face the camera directly' : 'Hold still and improve lighting'));
               stableFaceFrames = good ? stableFaceFrames + 1 : 0;
               if (stableFaceFrames >= 5) {
                 status.textContent = '✓ Face confirmed and correctly positioned.';
@@ -235,30 +231,38 @@
                 proceed.disabled = true; proceed.style.opacity = '.75';
                 proceed.textContent = 'Continuing…';
                 successPrompt.style.display = 'block';
-                // Show a clear success prompt before automatically advancing.
                 if (!autoAdvanceScheduled) {
                   autoAdvanceScheduled = true;
                   setTimeout(() => { if (!settled) finish(true); }, 1100);
                 }
               } else {
-                status.textContent = good ? 'Hold still for a moment…' : 'Adjust your position for a clear face view.';
+                status.textContent = good ? 'Hold still — checking five consecutive frames…' : 'Adjust your position for a clear face view.';
+                status.style.background = '#eef5fb'; status.style.color = '#24445f';
                 proceed.disabled = true; proceed.style.opacity = '.45';
               }
             } else {
               stableFaceFrames = 0;
-              guide.style.left = '25%'; guide.style.top = '10%';
-              guide.style.width = '60%'; guide.style.height = 'auto';
-              guide.style.borderRadius = '50%';
               guide.style.borderColor = 'rgba(255,255,255,.82)';
               guide.style.borderStyle = 'dashed';
               guide.style.boxShadow = '0 0 0 999px rgba(0,0,0,.12)';
               proceed.disabled = true; proceed.style.opacity = '.45';
-              quality.textContent = facesInsideGuide.length > 1 ? 'Only one face should be inside the circle' : 'Place your face inside the circle';
-              status.textContent = facesInsideGuide.length > 1 ? 'More than one face is inside the guide. Only one face can be checked at a time.' : (detections.length ? 'A face is visible, but it is outside the circle. Move your face into the guide.' : 'No face detected inside the circle. Move into the guide and improve the lighting.');
+              if (acceptedFaces.length > 1 || candidates.filter(f => f.visibleInGuide).length > 1) {
+                quality.textContent = 'Only one face may be inside the circle';
+                status.textContent = 'Multiple faces are inside the circular guide. Leave only one face in the circle.';
+              } else if (partialFaces.length || candidates.some(f => f.visibleInGuide)) {
+                quality.textContent = 'Move your whole face inside the circle';
+                status.textContent = 'Face detected but not accepted: your entire face must fit inside the circle.';
+              } else {
+                quality.textContent = 'Position your face inside the circle';
+                status.textContent = detections.length
+                  ? 'Faces outside the circular guide are ignored. Move your face fully into the circle.'
+                  : 'No face detected. Place your face inside the circular guide and improve lighting.';
+              }
               status.style.background = '#fff7e6'; status.style.color = '#92400e';
             }
           } catch (err) {
             console.warn('[Campus Nexus face attendance detection]', err);
+            stableFaceFrames = 0;
             status.textContent = 'Face detection failed: ' + (err.message || 'Please retry.');
             status.style.background = '#fff1f2'; status.style.color = '#9f1239';
           } finally { detectorBusy = false; }
