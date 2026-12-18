@@ -38,9 +38,36 @@
    if(!program)return {type:null,singular:null,plural:null,lower:null,pluralLower:null,program:null,periods:[],institutionId:institution,programCode:code};
    const configuredType=clean(program.structure_type);
    const meta=/semester/i.test(configuredType)?labels('Semester'):/term/i.test(configuredType)?labels('Term'):/block/i.test(configuredType)?labels('Block'):{type:null,singular:null,plural:null,lower:null,pluralLower:null};
-   const {data:rows,error:periodError}=await client.from('program_blocks').select('id,block_name,block_sequence,status').eq('institution_id',institution).eq('program_id',program.id).eq('status','active').order('block_sequence',{ascending:true});
+   const {data:rows,error:periodError}=await client.from('program_blocks')
+    .select('id,block_name,block_sequence,status')
+    .eq('institution_id',institution).eq('program_id',program.id)
+    .eq('status','active').order('block_sequence',{ascending:true});
    if(periodError)throw periodError;
-   return {...meta,program,periods:(rows||[]).map(x=>({id:x.id,name:clean(x.block_name),sequence:x.block_sequence})).filter(x=>x.name),institutionId:institution,programCode:program.program_code};
+
+   // The institutional programme configuration defines the complete academic
+   // cycle. program_blocks may contain only the periods already created.
+   const {data:configs,error:configError}=await client.from('program_config')
+    .select('program_type,program_level,period_label,total_periods,total_years,periods_per_year,is_active')
+    .eq('institution_id',institution);
+   if(configError)throw configError;
+   const programType=clean(program.program_type||program.program_level).toLowerCase();
+   const configRows=(configs||[]).filter(x=>x.is_active!==false);
+   const config=configRows.find(x=>clean(x.program_type||x.program_level).toLowerCase()===programType)
+    || (configRows.length===1?configRows[0]:null);
+   const configuredPeriods=(rows||[])
+    .map(x=>({id:x.id,name:clean(x.block_name),sequence:Number(x.block_sequence)}))
+    .filter(x=>x.name);
+   const configuredTotal=Number(config?.total_periods);
+   const periodLabel=clean(config?.period_label)||meta.singular;
+   let periods=configuredPeriods;
+   if(config && Number.isInteger(configuredTotal) && configuredTotal>0 &&
+      periodLabel && configuredPeriods.length<configuredTotal){
+    const bySequence=new Map(configuredPeriods.map(x=>[x.sequence,x]));
+    periods=Array.from({length:configuredTotal},(_,index)=>
+     bySequence.get(index)||{id:null,name:periodLabel+' '+(index+1),sequence:index}
+    );
+   }
+   return {...meta,program,config:config||null,periods,institutionId:institution,programCode:program.program_code};
   })();
   cache.set(key,task);
   try{const result=await task;cache.set(key,result);return result;}catch(error){cache.delete(key);throw error;}
