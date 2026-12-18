@@ -458,7 +458,7 @@ class ProfileModule {
                     const normalizedAssigned = assignedText
                         ? (this.academicStructure?.periods || []).find(period =>
                             String(period.name || '').trim().toLowerCase() === assignedText.toLowerCase()
-                        )?.name || (/^\\d+$/.test(assignedText)
+                        )?.name || (/^\d+$/.test(assignedText)
                             ? (this.academicStructure?.periods || []).find(period =>
                                 Number(period.sequence) === Number(assignedText) - 1
                             )?.name || (periodType === 'Semester' || periodType === 'Term'
