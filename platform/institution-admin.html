@@ -794,6 +794,7 @@
             <select id="smChangeStatusFilter" onchange="filterSMRequests('change')" style="padding: 8px 12px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 13px; background: #f8fafc;">
                 <option value="all">All Status</option>
                 <option value="pending">⏳ Pending</option>
+                <option value="absent">❌ Absent</option>
                 <option value="approved">✅ Approved</option>
                 <option value="rejected">❌ Rejected</option>
                 <option value="processing">🔄 Processing</option>
@@ -2618,6 +2619,14 @@
         <p style="color: rgba(255,255,255,0.85); margin: 4px 0 0 0; font-size: 14px;">
             <i class="fas fa-map-marker-alt"></i> Track attendance for KRCHN and TVET students with geo-location
         </p>
+    </div>
+
+    <div id="iaAttendanceSummary" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px;margin:16px 0 20px">
+      <article style="padding:14px;border:1px solid #dbe4ef;border-radius:12px;background:#fff"><small style="color:#64748b">Total records</small><strong id="iaAttendanceTotalCard" style="display:block;font-size:25px;color:#0A3D62">0</strong></article>
+      <article style="padding:14px;border:1px solid #dbe4ef;border-radius:12px;background:#fff"><small style="color:#64748b">Today</small><strong id="iaAttendanceTodayCard" style="display:block;font-size:25px;color:#0A3D62">0</strong></article>
+      <article style="padding:14px;border:1px solid #bbf7d0;border-radius:12px;background:#f0fdf4"><small style="color:#166534">Present</small><strong id="iaAttendancePresentCard" style="display:block;font-size:25px;color:#059669">0</strong></article>
+      <article style="padding:14px;border:1px solid #fed7aa;border-radius:12px;background:#fff7ed"><small style="color:#9a3412">Pending</small><strong id="iaAttendancePendingCard" style="display:block;font-size:25px;color:#d97706">0</strong></article>
+      <article style="padding:14px;border:1px solid #fecaca;border-radius:12px;background:#fef2f2"><small style="color:#991b1b">Absent</small><strong id="iaAttendanceAbsentCard" style="display:block;font-size:25px;color:#dc2626">0</strong></article>
     </div>
 
     <!-- Quick Actions -->
