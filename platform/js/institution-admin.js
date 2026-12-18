@@ -853,7 +853,7 @@ async function loadOperationalSessions(){
  try{
   const [sessions,staff,programmes,intakes,periods]=await Promise.all([
    state.db.from("scheduled_sessions").select("id,session_title,title,session_date,session_time,target_program,program_type,block_term,target_block,unit_name,lecturer_id,status,is_active,approval_status,location_name,institution_id,created_by").eq("institution_id",state.institutionId).order("session_date",{ascending:false}).limit(300),
-   loadStaff().then(()=>({data:(state.rows.staff||[]).filter(x=>x.portal_user_id).map(x=>({user_id:x.portal_user_id,full_name:x.full_name||[x.first_name,x.other_names].filter(Boolean).join(" "),program:x.program||""})),error:null})),
+   loadStaff().then(()=>({data:(state.rows.staff||[]).filter(x=>x.portal_user_id).map(x=>({user_id:x.portal_user_id,full_name:x.full_name||[x.first_name,x.other_names].filter(Boolean).join(" "),program:x.program||"",portal_role:x.portal_role||x.portal_role_id||"",portal_status:x.portal_status||x.status||"",portal_login_enabled:x.portal_login_enabled!==false})),error:null})),
    loadRows("programs","id,program_name,program_code,status",500),
    state.db.from("program_intakes").select("program_id,intake_year,intake_month,intake_name,status").eq("institution_id",state.institutionId).order("intake_year",{ascending:false}),
    state.db.from("program_blocks").select("program_id,block_name,block_sequence,status").eq("institution_id",state.institutionId).eq("status","active").order("block_sequence",{ascending:true})
