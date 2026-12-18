@@ -697,47 +697,19 @@ class ProfileModule {
     // ============================================================
     
     getAcademicPeriodType() {
-        const configured = this.academicStructure?.type || window.currentAcademicStructure?.type;
-        if (configured === 'Semester' || configured === 'Term' || configured === 'Block') {
-            // A profile can still contain a legacy/stale Block structure while its
-            // assigned period is explicitly a Semester. Do not render mixed labels.
-            const profile = this.userProfile || {};
-            const assigned = String(
-                profile._derived_academic_period ||
-                profile.current_semester ||
-                profile.semester ||
-                profile.current_block ||
-                profile.block ||
-                ''
-            ).trim();
-            if (/^semester\s*\d+/i.test(assigned)) return 'Semester';
-            if (/^term\s*\d+/i.test(assigned)) return 'Term';
-            return configured;
-        }
-        const profile = this.userProfile || {};
-        const assigned = String(profile._derived_academic_period || profile.current_semester || profile.semester || '').trim();
-        if (/^semester\s*\d+/i.test(assigned)) return 'Semester';
-        if (/^term\s*\d+/i.test(assigned)) return 'Term';
-        return this.isTVETStudent() ? 'Term' : 'Block';
+        // Institutional programme configuration is the single source of truth.
+        // Never infer Block/Semester/Term from a student's profile fields.
+        const configured = this.academicStructure?.type || window.currentAcademicStructure?.type || null;
+        return ['Semester', 'Term', 'Block'].includes(configured) ? configured : null;
     }
 
     getAcademicPeriodNames() {
+        // Only render periods returned by the institution's programme settings.
         const configured = this.academicStructure?.periods || window.currentAcademicStructure?.periods;
-        const type = this.getAcademicPeriodType();
-        const configuredNames = Array.isArray(configured)
-            ? configured.map(period => String(period.name || '').trim()).filter(Boolean)
-            : [];
-        // Never display configured legacy Block labels beside an assigned Semester.
-        if (configuredNames.length && (type !== 'Semester' || configuredNames.every(name => /^semester\s*\d+/i.test(name)))) {
-            return configuredNames;
-        }
-        if (type === 'Semester') {
-            const total = Math.max(1, Number(this.cohortProgression?.totalPeriods) || 6);
-            return Array.from({ length: total }, (_, index) => 'Semester ' + (index + 1));
-        }
-        return type === 'Term'
-            ? ['Introductory', 'Term 1', 'Term 2', 'Term 3', 'Term 4', 'Term 5', 'Final']
-            : ['Introductory', 'Block 1', 'Block 2', 'Block 3', 'Block 4', 'Block 5', 'Final'];
+        if (!Array.isArray(configured)) return [];
+        return configured
+            .map(period => String(period?.name || '').trim())
+            .filter(Boolean);
     }
 
     getCurrentAcademicPeriod() {
