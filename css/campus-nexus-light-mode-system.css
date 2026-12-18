@@ -1,0 +1,89 @@
+/* Campus Nexus — unified light-mode legibility and surface system.
+   Scoped to light mode only. Does not change application logic, layout, roles,
+   permissions, data, initialization, or dark-mode rules. */
+:root{
+ --cn-light-page:#f3f7fb;
+ --cn-light-surface:#ffffff;
+ --cn-light-surface-soft:#f7fafc;
+ --cn-light-text:#17324b;
+ --cn-light-muted:#60758a;
+ --cn-light-border:#d9e3ec;
+ --cn-light-input:#ffffff;
+ --cn-light-link:#087b78;
+ --cn-light-focus:#1687c9;
+}
+html[data-cn-dashboard-theme="light"]{color-scheme:light}
+html[data-cn-dashboard-theme="light"] body,
+html:not([data-cn-dashboard-theme="dark"]):not([data-theme="dark"]) body:not(.dark-mode):not(.dark-theme){
+ color:var(--cn-light-text);
+}
+html[data-cn-dashboard-theme="light"] body :is(.fin-main,.main-content,.dashboard-container,.lecturer-container,.lecturer-dashboard,.content-area,.page-content,.main-panel,.workspace,.content-wrapper,#app-content,#main-content,.nchsm-dashboard),
+html:not([data-cn-dashboard-theme="dark"]):not([data-theme="dark"]) body:not(.dark-mode):not(.dark-theme) :is(.fin-main,.main-content,.dashboard-container,.lecturer-container,.lecturer-dashboard,.content-area,.page-content,.main-panel,.workspace,.content-wrapper,#app-content,#main-content,.nchsm-dashboard){
+ color:var(--cn-light-text);
+}
+html[data-cn-dashboard-theme="light"] body :is(.fin-card,.fin-panel,.fin-tenant,.fin-boot-card,.dashboard-card,.analytics-card,.modal-content,.modal-dialog,.dropdown-menu,.panel,.content-card,.section-card,.widget,.table-container,.table-responsive,.profile-card,.settings-card,.chart-card,.filter-panel,.toolbar,.filter-bar,.empty-state,.empty-panel),
+html:not([data-cn-dashboard-theme="dark"]):not([data-theme="dark"]) body:not(.dark-mode):not(.dark-theme) :is(.fin-card,.fin-panel,.fin-tenant,.fin-boot-card,.dashboard-card,.analytics-card,.modal-content,.modal-dialog,.dropdown-menu,.panel,.content-card,.section-card,.widget,.table-container,.table-responsive,.profile-card,.settings-card,.chart-card,.filter-panel,.toolbar,.filter-bar,.empty-state,.empty-panel){
+ color:var(--cn-light-text);
+ border-color:var(--cn-light-border);
+}
+html[data-cn-dashboard-theme="light"] body :is(.fin-card,.fin-panel,.fin-tenant,.fin-boot-card,.dashboard-card,.analytics-card,.modal-content,.modal-dialog,.dropdown-menu,.panel,.content-card,.section-card,.widget,.table-container,.table-responsive,.profile-card,.settings-card,.chart-card,.filter-panel,.toolbar,.filter-bar,.empty-state,.empty-panel),
+html:not([data-cn-dashboard-theme="dark"]):not([data-theme="dark"]) body:not(.dark-mode):not(.dark-theme) :is(.fin-card,.fin-panel,.fin-tenant,.fin-boot-card,.dashboard-card,.analytics-card,.modal-content,.modal-dialog,.dropdown-menu,.panel,.content-card,.section-card,.widget,.table-container,.table-responsive,.profile-card,.settings-card,.chart-card,.filter-panel,.toolbar,.filter-bar,.empty-state,.empty-panel){
+ background-color:var(--cn-light-surface);
+}
+html[data-cn-dashboard-theme="light"] body :is(h1,h2,h3,h4,h5,h6,p,label,td,th,small,strong,li,dt,dd,figcaption,.form-label,.field-label,.section-subtitle,.description,.subtitle,.muted,.text-muted,.text-secondary),
+html:not([data-cn-dashboard-theme="dark"]):not([data-theme="dark"]) body:not(.dark-mode):not(.dark-theme) :is(h1,h2,h3,h4,h5,h6,p,label,td,th,small,strong,li,dt,dd,figcaption,.form-label,.field-label,.section-subtitle,.description,.subtitle,.muted,.text-muted,.text-secondary){
+ text-shadow:none;
+}
+html[data-cn-dashboard-theme="light"] body :is(.text-muted,.text-secondary,.muted,.subtitle,.description,.help-text,.form-text,.field-help,.hint,.caption,.empty-state p),
+html:not([data-cn-dashboard-theme="dark"]):not([data-theme="dark"]) body:not(.dark-mode):not(.dark-theme) :is(.text-muted,.text-secondary,.muted,.subtitle,.description,.help-text,.form-text,.field-help,.hint,.caption,.empty-state p){
+ color:var(--cn-light-muted);
+}
+html[data-cn-dashboard-theme="light"] body :is(input,select,textarea,.form-control,.form-select,.search-input,[contenteditable="true"]),
+html:not([data-cn-dashboard-theme="dark"]):not([data-theme="dark"]) body:not(.dark-mode):not(.dark-theme) :is(input,select,textarea,.form-control,.form-select,.search-input,[contenteditable="true"]){
+ color:var(--cn-light-text);
+ background-color:var(--cn-light-input);
+ border-color:#cbd8e4;
+ caret-color:var(--cn-light-text);
+}
+html[data-cn-dashboard-theme="light"] body :is(input,select,textarea,.form-control,.form-select,.search-input)::placeholder,
+html:not([data-cn-dashboard-theme="dark"]):not([data-theme="dark"]) body:not(.dark-mode):not(.dark-theme) :is(input,select,textarea,.form-control,.form-select,.search-input)::placeholder{
+ color:#8495a5;opacity:1;
+}
+html[data-cn-dashboard-theme="light"] body :is(input,select,textarea,.form-control,.form-select):disabled,
+html:not([data-cn-dashboard-theme="dark"]):not([data-theme="dark"]) body:not(.dark-mode):not(.dark-theme) :is(input,select,textarea,.form-control,.form-select):disabled{
+ color:#718397;background:#eef3f7;opacity:1;
+}
+html[data-cn-dashboard-theme="light"] body :is(table, .table){color:var(--cn-light-text);border-color:var(--cn-light-border)}
+html[data-cn-dashboard-theme="light"] body :is(thead th,table thead th,.table thead th){background:#f0f5f9;color:#52697e;border-color:var(--cn-light-border)}
+html[data-cn-dashboard-theme="light"] body :is(tbody td,table td,.table td){color:#29445c;border-color:#e5ecf2}
+html[data-cn-dashboard-theme="light"] body :is(tbody tr:hover,table tbody tr:hover,.table tbody tr:hover){background:#f5f9fc}
+html[data-cn-dashboard-theme="light"] body :is(.btn-secondary,.btn-outline,.btn-light,.secondary-btn,.ia-secondary-btn,.fin-btn:not(.primary),button.secondary){
+ color:#24445d;background:#fff;border-color:#cbd9e5;
+}
+html[data-cn-dashboard-theme="light"] body :is(.btn-secondary,.btn-outline,.btn-light,.secondary-btn,.ia-secondary-btn,.fin-btn:not(.primary),button.secondary):hover{
+ color:#123d5b;background:#edf5fa;border-color:#9eb8cb;
+}
+html[data-cn-dashboard-theme="light"] body :is(.btn-primary,.primary-btn,.ia-primary-btn,.btn-action,.fin-btn.primary,.ia-approval-action,.btn-danger,.btn-success,.btn-warning),
+html[data-cn-dashboard-theme="light"] body :is(.btn-primary,.primary-btn,.ia-primary-btn,.btn-action,.fin-btn.primary,.ia-approval-action,.btn-danger,.btn-success,.btn-warning) :is(i,svg,span,strong,b){
+ color:#fff;
+}
+html[data-cn-dashboard-theme="light"] body :is(.nav-tabs,.tabs,.tab-list,.segmented-control,.filter-tabs){color:var(--cn-light-text)}
+html[data-cn-dashboard-theme="light"] body :is(.nav-tabs .nav-link,.tabs button,.tab-list button,.tab-btn,.sm-tab-btn,.exam-tab-btn){color:#52697e}
+html[data-cn-dashboard-theme="light"] body :is(.nav-tabs .nav-link.active,.tabs button.active,.tab-list button.active,.tab-btn.active,.sm-tab-btn.active,.exam-tab-btn.active){color:#087b78;background:#fff;border-color:#d5e1eb}
+html[data-cn-dashboard-theme="light"] body :is(.dropdown-menu,.popover,.tooltip,.modal-content,.modal-header,.modal-body,.modal-footer){color:var(--cn-light-text);border-color:var(--cn-light-border)}
+html[data-cn-dashboard-theme="light"] body :is(.dropdown-menu a,.dropdown-menu button,.popover a,.modal-content label){color:var(--cn-light-text)}
+html[data-cn-dashboard-theme="light"] body :is(button,a,[role="button"]):focus-visible,
+html[data-cn-dashboard-theme="light"] body :is(input,select,textarea):focus-visible{outline:2px solid var(--cn-light-focus);outline-offset:2px}
+html[data-cn-dashboard-theme="light"] body :is(.alert,.badge,.status-badge,.ia-status,.pill,.tag){text-shadow:none}
+html[data-cn-dashboard-theme="light"] #cnDashboardUtility{color:var(--cn-light-text);background:#fff;border-color:var(--cn-light-border)}
+html[data-cn-dashboard-theme="light"] #cnDashboardUtility :is(strong,small,button){color:inherit}
+html[data-cn-dashboard-theme="light"] #cnDashboardUtility .cn-du-menu{background:#fff;color:var(--cn-light-text);border-color:var(--cn-light-border)}
+/* Institution Admin uses a local data-theme attribute rather than the shared root flag. */
+#iaApp[data-theme="light"]{color-scheme:light}
+#iaApp[data-theme="light"] .ia-view :is(input,select,textarea,.form-control,.form-select){color:#17324b;background:#fff;border-color:#cbd8e4;-webkit-text-fill-color:#17324b}
+#iaApp[data-theme="light"] .ia-view :is(input,select,textarea,.form-control,.form-select)::placeholder{color:#8495a5;-webkit-text-fill-color:#8495a5;opacity:1}
+#iaApp[data-theme="light"] .ia-view :is(label,.form-label,.field-label){color:#294a63;-webkit-text-fill-color:#294a63}
+#iaApp[data-theme="light"] .ia-view :is(.btn-secondary,.btn-outline,.secondary-btn,.ia-secondary-btn){color:#24445d;background:#fff;border-color:#cbd9e5}
+#iaApp[data-theme="light"] .ia-view :is(.btn-primary,.primary-btn,.ia-primary-btn,.btn-action,.ia-approval-action){color:#fff}
+#iaApp[data-theme="light"] .ia-view :is(.btn-primary,.primary-btn,.ia-primary-btn,.btn-action,.ia-approval-action) :is(i,svg,span,strong,b){color:#fff}
+@media(prefers-reduced-motion:reduce){html[data-cn-dashboard-theme="light"] body *,#iaApp[data-theme="light"] *{scroll-behavior:auto;transition-duration:.01ms!important;animation-duration:.01ms!important}}
