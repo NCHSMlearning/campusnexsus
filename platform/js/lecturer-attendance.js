@@ -2565,10 +2565,29 @@ const LecturerAttendance = {
 
     async getSessionRoster(session) {
         if (!session?.id) return [];
-        const program = session.target_program || session.program || this.currentProgram || 'KRCHN';
+        const norm = value => String(value || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+        const programCandidates = [session.program_type, session.target_program, session.program].filter(Boolean);
+        const assignedProgram = (this.assignedUnits || []).find(unit =>
+            programCandidates.some(value => norm(unit.program) === norm(value))
+        )?.program;
+        const program = assignedProgram || this.currentProgram || window.CURRENT_PROGRAM || programCandidates[0] || 'KRCHN';
         const unitName = session.unit_name || session.course_name || session.session_title || session.title;
-        const block = this.getAssignedBlockForUnit(unitName, session.target_block || session.block_term || session.block);
-        const roster = await this.getAssignedStudentRoster({ program, unitName, block, intake: session.intake_year });
+        const structure = this.academicStructure || {};
+        const periodsPerYear = Number(structure.config?.periods_per_year) || 0;
+        const localPeriod = Number(session.semester_in_year) ||
+            (Number(session.semester_number) > 0 && periodsPerYear
+                ? ((Number(session.semester_number) - 1) % periodsPerYear) + 1
+                : 0);
+        const periodLabel = String(structure.config?.period_label || structure.singular || '').trim();
+        // Prefer the year-local period stored on new sessions. Reconstruct it for
+        // legacy sessions that only stored the continuous programme sequence.
+        const preferredBlock = localPeriod > 0 && periodLabel
+            ? periodLabel + ' ' + localPeriod
+            : (session.target_block || session.block_term || session.block);
+        const block = this.getAssignedBlockForUnit(unitName, preferredBlock);
+        const roster = await this.getAssignedStudentRoster({
+            program, unitName, block, intake: session.intake_year
+        });
         return roster.map(student => ({
             user_id: student.user_id, name: student.full_name || 'Unknown Student',
             registration_number: student.student_id || student.admission_number || student.user_id,
