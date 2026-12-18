@@ -1,5 +1,5 @@
 // CampusNexus service worker — network-first navigation and versioned assets.
-const CACHE_NAME = 'campusnexus-v28';
+const CACHE_NAME = 'campusnexus-v29';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -135,6 +135,7 @@ self.addEventListener('fetch', event => {
     url.pathname === '/js/calendar.js' ||
     url.pathname === '/js/messages.js' ||
     url.pathname === '/js/attendance.js' ||
+    url.pathname === '/js/face-attendance-camera.js' ||
     url.pathname === '/js/nurseiq.js' ||
     url.pathname === '/js/online-learning.js' ||
     url.pathname === '/js/student-finance.js' ||
