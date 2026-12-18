@@ -757,6 +757,16 @@ async function saveInstitutionResource(event){
  finally{button.disabled=false;button.textContent=$("iaResourceEditId").value?"Save changes":"Publish resource";}
 }
 async function deleteInstitutionResource(id){const r=(state.rows.resources||[]).find(x=>String(x.id)===String(id));if(!r||!confirm("Delete this resource and its uploaded files?"))return;try{const d=await state.db.from("resources").delete().eq("id",id).eq("institution_id",state.institutionId).select("id").maybeSingle();if(d.error)throw d.error;if(!d.data)throw new Error("Resource not found in this institution.");const paths=[r.file_path,r.podcast_path].filter(Boolean);if(paths.length){const rm=await state.db.storage.from("resources").remove(paths);if(rm.error)console.warn("Storage cleanup failed",rm.error);}iaResourceNotice("Resource deleted.");await loadLearning();}catch(e){iaResourceNotice("Unable to delete resource: "+String(e.message||e),true);}}
+async function loadInstitutionResourceOptions(){
+ const [pr,ir]=await Promise.all([
+  state.db.from("programs").select("program_code,program_name").eq("institution_id",state.institutionId).order("program_name").limit(300),
+  state.db.from("students").select("intake_year").eq("institution_id",state.institutionId).not("intake_year","is",null).limit(500)
+ ]);
+ if(pr.error)throw pr.error;if(ir.error)throw ir.error;
+ const opts=(pr.data||[]).map(x=>({v:x.program_code||x.program_name,n:x.program_name||x.program_code})).filter(x=>x.v);
+ for(const id of ["iaResourceProgram","iaResourceProgramFilter"]){const el=$(id);if(el)el.innerHTML=(id==="iaResourceProgram"?'<option value="">Select programme</option>':'<option value="all">All programmes</option>')+opts.map(x=>'<option value="'+String(x.v).replace(/&/g,"&amp;").replace(/"/g,"&quot;")+'">'+String(x.n).replace(/&/g,"&amp;").replace(/</g,"&lt;")+'</option>').join("");}
+ const years=[...new Set((ir.data||[]).map(x=>String(x.intake_year)).filter(Boolean))].sort(),yf=$("iaResourceIntakeFilter");if(yf)yf.innerHTML='<option value="all">All intakes</option>'+years.map(y=>'<option value="'+y+'">'+y+'</option>').join("");
+}
 function exportInstitutionResources(){const rows=state.rows.resources||[],cols=["title","resource_type","category","target_program","intake","block","pastpaper_year","exam_type","course_name","approval_status","uploaded_by_name","created_at","file_url"];const csv=[cols.join(","),...rows.map(r=>cols.map(k=>'"'+String(r[k]??"").replace(/"/g,'""')+'"').join(","))].join("\r\n");const url=window.URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download="institution-resources-"+new Date().toISOString().slice(0,10)+".csv";a.click();window.URL.revokeObjectURL(url);}
 async function loadAttendance(){const d=await loadRows("attendance","id,student_id,date,timestamp,course_or_rotation,status,marked_by",200);const ids=[...new Set(d.map(x=>x.student_id).filter(Boolean))];let names={};if(ids.length){const s=await state.db.from("students").select("id,full_name,admission_number").eq("institution_id",state.institutionId).in("id",ids);if(!s.error)(s.data||[]).forEach(x=>names[x.id]=x.full_name||x.admission_number||x.id);}rows("iaAttendance",d,5,(tr,x)=>{cell(tr,x.date||x.timestamp);cell(tr,names[x.student_id]||x.student_id);cell(tr,x.course_or_rotation);cell(tr,statusLabel(x.status));cell(tr,x.marked_by);});}
 async function loadCNSEBInstitutionMonitor(){
@@ -1472,17 +1482,12 @@ $("iaStaffSearch")?.addEventListener("input",renderStaff);
 }
 async function refresh(){message("");try{state.rows={};await loadDashboard();const active=document.querySelector(".ia-view.active")?.id?.replace("view-","");if(active&&active!=="overview")await loadView(active);message("Institution data refreshed.");}catch(e){message(e.message,true);}}
 async function start(){try{bootStage("Connecting securely to Campus Nexus…");if(!window.supabase?.createClient)throw new Error("Secure database client could not load. Refresh the page.");state.db=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});await verifyAccess();window.CampusInstitutionAdmin={db:state.db,user:state.user,profile:state.profile,institution:state.institution,institutionId:state.institutionId,modules:state.modules,refresh};window.dispatchEvent(new CustomEvent("campus:institution-context-ready",{detail:{institutionId:state.institutionId}}));bootStage("Opening your institution workspace…");applyIdentity();bind();
- const pr=await state.db.from("programs").select("program_code,program_name").eq("institution_id",state.institutionId).order("program_name").limit(300).catch(()=>({data:[]}));
- const opts=(pr.data||[]).map(x=>({v:x.program_code||x.program_name,n:x.program_name||x.program_code})).filter(x=>x.v);
- for(const id of ["iaResourceProgram","iaResourceProgramFilter"]){const el=$(id);if(el)el.innerHTML=(id==="iaResourceProgram"?'<option value="">Select programme</option>':'<option value="all">All programmes</option>')+opts.map(x=>'<option value="'+String(x.v).replace(/&/g,"&amp;").replace(/"/g,"&quot;")+'">'+String(x.n).replace(/&/g,"&amp;").replace(/</g,"&lt;")+'</option>').join("");}
- const ir=await state.db.from("students").select("intake_year").eq("institution_id",state.institutionId).not("intake_year","is",null).limit(500).catch(()=>({data:[]}));
- const years=[...new Set((ir.data||[]).map(x=>String(x.intake_year)).filter(Boolean))].sort();const yf=$("iaResourceIntakeFilter");if(yf)yf.innerHTML='<option value="all">All intakes</option>'+years.map(y=>'<option value="'+y+'">'+y+'</option>').join("");
 
  // Authentication and tenant verification are the only prerequisites for showing
  // the workspace. Dashboard analytics and optional module metrics must never hold
  // the entire application behind the boot screen on reload or a slow connection.
  const boot=$("iaBoot"),app=$("iaApp");if(app)app.hidden=false;if(boot)boot.hidden=true;
- requestAnimationFrame(()=>{withTimeout(loadDashboard(),"Dashboard data loading",15000).catch(error=>{console.warn("[Institution Admin] Workspace opened; dashboard data is delayed:",error);message("Your workspace is open, but some dashboard data is taking longer than expected. Use Refresh to try again.",true);});});
+ requestAnimationFrame(()=>{loadInstitutionResourceOptions().catch(error=>console.warn("[Institution Admin] Resource filters could not be initialized:",error));withTimeout(loadDashboard(),"Dashboard data loading",15000).catch(error=>{console.warn("[Institution Admin] Workspace opened; dashboard data is delayed:",error);message("Your workspace is open, but some dashboard data is taking longer than expected. Use Refresh to try again.",true);});});
  }catch(e){console.error("[Institution Admin]",e);fail(e.message);if(/session|sign in|administrator profile/i.test(e.message))setTimeout(()=>location.replace("/platform/login?expired=1&redirect=%2Fplatform%2Finstitution-admin"),2800);}}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start();
 })();
