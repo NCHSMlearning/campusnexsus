@@ -3337,3 +3337,49 @@ body>#iaExamEditDialog .ia-module-form-head p{margin:5px 0 0;color:#64748b;font-
  #iaApp .ia-student-analytics .ia-chart-card{min-width:0!important;padding:15px!important;border-radius:18px!important}
  #iaApp .ia-student-analytics .ia-chart-card .ia-panel-head h3{font-size:13px!important;line-height:1.35!important}
 }
+
+/* Institutional command centre and operational overview components */
+#iaApp .ia-command-centre,#iaApp .ia-finance-snapshot,#iaApp .ia-academic-pulse,#iaApp .ia-upcoming-panel,#iaApp .ia-alert-panel,#iaApp .ia-recent-activity-panel{margin:18px 0;padding:20px;border-radius:20px;border:1px solid var(--ia-theme-border,rgba(143,220,255,.22));background:var(--ia-theme-panel,rgba(20,64,99,.68));box-shadow:var(--ia-theme-shadow,0 14px 34px rgba(0,0,0,.12));color:var(--ia-theme-text,#edf8ff);-webkit-backdrop-filter:blur(18px) saturate(130%);backdrop-filter:blur(18px) saturate(130%)}
+#iaApp .ia-command-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:15px}
+#iaApp .ia-command-heading h2{margin:4px 0 3px;font-size:19px;font-weight:850;letter-spacing:-.025em;color:var(--ia-theme-text,#edf8ff)}
+#iaApp .ia-command-heading p{margin:0;color:var(--ia-theme-muted,#b8d0e2);font-size:12px;line-height:1.5}
+#iaApp .ia-command-heading .ia-eyebrow{font-size:9px;letter-spacing:.13em;font-weight:850;color:var(--cn-institution-secondary,#0d9488)}
+#iaApp .ia-action-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#iaApp .ia-action-item{display:flex;align-items:center;gap:11px;min-width:0;text-align:left;padding:13px;border-radius:14px;border:1px solid var(--ia-theme-border,rgba(143,220,255,.22));background:var(--ia-theme-panel-strong,rgba(13,48,78,.78));color:var(--ia-theme-text,#edf8ff);cursor:pointer;transition:transform .18s,border-color .18s,box-shadow .18s}
+#iaApp .ia-action-item:hover{transform:translateY(-2px);border-color:var(--cn-institution-secondary,#0d9488);box-shadow:0 9px 22px rgba(0,0,0,.10)}
+#iaApp .ia-action-item>span:nth-child(2){display:flex;flex:1;flex-direction:column;gap:4px;min-width:0}
+#iaApp .ia-action-item b{font-size:12px;line-height:1.3;color:var(--ia-theme-text,#edf8ff)}
+#iaApp .ia-action-item small{font-size:10px;line-height:1.35;color:var(--ia-theme-muted,#b8d0e2)}
+#iaApp .ia-action-item strong{font-size:20px;font-weight:900;font-variant-numeric:tabular-nums;color:var(--ia-theme-text,#edf8ff)}
+#iaApp .ia-action-icon{width:38px;height:38px;flex:0 0 38px;border-radius:12px;display:grid;place-items:center;color:white;background:#2563eb}
+#iaApp .ia-action-icon.amber{background:linear-gradient(140deg,#f59e0b,#d97706)}
+#iaApp .ia-action-icon.blue{background:linear-gradient(140deg,#3b82f6,#1d4ed8)}
+#iaApp .ia-action-icon.violet{background:linear-gradient(140deg,#a855f7,#7c3aed)}
+#iaApp .ia-action-icon.teal{background:linear-gradient(140deg,#14b8a6,#0f766e)}
+#iaApp .ia-finance-kpis,#iaApp .ia-academic-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#iaApp .ia-finance-kpis article,#iaApp .ia-academic-kpis article{display:flex;flex-direction:column;gap:8px;padding:15px;border:1px solid var(--ia-theme-border,rgba(143,220,255,.2));border-radius:14px;background:var(--ia-theme-panel-strong,rgba(13,48,78,.75));min-width:0}
+#iaApp .ia-finance-kpis small,#iaApp .ia-academic-kpis small{font-size:11px;color:var(--ia-theme-muted,#b8d0e2)}
+#iaApp .ia-finance-kpis strong,#iaApp .ia-academic-kpis strong{font-size:clamp(17px,2vw,24px);line-height:1.2;color:var(--ia-theme-text,#edf8ff);font-weight:900;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#iaApp .ia-data-footnote{margin:12px 0 0;color:var(--ia-theme-muted,#b8d0e2);font-size:10px}
+#iaApp .ia-upcoming-list,#iaApp .ia-alert-list,#iaApp .ia-recent-activity-list{display:grid;gap:8px}
+#iaApp .ia-upcoming-row{display:flex;align-items:center;gap:12px;width:100%;padding:11px 13px;border:1px solid var(--ia-theme-border,rgba(143,220,255,.2));border-radius:13px;background:var(--ia-theme-panel-strong,rgba(13,48,78,.75));text-align:left;color:var(--ia-theme-text,#edf8ff);cursor:pointer}
+#iaApp .ia-upcoming-date{display:flex;flex:0 0 43px;flex-direction:column;align-items:center;justify-content:center;border-radius:10px;padding:6px;background:rgba(13,148,136,.13);color:var(--ia-theme-text,#edf8ff)}
+#iaApp .ia-upcoming-date b{font-size:17px;line-height:1.1}#iaApp .ia-upcoming-date small{font-size:9px;text-transform:uppercase}
+#iaApp .ia-upcoming-row>span:nth-child(2){display:flex;flex:1;flex-direction:column;gap:3px;min-width:0}
+#iaApp .ia-upcoming-row>span:nth-child(2) b{font-size:12px;color:var(--ia-theme-text,#edf8ff)}
+#iaApp .ia-upcoming-row>span:nth-child(2) small{font-size:10px;color:var(--ia-theme-muted,#b8d0e2)}
+#iaApp .ia-upcoming-row em{font-size:9px;font-style:normal;color:var(--ia-theme-muted,#b8d0e2)}
+#iaApp .ia-alert-list .ia-action-item{width:100%}
+#iaApp .ia-recent-activity-row{display:flex;align-items:center;gap:11px;padding:10px 2px;border-bottom:1px solid var(--ia-theme-border,rgba(143,220,255,.15))}
+#iaApp .ia-recent-activity-row:last-child{border-bottom:0}
+#iaApp .ia-activity-dot{width:32px;height:32px;display:grid;place-items:center;flex:0 0 32px;border-radius:10px;background:rgba(13,148,136,.15);color:var(--cn-institution-secondary,#0d9488)}
+#iaApp .ia-recent-activity-row>span:nth-child(2){display:flex;flex:1;flex-direction:column;gap:3px;min-width:0}
+#iaApp .ia-recent-activity-row b{font-size:12px;text-transform:capitalize;color:var(--ia-theme-text,#edf8ff)}
+#iaApp .ia-recent-activity-row small,#iaApp .ia-recent-activity-row time{font-size:10px;color:var(--ia-theme-muted,#b8d0e2)}
+#iaApp .ia-recent-activity-row time{text-align:right;white-space:nowrap}
+#iaApp[data-theme="light"] .ia-command-centre,#iaApp[data-theme="light"] .ia-finance-snapshot,#iaApp[data-theme="light"] .ia-academic-pulse,#iaApp[data-theme="light"] .ia-upcoming-panel,#iaApp[data-theme="light"] .ia-alert-panel,#iaApp[data-theme="light"] .ia-recent-activity-panel{background:rgba(255,255,255,.94)!important;border-color:#dbe6ef!important;color:#17344f!important;box-shadow:0 10px 28px rgba(19,48,75,.07)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+#iaApp[data-theme="light"] :is(.ia-command-centre,.ia-finance-snapshot,.ia-academic-pulse,.ia-upcoming-panel,.ia-alert-panel,.ia-recent-activity-panel) .ia-command-heading h2,#iaApp[data-theme="light"] :is(.ia-command-centre,.ia-finance-snapshot,.ia-academic-pulse,.ia-upcoming-panel,.ia-alert-panel,.ia-recent-activity-panel) .ia-action-item b,#iaApp[data-theme="light"] :is(.ia-command-centre,.ia-finance-snapshot,.ia-academic-pulse,.ia-upcoming-panel,.ia-alert-panel,.ia-recent-activity-panel) .ia-action-item strong,#iaApp[data-theme="light"] :is(.ia-finance-kpis,.ia-academic-kpis) strong{color:#17344f!important;-webkit-text-fill-color:#17344f!important}
+#iaApp[data-theme="light"] :is(.ia-command-centre,.ia-finance-snapshot,.ia-academic-pulse,.ia-upcoming-panel,.ia-alert-panel,.ia-recent-activity-panel) :is(.ia-command-heading p,.ia-action-item small,.ia-data-footnote,.ia-finance-kpis small,.ia-academic-kpis small,.ia-upcoming-row small,.ia-recent-activity-row small,.ia-recent-activity-row time){color:#637b90!important;-webkit-text-fill-color:#637b90!important}
+#iaApp[data-theme="light"] .ia-action-item,#iaApp[data-theme="light"] .ia-finance-kpis article,#iaApp[data-theme="light"] .ia-academic-kpis article,#iaApp[data-theme="light"] .ia-upcoming-row{background:#f8fbfe!important;border-color:#dce6ef!important;color:#17344f!important}
+@media(max-width:900px){#iaApp .ia-action-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){#iaApp .ia-command-centre,#iaApp .ia-finance-snapshot,#iaApp .ia-academic-pulse,#iaApp .ia-upcoming-panel,#iaApp .ia-alert-panel,#iaApp .ia-recent-activity-panel{padding:15px!important;margin:14px 0!important;border-radius:17px!important}#iaApp .ia-command-heading{gap:8px;flex-direction:column}#iaApp .ia-command-heading h2{font-size:17px}#iaApp .ia-action-grid{grid-template-columns:1fr;gap:8px}#iaApp .ia-action-item{padding:11px}#iaApp .ia-finance-kpis,#iaApp .ia-academic-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#iaApp .ia-finance-kpis article,#iaApp .ia-academic-kpis article{padding:12px}#iaApp .ia-upcoming-row em{display:none}#iaApp .ia-recent-activity-row time{font-size:9px;max-width:100px;white-space:normal}}
