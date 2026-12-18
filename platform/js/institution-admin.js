@@ -720,50 +720,44 @@ async function loadAcademic(){const [p,c]=await Promise.all([loadRows("programs"
 async function loadExams(){const d=await loadRows("exams","id,title,exam_name,course_name,target_program,program_type,block,exam_date,approval_status,is_published,status",500);rows("iaExams",d,6,(tr,x)=>{cell(tr,x.title||x.exam_name||x.course_name,true);cell(tr,x.target_program||x.program_type);cell(tr,x.block);cell(tr,x.exam_date);cell(tr,statusLabel(x.approval_status||x.status));cell(tr,x.is_published?"Published":"Not published");});}
 async function loadLearning(){
  const body=$("iaResources");if(!body)return;
- body.replaceChildren();
- // Resource management rollout currently covers Nakuru College (institution 101) only.
- // Do not expose or imply resource support for institution 102 until its rollout is approved.
- if(String(state.institution?.school_code||state.institution?.short_code||"")!=="101"){
-  empty("iaResources",8,"Institutional resource management is not yet enabled for this institution. Current rollout: Nakuru College (ID 101).");
-  return;
- }
- body.innerHTML='<tr><td colspan="8" class="ia-empty">Loading Nakuru College resources…</td></tr>';
+ body.innerHTML='<tr><td colspan="9" class="ia-empty">Loading institution resources…</td></tr>';
  try{
-  // Select available row fields without relying on optional legacy columns.
-  const result=await state.db.from("resources").select("*")
-   .eq("institution_id",state.institutionId).eq("approval_status","approved").order("created_at",{ascending:false}).limit(500);
+  const result=await state.db.from("resources").select("*").eq("institution_id",state.institutionId).order("created_at",{ascending:false}).limit(1000);
   if(result.error)throw result.error;
-  const data=result.data||[];
-  if(!data.length){empty("iaResources",8,"No learning resources have been uploaded for Nakuru College.");return;}
-  body.replaceChildren();
-  const periodLabel=(row)=>{
-   const value=row.block??row.current_block??row.semester??row.current_semester??row.term??row.current_term??row.academic_period??row.period;
-   if(value==null||value==="")return "—";
-   const kind=row.block!=null||row.current_block!=null?"Block":row.semester!=null||row.current_semester!=null?"Semester":row.term!=null||row.current_term!=null?"Term":"Period";
-   return kind+" "+String(value);
-  };
-  data.forEach(x=>{
-   const tr=document.createElement("tr");
-   cell(tr,x.title||x.file_name||x.name||"Untitled resource",true);
-   cell(tr,x.unit_name||x.unit_code||x.course_name||"—");
-   cell(tr,x.target_program||x.program_type||x.program||"All programmes");
-   cell(tr,periodLabel(x));
-   cell(tr,x.intake_year??x.intake??"—");
-   cell(tr,x.category||x.resource_type||"General");
-   cell(tr,statusLabel(x.approval_status||x.status));
-   const td=document.createElement("td");
-   const url=x.file_url||x.resource_url||x.url||x.file_path;
-   if(typeof url==="string"&&/^https:\/\//i.test(url)){
-    const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener noreferrer";
-    a.textContent="Open resource";a.className="ia-text-btn";td.append(a);
-   }else td.textContent="No file link";
-   tr.append(td);body.append(tr);
-  });
- }catch(error){
-  console.error("[Institution Admin Resources]",error);
-  empty("iaResources",8,"Unable to load institution resources: "+String(error.message||"Database request failed"));
- }
+  const all=result.data||[];state.rows.resources=all;
+  setText("iaResourceTotal",all.length.toLocaleString("en-KE"));setText("iaResourceApproved",all.filter(x=>["approved","published"].includes(String(x.approval_status||"").toLowerCase())).length.toLocaleString("en-KE"));setText("iaResourcePending",all.filter(x=>!["approved","published"].includes(String(x.approval_status||"").toLowerCase())).length.toLocaleString("en-KE"));setText("iaResourcePapers",all.filter(x=>x.resource_type==="pastpaper").length.toLocaleString("en-KE"));
+  const search=String($("iaResourceSearch")?.value||"").toLowerCase(),type=$("iaResourceTypeFilter")?.value||"all",program=$("iaResourceProgramFilter")?.value||"all",intake=$("iaResourceIntakeFilter")?.value||"all",period=String($("iaResourcePeriodFilter")?.value||"").toLowerCase(),status=$("iaResourceStatusFilter")?.value||"all";
+  const data=all.filter(x=>(!search||String(x.title||"").toLowerCase().includes(search)||String(x.description||"").toLowerCase().includes(search))&&(type==="all"||String(x.resource_type||"material")===type)&&(program==="all"||String(x.target_program||x.program_type||"")===program)&&(intake==="all"||String(x.intake??x.intake_year??"")===intake)&&(!period||String(x.block||x.block_term||x.semester||"").toLowerCase().includes(period))&&(status==="all"||String(x.approval_status||"pending").toLowerCase()===status));
+  setText("iaResourceResultCount",data.length+" of "+all.length+" resources");
+  if(!data.length){empty("iaResources",9,all.length?"No resources match these filters.":"No resources have been uploaded for this institution.");return;}
+  const esc=v=>String(v??"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  body.innerHTML=data.map(x=>'<tr><td><strong>'+esc(x.title||x.file_name||"Untitled")+'</strong><small style="display:block;color:var(--ia-muted,#64748b)">'+esc(x.file_name||"")+'</small></td><td>'+esc(x.resource_type==="pastpaper"?"Past paper":(x.category||"Learning material"))+'</td><td>'+esc(x.target_program||x.program_type||"All programmes")+'</td><td>'+esc(x.intake??x.intake_year??"All")+'</td><td>'+esc(x.block||x.block_term||x.semester||"—")+'</td><td>'+esc(x.approval_status||"pending")+'</td><td>'+esc(x.uploaded_by_name||"—")+'</td><td>'+esc(x.created_at?new Date(x.created_at).toLocaleDateString("en-KE"):"—")+'</td><td><div style="display:flex;gap:5px;flex-wrap:wrap">'+(x.file_url?'<a class="ia-secondary-btn" href="'+esc(x.file_url)+'" target="_blank" rel="noopener noreferrer">Open</a>':'')+(x.podcast_url?'<a class="ia-secondary-btn" href="'+esc(x.podcast_url)+'" target="_blank" rel="noopener noreferrer">Audio</a>':'')+'<button type="button" class="ia-secondary-btn" data-resource-edit="'+esc(x.id)+'">Edit</button><button type="button" class="ia-secondary-btn" data-resource-delete="'+esc(x.id)+'">Delete</button></div></td></tr>').join("");
+ }catch(e){console.error("[Institution Admin Resources]",e);empty("iaResources",9,"Unable to load resources: "+String(e.message||"Database request failed"));}
 }
+function iaResourceNotice(text,error=false){const e=$("iaResourceNotice");if(e){e.hidden=false;e.textContent=text;e.style.color=error?"#b91c1c":"#047857";}}
+function iaResourceResetForm(){ $("iaResourceForm")?.reset();$("iaResourceEditId").value="";$("iaResourceFormTitle").textContent="Upload learning resource";$("iaResourceSubmit").textContent="Publish resource";$("iaResourceCancel").hidden=true;$("iaResourceCurrentFile").textContent=""; }
+function iaResourceSetEdit(r){if(!r)return;$("iaResourceEditId").value=r.id;$("iaResourceTitle").value=r.title||"";$("iaResourceDescription").value=r.description||"";$("iaResourceType").value=r.resource_type||"material";$("iaResourceCategory").value=r.category||"General";$("iaResourceProgram").value=r.target_program||r.program_type||"";$("iaResourceIntake").value=r.intake??"";$("iaResourcePeriod").value=r.block||r.block_term||"";$("iaResourcePastYear").value=r.pastpaper_year||"";$("iaResourceExamType").value=r.exam_type||"";$("iaResourceCourse").value=r.course_name||r.unit_name||"";$("iaResourceFormTitle").textContent="Edit resource";$("iaResourceSubmit").textContent="Save changes";$("iaResourceCancel").hidden=false;$("iaResourceCurrentFile").textContent=r.file_name?"Current file: "+r.file_name:"No document attached";$("iaResourceForm")?.scrollIntoView({behavior:"smooth",block:"start"});}
+async function saveInstitutionResource(event){
+ event?.preventDefault?.();const button=$("iaResourceSubmit"),editId=$("iaResourceEditId").value||null,old=(state.rows.resources||[]).find(x=>String(x.id)===String(editId));
+ const title=$("iaResourceTitle").value.trim(),program=$("iaResourceProgram").value,file=$("iaResourceFile").files?.[0]||null,audio=$("iaResourcePodcast").files?.[0]||null;
+ if(!title||!program){iaResourceNotice("Enter a title and select a programme.",true);return;}if(!editId&&!file&&!audio){iaResourceNotice("Select a document or audio file.",true);return;}
+ if([file,audio].filter(Boolean).some(f=>f.size>50*1024*1024)){iaResourceNotice("Files must be 50 MB or smaller.",true);return;}
+ button.disabled=true;button.textContent=editId?"Saving…":"Uploading…";const uploaded=[];
+ try{
+  const auth=await state.db.auth.getUser();const user=auth.data?.user;if(auth.error||!user)throw auth.error||new Error("Please sign in again.");
+  const safe=s=>String(s||"file").replace(/[^a-zA-Z0-9._-]/g,"_"),base="institutions/"+state.institutionId+"/resources/"+user.id+"/"+Date.now();
+  const values={institution_id:state.institutionId,title,description:$("iaResourceDescription").value.trim(),category:$("iaResourceCategory").value||"General",resource_type:$("iaResourceType").value||"material",program_type:program,target_program:program,intake:$("iaResourceIntake").value?Number($("iaResourceIntake").value):null,block:$("iaResourcePeriod").value.trim()||null,block_term:$("iaResourcePeriod").value.trim()||null,pastpaper_year:$("iaResourcePastYear").value?Number($("iaResourcePastYear").value):null,exam_type:$("iaResourceExamType").value||null,course_name:$("iaResourceCourse").value.trim()||null,unit_name:$("iaResourceCourse").value.trim()||null,approval_status:"approved",uploaded_by:user.id,uploaded_by_name:state.profile?.full_name||user.email,updated_at:new Date().toISOString()};
+  if(file){const path=base+"/"+safe(file.name),up=await state.db.storage.from("resources").upload(path,file,{upsert:false,contentType:file.type||"application/octet-stream"});if(up.error)throw up.error;uploaded.push(path);const pub=state.db.storage.from("resources").getPublicUrl(path);Object.assign(values,{file_path:path,file_url:pub.data?.publicUrl||"",file_name:file.name,file_size:file.size,file_type:file.type||"application/octet-stream"});}
+  if(audio){const path=base+"/audio-"+safe(audio.name),up=await state.db.storage.from("resources").upload(path,audio,{upsert:false,contentType:audio.type||"audio/mpeg"});if(up.error)throw up.error;uploaded.push(path);const pub=state.db.storage.from("resources").getPublicUrl(path);Object.assign(values,{podcast_path:path,podcast_url:pub.data?.publicUrl||""});}
+  const saved=editId?await state.db.from("resources").update(values).eq("id",editId).eq("institution_id",state.institutionId).select("id").maybeSingle():await state.db.from("resources").insert(values).select("id").single();
+  if(saved.error)throw saved.error;if(editId&&!saved.data)throw new Error("Resource was not updated; it may not belong to this institution.");
+  const cleanup=[];if(old&&file&&old.file_path)cleanup.push(old.file_path);if(old&&audio&&old.podcast_path)cleanup.push(old.podcast_path);if(cleanup.length)await state.db.storage.from("resources").remove(cleanup);
+  iaResourceResetForm();iaResourceNotice(editId?"Resource updated successfully.":"Resource published successfully.");await loadLearning();
+ }catch(e){if(uploaded.length)await state.db.storage.from("resources").remove(uploaded);console.error("[Institution Admin] Resource save failed",e);iaResourceNotice("Unable to save resource: "+String(e.message||e),true);}
+ finally{button.disabled=false;button.textContent=$("iaResourceEditId").value?"Save changes":"Publish resource";}
+}
+async function deleteInstitutionResource(id){const r=(state.rows.resources||[]).find(x=>String(x.id)===String(id));if(!r||!confirm("Delete this resource and its uploaded files?"))return;try{const d=await state.db.from("resources").delete().eq("id",id).eq("institution_id",state.institutionId).select("id").maybeSingle();if(d.error)throw d.error;if(!d.data)throw new Error("Resource not found in this institution.");const paths=[r.file_path,r.podcast_path].filter(Boolean);if(paths.length){const rm=await state.db.storage.from("resources").remove(paths);if(rm.error)console.warn("Storage cleanup failed",rm.error);}iaResourceNotice("Resource deleted.");await loadLearning();}catch(e){iaResourceNotice("Unable to delete resource: "+String(e.message||e),true);}}
+function exportInstitutionResources(){const rows=state.rows.resources||[],cols=["title","resource_type","category","target_program","intake","block","pastpaper_year","exam_type","course_name","approval_status","uploaded_by_name","created_at","file_url"];const csv=[cols.join(","),...rows.map(r=>cols.map(k=>'"'+String(r[k]??"").replace(/"/g,'""')+'"').join(","))].join("\r\n");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download="institution-resources-"+new Date().toISOString().slice(0,10)+".csv";a.click();URL.revokeObjectURL(url);}
 async function loadAttendance(){const d=await loadRows("attendance","id,student_id,date,timestamp,course_or_rotation,status,marked_by",200);const ids=[...new Set(d.map(x=>x.student_id).filter(Boolean))];let names={};if(ids.length){const s=await state.db.from("students").select("id,full_name,admission_number").eq("institution_id",state.institutionId).in("id",ids);if(!s.error)(s.data||[]).forEach(x=>names[x.id]=x.full_name||x.admission_number||x.id);}rows("iaAttendance",d,5,(tr,x)=>{cell(tr,x.date||x.timestamp);cell(tr,names[x.student_id]||x.student_id);cell(tr,x.course_or_rotation);cell(tr,statusLabel(x.status));cell(tr,x.marked_by);});}
 async function loadCNSEBInstitutionMonitor(){
  const body=$("iaCnsebSessions");if(body)body.innerHTML='<tr><td colspan="5" class="ia-empty">Loading secure exam sessions…</td></tr>';
@@ -1434,6 +1428,11 @@ function bind(){
  document.querySelectorAll(".ia-stat-card-clickable[data-open-view]").forEach(el=>el.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();el.click();}}));
  document.querySelectorAll("[data-action-module]").forEach(el=>{el.hidden=!state.modules.has(el.dataset.actionModule);});
 $("iaStaffSearch")?.addEventListener("input",renderStaff);
+ $("iaResourceRefresh")?.addEventListener("click",loadLearning);$("iaResourceExport")?.addEventListener("click",exportInstitutionResources);
+ ["iaResourceSearch","iaResourceTypeFilter","iaResourceProgramFilter","iaResourceIntakeFilter","iaResourcePeriodFilter","iaResourceStatusFilter"].forEach(id=>$(id)?.addEventListener(id==="iaResourceSearch"||id==="iaResourcePeriodFilter"?"input":"change",loadLearning));
+ $("iaResources")?.addEventListener("click",event=>{const e=event.target.closest("[data-resource-edit]"),d=event.target.closest("[data-resource-delete]");if(e)iaResourceSetEdit((state.rows.resources||[]).find(x=>String(x.id)===e.dataset.resourceEdit));if(d)deleteInstitutionResource(d.dataset.resourceDelete);});
+ $("iaResourceType")?.addEventListener("change",()=>{const p=$("iaResourceType").value==="pastpaper";$("iaResourcePastYear").required=p;$("iaResourceExamType").required=p;$("iaResourceCourse").required=p;});
+
  menuToggle?.addEventListener("click",()=>{const opening=!sidebar.classList.contains("open");sidebar.classList.toggle("open",opening);scrim?.classList.toggle("show",opening);menuToggle.setAttribute("aria-expanded",String(opening));});
  scrim?.addEventListener("click",closeMenu);
  document.addEventListener("keydown",event=>{
@@ -1470,6 +1469,12 @@ $("iaStaffSearch")?.addEventListener("input",renderStaff);
 }
 async function refresh(){message("");try{state.rows={};await loadDashboard();const active=document.querySelector(".ia-view.active")?.id?.replace("view-","");if(active&&active!=="overview")await loadView(active);message("Institution data refreshed.");}catch(e){message(e.message,true);}}
 async function start(){try{bootStage("Connecting securely to Campus Nexus…");if(!window.supabase?.createClient)throw new Error("Secure database client could not load. Refresh the page.");state.db=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});await verifyAccess();window.CampusInstitutionAdmin={db:state.db,user:state.user,profile:state.profile,institution:state.institution,institutionId:state.institutionId,modules:state.modules,refresh};window.dispatchEvent(new CustomEvent("campus:institution-context-ready",{detail:{institutionId:state.institutionId}}));bootStage("Opening your institution workspace…");applyIdentity();bind();
+ const pr=await state.db.from("programs").select("program_code,program_name").eq("institution_id",state.institutionId).order("program_name").limit(300).catch(()=>({data:[]}));
+ const opts=(pr.data||[]).map(x=>({v:x.program_code||x.program_name,n:x.program_name||x.program_code})).filter(x=>x.v);
+ for(const id of ["iaResourceProgram","iaResourceProgramFilter"]){const el=$(id);if(el)el.innerHTML=(id==="iaResourceProgram"?'<option value="">Select programme</option>':'<option value="all">All programmes</option>')+opts.map(x=>'<option value="'+String(x.v).replace(/&/g,"&amp;").replace(/"/g,"&quot;")+'">'+String(x.n).replace(/&/g,"&amp;").replace(/</g,"&lt;")+'</option>').join("");}
+ const ir=await state.db.from("students").select("intake_year").eq("institution_id",state.institutionId).not("intake_year","is",null).limit(500).catch(()=>({data:[]}));
+ const years=[...new Set((ir.data||[]).map(x=>String(x.intake_year)).filter(Boolean))].sort();const yf=$("iaResourceIntakeFilter");if(yf)yf.innerHTML='<option value="all">All intakes</option>'+years.map(y=>'<option value="'+y+'">'+y+'</option>').join("");
+
  // Authentication and tenant verification are the only prerequisites for showing
  // the workspace. Dashboard analytics and optional module metrics must never hold
  // the entire application behind the boot screen on reload or a slow connection.
