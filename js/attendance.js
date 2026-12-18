@@ -892,7 +892,7 @@
             const studentYear = Number(String(studentInfo?.year_of_study || '').match(/[0-9]+/)?.[0]) || null;
             const studentPeriod = Number(String(studentInfo?.current_semester || studentBlock || '').match(/[0-9]+/)?.[0]) || null;
             const periodsPerYear = Number(window.currentAcademicStructure?.config?.periods_per_year ||
-                window.currentAcademicStructure?.periods_per_year || 2);
+                window.currentAcademicStructure?.periods_per_year || 0);
             activeSessions = (sessions || []).filter(session => {
                 const sessionIntake = String(session.intake_year || '').trim();
                 const sessionYear = Number(session.year_of_study) || null;
@@ -901,10 +901,10 @@
                         ? ((Number(session.semester_number) - 1) % periodsPerYear) + 1
                         : Number(String(session.block_term || session.target_block || '').match(/[0-9]+/)?.[0]) || null);
                 const sessionGlobalPeriod = Number(session.semester_number) || null;
-                const studentGlobalPeriod = studentYear && studentPeriod
+                const studentGlobalPeriod = studentYear && studentPeriod && periodsPerYear > 0
                     ? (studentYear - 1) * periodsPerYear + studentPeriod
                     : null;
-                const academicMatch = studentYear && studentPeriod
+                const academicMatch = studentYear && studentPeriod && periodsPerYear > 0
                     ? ((sessionYear ? sessionYear === studentYear : sessionGlobalPeriod === studentGlobalPeriod) &&
                        sessionLocalPeriod === studentPeriod)
                     : normalize(session.block_term || session.target_block || session.block) === studentBlockKey;
