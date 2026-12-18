@@ -723,13 +723,21 @@ class ProfileModule {
 
     getAcademicPeriodNames() {
         const configured = this.academicStructure?.periods || window.currentAcademicStructure?.periods;
-        if (Array.isArray(configured) && configured.length) return configured.map(period => String(period.name || '').trim()).filter(Boolean);
         const type = this.getAcademicPeriodType();
-        return type === 'Semester'
-            ? ['Semester 1', 'Semester 2', 'Semester 3', 'Semester 4', 'Semester 5', 'Semester 6']
-            : type === 'Term'
-                ? ['Introductory', 'Term 1', 'Term 2', 'Term 3', 'Term 4', 'Term 5', 'Final']
-                : ['Introductory', 'Block 1', 'Block 2', 'Block 3', 'Block 4', 'Block 5', 'Final'];
+        const configuredNames = Array.isArray(configured)
+            ? configured.map(period => String(period.name || '').trim()).filter(Boolean)
+            : [];
+        // Never display configured legacy Block labels beside an assigned Semester.
+        if (configuredNames.length && (type !== 'Semester' || configuredNames.every(name => /^semester\\s*\\d+/i.test(name)))) {
+            return configuredNames;
+        }
+        if (type === 'Semester') {
+            const total = Math.max(1, Number(this.cohortProgression?.totalPeriods) || 6);
+            return Array.from({ length: total }, (_, index) => 'Semester ' + (index + 1));
+        }
+        return type === 'Term'
+            ? ['Introductory', 'Term 1', 'Term 2', 'Term 3', 'Term 4', 'Term 5', 'Final']
+            : ['Introductory', 'Block 1', 'Block 2', 'Block 3', 'Block 4', 'Block 5', 'Final'];
     }
 
     getCurrentAcademicPeriod() {
