@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="/css/campus-nexus-uiverse-system.css?v=20261212-uiverse-v1">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
-<script src="/platform/js/institution-admin.js?v=20261219-section-persistence-v1" defer></script><script src="/platform/js/institution-admin-timetable.js?v=20261218-sessions-filter-separation-v1" defer></script><script src="/platform/js/academic-structure.js?v=20261130-krchn-alias-v2" defer></script>
+<script src="/platform/js/institution-admin.js?v=20261219-resource-year-scope-v1" defer></script><script src="/platform/js/institution-admin-timetable.js?v=20261218-sessions-filter-separation-v1" defer></script><script src="/platform/js/academic-structure.js?v=20261130-krchn-alias-v2" defer></script>
 
 <script src="/platform/js/institution-admin-programs.js?v=20261129-tenant-program-code-unique-v2" defer></script>
 <script src="/platform/js/institution-admin-curriculum.js?v=20261216-registration-command-centre-v2" defer></script>
@@ -2875,6 +2875,7 @@
    <input type="hidden" id="iaResourceType" value="material">
    <label>Programme<select id="iaResourceProgram" required style="display:block;width:100%;margin-top:5px"><option value="">Select programme</option></select></label>
    <label>Intake year / cohort<select id="iaResourceIntake" required style="display:block;width:100%;margin-top:5px"><option value="">Select intake</option></select></label>
+   <label>Year of Study<select id="iaResourceYearOfStudy" style="display:block;width:100%;margin-top:5px"><option value="">All years of study</option></select><small style="display:block;margin-top:4px;color:var(--ia-muted,#64748b)">Leave as All years to share with every year in this programme and intake.</small></label>
    <label>Block / term / semester<select id="iaResourcePeriod" style="display:block;width:100%;margin-top:5px"><option value="">Select academic period</option></select></label>
    <div id="iaResourceAudiencePreview" role="status" aria-live="polite" style="grid-column:1/-1;padding:12px 14px;border:1px solid var(--ia-border,#dbe4ee);border-radius:10px;background:var(--ia-surface,#f8fafc);color:var(--ia-text,#334155);font-size:13px">Select a programme and intake year to preview the student email audience.</div>
    <label>Resource title<input id="iaResourceTitle" required maxlength="180" placeholder="Enter resource title" style="display:block;width:100%;margin-top:5px"></label>
