@@ -471,11 +471,12 @@
     if (!sessionError && Array.isArray(sessions)) {
       const clean = value => String(value ?? '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
       const program = String(profile?.program || profile?.program_code || profile?.program_name || profile?.department || '').trim();
-      const intake = String(profile?.intake_year || profile?.year_of_intake || profile?.intake || '').match(/\\d{4}/)?.[0] || '';
+      const intake = String(profile?.intake_year || profile?.year_of_intake || profile?.intake || '').match(/\d{4}/)?.[0] || '';
       const studyYear = Number(profile?.year_of_study || profile?.current_year || 0);
       const periodValue = profile?.semester_in_year || profile?.current_period_in_year || profile?.term_in_year || '';
       const periodNumber = Number(String(periodValue).match(/\d+/)?.[0] || 0);
-      const cohortSessions = sessions.filter(session => {
+      const profileBlock = String(profile?.block || profile?.current_block || '').trim();
+      const cohortSessions = program && intake && studyYear ? sessions.filter(session => {
         if (String(session.status || '').toLowerCase() === 'cancelled') return false;
         const sessionProgram = [session.program_type, session.target_program].filter(Boolean).map(clean);
         if (program && !sessionProgram.includes(clean(program))) return false;
