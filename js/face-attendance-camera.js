@@ -188,17 +188,33 @@
               pixels[p + 2] = lut[pixels[p + 2]];
             }
             detectCtx.putImageData(frame, 0, 0);
-            // Fast pass first. If it misses a face, run the more robust SSD model
-            // against the same locally enhanced frame before reporting "no face".
+            // Run the fast detector on every frame. In dim scenes, also run SSD
+            // even when TinyFaceDetector returns a weak candidate: low-light noise can
+            // produce a box without reliably locating the face. Merge overlapping boxes
+            // so one real person is never counted twice.
             let detections = await faceapi.detectAllFaces(
               detectionCanvas,
-              new faceapi.TinyFaceDetectorOptions({ inputSize: 512, scoreThreshold: 0.20 })
+              new faceapi.TinyFaceDetectorOptions({ inputSize: 512, scoreThreshold: 0.16 })
             );
-            if (!detections.length) {
-              detections = await faceapi.detectAllFaces(
+            if (!detections.length || averageLuminance < 105) {
+              const robustDetections = await faceapi.detectAllFaces(
                 detectionCanvas,
-                new faceapi.SsdMobilenetv1Options({ minConfidence: 0.25, maxResults: 5 })
+                new faceapi.SsdMobilenetv1Options({ minConfidence: 0.18, maxResults: 5 })
               );
+              const combined = [...detections];
+              robustDetections.forEach(candidate => {
+                const cb = candidate.box;
+                const overlaps = combined.some(existing => {
+                  const eb = existing.box;
+                  const ix = Math.max(0, Math.min(cb.x + cb.width, eb.x + eb.width) - Math.max(cb.x, eb.x));
+                  const iy = Math.max(0, Math.min(cb.y + cb.height, eb.y + eb.height) - Math.max(cb.y, eb.y));
+                  const intersection = ix * iy;
+                  const union = cb.width * cb.height + eb.width * eb.height - intersection;
+                  return union > 0 && intersection / union > 0.45;
+                });
+                if (!overlaps) combined.push(candidate);
+              });
+              detections = combined;
             }
 
             ctx.clearRect(0, 0, videoWidth, videoHeight);
@@ -273,7 +289,7 @@
               const d = face.detection;
               const largeEnough = face.width >= stageWidth * 0.12 && face.height >= stageHeight * 0.16;
               const plausibleShape = face.height > 0 && face.width / face.height >= 0.50 && face.width / face.height <= 1.60;
-              const clearEnough = d.score >= 0.20;
+              const clearEnough = d.score >= 0.16;
               const good = largeEnough && plausibleShape && clearEnough;
               guide.style.borderColor = good ? '#22c55e' : '#f59e0b';
               guide.style.borderStyle = good ? 'solid' : 'dashed';
