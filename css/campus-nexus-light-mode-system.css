@@ -87,3 +87,20 @@ html[data-cn-dashboard-theme="light"] #cnDashboardUtility .cn-du-menu{background
 #iaApp[data-theme="light"] .ia-view :is(.btn-primary,.primary-btn,.ia-primary-btn,.btn-action,.ia-approval-action){color:#fff}
 #iaApp[data-theme="light"] .ia-view :is(.btn-primary,.primary-btn,.ia-primary-btn,.btn-action,.ia-approval-action) :is(i,svg,span,strong,b){color:#fff}
 @media(prefers-reduced-motion:reduce){html[data-cn-dashboard-theme="light"] body *,#iaApp[data-theme="light"] *{scroll-behavior:auto;transition-duration:.01ms!important;animation-duration:.01ms!important}}
+
+/* Additional framework and icon-button variants used by legacy modules. */
+html[data-cn-dashboard-theme="light"] body :is(.btn-outline-primary,.btn-outline-secondary,.btn-outline-success,.btn-outline-danger,.btn-outline-warning,.btn-outline-info,.btn-outline-dark,.btn-ghost,.ghost-btn,.outline-btn,.btn-link){
+ color:#24516d;
+}
+html[data-cn-dashboard-theme="light"] body :is(.btn-outline-primary,.btn-outline-secondary,.btn-outline-success,.btn-outline-danger,.btn-outline-warning,.btn-outline-info,.btn-outline-dark,.btn-ghost,.ghost-btn,.outline-btn){
+ background:#fff;border-color:#cbd9e5;
+}
+html[data-cn-dashboard-theme="light"] body :is(.icon-btn,.btn-icon,.shell-icon-btn,.ia-icon-btn,.icon-button){
+ color:#24465f;background:#fff;border:1px solid #d3e0e9;
+}
+html[data-cn-dashboard-theme="light"] body :is(.icon-btn,.btn-icon,.shell-icon-btn,.ia-icon-btn,.icon-button) :is(i,svg){color:inherit;fill:currentColor}
+html[data-cn-dashboard-theme="light"] body :is(.icon-btn,.btn-icon,.shell-icon-btn,.ia-icon-btn,.icon-button):hover{
+ color:#087b78;background:#eff7fa;border-color:#b7cbd9;
+}
+#iaApp[data-theme="light"] .ia-view :is(.btn-outline-primary,.btn-outline-secondary,.btn-outline-success,.btn-outline-danger,.btn-outline-warning,.btn-outline-info,.btn-ghost,.ghost-btn,.outline-btn){color:#24516d;background:#fff;border-color:#cbd9e5}
+#iaApp[data-theme="light"] .ia-view :is(.icon-btn,.btn-icon,.shell-icon-btn,.ia-icon-btn,.icon-button){color:#24465f;background:#fff;border:1px solid #d3e0e9}
