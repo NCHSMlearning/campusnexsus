@@ -12417,41 +12417,7 @@ document.addEventListener('DOMContentLoaded', function() {
     console.log('✅ Supplementary tab fix applied');
 });
 </script>
-<!-- PWA Service Worker Registration -->
-<script>
-if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-        navigator.serviceWorker.register('/sw.js')
-            .then(registration => {
-                console.log('✅ Service Worker registered successfully:', registration.scope);
-                
-                registration.addEventListener('updatefound', () => {
-                    const newWorker = registration.installing;
-                    console.log('🔄 New service worker installing...');
-                    newWorker.addEventListener('statechange', () => {
-                        if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-                            console.log('📱 Update available! Refresh to get latest version.');
-                            const toast = document.getElementById('toast');
-                            if (toast) {
-                                toast.innerHTML = '<i class="fas fa-sync-alt"></i> Update available! Refresh for latest features.';
-                                toast.style.display = 'flex';
-                                toast.style.background = '#4f46e5';
-                                setTimeout(() => {
-                                    toast.style.display = 'none';
-                                }, 5000);
-                            }
-                        }
-                    });
-                });
-            })
-            .catch(error => {
-                console.log('❌ Service Worker registration failed:', error);
-            });
-    });
-}
-
-// Legacy PWA install prompt removed. The shared mobile-enhancements module owns installation UI and suppresses it inside the installed Campus Nexus app.
-</script>
+<!-- Shared mobile-enhancements module owns the single service-worker registration and update prompt. -->
 <script>
 /* ===== MOBILE NAVIGATION — uses the existing sidebar/overlay architecture ===== */
 (function(){
