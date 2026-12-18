@@ -86,7 +86,7 @@
           <div id="cnFaceStage" style="position:relative;overflow:hidden;border-radius:15px;background:#07182a;aspect-ratio:4/3">
             <video id="cnFaceVideo" autoplay muted playsinline style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)"></video>
             <canvas id="cnFaceOverlay" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transform:scaleX(-1)"></canvas>
-            <div id="cnFaceGuide" aria-hidden="true" style="position:absolute;left:18%;top:9%;width:64%;height:82%;box-sizing:border-box;border:2px dashed rgba(255,255,255,.82);border-radius:50%;pointer-events:none;box-shadow:0 0 0 999px rgba(0,0,0,.12);transition:left .16s ease,top .16s ease,width .16s ease,height .16s ease,border-color .16s ease,box-shadow .16s ease"></div>
+            <div id="cnFaceGuide" aria-hidden="true" style="position:absolute;left:20%;top:50%;width:60%;height:auto;aspect-ratio:1/1;transform:translateY(-50%);box-sizing:border-box;border:2px dashed rgba(255,255,255,.82);border-radius:50%;pointer-events:none;box-shadow:0 0 0 999px rgba(0,0,0,.12);transition:left .16s ease,top .16s ease,width .16s ease,height .16s ease,border-color .16s ease,box-shadow .16s ease"></div>
             <div id="cnFaceSuccessPrompt" role="status" aria-live="assertive" style="display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max-content;max-width:88%;padding:16px 20px;border-radius:16px;background:rgba(8,112,55,.96);color:#fff;text-align:center;box-shadow:0 12px 36px rgba(0,0,0,.28);z-index:5">
               <div style="font-size:30px;line-height:1.2;margin-bottom:5px">✓</div>
               <div style="font-size:16px;font-weight:800">Face confirmed and correctly positioned</div>
@@ -168,9 +168,13 @@
               // The preview is mirrored, so mirror the guide's horizontal position too.
               // Use a true pixel-sized circle (not independent width/height scaling),
               // with enough clearance for the full face. The live preview is mirrored.
+              const faceDiagonal = Math.hypot(bw, bh);
+              const minDimension = Math.min(width, height);
+              // Size the circular guide from the full detected face diagonal so
+              // forehead, cheeks and chin have room inside the same true circle.
               const diameter = Math.min(
-                Math.min(width, height) * 0.94,
-                Math.max(bw * 1.55, bh * 1.55, Math.min(width, height) * 0.40)
+                minDimension * 0.96,
+                Math.max(faceDiagonal * 1.38, minDimension * 0.40)
               );
               const guideW = diameter, guideH = diameter;
               const mirroredCenterX = width - centerX;
@@ -181,19 +185,21 @@
               guide.style.width = (guideW / width * 100) + '%';
               guide.style.height = (guideH / height * 100) + '%';
               guide.style.borderRadius = '50%';
+              guide.style.aspectRatio = '1 / 1';
               const centered = centerX > width * .28 && centerX < width * .72 && centerY > height * .22 && centerY < height * .78;
               const largeEnough = bw > width * .17 && bh > height * .20;
               const plausibleShape = bh > 0 && bw > 0 && (bw / bh) >= 0.50 && (bw / bh) <= 1.60;
               const insideFrame = bx >= 0 && by >= 0 && (bx + bw) <= width && (by + bh) <= height;
-              // Verify the complete face box fits inside the adaptive oval.
-              const ovalCx = guideLeft + guideW / 2, ovalCy = guideTop + guideH / 2;
-              const ovalRx = guideW * 0.48, ovalRy = guideH * 0.48;
+              // Check the furthest face-box corner against a true circle.
+              const circleCx = guideLeft + guideW / 2, circleCy = guideTop + guideH / 2;
+              const circleRadius = diameter / 2;
               const corners = [[bx,by],[bx+bw,by],[bx,by+bh],[bx+bw,by+bh]];
-              const fullyInsideOval = corners.every(([x,y]) =>
-                (((x-ovalCx)/ovalRx)**2 + ((y-ovalCy)/ovalRy)**2) <= 1
-              );
+              const furthestCorner = Math.max(...corners.map(([x,y]) =>
+                Math.hypot(x-circleCx, y-circleCy)
+              ));
+              const fullyInsideCircle = furthestCorner <= circleRadius * 0.90;
               const good = centered && largeEnough && plausibleShape && insideFrame &&
-                fullyInsideOval && d.score >= 0.35;
+                fullyInsideCircle && d.score >= 0.35;
               guide.style.borderColor = good ? '#22c55e' : '#f59e0b';
               guide.style.borderStyle = good ? 'solid' : 'dashed';
               guide.style.boxShadow = good ? '0 0 0 999px rgba(34,197,94,.08)' : '0 0 0 999px rgba(0,0,0,.12)';
@@ -202,7 +208,7 @@
                 (!plausibleShape ? 'Face not clear — face the camera directly' :
                 (!largeEnough ? 'Move a little closer' :
                 (!centered ? 'Move your face towards the centre' :
-                (!fullyInsideOval ? 'Fit your whole face inside the circle' : 'Hold still'))));
+                (!fullyInsideCircle ? 'Fit your whole face inside the circle' : 'Hold still'))));
               stableFaceFrames = good ? stableFaceFrames + 1 : 0;
               if (stableFaceFrames >= 5) {
                 status.textContent = '✓ Face confirmed and correctly positioned.';
@@ -222,7 +228,7 @@
             } else {
               stableFaceFrames = 0;
               guide.style.left = '25%'; guide.style.top = '10%';
-              guide.style.width = '50%'; guide.style.height = '80%';
+              guide.style.width = '60%'; guide.style.height = 'auto';
               guide.style.borderRadius = '50%';
               guide.style.borderColor = 'rgba(255,255,255,.82)';
               guide.style.borderStyle = 'dashed';
