@@ -710,14 +710,14 @@ class ProfileModule {
                 profile.block ||
                 ''
             ).trim();
-            if (/^semester\\s*\\d+/i.test(assigned)) return 'Semester';
-            if (/^term\\s*\\d+/i.test(assigned)) return 'Term';
+            if (/^semester\s*\d+/i.test(assigned)) return 'Semester';
+            if (/^term\s*\d+/i.test(assigned)) return 'Term';
             return configured;
         }
         const profile = this.userProfile || {};
         const assigned = String(profile._derived_academic_period || profile.current_semester || profile.semester || '').trim();
-        if (/^semester\\s*\\d+/i.test(assigned)) return 'Semester';
-        if (/^term\\s*\\d+/i.test(assigned)) return 'Term';
+        if (/^semester\s*\d+/i.test(assigned)) return 'Semester';
+        if (/^term\s*\d+/i.test(assigned)) return 'Term';
         return this.isTVETStudent() ? 'Term' : 'Block';
     }
 
