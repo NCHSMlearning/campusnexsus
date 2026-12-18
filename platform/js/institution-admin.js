@@ -739,6 +739,34 @@ function iaResourceSetType(type){const past=type==="pastpaper";$("iaResourceType
 function iaResourceUpdateTypeButtons(active="all"){const map={all:"iaResourceTypeAll",material:"iaResourceTypeMaterial",pastpaper:"iaResourceTypePastPaper"};Object.entries(map).forEach(([key,id])=>{const el=$(id);if(!el)return;el.setAttribute("aria-pressed",String(key===active));el.style.background=key===active?"#4c1d95":"transparent";el.style.color=key===active?"#fff":"var(--ia-text,#334155)";el.style.borderColor=key===active?"#4c1d95":"var(--ia-border,#cbd5e1)";});if($("iaResourceTypeFilter"))$("iaResourceTypeFilter").value=active;}
 function iaResourceResetForm(){$("iaResourceForm")?.reset();$("iaResourceEditId").value="";$("iaResourceFormTitle").innerHTML="<i class='fa-solid fa-cloud-arrow-up'></i> Upload learning resource";$("iaResourceSubmit").innerHTML="<i class='fa-solid fa-cloud-arrow-up'></i> Publish resource";$("iaResourceCancel").hidden=true;$("iaResourceCurrentFile").textContent="Required for a new resource. Leave empty during edit to keep the current file.";iaResourceSetType("material");}
 function iaResourceSetEdit(r){if(!r)return;$("iaResourceFile").value="";$("iaResourcePodcast").value="";$("iaResourceEditId").value=r.id;$("iaResourceTitle").value=r.title||"";$("iaResourceDescription").value=r.description||"";$("iaResourceCategory").value=r.category||"General";$("iaResourceProgram").value=r.target_program||r.program_type||"";iaResourceUpdateAcademicDropdowns($("iaResourceProgram").value,{intake:r.intake??r.intake_year??"",period:r.block||r.block_term||"",course:r.course_name||r.unit_name||""});$("iaResourcePastYear").value=r.pastpaper_year||"";$("iaResourceExamType").value=r.exam_type||"";iaResourceSetType(r.resource_type||"material");$("iaResourceFormTitle").innerHTML="<i class='fa-solid fa-pen-to-square'></i> Edit learning resource";$("iaResourceSubmit").innerHTML="<i class='fa-solid fa-floppy-disk'></i> Save changes";$("iaResourceCancel").hidden=false;$("iaResourceCurrentFile").textContent=r.file_name?"Current file: "+r.file_name:"No document attached";$("iaResourceForm")?.scrollIntoView({behavior:"smooth",block:"start"});}
+function iaResourceNormalizeScope(value){return String(value??"").trim().toLowerCase().replace(/[_-]+/g," ").replace(/\\s+/g," ");}
+async function iaNotifyResourceAudience(resource,action){
+ const program=resource.target_program||resource.program_type||"",intake=resource.intake??resource.intake_year??"",period=resource.block||resource.block_term||resource.semester||"";
+ const result=await state.db.from("consolidated_user_profiles_table").select("user_id,email,full_name,program,block,current_block,current_semester,semester,current_term,term,intake_year,intake_month").eq("institution_id",state.institutionId).eq("role","student").in("status",["approved","active"]).limit(5000);
+ if(result.error)throw new Error("Resource was saved, but student email recipients could not be loaded: "+result.error.message);
+ const norm=iaResourceNormalizeScope;
+ const audience=(result.data||[]).filter(student=>{
+  if(program&&norm(student.program)!==norm(program))return false;
+  if(intake&&String(student.intake_year??"")!==String(intake))return false;
+  if(period&&norm(student.current_block||student.current_semester||student.current_term||student.block||student.semester||student.term)!==norm(period))return false;
+  return /^[^\\s@<>]+@[^\\s@<>]+\\.[^\\s@<>]+$/.test(String(student.email||""));
+ });
+ const institution=state.institution?.name||"Your institution";
+ const title=String(resource.title||"Learning resource");
+ const esc=value=>String(value??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+ let sent=0,failed=0;
+ for(const student of audience){
+  const subject=action==="published"?"New learning resource: "+title:action==="updated"?"Learning resource updated: "+title:"Learning resource removed: "+title;
+  const message=action==="published"?"A new learning resource is now available in your student portal.":action==="updated"?"A learning resource in your programme has been updated.":"A learning resource has been removed from your programme library.";
+  const html='<div style="font-family:Arial,sans-serif;max-width:620px;margin:auto;padding:24px;color:#17324d"><div style="background:#102b46;color:#fff;padding:22px;border-radius:12px"><strong>Campus Nexus · Learning Resources</strong><h2 style="margin-bottom:0">'+esc(subject)+'</h2></div><p>Hello '+esc(student.full_name||"Student")+',</p><p>'+message+'</p><p><strong>'+esc(title)+'</strong></p><p>Programme: '+esc(program||"—")+'<br>Intake: '+esc(intake||"All")+'<br>Academic period: '+esc(period||"All")+'</p><p>Sign in to your institution student portal to view the resource library.</p><small>'+esc(institution)+' · Campus Nexus</small></div>';
+  try{
+   const response=await state.db.functions.invoke("send-email",{body:{to:student.email,subject,html,from:"Campus Nexus <noreply@nchsm.co.ke>"}});
+   if(response.error||!response.data?.success)throw response.error||new Error(response.data?.error||"Email provider did not confirm acceptance.");
+   sent++;
+  }catch(error){failed++;console.warn("[Institution Admin] Resource email failed for recipient",student.user_id,error);}
+ }
+ return {eligible:audience.length,sent,failed};
+}
 async function saveInstitutionResource(event){
  event?.preventDefault?.();const button=$("iaResourceSubmit"),editId=$("iaResourceEditId").value||null,old=(state.rows.resources||[]).find(x=>String(x.id)===String(editId));
  const title=$("iaResourceTitle").value.trim(),program=$("iaResourceProgram").value,file=$("iaResourceFile").files?.[0]||null,audio=$("iaResourcePodcast").files?.[0]||null;
@@ -754,11 +782,11 @@ async function saveInstitutionResource(event){
   const saved=editId?await state.db.from("resources").update(values).eq("id",editId).eq("institution_id",state.institutionId).select("id").maybeSingle():await state.db.from("resources").insert(values).select("id").single();
   if(saved.error)throw saved.error;if(editId&&!saved.data)throw new Error("Resource was not updated; it may not belong to this institution.");
   const cleanup=[];if(old&&file&&old.file_path&&String(old.file_path).startsWith(String(state.institutionId)+"/"))cleanup.push(old.file_path);if(old&&audio&&old.podcast_path&&String(old.podcast_path).startsWith(String(state.institutionId)+"/"))cleanup.push(old.podcast_path);if(cleanup.length)await state.db.storage.from("resources").remove(cleanup);
-  iaResourceResetForm();iaResourceNotice(editId?"Resource updated successfully.":"Resource published successfully.");await loadLearning();
+  const emailResult=await iaNotifyResourceAudience(values,editId?"updated":"published");iaResourceResetForm();iaResourceNotice((editId?"Resource updated successfully.":"Resource published successfully.")+" Email notifications accepted: "+emailResult.sent+"/"+emailResult.eligible+(emailResult.failed?" ("+emailResult.failed+" failed).":"."));await loadLearning();
  }catch(e){if(uploaded.length)await state.db.storage.from("resources").remove(uploaded);console.error("[Institution Admin] Resource save failed",e);iaResourceNotice("Unable to save resource: "+String(e.message||e),true);}
  finally{button.disabled=false;button.textContent=$("iaResourceEditId").value?"Save changes":"Publish resource";}
 }
-async function deleteInstitutionResource(id){const r=(state.rows.resources||[]).find(x=>String(x.id)===String(id));if(!r||!confirm("Delete this resource and its uploaded files?"))return;try{const d=await state.db.from("resources").delete().eq("id",id).eq("institution_id",state.institutionId).select("id").maybeSingle();if(d.error)throw d.error;if(!d.data)throw new Error("Resource not found in this institution.");const paths=[r.file_path,r.podcast_path].filter(p=>p&&String(p).startsWith(String(state.institutionId)+"/"));if(paths.length){const rm=await state.db.storage.from("resources").remove(paths);if(rm.error)console.warn("Storage cleanup failed",rm.error);}iaResourceNotice("Resource deleted.");await loadLearning();}catch(e){iaResourceNotice("Unable to delete resource: "+String(e.message||e),true);}}
+async function deleteInstitutionResource(id){const r=(state.rows.resources||[]).find(x=>String(x.id)===String(id));if(!r||!confirm("Delete this resource and its uploaded files?"))return;try{const d=await state.db.from("resources").delete().eq("id",id).eq("institution_id",state.institutionId).select("id").maybeSingle();if(d.error)throw d.error;if(!d.data)throw new Error("Resource not found in this institution.");const paths=[r.file_path,r.podcast_path].filter(p=>p&&String(p).startsWith(String(state.institutionId)+"/"));if(paths.length){const rm=await state.db.storage.from("resources").remove(paths);if(rm.error)console.warn("Storage cleanup failed",rm.error);}const emailResult=await iaNotifyResourceAudience(r,"deleted");iaResourceNotice("Resource deleted. Email notifications accepted: "+emailResult.sent+"/"+emailResult.eligible+(emailResult.failed?" ("+emailResult.failed+" failed).":"."));await loadLearning();}catch(e){iaResourceNotice("Unable to delete resource: "+String(e.message||e),true);}}
 let iaResourceAcademic={programmes:[],intakes:[],blocks:[],courses:[]};
 function iaResourceEsc(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function iaResourceFillSelect(id,items,placeholder,valueFn,labelFn){
