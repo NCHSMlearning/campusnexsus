@@ -1214,38 +1214,40 @@ const LecturerDashboard = {
     // ─── LOAD ATTENDANCE METRICS ───
     async loadAttendanceMetrics() {
         const supabase=this.getSupabaseClient(),students=this.assignedStudents||[],units=this.assignedUnits||[];
-        const identifierMap=this.getAssignedStudentIdentifierMap();
-        const ids=[...identifierMap.keys()];
+        const identifierMap=this.getAssignedStudentIdentifierMap(),ids=[...identifierMap.keys()];
         const names=[...new Set(units.map(u=>String(u.subject_name||'').trim()).filter(Boolean))];
         const norm=v=>String(v||'').trim().toLowerCase(),keys=new Set(units.map(u=>norm(u.subject_name)+'|'+norm(u.block)));
-        if(!supabase||!ids.length||!names.length){
-            this.attendanceMetrics={today:0,week:0,month:0,overall:0,present:0,absent:0,pending:students.length,lectureCount:0,clinicalCount:0,labCount:0,campusCount:0,hospitalCount:0};
-            this.updateAttendanceMetricsUI();return;
-        }
+        const empty={today:0,week:0,month:0,overall:0,present:0,absent:0,pending:students.length,lectureCount:0,clinicalCount:0,labCount:0,campusCount:0,hospitalCount:0};
+        if(!supabase||!ids.length||!names.length){this.attendanceMetrics=empty;this.updateAttendanceMetricsUI();return;}
         try{
-            const now=new Date(),localParts=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Nairobi',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);
-            const part=t=>localParts.find(x=>x.type===t)?.value;
-            const todayStr=part('year')+'-'+part('month')+'-'+part('day');
-            const monthStart=todayStr.slice(0,7)+'-01';
-            const monthStartUtc=new Date(monthStart+'T00:00:00+03:00').toISOString();
-            const {data,error}=await supabase.from('geo_attendance_logs')
-                .select('student_id,unit_name,block,program,check_in_time,attendance_status,status,session_type,location_name,location_address,location_friendly_name')
-                .in('student_id',ids).in('unit_name',names).eq('program',this.getCurrentProgram()).gte('check_in_time',monthStartUtc);
-            if(error)throw error;
+            // Fetch the complete assigned-unit history in PostgREST-safe pages.
+            const rows=[];
+            for(let from=0;;from+=1000){
+                const {data,error}=await supabase.from('geo_attendance_logs')
+                    .select('student_id,unit_name,block,program,check_in_time,attendance_status,status,session_type,location_name,location_address,location_friendly_name')
+                    .in('student_id',ids).in('unit_name',names).eq('program',this.getCurrentProgram())
+                    .order('check_in_time',{ascending:false}).range(from,from+999);
+                if(error)throw error;
+                rows.push(...(data||[]));if(!data||data.length<1000)break;
+            }
             const enrollmentKeys=this.assignedEnrollmentKeys||new Set();
-            const logs=(data||[]).filter(x=>keys.has(norm(x.unit_name)+'|'+norm(x.block))&&enrollmentKeys.has(String(x.student_id)+'|'+norm(x.unit_name)+'|'+norm(x.block)));
+            const logs=rows.filter(x=>keys.has(norm(x.unit_name)+'|'+norm(x.block))&&enrollmentKeys.has(String(x.student_id)+'|'+norm(x.unit_name)+'|'+norm(x.block)));
             const kenyaDate=value=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Nairobi',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(value));
             const status=x=>norm(x.attendance_status||x.status);
-            const todayLogs=logs.filter(x=>x.check_in_time&&kenyaDate(x.check_in_time)===todayStr);
+            const now=new Date(),parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Nairobi',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);
+            const part=t=>parts.find(x=>x.type===t)?.value,todayStr=part('year')+'-'+part('month')+'-'+part('day');
+            const monthStart=todayStr.slice(0,7)+'-01',todayLogs=logs.filter(x=>x.check_in_time&&kenyaDate(x.check_in_time)===todayStr);
             const canonicalId=value=>identifierMap.get(String(value||''))||String(value||'');
+            const uniqueByStatus=(list,allowed)=>new Set(list.filter(x=>allowed.includes(status(x))).map(x=>canonicalId(x.student_id)));
+            const presentToday=uniqueByStatus(todayLogs,['present','verified']),absentToday=uniqueByStatus(todayLogs,['absent']);
             const checkedToday=new Set(todayLogs.map(x=>canonicalId(x.student_id)));
-            const presentToday=new Set(todayLogs.filter(x=>['present','verified'].includes(status(x))).map(x=>canonicalId(x.student_id)));
-            const absentToday=new Set(todayLogs.filter(x=>status(x)==='absent').map(x=>canonicalId(x.student_id)));
             this.attendanceMetrics.today=checkedToday.size;
             this.attendanceMetrics.present=presentToday.size;
             this.attendanceMetrics.absent=absentToday.size;
-            this.attendanceMetrics.pending=new Set(todayLogs.filter(x=>status(x)==='pending').map(x=>canonicalId(x.student_id))).size;
-            this.attendanceMetrics.lectureCount=todayLogs.filter(x=>norm(x.session_type)==='lecture'||norm(x.session_type)==='class').length;
+            // Pending means assigned students with no confirmed present/absent mark today,
+            // not merely rows whose stored status happens to be "pending".
+            this.attendanceMetrics.pending=Math.max(students.length-new Set([...presentToday,...absentToday]).size,0);
+            this.attendanceMetrics.lectureCount=todayLogs.filter(x=>['lecture','class'].includes(norm(x.session_type))).length;
             this.attendanceMetrics.clinicalCount=todayLogs.filter(x=>norm(x.session_type)==='clinical').length;
             this.attendanceMetrics.labCount=todayLogs.filter(x=>norm(x.session_type)==='lab').length;
             this.attendanceMetrics.campusCount=todayLogs.filter(x=>norm(x.location_name||x.location_friendly_name||x.location_address).includes('kiamunyi')).length;
@@ -1253,8 +1255,9 @@ const LecturerDashboard = {
             const weekStart=new Date(now);weekStart.setHours(0,0,0,0);const dow=(weekStart.getDay()+6)%7;weekStart.setDate(weekStart.getDate()-dow);
             const weekStartKey=kenyaDate(weekStart);
             this.attendanceMetrics.week=logs.filter(x=>x.check_in_time&&kenyaDate(x.check_in_time)>=weekStartKey).length;
-            const monthPresent=logs.filter(x=>['present','verified'].includes(status(x))).length;
-            const monthAbsent=logs.filter(x=>status(x)==='absent').length;
+            const monthLogs=logs.filter(x=>x.check_in_time&&kenyaDate(x.check_in_time)>=monthStart);
+            const monthPresent=monthLogs.filter(x=>['present','verified'].includes(status(x))).length;
+            const monthAbsent=monthLogs.filter(x=>status(x)==='absent').length;
             this.attendanceMetrics.month=monthPresent+monthAbsent?Math.round(monthPresent/(monthPresent+monthAbsent)*100):0;
             this.attendanceMetrics.overall=logs.length;
             this.updateAttendanceMetricsUI();
@@ -1630,26 +1633,31 @@ const LecturerDashboard = {
 
     // ─── LOAD ATTENDANCE ALERTS ───
     async loadAttendanceAlerts() {
-        const container=document.getElementById('attendanceAlerts');
-        if(!container)return;
+        const container=document.getElementById('attendanceAlerts');if(!container)return;
         const supabase=this.getSupabaseClient(),students=this.assignedStudents||[],units=this.assignedUnits||[];
-        const ids=[...this.getAssignedStudentIdentifierMap().keys()];
+        const identifierMap=this.getAssignedStudentIdentifierMap(),ids=[...identifierMap.keys()];
         const names=[...new Set(units.map(u=>String(u.subject_name||'').trim()).filter(Boolean))];
-        const norm=v=>String(v||'').trim().toLowerCase();
-        const keys=new Set(units.map(u=>norm(u.subject_name)+'|'+norm(u.block)));
+        const norm=v=>String(v||'').trim().toLowerCase(),keys=new Set(units.map(u=>norm(u.subject_name)+'|'+norm(u.block)));
         if(!supabase||!ids.length||!names.length){container.innerHTML='<p class="nrd-empty">No assigned students.</p>';return;}
         try{
-            const since=new Date(Date.now()-7*86400000).toISOString();
-            const {data,error}=await supabase.from('geo_attendance_logs').select('student_id,student_name,unit_name,block,attendance_status,status,check_in_time').in('student_id',ids).in('unit_name',names).eq('program',this.getCurrentProgram()).gte('check_in_time',since);
-            if(error)throw error;
-            const counts=new Map();
-            (data||[]).forEach(row=>{
-                if(!keys.has(norm(row.unit_name)+'|'+norm(row.block))||!(this.assignedEnrollmentKeys||new Set()).has(String(row.student_id)+'|'+norm(row.unit_name)+'|'+norm(row.block))||norm(row.attendance_status||row.status)!=='absent')return;
-                const id=String(row.student_id),current=counts.get(id)||{name:row.student_name||students.find(s=>String(s.user_id)===id)?.full_name||'Student',count:0};
+            const since=new Date(Date.now()-7*86400000).toISOString(),rows=[];
+            for(let from=0;;from+=1000){
+                const {data,error}=await supabase.from('geo_attendance_logs')
+                    .select('student_id,student_name,unit_name,block,attendance_status,status,check_in_time')
+                    .in('student_id',ids).in('unit_name',names).eq('program',this.getCurrentProgram())
+                    .gte('check_in_time',since).order('check_in_time',{ascending:false}).range(from,from+999);
+                if(error)throw error;rows.push(...(data||[]));if(!data||data.length<1000)break;
+            }
+            const counts=new Map(),enrollments=this.assignedEnrollmentKeys||new Set();
+            rows.forEach(row=>{
+                const key=norm(row.unit_name)+'|'+norm(row.block),rawId=String(row.student_id||'').trim();
+                if(!keys.has(key)||!enrollments.has(rawId+'|'+key)||norm(row.attendance_status||row.status)!=='absent')return;
+                const id=identifierMap.get(rawId)||rawId,student=students.find(s=>String(s.user_id||s.student_id||'')===id);
+                const current=counts.get(id)||{name:row.student_name||student?.full_name||'Student',count:0};
                 current.count++;counts.set(id,current);
             });
             const alerts=[...counts.entries()].filter(([,x])=>x.count>2).sort((a,b)=>b[1].count-a[1].count).slice(0,5);
-            container.innerHTML=alerts.length?alerts.map(([,x])=>'<div style="display:flex;align-items:center;gap:8px;padding:7px 9px;background:#fff1f1;border-radius:8px;margin-bottom:6px"><strong style="flex:1;font-size:10px">'+x.name+'</strong><b style="font-size:9px;color:#b42318">'+x.count+' absences / 7 days</b></div>').join(''):'<div class="nrd-empty">No repeated absences in assigned units this week.</div>';
+            container.innerHTML=alerts.length?alerts.map(([,x])=>'<div style="display:flex;align-items:center;gap:8px;padding:7px 9px;background:#fff1f1;border-radius:8px;margin-bottom:6px"><strong style="flex:1;font-size:10px">'+String(x.name).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))+'</strong><b style="font-size:9px;color:#b42318">'+x.count+' absences / 7 days</b></div>').join(''):'<div class="nrd-empty">No repeated absences in assigned units this week.</div>';
         }catch(error){console.error('[Lecturer Dashboard] Attendance alerts failed:',error);container.innerHTML='<div class="nrd-empty">Attendance alerts unavailable.</div>';}
     },
 
