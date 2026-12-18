@@ -470,8 +470,8 @@
 
     if (!sessionError && Array.isArray(sessions)) {
       const clean = value => String(value ?? '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
-      const program = String(profile?.program || profile?.department || '').trim();
-      const intake = String(profile?.intake_year || profile?.year_of_intake || '').trim();
+      const program = String(profile?.program || profile?.program_code || profile?.program_name || profile?.department || '').trim();
+      const intake = String(profile?.intake_year || profile?.year_of_intake || profile?.intake || '').match(/\\d{4}/)?.[0] || '';
       const studyYear = Number(profile?.year_of_study || profile?.current_year || 0);
       const periodValue = profile?.semester_in_year || profile?.current_period_in_year || profile?.term_in_year || '';
       const periodNumber = Number(String(periodValue).match(/\d+/)?.[0] || 0);
@@ -479,13 +479,13 @@
         if (String(session.status || '').toLowerCase() === 'cancelled') return false;
         const sessionProgram = [session.program_type, session.target_program].filter(Boolean).map(clean);
         if (program && !sessionProgram.includes(clean(program))) return false;
-        if (intake && session.intake_year && String(session.intake_year) !== intake) return false;
-        if (studyYear && session.year_of_study && Number(session.year_of_study) !== studyYear) return false;
+        if (!session.intake_year || String(session.intake_year) !== intake) return false;
+        if (!session.year_of_study || Number(session.year_of_study) !== studyYear) return false;
         if (periodNumber && session.semester_in_year && Number(session.semester_in_year) !== periodNumber) return false;
         const sessionBlock = String(session.block_term || session.target_block || '').trim();
-        if (!studyYear && block && sessionBlock && clean(sessionBlock) !== clean(block)) return false;
+        if (!periodNumber && profileBlock && sessionBlock && clean(sessionBlock) !== clean(profileBlock)) return false;
         return !!session.session_date;
-      });
+      }) : [];
 
       if (cohortSessions.length) {
         const validDates = cohortSessions.map(s => new Date(s.session_date + 'T00:00:00')).filter(d => !Number.isNaN(d.getTime())).sort((a,b) => a-b);
