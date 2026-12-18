@@ -128,3 +128,134 @@ body.dark-mode #profile .desktop-layout,
 body.dark-mode #profile .mobile-layout{
   color:var(--sp-profile-text)!important;
 }
+
+
+/* STUDENT PORTAL — remaining sections dark-mode contrast audit corrections.
+   Explicitly excludes Profile, which has its own targeted correction above. */
+body.dark-mode .tab-content:not(#profile){
+  --cn-section-surface:#17283d;
+  --cn-section-surface-raised:#1d3149;
+  --cn-section-text:#edf4fc;
+  --cn-section-muted:#bdcbd9;
+  --cn-section-border:#3a5069;
+  color:var(--cn-section-text)!important;
+}
+body.dark-mode .tab-content:not(#profile) :is(h1,h2,h3,h4,h5,h6,.section-title,.page-title,.module-title,.card-title,.panel-title,.widget-title,.table-title,.report-title,.heading){
+  color:#f1f6fd!important;
+  -webkit-text-fill-color:#f1f6fd!important;
+  text-shadow:none!important;
+}
+body.dark-mode .tab-content:not(#profile) :is(
+  [style*="color: #0A3D62"],[style*="color:#0A3D62"],
+  [style*="color: #0a3d62"],[style*="color:#0a3d62"],
+  [style*="color: #1e293b"],[style*="color:#1e293b"],
+  [style*="color: #334155"],[style*="color:#334155"],
+  [style*="color: #475569"],[style*="color:#475569"],
+  [style*="color: #64748b"],[style*="color:#64748b"],
+  [style*="color: #64748B"],[style*="color:#64748B"],
+  [style*="color: #94a3b8"],[style*="color:#94a3b8"]
+){
+  color:var(--cn-section-muted)!important;
+  -webkit-text-fill-color:var(--cn-section-muted)!important;
+  text-shadow:none!important;
+}
+body.dark-mode .tab-content:not(#profile) :is(
+  [style*="background: white"],[style*="background:white"],
+  [style*="background: #fff"],[style*="background:#fff"],
+  [style*="background: #ffffff"],[style*="background:#ffffff"],
+  [style*="background-color: white"],[style*="background-color:white"],
+  [style*="background-color: #fff"],[style*="background-color:#fff"],
+  [style*="background-color: #ffffff"],[style*="background-color:#ffffff"],
+  [style*="background: rgb(255"],[style*="background-color: rgb(255"],
+  .card,.panel,.panel-body,.panel_s,.widget,.widget-content,
+  .content-card,.section-card,.module-card,.dashboard-card,
+  .stat-card,.stat-box,.info-card,.summary-card,.chart-card,
+  .table-card,.table-container,.table-responsive,.list-card,
+  .settings-card,.document-card,.finance-card,.payment-card,
+  .invoice-card,.calendar-panel,.timetable-panel,.report-panel,
+  .filter-panel,.search-panel,.toolbar-panel,.empty-state,.empty-panel,
+  .message-card,.notification-card,.assignment-card,.assessment-card,
+  .exam-card,.result-card,.course-card,.unit-card,.placement-card,
+  .events-panel,.modal-content,.dropdown-menu,.popover,.offcanvas
+){
+  background-color:var(--cn-section-surface)!important;
+  color:var(--cn-section-text)!important;
+  border-color:var(--cn-section-border)!important;
+}
+body.dark-mode .tab-content:not(#profile) :is(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,textarea,.form-control,.form-select,
+  .search-input,.filter-input,[contenteditable="true"]
+){
+  color:#edf4fc!important;
+  background:#0d1a2a!important;
+  border-color:#465d77!important;
+  -webkit-text-fill-color:#edf4fc!important;
+  caret-color:#fff!important;
+}
+body.dark-mode .tab-content:not(#profile) :is(input,textarea)::placeholder{
+  color:#9fb1c4!important;
+  -webkit-text-fill-color:#9fb1c4!important;
+  opacity:1!important;
+}
+body.dark-mode .tab-content:not(#profile) :is(
+  table,table tbody,table tbody tr,.table,.data-table,
+  .list-group-item,.accordion-item,.accordion-body
+){
+  color:#dce7f4!important;
+  border-color:var(--cn-section-border)!important;
+}
+body.dark-mode .tab-content:not(#profile) :is(
+  table thead,table thead tr,table thead th,table thead td,
+  .table thead,.table thead tr,.table thead th,
+  .data-table thead,.data-table thead tr,.data-table thead th
+){
+  background:#20364f!important;
+  color:#f1f6fd!important;
+  -webkit-text-fill-color:#f1f6fd!important;
+  border-color:#405873!important;
+}
+body.dark-mode .tab-content:not(#profile) :is(
+  table tbody td,.table tbody td,.data-table tbody td
+){
+  background:transparent!important;
+  color:#dce7f4!important;
+  -webkit-text-fill-color:#dce7f4!important;
+  border-color:var(--cn-section-border)!important;
+}
+body.dark-mode .tab-content:not(#profile) :is(
+  .btn-light,.btn-secondary,.btn-outline-secondary,.btn-outline-dark,
+  .btn-default,.secondary-btn,.outline-btn,.ghost-btn,
+  .tab-btn:not(.active),.nav-tabs>li>a,.pagination .page-link
+){
+  color:#e8f0fa!important;
+  background:#243a54!important;
+  border-color:#45617e!important;
+}
+body.dark-mode .tab-content:not(#profile) :is(
+  .text-muted,.text-secondary,.muted,.description,.subtitle,
+  .caption,.help-text,.form-text,.field-help,.small-text,
+  .secondary-text,.empty-state p,.empty-panel p
+){
+  color:#bdcbd9!important;
+  -webkit-text-fill-color:#bdcbd9!important;
+}
+body.dark-mode .tab-content:not(#profile) :is(
+  .chart-legend,.chart-label,.apexcharts-legend-text,
+  .highcharts-legend-item text,.fc .fc-daygrid-day-number,
+  .fc .fc-col-header-cell-cushion
+){
+  color:#cbd9e8!important;
+  fill:#cbd9e8!important;
+}
+body.dark-mode .tab-content:not(#profile) :is(
+  .fc-theme-standard td,.fc-theme-standard th,
+  .fc .fc-scrollgrid,.fc .fc-daygrid-day,.fc .fc-timegrid-slot
+){
+  border-color:var(--cn-section-border)!important;
+}
+body.dark-mode .tab-content:not(#profile) :is(
+  .fc .fc-col-header-cell,.fc .fc-daygrid-day-frame
+){
+  background:var(--cn-section-surface)!important;
+}
