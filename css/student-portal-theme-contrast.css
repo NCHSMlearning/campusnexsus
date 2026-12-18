@@ -702,3 +702,279 @@ body.dark-mode #dashboard .nchsm-brand-strip {
   color:#fff!important;
   border:1px solid color-mix(in srgb,var(--cn-institution-primary,var(--institution-primary,#2454d8)) 55%,#2b3d55)!important;
 }
+
+
+/* ============================================================
+   STUDENT PORTAL — SYSTEM-WIDE DARK MODE DATA LEGIBILITY
+   Applies to every student module/tab, not only the home dashboard.
+   Keeps semantic brand/status colours and primary action colours.
+   ============================================================ */
+body.dark-mode{
+  color-scheme:dark;
+  --cn-student-dark-page:#0b1524;
+  --cn-student-dark-surface:#142338;
+  --cn-student-dark-surface-2:#192b42;
+  --cn-student-dark-surface-3:#20354e;
+  --cn-student-dark-border:#344b66;
+  --cn-student-dark-text:#e8f0fa;
+  --cn-student-dark-muted:#b3c2d3;
+  --cn-student-dark-faint:#91a5bc;
+}
+body.dark-mode #main-content,
+body.dark-mode #contentArea,
+body.dark-mode #mainContent,
+body.dark-mode .main-content,
+body.dark-mode .content-area,
+body.dark-mode .tab-content,
+body.dark-mode .tab-pane.active,
+body.dark-mode .dashboard-content,
+body.dark-mode .student-content,
+body.dark-mode .page-content{
+  color:var(--cn-student-dark-text)!important;
+}
+body.dark-mode :is(
+  .card,.card-body,.card-header,.card-footer,.panel,.panel-body,.panel-heading,
+  .panel_s,.widget,.widget-content,.stat-card,.stat-box,.info-card,.summary-card,
+  .content-card,.section-card,.module-card,.dashboard-card,.analytics-card,
+  .chart-card,.chart-container,.table-card,.table-container,.table-responsive,
+  .list-card,.list-group,.list-group-item,.modal-content,.modal-header,.modal-body,
+  .modal-footer,.dropdown-menu,.popover,.offcanvas,.accordion-item,.accordion-body,
+  .tab-pane.active .well,.well,.jumbotron,.alert-light,.bg-white,.bg-light,
+  .course-card,.unit-card,.assignment-card,.assessment-card,.exam-card,.result-card,
+  .finance-card,.fee-card,.payment-card,.invoice-card,.message-card,.notification-card,
+  .profile-card,.settings-card,.document-card,.placement-card,.calendar-panel,
+  .timetable-panel,.calendar-toolbar,.calendar-stat,.events-card,.events-panel,
+  .report-content,.report-panel,.filter-panel,.search-panel,.toolbar-panel,
+  .empty-state,.empty-panel,.feed-item,.activity-item,.timeline-item
+){
+  background-color:var(--cn-student-dark-surface)!important;
+  color:var(--cn-student-dark-text)!important;
+  border-color:var(--cn-student-dark-border)!important;
+  box-shadow:0 8px 24px rgba(0,0,0,.12);
+}
+body.dark-mode :is(
+  .card-header,.panel-heading,.modal-header,.modal-footer,
+  .table thead,.table thead tr,.table thead th,
+  .accordion-button:not(.collapsed),.list-group-item.active
+){
+  background-color:#1b3049!important;
+  color:#f0f6ff!important;
+  border-color:var(--cn-student-dark-border)!important;
+}
+body.dark-mode :is(
+  .card p,.card span,.card label,.card small,.card li,
+  .panel p,.panel span,.panel label,.panel small,.panel li,
+  .modal-content p,.modal-content span,.modal-content label,.modal-content small,
+  .dropdown-menu a,.dropdown-menu button,.popover,
+  .list-group-item,.accordion-body,.well,.jumbotron,
+  .report-content,.empty-state,.empty-panel
+){
+  color:var(--cn-student-dark-muted)!important;
+}
+body.dark-mode :is(
+  h1,h2,h3,h4,h5,h6,
+  .card-title,.panel-title,.section-title,.module-title,
+  .modal-title,.table-title,.page-title,.report-title,
+  .card strong,.panel strong,.modal-content strong,
+  .card b,.panel b,.modal-content b
+){
+  color:#f0f6ff!important;
+  -webkit-text-fill-color:#f0f6ff!important;
+  text-shadow:none!important;
+}
+body.dark-mode :is(
+  .text-dark,.text-body,.text-muted,.text-secondary,.text-black,
+  .muted,.small-text,.help-text,.form-text,.field-help,
+  .description,.subtitle,.caption,.secondary-text,
+  .text-gray,.text-grey,.label-muted
+){
+  color:var(--cn-student-dark-muted)!important;
+  -webkit-text-fill-color:var(--cn-student-dark-muted)!important;
+}
+body.dark-mode :is(
+  table,.table,.data-table,.table-striped,.table-hover,
+  .table-bordered,.students-table,.results-table,.payments-table,
+  .attendance-table,.assessments-table,.grades-table,.transcript-table,
+  .messages-table,.records-table
+){
+  background:var(--cn-student-dark-surface)!important;
+  color:var(--cn-student-dark-text)!important;
+  border-color:var(--cn-student-dark-border)!important;
+}
+body.dark-mode :is(
+  table tbody,table tbody tr,.table tbody,.table tbody tr,
+  .data-table tbody tr,.students-table tbody tr,.results-table tbody tr,
+  .payments-table tbody tr,.attendance-table tbody tr,
+  .assessments-table tbody tr,.grades-table tbody tr
+){
+  background:#142338!important;
+  color:#dce7f4!important;
+  border-color:#2b4059!important;
+}
+body.dark-mode :is(
+  table tbody td,.table tbody td,.data-table td,
+  .students-table td,.results-table td,.payments-table td,
+  .attendance-table td,.assessments-table td,.grades-table td
+){
+  background:transparent!important;
+  color:#dce7f4!important;
+  border-color:#2b4059!important;
+  -webkit-text-fill-color:#dce7f4!important;
+}
+body.dark-mode :is(table,.table) tbody tr:nth-child(even),
+body.dark-mode :is(table,.table) tbody tr:nth-child(even) td{
+  background:#192b42!important;
+}
+body.dark-mode :is(table,.table) tbody tr:hover,
+body.dark-mode :is(table,.table) tbody tr:hover td{
+  background:#233b56!important;
+  color:#f4f8ff!important;
+}
+body.dark-mode :is(table,.table) thead th{
+  background:#1b3049!important;
+  color:#edf5ff!important;
+  border-color:#344b66!important;
+  -webkit-text-fill-color:#edf5ff!important;
+}
+body.dark-mode :is(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,textarea,.form-control,.form-select,
+  .search-input,.filter-input,[contenteditable="true"]
+){
+  color:#e8f0fa!important;
+  background-color:#101e30!important;
+  border-color:#405873!important;
+  caret-color:#fff;
+  -webkit-text-fill-color:#e8f0fa!important;
+}
+body.dark-mode :is(
+  input,textarea,.form-control,.search-input
+)::placeholder{
+  color:#91a5bc!important;
+  -webkit-text-fill-color:#91a5bc!important;
+  opacity:1!important;
+}
+body.dark-mode select option{
+  color:#e8f0fa!important;
+  background:#142338!important;
+}
+body.dark-mode :is(input,select,textarea,.form-control,.form-select):disabled{
+  color:#9aadc2!important;
+  background:#1b2b40!important;
+  -webkit-text-fill-color:#9aadc2!important;
+  opacity:1!important;
+}
+body.dark-mode :is(label,.form-label,.control-label,.field-label){
+  color:#c6d5e5!important;
+}
+body.dark-mode :is(
+  .btn-light,.btn-secondary,.btn-outline-secondary,.btn-outline-dark,
+  .btn-default,.secondary-btn,.outline-btn,.ghost-btn,
+  .action-btn:not(.primary):not(.btn-primary),button.secondary
+){
+  color:#e1ebf7!important;
+  background:#243a54!important;
+  border-color:#45617e!important;
+}
+body.dark-mode :is(
+  .btn-light,.btn-secondary,.btn-outline-secondary,.btn-outline-dark,
+  .btn-default,.secondary-btn,.outline-btn,.ghost-btn,
+  .action-btn:not(.primary):not(.btn-primary),button.secondary
+):hover{
+  color:#fff!important;
+  background:#304b69!important;
+  border-color:#6283a6!important;
+}
+body.dark-mode :is(
+  .nav-tabs,.nav-tabs>li>a,.tabs,.tab-list,
+  .tab-btn:not(.active),.nav-pills>li>a,
+  .pagination>li>a,.pagination>li>span
+){
+  color:#c0d0e1!important;
+  border-color:#344b66!important;
+}
+body.dark-mode :is(.nav-tabs>li.active>a,.nav-tabs>li>a.active,.tab-btn.active,.nav-pills>li.active>a){
+  color:#fff!important;
+  background:#203a57!important;
+  border-color:#45617e!important;
+}
+body.dark-mode :is(
+  .dropdown-menu,.dropdown-menu .dropdown-item,
+  .popover,.tooltip-inner,.modal-content,.offcanvas,
+  .notification-panel,.nchsm-notification-panel
+){
+  background:#142338!important;
+  color:#e8f0fa!important;
+  border-color:#344b66!important;
+}
+body.dark-mode :is(
+  .dropdown-menu .dropdown-item:hover,
+  .dropdown-menu a:hover,.dropdown-menu button:hover,
+  .nchsm-notification-link:hover
+){
+  background:#203a57!important;
+  color:#fff!important;
+}
+body.dark-mode :is(hr,.divider,.border,.border-bottom,.border-top){
+  border-color:#344b66!important;
+}
+body.dark-mode :is(
+  .progress,.progress-track,.progress-bar-track,
+  .skeleton,.loading-placeholder
+){
+  background-color:#263a52!important;
+}
+body.dark-mode :is(
+  .empty-state p,.empty-state span,.no-data,.no-results,
+  .dataTables_empty,.table-empty
+){
+  color:#b3c2d3!important;
+}
+body.dark-mode :is(
+  .pagination .page-link,.page-item .page-link
+){
+  background:#172b42!important;
+  color:#cbd9e8!important;
+  border-color:#344b66!important;
+}
+body.dark-mode :is(.pagination .active .page-link,.page-item.active .page-link){
+  background:var(--cn-institution-primary,#397bd8)!important;
+  color:#fff!important;
+  border-color:var(--cn-institution-primary,#397bd8)!important;
+}
+body.dark-mode :is(
+  .badge,.status-badge,.role-badge,.pill,.tag,
+  .badge-success,.badge-danger,.badge-warning,.badge-info
+){
+  text-shadow:none!important;
+}
+/* Preserve semantic status fills and all primary/brand actions. */
+body.dark-mode :is(
+  .btn-primary,.btn-success,.btn-danger,.btn-warning,.btn-info,
+  .primary-btn,.action-primary,.nchsm-primary-btn
+),
+body.dark-mode :is(
+  .btn-primary,.btn-success,.btn-danger,.btn-warning,.btn-info,
+  .primary-btn,.action-primary,.nchsm-primary-btn
+) :is(i,svg,span,strong,b){
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+}
+body.dark-mode :is(canvas,svg){color:inherit}
+body.dark-mode :is(.chart-legend,.chart-label,.apexcharts-legend-text,.highcharts-legend-item text){
+  color:#cbd9e8!important;
+  fill:#cbd9e8!important;
+}
+body.dark-mode :is(.fc,.fc-theme-standard,.fc-theme-standard td,.fc-theme-standard th){
+  color:#dce7f4!important;
+  border-color:#344b66!important;
+}
+body.dark-mode :is(.fc .fc-scrollgrid,.fc .fc-daygrid-day,.fc .fc-timegrid-slot){
+  border-color:#344b66!important;
+}
+body.dark-mode :is(.fc .fc-col-header-cell,.fc .fc-daygrid-day-frame){
+  background:#142338!important;
+}
+body.dark-mode :is(.fc .fc-daygrid-day-number,.fc .fc-col-header-cell-cushion){
+  color:#dce7f4!important;
+}
