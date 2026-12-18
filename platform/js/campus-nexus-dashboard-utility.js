@@ -27,7 +27,7 @@
    (window.currentUserProfile&&window.currentUserProfile.full_name),
    (window.currentUserProfile&&(window.currentUserProfile.full_name||window.currentUserProfile.name))
   ];
-  const value=candidates.map(clean).find(x=>x&&x.length<80&&!/^(welcome back|dashboard|finance dashboard)$/i.test(x));
+  const value=candidates.map(clean).find(x=>x&&x.length<80&&!/^(welcome back|dashboard|finance dashboard|loading\.\.\.)$/i.test(x));
   return value||"Welcome back";
  }
  function userEmail(){const v=window.CURRENT_USER?.email||window.currentUser?.email||window.currentUserProfile?.email||$("#iaMyProfileEmail")?.textContent;return clean(v);}
