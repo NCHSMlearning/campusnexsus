@@ -3981,7 +3981,7 @@ function showCompletionCertificate() {
     const configuredType = String(
         result.assessmentType || result.assessment_type ||
         AppState.examData?.exam_type || ''
-    ).trim().toUpperCase().replace(/[\\s-]+/g, '_');
+    ).trim().toUpperCase().replace(/[\s-]+/g, '_');
     const syncStatus = String(result.markSyncStatus || result.mark_sync_status || '').toLowerCase();
     const isFinal = result.isMainExam === true || result.is_main_exam === true ||
         ['EXAM', 'END_TERM_EXAM', 'END_OF_TERM_EXAM', 'END_TERM', 'END_OF_TERM',
