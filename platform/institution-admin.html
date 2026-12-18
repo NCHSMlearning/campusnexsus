@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="/css/campus-nexus-uiverse-system.css?v=20261212-uiverse-v1">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
-<script src="/platform/js/institution-admin.js?v=20261218-sessions-v2" defer></script><script src="/platform/js/academic-structure.js?v=20261130-krchn-alias-v2" defer></script>
+<script src="/platform/js/institution-admin.js?v=20261218-sessions-v3" defer></script><script src="/platform/js/academic-structure.js?v=20261130-krchn-alias-v2" defer></script>
 
 <script src="/platform/js/institution-admin-programs.js?v=20261129-tenant-program-code-unique-v2" defer></script>
 <script src="/platform/js/institution-admin-curriculum.js?v=20261216-registration-command-centre-v2" defer></script>
@@ -3685,7 +3685,7 @@
   <label>Session type<select id="iaSessionType"><option>Class</option><option>Clinical</option><option>Lab</option><option>Tutorial</option><option>Exam</option></select></label>
   <label>Date<input id="iaSessionDate" type="date" required></label>
   <label>Start time<input id="iaSessionTime" type="time" value="09:00" required></label>
-  <label>Venue<input id="iaSessionVenue" placeholder="Lecture Hall / Skills Lab"></label>
+  <label>Venue<select id="iaSessionVenue"><option value="Lecture Hall">Lecture Hall</option><option value="Skills Laboratory">Skills Laboratory</option><option value="Computer Laboratory">Computer Laboratory</option><option value="Clinical Facility">Clinical Facility</option><option value="Simulation Lab">Simulation Lab</option><option value="Other">Other / Specify in title</option></select></label>
   <div style="display:flex;align-items:end"><button class="ia-primary-btn" type="submit" id="iaSessionSubmit"><i class="fa-solid fa-calendar-plus"></i> Schedule session</button></div>
  </form>
  <div id="iaSessionStatus" role="status" style="font-size:13px;color:var(--ia-muted,#64748b);margin:8px 0">Sessions are loaded from the shared attendance session register.</div>
