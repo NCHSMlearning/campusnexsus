@@ -2257,6 +2257,20 @@
                 return;
             }
 
+            // Camera preview is opened only for class attendance check-in (never portal login).
+            // This pilot step verifies browser camera access; it does not yet perform face matching.
+            if (window.CampusFaceAttendance?.openForCheckIn) {
+                const cameraReady = await window.CampusFaceAttendance.openForCheckIn();
+                if (!cameraReady) {
+                    btn.disabled = false;
+                    btn.innerHTML = '📍 Check In Now';
+                    btn.style.opacity = '1';
+                    return;
+                }
+            } else {
+                console.warn('[Attendance] Camera preview module is not loaded; continuing with existing attendance flow.');
+            }
+
             const userId = studentInfo.user_id;
             const admissionNumber = studentInfo.admission_number || studentInfo.student_id || null;
             const studentFullName = studentInfo.full_name || 'Student';
