@@ -147,7 +147,7 @@
   const configuredYears=Number(config.total_years);
   const durationYears=Number.isFinite(configuredYears)&&configuredYears>0?configuredYears:total/perYear;
   const completionAnchor=new Date(intakeDate);
-  completionAnchor.setFullYear(completionAnchor.getFullYear()+Math.ceil(durationYears));
+  completionAnchor.setMonth(completionAnchor.getMonth()+Math.round(durationYears*12));
   completionAnchor.setDate(completionAnchor.getDate()-1);
   const expectedCompletionDate=completionAnchor.toISOString().slice(0,10);
   const expectedGraduationYear=completionAnchor.getFullYear();
