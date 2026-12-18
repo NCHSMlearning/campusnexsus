@@ -106,6 +106,7 @@ const LecturerCalendar = {
             } else if (sessions) {
                 console.log(`📚 Found ${sessions.length} sessions`);
                 sessions.forEach(s => {
+                    if (s.approval_status && !["approved","published"].includes(String(s.approval_status).toLowerCase())) return;
                     if (!s.session_date || Number.isNaN(new Date(s.session_date).getTime())) return;
                     const date = new Date(s.session_date);
                     this.events.push({
