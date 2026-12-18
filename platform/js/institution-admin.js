@@ -808,13 +808,13 @@ function iaSessionNotice(text,isError=false){const el=$("iaSessionStatus");if(el
 
 
 function populateSessionIntakes(){
- const program=iaSessionState.programmes.find(p=>(p.program_name||p.program_code)===$("iaSessionProgram")?.value);
+ const program=iaSessionState.programmes.find(p=>String(p.id)===$("iaSessionProgram")?.value);
  const select=$("iaSessionIntake"),rows=program?iaSessionState.intakes.filter(x=>x.program_id===program.id&&!["inactive","cancelled"].includes(String(x.status||"").toLowerCase())):[];
  const years=[...new Set(rows.map(x=>String(x.intake_year||"").trim()).filter(Boolean))].sort((a,b)=>Number(b)-Number(a));
  if(select){const old=select.value;select.innerHTML='<option value="">Select intake year</option>'+years.map(y=>'<option value="'+iaSessionEsc(y)+'">'+iaSessionEsc(y)+'</option>').join("");select.disabled=!years.length;if(years.includes(old))select.value=old;}
 }
 function populateSessionAcademicDropdowns(){
- const program=iaSessionState.programmes.find(p=>(p.program_name||p.program_code)===$("iaSessionProgram")?.value),bs=$("iaSessionBlock");
+ const program=iaSessionState.programmes.find(p=>String(p.id)===$("iaSessionProgram")?.value),bs=$("iaSessionBlock");
  const rows=program?iaSessionState.periods.filter(x=>x.program_id===program.id):[];
  const periods=[...new Set(rows.map(x=>String(x.block_name||"").trim()).filter(Boolean))];
  const label=/semester/i.test(program?.structure_type||"")?"semester":/term/i.test(program?.structure_type||"")?"term":"block";
@@ -826,8 +826,9 @@ async function loadSessionLecturerAssignments(){
  if(!lecturerId){if(unit){unit.innerHTML='<option value="">Select lecturer first</option>';unit.disabled=true;}return;}
  const {data,error}=await state.db.from("lecturer_subject_assignments").select("subject_name,subject_code,block,program,academic_year,lecturer_id").eq("lecturer_id",lecturerId);
  if(error)throw error;
- const norm=v=>String(v||"").trim().toLowerCase(),program=$("iaSessionProgram")?.value||"";
- iaSessionState.assignments=(data||[]).filter(x=>norm(x.program)===norm(program));populateSessionUnits();
+ const norm=v=>String(v||"").trim().toLowerCase(),program=iaSessionState.programmes.find(p=>String(p.id)===$("iaSessionProgram")?.value);
+ const allowed=new Set([program?.program_name,program?.program_code].filter(Boolean).map(norm));
+ iaSessionState.assignments=(data||[]).filter(x=>allowed.has(norm(x.program)));populateSessionUnits();
 }
 function populateSessionUnits(){
  const period=$("iaSessionBlock")?.value||"",intake=$("iaSessionIntake")?.value||"",sel=$("iaSessionUnit");
@@ -852,7 +853,7 @@ async function loadOperationalSessions(){
   if(staff.error)throw staff.error;
   iaSessionState.programmes=(programmes||[]).filter(x=>!x.status||["active","approved"].includes(String(x.status).toLowerCase()));
   const ps=$("iaSessionProgram"),oldProgram=ps?.value;
-  if(ps)ps.innerHTML='<option value="">Select programme</option>'+iaSessionState.programmes.map(x=>{const v=x.program_name||x.program_code;return '<option value="'+iaSessionEsc(v)+'">'+iaSessionEsc(v)+(x.program_code&&x.program_name?' (' +iaSessionEsc(x.program_code)+')':'')+'</option>';}).join("");
+  if(ps)ps.innerHTML='<option value="">Select programme</option>'+iaSessionState.programmes.map(x=>{const v=x.program_name||x.program_code;return '<option value="'+iaSessionEsc(x.id)+'">'+iaSessionEsc(v)+(x.program_code&&x.program_name?' (' +iaSessionEsc(x.program_code)+')':'')+'</option>';}).join("");
   if(oldProgram&&ps?.querySelector('option[value="'+CSS.escape(oldProgram)+'"]'))ps.value=oldProgram;
   populateSessionIntakes();populateSessionAcademicDropdowns();
   iaSessionState.rows=sessions.data||[];
@@ -873,7 +874,7 @@ async function saveOperationalSession(event){
  const lecturer=iaSessionState.lecturers.find(x=>x.user_id===$("iaSessionLecturer")?.value);
  if(!lecturer){iaSessionNotice("Select a lecturer assigned to this institution.",true);return;}
  const userId=state.user?.id;if(!userId){iaSessionNotice("Your administrator session has expired. Sign in again.",true);return;}
- const payload={session_title:$("iaSessionTitle").value.trim(),title:$("iaSessionTitle").value.trim(),session_date:$("iaSessionDate").value,session_time:$("iaSessionTime").value,intake_year:Number($("iaSessionIntake").value),target_program:$("iaSessionProgram").value.trim(),program_type:$("iaSessionProgram").value.trim(),block_term:$("iaSessionBlock").value.trim()||null,target_block:$("iaSessionBlock").value.trim()||null,unit_name:$("iaSessionUnit").value.trim()||null,session_type:$("iaSessionType").value,location_name:$("iaSessionVenue").value.trim()||"Lecture Hall",lecturer_id:lecturer.user_id,created_by:userId,institution_id:state.institutionId,approval_status:"approved",status:"scheduled",is_active:false,attendance_mode:"static",capacity:Number($("iaSessionCapacity")?.value||0),target_latitude:resolveIASessionGeo($("iaSessionVenue")?.value)?.lat??null,target_longitude:resolveIASessionGeo($("iaSessionVenue")?.value)?.lng??null,target_radius:Number($("iaSessionRadius")?.value||resolveIASessionGeo($("iaSessionVenue")?.value)?.radius||100),created_at:new Date().toISOString()};
+ const payload={session_title:$("iaSessionTitle").value.trim(),title:$("iaSessionTitle").value.trim(),session_date:$("iaSessionDate").value,session_time:$("iaSessionTime").value,intake_year:Number($("iaSessionIntake").value),target_program:(iaSessionState.programmes.find(p=>String(p.id)===$("iaSessionProgram").value)?.program_name||iaSessionState.programmes.find(p=>String(p.id)===$("iaSessionProgram").value)?.program_code||""),program_type:(iaSessionState.programmes.find(p=>String(p.id)===$("iaSessionProgram").value)?.program_code||""),block_term:$("iaSessionBlock").value.trim()||null,target_block:$("iaSessionBlock").value.trim()||null,unit_name:$("iaSessionUnit").value.trim()||null,session_type:$("iaSessionType").value,location_name:$("iaSessionVenue").value.trim()||"Lecture Hall",lecturer_id:lecturer.user_id,created_by:userId,institution_id:state.institutionId,approval_status:"approved",status:"scheduled",is_active:false,attendance_mode:"static",capacity:Number($("iaSessionCapacity")?.value||0),target_latitude:resolveIASessionGeo($("iaSessionVenue")?.value)?.lat??null,target_longitude:resolveIASessionGeo($("iaSessionVenue")?.value)?.lng??null,target_radius:Number($("iaSessionRadius")?.value||resolveIASessionGeo($("iaSessionVenue")?.value)?.radius||100),created_at:new Date().toISOString()};
  iaSessionState.busy=true;const btn=$("iaSessionSubmit");if(btn)btn.disabled=true;
  try{const {error}=await state.db.from("scheduled_sessions").insert(payload);if(error)throw error;$("iaSessionForm").reset();$("iaSessionTime").value="09:00";iaSessionNotice("Session scheduled and assigned. It is now available in the lecturer session list.");await loadOperationalSessions();}
  catch(error){console.error("[Institution Admin Sessions] Create failed",error);iaSessionNotice("Unable to schedule session: "+error.message,true);}
