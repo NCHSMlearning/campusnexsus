@@ -750,6 +750,16 @@ $("iaStaffSearch")?.addEventListener("input",renderStaff);
   }
  });
  $("iaRefresh")?.addEventListener("click",()=>refresh());
+ const themeToggle=$("iaThemeToggle"),themeRoot=$("iaApp");
+ const applyTheme=theme=>{
+  const next=theme==="light"?"light":"dark";
+  themeRoot?.setAttribute("data-theme",next);
+  if(themeToggle){const light=next==="light";themeToggle.innerHTML='<i class="fa-solid '+(light?'fa-moon':'fa-sun')+'" aria-hidden="true"></i>';themeToggle.title=light?"Switch to dark mode":"Switch to light mode";themeToggle.setAttribute("aria-label",themeToggle.title);themeToggle.setAttribute("aria-pressed",String(!light));}
+  try{localStorage.setItem("cn-institution-admin-theme",next);}catch(error){console.warn("[Institution Admin] Theme preference could not be saved.",error);}
+ };
+ let savedTheme="dark";try{savedTheme=localStorage.getItem("cn-institution-admin-theme")||"dark";}catch(error){}
+ applyTheme(savedTheme);
+ themeToggle?.addEventListener("click",()=>applyTheme(themeRoot?.getAttribute("data-theme")==="dark"?"light":"dark"));
  const accountTrigger=$("iaAccountTrigger"),accountDropdown=$("iaAccountDropdown"),profileDialog=$("iaMyProfileDialog");
  const closeAccountMenu=()=>{if(accountDropdown)accountDropdown.hidden=true;accountTrigger?.setAttribute("aria-expanded","false");};
  accountTrigger?.addEventListener("click",event=>{event.stopPropagation();const opening=accountDropdown.hidden;accountDropdown.hidden=!opening;accountTrigger.setAttribute("aria-expanded",String(opening));});
