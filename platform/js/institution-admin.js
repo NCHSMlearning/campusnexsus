@@ -804,8 +804,8 @@ async function loadOperationalSessions(){
  body.innerHTML='<tr><td colspan="6" class="ia-empty">Loading sessions…</td></tr>';
  try{
   const [sessions,staff]=await Promise.all([
-   state.db.from("scheduled_sessions").select("id,session_title,title,session_date,session_time,target_program,program_type,block_term,target_block,unit_name,lecturer_id,lecturer_name,status,is_active,approval_status,location_name,institution_id,created_by").eq("institution_id",state.institutionId).order("session_date",{ascending:false}).limit(300),
-   state.db.from("consolidated_user_profiles_table").select("user_id,full_name,program,role,status,institution_id").eq("institution_id",state.institutionId).eq("role","lecturer").limit(500)
+   state.db.from("scheduled_sessions").select("id,session_title,title,session_date,session_time,target_program,program_type,block_term,target_block,unit_name,lecturer_id,status,is_active,approval_status,location_name,institution_id,created_by").eq("institution_id",state.institutionId).order("session_date",{ascending:false}).limit(300),
+   loadStaff().then(()=>({data:(state.rows.staff||[]).filter(x=>x.portal_user_id).map(x=>({user_id:x.portal_user_id,full_name:x.full_name||[x.first_name,x.other_names].filter(Boolean).join(" "),program:x.program||""})),error:null}))
   ]);
   if(sessions.error)throw sessions.error;
   if(staff.error)throw staff.error;
@@ -827,7 +827,7 @@ async function saveOperationalSession(event){
  const lecturer=iaSessionState.lecturers.find(x=>x.user_id===$("iaSessionLecturer")?.value);
  if(!lecturer){iaSessionNotice("Select a lecturer assigned to this institution.",true);return;}
  const userId=state.user?.id;if(!userId){iaSessionNotice("Your administrator session has expired. Sign in again.",true);return;}
- const payload={session_title:$("iaSessionTitle").value.trim(),title:$("iaSessionTitle").value.trim(),session_date:$("iaSessionDate").value,session_time:$("iaSessionTime").value,target_program:$("iaSessionProgram").value.trim(),program_type:$("iaSessionProgram").value.trim(),block_term:$("iaSessionBlock").value.trim()||null,target_block:$("iaSessionBlock").value.trim()||null,unit_name:$("iaSessionUnit").value.trim()||null,session_type:$("iaSessionType").value,location_name:$("iaSessionVenue").value.trim()||"Lecture Hall",lecturer_id:lecturer.user_id,lecturer_name:lecturer.full_name||"Lecturer",created_by:userId,institution_id:state.institutionId,approval_status:"approved",status:"scheduled",is_active:false,attendance_mode:"static",created_at:new Date().toISOString()};
+ const payload={session_title:$("iaSessionTitle").value.trim(),title:$("iaSessionTitle").value.trim(),session_date:$("iaSessionDate").value,session_time:$("iaSessionTime").value,target_program:$("iaSessionProgram").value.trim(),program_type:$("iaSessionProgram").value.trim(),block_term:$("iaSessionBlock").value.trim()||null,target_block:$("iaSessionBlock").value.trim()||null,unit_name:$("iaSessionUnit").value.trim()||null,session_type:$("iaSessionType").value,location_name:$("iaSessionVenue").value.trim()||"Lecture Hall",lecturer_id:lecturer.user_id,created_by:userId,institution_id:state.institutionId,approval_status:"approved",status:"scheduled",is_active:false,attendance_mode:"static",created_at:new Date().toISOString()};
  iaSessionState.busy=true;const btn=$("iaSessionSubmit");if(btn)btn.disabled=true;
  try{const {error}=await state.db.from("scheduled_sessions").insert(payload);if(error)throw error;$("iaSessionForm").reset();$("iaSessionTime").value="09:00";iaSessionNotice("Session scheduled and assigned. It is now available in the lecturer session list.");await loadOperationalSessions();}
  catch(error){console.error("[Institution Admin Sessions] Create failed",error);iaSessionNotice("Unable to schedule session: "+error.message,true);}
@@ -855,7 +855,7 @@ async function actOperationalSession(id,action){
  finally{iaSessionState.busy=false;}
 }
 
-async function loadView(view){try{if(view==="staff"&&!state.rows.staff)await loadStaff();if(view==="academic")await loadAcademic();if(view==="proctoring")await loadCNSEBInstitutionMonitor();/* Examination records are rendered by institution-admin-modules.js, which supplies tenant-scoped CRUD and the matching action column. *//* Attendance is handled by institution-admin-attendance.js using the verified institution student roster. */if(view==="learning")await loadLearning();if(view==="timetable")await loadOperationalSessions();}catch(e){message("Unable to load "+view+": "+e.message,true);}}
+async function loadView(view){try{if(view==="staff"&&!state.rows.staff)await loadStaff();if(view==="academic")await loadAcademic();if(view==="proctoring")await loadCNSEBInstitutionMonitor();/* Examination records are rendered by institution-admin-modules.js, which supplies tenant-scoped CRUD and the matching action column. *//* Attendance is handled by institution-admin-attendance.js using the verified institution student roster. */if(view==="learning")await loadLearning();if(view==="sessions")await loadOperationalSessions();}catch(e){message("Unable to load "+view+": "+e.message,true);}}
 function bind(){
  $("iaSessionForm")?.addEventListener("submit",saveOperationalSession);
  $("iaSessionsRefresh")?.addEventListener("click",loadOperationalSessions);
@@ -875,7 +875,7 @@ function bind(){
   "published-marks":"released marks results grades",attendance:"register presence absent sessions",
   learning:"lms e-learning lessons resources",reports:"analytics statistics performance",
   admissions:"applicants applications intake",hr:"human resources payroll staff",
-  timetable:"schedule calendar classes",placements:"clinical hospital attachment rotation",
+  timetable:"schedule calendar classes",sessions:"teaching attendance session schedule lecturer",placements:"clinical hospital attachment rotation",
   research:"projects proposals studies",welfare:"student support counselling discipline",
   settings:"configuration institution profile",proctoring:"exam monitoring invigilation integrity",
   "transcripts-certificates":"transcript certificate graduation","quality-assurance":"qa compliance audit standards",
