@@ -737,9 +737,32 @@ async function loadLearning(){
 function iaResourceNotice(text,error=false){const e=$("iaResourceNotice");if(e){e.hidden=false;e.textContent=text;e.style.color=error?"#b91c1c":"#047857";}}
 function iaResourceSetType(type){const past=type==="pastpaper";$("iaResourceType").value=past?"pastpaper":"material";$("iaResourcePastPaperToggle").checked=past;$("iaResourcePastPaperFields").hidden=!past;$("iaResourcePastYear").required=past;$("iaResourceExamType").required=past;$("iaResourceCourse").required=past;}
 function iaResourceUpdateTypeButtons(active="all"){const map={all:"iaResourceTypeAll",material:"iaResourceTypeMaterial",pastpaper:"iaResourceTypePastPaper"};Object.entries(map).forEach(([key,id])=>{const el=$(id);if(!el)return;el.setAttribute("aria-pressed",String(key===active));el.style.background=key===active?"#4c1d95":"transparent";el.style.color=key===active?"#fff":"var(--ia-text,#334155)";el.style.borderColor=key===active?"#4c1d95":"var(--ia-border,#cbd5e1)";});if($("iaResourceTypeFilter"))$("iaResourceTypeFilter").value=active;}
-function iaResourceResetForm(){$("iaResourceForm")?.reset();$("iaResourceEditId").value="";$("iaResourceFormTitle").innerHTML="<i class='fa-solid fa-cloud-arrow-up'></i> Upload learning resource";$("iaResourceSubmit").innerHTML="<i class='fa-solid fa-cloud-arrow-up'></i> Publish resource";$("iaResourceCancel").hidden=true;$("iaResourceCurrentFile").textContent="Required for a new resource. Leave empty during edit to keep the current file.";iaResourceSetType("material");}
-function iaResourceSetEdit(r){if(!r)return;$("iaResourceFile").value="";$("iaResourcePodcast").value="";$("iaResourceEditId").value=r.id;$("iaResourceTitle").value=r.title||"";$("iaResourceDescription").value=r.description||"";$("iaResourceCategory").value=r.category||"General";$("iaResourceProgram").value=r.target_program||r.program_type||"";iaResourceUpdateAcademicDropdowns($("iaResourceProgram").value,{intake:r.intake??r.intake_year??"",period:r.block||r.block_term||"",course:r.course_name||r.unit_name||""});$("iaResourcePastYear").value=r.pastpaper_year||"";$("iaResourceExamType").value=r.exam_type||"";iaResourceSetType(r.resource_type||"material");$("iaResourceFormTitle").innerHTML="<i class='fa-solid fa-pen-to-square'></i> Edit learning resource";$("iaResourceSubmit").innerHTML="<i class='fa-solid fa-floppy-disk'></i> Save changes";$("iaResourceCancel").hidden=false;$("iaResourceCurrentFile").textContent=r.file_name?"Current file: "+r.file_name:"No document attached";$("iaResourceForm")?.scrollIntoView({behavior:"smooth",block:"start"});}
+function iaResourceResetForm(){if($("iaResourceAudiencePreview"))$("iaResourceAudiencePreview").textContent="Select a programme and intake year to preview the student email audience."; $("iaResourceForm")?.reset();$("iaResourceEditId").value="";$("iaResourceFormTitle").innerHTML="<i class='fa-solid fa-cloud-arrow-up'></i> Upload learning resource";$("iaResourceSubmit").innerHTML="<i class='fa-solid fa-cloud-arrow-up'></i> Publish resource";$("iaResourceCancel").hidden=true;$("iaResourceCurrentFile").textContent="Required for a new resource. Leave empty during edit to keep the current file.";iaResourceSetType("material");}
+function iaResourceSetEdit(r){if(!r)return;$("iaResourceFile").value="";$("iaResourcePodcast").value="";$("iaResourceEditId").value=r.id;$("iaResourceTitle").value=r.title||"";$("iaResourceDescription").value=r.description||"";$("iaResourceCategory").value=r.category||"General";$("iaResourceProgram").value=r.target_program||r.program_type||"";iaResourceUpdateAcademicDropdowns($("iaResourceProgram").value,{intake:r.intake??r.intake_year??"",period:r.block||r.block_term||"",course:r.course_name||r.unit_name||""});$("iaResourcePastYear").value=r.pastpaper_year||"";$("iaResourceExamType").value=r.exam_type||"";iaResourceSetType(r.resource_type||"material");$("iaResourceFormTitle").innerHTML="<i class='fa-solid fa-pen-to-square'></i> Edit learning resource";$("iaResourceSubmit").innerHTML="<i class='fa-solid fa-floppy-disk'></i> Save changes";$("iaResourceCancel").hidden=false;$("iaResourceCurrentFile").textContent=r.file_name?"Current file: "+r.file_name:"No document attached";iaPreviewResourceAudience();$("iaResourceForm")?.scrollIntoView({behavior:"smooth",block:"start"});}
 function iaResourceNormalizeScope(value){return String(value??"").trim().toLowerCase().replace(/[_-]+/g," ").replace(/\s+/g," ");}
+let iaResourceAudiencePreviewToken=0;
+async function iaPreviewResourceAudience(){
+ const token=++iaResourceAudiencePreviewToken,el=$("iaResourceAudiencePreview");
+ if(!el)return;
+ const program=$("iaResourceProgram")?.value||"",intake=$("iaResourceIntake")?.value||"",period=$("iaResourcePeriod")?.value||"";
+ if(!program||!intake){el.textContent="Select a programme and intake year to preview the student email audience.";return;}
+ el.textContent="Counting eligible students…";
+ try{
+  const result=await state.db.from("consolidated_user_profiles_table").select("user_id,email,program,block,current_block,current_semester,semester,current_term,term,intake_year").eq("institution_id",state.institutionId).eq("role","student").in("status",["approved","active"]).limit(5000);
+  if(result.error)throw result.error;
+  const norm=iaResourceNormalizeScope,programme=iaResourceAcademic.programmes.find(x=>norm(x.program_code||"")===norm(program)||norm(x.program_name||"")===norm(program)),aliases=[program,programme?.program_code,programme?.program_name].filter(Boolean).map(norm);
+  const matched=(result.data||[]).filter(student=>{
+   if(!aliases.includes(norm(student.program)))return false;
+   if(String(student.intake_year??"")!==String(intake))return false;
+   if(period&&norm(student.current_block||student.current_semester||student.current_term||student.block||student.semester||student.term)!==norm(period))return false;
+   return true;
+  });
+  const valid=matched.filter(s=>/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(String(s.email||"")));
+  const missing=matched.length-valid.length;
+  if(token!==iaResourceAudiencePreviewToken)return;
+  el.innerHTML='<strong>Notification audience preview</strong><span style="display:flex;gap:14px;flex-wrap:wrap;margin-top:5px"><span>Matching students: <b>'+matched.length+'</b></span><span>Will receive email: <b>'+valid.length+'</b></span><span>Missing/invalid email: <b>'+missing+'</b></span></span><small style="display:block;margin-top:5px">Based on approved/active students in this institution, programme, intake year'+(period?' and academic period':'')+'. Final delivery counts are shown after publishing.</small>';
+ }catch(error){if(token===iaResourceAudiencePreviewToken)el.textContent="Unable to calculate email audience: "+String(error.message||error);}
+}
 async function iaNotifyResourceAudience(resource,action){
  try{
   const program=resource.target_program||resource.program_type||"",intake=resource.intake??resource.intake_year??"",period=resource.block||resource.block_term||resource.semester||"";
@@ -836,6 +859,7 @@ async function loadInstitutionResourceOptions(){
  if(!window.__iaResourceAcademicDropdownsBound){
   programmeEl?.addEventListener("change",()=>iaResourceUpdateAcademicDropdowns(programmeEl.value));
   $("iaResourcePeriod")?.addEventListener("change",()=>iaResourceUpdateAcademicDropdowns(programmeEl?.value||"",{intake:$("iaResourceIntake")?.value||"",period:$("iaResourcePeriod")?.value||""}));
+  ["iaResourceProgram","iaResourceIntake","iaResourcePeriod"].forEach(id=>$(id)?.addEventListener("change",iaPreviewResourceAudience));
   $("iaResourceType")?.addEventListener("change",()=>{const paper=$("iaResourceType").value==="pastpaper";["iaResourcePastYear","iaResourceExamType","iaResourceCourse"].forEach(id=>{const el=$(id);if(el)el.required=paper;});});
   window.__iaResourceAcademicDropdownsBound=true;
  }
