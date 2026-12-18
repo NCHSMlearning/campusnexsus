@@ -166,8 +166,8 @@ async function createInvoice(event){
   const today=new Date().toISOString().slice(0,10);
   const invoiceStudentId=profile.user_id||profile.student_id;if(!invoiceStudentId)throw new Error("This student profile has no linked login identity. Reconcile the student profile before issuing an invoice.");
   const payload={student_id:invoiceStudentId,student_name:profile.full_name||"Student",student_email:profile.email||null,program:profile.program||null,intake_year:profile.intake_year||null,invoice_date:today,due_date:dueDate,period,total_amount:amount,amount_paid:0,balance:amount,status:"pending",items:[{description:period+" fees",amount}],notes:$("finInvoiceNotes").value.trim()||"Issued by Campus Nexus Finance",created_at:new Date().toISOString(),updated_at:new Date().toISOString()};
-  const {data:created,error}=await state.db.from("finance_invoices").insert(payload).select("id,invoice_number").single();if(error)throw error;
-  $("finInvoiceDialog").close();notice("Invoice "+(created?.invoice_number||"") +" created successfully.");
+  const {error}=await state.db.from("finance_invoices").insert(payload);if(error)throw error;
+  $("finInvoiceDialog").close();notice("Invoice created successfully.");
   try{await loadAll();}catch(refreshError){console.error("[Finance invoice refresh]",refreshError);notice("Invoice created, but the list could not refresh: "+(refreshError.message||"Unknown error"),true);}
  }catch(e){message.hidden=false;message.classList.add("error");message.textContent=e.message||"Could not create invoice.";}
  finally{button.disabled=false;button.textContent="Create invoice";}
