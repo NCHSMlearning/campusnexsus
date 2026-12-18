@@ -9,9 +9,9 @@
  const textOf=row=>String(row?.textContent||"").toLowerCase();
  function applyFilters(){
   const body=$("iaOperationalSessionRows");if(!body)return;
-  const query=String($("iaTimetableSearch")?.value||"").trim().toLowerCase();
-  const status=String($("iaTimetableStatus")?.value||"all").toLowerCase();
-  const date=String($("iaTimetableDate")?.value||"");
+  const query=String($("iaSessionsSearch")?.value||"").trim().toLowerCase();
+  const status=String($("iaSessionsStatusFilter")?.value||"all").toLowerCase();
+  const date=String($("iaSessionsDateFilter")?.value||"");
   [...body.querySelectorAll("tr")].forEach(row=>{
    if(!row.querySelector("td:nth-child(2)")){row.hidden=false;return;}
    row.hidden=!((status==="all"||statusOf(row).includes(status))&&(!date||dateOf(row).includes(date))&&(!query||textOf(row).includes(query)));
@@ -26,7 +26,7 @@
   [["iaTimetableTotal",rows.length],["iaTimetableUpcoming",upcoming],["iaTimetableOpen",countStatus("open")+countStatus("active")],["iaTimetableCompleted",countStatus("closed")],["iaTimetableCancelled",countStatus("cancelled")]].forEach(([id,value])=>{const el=$(id);if(el)el.textContent=Number(value).toLocaleString("en-KE");});
  }
  function init(){
-  ["iaTimetableSearch","iaTimetableStatus","iaTimetableDate"].forEach(id=>$(id)?.addEventListener(id==="iaTimetableSearch"?"input":"change",applyFilters));
+  ["iaSessionsSearch","iaSessionsStatusFilter","iaSessionsDateFilter"].forEach(id=>$(id)?.addEventListener(id==="iaSessionsSearch"?"input":"change",applyFilters));
   const repeat=$("iaSessionRepeat"),weeks=$("iaSessionRepeatWeeks");
   const syncRepeat=()=>{if(weeks)weeks.disabled=repeat?.value!=="weekly";};
   repeat?.addEventListener("change",syncRepeat);syncRepeat();
