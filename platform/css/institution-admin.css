@@ -3497,3 +3497,59 @@ body>#iaExamEditDialog .ia-module-form-head p{margin:5px 0 0;color:#64748b;font-
 #iaApp[data-theme="light"] .ia-account-profile-dialog :is(h2,h3,p,small,b,span,label){
  color:#17344f;
 }
+
+
+/* FIX 2026-12-18 — User Management dark-mode table surfaces and text.
+   The directory has its own white table wrapper and row backgrounds; generic
+   .ia-view table rules alone cannot override those component-level surfaces. */
+#iaApp[data-theme="dark"] #view-user-management .ia-users-table-wrap,
+#iaApp[data-theme="dark"] #view-user-management .ia-users-table{
+  background:#0b233b!important;
+  color:#e8f3fc!important;
+  border-color:rgba(139,190,220,.22)!important;
+}
+#iaApp[data-theme="dark"] #view-user-management .ia-users-table thead,
+#iaApp[data-theme="dark"] #view-user-management .ia-users-table thead tr,
+#iaApp[data-theme="dark"] #view-user-management .ia-users-table thead th{
+  background:#102f4a!important;
+  color:#e6f4ff!important;
+  border-color:rgba(139,190,220,.24)!important;
+  -webkit-text-fill-color:#e6f4ff!important;
+}
+#iaApp[data-theme="dark"] #view-user-management .ia-users-table tbody,
+#iaApp[data-theme="dark"] #view-user-management .ia-users-table tbody tr,
+#iaApp[data-theme="dark"] #view-user-management .ia-users-table tbody td{
+  background:#0d2943!important;
+  color:#dceaf6!important;
+  border-color:rgba(139,190,220,.15)!important;
+  -webkit-text-fill-color:#dceaf6!important;
+}
+#iaApp[data-theme="dark"] #view-user-management .ia-users-table tbody tr:nth-child(even),
+#iaApp[data-theme="dark"] #view-user-management .ia-users-table tbody tr:nth-child(even) td{
+  background:#12334f!important;
+}
+#iaApp[data-theme="dark"] #view-user-management .ia-users-table tbody tr:hover,
+#iaApp[data-theme="dark"] #view-user-management .ia-users-table tbody tr:hover td{
+  background:#194361!important;
+}
+#iaApp[data-theme="dark"] #view-user-management .ia-users-table :is(strong,b,.ia-user-name,.ia-user-id,.ia-user-meta,.ia-user-email,.ia-user-programme,.ia-user-intake,.ia-user-period,span:not(.ia-role-badge):not(.ia-status-badge)){
+  color:#e8f3fc!important;
+  -webkit-text-fill-color:#e8f3fc!important;
+  text-shadow:none!important;
+}
+#iaApp[data-theme="dark"] #view-user-management .ia-users-table :is(small,.muted,.text-muted,.ia-muted,.ia-user-secondary){
+  color:#a9bfd1!important;
+  -webkit-text-fill-color:#a9bfd1!important;
+}
+#iaApp[data-theme="dark"] #view-user-management .ia-users-table :is(input[type="checkbox"]){
+  accent-color:#32c4b5;
+  color-scheme:dark;
+}
+#iaApp[data-theme="dark"] #view-user-management .ia-users-toolbar :is(input,select,button){
+  color:#e8f3fc;
+}
+#iaApp[data-theme="dark"] #view-user-management .ia-users-toolbar :is(input,select){
+  background:#102f4a!important;
+  border-color:rgba(139,190,220,.28)!important;
+}
+#iaApp[data-theme="dark"] #view-user-management .ia-users-toolbar :is(input,select)::placeholder{color:#9fb8cb!important}
