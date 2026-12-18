@@ -957,9 +957,21 @@ async function saveOperationalSession(event){
  try{
   let result;
   if(editingId){
-   result=await state.db.from("scheduled_sessions").update(payload).eq("id",editingId).eq("institution_id",state.institutionId).select("id");
-   if(result.error)throw result.error;if(!result.data?.length)throw new Error("No session was updated. Check institutional permissions.");
-   iaSessionNotice("All session fields updated successfully.");
+   const original=iaSessionState.rows.find(row=>String(row.id)===String(editingId));
+   if(!original||String(original.institution_id)!==String(state.institutionId))throw new Error("Session is outside this institution.");
+   const {count,error:historyError}=await state.db.from("geo_attendance_logs").select("id",{count:"exact",head:true}).eq("session_id",editingId).neq("role","lecturer");
+   if(historyError)throw historyError;
+   const dateChanged=String(payload.session_date)!==String(original.session_date||"").slice(0,10);
+   const timeChanged=String(payload.session_time).slice(0,5)!==String(original.session_time||"").slice(0,5);
+   if(Number(count||0)>0&&(dateChanged||timeChanged)){
+    const {error}=await state.db.from("scheduled_sessions").insert({...payload,created_by:original.created_by||userId,approval_status:original.approval_status||"approved",status:"scheduled",is_active:false,opened_at:null,closed_at:null,created_at:new Date().toISOString()});
+    if(error)throw error;
+    iaSessionNotice("A new session occurrence was created for the revised date/time. The original attendance register remains unchanged.");
+   }else{
+    result=await state.db.from("scheduled_sessions").update(payload).eq("id",editingId).eq("institution_id",state.institutionId).select("id");
+    if(result.error)throw result.error;if(!result.data?.length)throw new Error("No session was updated. Check institutional permissions.");
+    iaSessionNotice("All session fields updated successfully.");
+   }
   }else{
    result=await state.db.from("scheduled_sessions").insert({...payload,created_by:userId,approval_status:"approved",created_at:new Date().toISOString()});
    if(result.error)throw result.error;
