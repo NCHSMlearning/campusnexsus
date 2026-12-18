@@ -315,8 +315,12 @@ async function loadOverviewCommandCentre(){
   addAlert(pendingMarks,"Marks awaiting publication","Review and publish completed marking","marks-approval","blue");
   addAlert(pendingAdmissions,"Admissions need review","Review submitted admission applications","admissions","violet");
   if(state.modules.has("finance"))addAlert(financeCount,"Student accounts have outstanding balances","Open finance to review balances and payment status","finance","teal");
-  if(!n)alertList.append(dashNode("div","ia-empty","No outstanding alerts were identified in the available workflow data."));
-  setText("iaAlertsCount",n+" active alerts");
+  const alertSources=[pendingStudents,pendingMarks,pendingAdmissions,...(state.modules.has("finance")?[financeCount]:[])];
+  const unavailable=alertSources.filter(value=>value===null).length;
+  if(!n&&unavailable)alertList.append(dashNode("div","ia-empty","Some workflow sources are unavailable. No-alert status cannot be confirmed until those records load."));
+  else if(!n)alertList.append(dashNode("div","ia-empty","No outstanding alerts were identified in the available workflow data."));
+  else if(unavailable)alertList.append(dashNode("div","ia-data-footnote",unavailable+" workflow source(s) could not be checked."));
+  setText("iaAlertsCount",n+" active alerts"+(unavailable?" · "+unavailable+" unavailable":""));
  }
 }
 async function loadOverviewUpcoming(){
