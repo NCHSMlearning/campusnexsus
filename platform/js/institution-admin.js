@@ -809,16 +809,16 @@ function iaSessionNotice(text,isError=false){const el=$("iaSessionStatus");if(el
 
 function populateSessionIntakes(){
  const program=iaSessionState.programmes.find(p=>String(p.id)===$("iaSessionProgram")?.value);
- const select=$("iaSessionIntake"),rows=program?iaSessionState.intakes.filter(x=>x.program_id===program.id&&!["inactive","cancelled"].includes(String(x.status||"").toLowerCase())):[];
+ const select=$("iaSessionIntake"),rows=program?iaSessionState.intakes.filter(x=>String(x.program_id)===String(program.id)&&!["inactive","cancelled"].includes(String(x.status||"").toLowerCase())):[];
  const years=[...new Set(rows.map(x=>String(x.intake_year||"").trim()).filter(Boolean))].sort((a,b)=>Number(b)-Number(a));
  if(select){const old=select.value;select.innerHTML='<option value="">Select intake year</option>'+years.map(y=>'<option value="'+iaSessionEsc(y)+'">'+iaSessionEsc(y)+'</option>').join("");select.disabled=!years.length;if(years.includes(old))select.value=old;}
 }
 function selectedSessionProgram(){return iaSessionState.programmes.find(p=>String(p.id)===$("iaSessionProgram")?.value)||null;}
 function selectedSessionConfig(){const p=selectedSessionProgram();if(!p)return null;const type=String(p.program_type||p.category||"").trim().toLowerCase();return iaSessionState.configs.find(c=>String(c.program_type||c.program_level||"").trim().toLowerCase()===type)|| (iaSessionState.configs.length===1?iaSessionState.configs[0]:null);}
-function updateSessionAcademicYear(){const intake=Number($("iaSessionIntake")?.value),study=Number($("iaSessionStudyYear")?.value),el=$("iaSessionAcademicYear");if(!el)return;el.value=Number.isInteger(intake)&&Number.isInteger(study)?`${intake+study-1}/${String(intake+study).slice(-2)}`:"";}
+function updateSessionAcademicYear(){const intakeValue=$("iaSessionIntake")?.value,studyValue=$("iaSessionStudyYear")?.value,el=$("iaSessionAcademicYear");if(!el)return;const intake=Number(intakeValue),study=Number(studyValue);el.value=intakeValue&&studyValue&&Number.isFinite(intake)&&Number.isFinite(study)&&intake>0&&study>0?`${intake+study-1}/${String(intake+study).slice(-2)}`:"";}
 function populateSessionAcademicDropdowns(){
  const config=selectedSessionConfig(),yearSelect=$("iaSessionStudyYear"),semesterSelect=$("iaSessionBlock");
- const totalYears=Number(config?.total_years)||1,periodsPerYear=Number(config?.periods_per_year)||Math.max(1,iaSessionState.periods.length);
+ const totalYears=Number(config?.total_years)||0,periodsPerYear=Number(config?.periods_per_year)||Math.max(1,iaSessionState.periods.length);
  const oldYear=yearSelect?.value;
  if(yearSelect){yearSelect.innerHTML='<option value="">Select year of study</option>'+Array.from({length:totalYears},(_,i)=>'<option value="'+(i+1)+'">Year '+(i+1)+'</option>').join("");yearSelect.disabled=!config;if(oldYear&&Number(oldYear)<=totalYears)yearSelect.value=oldYear;}
  const oldSemester=semesterSelect?.value,year=Number(yearSelect?.value)||0;
