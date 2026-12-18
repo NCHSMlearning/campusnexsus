@@ -250,15 +250,18 @@
               // neck/background. Approximate the visible facial oval within that box,
               // rather than treating the entire detector rectangle as facial tissue.
               // Shift the oval slightly upward to account for the neck padding below chin.
-              const faceCy = top + (bottom - top) * 0.46;
-              const faceRx = (right - left) * 0.43;
-              const faceRy = (bottom - top) * 0.40;
+              const faceCy = top + (bottom - top) * 0.45;
+              // Tighten the estimated facial oval to exclude detector padding around
+              // hair, ears and lower neck; this screenshot's face is visibly within
+              // the guide even though the detector's padded box extends farther.
+              const faceRx = (right - left) * 0.39;
+              const faceRy = (bottom - top) * 0.36;
               let fullyInside = true;
               for (let point = 0; point < 48; point++) {
                 const angle = (Math.PI * 2 * point) / 48;
                 const px = faceCx + Math.cos(angle) * faceRx;
                 const py = faceCy + Math.sin(angle) * faceRy;
-                if (Math.hypot(px - circle.cx, py - circle.cy) > circle.r * 0.96) {
+                if (Math.hypot(px - circle.cx, py - circle.cy) > circle.r * 0.98) {
                   fullyInside = false;
                   break;
                 }
