@@ -65,6 +65,7 @@ const AppState = {
     institutionReady: false,
     examId: null,
     examData: null,
+    submissionResult: null,
     questions: [],
     currentIndex: 0,
     duration: 0,
@@ -2089,7 +2090,7 @@ async function initExam() {
         await getOrCreateCurrentAttempt();
         const examResult = await sb
             .from('exams')
-            .select('exam_name, duration_minutes, pass_mark, total_marks, institution_id, approval_status, is_published, status')
+            .select('exam_name, exam_type, is_main_exam, exam_basis, duration_minutes, pass_mark, total_marks, institution_id, approval_status, is_published, status')
             .eq('id', parseInt(AppState.examId))
             .eq('institution_id', AppState.institutionId)
             .maybeSingle();
@@ -2102,6 +2103,7 @@ async function initExam() {
         }
         {
             const exam = examResult.data;
+            AppState.examData = exam;
             if (DOM.examTitle) DOM.examTitle.textContent = exam.exam_name || exam.title || exam.name || 'Examination';
             AppState.duration = exam.duration_minutes || 30;
         }
@@ -3607,7 +3609,7 @@ async function executeSubmissionWithLoading() {
 
         updateSubmissionProgress('📊 Calculating your results...');
         await yieldToBrowser();
-        await calculateAndSaveGrade();
+        AppState.submissionResult = await calculateAndSaveGrade();
 
         // The submission and grade are now safely stored.
         // Release the server-side one-tab/device lock before redirecting.
@@ -3969,37 +3971,69 @@ async function calculateAndSaveGrade() {
 // ============================================================
 function showCompletionCertificate() {
     const totalQuestions = AppState.questions.length;
-    const answered = Object.keys(AppState.answers).length;
-    const skipped = totalQuestions - answered;
+    const answered = Object.keys(AppState.answers || {}).length;
+    const skipped = Math.max(0, totalQuestions - answered);
     const percentAnswered = totalQuestions > 0 ? Math.round((answered / totalQuestions) * 100) : 0;
+
+    // The server response is authoritative for routing. The configured exam row
+    // is a fallback for older RPC response shapes; never infer type from title/URL.
+    const result = AppState.submissionResult || {};
+    const configuredType = String(
+        result.assessmentType || result.assessment_type ||
+        AppState.examData?.exam_type || ''
+    ).trim().toUpperCase().replace(/[\\s-]+/g, '_');
+    const syncStatus = String(result.markSyncStatus || result.mark_sync_status || '').toLowerCase();
+    const isFinal = result.isMainExam === true || result.is_main_exam === true ||
+        ['EXAM', 'END_TERM_EXAM', 'END_OF_TERM_EXAM', 'END_TERM', 'END_OF_TERM',
+         'END_BLOCK', 'END_OF_BLOCK', 'EOB', 'FINAL', 'FINAL_EXAM', 'MAIN_EXAM'].includes(configuredType) ||
+        ['pending', 'pending_approval', 'queued_for_approval'].includes(syncStatus);
+    const isCat1 = ['CAT_1', 'CAT1', 'CONTINUOUS_ASSESSMENT_1'].includes(configuredType);
+    const isCat2 = ['CAT_2', 'CAT2', 'CONTINUOUS_ASSESSMENT_2'].includes(configuredType);
+
+    let statusTitle = 'Assessment Attempt Recorded';
+    let statusLabel = 'RECORDED';
+    let statusColor = '#2563eb';
+    let statusMessage = 'Your answers and attempt have been securely recorded. This assessment is not in the official marks approval queue.';
+    if (isFinal) {
+        statusTitle = 'Final Exam Submitted';
+        statusLabel = 'PENDING OFFICIAL APPROVAL';
+        statusColor = '#d97706';
+        statusMessage = 'Your final examination has been submitted successfully and is awaiting official marks review and release by the institution.';
+    } else if (isCat1) {
+        statusTitle = 'CAT 1 Saved Successfully';
+        statusLabel = 'CAT 1 COMPONENT SAVED';
+        statusColor = '#2563eb';
+        statusMessage = 'Your CAT 1 result has been saved as a separate assessment component. It has not been sent to the official marks approval queue.';
+    } else if (isCat2) {
+        statusTitle = 'CAT 2 Saved Successfully';
+        statusLabel = 'CAT 2 COMPONENT SAVED';
+        statusColor = '#2563eb';
+        statusMessage = 'Your CAT 2 result has been saved as a separate assessment component. It has not been sent to the official marks approval queue.';
+    }
 
     if (DOM.examContainer) {
         DOM.examContainer.innerHTML = `
             <div style="text-align:center; padding:30px 20px;">
                 <div style="font-size:4rem; margin-bottom:12px;">🏆</div>
-                <h2 style="color:#0A3D62; margin-bottom:8px;">Exam Complete!</h2>
-                <div style="background:linear-gradient(135deg, #f0fdf4, #ecfdf5); border-radius:14px; padding:20px; max-width:500px; margin:12px auto; border:1px solid #86efac;">
-                    <div style="display:inline-block; background:#10b981; color:white; padding:4px 16px; border-radius:20px; font-size:0.8rem; font-weight:600; margin-bottom:12px;">✅ COMPLETED</div>
-                    <h3 style="color:#065f46; margin-bottom:10px;">📊 Exam Summary</h3>
+                <h2 style="color:#0A3D62; margin-bottom:8px;">Assessment Complete!</h2>
+                <div style="background:linear-gradient(135deg, #f8fafc, #eef2ff); border-radius:14px; padding:20px; max-width:500px; margin:12px auto; border:1px solid #cbd5e1;">
+                    <div style="display:inline-block; background:${statusColor}; color:white; padding:4px 16px; border-radius:20px; font-size:0.8rem; font-weight:600; margin-bottom:12px;">✓ ${statusLabel}</div>
+                    <h3 style="color:#0A3D62; margin-bottom:10px;">${statusTitle}</h3>
                     <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
                         <div style="background:white; padding:10px; border-radius:8px;">
-                            <div style="font-size:0.7rem; color:#94a3b8;">Questions Answered</div>
+                            <div style="font-size:0.7rem; color:#64748b;">Questions Answered</div>
                             <div style="font-size:1.2rem; font-weight:700; color:#0A3D62;">${answered}/${totalQuestions}</div>
                         </div>
                         <div style="background:white; padding:10px; border-radius:8px;">
-                            <div style="font-size:0.7rem; color:#94a3b8;">Skipped</div>
+                            <div style="font-size:0.7rem; color:#64748b;">Skipped</div>
                             <div style="font-size:1.2rem; font-weight:700; color:#dc2626;">${skipped}</div>
                         </div>
-                        <div style="background:white; padding:10px; border-radius:8px;">
-                            <div style="font-size:0.7rem; color:#94a3b8;">Completion Rate</div>
-                            <div style="font-size:1.2rem; font-weight:700; color:#10b981;">${percentAnswered}%</div>
-                        </div>
-                        <div style="background:white; padding:10px; border-radius:8px;">
-                            <div style="font-size:0.7rem; color:#94a3b8;">Status</div>
-                            <div style="font-size:1.2rem; font-weight:700; color:#f59e0b;">⏳ Submitted · Pending Admin Release</div>
+                        <div style="background:white; padding:10px; border-radius:8px; grid-column:1 / -1;">
+                            <div style="font-size:0.7rem; color:#64748b;">Completion Rate</div>
+                            <div style="font-size:1.2rem; font-weight:700; color:#0A3D62;">${percentAnswered}%</div>
                         </div>
                     </div>
-                    <p style="color:#64748b; font-size:0.85rem; margin-top:12px;">Your submission has been recorded. Return to your dashboard to track the release. Your score and detailed answer review will become available after admin release.</p>
+                    <p style="color:#475569; font-size:0.9rem; line-height:1.55; margin-top:14px;">${statusMessage}</p>
                 </div>
                 <div style="margin:12px 0; font-size:0.9rem; color:#94a3b8;">Redirecting in <span id="countdown-number" style="font-weight:700; color:#0A3D62;">5</span> seconds...</div>
                 <a href="${CONFIG.STUDENT_DASHBOARD_URL}" style="display:inline-block; background:#0A3D62; color:white; padding:12px 28px; border-radius:30px; text-decoration:none; font-weight:600;">📊 Go to Dashboard Now</a>
