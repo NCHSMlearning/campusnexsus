@@ -3701,6 +3701,7 @@
 <section id="view-sessions" class="ia-view"><div class="ia-page-heading"><div><span class="ia-eyebrow">SESSION OPERATIONS</span><h1>Sessions</h1><p>Schedule, assign and manage attendance-enabled teaching sessions.</p></div></div><div class="ia-panel" id="iaOperationalSessions" style="margin-bottom:22px;padding:22px">
  <div class="ia-panel-head"><div><span class="ia-eyebrow">SHARED ATTENDANCE SOURCE</span><h2 style="margin:4px 0">Operational sessions</h2><p>Create and manage attendance-enabled sessions for lecturers and students.</p></div><button type="button" class="ia-secondary-btn" id="iaSessionsRefresh"><i class="fa-solid fa-rotate"></i> Refresh</button></div>
  <form id="iaSessionForm" class="ia-session-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:16px 0;padding:16px;border:1px solid var(--ia-border,#dbe3ee);border-radius:14px">
+  <input type="hidden" id="iaSessionEditingId" value="">
   <label>Session title<input id="iaSessionTitle" required maxlength="160" placeholder="e.g. Medical-Surgical Nursing class"></label>
   <label>Programme<select id="iaSessionProgram" required><option value="">Loading programmes…</option></select></label>
   <label>Intake year<select id="iaSessionIntake" required disabled><option value="">Select programme first</option></select></label>
@@ -3714,8 +3715,11 @@
   <label>Start time<input id="iaSessionTime" type="time" value="09:00" required></label>
   <label>Venue<select id="iaSessionVenue"><option value="Lecture Hall">Lecture Hall</option><option value="Lecture Hall 6">Lecture Hall 6 · Geofenced</option><option value="Skills Laboratory">Skills Laboratory</option><option value="Computer Laboratory">Computer Laboratory</option><option value="Clinical Facility">Clinical Facility</option><option value="Simulation Lab">Simulation Lab</option><option value="Other">Other / Specify in title</option></select></label>
   <label>Session capacity<input id="iaSessionCapacity" type="number" min="0" step="1" value="0" placeholder="0 = no limit"></label>
-  <label>Geofence radius<select id="iaSessionRadius"><option value="50">50 metres</option><option value="100" selected>100 metres</option><option value="150">150 metres</option><option value="200">200 metres</option><option value="300">300 metres</option></select></label>
-  <div style="display:flex;align-items:end"><button class="ia-primary-btn" type="submit" id="iaSessionSubmit"><i class="fa-solid fa-calendar-plus"></i> Schedule session</button></div>
+  <label>Attendance mode<select id="iaSessionMode"><option value="static">Static / Venue GPS</option><option value="flexible">Flexible / Remote</option></select></label>
+  <label>Geofence radius<select id="iaSessionRadius"><option value="50">50 metres</option><option value="100">100 metres</option><option value="150">150 metres</option><option value="200">200 metres</option><option value="300">300 metres</option></select></label>
+  <label>GPS latitude<input id="iaSessionLatitude" type="number" step="any" placeholder="Auto from venue"></label>
+  <label>GPS longitude<input id="iaSessionLongitude" type="number" step="any" placeholder="Auto from venue"></label>
+  <div style="display:flex;align-items:end;gap:8px;flex-wrap:wrap"><button class="ia-primary-btn" type="submit" id="iaSessionSubmit"><i class="fa-solid fa-calendar-plus"></i> Schedule session</button><button class="ia-secondary-btn" type="button" id="iaSessionCancelEdit" hidden>Cancel edit</button></div>
  </form>
  <div id="iaSessionStatus" role="status" style="font-size:13px;color:var(--ia-muted,#64748b);margin:8px 0">Sessions are loaded from the shared attendance session register.</div>
  <div class="ia-table-scroll"><table><thead><tr><th>Session</th><th>Lecturer</th><th>Programme / Block</th><th>Date / Time</th><th>Attendance</th><th>Actions</th></tr></thead><tbody id="iaOperationalSessionRows"><tr><td colspan="6" class="ia-empty">Loading…</td></tr></tbody></table></div>
