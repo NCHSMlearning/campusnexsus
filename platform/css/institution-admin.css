@@ -3036,3 +3036,89 @@ body>#iaExamEditDialog .ia-module-form-head p{margin:5px 0 0;color:#64748b;font-
  #iaApp #view-overview .ia-chart-card,
  #iaApp #view-overview .ia-overview-grid>.ia-panel{transition:none!important}
 }
+
+
+/* Glass dashboard refinement — restore legibility and balance on phones. */
+#iaApp #view-overview .ia-stat-card,
+#iaApp #view-overview .ia-module-activity-grid .ia-stat-card{
+ color:#183653!important;
+ background:linear-gradient(145deg,rgba(255,255,255,.88),rgba(244,249,255,.76))!important;
+ border:1px solid rgba(255,255,255,.96)!important;
+ border-left:3px solid color-mix(in srgb,var(--cn-institution-secondary,#0e7490) 55%,#b9d8e8)!important;
+ box-shadow:0 9px 25px rgba(17,48,79,.09),inset 0 1px 0 rgba(255,255,255,.98)!important;
+}
+#iaApp #view-overview .ia-stat-card :is(small,strong,em,span){
+ color:#183653!important;
+ opacity:1!important;
+ text-shadow:none!important;
+ -webkit-text-fill-color:#183653!important;
+}
+#iaApp #view-overview .ia-stat-card .ia-stat-icon,
+#iaApp #view-overview .ia-stat-card .ia-stat-icon i{
+ color:inherit!important;-webkit-text-fill-color:currentColor!important;
+}
+#iaApp #view-overview .ia-stat-card .ia-stat-icon.blue{color:#fff!important}
+#iaApp #view-overview .ia-stat-card .ia-stat-icon.green{color:#fff!important}
+#iaApp #view-overview .ia-stat-card .ia-stat-icon.amber{color:#fff!important}
+#iaApp #view-overview .ia-stat-card .ia-stat-icon.violet{color:#fff!important}
+#iaApp #view-overview .ia-stat-card .ia-stat-icon.teal{color:#fff!important}
+#iaApp #view-overview .ia-stat-card .ia-stat-icon.rose{color:#fff!important}
+#iaApp #view-overview .ia-chart-card,
+#iaApp #view-overview .ia-overview-grid>.ia-panel{
+ background:linear-gradient(145deg,rgba(255,255,255,.86),rgba(246,250,255,.72))!important;
+ border:1px solid rgba(255,255,255,.94)!important;
+ box-shadow:0 10px 28px rgba(17,48,79,.08),inset 0 1px 0 #fff!important;
+}
+#iaApp #view-overview .ia-welcome{
+ background:linear-gradient(115deg,rgba(7,43,83,.96),rgba(7,91,133,.91) 58%,rgba(10,137,143,.88))!important;
+}
+@media(max-width:620px){
+ #iaApp #view-overview .ia-stat-grid,
+ #iaApp #view-overview .ia-module-activity-grid{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:10px!important;
+ }
+ #iaApp #view-overview .ia-stat-card{
+  display:grid!important;
+  grid-template-columns:44px minmax(0,1fr)!important;
+  grid-template-rows:auto auto auto!important;
+  align-content:center!important;
+  align-items:center!important;
+  column-gap:11px!important;
+  row-gap:3px!important;
+  min-height:112px!important;
+  padding:13px 11px!important;
+  border-radius:19px!important;
+ }
+ #iaApp #view-overview .ia-stat-card .ia-stat-icon{
+  grid-column:1!important;grid-row:1 / span 3!important;
+  width:42px!important;height:42px!important;margin:0!important;
+  border-radius:13px!important;font-size:16px!important;
+ }
+ #iaApp #view-overview .ia-stat-card small{
+  grid-column:2!important;grid-row:1!important;
+  display:block!important;font-size:11px!important;line-height:1.25!important;
+  font-weight:800!important;overflow-wrap:anywhere!important;
+ }
+ #iaApp #view-overview .ia-stat-card strong{
+  grid-column:2!important;grid-row:2!important;
+  display:block!important;margin:0!important;font-size:27px!important;
+  line-height:1.05!important;font-weight:900!important;
+ }
+ #iaApp #view-overview .ia-stat-card em{
+  grid-column:2!important;grid-row:3!important;
+  display:block!important;font-size:9px!important;line-height:1.3!important;
+  overflow-wrap:anywhere!important;
+ }
+ #iaApp #view-overview .ia-chart-card,
+ #iaApp #view-overview .ia-overview-grid>.ia-panel{
+  border-radius:17px!important;padding:14px!important;
+ }
+}
+@media(prefers-reduced-transparency:reduce){
+ #iaApp #view-overview .ia-stat-card,
+ #iaApp #view-overview .ia-chart-card,
+ #iaApp #view-overview .ia-overview-grid>.ia-panel{
+  background:#f7faff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ }
+}
