@@ -89,7 +89,7 @@
             <div id="cnFaceGuide" aria-hidden="true" style="position:absolute;left:18%;top:9%;width:64%;height:82%;box-sizing:border-box;border:2px dashed rgba(255,255,255,.82);border-radius:50%;pointer-events:none;box-shadow:0 0 0 999px rgba(0,0,0,.12);transition:left .16s ease,top .16s ease,width .16s ease,height .16s ease,border-color .16s ease,box-shadow .16s ease"></div>
             <div id="cnFaceSuccessPrompt" role="status" aria-live="assertive" style="display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max-content;max-width:88%;padding:16px 20px;border-radius:16px;background:rgba(8,112,55,.96);color:#fff;text-align:center;box-shadow:0 12px 36px rgba(0,0,0,.28);z-index:5">
               <div style="font-size:30px;line-height:1.2;margin-bottom:5px">✓</div>
-              <div style="font-size:16px;font-weight:800">Face detected successfully</div>
+              <div style="font-size:16px;font-weight:800">Face confirmed and correctly positioned</div>
               <div style="font-size:12px;margin-top:4px;opacity:.95">Proceeding to attendance check-in…</div>
             </div>
           </div>
@@ -152,7 +152,7 @@
             detectCtx.filter = 'none';
             const detections = await faceapi.detectAllFaces(
               detectionCanvas,
-              new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.25 })
+              new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.45 })
             );
             ctx.clearRect(0, 0, width, height);
             lastFaceCount = detections.length;
@@ -174,19 +174,31 @@
               guide.style.top = (guideTop / height * 100) + '%';
               guide.style.width = (guideW / width * 100) + '%';
               guide.style.height = (guideH / height * 100) + '%';
-              const centered = centerX > width * .22 && centerX < width * .78 && centerY > height * .16 && centerY < height * .84;
-              const largeEnough = bw > width * .14 && bh > height * .14;
-              const good = centered && largeEnough && d.score >= .25;
+              const centered = centerX > width * .28 && centerX < width * .72 && centerY > height * .22 && centerY < height * .78;
+              const largeEnough = bw > width * .17 && bh > height * .20;
+              const plausibleShape = bh > 0 && bw > 0 && (bw / bh) >= 0.55 && (bw / bh) <= 1.45;
+              const insideFrame = bx >= 0 && by >= 0 && (bx + bw) <= width && (by + bh) <= height;
+              // Verify the complete face box fits inside the adaptive oval.
+              const ovalCx = guideLeft + guideW / 2, ovalCy = guideTop + guideH / 2;
+              const ovalRx = guideW * 0.46, ovalRy = guideH * 0.46;
+              const corners = [[bx,by],[bx+bw,by],[bx,by+bh],[bx+bw,by+bh]];
+              const fullyInsideOval = corners.every(([x,y]) =>
+                (((x-ovalCx)/ovalRx)**2 + ((y-ovalCy)/ovalRy)**2) <= 1
+              );
+              const good = centered && largeEnough && plausibleShape && insideFrame &&
+                fullyInsideOval && d.score >= 0.45;
               guide.style.borderColor = good ? '#22c55e' : '#f59e0b';
               guide.style.borderStyle = good ? 'solid' : 'dashed';
               guide.style.boxShadow = good ? '0 0 0 999px rgba(34,197,94,.08)' : '0 0 0 999px rgba(0,0,0,.12)';
-              ctx.strokeStyle = good ? '#22c55e' : '#f59e0b';
-              ctx.lineWidth = Math.max(3, width / 180);
-              ctx.strokeRect(bx, by, bw, bh);
-              quality.textContent = good ? 'Good framing' : (!largeEnough ? 'Move closer to the camera' : 'Center your face in the oval');
+              // Keep the oval as the single positioning guide; no extra rectangle.
+              quality.textContent = good ? 'Face is well placed inside the circle' :
+                (!plausibleShape ? 'Face not clear — face the camera directly' :
+                (!largeEnough ? 'Move a little closer' :
+                (!centered ? 'Move your face towards the centre' :
+                (!fullyInsideOval ? 'Fit your whole face inside the circle' : 'Hold still'))));
               stableFaceFrames = good ? stableFaceFrames + 1 : 0;
-              if (stableFaceFrames >= 2) {
-                status.textContent = '✓ Face detected successfully.';
+              if (stableFaceFrames >= 5) {
+                status.textContent = '✓ Face confirmed and correctly positioned.';
                 status.style.background = '#e9f9ef'; status.style.color = '#166534';
                 proceed.disabled = true; proceed.style.opacity = '.75';
                 proceed.textContent = 'Continuing…';
