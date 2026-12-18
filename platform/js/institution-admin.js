@@ -192,9 +192,12 @@ function renderStudentAnalytics(){
 async function loadStudentAnalytics(){
  const stamp=$("iaAnalyticsUpdated");
  try{
-  const result=await state.db.from("students").select("id,course,status,intake_year,created_at").eq("institution_id",state.institutionId).limit(10000);
-  if(result.error)throw result.error;
-  studentAnalyticsRows=result.data||[];
+  studentAnalyticsRows=[];const pageSize=1000;
+  for(let offset=0;;offset+=pageSize){
+   const result=await state.db.from("students").select("id,course,status,intake_year,created_at").eq("institution_id",state.institutionId).range(offset,offset+pageSize-1);
+   if(result.error)throw result.error;
+   const page=result.data||[];studentAnalyticsRows.push(...page);if(page.length<pageSize)break;
+  }
   const programme=$("iaAnalyticsProgramme"),intake=$("iaAnalyticsIntake");
   if(programme){const current=programme.value;programme.replaceChildren(new Option("All programmes","all"));[...new Set(studentAnalyticsRows.map(s=>String(s.course||"Unassigned programme")))].sort().forEach(v=>programme.add(new Option(v,v)));programme.value=[...programme.options].some(o=>o.value===current)?current:"all";programme.onchange=renderStudentAnalytics;}
   if(intake){const current=intake.value;intake.replaceChildren(new Option("All intakes","all"));[...new Set(studentAnalyticsRows.map(s=>String(s.intake_year??"Not recorded")))].sort().reverse().forEach(v=>intake.add(new Option(v,v)));intake.value=[...intake.options].some(o=>o.value===current)?current:"all";intake.onchange=renderStudentAnalytics;}
@@ -272,7 +275,7 @@ async function loadOverviewCommandCentre(){
  const safeCount=async(table,filters={})=>{try{return await count(table,filters);}catch(e){console.warn("[Dashboard action count]",table,e.message);return null;}};
  const [pendingStudents,pendingAdmissions]=await Promise.all([
   safeCount("consolidated_user_profiles_table",{role:"student",status:"pending"}),
-  (async()=>{try{const r=await state.db.from("institution_admissions").select("id,status").eq("institution_id",state.institutionId).limit(10000);if(r.error)throw r.error;return (r.data||[]).filter(x=>["pending","submitted","under_review","awaiting_review","in_review"].includes(String(x.status||"").toLowerCase())).length;}catch(e){console.warn("[Dashboard admissions]",e.message);return null;}})()
+  (async()=>{try{return await countIn("institution_admissions","status",["pending","submitted","under_review","awaiting_review","in_review"]);}catch(e){console.warn("[Dashboard admissions]",e.message);return null;}})()
  ]);
  const setMetric=(id,value)=>{const el=$(id);if(el)el.textContent=value===null?"Unavailable":Number(value).toLocaleString("en-KE");};
  setMetric("iaActionStudentsCount",pendingStudents);setMetric("iaActionAdmissionsCount",pendingAdmissions);
