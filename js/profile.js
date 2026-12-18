@@ -469,6 +469,28 @@ class ProfileModule {
                     const resolvedPeriod = normalizedAssigned ||
                         (this.cohortProgression?.status === 'in_progress' ? this.cohortProgression.periodName : '');
                     if (resolvedPeriod) {
+                        // When an administrator explicitly assigns year + semester,
+                        // align the displayed progression counters with that assignment.
+                        const assignedYear = Number(this.userProfile.year_of_study);
+                        const assignedPeriodNumber = Number(String(resolvedPeriod).match(/(\\d+)/)?.[1]);
+                        const periodsPerYear = Number(this.cohortProgression?.config?.periods_per_year) || 2;
+                        if (Number.isInteger(assignedYear) && assignedYear > 0 &&
+                            Number.isInteger(assignedPeriodNumber) && assignedPeriodNumber > 0 &&
+                            this.cohortProgression) {
+                            const assignedSequence = (assignedYear - 1) * periodsPerYear + assignedPeriodNumber;
+                            const total = Number(this.cohortProgression.totalPeriods) || 0;
+                            if (!total || assignedSequence <= total) {
+                                this.cohortProgression = {
+                                    ...this.cohortProgression,
+                                    status: 'in_progress',
+                                    sequence: assignedSequence,
+                                    academicYear: assignedYear,
+                                    periodIndex: assignedPeriodNumber,
+                                    periodName: resolvedPeriod,
+                                    remainingPeriods: total ? Math.max(0, total - assignedSequence) : null
+                                };
+                            }
+                        }
                         this.userProfile = {
                             ...this.userProfile,
                             _derived_academic_period: resolvedPeriod,
