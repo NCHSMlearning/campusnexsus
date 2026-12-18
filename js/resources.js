@@ -2132,8 +2132,10 @@ class ResourcesModule {
             // Intake is an optional scope in the resource catalogue. If the student
             // profile has no intake value, do not silently substitute another year.
             if (intakeYear !== null && intakeYear !== undefined && String(intakeYear).trim() !== '') {
-                query = query.eq('intake', String(intakeYear).trim());
+                const safeIntake = String(intakeYear).trim().replace(/[(),]/g, '');
+                query = query.or(`intake.eq.${safeIntake},intake.is.null`);
             }
+            query = query.in('approval_status', ['approved', 'published']);
 
             const { data: resources, error } = await query;
             if (error) throw error;
