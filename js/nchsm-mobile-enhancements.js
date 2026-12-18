@@ -311,7 +311,7 @@
           const response = await fetch(worker.scriptURL + '?release_check=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' });
           if (!response.ok) throw new Error('Release metadata unavailable');
           const source = await response.text();
-          const match = source.match(/CACHE_NAME\\s*=\\s*['"]([^'"]+)['"]/);
+          const match = source.match(/CACHE_NAME\s*=\s*['"]([^'"]+)['"]/);
           return match ? match[1] : 'Latest Campus Nexus release';
         } catch (_) { return 'Latest Campus Nexus release'; }
       };
@@ -340,7 +340,7 @@
           }
         } else {
           updatePromptOpen = false;
-          if (window.confirm(message + '\\n\\nReload now?')) {
+          if (window.confirm(message + '\n\nReload now?')) {
             if (examIsActive()) { window.alert('Finish or submit your examination before updating Campus Nexus.'); return; }
             reloadInProgress = true;
             window.location.reload();
