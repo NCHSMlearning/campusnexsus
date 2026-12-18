@@ -35,3 +35,6 @@ html[data-cn-dashboard-theme="dark"] body :is(.fin-sidebar,.sidebar,.main-sideba
 html[data-cn-dashboard-theme="dark"] body :is(.sidebar a,.sidebar-nav a,.sidebar-menu a,.fin-nav a,.nchsm-sidebar a,.lecturer-sidebar a){color:var(--cn-dash-muted)}
 html[data-cn-dashboard-theme="dark"] body :is(.sidebar a:hover,.sidebar a.active,.sidebar-nav a.active,.sidebar-menu a.active,.fin-nav a.active){background:var(--cn-dash-surface-2)!important;color:var(--cn-dash-text)!important}
 html[data-cn-dashboard-theme="dark"] body :is(.fin-toolbar,.toolbar,.filter-bar,.top-header,.nchsm-topbar,.nchsm-header,.ia-topbar){background:var(--cn-dash-surface)!important;color:var(--cn-dash-text)!important;border-color:var(--cn-dash-border)!important}
+
+#cnDashboardUtility .cn-du-profile{width:auto;height:auto;max-width:230px;padding:0 3px;display:flex;justify-content:flex-start;text-align:left;min-width:0}
+@media(max-width:700px){#cnDashboardUtility .cn-du-profile{max-width:145px;width:auto;height:auto;padding:0 2px}}
