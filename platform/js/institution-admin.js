@@ -175,19 +175,32 @@ function activate(view){if(!$("view-"+view))return;document.querySelectorAll(".i
 const studentCharts={};
 function chartEmpty(id,text){const canvas=$(id);if(!canvas)return;const wrap=canvas.parentElement;wrap.innerHTML='<div class="ia-chart-empty">'+text+'</div>';}
 function drawStudentChart(id,type,labels,data,label){const canvas=$(id);if(!canvas||!window.Chart)return;if(studentCharts[id])studentCharts[id].destroy();const colors=['#2563eb','#0d9488','#f59e0b','#8b5cf6','#ec4899','#0891b2','#65a30d','#ea580c','#64748b','#be123c'];studentCharts[id]=new Chart(canvas,{type,data:{labels,datasets:[{label,data,backgroundColor:type==='line'?'rgba(13,148,136,.14)':colors,borderColor:type==='line'?'#0d9488':colors,borderWidth:type==='line'?3:1,fill:type==='line',tension:.35,pointRadius:type==='line'?3:0,pointHoverRadius:5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:type==='doughnut',position:'bottom',labels:{usePointStyle:true,boxWidth:8,padding:14}},tooltip:{enabled:true}},scales:type==='doughnut'?{}:{y:{beginAtZero:true,ticks:{precision:0},grid:{color:'rgba(148,163,184,.16)'}},x:{grid:{display:false}}}}});}
+let studentAnalyticsRows=[];
+function renderStudentAnalytics(){
+ const programmeFilter=$("iaAnalyticsProgramme")?.value||"all",intakeFilter=$("iaAnalyticsIntake")?.value||"all",months=Math.max(3,Math.min(12,Number($("iaAnalyticsRange")?.value)||12));
+ const filtered=studentAnalyticsRows.filter(s=>(programmeFilter==="all"||String(s.course||"Unassigned programme")===programmeFilter)&&(intakeFilter==="all"||String(s.intake_year??"Not recorded")===intakeFilter));
+ const aggregate=(key,fallback)=>{const counts=new Map();filtered.forEach(s=>{const v=String(s[key]??"").trim()||fallback;counts.set(v,(counts.get(v)||0)+1);});return [...counts.entries()].sort((a,b)=>b[1]-a[1]);};
+ if(!filtered.length){["iaStudentsByProgramme","iaStudentTrend","iaStudentStatus","iaStudentIntake"].forEach(id=>chartEmpty(id,"No student records match these filters."));setText("iaAnalyticsUpdated","0 matching records");return;}
+ const programmes=aggregate("course","Unassigned programme").slice(0,10);drawStudentChart("iaStudentsByProgramme","doughnut",programmes.map(x=>x[0]),programmes.map(x=>x[1]),"Students");
+ const statuses=aggregate("status","Unspecified status");drawStudentChart("iaStudentStatus","bar",statuses.map(x=>x[0].replace(/_/g," ")),statuses.map(x=>x[1]),"Students");
+ const intakes=aggregate("intake_year","Not recorded").sort((a,b)=>String(a[0]).localeCompare(String(b[0])));drawStudentChart("iaStudentIntake","bar",intakes.map(x=>x[0]),intakes.map(x=>x[1]),"Students");
+ const monthCounts=new Map(),now=new Date();for(let i=months-1;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);monthCounts.set(d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"),0);}
+ filtered.forEach(s=>{if(!s.created_at)return;const d=new Date(s.created_at);if(Number.isNaN(d.getTime()))return;const key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");if(monthCounts.has(key))monthCounts.set(key,monthCounts.get(key)+1);});
+ const trend=[...monthCounts.entries()];drawStudentChart("iaStudentTrend","line",trend.map(x=>new Date(x[0]+"-01T00:00:00").toLocaleDateString("en-KE",{month:"short",year:"2-digit"})),trend.map(x=>x[1]),"New registrations");
+ setText("iaAnalyticsUpdated",filtered.length.toLocaleString("en-KE")+" matching students · "+months+" month trend");
+}
 async function loadStudentAnalytics(){
  const stamp=$("iaAnalyticsUpdated");
  try{
   const result=await state.db.from("students").select("id,course,status,intake_year,created_at").eq("institution_id",state.institutionId).limit(10000);
   if(result.error)throw result.error;
-  const students=result.data||[];
-  if(!students.length){["iaStudentsByProgramme","iaStudentTrend","iaStudentStatus","iaStudentIntake"].forEach(id=>chartEmpty(id,"No student records are available yet."));if(stamp)stamp.textContent="No student data";return;}
-  const aggregate=(key,fallback)=>{const counts=new Map();students.forEach(s=>{const v=String(s[key]??"").trim()||fallback;counts.set(v,(counts.get(v)||0)+1);});return [...counts.entries()].sort((a,b)=>b[1]-a[1]);};
-  const programmes=aggregate("course","Unassigned programme").slice(0,10);drawStudentChart("iaStudentsByProgramme","doughnut",programmes.map(x=>x[0]),programmes.map(x=>x[1]),"Students");
-  const statuses=aggregate("status","Unspecified status");drawStudentChart("iaStudentStatus","bar",statuses.map(x=>x[0].replace(/_/g," ")),statuses.map(x=>x[1]),"Students");
-  const intakes=aggregate("intake_year","Not recorded").sort((a,b)=>String(a[0]).localeCompare(String(b[0])));drawStudentChart("iaStudentIntake","bar",intakes.map(x=>x[0]),intakes.map(x=>x[1]),"Students");
-  const monthCounts=new Map();const now=new Date();for(let i=11;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);monthCounts.set(d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"),0);}students.forEach(s=>{if(!s.created_at)return;const d=new Date(s.created_at);if(Number.isNaN(d.getTime()))return;const key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");if(monthCounts.has(key))monthCounts.set(key,monthCounts.get(key)+1);});const trend=[...monthCounts.entries()];drawStudentChart("iaStudentTrend","line",trend.map(x=>new Date(x[0]+"-01T00:00:00").toLocaleDateString("en-KE",{month:"short",year:"2-digit"})),trend.map(x=>x[1]),"New registrations");
-  if(stamp)stamp.textContent=students.length.toLocaleString("en-KE")+" student records · refreshed just now";
+  studentAnalyticsRows=result.data||[];
+  const programme=$("iaAnalyticsProgramme"),intake=$("iaAnalyticsIntake");
+  if(programme){const current=programme.value;programme.replaceChildren(new Option("All programmes","all"));[...new Set(studentAnalyticsRows.map(s=>String(s.course||"Unassigned programme")))].sort().forEach(v=>programme.add(new Option(v,v)));programme.value=[...programme.options].some(o=>o.value===current)?current:"all";programme.onchange=renderStudentAnalytics;}
+  if(intake){const current=intake.value;intake.replaceChildren(new Option("All intakes","all"));[...new Set(studentAnalyticsRows.map(s=>String(s.intake_year??"Not recorded")))].sort().reverse().forEach(v=>intake.add(new Option(v,v)));intake.value=[...intake.options].some(o=>o.value===current)?current:"all";intake.onchange=renderStudentAnalytics;}
+  const range=$("iaAnalyticsRange");if(range)range.onchange=renderStudentAnalytics;
+  if(!studentAnalyticsRows.length){["iaStudentsByProgramme","iaStudentTrend","iaStudentStatus","iaStudentIntake"].forEach(id=>chartEmpty(id,"No student records are available yet."));if(stamp)stamp.textContent="No student data";return;}
+  renderStudentAnalytics();
  }catch(error){console.warn("Student analytics unavailable",error);["iaStudentsByProgramme","iaStudentTrend","iaStudentStatus","iaStudentIntake"].forEach(id=>chartEmpty(id,"Student analytics could not be loaded: "+error.message));if(stamp)stamp.textContent="Analytics unavailable";}
 }
 async function loadWorkspaceDashboardStats(){
@@ -238,6 +251,14 @@ async function loadWorkspaceDashboardStats(){
 async function countIn(table,column,values,filters={}){let q=state.db.from(table).select("id",{count:"exact",head:true}).eq("institution_id",state.institutionId).in(column,values);Object.entries(filters).forEach(([k,v])=>q=q.eq(k,v));const r=await q;if(r.error)throw r.error;return r.count||0;}
 
 function dashMoney(value){return "KES "+Number(value||0).toLocaleString("en-KE",{minimumFractionDigits:0,maximumFractionDigits:2});}
+function dashboardTimestamp(){return new Date().toLocaleString("en-KE",{dateStyle:"medium",timeStyle:"short"});}
+function exportInstitutionDashboard(){
+ const rows=[["Institutional Dashboard Export",""],["Institution",state.institution?.name||"Institution"],["Institution ID",state.institutionId||""],["Exported at",dashboardTimestamp()],["Metric","Value"]];
+ [["Students","statStudents"],["Active students","statActiveStudents"],["Pending student approvals","statPendingStudents"],["Graduated students","statGraduatedStudents"],["Staff and lecturers","statStaff"],["Programmes","statPrograms"],["Examinations","statExams"],["Attendance records","statAttendance"],["Published results","statResults"],["Applicants","statAdmissions"],["HR records","statHR"],["Timetable sessions","statTimetable"],["Clinical placements","statPlacements"],["Research projects","statResearch"],["Welfare cases","statWelfare"],["Fees assessed","iaDashFeesDue"],["Fees collected","iaDashFeesPaid"],["Outstanding fees","iaDashFeesBalance"],["Accounts with balances","iaDashFeesAccounts"],["Marks records","iaDashMarksTotal"],["Published marks","iaDashMarksPublished"],["Marks awaiting publication","iaDashMarksPending"],["Examination records","iaDashExamTotal"]].forEach(([label,id])=>rows.push([label,$(id)?.textContent?.trim()||"Unavailable"]));
+ const csv=rows.map(row=>row.map(value=>'"'+String(value??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
+ const blob=new Blob(["\\uFEFF",csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="campus-nexus-institution-dashboard-"+new Date().toISOString().slice(0,10)+".csv";document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
+}
+
 function dashNode(tag,className,text){const n=document.createElement(tag);if(className)n.className=className;if(text!==undefined)n.textContent=String(text);return n;}
 function dashLinkRow(container,icon,title,detail,count,view,tone="blue"){
  const button=dashNode("button","ia-action-item");button.type="button";button.dataset.openView=view;
@@ -265,7 +286,7 @@ async function loadOverviewCommandCentre(){
    if(r.error)throw r.error;
    const rows=r.data||[],totals=rows.reduce((o,x)=>{const due=Number(x.total_fees_due??x.total_due)||0,paid=Number(x.total_paid)||0,balance=Number(x.balance??x.outstanding)||Math.max(due-paid,0);o.due+=due;o.paid+=paid;o.balance+=balance;if(balance>0)o.accounts++;return o;},{due:0,paid:0,balance:0,accounts:0});
    financeCount=totals.accounts;setText("iaDashFeesDue",dashMoney(totals.due));setText("iaDashFeesPaid",dashMoney(totals.paid));setText("iaDashFeesBalance",dashMoney(totals.balance));setText("iaDashFeesAccounts",totals.accounts.toLocaleString("en-KE"));
-   setText("iaFinanceSnapshotStatus",rows.length+" finance accounts · refreshed just now");
+   setText("iaFinanceSnapshotStatus",rows.length+" finance accounts · updated "+dashboardTimestamp());
   }catch(e){console.warn("[Dashboard finance snapshot]",e);setText("iaFinanceSnapshotStatus","Finance summary unavailable: "+e.message);}
  }else{const finance=$("iaFinanceSnapshot");if(finance)finance.hidden=true;}
  setMetric("iaActionFinanceCount",financeCount);
@@ -277,8 +298,8 @@ async function loadOverviewCommandCentre(){
  const published=marks?.filter(x=>x.published===true).length;
  const pendingMarks=marks===null?null:marks.length-published;
  setMetric("iaActionMarksCount",pendingMarks);setMetric("iaDashMarksTotal",marks===null?null:marks.length);setMetric("iaDashMarksPublished",published??null);setMetric("iaDashMarksPending",pendingMarks);setMetric("iaDashExamTotal",exams===null?null:exams.length);
- setText("iaAcademicPulseStatus",marksResult.error||examResult.error?"Some academic metrics could not be loaded.":"Live institutional assessment and examination records · refreshed just now");
- if(actionUpdated)actionUpdated.textContent="Updated just now";
+ setText("iaAcademicPulseStatus",marksResult.error||examResult.error?"Some academic metrics could not be loaded.":"Live institutional assessment and examination records · updated "+dashboardTimestamp());
+ if(actionUpdated)actionUpdated.textContent="Updated "+dashboardTimestamp();
  const alertList=$("iaAlertList");if(alertList){
   alertList.replaceChildren();let n=0;
   const addAlert=(count,title,detail,view,tone)=>{if(count===null||count<=0)return;dashLinkRow(alertList,"fa-circle-exclamation",title,detail,count,view,tone);n++;};
@@ -837,6 +858,7 @@ $("iaStaffSearch")?.addEventListener("input",renderStaff);
   }
  });
  $("iaRefresh")?.addEventListener("click",()=>refresh());
+  $("iaDashboardExport")?.addEventListener("click",exportInstitutionDashboard);
  const themeToggle=$("iaThemeToggle"),themeRoot=$("iaApp");
  const applyTheme=theme=>{
   const next=theme==="light"?"light":"dark";
