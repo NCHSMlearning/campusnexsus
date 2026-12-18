@@ -16,7 +16,7 @@
 <script src="/platform/js/institution-admin-modules.js?v=20261212-workspace-edit-fix-v1" defer></script>
 <script src="/platform/js/institution-admin-results.js?v=20261129-results-syntax-fix-v4" defer></script>
 <script src="/platform/js/institution-admin-reports.js?v=20261217-intake-year-label-v11" defer></script>
-<script src="/platform/js/institution-admin-attendance.js?v=20261219-lecturer-baseline-map-filters-v3" defer></script>
+<script src="/platform/js/institution-admin-attendance.js?v=20261219-lecturer-baseline-map-filters-v4" defer></script>
 <script src="/platform/js/institution-admin-activity.js?v=20261122-activity-v1" defer></script>
 <script src="/platform/js/institution-admin-finance.js?v=20261218-complete-finance-entry-v1" defer></script>
 <script src="/platform/js/institution-admin-settings.js?v=20261122-settings-v2" defer></script>
@@ -2782,11 +2782,15 @@
             <select id="attendance_status_filter" style="padding: 8px 12px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 13px; background: white;">
                 <option value="all">📊 All Status</option>
                 <option value="verified">✅ Verified</option>
-                <option value="pending">⏳ Pending</option>
+                <option value="present">Present</option><option value="absent">Absent</option><option value="late">Late</option><option value="excused">Excused</option><option value="pending">⏳ Pending</option>
             </select>
             <input type="date" id="iaAttendanceDateFrom" title="From date" aria-label="From date" style="padding:8px 10px;border:1px solid #e2e8f0;border-radius:7px;font-size:13px">
             <input type="date" id="iaAttendanceDateTo" title="To date" aria-label="To date" style="padding:8px 10px;border:1px solid #e2e8f0;border-radius:7px;font-size:13px">
             <select id="iaAttendanceGps" style="padding:8px 10px;border:1px solid #e2e8f0;border-radius:7px;background:#fff;font-size:13px"><option value="all">All GPS records</option><option value="with-gps">GPS captured</option><option value="without-gps">No GPS data</option></select>
+            <select id="iaAttendanceBlock" aria-label="Filter by block or term" style="padding:8px 10px;border:1px solid #e2e8f0;border-radius:7px;background:#fff;font-size:13px"><option value="all">All Blocks / Terms</option></select>
+            <select id="iaAttendanceUnit" aria-label="Filter by unit or clinical area" style="padding:8px 10px;border:1px solid #e2e8f0;border-radius:7px;background:#fff;font-size:13px"><option value="all">All Units / Areas</option></select>
+            <select id="iaAttendanceYear" aria-label="Filter by intake year" style="padding:8px 10px;border:1px solid #e2e8f0;border-radius:7px;background:#fff;font-size:13px"><option value="all">All Intake Years</option></select>
+            <select id="iaAttendanceSession" aria-label="Filter by attendance session" style="padding:8px 10px;border:1px solid #e2e8f0;border-radius:7px;background:#fff;font-size:13px"><option value="all">All Sessions</option></select>
             <button onclick="filterAttendance()" style="padding: 8px 16px; background: #4C1D95; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 500;">
                 <i class="fas fa-filter"></i> Filter
             </button>
