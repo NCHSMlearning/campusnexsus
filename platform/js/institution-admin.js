@@ -740,7 +740,7 @@ function iaResourceSetEdit(r){if(!r)return;$("iaResourceEditId").value=r.id;$("i
 async function saveInstitutionResource(event){
  event?.preventDefault?.();const button=$("iaResourceSubmit"),editId=$("iaResourceEditId").value||null,old=(state.rows.resources||[]).find(x=>String(x.id)===String(editId));
  const title=$("iaResourceTitle").value.trim(),program=$("iaResourceProgram").value,file=$("iaResourceFile").files?.[0]||null,audio=$("iaResourcePodcast").files?.[0]||null;
- if(!title||!program){iaResourceNotice("Enter a title and select a programme.",true);return;}if(!editId&&!file&&!audio){iaResourceNotice("Select a document or audio file.",true);return;}
+ if(!title||!program){iaResourceNotice("Enter a title and select a programme.",true);return;}if($("iaResourceType").value==="pastpaper"&&(!$("iaResourcePastYear").value||!$("iaResourceExamType").value||!$("iaResourceCourse").value)){iaResourceNotice("Past papers require an exam year, exam type and course / unit selected from Academic Structure.",true);return;}if(!editId&&!file&&!audio){iaResourceNotice("Select a document or audio file.",true);return;}
  if([file,audio].filter(Boolean).some(f=>f.size>50*1024*1024)){iaResourceNotice("Files must be 50 MB or smaller.",true);return;}
  button.disabled=true;button.textContent=editId?"Saving…":"Uploading…";const uploaded=[];
  try{
@@ -802,7 +802,7 @@ async function loadInstitutionResourceOptions(){
  iaResourceUpdateAcademicDropdowns(programmeEl?.value||"");
  if(!window.__iaResourceAcademicDropdownsBound){
   programmeEl?.addEventListener("change",()=>iaResourceUpdateAcademicDropdowns(programmeEl.value));
-  $("iaResourceType")?.addEventListener("change",()=>{const paper=$("iaResourceType").value==="pastpaper";["iaResourcePastYear","iaResourceExamType","iaResourceCourse"].forEach(id=>{const el=$(id);if(el)el.required=paper&&id!=="iaResourceCourse"?true:false;});});
+  $("iaResourceType")?.addEventListener("change",()=>{const paper=$("iaResourceType").value==="pastpaper";["iaResourcePastYear","iaResourceExamType","iaResourceCourse"].forEach(id=>{const el=$(id);if(el)el.required=paper;});});
   window.__iaResourceAcademicDropdownsBound=true;
  }
 }
