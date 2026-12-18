@@ -796,19 +796,41 @@ async function loadCNSEBInstitutionMonitor(){
 }
 
 // SHARED OPERATIONAL SESSION MANAGER — Institution Admin
-const iaSessionState={rows:[],lecturers:[],busy:false};
+const iaSessionState={rows:[],lecturers:[],programmes:[],courses:[],busy:false};
 const iaSessionEsc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function iaSessionNotice(text,isError=false){const el=$("iaSessionStatus");if(el){el.textContent=text;el.style.color=isError?"#dc2626":"var(--ia-muted,#64748b)";}}
+
+function populateSessionAcademicDropdowns(){
+ const program=$("iaSessionProgram")?.value||"",bs=$("iaSessionBlock"),courses=iaSessionState.courses.filter(c=>!program||String(c.target_program||"").toLowerCase()===program.toLowerCase());
+ const blocks=[...new Set(courses.map(c=>String(c.block||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+ if(bs){const old=bs.value;bs.innerHTML='<option value="">Select block / term</option>'+blocks.map(v=>'<option value="'+iaSessionEsc(v)+'">'+iaSessionEsc(v)+'</option>').join("");bs.disabled=!blocks.length;if(blocks.includes(old))bs.value=old;}
+ populateSessionUnits();
+}
+function populateSessionUnits(){
+ const program=$("iaSessionProgram")?.value||"",block=$("iaSessionBlock")?.value||"",sel=$("iaSessionUnit");
+ const data=iaSessionState.courses.filter(c=>(!program||String(c.target_program||"").toLowerCase()===program.toLowerCase())&&(!block||String(c.block||"")===block));
+ const units=new Map();data.forEach(c=>{const name=c.course_name||c.name;if(name)units.set(name,c.unit_code||c.code||"");});
+ if(sel){const old=sel.value;sel.innerHTML='<option value="">Select unit</option>'+[...units].sort((a,b)=>a[0].localeCompare(b[0])).map(([name,code])=>'<option value="'+iaSessionEsc(name)+'">'+iaSessionEsc(code?code+" · "+name:name)+'</option>').join("");sel.disabled=!units.size;if(units.has(old))sel.value=old;}
+}
+
 async function loadOperationalSessions(){
  const body=$("iaOperationalSessionRows");if(!body||!state.db||!state.institutionId)return;
  body.innerHTML='<tr><td colspan="6" class="ia-empty">Loading sessions…</td></tr>';
  try{
-  const [sessions,staff]=await Promise.all([
+  const [sessions,staff,programmes,courses]=await Promise.all([
    state.db.from("scheduled_sessions").select("id,session_title,title,session_date,session_time,target_program,program_type,block_term,target_block,unit_name,lecturer_id,status,is_active,approval_status,location_name,institution_id,created_by").eq("institution_id",state.institutionId).order("session_date",{ascending:false}).limit(300),
-   loadStaff().then(()=>({data:(state.rows.staff||[]).filter(x=>x.portal_user_id).map(x=>({user_id:x.portal_user_id,full_name:x.full_name||[x.first_name,x.other_names].filter(Boolean).join(" "),program:x.program||""})),error:null}))
+   loadStaff().then(()=>({data:(state.rows.staff||[]).filter(x=>x.portal_user_id).map(x=>({user_id:x.portal_user_id,full_name:x.full_name||[x.first_name,x.other_names].filter(Boolean).join(" "),program:x.program||""})),error:null})),
+   loadRows("programs","id,program_name,program_code,status",500),
+   loadRows("courses","id,course_name,name,code,unit_code,target_program,block,status",1000)
   ]);
   if(sessions.error)throw sessions.error;
   if(staff.error)throw staff.error;
+  iaSessionState.programmes=(programmes||[]).filter(x=>!x.status||["active","approved"].includes(String(x.status).toLowerCase()));
+  iaSessionState.courses=(courses||[]).filter(x=>!x.status||["active","approved"].includes(String(x.status).toLowerCase()));
+  const ps=$("iaSessionProgram"),oldProgram=ps?.value;
+  if(ps)ps.innerHTML='<option value="">Select programme</option>'+iaSessionState.programmes.map(x=>{const v=x.program_name||x.program_code;return '<option value="'+iaSessionEsc(v)+'">'+iaSessionEsc(v)+(x.program_code&&x.program_name?' (' +iaSessionEsc(x.program_code)+')':'')+'</option>';}).join("");
+  if(oldProgram&&ps?.querySelector('option[value="'+CSS.escape(oldProgram)+'"]'))ps.value=oldProgram;
+  populateSessionAcademicDropdowns();
   iaSessionState.rows=sessions.data||[];
   iaSessionState.lecturers=(staff.data||[]).filter(x=>x.user_id);
   const lecturerSelect=$("iaSessionLecturer"),old=lecturerSelect?.value;
@@ -817,7 +839,7 @@ async function loadOperationalSessions(){
   body.innerHTML=iaSessionState.rows.length?iaSessionState.rows.map(s=>{
    const open=s.status==="active"||s.is_active===true;
    const title=s.session_title||s.title||"Teaching session";
-   return '<tr><td><b>'+iaSessionEsc(title)+'</b><small style="display:block;color:var(--ia-muted,#64748b)">'+iaSessionEsc(s.session_type||"Class")+' · '+iaSessionEsc(s.location_name||"Venue not set")+'</small></td><td>'+iaSessionEsc(s.lecturer_name||"Unassigned")+'</td><td>'+iaSessionEsc(s.target_program||s.program_type||"—")+'<small style="display:block;color:var(--ia-muted,#64748b)">'+iaSessionEsc(s.target_block||s.block_term||"")+'</small></td><td>'+iaSessionEsc(s.session_date||"—")+' '+iaSessionEsc(String(s.session_time||"").slice(0,5))+'</td><td><span class="ia-status">'+(open?"Open":iaSessionEsc(s.status||"Scheduled"))+'</span></td><td>'+(open?'<button class="ia-session-action ia-session-close" data-session-action="close" data-session-id="'+iaSessionEsc(s.id)+'">Close</button>':'<button class="ia-session-action ia-session-open" data-session-action="open" data-session-id="'+iaSessionEsc(s.id)+'">Open</button>')+' <button class="ia-session-action" data-session-action="edit" data-session-id="'+iaSessionEsc(s.id)+'">Edit</button></td></tr>';
+   return '<tr><td><b>'+iaSessionEsc(title)+'</b><small style="display:block;color:var(--ia-muted,#64748b)">'+iaSessionEsc(s.session_type||"Class")+' · '+iaSessionEsc(s.location_name||"Venue not set")+'</small></td><td>'+iaSessionEsc(iaSessionState.lecturers.find(l=>l.user_id===s.lecturer_id)?.full_name||"Unassigned")+'</td><td>'+iaSessionEsc(s.target_program||s.program_type||"—")+'<small style="display:block;color:var(--ia-muted,#64748b)">'+iaSessionEsc(s.target_block||s.block_term||"")+'</small></td><td>'+iaSessionEsc(s.session_date||"—")+' '+iaSessionEsc(String(s.session_time||"").slice(0,5))+'</td><td><span class="ia-status">'+(open?"Open":iaSessionEsc(s.status||"Scheduled"))+'</span></td><td>'+(open?'<button class="ia-session-action ia-session-close" data-session-action="close" data-session-id="'+iaSessionEsc(s.id)+'">Close</button>':'<button class="ia-session-action ia-session-open" data-session-action="open" data-session-id="'+iaSessionEsc(s.id)+'">Open</button>')+' <button class="ia-session-action" data-session-action="edit" data-session-id="'+iaSessionEsc(s.id)+'">Edit</button></td></tr>';
   }).join(""):'<tr><td colspan="6" class="ia-empty">No operational sessions have been scheduled for this institution.</td></tr>';
   iaSessionNotice(iaSessionState.rows.length+" institution sessions · "+iaSessionState.rows.filter(s=>s.status==="active"||s.is_active===true).length+" open");
  }catch(error){console.error("[Institution Admin Sessions]",error);body.innerHTML='<tr><td colspan="6" class="ia-empty">Could not load sessions: '+iaSessionEsc(error.message)+'</td></tr>';iaSessionNotice("Session loading failed: "+error.message,true);}
@@ -858,6 +880,8 @@ async function actOperationalSession(id,action){
 async function loadView(view){try{if(view==="staff"&&!state.rows.staff)await loadStaff();if(view==="academic")await loadAcademic();if(view==="proctoring")await loadCNSEBInstitutionMonitor();/* Examination records are rendered by institution-admin-modules.js, which supplies tenant-scoped CRUD and the matching action column. *//* Attendance is handled by institution-admin-attendance.js using the verified institution student roster. */if(view==="learning")await loadLearning();if(view==="sessions")await loadOperationalSessions();}catch(e){message("Unable to load "+view+": "+e.message,true);}}
 function bind(){
  $("iaSessionForm")?.addEventListener("submit",saveOperationalSession);
+ $("iaSessionProgram")?.addEventListener("change",populateSessionAcademicDropdowns);
+ $("iaSessionBlock")?.addEventListener("change",populateSessionUnits);
  $("iaSessionsRefresh")?.addEventListener("click",loadOperationalSessions);
  $("iaOperationalSessionRows")?.addEventListener("click",event=>{const btn=event.target.closest("[data-session-action]");if(btn)actOperationalSession(btn.dataset.sessionId,btn.dataset.sessionAction);});
  $("iaCnsebRefresh")?.addEventListener("click",loadCNSEBInstitutionMonitor);
