@@ -198,10 +198,11 @@
     body.replaceChildren();
     rows.forEach(r=>{const tr=document.createElement("tr");
       [r.student_name,r.admission_number,r.program,r.block,r.subject_name,r.final_score,dateLabel(r.submitted_at)].forEach(v=>cell(tr,v));
-      const td=document.createElement("td");
+      const td=document.createElement("td");td.className="ia-mark-approval-actions";
+      const review=document.createElement("button");review.type="button";review.className="ia-secondary-btn";review.textContent="Review marks";review.dataset.markReview=r.id;
       const approve=document.createElement("button");approve.type="button";approve.className="ia-primary-btn";approve.textContent="Approve";approve.dataset.markAction="approve";approve.dataset.id=r.id;
       const reject=document.createElement("button");reject.type="button";reject.className="ia-danger-btn";reject.textContent="Reject";reject.dataset.markAction="reject";reject.dataset.id=r.id;
-      td.append(approve,reject);tr.append(td);body.append(tr);
+      td.append(review,approve,reject);tr.append(td);body.append(tr);
     });
   }
   function renderPublishQueue(rows) {
@@ -251,6 +252,31 @@
       const td=document.createElement("td"),button=document.createElement("button");button.type="button";button.className="ia-danger-btn";button.textContent="Unpublish";button.dataset.unpublishMark=r.id;td.append(button);tr.append(td);body.append(tr);
     });
   }
+  function showMarkReview(id) {
+    const row=records.find(r=>String(r.id)===String(id));if(!row)return;
+    const attempts=retakesFor(row),scoreKeys=[["CAT 1",row.cat1_score],["CAT 2",row.cat2_score],["Main Exam",row.exam_score],["Final score",row.final_score]];
+    const assessment=String(row.assessment_type||"").replace(/_/g," ")||"Not specified";
+    const panel=document.createElement("section");panel.className="ia-mark-review-overlay";panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");panel.setAttribute("aria-label","Marks review");
+    const card=document.createElement("div");card.className="ia-mark-review-card";
+    const head=document.createElement("div");head.className="ia-mark-review-head";
+    const heading=document.createElement("div"),title=document.createElement("h2"),sub=document.createElement("p"),close=document.createElement("button");
+    title.textContent="Assessment review";sub.textContent=(row.student_name||"Student")+" · "+(row.admission_number||"No admission number")+" · "+(row.subject_name||"Unit");
+    close.type="button";close.className="ia-secondary-btn";close.textContent="Close";close.addEventListener("click",()=>panel.remove());
+    heading.append(title,sub);head.append(heading,close);card.append(head);
+    const meta=document.createElement("div");meta.className="ia-mark-review-meta";
+    [["Programme",row.program],["Block / Term",row.block],["Academic year",row.academic_year],["Assessment structure",assessment],["Submitted",dateLabel(row.submitted_at||row.created_at)],["Current status",statusOf(row)]].forEach(([label,value])=>{const item=document.createElement("div"),small=document.createElement("small"),strong=document.createElement("strong");small.textContent=label;strong.textContent=escText(value);item.append(small,strong);meta.append(item);});
+    card.append(meta);
+    const table=document.createElement("table"),tbody=document.createElement("tbody");
+    scoreKeys.forEach(([label,value])=>{const tr=document.createElement("tr");cell(tr,label);cell(tr,value===null||value===undefined||value===""?"Not entered":value);tbody.append(tr);});
+    table.append(tbody);card.append(table);
+    const noteBox=document.createElement("p");noteBox.className="ia-mark-review-note";
+    const missing=scoreKeys.slice(0,3).filter(([,v])=>v===null||v===undefined||v==="").map(([k])=>k);
+    noteBox.textContent=missing.length?"Review note: "+missing.join(", ")+" score(s) are blank. Confirm the assessment structure before approval. Scores are shown as stored; this review does not recalculate or modify them.":"Assessment components are populated. Scores are shown as stored; this review does not recalculate or modify them.";
+    card.append(noteBox);
+    if(attempts.length){const h=document.createElement("h3");h.textContent="Retake history";card.append(h);const rt=document.createElement("table"),rb=document.createElement("tbody");attempts.forEach(a=>{const tr=document.createElement("tr");[a.attempt_number,a.exam_score,a.status].forEach(v=>cell(tr,v));rb.append(tr);});rt.append(rb);card.append(rt);}
+    panel.append(card);panel.addEventListener("click",e=>{if(e.target===panel)panel.remove();});document.addEventListener("keydown",function esc(e){if(e.key==="Escape"&&panel.isConnected){panel.remove();document.removeEventListener("keydown",esc);}});
+    document.body.append(panel);close.focus();
+  }
   async function updateMark(id,action) {
     if(busy)return;
     const row=records.find(r=>String(r.id)===String(id));if(!row)return;
@@ -298,9 +324,9 @@
         :{approval_status:"rejected",rejection_reason:reason.trim(),approved_by:api.user.id,approved_at:new Date().toISOString()};
       const {data,error}=await db().from("student_marks").update(patch).in("id",ids).eq("institution_id",tenant()).eq("approval_status","pending").eq("published",false).select("id");
       if(error)throw error;
-      if((data||[]).length!==ids.length)throw new Error("Only "+(data||[]).length+" of "+ids.length+" records were updated. Refresh and review the remaining records.");
-      await audit("institution_admin_bulk_"+action+"_marks",null,"Institution administrator bulk "+action+" of "+ids.length+" marks.");
-      notify(ids.length+" marks "+(action==="approve"?"approved.":"rejected."));
+      const succeeded=(data||[]).length,failed=ids.length-succeeded;
+      if(succeeded)await audit("institution_admin_bulk_"+action+"_marks",null,"Institution administrator bulk "+action+" of "+succeeded+" marks; "+failed+" unchanged.");
+      notify(succeeded+" of "+ids.length+" marks "+(action==="approve"?"approved.":"rejected.")+(failed?" "+failed+" were not changed; review the remaining pending records.":""));
       await loadRecords();
     }catch(e){notify("Bulk "+action+" failed: "+e.message,true);}
     finally{busy=false;}
@@ -420,6 +446,8 @@
     $("iaRejectAllPending")?.addEventListener("click",()=>bulkApproval("reject"));
     document.querySelectorAll("[data-marks-refresh]").forEach(b=>b.addEventListener("click",()=>load(b.dataset.marksRefresh==="control"?"entry-control":"marks")));
     document.addEventListener("click",e=>{
+      const review=e.target.closest("[data-mark-review]");
+      if(review)showMarkReview(review.dataset.markReview);
       const action=e.target.closest("[data-mark-action]");
       if(action)updateMark(action.dataset.id,action.dataset.markAction);
       const publishStudentButton=e.target.closest("[data-publish-student]");
