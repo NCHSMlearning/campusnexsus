@@ -3635,6 +3635,11 @@ body:has(#dashboard-content.active){background:#f4f6fb!important}
         </div>
     </div>
 </section>
+<style id="lecturer-attendance-enhanced-filter-style">
+#attendance-content .attendance-filters select,#attendance-content .attendance-filters input{min-height:42px;max-width:100%;box-sizing:border-box}
+#attendance-content #attendanceMapModal>div{width:min(900px,96vw);box-sizing:border-box}
+@media(max-width:640px){#attendance-content .attendance-filters{padding:14px!important}#attendance-content .attendance-filters .filter-row{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px!important}#attendance-content .attendance-filters .search-group{grid-column:1/-1;min-width:0!important}#attendance-content .attendance-filters .action-group{grid-column:1/-1}#attendance-content #attendanceMapModal>div{padding:14px!important;max-height:92dvh!important}#attendance-content #mapContainer{height:58vh!important;min-height:300px}}
+</style>
 <!-- ===== ATTENDANCE SECTION - ENHANCED WITH MAP + UNIT FILTER + RANGE EXPORT + DELETE/ABSENT/REJECT ===== -->
 <section id="attendance-content" class="tab-content" style="display: none; animation: fadeIn 0.3s ease;">
     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; margin-bottom: 25px;">
@@ -3771,6 +3776,18 @@ body:has(#dashboard-content.active){background:#f4f6fb!important}
                     <i class="fas fa-search" style="color: #4C1D95; width: 18px;"></i> Search
                 </label>
                 <input type="text" id="filterSearch" placeholder="Search by name, reg no, or unit..." oninput="applyAttendanceFilters()" style="padding: 10px 14px; border: 2px solid #e2e8f0; border-radius: 8px; font-size: 14px;" onfocus="this.style.borderColor='#4C1D95'" onblur="this.style.borderColor='#e2e8f0'">
+            </div>
+            <div class="filter-group" style="display:flex;flex-direction:column;gap:5px;min-width:150px;">
+                <label for="filterAttendanceStatus" style="font-weight:600;font-size:13px;color:#475569;">Attendance status</label>
+                <select id="filterAttendanceStatus" style="padding:10px 12px;border:2px solid #e2e8f0;border-radius:8px;background:#fff;font-size:14px;">
+                    <option value="All">All statuses</option><option value="present">Present</option><option value="verified">Verified</option><option value="pending">Pending</option><option value="absent">Absent</option><option value="late">Late</option><option value="excused">Excused</option>
+                </select>
+            </div>
+            <div class="filter-group" style="display:flex;flex-direction:column;gap:5px;min-width:150px;">
+                <label for="filterLocationAvailability" style="font-weight:600;font-size:13px;color:#475569;">GPS location</label>
+                <select id="filterLocationAvailability" style="padding:10px 12px;border:2px solid #e2e8f0;border-radius:8px;background:#fff;font-size:14px;">
+                    <option value="All">All locations</option><option value="with-gps">GPS captured</option><option value="without-gps">No GPS data</option>
+                </select>
             </div>
             <div class="filter-group" style="display: flex; gap: 6px; flex-wrap: wrap;">
                 <label style="font-weight: 600; font-size: 13px; color: #475569; width: 100%;">
@@ -9613,7 +9630,7 @@ console.log('✅ showTab updated with NCK protection and Question Bank');
 <script src="js/lecturer-courses.js?v=20261123-tenant-structure-v1"></script>
 <script src="js/lecturer-students.js?v=20261120-campus-migration-v1"></script>
 <script src="js/lecturer-sessions.js?v=20261218-assigned-sessions-v1"></script>
-<script src="js/lecturer-attendance.js?v=20261218-attendance-tenant-guard-v3"></script>
+<script src="js/lecturer-attendance.js?v=20261219-map-filters-v2"></script>
 <script src="js/lecturer-exams.js?v=20261130-lecturer-safe-delete-v8"></script>
 <script src="js/lecturer-marks.js?v=20261120-campus-migration-v1"></script>
 <script src="js/lecturer-resources.js?v=20261127-institution-scope-v2"></script>
