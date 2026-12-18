@@ -20,13 +20,11 @@
  async function load(){
   api=window.CampusInstitutionAdmin;if(!api?.institutionId)return;
   try{message("Loading institution attendance…");
-   const st=await db().from("students").select("id,user_id,admission_number,full_name,course").eq("institution_id",api.institutionId).limit(10000);if(st.error)console.warn("[Institution attendance] Student table unavailable; falling back to institution profiles:",st.error.message);
-   const studentRows=st.data||[];
+   const fetchAll=async build=>{const rows=[];for(let from=0;;from+=1000){const {data,error}=await build().range(from,from+999);if(error)throw error;rows.push(...(data||[]));if(!data||data.length<1000)break;}return rows;};
+   let studentRows=[];try{studentRows=await fetchAll(()=>db().from("students").select("id,user_id,admission_number,full_name,course").eq("institution_id",api.institutionId));}catch(e){console.warn("[Institution attendance] Student table unavailable; falling back to institution profiles:",e.message);}
    // The live NCHSM tenant stores its learner directory in consolidated profiles;
    // keep students-table rows when present and add any missing profile-backed users.
-   const profileResult=await db().from("consolidated_user_profiles_table").select("user_id,student_id,admission_number,full_name,program,institution_id").eq("institution_id",api.institutionId).eq("role","student").limit(10000);
-   if(profileResult.error)console.warn("[Institution attendance] Profile aliases unavailable:",profileResult.error.message);
-   const profiles=profileResult.data||[];
+   let profiles=[];try{profiles=await fetchAll(()=>db().from("consolidated_user_profiles_table").select("user_id,student_id,admission_number,full_name,program,institution_id").eq("institution_id",api.institutionId).eq("role","student"));}catch(e){console.warn("[Institution attendance] Profile aliases unavailable:",e.message);}
    students=studentRows.slice();
    const knownStudents=new Set(students.flatMap(x=>[x.id,x.user_id,x.admission_number]).filter(Boolean).map(String));
    profiles.forEach(p=>{const key=String(p.user_id||p.student_id||p.admission_number||"");if(key&&!knownStudents.has(key)){students.push({id:p.user_id||p.student_id,user_id:p.user_id,admission_number:p.admission_number||p.student_id,full_name:p.full_name,course:p.program});knownStudents.add(key);}});
@@ -38,23 +36,22 @@
    let logs=[];
    for(let i=0;i<studentKeys.length;i+=150){
     const batch=studentKeys.slice(i,i+150);
-    const r=await db().from("geo_attendance_logs").select("*").in("student_id",batch).eq("institution_id",api.institutionId).order("check_in_time",{ascending:false}).limit(5000);
-    if(r.error)throw r.error;logs.push(...(r.data||[]));
+    const page=await fetchAll(()=>db().from("geo_attendance_logs").select("*").in("student_id",batch).eq("institution_id",api.institutionId).order("check_in_time",{ascending:false}));
+    logs.push(...page);
    }
    for(let i=0;i<userIds.length;i+=150){
     const batch=userIds.slice(i,i+150);
-    const r=await db().from("geo_attendance_logs").select("*").in("user_id",batch).eq("institution_id",api.institutionId).order("check_in_time",{ascending:false}).limit(5000);
-    if(r.error)throw r.error;logs.push(...(r.data||[]));
+    const page=await fetchAll(()=>db().from("geo_attendance_logs").select("*").in("user_id",batch).eq("institution_id",api.institutionId).order("check_in_time",{ascending:false}));
+    logs.push(...page);
    }
    // Always query the institution_id-scoped manual attendance table, even when
    // the institution has no student identifiers and therefore no geo-log batch.
-   const manual=await db().from("attendance").select("id,student_id,date,timestamp,course_or_rotation,status,marked_by,institution_id").eq("institution_id",api.institutionId).order("timestamp",{ascending:false}).limit(5000);
-   if(manual.error)console.warn("[Institution attendance] Manual attendance history unavailable:",manual.error.message);
+   let manualRows=[];try{manualRows=await fetchAll(()=>db().from("attendance").select("id,student_id,date,timestamp,course_or_rotation,status,marked_by,institution_id").eq("institution_id",api.institutionId).order("timestamp",{ascending:false}));}catch(e){console.warn("[Institution attendance] Manual attendance history unavailable:",e.message);}
    const byStudentKey=new Map(),profileByKey=new Map();
    students.forEach(x=>{[x.id,x.user_id,x.admission_number].filter(Boolean).forEach(k=>byStudentKey.set(String(k),x));});
    profiles.forEach(p=>{[p.user_id,p.student_id,p.admission_number].filter(Boolean).forEach(k=>profileByKey.set(String(k),p));});
    const enrichedLogs=[...new Map(logs.map(x=>[String(x.id||x.student_id)+":"+String(x.check_in_time||x.created_at||""),x])).values()].map(x=>{const st=byStudentKey.get(String(x.student_id||x.user_id))||{},p=profileByKey.get(String(x.student_id||x.user_id))||{};return{...x,student_name:x.student_name||st.full_name||p.full_name||x.student_id,registration_number:x.registration_number||st.admission_number||p.admission_number||x.student_id,program:x.program||st.course||p.program||""};});
-   const manualRows=(manual.data||[]).map(x=>{const st=byStudentKey.get(String(x.student_id))||{},p=profileByKey.get(String(x.student_id))||{};return{id:"manual-"+x.id,student_name:st.full_name||p.full_name||st.admission_number||x.student_id,student_id:st.admission_number||p.admission_number||x.student_id,registration_number:st.admission_number||p.admission_number||"",program:st.course||p.program||"",session_type:"Manual",location_type:"manual",target_name:x.course_or_rotation||"Manual check-in",check_in_time:x.timestamp||x.date,attendance_status:x.status||"Present",is_verified:String(x.status||"").toLowerCase()==="present",institution_id:api.institutionId,_manual:true};});
+   const manualRows=manualRows.map(x=>{const st=byStudentKey.get(String(x.student_id))||{},p=profileByKey.get(String(x.student_id))||{};return{id:"manual-"+x.id,student_name:st.full_name||p.full_name||st.admission_number||x.student_id,student_id:st.admission_number||p.admission_number||x.student_id,registration_number:st.admission_number||p.admission_number||"",program:st.course||p.program||"",session_type:"Manual",location_type:"manual",target_name:x.course_or_rotation||"Manual check-in",check_in_time:x.timestamp||x.date,attendance_status:x.status||"Present",is_verified:String(x.status||"").toLowerCase()==="present",institution_id:api.institutionId,_manual:true};});
    records=[...enrichedLogs,...manualRows].sort((a,b)=>new Date(b.check_in_time||b.created_at||0)-new Date(a.check_in_time||a.created_at||0));
    render();message("Loaded "+records.length+" geo and manual attendance records for "+(api.institution?.name||"this institution")+".");
   }catch(e){console.error("[Institution attendance]",e);message("Attendance could not be loaded: "+e.message,true);}
