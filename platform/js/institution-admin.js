@@ -1014,7 +1014,7 @@ async function saveOperationalSession(event){
  const venue=$("iaSessionVenue").value.trim()||"Lecture Hall",venueRecord=iaSessionState.venues.find(v=>v.venue_name===venue),geo=resolveIASessionGeo(venue)||(venueRecord&&venueRecord.latitude!=null&&venueRecord.longitude!=null?{lat:Number(venueRecord.latitude),lng:Number(venueRecord.longitude),radius:Number(venueRecord.geofence_radius||100)}:null);
  const latitude=$("iaSessionLatitude").value===""?geo?.lat??null:Number($("iaSessionLatitude").value);
  const longitude=$("iaSessionLongitude").value===""?geo?.lng??null:Number($("iaSessionLongitude").value);
- if(!/^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test($("iaSessionEndTime").value)||$("iaSessionEndTime").value<=$("iaSessionTime").value){iaSessionNotice("End time must be later than the start time.",true);return;}
+ if(!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test($("iaSessionEndTime").value)||$("iaSessionEndTime").value<=$("iaSessionTime").value){iaSessionNotice("End time must be later than the start time.",true);return;}
  if((latitude===null)!==(longitude===null)|| (latitude!==null&&(!Number.isFinite(latitude)||latitude < -90||latitude>90)) || (longitude!==null&&(!Number.isFinite(longitude)||longitude < -180||longitude>180))){iaSessionNotice("Enter valid GPS coordinates, or leave both blank to use the venue defaults.",true);return;}
  const nextStatus=String($("iaSessionStatusField").value||"scheduled").toLowerCase();
  const publication=String($("iaSessionPublication")?.value||"draft").toLowerCase();
