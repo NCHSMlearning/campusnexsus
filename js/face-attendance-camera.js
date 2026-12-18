@@ -155,14 +155,33 @@
               new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.35 })
             );
             ctx.clearRect(0, 0, width, height);
-            lastFaceCount = detections.length;
-            count.textContent = detections.length === 1 ? '1 face detected' : detections.length + ' faces detected';
-            if (detections.length === 1) {
-              const d = detections[0]; // detectAllFaces returns FaceDetection objects directly.
+            const scaleX = width / detectWidth, scaleY = height / detectHeight;
+            // Only consider faces whose centre is already inside the visible guide.
+            // The preview is mirrored, so evaluate candidate centres in mirrored coordinates.
+            const guideBounds = { left: guide.offsetLeft, top: guide.offsetTop,
+              width: guide.offsetWidth, height: guide.offsetHeight };
+            const guideCx = guideBounds.left + guideBounds.width / 2;
+            const guideCy = guideBounds.top + guideBounds.height / 2;
+            const guideRadius = Math.min(guideBounds.width, guideBounds.height) / 2;
+            const facesInsideGuide = detections.map(d => {
+              const b = d.box;
+              const bx = b.x * scaleX, by = b.y * scaleY;
+              const bw = b.width * scaleX, bh = b.height * scaleY;
+              const centerX = bx + bw / 2, centerY = by + bh / 2;
+              const mirroredX = width - centerX;
+              const centerInsideGuide = Math.hypot(mirroredX - guideCx, centerY - guideCy) <= guideRadius * 0.88;
+              return { detection: d, bx, by, bw, bh, centerX, centerY, mirroredX, centerInsideGuide };
+            }).filter(face => face.centerInsideGuide);
+            lastFaceCount = facesInsideGuide.length;
+            count.textContent = facesInsideGuide.length === 1
+              ? '1 face inside guide'
+              : facesInsideGuide.length + ' faces inside guide';
+            if (facesInsideGuide.length === 1) {
+              const candidate = facesInsideGuide[0];
+              const d = candidate.detection;
               const box = d.box;
-              const scaleX = width / detectWidth, scaleY = height / detectHeight;
-              const bx = box.x * scaleX, by = box.y * scaleY;
-              const bw = box.width * scaleX, bh = box.height * scaleY;
+              const bx = candidate.bx, by = candidate.by, bw = candidate.bw, bh = candidate.bh;
+              const centerX = candidate.centerX, centerY = candidate.centerY;
               const centerX = bx + bw / 2, centerY = by + bh / 2;
               // Grow the guide around the detected face, with a little breathing room.
               // The preview is mirrored, so mirror the guide's horizontal position too.
@@ -177,7 +196,7 @@
                 Math.max(faceDiagonal * 1.38, minDimension * 0.40)
               );
               const guideW = diameter, guideH = diameter;
-              const mirroredCenterX = width - centerX;
+              const mirroredCenterX = candidate.mirroredX;
               const guideLeft = Math.max(0, Math.min(width - diameter, mirroredCenterX - diameter / 2));
               const guideTop = Math.max(0, Math.min(height - diameter, centerY - diameter / 2));
               guide.style.left = (guideLeft / width * 100) + '%';
@@ -186,7 +205,7 @@
               guide.style.height = (guideH / height * 100) + '%';
               guide.style.borderRadius = '50%';
               guide.style.aspectRatio = '1 / 1';
-              const centered = centerX > width * .28 && centerX < width * .72 && centerY > height * .22 && centerY < height * .78;
+              const centered = candidate.centerInsideGuide;
               const largeEnough = bw > width * .17 && bh > height * .20;
               const plausibleShape = bh > 0 && bw > 0 && (bw / bh) >= 0.50 && (bw / bh) <= 1.60;
               const insideFrame = bx >= 0 && by >= 0 && (bx + bw) <= width && (by + bh) <= height;
@@ -234,8 +253,8 @@
               guide.style.borderStyle = 'dashed';
               guide.style.boxShadow = '0 0 0 999px rgba(0,0,0,.12)';
               proceed.disabled = true; proceed.style.opacity = '.45';
-              quality.textContent = detections.length > 1 ? 'Only one person should be visible' : 'Improve lighting and face the camera';
-              status.textContent = detections.length > 1 ? 'More than one face detected. Make sure you are alone in the frame.' : 'No face detected. Move into the oval and improve the lighting.';
+              quality.textContent = facesInsideGuide.length > 1 ? 'Only one face should be inside the circle' : 'Place your face inside the circle';
+              status.textContent = facesInsideGuide.length > 1 ? 'More than one face is inside the guide. Only one face can be checked at a time.' : (detections.length ? 'A face is visible, but it is outside the circle. Move your face into the guide.' : 'No face detected inside the circle. Move into the guide and improve the lighting.');
               status.style.background = '#fff7e6'; status.style.color = '#92400e';
             }
           } catch (err) {
