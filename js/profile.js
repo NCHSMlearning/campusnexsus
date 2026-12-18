@@ -471,7 +471,7 @@ class ProfileModule {
                     if (resolvedPeriod) {
                         // When an administrator explicitly assigns year + semester,
                         // align the displayed progression counters with that assignment.
-                        const assignedYear = Number(this.userProfile.year_of_study);
+                        const assignedYear = Number(this.userProfile.year_of_study || this.cohortProgression?.academicYear);
                         const assignedPeriodNumber = Number(String(resolvedPeriod).match(/[0-9]+/)?.[0]);
                         const periodsPerYear = Number(this.cohortProgression?.config?.periods_per_year) || 2;
                         if (Number.isInteger(assignedYear) && assignedYear > 0 &&
