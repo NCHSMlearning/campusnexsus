@@ -2121,6 +2121,7 @@ class ResourcesModule {
             if (!programCode) throw new Error('Your programme is missing from your student profile. Contact your institution administrator.');
 
             const intakeYear = profile.intake_year || profile.year_of_intake || profile.intake || null;
+            const yearOfStudy = profile.year_of_study || profile.current_year_of_study || null;
             let query = supabase
                 .from('resources')
                 .select('*')
@@ -2137,11 +2138,18 @@ class ResourcesModule {
             const { data: resources, error } = await query;
             if (error) throw error;
 
-            this.allResources = Array.isArray(resources) ? resources : [];
+            const normalizeScope = value => String(value ?? "").trim().toLowerCase().replace(/[_-]+/g, " ").replace(/\s+/g, " ");
+            this.allResources = (Array.isArray(resources) ? resources : []).filter(resource => {
+                const status = String(resource.approval_status || "").trim().toLowerCase();
+                if (!["approved", "published"].includes(status)) return false;
+                const targetYear = String(resource.year_of_study || "").trim();
+                return !targetYear || (!!yearOfStudy && normalizeScope(targetYear) === normalizeScope(yearOfStudy));
+            });
             console.info('[Student Resources] Loaded institution-scoped materials', {
                 institutionId,
                 programCode,
                 intake: intakeYear || 'all',
+                yearOfStudy: yearOfStudy || 'all years',
                 academicStructure: this.academicStructure?.type || 'legacy',
                 count: this.allResources.length
             });
@@ -2218,12 +2226,8 @@ class ResourcesModule {
             filtered = filtered.filter(r => (r.course_name || r.program_type) === this.currentCourse);
         }
         
-        if (this.currentYear !== 'all') {
-            if (this.currentResourceType === 'pastpaper') {
-                filtered = filtered.filter(r => r.pastpaper_year == this.currentYear);
-            } else {
-                filtered = filtered.filter(r => r.intake == this.currentYear);
-            }
+        if (this.currentYear !== 'all' && this.currentResourceType === 'pastpaper') {
+            filtered = filtered.filter(r => r.pastpaper_year == this.currentYear);
         }
         
         this.filteredResources = filtered;
