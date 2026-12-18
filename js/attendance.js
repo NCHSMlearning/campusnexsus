@@ -2243,22 +2243,13 @@
         }
 
         btn.disabled = true;
-        btn.innerHTML = '📡 Acquiring GPS...';
+        btn.innerHTML = '📷 Opening camera...';
         btn.style.opacity = '0.6';
 
         try {
-            const studentInfo = await getCurrentStudentInfo();
-
-            if (!studentInfo || !studentInfo.user_id) {
-                showToast('Please log in first', 'error');
-                btn.disabled = false;
-                btn.innerHTML = '📍 Check In Now';
-                btn.style.opacity = '1';
-                return;
-            }
-
-            // Camera preview is opened only for class attendance check-in (never portal login).
-            // This pilot step verifies browser camera access; it does not yet perform face matching.
+            // IMPORTANT: request camera immediately from the Check In click gesture.
+            // Awaiting profile/database calls first can consume browser user activation,
+            // preventing the camera permission prompt from appearing.
             if (window.CampusFaceAttendance?.openForCheckIn) {
                 const cameraReady = await window.CampusFaceAttendance.openForCheckIn();
                 if (!cameraReady) {
@@ -2268,7 +2259,23 @@
                     return;
                 }
             } else {
-                console.warn('[Attendance] Camera preview module is not loaded; continuing with existing attendance flow.');
+                console.error('[Attendance] Camera module missing. Check face-attendance-camera.js network load.');
+                showToast('Camera module did not load. Refresh the portal and try again.', 'error');
+                btn.disabled = false;
+                btn.innerHTML = '📍 Check In Now';
+                btn.style.opacity = '1';
+                return;
+            }
+
+            btn.innerHTML = '📡 Acquiring GPS...';
+            const studentInfo = await getCurrentStudentInfo();
+
+            if (!studentInfo || !studentInfo.user_id) {
+                showToast('Please log in first', 'error');
+                btn.disabled = false;
+                btn.innerHTML = '📍 Check In Now';
+                btn.style.opacity = '1';
+                return;
             }
 
             const userId = studentInfo.user_id;
