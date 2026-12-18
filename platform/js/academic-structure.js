@@ -117,6 +117,8 @@
    intakeYear=Number(matched.intake_year)||(startDate&&!Number.isNaN(startDate.getTime())?startDate.getFullYear():intakeYear);
    intakeMonth=monthNumber(matched.intake_month)||(startDate&&!Number.isNaN(startDate.getTime())?startDate.getMonth()+1:intakeMonth);
   }
+  // If only the intake year is recorded, anchor the cohort to the configured academic-year start month.
+  if(intakeYear&&!intakeMonth)intakeMonth=yearStart;
   if(!intakeYear||!intakeMonth)return null;
   const now=asOf instanceof Date?asOf:new Date(asOf||Date.now());
   if(Number.isNaN(now.getTime()))return null;
