@@ -333,9 +333,9 @@ async function loadOverviewUpcoming(){
  }catch(e){console.warn("[Dashboard upcoming exams]",e.message);}
  if(state.modules.has("timetable")){
   try{
-   const r=await state.db.from("scheduled_sessions").select("id,session_title,title,session_date,session_time,session_end_time,target_program,block_term,target_block,unit_name,location_name,status").eq("institution_id",state.institutionId).gte("session_date",today.toISOString().slice(0,10)).limit(500);
+   const r=await state.db.from("institution_timetable_entries").select("id,session_title,session_date,start_time,end_time,programme,block,course_name,lecturer_name,venue").eq("institution_id",state.institutionId).gte("session_date",today.toISOString().slice(0,10)).order("session_date",{ascending:true}).order("start_time",{ascending:true}).limit(500);
    if(r.error)throw r.error;
-   (r.data||[]).forEach(x=>{const raw=x.session_date;if(!raw)return;const d=new Date(raw);if(Number.isNaN(d.getTime())||d<today)return;items.push({date:d,title:x.unit_name||x.title||x.session_title||"Timetable session",detail:[x.target_program,x.block_term||x.target_block,x.session_time,x.location_name].filter(Boolean).join(" · "),view:"timetable",kind:"Teaching session"});});
+   (r.data||[]).forEach(x=>{const raw=x.session_date;if(!raw)return;const d=new Date(raw);if(Number.isNaN(d.getTime())||d<today)return;items.push({date:d,title:x.course_name||x.session_title||"Timetable class",detail:[x.programme,x.block,(x.start_time||"").slice(0,5),x.venue].filter(Boolean).join(" · "),view:"timetable",kind:"Upcoming class"});});
   }catch(e){console.warn("[Dashboard upcoming timetable]",e.message);}
  }
  items.sort((a,b)=>a.date-b.date);
@@ -356,7 +356,7 @@ async function loadOverviewRecentActivity(){
 async function loadDashboard(){
  const tasks=[
  ["students",()=>count("students")],["activeStudents",()=>countIn("students","status",["active","approved"])],["pendingStudents",()=>count("consolidated_user_profiles_table",{role:"student",status:"pending"})],["graduatedStudents",()=>count("students",{status:"graduated"})],["staff",()=>count("lecturers")],["programs",()=>count("programs")],["exams",()=>count("exams")],["attendance",()=>count("attendance")],["results",()=>count("student_marks",{published:true})],
- ["admissions",()=>count("institution_admissions")],["hr",()=>count("institution_hr_records")],["timetable",()=>count("scheduled_sessions")],["placements",()=>count("institution_clinical_placements")],["research",()=>count("institution_research_projects")],["welfare",()=>count("institution_welfare_cases")]
+ ["admissions",()=>count("institution_admissions")],["hr",()=>count("institution_hr_records")],["timetable",()=>count("institution_timetable_entries")],["placements",()=>count("institution_clinical_placements")],["research",()=>count("institution_research_projects")],["welfare",()=>count("institution_welfare_cases")]
  ];
  const values=await Promise.all(tasks.map(async([k,fn])=>{try{return [k,await fn()]}catch(e){console.warn("Institution metric unavailable",k,e.message);return [k,null]}}));
  await loadStudentAnalytics();
@@ -1149,7 +1149,11 @@ async function loadTimetableLookups(){
  state.db.from("staff").select("*").eq("institution_id",state.institutionId).limit(500),
  state.db.from("institution_venues").select("venue_name").eq("institution_id",state.institutionId).eq("is_active",true).order("venue_name")
  ]);
- iaTimetableLookups.programmes=queries[0].data||[];iaTimetableLookups.courses=queries[1].data||[];iaTimetableLookups.lecturers=(queries[2].data||[]).filter(x=>String(x.role||"").toLowerCase().includes("lectur"));iaTimetableLookups.venues=[...new Set(["Lecture Hall","Skills Laboratory","Computer Laboratory","Clinical Facility","Flexible / Remote",...(queries[3].data||[]).map(x=>x.venue_name)].filter(Boolean))];
+ iaTimetableLookups.programmes=queries[0].data||[];iaTimetableLookups.courses=queries[1].data||[];iaTimetableLookups.lecturers=(queries[2].data||[]).filter(x=>String(x.role||"").toLowerCase().includes("lectur"));
+ const yearNow=new Date().getFullYear();const intake=$("iaTimetableIntake");if(intake)intake.innerHTML='<option value="">Select intake</option>'+Array.from({length:12},(_,i)=>yearNow-i).map(y=>'<option>'+y+'</option>').join("");
+ const study=$("iaTimetableYear");if(study)study.innerHTML='<option value="">Select year</option>'+Array.from({length:6},(_,i)=>'<option value="'+(i+1)+'">Year '+(i+1)+'</option>').join("");
+ const period=$("iaTimetableBlock");if(period)period.innerHTML='<option value="">Select period</option>'+Array.from({length:8},(_,i)=>'<option>Block '+(i+1)+'</option>').join("")+'<option>Semester 1</option><option>Semester 2</option>';
+iaTimetableLookups.venues=[...new Set(["Lecture Hall","Skills Laboratory","Computer Laboratory","Clinical Facility","Flexible / Remote",...(queries[3].data||[]).map(x=>x.venue_name)].filter(Boolean))];
  const fill=(id,items,label,value)=>{const el=$(id);if(!el)return;const prior=el.value;el.innerHTML='<option value="">Select '+label+'</option>'+items.map(x=>'<option value="'+iaTimetableEsc(value(x))+'">'+iaTimetableEsc(label==="programme"?(x.program_name||x.program_code):label==="unit"?(x.course_name||x.name||x.unit_code||x.code):label==="lecturer"?(x.full_name||x.name||x.staff_name||x.email):x)+'</option>').join("");if([...el.options].some(o=>o.value===prior))el.value=prior;};
  fill("iaTimetableProgramme",iaTimetableLookups.programmes,"programme",x=>x.program_name||x.program_code);
  fill("iaTimetableLecturer",iaTimetableLookups.lecturers,"lecturer",x=>x.full_name||x.name||x.staff_name||x.email);
@@ -1206,7 +1210,7 @@ function openTimetableEntry(entry){
 async function saveInstitutionTimetableEntry(event){
  event.preventDefault();const id=$("iaTimetableEntryId").value,start=$("iaTimetableStart").value,end=$("iaTimetableEnd").value;
  if(end<=start){$("iaTimetableFormStatus").textContent="End time must be later than start time.";return;}
- const payload={institution_id:state.institutionId,session_title:$("iaTimetableTitle").value.trim(),programme:$("iaTimetableProgramme").value.trim(),block:$("iaTimetableBlock").value.trim()||null,course_name:$("iaTimetableCourse").selectedOptions?.[0]?.textContent||$("iaTimetableCourse").value.trim()||null,lecturer_name:$("iaTimetableLecturer").selectedOptions?.[0]?.textContent||$("iaTimetableLecturer").value.trim()||null,session_type:$("iaTimetableType").value,session_date:$("iaTimetableDate").value,start_time:start,end_time:end,venue:$("iaTimetableVenue").value.trim()||null,updated_at:new Date().toISOString()};
+ const payload={institution_id:state.institutionId,session_title:$("iaTimetableTitle").value.trim(),programme:$("iaTimetableProgramme").value.trim(),intake_year:$("iaTimetableIntake").value||null,year_of_study:$("iaTimetableYear").value||null,block:$("iaTimetableBlock").value.trim()||null,course_name:$("iaTimetableCourse").selectedOptions?.[0]?.textContent||$("iaTimetableCourse").value.trim()||null,lecturer_name:$("iaTimetableLecturer").selectedOptions?.[0]?.textContent||$("iaTimetableLecturer").value.trim()||null,session_type:$("iaTimetableType").value,session_date:$("iaTimetableDate").value,start_time:start,end_time:end,venue:$("iaTimetableVenue").value.trim()||null,updated_at:new Date().toISOString()};
  const btn=$("iaTimetableSave");btn.disabled=true;$("iaTimetableFormStatus").textContent="Saving…";
  try{let result;if(id){result=await state.db.from("institution_timetable_entries").update(payload).eq("id",id).eq("institution_id",state.institutionId).select("id");}else{const weeks=$("iaTimetableRepeat").value==="weekly"?Math.max(2,Math.min(20,Number($("iaTimetableRepeatWeeks").value)||4)):1;const entries=Array.from({length:weeks},(_,i)=>{const d=new Date(payload.session_date+"T12:00:00");d.setDate(d.getDate()+i*7);return {...payload,session_date:d.toISOString().slice(0,10),created_by:state.user?.id};});result=await state.db.from("institution_timetable_entries").insert(entries).select("id");}if(result.error)throw result.error;if(!result.data?.length)throw new Error("No timetable entry was saved. Check your permissions.");$("iaTimetableEntryDialog").close();await loadInstitutionTimetable();message(id?"Timetable entry updated.":(result.data.length>1?result.data.length+" weekly timetable entries added.":"Timetable entry added."));}
  catch(error){$("iaTimetableFormStatus").textContent="Could not save: "+error.message;}
