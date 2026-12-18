@@ -236,6 +236,89 @@ async function loadWorkspaceDashboardStats(){
  }
 }
 async function countIn(table,column,values,filters={}){let q=state.db.from(table).select("id",{count:"exact",head:true}).eq("institution_id",state.institutionId).in(column,values);Object.entries(filters).forEach(([k,v])=>q=q.eq(k,v));const r=await q;if(r.error)throw r.error;return r.count||0;}
+
+function dashMoney(value){return "KES "+Number(value||0).toLocaleString("en-KE",{minimumFractionDigits:0,maximumFractionDigits:2});}
+function dashNode(tag,className,text){const n=document.createElement(tag);if(className)n.className=className;if(text!==undefined)n.textContent=String(text);return n;}
+function dashLinkRow(container,icon,title,detail,count,view,tone="blue"){
+ const button=dashNode("button","ia-action-item");button.type="button";button.dataset.openView=view;
+ const badge=dashNode("span","ia-action-icon "+tone);badge.append(dashNode("i","fa-solid "+icon));
+ const copy=dashNode("span");copy.append(dashNode("b","",title),dashNode("small","",detail));
+ button.append(badge,copy,dashNode("strong","",Number(count||0).toLocaleString("en-KE")));container.append(button);
+}
+async function loadOverviewCommandCentre(){
+ const actionUpdated=$("iaActionUpdated");
+ const safeCount=async(table,filters={})=>{try{return await count(table,filters);}catch(e){console.warn("[Dashboard action count]",table,e.message);return null;}};
+ const [pendingStudents,pendingAdmissions]=await Promise.all([
+  safeCount("consolidated_user_profiles_table",{role:"student",status:"pending"}),
+  (async()=>{try{const r=await state.db.from("institution_admissions").select("id,status").eq("institution_id",state.institutionId).limit(10000);if(r.error)throw r.error;return (r.data||[]).filter(x=>["pending","submitted","under_review","awaiting_review","in_review"].includes(String(x.status||"").toLowerCase())).length;}catch(e){console.warn("[Dashboard admissions]",e.message);return null;}})()
+ ]);
+ const setMetric=(id,value)=>{const el=$(id);if(el)el.textContent=value===null?"Unavailable":Number(value).toLocaleString("en-KE");};
+ setMetric("iaActionStudentsCount",pendingStudents);setMetric("iaActionAdmissionsCount",pendingAdmissions);
+ setText("iaActionStudents",pendingStudents===null?"Approval count unavailable":pendingStudents+" accounts awaiting approval");
+ setText("iaActionAdmissions",pendingAdmissions===null?"Review count unavailable":pendingAdmissions+" applications awaiting review");
+ let financeCount=null;
+ if(state.modules.has("finance")){
+  const finance=$("iaFinanceSnapshot");if(finance)finance.hidden=false;
+  try{
+   const r=await state.db.from("finance_student_accounts").select("total_due,total_fees_due,total_paid,balance,outstanding").eq("institution_id",state.institutionId).limit(10000);
+   if(r.error)throw r.error;
+   const rows=r.data||[],totals=rows.reduce((o,x)=>{const due=Number(x.total_fees_due??x.total_due)||0,paid=Number(x.total_paid)||0,balance=Number(x.balance??x.outstanding)||Math.max(due-paid,0);o.due+=due;o.paid+=paid;o.balance+=balance;if(balance>0)o.accounts++;return o;},{due:0,paid:0,balance:0,accounts:0});
+   financeCount=totals.accounts;setText("iaDashFeesDue",dashMoney(totals.due));setText("iaDashFeesPaid",dashMoney(totals.paid));setText("iaDashFeesBalance",dashMoney(totals.balance));setText("iaDashFeesAccounts",totals.accounts.toLocaleString("en-KE"));
+   setText("iaFinanceSnapshotStatus",rows.length+" finance accounts · refreshed just now");
+  }catch(e){console.warn("[Dashboard finance snapshot]",e);setText("iaFinanceSnapshotStatus","Finance summary unavailable: "+e.message);}
+ }else{const finance=$("iaFinanceSnapshot");if(finance)finance.hidden=true;}
+ setMetric("iaActionFinanceCount",financeCount);
+ const [marksResult,examResult]=await Promise.all([
+  state.db.from("student_marks").select("id,published").eq("institution_id",state.institutionId).limit(10000),
+  state.db.from("exams").select("id").eq("institution_id",state.institutionId).limit(10000)
+ ]);
+ const marks=marksResult.error?null:(marksResult.data||[]),exams=examResult.error?null:(examResult.data||[]);
+ const published=marks?.filter(x=>x.published===true).length;
+ const pendingMarks=marks===null?null:marks.length-published;
+ setMetric("iaActionMarksCount",pendingMarks);setMetric("iaDashMarksTotal",marks===null?null:marks.length);setMetric("iaDashMarksPublished",published??null);setMetric("iaDashMarksPending",pendingMarks);setMetric("iaDashExamTotal",exams===null?null:exams.length);
+ setText("iaAcademicPulseStatus",marksResult.error||examResult.error?"Some academic metrics could not be loaded.":"Live institutional assessment and examination records · refreshed just now");
+ if(actionUpdated)actionUpdated.textContent="Updated just now";
+ const alertList=$("iaAlertList");if(alertList){
+  alertList.replaceChildren();let n=0;
+  const addAlert=(count,title,detail,view,tone)=>{if(count===null||count<=0)return;dashLinkRow(alertList,"fa-circle-exclamation",title,detail,count,view,tone);n++;};
+  addAlert(pendingStudents,"Student accounts need approval","Review pending student registrations","user-management","amber");
+  addAlert(pendingMarks,"Marks awaiting publication","Review and publish completed marking","marks-approval","blue");
+  addAlert(pendingAdmissions,"Admissions need review","Review submitted admission applications","admissions","violet");
+  if(state.modules.has("finance"))addAlert(financeCount,"Student accounts have outstanding balances","Open finance to review balances and payment status","finance","teal");
+  if(!n)alertList.append(dashNode("div","ia-empty","No outstanding alerts were identified in the available workflow data."));
+  setText("iaAlertsCount",n+" active alerts");
+ }
+}
+async function loadOverviewUpcoming(){
+ const list=$("iaUpcomingList");if(!list)return;list.replaceChildren();
+ const today=new Date();today.setHours(0,0,0,0);const items=[];
+ try{
+  const r=await state.db.from("exams").select("id,title,exam_name,course_name,target_program,program_type,block,exam_date,approval_status,status,is_published").eq("institution_id",state.institutionId).not("exam_date","is",null).order("exam_date",{ascending:true}).limit(100);
+  if(r.error)throw r.error;
+  (r.data||[]).forEach(x=>{const d=new Date(x.exam_date);if(!Number.isNaN(d.getTime())&&d>=today)items.push({date:d,title:x.title||x.exam_name||x.course_name||"Examination",detail:[x.target_program||x.program_type,x.block,x.status||x.approval_status].filter(Boolean).join(" · "),view:"exams",kind:"Examination"});});
+ }catch(e){console.warn("[Dashboard upcoming exams]",e.message);}
+ if(state.modules.has("timetable")){
+  try{
+   const r=await state.db.from("institution_timetable_entries").select("*").eq("institution_id",state.institutionId).limit(500);
+   if(r.error)throw r.error;
+   (r.data||[]).forEach(x=>{const raw=x.session_date||x.class_date||x.date||x.start_date||x.scheduled_date;if(!raw)return;const d=new Date(raw);if(Number.isNaN(d.getTime())||d<today)return;items.push({date:d,title:x.unit_name||x.course_name||x.title||x.session_title||"Timetable session",detail:[x.program,x.block,x.start_time,x.venue||x.location].filter(Boolean).join(" · "),view:"timetable",kind:"Timetable"});});
+  }catch(e){console.warn("[Dashboard upcoming timetable]",e.message);}
+ }
+ items.sort((a,b)=>a.date-b.date);
+ items.slice(0,6).forEach(item=>{const row=dashNode("button","ia-upcoming-row");row.type="button";row.dataset.openView=item.view;const date=dashNode("span","ia-upcoming-date");date.append(dashNode("b","",item.date.toLocaleDateString("en-KE",{day:"2-digit"})),dashNode("small","",item.date.toLocaleDateString("en-KE",{month:"short"})));const copy=dashNode("span");copy.append(dashNode("b","",item.title),dashNode("small","",item.detail||item.kind));row.append(date,copy,dashNode("em","",item.kind));list.append(row);});
+ if(!items.length)list.append(dashNode("div","ia-empty","No future examinations or timetable sessions were found in the available schedule records."));
+ setText("iaUpcomingUpdated",items.length+" scheduled items");
+}
+async function loadOverviewRecentActivity(){
+ const list=$("iaDashRecentActivity");if(!list)return;list.replaceChildren();
+ try{
+  const r=await state.db.from("platform_audit_logs").select("id,action,entity_type,entity_id,details,created_at").eq("institution_id",state.institutionId).order("created_at",{ascending:false}).limit(6);
+  if(r.error)throw r.error;
+  (r.data||[]).forEach(x=>{const row=dashNode("div","ia-recent-activity-row"),icon=dashNode("span","ia-activity-dot");icon.append(dashNode("i","fa-solid fa-clock-rotate-left"));const copy=dashNode("span");copy.append(dashNode("b","",String(x.action||"Institutional action").replace(/_/g," ")),dashNode("small","",[x.entity_type,x.entity_id?"Record "+String(x.entity_id).slice(0,8):""].filter(Boolean).join(" · ")));const time=dashNode("time","",x.created_at?new Date(x.created_at).toLocaleString("en-KE",{dateStyle:"medium",timeStyle:"short"}):"");row.append(icon,copy,time);list.append(row);});
+  if(!(r.data||[]).length)list.append(dashNode("div","ia-empty","No institutional audit activity has been recorded yet."));
+ }catch(e){console.warn("[Dashboard recent activity]",e.message);list.append(dashNode("div","ia-empty","Recent activity is unavailable. Open Institution Activity to inspect the audit log."));}
+}
+
 async function loadDashboard(){
  const tasks=[
  ["students",()=>count("students")],["activeStudents",()=>countIn("students","status",["active","approved"])],["pendingStudents",()=>count("consolidated_user_profiles_table",{role:"student",status:"pending"})],["graduatedStudents",()=>count("students",{status:"graduated"})],["staff",()=>count("lecturers")],["programs",()=>count("programs")],["exams",()=>count("exams")],["attendance",()=>count("attendance")],["results",()=>count("student_marks",{published:true})],
@@ -244,6 +327,7 @@ async function loadDashboard(){
  const values=await Promise.all(tasks.map(async([k,fn])=>{try{return [k,await fn()]}catch(e){console.warn("Institution metric unavailable",k,e.message);return [k,null]}}));
  await loadStudentAnalytics();
  await loadWorkspaceDashboardStats();
+ await Promise.all([loadOverviewCommandCentre(),loadOverviewUpcoming(),loadOverviewRecentActivity()]);
  values.forEach(([k,v])=>{const ids={students:"statStudents",activeStudents:"statActiveStudents",pendingStudents:"statPendingStudents",graduatedStudents:"statGraduatedStudents",staff:"statStaff",programs:"statPrograms",exams:"statExams",attendance:"statAttendance",results:"statResults",admissions:"statAdmissions",hr:"statHR",timetable:"statTimetable",placements:"statPlacements",research:"statResearch",welfare:"statWelfare"};const id=ids[k];if($(id))$(id).textContent=v===null?"—":v.toLocaleString("en-KE");const reportIds={students:"repStudents",activeStudents:null,pendingStudents:null,graduatedStudents:null,staff:"repStaff",programs:"repPrograms",exams:"repExams",attendance:"repAttendance",results:"repResults",admissions:"repAdmissions",hr:"repHR",timetable:"repTimetable",placements:"repPlacements",research:"repResearch",welfare:"repWelfare"};const reportId=reportIds[k];if($(reportId))$(reportId).textContent=v===null?"—":v.toLocaleString("en-KE");});
  if($("iaStudentNavCount"))$("iaStudentNavCount").textContent=$("statStudents")?.textContent||"—";
  let exams=[];try{exams=await loadRows("exams","id,title,exam_name,course_name,target_program,program_type,block,exam_date,approval_status,is_published,status,created_at",6);}catch(e){console.warn("Recent examinations unavailable:",e.message);}
