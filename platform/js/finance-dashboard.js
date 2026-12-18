@@ -19,7 +19,7 @@ async function verifyAccess(){
  const profile=Array.isArray(p.data)?p.data[0]:p.data;
  if(!profile||profile.user_id!==state.user.id)throw new Error("No verified Campus Nexus profile was found for this account.");
  state.profile=profile;const role=norm(profile.role).replace(/[\s-]+/g,"_");
- const financeRoles=["finance_officer","finance","institution_admin","institutional_admin","principal","director"];if(!financeRoles.includes(role))throw new Error("This dashboard is restricted to authorised institutional finance personnel.");
+ const financeRoles=["finance_officer","institution_admin","admin"];if(!financeRoles.includes(role))throw new Error("This dashboard is restricted to authorised institutional finance personnel.");
  if(!["active","approved"].includes(norm(profile.status))||profile.login_enabled===false)throw new Error("Your finance account is not active. Contact your institution administrator.");
  boot("Verifying your institution assignment…");
  const m=await state.db.from("institution_users").select("institution_id,role,status").eq("user_id",state.user.id).eq("status","active");
