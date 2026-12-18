@@ -256,7 +256,7 @@ function exportInstitutionDashboard(){
  const rows=[["Institutional Dashboard Export",""],["Institution",state.institution?.name||"Institution"],["Institution ID",state.institutionId||""],["Exported at",dashboardTimestamp()],["Metric","Value"]];
  [["Students","statStudents"],["Active students","statActiveStudents"],["Pending student approvals","statPendingStudents"],["Graduated students","statGraduatedStudents"],["Staff and lecturers","statStaff"],["Programmes","statPrograms"],["Examinations","statExams"],["Attendance records","statAttendance"],["Published results","statResults"],["Applicants","statAdmissions"],["HR records","statHR"],["Timetable sessions","statTimetable"],["Clinical placements","statPlacements"],["Research projects","statResearch"],["Welfare cases","statWelfare"],["Fees assessed","iaDashFeesDue"],["Fees collected","iaDashFeesPaid"],["Outstanding fees","iaDashFeesBalance"],["Accounts with balances","iaDashFeesAccounts"],["Marks records","iaDashMarksTotal"],["Published marks","iaDashMarksPublished"],["Marks awaiting publication","iaDashMarksPending"],["Examination records","iaDashExamTotal"]].forEach(([label,id])=>rows.push([label,$(id)?.textContent?.trim()||"Unavailable"]));
  const csv=rows.map(row=>row.map(value=>'"'+String(value??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
- const blob=new Blob(["\\uFEFF",csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="campus-nexus-institution-dashboard-"+new Date().toISOString().slice(0,10)+".csv";document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
+ const blob=new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="campus-nexus-institution-dashboard-"+new Date().toISOString().slice(0,10)+".csv";document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
 }
 
 function dashNode(tag,className,text){const n=document.createElement(tag);if(className)n.className=className;if(text!==undefined)n.textContent=String(text);return n;}
@@ -282,23 +282,28 @@ async function loadOverviewCommandCentre(){
  if(state.modules.has("finance")){
   const finance=$("iaFinanceSnapshot");if(finance)finance.hidden=false;
   try{
-   const r=await state.db.from("finance_student_accounts").select("total_due,total_fees_due,total_paid,balance,outstanding").eq("institution_id",state.institutionId).limit(10000);
-   if(r.error)throw r.error;
-   const rows=r.data||[],totals=rows.reduce((o,x)=>{const due=Number(x.total_fees_due??x.total_due)||0,paid=Number(x.total_paid)||0,balance=Number(x.balance??x.outstanding)||Math.max(due-paid,0);o.due+=due;o.paid+=paid;o.balance+=balance;if(balance>0)o.accounts++;return o;},{due:0,paid:0,balance:0,accounts:0});
+   const rows=[];const pageSize=1000;
+   for(let offset=0;;offset+=pageSize){
+    const r=await state.db.from("finance_student_accounts").select("total_due,total_fees_due,total_paid,balance,outstanding").eq("institution_id",state.institutionId).range(offset,offset+pageSize-1);
+    if(r.error)throw r.error;
+    const page=r.data||[];rows.push(...page);if(page.length<pageSize)break;
+   }
+   const totals=rows.reduce((o,x)=>{const due=Number(x.total_fees_due)>0?Number(x.total_fees_due):Number(x.total_due)||0,paid=Number(x.total_paid)||0,stored=Number(x.balance??x.outstanding),balance=Number.isFinite(stored)&&stored>0?stored:Math.max(due-paid,0);o.due+=due;o.paid+=paid;o.balance+=balance;if(balance>0)o.accounts++;return o;},{due:0,paid:0,balance:0,accounts:0});
    financeCount=totals.accounts;setText("iaDashFeesDue",dashMoney(totals.due));setText("iaDashFeesPaid",dashMoney(totals.paid));setText("iaDashFeesBalance",dashMoney(totals.balance));setText("iaDashFeesAccounts",totals.accounts.toLocaleString("en-KE"));
    setText("iaFinanceSnapshotStatus",rows.length+" finance accounts · updated "+dashboardTimestamp());
   }catch(e){console.warn("[Dashboard finance snapshot]",e);setText("iaFinanceSnapshotStatus","Finance summary unavailable: "+e.message);}
  }else{const finance=$("iaFinanceSnapshot");if(finance)finance.hidden=true;}
  setMetric("iaActionFinanceCount",financeCount);
- const [marksResult,examResult]=await Promise.all([
-  state.db.from("student_marks").select("id,published").eq("institution_id",state.institutionId).limit(10000),
-  state.db.from("exams").select("id").eq("institution_id",state.institutionId).limit(10000)
+ const [marksTotalResult,publishedResult,examResult]=await Promise.all([
+  state.db.from("student_marks").select("id",{count:"exact",head:true}).eq("institution_id",state.institutionId),
+  state.db.from("student_marks").select("id",{count:"exact",head:true}).eq("institution_id",state.institutionId).eq("published",true),
+  state.db.from("exams").select("id",{count:"exact",head:true}).eq("institution_id",state.institutionId)
  ]);
- const marks=marksResult.error?null:(marksResult.data||[]),exams=examResult.error?null:(examResult.data||[]);
- const published=marks?.filter(x=>x.published===true).length;
- const pendingMarks=marks===null?null:marks.length-published;
- setMetric("iaActionMarksCount",pendingMarks);setMetric("iaDashMarksTotal",marks===null?null:marks.length);setMetric("iaDashMarksPublished",published??null);setMetric("iaDashMarksPending",pendingMarks);setMetric("iaDashExamTotal",exams===null?null:exams.length);
- setText("iaAcademicPulseStatus",marksResult.error||examResult.error?"Some academic metrics could not be loaded.":"Live institutional assessment and examination records · updated "+dashboardTimestamp());
+ const marksTotal=marksTotalResult.error?null:(marksTotalResult.count||0),published=publishedResult.error?null:(publishedResult.count||0),examTotal=examResult.error?null:(examResult.count||0);
+ const pendingMarks=marksTotal===null||published===null?null:Math.max(marksTotal-published,0);
+ setMetric("iaActionMarksCount",pendingMarks);setMetric("iaDashMarksTotal",marksTotal);setMetric("iaDashMarksPublished",published);setMetric("iaDashMarksPending",pendingMarks);setMetric("iaDashExamTotal",examTotal);
+ const academicErrors=[marksTotalResult.error,publishedResult.error,examResult.error].filter(Boolean);
+ setText("iaAcademicPulseStatus",academicErrors.length?"Some academic metrics are unavailable: "+academicErrors.map(e=>e.message).join(" · "):"Live institutional assessment and examination records · updated "+dashboardTimestamp());
  if(actionUpdated)actionUpdated.textContent="Updated "+dashboardTimestamp();
  const alertList=$("iaAlertList");if(alertList){
   alertList.replaceChildren();let n=0;
