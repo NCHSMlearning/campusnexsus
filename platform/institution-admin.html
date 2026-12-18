@@ -5,11 +5,11 @@
 <meta name="theme-color" content="#082f49"><title>Institution Admin | Campus Nexus</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-<link rel="stylesheet" href="/platform/css/institution-admin.css?v=20261218-command-centre-v11">
+<link rel="stylesheet" href="/platform/css/institution-admin.css?v=20261218-command-centre-v12">
 <link rel="stylesheet" href="/css/campus-nexus-uiverse-system.css?v=20261212-uiverse-v1">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
-<script src="/platform/js/institution-admin.js?v=20261218-command-centre-v11" defer></script><script src="/platform/js/academic-structure.js?v=20261130-krchn-alias-v2" defer></script>
+<script src="/platform/js/institution-admin.js?v=20261218-command-centre-v12" defer></script><script src="/platform/js/academic-structure.js?v=20261130-krchn-alias-v2" defer></script>
 
 <script src="/platform/js/institution-admin-programs.js?v=20261129-tenant-program-code-unique-v2" defer></script>
 <script src="/platform/js/institution-admin-curriculum.js?v=20261216-registration-command-centre-v2" defer></script>
@@ -525,10 +525,10 @@
 <section class="ia-command-centre" aria-label="Institutional command centre">
  <div class="ia-command-heading"><div><span class="ia-eyebrow">INSTITUTIONAL OPERATIONS</span><h2>Action centre</h2><p>Items requiring review or follow-up across your institution.</p></div><span class="ia-count" id="iaActionUpdated">Checking workflows…</span></div>
  <div class="ia-action-grid" id="iaActionGrid">
-  <button class="ia-action-item" data-open-view="user-management"><span class="ia-action-icon amber"><i class="fa-solid fa-user-clock"></i></span><span><b>Student approvals</b><small id="iaActionStudents">Loading…</small></span><strong id="iaActionStudentsCount">—</strong></button>
-  <button class="ia-action-item" data-open-view="marks-approval"><span class="ia-action-icon blue"><i class="fa-solid fa-clipboard-check"></i></span><span><b>Marks awaiting publication</b><small>Unpublished marks records</small></span><strong id="iaActionMarksCount">—</strong></button>
-  <button class="ia-action-item" data-open-view="admissions"><span class="ia-action-icon violet"><i class="fa-solid fa-file-circle-question"></i></span><span><b>Admissions to review</b><small id="iaActionAdmissions">Loading…</small></span><strong id="iaActionAdmissionsCount">—</strong></button>
-  <button class="ia-action-item" data-open-view="finance"><span class="ia-action-icon teal"><i class="fa-solid fa-wallet"></i></span><span><b>Outstanding fee accounts</b><small>Accounts with a positive balance</small></span><strong id="iaActionFinanceCount">—</strong></button>
+  <button class="ia-action-item" data-action-module="student_management" data-open-view="user-management"><span class="ia-action-icon amber"><i class="fa-solid fa-user-clock"></i></span><span><b>Student approvals</b><small id="iaActionStudents">Loading…</small></span><strong id="iaActionStudentsCount">—</strong></button>
+  <button class="ia-action-item" data-action-module="marks_approval" data-open-view="marks-approval"><span class="ia-action-icon blue"><i class="fa-solid fa-clipboard-check"></i></span><span><b>Marks awaiting publication</b><small>Unpublished marks records</small></span><strong id="iaActionMarksCount">—</strong></button>
+  <button class="ia-action-item" data-action-module="admissions" data-open-view="admissions"><span class="ia-action-icon violet"><i class="fa-solid fa-file-circle-question"></i></span><span><b>Admissions to review</b><small id="iaActionAdmissions">Loading…</small></span><strong id="iaActionAdmissionsCount">—</strong></button>
+  <button class="ia-action-item" data-action-module="finance" data-open-view="finance"><span class="ia-action-icon teal"><i class="fa-solid fa-wallet"></i></span><span><b>Outstanding fee accounts</b><small>Accounts with a positive balance</small></span><strong id="iaActionFinanceCount">—</strong></button>
  </div>
 </section>
 <section class="ia-finance-snapshot" id="iaFinanceSnapshot" aria-label="Financial snapshot" hidden>
