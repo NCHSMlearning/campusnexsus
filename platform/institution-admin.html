@@ -3678,9 +3678,9 @@
  <div class="ia-panel-head"><div><span class="ia-eyebrow">SHARED ATTENDANCE SOURCE</span><h2 style="margin:4px 0">Operational sessions</h2><p>Create and manage attendance-enabled sessions for lecturers and students.</p></div><button type="button" class="ia-secondary-btn" id="iaSessionsRefresh"><i class="fa-solid fa-rotate"></i> Refresh</button></div>
  <form id="iaSessionForm" class="ia-session-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:16px 0;padding:16px;border:1px solid var(--ia-border,#dbe3ee);border-radius:14px">
   <label>Session title<input id="iaSessionTitle" required maxlength="160" placeholder="e.g. Medical-Surgical Nursing class"></label>
-  <label>Programme<input id="iaSessionProgram" required placeholder="KRCHN / TVET"></label>
-  <label>Block / term<input id="iaSessionBlock" placeholder="Block 1 / Year 1 Term 1"></label>
-  <label>Unit<input id="iaSessionUnit" placeholder="Unit name"></label>
+  <label>Programme<select id="iaSessionProgram" required><option value="">Loading programmes…</option></select></label>
+  <label>Block / term<select id="iaSessionBlock" required disabled><option value="">Select programme first</option></select></label>
+  <label>Unit<select id="iaSessionUnit" required disabled><option value="">Select block first</option></select></label>
   <label>Lecturer<select id="iaSessionLecturer" required><option value="">Loading lecturers…</option></select></label>
   <label>Session type<select id="iaSessionType"><option>Class</option><option>Clinical</option><option>Lab</option><option>Tutorial</option><option>Exam</option></select></label>
   <label>Date<input id="iaSessionDate" type="date" required></label>
