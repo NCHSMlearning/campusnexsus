@@ -35,8 +35,9 @@
     if(fallbackError)throw fallbackError;
     if((activePrograms||[]).length===1)program=activePrograms[0];
    }
-   if(!program)return {...labels('Block'),program:null,periods:[],institutionId:institution,programCode:code};
-   const meta=labels(program.structure_type);
+   if(!program)return {type:null,singular:null,plural:null,lower:null,pluralLower:null,program:null,periods:[],institutionId:institution,programCode:code};
+   const configuredType=clean(program.structure_type);
+   const meta=/semester/i.test(configuredType)?labels('Semester'):/term/i.test(configuredType)?labels('Term'):/block/i.test(configuredType)?labels('Block'):{type:null,singular:null,plural:null,lower:null,pluralLower:null};
    const {data:rows,error:periodError}=await client.from('program_blocks').select('id,block_name,block_sequence,status').eq('institution_id',institution).eq('program_id',program.id).eq('status','active').order('block_sequence',{ascending:true});
    if(periodError)throw periodError;
    return {...meta,program,periods:(rows||[]).map(x=>({id:x.id,name:clean(x.block_name),sequence:x.block_sequence})).filter(x=>x.name),institutionId:institution,programCode:program.program_code};
