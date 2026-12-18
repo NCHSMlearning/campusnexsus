@@ -2867,22 +2867,42 @@
 <section class="ia-view" id="view-learning">
  <div class="ia-page-heading"><div><span class="ia-eyebrow">DIGITAL LEARNING</span><h1>Learning resources</h1><p>Upload, organise, publish and manage materials for your institution.</p></div><div class="ia-page-actions"><button type="button" class="ia-secondary-btn" id="iaResourceRefresh">Refresh</button><button type="button" class="ia-primary-btn" id="iaResourceExport">Export CSV</button></div></div>
  <div class="ia-stat-grid" style="margin-bottom:18px"><article class="ia-stat-card"><small>Total resources</small><strong id="iaResourceTotal">—</strong></article><article class="ia-stat-card"><small>Published</small><strong id="iaResourceApproved">—</strong></article><article class="ia-stat-card"><small>Pending / other</small><strong id="iaResourcePending">—</strong></article><article class="ia-stat-card"><small>Past papers</small><strong id="iaResourcePapers">—</strong></article></div>
- <div class="ia-panel" style="margin-bottom:18px"><div class="ia-panel-head"><div><h2 id="iaResourceFormTitle">Upload learning resource</h2><p>Set the programme, intake and academic period for student access.</p></div></div>
- <form id="iaResourceForm"  style="padding:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:12px"><input type="hidden" id="iaResourceEditId">
- <label>Title<input id="iaResourceTitle" required maxlength="180" placeholder="Resource title" style="display:block;width:100%;margin-top:5px"></label>
- <label>Type<select id="iaResourceType" style="display:block;width:100%;margin-top:5px"><option value="material">Learning material</option><option value="pastpaper">Past paper</option></select></label>
- <label>Category<input id="iaResourceCategory" value="General" placeholder="Notes, handout, reference" style="display:block;width:100%;margin-top:5px"></label>
- <label>Programme<select id="iaResourceProgram" required style="display:block;width:100%;margin-top:5px"><option value="">Select programme</option></select></label>
- <label>Intake<select id="iaResourceIntake" required style="display:block;width:100%;margin-top:5px"><option value="">Select intake</option></select></label>
- <label>Academic period<select id="iaResourcePeriod" style="display:block;width:100%;margin-top:5px"><option value="">Select academic period</option></select></label>
- <label>Course / unit<select id="iaResourceCourse" style="display:block;width:100%;margin-top:5px"><option value="">Select course / unit</option></select></label>
- <label>Past paper year<input id="iaResourcePastYear" type="number" min="2000" max="2100" placeholder="Exam year" style="display:block;width:100%;margin-top:5px"></label>
- <label>Exam type<select id="iaResourceExamType" style="display:block;width:100%;margin-top:5px"><option value="">Not applicable</option><option value="CAT_1">CAT 1</option><option value="CAT_2">CAT 2</option><option value="END_TERM">End of term</option><option value="FINAL">Final exam</option><option value="SUPPLEMENTARY">Supplementary</option><option value="SPECIAL">Special exam</option></select></label>
- <label style="grid-column:1/-1">Description<textarea id="iaResourceDescription" rows="2" style="display:block;width:100%;margin-top:5px"></textarea></label>
- <label>Document / file<input id="iaResourceFile" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.jpg,.jpeg,.png,.mp4" style="display:block;width:100%;margin-top:5px"></label>
- <label>Podcast / audio<input id="iaResourcePodcast" type="file" accept="audio/*" style="display:block;width:100%;margin-top:5px"></label>
- <div style="grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><small id="iaResourceCurrentFile"></small><button id="iaResourceSubmit" type="submit" class="ia-primary-btn">Publish resource</button><button id="iaResourceCancel" type="button" class="ia-secondary-btn" hidden >Cancel edit</button><small>Maximum 50 MB per file. Institution scope is applied automatically.</small></div><p id="iaResourceNotice" hidden style="grid-column:1/-1;margin:0" role="status"></p></form></div>
+ <div class="ia-panel ia-resource-editor" style="margin-bottom:18px;overflow:hidden">
+  <div class="ia-panel-head"><div><h2 id="iaResourceFormTitle"><i class="fa-solid fa-cloud-arrow-up"></i> Upload learning resource</h2><p>One unified form for adding and editing resources, following the Super Admin Resource Center workflow.</p></div><span class="ia-count">Institution-scoped</span></div>
+  <form id="iaResourceForm" style="padding:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:13px">
+   <input type="hidden" id="iaResourceEditId">
+   <label style="grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:13px 15px;border:1px solid var(--ia-border,#dbe4ee);border-radius:12px;background:var(--ia-surface,#f8fafc);font-weight:700"><input id="iaResourcePastPaperToggle" type="checkbox" style="width:18px;height:18px;accent-color:#6d28d9"> <i class="fa-solid fa-clock-rotate-left"></i> This is a past examination paper</label>
+   <input type="hidden" id="iaResourceType" value="material">
+   <label>Programme<select id="iaResourceProgram" required style="display:block;width:100%;margin-top:5px"><option value="">Select programme</option></select></label>
+   <label>Intake<select id="iaResourceIntake" required style="display:block;width:100%;margin-top:5px"><option value="">Select intake</option></select></label>
+   <label>Block / term / semester<select id="iaResourcePeriod" style="display:block;width:100%;margin-top:5px"><option value="">Select academic period</option></select></label>
+   <label>Resource title<input id="iaResourceTitle" required maxlength="180" placeholder="Enter resource title" style="display:block;width:100%;margin-top:5px"></label>
+   <label>Category<input id="iaResourceCategory" value="General" placeholder="Notes, handout, reference…" style="display:block;width:100%;margin-top:5px"></label>
+   <label>Course / unit<select id="iaResourceCourse" style="display:block;width:100%;margin-top:5px"><option value="">Select course / unit</option></select></label>
+   <div id="iaResourcePastPaperFields" hidden style="grid-column:1/-1;padding:15px;border:1px dashed #a78bfa;border-radius:12px;background:rgba(139,92,246,.06)">
+    <strong style="display:block;margin-bottom:10px;color:var(--ia-text,#334155)"><i class="fa-solid fa-file-circle-question"></i> Past paper details</strong>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px">
+     <label>Exam year<input id="iaResourcePastYear" type="number" min="2000" max="2100" placeholder="e.g. 2025" style="display:block;width:100%;margin-top:5px"></label>
+     <label>Exam type<select id="iaResourceExamType" style="display:block;width:100%;margin-top:5px"><option value="">Select exam type</option><option value="CAT_1">CAT 1</option><option value="CAT_2">CAT 2</option><option value="END_TERM">End of term</option><option value="FINAL">Final exam</option><option value="SUPPLEMENTARY">Supplementary</option><option value="SPECIAL">Special exam</option></select></label>
+    </div>
+   </div>
+   <label style="grid-column:1/-1">Description<textarea id="iaResourceDescription" rows="2" placeholder="Add a short description…" style="display:block;width:100%;margin-top:5px"></textarea></label>
+   <label>Document / file<input id="iaResourceFile" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.jpg,.jpeg,.png,.mp4" style="display:block;width:100%;margin-top:5px"><small id="iaResourceCurrentFile" style="display:block;margin-top:6px;color:var(--ia-muted,#64748b)">Required for a new resource. Leave empty during edit to keep the current file.</small></label>
+   <label>Podcast / audio<input id="iaResourcePodcast" type="file" accept="audio/*" style="display:block;width:100%;margin-top:5px"><small style="display:block;margin-top:6px;color:var(--ia-muted,#64748b)">Optional audio companion. Leave empty to keep existing audio.</small></label>
+   <div style="grid-column:1/-1;display:flex;gap:9px;align-items:center;flex-wrap:wrap;padding-top:6px;border-top:1px solid var(--ia-border,#e2e8f0)">
+    <button id="iaResourceSubmit" type="submit" class="ia-primary-btn"><i class="fa-solid fa-cloud-arrow-up"></i> Publish resource</button>
+    <button id="iaResourceCancel" type="button" class="ia-secondary-btn" hidden>Cancel edit</button>
+    <small>Maximum 50 MB per file. Files are stored in the institution's resource scope.</small>
+   </div>
+   <p id="iaResourceNotice" hidden style="grid-column:1/-1;margin:0" role="status" aria-live="polite"></p>
+  </form>
+ </div>
  <div class="ia-panel ia-table-panel"><div class="ia-panel-head"><div><h2>Resource library</h2><p>Manage learning materials and past examination papers.</p></div><span id="iaResourceResultCount" class="ia-count">Loading…</span></div>
+ <div style="display:flex;gap:9px;flex-wrap:wrap;padding:0 18px 12px">
+  <button type="button" id="iaResourceTypeAll" class="ia-secondary-btn" aria-pressed="true">All resources</button>
+  <button type="button" id="iaResourceTypeMaterial" class="ia-secondary-btn" aria-pressed="false">Learning materials</button>
+  <button type="button" id="iaResourceTypePastPaper" class="ia-secondary-btn" aria-pressed="false">Past papers</button>
+ </div>
  <div style="padding:0 18px 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px"><input id="iaResourceSearch" type="search" placeholder="Search resources"><select id="iaResourceTypeFilter"><option value="all">All types</option><option value="material">Learning materials</option><option value="pastpaper">Past papers</option></select><select id="iaResourceProgramFilter"><option value="all">All programmes</option></select><select id="iaResourceIntakeFilter"><option value="all">All intakes</option></select><input id="iaResourcePeriodFilter" placeholder="Block / term filter"><select id="iaResourceStatusFilter"><option value="all">All statuses</option><option value="approved">Published</option><option value="pending">Pending</option><option value="rejected">Rejected</option></select></div>
  <div class="ia-table-scroll"><table><thead><tr><th>Resource</th><th>Type</th><th>Programme</th><th>Intake</th><th>Academic period</th><th>Status</th><th>Uploaded by</th><th>Date</th><th>Actions</th></tr></thead><tbody id="iaResources"><tr><td colspan="9" class="ia-empty">Loading institution resources…</td></tr></tbody></table></div></div>
 </section>
