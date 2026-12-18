@@ -962,8 +962,6 @@ async function beginEditOperationalSession(id){
  $("iaSessionDate").value=String(session.session_date||"").slice(0,10);
  $("iaSessionTime").value=String(session.session_time||"09:00").slice(0,5);
  $("iaSessionEndTime").value=String(session.session_end_time||"10:00").slice(0,5);
- $("iaSessionEndTime").value=String(session.session_end_time||"10:00").slice(0,5);
- $("iaSessionEndTime").value=String(session.session_end_time||"10:00").slice(0,5);
  const venue=String(session.location_name||"Lecture Hall");
  if(!$("iaSessionVenue").querySelector('option[value="'+CSS.escape(venue)+'"]')){
   const option=document.createElement("option");option.value=venue;option.textContent=venue;$("iaSessionVenue").append(option);
