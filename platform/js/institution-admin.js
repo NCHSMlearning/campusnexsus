@@ -847,7 +847,7 @@ async function loadOperationalSessions(){
  const body=$("iaOperationalSessionRows");if(!body||!state.db||!state.institutionId)return;
  body.innerHTML='<tr><td colspan="6" class="ia-empty">Loading sessions…</td></tr>';
  try{
-  const [sessions,staff,programmes,intakes,periods,configs]=await Promise.all([
+  const [sessions,staff,programmes,configs,intakes,periods]=await Promise.all([
    state.db.from("scheduled_sessions").select("id,session_title,title,session_date,session_time,target_program,program_type,block_term,target_block,year_of_study,semester_number,academic_year,unit_name,lecturer_id,status,is_active,approval_status,location_name,institution_id,created_by").eq("institution_id",state.institutionId).order("session_date",{ascending:false}).limit(300),
    loadStaff().then(()=>({data:(state.rows.staff||[]).filter(x=>x.portal_user_id).map(x=>({user_id:x.portal_user_id,full_name:x.full_name||[x.first_name,x.other_names].filter(Boolean).join(" "),program:x.program||"",portal_role:x.portal_role||x.portal_role_id||"",portal_status:x.portal_status||x.status||"",portal_login_enabled:x.portal_login_enabled!==false})),error:null})),
    loadRows("programs","id,program_name,program_code,program_type,category,status",500),
