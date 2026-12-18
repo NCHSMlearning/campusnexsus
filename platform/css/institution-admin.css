@@ -3383,3 +3383,18 @@ body>#iaExamEditDialog .ia-module-form-head p{margin:5px 0 0;color:#64748b;font-
 #iaApp[data-theme="light"] .ia-action-item,#iaApp[data-theme="light"] .ia-finance-kpis article,#iaApp[data-theme="light"] .ia-academic-kpis article,#iaApp[data-theme="light"] .ia-upcoming-row{background:#f8fbfe!important;border-color:#dce6ef!important;color:#17344f!important}
 @media(max-width:900px){#iaApp .ia-action-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){#iaApp .ia-command-centre,#iaApp .ia-finance-snapshot,#iaApp .ia-academic-pulse,#iaApp .ia-upcoming-panel,#iaApp .ia-alert-panel,#iaApp .ia-recent-activity-panel{padding:15px!important;margin:14px 0!important;border-radius:17px!important}#iaApp .ia-command-heading{gap:8px;flex-direction:column}#iaApp .ia-command-heading h2{font-size:17px}#iaApp .ia-action-grid{grid-template-columns:1fr;gap:8px}#iaApp .ia-action-item{padding:11px}#iaApp .ia-finance-kpis,#iaApp .ia-academic-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#iaApp .ia-finance-kpis article,#iaApp .ia-academic-kpis article{padding:12px}#iaApp .ia-upcoming-row em{display:none}#iaApp .ia-recent-activity-row time{font-size:9px;max-width:100px;white-space:normal}}
+
+/* Clickable dashboard metric affordances */
+#iaApp .ia-stat-card-clickable{cursor:pointer;position:relative;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+#iaApp .ia-stat-card-clickable:hover,#iaApp .ia-stat-card-clickable:focus-visible{transform:translateY(-3px);border-color:var(--cn-institution-secondary,#0d9488);box-shadow:0 10px 24px rgba(13,148,136,.14);outline:none}
+#iaApp .ia-stat-card-clickable:focus-visible{outline:3px solid var(--cn-institution-secondary,#0d9488);outline-offset:3px}
+#iaApp .ia-kpi-link{display:flex;flex-direction:column;align-items:flex-start;gap:7px;width:100%;min-width:0;padding:15px;border:1px solid var(--ia-theme-border,rgba(143,220,255,.2));border-radius:14px;background:var(--ia-theme-panel-strong,rgba(13,48,78,.75));color:var(--ia-theme-text,#edf8ff);text-align:left;cursor:pointer;transition:transform .18s,border-color .18s,box-shadow .18s}
+#iaApp .ia-kpi-link:hover,#iaApp .ia-kpi-link:focus-visible{transform:translateY(-2px);border-color:var(--cn-institution-secondary,#0d9488);box-shadow:0 9px 22px rgba(0,0,0,.1);outline:none}
+#iaApp .ia-kpi-link:focus-visible{outline:3px solid var(--cn-institution-secondary,#0d9488);outline-offset:3px}
+#iaApp .ia-kpi-link small{font-size:11px;color:var(--ia-theme-muted,#b8d0e2)}
+#iaApp .ia-kpi-link strong{font-size:clamp(17px,2vw,24px);line-height:1.2;color:var(--ia-theme-text,#edf8ff);font-weight:900;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#iaApp .ia-kpi-link>span{font-size:10px;color:var(--cn-institution-secondary,#2dd4bf);font-weight:750}
+#iaApp .ia-kpi-link>span i{margin-left:4px}
+#iaApp[data-theme="light"] .ia-kpi-link{background:#f8fbfe!important;border-color:#dce6ef!important;color:#17344f!important}
+#iaApp[data-theme="light"] .ia-kpi-link strong{color:#17344f!important;-webkit-text-fill-color:#17344f!important}
+#iaApp[data-theme="light"] .ia-kpi-link small{color:#637b90!important;-webkit-text-fill-color:#637b90!important}
