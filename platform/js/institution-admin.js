@@ -1047,6 +1047,9 @@ async function saveOperationalSession(event){
  const lecturer=iaSessionState.lecturers.find(x=>x.user_id===$("iaSessionLecturer")?.value);
  if(!lecturer){iaSessionNotice("Select a lecturer assigned to this institution.",true);return;}
  const userId=state.user?.id;if(!userId){iaSessionNotice("Your administrator session has expired. Sign in again.",true);return;}
+ const requiredFields=[["iaSessionTitle","Enter a session title."],["iaSessionProgram","Select a programme."],["iaSessionIntake","Select an intake year."],["iaSessionStudyYear","Select a year of study."],["iaSessionBlock","Select an academic period."],["iaSessionUnit","Select a unit."],["iaSessionLecturer","Select a lecturer."],["iaSessionDate","Select the session date."],["iaSessionTime","Enter a start time."],["iaSessionEndTime","Enter an end time."]];
+ for(const [fieldId,hint] of requiredFields){const field=$(fieldId);if(!field||!String(field.value||"").trim()){iaSessionNotice(hint,true);field?.focus();field?.scrollIntoView({behavior:"smooth",block:"center"});return;}}
+
  const selectedProgram=selectedSessionProgram(),selectedConfig=selectedSessionConfig();
  const studyYear=Number($("iaSessionStudyYear").value),periodInYear=Number($("iaSessionBlock").value);
  const periodsPerYear=Number(selectedConfig?.periods_per_year),periodLabel=String(selectedConfig?.period_label||"").trim();
@@ -1056,10 +1059,10 @@ async function saveOperationalSession(event){
  const latitude=$("iaSessionLatitude").value===""?geo?.lat??null:Number($("iaSessionLatitude").value);
  const longitude=$("iaSessionLongitude").value===""?geo?.lng??null:Number($("iaSessionLongitude").value);
  if(!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test($("iaSessionEndTime").value)||$("iaSessionEndTime").value<=$("iaSessionTime").value){iaSessionNotice("End time must be later than the start time.",true);return;}
- if(!isFlexibleVenue&&$("iaSessionMode").value!=="flexible"&&(latitude===null)!==(longitude===null)|| (latitude!==null&&(!Number.isFinite(latitude)||latitude < -90||latitude>90)) || (longitude!==null&&(!Number.isFinite(longitude)||longitude < -180||longitude>180))){iaSessionNotice("Enter valid GPS coordinates, or leave both blank to use the venue defaults.",true);return;}
+ if((!isFlexibleVenue&&$("iaSessionMode").value!=="flexible"&&(latitude===null)!==(longitude===null))||(latitude!==null&&(!Number.isFinite(latitude)||latitude < -90||latitude>90))||(longitude!==null&&(!Number.isFinite(longitude)||longitude < -180||longitude>180)) ){iaSessionNotice("Enter valid GPS coordinates, or leave both blank to use the venue defaults.",true);return;}
  const nextStatus=String($("iaSessionStatusField").value||"scheduled").toLowerCase();
  const publication=String($("iaSessionPublication")?.value||"draft").toLowerCase();
- if(nextStatus==="active"&&publication!=="approved"){iaSessionNotice("Publish the timetable entry before opening attendance.",true);return;}
+ if(nextStatus==="active"&&publication!=="approved"){iaSessionNotice("You selected Active / Open. Change Publication to “Publish to portals” before saving, or change Session status to Scheduled.",true);$("iaSessionPublication")?.focus();return;}
  const isActive=nextStatus==="active";
  const payload={session_title:$("iaSessionTitle").value.trim(),title:$("iaSessionTitle").value.trim(),session_date:$("iaSessionDate").value,session_time:$("iaSessionTime").value,session_end_time:$("iaSessionEndTime").value,intake_year:String($("iaSessionIntake").value),year_of_study:studyYear,semester_in_year:periodInYear,semester_number:globalPeriodSequence,academic_year:$("iaSessionAcademicYear").value,unit_catalog_id:$("iaSessionUnit").selectedOptions?.[0]?.dataset.unitId||null,target_program:selectedProgram.program_name||selectedProgram.program_code||"",program_type:selectedProgram.program_code||selectedProgram.program_type||"",block_term:localPeriodLabel,target_block:localPeriodLabel,unit_name:$("iaSessionUnit").value.trim()||null,unit_code:$("iaSessionUnit").selectedOptions?.[0]?.dataset.unitCode||null,session_type:$("iaSessionType").value,location_name:venue,lecturer_id:lecturer.user_id,institution_id:state.institutionId,attendance_mode:(isFlexibleVenue?"flexible":$("iaSessionMode").value||"static"),capacity:Number($("iaSessionCapacity")?.value||0),target_latitude:latitude,target_longitude:longitude,target_radius:Number($("iaSessionRadius")?.value||100),status:nextStatus,approval_status:publication,is_active:isActive};
  const repeatWeekly=!editingId&&$("iaSessionRepeat")?.value==="weekly";
