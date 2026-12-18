@@ -818,6 +818,7 @@ function selectedSessionConfig(){const p=selectedSessionProgram();if(!p)return n
 function updateSessionAcademicYear(){const intakeValue=$("iaSessionIntake")?.value,studyValue=$("iaSessionStudyYear")?.value,el=$("iaSessionAcademicYear");if(!el)return;const intake=Number(intakeValue),study=Number(studyValue);el.value=intakeValue&&studyValue&&Number.isFinite(intake)&&Number.isFinite(study)&&intake>0&&study>0?`${intake+study-1}/${String(intake+study).slice(-2)}`:"";}
 function populateSessionAcademicDropdowns(){
  const config=selectedSessionConfig(),yearSelect=$("iaSessionStudyYear"),semesterSelect=$("iaSessionBlock");
+ const periodLabelEl=$("iaSessionPeriodLabel");if(periodLabelEl)periodLabelEl.textContent=String(config?.period_label||"Academic period");
  const totalYears=Number(config?.total_years)||0,periodsPerYear=Number(config?.periods_per_year)||Math.max(1,iaSessionState.periods.length);
  const oldYear=yearSelect?.value;
  if(yearSelect){yearSelect.innerHTML='<option value="">Select year of study</option>'+Array.from({length:totalYears},(_,i)=>'<option value="'+(i+1)+'">Year '+(i+1)+'</option>').join("");yearSelect.disabled=!config;if(oldYear&&Number(oldYear)<=totalYears)yearSelect.value=oldYear;}
@@ -828,7 +829,7 @@ function populateSessionAcademicDropdowns(){
 async function loadSessionUnits(){
  const program=selectedSessionProgram(),year=Number($("iaSessionStudyYear")?.value),semesterInYear=Number($("iaSessionBlock")?.value),config=selectedSessionConfig(),sel=$("iaSessionUnit");
  if(!sel)return;sel.disabled=true;sel.innerHTML='<option value="">Loading units…</option>';
- if(!program||!year||!semesterInYear||!config){sel.innerHTML='<option value="">Select programme, intake, year and semester first</option>';return;}
+ if(!program||!year||!semesterInYear||!config){sel.innerHTML='<option value="">Select programme, intake, year and academic period first</option>';return;}
  const periodLabel=String(config.period_label||"").trim();const term=periodLabel+" "+semesterInYear;
  try{
   const filters=[program.program_code,program.program_name].filter(Boolean);let data=[],lastError=null;
@@ -930,6 +931,7 @@ async function beginEditOperationalSession(id){
  $("iaSessionLongitude").value=session.target_longitude??"";
  iaSessionState.editingId=String(session.id);
  $("iaSessionEditingId").value=String(session.id);
+ $("iaSessionPublication").value=String(session.approval_status||"approved").toLowerCase();
  $("iaSessionSubmit").innerHTML='<i class="fa-solid fa-floppy-disk"></i> Save session changes';
  $("iaSessionCancelEdit").hidden=false;
  iaSessionNotice("Editing "+(session.session_title||session.title||"session")+". All changes apply to this session record.");
@@ -987,7 +989,7 @@ async function saveOperationalSession(event){
    const dateChanged=String(payload.session_date)!==String(original.session_date||"").slice(0,10);
    const timeChanged=String(payload.session_time).slice(0,5)!==String(original.session_time||"").slice(0,5);
    if(Number(count||0)>0&&(dateChanged||timeChanged)){
-    const {error}=await state.db.from("scheduled_sessions").insert({...payload,created_by:original.created_by||userId,approval_status:original.approval_status||"approved",status:"scheduled",is_active:false,opened_at:null,closed_at:null,created_at:new Date().toISOString()});
+    const {error}=await state.db.from("scheduled_sessions").insert({...payload,created_by:original.created_by||userId,approval_status:payload.approval_status||original.approval_status||"approved",status:"scheduled",is_active:false,opened_at:null,closed_at:null,created_at:new Date().toISOString()});
     if(error)throw error;
     iaSessionNotice("A new session occurrence was created for the revised date/time. The original attendance register remains unchanged.");
    }else{
@@ -1027,7 +1029,7 @@ async function actOperationalSession(id,action){
  if(action==="publish"||action==="draft"){const approval_status=action==="publish"?"approved":"draft";try{const {data,error}=await state.db.from("scheduled_sessions").update({approval_status}).eq("id",id).eq("institution_id",state.institutionId).select("id");if(error)throw error;if(!data?.length)throw new Error("No session publication state was changed.");iaSessionNotice(approval_status==="approved"?"Timetable session published.":"Session returned to draft.");await loadOperationalSessions();}catch(error){iaSessionNotice("Publication update failed: "+error.message,true);}return;}
  if(action==="edit"){try{await beginEditOperationalSession(id);}catch(error){iaSessionNotice("Unable to open editor: "+error.message,true);}return;}
  if(action==="delete"){await deleteOperationalSession(id);return;}
- const opening=action==="open";if(opening&&String(session.session_date||"").slice(0,10)!==new Date().toLocaleDateString("en-CA",{timeZone:"Africa/Nairobi"})){iaSessionNotice("Attendance can only be opened on the scheduled date. Reschedule to create a new occurrence.",true);return;}if(!confirm((opening?"Open":"Close")+" attendance for "+(session.session_title||session.title||"this session")+"?"))return;
+ const opening=action==="open";if(opening&&session.approval_status&&String(session.approval_status).toLowerCase()!=="approved"){iaSessionNotice("Publish this timetable entry before opening attendance.",true);return;}if(opening&&String(session.session_date||"").slice(0,10)!==new Date().toLocaleDateString("en-CA",{timeZone:"Africa/Nairobi"})){iaSessionNotice("Attendance can only be opened on the scheduled date. Reschedule to create a new occurrence.",true);return;}if(!confirm((opening?"Open":"Close")+" attendance for "+(session.session_title||session.title||"this session")+"?"))return;
  iaSessionState.busy=true;
  try{
   const update=opening?{status:"active",is_active:true,opened_at:new Date().toISOString(),closed_at:null}:{status:"closed",is_active:false,closed_at:new Date().toISOString()};
