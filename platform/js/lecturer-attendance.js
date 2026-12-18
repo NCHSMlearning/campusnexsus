@@ -432,18 +432,29 @@ const LecturerAttendance = {
 
         try {
             const today = this.getNairobiDateString();
+            const profile = window.lecturerDB?.getCurrentUserProfile?.() || {};
+            const lecturerId = this.lecturerUuid || profile.user_id;
+            if (!lecturerId) return [];
+            // Institutional administrators can create sessions on behalf of a lecturer.
+            // Include both creator-owned and lecturer-assigned sessions; do not compare
+            // target_program to a code because older rows store the full programme name.
             const { data, error } = await supabase
                 .from('scheduled_sessions')
                 .select('*')
-                .eq('created_by', this.lecturerUuid)
-                .eq('target_program', this.currentProgram || 'KRCHN')
+                .or(`created_by.eq.${lecturerId},lecturer_id.eq.${lecturerId}`)
                 .gte('session_date', this.getNairobiDayBounds(today).start)
                 .lte('session_date', this.getNairobiDayBounds(today).end)
                 .order('session_date', { ascending: false })
                 .order('session_time', { ascending: false });
 
             if (error) throw error;
-            this.sessions = data || [];
+            const programKey = value => String(value || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+            const ownProgram = programKey(this.currentProgram || profile.program || profile.department);
+            this.sessions = (data || []).filter(session => {
+                const sessionProgram = programKey(session.program_type || session.target_program || session.program);
+                return !ownProgram || !sessionProgram || sessionProgram === ownProgram ||
+                    (ownProgram === 'krchn' && /communityhealthnursing|registeredcommunityhealthnursing/.test(sessionProgram));
+            });
 
             const externalId = window.LecturerSessions?.selectedSessionId ||
                 window.LecturerSessions?.currentSessionId || null;
