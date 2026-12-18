@@ -442,8 +442,38 @@ class ProfileModule {
                     this.cohortProgression = await window.CampusAcademicStructure.resolveCohortProgression(
                         academicClient, this.userProfile, this.academicStructure
                     );
-                    if (this.cohortProgression?.status === 'in_progress' && this.cohortProgression.periodName) {
-                        this.userProfile = { ...this.userProfile, _derived_academic_period: this.cohortProgression.periodName, _derived_academic_year: this.cohortProgression.academicYear };
+
+                    // An explicit academic-period assignment saved by the institution
+                    // administrator is authoritative for the student's profile.
+                    // Cohort progression remains the fallback for legacy records with
+                    // no assigned period. Numeric legacy values are normalized to the
+                    // programme's configured labels (e.g. "2" -> "Semester 2").
+                    const periodType = this.academicStructure?.type || 'Block';
+                    const assignedPeriod = periodType === 'Semester'
+                        ? (this.userProfile.current_semester || this.userProfile.semester)
+                        : periodType === 'Term'
+                            ? (this.userProfile.current_term || this.userProfile.term)
+                            : (this.userProfile.current_block || this.userProfile.block);
+                    const assignedText = String(assignedPeriod ?? '').trim();
+                    const normalizedAssigned = assignedText
+                        ? (this.academicStructure?.periods || []).find(period =>
+                            String(period.name || '').trim().toLowerCase() === assignedText.toLowerCase()
+                        )?.name || (/^\\d+$/.test(assignedText)
+                            ? (this.academicStructure?.periods || []).find(period =>
+                                Number(period.sequence) === Number(assignedText) - 1
+                            )?.name || (periodType === 'Semester' || periodType === 'Term'
+                                ? periodType + ' ' + assignedText
+                                : 'Block ' + assignedText)
+                            : assignedText)
+                        : '';
+                    const resolvedPeriod = normalizedAssigned ||
+                        (this.cohortProgression?.status === 'in_progress' ? this.cohortProgression.periodName : '');
+                    if (resolvedPeriod) {
+                        this.userProfile = {
+                            ...this.userProfile,
+                            _derived_academic_period: resolvedPeriod,
+                            _derived_academic_year: this.userProfile.year_of_study || this.cohortProgression?.academicYear || null
+                        };
                         window.currentUserProfile = this.userProfile;
                         if (window.db) window.db.currentUserProfile = this.userProfile;
                     }
