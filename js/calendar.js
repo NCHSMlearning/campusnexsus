@@ -12,33 +12,20 @@ let calendarCurrentBlock = null;
 
 document.addEventListener('DOMContentLoaded', function() {
     console.log('📅 Calendar: Initializing...');
-    
-    // Update Today's date immediately
     updateTodayDate();
-    
-    // Setup calendar tab click
-    const calendarTab = document.querySelector('a[data-tab="calendar"]');
-    if (calendarTab) {
-        calendarTab.addEventListener('click', function(e) {
-            e.preventDefault();
-            if (!isLoadingCalendar) {
-                loadAcademicCalendar();
-                loadCalendarTimetable();
-            }
-        });
-    }
-    
-    // Setup all event listeners
     setupCalendarEventListeners();
-    
-    // Load calendar if on calendar tab
+
+    // The shared Student Portal navigation owns tab activation and dispatches
+    // the calendar loader after the authenticated student context is restored.
+    // Keep a deep-link fallback for direct #calendar visits.
     if (window.location.hash === '#calendar') {
         setTimeout(() => {
-            if (!eventsLastLoaded || Date.now() - eventsLastLoaded > 30000) {
+            if (document.getElementById('calendar')?.classList.contains('active') ||
+                window.location.hash === '#calendar') {
                 loadAcademicCalendar();
                 loadCalendarTimetable();
             }
-        }, 300);
+        }, 500);
     }
 });
 
@@ -313,7 +300,7 @@ async function loadCalendarTimetable() {
         const { data: timetable, error } = await supabase
             .from('timetables')
             .select('*')
-            .eq('institution_id', window.CURRENT_INSTITUTION_ID || window.currentUserProfile?.institution_id)
+            .eq('institution_id', institutionId)
             .eq('block', studentBlock)
             .order('week_number', { ascending: true })
             .order('day_of_week', { ascending: true })
@@ -570,9 +557,32 @@ async function loadAcademicCalendar() {
     }
     
     isLoadingCalendar = true;
-    eventsLastLoaded = Date.now();
-    
+    let calendarFetchTimeout = null;
+
     try {
+        // Wait for the authenticated student's tenant/profile context. The
+        // calendar must never issue an institution-scoped query before boot.
+        const contextPromise = typeof window.waitForStudentPortalContext === 'function'
+            ? window.waitForStudentPortalContext()
+            : Promise.resolve(window.currentUserProfile || window.db?.currentUserProfile || null);
+        await Promise.race([
+            contextPromise,
+            new Promise((_, reject) => {
+                calendarFetchTimeout = setTimeout(
+                    () => reject(new Error('Student account is still initializing. Please refresh in a moment.')),
+                    12000
+                );
+            })
+        ]);
+
+        const activeProfile = window.db?.currentUserProfile || window.currentUserProfile || window.app?.user;
+        const institutionId = window.CURRENT_INSTITUTION_ID || activeProfile?.institution_id;
+        if (!window.db?.supabase && !window.supabase) {
+            throw new Error('The student database connection is not ready yet.');
+        }
+        if (!institutionId) {
+            throw new Error('Your institution assignment is not ready. Please refresh the portal.');
+        }
         const emptyState = document.getElementById('calendar-empty');
         const loadingState = document.getElementById('calendar-loading');
         const tableContainer = document.getElementById('calendar-table-container');
@@ -593,7 +603,16 @@ async function loadAcademicCalendar() {
         `;
         
         console.log('🔄 Fetching events from database...');
-        const allEvents = await fetchEventsFromDatabase();
+        const allEvents = await Promise.race([
+            fetchEventsFromDatabase(),
+            new Promise((_, reject) => {
+                if (calendarFetchTimeout) clearTimeout(calendarFetchTimeout);
+                calendarFetchTimeout = setTimeout(
+                    () => reject(new Error('Calendar data request timed out. Please use Refresh to try again.')),
+                    18000
+                );
+            })
+        ]);
         console.log(`📊 Database returned: ${allEvents.length} total events`);
         
         const uniqueEvents = removeDuplicateEvents(allEvents);
@@ -620,12 +639,14 @@ async function loadAcademicCalendar() {
         const filterType = filter ? filter.value : 'all';
         filterCalendarEvents(filterType);
         
+        eventsLastLoaded = Date.now();
         console.log(`✅ Calendar loaded successfully: ${uniqueEvents.length} events`);
         
     } catch (error) {
         console.error('❌ Calendar error:', error);
         showErrorState(error.message);
     } finally {
+        if (calendarFetchTimeout) clearTimeout(calendarFetchTimeout);
         isLoadingCalendar = false;
     }
 }
@@ -865,8 +886,10 @@ async function fetchEventsFromDatabase() {
         throw new Error('No database connection available');
     }
     
-    const userProfile = window.db?.currentUserProfile || window.currentUserProfile;
-    const userProgram = userProfile?.program || 'KRCHN';
+    const userProfile = window.db?.currentUserProfile || window.currentUserProfile || window.app?.user;
+    const institutionId = window.CURRENT_INSTITUTION_ID || userProfile?.institution_id;
+    if (!institutionId) throw new Error('Institution assignment is unavailable; calendar query was not sent.');
+    const userProgram = userProfile?.program || userProfile?.program_type || 'KRCHN';
     const userBlock = userProfile?.block || 'A';
     const userIntakeYear = userProfile?.intake_year || '2023';
     
