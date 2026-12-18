@@ -186,11 +186,12 @@
   if(sequence>total)return {status:'completed',intakeYear,intakeMonth,sequence,totalPeriods:total,remainingPeriods:0,expectedCompletionDate,expectedGraduationYear,config};
   const academicYear=Math.floor((sequence-1)/perYear)+1;
   const periodIndex=((sequence-1)%perYear)+1;
-  // Semester numbering runs sequentially across the complete programme.
+  // The overall sequence remains continuous for progress calculations,
+  // while the displayed semester number restarts within each academic year.
   const isSemester=normalizeType(structure?.type)==='Semester';
   const configuredPeriod=structure?.periods?.find(x=>Number(x.sequence)===sequence-1)||structure?.periods?.[sequence-1]||null;
-  const periodName=isSemester?`${structure.singular} ${sequence}`:(configuredPeriod?.name||null);
-  const period=isSemester?{name:periodName,sequence:sequence-1}:configuredPeriod;
+  const periodName=isSemester?`${structure.singular} ${periodIndex}`:(configuredPeriod?.name||null);
+  const period=isSemester?{name:periodName,sequence:sequence-1,periodIndex}:configuredPeriod;
   return {status:'in_progress',intakeYear,intakeMonth,sequence,totalPeriods:total,remainingPeriods:Math.max(0,total-sequence+1),expectedCompletionDate,expectedGraduationYear,academicYear,periodIndex,periodName,period,config};
  }
 
