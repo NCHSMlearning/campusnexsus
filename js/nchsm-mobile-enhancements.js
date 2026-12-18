@@ -295,39 +295,76 @@
       else window.alert('To install the student app, open your browser menu and choose “Install app” or “Add to Home screen”.');
     });
 
-    let refreshing = false;
-    navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).then(registration => {
-      registration.update().catch(() => {});
-      registration.addEventListener('updatefound', () => {
-        const worker = registration.installing;
-        if (!worker) return;
-        worker.addEventListener('statechange', () => {
-          if (worker.state === 'installed' && navigator.serviceWorker.controller) {
-            if (window.Swal && typeof window.Swal.fire === 'function') {
-              window.Swal.fire({
-                title: 'Campus Nexus has been updated',
-                text: 'A new version is ready. Reload to use the latest improvements.',
-                icon: 'success',
-                confirmButtonText: 'Reload now',
-                confirmButtonColor: '#073b5c',
-                allowOutsideClick: false
-              }).then(result => { if (result.isConfirmed) window.location.reload(); });
-            } else if (window.confirm('A new Campus Nexus version is ready. Reload now?')) {
-              window.location.reload();
+    // Single shared update manager. Only a newly installed worker can trigger a notice.
+    if (!window.__cnServiceWorkerUpdateManager) {
+      window.__cnServiceWorkerUpdateManager = true;
+      let updatePromptOpen = false;
+      let reloadInProgress = false;
+      const examIsActive = () => {
+        try {
+          return !!((window.AppState && (AppState.isExamActive || AppState.examStarted || AppState.isSubmitting)) ||
+            document.documentElement.classList.contains('cn-exam-in-progress'));
+        } catch (_) { return false; }
+      };
+      const getReleaseLabel = async worker => {
+        try {
+          const response = await fetch(worker.scriptURL + '?release_check=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' });
+          if (!response.ok) throw new Error('Release metadata unavailable');
+          const source = await response.text();
+          const match = source.match(/CACHE_NAME\\s*=\\s*['"]([^'"]+)['"]/);
+          return match ? match[1] : 'Latest Campus Nexus release';
+        } catch (_) { return 'Latest Campus Nexus release'; }
+      };
+      const offerUpdate = async worker => {
+        if (updatePromptOpen || reloadInProgress) return;
+        updatePromptOpen = true;
+        const release = await getReleaseLabel(worker);
+        const message = 'A new release (' + release + ') has been installed and is ready. Reload to use the latest improvements.';
+        if (window.Swal && typeof window.Swal.fire === 'function') {
+          const result = await window.Swal.fire({
+            title: 'Campus Nexus update available', text: message, icon: 'info',
+            confirmButtonText: 'Reload now', cancelButtonText: 'Later',
+            showCancelButton: true, confirmButtonColor: '#073b5c',
+            allowOutsideClick: true, allowEscapeKey: true
+          });
+          updatePromptOpen = false;
+          if (result.isConfirmed) {
+            if (examIsActive()) {
+              window.Swal.fire({ title: 'Finish your examination first',
+                text: 'Campus Nexus will not reload while an examination is active. Update after submitting.',
+                icon: 'warning', confirmButtonText: 'Understood' });
+              return;
             }
+            reloadInProgress = true;
+            window.location.reload();
+          }
+        } else {
+          updatePromptOpen = false;
+          if (window.confirm(message + '\\n\\nReload now?')) {
+            if (examIsActive()) { window.alert('Finish or submit your examination before updating Campus Nexus.'); return; }
+            reloadInProgress = true;
+            window.location.reload();
+          }
+        }
+      };
+      navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).then(registration => {
+        registration.update().catch(() => {});
+        registration.addEventListener('updatefound', () => {
+          const worker = registration.installing;
+          if (!worker) return;
+          worker.addEventListener('statechange', () => {
+            if (worker.state === 'installed' && navigator.serviceWorker.controller) offerUpdate(worker);
+          });
+        });
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') {
+            registration.update().catch(() => {});
+            if (registration.waiting && navigator.serviceWorker.controller) offerUpdate(registration.waiting);
           }
         });
-      });
-    }).catch(error => console.warn('NCHSM PWA registration failed:', error));
-
-    navigator.serviceWorker.addEventListener('controllerchange', () => { if (refreshing) return; refreshing = true; });
-    window.addEventListener('focus', () => {
-      if (navigator.serviceWorker.controller) {
-        navigator.serviceWorker.getRegistration('/').then(registration => {
-          if (registration) registration.update().catch(() => {});
-        }).catch(() => {});
-      }
-    });
+        window.addEventListener('focus', () => registration.update().catch(() => {}));
+      }).catch(error => console.warn('[Campus Nexus] Service worker registration failed:', error));
+    }
   })();;
 
 })();
