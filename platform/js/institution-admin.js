@@ -1131,7 +1131,7 @@ async function actOperationalSession(id,action){
  }catch(error){iaSessionNotice("Unable to update attendance session: "+error.message,true);}
  finally{iaSessionState.busy=false;}
 }
-async function loadView(view){try{if(view==="staff"&&!state.rows.staff)await loadStaff();if(view==="academic")await loadAcademic();if(view==="proctoring")await loadCNSEBInstitutionMonitor();/* Timetabling and session operations share scheduled_sessions as their operational source. */if(view==="sessions")await loadOperationalSessions();if(view==="learning")await loadLearning();}catch(e){message("Unable to load "+view+": "+e.message,true);}}
+async function loadView(view){try{if(view==="staff"&&!state.rows.staff)await loadStaff();if(view==="academic")await loadAcademic();if(view==="proctoring")await loadCNSEBInstitutionMonitor();/* Timetabling and session operations share scheduled_sessions as their operational source. */if(view==="timetable"||view==="sessions")await loadOperationalSessions();if(view==="learning")await loadLearning();}catch(e){message("Unable to load "+view+": "+e.message,true);}}
 function bind(){
  $("iaSessionForm")?.addEventListener("submit",saveOperationalSession);
  $("iaSessionCancelEdit")?.addEventListener("click",resetOperationalSessionForm);
