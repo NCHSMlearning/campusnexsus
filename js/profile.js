@@ -698,7 +698,26 @@ class ProfileModule {
     
     getAcademicPeriodType() {
         const configured = this.academicStructure?.type || window.currentAcademicStructure?.type;
-        if (configured === 'Semester' || configured === 'Term' || configured === 'Block') return configured;
+        if (configured === 'Semester' || configured === 'Term' || configured === 'Block') {
+            // A profile can still contain a legacy/stale Block structure while its
+            // assigned period is explicitly a Semester. Do not render mixed labels.
+            const profile = this.userProfile || {};
+            const assigned = String(
+                profile._derived_academic_period ||
+                profile.current_semester ||
+                profile.semester ||
+                profile.current_block ||
+                profile.block ||
+                ''
+            ).trim();
+            if (/^semester\\s*\\d+/i.test(assigned)) return 'Semester';
+            if (/^term\\s*\\d+/i.test(assigned)) return 'Term';
+            return configured;
+        }
+        const profile = this.userProfile || {};
+        const assigned = String(profile._derived_academic_period || profile.current_semester || profile.semester || '').trim();
+        if (/^semester\\s*\\d+/i.test(assigned)) return 'Semester';
+        if (/^term\\s*\\d+/i.test(assigned)) return 'Term';
         return this.isTVETStudent() ? 'Term' : 'Block';
     }
 
