@@ -3407,3 +3407,93 @@ body>#iaExamEditDialog .ia-module-form-head p{margin:5px 0 0;color:#64748b;font-
 #iaApp[data-theme="light"] .ia-analytics-controls select{background:#fff;color:#17344f;border-color:#dce6ef}
 #iaApp .ia-overview-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
 @media(max-width:720px){#iaApp .ia-analytics-controls{width:100%;justify-content:flex-start}#iaApp .ia-analytics-controls label{flex:1 1 30%;min-width:90px}#iaApp .ia-analytics-controls select{width:100%;min-width:0;max-width:none}#iaApp .ia-overview-actions{width:100%;justify-content:flex-start}}
+
+
+/* =========================================================
+   LIGHT MODE LEGIBILITY PATCH — Institution Admin
+   Keep action controls, labels and form copy readable across
+   every module, including legacy module-specific components.
+   ========================================================= */
+#iaApp[data-theme="light"]{
+ --ia-theme-text:#17344f;
+ --ia-theme-muted:#60768a;
+ --ia-theme-border:#d8e3ec;
+}
+#iaApp[data-theme="light"] .ia-view :is(.ia-secondary-btn,.ia-text-btn,.ia-icon-btn,.ia-users-tab,.ia-settings-tab,.sm-tab-btn,.tab-btn,.exam-tab-btn,.ia-account-option,.ia-pm-quick,.btn-secondary){
+ color:#24465f!important;
+ -webkit-text-fill-color:#24465f!important;
+ text-shadow:none!important;
+}
+#iaApp[data-theme="light"] .ia-view :is(.ia-secondary-btn,.btn-secondary,.ia-account-option){
+ background:#fff!important;border:1px solid #cbd9e5!important;
+}
+#iaApp[data-theme="light"] .ia-view :is(.ia-secondary-btn,.btn-secondary,.ia-account-option):hover{
+ background:#edf6fb!important;border-color:#9bb8cc!important;color:#123d5b!important;
+}
+#iaApp[data-theme="light"] .ia-view :is(.ia-text-btn,.ia-users-tab.active,.ia-settings-tab.active,.sm-tab-btn.active,.tab-btn.active,.exam-tab-btn.active){
+ color:#087b78!important;-webkit-text-fill-color:#087b78!important;
+}
+#iaApp[data-theme="light"] .ia-view :is(.ia-primary-btn,.btn-action,.ia-approval-action,.ia-danger-btn,.btn-primary){
+ color:#fff!important;-webkit-text-fill-color:#fff!important;
+}
+#iaApp[data-theme="light"] .ia-view :is(.ia-primary-btn,.btn-action,.ia-approval-action,.ia-danger-btn,.btn-primary) :is(i,span,b,strong){
+ color:inherit!important;-webkit-text-fill-color:inherit!important;
+}
+#iaApp[data-theme="light"] .ia-view :is(button,a,[role="button"]){
+ text-shadow:none!important;
+}
+#iaApp[data-theme="light"] .ia-view :is(button,a,[role="button"]) :is(i,svg){
+ opacity:1!important;visibility:visible!important;
+}
+#iaApp[data-theme="light"] .ia-view :is(.ia-page-heading h1,.ia-page-heading h2,.ia-page-heading h3,.ia-panel-head h2,.ia-panel-head h3,.ia-section-title,.ia-settings-card h3,.ia-settings-data b,.ia-profile-lines b){
+ color:#17344f!important;-webkit-text-fill-color:#17344f!important;text-shadow:none!important;
+}
+#iaApp[data-theme="light"] .ia-view :is(.ia-page-heading p,.ia-panel-head p,.ia-settings-card p,.ia-settings-data small,.ia-profile-lines span,.ia-help-text,.ia-field-help,.form-text,.text-muted){
+ color:#60768a!important;-webkit-text-fill-color:#60768a!important;text-shadow:none!important;
+}
+#iaApp[data-theme="light"] .ia-view :is(label,.ia-form-label,.form-label){
+ color:#294a63!important;-webkit-text-fill-color:#294a63!important;
+}
+#iaApp[data-theme="light"] .ia-view :is(input,select,textarea,.form-control,.form-select){
+ color:#17344f!important;background-color:#fff!important;border-color:#cbd9e5!important;
+ -webkit-text-fill-color:#17344f!important;caret-color:#17344f!important;
+}
+#iaApp[data-theme="light"] .ia-view :is(input,select,textarea,.form-control,.form-select)::placeholder{
+ color:#8497a8!important;-webkit-text-fill-color:#8497a8!important;opacity:1!important;
+}
+#iaApp[data-theme="light"] .ia-view :is(input,select,textarea,.form-control,.form-select):disabled{
+ color:#718397!important;background:#f1f5f8!important;-webkit-text-fill-color:#718397!important;opacity:1!important;
+}
+#iaApp[data-theme="light"] .ia-view :is(.ia-users-tabs,.ia-settings-tabs,.ia-tabs,.tab-list){
+ color:#294a63!important;
+}
+#iaApp[data-theme="light"] .ia-view :is(.ia-users-tab,.ia-settings-tab,.sm-tab-btn,.tab-btn,.exam-tab-btn){
+ background-color:transparent;
+}
+#iaApp[data-theme="light"] .ia-view :is(.ia-users-tab.active,.ia-settings-tab.active,.sm-tab-btn.active,.tab-btn.active,.exam-tab-btn.active){
+ background:#fff!important;border-color:#d5e1eb!important;
+}
+#iaApp[data-theme="light"] .ia-view :is(.ia-status,.badge,.status-badge,.badge-success,.badge-danger,.badge-warning,.badge-info){
+ -webkit-text-fill-color:currentColor!important;
+}
+#iaApp[data-theme="light"] .ia-topbar .ia-top-actions :is(.ia-icon-btn,#cnDuFullscreen){
+ background:#fff!important;color:#17415f!important;border:1px solid #d3e0e9!important;
+}
+#iaApp[data-theme="light"] .ia-topbar .ia-top-actions :is(.ia-icon-btn,#cnDuFullscreen) i{
+ color:inherit!important;-webkit-text-fill-color:inherit!important;
+}
+#iaApp[data-theme="light"] .ia-account-trigger,
+#iaApp[data-theme="light"] .ia-account-trigger :is(b,small,i){
+ color:#23445d!important;-webkit-text-fill-color:#23445d!important;
+}
+#iaApp[data-theme="light"] .ia-account-dropdown{
+ background:#fff!important;color:#17344f!important;border-color:#d8e3ec!important;
+}
+#iaApp[data-theme="light"] .ia-account-dropdown :is(b,small,span,i,a,button){
+ -webkit-text-fill-color:currentColor;
+}
+#iaApp[data-theme="light"] .ia-account-dropdown :is(a,button){color:#24465f!important}
+#iaApp[data-theme="light"] .ia-account-profile-dialog,
+#iaApp[data-theme="light"] .ia-account-profile-dialog :is(h2,h3,p,small,b,span,label){
+ color:#17344f;
+}
