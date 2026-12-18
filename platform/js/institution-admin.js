@@ -1212,7 +1212,25 @@ async function saveInstitutionTimetableEntry(event){
  if(end<=start){$("iaTimetableFormStatus").textContent="End time must be later than start time.";return;}
  const payload={institution_id:state.institutionId,session_title:$("iaTimetableTitle").value.trim(),programme:$("iaTimetableProgramme").value.trim(),intake_year:$("iaTimetableIntake").value||null,year_of_study:$("iaTimetableYear").value||null,block:$("iaTimetableBlock").value.trim()||null,course_name:$("iaTimetableCourse").selectedOptions?.[0]?.textContent||$("iaTimetableCourse").value.trim()||null,lecturer_name:$("iaTimetableLecturer").selectedOptions?.[0]?.textContent||$("iaTimetableLecturer").value.trim()||null,session_type:$("iaTimetableType").value,session_date:$("iaTimetableDate").value,start_time:start,end_time:end,venue:$("iaTimetableVenue").value.trim()||null,updated_at:new Date().toISOString()};
  const btn=$("iaTimetableSave");btn.disabled=true;$("iaTimetableFormStatus").textContent="Saving…";
- try{let result;if(id){result=await state.db.from("institution_timetable_entries").update(payload).eq("id",id).eq("institution_id",state.institutionId).select("id");}else{const weeks=$("iaTimetableRepeat").value==="weekly"?Math.max(2,Math.min(20,Number($("iaTimetableRepeatWeeks").value)||4)):1;const entries=Array.from({length:weeks},(_,i)=>{const d=new Date(payload.session_date+"T12:00:00");d.setDate(d.getDate()+i*7);return {...payload,session_date:d.toISOString().slice(0,10),created_by:state.user?.id};});result=await state.db.from("institution_timetable_entries").insert(entries).select("id");}if(result.error)throw result.error;if(!result.data?.length)throw new Error("No timetable entry was saved. Check your permissions.");$("iaTimetableEntryDialog").close();await loadInstitutionTimetable();message(id?"Timetable entry updated.":(result.data.length>1?result.data.length+" weekly timetable entries added.":"Timetable entry added."));}
+ try{
+ let result,created=[];
+ if(id){
+  result=await state.db.from("institution_timetable_entries").update(payload).eq("id",id).eq("institution_id",state.institutionId).select("id");
+  if(result.error)throw result.error;if(!result.data?.length)throw new Error("No timetable entry was updated. Check your permissions.");
+  const d=new Date(payload.session_date+"T12:00:00"),week=Math.ceil((((d-new Date(d.getFullYear(),0,1))/86400000)+new Date(d.getFullYear(),0,1).getDay()+1)/7);
+  const portalRow={institution_timetable_entry_id:id,institution_id:state.institutionId,day_of_week:d.toLocaleDateString("en-US",{weekday:"long"}),week_number:week,start_time:start,end_time:end,session_name:payload.session_title,course_name:payload.course_name,lecturer_name:payload.lecturer_name,venue:payload.venue,program:payload.programme,block:payload.block,academic_year:payload.session_date.slice(0,4),semester:payload.block,class_date:payload.session_date};
+  const synced=await state.db.from("timetables").upsert(portalRow,{onConflict:"institution_timetable_entry_id"});if(synced.error)throw new Error("Timetable saved, but Student Portal sync failed: "+synced.error.message);
+ }else{
+  const weeks=$("iaTimetableRepeat").value==="weekly"?Math.max(2,Math.min(20,Number($("iaTimetableRepeatWeeks").value)||4)):1;
+  const entries=Array.from({length:weeks},(_,i)=>{const d=new Date(payload.session_date+"T12:00:00");d.setDate(d.getDate()+i*7);return {...payload,session_date:d.toISOString().slice(0,10),created_by:state.user?.id};});
+  result=await state.db.from("institution_timetable_entries").insert(entries).select("id,session_date");
+  if(result.error)throw result.error;if(!result.data?.length)throw new Error("No timetable entry was saved. Check your permissions.");
+  created=result.data;
+  const portalRows=created.map(row=>{const d=new Date(row.session_date+"T12:00:00");const week=Math.ceil((((d-new Date(d.getFullYear(),0,1))/86400000)+new Date(d.getFullYear(),0,1).getDay()+1)/7);return {institution_timetable_entry_id:row.id,institution_id:state.institutionId,day_of_week:d.toLocaleDateString("en-US",{weekday:"long"}),week_number:week,start_time:start,end_time:end,session_name:payload.session_title,course_name:payload.course_name,lecturer_name:payload.lecturer_name,venue:payload.venue,program:payload.programme,block:payload.block,academic_year:row.session_date.slice(0,4),semester:payload.block,class_date:row.session_date};});
+  const synced=await state.db.from("timetables").insert(portalRows);if(synced.error)throw new Error("Timetable entry saved, but Student Portal sync failed: "+synced.error.message);
+ }
+ $("iaTimetableEntryDialog").close();await loadInstitutionTimetable();message(id?"Timetable entry updated and synced to Student Portal.":(created.length>1?created.length+" weekly entries published to Student Portal.":"Timetable entry saved and synced to Student Portal."));
+}
  catch(error){$("iaTimetableFormStatus").textContent="Could not save: "+error.message;}
  finally{btn.disabled=false;}
 }
