@@ -886,6 +886,33 @@ async function deactivateInstitutionVenue(){
   if(error)throw error;await loadOperationalSessions();iaSessionNotice("Venue deactivated. Existing timetable records were preserved.");
  }catch(error){iaSessionNotice("Venue could not be deactivated: "+error.message,true);}
 }
+const iaSessionAttendanceCounts=new Map();
+async function showSessionAttendance(sessionId){
+ const session=iaSessionState.rows.find(x=>String(x.id)===String(sessionId));
+ if(!session||String(session.institution_id)!==String(state.institutionId)){iaSessionNotice("Session is not available in this institution.",true);return;}
+ let dialog=document.getElementById("iaSessionAttendanceDialog");
+ if(!dialog){
+  dialog=document.createElement("dialog");dialog.id="iaSessionAttendanceDialog";
+  dialog.style.cssText="width:min(980px,calc(100vw - 24px));max-width:980px;max-height:88dvh;padding:0;border:1px solid #dbe3ee;border-radius:20px;box-shadow:0 24px 80px rgba(2,12,27,.3);color:#17324d;overflow:auto";
+  dialog.innerHTML='<header style="position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:20px;background:#fff;border-bottom:1px solid #e2e8f0"><div><small style="color:#64748b;font-weight:800">SESSION ATTENDANCE</small><h2 id="iaSessionAttendanceTitle" style="margin:5px 0">Checked-in students</h2><p id="iaSessionAttendanceMeta" style="margin:0;color:#64748b;font-size:13px"></p></div><button type="button" id="iaSessionAttendanceClose" aria-label="Close" style="width:42px;height:42px;border:1px solid #dbe3ee;border-radius:12px;background:#f8fafc;font-size:24px">×</button></header><div style="padding:18px"><div id="iaSessionAttendanceStats" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px"></div><div style="overflow:auto;border:1px solid #e2e8f0;border-radius:13px"><table style="width:100%;border-collapse:collapse;min-width:650px"><thead style="background:#eef4fa"><tr><th style="padding:12px;text-align:left">Student</th><th style="padding:12px;text-align:left">Admission No.</th><th style="padding:12px;text-align:left">Programme</th><th style="padding:12px;text-align:left">Check-in time</th><th style="padding:12px;text-align:left">Distance</th><th style="padding:12px;text-align:left">Status</th></tr></thead><tbody id="iaSessionAttendanceRows"><tr><td colspan="6" style="padding:24px;text-align:center">Loading…</td></tr></tbody></table></div><p id="iaSessionAttendanceFoot" style="color:#64748b;font-size:12px"></p></div>';
+  document.body.append(dialog);dialog.querySelector("#iaSessionAttendanceClose").addEventListener("click",()=>dialog.close());
+ }
+ const esc=iaTimetableEsc;
+ dialog.querySelector("#iaSessionAttendanceTitle").textContent=session.session_title||session.title||"Session attendance";
+ dialog.querySelector("#iaSessionAttendanceMeta").textContent=[session.session_date,session.session_time,session.location_name].filter(Boolean).join(" · ");
+ dialog.querySelector("#iaSessionAttendanceRows").innerHTML='<tr><td colspan="6" style="padding:24px;text-align:center">Loading check-ins…</td></tr>';
+ if(!dialog.open)dialog.showModal();
+ try{
+  const {data,error}=await state.db.from("geo_attendance_logs").select("id,session_id,user_id,student_id,student_name,registration_number,program,check_in_time,attendance_status,status,is_verified,distance_meters").eq("institution_id",state.institutionId).eq("session_id",sessionId).order("check_in_time",{ascending:false});
+  if(error)throw error;const rows=data||[];
+  const present=rows.filter(r=>r.is_verified===true||String(r.attendance_status||r.status||"").toLowerCase()==="present").length;
+  const pending=rows.filter(r=>String(r.attendance_status||r.status||"").toLowerCase()==="pending").length;
+  dialog.querySelector("#iaSessionAttendanceStats").innerHTML=[["Checked in",rows.length,"#0f766e"],["Present",present,"#059669"],["Pending",pending,"#d97706"]].map(([n,v,c])=>'<div style="padding:14px;border:1px solid #e2e8f0;border-radius:13px;background:#f8fafc"><small>'+n+'</small><strong style="display:block;font-size:26px;color:'+c+'">'+v+'</strong></div>').join("");
+  dialog.querySelector("#iaSessionAttendanceRows").innerHTML=rows.length?rows.map(r=>{const status=String(r.attendance_status||r.status||(r.is_verified?"Present":"Pending"));return '<tr style="border-top:1px solid #e2e8f0"><td style="padding:12px;font-weight:700">'+esc(r.student_name||"Student")+'</td><td style="padding:12px">'+esc(r.registration_number||r.student_id||"—")+'</td><td style="padding:12px">'+esc(r.program||"—")+'</td><td style="padding:12px">'+esc(r.check_in_time?new Date(r.check_in_time).toLocaleString("en-KE",{dateStyle:"medium",timeStyle:"short"}):"—")+'</td><td style="padding:12px">'+esc(r.distance_meters==null?"—":Math.round(Number(r.distance_meters))+" m")+'</td><td style="padding:12px">'+esc(status)+'</td></tr>';}).join(""):'<tr><td colspan="6" style="padding:28px;text-align:center;color:#64748b">No students have checked in to this session yet.</td></tr>';
+  dialog.querySelector("#iaSessionAttendanceFoot").textContent=rows.length+" attendance records for this session.";
+  iaSessionAttendanceCounts.set(String(sessionId),rows.length);
+ }catch(error){dialog.querySelector("#iaSessionAttendanceRows").innerHTML='<tr><td colspan="6" style="padding:24px;color:#b91c1c">Could not load attendance: '+esc(error.message)+'</td></tr>';}
+}
 async function loadOperationalSessions(){
  const body=$("iaOperationalSessionRows");if(!body||!state.db||!state.institutionId)return;
  body.innerHTML='<tr><td colspan="6" class="ia-empty">Loading sessions…</td></tr>';
@@ -900,6 +927,9 @@ async function loadOperationalSessions(){
    state.db.from("institution_venues").select("id,venue_name,capacity,latitude,longitude,geofence_radius,is_active").eq("institution_id",state.institutionId).eq("is_active",true).order("venue_name",{ascending:true})
   ]);
   if(sessions.error)throw sessions.error;
+  iaSessionAttendanceCounts.clear();
+  const sessionIds=(sessions.data||[]).map(x=>x.id).filter(Boolean);
+  if(sessionIds.length){try{const {data,error}=await state.db.from("geo_attendance_logs").select("session_id").eq("institution_id",state.institutionId).in("session_id",sessionIds);if(error)throw error;(data||[]).forEach(x=>{const k=String(x.session_id);iaSessionAttendanceCounts.set(k,(iaSessionAttendanceCounts.get(k)||0)+1);});}catch(e){console.warn("[Institution Admin Sessions] Attendance counts unavailable:",e.message);}}
   if(intakes.error)throw intakes.error;if(periods.error)throw periods.error;if(configs.error)throw configs.error;
   if(venues.error){console.warn("[Institution Admin Sessions] Venue directory unavailable; continuing without managed venues.",venues.error);iaSessionState.venues=[];const geoStatus=$("iaSessionGeoStatus");if(geoStatus)geoStatus.textContent="Venue directory is unavailable. You can still schedule sessions and capture or enter GPS coordinates; managed venue saving will be available after the venue directory is restored.";}
   iaSessionState.intakes=intakes.data||[];iaSessionState.periods=periods.data||[];iaSessionState.configs=configs.data||[];iaSessionState.venues=venues.data||[];populateSessionVenues();
@@ -917,7 +947,7 @@ async function loadOperationalSessions(){
   body.innerHTML=iaSessionState.rows.length?iaSessionState.rows.map(s=>{
    const open=s.status==="active"||s.is_active===true;
    const title=s.session_title||s.title||"Teaching session";
-   return '<tr><td><b>'+iaSessionEsc(title)+'</b><small style="display:block;color:var(--ia-muted,#64748b)">'+iaSessionEsc(s.session_type||"Class")+' · '+iaSessionEsc(s.location_name||"Venue not set")+'</small></td><td>'+iaSessionEsc(iaSessionState.lecturers.find(l=>l.user_id===s.lecturer_id)?.full_name||"Unassigned")+'</td><td>'+iaSessionEsc(s.target_program||s.program_type||"—")+'<small style="display:block;color:var(--ia-muted,#64748b)">'+iaSessionEsc((s.year_of_study?"Year "+s.year_of_study+" · ":"")+(s.academic_year?s.academic_year+" · ":"")+(s.target_block||s.block_term||""))+'</small></td><td>'+iaSessionEsc(s.session_date||"—")+' '+iaSessionEsc(String(s.session_time||"").slice(0,5)+(s.session_end_time?" – "+String(s.session_end_time).slice(0,5):""))+'</td><td><span class="ia-status">'+(open?"Open":iaSessionEsc(s.status||"Scheduled"))+'</span></td><td>'+(open?'<button class="ia-session-action ia-session-close" data-session-action="close" data-session-id="'+iaSessionEsc(s.id)+'">Close</button>':'<button class="ia-session-action ia-session-open" data-session-action="open" data-session-id="'+iaSessionEsc(s.id)+'">Open</button>')+' <button class="ia-session-action" data-session-action="'+(String(s.approval_status||"approved").toLowerCase()==="approved"?"draft":"publish")+'" data-session-id="'+iaSessionEsc(s.id)+'">'+(String(s.approval_status||"approved").toLowerCase()==="approved"?"Return to draft":"Publish")+'</button> <button class="ia-session-action" data-session-action="edit" data-session-id="'+iaSessionEsc(s.id)+'">Edit</button> <button class="ia-session-action" style="color:#b91c1c;border-color:#fecaca" data-session-action="delete" data-session-id="'+iaSessionEsc(s.id)+'">Delete</button></td></tr>';
+   return '<tr><td><b>'+iaSessionEsc(title)+'</b><small style="display:block;color:var(--ia-muted,#64748b)">'+iaSessionEsc(s.session_type||"Class")+' · '+iaSessionEsc(s.location_name||"Venue not set")+'</small></td><td>'+iaSessionEsc(iaSessionState.lecturers.find(l=>l.user_id===s.lecturer_id)?.full_name||"Unassigned")+'</td><td>'+iaSessionEsc(s.target_program||s.program_type||"—")+'<small style="display:block;color:var(--ia-muted,#64748b)">'+iaSessionEsc((s.year_of_study?"Year "+s.year_of_study+" · ":"")+(s.academic_year?s.academic_year+" · ":"")+(s.target_block||s.block_term||""))+'</small></td><td>'+iaSessionEsc(s.session_date||"—")+' '+iaSessionEsc(String(s.session_time||"").slice(0,5)+(s.session_end_time?" – "+String(s.session_end_time).slice(0,5):""))+'</td><td><button type="button" class="ia-session-action" data-session-action="attendance" data-session-id="'+iaSessionEsc(s.id)+'">'+(iaSessionAttendanceCounts.get(String(s.id))||0)+' checked in · View</button><div style="margin-top:5px"><span class="ia-status">'+(open?"Open":iaSessionEsc(s.status||"Scheduled"))+'</span></div></td><td>'+(open?'<button class="ia-session-action ia-session-close" data-session-action="close" data-session-id="'+iaSessionEsc(s.id)+'">Close</button>':'<button class="ia-session-action ia-session-open" data-session-action="open" data-session-id="'+iaSessionEsc(s.id)+'">Open</button>')+' <button class="ia-session-action" data-session-action="'+(String(s.approval_status||"approved").toLowerCase()==="approved"?"draft":"publish")+'" data-session-id="'+iaSessionEsc(s.id)+'">'+(String(s.approval_status||"approved").toLowerCase()==="approved"?"Return to draft":"Publish")+'</button> <button class="ia-session-action" data-session-action="edit" data-session-id="'+iaSessionEsc(s.id)+'">Edit</button> <button class="ia-session-action" style="color:#b91c1c;border-color:#fecaca" data-session-action="delete" data-session-id="'+iaSessionEsc(s.id)+'">Delete</button></td></tr>';
   }).join(""):'<tr><td colspan="6" class="ia-empty">No operational sessions have been scheduled for this institution.</td></tr>';
   iaSessionNotice(iaSessionState.rows.length+" institution sessions · "+iaSessionState.rows.filter(s=>s.status==="active"||s.is_active===true).length+" open");
  }catch(error){console.error("[Institution Admin Sessions]",error);body.innerHTML='<tr><td colspan="6" class="ia-empty">Could not load sessions: '+iaSessionEsc(error.message)+'</td></tr>';iaSessionNotice("Session loading failed: "+error.message,true);}
@@ -1136,6 +1166,15 @@ async function actOperationalSession(id,action){
  finally{iaSessionState.busy=false;}
 }
 
+function fill(id,rows,placeholder,labelFn){
+ const el=$(id);if(!el)return;const previous=el.value,values=Array.isArray(rows)?rows:[];
+ el.innerHTML='<option value="">Select '+iaTimetableEsc(placeholder||'option')+'</option>'+values.map(row=>{
+  const label=typeof labelFn==='function'?labelFn(row):row?.name||row?.label||row?.venue_name||row?.program_name||row?.course_name||String(row??'');
+  const value=row&&typeof row==='object'?(row.id??row.user_id??row.venue_name??label):label;
+  return '<option value="'+iaTimetableEsc(value)+'">'+iaTimetableEsc(label)+'</option>';
+ }).join('');
+ if(previous&&[...el.options].some(o=>o.value===previous))el.value=previous;
+}
 let iaTimetableEntries=[];
 function iaTimetableDateValue(d){return String(d||"").slice(0,10);}
 function iaTimetableWeekStart(value){const d=new Date((value||new Date().toISOString().slice(0,10))+"T12:00:00");const day=(d.getDay()+6)%7;d.setDate(d.getDate()-day);return d.toISOString().slice(0,10);}
@@ -1298,7 +1337,7 @@ function bind(){
   try{await loadOperationalSessions();}
   finally{if(button){button.disabled=false;button.removeAttribute("aria-busy");button.innerHTML=original||'<i class="fa-solid fa-rotate"></i> Refresh';}}
  });
- $("iaOperationalSessionRows")?.addEventListener("click",event=>{const btn=event.target.closest("[data-session-action]");if(btn)actOperationalSession(btn.dataset.sessionId,btn.dataset.sessionAction);});
+ $("iaOperationalSessionRows")?.addEventListener("click",event=>{const btn=event.target.closest("[data-session-action]");if(!btn)return;if(btn.dataset.sessionAction==="attendance"){showSessionAttendance(btn.dataset.sessionId);return;}actOperationalSession(btn.dataset.sessionId,btn.dataset.sessionAction);});
  $("iaCnsebRefresh")?.addEventListener("click",loadCNSEBInstitutionMonitor);
  const menuSearch=$("iaSidebarSearch"),sidebar=$("iaSidebar"),scrim=$("iaScrim"),menuToggle=$("iaMenuToggle"),nav=$("iaNav");
  const closeMenu=()=>{sidebar?.classList.remove("open");scrim?.classList.remove("show");menuToggle?.setAttribute("aria-expanded","false");};
