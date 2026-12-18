@@ -1,5 +1,5 @@
 /* Campus Nexus class attendance face camera.
-   Reuses the same face-api.js TinyFaceDetector + 68-point landmark models as exam.js.
+   Uses the lightweight TinyFaceDetector path for fast face-presence framing.
    This is face-presence framing only, NOT identity matching or liveness verification.
    Frames/descriptors are not uploaded or stored by this module. */
 (function () {
@@ -7,7 +7,7 @@
   const MODEL_URL = 'https://justadudewhohacks.github.io/face-api.js/models';
   const FACE_API_URL = 'https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js';
   let stream = null, modal = null, detectorTimer = null, detectorBusy = false;
-  let faceApiReady = null, rafId = null, lastFaceCount = 0, stableFaceFrames = 0;
+  let faceApiReady = null, rafId = null, lastFaceCount = 0, stableFaceFrames = 0, detectionCanvas = null;
 
   function stopCamera() {
     if (detectorTimer) clearInterval(detectorTimer);
@@ -47,9 +47,10 @@
     faceApiReady = (async () => {
       await loadScript(FACE_API_URL);
       if (!window.faceapi) throw new Error('Face detection library did not initialize');
-      await Promise.all([
+      // Attendance only needs face presence and framing; landmarks add an unnecessary model download.
+      await Promise.race([
         faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
-        faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL)
+        new Promise((_, reject) => setTimeout(() => reject(new Error('Face model download timed out. Check your connection and retry.')), 15000))
       ]);
       return true;
     })().catch(err => { faceApiReady = null; throw err; });
@@ -120,7 +121,7 @@
         stream = cameraStream;
         video.srcObject = stream;
         await video.play();
-        status.textContent = 'Camera active. Loading face detector…';
+        status.textContent = 'Loading fast face detector…';
         await ensureFaceModels();
         if (settled) return;
         status.textContent = 'Look directly at the camera. Keep one face in the oval.';
@@ -130,23 +131,40 @@
           try {
             const width = video.videoWidth, height = video.videoHeight;
             if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
-            const detections = await faceapi.detectAllFaces(video, new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.30 })).withFaceLandmarks();
+            // Lightly enhance a downscaled copy for more reliable low-light detection.
+            if (!detectionCanvas) detectionCanvas = document.createElement('canvas');
+            const detectWidth = Math.min(width, 640);
+            const detectHeight = Math.round(height * detectWidth / width);
+            if (detectionCanvas.width !== detectWidth || detectionCanvas.height !== detectHeight) {
+              detectionCanvas.width = detectWidth; detectionCanvas.height = detectHeight;
+            }
+            const detectCtx = detectionCanvas.getContext('2d');
+            detectCtx.filter = 'brightness(1.22) contrast(1.10)';
+            detectCtx.drawImage(video, 0, 0, detectWidth, detectHeight);
+            detectCtx.filter = 'none';
+            const detections = await faceapi.detectAllFaces(
+              detectionCanvas,
+              new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.25 })
+            );
             ctx.clearRect(0, 0, width, height);
             lastFaceCount = detections.length;
             count.textContent = detections.length === 1 ? '1 face detected' : detections.length + ' faces detected';
             if (detections.length === 1) {
               const d = detections[0].detection;
               const box = d.box;
-              const centerX = box.x + box.width / 2, centerY = box.y + box.height / 2;
-              const centered = centerX > width * .25 && centerX < width * .75 && centerY > height * .18 && centerY < height * .82;
-              const largeEnough = box.width > width * .16 && box.height > height * .16;
-              const good = centered && largeEnough && d.score >= .30;
+              const scaleX = width / detectWidth, scaleY = height / detectHeight;
+              const bx = box.x * scaleX, by = box.y * scaleY;
+              const bw = box.width * scaleX, bh = box.height * scaleY;
+              const centerX = bx + bw / 2, centerY = by + bh / 2;
+              const centered = centerX > width * .22 && centerX < width * .78 && centerY > height * .16 && centerY < height * .84;
+              const largeEnough = bw > width * .14 && bh > height * .14;
+              const good = centered && largeEnough && d.score >= .25;
               ctx.strokeStyle = good ? '#22c55e' : '#f59e0b';
               ctx.lineWidth = Math.max(3, width / 180);
-              ctx.strokeRect(box.x, box.y, box.width, box.height);
+              ctx.strokeRect(bx, by, bw, bh);
               quality.textContent = good ? 'Good framing' : (!largeEnough ? 'Move closer to the camera' : 'Center your face in the oval');
               stableFaceFrames = good ? stableFaceFrames + 1 : 0;
-              if (stableFaceFrames >= 3) {
+              if (stableFaceFrames >= 2) {
                 status.textContent = '✓ One face detected clearly. You can continue.';
                 status.style.background = '#e9f9ef'; status.style.color = '#166534';
                 proceed.disabled = false; proceed.style.opacity = '1';
@@ -163,10 +181,11 @@
             }
           } catch (err) {
             console.warn('[Campus Nexus face attendance detection]', err);
-            status.textContent = 'Face detector error: ' + (err.message || 'Please retry.');
+            status.textContent = 'Face detection failed: ' + (err.message || 'Please retry.');
+            status.style.background = '#fff1f2'; status.style.color = '#9f1239';
           } finally { detectorBusy = false; }
         };
-        detectorTimer = setInterval(detect, 450);
+        detectorTimer = setInterval(detect, 350);
         detect();
       }).catch(error => {
         console.error('[Campus Nexus attendance camera]', error);
