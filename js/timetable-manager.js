@@ -473,7 +473,7 @@
       const program = String(profile?.program || profile?.department || '').trim();
       const intake = String(profile?.intake_year || profile?.year_of_intake || '').trim();
       const studyYear = Number(profile?.year_of_study || profile?.current_year || 0);
-      const periodValue = profile?.semester_in_year || profile?.current_semester || profile?.semester || profile?.block || '';
+      const periodValue = profile?.semester_in_year || profile?.current_period_in_year || profile?.term_in_year || '';
       const periodNumber = Number(String(periodValue).match(/\d+/)?.[0] || 0);
       const cohortSessions = sessions.filter(session => {
         if (String(session.status || '').toLowerCase() === 'cancelled') return false;
