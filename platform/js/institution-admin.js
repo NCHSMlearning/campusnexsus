@@ -333,9 +333,9 @@ async function loadOverviewUpcoming(){
  }catch(e){console.warn("[Dashboard upcoming exams]",e.message);}
  if(state.modules.has("timetable")){
   try{
-   const r=await state.db.from("institution_timetable_entries").select("*").eq("institution_id",state.institutionId).limit(500);
+   const r=await state.db.from("scheduled_sessions").select("id,session_title,title,session_date,session_time,target_program,block_term,target_block,unit_name,location_name,status").eq("institution_id",state.institutionId).gte("session_date",today.toISOString().slice(0,10)).limit(500);
    if(r.error)throw r.error;
-   (r.data||[]).forEach(x=>{const raw=x.session_date||x.class_date||x.date||x.start_date||x.scheduled_date;if(!raw)return;const d=new Date(raw);if(Number.isNaN(d.getTime())||d<today)return;items.push({date:d,title:x.unit_name||x.course_name||x.title||x.session_title||"Timetable session",detail:[x.program,x.block,x.start_time,x.venue||x.location].filter(Boolean).join(" · "),view:"timetable",kind:"Timetable"});});
+   (r.data||[]).forEach(x=>{const raw=x.session_date;if(!raw)return;const d=new Date(raw);if(Number.isNaN(d.getTime())||d<today)return;items.push({date:d,title:x.unit_name||x.title||x.session_title||"Timetable session",detail:[x.target_program,x.block_term||x.target_block,x.session_time,x.location_name].filter(Boolean).join(" · "),view:"timetable",kind:"Teaching session"});});
   }catch(e){console.warn("[Dashboard upcoming timetable]",e.message);}
  }
  items.sort((a,b)=>a.date-b.date);
@@ -356,7 +356,7 @@ async function loadOverviewRecentActivity(){
 async function loadDashboard(){
  const tasks=[
  ["students",()=>count("students")],["activeStudents",()=>countIn("students","status",["active","approved"])],["pendingStudents",()=>count("consolidated_user_profiles_table",{role:"student",status:"pending"})],["graduatedStudents",()=>count("students",{status:"graduated"})],["staff",()=>count("lecturers")],["programs",()=>count("programs")],["exams",()=>count("exams")],["attendance",()=>count("attendance")],["results",()=>count("student_marks",{published:true})],
- ["admissions",()=>count("institution_admissions")],["hr",()=>count("institution_hr_records")],["timetable",()=>count("institution_timetable_entries")],["placements",()=>count("institution_clinical_placements")],["research",()=>count("institution_research_projects")],["welfare",()=>count("institution_welfare_cases")]
+ ["admissions",()=>count("institution_admissions")],["hr",()=>count("institution_hr_records")],["timetable",()=>count("scheduled_sessions")],["placements",()=>count("institution_clinical_placements")],["research",()=>count("institution_research_projects")],["welfare",()=>count("institution_welfare_cases")]
  ];
  const values=await Promise.all(tasks.map(async([k,fn])=>{try{return [k,await fn()]}catch(e){console.warn("Institution metric unavailable",k,e.message);return [k,null]}}));
  await loadStudentAnalytics();
@@ -822,14 +822,14 @@ function populateSessionAcademicDropdowns(){
  const oldYear=yearSelect?.value;
  if(yearSelect){yearSelect.innerHTML='<option value="">Select year of study</option>'+Array.from({length:totalYears},(_,i)=>'<option value="'+(i+1)+'">Year '+(i+1)+'</option>').join("");yearSelect.disabled=!config;if(oldYear&&Number(oldYear)<=totalYears)yearSelect.value=oldYear;}
  const oldSemester=semesterSelect?.value,year=Number(yearSelect?.value)||0;
- if(semesterSelect){semesterSelect.innerHTML='<option value="">Select semester</option>'+Array.from({length:periodsPerYear},(_,i)=>'<option value="'+(i+1)+'">Semester '+(i+1)+'</option>').join("");semesterSelect.disabled=!year||!config;if(oldSemester&&Number(oldSemester)<=periodsPerYear)semesterSelect.value=oldSemester;}
+ if(semesterSelect){semesterSelect.innerHTML='<option value="">Select academic period</option>'+Array.from({length:periodsPerYear},(_,i)=>'<option value="'+(i+1)+'">'+iaSessionEsc(String(config?.period_label||"Period"))+' '+(i+1)+'</option>').join("");semesterSelect.disabled=!year||!config;if(oldSemester&&Number(oldSemester)<=periodsPerYear)semesterSelect.value=oldSemester;}
  updateSessionAcademicYear();
 }
 async function loadSessionUnits(){
  const program=selectedSessionProgram(),year=Number($("iaSessionStudyYear")?.value),semesterInYear=Number($("iaSessionBlock")?.value),config=selectedSessionConfig(),sel=$("iaSessionUnit");
  if(!sel)return;sel.disabled=true;sel.innerHTML='<option value="">Loading units…</option>';
  if(!program||!year||!semesterInYear||!config){sel.innerHTML='<option value="">Select programme, intake, year and semester first</option>';return;}
- const globalSemester=(year-1)*Number(config.periods_per_year)+semesterInYear,term="Semester "+globalSemester;
+ const periodLabel=String(config.period_label||"").trim();const term=periodLabel+" "+semesterInYear;
  try{
   const filters=[program.program_code,program.program_name].filter(Boolean);let data=[],lastError=null;
   for(const value of filters){
@@ -1012,44 +1012,7 @@ async function actOperationalSession(id,action){
  }catch(error){iaSessionNotice("Unable to update attendance session: "+error.message,true);}
  finally{iaSessionState.busy=false;}
 }
-async function actOperationalSession(id,action){
- if(iaSessionState.busy)return;
- const session=iaSessionState.rows.find(x=>x.id===id);if(!session)return;
- if(action==="edit"){
-  const date=prompt("Session date (YYYY-MM-DD)",session.session_date||"");if(date===null)return;
-  const time=prompt("Session time (HH:MM)",String(session.session_time||"09:00").slice(0,5));if(time===null)return;
-  const venue=prompt("Venue",session.location_name||"");if(venue===null)return;
-  try{
-   const {count,error:countError}=await state.db.from("geo_attendance_logs").select("id",{count:"exact",head:true}).eq("session_id",id).neq("role","lecturer");
-   if(countError)throw countError;
-   if(Number(count||0)>0&&(date!==session.session_date||time!==String(session.session_time||"").slice(0,5))){
-    const clone={...session,session_date:date,session_time:time,location_name:venue,status:"scheduled",is_active:false,approval_status:session.approval_status||"approved",opened_at:null,closed_at:null};
-    delete clone.id;delete clone.created_at;delete clone.updated_at;
-    const {error}=await state.db.from("scheduled_sessions").insert(clone);if(error)throw error;
-    iaSessionNotice("A new session occurrence was created. The original attendance history remains unchanged.");
-   }else{
-    const geo=resolveIASessionGeo(venue);
-    const update={session_date:date,session_time:time,location_name:venue,target_latitude:geo?.lat??null,target_longitude:geo?.lng??null,target_radius:Number($("iaSessionRadius")?.value||geo?.radius||100)};
-    const {error}=await state.db.from("scheduled_sessions").update(update).eq("id",id).eq("institution_id",state.institutionId);
-    if(error)throw error;
-    iaSessionNotice("Session details updated.");
-   }
-   await loadOperationalSessions();
-  }catch(error){iaSessionNotice("Unable to update session: "+error.message,true);}
-  return;
- }
- const opening=action==="open";if(opening&&String(session.session_date||"").slice(0,10)!==new Date().toLocaleDateString("en-CA",{timeZone:"Africa/Nairobi"})){iaSessionNotice("Attendance can only be opened on the scheduled date. Reschedule to create a new occurrence.",true);return;}if(!confirm((opening?"Open":"Close")+" attendance for "+(session.session_title||session.title||"this session")+"?"))return;
- iaSessionState.busy=true;
- try{
-  const update=opening?{status:"active",is_active:true,opened_at:new Date().toISOString(),closed_at:null}:{status:"closed",is_active:false,closed_at:new Date().toISOString()};
-  const {data,error}=await state.db.from("scheduled_sessions").update(update).eq("id",id).eq("institution_id",state.institutionId).select("id");
-  if(error)throw error;if(!data?.length)throw new Error("No session was updated. Check your permissions.");
-  iaSessionNotice(opening?"Attendance is open for this session.":"Attendance is closed. Existing records are retained.");await loadOperationalSessions();
- }catch(error){iaSessionNotice("Unable to update attendance session: "+error.message,true);}
- finally{iaSessionState.busy=false;}
-}
-
-async function loadView(view){try{if(view==="staff"&&!state.rows.staff)await loadStaff();if(view==="academic")await loadAcademic();if(view==="proctoring")await loadCNSEBInstitutionMonitor();/* Examination records are rendered by institution-admin-modules.js, which supplies tenant-scoped CRUD and the matching action column. *//* Attendance is handled by institution-admin-attendance.js using the verified institution student roster. */if(view==="learning")await loadLearning();if(view==="sessions")await loadOperationalSessions();}catch(e){message("Unable to load "+view+": "+e.message,true);}}
+async function loadView(view){try{if(view==="staff"&&!state.rows.staff)await loadStaff();if(view==="academic")await loadAcademic();if(view==="proctoring")await loadCNSEBInstitutionMonitor();/* Timetabling and session operations share scheduled_sessions as their operational source. */if(view==="timetable"||view==="sessions")await loadOperationalSessions();if(view==="learning")await loadLearning();}catch(e){message("Unable to load "+view+": "+e.message,true);}}
 function bind(){
  $("iaSessionForm")?.addEventListener("submit",saveOperationalSession);
  $("iaSessionCancelEdit")?.addEventListener("click",resetOperationalSessionForm);
