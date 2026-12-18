@@ -1193,6 +1193,7 @@ body:has(#dashboard-content.active){background:#f4f6fb!important}
 <script src="/platform/js/campus-nexus-module-access.js?v=20261204-role-access-v4" defer></script>
 <link rel="stylesheet" href="/css/campus-nexus-buttons.css?v=20261212-premium-buttons-v2">
 <script src="/js/campus-nexus-analytics.js?v=20261212-central-ga4-v3"></script>
+<link rel="stylesheet" href="/css/campus-nexus-dashboard-utility.css?v=20261218-shared-utility-v1">
 </head>
 <body>
     <!-- Mobile Navigation Toggle -->
@@ -10583,5 +10584,6 @@ document.addEventListener('DOMContentLoaded',function(){
 <script id="cn-staff-store-requisition-shortcut">
 (function(){function add(){const dashboard=document.getElementById("dashboard");if(!dashboard||document.getElementById("cnStaffStoreShortcut"))return;const panel=document.createElement("section");panel.id="cnStaffStoreShortcut";panel.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:14px 0 20px;padding:18px 20px;border:1px solid #d8e7f5;border-radius:15px;background:linear-gradient(120deg,#f0f7ff,#fff);box-shadow:0 5px 18px rgba(15,23,42,.05)";panel.innerHTML='<div style="display:flex;align-items:center;gap:13px;min-width:0"><span style="width:44px;height:44px;display:grid;place-items:center;border-radius:12px;background:#dbeafe;color:#1d4ed8;font-size:19px"><i class="fas fa-boxes-stacked"></i></span><div><strong style="display:block;color:#10243a;font-size:14px">Staff store requisitions</strong><span style="display:block;color:#64748b;font-size:12px;margin-top:4px">Request supplies from your institution store and track approval and issue status.</span></div></div><a href="/platform/inventory-request/" style="display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:9px;background:#1457c5;color:#fff;text-decoration:none;font-size:12px;font-weight:800;white-space:nowrap">Request supplies <i class="fas fa-arrow-right"></i></a>';dashboard.insertBefore(panel,dashboard.firstChild);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",add,{once:true});else add();})();
 </script>
+<script src="/platform/js/campus-nexus-dashboard-utility.js?v=20261218-shared-utility-v2" defer></script>
 </body>
 </html>
