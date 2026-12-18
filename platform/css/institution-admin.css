@@ -2960,164 +2960,91 @@ body>#iaExamEditDialog .ia-module-form-head p{margin:5px 0 0;color:#64748b;font-
 
 
 /* =========================================================
-   CAMPUS NEXUS · INSTITUTIONAL ADMIN · GLASS DESIGN SYSTEM
-   Consolidated replacement for earlier experimental overrides.
-   Presentation only: no markup, data, permissions or JS changes.
+   CAMPUS NEXUS · INSTITUTIONAL ADMIN · DARK GLASS DASHBOARD
+   Visual-only dashboard theme. Existing data and interactions remain.
    ========================================================= */
-#iaApp{
- --ia-glass-ink:#102d49;
- --ia-glass-muted:#526b82;
- --ia-glass-line:rgba(255,255,255,.72);
- --ia-glass-shadow:0 18px 48px rgba(24,58,91,.12);
-}
+#iaApp{--ia-glass-ink:#f4fbff;--ia-glass-muted:#b9d0e2;--ia-glass-line:rgba(151,225,255,.30)}
 #iaApp .ia-content{
  background:
-  radial-gradient(ellipse 48% 32% at 3% 5%,rgba(59,151,220,.22),transparent 72%),
-  radial-gradient(ellipse 42% 34% at 98% 20%,rgba(25,184,173,.19),transparent 72%),
-  radial-gradient(ellipse 48% 40% at 50% 100%,rgba(105,141,205,.15),transparent 75%),
-  linear-gradient(145deg,#dceaf5 0%,#eaf2f8 42%,#dcebf2 100%)!important;
+  radial-gradient(ellipse 48% 35% at 4% 8%,rgba(0,194,255,.22),transparent 72%),
+  radial-gradient(ellipse 42% 38% at 96% 22%,rgba(0,225,197,.17),transparent 72%),
+  radial-gradient(ellipse 45% 42% at 52% 100%,rgba(76,73,255,.19),transparent 75%),
+  linear-gradient(145deg,#06172c 0%,#082b4a 48%,#071b32 100%)!important;
  background-attachment:fixed!important;
 }
 #iaApp .ia-topbar{
- background:rgba(9,34,60,.78)!important;
- border:1px solid rgba(255,255,255,.22)!important;
- box-shadow:0 12px 36px rgba(7,29,53,.20),inset 0 1px 0 rgba(255,255,255,.12)!important;
- -webkit-backdrop-filter:blur(24px) saturate(165%)!important;
- backdrop-filter:blur(24px) saturate(165%)!important;
+ background:rgba(5,23,44,.72)!important;border:1px solid rgba(91,211,255,.28)!important;
+ box-shadow:0 14px 42px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.12)!important;
+ -webkit-backdrop-filter:blur(26px) saturate(170%)!important;backdrop-filter:blur(26px) saturate(170%)!important;
 }
 #iaApp #view-overview{isolation:isolate}
 #iaApp #view-overview .ia-welcome{
  position:relative!important;isolation:isolate!important;overflow:hidden!important;
- border:1px solid rgba(255,255,255,.34)!important;border-radius:26px!important;
+ border:1px solid rgba(104,232,255,.62)!important;border-radius:25px!important;
  background:
-  radial-gradient(ellipse at 88% 8%,rgba(104,235,225,.22),transparent 38%),
-  radial-gradient(ellipse at 12% 100%,rgba(67,153,220,.20),transparent 44%),
-  linear-gradient(118deg,rgba(7,39,76,.97),rgba(7,87,126,.94) 56%,rgba(7,133,137,.91))!important;
- box-shadow:0 22px 52px rgba(7,43,77,.22),inset 0 1px 0 rgba(255,255,255,.25),inset 0 -1px 0 rgba(255,255,255,.08)!important;
- -webkit-backdrop-filter:blur(22px) saturate(155%)!important;backdrop-filter:blur(22px) saturate(155%)!important;
+  radial-gradient(ellipse at 90% 8%,rgba(0,234,255,.32),transparent 38%),
+  radial-gradient(ellipse at 8% 100%,rgba(0,119,255,.25),transparent 48%),
+  linear-gradient(118deg,rgba(3,37,76,.97),rgba(0,91,145,.94) 56%,rgba(0,137,142,.91))!important;
+ box-shadow:0 20px 52px rgba(0,0,0,.25),0 0 28px rgba(0,203,255,.10),inset 0 1px 0 rgba(255,255,255,.25)!important;
+ -webkit-backdrop-filter:blur(24px) saturate(165%)!important;backdrop-filter:blur(24px) saturate(165%)!important;
 }
 #iaApp #view-overview .ia-welcome:before{
- content:"";position:absolute;z-index:-1;pointer-events:none;
- width:340px;height:340px;right:-120px;top:-235px;border-radius:50%;
- border:1px solid rgba(255,255,255,.24);
- box-shadow:0 0 0 26px rgba(255,255,255,.045),0 0 0 54px rgba(255,255,255,.028),0 0 0 86px rgba(255,255,255,.018);
+ content:"";position:absolute;z-index:-1;pointer-events:none;width:330px;height:330px;
+ right:-115px;top:-220px;border-radius:50%;border:1px solid rgba(121,237,255,.38);
+ box-shadow:0 0 0 27px rgba(69,218,255,.07),0 0 0 58px rgba(69,218,255,.045),0 0 0 90px rgba(69,218,255,.025);
 }
-#iaApp #view-overview .ia-welcome:after{
- content:"";position:absolute;z-index:-1;pointer-events:none;
- width:45%;height:1px;right:8%;bottom:0;
- background:linear-gradient(90deg,transparent,rgba(157,247,239,.65),transparent);
-}
-#iaApp #view-overview .ia-welcome h1{color:#fff!important;text-shadow:0 2px 18px rgba(0,0,0,.12)!important}
-#iaApp #view-overview .ia-welcome p{color:rgba(239,249,255,.84)!important}
-#iaApp #view-overview .ia-date-chip{
- color:#f3fbff!important;background:rgba(255,255,255,.12)!important;
- border:1px solid rgba(255,255,255,.25)!important;border-radius:999px!important;
- -webkit-backdrop-filter:blur(16px)!important;backdrop-filter:blur(16px)!important;
-}
-#iaApp #view-overview .ia-stat-grid{
- display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;
- gap:17px!important;margin-top:22px!important;
-}
+#iaApp #view-overview .ia-welcome h1{color:#f7fdff!important;text-shadow:0 2px 20px rgba(0,0,0,.22)!important}
+#iaApp #view-overview .ia-welcome p{color:rgba(230,248,255,.86)!important}
+#iaApp #view-overview .ia-eyebrow{color:#46efff!important}
+#iaApp #view-overview .ia-date-chip{color:#f2fbff!important;background:rgba(255,255,255,.10)!important;border:1px solid rgba(160,231,255,.30)!important;-webkit-backdrop-filter:blur(16px)!important;backdrop-filter:blur(16px)!important}
+#iaApp #view-overview .ia-stat-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:16px!important;margin-top:22px!important}
 #iaApp #view-overview .ia-stat-card{
- --ia-card-glow:rgba(54,151,208,.14);
+ --ia-card-accent:rgba(0,185,255,.19);
  position:relative!important;isolation:isolate!important;overflow:hidden!important;
- display:grid!important;grid-template-columns:54px minmax(0,1fr)!important;
- grid-template-rows:auto auto auto!important;align-items:center!important;
- column-gap:14px!important;row-gap:4px!important;min-height:136px!important;
- padding:20px 18px!important;border-radius:23px!important;
- color:var(--ia-glass-ink)!important;
+ display:grid!important;grid-template-columns:54px minmax(0,1fr)!important;grid-template-rows:auto auto auto!important;
+ align-items:center!important;column-gap:14px!important;row-gap:4px!important;min-height:132px!important;padding:19px 17px!important;
+ border-radius:22px!important;color:#f4fbff!important;
  background:
-  radial-gradient(ellipse at 100% 0%,var(--ia-card-glow),transparent 48%),
-  linear-gradient(138deg,rgba(255,255,255,.66),rgba(241,249,255,.38) 58%,rgba(226,244,250,.42))!important;
- border:1px solid var(--ia-glass-line)!important;
- box-shadow:0 16px 38px rgba(25,62,98,.105),inset 0 1px 0 rgba(255,255,255,.96),inset 0 -1px 0 rgba(255,255,255,.32)!important;
- -webkit-backdrop-filter:blur(30px) saturate(175%)!important;
- backdrop-filter:blur(30px) saturate(175%)!important;
+  radial-gradient(ellipse at 100% 0%,var(--ia-card-accent),transparent 52%),
+  linear-gradient(138deg,rgba(47,112,157,.48),rgba(17,69,111,.43) 55%,rgba(10,48,83,.58))!important;
+ border:1px solid rgba(148,226,255,.42)!important;
+ box-shadow:0 16px 38px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(70,211,255,.10)!important;
+ -webkit-backdrop-filter:blur(30px) saturate(175%)!important;backdrop-filter:blur(30px) saturate(175%)!important;
  transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease!important;
 }
-#iaApp #view-overview .ia-stat-card:nth-child(4n+2){--ia-card-glow:rgba(31,190,143,.16)}
-#iaApp #view-overview .ia-stat-card:nth-child(4n+3){--ia-card-glow:rgba(164,104,230,.16)}
-#iaApp #view-overview .ia-stat-card:nth-child(4n+4){--ia-card-glow:rgba(24,181,181,.16)}
-#iaApp #view-overview .ia-stat-card:before{
- content:"";position:absolute;z-index:-1;pointer-events:none;
- width:170px;height:170px;right:-88px;top:-112px;border-radius:50%;
- background:radial-gradient(circle,rgba(255,255,255,.82),rgba(255,255,255,0) 70%);
-}
-#iaApp #view-overview .ia-stat-card:after{
- content:"";position:absolute;z-index:-1;pointer-events:none;inset:0;border-radius:inherit;
- background:linear-gradient(115deg,rgba(255,255,255,.22),transparent 38%,rgba(78,156,194,.035));
-}
+#iaApp #view-overview .ia-stat-card:nth-child(4n+2){--ia-card-accent:rgba(0,231,161,.20)}
+#iaApp #view-overview .ia-stat-card:nth-child(4n+3){--ia-card-accent:rgba(171,100,255,.22)}
+#iaApp #view-overview .ia-stat-card:nth-child(4n+4){--ia-card-accent:rgba(0,231,213,.20)}
+#iaApp #view-overview .ia-stat-card:before{content:"";position:absolute;z-index:-1;pointer-events:none;width:165px;height:165px;right:-82px;top:-110px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.26),transparent 70%)}
+#iaApp #view-overview .ia-stat-card:after{content:"";position:absolute;z-index:-1;pointer-events:none;inset:0;border-radius:inherit;background:linear-gradient(120deg,rgba(255,255,255,.09),transparent 40%,rgba(0,229,255,.045))}
 #iaApp #view-overview .ia-stat-card .ia-stat-icon{
- grid-column:1!important;grid-row:1 / span 3!important;
- width:52px!important;height:52px!important;margin:0!important;
- display:grid!important;place-items:center!important;border-radius:16px!important;
- border:1px solid rgba(255,255,255,.56)!important;
- box-shadow:0 9px 20px rgba(16,52,86,.16),inset 0 1px 0 rgba(255,255,255,.4)!important;
+ grid-column:1!important;grid-row:1 / span 3!important;width:52px!important;height:52px!important;margin:0!important;
+ display:grid!important;place-items:center!important;border-radius:16px!important;border:1px solid rgba(255,255,255,.35)!important;
+ box-shadow:0 9px 22px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.32)!important;
 }
-#iaApp #view-overview .ia-stat-card small{
- grid-column:2!important;grid-row:1!important;display:block!important;
- color:#29455f!important;-webkit-text-fill-color:#29455f!important;
- font-size:13px!important;line-height:1.28!important;font-weight:800!important;
-}
-#iaApp #view-overview .ia-stat-card strong{
- grid-column:2!important;grid-row:2!important;display:block!important;margin:0!important;
- color:#102e4b!important;-webkit-text-fill-color:#102e4b!important;
- font-size:clamp(28px,2.25vw,35px)!important;line-height:1.05!important;font-weight:900!important;letter-spacing:-.04em!important;
-}
-#iaApp #view-overview .ia-stat-card em{
- grid-column:2!important;grid-row:3!important;display:block!important;
- color:#526b80!important;-webkit-text-fill-color:#526b80!important;
- font-size:11px!important;line-height:1.36!important;font-style:normal!important;
-}
-#iaApp #view-overview .ia-stat-card:hover{
- transform:translateY(-4px)!important;border-color:rgba(255,255,255,.98)!important;
- box-shadow:0 23px 48px rgba(24,64,101,.17),inset 0 1px 0 #fff!important;
-}
-#iaApp #view-overview .ia-chart-card,
-#iaApp #view-overview .ia-overview-grid>.ia-panel,
-#iaApp #view-overview .ia-module-activity-grid>.ia-stat-card{
- border:1px solid rgba(255,255,255,.78)!important;border-radius:22px!important;
- background:linear-gradient(138deg,rgba(255,255,255,.62),rgba(237,247,255,.39))!important;
- box-shadow:0 15px 36px rgba(25,62,98,.09),inset 0 1px 0 rgba(255,255,255,.94)!important;
+#iaApp #view-overview .ia-stat-card small{grid-column:2!important;grid-row:1!important;display:block!important;color:#eaf8ff!important;-webkit-text-fill-color:#eaf8ff!important;font-size:13px!important;line-height:1.28!important;font-weight:800!important}
+#iaApp #view-overview .ia-stat-card strong{grid-column:2!important;grid-row:2!important;display:block!important;margin:0!important;color:#fff!important;-webkit-text-fill-color:#fff!important;font-size:clamp(28px,2.25vw,35px)!important;line-height:1.05!important;font-weight:900!important;letter-spacing:-.04em!important;text-shadow:0 2px 14px rgba(0,0,0,.18)!important}
+#iaApp #view-overview .ia-stat-card em{grid-column:2!important;grid-row:3!important;display:block!important;color:#bfd8e9!important;-webkit-text-fill-color:#bfd8e9!important;font-size:11px!important;line-height:1.36!important;font-style:normal!important}
+#iaApp #view-overview .ia-stat-card:hover{transform:translateY(-4px)!important;border-color:rgba(104,232,255,.78)!important;box-shadow:0 22px 46px rgba(0,0,0,.30),0 0 24px rgba(0,207,255,.12),inset 0 1px 0 rgba(255,255,255,.30)!important}
+#iaApp #view-overview .ia-chart-card,#iaApp #view-overview .ia-overview-grid>.ia-panel,#iaApp #view-overview .ia-module-activity-grid>.ia-stat-card{
+ border:1px solid rgba(148,226,255,.34)!important;border-radius:22px!important;
+ background:linear-gradient(138deg,rgba(35,91,132,.54),rgba(12,53,88,.48))!important;
+ box-shadow:0 15px 36px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.17)!important;
  -webkit-backdrop-filter:blur(26px) saturate(165%)!important;backdrop-filter:blur(26px) saturate(165%)!important;
 }
-#iaApp #view-overview .ia-panel-head h2,
-#iaApp #view-overview .ia-chart-card .ia-panel-head h3{color:#173b5b!important}
-#iaApp #view-overview .ia-profile-summary{
- background:linear-gradient(125deg,rgba(255,255,255,.58),rgba(226,247,246,.40))!important;
- border:1px solid rgba(255,255,255,.78)!important;
- -webkit-backdrop-filter:blur(22px)!important;backdrop-filter:blur(22px)!important;
-}
-#iaApp .ia-view:not(#view-overview) .ia-panel,
-#iaApp .ia-view:not(#view-overview) .ia-card{
- border-color:rgba(255,255,255,.72)!important;
- box-shadow:0 12px 30px rgba(24,58,91,.075),inset 0 1px 0 rgba(255,255,255,.86)!important;
-}
-@media(max-width:1100px){
- #iaApp #view-overview .ia-stat-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
-}
+#iaApp #view-overview .ia-panel-head h2,#iaApp #view-overview .ia-chart-card .ia-panel-head h3{color:#eaf8ff!important}
+#iaApp #view-overview .ia-profile-summary{background:linear-gradient(125deg,rgba(38,102,145,.52),rgba(13,77,99,.44))!important;border:1px solid rgba(148,226,255,.34)!important;color:#effaff!important;-webkit-backdrop-filter:blur(22px)!important;backdrop-filter:blur(22px)!important}
+@media(max-width:1100px){#iaApp #view-overview .ia-stat-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
 @media(max-width:680px){
- #iaApp .ia-content{
-  background:radial-gradient(ellipse at 0% 5%,rgba(57,155,219,.22),transparent 40%),radial-gradient(ellipse at 100% 30%,rgba(28,184,173,.18),transparent 42%),linear-gradient(155deg,#e2eff8,#eaf3f8 52%,#dcecf3)!important;
-  background-attachment:scroll!important;
- }
- #iaApp #view-overview .ia-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
- #iaApp #view-overview .ia-stat-card{
-  min-height:122px!important;padding:14px 11px!important;
-  grid-template-columns:42px minmax(0,1fr)!important;column-gap:10px!important;
-  border-radius:19px!important;-webkit-backdrop-filter:blur(22px) saturate(165%)!important;backdrop-filter:blur(22px) saturate(165%)!important;
- }
+ #iaApp .ia-content{background:radial-gradient(ellipse at 0% 5%,rgba(0,175,255,.22),transparent 42%),radial-gradient(ellipse at 100% 30%,rgba(0,220,194,.16),transparent 44%),linear-gradient(155deg,#061a31,#082b49 54%,#071c32)!important;background-attachment:scroll!important}
+ #iaApp #view-overview .ia-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:11px!important}
+ #iaApp #view-overview .ia-stat-card{min-height:118px!important;padding:13px 10px!important;grid-template-columns:42px minmax(0,1fr)!important;column-gap:9px!important;border-radius:19px!important;-webkit-backdrop-filter:blur(22px) saturate(165%)!important;backdrop-filter:blur(22px) saturate(165%)!important}
  #iaApp #view-overview .ia-stat-card .ia-stat-icon{width:42px!important;height:42px!important;border-radius:13px!important;font-size:15px!important}
- #iaApp #view-overview .ia-stat-card small{font-size:11.5px!important;line-height:1.24!important}
+ #iaApp #view-overview .ia-stat-card small{font-size:11px!important;line-height:1.24!important}
  #iaApp #view-overview .ia-stat-card strong{font-size:27px!important}
  #iaApp #view-overview .ia-stat-card em{font-size:9.5px!important;line-height:1.28!important}
- #iaApp #view-overview .ia-welcome{border-radius:21px!important;padding:23px 18px!important}
+ #iaApp #view-overview .ia-welcome{border-radius:21px!important;padding:22px 18px!important}
  #iaApp #view-overview .ia-welcome h1{font-size:clamp(24px,6vw,31px)!important;line-height:1.16!important}
  #iaApp #view-overview .ia-chart-card,#iaApp #view-overview .ia-overview-grid>.ia-panel{border-radius:19px!important}
 }
 @media(prefers-reduced-motion:reduce){#iaApp #view-overview .ia-stat-card{transition:none!important}}
-@media(prefers-reduced-transparency:reduce){
- #iaApp #view-overview .ia-stat-card,#iaApp #view-overview .ia-chart-card,#iaApp #view-overview .ia-overview-grid>.ia-panel{
-  background:rgba(247,251,255,.96)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
- }
-}
