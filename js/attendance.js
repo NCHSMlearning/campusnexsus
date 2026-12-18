@@ -311,7 +311,8 @@
                 full_name: profile.full_name || profile.name || 'Student',
                 program: profile.program || 'KRCHN',
                 block: block,
-                intake_year: intakeYear
+                intake_year: intakeYear,
+                institution_id: profile.institution_id || profile.institutionId || window.CURRENT_INSTITUTION_ID || null
             };
         }
 
@@ -324,7 +325,8 @@
             full_name: 'Student',
             program: 'KRCHN',
             block: 'Block 4',
-            intake_year: '2024'
+            intake_year: '2024',
+            institution_id: window.CURRENT_INSTITUTION_ID || window.currentUserProfile?.institution_id || null
         };
     }
 
