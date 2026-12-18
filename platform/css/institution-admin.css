@@ -3122,3 +3122,52 @@ body>#iaExamEditDialog .ia-module-form-head p{margin:5px 0 0;color:#64748b;font-
   background:#f7faff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
  }
 }
+
+
+/* Mobile glass finish v2 — increase visible translucency and background depth. */
+#iaApp .ia-content{
+ background:
+  radial-gradient(ellipse at 8% 12%,rgba(68,153,218,.22),transparent 38%),
+  radial-gradient(ellipse at 92% 34%,rgba(55,185,170,.18),transparent 36%),
+  radial-gradient(ellipse at 48% 88%,rgba(105,137,210,.12),transparent 42%),
+  linear-gradient(145deg,#e8f0f8 0%,#eef3f8 48%,#e6eff6 100%)!important;
+}
+#iaApp #view-overview .ia-stat-card,
+#iaApp #view-overview .ia-module-activity-grid .ia-stat-card{
+ background:linear-gradient(135deg,rgba(255,255,255,.67) 0%,rgba(239,247,255,.49) 100%)!important;
+ border:1px solid rgba(255,255,255,.94)!important;
+ border-left:2px solid rgba(71,178,164,.48)!important;
+ box-shadow:0 12px 30px rgba(31,67,103,.10),inset 0 1px 0 rgba(255,255,255,.96),inset 0 -1px 0 rgba(255,255,255,.28)!important;
+ -webkit-backdrop-filter:blur(24px) saturate(165%)!important;
+ backdrop-filter:blur(24px) saturate(165%)!important;
+}
+#iaApp #view-overview .ia-stat-card :is(small,strong,em,span){
+ color:#183653!important;-webkit-text-fill-color:#183653!important;opacity:1!important;
+}
+#iaApp #view-overview .ia-stat-card strong{font-size:clamp(24px,6vw,28px)!important}
+#iaApp #view-overview .ia-chart-card,
+#iaApp #view-overview .ia-overview-grid>.ia-panel{
+ background:linear-gradient(135deg,rgba(255,255,255,.70),rgba(239,247,255,.52))!important;
+ border:1px solid rgba(255,255,255,.94)!important;
+ box-shadow:0 12px 30px rgba(31,67,103,.09),inset 0 1px 0 rgba(255,255,255,.96)!important;
+ -webkit-backdrop-filter:blur(22px) saturate(160%)!important;
+ backdrop-filter:blur(22px) saturate(160%)!important;
+}
+#iaApp #view-overview .ia-stat-card:hover{
+ border-color:rgba(255,255,255,.99)!important;
+ box-shadow:0 17px 38px rgba(31,67,103,.15),inset 0 1px 0 #fff!important;
+}
+@media(max-width:620px){
+ #iaApp #view-overview .ia-stat-grid{gap:10px!important}
+ #iaApp #view-overview .ia-stat-card{
+  min-height:112px!important;padding:12px 10px!important;
+  grid-template-columns:40px minmax(0,1fr)!important;column-gap:9px!important;
+  border-radius:17px!important;
+ }
+ #iaApp #view-overview .ia-stat-card .ia-stat-icon{width:40px!important;height:40px!important}
+ #iaApp #view-overview .ia-stat-card small{font-size:10.5px!important}
+ #iaApp #view-overview .ia-stat-card em{font-size:8.5px!important}
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+ #iaApp #view-overview .ia-stat-card{background:rgba(248,251,255,.94)!important}
+}
