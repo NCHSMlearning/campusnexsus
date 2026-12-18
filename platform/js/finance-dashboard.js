@@ -9,26 +9,27 @@ const num=n=>Number.isFinite(Number(n))?Number(n):0;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const norm=s=>String(s??"").trim().toLowerCase();
 function boot(msg){$("finBootMessage").textContent=msg;}
+function withTimeout(promise,label,ms=15000){let timer;return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(label+" timed out after "+Math.round(ms/1000)+" seconds. Check your connection, then refresh. If this continues, contact Campus Nexus support.")),ms);})]).finally(()=>clearTimeout(timer));}
 function notice(msg,bad=false){const n=$("finNotice");n.hidden=!msg;n.textContent=msg||"";n.classList.toggle("error",!!bad);}
 function fail(msg){$("finBoot").innerHTML='<div class="fin-boot-card"><h2>Finance access unavailable</h2><p class="fin-muted">'+esc(msg)+'</p><button class="fin-btn primary" onclick="location.replace(\'/platform/login/\')">Return to sign in</button></div>';}
 function amounts(a){const due=num(a.total_fees_due)>0?num(a.total_fees_due):num(a.total_due);const paid=num(a.total_paid);const stored=a.balance!==null&&a.balance!==undefined?num(a.balance):num(a.outstanding);const balance=Math.max(0,stored);return{due,paid,balance,status:balance<=0?"paid":paid>0?"partial":"outstanding"};}
 async function verifyAccess(){
- const auth=await state.db.auth.getUser();if(auth.error||!auth.data?.user)throw new Error("Your Campus Nexus session has expired. Sign in again.");
+ const auth=await withTimeout(state.db.auth.getUser(),"Campus Nexus session verification");if(auth.error||!auth.data?.user)throw new Error("Your Campus Nexus session has expired. Sign in again.");
  state.user=auth.data.user;boot("Checking your verified Campus Nexus profile…");
- const p=await state.db.rpc("get_my_login_profile");if(p.error)throw new Error("Could not verify your Campus Nexus profile: "+p.error.message);
+ const p=await withTimeout(state.db.rpc("get_my_login_profile"),"Profile verification");if(p.error)throw new Error("Could not verify your Campus Nexus profile: "+p.error.message);
  const profile=Array.isArray(p.data)?p.data[0]:p.data;
  if(!profile||profile.user_id!==state.user.id)throw new Error("No verified Campus Nexus profile was found for this account.");
  state.profile=profile;const role=norm(profile.role).replace(/[\s-]+/g,"_");
  const financeRoles=["finance_officer","institution_admin","admin"];if(!financeRoles.includes(role))throw new Error("This dashboard is restricted to authorised institutional finance personnel.");
  if(!["active","approved"].includes(norm(profile.status))||profile.login_enabled===false)throw new Error("Your finance account is not active. Contact your institution administrator.");
  boot("Verifying your institution assignment…");
- const m=await state.db.from("institution_users").select("institution_id,role,status").eq("user_id",state.user.id).eq("status","active");
+ const m=await withTimeout(state.db.from("institution_users").select("institution_id,role,status").eq("user_id",state.user.id).eq("status","active"),"Institution assignment verification");
  if(m.error)throw new Error("Could not verify institution membership: "+m.error.message);
   const memberships=(m.data||[]).filter(x=>financeRoles.includes(norm(x.role).replace(/[\s-]+/g,"_"))&&(!profile.institution_id||String(x.institution_id)===String(profile.institution_id)));
   if(memberships.length!==1)throw new Error("Your account must have exactly one active authorised finance assignment at one institution.");
   state.institutionId=memberships[0].institution_id;
  if(profile.institution_id&&String(profile.institution_id)!==String(state.institutionId))throw new Error("Your profile and institution assignment do not match. Contact platform support.");
- const i=await state.db.from("institutions").select("id,name,school_code,short_code,logo_url,primary_color,secondary_color,brand_colors,status").eq("id",state.institutionId).single();
+ const i=await withTimeout(state.db.from("institutions").select("id,name,school_code,short_code,logo_url,primary_color,secondary_color,brand_colors,status").eq("id",state.institutionId).single(),"Institution details loading");
  if(i.error)throw new Error("Could not load your institution: "+i.error.message);state.institution=i.data;
 }
 function applyBrand(){
