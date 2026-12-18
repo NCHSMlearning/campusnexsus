@@ -830,28 +830,74 @@
                 return [];
             }
 
-            let query = supabase
-                .from('scheduled_sessions')
-                .select('*')
-            .eq('institution_id', window.CURRENT_INSTITUTION_ID || window.currentUserProfile?.institution_id)
-                .eq('status', 'active')
-                .eq('is_active', true)
-                .gte('session_date', new Date().toISOString().split('T')[0])
-                .order('session_date', { ascending: true });
-
-            query = query.eq('block_term', studentBlock);
-
-            if (studentIntake) {
-                query = query.eq('intake_year', String(studentIntake));
+            const institutionId = String(
+                studentInfo?.institution_id ||
+                window.CURRENT_INSTITUTION_ID ||
+                window.currentUserProfile?.institution_id ||
+                window.currentUser?.institution_id || ''
+            ).trim();
+            if (!institutionId) {
+                console.error('[Attendance] Institution context missing; refusing an unscoped session query.');
+                activeSessions = [];
+                return [];
             }
 
-            query = query.eq('target_program', studentProgram);
+            const today = typeof getNairobiDateString === 'function'
+                ? getNairobiDateString()
+                : new Intl.DateTimeFormat('en-CA', {
+                    timeZone: 'Africa/Nairobi', year: 'numeric', month: '2-digit', day: '2-digit'
+                }).format(new Date());
 
-            const { data: sessions, error } = await query;
+            // Fetch only this institution's active sessions first. Programme names,
+            // programme codes and block aliases are normalized below because older
+            // session rows store the full programme name while student profiles store
+            // the short code (e.g. KRCHN).
+            const { data: sessions, error } = await supabase
+                .from('scheduled_sessions')
+                .select('*')
+                .eq('institution_id', institutionId)
+                .eq('status', 'active')
+                .eq('is_active', true)
+                .gte('session_date', today)
+                .order('session_date', { ascending: true })
+                .order('session_time', { ascending: true });
+
             if (error) throw error;
 
-            activeSessions = sessions || [];
-            console.log(`✅ Loaded ${activeSessions.length} active sessions for ${studentBlock} / ${studentIntake}`);
+            const normalize = value => String(value || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+            const programAliases = {
+                krchn: ['krchn', 'kenyaregisteredcommunityhealthnursing', 'registeredcommunityhealthnursing'],
+                dchn: ['dchn', 'diplomaincommunityhealthnursing', 'diplomacommunityhealthnursing']
+            };
+            const studentProgramKey = normalize(studentProgram);
+            const acceptedPrograms = new Set([
+                studentProgramKey,
+                ...(programAliases[studentProgramKey] || [])
+            ]);
+            const matchesProgram = session => {
+                const values = [session.program_type, session.target_program, session.program]
+                    .map(normalize).filter(Boolean);
+                return values.some(value => acceptedPrograms.has(value)) ||
+                    (studentProgramKey === 'krchn' && values.some(value =>
+                        value.includes('registeredcommunityhealthnursing') ||
+                        value.includes('kenyaregisteredcommunityhealthnursing')
+                    ));
+            };
+            const studentBlockKey = normalize(studentBlock);
+            const studentIntakeKey = String(studentIntake || '').trim();
+            activeSessions = (sessions || []).filter(session => {
+                const sessionBlock = normalize(session.block_term || session.target_block || session.block);
+                const sessionIntake = String(session.intake_year || '').trim();
+                return matchesProgram(session) &&
+                    sessionBlock === studentBlockKey &&
+                    (!studentIntakeKey || !sessionIntake || sessionIntake === studentIntakeKey);
+            });
+
+            console.log('[Attendance] Active sessions resolved:', {
+                institutionId, program: studentProgram, block: studentBlock,
+                intake: studentIntake, candidates: sessions?.length || 0,
+                matched: activeSessions.length
+            });
             return activeSessions;
         } catch (error) {
             console.error('Error loading active sessions:', error);
