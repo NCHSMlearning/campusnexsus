@@ -796,6 +796,12 @@ async function loadCNSEBInstitutionMonitor(){
 }
 
 // SHARED OPERATIONAL SESSION MANAGER — Institution Admin
+const IA_SESSION_CAMPUS_LOCATIONS={"lecture hall 6":{lat:-0.261366,lng:36.011125,radius:100}};
+function resolveIASessionGeo(location){
+ const key=String(location||"").trim().toLowerCase();
+ for(const [name,coords] of Object.entries(IA_SESSION_CAMPUS_LOCATIONS)){if(key===name||key.includes(name)||name.includes(key))return coords;}
+ return null;
+}
 const iaSessionState={rows:[],lecturers:[],programmes:[],courses:[],intakes:[],periods:[],assignments:[],busy:false};
 const iaSessionEsc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function iaSessionNotice(text,isError=false){const el=$("iaSessionStatus");if(el){el.textContent=text;el.style.color=isError?"#dc2626":"var(--ia-muted,#64748b)";}}
@@ -867,7 +873,7 @@ async function saveOperationalSession(event){
  const lecturer=iaSessionState.lecturers.find(x=>x.user_id===$("iaSessionLecturer")?.value);
  if(!lecturer){iaSessionNotice("Select a lecturer assigned to this institution.",true);return;}
  const userId=state.user?.id;if(!userId){iaSessionNotice("Your administrator session has expired. Sign in again.",true);return;}
- const payload={session_title:$("iaSessionTitle").value.trim(),title:$("iaSessionTitle").value.trim(),session_date:$("iaSessionDate").value,session_time:$("iaSessionTime").value,target_program:$("iaSessionProgram").value.trim(),program_type:$("iaSessionProgram").value.trim(),block_term:$("iaSessionBlock").value.trim()||null,target_block:$("iaSessionBlock").value.trim()||null,unit_name:$("iaSessionUnit").value.trim()||null,session_type:$("iaSessionType").value,location_name:$("iaSessionVenue").value.trim()||"Lecture Hall",lecturer_id:lecturer.user_id,created_by:userId,institution_id:state.institutionId,approval_status:"approved",status:"scheduled",is_active:false,attendance_mode:"static",capacity:Number($("iaSessionCapacity")?.value||0),target_latitude:null,target_longitude:null,target_radius:Number($("iaSessionRadius")?.value||100),created_at:new Date().toISOString()};
+ const payload={session_title:$("iaSessionTitle").value.trim(),title:$("iaSessionTitle").value.trim(),session_date:$("iaSessionDate").value,session_time:$("iaSessionTime").value,target_program:$("iaSessionProgram").value.trim(),program_type:$("iaSessionProgram").value.trim(),block_term:$("iaSessionBlock").value.trim()||null,target_block:$("iaSessionBlock").value.trim()||null,unit_name:$("iaSessionUnit").value.trim()||null,session_type:$("iaSessionType").value,location_name:$("iaSessionVenue").value.trim()||"Lecture Hall",lecturer_id:lecturer.user_id,created_by:userId,institution_id:state.institutionId,approval_status:"approved",status:"scheduled",is_active:false,attendance_mode:"static",capacity:Number($("iaSessionCapacity")?.value||0),target_latitude:resolveIASessionGeo($("iaSessionVenue")?.value)?.lat??null,target_longitude:resolveIASessionGeo($("iaSessionVenue")?.value)?.lng??null,target_radius:Number($("iaSessionRadius")?.value||resolveIASessionGeo($("iaSessionVenue")?.value)?.radius||100),created_at:new Date().toISOString()};
  iaSessionState.busy=true;const btn=$("iaSessionSubmit");if(btn)btn.disabled=true;
  try{const {error}=await state.db.from("scheduled_sessions").insert(payload);if(error)throw error;$("iaSessionForm").reset();$("iaSessionTime").value="09:00";iaSessionNotice("Session scheduled and assigned. It is now available in the lecturer session list.");await loadOperationalSessions();}
  catch(error){console.error("[Institution Admin Sessions] Create failed",error);iaSessionNotice("Unable to schedule session: "+error.message,true);}
@@ -880,11 +886,26 @@ async function actOperationalSession(id,action){
   const date=prompt("Session date (YYYY-MM-DD)",session.session_date||"");if(date===null)return;
   const time=prompt("Session time (HH:MM)",String(session.session_time||"09:00").slice(0,5));if(time===null)return;
   const venue=prompt("Venue",session.location_name||"");if(venue===null)return;
-  const {error}=await state.db.from("scheduled_sessions").update({session_date:date,session_time:time,location_name:venue}).eq("id",id).eq("institution_id",state.institutionId);
-  if(error){iaSessionNotice("Unable to update session: "+error.message,true);return;}
-  iaSessionNotice("Session details updated.");await loadOperationalSessions();return;
+  try{
+   const {count,error:countError}=await state.db.from("geo_attendance_logs").select("id",{count:"exact",head:true}).eq("session_id",id).neq("role","lecturer");
+   if(countError)throw countError;
+   if(Number(count||0)>0&&(date!==session.session_date||time!==String(session.session_time||"").slice(0,5))){
+    const clone={...session,session_date:date,session_time:time,location_name:venue,status:"scheduled",is_active:false,approval_status:session.approval_status||"approved",opened_at:null,closed_at:null};
+    delete clone.id;delete clone.created_at;delete clone.updated_at;
+    const {error}=await state.db.from("scheduled_sessions").insert(clone);if(error)throw error;
+    iaSessionNotice("A new session occurrence was created. The original attendance history remains unchanged.");
+   }else{
+    const geo=resolveIASessionGeo(venue);
+    const update={session_date:date,session_time:time,location_name:venue,target_latitude:geo?.lat??null,target_longitude:geo?.lng??null,target_radius:Number($("iaSessionRadius")?.value||geo?.radius||100)};
+    const {error}=await state.db.from("scheduled_sessions").update(update).eq("id",id).eq("institution_id",state.institutionId);
+    if(error)throw error;
+    iaSessionNotice("Session details updated.");
+   }
+   await loadOperationalSessions();
+  }catch(error){iaSessionNotice("Unable to update session: "+error.message,true);}
+  return;
  }
- const opening=action==="open";if(!confirm((opening?"Open":"Close")+" attendance for "+(session.session_title||session.title||"this session")+"?"))return;
+ const opening=action==="open";if(opening&&String(session.session_date||"").slice(0,10)!==new Date().toLocaleDateString("en-CA",{timeZone:"Africa/Nairobi"})){iaSessionNotice("Attendance can only be opened on the scheduled date. Reschedule to create a new occurrence.",true);return;}if(!confirm((opening?"Open":"Close")+" attendance for "+(session.session_title||session.title||"this session")+"?"))return;
  iaSessionState.busy=true;
  try{
   const update=opening?{status:"active",is_active:true,opened_at:new Date().toISOString(),closed_at:null}:{status:"closed",is_active:false,closed_at:new Date().toISOString()};
