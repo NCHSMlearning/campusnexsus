@@ -65,6 +65,7 @@
 
     return new Promise(resolve => {
       let settled = false;
+      let autoAdvanceScheduled = false;
       const finish = value => {
         if (settled) return;
         settled = true;
@@ -179,9 +180,15 @@
               quality.textContent = good ? 'Good framing' : (!largeEnough ? 'Move closer to the camera' : 'Center your face in the oval');
               stableFaceFrames = good ? stableFaceFrames + 1 : 0;
               if (stableFaceFrames >= 2) {
-                status.textContent = '✓ One face detected clearly. You can continue.';
+                status.textContent = '✓ Face detected. Continuing to attendance check-in…';
                 status.style.background = '#e9f9ef'; status.style.color = '#166534';
-                proceed.disabled = false; proceed.style.opacity = '1';
+                proceed.disabled = true; proceed.style.opacity = '.75';
+                proceed.textContent = 'Continuing…';
+                // Advance automatically after stable detection; no extra tap required.
+                if (!autoAdvanceScheduled) {
+                  autoAdvanceScheduled = true;
+                  setTimeout(() => { if (!settled) finish(true); }, 450);
+                }
               } else {
                 status.textContent = good ? 'Hold still for a moment…' : 'Adjust your position for a clear face view.';
                 proceed.disabled = true; proceed.style.opacity = '.45';
