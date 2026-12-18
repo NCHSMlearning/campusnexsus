@@ -3282,3 +3282,58 @@ body>#iaExamEditDialog .ia-module-form-head p{margin:5px 0 0;color:#64748b;font-
  #iaApp #view-overview .ia-module-activity .ia-module-activity-grid>.ia-stat-card small{font-size:clamp(10px,2.8vw,12px)!important;line-height:1.25!important;overflow-wrap:normal!important;word-break:normal!important;hyphens:manual!important}
  #iaApp #view-overview .ia-module-activity .ia-module-activity-grid>.ia-stat-card em{font-size:10px!important;line-height:1.3!important}
 }
+
+
+/* v4 — full Overview audit: Student Analytics is a sibling section,
+   not a descendant of #view-overview. Theme it explicitly in both modes. */
+#iaApp[data-theme="light"] .ia-student-analytics{
+  color:#17344f!important;background:transparent!important;
+}
+#iaApp[data-theme="light"] .ia-student-analytics>.ia-panel-head,
+#iaApp[data-theme="light"] .ia-student-analytics>.ia-panel-head h2,
+#iaApp[data-theme="light"] .ia-student-analytics>.ia-panel-head p,
+#iaApp[data-theme="light"] .ia-student-analytics>.ia-panel-head .ia-count{
+  color:#17344f!important;-webkit-text-fill-color:#17344f!important;text-shadow:none!important;
+}
+#iaApp[data-theme="light"] .ia-student-analytics>.ia-panel-head p{color:#62788d!important;-webkit-text-fill-color:#62788d!important}
+#iaApp[data-theme="light"] .ia-student-analytics .ia-chart-card{
+  background:linear-gradient(145deg,#fff 0%,#fbfdff 100%)!important;
+  border:1px solid #dbe6ef!important;border-radius:20px!important;
+  color:#17344f!important;box-shadow:0 10px 28px rgba(19,48,75,.07)!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+#iaApp[data-theme="light"] .ia-student-analytics .ia-chart-card .ia-panel-head,
+#iaApp[data-theme="light"] .ia-student-analytics .ia-chart-card .ia-panel-head h3{
+  color:#17344f!important;-webkit-text-fill-color:#17344f!important;text-shadow:none!important;
+}
+#iaApp[data-theme="light"] .ia-student-analytics .ia-chart-card .ia-panel-head p{
+  color:#637b90!important;-webkit-text-fill-color:#637b90!important;
+}
+#iaApp[data-theme="light"] .ia-student-analytics .ia-chart-card .ia-chart-wrap{background:transparent!important}
+#iaApp[data-theme="dark"] .ia-student-analytics{color:#edf6ff!important;background:transparent!important}
+#iaApp[data-theme="dark"] .ia-student-analytics>.ia-panel-head :is(h2,p,.ia-count){
+  color:#edf6ff!important;-webkit-text-fill-color:#edf6ff!important;text-shadow:none!important;
+}
+#iaApp[data-theme="dark"] .ia-student-analytics>.ia-panel-head p{color:#b8d0e2!important;-webkit-text-fill-color:#b8d0e2!important}
+#iaApp[data-theme="dark"] .ia-student-analytics .ia-chart-card{
+  background:linear-gradient(145deg,rgba(25,67,101,.88),rgba(12,43,72,.92))!important;
+  border:1px solid rgba(135,201,231,.25)!important;border-radius:20px!important;
+  color:#edf6ff!important;box-shadow:0 14px 34px rgba(0,0,0,.20)!important;
+}
+#iaApp[data-theme="dark"] .ia-student-analytics .ia-chart-card .ia-panel-head h3{color:#edf6ff!important;-webkit-text-fill-color:#edf6ff!important}
+#iaApp[data-theme="dark"] .ia-student-analytics .ia-chart-card .ia-panel-head p{color:#b8d0e2!important;-webkit-text-fill-color:#b8d0e2!important}
+
+/* Overview section typography reset: catches headings, labels and nested
+   elements regardless of which legacy selector originally styled them. */
+#iaApp[data-theme="light"] #view-overview :is(h1,h2,h3,h4,.ia-eyebrow,.ia-panel-head,.ia-panel-head *, .ia-section-title){
+  text-shadow:none!important;
+}
+#iaApp[data-theme="light"] #view-overview .ia-module-activity .ia-panel-head h2{color:#17344f!important;-webkit-text-fill-color:#17344f!important}
+#iaApp[data-theme="light"] #view-overview .ia-module-activity .ia-panel-head p{color:#637b90!important;-webkit-text-fill-color:#637b90!important}
+@media(max-width:680px){
+ #iaApp .ia-student-analytics{margin-top:18px!important}
+ #iaApp .ia-student-analytics>.ia-panel-head{padding:0 2px 12px!important}
+ #iaApp .ia-student-analytics .ia-chart-grid{grid-template-columns:minmax(0,1fr)!important;gap:14px!important}
+ #iaApp .ia-student-analytics .ia-chart-card{min-width:0!important;padding:15px!important;border-radius:18px!important}
+ #iaApp .ia-student-analytics .ia-chart-card .ia-panel-head h3{font-size:13px!important;line-height:1.35!important}
+}
