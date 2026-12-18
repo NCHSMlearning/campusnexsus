@@ -100,40 +100,580 @@
   window.__iaExcelJsPromise=new Promise((resolve,reject)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";s.onload=()=>window.ExcelJS?resolve(window.ExcelJS):reject(new Error("Excel export library did not initialize."));s.onerror=()=>reject(new Error("Excel export library could not be loaded. Check your connection and try again."));document.head.append(s);});
   try{return await window.__iaExcelJsPromise;}catch(e){window.__iaExcelJsPromise=null;throw e;}
  }
- async function exportCsv(){
-  const rows=filtered();if(!rows.length){message("No attendance records match the current filters.",true);return;}
-  const btn=$("iaAttendanceExport");if(btn){btn.disabled=true;btn.dataset.originalText=btn.textContent;btn.textContent="Preparing Excel…";}
-  try{
-   const Excel=await ensureExcelJS(),wb=new Excel.Workbook();wb.creator="Campus Nexus";wb.created=new Date();wb.subject="Institution attendance report";
-   const navy="FF123B5D",blue="FF1D5F91",pale="FFEAF2F8",green="FFD1FAE5",red="FFFEE2E2",amber="FFFEF3C7",border="FFD9E2EC",white="FFFFFFFF";
-   const institution=api?.institution?.name||"Institution Attendance";
-   const summary=wb.addWorksheet("SUMMARY",{views:[{state:"frozen",ySplit:5}],pageSetup:{paperSize:9,orientation:"landscape",fitToPage:true,fitToWidth:1}});
-   summary.mergeCells("A1:J1");summary.getCell("A1").value=String(institution).toUpperCase();summary.getCell("A1").font={bold:true,size:16,color:{argb:white}};summary.getCell("A1").fill={type:"pattern",pattern:"solid",fgColor:{argb:navy}};summary.getCell("A1").alignment={horizontal:"center",vertical:"middle"};summary.getRow(1).height=32;
-   summary.mergeCells("A2:J2");summary.getCell("A2").value="INSTITUTIONAL ATTENDANCE SUMMARY";summary.getCell("A2").font={bold:true,size:13,color:{argb:navy}};summary.getCell("A2").alignment={horizontal:"center"};summary.getRow(2).height=24;
-   summary.mergeCells("A3:J3");summary.getCell("A3").value="Generated: "+new Date().toLocaleString("en-KE")+" | Records in report: "+rows.length;summary.getCell("A3").alignment={horizontal:"center"};summary.getCell("A3").font={italic:true,color:{argb:"FF64748B"}};
-   const counts={Present:0,Verified:0,Absent:0,Late:0,Excused:0,Pending:0};rows.forEach(r=>{const s=statusOf(r);counts[s]=(counts[s]||0)+1;});
-   summary.addRow([]);summary.addRow(["TOTAL RECORDS",rows.length,"PRESENT",counts.Present||0,"ABSENT",counts.Absent||0,"LATE",counts.Late||0,"PENDING",counts.Pending||0]);
-   summary.getRow(5).eachCell(c=>{c.font={bold:true,color:{argb:navy}};c.fill={type:"pattern",pattern:"solid",fgColor:{argb:pale}};c.alignment={horizontal:"center"};c.border={bottom:{style:"thin",color:{argb:border}}};});
-   summary.addRow(["STATUS","COUNT","ATTENDANCE SHARE"]);const statusHeader=summary.lastRow;statusHeader.font={bold:true,color:{argb:white}};statusHeader.fill={type:"pattern",pattern:"solid",fgColor:{argb:blue}};
-   ["Present","Verified","Absent","Late","Excused","Pending"].forEach(s=>summary.addRow([s,counts[s]||0,rows.length?((counts[s]||0)/rows.length):0]));
-   for(let r=7;r<=summary.rowCount;r++){summary.getCell(r,3).numFmt="0.0%";summary.getRow(r).eachCell(c=>{c.border={bottom:{style:"hair",color:{argb:border}}};if(r%2===0)c.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFF8FAFC"}};});}
-   const groupMap=new Map();rows.forEach(r=>{const key=[r.block||r.block_term||"N/A",r.intake_year||"N/A",r.program||"N/A",r.target_name||r.course_or_rotation||r.unit_name||"General",r.session_type||r.location_type||"General"].join("|");if(!groupMap.has(key))groupMap.set(key,{block:r.block||r.block_term||"N/A",intake:r.intake_year||"N/A",program:r.program||"N/A",unit:r.target_name||r.course_or_rotation||r.unit_name||"General",type:r.session_type||r.location_type||"General",total:0,present:0,absent:0,pending:0,late:0,excused:0});const g=groupMap.get(key);g.total++;const s=statusOf(r).toLowerCase();if(s==="present"||s==="verified")g.present++;else if(s==="absent")g.absent++;else if(s==="late")g.late++;else if(s==="excused")g.excused++;else g.pending++;});
-   summary.addRow([]);summary.addRow(["BLOCK / TERM","INTAKE","PROGRAM","UNIT / CLINICAL AREA","SESSION TYPE","RECORDS","PRESENT / VERIFIED","ABSENT","PENDING","ATTENDANCE %"]);const gh=summary.lastRow;gh.font={bold:true,color:{argb:white}};gh.fill={type:"pattern",pattern:"solid",fgColor:{argb:blue}};gh.alignment={horizontal:"center",vertical:"middle",wrapText:true};gh.height=32;
-   [...groupMap.values()].sort((a,b)=>String(a.block).localeCompare(String(b.block),undefined,{numeric:true})||String(a.unit).localeCompare(String(b.unit))).forEach(g=>summary.addRow([g.block,g.intake,g.program,g.unit,g.type,g.total,g.present,g.absent,g.pending+g.late+g.excused,g.total?g.present/g.total:0]));
-   for(let r=gh.number+1;r<=summary.rowCount;r++){summary.getCell(r,10).numFmt="0.0%";summary.getRow(r).eachCell(c=>{c.border={bottom:{style:"hair",color:{argb:border}}};if(r%2===0)c.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFF8FAFC"}};});}
-   [18,14,16,26,22,12,18,12,12,16].forEach((w,i)=>summary.getColumn(i+1).width=w);
-   const detail=wb.addWorksheet("ATTENDANCE REGISTER",{views:[{state:"frozen",ySplit:4}],autoFilter:{from:"A4",to:"O4"},pageSetup:{paperSize:9,orientation:"landscape",fitToPage:true,fitToWidth:1}});
-   detail.mergeCells("A1:O1");detail.getCell("A1").value=String(institution).toUpperCase();detail.getCell("A1").font={bold:true,size:15,color:{argb:white}};detail.getCell("A1").fill={type:"pattern",pattern:"solid",fgColor:{argb:navy}};detail.getCell("A1").alignment={horizontal:"center"};detail.getRow(1).height=30;
-   detail.mergeCells("A2:O2");detail.getCell("A2").value="ATTENDANCE REGISTER · FILTERED REPORT";detail.getCell("A2").font={bold:true,size:12,color:{argb:navy}};detail.getCell("A2").alignment={horizontal:"center"};
-   detail.mergeCells("A3:O3");detail.getCell("A3").value="Generated "+new Date().toLocaleString("en-KE")+" · "+rows.length+" records";detail.getCell("A3").alignment={horizontal:"center"};detail.getCell("A3").font={italic:true,color:{argb:"FF64748B"}};
-   const headers=["S/NO","STUDENT NAME","ADMISSION NO.","PROGRAM","BLOCK / TERM","INTAKE YEAR","SESSION TYPE","UNIT / TARGET","DATE & TIME","STATUS","VERIFIED","LOCATION","GPS COORDINATES","DISTANCE (M)","GPS ACCURACY (M)"];
-   detail.addRow(headers);const dh=detail.getRow(4);dh.font={bold:true,color:{argb:white}};dh.fill={type:"pattern",pattern:"solid",fgColor:{argb:blue}};dh.alignment={horizontal:"center",vertical:"middle",wrapText:true};dh.height=34;
-   rows.forEach((r,i)=>{const lat=r.latitude,lng=r.longitude;detail.addRow([i+1,r.student_name||"—",r.registration_number||r.student_id||"—",r.program||"—",r.block||r.block_term||"—",r.intake_year||"—",r.session_type||r.location_type||(r._manual?"Manual":"—"),r.target_name||r.course_or_rotation||r.unit_name||"—",date(r.check_in_time||r.created_at||r.timestamp),statusOf(r),r.is_verified===true?"Yes":"No",r.location_address||r.address_snapshot||r.location_name||r.location_friendly_name||"—",lat!=null&&lng!=null?Number(lat).toFixed(6)+", "+Number(lng).toFixed(6):"—",r.distance_meters??r.verified_distance_m??"",r.accuracy_m??""]);const row=detail.lastRow;row.eachCell(c=>{c.border={bottom:{style:"hair",color:{argb:border}}};if(i%2===1)c.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFF8FAFC"}};});const st=statusOf(r);const cell=row.getCell(10);if(st==="Present"||st==="Verified")cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:green}};else if(st==="Absent")cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:red}};else if(st==="Late"||st==="Pending")cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:amber}};});
-   [8,26,18,16,15,13,18,26,22,14,12,28,24,14,16].forEach((w,i)=>detail.getColumn(i+1).width=w);
-   const buffer=await wb.xlsx.writeBuffer(),blob=new Blob([buffer],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="Institution_Attendance_"+new Date().toISOString().slice(0,10)+".xlsx";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);message("Excel attendance report exported: "+rows.length+" records.");
-  }catch(e){console.error("[Institution attendance export]",e);message("Excel export failed: "+e.message,true);}
-  finally{if(btn){btn.disabled=false;btn.textContent=btn.dataset.originalText||"Export Excel";}}
- }
+ async function exportCsv() {
+        let ExcelJS; try { ExcelJS = await ensureExcelJS(); } catch (e) { message('Excel library unavailable: ' + e.message, true); return; }
+
+        const filterDate = String($('iaAttendanceDateFrom')?.value ?? '').trim();
+        const filterDateFrom = String($('iaAttendanceDateFrom')?.value ?? '').trim();
+        const filterDateTo = String($('iaAttendanceDateTo')?.value ?? '').trim();
+        const filterBlock = String($('iaAttendanceBlock')?.value ?? 'all').trim() || 'all';
+        const filterUnit = String($('iaAttendanceUnit')?.value ?? 'all').trim() || 'all';
+        const filterYear = String($('iaAttendanceYear')?.value ?? 'all').trim() || 'all';
+        const filterSessionType = String($('iaAttendanceType')?.value ?? 'all').trim() || 'all';
+        const searchText = String($('iaAttendanceSearch')?.value ?? '').trim();
+        const hasFilters = Boolean(filterDate || filterDateFrom || filterDateTo ||
+            ($('iaAttendanceBlock')?.value || 'All') !== 'all' ||
+            ($('iaAttendanceUnit')?.value || 'All') !== 'all' ||
+            ($('iaAttendanceYear')?.value || 'All') !== 'all' ||
+            ($('iaAttendanceType')?.value || 'All') !== 'all' || searchText);
+
+        const source = filtered().filter(l => String(l.session_type || '').toLowerCase() !== 'lecturer check-in');
+        const selectedSession = null;
+
+        if (!source.length) {
+            message('No records match the current filters.', 'warning');
+            return;
+        }
+
+        const typeLabel = 'Institution-wide';
+
+        const groups = {};
+        source.forEach(log => {
+            const block = (log.block || 'N/A').trim();
+            const intake = String(log.intake_year || 'N/A');
+            const unit = (log.unit_name || log.target_name || 'General').trim();
+            const program = (log.program || 'KRCHN').trim();
+            const sessionType = (log.session_type || 'Class').trim();
+            const key = `${block}|${intake}|${program}|${unit}|${sessionType}`.toLowerCase();
+
+            if (!groups[key]) groups[key] = {
+                block, blockDisplay: displayBlock(block),
+                intake, program, unit, sessionType, logs: []
+            };
+            groups[key].logs.push(log);
+        });
+
+        const classList = Object.values(groups).sort((a, b) => {
+            const c1 = String(a.block).localeCompare(String(b.block), undefined, { numeric: true });
+            if (c1) return c1;
+            return a.unit.localeCompare(b.unit);
+        });
+
+        const PURPLE = 'FF4F46E5';
+        const displayBlock = value => String(value || 'N/A').toLowerCase().startsWith('block') ? String(value) : `Block ${value || 'N/A'}`;
+        const nairobiDate = value => { const d = new Date(value); return Number.isNaN(d.getTime()) ? '' : new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Nairobi',year:'numeric',month:'2-digit',day:'2-digit'}).format(d); };
+        const PURPLE_LIGHT = 'FFEEF2FF';
+        const GREEN = 'FF10B981';
+        const GREEN_LIGHT = 'FFD1FAE5';
+        const RED = 'FFEF4444';
+        const RED_LIGHT = 'FFFEE2E2';
+        const AMBER = 'FFF59E0B';
+        const AMBER_LIGHT = 'FFFEF3C7';
+        const GREY = 'FF94A3B8';
+        const GREY_LIGHT = 'FFF1F5F9';
+        const DARK = 'FF0F172A';
+        const BORDER = 'FFE2E8F0';
+
+        const wb = new ExcelJS.Workbook();
+        wb.creator = 'Campus Nexus';
+        wb.created = new Date();
+
+        // ============================================================
+        // WORKBOOK SUMMARY SHEET
+        // ============================================================
+        const summaryWs = wb.addWorksheet('SUMMARY', {
+            pageSetup: {
+                paperSize: 9,
+                orientation: 'landscape',
+                fitToPage: true,
+                fitToWidth: 1,
+                fitToHeight: 0,
+                margins: { left: 0.3, right: 0.3, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2 }
+            }
+        });
+
+        const SUMMARY_PURPLE = 'FF4F46E5';
+        const SUMMARY_PURPLE_LIGHT = 'FFEEF2FF';
+        const SUMMARY_GREEN_LIGHT = 'FFD1FAE5';
+        const SUMMARY_RED_LIGHT = 'FFFEE2E2';
+        const SUMMARY_AMBER_LIGHT = 'FFFEF3C7';
+        const SUMMARY_DARK = 'FF0F172A';
+        const SUMMARY_GREY = 'FF64748B';
+        const SUMMARY_BORDER = 'FFE2E8F0';
+        const summaryCols = 12;
+
+        const summaryMerge = (row, value, opts = {}) => {
+            summaryWs.mergeCells(row, 1, row, summaryCols);
+            const cell = summaryWs.getCell(row, 1);
+            cell.value = value;
+            cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+            if (opts.fill) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: opts.fill } };
+            if (opts.font) cell.font = opts.font;
+            if (opts.height) summaryWs.getRow(row).height = opts.height;
+        };
+
+        let sr = 1;
+        summaryMerge(sr++, String(api?.institution?.name || 'INSTITUTION').toUpperCase(), {
+            fill: SUMMARY_PURPLE,
+            font: { bold: true, color: { argb: 'FFFFFFFF' }, size: 16 },
+            height: 34
+        });
+        summaryMerge(sr++, 'INSTITUTIONAL ATTENDANCE SUMMARY', {
+            fill: SUMMARY_PURPLE_LIGHT,
+            font: { bold: true, color: { argb: SUMMARY_PURPLE }, size: 13 },
+            height: 24
+        });
+        summaryMerge(sr++, `${[...new Set(source.map(x => x.program).filter(Boolean))].join(', ') || 'All Programs'} | Generated: ${new Date().toLocaleString('en-GB')}`, {
+            font: { color: { argb: SUMMARY_DARK }, size: 11 },
+            height: 22
+        });
+
+        sr++;
+        const summaryHeaders = [
+            'S/NO', 'CLASS / BLOCK', 'INTAKE', 'PROGRAM', 'UNIT', 'SESSION TYPE',
+            'STUDENTS', 'PRESENT', 'ABSENT', 'PENDING', 'ATTENDANCE %', 'ABSENCE %'
+        ];
+        summaryHeaders.forEach((value, i) => {
+            const cell = summaryWs.getCell(sr, i + 1);
+            cell.value = value;
+            cell.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 10 };
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: SUMMARY_PURPLE } };
+            cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+            cell.border = {
+                top: { style: 'thin', color: { argb: SUMMARY_BORDER } },
+                bottom: { style: 'thin', color: { argb: SUMMARY_BORDER } },
+                left: { style: 'thin', color: { argb: SUMMARY_BORDER } },
+                right: { style: 'thin', color: { argb: SUMMARY_BORDER } }
+            };
+        });
+        summaryWs.getRow(sr).height = 30;
+        const summaryHeaderRow = sr;
+        sr++;
+
+        const summaryRows = [];
+
+        classList.forEach((cls, index) => {
+            const studentMap = {};
+            cls.logs.forEach(log => {
+                const reg = String(log.registration_number || log.student_id || log.student_name || 'N/A').trim();
+                if (!studentMap[reg]) studentMap[reg] = {};
+                const iso = nairobiDate(
+                    log.check_in_time || log.timestamp || log.date || log.created_at
+                );
+                if (!iso) return;
+
+                const status = String(log.attendance_status || log.status || '').toLowerCase();
+                const verified = log.is_verified === true || status === 'present' || status === 'verified';
+                let mark = '-';
+                if (verified) mark = '✓';
+                else if (status === 'absent') mark = 'A';
+                else if (status === 'pending' || status === '') mark = 'P';
+
+                const rank = { '✓': 4, 'P': 3, 'A': 2, '-': 0 };
+                if (!studentMap[reg][iso] || rank[mark] > rank[studentMap[reg][iso]]) {
+                    studentMap[reg][iso] = mark;
+                }
+            });
+
+            const students = Object.values(studentMap);
+            const dates = [...new Set(cls.logs.map(l =>
+                nairobiDate(l.check_in_time || l.timestamp || l.date || l.created_at) || null
+            ).filter(Boolean))];
+
+            const totalStudents = students.length;
+            const totalSessions = dates.length || 1;
+            const possible = totalStudents * totalSessions;
+
+            let present = 0, absent = 0, pending = 0;
+            students.forEach(student => dates.forEach(date => {
+                const mark = student[date] || '-';
+                if (mark === '✓') present++;
+                else if (mark === 'A') absent++;
+                else pending++;
+            }));
+
+            const attendanceRate = possible ? Math.round((present / possible) * 100) : 0;
+            const absenceRate = possible ? Math.round((absent / possible) * 100) : 0;
+
+            summaryRows.push([
+                index + 1, cls.blockDisplay, cls.intake, cls.program, cls.unit,
+                cls.sessionType, totalStudents, present, absent, pending,
+                `${attendanceRate}%`, `${absenceRate}%`
+            ]);
+        });
+
+        summaryRows.forEach(values => {
+            values.forEach((value, i) => {
+                const cell = summaryWs.getCell(sr, i + 1);
+                cell.value = value;
+                cell.alignment = { horizontal: i >= 6 ? 'center' : 'left', vertical: 'middle', wrapText: true };
+                cell.font = { size: 10, color: { argb: SUMMARY_DARK } };
+                cell.border = {
+                    top: { style: 'thin', color: { argb: SUMMARY_BORDER } },
+                    bottom: { style: 'thin', color: { argb: SUMMARY_BORDER } },
+                    left: { style: 'thin', color: { argb: SUMMARY_BORDER } },
+                    right: { style: 'thin', color: { argb: SUMMARY_BORDER } }
+                };
+                if (i === 7) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: SUMMARY_GREEN_LIGHT } };
+                if (i === 8) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: SUMMARY_RED_LIGHT } };
+                if (i === 9) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: SUMMARY_AMBER_LIGHT } };
+            });
+            sr++;
+        });
+
+        const overall = summaryRows.reduce((a, row) => {
+            a.students += Number(row[6]) || 0;
+            a.present += Number(row[7]) || 0;
+            a.absent += Number(row[8]) || 0;
+            a.pending += Number(row[9]) || 0;
+            return a;
+        }, { students: 0, present: 0, absent: 0, pending: 0 });
+
+        const overallPossible = overall.present + overall.absent + overall.pending;
+        const overallAttendance = overallPossible ? Math.round((overall.present / overallPossible) * 100) : 0;
+        const overallAbsence = overallPossible ? Math.round((overall.absent / overallPossible) * 100) : 0;
+
+        summaryWs.mergeCells(sr, 1, sr, 6);
+        summaryWs.getCell(sr, 1).value = 'OVERALL SUMMARY';
+        summaryWs.getCell(sr, 1).font = { bold: true, color: { argb: SUMMARY_DARK }, size: 11 };
+        summaryWs.getCell(sr, 1).alignment = { horizontal: 'center', vertical: 'middle' };
+
+        [
+            overall.students, overall.present, overall.absent, overall.pending,
+            `${overallAttendance}%`, `${overallAbsence}%`
+        ].forEach((value, i) => {
+            const cell = summaryWs.getCell(sr, i + 7);
+            cell.value = value;
+            cell.font = { bold: true, color: { argb: SUMMARY_DARK }, size: 11 };
+            cell.alignment = { horizontal: 'center', vertical: 'middle' };
+        });
+        for (let c = 1; c <= summaryCols; c++) {
+            summaryWs.getCell(sr, c).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: SUMMARY_GREEN_LIGHT } };
+            summaryWs.getCell(sr, c).border = {
+                top: { style: 'thin', color: { argb: SUMMARY_BORDER } },
+                bottom: { style: 'thin', color: { argb: SUMMARY_BORDER } },
+                left: { style: 'thin', color: { argb: SUMMARY_BORDER } },
+                right: { style: 'thin', color: { argb: SUMMARY_BORDER } }
+            };
+        }
+        summaryWs.getRow(sr).height = 26;
+        sr += 2;
+
+        summaryMerge(sr++, 'ATTENDANCE KEY', {
+            fill: SUMMARY_PURPLE_LIGHT,
+            font: { bold: true, color: { argb: SUMMARY_PURPLE }, size: 11 },
+            height: 22
+        });
+        [
+            ['✓', 'Present — valid attendance'],
+            ['A', 'Absent — attendance record not valid for the session'],
+            ['P', 'Pending / unresolved attendance'],
+            ['-', 'No attendance mark available']
+        ].forEach(([code, description]) => {
+            summaryWs.getCell(sr, 1).value = code;
+            summaryWs.getCell(sr, 1).font = { bold: true, size: 11 };
+            summaryWs.getCell(sr, 1).alignment = { horizontal: 'center', vertical: 'middle' };
+            summaryWs.mergeCells(sr, 2, sr, summaryCols);
+            summaryWs.getCell(sr, 2).value = description;
+            summaryWs.getCell(sr, 2).font = { size: 10, color: { argb: SUMMARY_GREY } };
+            summaryWs.getCell(sr, 2).alignment = { vertical: 'middle', wrapText: true };
+            sr++;
+        });
+
+        summaryWs.columns = [
+            { width: 7 }, { width: 22 }, { width: 12 }, { width: 12 },
+            { width: 30 }, { width: 18 }, { width: 11 }, { width: 11 },
+            { width: 11 }, { width: 11 }, { width: 15 }, { width: 13 }
+        ];
+        summaryWs.views = [{ state: 'frozen', ySplit: summaryHeaderRow }];
+        summaryWs.autoFilter = {
+            from: { row: summaryHeaderRow, column: 1 },
+            to: { row: summaryHeaderRow + summaryRows.length, column: summaryCols }
+        };
+
+        const usedNames = new Set();
+
+        for (const cls of classList) {
+            const dateSet = new Set();
+            cls.logs.forEach(log => {
+                const date = log.check_in_time || log.timestamp || log.date || log.created_at;
+                if (!date) return;
+                dateSet.add(nairobiDate(date));
+            });
+            const sortedDates = [...dateSet].sort();
+            const dateDisplayMap = {};
+            sortedDates.forEach(iso => {
+                const [y, m, d] = iso.split('-');
+                dateDisplayMap[iso] = `${d}/${m}`;
+            });
+
+            const studentMap = {};
+            cls.logs.forEach(log => {
+                const reg = (log.registration_number || log.student_id || 'N/A').trim();
+                const name = (log.student_name || 'Unknown').trim();
+                const iso = nairobiDate(log.check_in_time || log.timestamp || log.date || log.created_at);
+                if (!studentMap[reg]) studentMap[reg] = { reg, name, byDate: {} };
+                if (!iso) return;
+
+                const status = String(log.attendance_status || log.status || '').toLowerCase();
+                const verified = log.is_verified === true || status === 'present' || status === 'verified';
+                let mark = '-';
+                if (verified || status === 'present' || status === 'verified') mark = '✓';
+                else if (status === 'absent') mark = log.verification_source === 'Automatic Session Finalization' ? 'A*' : 'A';
+                else if (status === 'pending' || status === '') mark = 'P';
+
+                const rank = { '✓': 3, 'P': 2, 'A*': 1, 'A': 1, '-': 0 };
+                const prev = studentMap[reg].byDate[iso];
+                if (!prev || rank[mark] > rank[prev]) studentMap[reg].byDate[iso] = mark;
+            });
+
+            const students = Object.values(studentMap).sort((a, b) =>
+                a.reg.localeCompare(b.reg, undefined, { numeric: true })
+            );
+
+            let sheetName = `${cls.blockDisplay} ${cls.unit}`.slice(0, 28).replace(/[\\\/\?\*\[\]:]/g, '-');
+            if (usedNames.has(sheetName)) {
+                let n = 2;
+                while (usedNames.has(`${sheetName} (${n})`.slice(0, 31))) n++;
+                sheetName = `${sheetName} (${n})`.slice(0, 31);
+            }
+            usedNames.add(sheetName);
+
+            const ws = wb.addWorksheet(sheetName, {
+                pageSetup: { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: 0.3, right: 0.3, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2 } }
+            });
+
+            const totalCols = 3 + sortedDates.length + 1;
+
+            const mergeRow = (rowNumber, text, opts = {}) => {
+                ws.mergeCells(rowNumber, 1, rowNumber, totalCols);
+                const cell = ws.getCell(rowNumber, 1);
+                cell.value = text;
+                cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+                if (opts.fill) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: opts.fill } };
+                if (opts.font) cell.font = opts.font;
+                if (opts.height) ws.getRow(rowNumber).height = opts.height;
+            };
+
+            let r = 1;
+            mergeRow(r++, String(api?.institution?.name || 'INSTITUTION').toUpperCase(), {
+                fill: PURPLE, font: { bold: true, color: { argb: 'FFFFFFFF' }, size: 14, name: 'Calibri' }, height: 32
+            });
+            mergeRow(r++, 'INSTITUTIONAL ATTENDANCE', {
+                fill: PURPLE_LIGHT, font: { bold: true, italic: true, color: { argb: PURPLE }, size: 12 }, height: 22
+            });
+            mergeRow(r++, `${cls.program} CLASS  |  ${cls.blockDisplay}  |  Intake ${cls.intake}`, {
+                font: { bold: true, color: { argb: DARK }, size: 12 }, height: 22
+            });
+            mergeRow(r++, `UNIT: ${cls.unit}  |  SESSION TYPE: ${cls.sessionType}  |  ${typeLabel}`, {
+                font: { bold: true, color: { argb: DARK }, size: 12 }, height: 22
+            });
+
+            if (hasFilters) {
+                const bits = [];
+                if (filterBlock !== 'all') bits.push(`Block ${filterBlock}`);
+                if (filterYear !== 'all') bits.push(`Intake ${filterYear}`);
+                if (filterSessionType !== 'all') bits.push(`Type ${filterSessionType}`);
+                if (filterDateFrom || filterDateTo) bits.push(`Date ${filterDateFrom || '…'} → ${filterDateTo || '…'}`);
+                if (searchText) bits.push(`Search "${searchText}"`);
+                mergeRow(r++, `Filtered by → ${bits.join('  ·  ')}`, {
+                    fill: AMBER_LIGHT, font: { italic: true, color: { argb: 'FF92400E' }, size: 10 }, height: 18
+                });
+            }
+
+            mergeRow(r++, 'ATTENDANCE SHEET', {
+                fill: PURPLE_LIGHT, font: { bold: true, color: { argb: PURPLE }, size: 13 }, height: 26
+            });
+
+            r++;
+
+            const headerRowIdx = r;
+            const header = ['S/NO', 'REG NO', 'FULL NAME', ...sortedDates.map(d => dateDisplayMap[d]), 'TOTAL'];
+            header.forEach((v, i) => {
+                const cell = ws.getCell(r, i + 1);
+                cell.value = v;
+                cell.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 11 };
+                cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: PURPLE } };
+                cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+                cell.border = { top: { style: 'thin', color: { argb: BORDER } }, bottom: { style: 'thin', color: { argb: BORDER } }, left: { style: 'thin', color: { argb: BORDER } }, right: { style: 'thin', color: { argb: BORDER } } };
+            });
+            ws.getRow(r).height = 24;
+            r++;
+
+            students.forEach((student, idx) => {
+                const row = ws.getRow(r);
+                row.getCell(1).value = idx + 1;
+                row.getCell(2).value = student.reg;
+                row.getCell(3).value = student.name;
+
+                let present = 0;
+                sortedDates.forEach((iso, i) => {
+                    const mark = student.byDate[iso] || '-';
+                    const cell = row.getCell(4 + i);
+                    cell.value = mark;
+                    cell.alignment = { horizontal: 'center', vertical: 'middle' };
+
+                    let fill = GREY_LIGHT, fontColor = GREY;
+                    if (mark === '✓') { fill = GREEN_LIGHT; fontColor = GREEN; }
+                    else if (mark === 'A' || mark === 'A*') { fill = RED_LIGHT; fontColor = RED; }
+                    else if (mark === 'P') { fill = AMBER_LIGHT; fontColor = AMBER; }
+
+                    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: fill } };
+                    cell.font = { bold: mark !== '-', color: { argb: fontColor }, size: 12 };
+                    if (mark === '✓') present++;
+                });
+
+                const totalCell = row.getCell(4 + sortedDates.length);
+                totalCell.value = `${present}/${sortedDates.length}`;
+                totalCell.alignment = { horizontal: 'center', vertical: 'middle' };
+                totalCell.font = { bold: true, color: { argb: DARK }, size: 11 };
+                totalCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: PURPLE_LIGHT } };
+
+                for (let c = 1; c <= totalCols; c++) {
+                    row.getCell(c).border = {
+                        top: { style: 'thin', color: { argb: BORDER } },
+                        bottom: { style: 'thin', color: { argb: BORDER } },
+                        left: { style: 'thin', color: { argb: BORDER } },
+                        right: { style: 'thin', color: { argb: BORDER } }
+                    };
+                    row.getCell(c).alignment = row.getCell(c).alignment || { vertical: 'middle' };
+                    if (!row.getCell(c).font) row.getCell(c).font = { size: 11, color: { argb: DARK } };
+                }
+                row.height = 20;
+                r++;
+            });
+
+            r++;
+            const totalStudents = students.length;
+            const totalSessions = sortedDates.length;
+            const totalPossible = totalStudents * totalSessions;
+            const totalPresent = students.reduce((sum, student) =>
+                sum + Object.values(student.byDate).filter(v => v === '✓').length, 0);
+            const rate = totalPossible > 0 ? Math.round((totalPresent / totalPossible) * 100) : 0;
+
+            ws.mergeCells(r, 1, r, totalCols);
+            const sumCell = ws.getCell(r, 1);
+            sumCell.value = `SUMMARY  ·  Students: ${totalStudents}   Sessions: ${totalSessions}   Present: ${totalPresent}/${totalPossible}   Rate: ${rate}%`;
+            sumCell.alignment = { horizontal: 'center', vertical: 'middle' };
+            sumCell.font = { bold: true, color: { argb: 'FF065F46' }, size: 11 };
+            sumCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: GREEN_LIGHT } };
+            ws.getRow(r).height = 24;
+            r += 2;
+
+            const totalAbsent = students.reduce((s, x) => s + Object.values(x.byDate).filter(v => v === 'A' || v === 'A*').length, 0);
+            const totalAutoAbsent = cls.logs.filter(l => l.attendance_status === 'Absent' && l.verification_source === 'Automatic Session Finalization').length;
+            const totalAttemptedAbsent = cls.logs.filter(l => l.attendance_status === 'Absent' && l.verification_source !== 'Automatic Session Finalization').length;
+            const totalPending = students.reduce((s, x) => s + Object.values(x.byDate).filter(v => v === 'P').length, 0);
+            const totalPossibleDetailed = totalStudents * totalSessions;
+            const attendanceRate = totalPossibleDetailed ? Math.round((totalPresent / totalPossibleDetailed) * 100) : 0;
+            const absenceRate = totalPossibleDetailed ? Math.round((totalAbsent / totalPossibleDetailed) * 100) : 0;
+
+            const summaryRows = [
+                ['ATTENDANCE SUMMARY', ''],
+                ['Total Students', totalStudents],
+                ['Sessions / Dates', totalSessions],
+                ['Total Possible Attendance', totalPossibleDetailed],
+                ['Present', totalPresent],
+                ['Absent — No Check-in / Automatic', totalAutoAbsent],
+                ['Absent — Check-in Attempt Not Valid', totalAttemptedAbsent],
+                ['Pending', totalPending],
+                ['Attendance Rate', `${attendanceRate}%`],
+                ['Absence Rate', `${absenceRate}%`]
+            ];
+            summaryRows.forEach((item, idx) => {
+                const rr = r + idx;
+                ws.mergeCells(rr, 1, rr, Math.max(2, Math.floor(totalCols / 2)));
+                ws.mergeCells(rr, Math.max(3, Math.floor(totalCols / 2) + 1), rr, totalCols);
+                ws.getCell(rr, 1).value = item[0];
+                ws.getCell(rr, 2 + Math.floor(totalCols / 2)).value = item[1];
+                ws.getCell(rr, 1).font = { bold: idx === 0, color: { argb: idx === 0 ? PURPLE : DARK }, size: idx === 0 ? 12 : 10 };
+                ws.getCell(rr, 2 + Math.floor(totalCols / 2)).font = { bold: true, color: { argb: DARK }, size: 10 };
+                ws.getCell(rr, 1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: idx === 0 ? PURPLE_LIGHT : GREY_LIGHT } };
+                ws.getCell(rr, 2 + Math.floor(totalCols / 2)).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: idx === 0 ? PURPLE_LIGHT : 'FFFFFFFF' } };
+                ws.getRow(rr).height = idx === 0 ? 22 : 19;
+            });
+            r += summaryRows.length + 1;
+
+            ws.mergeCells(r, 1, r, totalCols);
+            ws.getCell(r, 1).value = 'LEGEND: ✓ Present   |   A Absent after an invalid/unsuccessful check-in   |   A* Absent — no check-in recorded   |   P Pending';
+            ws.getCell(r, 1).font = { italic: true, color: { argb: 'FF475569' }, size: 9 };
+            ws.getCell(r, 1).alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+            ws.getRow(r).height = 24;
+            r += 2;
+
+            ws.mergeCells(r, 1, r, totalCols);
+            const sigHeader = ws.getCell(r, 1);
+            sigHeader.value = 'AUTHORIZATION & VERIFICATION';
+            sigHeader.alignment = { horizontal: 'center', vertical: 'middle' };
+            sigHeader.font = { bold: true, color: { argb: PURPLE }, size: 12 };
+            sigHeader.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: PURPLE_LIGHT } };
+            ws.getRow(r).height = 22;
+            r++;
+
+            const sigRow = (label) => {
+                if (totalCols >= 2) ws.mergeCells(r, 1, r, 2);
+                const labelCell = ws.getCell(r, 1);
+                labelCell.value = label;
+                labelCell.font = { bold: true, size: 11, color: { argb: DARK } };
+                labelCell.alignment = { horizontal: 'left', vertical: 'middle' };
+
+                const lineCell = ws.getCell(r, 3);
+                lineCell.value = '_______________________';
+                lineCell.alignment = { horizontal: 'center', vertical: 'middle' };
+                lineCell.font = { size: 11 };
+
+                if (totalCols >= 5) ws.mergeCells(r, 4, r, 5);
+                const sigCell = ws.getCell(r, 4);
+                sigCell.value = 'Signature: ______________';
+                sigCell.font = { size: 11 };
+                sigCell.alignment = { horizontal: 'left', vertical: 'middle' };
+
+                if (totalCols > 6) ws.mergeCells(r, 6, r, totalCols);
+                const dateCell = ws.getCell(r, 6);
+                dateCell.value = 'Date: ______________';
+                dateCell.font = { size: 11 };
+                dateCell.alignment = { horizontal: 'left', vertical: 'middle' };
+
+                ws.getRow(r).height = 26;
+                r++;
+            };
+            r++;
+            sigRow('Class Representative:');
+            r++;
+            sigRow('Lecturer:');
+            r++;
+            sigRow('Checked By:');
+
+            const widths = [];
+            widths.push({ width: 7 });
+            widths.push({ width: 22 });
+            widths.push({ width: 30 });
+            sortedDates.forEach(() => widths.push({ width: 8 }));
+            widths.push({ width: 10 });
+            ws.columns = widths;
+
+            ws.views = [{ state: 'frozen', xSplit: 3, ySplit: headerRowIdx }];
+        }
+
+        wb.views = [{ activeTab: 0, firstSheet: 0 }];
+
+        const suffixBits = [];
+        if (filterBlock !== 'all') suffixBits.push(String(filterBlock).replace(/\s+/g, ''));
+        if (filterYear !== 'all') suffixBits.push(`Intake${String(filterYear)}`);
+        if (filterSessionType !== 'all') suffixBits.push(String(filterSessionType));
+        if (filterUnit === '__CLINICAL_ONLY__') suffixBits.push('ClinicalOnly');
+        const suffix = suffixBits.length ? '_' + suffixBits.join('_') : '';
+        const filename = `Institution_AttendanceSheet${suffix}_${new Date().toISOString().split('T')[0]}.xlsx`;
+
+        try {
+            const buffer = await wb.xlsx.writeBuffer();
+            const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+
+            {
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url; a.download = filename;
+                document.body.appendChild(a); a.click();
+                document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(url), 1500);
+            }
+
+            message(`Exported ${classList.length} attendance sheets (${source.length} records).`, false);
+        } catch (err) {
+            console.error('❌ Export error:', err);
+            message('Export failed: ' + err.message, true);
+        }
+    }
  function resetFilters(){["iaAttendanceSearch","iaAttendanceProgram","iaAttendanceStatus","iaAttendanceType","iaAttendanceGps","iaAttendanceBlock","iaAttendanceUnit","iaAttendanceYear","iaAttendanceSession"].forEach(id=>{const el=$(id);if(el)el.value=id==="iaAttendanceSearch"?"":"all";});["iaAttendanceDateFrom","iaAttendanceDateTo"].forEach(id=>{const el=$(id);if(el)el.value="";});render();}
  function printAttendance(){document.body.classList.add("ia-print-attendance");const cleanup=()=>document.body.classList.remove("ia-print-attendance");window.addEventListener("afterprint",cleanup,{once:true});window.print();setTimeout(cleanup,5000);}
  async function recordManual(event){
