@@ -819,7 +819,6 @@ function populateSessionAcademicDropdowns(){
  const periods=[...new Set(rows.map(x=>String(x.block_name||"").trim()).filter(Boolean))];
  const label=/semester/i.test(program?.structure_type||"")?"semester":/term/i.test(program?.structure_type||"")?"term":"block";
  if(bs){const old=bs.value;bs.innerHTML='<option value="">Select '+label+'</option>'+periods.map(v=>'<option value="'+iaSessionEsc(v)+'">'+iaSessionEsc(v)+'</option>').join("");bs.disabled=!periods.length;if(periods.includes(old))bs.value=old;}
- populateSessionUnits();
 }
 async function loadSessionUnits(){
  const program=iaSessionState.programmes.find(p=>String(p.id)===$("iaSessionProgram")?.value);
