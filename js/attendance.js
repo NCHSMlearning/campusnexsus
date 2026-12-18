@@ -312,6 +312,8 @@
                 program: profile.program || 'KRCHN',
                 block: block,
                 intake_year: intakeYear,
+                year_of_study: profile.year_of_study || profile._derived_academic_year || null,
+                current_semester: profile.current_semester || profile.semester || profile._derived_academic_period || null,
                 institution_id: profile.institution_id || profile.institutionId || window.CURRENT_INSTITUTION_ID || null
             };
         }
@@ -887,11 +889,27 @@
             };
             const studentBlockKey = normalize(studentBlock);
             const studentIntakeKey = String(studentIntake || '').trim();
+            const studentYear = Number(String(studentInfo?.year_of_study || '').match(/[0-9]+/)?.[0]) || null;
+            const studentPeriod = Number(String(studentInfo?.current_semester || studentBlock || '').match(/[0-9]+/)?.[0]) || null;
+            const periodsPerYear = Number(window.currentAcademicStructure?.config?.periods_per_year ||
+                window.currentAcademicStructure?.periods_per_year || 2);
             activeSessions = (sessions || []).filter(session => {
-                const sessionBlock = normalize(session.block_term || session.target_block || session.block);
                 const sessionIntake = String(session.intake_year || '').trim();
+                const sessionYear = Number(session.year_of_study) || null;
+                const sessionLocalPeriod = Number(session.semester_in_year) ||
+                    (Number(session.semester_number) > 0 && periodsPerYear
+                        ? ((Number(session.semester_number) - 1) % periodsPerYear) + 1
+                        : Number(String(session.block_term || session.target_block || '').match(/[0-9]+/)?.[0]) || null);
+                const sessionGlobalPeriod = Number(session.semester_number) || null;
+                const studentGlobalPeriod = studentYear && studentPeriod
+                    ? (studentYear - 1) * periodsPerYear + studentPeriod
+                    : null;
+                const academicMatch = studentYear && studentPeriod
+                    ? ((sessionYear ? sessionYear === studentYear : sessionGlobalPeriod === studentGlobalPeriod) &&
+                       sessionLocalPeriod === studentPeriod)
+                    : normalize(session.block_term || session.target_block || session.block) === studentBlockKey;
                 return matchesProgram(session) &&
-                    sessionBlock === studentBlockKey &&
+                    academicMatch &&
                     (!studentIntakeKey || !sessionIntake || sessionIntake === studentIntakeKey);
             });
 
