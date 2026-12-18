@@ -3171,3 +3171,44 @@ body>#iaExamEditDialog .ia-module-form-head p{margin:5px 0 0;color:#64748b;font-
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
  #iaApp #view-overview .ia-stat-card{background:rgba(248,251,255,.94)!important}
 }
+
+
+/* Premium glass dashboard — responsive visual layer; data and behaviour untouched. */
+#iaApp .ia-content{
+ background:radial-gradient(ellipse at 8% 8%,rgba(63,156,222,.25),transparent 34%),radial-gradient(ellipse at 94% 22%,rgba(36,190,177,.20),transparent 33%),radial-gradient(ellipse at 48% 100%,rgba(117,151,220,.17),transparent 42%),linear-gradient(145deg,#dcebf7 0%,#edf4fa 48%,#e0edf6 100%)!important;
+}
+#iaApp #view-overview{isolation:isolate}
+#iaApp #view-overview .ia-welcome{
+ position:relative!important;overflow:hidden!important;border:1px solid rgba(255,255,255,.42)!important;border-radius:24px!important;
+ background:radial-gradient(circle at 88% 12%,rgba(255,255,255,.19),transparent 30%),linear-gradient(118deg,rgba(7,43,83,.96),rgba(7,91,133,.91) 56%,rgba(10,137,143,.90))!important;
+ box-shadow:0 18px 42px rgba(10,48,83,.19),inset 0 1px 0 rgba(255,255,255,.3)!important;-webkit-backdrop-filter:blur(22px) saturate(155%)!important;backdrop-filter:blur(22px) saturate(155%)!important;
+}
+#iaApp #view-overview .ia-welcome:after{content:"";position:absolute;pointer-events:none;width:300px;height:300px;right:-115px;top:-180px;border-radius:50%;border:1px solid rgba(255,255,255,.19);box-shadow:0 0 0 28px rgba(255,255,255,.035),0 0 0 58px rgba(255,255,255,.025)}
+#iaApp #view-overview .ia-stat-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:16px!important;margin-top:20px!important}
+#iaApp #view-overview .ia-stat-card{
+ position:relative!important;isolation:isolate!important;overflow:hidden!important;display:grid!important;grid-template-columns:54px minmax(0,1fr)!important;grid-template-rows:auto auto auto!important;align-items:center!important;column-gap:14px!important;row-gap:4px!important;min-height:132px!important;padding:20px 18px!important;border-radius:22px!important;color:#153653!important;
+ background:linear-gradient(135deg,rgba(255,255,255,.52),rgba(238,248,255,.30) 52%,rgba(226,244,250,.38))!important;border:1px solid rgba(255,255,255,.78)!important;border-top-color:rgba(255,255,255,.96)!important;
+ box-shadow:0 14px 34px rgba(26,67,105,.105),inset 0 1px 0 rgba(255,255,255,.88),inset 0 -1px 0 rgba(255,255,255,.24)!important;-webkit-backdrop-filter:blur(28px) saturate(175%)!important;backdrop-filter:blur(28px) saturate(175%)!important;transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease!important;
+}
+#iaApp #view-overview .ia-stat-card:before{content:"";position:absolute;z-index:-1;pointer-events:none;width:150px;height:150px;right:-75px;top:-92px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.56),transparent 70%)}
+#iaApp #view-overview .ia-stat-card:after{content:"";position:absolute;z-index:-1;pointer-events:none;inset:0;border-radius:inherit;background:linear-gradient(120deg,rgba(255,255,255,.18),transparent 42%,rgba(74,159,196,.045))}
+#iaApp #view-overview .ia-stat-card .ia-stat-icon{grid-column:1!important;grid-row:1 / span 3!important;width:52px!important;height:52px!important;margin:0!important;display:grid!important;place-items:center!important;border-radius:16px!important;border:1px solid rgba(255,255,255,.52)!important;box-shadow:0 8px 18px rgba(17,52,87,.16),inset 0 1px 0 rgba(255,255,255,.35)!important}
+#iaApp #view-overview .ia-stat-card small{grid-column:2!important;grid-row:1!important;display:block!important;color:#29445f!important;-webkit-text-fill-color:#29445f!important;font-size:13px!important;line-height:1.28!important;font-weight:800!important}
+#iaApp #view-overview .ia-stat-card strong{grid-column:2!important;grid-row:2!important;display:block!important;margin:0!important;color:#102f4e!important;-webkit-text-fill-color:#102f4e!important;font-size:clamp(27px,2.2vw,34px)!important;line-height:1.05!important;font-weight:900!important;letter-spacing:-.035em!important}
+#iaApp #view-overview .ia-stat-card em{grid-column:2!important;grid-row:3!important;display:block!important;color:#526a80!important;-webkit-text-fill-color:#526a80!important;font-size:11px!important;line-height:1.35!important;font-style:normal!important}
+#iaApp #view-overview .ia-stat-card:hover{transform:translateY(-4px)!important;border-color:rgba(255,255,255,.98)!important;box-shadow:0 20px 42px rgba(24,66,105,.17),inset 0 1px 0 rgba(255,255,255,.98)!important}
+#iaApp #view-overview .ia-chart-card,#iaApp #view-overview .ia-overview-grid>.ia-panel{border:1px solid rgba(255,255,255,.82)!important;border-radius:22px!important;background:linear-gradient(135deg,rgba(255,255,255,.57),rgba(235,246,255,.34))!important;box-shadow:0 14px 34px rgba(26,67,105,.09),inset 0 1px 0 rgba(255,255,255,.92)!important;-webkit-backdrop-filter:blur(24px) saturate(165%)!important;backdrop-filter:blur(24px) saturate(165%)!important}
+#iaApp .ia-topbar{background:rgba(8,37,68,.76)!important;border:1px solid rgba(255,255,255,.22)!important;box-shadow:0 12px 34px rgba(5,27,55,.16)!important;-webkit-backdrop-filter:blur(24px) saturate(165%)!important;backdrop-filter:blur(24px) saturate(165%)!important}
+@media(max-width:1050px){#iaApp #view-overview .ia-stat-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media(max-width:680px){
+ #iaApp #view-overview .ia-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:11px!important}
+ #iaApp #view-overview .ia-stat-card{min-height:116px!important;padding:13px 11px!important;grid-template-columns:42px minmax(0,1fr)!important;column-gap:10px!important;border-radius:19px!important}
+ #iaApp #view-overview .ia-stat-card .ia-stat-icon{width:42px!important;height:42px!important;border-radius:13px!important;font-size:15px!important}
+ #iaApp #view-overview .ia-stat-card small{font-size:11px!important;line-height:1.24!important}
+ #iaApp #view-overview .ia-stat-card strong{font-size:27px!important}
+ #iaApp #view-overview .ia-stat-card em{font-size:9.5px!important;line-height:1.28!important}
+ #iaApp #view-overview .ia-welcome{border-radius:20px!important;padding:22px 18px!important}
+ #iaApp #view-overview .ia-chart-card,#iaApp #view-overview .ia-overview-grid>.ia-panel{border-radius:18px!important}
+}
+@media(prefers-reduced-motion:reduce){#iaApp #view-overview .ia-stat-card{transition:none!important}}
+@media(prefers-reduced-transparency:reduce){#iaApp #view-overview .ia-stat-card,#iaApp #view-overview .ia-chart-card,#iaApp #view-overview .ia-overview-grid>.ia-panel{background:rgba(247,251,255,.94)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
