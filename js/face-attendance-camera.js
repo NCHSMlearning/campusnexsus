@@ -230,9 +230,13 @@
               // Testing its four corners against a circle falsely rejects correctly placed
               // faces. Validate the oval face contour instead, with a small safety margin.
               const faceCx = (left + right) / 2;
-              const faceCy = (top + bottom) / 2;
-              const faceRx = (right - left) * 0.46;
-              const faceRy = (bottom - top) * 0.48;
+              // Face detector boxes often include hairline, jaw padding and a little
+              // neck/background. Approximate the visible facial oval within that box,
+              // rather than treating the entire detector rectangle as facial tissue.
+              // Shift the oval slightly upward to account for the neck padding below chin.
+              const faceCy = top + (bottom - top) * 0.46;
+              const faceRx = (right - left) * 0.43;
+              const faceRy = (bottom - top) * 0.40;
               let fullyInside = true;
               for (let point = 0; point < 48; point++) {
                 const angle = (Math.PI * 2 * point) / 48;
@@ -304,7 +308,7 @@
                 status.textContent = 'Multiple faces are inside the circular guide. Leave only one face in the circle.';
               } else if (partialFaces.length || candidates.some(f => f.visibleInGuide)) {
                 quality.textContent = 'Move your whole face inside the circle';
-                status.textContent = 'Face detected, but part of your face is outside the circle. Centre your face and move slightly back.';
+                status.textContent = 'Face detected. Centre your face in the circle; keep your forehead, cheeks and chin inside the guide.';
               } else {
                 quality.textContent = 'Position your face inside the circle';
                 status.textContent = detections.length
