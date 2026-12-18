@@ -443,28 +443,58 @@ class ProfileModule {
                         academicClient, this.userProfile, this.academicStructure
                     );
 
-                    // The institution's academic calendar and the student's intake cohort
-                    // determine the live period. Legacy current_semester/current_block fields
-                    // can lag behind the calendar, so they must not override progression.
+                    // An institution-admin academic assignment (Year of Study + current
+                    // period) is authoritative when present. The cohort calendar remains
+                    // the fallback for records without an explicit academic assignment.
                     const progression = this.cohortProgression;
-                    const resolvedPeriod = progression?.status === 'in_progress'
-                        ? progression.periodName
-                        : null;
-                    if (resolvedPeriod && progression?.academicYear) {
-                        const yearLabel = 'Year ' + progression.academicYear;
+                    const periodType = this.academicStructure?.type;
+                    const assignedPeriod = periodType === 'Semester'
+                        ? (this.userProfile.current_semester || this.userProfile.semester)
+                        : periodType === 'Term'
+                            ? (this.userProfile.current_term || this.userProfile.term)
+                            : (this.userProfile.current_block || this.userProfile.block);
+                    const assignedPeriodText = String(assignedPeriod || '').trim();
+                    const assignedPeriodName = (this.academicStructure?.periods || [])
+                        .find(item => String(item.name || '').trim().toLowerCase() === assignedPeriodText.toLowerCase())?.name
+                        || assignedPeriodText;
+                    const assignedPeriodNumber = Number(assignedPeriodName.match(/[0-9]+/)?.[0]);
+                    const assignedYearNumber = Number(String(this.userProfile.year_of_study || '')
+                        .match(/[0-9]+/)?.[0]);
+                    const periodsPerYear = Number(progression?.config?.periods_per_year) || 0;
+                    const totalPeriods = Number(progression?.totalPeriods) || 0;
+                    const hasValidAssignment = Number.isInteger(assignedYearNumber) && assignedYearNumber > 0 &&
+                        Number.isInteger(assignedPeriodNumber) && assignedPeriodNumber > 0 &&
+                        periodsPerYear > 0 && assignedPeriodNumber <= periodsPerYear &&
+                        (!totalPeriods || (assignedYearNumber - 1) * periodsPerYear + assignedPeriodNumber <= totalPeriods);
+                    const resolvedSequence = hasValidAssignment
+                        ? (assignedYearNumber - 1) * periodsPerYear + assignedPeriodNumber
+                        : Number(progression?.sequence) || 0;
+                    const resolvedYear = hasValidAssignment ? assignedYearNumber : Number(progression?.academicYear) || 0;
+                    const resolvedPeriod = hasValidAssignment
+                        ? assignedPeriodName
+                        : (progression?.status === 'in_progress' ? progression.periodName : null);
+                    if (resolvedPeriod && resolvedYear && resolvedSequence > 0) {
+                        const yearLabel = 'Year ' + resolvedYear;
+                        this.cohortProgression = progression ? {
+                            ...progression,
+                            status: 'in_progress',
+                            sequence: resolvedSequence,
+                            academicYear: resolvedYear,
+                            periodIndex: hasValidAssignment ? assignedPeriodNumber : progression.periodIndex,
+                            periodName: resolvedPeriod,
+                            remainingPeriods: totalPeriods ? Math.max(0, totalPeriods - resolvedSequence) : progression.remainingPeriods
+                        } : progression;
                         this.userProfile = {
                             ...this.userProfile,
                             _derived_academic_period: resolvedPeriod,
                             _derived_academic_year: yearLabel,
-                            _derived_academic_sequence: progression.sequence,
-                            _derived_completed_periods: Math.max(0, Number(progression.sequence) - 1),
-                            _derived_remaining_periods: progression.remainingPeriods,
-                            // Keep read-only profile consumers consistent without writing
-                            // these derived values back to the student's database record.
-                            current_semester: this.academicStructure?.type === 'Semester' ? resolvedPeriod : this.userProfile.current_semester,
-                            current_term: this.academicStructure?.type === 'Term' ? resolvedPeriod : this.userProfile.current_term,
-                            current_block: this.academicStructure?.type === 'Block' ? resolvedPeriod : this.userProfile.current_block,
-                            year_of_study: yearLabel
+                            _derived_academic_sequence: resolvedSequence,
+                            _derived_completed_periods: Math.max(0, resolvedSequence - 1),
+                            _derived_remaining_periods: totalPeriods ? Math.max(0, totalPeriods - resolvedSequence) : null,
+                            year_of_study: yearLabel,
+                            current_semester: periodType === 'Semester' ? resolvedPeriod : this.userProfile.current_semester,
+                            current_term: periodType === 'Term' ? resolvedPeriod : this.userProfile.current_term,
+                            current_block: periodType === 'Block' ? resolvedPeriod : this.userProfile.current_block
                         };
                         window.currentUserProfile = this.userProfile;
                         if (window.db) window.db.currentUserProfile = this.userProfile;
