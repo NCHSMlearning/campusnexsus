@@ -177,7 +177,7 @@
   const completionAnchor=new Date(intakeDate);
   completionAnchor.setMonth(completionAnchor.getMonth()+Math.round(durationYears*12));
   completionAnchor.setDate(completionAnchor.getDate()-1);
-  const expectedCompletionDate=completionAnchor.toISOString().slice(0,10);
+  const expectedCompletionDate=[completionAnchor.getFullYear(),String(completionAnchor.getMonth()+1).padStart(2,'0'),String(completionAnchor.getDate()).padStart(2,'0')].join('-');
   const expectedGraduationYear=completionAnchor.getFullYear();
   const current=periodFor(now),started=periodFor(intakeDate);
   const elapsed=(current.cycle-started.cycle)*perYear+(current.index-started.index);
