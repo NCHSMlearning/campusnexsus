@@ -796,19 +796,28 @@ async function loadCNSEBInstitutionMonitor(){
 }
 
 // SHARED OPERATIONAL SESSION MANAGER — Institution Admin
-const iaSessionState={rows:[],lecturers:[],programmes:[],courses:[],busy:false};
+const iaSessionState={rows:[],lecturers:[],programmes:[],courses:[],intakes:[],periods:[],busy:false};
 const iaSessionEsc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function iaSessionNotice(text,isError=false){const el=$("iaSessionStatus");if(el){el.textContent=text;el.style.color=isError?"#dc2626":"var(--ia-muted,#64748b)";}}
 
+
+function populateSessionIntakes(){
+ const program=iaSessionState.programmes.find(p=>(p.program_name||p.program_code)===$("iaSessionProgram")?.value);
+ const select=$("iaSessionIntake"),rows=program?iaSessionState.intakes.filter(x=>x.program_id===program.id&&!["inactive","cancelled"].includes(String(x.status||"").toLowerCase())):[];
+ const years=[...new Set(rows.map(x=>String(x.intake_year||"").trim()).filter(Boolean))].sort((a,b)=>Number(b)-Number(a));
+ if(select){const old=select.value;select.innerHTML='<option value="">Select intake year</option>'+years.map(y=>'<option value="'+iaSessionEsc(y)+'">'+iaSessionEsc(y)+'</option>').join("");select.disabled=!years.length;if(years.includes(old))select.value=old;}
+}
 function populateSessionAcademicDropdowns(){
- const program=$("iaSessionProgram")?.value||"",bs=$("iaSessionBlock"),courses=iaSessionState.courses.filter(c=>!program||String(c.target_program||"").toLowerCase()===program.toLowerCase());
- const blocks=[...new Set(courses.map(c=>String(c.block||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
- if(bs){const old=bs.value;bs.innerHTML='<option value="">Select block / term</option>'+blocks.map(v=>'<option value="'+iaSessionEsc(v)+'">'+iaSessionEsc(v)+'</option>').join("");bs.disabled=!blocks.length;if(blocks.includes(old))bs.value=old;}
+ const program=iaSessionState.programmes.find(p=>(p.program_name||p.program_code)===$("iaSessionProgram")?.value),bs=$("iaSessionBlock");
+ const rows=program?iaSessionState.periods.filter(x=>x.program_id===program.id):[];
+ const periods=[...new Set(rows.map(x=>String(x.block_name||"").trim()).filter(Boolean))];
+ const label=/semester/i.test(program?.structure_type||"")?"semester":/term/i.test(program?.structure_type||"")?"term":"block";
+ if(bs){const old=bs.value;bs.innerHTML='<option value="">Select '+label+'</option>'+periods.map(v=>'<option value="'+iaSessionEsc(v)+'">'+iaSessionEsc(v)+'</option>').join("");bs.disabled=!periods.length;if(periods.includes(old))bs.value=old;}
  populateSessionUnits();
 }
 function populateSessionUnits(){
- const program=$("iaSessionProgram")?.value||"",block=$("iaSessionBlock")?.value||"",sel=$("iaSessionUnit");
- const data=iaSessionState.courses.filter(c=>(!program||String(c.target_program||"").toLowerCase()===program.toLowerCase())&&(!block||String(c.block||"")===block));
+ const program=$("iaSessionProgram")?.value||"",period=$("iaSessionBlock")?.value||"",sel=$("iaSessionUnit");
+ const data=iaSessionState.courses.filter(c=>(!program||String(c.target_program||"").toLowerCase()===program.toLowerCase())&&(!period||String(c.block||"").toLowerCase()===period.toLowerCase()));
  const units=new Map();data.forEach(c=>{const name=c.course_name||c.name;if(name)units.set(name,c.unit_code||c.code||"");});
  if(sel){const old=sel.value;sel.innerHTML='<option value="">Select unit</option>'+[...units].sort((a,b)=>a[0].localeCompare(b[0])).map(([name,code])=>'<option value="'+iaSessionEsc(name)+'">'+iaSessionEsc(code?code+" · "+name:name)+'</option>').join("");sel.disabled=!units.size;if(units.has(old))sel.value=old;}
 }
@@ -817,20 +826,24 @@ async function loadOperationalSessions(){
  const body=$("iaOperationalSessionRows");if(!body||!state.db||!state.institutionId)return;
  body.innerHTML='<tr><td colspan="6" class="ia-empty">Loading sessions…</td></tr>';
  try{
-  const [sessions,staff,programmes,courses]=await Promise.all([
+  const [sessions,staff,programmes,courses,intakes,periods]=await Promise.all([
    state.db.from("scheduled_sessions").select("id,session_title,title,session_date,session_time,target_program,program_type,block_term,target_block,unit_name,lecturer_id,status,is_active,approval_status,location_name,institution_id,created_by").eq("institution_id",state.institutionId).order("session_date",{ascending:false}).limit(300),
    loadStaff().then(()=>({data:(state.rows.staff||[]).filter(x=>x.portal_user_id).map(x=>({user_id:x.portal_user_id,full_name:x.full_name||[x.first_name,x.other_names].filter(Boolean).join(" "),program:x.program||""})),error:null})),
    loadRows("programs","id,program_name,program_code,status",500),
-   loadRows("courses","id,course_name,name,code,unit_code,target_program,block,status",1000)
+   loadRows("courses","id,course_name,name,code,unit_code,target_program,block,status",1000),
+   state.db.from("program_intakes").select("program_id,intake_year,intake_month,intake_name,status").eq("institution_id",state.institutionId).order("intake_year",{ascending:false}),
+   state.db.from("program_blocks").select("program_id,block_name,block_sequence,status").eq("institution_id",state.institutionId).eq("status","active").order("block_sequence",{ascending:true})
   ]);
   if(sessions.error)throw sessions.error;
+  if(intakes.error)throw intakes.error;if(periods.error)throw periods.error;
+  iaSessionState.intakes=intakes.data||[];iaSessionState.periods=periods.data||[];
   if(staff.error)throw staff.error;
   iaSessionState.programmes=(programmes||[]).filter(x=>!x.status||["active","approved"].includes(String(x.status).toLowerCase()));
   iaSessionState.courses=(courses||[]).filter(x=>!x.status||["active","approved"].includes(String(x.status).toLowerCase()));
   const ps=$("iaSessionProgram"),oldProgram=ps?.value;
   if(ps)ps.innerHTML='<option value="">Select programme</option>'+iaSessionState.programmes.map(x=>{const v=x.program_name||x.program_code;return '<option value="'+iaSessionEsc(v)+'">'+iaSessionEsc(v)+(x.program_code&&x.program_name?' (' +iaSessionEsc(x.program_code)+')':'')+'</option>';}).join("");
   if(oldProgram&&ps?.querySelector('option[value="'+CSS.escape(oldProgram)+'"]'))ps.value=oldProgram;
-  populateSessionAcademicDropdowns();
+  populateSessionIntakes();populateSessionAcademicDropdowns();
   iaSessionState.rows=sessions.data||[];
   iaSessionState.lecturers=(staff.data||[]).filter(x=>x.user_id);
   const lecturerSelect=$("iaSessionLecturer"),old=lecturerSelect?.value;
@@ -880,7 +893,7 @@ async function actOperationalSession(id,action){
 async function loadView(view){try{if(view==="staff"&&!state.rows.staff)await loadStaff();if(view==="academic")await loadAcademic();if(view==="proctoring")await loadCNSEBInstitutionMonitor();/* Examination records are rendered by institution-admin-modules.js, which supplies tenant-scoped CRUD and the matching action column. *//* Attendance is handled by institution-admin-attendance.js using the verified institution student roster. */if(view==="learning")await loadLearning();if(view==="sessions")await loadOperationalSessions();}catch(e){message("Unable to load "+view+": "+e.message,true);}}
 function bind(){
  $("iaSessionForm")?.addEventListener("submit",saveOperationalSession);
- $("iaSessionProgram")?.addEventListener("change",populateSessionAcademicDropdowns);
+ $("iaSessionProgram")?.addEventListener("change",()=>{populateSessionIntakes();populateSessionAcademicDropdowns();});
  $("iaSessionBlock")?.addEventListener("change",populateSessionUnits);
  $("iaSessionsRefresh")?.addEventListener("click",async()=>{
   const button=$("iaSessionsRefresh"),original=button?.innerHTML;
