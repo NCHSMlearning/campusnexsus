@@ -24,9 +24,9 @@ async function verifyAccess(){
  boot("Verifying your institution assignment…");
  const m=await state.db.from("institution_users").select("institution_id,role,status").eq("user_id",state.user.id).eq("status","active");
  if(m.error)throw new Error("Could not verify institution membership: "+m.error.message);
- const memberships=(m.data||[]).filter(x=>financeRoles.includes(norm(x.role).replace(/[\\s-]+/g,"_"))&&(!profile.institution_id||String(x.institution_id)===String(profile.institution_id)));
- if(memberships.length!==1)throw new Error("Your account must have exactly one active finance-officer assignment at one institution.");
- if(memberships.length!==1)throw new Error("Your account must have exactly one active authorised finance assignment at one institution.");\n  state.institutionId=memberships[0].institution_id;
+  const memberships=(m.data||[]).filter(x=>financeRoles.includes(norm(x.role).replace(/[\s-]+/g,"_"))&&(!profile.institution_id||String(x.institution_id)===String(profile.institution_id)));
+  if(memberships.length!==1)throw new Error("Your account must have exactly one active authorised finance assignment at one institution.");
+  state.institutionId=memberships[0].institution_id;
  if(profile.institution_id&&String(profile.institution_id)!==String(state.institutionId))throw new Error("Your profile and institution assignment do not match. Contact platform support.");
  const i=await state.db.from("institutions").select("id,name,school_code,short_code,logo_url,primary_color,secondary_color,brand_colors,status").eq("id",state.institutionId).single();
  if(i.error)throw new Error("Could not load your institution: "+i.error.message);state.institution=i.data;
