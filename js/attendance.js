@@ -277,11 +277,21 @@
         }
 
         if (profile) {
-            const block = profile.block ||
-                         profile.current_block ||
-                         profile.blockTerm ||
-                         profile.userBlock ||
-                         'Block 4';
+            // profile.js resolves the student's current academic year and period
+            // from the institution's academic structure. Prefer those derived values
+            // over stale legacy block/semester fields returned by the raw DB profile.
+            const academicProfile = window.currentUserProfile ||
+                window.db?.currentUserProfile || {};
+            const academicYear = academicProfile._derived_academic_year ||
+                academicProfile.year_of_study || profile._derived_academic_year ||
+                profile.year_of_study || null;
+            const currentAcademicPeriod = academicProfile._derived_academic_period ||
+                academicProfile.current_semester || academicProfile.current_term ||
+                academicProfile.current_block || profile._derived_academic_period ||
+                profile.current_semester || profile.current_term || profile.current_block || null;
+            const block = currentAcademicPeriod || profile.block ||
+                         profile.current_block || profile.blockTerm ||
+                         profile.userBlock || null;
 
             const intakeYear = profile.intake_year ||
                               profile.intakeYear ||
@@ -312,8 +322,9 @@
                 program: profile.program || 'KRCHN',
                 block: block,
                 intake_year: intakeYear,
-                year_of_study: profile.year_of_study || profile._derived_academic_year || null,
-                current_semester: profile.current_semester || profile.semester || profile._derived_academic_period || null,
+                year_of_study: academicYear,
+                current_semester: currentAcademicPeriod,
+                academic_period_type: academicProfile.academicStructure?.type || academicProfile._academic_period_type || null,
                 institution_id: profile.institution_id || profile.institutionId || window.CURRENT_INSTITUTION_ID || null
             };
         }
@@ -2262,7 +2273,7 @@
                 session_id: currentSession?.id || null
             });
 
-            updateStudentInfoBadge(studentBlock, studentIntakeYear, admissionNumber || 'N/A');
+            updateStudentInfoBadge(studentBlock, studentIntakeYear, admissionNumber || 'N/A', studentInfo.year_of_study, studentInfo.academic_period_type);
 
             const supabase = getSupabase();
             if (!supabase) {
@@ -2660,12 +2671,18 @@
     // 🆕 UPDATE STUDENT INFO BADGE
     // ============================================
 
-    function updateStudentInfoBadge(block, intakeYear, regNumber) {
+    function updateStudentInfoBadge(block, intakeYear, regNumber, yearOfStudy, periodType) {
         const blockDisplay = document.getElementById('student-block-display');
         const intakeDisplay = document.getElementById('student-intake-display');
         const regDisplay = document.getElementById('student-reg-display');
+        const yearDisplay = document.getElementById('student-year-display');
+        const periodCaption = document.getElementById('student-period-caption');
 
         if (blockDisplay) blockDisplay.textContent = block || '--';
+        if (periodCaption) periodCaption.textContent =
+            periodType === 'Semester' ? 'Semester:' : periodType === 'Term' ? 'Term:' :
+            periodType === 'Block' ? 'Block:' : 'Academic period:';
+        if (yearDisplay) yearDisplay.textContent = yearOfStudy || '--';
         if (intakeDisplay) intakeDisplay.textContent = intakeYear || '--';
         if (regDisplay) regDisplay.textContent = regNumber || 'N/A';
     }
@@ -2710,7 +2727,7 @@
             showToast('Please log in to check in', 'warning', 5000);
         } else {
             console.log('👤 Student logged in:', studentInfo.full_name);
-            updateStudentInfoBadge(studentInfo.block, studentInfo.intake_year, studentInfo.admission_number || studentInfo.student_id || 'N/A');
+            updateStudentInfoBadge(studentInfo.block, studentInfo.intake_year, studentInfo.admission_number || studentInfo.student_id || 'N/A', studentInfo.year_of_study, studentInfo.academic_period_type);
         }
 
         let retries = 0;
