@@ -922,6 +922,7 @@ async function loadOperationalSessions(){
  }catch(error){console.error("[Institution Admin Sessions]",error);body.innerHTML='<tr><td colspan="6" class="ia-empty">Could not load sessions: '+iaSessionEsc(error.message)+'</td></tr>';iaSessionNotice("Session loading failed: "+error.message,true);}
 }
 function resetOperationalSessionForm(){
+ closeSessionEditorDialog();
  iaSessionState.editingId=null;
  $("iaSessionEditingId").value="";
  $("iaSessionForm")?.reset();
@@ -934,6 +935,47 @@ function resetOperationalSessionForm(){
  $("iaSessionSubmit").innerHTML='<i class="fa-solid fa-calendar-plus"></i> Schedule session';
  $("iaSessionCancelEdit").hidden=true;
  iaSessionNotice("Ready to schedule a new session.");
+}
+function ensureSessionEditorDialog(){
+ const form=$("iaSessionForm");if(!form)return null;
+ if(window.__iaSessionEditorDialog)return window.__iaSessionEditorDialog;
+ const marker=document.createComment("Institution timetable form position");
+ form.parentNode.insertBefore(marker,form);
+ const dialog=document.createElement("dialog");dialog.id="iaSessionEditorDialog";dialog.className="ia-session-editor-dialog";
+ const style=document.createElement("style");style.textContent=`
+ #iaSessionEditorDialog{width:min(1040px,calc(100vw - 32px));max-width:1040px;max-height:calc(100dvh - 32px);padding:0;border:1px solid var(--ia-border,#dbe3ee);border-radius:20px;background:var(--ia-card,#fff);color:var(--ia-text,#172b4d);box-shadow:0 24px 80px rgba(2,12,27,.32);overflow:auto}
+ #iaSessionEditorDialog::backdrop{background:rgba(8,20,40,.62);backdrop-filter:blur(5px)}
+ #iaSessionEditorDialog .ia-session-editor-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px 24px;background:var(--ia-card,#fff);border-bottom:1px solid var(--ia-border,#dbe3ee)}
+ #iaSessionEditorDialog .ia-session-editor-head h2{margin:0;font-size:20px;font-weight:800}
+ #iaSessionEditorDialog .ia-session-editor-head p{margin:5px 0 0;color:var(--ia-muted,#64748b);font-size:13px}
+ #iaSessionEditorDialog .ia-session-editor-close{width:38px;height:38px;border:1px solid var(--ia-border,#dbe3ee);border-radius:11px;background:transparent;color:inherit;font-size:22px;cursor:pointer}
+ #iaSessionEditorDialog .ia-session-editor-content{padding:18px 24px 24px}
+ #iaSessionEditorDialog #iaSessionForm{display:grid!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent}
+ #iaSessionEditorDialog #iaSessionForm>label{display:flex;flex-direction:column;gap:7px;font-size:13px;font-weight:700;color:var(--ia-text,#334155);min-width:0}
+ #iaSessionEditorDialog #iaSessionForm input,#iaSessionEditorDialog #iaSessionForm select{box-sizing:border-box;width:100%;min-height:43px;padding:9px 11px;border:1px solid var(--ia-border,#cbd5e1);border-radius:10px;background:var(--ia-input-bg,#fff);color:var(--ia-text,#172b4d);font:inherit}
+ #iaSessionEditorDialog #iaSessionForm input:focus,#iaSessionEditorDialog #iaSessionForm select:focus{outline:3px solid color-mix(in srgb,var(--cn-institution-secondary,#0d9488) 22%,transparent);border-color:var(--cn-institution-secondary,#0d9488)}
+ @media(max-width:640px){#iaSessionEditorDialog{width:calc(100vw - 16px);max-height:calc(100dvh - 16px);border-radius:14px}#iaSessionEditorDialog .ia-session-editor-head{padding:16px}#iaSessionEditorDialog .ia-session-editor-content{padding:14px 16px 18px}}
+ `;
+ const head=document.createElement("div");head.className="ia-session-editor-head";
+ const copy=document.createElement("div");const title=document.createElement("h2");title.id="iaSessionEditorTitle";title.textContent="Edit scheduled session";const desc=document.createElement("p");desc.textContent="Update the session details below. Changes are saved to the institution timetable and connected portals.";copy.append(title,desc);
+ const close=document.createElement("button");close.type="button";close.className="ia-session-editor-close";close.setAttribute("aria-label","Close editor");close.textContent="×";close.addEventListener("click",()=>resetOperationalSessionForm());head.append(copy,close);
+ const content=document.createElement("div");content.className="ia-session-editor-content";dialog.append(style,head,content);document.body.append(dialog);
+ dialog.addEventListener("cancel",event=>{event.preventDefault();resetOperationalSessionForm();});
+ content.append(form);
+ window.__iaSessionEditorDialog={dialog,form,marker,title};
+ return window.__iaSessionEditorDialog;
+}
+function openSessionEditorDialog(session){
+ const editor=ensureSessionEditorDialog();if(!editor)return;
+ editor.title.textContent="Edit scheduled session";
+ const desc=editor.dialog.querySelector(".ia-session-editor-head p");
+ if(desc)desc.textContent="Editing: "+(session.session_title||session.title||"Scheduled session")+" · Update the fields and save your changes.";
+ if(!editor.dialog.open)editor.dialog.showModal();
+}
+function closeSessionEditorDialog(){
+ const editor=window.__iaSessionEditorDialog;if(!editor)return;
+ if(editor.marker?.parentNode)editor.marker.parentNode.insertBefore(editor.form,editor.marker.nextSibling);
+ if(editor.dialog.open)editor.dialog.close();
 }
 async function beginEditOperationalSession(id){
  const session=iaSessionState.rows.find(x=>String(x.id)===String(id));
@@ -978,8 +1020,8 @@ async function beginEditOperationalSession(id){
  $("iaSessionPublication").value=String(session.approval_status||"approved").toLowerCase();
  $("iaSessionSubmit").innerHTML='<i class="fa-solid fa-floppy-disk"></i> Save session changes';
  $("iaSessionCancelEdit").hidden=false;
- iaSessionNotice("Editing "+(session.session_title||session.title||"session")+". All changes apply to this session record.");
- $("iaSessionForm").scrollIntoView({behavior:"smooth",block:"center"});
+ iaSessionNotice("Editing "+(session.session_title||session.title||"session")+". Review the fields and save your changes.");
+ openSessionEditorDialog(session);
  $("iaSessionTitle").focus({preventScroll:true});
 }
 async function checkOperationalSessionConflict(payload,excludeId){
