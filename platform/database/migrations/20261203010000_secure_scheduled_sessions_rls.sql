@@ -63,3 +63,19 @@ USING (
     OR lecturer_id = (SELECT auth.uid())
   )
 );
+
+-- Institution administrators may create operational attendance sessions in their
+-- own tenant; lecturers may create only sessions assigned to their own auth UUID.
+DROP POLICY IF EXISTS scheduled_sessions_tenant_manager_insert ON public.scheduled_sessions;
+CREATE POLICY scheduled_sessions_tenant_manager_insert
+ON public.scheduled_sessions
+FOR INSERT
+TO authenticated
+WITH CHECK (
+ private.tenant_row_allowed(institution_id)
+ AND (
+  private.has_active_institution_admin_access(institution_id)
+  OR private.is_primary_superadmin()
+  OR (created_by = (SELECT auth.uid()) AND lecturer_id = (SELECT auth.uid()))
+ )
+);
