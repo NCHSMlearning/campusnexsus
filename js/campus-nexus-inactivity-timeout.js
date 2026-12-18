@@ -1,5 +1,6 @@
-/* Campus Nexus — 5-minute idle session timeout.
+/* Campus Nexus — 60-minute idle session timeout.
  * Local-session sign-out only. Active student exam runtime is deliberately exempt.
+ * Supabase token refresh remains enabled; human activity resets the idle timer.
  * Background polling/heartbeats never count as human activity.
  */
 (function () {
@@ -7,7 +8,7 @@
   if (window.__CN_IDLE_TIMEOUT_STARTED) return;
   window.__CN_IDLE_TIMEOUT_STARTED = true;
 
-  const IDLE_MS = 5 * 60 * 1000;
+  const IDLE_MS = 60 * 60 * 1000;
   const WARNING_MS = 30 * 1000;
   const ACTIVITY_KEY = 'cn_last_human_activity_v1';
   const path = (location.pathname || '').toLowerCase();
@@ -83,7 +84,7 @@
     warningRoot.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(10,18,32,.62);display:flex;align-items:center;justify-content:center;padding:18px;font-family:system-ui,-apple-system,Segoe UI,sans-serif';
     const panel = document.createElement('div');
     panel.style.cssText = 'width:min(440px,100%);background:#fff;color:#172033;border-radius:16px;padding:24px;box-shadow:0 24px 80px rgba(0,0,0,.3)';
-    panel.innerHTML = '<div style="font-size:24px;margin-bottom:8px">⏱️</div><h2 style="font-size:20px;margin:0 0 8px">You are about to be signed out</h2><p style="margin:0 0 12px;line-height:1.5;color:#475569">Your Campus Nexus session will end because there has been no activity.</p><p style="font-weight:700;margin:0 0 18px">Signing out in <span id="cn-idle-countdown">30</span> seconds.</p>';
+    panel.innerHTML = '<div style="font-size:24px;margin-bottom:8px">⏱️</div><h2 style="font-size:20px;margin:0 0 8px">Still working?</h2><p style="margin:0 0 12px;line-height:1.5;color:#475569">For your security, your session will expire after 60 minutes of inactivity.</p><p style="font-weight:700;margin:0 0 18px">Signing out in <span id="cn-idle-countdown">30</span> seconds.</p>';
     const button = document.createElement('button');
     button.type = 'button';
     button.textContent = 'Continue working';
@@ -132,7 +133,7 @@
     }
   });
   window.addEventListener('pageshow', () => {
-    // A restored page must not inherit an old activity timestamp.
+    // A restored page starts a fresh idle window.
     resetActivity(false);
   });
 
@@ -148,7 +149,7 @@
           authReady = true;
           resetActivity(false);
           clearInterval(clientWait);
-          console.info('[Campus Nexus] Five-minute inactivity timeout active.');
+          console.info('[Campus Nexus] 60-minute inactivity policy active.');
           return;
         }
       } catch (_) {}
