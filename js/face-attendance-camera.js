@@ -7,7 +7,7 @@
   const MODEL_URL = 'https://justadudewhohacks.github.io/face-api.js/models';
   const FACE_API_URL = 'https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js';
   let stream = null, modal = null, detectorTimer = null, detectorBusy = false;
-  let faceApiReady = null, rafId = null, lastFaceCount = 0, stableFaceFrames = 0, detectionCanvas = null;
+  let faceApiReady = null, ssdModelReady = false, rafId = null, lastFaceCount = 0, stableFaceFrames = 0, detectionCanvas = null;
 
   function stopCamera() {
     if (detectorTimer) clearInterval(detectorTimer);
@@ -47,15 +47,16 @@
     faceApiReady = (async () => {
       await loadScript(FACE_API_URL);
       if (!window.faceapi) throw new Error('Face detection library did not initialize');
-      // Load two complementary detectors. TinyFaceDetector is fast; SSD MobileNet
-      // is used as a fallback for faces missed in dim, noisy or low-contrast frames.
+      // Start with the lightweight detector so camera guidance appears quickly.
+      // SSD MobileNet is optional and loads in the background: a slow secondary
+      // model must never leave the user stuck on "Preparing face detection".
       await Promise.race([
-        Promise.all([
-          faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
-          faceapi.nets.ssdMobilenetv1.loadFromUri(MODEL_URL)
-        ]),
-        new Promise((_, reject) => setTimeout(() => reject(new Error('Face models timed out. Check your connection and retry.')), 30000))
+        faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('The face detector could not load. Check your connection and retry.')), 18000))
       ]);
+      faceapi.nets.ssdMobilenetv1.loadFromUri(MODEL_URL)
+        .then(() => { ssdModelReady = true; })
+        .catch(err => console.warn('[Campus Nexus] Optional low-light fallback unavailable; primary detector remains active.', err));
       return true;
     })().catch(err => { faceApiReady = null; throw err; });
     return faceApiReady;
@@ -136,7 +137,8 @@
         status.textContent = 'Preparing adaptive face detection for different lighting…';
         await ensureFaceModels();
         if (settled) return;
-        status.textContent = 'Place your entire face inside the circular guide.';
+        status.textContent = 'Face detector ready. Position your face inside the circle.';
+        count.textContent = 'Searching for a face…';
         const detect = async () => {
           if (settled || detectorBusy || !video.videoWidth || !video.videoHeight) return;
           detectorBusy = true;
@@ -196,7 +198,7 @@
               detectionCanvas,
               new faceapi.TinyFaceDetectorOptions({ inputSize: 512, scoreThreshold: 0.16 })
             );
-            if (!detections.length || averageLuminance < 105) {
+            if (ssdModelReady && (!detections.length || averageLuminance < 105)) {
               const robustDetections = await faceapi.detectAllFaces(
                 detectionCanvas,
                 new faceapi.SsdMobilenetv1Options({ minConfidence: 0.18, maxResults: 5 })
