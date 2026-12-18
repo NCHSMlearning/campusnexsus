@@ -141,18 +141,27 @@
    return {cycle,index};
   };
   const intakeDate=new Date(intakeYear,intakeMonth-1,1);
+  // Forecast completion from the cohort start and configured programme duration.
+  const configuredYears=Number(config.total_years);
+  const durationYears=Number.isFinite(configuredYears)&&configuredYears>0?configuredYears:total/perYear;
+  const completionAnchor=new Date(intakeDate);
+  completionAnchor.setFullYear(completionAnchor.getFullYear()+Math.ceil(durationYears));
+  completionAnchor.setDate(completionAnchor.getDate()-1);
+  const expectedCompletionDate=completionAnchor.toISOString().slice(0,10);
+  const expectedGraduationYear=completionAnchor.getFullYear();
   const current=periodFor(now),started=periodFor(intakeDate);
   const elapsed=(current.cycle-started.cycle)*perYear+(current.index-started.index);
   const sequence=elapsed+1;
-  if(sequence<1)return {status:'not_started',intakeYear,intakeMonth,sequence:0,config};
-  if(sequence>total)return {status:'completed',intakeYear,intakeMonth,sequence,totalPeriods:total,config};
+  if(sequence<1)return {status:'not_started',intakeYear,intakeMonth,sequence:0,totalPeriods:total,remainingPeriods:total,expectedCompletionDate,expectedGraduationYear,config};
+  if(sequence>total)return {status:'completed',intakeYear,intakeMonth,sequence,totalPeriods:total,remainingPeriods:0,expectedCompletionDate,expectedGraduationYear,config};
   const academicYear=Math.floor((sequence-1)/perYear)+1;
   const periodIndex=((sequence-1)%perYear)+1;
-  // Semester labels restart at Semester 1 in every academic year.
+  // Semester numbering runs sequentially across the complete programme.
   const isSemester=normalizeType(structure?.type)==='Semester';
-  const periodName=isSemester?`${structure.singular} ${periodIndex}`:((structure?.periods?.find(x=>Number(x.sequence)===sequence-1)||structure?.periods?.[sequence-1])?.name||null);
-  const period=isSemester?{name:periodName,sequence:periodIndex-1}:(structure?.periods?.find(x=>Number(x.sequence)===sequence-1)||structure?.periods?.[sequence-1]||null);
-  return {status:'in_progress',intakeYear,intakeMonth,sequence,totalPeriods:total,academicYear,periodIndex,periodName,period,config};
+  const configuredPeriod=structure?.periods?.find(x=>Number(x.sequence)===sequence-1)||structure?.periods?.[sequence-1]||null;
+  const periodName=isSemester?`${structure.singular} ${sequence}`:(configuredPeriod?.name||null);
+  const period=isSemester?{name:periodName,sequence:sequence-1}:configuredPeriod;
+  return {status:'in_progress',intakeYear,intakeMonth,sequence,totalPeriods:total,remainingPeriods:Math.max(0,total-sequence+1),expectedCompletionDate,expectedGraduationYear,academicYear,periodIndex,periodName,period,config};
  }
 
  global.CampusAcademicStructure={resolve,resolveCurrent,resolveCohortProgression,fillSelect,applyLabels,labels,clearCache(){cache.clear();}};
