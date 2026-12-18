@@ -149,13 +149,44 @@
             if (detectionCanvas.width !== detectWidth || detectionCanvas.height !== detectHeight) {
               detectionCanvas.width = detectWidth; detectionCanvas.height = detectHeight;
             }
-            const detectCtx = detectionCanvas.getContext('2d');
-            detectCtx.filter = 'brightness(1.18) contrast(1.08)';
-            detectCtx.drawImage(video, 0, 0, detectWidth, detectHeight);
+            const detectCtx = detectionCanvas.getContext('2d', { willReadFrequently: true });
+            // Adaptive low-light compensation on the detection copy only.
+            // The user's live preview remains natural and is never modified or stored.
             detectCtx.filter = 'none';
+            detectCtx.drawImage(video, 0, 0, detectWidth, detectHeight);
+            const frame = detectCtx.getImageData(0, 0, detectWidth, detectHeight);
+            const pixels = frame.data;
+            let luminanceTotal = 0;
+            const sampleStep = 16;
+            for (let p = 0; p < pixels.length; p += 4 * sampleStep) {
+              luminanceTotal += 0.2126 * pixels[p] + 0.7152 * pixels[p + 1] + 0.0722 * pixels[p + 2];
+            }
+            const sampleCount = Math.ceil(pixels.length / (4 * sampleStep));
+            const averageLuminance = luminanceTotal / Math.max(1, sampleCount);
+            // Dark scenes receive stronger gamma lift; normally lit scenes receive
+            // only a mild contrast adjustment to avoid washing out facial features.
+            const gamma = averageLuminance < 45 ? 0.48 :
+              averageLuminance < 70 ? 0.58 :
+              averageLuminance < 95 ? 0.70 :
+              averageLuminance < 125 ? 0.82 : 0.94;
+            const gain = averageLuminance < 45 ? 1.34 :
+              averageLuminance < 75 ? 1.22 :
+              averageLuminance < 110 ? 1.12 : 1.04;
+            const lut = new Uint8ClampedArray(256);
+            for (let i = 0; i < 256; i++) {
+              const normalized = i / 255;
+              const lifted = Math.pow(normalized, gamma) * 255 * gain;
+              lut[i] = Math.max(0, Math.min(255, (lifted - 128) * 1.10 + 128));
+            }
+            for (let p = 0; p < pixels.length; p += 4) {
+              pixels[p] = lut[pixels[p]];
+              pixels[p + 1] = lut[pixels[p + 1]];
+              pixels[p + 2] = lut[pixels[p + 2]];
+            }
+            detectCtx.putImageData(frame, 0, 0);
             const detections = await faceapi.detectAllFaces(
               detectionCanvas,
-              new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.40 })
+              new faceapi.TinyFaceDetectorOptions({ inputSize: 512, scoreThreshold: 0.25 })
             );
 
             ctx.clearRect(0, 0, videoWidth, videoHeight);
@@ -216,7 +247,7 @@
               const d = face.detection;
               const largeEnough = face.width >= stageWidth * 0.12 && face.height >= stageHeight * 0.16;
               const plausibleShape = face.height > 0 && face.width / face.height >= 0.50 && face.width / face.height <= 1.60;
-              const clearEnough = d.score >= 0.40;
+              const clearEnough = d.score >= 0.25;
               const good = largeEnough && plausibleShape && clearEnough;
               guide.style.borderColor = good ? '#22c55e' : '#f59e0b';
               guide.style.borderStyle = good ? 'solid' : 'dashed';
@@ -225,7 +256,7 @@
                 (!largeEnough ? 'Move a little closer' :
                 (!plausibleShape ? 'Face the camera directly' : 'Hold still and improve lighting'));
               stableFaceFrames = good ? stableFaceFrames + 1 : 0;
-              if (stableFaceFrames >= 5) {
+              if (stableFaceFrames >= 7) {
                 status.textContent = '✓ Face confirmed and correctly positioned.';
                 status.style.background = '#e9f9ef'; status.style.color = '#166534';
                 proceed.disabled = true; proceed.style.opacity = '.75';
@@ -236,7 +267,7 @@
                   setTimeout(() => { if (!settled) finish(true); }, 1100);
                 }
               } else {
-                status.textContent = good ? 'Hold still — checking five consecutive frames…' : 'Adjust your position for a clear face view.';
+                status.textContent = good ? 'Face found. Hold still while positioning is confirmed…' : 'Adjust your position for a clear face view.';
                 status.style.background = '#eef5fb'; status.style.color = '#24445f';
                 proceed.disabled = true; proceed.style.opacity = '.45';
               }
