@@ -720,14 +720,15 @@ class ProfileModule {
     updateDynamicLabels() {
         const isTVET = this.isTVETStudent();
         const periodType = this.getAcademicPeriodType();
-        const plural = periodType === 'Semester' ? 'Semesters' : periodType === 'Term' ? 'Terms' : 'Blocks';
+        const periodLabel = periodType || 'Academic period';
+        const plural = periodType ? (periodType === 'Semester' ? 'Semesters' : periodType === 'Term' ? 'Terms' : 'Blocks') : 'Academic periods';
         
         // ============================================
         // 📊 DESKTOP LABELS
         // ============================================
         const desktopLabels = {
-            'block-label': periodType,
-            'current-block-label': 'Current ' + periodType,
+            'block-label': periodLabel,
+            'current-block-label': periodType ? 'Current ' + periodType : 'Academic structure unavailable',
             'completed-label': plural + ' Done',
             'completed-label-2': plural
         };
@@ -742,8 +743,8 @@ class ProfileModule {
         // Update "Current Block" status text
         const currentStatusEl = document.getElementById('current-block-status');
         if (currentStatusEl) {
-            const currentBlock = this.getCurrentAcademicPeriod() || this.getAcademicPeriodNames()[0] || 'Not assigned';
-            currentStatusEl.textContent = `Current: ${currentBlock}`;
+            const currentBlock = this.getCurrentAcademicPeriod();
+            currentStatusEl.textContent = periodType && currentBlock ? `Current: ${currentBlock}` : 'Institution academic structure not configured';
         }
         
         // Update progress text
@@ -757,7 +758,7 @@ class ProfileModule {
         // 📱 MOBILE LABELS
         // ============================================
         const mobileLabels = {
-            'current-block-label-mobile': 'Current ' + periodType,
+            'current-block-label-mobile': periodType ? 'Current ' + periodType : 'Academic structure unavailable',
             'completed-label-mobile-2': plural
         };
         
@@ -1165,9 +1166,12 @@ class ProfileModule {
         const periods = this.getAcademicPeriodNames();
         const periodType = this.getAcademicPeriodType();
         const progression = this.cohortProgression;
-        const currentPeriod = (progression?.status === 'in_progress' && progression.periodName) || this.getCurrentAcademicPeriod() || periods[0] || 'Not assigned';
+        const structureReady = Boolean(periodType && periods.length);
+        const currentPeriod = structureReady
+            ? ((progression?.status === 'in_progress' && progression.periodName) || this.getCurrentAcademicPeriod() || '')
+            : '';
         const totalPeriods = Number(progression?.totalPeriods) || periods.length;
-        const currentPeriodNumber = Number(progression?.sequence) > 0
+        const currentPeriodNumber = !structureReady ? 0 : Number(progression?.sequence) > 0
             ? Math.min(Number(progression.sequence), totalPeriods)
             : Math.max(0, periods.findIndex(name => name.toLowerCase() === currentPeriod.toLowerCase()) + 1);
         const completedCount = Math.max(0, currentPeriodNumber - 1);
@@ -1189,11 +1193,15 @@ class ProfileModule {
                 completionCard.style.display = 'none';
             }
         }
-        if (this.currentBlockStatus) this.currentBlockStatus.textContent = `Current: ${currentPeriod}${progression?.academicYear ? ' · Year ' + progression.academicYear : ''}${completionLabel}`;
+        if (this.currentBlockStatus) this.currentBlockStatus.textContent = structureReady
+            ? `Current: ${currentPeriod || 'Not assigned'}${progression?.academicYear ? ' · Year ' + progression.academicYear : ''}${completionLabel}`
+            : 'Institution academic structure not configured';
         
         if (this.blockProgressFillMobile) this.blockProgressFillMobile.style.width = `${progressPercent}%`;
         if (this.blockProgressTextMobile) this.blockProgressTextMobile.textContent = `${progressPercent}% Complete`;
-        if (this.currentBlockStatusMobile) this.currentBlockStatusMobile.textContent = `Current: ${currentPeriod}${progression?.academicYear ? ' · Year ' + progression.academicYear : ''}${completionLabel}`;
+        if (this.currentBlockStatusMobile) this.currentBlockStatusMobile.textContent = structureReady
+            ? `Current: ${currentPeriod || 'Not assigned'}${progression?.academicYear ? ' · Year ' + progression.academicYear : ''}${completionLabel}`
+            : 'Institution academic structure not configured';
         
         this.updateQuickStats(currentPeriodNumber, completedCount, progressPercent);
         this.updateBlockTimeline(currentPeriod, periodType);
@@ -1217,6 +1225,7 @@ class ProfileModule {
     
     buildTimelineHTML(currentPeriod, periodType) {
         const periods = this.getAcademicPeriodNames();
+        if (!periods.length) return '<span class="academic-structure-unavailable">Institution academic structure is not configured for this programme.</span>';
         const currentIndex = periods.findIndex(name => name.toLowerCase() === String(currentPeriod).toLowerCase());
         
         let html = '';
@@ -1252,7 +1261,9 @@ class ProfileModule {
     }
     
     buildCompletedBlocksHTML(completedCount, periodType) {
-        const completedBlocksList = this.getAcademicPeriodNames().slice(0, completedCount);
+        const configuredPeriods = this.getAcademicPeriodNames();
+        if (!configuredPeriods.length) return '<span class="academic-structure-unavailable">No institutional periods configured.</span>';
+        const completedBlocksList = configuredPeriods.slice(0, completedCount);
         
         if (completedBlocksList.length === 0) {
             return '<span style="background: #e2e8f0; color: #64748b; padding: 4px 12px; border-radius: 12px; font-size: 12px;">None yet</span>';
