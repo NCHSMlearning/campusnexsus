@@ -81,7 +81,8 @@
 
         setTimeout(() => {
             try {
-                if (tabId === 'hub-courses' && window.coursesModule?.loadCourses) window.coursesModule.loadCourses();
+                if (tabId === 'calendar' && typeof window.loadAcademicCalendar === 'function') { window.loadAcademicCalendar(); if (typeof window.loadCalendarTimetable === 'function') window.loadCalendarTimetable(); }
+                else if (tabId === 'hub-courses' && window.coursesModule?.loadCourses) window.coursesModule.loadCourses();
                 else if (tabId === 'hub-register' && window.unitRegistrationModule?.loadUnits) window.unitRegistrationModule.loadUnits();
                 else if (tabId === 'hub-exam-card' && window.examCardModule?.loadExamCard) window.examCardModule.loadExamCard();
                 else if (tabId === 'hub-lecture-card' && window.lectureCardModule?.loadLectureCard) window.lectureCardModule.loadLectureCard();
