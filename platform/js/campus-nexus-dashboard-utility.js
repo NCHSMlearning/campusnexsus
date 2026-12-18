@@ -46,6 +46,24 @@
  }
  function fullscreen(){return !!document.fullscreenElement;}
  function render(){
+  /* Institution Admin already owns a designed topbar: reuse its theme and account controls. */
+  const iaActions=$(".ia-topbar .ia-top-actions"),iaRoot=$("#iaApp"),iaTheme=$("#iaThemeToggle");
+  if(iaActions){
+   if(!$("#cnDuFullscreen")){
+    const fsButton=document.createElement("button");fsButton.type="button";fsButton.id="cnDuFullscreen";fsButton.className="ia-icon-btn";fsButton.title="Enter fullscreen";fsButton.setAttribute("aria-label","Enter fullscreen");
+    fsButton.innerHTML="<i class='fa-solid fa-expand' aria-hidden='true'></i>";
+    const account=iaActions.querySelector("#iaAccountMenu");
+    iaActions.insertBefore(fsButton,account||null);
+    function paintIAFullscreen(){const active=!!document.fullscreenElement;fsButton.innerHTML=active?"<i class='fa-solid fa-compress' aria-hidden='true'></i>":"<i class='fa-solid fa-expand' aria-hidden='true'></i>";fsButton.title=active?"Exit fullscreen":"Enter fullscreen";fsButton.setAttribute("aria-label",fsButton.title);}
+    fsButton.addEventListener("click",async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch(e){fsButton.title="Fullscreen is not available in this browser";}});
+    document.addEventListener("fullscreenchange",paintIAFullscreen);paintIAFullscreen();
+   }
+   const syncIATheme=()=>{const mode=iaRoot?.getAttribute("data-theme")==="light"?"light":"dark";root.setAttribute("data-cn-dashboard-theme",mode);root.style.colorScheme=mode;try{localStorage.setItem(KEY,mode)}catch(e){}paintCharts(mode);};
+   syncIATheme();
+   if(iaRoot&&window.MutationObserver){const observer=new MutationObserver(syncIATheme);observer.observe(iaRoot,{attributes:true,attributeFilter:["data-theme"]});}
+   /* The existing account menu and theme button remain the sole controls on this dashboard. */
+   return;
+  }
   if($("#cnDashboardUtility"))return;
   const name=userName(),role=pageRole(),photo=firstImage(["#userAvatar img","#profileAvatar img","#sidebar-avatar",".user-avatar img",".profile-avatar img",".nchsm-header-avatar img",".lecturer-avatar img"]);
   const bar=document.createElement("div");bar.id="cnDashboardUtility";bar.setAttribute("aria-label","Dashboard utilities");
