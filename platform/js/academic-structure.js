@@ -14,7 +14,7 @@
   const key=institution+'|'+code.toLowerCase();
   if(!options?.refresh&&cache.has(key))return cache.get(key);
   const task=(async()=>{
-   let {data:program,error}=await client.from('programs').select('id,institution_id,program_code,program_name,structure_type,status').eq('institution_id',institution).ilike('program_code',code).maybeSingle();
+   let {data:program,error}=await client.from('programs').select('id,institution_id,program_code,program_name,program_type,program_level,duration_months,structure_type,status').eq('institution_id',institution).ilike('program_code',code).maybeSingle();
    if(error)throw error;
    // Nyanchwa's older user-facing code KCHN is an alias for the canonical
    // KRCHN programme code stored in the institution's programme catalogue.
@@ -22,7 +22,7 @@
    // to the canonical KRCHN programme in this institution's catalogue.
    if(!program && institution==='2b11a73a-6634-4a86-abfe-b712a4e222f9' && code.toUpperCase()==='KCHN'){
     const aliasResult=await client.from('programs')
-      .select('id,institution_id,program_code,program_name,structure_type,status')
+      .select('id,institution_id,program_code,program_name,program_type,program_level,duration_months,structure_type,status')
       .eq('institution_id',institution).ilike('program_code','KRCHN').maybeSingle();
     if(aliasResult.error)throw aliasResult.error;
     program=aliasResult.data||null;
@@ -31,7 +31,7 @@
    // institution's catalogue contains the canonical code.
    // Only apply this fallback when exactly one active programme exists for the tenant.
    if(!program){
-    const {data:activePrograms,error:fallbackError}=await client.from('programs').select('id,institution_id,program_code,program_name,structure_type,status').eq('institution_id',institution).eq('status','active');
+    const {data:activePrograms,error:fallbackError}=await client.from('programs').select('id,institution_id,program_code,program_name,program_type,program_level,duration_months,structure_type,status').eq('institution_id',institution).eq('status','active');
     if(fallbackError)throw fallbackError;
     if((activePrograms||[]).length===1)program=activePrograms[0];
    }
