@@ -2957,3 +2957,82 @@ body>#iaExamEditDialog .ia-module-form-head p{margin:5px 0 0;color:#64748b;font-
 #iaApp .ia-module-dialog[open],#iaApp .ia-users-dialog[open],#iaApp .ia-account-profile-dialog[open],#iaApp .ia-finance-account-dialog[open]{z-index:20000!important}
 #iaApp .ia-view .modal-overlay.active,#iaApp .ia-view .modal.active,#iaApp .ia-view [role="dialog"][aria-modal="true"]{position:fixed!important;inset:0!important;z-index:19000!important}
 @media(max-width:768px){#iaApp .ia-view form:not(dialog form){overflow-wrap:anywhere}#iaApp dialog[open],body>#iaApp dialog[open],body>dialog[open]{width:calc(100vw - 16px)!important;max-width:calc(100vw - 16px)!important;max-height:calc(100dvh - 16px)!important;margin:auto!important}}
+
+
+/* Campus Nexus Institutional Admin — glass dashboard layer.
+   Presentation-only: preserves existing markup, data bindings and navigation. */
+#iaApp .ia-content{
+ background:
+  radial-gradient(ellipse at 12% 4%,rgba(56,189,248,.13),transparent 34%),
+  radial-gradient(ellipse at 88% 18%,rgba(20,184,166,.10),transparent 32%),
+  linear-gradient(145deg,#edf4fb 0%,#f6f8fc 52%,#eaf2f9 100%)!important;
+}
+#iaApp .ia-topbar{
+ background:rgba(7,37,73,.84)!important;
+ border:1px solid rgba(255,255,255,.22)!important;
+ box-shadow:0 12px 34px rgba(5,27,55,.17)!important;
+ -webkit-backdrop-filter:blur(22px) saturate(155%)!important;
+ backdrop-filter:blur(22px) saturate(155%)!important;
+}
+#iaApp #view-overview .ia-welcome{
+ background:linear-gradient(118deg,rgba(7,43,83,.91),rgba(7,91,133,.78) 58%,rgba(10,137,143,.76))!important;
+ border:1px solid rgba(255,255,255,.34)!important;
+ box-shadow:0 18px 42px rgba(9,47,86,.17),inset 0 1px 0 rgba(255,255,255,.24)!important;
+ -webkit-backdrop-filter:blur(24px) saturate(150%)!important;
+ backdrop-filter:blur(24px) saturate(150%)!important;
+}
+#iaApp #view-overview .ia-stat-card,
+#iaApp #view-overview .ia-chart-card,
+#iaApp #view-overview .ia-overview-grid>.ia-panel,
+#iaApp #view-overview .ia-module-activity .ia-stat-card{
+ background:linear-gradient(145deg,rgba(255,255,255,.78),rgba(245,250,255,.57))!important;
+ border:1px solid rgba(255,255,255,.88)!important;
+ box-shadow:0 10px 28px rgba(26,58,92,.075),inset 0 1px 0 rgba(255,255,255,.92)!important;
+ -webkit-backdrop-filter:blur(18px) saturate(145%)!important;
+ backdrop-filter:blur(18px) saturate(145%)!important;
+}
+#iaApp #view-overview .ia-stat-card{
+ border-top:1px solid rgba(255,255,255,.9)!important;
+ border-left:3px solid color-mix(in srgb,var(--cn-institution-secondary,#0e7490) 62%,transparent)!important;
+ border-radius:18px!important;
+ transition:transform .24s ease,box-shadow .24s ease,border-color .24s ease!important;
+}
+#iaApp #view-overview .ia-stat-card:nth-child(5n+2),
+#iaApp #view-overview .ia-stat-card:nth-child(5n+3),
+#iaApp #view-overview .ia-stat-card:nth-child(5n+4),
+#iaApp #view-overview .ia-stat-card:nth-child(5n+5){
+ background:linear-gradient(145deg,rgba(255,255,255,.8),rgba(242,249,255,.58))!important;
+}
+#iaApp #view-overview .ia-stat-card:hover,
+#iaApp #view-overview .ia-chart-card:hover,
+#iaApp #view-overview .ia-overview-grid>.ia-panel:hover{
+ transform:translateY(-3px);
+ box-shadow:0 17px 38px rgba(23,61,99,.13),inset 0 1px 0 rgba(255,255,255,.96)!important;
+}
+#iaApp #view-overview .ia-stat-icon{
+ border:1px solid rgba(255,255,255,.72)!important;
+ box-shadow:0 5px 14px rgba(18,53,87,.07)!important;
+}
+#iaApp #view-overview .ia-profile-summary{
+ background:linear-gradient(125deg,rgba(230,242,255,.78),rgba(231,250,247,.68))!important;
+ border:1px solid rgba(255,255,255,.9)!important;
+ -webkit-backdrop-filter:blur(16px)!important;backdrop-filter:blur(16px)!important;
+}
+#iaApp #view-overview .ia-date-chip{
+ background:rgba(255,255,255,.14)!important;
+ border:1px solid rgba(255,255,255,.34)!important;
+ -webkit-backdrop-filter:blur(14px)!important;backdrop-filter:blur(14px)!important;
+}
+#iaApp #view-overview .ia-panel-head h2,
+#iaApp #view-overview .ia-chart-card .ia-panel-head h3{color:#123b63!important}
+@media(max-width:760px){
+ #iaApp .ia-topbar{-webkit-backdrop-filter:blur(16px)!important;backdrop-filter:blur(16px)!important}
+ #iaApp #view-overview .ia-stat-card,
+ #iaApp #view-overview .ia-chart-card,
+ #iaApp #view-overview .ia-overview-grid>.ia-panel{-webkit-backdrop-filter:blur(12px)!important;backdrop-filter:blur(12px)!important}
+}
+@media(prefers-reduced-motion:reduce){
+ #iaApp #view-overview .ia-stat-card,
+ #iaApp #view-overview .ia-chart-card,
+ #iaApp #view-overview .ia-overview-grid>.ia-panel{transition:none!important}
+}
