@@ -83,3 +83,8 @@ create policy "Students can record their own face consent withdrawals"
 on public.student_face_consent_events
 for insert to authenticated
 with check (user_id = auth.uid() and action = 'withdrawn');
+
+-- Provision a disabled-by-default settings row for every existing institution.
+insert into public.institution_face_attendance_settings (institution_id)
+select id from public.institutions
+on conflict (institution_id) do nothing;
