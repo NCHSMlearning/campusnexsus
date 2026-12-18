@@ -830,7 +830,7 @@ async function loadSessionUnits(){
  const program=selectedSessionProgram(),year=Number($("iaSessionStudyYear")?.value),semesterInYear=Number($("iaSessionBlock")?.value),config=selectedSessionConfig(),sel=$("iaSessionUnit");
  if(!sel)return;sel.disabled=true;sel.innerHTML='<option value="">Loading units…</option>';
  if(!program||!year||!semesterInYear||!config){sel.innerHTML='<option value="">Select programme, intake, year and academic period first</option>';return;}
- const periodLabel=String(config.period_label||"").trim();const term=periodLabel+" "+semesterInYear;
+ const periodLabel=String(config.period_label||"").trim();const globalPeriod=(year-1)*Number(config.periods_per_year)+semesterInYear;const term=periodLabel+" "+globalPeriod;
  try{
   const filters=[program.program_code,program.program_name].filter(Boolean);let data=[],lastError=null;
   for(const value of filters){
