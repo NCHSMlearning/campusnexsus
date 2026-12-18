@@ -3044,7 +3044,7 @@ body>#iaExamEditDialog .ia-module-form-head p{margin:5px 0 0;color:#64748b;font-
  #iaApp #view-overview .ia-stat-card strong{font-size:27px!important}
  #iaApp #view-overview .ia-stat-card em{font-size:9.5px!important;line-height:1.28!important}
  #iaApp #view-overview .ia-welcome{border-radius:21px!important;padding:22px 18px!important}
- #iaApp #view-overview .ia-welcome h1{font-size:clamp(24px,6vw,31px)!important;line-height:1.16!important}
+ #iaApp #view-overview .ia-welcome h1{font-size:clamp(21px,5.15vw,25px)!important;line-height:1.2!important;letter-spacing:-.035em!important}#iaApp #view-overview .ia-welcome h1 #iaWelcomeName{white-space:nowrap!important}#iaApp #view-overview .ia-welcome h1 [aria-hidden="true"]{display:inline-block!important;white-space:nowrap!important}
  #iaApp #view-overview .ia-chart-card,#iaApp #view-overview .ia-overview-grid>.ia-panel{border-radius:19px!important}
 }
 @media(prefers-reduced-motion:reduce){#iaApp #view-overview .ia-stat-card{transition:none!important}}
