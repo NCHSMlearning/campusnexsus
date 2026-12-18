@@ -969,24 +969,35 @@ function bind(){
   const searchable=getSearchable();
   searchable.forEach(item=>{if(!entitlementHidden.has(item))entitlementHidden.set(item,!!item.hidden);});
   const q=(menuSearch?.value||"").trim().toLocaleLowerCase(),terms=q.split(/\s+/).filter(Boolean);
-  let count=0;
-  searchable.forEach(item=>{
+  const scoreItem=item=>{
    const key=item.dataset.view||"",module=item.dataset.module||"";
-   const haystack=(item.textContent+" "+key.replace(/-/g," ")+" "+module.replace(/_/g," ")+" "+(aliases[key]||"")).toLocaleLowerCase();
-   const match=!terms.length||terms.every(term=>haystack.includes(term));
-   item.hidden=!!entitlementHidden.get(item)||!match;
-   if(!item.hidden)count++;
-  });
+   const label=(item.querySelector("span")?.textContent||item.textContent||"").trim().toLocaleLowerCase();
+   const normalizedKey=key.replace(/-/g," ").toLocaleLowerCase();
+   const aliasesText=(aliases[key]||"").toLocaleLowerCase();
+   const haystack=(label+" "+normalizedKey+" "+module.replace(/_/g," ")+" "+aliasesText).toLocaleLowerCase();
+   if(!terms.length)return 0;
+   if(terms.every(t=>label===t||normalizedKey===t||key===t.replace(/\s+/g,"-")))return 1000;
+   if(terms.every(t=>label.startsWith(t)))return 900;
+   if(terms.every(t=>normalizedKey.startsWith(t)))return 850;
+   if(terms.every(t=>label.includes(t)))return 800;
+   if(terms.every(t=>normalizedKey.includes(t)))return 750;
+   if(terms.every(t=>haystack.includes(t)))return 500;
+   return -1;
+  };
+  const eligible=searchable.filter(item=>!entitlementHidden.get(item));
+  let winner=null;
+  if(terms.length){winner=eligible.map(item=>({item,score:scoreItem(item)})).filter(x=>x.score>=0).sort((a,b)=>b.score-a.score||a.item.textContent.localeCompare(b.item.textContent))[0]?.item||null;}
+  let count=0;
+  searchable.forEach(item=>{const show=!terms.length?!entitlementHidden.get(item):item===winner&&!entitlementHidden.get(item);item.hidden=!show;if(show)count++;});
   document.querySelectorAll("#iaNav .ia-nav-group").forEach(group=>{
    const visible=[...group.querySelectorAll("[data-view]")].some(item=>!item.hidden);
-   group.hidden=!!q&&!visible;
-   if(q&&visible)group.classList.add("open");
-   if(!q){const shouldOpen=group.dataset.userCollapsed==="true"?false:group.dataset.userOpened==="true"?true:group.dataset.defaultOpen==="true";group.classList.toggle("open",shouldOpen);}
-   const toggle=group.querySelector(".ia-nav-group-toggle");
-   toggle?.setAttribute("aria-expanded",String(group.classList.contains("open")));
+   group.hidden=!!terms.length&&!visible;
+   if(terms.length&&visible)group.classList.add("open");
+   if(!terms.length){const shouldOpen=group.dataset.userCollapsed==="true"?false:group.dataset.userOpened==="true"?true:group.dataset.defaultOpen==="true";group.classList.toggle("open",shouldOpen);}
+   const toggle=group.querySelector(".ia-nav-group-toggle");toggle?.setAttribute("aria-expanded",String(group.classList.contains("open")));
   });
-  if(empty){empty.classList.toggle("show",!!q&&count===0);empty.hidden=!(!!q&&count===0);}
-  if(menuSearch)menuSearch.setAttribute("aria-label",count+" menu items match");
+  if(empty){empty.classList.toggle("show",!!terms.length&&count===0);empty.hidden=!(!!terms.length&&count===0);}
+  if(menuSearch)menuSearch.setAttribute("aria-label",count+" menu item"+(count===1?"":"s")+" match");
  };
  document.querySelectorAll("#iaNav .ia-nav-group-toggle").forEach(toggle=>{
   toggle.addEventListener("click",()=>{
