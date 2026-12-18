@@ -935,6 +935,19 @@ async function beginEditOperationalSession(id){
  $("iaSessionForm").scrollIntoView({behavior:"smooth",block:"center"});
  $("iaSessionTitle").focus({preventScroll:true});
 }
+async function checkOperationalSessionConflict(payload,excludeId){
+ const {data,error}=await state.db.from("scheduled_sessions").select("id,session_title,title,session_time,session_date,lecturer_id,location_name,target_program,intake_year,year_of_study,semester_in_year,status").eq("institution_id",state.institutionId).eq("session_date",payload.session_date);
+ if(error)throw error;
+ const sameTime=(a,b)=>String(a||"").slice(0,5)===String(b||"").slice(0,5);
+ const cohort=s=>String(s.target_program||"").toLowerCase()===String(payload.target_program||"").toLowerCase()&&String(s.intake_year||"")===String(payload.intake_year||"")&&Number(s.year_of_study||0)===Number(payload.year_of_study||0)&&Number(s.semester_in_year||0)===Number(payload.semester_in_year||0);
+ for(const existing of data||[]){
+  if(String(existing.id)===String(excludeId||"")||String(existing.status||"").toLowerCase()==="cancelled"||!sameTime(existing.session_time,payload.session_time))continue;
+  if(payload.lecturer_id&&existing.lecturer_id===payload.lecturer_id)return "Lecturer clash: this lecturer already has a session at "+String(payload.session_time).slice(0,5)+".";
+  if(payload.location_name&&String(existing.location_name||"").trim().toLowerCase()===String(payload.location_name).trim().toLowerCase())return "Venue clash: "+payload.location_name+" is already allocated at this time.";
+  if(cohort(existing))return "Cohort clash: this programme, intake, year and academic period already have a session at this time.";
+ }
+ return null;
+}
 async function saveOperationalSession(event){
  event.preventDefault();if(iaSessionState.busy)return;
  const editingId=iaSessionState.editingId||$("iaSessionEditingId")?.value||null;
@@ -953,6 +966,15 @@ async function saveOperationalSession(event){
  const nextStatus=String($("iaSessionStatusField").value||"scheduled").toLowerCase();
  const isActive=nextStatus==="active";
  const payload={session_title:$("iaSessionTitle").value.trim(),title:$("iaSessionTitle").value.trim(),session_date:$("iaSessionDate").value,session_time:$("iaSessionTime").value,intake_year:String($("iaSessionIntake").value),year_of_study:studyYear,semester_in_year:periodInYear,semester_number:globalPeriodSequence,academic_year:$("iaSessionAcademicYear").value,unit_catalog_id:$("iaSessionUnit").selectedOptions?.[0]?.dataset.unitId||null,target_program:selectedProgram.program_name||selectedProgram.program_code||"",program_type:selectedProgram.program_code||selectedProgram.program_type||"",block_term:localPeriodLabel,target_block:localPeriodLabel,unit_name:$("iaSessionUnit").value.trim()||null,unit_code:$("iaSessionUnit").selectedOptions?.[0]?.dataset.unitCode||null,session_type:$("iaSessionType").value,location_name:venue,lecturer_id:lecturer.user_id,institution_id:state.institutionId,attendance_mode:$("iaSessionMode").value||"static",capacity:Number($("iaSessionCapacity")?.value||0),target_latitude:latitude,target_longitude:longitude,target_radius:Number($("iaSessionRadius")?.value||100),status:nextStatus,is_active:isActive};
+ const repeatWeekly=!editingId&&$("iaSessionRepeat")?.value==="weekly";
+ const repeatWeeks=repeatWeekly?Math.min(20,Math.max(2,Number($("iaSessionRepeatWeeks")?.value)||2)):1;
+ const occurrences=Array.from({length:repeatWeeks},(_,index)=>({...payload,session_date:(()=>{const d=new Date(payload.session_date+"T12:00:00");d.setDate(d.getDate()+index*7);return d.toISOString().slice(0,10);})()}));
+ try{
+  for(const occurrence of occurrences){
+   const conflict=await checkOperationalSessionConflict(occurrence,editingId);
+   if(conflict){iaSessionNotice(conflict+" Conflicting sessions were not saved.",true);return;}
+  }
+ }catch(conflictError){iaSessionNotice("Conflict check could not be completed: "+conflictError.message,true);return;}
  iaSessionState.busy=true;const btn=$("iaSessionSubmit");if(btn)btn.disabled=true;
  try{
   let result;
@@ -973,9 +995,10 @@ async function saveOperationalSession(event){
     iaSessionNotice("All session fields updated successfully.");
    }
   }else{
-   result=await state.db.from("scheduled_sessions").insert({...payload,created_by:userId,approval_status:"approved",created_at:new Date().toISOString()});
+   const rows=occurrences.map(occurrence=>({...occurrence,created_by:userId,approval_status:"approved",created_at:new Date().toISOString()}));
+   result=await state.db.from("scheduled_sessions").insert(rows);
    if(result.error)throw result.error;
-   iaSessionNotice("Session scheduled and assigned to the lecturer.");
+   iaSessionNotice(repeatWeekly?rows.length+" weekly session occurrences scheduled and assigned.":"Session scheduled and assigned to the lecturer.");
   }
   resetOperationalSessionForm();await loadOperationalSessions();
  }catch(error){console.error("[Institution Admin Sessions] Save failed",error);iaSessionNotice("Unable to save session: "+error.message,true);}
