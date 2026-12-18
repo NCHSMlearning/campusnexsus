@@ -728,7 +728,7 @@ class ProfileModule {
             ? configured.map(period => String(period.name || '').trim()).filter(Boolean)
             : [];
         // Never display configured legacy Block labels beside an assigned Semester.
-        if (configuredNames.length && (type !== 'Semester' || configuredNames.every(name => /^semester\\s*\\d+/i.test(name)))) {
+        if (configuredNames.length && (type !== 'Semester' || configuredNames.every(name => /^semester\s*\d+/i.test(name)))) {
             return configuredNames;
         }
         if (type === 'Semester') {
