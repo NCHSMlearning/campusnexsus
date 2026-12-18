@@ -17,11 +17,13 @@
  async function load(){
   const client=db();if(!client?.from){note("Supabase client is not ready.",true);return;}
   try{
-   const [geo,manual,students]=await Promise.all([
-    client.from("geo_attendance_logs").select("*").order("check_in_time",{ascending:false}).limit(5000),
-    client.from("attendance").select("id,student_id,date,timestamp,course_or_rotation,status,marked_by,institution_id").order("timestamp",{ascending:false}).limit(5000),
-    client.from("students").select("id,full_name,admission_number,course,institution_id").limit(10000)
+   const fetchAll=async build=>{const rows=[];for(let from=0;;from+=1000){const {data,error}=await build().range(from,from+999);if(error)throw error;rows.push(...(data||[]));if(!data||data.length<1000)break;}return rows;};
+   const [geoRows,manualRowsAll,studentRows]=await Promise.all([
+    fetchAll(()=>client.from("geo_attendance_logs").select("*").order("check_in_time",{ascending:false})),
+    fetchAll(()=>client.from("attendance").select("id,student_id,date,timestamp,course_or_rotation,status,marked_by,institution_id").order("timestamp",{ascending:false})),
+    fetchAll(()=>client.from("students").select("id,full_name,admission_number,course,institution_id"))
    ]);
+   const geo={data:geoRows,error:null},manual={data:manualRowsAll,error:null},students={data:studentRows,error:null};
    if(geo.error)throw geo.error;
    if(manual.error)console.warn("[Super Admin attendance] Manual attendance history unavailable:",manual.error.message);
    if(students.error)console.warn("[Super Admin attendance] Student directory unavailable:",students.error.message);
