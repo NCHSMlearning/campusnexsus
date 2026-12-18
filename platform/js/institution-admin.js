@@ -882,7 +882,12 @@ function bind(){
  $("iaSessionForm")?.addEventListener("submit",saveOperationalSession);
  $("iaSessionProgram")?.addEventListener("change",populateSessionAcademicDropdowns);
  $("iaSessionBlock")?.addEventListener("change",populateSessionUnits);
- $("iaSessionsRefresh")?.addEventListener("click",loadOperationalSessions);
+ $("iaSessionsRefresh")?.addEventListener("click",async()=>{
+  const button=$("iaSessionsRefresh"),original=button?.innerHTML;
+  if(button){button.disabled=true;button.setAttribute("aria-busy","true");button.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> Refreshing…';}
+  try{await loadOperationalSessions();}
+  finally{if(button){button.disabled=false;button.removeAttribute("aria-busy");button.innerHTML=original||'<i class="fa-solid fa-rotate"></i> Refresh';}}
+ });
  $("iaOperationalSessionRows")?.addEventListener("click",event=>{const btn=event.target.closest("[data-session-action]");if(btn)actOperationalSession(btn.dataset.sessionId,btn.dataset.sessionAction);});
  $("iaCnsebRefresh")?.addEventListener("click",loadCNSEBInstitutionMonitor);
  const menuSearch=$("iaSidebarSearch"),sidebar=$("iaSidebar"),scrim=$("iaScrim"),menuToggle=$("iaMenuToggle"),nav=$("iaNav");
