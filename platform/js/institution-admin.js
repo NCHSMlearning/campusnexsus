@@ -745,9 +745,9 @@ async function iaNotifyResourceAudience(resource,action){
   const program=resource.target_program||resource.program_type||"",intake=resource.intake??resource.intake_year??"",period=resource.block||resource.block_term||resource.semester||"";
   const result=await state.db.from("consolidated_user_profiles_table").select("user_id,email,full_name,program,block,current_block,current_semester,semester,current_term,term,intake_year,intake_month").eq("institution_id",state.institutionId).eq("role","student").in("status",["approved","active"]).limit(5000);
   if(result.error)return {eligible:0,sent:0,failed:0,error:"Recipient lookup failed: "+result.error.message};
-  const norm=iaResourceNormalizeScope;
+  const norm=iaResourceNormalizeScope,programme=iaResourceAcademic.programmes.find(x=>norm(x.program_code||"")===norm(program)||norm(x.program_name||"")===norm(program)),programAliases=[program,programme?.program_code,programme?.program_name].filter(Boolean).map(norm);
   const audience=(result.data||[]).filter(student=>{
-   if(program&&norm(student.program)!==norm(program))return false;
+   if(program&& !programAliases.includes(norm(student.program)))return false;
    if(intake&&String(student.intake_year??"")!==String(intake))return false;
    if(period&&norm(student.current_block||student.current_semester||student.current_term||student.block||student.semester||student.term)!==norm(period))return false;
    return /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(String(student.email||""));
