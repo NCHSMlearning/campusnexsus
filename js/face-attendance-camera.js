@@ -151,7 +151,7 @@
             lastFaceCount = detections.length;
             count.textContent = detections.length === 1 ? '1 face detected' : detections.length + ' faces detected';
             if (detections.length === 1) {
-              const d = detections[0].detection;
+              const d = detections[0]; // detectAllFaces returns FaceDetection objects directly.
               const box = d.box;
               const scaleX = width / detectWidth, scaleY = height / detectHeight;
               const bx = box.x * scaleX, by = box.y * scaleY;
