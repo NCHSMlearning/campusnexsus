@@ -1115,6 +1115,10 @@ class ProfileModule {
     // ============================================================
     
     getCurrentBlockNumber() {
+        const progression = this.cohortProgression;
+        if (Number.isFinite(Number(progression?.sequence)) && Number(progression.sequence) > 0) {
+            return Math.min(Number(progression.sequence), Number(progression.totalPeriods) || Number(progression.sequence));
+        }
         const periods = this.getAcademicPeriodNames();
         const current = this.getCurrentAcademicPeriod();
         const index = periods.findIndex(name => name.toLowerCase() === current.toLowerCase());
@@ -1122,12 +1126,16 @@ class ProfileModule {
     }
     
     getCompletedBlocksCount() {
+        const progression = this.cohortProgression;
+        if (Number.isFinite(Number(progression?.sequence)) && Number(progression.sequence) > 0) {
+            return Math.max(0, Math.min(Number(progression.sequence) - 1, Number(progression.totalPeriods) || Number(progression.sequence)));
+        }
         return Math.max(0, this.getCurrentBlockNumber() - 1);
     }
     
     getProgressPercent() {
-        const total = this.getAcademicPeriodNames().length;
-        return total ? Math.round((this.getCompletedBlocksCount() / total) * 100) : 0;
+        const total = Number(this.cohortProgression?.totalPeriods) || this.getAcademicPeriodNames().length;
+        return total ? Math.min(100, Math.round((this.getCompletedBlocksCount() / total) * 100)) : 0;
     }
     
     updateBlockProgress() {
@@ -1135,19 +1143,25 @@ class ProfileModule {
         
         const periods = this.getAcademicPeriodNames();
         const periodType = this.getAcademicPeriodType();
-        const currentPeriod = this.getCurrentAcademicPeriod() || periods[0] || 'Not assigned';
-        const currentIndex = periods.findIndex(name => name.toLowerCase() === currentPeriod.toLowerCase());
-        const currentPeriodNumber = currentIndex >= 0 ? currentIndex + 1 : 0;
+        const progression = this.cohortProgression;
+        const currentPeriod = (progression?.status === 'in_progress' && progression.periodName) || this.getCurrentAcademicPeriod() || periods[0] || 'Not assigned';
+        const totalPeriods = Number(progression?.totalPeriods) || periods.length;
+        const currentPeriodNumber = Number(progression?.sequence) > 0
+            ? Math.min(Number(progression.sequence), totalPeriods)
+            : Math.max(0, periods.findIndex(name => name.toLowerCase() === currentPeriod.toLowerCase()) + 1);
         const completedCount = Math.max(0, currentPeriodNumber - 1);
-        const progressPercent = periods.length ? Math.round((completedCount / periods.length) * 100) : 0;
+        const progressPercent = totalPeriods ? Math.min(100, Math.round((completedCount / totalPeriods) * 100)) : 0;
         
         if (this.blockProgressFill) this.blockProgressFill.style.width = `${progressPercent}%`;
         if (this.blockProgressText) this.blockProgressText.textContent = `${progressPercent}% Complete`;
-        if (this.currentBlockStatus) this.currentBlockStatus.textContent = `Current: ${currentPeriod}${this.cohortProgression?.academicYear ? ' · Year ' + this.cohortProgression.academicYear : ''}`;
+        const completionLabel = progression?.expectedCompletionDate
+            ? ' · Expected completion: ' + new Date(progression.expectedCompletionDate + 'T00:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+            : '';
+        if (this.currentBlockStatus) this.currentBlockStatus.textContent = `Current: ${currentPeriod}${progression?.academicYear ? ' · Year ' + progression.academicYear : ''}${completionLabel}`;
         
         if (this.blockProgressFillMobile) this.blockProgressFillMobile.style.width = `${progressPercent}%`;
         if (this.blockProgressTextMobile) this.blockProgressTextMobile.textContent = `${progressPercent}% Complete`;
-        if (this.currentBlockStatusMobile) this.currentBlockStatusMobile.textContent = `Current: ${currentPeriod}${this.cohortProgression?.academicYear ? ' · Year ' + this.cohortProgression.academicYear : ''}`;
+        if (this.currentBlockStatusMobile) this.currentBlockStatusMobile.textContent = `Current: ${currentPeriod}${progression?.academicYear ? ' · Year ' + progression.academicYear : ''}${completionLabel}`;
         
         this.updateQuickStats(currentPeriodNumber, completedCount, progressPercent);
         this.updateBlockTimeline(currentPeriod, periodType);
