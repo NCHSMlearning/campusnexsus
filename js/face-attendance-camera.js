@@ -152,7 +152,7 @@
             detectCtx.filter = 'none';
             const detections = await faceapi.detectAllFaces(
               detectionCanvas,
-              new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.45 })
+              new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.35 })
             );
             ctx.clearRect(0, 0, width, height);
             lastFaceCount = detections.length;
@@ -166,27 +166,34 @@
               const centerX = bx + bw / 2, centerY = by + bh / 2;
               // Grow the guide around the detected face, with a little breathing room.
               // The preview is mirrored, so mirror the guide's horizontal position too.
-              const guideW = Math.min(width * .88, Math.max(width * .22, bw * 1.42));
-              const guideH = Math.min(height * .90, Math.max(height * .30, bh * 1.38));
-              const guideLeft = Math.max(0, Math.min(width - guideW, width - (centerX + guideW / 2)));
-              const guideTop = Math.max(0, Math.min(height - guideH, centerY - guideH / 2));
+              // Use a true pixel-sized circle (not independent width/height scaling),
+              // with enough clearance for the full face. The live preview is mirrored.
+              const diameter = Math.min(
+                Math.min(width, height) * 0.94,
+                Math.max(bw * 1.55, bh * 1.55, Math.min(width, height) * 0.40)
+              );
+              const guideW = diameter, guideH = diameter;
+              const mirroredCenterX = width - centerX;
+              const guideLeft = Math.max(0, Math.min(width - diameter, mirroredCenterX - diameter / 2));
+              const guideTop = Math.max(0, Math.min(height - diameter, centerY - diameter / 2));
               guide.style.left = (guideLeft / width * 100) + '%';
               guide.style.top = (guideTop / height * 100) + '%';
               guide.style.width = (guideW / width * 100) + '%';
               guide.style.height = (guideH / height * 100) + '%';
+              guide.style.borderRadius = '50%';
               const centered = centerX > width * .28 && centerX < width * .72 && centerY > height * .22 && centerY < height * .78;
               const largeEnough = bw > width * .17 && bh > height * .20;
-              const plausibleShape = bh > 0 && bw > 0 && (bw / bh) >= 0.55 && (bw / bh) <= 1.45;
+              const plausibleShape = bh > 0 && bw > 0 && (bw / bh) >= 0.50 && (bw / bh) <= 1.60;
               const insideFrame = bx >= 0 && by >= 0 && (bx + bw) <= width && (by + bh) <= height;
               // Verify the complete face box fits inside the adaptive oval.
               const ovalCx = guideLeft + guideW / 2, ovalCy = guideTop + guideH / 2;
-              const ovalRx = guideW * 0.46, ovalRy = guideH * 0.46;
+              const ovalRx = guideW * 0.48, ovalRy = guideH * 0.48;
               const corners = [[bx,by],[bx+bw,by],[bx,by+bh],[bx+bw,by+bh]];
               const fullyInsideOval = corners.every(([x,y]) =>
                 (((x-ovalCx)/ovalRx)**2 + ((y-ovalCy)/ovalRy)**2) <= 1
               );
               const good = centered && largeEnough && plausibleShape && insideFrame &&
-                fullyInsideOval && d.score >= 0.45;
+                fullyInsideOval && d.score >= 0.35;
               guide.style.borderColor = good ? '#22c55e' : '#f59e0b';
               guide.style.borderStyle = good ? 'solid' : 'dashed';
               guide.style.boxShadow = good ? '0 0 0 999px rgba(34,197,94,.08)' : '0 0 0 999px rgba(0,0,0,.12)';
@@ -214,8 +221,9 @@
               }
             } else {
               stableFaceFrames = 0;
-              guide.style.left = '18%'; guide.style.top = '9%';
-              guide.style.width = '64%'; guide.style.height = '82%';
+              guide.style.left = '25%'; guide.style.top = '10%';
+              guide.style.width = '50%'; guide.style.height = '80%';
+              guide.style.borderRadius = '50%';
               guide.style.borderColor = 'rgba(255,255,255,.82)';
               guide.style.borderStyle = 'dashed';
               guide.style.boxShadow = '0 0 0 999px rgba(0,0,0,.12)';
