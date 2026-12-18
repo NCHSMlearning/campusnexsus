@@ -3083,3 +3083,154 @@ body>#iaExamEditDialog .ia-module-form-head p{margin:5px 0 0;color:#64748b;font-
 #iaApp[data-theme="dark"] .ia-theme-toggle{background:rgba(44,123,164,.34)!important;color:#ffe08a!important}
 #iaApp[data-theme="light"] .ia-theme-toggle{background:rgba(255,255,255,.72)!important;color:#31516d!important}
 @media(max-width:680px){#iaApp .ia-theme-toggle{width:36px!important;height:36px!important}}
+
+
+/* =========================================================
+   CAMPUS NEXUS · INSTITUTION ADMIN · COHERENT THEME LAYER v2
+   Fixes theme cascade conflicts and applies one visual language
+   across the overview and every institution module.
+   ========================================================= */
+#iaApp[data-theme="light"]{
+  --ia-theme-page:#edf3f8;
+  --ia-theme-panel:rgba(255,255,255,.88);
+  --ia-theme-panel-strong:#fff;
+  --ia-theme-text:#142d45;
+  --ia-theme-muted:#61768b;
+  --ia-theme-border:#dce6ef;
+  --ia-theme-input:#fff;
+  --ia-theme-shadow:0 10px 28px rgba(19,48,75,.07);
+  color-scheme:light;
+}
+#iaApp[data-theme="dark"]{
+  --ia-theme-page:#07182b;
+  --ia-theme-panel:rgba(18,49,77,.88);
+  --ia-theme-panel-strong:#102d49;
+  --ia-theme-text:#edf6ff;
+  --ia-theme-muted:#aec3d6;
+  --ia-theme-border:rgba(139,190,220,.22);
+  --ia-theme-input:#0b233b;
+  --ia-theme-shadow:0 14px 34px rgba(0,0,0,.22);
+  color-scheme:dark;
+}
+#iaApp[data-theme="light"] .ia-main-wrap{background:var(--ia-theme-page)!important;color:var(--ia-theme-text)!important}
+#iaApp[data-theme="light"] .ia-content{
+  background:
+    radial-gradient(ellipse at 3% 0%,rgba(29,117,168,.075),transparent 38%),
+    radial-gradient(ellipse at 98% 20%,rgba(15,145,132,.065),transparent 36%),
+    linear-gradient(145deg,#edf3f8 0%,#f5f8fb 55%,#eaf1f7 100%)!important;
+  color:var(--ia-theme-text)!important;
+}
+#iaApp[data-theme="dark"] .ia-content{
+  background:
+    radial-gradient(ellipse at 3% 0%,rgba(0,174,255,.13),transparent 40%),
+    radial-gradient(ellipse at 98% 20%,rgba(0,205,178,.10),transparent 38%),
+    linear-gradient(145deg,#07182b 0%,#0a2944 55%,#071a30 100%)!important;
+  color:var(--ia-theme-text)!important;
+}
+
+/* Hero remains the branded focal point in both modes. */
+#iaApp[data-theme="light"] #view-overview .ia-welcome,
+#iaApp[data-theme="dark"] #view-overview .ia-welcome{
+  background:linear-gradient(118deg,#102d50 0%,#126b83 58%,#0b8b83 100%)!important;
+  border:1px solid rgba(255,255,255,.24)!important;
+  color:#fff!important;
+  box-shadow:0 16px 38px rgba(15,55,83,.16)!important;
+}
+#iaApp[data-theme="light"] #view-overview .ia-welcome :is(h1,p,.ia-eyebrow,.ia-date-chip),
+#iaApp[data-theme="dark"] #view-overview .ia-welcome :is(h1,p,.ia-eyebrow,.ia-date-chip){color:#fff!important}
+#iaApp[data-theme="light"] #view-overview .ia-welcome .ia-eyebrow,
+#iaApp[data-theme="dark"] #view-overview .ia-welcome .ia-eyebrow{color:#a8f5ed!important}
+
+/* Shared card and panel treatment. Higher specificity intentionally
+   beats the earlier dark-glass overview selectors. */
+#iaApp[data-theme="light"] .ia-view :is(.ia-panel,.ia-card,.ia-stat-card,.ia-chart-card,.ia-empty-panel,.ia-reg-section,.ia-table-panel),
+#iaApp[data-theme="light"] #view-overview :is(.ia-panel,.ia-card,.ia-stat-card,.ia-chart-card){
+  background:rgba(255,255,255,.88)!important;
+  border:1px solid #dce6ef!important;
+  color:#17344f!important;
+  box-shadow:0 10px 28px rgba(19,48,75,.065),inset 0 1px 0 rgba(255,255,255,.95)!important;
+  -webkit-backdrop-filter:blur(14px) saturate(115%)!important;
+  backdrop-filter:blur(14px) saturate(115%)!important;
+}
+#iaApp[data-theme="dark"] .ia-view :is(.ia-panel,.ia-card,.ia-stat-card,.ia-chart-card,.ia-empty-panel,.ia-reg-section,.ia-table-panel),
+#iaApp[data-theme="dark"] #view-overview :is(.ia-panel,.ia-card,.ia-stat-card,.ia-chart-card){
+  background:linear-gradient(145deg,rgba(25,67,101,.88),rgba(12,43,72,.92))!important;
+  border:1px solid rgba(135,201,231,.25)!important;
+  color:#edf6ff!important;
+  box-shadow:0 14px 34px rgba(0,0,0,.20),inset 0 1px 0 rgba(255,255,255,.08)!important;
+}
+
+/* Overview KPI cards: no pale translucent blue with white text. */
+#iaApp[data-theme="light"] #view-overview .ia-stat-card{
+  display:grid!important;
+  background:linear-gradient(145deg,#fff 0%,#f8fbfe 100%)!important;
+  border:1px solid #d8e5ef!important;
+  box-shadow:0 9px 24px rgba(22,54,82,.07)!important;
+}
+#iaApp[data-theme="light"] #view-overview .ia-stat-card :is(small,strong,em,span){color:#17344f!important;-webkit-text-fill-color:#17344f!important;text-shadow:none!important}
+#iaApp[data-theme="light"] #view-overview .ia-stat-card .ia-stat-icon{box-shadow:0 5px 14px rgba(20,48,75,.12)!important;border:1px solid rgba(20,48,75,.08)!important}
+#iaApp[data-theme="light"] #view-overview .ia-stat-card:hover{background:#fff!important;border-color:#9dbbd0!important;box-shadow:0 14px 30px rgba(22,54,82,.10)!important}
+#iaApp[data-theme="dark"] #view-overview .ia-stat-card :is(small,strong,em,span){color:#edf6ff!important;-webkit-text-fill-color:#edf6ff!important}
+
+/* Consistent typography across all module pages. */
+#iaApp[data-theme="light"] .ia-view :is(h1,h2,h3,h4,.ia-panel-head,.ia-section-title,.ia-page-heading,.ia-page-heading p,.ia-panel p,.ia-panel small,.ia-list-row b,.ia-list-row small,.ia-profile-lines b,.ia-profile-lines span,.ia-count,.ia-footer){color:var(--ia-theme-text)!important}
+#iaApp[data-theme="light"] .ia-view :is(.ia-eyebrow,.ia-panel-head p,.ia-page-heading p,.ia-stat-card em,.ia-count,.ia-footer){color:#647b90!important}
+#iaApp[data-theme="dark"] .ia-view :is(h1,h2,h3,h4,.ia-panel-head,.ia-section-title,.ia-page-heading,.ia-page-heading p,.ia-panel p,.ia-panel small,.ia-list-row b,.ia-list-row small,.ia-profile-lines b,.ia-profile-lines span,.ia-count){color:#edf6ff!important}
+#iaApp[data-theme="dark"] .ia-view :is(.ia-panel-head p,.ia-page-heading p,.ia-stat-card em,.ia-count,.ia-footer){color:#b4c9da!important}
+
+/* Tables and data grids in every module. */
+#iaApp[data-theme="light"] .ia-view :is(table,.table){background:transparent!important;color:#17344f!important}
+#iaApp[data-theme="light"] .ia-view :is(th){background:#edf3f8!important;color:#415a70!important;border-color:#dce6ef!important}
+#iaApp[data-theme="light"] .ia-view :is(td){background:transparent!important;color:#29465e!important;border-color:#e7edf3!important}
+#iaApp[data-theme="light"] .ia-view :is(tbody tr:hover){background:#f1f7fb!important}
+#iaApp[data-theme="dark"] .ia-view :is(table,.table){background:transparent!important;color:#edf6ff!important}
+#iaApp[data-theme="dark"] .ia-view :is(th){background:rgba(4,24,43,.82)!important;color:#dceeff!important;border-color:rgba(139,190,220,.2)!important}
+#iaApp[data-theme="dark"] .ia-view :is(td){background:transparent!important;color:#dce9f5!important;border-color:rgba(139,190,220,.15)!important}
+#iaApp[data-theme="dark"] .ia-view :is(tbody tr:hover){background:rgba(90,166,205,.10)!important}
+
+/* Form controls, filters and search fields. */
+#iaApp[data-theme="light"] .ia-view :is(input,select,textarea,.form-control,.ia-module-search,.ia-toolbar input){
+  background:#fff!important;color:#18364f!important;border:1px solid #d5e1eb!important;
+  box-shadow:inset 0 1px 2px rgba(20,48,75,.025)!important;
+}
+#iaApp[data-theme="light"] .ia-view :is(input,select,textarea,.form-control)::placeholder{color:#8294a5!important}
+#iaApp[data-theme="dark"] .ia-view :is(input,select,textarea,.form-control,.ia-module-search,.ia-toolbar input){
+  background:#0b233b!important;color:#edf6ff!important;border:1px solid rgba(139,190,220,.28)!important;
+}
+#iaApp[data-theme="dark"] .ia-view :is(input,select,textarea,.form-control)::placeholder{color:#9fb8cb!important}
+
+/* Buttons share the same institutional accent hierarchy. */
+#iaApp[data-theme="light"] .ia-view :is(.ia-secondary-btn,.ia-icon-btn){
+  background:#fff!important;color:#23445f!important;border:1px solid #d5e1eb!important;
+}
+#iaApp[data-theme="light"] .ia-view :is(.ia-primary-btn){background:linear-gradient(105deg,#123c60,#087f78)!important;color:#fff!important;border:1px solid rgba(9,104,116,.22)!important}
+#iaApp[data-theme="dark"] .ia-view :is(.ia-secondary-btn,.ia-icon-btn){background:rgba(255,255,255,.07)!important;color:#eaf6ff!important;border:1px solid rgba(139,190,220,.28)!important}
+#iaApp[data-theme="dark"] .ia-view :is(.ia-primary-btn){background:linear-gradient(105deg,#17618b,#078c83)!important;color:#fff!important}
+
+/* Top navigation, account controls and side navigation stay coordinated. */
+#iaApp[data-theme="light"] .ia-topbar{background:rgba(255,255,255,.90)!important;color:#17344f!important;border-color:#dce6ef!important;box-shadow:0 5px 18px rgba(19,48,75,.05)!important}
+#iaApp[data-theme="light"] .ia-topbar :is(.ia-top-title,.ia-top-title small,.ia-user b,.ia-user small){color:#29465e!important}
+#iaApp[data-theme="light"] .ia-topbar .ia-user{background:#f7fafc!important;border:1px solid #dce6ef!important}
+#iaApp[data-theme="dark"] .ia-topbar{background:rgba(5,23,42,.88)!important;color:#edf6ff!important;border-color:rgba(139,190,220,.2)!important}
+#iaApp[data-theme="dark"] .ia-topbar :is(.ia-top-title,.ia-top-title small,.ia-user b,.ia-user small){color:#edf6ff!important}
+#iaApp .ia-sidebar{border-right:1px solid rgba(255,255,255,.10)!important}
+#iaApp .ia-nav-item.active{border-left-color:var(--cn-institution-gold,#fdb913)!important}
+
+/* Status pills keep semantic meaning but remain legible in either mode. */
+#iaApp[data-theme="light"] .ia-view :is(.ia-status,.badge-success,.status-success){background:#dcfce9!important;color:#166534!important}
+#iaApp[data-theme="light"] .ia-view :is(.badge-warning,.status-warning){background:#fff3cd!important;color:#875b00!important}
+#iaApp[data-theme="light"] .ia-view :is(.badge-danger,.status-danger){background:#fee2e2!important;color:#991b1b!important}
+#iaApp[data-theme="dark"] .ia-view :is(.ia-status,.badge-success,.status-success){background:rgba(22,163,74,.20)!important;color:#9af0b4!important}
+#iaApp[data-theme="dark"] .ia-view :is(.badge-warning,.status-warning){background:rgba(217,155,25,.20)!important;color:#ffdf91!important}
+#iaApp[data-theme="dark"] .ia-view :is(.badge-danger,.status-danger){background:rgba(220,38,38,.20)!important;color:#ffb4b4!important}
+
+/* Dialogs and floating menus follow the active theme. */
+#iaApp[data-theme="light"] .ia-view :is(dialog,.modal-content,.dropdown-menu){background:#fff!important;color:#17344f!important;border-color:#dce6ef!important}
+#iaApp[data-theme="dark"] .ia-view :is(dialog,.modal-content,.dropdown-menu){background:#102d49!important;color:#edf6ff!important;border-color:rgba(139,190,220,.24)!important}
+#iaApp[data-theme="light"] .ia-theme-toggle{background:#f2f7fb!important;color:#23445f!important;border-color:#d4e1eb!important}
+#iaApp[data-theme="dark"] .ia-theme-toggle{background:rgba(44,123,164,.34)!important;color:#ffe08a!important;border-color:rgba(143,220,255,.30)!important}
+@media(max-width:680px){
+  #iaApp[data-theme="light"] .ia-content{background:linear-gradient(155deg,#edf3f8,#f6f9fc 55%,#e9f1f7)!important}
+  #iaApp[data-theme="light"] #view-overview .ia-stat-grid{gap:11px!important}
+  #iaApp[data-theme="light"] #view-overview .ia-stat-card{min-height:118px!important;padding:13px 10px!important;border-radius:17px!important}
+}
