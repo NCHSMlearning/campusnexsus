@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="/css/campus-nexus-uiverse-system.css?v=20261212-uiverse-v1">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
-<script src="/platform/js/institution-admin.js?v=20261218-session-add-modal-v4" defer></script><script src="/platform/js/institution-admin-timetable.js?v=20261218-sessions-filter-separation-v1" defer></script><script src="/platform/js/academic-structure.js?v=20261130-krchn-alias-v2" defer></script>
+<script src="/platform/js/institution-admin.js?v=20261218-timetable-workspace-v5" defer></script><script src="/platform/js/institution-admin-timetable.js?v=20261218-sessions-filter-separation-v1" defer></script><script src="/platform/js/academic-structure.js?v=20261130-krchn-alias-v2" defer></script>
 
 <script src="/platform/js/institution-admin-programs.js?v=20261129-tenant-program-code-unique-v2" defer></script>
 <script src="/platform/js/institution-admin-curriculum.js?v=20261216-registration-command-centre-v2" defer></script>
@@ -3729,7 +3729,39 @@
  <div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0"><input id="iaSessionsSearch" type="search" placeholder="Search unit, lecturer, programme or venue…" aria-label="Search sessions" style="flex:1 1 240px;min-height:40px;padding:9px 12px;border:1px solid var(--ia-border,#dbe3ee);border-radius:9px"><select id="iaSessionsStatusFilter" aria-label="Filter session status" style="min-height:40px;padding:8px 12px;border:1px solid var(--ia-border,#dbe3ee);border-radius:9px"><option value="all">All statuses</option><option value="scheduled">Scheduled</option><option value="active">Open</option><option value="closed">Closed</option><option value="cancelled">Cancelled</option></select><input id="iaSessionsDateFilter" type="date" aria-label="Filter sessions by date" style="min-height:40px;padding:8px 12px;border:1px solid var(--ia-border,#dbe3ee);border-radius:9px"></div><div class="ia-table-scroll"><table><thead><tr><th>Session</th><th>Lecturer</th><th>Programme / Block</th><th>Date / Time</th><th>Attendance</th><th>Actions</th></tr></thead><tbody id="iaOperationalSessionRows"><tr><td colspan="6" class="ia-empty">Loading…</td></tr></tbody></table></div>
 </div></section>
 
-<section id="view-timetable" class="ia-view"><div class="ia-page-heading"><div><span class="ia-eyebrow">ACADEMIC PLANNING</span><h1>Institutional Timetabling</h1><p>Build and manage the planned academic schedule for programmes, cohorts, units, lecturers and venues. Define one-time or recurring teaching slots before managing each delivered session separately.</p></div></div><div class="ia-panel" id="iaTimetablePlanner" style="margin-bottom:22px;padding:22px"><div class="ia-panel-head"><div><span class="ia-eyebrow">ACADEMIC SCHEDULE BUILDER</span><h2 style="margin:4px 0">Timetable planning workspace</h2><p>Configure programme, intake, year, academic period, unit, lecturer, weekly recurrence, time and venue. Individual teaching sessions are managed in the separate Sessions module.</p></div></div><p class="ia-muted" style="margin-top:16px">Academic timetable planning is managed independently here. Use the timetable calendar to arrange recurring academic slots; individual sessions are managed under Sessions.</p></div></section>
+<section id="view-timetable" class="ia-view">
+ <div class="ia-page-heading"><div><span class="ia-eyebrow">ACADEMIC PLANNING</span><h1>Institutional Timetabling</h1><p>Build, review and publish the academic timetable independently of operational teaching sessions.</p></div><button type="button" class="ia-primary-btn" id="iaAddTimetableEntry"><i class="fa-solid fa-plus"></i> Add Timetable Entry</button></div>
+ <div class="ia-panel" style="padding:20px;margin-bottom:18px">
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end">
+   <label style="flex:1 1 180px">Programme<select id="iaTimetableProgrammeFilter"><option value="">All programmes</option></select></label>
+   <label style="flex:1 1 140px">Block / Semester<select id="iaTimetableBlockFilter"><option value="">All periods</option></select></label>
+   <label style="flex:1 1 160px">Week starting<input type="date" id="iaTimetableWeek"></label>
+   <button type="button" class="ia-secondary-btn" id="iaTimetableToday">This week</button><button type="button" class="ia-secondary-btn" id="iaTimetableRefresh"><i class="fa-solid fa-rotate"></i> Refresh</button>
+  </div>
+ </div>
+ <div class="ia-stat-grid ia-report-grid" style="margin-bottom:18px"><article class="ia-stat-card"><small>Timetable entries</small><strong id="iaTimetableEntryCount">0</strong></article><article class="ia-stat-card"><small>Scheduled this week</small><strong id="iaTimetableWeekCount">0</strong></article><article class="ia-stat-card"><small>Programmes</small><strong id="iaTimetableProgrammeCount">0</strong></article><article class="ia-stat-card"><small>Teaching days</small><strong id="iaTimetableDayCount">0</strong></article></div>
+ <div class="ia-panel" style="padding:18px"><div class="ia-panel-head"><div><span class="ia-eyebrow">WEEKLY ACADEMIC SCHEDULE</span><h2 style="margin:4px 0">Timetable entries</h2><p>Each entry represents a planned academic slot. Attendance and actual delivery are handled in Sessions.</p></div></div>
+  <div class="ia-table-scroll"><table><thead><tr><th>Date / Day</th><th>Time</th><th>Unit / Activity</th><th>Programme / Block</th><th>Lecturer</th><th>Venue</th><th>Actions</th></tr></thead><tbody id="iaTimetableRows"><tr><td colspan="7" class="ia-empty">Loading timetable…</td></tr></tbody></table></div>
+ </div>
+ <dialog id="iaTimetableEntryDialog" style="width:min(820px,calc(100vw - 24px));max-width:820px;max-height:90vh;padding:0;border:1px solid var(--ia-border,#dbe3ee);border-radius:18px;background:var(--ia-card,#fff);color:var(--ia-text,#172b4d);overflow:auto">
+  <div style="position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:18px 22px;background:var(--ia-card,#fff);border-bottom:1px solid var(--ia-border,#dbe3ee)"><div><h2 id="iaTimetableDialogTitle" style="margin:0">Add timetable entry</h2><p style="margin:4px 0 0;color:var(--ia-muted,#64748b);font-size:13px">Plan an academic teaching slot.</p></div><button type="button" class="ia-secondary-btn" id="iaTimetableDialogClose" aria-label="Close">×</button></div>
+  <form id="iaTimetableEntryForm" style="padding:20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px">
+   <input type="hidden" id="iaTimetableEntryId">
+   <label>Activity / title<input id="iaTimetableTitle" required maxlength="160" placeholder="e.g. Medical-Surgical Nursing"></label>
+   <label>Programme<input id="iaTimetableProgramme" required list="iaTimetableProgrammeOptions" placeholder="Programme name"><datalist id="iaTimetableProgrammeOptions"></datalist></label>
+   <label>Block / semester<input id="iaTimetableBlock" placeholder="e.g. Block 2"></label>
+   <label>Unit / course<input id="iaTimetableCourse" placeholder="Unit name or code"></label>
+   <label>Lecturer<input id="iaTimetableLecturer" placeholder="Lecturer name"></label>
+   <label>Session type<select id="iaTimetableType"><option value="lecture">Lecture</option><option value="tutorial">Tutorial</option><option value="practical">Practical</option><option value="clinical">Clinical</option><option value="exam">Examination</option><option value="other">Other</option></select></label>
+   <label>Date<input id="iaTimetableDate" type="date" required></label>
+   <label>Start time<input id="iaTimetableStart" type="time" required value="08:00"></label>
+   <label>End time<input id="iaTimetableEnd" type="time" required value="10:00"></label>
+   <label>Venue<input id="iaTimetableVenue" placeholder="Lecture hall / lab / facility"></label>
+   <div style="grid-column:1/-1;display:flex;gap:9px;justify-content:flex-end;flex-wrap:wrap"><button type="button" class="ia-secondary-btn" id="iaTimetableCancel">Cancel</button><button type="submit" class="ia-primary-btn" id="iaTimetableSave"><i class="fa-solid fa-floppy-disk"></i> Save timetable entry</button></div>
+   <p id="iaTimetableFormStatus" role="status" style="grid-column:1/-1;margin:0;color:var(--ia-muted,#64748b)"></p>
+  </form>
+ </dialog>
+</section>
 
 <section class="ia-view" id="view-placements"><div class="ia-page-heading"><div><span class="ia-eyebrow">CLINICAL EDUCATION</span><h1>Clinical placements</h1><p>Allocate students to facilities, departments and supervised clinical rotations.</p></div></div><div class="ia-panel ia-table-panel"><div class="ia-table-scroll"><table><thead><tr><th>Student</th><th>Facility</th><th>Department</th><th>Supervisor</th><th>Dates</th><th>Hours</th><th>Status</th></tr></thead><tbody id="iaPlacements"><tr><td colspan="7" class="ia-empty">Loading…</td></tr></tbody></table></div></div></section>
 <section class="ia-view" id="view-research"><div class="ia-page-heading"><div><span class="ia-eyebrow">RESEARCH & SCHOLARSHIP</span><h1>Research management</h1><p>Track student research projects, supervisors, stages and feedback.</p></div></div><div class="ia-panel ia-table-panel"><div class="ia-table-scroll"><table><thead><tr><th>Project</th><th>Student</th><th>Programme</th><th>Supervisor</th><th>Stage</th><th>Due date</th><th>Status</th></tr></thead><tbody id="iaResearch"><tr><td colspan="7" class="ia-empty">Loading…</td></tr></tbody></table></div></div></section>
