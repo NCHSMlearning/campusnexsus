@@ -900,7 +900,8 @@ async function loadOperationalSessions(){
    state.db.from("institution_venues").select("id,venue_name,capacity,latitude,longitude,geofence_radius,is_active").eq("institution_id",state.institutionId).eq("is_active",true).order("venue_name",{ascending:true})
   ]);
   if(sessions.error)throw sessions.error;
-  if(intakes.error)throw intakes.error;if(periods.error)throw periods.error;if(configs.error)throw configs.error;if(venues.error)throw venues.error;
+  if(intakes.error)throw intakes.error;if(periods.error)throw periods.error;if(configs.error)throw configs.error;
+  if(venues.error){console.warn("[Institution Admin Sessions] Venue directory unavailable; continuing without managed venues.",venues.error);iaSessionState.venues=[];const geoStatus=$("iaSessionGeoStatus");if(geoStatus)geoStatus.textContent="Venue directory is unavailable. You can still schedule sessions and capture or enter GPS coordinates; managed venue saving will be available after the venue directory is restored.";}
   iaSessionState.intakes=intakes.data||[];iaSessionState.periods=periods.data||[];iaSessionState.configs=configs.data||[];iaSessionState.venues=venues.data||[];populateSessionVenues();
   if(staff.error)throw staff.error;
   iaSessionState.programmes=(programmes||[]).filter(x=>!x.status||["active","approved"].includes(String(x.status).toLowerCase()));
@@ -1051,16 +1052,16 @@ async function saveOperationalSession(event){
  const periodsPerYear=Number(selectedConfig?.periods_per_year),periodLabel=String(selectedConfig?.period_label||"").trim();
  if(!selectedProgram||!selectedConfig||!Number.isInteger(studyYear)||studyYear<1||!Number.isInteger(periodInYear)||periodInYear<1||periodInYear>periodsPerYear||!periodLabel){iaSessionNotice("Select a valid programme, intake, year and institutional academic period.",true);return;}
  const globalPeriodSequence=(studyYear-1)*periodsPerYear+periodInYear,localPeriodLabel=periodLabel+" "+periodInYear;
- const venue=$("iaSessionVenue").value.trim()||"Lecture Hall",venueRecord=iaSessionState.venues.find(v=>v.venue_name===venue),geo=resolveIASessionGeo(venue)||(venueRecord&&venueRecord.latitude!=null&&venueRecord.longitude!=null?{lat:Number(venueRecord.latitude),lng:Number(venueRecord.longitude),radius:Number(venueRecord.geofence_radius||100)}:null);
+ const venue=$("iaSessionVenue").value.trim()||"Lecture Hall",isFlexibleVenue=/^(flexible|remote)/i.test(venue),venueRecord=iaSessionState.venues.find(v=>v.venue_name===venue),geo=resolveIASessionGeo(venue)||(venueRecord&&venueRecord.latitude!=null&&venueRecord.longitude!=null?{lat:Number(venueRecord.latitude),lng:Number(venueRecord.longitude),radius:Number(venueRecord.geofence_radius||100)}:null);
  const latitude=$("iaSessionLatitude").value===""?geo?.lat??null:Number($("iaSessionLatitude").value);
  const longitude=$("iaSessionLongitude").value===""?geo?.lng??null:Number($("iaSessionLongitude").value);
  if(!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test($("iaSessionEndTime").value)||$("iaSessionEndTime").value<=$("iaSessionTime").value){iaSessionNotice("End time must be later than the start time.",true);return;}
- if((latitude===null)!==(longitude===null)|| (latitude!==null&&(!Number.isFinite(latitude)||latitude < -90||latitude>90)) || (longitude!==null&&(!Number.isFinite(longitude)||longitude < -180||longitude>180))){iaSessionNotice("Enter valid GPS coordinates, or leave both blank to use the venue defaults.",true);return;}
+ if(!isFlexibleVenue&&$("iaSessionMode").value!=="flexible"&&(latitude===null)!==(longitude===null)|| (latitude!==null&&(!Number.isFinite(latitude)||latitude < -90||latitude>90)) || (longitude!==null&&(!Number.isFinite(longitude)||longitude < -180||longitude>180))){iaSessionNotice("Enter valid GPS coordinates, or leave both blank to use the venue defaults.",true);return;}
  const nextStatus=String($("iaSessionStatusField").value||"scheduled").toLowerCase();
  const publication=String($("iaSessionPublication")?.value||"draft").toLowerCase();
  if(nextStatus==="active"&&publication!=="approved"){iaSessionNotice("Publish the timetable entry before opening attendance.",true);return;}
  const isActive=nextStatus==="active";
- const payload={session_title:$("iaSessionTitle").value.trim(),title:$("iaSessionTitle").value.trim(),session_date:$("iaSessionDate").value,session_time:$("iaSessionTime").value,session_end_time:$("iaSessionEndTime").value,intake_year:String($("iaSessionIntake").value),year_of_study:studyYear,semester_in_year:periodInYear,semester_number:globalPeriodSequence,academic_year:$("iaSessionAcademicYear").value,unit_catalog_id:$("iaSessionUnit").selectedOptions?.[0]?.dataset.unitId||null,target_program:selectedProgram.program_name||selectedProgram.program_code||"",program_type:selectedProgram.program_code||selectedProgram.program_type||"",block_term:localPeriodLabel,target_block:localPeriodLabel,unit_name:$("iaSessionUnit").value.trim()||null,unit_code:$("iaSessionUnit").selectedOptions?.[0]?.dataset.unitCode||null,session_type:$("iaSessionType").value,location_name:venue,lecturer_id:lecturer.user_id,institution_id:state.institutionId,attendance_mode:$("iaSessionMode").value||"static",capacity:Number($("iaSessionCapacity")?.value||0),target_latitude:latitude,target_longitude:longitude,target_radius:Number($("iaSessionRadius")?.value||100),status:nextStatus,approval_status:publication,is_active:isActive};
+ const payload={session_title:$("iaSessionTitle").value.trim(),title:$("iaSessionTitle").value.trim(),session_date:$("iaSessionDate").value,session_time:$("iaSessionTime").value,session_end_time:$("iaSessionEndTime").value,intake_year:String($("iaSessionIntake").value),year_of_study:studyYear,semester_in_year:periodInYear,semester_number:globalPeriodSequence,academic_year:$("iaSessionAcademicYear").value,unit_catalog_id:$("iaSessionUnit").selectedOptions?.[0]?.dataset.unitId||null,target_program:selectedProgram.program_name||selectedProgram.program_code||"",program_type:selectedProgram.program_code||selectedProgram.program_type||"",block_term:localPeriodLabel,target_block:localPeriodLabel,unit_name:$("iaSessionUnit").value.trim()||null,unit_code:$("iaSessionUnit").selectedOptions?.[0]?.dataset.unitCode||null,session_type:$("iaSessionType").value,location_name:venue,lecturer_id:lecturer.user_id,institution_id:state.institutionId,attendance_mode:(isFlexibleVenue?"flexible":$("iaSessionMode").value||"static"),capacity:Number($("iaSessionCapacity")?.value||0),target_latitude:latitude,target_longitude:longitude,target_radius:Number($("iaSessionRadius")?.value||100),status:nextStatus,approval_status:publication,is_active:isActive};
  const repeatWeekly=!editingId&&$("iaSessionRepeat")?.value==="weekly";
  const repeatWeeks=repeatWeekly?Math.min(20,Math.max(2,Number($("iaSessionRepeatWeeks")?.value)||2)):1;
  const occurrences=Array.from({length:repeatWeeks},(_,index)=>({...payload,session_date:(()=>{const d=new Date(payload.session_date+"T12:00:00");d.setDate(d.getDate()+index*7);return d.toISOString().slice(0,10);})()}));
@@ -1138,6 +1139,28 @@ function bind(){
  $("iaVenueAdd")?.addEventListener("click",addInstitutionVenue);
  $("iaVenueEdit")?.addEventListener("click",editInstitutionVenue);
  $("iaVenueDeactivate")?.addEventListener("click",deactivateInstitutionVenue);
+ $("iaSessionUseCurrentLocation")?.addEventListener("click",()=>{
+  const status=$("iaSessionGeoStatus"),button=$("iaSessionUseCurrentLocation");
+  if(!navigator.geolocation){if(status)status.textContent="Geolocation is not supported by this browser.";return;}
+  if(button){button.disabled=true;button.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> Locating…';}
+  if(status)status.textContent="Requesting device location permission…";
+  navigator.geolocation.getCurrentPosition(position=>{
+   $("iaSessionLatitude").value=position.coords.latitude.toFixed(7);
+   $("iaSessionLongitude").value=position.coords.longitude.toFixed(7);
+   if(status)status.textContent="GPS captured accurately to approximately "+Math.round(position.coords.accuracy)+" metres. Review the coordinates before saving.";
+   if(button){button.disabled=false;button.innerHTML='<i class="fa-solid fa-location-crosshairs"></i> Use my current location';}
+  },error=>{
+   const messages={1:"Location permission was denied. Allow location access in your browser, then try again.",2:"Your device could not determine its location. Try again outdoors or enter coordinates manually.",3:"Location request timed out. Try again."};
+   if(status)status.textContent=messages[error.code]||error.message;
+   if(button){button.disabled=false;button.innerHTML='<i class="fa-solid fa-location-crosshairs"></i> Use my current location';}
+  },{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+ });
+ $("iaSessionClearLocation")?.addEventListener("click",()=>{$("iaSessionLatitude").value="";$("iaSessionLongitude").value="";const status=$("iaSessionGeoStatus");if(status)status.textContent="Coordinates cleared. The selected venue's saved GPS will be used when available.";});
+ $("iaSessionVenue")?.addEventListener("change",()=>{
+  const venue=$("iaSessionVenue").value,flex=/^(flexible|remote)/i.test(venue);
+  if(flex){$("iaSessionMode").value="flexible";$("iaSessionLatitude").value="";$("iaSessionLongitude").value="";const status=$("iaSessionGeoStatus");if(status)status.textContent="Flexible / Remote selected. GPS coordinates are optional and venue geofencing will not be required.";}
+  else if($("iaSessionMode").value==="flexible")$("iaSessionMode").value="static";
+ });
  $("iaSessionProgram")?.addEventListener("change",async()=>{populateSessionIntakes();populateSessionAcademicDropdowns();await loadSessionUnits();});
  $("iaSessionStudyYear")?.addEventListener("change",()=>{populateSessionAcademicDropdowns();loadSessionUnits();});
  $("iaSessionBlock")?.addEventListener("change",loadSessionUnits);
