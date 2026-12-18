@@ -472,7 +472,7 @@ class ProfileModule {
                         // When an administrator explicitly assigns year + semester,
                         // align the displayed progression counters with that assignment.
                         const assignedYear = Number(this.userProfile.year_of_study);
-                        const assignedPeriodNumber = Number(String(resolvedPeriod).match(/(\\d+)/)?.[1]);
+                        const assignedPeriodNumber = Number(String(resolvedPeriod).match(/[0-9]+/)?.[0]);
                         const periodsPerYear = Number(this.cohortProgression?.config?.periods_per_year) || 2;
                         if (Number.isInteger(assignedYear) && assignedYear > 0 &&
                             Number.isInteger(assignedPeriodNumber) && assignedPeriodNumber > 0 &&
@@ -1179,6 +1179,17 @@ class ProfileModule {
         const completionLabel = progression?.expectedCompletionDate
             ? ' · Expected completion: ' + new Date(progression.expectedCompletionDate + 'T00:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
             : '';
+        const completionCard = document.getElementById('profile-expected-completion');
+        const completionDate = document.getElementById('profile-expected-completion-date');
+        if (completionCard && completionDate) {
+            if (progression?.expectedCompletionDate) {
+                completionDate.textContent = new Date(progression.expectedCompletionDate + 'T00:00:00')
+                    .toLocaleDateString('en-KE', { day: 'numeric', month: 'long', year: 'numeric' });
+                completionCard.style.display = 'block';
+            } else {
+                completionCard.style.display = 'none';
+            }
+        }
         if (this.currentBlockStatus) this.currentBlockStatus.textContent = `Current: ${currentPeriod}${progression?.academicYear ? ' · Year ' + progression.academicYear : ''}${completionLabel}`;
         
         if (this.blockProgressFillMobile) this.blockProgressFillMobile.style.width = `${progressPercent}%`;
