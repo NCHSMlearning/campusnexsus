@@ -1107,6 +1107,9 @@ const LecturerAttendance = {
         const supabase = window.lecturerDB?.supabase;
         if (!supabase) throw new Error('Supabase client is unavailable.');
         const norm = value => String(value || '').trim().toLowerCase();
+        const profile = window.lecturerDB?.getCurrentUserProfile?.() || {};
+        const institutionId = String(options.institutionId || profile.institution_id || '').trim();
+        if (!institutionId) throw new Error('Institution context is unavailable; attendance roster lookup was stopped to protect tenant data.');
         const program = String(options.program || this.currentProgram || window.CURRENT_PROGRAM || 'KRCHN').trim();
         const block = String(options.block || '').trim();
         const unitName = String(options.unitName || '').trim();
@@ -1118,7 +1121,8 @@ const LecturerAttendance = {
         const registrations = [];
         for (let from = 0; ; from += 1000) {
             const { data, error } = await supabase.from('student_unit_registrations')
-                .select('student_id, admission_number, unit_code, unit_name, block, program, status, intake_year')
+                .select('student_id, admission_number, unit_code, unit_name, block, program, status, intake_year, institution_id')
+                .eq('institution_id', institutionId)
                 .ilike('program', program).in('status', ['approved', 'completed'])
                 .range(from, from + 999);
             if (error) throw error;
@@ -1134,8 +1138,9 @@ const LecturerAttendance = {
         const profiles = [];
         for (let i = 0; i < ids.length; i += 500) {
             const { data, error } = await supabase.from('consolidated_user_profiles_table')
-                .select('user_id, full_name, student_id, admission_number, program, block, intake_year, email, phone')
-                .eq('role', 'student').in('user_id', ids.slice(i, i + 500));
+                .select('user_id, full_name, student_id, admission_number, program, block, intake_year, email, phone, institution_id')
+                .eq('institution_id', institutionId).eq('role', 'student')
+                .in('user_id', ids.slice(i, i + 500));
             if (error) throw error;
             profiles.push(...(data || []));
         }
@@ -2586,7 +2591,8 @@ const LecturerAttendance = {
             : (session.target_block || session.block_term || session.block);
         const block = this.getAssignedBlockForUnit(unitName, preferredBlock);
         const roster = await this.getAssignedStudentRoster({
-            program, unitName, block, intake: session.intake_year
+            program, unitName, block, intake: session.intake_year,
+            institutionId: session.institution_id || window.lecturerDB?.getCurrentUserProfile?.()?.institution_id
         });
         return roster.map(student => ({
             user_id: student.user_id, name: student.full_name || 'Unknown Student',
