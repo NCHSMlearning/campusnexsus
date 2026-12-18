@@ -10,8 +10,21 @@
  const day=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Nairobi",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
  const dayOf=value=>value?new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Nairobi",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(value)):"";
  function message(v,bad=false){const el=$("iaAttendanceNotice");if(el){el.textContent=v;el.style.color=bad?"#a12b2b":"#16634a";}}
- function statusOf(r){const v=String(r.attendance_status||r.status||"").toLowerCase();if(r.is_verified===true||["present","verified","approved"].includes(v))return"Present";if(v.includes("absent")||v.includes("missed"))return"Absent";return"Pending";}
- function filtered(){const q=($("iaAttendanceSearch")?.value||"").toLowerCase().trim(),st=$("iaAttendanceStatus")?.value||"all",type=$("iaAttendanceType")?.value||"all",program=$("iaAttendanceProgram")?.value||"all";return records.filter(r=>(!q||[r.student_name,r.student_id,r.registration_number,r.program,r.target_name,r.session_type,r.location_address,r.location_name,r.address_snapshot,r.unit_name].some(v=>String(v??"").toLowerCase().includes(q)))&&(program==="all"||(program==="krchn"?String(r.program||"").toUpperCase()==="KRCHN":String(r.program||"").toUpperCase()!=="KRCHN"))&&(st==="all"||statusOf(r).toLowerCase()===st)&&(type==="all"||String(r.session_type||r.location_type||"").toLowerCase()===type));}
+ function statusOf(r){const v=String(r.attendance_status||r.status||"").trim().toLowerCase();if(r.is_verified===true||["verified","approved"].includes(v))return"Verified";if(["present","attended","complete","completed"].includes(v))return"Present";if(v.includes("absent")||v.includes("missed"))return"Absent";if(v.includes("late"))return"Late";if(v.includes("excused"))return"Excused";return"Pending";}
+ function filtered(){
+ const q=($("iaAttendanceSearch")?.value||"").toLowerCase().trim(),st=$("iaAttendanceStatus")?.value||"all",type=$("iaAttendanceType")?.value||"all",program=$("iaAttendanceProgram")?.value||"all";
+ const from=$("iaAttendanceDateFrom")?.value||"",to=$("iaAttendanceDateTo")?.value||"",gps=$("iaAttendanceGps")?.value||"all";
+ return records.filter(r=>{
+  const dateKey=dayOf(r.check_in_time||r.created_at||r.timestamp);
+  const hasGps=r.latitude!==null&&r.latitude!==undefined&&r.longitude!==null&&r.longitude!==undefined&&Number.isFinite(Number(r.latitude))&&Number.isFinite(Number(r.longitude));
+  return (!q||[r.student_name,r.student_id,r.registration_number,r.program,r.target_name,r.session_type,r.location_address,r.location_name,r.address_snapshot,r.unit_name,r.block,r.intake_year].some(v=>String(v??"").toLowerCase().includes(q)))
+   &&(program==="all"||(program==="krchn"?String(r.program||"").toUpperCase()==="KRCHN":String(r.program||"").toUpperCase()!=="KRCHN"))
+   &&(st==="all"||statusOf(r).toLowerCase()===st)
+   &&(type==="all"||String(r.session_type||r.location_type||"").toLowerCase()===type)
+   &&(!from||dateKey>=from)&&(!to||dateKey<=to)
+   &&(gps==="all"||(gps==="with-gps"?hasGps:!hasGps));
+ });
+}
  function ensureDetailsDialog(){
   let d=document.getElementById("iaAttendanceDetailsDialog");if(d)return d;
   d=document.createElement("dialog");d.id="iaAttendanceDetailsDialog";d.style.cssText="width:min(680px,calc(100vw - 24px));max-height:88vh;border:1px solid #dbe5ef;border-radius:18px;padding:0;box-shadow:0 24px 80px rgba(15,35,55,.28);color:#173653";
@@ -31,8 +44,8 @@
   const count=(rows,label)=>rows.filter(r=>statusOf(r)===label).length;
   [["iaAttendanceTotal",all.length],["iaAttendanceToday",today.length],["iaAttendanceVerified",count(all,"Present")],["iaAttendancePending",count(all,"Pending")],["iaAttendanceTotalCard",all.length],["iaAttendanceTodayCard",today.length],["iaAttendancePresentCard",count(all,"Present")],["iaAttendancePendingCard",count(all,"Pending")],["iaAttendanceAbsentCard",count(all,"Absent")],["pastCount",history.length]].forEach(([id,v])=>{if($(id))$(id).textContent=Number(v).toLocaleString("en-KE");});
   const student=r=>r.student_name||r.student_id||"—",status=r=>'<span class="ia-status">'+esc(statusOf(r))+'</span>';
-  const fillToday=rows=>{const body=$("iaAttendanceTodayRows");if(!body)return;body.innerHTML=rows.length?rows.map(r=>{const coords=r.latitude!=null&&r.longitude!=null?Number(r.latitude).toFixed(5)+", "+Number(r.longitude).toFixed(5):"—",distance=r.distance_meters??r.verified_distance_m;return'<tr><td>'+esc(student(r))+'</td><td>'+esc(r.session_type||r.location_type||"—")+'</td><td>'+esc(r.program||"—")+'</td><td>'+esc(r.target_name||r.course_or_rotation||r.unit_name||"—")+'</td><td>'+esc(r.location_address||r.address_snapshot||r.location_name||r.location_friendly_name||"—")+'</td><td>'+esc(date(r.check_in_time||r.created_at||r.timestamp))+'</td><td>'+esc(coords)+(distance==null?"":" · "+Math.round(Number(distance))+" m")+'</td><td>'+status(r)+'</td><td><button type="button" class="ia-att-view" data-att-view="today" data-att-id="'+esc(r.id||"")+'" style="border:1px solid #bfd3e8;background:#eff6ff;color:#16456d;border-radius:9px;padding:8px 12px;font-weight:700;white-space:nowrap">View details</button></td></tr>';}).join(""):'<tr><td colspan="9" class="ia-empty">No attendance records found for today.</td></tr>';};
-  const fillHistory=rows=>{const body=$("iaAttendanceHistoryRows");if(!body)return;body.innerHTML=rows.length?rows.map(r=>'<tr><td>'+esc(student(r))+'</td><td>'+esc(r.session_type||r.location_type||(r._manual?"Manual":"—"))+'</td><td>'+esc(r.program||"—")+'</td><td>'+esc(r.target_name||r.course_or_rotation||r.unit_name||"—")+'</td><td>'+esc(date(r.check_in_time||r.created_at||r.timestamp))+'</td><td>'+status(r)+'</td><td><button type="button" class="ia-att-view" data-att-view="history" data-att-id="'+esc(r.id||"")+'" style="border:1px solid #bfd3e8;background:#eff6ff;color:#16456d;border-radius:9px;padding:8px 12px;font-weight:700;white-space:nowrap">View details</button></td></tr>').join(""):'<tr><td colspan="7" class="ia-empty">No past attendance records found.</td></tr>';};
+  const fillToday=rows=>{const body=$("iaAttendanceTodayRows");if(!body)return;body.innerHTML=rows.length?rows.map(r=>{const coords=r.latitude!=null&&r.longitude!=null?Number(r.latitude).toFixed(5)+", "+Number(r.longitude).toFixed(5):"—",distance=r.distance_meters??r.verified_distance_m;return'<tr><td>'+esc(student(r))+'</td><td>'+esc(r.session_type||r.location_type||"—")+'</td><td>'+esc(r.program||"—")+'</td><td>'+esc(r.target_name||r.course_or_rotation||r.unit_name||"—")+'</td><td>'+esc(r.location_address||r.address_snapshot||r.location_name||r.location_friendly_name||"—")+'</td><td>'+esc(date(r.check_in_time||r.created_at||r.timestamp))+'</td><td>'+esc(coords)+(distance==null?"":" · "+Math.round(Number(distance))+" m")+'</td><td>'+status(r)+'</td><td><button type="button" class="ia-att-view" data-att-view="today" data-att-id="'+esc(r.id||"")+'" style="border:1px solid #bfd3e8;background:#eff6ff;color:#16456d;border-radius:9px;padding:8px 12px;font-weight:700;white-space:nowrap">View details</button>'+(r.latitude!=null&&r.longitude!=null?'<button type="button" data-att-map="'+esc(r.id||"")+'" style="margin-left:6px;background:#164e83;color:#fff;border:0;border-radius:8px;padding:8px 10px;font-weight:700">View map</button>':'<span style="margin-left:6px;color:#94a3b8;font-size:11px">No GPS</span>')+'</td></tr>';}).join(""):'<tr><td colspan="9" class="ia-empty">No attendance records found for today.</td></tr>';};
+  const fillHistory=rows=>{const body=$("iaAttendanceHistoryRows");if(!body)return;body.innerHTML=rows.length?rows.map(r=>'<tr><td>'+esc(student(r))+'</td><td>'+esc(r.session_type||r.location_type||(r._manual?"Manual":"—"))+'</td><td>'+esc(r.program||"—")+'</td><td>'+esc(r.target_name||r.course_or_rotation||r.unit_name||"—")+'</td><td>'+esc(date(r.check_in_time||r.created_at||r.timestamp))+'</td><td>'+status(r)+'</td><td><button type="button" class="ia-att-view" data-att-view="history" data-att-id="'+esc(r.id||"")+'" style="border:1px solid #bfd3e8;background:#eff6ff;color:#16456d;border-radius:9px;padding:8px 12px;font-weight:700;white-space:nowrap">View details</button>'+(r.latitude!=null&&r.longitude!=null?'<button type="button" data-att-map="'+esc(r.id||"")+'" style="margin-left:6px;background:#164e83;color:#fff;border:0;border-radius:8px;padding:8px 10px;font-weight:700">View map</button>':'<span style="margin-left:6px;color:#94a3b8;font-size:11px">No GPS</span>')+'</td></tr>').join(""):'<tr><td colspan="7" class="ia-empty">No past attendance records found.</td></tr>';};
   fillToday(today);fillHistory(history);
   if($("iaAttendanceNotice")&&records.length===0)message("No attendance records have been recorded for this institution yet.");
  }
@@ -76,7 +89,7 @@
   }catch(e){console.error("[Institution attendance]",e);message("Attendance could not be loaded: "+e.message,true);}
  }
  function exportCsv(){const rows=filtered();if(!rows.length){message("No attendance records to export.",true);return;}const cols=["student_name","student_id","registration_number","program","session_type","target_name","check_in_time","attendance_status","is_verified","distance_meters","accuracy_m","latitude","longitude","institution_id"];const csv=[cols.join(","),...rows.map(r=>cols.map(k=>'"'+String(r[k]??"").replace(/"/g,'""')+'"').join(","))].join("\n");const a=document.createElement("a");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.href=url;a.download="Institution_Attendance.csv";a.click();URL.revokeObjectURL(url);}
- function resetFilters(){["iaAttendanceSearch","iaAttendanceProgram","iaAttendanceStatus","iaAttendanceType"].forEach((id,i)=>{const el=$(id);if(el)el.value=i===0?"":"all";});render();}
+ function resetFilters(){["iaAttendanceSearch","iaAttendanceProgram","iaAttendanceStatus","iaAttendanceType","iaAttendanceGps"].forEach(id=>{const el=$(id);if(el)el.value=id==="iaAttendanceSearch"?"":"all";});["iaAttendanceDateFrom","iaAttendanceDateTo"].forEach(id=>{const el=$(id);if(el)el.value="";});render();}
  function printAttendance(){document.body.classList.add("ia-print-attendance");const cleanup=()=>document.body.classList.remove("ia-print-attendance");window.addEventListener("afterprint",cleanup,{once:true});window.print();setTimeout(cleanup,5000);}
  async function recordManual(event){
   event.preventDefault();if(!api?.user?.id)return;
@@ -86,8 +99,36 @@
   const payload={institution_id:api.institutionId,student_id:studentId,date:dateValue,timestamp:new Date(dateValue+"T"+timeValue+":00").toISOString(),course_or_rotation:[session,target].filter(Boolean).join(" · "),status:"Present",marked_by:api.user.id};
   try{const {error}=await db().from("attendance").insert(payload);if(error)throw error;message("Manual attendance recorded.");$("iaManualAttendanceForm")?.reset();if($("iaAttDate"))$("iaAttDate").value=day();await load();}catch(e){message("Manual attendance could not be recorded: "+e.message,true);}
  }
- document.addEventListener("click",e=>{const b=e.target.closest("[data-att-view]");if(b)showRecordDetails(b.dataset.attId);});
- function init(){["iaAttendanceSearch","iaAttendanceProgram","iaAttendanceStatus","iaAttendanceType"].forEach(id=>$(id)?.addEventListener(id==="iaAttendanceSearch"?"input":"change",render));$("iaAttendanceRefresh")?.addEventListener("click",load);$("iaAttendanceExport")?.addEventListener("click",exportCsv);$("iaAttendanceReset")?.addEventListener("click",resetFilters);$("iaAttendancePrint")?.addEventListener("click",printAttendance);document.addEventListener("click",e=>{if(e.target.closest('#iaNav [data-view="attendance"]'))setTimeout(load,100);});$("iaManualAttendanceForm")?.addEventListener("submit",recordManual);if($("iaAttDate"))$("iaAttDate").value=day();api=window.CampusInstitutionAdmin;if(api?.institutionId&&$("view-attendance")?.classList.contains("active"))load();}
+ let attendanceMap=null;
+ async function showAttendanceMap(id){
+  const r=records.find(x=>String(x.id||"")===String(id));
+  if(!r||r.latitude==null||r.longitude==null){message("GPS coordinates were not captured for this check-in.",true);return;}
+  const lat=Number(r.latitude),lng=Number(r.longitude);
+  if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180){message("The stored GPS coordinates are invalid.",true);return;}
+  let d=document.getElementById("iaAttendanceMapDialog");
+  if(!d){d=document.createElement("dialog");d.id="iaAttendanceMapDialog";d.style.cssText="width:min(900px,calc(100vw - 24px));max-width:900px;padding:0;border:1px solid #dbe5ef;border-radius:16px";
+   d.innerHTML='<header style="padding:14px 18px;background:#f4f8fc;display:flex;justify-content:space-between;align-items:center"><strong>Student check-in location</strong><button type="button" data-map-close style="padding:6px 12px">×</button></header><div id="iaAttendanceMapCanvas" style="height:60vh;min-height:320px"></div><footer style="padding:12px 16px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><span id="iaAttendanceMapCoords"></span><a id="iaAttendanceGoogleMaps" target="_blank" rel="noopener">Open in Google Maps</a></footer>';
+   document.body.append(d);d.querySelector("[data-map-close]").addEventListener("click",()=>d.close());d.addEventListener("click",e=>{if(e.target===d)d.close();});d.addEventListener("close",()=>{if(attendanceMap){attendanceMap.remove();attendanceMap=null;}});
+  }
+  const name=r.student_name||r.registration_number||r.student_id||"Student";
+  d.querySelector("#iaAttendanceMapCoords").textContent=name+" · "+lat.toFixed(6)+", "+lng.toFixed(6);
+  d.querySelector("#iaAttendanceGoogleMaps").href="https://www.google.com/maps?q="+encodeURIComponent(lat+","+lng);
+  if(!d.open)d.showModal();
+  try{
+   if(!window.L){
+    if(!document.getElementById("ia-att-leaflet-css")){const css=document.createElement("link");css.id="ia-att-leaflet-css";css.rel="stylesheet";css.href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";document.head.append(css);}
+    await new Promise((resolve,reject)=>{const script=document.createElement("script");script.src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";script.onload=resolve;script.onerror=()=>reject(new Error("Map service could not be loaded."));document.head.append(script);});
+   }
+   if(attendanceMap)attendanceMap.remove();
+   attendanceMap=L.map(d.querySelector("#iaAttendanceMapCanvas")).setView([lat,lng],17);
+   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(attendanceMap);
+   L.marker([lat,lng]).addTo(attendanceMap).bindPopup(String(name).replace(/[<>&"]/g,"")).openPopup();
+   L.circle([lat,lng],{radius:50,color:"#2563eb",fillColor:"#2563eb",fillOpacity:.1}).addTo(attendanceMap);
+   setTimeout(()=>attendanceMap&&attendanceMap.invalidateSize(),150);
+  }catch(error){message(error.message||"Map could not be displayed.",true);}
+ }
+ document.addEventListener("click",e=>{const map=e.target.closest("[data-att-map]");if(map){showAttendanceMap(map.dataset.attMap);return;}const b=e.target.closest("[data-att-view]");if(b)showRecordDetails(b.dataset.attId);});
+ function init(){["iaAttendanceSearch","iaAttendanceProgram","iaAttendanceStatus","iaAttendanceType","iaAttendanceDateFrom","iaAttendanceDateTo","iaAttendanceGps"].forEach(id=>$(id)?.addEventListener(id==="iaAttendanceSearch"?"input":"change",render));$("iaAttendanceRefresh")?.addEventListener("click",load);$("iaAttendanceExport")?.addEventListener("click",exportCsv);$("iaAttendanceReset")?.addEventListener("click",resetFilters);$("iaAttendancePrint")?.addEventListener("click",printAttendance);document.addEventListener("click",e=>{if(e.target.closest('#iaNav [data-view="attendance"]'))setTimeout(load,100);});$("iaManualAttendanceForm")?.addEventListener("submit",recordManual);if($("iaAttDate"))$("iaAttDate").value=day();api=window.CampusInstitutionAdmin;if(api?.institutionId&&$("view-attendance")?.classList.contains("active"))load();}
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
  window.InstitutionAdminAttendance={refresh:load,export:exportCsv,reset:resetFilters,print:printAttendance};
 })();
