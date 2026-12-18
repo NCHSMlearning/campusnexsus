@@ -16,7 +16,7 @@
 <script src="/platform/js/institution-admin-modules.js?v=20261212-workspace-edit-fix-v1" defer></script>
 <script src="/platform/js/institution-admin-results.js?v=20261129-results-syntax-fix-v4" defer></script>
 <script src="/platform/js/institution-admin-reports.js?v=20261217-intake-year-label-v11" defer></script>
-<script src="/platform/js/institution-admin-attendance.js?v=20261219-lecturer-baseline-map-filters-v4" defer></script>
+<script src="/platform/js/institution-admin-attendance.js?v=20261219-styled-excel-export-wired-v5" defer></script>
 <script src="/platform/js/institution-admin-activity.js?v=20261122-activity-v1" defer></script>
 <script src="/platform/js/institution-admin-finance.js?v=20261218-complete-finance-entry-v1" defer></script>
 <script src="/platform/js/institution-admin-settings.js?v=20261122-settings-v2" defer></script>
@@ -2644,13 +2644,13 @@
 
     <!-- Quick Actions -->
     <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 20px;">
-        <button onclick="adminCheckIn()" style="padding: 10px 24px; background: linear-gradient(135deg, #10b981, #059669); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 8px;">
+        <button id="iaAttendanceQuickCheckin" type="button" style="padding: 10px 24px; background: linear-gradient(135deg, #10b981, #059669); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 8px;">
             <i class="fas fa-fingerprint"></i> Mark My Attendance Now
         </button>
-        <button onclick="refreshAttendance()" style="padding: 10px 20px; background: #6b7280; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 500; display: flex; align-items: center; gap: 8px;">
+        <button id="iaAttendanceRefresh" type="button" style="padding: 10px 20px; background: #6b7280; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 500; display: flex; align-items: center; gap: 8px;">
             <i class="fas fa-sync-alt"></i> Refresh
         </button>
-        <button onclick="exportAllAttendance()" style="padding: 10px 20px; background: #4C1D95; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 500; display: flex; align-items: center; gap: 8px;">
+        <button id="iaAttendanceExport" type="button" style="padding: 10px 20px; background: #4C1D95; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 500; display: flex; align-items: center; gap: 8px;">
             <i class="fas fa-download"></i> Export All
         </button>
     </div>
@@ -2791,10 +2791,10 @@
             <select id="iaAttendanceUnit" aria-label="Filter by unit or clinical area" style="padding:8px 10px;border:1px solid #e2e8f0;border-radius:7px;background:#fff;font-size:13px"><option value="all">All Units / Areas</option></select>
             <select id="iaAttendanceYear" aria-label="Filter by intake year" style="padding:8px 10px;border:1px solid #e2e8f0;border-radius:7px;background:#fff;font-size:13px"><option value="all">All Intake Years</option></select>
             <select id="iaAttendanceSession" aria-label="Filter by attendance session" style="padding:8px 10px;border:1px solid #e2e8f0;border-radius:7px;background:#fff;font-size:13px"><option value="all">All Sessions</option></select>
-            <button onclick="filterAttendance()" style="padding: 8px 16px; background: #4C1D95; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 500;">
+            <button id="iaAttendanceApplyFilters" type="button" style="padding: 8px 16px; background: #4C1D95; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 500;">
                 <i class="fas fa-filter"></i> Filter
             </button>
-            <button onclick="resetAttendanceFilters()" style="padding: 8px 14px; background: #e5e7eb; color: #475569; border: none; border-radius: 6px; cursor: pointer; font-weight: 500;">
+            <button id="iaAttendanceReset" type="button" style="padding: 8px 14px; background: #e5e7eb; color: #475569; border: none; border-radius: 6px; cursor: pointer; font-weight: 500;">
                 <i class="fas fa-undo"></i> Reset
             </button>
         </div>
@@ -2810,9 +2810,7 @@
                 <i class="fas fa-calendar-day" style="color: #4C1D95;"></i> Today's Attendance Records
                 <span id="todayCount" style="font-size: 12px; background: #4C1D95; color: white; padding: 2px 10px; border-radius: 12px;">0</span>
             </h3>
-            <button onclick="exportTableToCSV('attendance-table', 'Todays_Attendance_Export.csv')" style="padding: 6px 16px; background: #059669; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 500; font-size: 12px;">
-                <i class="fas fa-download"></i> Export CSV
-            </button>
+            <span style="font-size:12px;color:#64748b">Included in the Excel register export</span>
         </div>
         <div style="overflow-x: auto;">
             <table id="attendance-table" style="width: 100%; border-collapse: collapse; font-size: 13px;">
@@ -2843,9 +2841,7 @@
                 <i class="fas fa-history" style="color: #4C1D95;"></i> Past Attendance History
                 <span id="pastCount" style="font-size: 12px; background: #6b7280; color: white; padding: 2px 10px; border-radius: 12px;">0</span>
             </h3>
-            <button onclick="exportTableToCSV('past-attendance-table', 'Past_Attendance_History_Export.csv')" style="padding: 6px 16px; background: #059669; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 500; font-size: 12px;">
-                <i class="fas fa-download"></i> Export CSV
-            </button>
+            <span style="font-size:12px;color:#64748b">Included in the Excel register export</span>
         </div>
         <div style="overflow-x: auto;">
             <table id="past-attendance-table" style="width: 100%; border-collapse: collapse; font-size: 13px;">
@@ -2866,7 +2862,7 @@
             </table>
         </div>
     </div>
-<div class="ia-page-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><button id="iaAttendanceRefresh" type="button" class="ia-secondary-btn">Refresh attendance</button><button id="iaAttendanceExport" type="button" class="ia-primary-btn">Export CSV</button><button id="iaAttendancePrint" type="button" class="ia-secondary-btn">Print</button><button id="iaAttendanceReset" type="button" class="ia-secondary-btn">Reset filters</button></div><div hidden><span id="iaAttendanceNotice"></span><span id="iaAttendanceVerified"></span><span id="iaAttendancePending"></span></div>
+<div class="ia-page-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><button id="iaAttendanceRefresh" type="button" class="ia-secondary-btn">Refresh attendance</button><button id="iaAttendanceExport" type="button" class="ia-primary-btn">Export Excel</button><button id="iaAttendancePrint" type="button" class="ia-secondary-btn">Print</button><button id="iaAttendanceReset" type="button" class="ia-secondary-btn">Reset filters</button></div><div hidden><span id="iaAttendanceNotice"></span><span id="iaAttendanceVerified"></span><span id="iaAttendancePending"></span></div>
 </section>
 <section class="ia-view" id="view-learning"><div class="ia-page-heading"><div><span class="ia-eyebrow">DIGITAL LEARNING</span><h1>Learning management</h1><p>Learning services enabled for your institution.</p></div></div><div class="ia-panel ia-table-panel"><div class="ia-panel-head"><div><h2>Institution learning resources</h2><p>Approved learning resources uploaded for this institution</p></div></div><div class="ia-table-scroll"><table><thead><tr><th>Resource</th><th>Unit</th><th>Programme</th><th>Academic period</th><th>Intake</th><th>Category</th><th>Approval</th><th>File</th></tr></thead><tbody id="iaResources"><tr><td colspan="8" class="ia-empty">Loading Nakuru College resources…</td></tr></tbody></table></div></div></section>
 <section id="view-reports" class="tab-content ia-view">
