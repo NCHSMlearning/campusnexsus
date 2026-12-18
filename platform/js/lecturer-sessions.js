@@ -347,7 +347,7 @@ const LecturerSessions = {
             const { data: sessions, error } = await supabase
                 .from('scheduled_sessions')
                 .select('*')
-                .eq('created_by', userId)
+                .or(`created_by.eq.${userId},lecturer_id.eq.${userId}`)
                 .order('session_date', { ascending: true });
 
             if (error) {
