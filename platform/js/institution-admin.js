@@ -931,7 +931,7 @@ function bind(){
  $("iaSessionProgram")?.addEventListener("change",async()=>{populateSessionIntakes();populateSessionAcademicDropdowns();await loadSessionUnits();});
  $("iaSessionStudyYear")?.addEventListener("change",()=>{populateSessionAcademicDropdowns();loadSessionUnits();});
  $("iaSessionBlock")?.addEventListener("change",loadSessionUnits);
- $("iaSessionIntake")?.addEventListener("change",()=>{updateSessionAcademicYear();loadSessionUnits();});
+ $("iaSessionIntake")?.addEventListener("change",()=>{populateSessionAcademicDropdowns();loadSessionUnits();});
  
  $("iaSessionsRefresh")?.addEventListener("click",async()=>{
   const button=$("iaSessionsRefresh"),original=button?.innerHTML;
