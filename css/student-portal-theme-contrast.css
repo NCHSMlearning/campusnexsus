@@ -978,3 +978,133 @@ body.dark-mode :is(.fc .fc-col-header-cell,.fc .fc-daygrid-day-frame){
 body.dark-mode :is(.fc .fc-daygrid-day-number,.fc .fc-col-header-cell-cushion){
   color:#dce7f4!important;
 }
+
+
+/* Unit Registration — fix inline white panels and pale headings in dark mode. */
+body.dark-mode #hub-register .nchsm-reg-filter-card,
+body.dark-mode #hub-register .nchsm-reg-explainer,
+body.dark-mode #hub-register .nchsm-reg-tabs,
+body.dark-mode #hub-register .nchsm-reg-hero{
+  background:#142338!important;
+  color:#e8f0fa!important;
+  border-color:#344b66!important;
+}
+body.dark-mode #hub-register .nchsm-reg-filter-card :is(strong,b,h1,h2,h3,h4,label),
+body.dark-mode #hub-register .nchsm-filter-heading strong,
+body.dark-mode #hub-register .nchsm-filter-grid>label{
+  color:#f0f6ff!important;
+  -webkit-text-fill-color:#f0f6ff!important;
+}
+body.dark-mode #hub-register .nchsm-filter-heading small,
+body.dark-mode #hub-register .nchsm-filter-grid>label small,
+body.dark-mode #hub-register .nchsm-reg-filter-card p{
+  color:#b7c8da!important;
+  -webkit-text-fill-color:#b7c8da!important;
+}
+body.dark-mode #hub-register .nchsm-filter-grid :is(select,input){
+  background:#0e1c2d!important;
+  color:#edf5ff!important;
+  border:1px solid #405873!important;
+  -webkit-text-fill-color:#edf5ff!important;
+}
+body.dark-mode #hub-register .nchsm-filter-grid select option{
+  background:#142338!important;
+  color:#edf5ff!important;
+}
+body.dark-mode #hub-register .nchsm-filter-grid input::placeholder{
+  color:#91a5bc!important;
+  -webkit-text-fill-color:#91a5bc!important;
+}
+body.dark-mode #hub-register .nchsm-live-chip{
+  background:#103d36!important;
+  color:#9ce8cb!important;
+  border-color:#236b58!important;
+}
+body.dark-mode #hub-register .nchsm-filter-actions .nchsm-btn:disabled,
+body.dark-mode #hub-register .nchsm-filter-actions .nchsm-btn[disabled]{
+  opacity:1!important;
+  filter:saturate(.78);
+}
+body.dark-mode #hub-register #submitRegistrationBtn:disabled,
+body.dark-mode #hub-register #submitRegistrationBtn[disabled]{
+  color:#f4f8ff!important;
+  -webkit-text-fill-color:#f4f8ff!important;
+  background:#397d70!important;
+  border-color:#397d70!important;
+}
+body.dark-mode #hub-register #refreshUnitsBtn{
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+}
+body.dark-mode #hub-register #regular-registration>div[style*="background: white"],
+body.dark-mode #hub-register #supplementary-registration>div[style*="background: white"]{
+  background:#142338!important;
+  border-color:#344b66!important;
+  box-shadow:0 8px 24px rgba(0,0,0,.2)!important;
+}
+body.dark-mode #hub-register #regular-registration>div[style*="background: white"]>div[style*="linear-gradient"],
+body.dark-mode #hub-register #supplementary-registration>div[style*="background: white"]>div[style*="linear-gradient"]{
+  background:linear-gradient(135deg,#1b3049,#17283d)!important;
+  border-bottom-color:#344b66!important;
+}
+body.dark-mode #hub-register #regular-registration>div[style*="background: white"] h4,
+body.dark-mode #hub-register #supplementary-registration>div[style*="background: white"] h4{
+  color:#f0f6ff!important;
+  -webkit-text-fill-color:#f0f6ff!important;
+}
+body.dark-mode #hub-register #regular-registration>div[style*="background: white"] p,
+body.dark-mode #hub-register #supplementary-registration>div[style*="background: white"] p{
+  color:#b7c8da!important;
+  -webkit-text-fill-color:#b7c8da!important;
+}
+body.dark-mode #hub-register #regular-registration>div[style*="background: white"] table,
+body.dark-mode #hub-register #supplementary-registration>div[style*="background: white"] table{
+  background:#142338!important;
+  color:#e8f0fa!important;
+}
+body.dark-mode #hub-register #regular-registration>div[style*="background: white"] thead tr,
+body.dark-mode #hub-register #supplementary-registration>div[style*="background: white"] thead tr,
+body.dark-mode #hub-register #regular-registration>div[style*="background: white"] th,
+body.dark-mode #hub-register #supplementary-registration>div[style*="background: white"] th{
+  background:#20364f!important;
+  color:#f1f6fd!important;
+  border-color:#405873!important;
+  -webkit-text-fill-color:#f1f6fd!important;
+}
+body.dark-mode #hub-register #regular-registration>div[style*="background: white"] tbody tr,
+body.dark-mode #hub-register #supplementary-registration>div[style*="background: white"] tbody tr{
+  background:#142338!important;
+  color:#dce7f4!important;
+}
+body.dark-mode #hub-register #regular-registration>div[style*="background: white"] tbody tr:nth-child(even),
+body.dark-mode #hub-register #supplementary-registration>div[style*="background: white"] tbody tr:nth-child(even){
+  background:#192b42!important;
+}
+body.dark-mode #hub-register #regular-registration>div[style*="background: white"] tbody td,
+body.dark-mode #hub-register #supplementary-registration>div[style*="background: white"] tbody td{
+  background:transparent!important;
+  color:#dce7f4!important;
+  border-color:#344b66!important;
+  -webkit-text-fill-color:#dce7f4!important;
+}
+body.dark-mode #hub-register #regular-registration>div[style*="background: white"] tbody tr:hover,
+body.dark-mode #hub-register #supplementary-registration>div[style*="background: white"] tbody tr:hover{
+  background:#233b56!important;
+}
+body.dark-mode #hub-register #regular-registration>div[style*="background: white"] tbody td[style*="color"],
+body.dark-mode #hub-register #supplementary-registration>div[style*="background: white"] tbody td[style*="color"]{
+  color:#b7c8da!important;
+  -webkit-text-fill-color:#b7c8da!important;
+}
+body.dark-mode #hub-register #regular-registration>div[style*="background: white"] label,
+body.dark-mode #hub-register #supplementary-registration>div[style*="background: white"] label{
+  color:#dce7f4!important;
+}
+body.dark-mode #hub-register .reg-sub-tab:not(.active){
+  color:#c2d1e1!important;
+  background:#1b3049!important;
+  border-color:#344b66!important;
+}
+body.dark-mode #hub-register .reg-sub-tab.active{
+  color:#fff!important;
+}
