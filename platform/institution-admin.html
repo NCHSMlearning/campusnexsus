@@ -3753,7 +3753,7 @@
    <label>Unit / course<input id="iaTimetableCourse" placeholder="Unit name or code"></label>
    <label>Lecturer<input id="iaTimetableLecturer" placeholder="Lecturer name"></label>
    <label>Session type<select id="iaTimetableType"><option value="lecture">Lecture</option><option value="tutorial">Tutorial</option><option value="practical">Practical</option><option value="clinical">Clinical</option><option value="exam">Examination</option><option value="other">Other</option></select></label>
-   <label>Date<input id="iaTimetableDate" type="date" required></label>
+   <label>Date<input id="iaTimetableDate" type="date" required></label><label>Repeat schedule<select id="iaTimetableRepeat"><option value="none">One-time entry</option><option value="weekly">Repeat weekly</option></select></label><label>Repeat for (weeks)<input id="iaTimetableRepeatWeeks" type="number" min="2" max="20" value="4" disabled></label>
    <label>Start time<input id="iaTimetableStart" type="time" required value="08:00"></label>
    <label>End time<input id="iaTimetableEnd" type="time" required value="10:00"></label>
    <label>Venue<input id="iaTimetableVenue" placeholder="Lecture hall / lab / facility"></label>
