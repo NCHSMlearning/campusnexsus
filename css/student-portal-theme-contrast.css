@@ -1108,3 +1108,229 @@ body.dark-mode #hub-register .reg-sub-tab:not(.active){
 body.dark-mode #hub-register .reg-sub-tab.active{
   color:#fff!important;
 }
+
+
+/* ============================================================
+   STUDENT PORTAL — ALL-SECTIONS DARK MODE NORMALIZATION
+   Covers every student tab/section and legacy inline-styled
+   cards, tables, headings and forms (not just Unit Registration).
+   ============================================================ */
+body.dark-mode :is(
+  #main-content,#contentArea,#mainContent,.main-content,.content-area,
+  .tab-content,.tab-pane,.dashboard-content,.student-content
+){
+  color:#e8f0fa!important;
+}
+
+/* Neutralize hard-coded light card/panel surfaces across all sections. */
+body.dark-mode :is(
+  .tab-content,.tab-pane,#main-content,#contentArea,#mainContent
+) :is(
+  [style*="background: white"],[style*="background:white"],
+  [style*="background-color: white"],[style*="background-color:white"],
+  [style*="background: #fff"],[style*="background:#fff"],
+  [style*="background: #ffffff"],[style*="background:#ffffff"],
+  [style*="background-color: #fff"],[style*="background-color:#fff"],
+  [style*="background-color: #ffffff"],[style*="background-color:#ffffff"],
+  [style*="background: rgb(255"],[style*="background-color: rgb(255"],
+  .card,.panel,.panel-body,.panel_s,.widget,.widget-content,
+  .content-card,.section-card,.module-card,.dashboard-card,
+  .stat-card,.stat-box,.info-card,.summary-card,.chart-card,
+  .table-card,.table-container,.table-responsive,.list-card,
+  .profile-card,.settings-card,.document-card,.finance-card,
+  .payment-card,.invoice-card,.calendar-panel,.timetable-panel,
+  .report-panel,.filter-panel,.search-panel,.toolbar-panel,
+  .empty-state,.empty-panel,.message-card,.notification-card,
+  .assignment-card,.assessment-card,.exam-card,.result-card,
+  .course-card,.unit-card,.placement-card,.events-panel
+){
+  background-color:#142338!important;
+  color:#e8f0fa!important;
+  border-color:#344b66!important;
+  box-shadow:0 8px 24px rgba(0,0,0,.14);
+}
+
+/* Light pastel gradient strips and section title bars. */
+body.dark-mode :is(.tab-content,.tab-pane,#main-content,#contentArea) :is(
+  [style*="linear-gradient(135deg, #f"],
+  [style*="linear-gradient(to right, #f"],
+  [style*="background: linear-gradient(135deg, #f"],
+  [style*="background:linear-gradient(135deg,#f"],
+  [style*="background: linear-gradient(to right, #f"],
+  [style*="background:linear-gradient(to right,#f"]
+){
+  background:linear-gradient(135deg,#1c3048,#17283d)!important;
+  color:#edf5ff!important;
+  border-color:#344b66!important;
+}
+
+/* All section headings and table headings must remain readable. */
+body.dark-mode :is(.tab-content,.tab-pane,#main-content,#contentArea,#mainContent) :is(
+  h1,h2,h3,h4,h5,h6,
+  .section-title,.page-title,.module-title,.card-title,.panel-title,
+  .table-title,.report-title,.widget-title,.heading,.title,
+  table thead th,table thead td,
+  .table thead th,.table thead td,
+  .data-table thead th,.data-table thead td
+){
+  color:#f0f6ff!important;
+  -webkit-text-fill-color:#f0f6ff!important;
+  text-shadow:none!important;
+}
+
+/* Override pale and dark inline text on neutral surfaces. */
+body.dark-mode :is(.tab-content,.tab-pane,#main-content,#contentArea,#mainContent) :is(
+  p,span,small,label,li,dt,dd,strong,b,em,
+  .description,.subtitle,.caption,.help-text,.form-text,
+  .text-muted,.text-secondary,.muted,.field-help,
+  table td,table th,.table td,.table th
+){
+  text-shadow:none!important;
+}
+body.dark-mode :is(.tab-content,.tab-pane,#main-content,#contentArea,#mainContent) :is(
+  .text-muted,.text-secondary,.muted,.description,.subtitle,
+  .caption,.help-text,.form-text,.field-help,.small-text,
+  .secondary-text,.empty-state p,.empty-panel p
+){
+  color:#b3c2d3!important;
+  -webkit-text-fill-color:#b3c2d3!important;
+}
+body.dark-mode :is(.tab-content,.tab-pane,#main-content,#contentArea,#mainContent) :is(
+  table tbody td,.table tbody td,.data-table tbody td,
+  .table td,.table th,.data-table td,
+  .list-group-item,.accordion-body,.modal-content p
+){
+  color:#dce7f4!important;
+  -webkit-text-fill-color:#dce7f4!important;
+}
+
+/* Inline pale text colours used repeatedly in legacy templates. */
+body.dark-mode :is(.tab-content,.tab-pane,#main-content,#contentArea) [style*="color: #94a3b8"],
+body.dark-mode :is(.tab-content,.tab-pane,#main-content,#contentArea) [style*="color:#94a3b8"],
+body.dark-mode :is(.tab-content,.tab-pane,#main-content,#contentArea) [style*="color: #cbd5e1"],
+body.dark-mode :is(.tab-content,.tab-pane,#main-content,#contentArea) [style*="color:#cbd5e1"],
+body.dark-mode :is(.tab-content,.tab-pane,#main-content,#contentArea) [style*="color: #e2e8f0"],
+body.dark-mode :is(.tab-content,.tab-pane,#main-content,#contentArea) [style*="color:#e2e8f0"],
+body.dark-mode :is(.tab-content,.tab-pane,#main-content,#contentArea) [style*="color: #64748b"],
+body.dark-mode :is(.tab-content,.tab-pane,#main-content,#contentArea) [style*="color:#64748b"]{
+  color:#b3c2d3!important;
+  -webkit-text-fill-color:#b3c2d3!important;
+}
+
+/* Every data table: header, body, zebra rows, hover and borders. */
+body.dark-mode :is(.tab-content,.tab-pane,#main-content,#contentArea) :is(table,.table,.data-table){
+  color:#dce7f4!important;
+  background:#142338!important;
+  border-color:#344b66!important;
+}
+body.dark-mode :is(.tab-content,.tab-pane,#main-content,#contentArea) :is(
+  table thead,table thead tr,table thead th,.table thead,.table thead tr,.table thead th,
+  .data-table thead,.data-table thead tr,.data-table thead th
+){
+  background:#20364f!important;
+  color:#f0f6ff!important;
+  border-color:#405873!important;
+  -webkit-text-fill-color:#f0f6ff!important;
+}
+body.dark-mode :is(.tab-content,.tab-pane,#main-content,#contentArea) :is(
+  table tbody tr,.table tbody tr,.data-table tbody tr
+){
+  background:#142338!important;
+  color:#dce7f4!important;
+  border-color:#344b66!important;
+}
+body.dark-mode :is(.tab-content,.tab-pane,#main-content,#contentArea) :is(
+  table tbody tr:nth-child(even),.table tbody tr:nth-child(even),
+  .data-table tbody tr:nth-child(even)
+){
+  background:#192b42!important;
+}
+body.dark-mode :is(.tab-content,.tab-pane,#main-content,#contentArea) :is(
+  table tbody td,.table tbody td,.data-table tbody td
+){
+  background:transparent!important;
+  color:#dce7f4!important;
+  border-color:#344b66!important;
+  -webkit-text-fill-color:#dce7f4!important;
+}
+body.dark-mode :is(.tab-content,.tab-pane,#main-content,#contentArea) :is(
+  table tbody tr:hover,.table tbody tr:hover,.data-table tbody tr:hover,
+  table tbody tr:hover td,.table tbody tr:hover td,.data-table tbody tr:hover td
+){
+  background:#233b56!important;
+  color:#f0f6ff!important;
+  -webkit-text-fill-color:#f0f6ff!important;
+}
+
+/* Forms, filters, search controls and selects in all modules. */
+body.dark-mode :is(.tab-content,.tab-pane,#main-content,#contentArea) :is(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,textarea,.form-control,.form-select,
+  .search-input,.filter-input,[contenteditable="true"]
+){
+  color:#e8f0fa!important;
+  background:#101e30!important;
+  border-color:#405873!important;
+  caret-color:#fff!important;
+  -webkit-text-fill-color:#e8f0fa!important;
+}
+body.dark-mode :is(.tab-content,.tab-pane,#main-content,#contentArea) :is(
+  input,textarea,.form-control,.search-input
+)::placeholder{
+  color:#91a5bc!important;
+  -webkit-text-fill-color:#91a5bc!important;
+  opacity:1!important;
+}
+body.dark-mode :is(.tab-content,.tab-pane,#main-content,#contentArea) select option{
+  color:#e8f0fa!important;
+  background:#142338!important;
+}
+body.dark-mode :is(.tab-content,.tab-pane,#main-content,#contentArea) :is(
+  label,.form-label,.control-label,.field-label
+){
+  color:#c6d5e5!important;
+  -webkit-text-fill-color:#c6d5e5!important;
+}
+
+/* Secondary controls and tabs; retain semantic primary/status colours. */
+body.dark-mode :is(.tab-content,.tab-pane,#main-content,#contentArea) :is(
+  .btn-light,.btn-secondary,.btn-outline-secondary,.btn-outline-dark,
+  .btn-default,.secondary-btn,.outline-btn,.ghost-btn,
+  .tab-btn:not(.active),.nav-tabs>li>a,.pagination .page-link
+){
+  color:#e1ebf7!important;
+  background:#243a54!important;
+  border-color:#45617e!important;
+}
+body.dark-mode :is(.tab-content,.tab-pane,#main-content,#contentArea) :is(
+  .btn-primary,.btn-success,.btn-danger,.btn-warning,.btn-info,
+  .primary-btn,.action-primary
+),
+body.dark-mode :is(.tab-content,.tab-pane,#main-content,#contentArea) :is(
+  .btn-primary,.btn-success,.btn-danger,.btn-warning,.btn-info,
+  .primary-btn,.action-primary
+) :is(i,svg,span,strong,b){
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+}
+
+/* Charts, calendar grids and SVG labels on dark surfaces. */
+body.dark-mode :is(.tab-content,.tab-pane,#main-content,#contentArea) :is(
+  .chart-legend,.chart-label,.apexcharts-legend-text,
+  .highcharts-legend-item text,.fc .fc-daygrid-day-number,
+  .fc .fc-col-header-cell-cushion
+){
+  color:#cbd9e8!important;
+  fill:#cbd9e8!important;
+}
+body.dark-mode :is(.tab-content,.tab-pane,#main-content,#contentArea) :is(
+  .fc-theme-standard td,.fc-theme-standard th,
+  .fc .fc-scrollgrid,.fc .fc-daygrid-day,.fc .fc-timegrid-slot
+){
+  border-color:#344b66!important;
+}
+body.dark-mode :is(.tab-content,.tab-pane,#main-content,#contentArea) :is(
+  .fc .fc-col-header-cell,.fc .fc-daygrid-day-frame
+){
+  background:#142338!important;
+}
