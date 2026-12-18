@@ -226,18 +226,28 @@
               const right = stageWidth - (x * coverScale - cropX);
               const top = y * coverScale - cropY;
               const bottom = (y + h) * coverScale - cropY;
-              const corners = [[left,top],[right,top],[left,bottom],[right,bottom]];
-              const fullyInside = corners.every(([px,py]) =>
-                Math.hypot(px - circle.cx, py - circle.cy) <= circle.r * 0.94
-              );
-              const visibleInGuide = Math.hypot(
-                (left + right) / 2 - circle.cx,
-                (top + bottom) / 2 - circle.cy
-              ) <= circle.r;
+              // A detector's rectangular box includes empty corner areas around a face.
+              // Testing its four corners against a circle falsely rejects correctly placed
+              // faces. Validate the oval face contour instead, with a small safety margin.
+              const faceCx = (left + right) / 2;
+              const faceCy = (top + bottom) / 2;
+              const faceRx = (right - left) * 0.46;
+              const faceRy = (bottom - top) * 0.48;
+              let fullyInside = true;
+              for (let point = 0; point < 48; point++) {
+                const angle = (Math.PI * 2 * point) / 48;
+                const px = faceCx + Math.cos(angle) * faceRx;
+                const py = faceCy + Math.sin(angle) * faceRy;
+                if (Math.hypot(px - circle.cx, py - circle.cy) > circle.r * 0.96) {
+                  fullyInside = false;
+                  break;
+                }
+              }
+              const visibleInGuide = Math.hypot(faceCx - circle.cx, faceCy - circle.cy) <= circle.r;
               return { detection:d, left, right, top, bottom, fullyInside, visibleInGuide,
                 width:right-left, height:bottom-top };
             });
-            // Strict acceptance: the complete detected face rectangle must fit inside
+            // Strict acceptance: the complete oval face contour must fit inside
             // the circular guide. Partial overlaps and faces outside are never accepted.
             const acceptedFaces = candidates.filter(face => face.fullyInside);
             const partialFaces = candidates.filter(face => face.visibleInGuide && !face.fullyInside);
@@ -294,7 +304,7 @@
                 status.textContent = 'Multiple faces are inside the circular guide. Leave only one face in the circle.';
               } else if (partialFaces.length || candidates.some(f => f.visibleInGuide)) {
                 quality.textContent = 'Move your whole face inside the circle';
-                status.textContent = 'Face detected but not accepted: your entire face must fit inside the circle.';
+                status.textContent = 'Face detected, but part of your face is outside the circle. Centre your face and move slightly back.';
               } else {
                 quality.textContent = 'Position your face inside the circle';
                 status.textContent = detections.length
