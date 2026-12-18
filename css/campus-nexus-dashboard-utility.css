@@ -29,3 +29,9 @@ html[data-cn-dashboard-theme="dark"] body :is(.fin-btn:not(.primary),button.btn-
 html[data-cn-dashboard-theme="dark"] body :is(.fin-boot,.fin-main,.main-content,.dashboard-container,.lecturer-container,.content-area,.page-content){background-color:var(--cn-dash-bg)}
 @media(max-width:700px){#cnDashboardUtility{top:8px;right:8px;gap:4px;padding:5px 7px 5px 9px;border-radius:15px}#cnDashboardUtility .cn-du-welcome{min-width:66px;max-width:105px}#cnDashboardUtility .cn-du-welcome strong{font-size:11px}#cnDashboardUtility .cn-du-welcome small{font-size:9px}#cnDashboardUtility button{width:33px;height:34px;font-size:16px}#cnDashboardUtility .cn-du-avatar{width:36px;height:36px;flex-basis:36px}}
 @media(prefers-reduced-motion:reduce){#cnDashboardUtility button{transition:none}}
+
+/* Branded navigation and fixed sidebars participate in the selected theme. */
+html[data-cn-dashboard-theme="dark"] body :is(.fin-sidebar,.sidebar,.main-sidebar,.nchsm-sidebar,.lecturer-sidebar,.ia-sidebar,.sidebar-nav,.sidebar-menu){background-color:var(--cn-dash-surface)!important;color:var(--cn-dash-text)!important;border-color:var(--cn-dash-border)!important}
+html[data-cn-dashboard-theme="dark"] body :is(.sidebar a,.sidebar-nav a,.sidebar-menu a,.fin-nav a,.nchsm-sidebar a,.lecturer-sidebar a){color:var(--cn-dash-muted)}
+html[data-cn-dashboard-theme="dark"] body :is(.sidebar a:hover,.sidebar a.active,.sidebar-nav a.active,.sidebar-menu a.active,.fin-nav a.active){background:var(--cn-dash-surface-2)!important;color:var(--cn-dash-text)!important}
+html[data-cn-dashboard-theme="dark"] body :is(.fin-toolbar,.toolbar,.filter-bar,.top-header,.nchsm-topbar,.nchsm-header,.ia-topbar){background:var(--cn-dash-surface)!important;color:var(--cn-dash-text)!important;border-color:var(--cn-dash-border)!important}
