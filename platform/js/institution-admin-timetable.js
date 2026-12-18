@@ -23,7 +23,7 @@
   const today=new Date();today.setHours(0,0,0,0);
   const upcoming=rows.filter(row=>{const raw=dateOf(row).match(/\d{4}-\d{2}-\d{2}/)?.[0];return raw&&new Date(raw+"T00:00:00")>=today&&statusOf(row)!=="cancelled";}).length;
   const countStatus=value=>rows.filter(row=>statusOf(row).includes(value)).length;
-  [["iaTimetableTotal",rows.length],["iaTimetableUpcoming",upcoming],["iaTimetableOpen",countStatus("open")+countStatus("active")],["iaTimetableCancelled",countStatus("cancelled")]].forEach(([id,value])=>{const el=$(id);if(el)el.textContent=Number(value).toLocaleString("en-KE");});
+  [["iaTimetableTotal",rows.length],["iaTimetableUpcoming",upcoming],["iaTimetableOpen",countStatus("open")+countStatus("active")],["iaTimetableCompleted",countStatus("closed")],["iaTimetableCancelled",countStatus("cancelled")]].forEach(([id,value])=>{const el=$(id);if(el)el.textContent=Number(value).toLocaleString("en-KE");});
  }
  function init(){
   ["iaTimetableSearch","iaTimetableStatus","iaTimetableDate"].forEach(id=>$(id)?.addEventListener(id==="iaTimetableSearch"?"input":"change",applyFilters));
