@@ -1151,7 +1151,7 @@ async function loadTimetableLookups(){
  state.db.from("program_intakes").select("program_id,intake_year,intake_name").eq("institution_id",state.institutionId).order("intake_year",{ascending:false}),
  state.db.from("program_blocks").select("program_id,block_name,block_sequence").eq("institution_id",state.institutionId).eq("status","active").order("block_sequence")
  ]);
- iaTimetableLookups.programmes=queries[0].data||[];iaTimetableLookups.courses=queries[1].data||[];iaTimetableLookups.lecturers=(queries[2].data||[]).filter(x=>String(x.role||"").toLowerCase().includes("lectur"));
+ iaTimetableLookups.programmes=queries[0].data||[];iaTimetableLookups.courses=queries[1].data||[];iaTimetableLookups.lecturers=(queries[2].data||[]).filter(x=>String(x.portal_role||"").toLowerCase()==="lecturer"&&["active","approved"].includes(String(x.portal_status||"active").toLowerCase()));iaTimetableLookups.intakes=queries[4].data||[];iaTimetableLookups.blocks=queries[5].data||[];
  const intake=$("iaTimetableIntake");if(intake)intake.innerHTML='<option value="">Select intake</option>'+[...new Set(iaTimetableLookups.intakes.map(x=>String(x.intake_year)))].map(y=>'<option>'+iaTimetableEsc(y)+'</option>').join("");
  const study=$("iaTimetableYear");if(study)study.innerHTML='<option value="">Select year</option>'+Array.from({length:6},(_,i)=>'<option value="'+(i+1)+'">Year '+(i+1)+'</option>').join("");
  const period=$("iaTimetableBlock");if(period)period.innerHTML='<option value="">Select period</option>'+[...new Set(iaTimetableLookups.blocks.map(x=>x.block_name).filter(Boolean))].map(x=>'<option>'+iaTimetableEsc(x)+'</option>').join("");
