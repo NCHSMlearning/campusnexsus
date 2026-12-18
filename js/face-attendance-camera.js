@@ -1,85 +1,180 @@
-/* Campus Nexus class-attendance camera check — camera preview only for pilot testing.
-   No photo/video is uploaded or retained. This does not yet perform identity matching. */
+/* Campus Nexus class attendance face camera.
+   Reuses the same face-api.js TinyFaceDetector + 68-point landmark models as exam.js.
+   This is face-presence framing only, NOT identity matching or liveness verification.
+   Frames/descriptors are not uploaded or stored by this module. */
 (function () {
   'use strict';
-  let activeStream = null;
-  let modal = null;
+  const MODEL_URL = 'https://justadudewhohacks.github.io/face-api.js/models';
+  const FACE_API_URL = 'https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js';
+  let stream = null, modal = null, detectorTimer = null, detectorBusy = false;
+  let faceApiReady = null, rafId = null, lastFaceCount = 0, stableFaceFrames = 0;
 
   function stopCamera() {
-    if (activeStream) activeStream.getTracks().forEach(track => track.stop());
-    activeStream = null;
+    if (detectorTimer) clearInterval(detectorTimer);
+    detectorTimer = null;
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = null;
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    stream = null;
+    detectorBusy = false;
   }
 
-  function closeModal(result) {
+  function cleanup() {
     stopCamera();
     if (modal) modal.remove();
     modal = null;
-    return result;
   }
 
-  async function openForCheckIn() {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      if (window.Swal) {
-        const r = await Swal.fire({
-          icon: 'warning',
-          title: 'Camera unavailable',
-          text: 'Open Campus Nexus using HTTPS in a supported browser and allow camera access. You can still use the normal attendance fallback.',
-          showCancelButton: true,
-          confirmButtonText: 'Continue without camera',
-          cancelButtonText: 'Cancel check-in'
-        });
-        return !!r.isConfirmed;
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const found = [...document.scripts].find(s => s.src === src);
+      if (found) {
+        if (window.faceapi) return resolve();
+        found.addEventListener('load', resolve, { once: true });
+        found.addEventListener('error', reject, { once: true });
+        return;
       }
-      alert('Camera is unavailable. Use HTTPS and allow camera access.');
-      return false;
+      const script = document.createElement('script');
+      script.src = src; script.async = true;
+      script.onload = resolve;
+      script.onerror = () => reject(new Error('Could not load face detection library'));
+      document.head.appendChild(script);
+    });
+  }
+
+  async function ensureFaceModels() {
+    if (faceApiReady) return faceApiReady;
+    faceApiReady = (async () => {
+      await loadScript(FACE_API_URL);
+      if (!window.faceapi) throw new Error('Face detection library did not initialize');
+      await Promise.all([
+        faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+        faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL)
+      ]);
+      return true;
+    })().catch(err => { faceApiReady = null; throw err; });
+    return faceApiReady;
+  }
+
+  function openForCheckIn() {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      alert('Camera access is unavailable. Use the secure HTTPS Campus Nexus site and allow camera permission.');
+      return Promise.resolve(false);
     }
 
-    return new Promise(async resolve => {
-      const finish = value => resolve(closeModal(value));
+    return new Promise(resolve => {
+      let settled = false;
+      const finish = value => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        resolve(value);
+      };
+
       modal = document.createElement('div');
       modal.id = 'cn-attendance-camera-modal';
-      modal.style.cssText = 'position:fixed;inset:0;z-index:999999;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(3,13,28,.82);backdrop-filter:blur(8px);font-family:Inter,Arial,sans-serif';
+      modal.style.cssText = 'position:fixed;inset:0;z-index:999999;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(3,13,28,.88);backdrop-filter:blur(8px);font-family:Inter,Arial,sans-serif';
       modal.innerHTML = `
-        <section style="width:min(520px,100%);background:#fff;color:#10243a;border-radius:20px;padding:20px;box-shadow:0 24px 80px rgba(0,0,0,.35)">
+        <section style="width:min(620px,100%);max-height:94vh;overflow:auto;background:#fff;color:#10243a;border-radius:20px;padding:18px;box-shadow:0 24px 80px rgba(0,0,0,.4)">
           <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
-            <div style="width:42px;height:42px;border-radius:13px;background:#e8f3ff;color:#0877c9;display:grid;place-items:center;font-size:20px">📷</div>
-            <div><div style="font-size:17px;font-weight:800">Class attendance camera test</div><div style="font-size:12px;color:#64748b">Camera preview before GPS check-in</div></div>
+            <div style="width:42px;height:42px;border-radius:13px;background:#e8f3ff;color:#0877c9;display:grid;place-items:center;font-size:20px">◉</div>
+            <div><div style="font-size:17px;font-weight:800">Face positioning check</div><div style="font-size:12px;color:#64748b">Keep your face inside the frame</div></div>
+            <button type="button" id="cnFaceClose" aria-label="Close" style="margin-left:auto;border:0;background:#eef2f7;border-radius:9px;padding:8px 11px;font-size:18px">×</button>
           </div>
-          <video id="cnAttendanceCameraVideo" autoplay muted playsinline style="display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#07182a;border-radius:14px"></video>
-          <p id="cnAttendanceCameraStatus" style="font-size:13px;line-height:1.5;color:#526276;margin:12px 2px">Requesting camera permission…</p>
+          <div id="cnFaceStage" style="position:relative;overflow:hidden;border-radius:15px;background:#07182a;aspect-ratio:4/3">
+            <video id="cnFaceVideo" autoplay muted playsinline style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)"></video>
+            <canvas id="cnFaceOverlay" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transform:scaleX(-1)"></canvas>
+            <div style="position:absolute;inset:9% 18%;border:2px dashed rgba(255,255,255,.75);border-radius:48% / 42%;pointer-events:none;box-shadow:0 0 0 999px rgba(0,0,0,.12)"></div>
+          </div>
+          <div id="cnFaceStatus" role="status" style="margin:13px 2px 5px;padding:11px 12px;border-radius:10px;background:#eef5fb;color:#24445f;font-size:13px;font-weight:650">Starting camera…</div>
+          <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;margin:8px 2px 14px">
+            <span id="cnFaceCount" style="font-size:12px;color:#64748b">Waiting for face detection</span>
+            <span id="cnFaceQuality" style="font-size:12px;color:#64748b">Position your face centrally</span>
+          </div>
           <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
-            <button type="button" id="cnAttendanceCameraCancel" style="border:1px solid #d8e1eb;background:#fff;color:#334155;padding:11px 16px;border-radius:10px;font-weight:700">Cancel</button>
-            <button type="button" id="cnAttendanceCameraContinue" disabled style="border:0;background:#0877c9;color:#fff;padding:11px 16px;border-radius:10px;font-weight:800;opacity:.5">Camera works — Continue to GPS</button>
+            <button type="button" id="cnFaceCancel" style="border:1px solid #d8e1eb;background:#fff;color:#334155;padding:11px 16px;border-radius:10px;font-weight:700">Cancel</button>
+            <button type="button" id="cnFaceContinue" disabled style="border:0;background:#0877c9;color:#fff;padding:11px 16px;border-radius:10px;font-weight:800;opacity:.45">Face detected — Continue</button>
           </div>
-          <p style="font-size:11px;color:#718096;margin:12px 2px 0">Test mode: this preview is not saved or uploaded. Face matching and biometric enrollment are not enabled yet.</p>
+          <p style="font-size:11px;color:#718096;margin:12px 2px 0">Face detection uses the same model family as exam camera checks. This confirms face presence and framing only; it does not identify you or verify liveness. No image is saved or uploaded.</p>
         </section>`;
       document.body.appendChild(modal);
-      const video = modal.querySelector('#cnAttendanceCameraVideo');
-      const status = modal.querySelector('#cnAttendanceCameraStatus');
-      const go = modal.querySelector('#cnAttendanceCameraContinue');
-      modal.querySelector('#cnAttendanceCameraCancel').addEventListener('click', () => finish(false));
-      go.addEventListener('click', () => finish(true));
 
-      try {
-        activeStream = await navigator.mediaDevices.getUserMedia({
-          audio: false,
-          video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }
-        });
-        video.srcObject = activeStream;
+      const video = modal.querySelector('#cnFaceVideo');
+      const canvas = modal.querySelector('#cnFaceOverlay');
+      const ctx = canvas.getContext('2d');
+      const status = modal.querySelector('#cnFaceStatus');
+      const count = modal.querySelector('#cnFaceCount');
+      const quality = modal.querySelector('#cnFaceQuality');
+      const proceed = modal.querySelector('#cnFaceContinue');
+
+      modal.querySelector('#cnFaceClose').onclick = () => finish(false);
+      modal.querySelector('#cnFaceCancel').onclick = () => finish(false);
+      proceed.onclick = () => { if (!proceed.disabled) finish(true); };
+
+      // getUserMedia is invoked synchronously within the Check In click flow.
+      navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { facingMode: { ideal: 'user' }, width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 24, max: 30 } }
+      }).then(async cameraStream => {
+        if (settled) { cameraStream.getTracks().forEach(t => t.stop()); return; }
+        stream = cameraStream;
+        video.srcObject = stream;
         await video.play();
-        status.textContent = 'Camera is active. Check that your face is visible, then continue to GPS check-in.';
-        go.disabled = false;
-        go.style.opacity = '1';
-      } catch (error) {
+        status.textContent = 'Camera active. Loading face detector…';
+        await ensureFaceModels();
+        if (settled) return;
+        status.textContent = 'Look directly at the camera. Keep one face in the oval.';
+        const detect = async () => {
+          if (settled || detectorBusy || !video.videoWidth || !video.videoHeight) return;
+          detectorBusy = true;
+          try {
+            const width = video.videoWidth, height = video.videoHeight;
+            if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
+            const detections = await faceapi.detectAllFaces(video, new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.30 })).withFaceLandmarks();
+            ctx.clearRect(0, 0, width, height);
+            lastFaceCount = detections.length;
+            count.textContent = detections.length === 1 ? '1 face detected' : detections.length + ' faces detected';
+            if (detections.length === 1) {
+              const d = detections[0].detection;
+              const box = d.box;
+              const centerX = box.x + box.width / 2, centerY = box.y + box.height / 2;
+              const centered = centerX > width * .25 && centerX < width * .75 && centerY > height * .18 && centerY < height * .82;
+              const largeEnough = box.width > width * .16 && box.height > height * .16;
+              const good = centered && largeEnough && d.score >= .30;
+              ctx.strokeStyle = good ? '#22c55e' : '#f59e0b';
+              ctx.lineWidth = Math.max(3, width / 180);
+              ctx.strokeRect(box.x, box.y, box.width, box.height);
+              quality.textContent = good ? 'Good framing' : (!largeEnough ? 'Move closer to the camera' : 'Center your face in the oval');
+              stableFaceFrames = good ? stableFaceFrames + 1 : 0;
+              if (stableFaceFrames >= 3) {
+                status.textContent = '✓ One face detected clearly. You can continue.';
+                status.style.background = '#e9f9ef'; status.style.color = '#166534';
+                proceed.disabled = false; proceed.style.opacity = '1';
+              } else {
+                status.textContent = good ? 'Hold still for a moment…' : 'Adjust your position for a clear face view.';
+                proceed.disabled = true; proceed.style.opacity = '.45';
+              }
+            } else {
+              stableFaceFrames = 0;
+              proceed.disabled = true; proceed.style.opacity = '.45';
+              quality.textContent = detections.length > 1 ? 'Only one person should be visible' : 'Improve lighting and face the camera';
+              status.textContent = detections.length > 1 ? 'More than one face detected. Make sure you are alone in the frame.' : 'No face detected. Move into the oval and improve the lighting.';
+              status.style.background = '#fff7e6'; status.style.color = '#92400e';
+            }
+          } catch (err) {
+            console.warn('[Campus Nexus face attendance detection]', err);
+            status.textContent = 'Face detector error: ' + (err.message || 'Please retry.');
+          } finally { detectorBusy = false; }
+        };
+        detectorTimer = setInterval(detect, 450);
+        detect();
+      }).catch(error => {
         console.error('[Campus Nexus attendance camera]', error);
         status.textContent = error.name === 'NotAllowedError'
-          ? 'Camera permission was denied. Allow camera access in your browser settings and try again.'
-          : 'Could not start the camera: ' + (error.message || error.name);
-        go.textContent = 'Continue without camera';
-        go.disabled = false;
-        go.style.opacity = '1';
-        go.addEventListener('click', () => finish(true), { once: true });
-      }
+          ? 'Camera permission denied. Allow camera access in the browser address-bar settings.'
+          : error.name === 'NotFoundError' ? 'No camera was found on this device.' : 'Could not start camera: ' + (error.message || error.name);
+        status.style.background = '#fff1f2'; status.style.color = '#9f1239';
+      });
     });
   }
 
