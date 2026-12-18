@@ -450,19 +450,77 @@
     if (hidden) hidden.textContent = block || 'Block not assigned';
   }
 
-  async function fetchTimetable(block) {
+  async function fetchTimetable(block, profile) {
     const client = getSupabase();
     if (!client) throw new Error('Supabase client is not available yet.');
 
-    let query = client.from('timetables').select('*').eq('institution_id', window.CURRENT_INSTITUTION_ID || window.currentUserProfile?.institution_id);
+    const institutionId = window.CURRENT_INSTITUTION_ID || profile?.institution_id || window.currentUserProfile?.institution_id;
+    if (!institutionId) throw new Error('Institution assignment is unavailable for timetable lookup.');
 
-    if (block) {
-      query = query.eq('block', block);
+    // Published operational sessions are the preferred source. The legacy
+    // timetables table remains a read-only fallback while existing institutions
+    // complete their timetable transition.
+    const { data: sessions, error: sessionError } = await client
+      .from('scheduled_sessions')
+      .select('id,session_title,title,session_date,session_time,session_end_time,target_program,program_type,block_term,target_block,year_of_study,semester_in_year,semester_number,academic_year,intake_year,unit_name,unit_code,session_type,lecturer_id,location_name,approval_status,status')
+      .eq('institution_id', institutionId)
+      .or('approval_status.eq.approved,approval_status.is.null')
+      .order('session_date', { ascending: true })
+      .limit(1500);
+
+    if (!sessionError && Array.isArray(sessions)) {
+      const clean = value => String(value ?? '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+      const program = String(profile?.program || profile?.department || '').trim();
+      const intake = String(profile?.intake_year || profile?.year_of_intake || '').trim();
+      const studyYear = Number(profile?.year_of_study || profile?.current_year || 0);
+      const periodValue = profile?.semester_in_year || profile?.current_semester || profile?.semester || profile?.block || '';
+      const periodNumber = Number(String(periodValue).match(/\d+/)?.[0] || 0);
+      const cohortSessions = sessions.filter(session => {
+        if (String(session.status || '').toLowerCase() === 'cancelled') return false;
+        const sessionProgram = [session.program_type, session.target_program].filter(Boolean).map(clean);
+        if (program && !sessionProgram.includes(clean(program))) return false;
+        if (intake && session.intake_year && String(session.intake_year) !== intake) return false;
+        if (studyYear && session.year_of_study && Number(session.year_of_study) !== studyYear) return false;
+        if (periodNumber && session.semester_in_year && Number(session.semester_in_year) !== periodNumber) return false;
+        const sessionBlock = String(session.block_term || session.target_block || '').trim();
+        if (!studyYear && block && sessionBlock && clean(sessionBlock) !== clean(block)) return false;
+        return !!session.session_date;
+      });
+
+      if (cohortSessions.length) {
+        const validDates = cohortSessions.map(s => new Date(s.session_date + 'T00:00:00')).filter(d => !Number.isNaN(d.getTime())).sort((a,b) => a-b);
+        const firstDate = validDates[0] || new Date();
+        const firstMonday = new Date(firstDate);
+        firstMonday.setDate(firstMonday.getDate() - ((firstMonday.getDay() + 6) % 7));
+        return cohortSessions.map(session => {
+          const date = new Date(session.session_date + 'T00:00:00');
+          const monday = new Date(date);
+          monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+          const week = Math.max(1, Math.floor((monday - firstMonday) / 604800000) + 1);
+          return {
+            id: session.id,
+            day_of_week: date.toLocaleDateString('en-US', { weekday: 'long' }),
+            start_time: session.session_time || '',
+            end_time: session.session_end_time || '',
+            unit_code: session.unit_code || '',
+            unit_name: session.unit_name || session.session_title || session.title || 'Teaching session',
+            session_type: session.session_type || 'Lecture',
+            venue: session.location_name || '',
+            lecturer_name: '',
+            week_number: week,
+            block: session.block_term || session.target_block || block || '',
+            notes: [date.toLocaleDateString('en-KE'), session.academic_year || ''].filter(Boolean).join(' · ')
+          };
+        }).map(normalizeRow);
+      }
+    } else if (sessionError) {
+      console.warn('[Student timetable] Operational timetable lookup unavailable; checking legacy published timetable.', sessionError.message);
     }
 
+    let query = client.from('timetables').select('*').eq('institution_id', institutionId);
+    if (block) query = query.eq('block', block);
     const { data, error } = await query;
     if (error) throw error;
-
     return (data || []).map(normalizeRow);
   }
 
@@ -499,7 +557,7 @@
         throw new Error('Student block could not be resolved from the current profile.');
       }
 
-      const rows = await fetchTimetable(state.block);
+      const rows = await fetchTimetable(state.block, resolved.profile);
       state.data = sortRows(rows);
       state.weeks = buildWeeks(state.data);
 
