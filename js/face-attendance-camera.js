@@ -87,6 +87,11 @@
             <video id="cnFaceVideo" autoplay muted playsinline style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)"></video>
             <canvas id="cnFaceOverlay" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transform:scaleX(-1)"></canvas>
             <div id="cnFaceGuide" aria-hidden="true" style="position:absolute;left:18%;top:9%;width:64%;height:82%;box-sizing:border-box;border:2px dashed rgba(255,255,255,.82);border-radius:50%;pointer-events:none;box-shadow:0 0 0 999px rgba(0,0,0,.12);transition:left .16s ease,top .16s ease,width .16s ease,height .16s ease,border-color .16s ease,box-shadow .16s ease"></div>
+            <div id="cnFaceSuccessPrompt" role="status" aria-live="assertive" style="display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max-content;max-width:88%;padding:16px 20px;border-radius:16px;background:rgba(8,112,55,.96);color:#fff;text-align:center;box-shadow:0 12px 36px rgba(0,0,0,.28);z-index:5">
+              <div style="font-size:30px;line-height:1.2;margin-bottom:5px">✓</div>
+              <div style="font-size:16px;font-weight:800">Face detected successfully</div>
+              <div style="font-size:12px;margin-top:4px;opacity:.95">Proceeding to attendance check-in…</div>
+            </div>
           </div>
           <div id="cnFaceStatus" role="status" style="margin:13px 2px 5px;padding:11px 12px;border-radius:10px;background:#eef5fb;color:#24445f;font-size:13px;font-weight:650">Starting camera…</div>
           <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;margin:8px 2px 14px">
@@ -109,6 +114,7 @@
       const quality = modal.querySelector('#cnFaceQuality');
       const proceed = modal.querySelector('#cnFaceContinue');
       const guide = modal.querySelector('#cnFaceGuide');
+      const successPrompt = modal.querySelector('#cnFaceSuccessPrompt');
 
       modal.querySelector('#cnFaceClose').onclick = () => finish(false);
       modal.querySelector('#cnFaceCancel').onclick = () => finish(false);
@@ -180,14 +186,15 @@
               quality.textContent = good ? 'Good framing' : (!largeEnough ? 'Move closer to the camera' : 'Center your face in the oval');
               stableFaceFrames = good ? stableFaceFrames + 1 : 0;
               if (stableFaceFrames >= 2) {
-                status.textContent = '✓ Face detected. Continuing to attendance check-in…';
+                status.textContent = '✓ Face detected successfully.';
                 status.style.background = '#e9f9ef'; status.style.color = '#166534';
                 proceed.disabled = true; proceed.style.opacity = '.75';
                 proceed.textContent = 'Continuing…';
-                // Advance automatically after stable detection; no extra tap required.
+                successPrompt.style.display = 'block';
+                // Show a clear success prompt before automatically advancing.
                 if (!autoAdvanceScheduled) {
                   autoAdvanceScheduled = true;
-                  setTimeout(() => { if (!settled) finish(true); }, 450);
+                  setTimeout(() => { if (!settled) finish(true); }, 1100);
                 }
               } else {
                 status.textContent = good ? 'Hold still for a moment…' : 'Adjust your position for a clear face view.';
