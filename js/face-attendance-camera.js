@@ -85,7 +85,7 @@
           <div id="cnFaceStage" style="position:relative;overflow:hidden;border-radius:15px;background:#07182a;aspect-ratio:4/3">
             <video id="cnFaceVideo" autoplay muted playsinline style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)"></video>
             <canvas id="cnFaceOverlay" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transform:scaleX(-1)"></canvas>
-            <div style="position:absolute;inset:9% 18%;border:2px dashed rgba(255,255,255,.75);border-radius:48% / 42%;pointer-events:none;box-shadow:0 0 0 999px rgba(0,0,0,.12)"></div>
+            <div id="cnFaceGuide" aria-hidden="true" style="position:absolute;left:18%;top:9%;width:64%;height:82%;box-sizing:border-box;border:2px dashed rgba(255,255,255,.82);border-radius:50%;pointer-events:none;box-shadow:0 0 0 999px rgba(0,0,0,.12);transition:left .16s ease,top .16s ease,width .16s ease,height .16s ease,border-color .16s ease,box-shadow .16s ease"></div>
           </div>
           <div id="cnFaceStatus" role="status" style="margin:13px 2px 5px;padding:11px 12px;border-radius:10px;background:#eef5fb;color:#24445f;font-size:13px;font-weight:650">Starting camera…</div>
           <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;margin:8px 2px 14px">
@@ -107,6 +107,7 @@
       const count = modal.querySelector('#cnFaceCount');
       const quality = modal.querySelector('#cnFaceQuality');
       const proceed = modal.querySelector('#cnFaceContinue');
+      const guide = modal.querySelector('#cnFaceGuide');
 
       modal.querySelector('#cnFaceClose').onclick = () => finish(false);
       modal.querySelector('#cnFaceCancel').onclick = () => finish(false);
@@ -156,9 +157,22 @@
               const bx = box.x * scaleX, by = box.y * scaleY;
               const bw = box.width * scaleX, bh = box.height * scaleY;
               const centerX = bx + bw / 2, centerY = by + bh / 2;
+              // Grow the guide around the detected face, with a little breathing room.
+              // The preview is mirrored, so mirror the guide's horizontal position too.
+              const guideW = Math.min(width * .88, Math.max(width * .22, bw * 1.42));
+              const guideH = Math.min(height * .90, Math.max(height * .30, bh * 1.38));
+              const guideLeft = Math.max(0, Math.min(width - guideW, width - (centerX + guideW / 2)));
+              const guideTop = Math.max(0, Math.min(height - guideH, centerY - guideH / 2));
+              guide.style.left = (guideLeft / width * 100) + '%';
+              guide.style.top = (guideTop / height * 100) + '%';
+              guide.style.width = (guideW / width * 100) + '%';
+              guide.style.height = (guideH / height * 100) + '%';
               const centered = centerX > width * .22 && centerX < width * .78 && centerY > height * .16 && centerY < height * .84;
               const largeEnough = bw > width * .14 && bh > height * .14;
               const good = centered && largeEnough && d.score >= .25;
+              guide.style.borderColor = good ? '#22c55e' : '#f59e0b';
+              guide.style.borderStyle = good ? 'solid' : 'dashed';
+              guide.style.boxShadow = good ? '0 0 0 999px rgba(34,197,94,.08)' : '0 0 0 999px rgba(0,0,0,.12)';
               ctx.strokeStyle = good ? '#22c55e' : '#f59e0b';
               ctx.lineWidth = Math.max(3, width / 180);
               ctx.strokeRect(bx, by, bw, bh);
@@ -174,6 +188,11 @@
               }
             } else {
               stableFaceFrames = 0;
+              guide.style.left = '18%'; guide.style.top = '9%';
+              guide.style.width = '64%'; guide.style.height = '82%';
+              guide.style.borderColor = 'rgba(255,255,255,.82)';
+              guide.style.borderStyle = 'dashed';
+              guide.style.boxShadow = '0 0 0 999px rgba(0,0,0,.12)';
               proceed.disabled = true; proceed.style.opacity = '.45';
               quality.textContent = detections.length > 1 ? 'Only one person should be visible' : 'Improve lighting and face the camera';
               status.textContent = detections.length > 1 ? 'More than one face detected. Make sure you are alone in the frame.' : 'No face detected. Move into the oval and improve the lighting.';
