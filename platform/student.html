@@ -3135,23 +3135,22 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
 </div>
 </div>
 <!-- Quick Stats - DYNAMIC LABELS -->
-<div style="display: flex; gap: 20px; flex-shrink: 0; padding-left: 20px; border-left: 2px solid #e5e7eb;">
-<div style="text-align: center; min-width: 50px;">
-<div id="profile-block-number" style="font-size: clamp(18px, 2vw, 22px); font-weight: 800; color: #4C1D95;">0</div>
-<div style="font-size: 11px; color: #94a3b8;">
-<span id="block-label">Block</span>
+<div class="student-profile-academic-stats" style="display:flex;align-items:center;gap:clamp(12px,2vw,24px);flex-shrink:0;padding-left:clamp(12px,2vw,20px);border-left:2px solid #e5e7eb;flex-wrap:wrap;">
+<div style="text-align:center;min-width:58px;">
+<div id="profile-block-number" style="font-size:clamp(20px,2vw,24px);font-weight:800;color:#4C1D95;" aria-live="polite">—</div>
+<div style="font-size:11px;color:#64748b;"><span id="block-label">Academic period</span></div>
+</div>
+<div style="text-align:center;min-width:76px;">
+<div id="profile-completed-blocks" style="font-size:clamp(20px,2vw,24px);font-weight:800;color:#10b981;" aria-live="polite">—</div>
+<div style="font-size:11px;color:#64748b;"><span id="completed-label">Periods Done</span></div>
+</div>
+<div style="text-align:center;min-width:58px;">
+<div id="profile-progress" style="font-size:clamp(20px,2vw,24px);font-weight:800;color:#d97706;" aria-live="polite">—</div>
+<div style="font-size:11px;color:#64748b;">Progress</div>
 </div>
 </div>
-<div style="text-align: center; min-width: 50px;">
-<div id="profile-completed-blocks" style="font-size: clamp(18px, 2vw, 22px); font-weight: 800; color: #10b981;">0</div>
-<div style="font-size: 11px; color: #94a3b8;">
-<span id="completed-label">Done</span>
-</div>
-</div>
-<div style="text-align: center; min-width: 50px;">
-<div id="profile-progress" style="font-size: clamp(18px, 2vw, 22px); font-weight: 800; color: #f59e0b;">0%</div>
-<div style="font-size: 11px; color: #94a3b8;">Progress</div>
-</div>
+<div id="profile-expected-completion" style="width:100%;margin-top:10px;padding:9px 12px;border-radius:10px;background:#f0f9ff;border:1px solid #bae6fd;color:#075985;font-size:12px;font-weight:600;display:none;">
+<i class="fas fa-calendar-check" aria-hidden="true"></i> Expected completion: <span id="profile-expected-completion-date">Calculating…</span>
 </div>
 </div>
 <!-- ===== TWO COLUMN LAYOUT (DESKTOP) ===== -->
@@ -12080,13 +12079,13 @@ body.dark-mode #ol-research-correction-modal .ol-research-editor-page{background
 <script src="/js/ui.js?v=20261213-header-avatar-sync-v5"></script>
 <script src="code-protection.js"></script>
 <!-- ===== 3️⃣ THIRD: Database (Depends on utils.js) ===== -->
-<script src="/js/database.js?v=20261124-student-db-recovery-v6"></script><script src="/platform/js/academic-structure.js?v=20261217-semester-reset-v2"></script>
+<script src="/js/database.js?v=20261124-student-db-recovery-v6"></script><script src="/platform/js/academic-structure.js?v=20261218-cohort-completion-v3"></script>
 <script src="/platform/js/student-auth-boot.js?v=20261213-profile-photo-central-v4"></script>
 
 <!-- ===== 4️⃣ FOURTH: Core Modules ===== -->
 <script src="/js/gamification.js?v=20261127-tenant-attendance-v2"></script>
 <script src="/js/dashboard.js?v=20261211-dashboard-ui-cleanup-v5"></script>
-<script src="/js/profile.js?v=20261217-cohort-progression-v1"></script>
+<script src="/js/profile.js?v=20261218-profile-academic-stats-v2"></script>
 <script id="nchsm-username-settings">
 (function () {
   function initUsernameSettings() {
