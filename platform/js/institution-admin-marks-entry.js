@@ -147,17 +147,23 @@
     if(!canonical.error)configuredRows=(canonical.data||[]).map(x=>x.block_name).filter(Boolean);
     else periodError=periodError||canonical.error;
    }
-   const catalogue=await db().from("units_catalog").select("block,year").eq("program",programCode).eq("institution_id",tenant()).eq("status","active").not("block","is",null).limit(5000);
-   if(catalogue.error)throw catalogue.error;
-   const cataloguePeriods=(catalogue.data||[]).map(x=>String(x.block||"").trim()).filter(Boolean);
+   // Period choices come from the configured academic structure, not from
+   // the unit catalogue. A catalogue/RLS error must never blank a valid semester list.
+   let catalogueRows=[];
+   try{
+    const catalogue=await db().from("units_catalog").select("block,year").eq("program",programCode).eq("institution_id",tenant()).eq("status","active").not("block","is",null).limit(5000);
+    if(catalogue.error)console.warn("[Institution marks capture] Unit catalogue unavailable while loading periods:",catalogue.error.message);
+    else catalogueRows=catalogue.data||[];
+   }catch(catalogueError){console.warn("[Institution marks capture] Unit catalogue lookup failed:",catalogueError?.message||catalogueError);}
+   const cataloguePeriods=catalogueRows.map(x=>String(x.block||"").trim()).filter(Boolean);
    const periodNames=[...new Set([...structurePeriods,...configuredRows,...cataloguePeriods])];
    const type=configuredType||"Block",singular=String(type).toLowerCase();
    const select=$("iaMEBlockSelect");if(select){select.setAttribute("aria-label","Marks entry "+singular);select.setAttribute("data-academic-structure",type);}
    const periodLabel=$("me_period_label");if(periodLabel)periodLabel.textContent=type;
    fill("iaMEBlockSelect",periodNames,"Select "+singular);
-   const studyYears=[...new Set((catalogue.data||[]).filter(x=>!x.block||periodNames.includes(String(x.block).trim())).map(x=>Number(x.year)).filter(x=>Number.isInteger(x)&&x>0))].sort((a,b)=>a-b);
+   const studyYears=[...new Set(catalogueRows.filter(x=>!x.block||periodNames.includes(String(x.block).trim())).map(x=>Number(x.year)).filter(x=>Number.isInteger(x)&&x>0))].sort((a,b)=>a-b);
    fill("iaMEStudyYearSelect",studyYears.map(String),"All years of study");
-   if(!periodNames.length)throw new Error(periodError?.message||"No active academic periods or active units were found for "+selectedProgram+". Check the programme's academic structure.");
+   if(!periodNames.length)throw new Error(periodError?.message||"No active academic periods were returned for "+selectedProgram+". Check the programme's configured academic structure.");
    say(periodNames.length+" academic period(s) loaded for "+selectedProgram+". Choose a "+singular+", unit and academic year.");
   }catch(e){say("Academic periods could not be loaded: "+e.message,true);}
  }
