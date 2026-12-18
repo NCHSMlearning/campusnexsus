@@ -18,9 +18,11 @@
  }
  function userName(){
   const candidates=[
-   firstText(["#finSchoolName"]),firstText(["#userName","#user-name","#profileName","#profile-name",".user-name",".profile-name",".nchsm-header-user-name",".lecturer-user-name"]),
+   firstText(["#userName","#user-name","#profileName","#profile-name",".user-name",".profile-name",".nchsm-header-user-name",".lecturer-user-name"]),
    firstText(["#welcomeName","#welcome-name",".welcome-user strong",".user-info strong"]),
    (window.CURRENT_USER&& (window.CURRENT_USER.full_name||window.CURRENT_USER.name)),
+   (window.CampusNexusFinance?.user?.user_metadata?.full_name||window.CampusNexusFinance?.user?.user_metadata?.name),
+   (window.CampusNexusFinance?.user?.email||"").split("@")[0],
    (window.currentUser&&(window.currentUser.full_name||window.currentUser.name)),
    (window.currentUserProfile&&(window.currentUserProfile.full_name||window.currentUserProfile.name))
   ];
@@ -34,7 +36,7 @@
  function fullscreen(){return !!document.fullscreenElement;}
  function render(){
   if($("#cnDashboardUtility"))return;
-  const name=userName(),role=pageRole(),photo=firstImage(["#userAvatar img","#profileAvatar img",".user-avatar img",".profile-avatar img",".nchsm-header-avatar img",".lecturer-avatar img","#finLogo"]);
+  const name=userName(),role=pageRole(),photo=firstImage(["#userAvatar img","#profileAvatar img",".user-avatar img",".profile-avatar img",".nchsm-header-avatar img",".lecturer-avatar img"]);
   const bar=document.createElement("div");bar.id="cnDashboardUtility";bar.setAttribute("aria-label","Dashboard utilities");
   bar.innerHTML='<button type="button" id="cnDuTheme" aria-label="Switch theme" title="Switch theme"><i class="fas fa-moon" aria-hidden="true"></i></button><button type="button" id="cnDuFullscreen" aria-label="Enter fullscreen" title="Fullscreen"><i class="fas fa-expand" aria-hidden="true"></i></button><button type="button" class="cn-du-profile" id="cnDuProfile" aria-expanded="false" aria-label="Open user profile"><span class="cn-du-avatar" id="cnDuAvatar">'+(photo?'<img alt="" src="'+photo.replace(/&/g,"&amp;").replace(/"/g,"&quot;")+'">':initials(name))+'</span><span class="cn-du-welcome"><strong id="cnDuName"></strong><small id="cnDuRole"></small></span></button><div class="cn-du-menu" id="cnDuMenu" aria-hidden="true"><strong id="cnDuMenuName"></strong><small id="cnDuMenuRole"></small><small id="cnDuMenuEmail"></small><button type="button" id="cnDuClose"><i class="fas fa-user-circle" aria-hidden="true"></i> Profile details</button></div>';
   document.body.appendChild(bar);$("#cnDuName").textContent=name;$("#cnDuRole").textContent=role;$("#cnDuMenuName").textContent=name;$("#cnDuMenuRole").textContent=role;$("#cnDuMenuEmail").textContent=userEmail();
