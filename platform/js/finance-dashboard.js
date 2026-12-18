@@ -164,7 +164,7 @@ async function createInvoice(event){
   if(!Number.isFinite(amount)||amount<=0)throw new Error("Enter an invoice amount greater than zero.");
   if(!dueDate)throw new Error("Select an invoice due date.");
   const today=new Date().toISOString().slice(0,10);
-  const invoiceStudentId=profile.user_id||profile.student_id;if(!invoiceStudentId)throw new Error("This student profile has no linked login identity. Reconcile the student profile before issuing an invoice.");
+  const invoiceStudentId=profile.user_id;if(!invoiceStudentId)throw new Error("This student profile has no linked Campus Nexus user identity. Reconcile the student profile before issuing an invoice.");
   const payload={student_id:invoiceStudentId,student_name:profile.full_name||"Student",student_email:profile.email||null,program:profile.program||null,intake_year:profile.intake_year||null,invoice_date:today,due_date:dueDate,period,total_amount:amount,amount_paid:0,balance:amount,status:"pending",items:[{description:period+" fees",amount}],notes:$("finInvoiceNotes").value.trim()||"Issued by Campus Nexus Finance",created_at:new Date().toISOString(),updated_at:new Date().toISOString()};
   const {error}=await state.db.from("finance_invoices").insert(payload);if(error)throw error;
   $("finInvoiceDialog").close();notice("Invoice created successfully.");
