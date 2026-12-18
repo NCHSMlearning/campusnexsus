@@ -247,6 +247,7 @@ function dashLinkRow(container,icon,title,detail,count,view,tone="blue"){
 }
 async function loadOverviewCommandCentre(){
  const actionUpdated=$("iaActionUpdated");
+ document.querySelectorAll("[data-action-module]").forEach(el=>{el.hidden=!state.modules.has(el.dataset.actionModule);});
  const safeCount=async(table,filters={})=>{try{return await count(table,filters);}catch(e){console.warn("[Dashboard action count]",table,e.message);return null;}};
  const [pendingStudents,pendingAdmissions]=await Promise.all([
   safeCount("consolidated_user_profiles_table",{role:"student",status:"pending"}),
