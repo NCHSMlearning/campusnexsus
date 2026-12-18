@@ -5,11 +5,11 @@
 <meta name="theme-color" content="#082f49"><title>Institution Admin | Campus Nexus</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-<link rel="stylesheet" href="/platform/css/institution-admin.css?v=20261218-overview-theme-v10">
+<link rel="stylesheet" href="/platform/css/institution-admin.css?v=20261218-command-centre-v11">
 <link rel="stylesheet" href="/css/campus-nexus-uiverse-system.css?v=20261212-uiverse-v1">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
-<script src="/platform/js/institution-admin.js?v=20261218-dark-light-theme-v7" defer></script><script src="/platform/js/academic-structure.js?v=20261130-krchn-alias-v2" defer></script>
+<script src="/platform/js/institution-admin.js?v=20261218-command-centre-v11" defer></script><script src="/platform/js/academic-structure.js?v=20261130-krchn-alias-v2" defer></script>
 
 <script src="/platform/js/institution-admin-programs.js?v=20261129-tenant-program-code-unique-v2" defer></script>
 <script src="/platform/js/institution-admin-curriculum.js?v=20261216-registration-command-centre-v2" defer></script>
@@ -521,6 +521,34 @@
 <article class="ia-panel ia-chart-card"><div class="ia-panel-head"><div><h3>Student status distribution</h3><p>Current status of student records</p></div></div><div class="ia-chart-wrap"><canvas id="iaStudentStatus" role="img" aria-label="Bar chart of student statuses"></canvas></div></article>
 <article class="ia-panel ia-chart-card"><div class="ia-panel-head"><div><h3>Students by intake year</h3><p>Distribution by recorded intake year</p></div></div><div class="ia-chart-wrap"><canvas id="iaStudentIntake" role="img" aria-label="Bar chart of students by intake year"></canvas></div></article>
 </div></section>
+
+<section class="ia-command-centre" aria-label="Institutional command centre">
+ <div class="ia-command-heading"><div><span class="ia-eyebrow">INSTITUTIONAL OPERATIONS</span><h2>Action centre</h2><p>Items requiring review or follow-up across your institution.</p></div><span class="ia-count" id="iaActionUpdated">Checking workflows…</span></div>
+ <div class="ia-action-grid" id="iaActionGrid">
+  <button class="ia-action-item" data-open-view="user-management"><span class="ia-action-icon amber"><i class="fa-solid fa-user-clock"></i></span><span><b>Student approvals</b><small id="iaActionStudents">Loading…</small></span><strong id="iaActionStudentsCount">—</strong></button>
+  <button class="ia-action-item" data-open-view="marks-approval"><span class="ia-action-icon blue"><i class="fa-solid fa-clipboard-check"></i></span><span><b>Marks awaiting publication</b><small>Unpublished marks records</small></span><strong id="iaActionMarksCount">—</strong></button>
+  <button class="ia-action-item" data-open-view="admissions"><span class="ia-action-icon violet"><i class="fa-solid fa-file-circle-question"></i></span><span><b>Admissions to review</b><small id="iaActionAdmissions">Loading…</small></span><strong id="iaActionAdmissionsCount">—</strong></button>
+  <button class="ia-action-item" data-open-view="finance"><span class="ia-action-icon teal"><i class="fa-solid fa-wallet"></i></span><span><b>Outstanding fee accounts</b><small>Accounts with a positive balance</small></span><strong id="iaActionFinanceCount">—</strong></button>
+ </div>
+</section>
+<section class="ia-finance-snapshot" id="iaFinanceSnapshot" aria-label="Financial snapshot" hidden>
+ <div class="ia-command-heading"><div><span class="ia-eyebrow">FINANCE OVERVIEW</span><h2>Financial snapshot</h2><p>Institution-wide fee position from student finance accounts.</p></div><button class="ia-text-btn" data-open-view="finance">Open finance <i class="fa-solid fa-arrow-right"></i></button></div>
+ <div class="ia-finance-kpis"><article><small>Fees assessed</small><strong id="iaDashFeesDue">KES —</strong></article><article><small>Fees collected</small><strong id="iaDashFeesPaid">KES —</strong></article><article><small>Outstanding balance</small><strong id="iaDashFeesBalance">KES —</strong></article><article><small>Accounts with balances</small><strong id="iaDashFeesAccounts">—</strong></article></div><p class="ia-data-footnote" id="iaFinanceSnapshotStatus">Finance data has not yet loaded.</p>
+</section>
+<section class="ia-academic-pulse" aria-label="Academic performance overview">
+ <div class="ia-command-heading"><div><span class="ia-eyebrow">ACADEMIC OPERATIONS</span><h2>Academic performance overview</h2><p>Assessment publication and examination workflow across the institution.</p></div><button class="ia-text-btn" data-open-view="reports">Open Marks Analytics <i class="fa-solid fa-arrow-right"></i></button></div>
+ <div class="ia-academic-kpis"><article><small>Marks records</small><strong id="iaDashMarksTotal">—</strong></article><article><small>Published marks</small><strong id="iaDashMarksPublished">—</strong></article><article><small>Awaiting publication</small><strong id="iaDashMarksPending">—</strong></article><article><small>Examination records</small><strong id="iaDashExamTotal">—</strong></article></div><p class="ia-data-footnote" id="iaAcademicPulseStatus">Academic data has not yet loaded.</p>
+</section>
+<section class="ia-upcoming-panel" aria-label="Upcoming activities">
+ <div class="ia-command-heading"><div><span class="ia-eyebrow">WHAT'S NEXT</span><h2>Upcoming activities</h2><p>Scheduled examinations and timetable sessions.</p></div><span class="ia-count" id="iaUpcomingUpdated">Loading schedule…</span></div><div class="ia-upcoming-list" id="iaUpcomingList"><div class="ia-empty">Loading upcoming activities…</div></div>
+</section>
+<section class="ia-alert-panel" aria-label="Institutional alerts">
+ <div class="ia-command-heading"><div><span class="ia-eyebrow">ATTENTION & FOLLOW-UP</span><h2>Institutional alerts</h2><p>Operational items surfaced from live institutional records.</p></div><span class="ia-count" id="iaAlertsCount">—</span></div><div class="ia-alert-list" id="iaAlertList"><div class="ia-empty">Checking institutional alerts…</div></div>
+</section>
+<section class="ia-recent-activity-panel" aria-label="Recent institutional activity">
+ <div class="ia-command-heading"><div><span class="ia-eyebrow">AUDIT TRAIL</span><h2>Recent institutional activity</h2><p>Latest recorded actions within your institution.</p></div><button class="ia-text-btn" data-open-view="activity">View audit trail <i class="fa-solid fa-arrow-right"></i></button></div><div class="ia-recent-activity-list" id="iaDashRecentActivity"><div class="ia-empty">Loading recent activity…</div></div>
+</section>
+
 <div class="ia-overview-grid"><article class="ia-panel"><div class="ia-panel-head"><div><h2>Recent examinations</h2><p>Latest assessments in your institution</p></div><button class="ia-text-btn" data-open-view="exams">View all <i class="fa-solid fa-arrow-right"></i></button></div><div id="iaRecentExams" class="ia-list"><div class="ia-empty">Loading records…</div></div></article>
 <article class="ia-panel"><div class="ia-panel-head"><div><h2>Institution profile</h2><p>Your tenant identity</p></div></div><div class="ia-profile-summary"><div class="ia-profile-logo" id="iaProfileLogo">CN</div><div><b id="iaProfileName">—</b><small id="iaProfileType">Institution</small><small id="iaProfileEmail">—</small></div></div><div class="ia-profile-lines"><div><span>School code</span><b id="iaProfileCode">—</b></div><div><span>Account status</span><b id="iaProfileStatus">—</b></div><div><span>Enabled modules</span><b id="iaProfileModules">—</b></div></div><button class="ia-secondary-btn" data-open-view="settings">View institution details</button></article></div>
 </section>
