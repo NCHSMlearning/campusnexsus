@@ -47,10 +47,14 @@
     faceApiReady = (async () => {
       await loadScript(FACE_API_URL);
       if (!window.faceapi) throw new Error('Face detection library did not initialize');
-      // Attendance only needs face presence and framing; landmarks add an unnecessary model download.
+      // Load two complementary detectors. TinyFaceDetector is fast; SSD MobileNet
+      // is used as a fallback for faces missed in dim, noisy or low-contrast frames.
       await Promise.race([
-        faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
-        new Promise((_, reject) => setTimeout(() => reject(new Error('Face model download timed out. Check your connection and retry.')), 15000))
+        Promise.all([
+          faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+          faceapi.nets.ssdMobilenetv1.loadFromUri(MODEL_URL)
+        ]),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('Face models timed out. Check your connection and retry.')), 30000))
       ]);
       return true;
     })().catch(err => { faceApiReady = null; throw err; });
@@ -129,7 +133,7 @@
         stream = cameraStream;
         video.srcObject = stream;
         await video.play();
-        status.textContent = 'Loading fast face detector…';
+        status.textContent = 'Preparing adaptive face detection for different lighting…';
         await ensureFaceModels();
         if (settled) return;
         status.textContent = 'Place your entire face inside the circular guide.';
@@ -184,10 +188,18 @@
               pixels[p + 2] = lut[pixels[p + 2]];
             }
             detectCtx.putImageData(frame, 0, 0);
-            const detections = await faceapi.detectAllFaces(
+            // Fast pass first. If it misses a face, run the more robust SSD model
+            // against the same locally enhanced frame before reporting "no face".
+            let detections = await faceapi.detectAllFaces(
               detectionCanvas,
-              new faceapi.TinyFaceDetectorOptions({ inputSize: 512, scoreThreshold: 0.25 })
+              new faceapi.TinyFaceDetectorOptions({ inputSize: 512, scoreThreshold: 0.20 })
             );
+            if (!detections.length) {
+              detections = await faceapi.detectAllFaces(
+                detectionCanvas,
+                new faceapi.SsdMobilenetv1Options({ minConfidence: 0.25, maxResults: 5 })
+              );
+            }
 
             ctx.clearRect(0, 0, videoWidth, videoHeight);
             // The video uses object-fit:cover and is mirrored in the preview.
@@ -247,7 +259,7 @@
               const d = face.detection;
               const largeEnough = face.width >= stageWidth * 0.12 && face.height >= stageHeight * 0.16;
               const plausibleShape = face.height > 0 && face.width / face.height >= 0.50 && face.width / face.height <= 1.60;
-              const clearEnough = d.score >= 0.25;
+              const clearEnough = d.score >= 0.20;
               const good = largeEnough && plausibleShape && clearEnough;
               guide.style.borderColor = good ? '#22c55e' : '#f59e0b';
               guide.style.borderStyle = good ? 'solid' : 'dashed';
