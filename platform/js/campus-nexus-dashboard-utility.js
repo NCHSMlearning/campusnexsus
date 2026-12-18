@@ -32,7 +32,17 @@
  function userEmail(){const v=window.CURRENT_USER?.email||window.currentUser?.email||window.currentUserProfile?.email;return clean(v);}
  function initials(name){return clean(name).split(" ").filter(Boolean).slice(0,2).map(x=>x[0]).join("").toUpperCase()||"CN";}
  const theme=()=>{try{return localStorage.getItem(KEY)||"light"}catch(e){return"light"}};
- function applyTheme(v){const mode=v==="dark"?"dark":"light";root.setAttribute("data-cn-dashboard-theme",mode);root.style.colorScheme=mode;try{localStorage.setItem(KEY,mode)}catch(e){}const b=$("#cnDuTheme");if(b){b.innerHTML=mode==="dark"?"<i class='fas fa-sun' aria-hidden='true'></i>":"<i class='fas fa-moon' aria-hidden='true'></i>";b.title=mode==="dark"?"Switch to light mode":"Switch to dark mode";b.setAttribute("aria-label",b.title);}}
+ function applyTheme(v){
+  const mode=v==="dark"?"dark":"light";root.setAttribute("data-cn-dashboard-theme",mode);root.style.colorScheme=mode;
+  try{localStorage.setItem(KEY,mode)}catch(e){}
+  const b=$("#cnDuTheme");if(b){b.innerHTML=mode==="dark"?"<i class='fas fa-sun' aria-hidden='true'></i>":"<i class='fas fa-moon' aria-hidden='true'></i>";b.title=mode==="dark"?"Switch to light mode":"Switch to dark mode";b.setAttribute("aria-label",b.title);}
+  paintCharts(mode);
+ }
+ function paintCharts(mode){
+  const chart=window.Chart;if(!chart||!chart.instances)return;
+  const fg=mode==="dark"?"#dbe6f4":"#475569",grid=mode==="dark"?"rgba(148,163,184,.18)":"rgba(148,163,184,.15)";
+  Object.values(chart.instances).forEach(c=>{try{c.options.color=fg;if(c.options.plugins&&c.options.plugins.legend&&c.options.plugins.legend.labels)c.options.plugins.legend.labels.color=fg;if(c.options.scales)Object.values(c.options.scales).forEach(s=>{if(s.ticks)s.ticks.color=fg;if(s.grid)s.grid.color=grid;if(s.title)s.title.color=fg;});c.update("none");}catch(e){}});
+ }
  function fullscreen(){return !!document.fullscreenElement;}
  function render(){
   if($("#cnDashboardUtility"))return;
@@ -49,5 +59,6 @@
   document.addEventListener("click",e=>{if(!bar.contains(e.target)){menu.setAttribute("aria-hidden","true");profile.setAttribute("aria-expanded","false");}});
   document.addEventListener("keydown",e=>{if(e.key==="Escape"){menu.setAttribute("aria-hidden","true");profile.setAttribute("aria-expanded","false");}});
  }
+ window.addEventListener("campusnexus:finance-ready",()=>{const n=userName();if($("#cnDuName"))$("#cnDuName").textContent=n;if($("#cnDuMenuName"))$("#cnDuMenuName").textContent=n;const email=userEmail();if($("#cnDuMenuEmail"))$("#cnDuMenuEmail").textContent=email;});
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",render,{once:true});else render();
 })();
