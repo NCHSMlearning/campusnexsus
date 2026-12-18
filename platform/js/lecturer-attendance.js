@@ -1172,7 +1172,7 @@ const LecturerAttendance = {
     // MAP
     // ============================================================
     viewAttendanceMap(lat, lng, name) {
-        if (!lat || !lng) { this.showNotification('No location data available.', 'warning'); return; }
+        if (lat === null || lat === undefined || lng === null || lng === undefined || lat === '' || lng === '') { this.showNotification('No GPS coordinates were captured for this check-in.', 'warning'); return; }
         const latNum = parseFloat(lat);
         const lngNum = parseFloat(lng);
         if (isNaN(latNum) || isNaN(lngNum)) { this.showNotification('Invalid location data.', 'warning'); return; }
@@ -1644,6 +1644,8 @@ const LecturerAttendance = {
         const filterUnit = String(document.getElementById('filterUnit')?.value ?? 'All').trim() || 'All';
         const filterYear = String(document.getElementById('filterYear')?.value ?? 'All').trim() || 'All';
         const filterSessionType = String(document.getElementById('filterSessionType')?.value ?? 'All').trim() || 'All';
+        const filterStatus = String(document.getElementById('filterAttendanceStatus')?.value ?? 'All').trim() || 'All';
+        const filterLocation = String(document.getElementById('filterLocationAvailability')?.value ?? 'All').trim() || 'All';
         const searchText = String(document.getElementById('filterSearch')?.value ?? '').trim().toLowerCase();
 
         // A blank date range means all available history. A legacy single-date
@@ -1693,6 +1695,11 @@ const LecturerAttendance = {
 
             if (filterYear !== 'All' && this.normalizeFilterValue(year) !== this.normalizeFilterValue(filterYear)) return false;
             if (filterSessionType !== 'All' && this.normalizeFilterValue(type) !== this.normalizeFilterValue(filterSessionType)) return false;
+            const status = String(log.attendance_status || log.status || (log.is_verified ? 'Verified' : 'Pending')).trim().toLowerCase();
+            if (filterStatus !== 'All' && status !== filterStatus.toLowerCase()) return false;
+            const hasGps = log.latitude !== null && log.latitude !== undefined && log.longitude !== null && log.longitude !== undefined && Number.isFinite(Number(log.latitude)) && Number.isFinite(Number(log.longitude));
+            if (filterLocation === 'with-gps' && !hasGps) return false;
+            if (filterLocation === 'without-gps' && hasGps) return false;
             if (searchText) {
                 const h = [log.student_name, log.student_id, log.registration_number, unit, log.target_name, type, block, log.program]
                     .filter(Boolean).join(' ').toLowerCase();
@@ -1817,6 +1824,8 @@ const LecturerAttendance = {
         const fUnit = document.getElementById('filterUnit'); if (fUnit) fUnit.value = 'All';
         const fYear = document.getElementById('filterYear'); if (fYear) fYear.value = 'All';
         const fType = document.getElementById('filterSessionType'); if (fType) fType.value = 'All';
+        const fStatus = document.getElementById('filterAttendanceStatus'); if (fStatus) fStatus.value = 'All';
+        const fLocation = document.getElementById('filterLocationAvailability'); if (fLocation) fLocation.value = 'All';
         const fSearch = document.getElementById('filterSearch'); if (fSearch) fSearch.value = '';
         const sessionSelect = document.getElementById('attendanceSessionSelector');
         if (sessionSelect) sessionSelect.value = '';
@@ -2460,7 +2469,7 @@ const LecturerAttendance = {
             form.addEventListener('submit', (e) => this.markStudentAttendance(e));
         }
 
-        ['filterDateFrom', 'filterDateTo', 'filterDate', 'filterBlock', 'filterUnit', 'filterYear', 'filterSessionType'].forEach(id => {
+        ['filterDateFrom', 'filterDateTo', 'filterDate', 'filterBlock', 'filterUnit', 'filterYear', 'filterSessionType', 'filterAttendanceStatus', 'filterLocationAvailability'].forEach(id => {
             const el = document.getElementById(id);
             if (el && !el.dataset.filterBound) {
                 el.dataset.filterBound = '1';
