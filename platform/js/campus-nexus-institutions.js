@@ -612,8 +612,14 @@
       return true;
     };
     const go = next => {
-      if (next>active && !validate()) return;
       if (next<0 || next>=steps.length) return;
+      if (next>active) {
+        for (let stepIndex=active; stepIndex<next; stepIndex++) {
+          active=stepIndex;
+          render();
+          if (!validate()) return;
+        }
+      }
       active=next; render();
     };
     side.querySelectorAll("[data-go-step]").forEach(button=>button.addEventListener("click",()=>go(Number(button.dataset.goStep))));
@@ -1319,6 +1325,7 @@
     const examSelected = $("cnProductExam")?.checked;
     const lmsSelected = $("cnProductLms")?.checked;
     setBusy(true);
+    let institutionSaveConfirmed = false;
     try {
       if (selectedLogoFile) {
         const ext = ({ "image/png":"png", "image/jpeg":"jpg", "image/webp":"webp", "image/svg+xml":"svg" })[selectedLogoFile.type];
@@ -1347,6 +1354,8 @@
       if (!saved?.id || !result?.registration_code) {
         throw new Error("The server did not confirm the complete institution setup.");
       }
+      // The institution record now owns this logo. Keep it if later recovery work fails.
+      institutionSaveConfirmed = true;
       const adminAssignment = result?.admin_assignment;
       // The database assignment workflow is authoritative. If it has already
       // linked an administrator, or reports that an active administrator must
@@ -1393,7 +1402,7 @@
       resetForm();
       await loadInstitutions();
     } catch (error) {
-      if (uploadedLogoPath) {
+      if (uploadedLogoPath && !institutionSaveConfirmed) {
         try { await sb.storage.from("institution-logos").remove([uploadedLogoPath]); }
         catch (cleanupError) { console.warn("Could not clean up an unused institution logo:", cleanupError); }
       }
