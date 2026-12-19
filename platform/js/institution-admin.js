@@ -1529,12 +1529,20 @@ async function loadClinicalPrograms(selected){
  select.disabled=true;iaClinicalSetOptions(select,"Loading programmes…",[]);
  try{
   if(!state.institutionId)throw new Error("Institution context is unavailable.");
-  const {data,error}=await state.db.from("programs").select("id,program_code,program_name,status").eq("institution_id",state.institutionId).eq("status","active").order("program_name",{ascending:true});
-  if(error)throw error;iaClinicalPrograms=data||[];
-  iaClinicalSetOptions(select,iaClinicalPrograms.length?"Select programme":"No active programmes configured",iaClinicalPrograms.map(p=>({value:p.program_code,label:(p.program_name||p.program_code)+(p.program_code?" ("+p.program_code+")":"")})),selected);
+  // Match the Programme Management module: load the institution's complete programme catalogue,
+  // then expose only active programmes in the clinical-site selector.
+  const result=await withTimeout(state.db.from("programs").select("*").eq("institution_id",state.institutionId).order("program_code",{ascending:true}),"Clinical programme list",15000);
+  if(result.error)throw result.error;
+  iaClinicalPrograms=(result.data||[]).filter(p=>String(p.status||"active").toLowerCase()==="active"&&p.program_code);
+  iaClinicalSetOptions(select,iaClinicalPrograms.length?"Select programme":"No active programmes configured for this institution",iaClinicalPrograms.map(p=>({value:p.program_code,label:(p.program_name||p.program_code)+(p.program_code?" ("+p.program_code+")":"")})),selected);
   select.disabled=!iaClinicalPrograms.length;
   if(selected&&select.value)await loadClinicalIntakes(selected);
- }catch(error){iaClinicalSetOptions(select,"Unable to load programmes",[]);select.disabled=true;const status=$("iaClinicalSiteStatus");if(status)status.textContent="Academic programmes could not be loaded: "+error.message;}
+  const status=$("iaClinicalSiteStatus");if(status)status.textContent=iaClinicalPrograms.length?"Programmes loaded. Select a programme to load its intakes and academic periods.":"No active programmes are configured. Add or activate a programme in Programme Management.";
+ }catch(error){
+  console.error("[Clinical sites] Programme dropdown failed:",error);
+  iaClinicalSetOptions(select,"Programme list unavailable — retry",[]);select.disabled=false;
+  const status=$("iaClinicalSiteStatus");if(status)status.textContent="Could not load programmes: "+error.message+" Use Refresh sites to retry.";
+ }
 }
 async function loadClinicalIntakes(programCode,selected){
  const intakeSelect=$("iaClinicalSiteIntake"),periodSelect=$("iaClinicalSiteBlock");
