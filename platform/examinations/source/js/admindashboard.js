@@ -9063,7 +9063,7 @@ window.publishApprovedAssessment = async function(examId) {
             if (onlineLink && !/^https:\/\//i.test(onlineLink)) throw new Error('Online link must start with https://.');
             // Keep the date/time fields used by the exam dashboard and the full
             // timestamp fields used by the student exam runtime in sync.
-            const examStartDateTime = new Date(`${examDate}T${startTime}:00`);
+            const examStartDateTime = new Date(`${examDate}T${startTime}:00+03:00`);
             if (Number.isNaN(examStartDateTime.getTime())) throw new Error('The examination date or start time is invalid.');
             const examEndDateTime = new Date(examStartDateTime.getTime() + duration * 60000);
             const sessionRaw = localStorage.getItem('adminSession') || localStorage.getItem('userProfile');
@@ -9077,6 +9077,7 @@ window.publishApprovedAssessment = async function(examId) {
             const now = new Date().toISOString();
             const row = {
                 title, exam_name:title, exam_type:type,
+                is_main_exam:['EXAM','END_TERM','END_TERM_EXAM','FINAL','FINAL_EXAM','MAIN_EXAM'].includes(String(type).trim().toUpperCase().replace(/[\\s-]+/g,'_')),
                 exam_basis:document.getElementById('examBasis').value || 'ordinary',
                 course_name:courseText || null, course_code:courseCode || null,
                 duration_minutes:duration, total_marks:totalMarks, marks_out_of:totalMarks, MARKS:String(totalMarks),
@@ -9150,7 +9151,7 @@ window.publishApprovedAssessment = async function(examId) {
             const linkedSessionId = existingExamLink.data?.attendance_session_id || null;
             const sessionPayload = {
                 session_title: title + ' — Exam attendance', title: title + ' — Exam attendance',
-                session_date: new Date(`${examDate}T${startTime}:00`).toISOString(),
+                session_date: examStartDateTime.toISOString(),
                 session_time: startTime + ':00', session_end_time: examEndDateTime.toISOString(), session_end_date: examDate,
                 target_program: program, program_type: program, target_block: block, block_term: block,
                 intake_year: String(intake),
