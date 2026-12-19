@@ -1430,7 +1430,16 @@
     setupInstitutionProfileFields();
     setupSubscriptionFields();
     ensureInstitutionModal();
-    setupInstitutionWizard();
+    // Keep the institution form immediately visible. The dynamically assembled
+    // seven-step wizard was delaying/blanking the modal on some browsers; the
+    // existing form already contains every field and remains fully editable.
+    const institutionForm = $("cnInstitutionForm");
+    if (institutionForm) {
+      institutionForm.classList.remove("cn-wizard-form");
+      institutionForm.style.display = "flex";
+      institutionForm.style.visibility = "visible";
+      institutionForm.style.opacity = "1";
+    }
 
     // Bind the visible Add Institution control directly. The form lives in
     // a modal after initialization, so scrolling to its old inline location
