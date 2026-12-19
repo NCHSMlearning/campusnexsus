@@ -447,7 +447,8 @@
                 const onError = (error) => { console.warn('[Attendance GPS] watchPosition error:',error&&error.code,error&&error.message); if(!readings.length) finish(null); };
                 try {
                     watchId=navigator.geolocation.watchPosition(onPosition,onError,{enableHighAccuracy:true,maximumAge:3000,timeout:10000});
-                    timer=setTimeout(()=>{const result=average();if(result&&result.readingsCount>=3&&result.accuracy<=ACCURACY_CONFIG.CLINICAL_MAX_ACCURACY&&result.stdDev<=ACCURACY_CONFIG.MAX_DRIFT&&result.confidence>=50){result.verification={passed:true,reason:''};finish(result);}else{showToast('GPS is taking too long or the signal is unstable. Check location settings and retry.','warning',5000);finish(null);}},timeout);
+                    timer=setTimeout(()=>{const result=average();const allowedAccuracy = (typeof selectedTarget !== 'undefined' && selectedTarget && selectedTarget.type === 'clinical') ? ACCURACY_CONFIG.CLINICAL_MAX_ACCURACY : maxAccuracy;
+                    if(result&&result.readingsCount>=3&&result.accuracy<=allowedAccuracy&&result.stdDev<=ACCURACY_CONFIG.MAX_DRIFT&&result.confidence>=50){result.verification={passed:true,reason:''};finish(result);}else{showToast('GPS is taking too long or the signal is unstable. Check location settings and retry.','warning',5000);finish(null);}},timeout);
                 } catch(error) { console.error('[Attendance GPS] Could not start watch:',error); finish(null); }
             });
         }
