@@ -98,3 +98,141 @@ table{max-width:100%}
   .main .dashboard-card strong,.main .dashboard-card .data{font-size:22px!important}
   .main header{padding-left:46px!important}
 }
+
+
+/* Campus Nexus Super Admin — final phone-first layout layer.
+   Loaded last to resolve older overlapping responsive overrides. */
+@media (max-width: 768px) {
+  html, body {
+    width: 100% !important; max-width: 100% !important; min-width: 0 !important;
+    overflow-x: hidden !important; -webkit-text-size-adjust: 100%;
+  }
+  body { margin: 0 !important; }
+  .container, .main, main.main, .main-content, #main-content,
+  .content-area, .tab-content, .tab-pane, .section-content,
+  .dashboard-content, .content-wrapper {
+    box-sizing: border-box !important; width: 100% !important;
+    max-width: 100% !important; min-width: 0 !important;
+  }
+  .main, main.main {
+    display: block !important; margin: 0 !important;
+    padding: 70px 12px calc(30px + env(safe-area-inset-bottom, 0px)) !important;
+    overflow-x: clip !important;
+  }
+  .main > *, main.main > *, .tab-content > *, .section-content > * {
+    min-width: 0 !important; max-width: 100% !important;
+  }
+  .main > header, main.main > header {
+    display: flex !important; flex-wrap: wrap !important;
+    align-items: center !important; justify-content: space-between !important;
+    gap: 10px !important; width: 100% !important;
+    min-width: 0 !important; padding: 0 0 14px 48px !important;
+    margin: 0 0 16px !important;
+  }
+  .main > header h1, main.main > header h1 {
+    min-width: 0 !important; max-width: 100% !important;
+    font-size: clamp(19px, 5vw, 25px) !important;
+    line-height: 1.2 !important; overflow-wrap: anywhere !important;
+  }
+  .main > header > *, main.main > header > * { min-width: 0 !important; max-width: 100% !important; }
+  .mobile-nav-toggle {
+    display: flex !important; position: fixed !important;
+    top: max(10px, env(safe-area-inset-top, 0px)) !important; left: 10px !important;
+    z-index: 1300 !important; width: 44px !important; height: 44px !important;
+    min-width: 44px !important; min-height: 44px !important;
+  }
+  #sidebar { z-index: 1400 !important; max-height: 100dvh !important; }
+  .tab-content { padding-left: 0 !important; padding-right: 0 !important; }
+  .tab-content .cards, .tab-content .health-cards,
+  .tab-content .analytics-grid, .tab-content .scheduled-tasks,
+  .tab-content .quick-action-buttons, .tab-content .settings-grid,
+  .tab-content .overview-grid, .tab-content .stats-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important; width: 100% !important; min-width: 0 !important;
+  }
+  #dashboard .cn-dashboard-metrics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 9px !important;
+  }
+  .tab-content .card, .tab-content .analytics-card,
+  .tab-content .health-card, .tab-content .task-item,
+  .tab-content [class*="panel"], .tab-content [class*="Panel"],
+  .tab-content [class*="section-card"] {
+    box-sizing: border-box !important; min-width: 0 !important;
+    max-width: 100% !important; overflow-wrap: anywhere !important;
+  }
+  .tab-content .toolbar, .tab-content .filter-bar,
+  .tab-content .inline-form, .tab-content .viz-controls {
+    display: flex !important; flex-wrap: wrap !important;
+    align-items: stretch !important; gap: 9px !important;
+    width: 100% !important; min-width: 0 !important;
+  }
+  .tab-content .toolbar > *, .tab-content .filter-bar > *,
+  .tab-content .inline-form > *, .tab-content .viz-controls > * {
+    min-width: 0 !important; max-width: 100% !important;
+  }
+  .tab-content input:not([type=checkbox]):not([type=radio]):not([type=file]),
+  .tab-content select, .tab-content textarea {
+    box-sizing: border-box !important; width: 100% !important;
+    max-width: 100% !important; min-width: 0 !important;
+    font-size: 16px !important;
+  }
+  .tab-content button, .tab-content .btn, .tab-content a.btn {
+    max-width: 100% !important; min-width: 0 !important;
+    min-height: 40px !important; white-space: normal !important;
+    overflow-wrap: anywhere !important;
+  }
+  .table-responsive, .table-container, .table-wrapper,
+  .table-scroll, .data-table-wrapper, .dataTables_wrapper,
+  .dataTables_scroll, .dataTables_scrollBody, .nchsm-table-scroll {
+    display: block !important; width: 100% !important;
+    max-width: 100% !important; min-width: 0 !important;
+    overflow-x: auto !important; overflow-y: visible !important;
+    -webkit-overflow-scrolling: touch !important; overscroll-behavior-x: contain !important;
+  }
+  .tab-content table, .section-content table {
+    width: max-content !important; min-width: 100% !important;
+    max-width: none !important;
+  }
+  .tab-content table th, .tab-content table td {
+    white-space: nowrap !important;
+  }
+  .tab-content .modal, .modal {
+    box-sizing: border-box !important; padding: 8px !important;
+    align-items: flex-end !important; overflow-y: auto !important;
+  }
+  .tab-content .modal-content, .modal .modal-content, .modal-content {
+    box-sizing: border-box !important; width: 100% !important;
+    max-width: 100% !important; min-width: 0 !important;
+    max-height: 92dvh !important; overflow: auto !important;
+    border-radius: 16px 16px 8px 8px !important;
+  }
+  #cnExamActionAuditButton {
+    position: fixed !important; top: auto !important; left: auto !important;
+    right: 12px !important; bottom: calc(14px + env(safe-area-inset-bottom, 0px)) !important;
+    display: inline-flex !important; width: max-content !important;
+    max-width: calc(100vw - 24px) !important; height: auto !important;
+    min-height: 0 !important; padding: 11px 13px !important;
+    white-space: nowrap !important; z-index: 10020 !important;
+  }
+  #chatbotToggle { right: 12px !important; bottom: calc(72px + env(safe-area-inset-bottom, 0px)) !important; }
+  #chatbotWindow { max-width: calc(100vw - 16px) !important; }
+}
+@media (max-width: 420px) {
+  .main, main.main { padding-left: 10px !important; padding-right: 10px !important; }
+  .tab-content .cards, .tab-content .health-cards,
+  .tab-content .analytics-grid, .tab-content .scheduled-tasks,
+  .tab-content .quick-action-buttons, .tab-content .settings-grid,
+  .tab-content .overview-grid, .tab-content .stats-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  #dashboard .cn-dashboard-metrics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .tab-content .card, .tab-content .analytics-card,
+  .tab-content .health-card { padding: 12px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tab-content, .tab-content * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
