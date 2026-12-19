@@ -66,9 +66,11 @@
   };
 
   function routeAllowed(moduleKey, enabled) {
-    if (moduleKey === "student_portal") return enabled.has("learning_management");
-    if (moduleKey === "lecturer_portal") return enabled.has("learning_management");
-    if (moduleKey === "administrator_portal") return enabled.has("administrator_portal");
+    // Portal authentication is independent from optional product entitlements.
+    // Role-specific login permission is verified separately by the database RPC.
+    if (moduleKey === "student_portal") return true;
+    if (moduleKey === "lecturer_portal") return true;
+    if (moduleKey === "administrator_portal") return true;
     return enabled.has(moduleKey);
   }
 
