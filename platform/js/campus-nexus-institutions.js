@@ -1022,6 +1022,8 @@
     $("cnInstitutionSave").textContent = "Update institution";
     $("cnInstitutionFormTitle").textContent = "Edit institution";
     $("cnInstitutionCancel").hidden = false;
+    // Always open edit mode at the first step, regardless of the last wizard position.
+    $("cnInstitutionForm")?.dispatchEvent(new Event("cn:wizard-reset"));
     openInstitutionModal();
   }
 
