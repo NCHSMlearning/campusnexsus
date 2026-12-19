@@ -127,6 +127,8 @@
 
         const typeLabel = 'Institution-wide';
 
+        const displayBlock = value => String(value || 'N/A').toLowerCase().startsWith('block') ? String(value) : `Block ${value || 'N/A'}`;
+
         const groups = {};
         source.forEach(log => {
             const block = (log.block || 'N/A').trim();
@@ -150,7 +152,6 @@
         });
 
         const PURPLE = 'FF4F46E5';
-        const displayBlock = value => String(value || 'N/A').toLowerCase().startsWith('block') ? String(value) : `Block ${value || 'N/A'}`;
         const nairobiDate = value => { const d = new Date(value); return Number.isNaN(d.getTime()) ? '' : new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Nairobi',year:'numeric',month:'2-digit',day:'2-digit'}).format(d); };
         const PURPLE_LIGHT = 'FFEEF2FF';
         const GREEN = 'FF10B981';
