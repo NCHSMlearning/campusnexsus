@@ -1903,6 +1903,7 @@ const FROM_ADDRESS =
                 if (!title) missing.push('Exam Title');
                 if (!type) missing.push('Exam Type');
                 if (!date) missing.push('Exam Date');
+                if (!startTime) missing.push('Start Time');
                 if (!program) missing.push('Program');
                 if (!intake) missing.push('Intake Year');
                 if (!block) missing.push('Block/Term');
@@ -1952,7 +1953,7 @@ const FROM_ADDRESS =
                     title,
                     exam_name: title,
                     exam_type: type,
-                    is_main_exam: ['EXAM', 'END_TERM'].includes(String(type).trim().toUpperCase()),
+                    is_main_exam: ['EXAM', 'END_TERM', 'END_TERM_EXAM', 'FINAL', 'FINAL_EXAM', 'MAIN_EXAM'].includes(String(type).trim().toUpperCase().replace(/[\s-]+/g, '_')),
                     exam_basis: basis,
                     exam_date: date,
                     exam_start_time: startTime,
@@ -2207,7 +2208,10 @@ const FROM_ADDRESS =
             setValue(['exam_status', 'examStatus'], this.normalizeStatus(ex.status));
             setValue(['exam_basis'], ex.exam_basis || 'ordinary');
             setValue(['exam_out_of'], ex.marks_out_of ?? ex.total_marks ?? ex.MARKS ?? 100);
-            setValue(['exam_pass_mark'], ex.pass_mark ?? 50);
+            const storedMarksOutOf = Number(ex.marks_out_of ?? ex.total_marks ?? ex.MARKS ?? 100);
+            const storedPassMark = Number(ex.pass_mark ?? (storedMarksOutOf * 0.5));
+            const passMarkPercent = storedMarksOutOf > 0 ? Math.round((storedPassMark / storedMarksOutOf) * 10000) / 100 : 50;
+            setValue(['exam_pass_mark'], passMarkPercent);
             setValue(['exam_min_fee'], ex.min_fee_balance ?? 0);
             setValue(['exam_duration_minutes', 'examDurationMinutes'], ex.duration_minutes ?? 120);
             setValue(['exam_date', 'examDate'], ex.exam_date || '');
@@ -2370,7 +2374,7 @@ const FROM_ADDRESS =
                 const status = this.value(['exam_status', 'examStatus']) || 'Draft';
                 const basis = this.value(['exam_basis']) || 'ordinary';
                 const date = this.value(['exam_date', 'examDate']);
-                const startTime = this.value(['exam_start_time', 'examStartTime']) || '09:00';
+                const startTime = this.value(['exam_start_time', 'examStartTime']);
                 const deadline = this.value(['exam_deadline']) || null;
                 const duration = parseInt(
                     this.value(['exam_duration_minutes', 'examDurationMinutes']),
@@ -2394,13 +2398,14 @@ const FROM_ADDRESS =
                     null;
 
                 const marksOutOf = Number(this.value(['exam_out_of']) || 100);
-                const passMark = Number(this.value(['exam_pass_mark']) || 50);
+                const passMarkPercent = Number(this.value(['exam_pass_mark']) || 50);
+                const passMark = Math.round((marksOutOf * passMarkPercent / 100) * 100) / 100;
                 const minFeeBalance = Number(this.value(['exam_min_fee']) || 0);
                 const link = this.normalizeExamLink(this.value(['exam_link', 'examLink']));
                 const venue = this.value(['exam_venue', 'examVenue']).trim() || null;
                 const selectedClasses = this.selectedClasses();
 
-                if (!title || !type || !date || !program || !intake || !block) {
+                if (!title || !type || !date || !startTime || !program || !intake || !block) {
                     throw new Error(
                         'Please complete Exam Title, Exam Type, Date, Program, Intake Year and Block/Term.'
                     );
@@ -2414,10 +2419,8 @@ const FROM_ADDRESS =
                     throw new Error('Marks Out Of must be greater than 0.');
                 }
 
-                if (passMark < 0 || passMark > marksOutOf) {
-                    throw new Error(
-                        'Pass Mark must be between 0 and Marks Out Of.'
-                    );
+                if (!Number.isFinite(passMarkPercent) || passMarkPercent < 0 || passMarkPercent > 100) {
+                    throw new Error('Pass Mark (%) must be between 0 and 100.');
                 }
 
                 const sb = this.sb();
