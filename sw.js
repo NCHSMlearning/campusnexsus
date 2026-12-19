@@ -1,5 +1,5 @@
 // CampusNexus service worker — network-first navigation and versioned assets.
-const CACHE_NAME = 'campusnexus-v30';
+const CACHE_NAME = 'campusnexus-v31';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -74,6 +74,18 @@ self.addEventListener('fetch', event => {
     event.respondWith(fetch(new Request(request, { cache: 'no-store' })));
     return;
   }
+
+  // Super Admin is a live, authenticated management workspace. Always fetch
+  // its HTML and management scripts from the network so old cached script URLs
+  // cannot reintroduce fixed JavaScript errors or stale modal implementations.
+  const isSuperAdminRequest =
+    url.pathname === '/platform/superadmin.html' ||
+    url.pathname === '/platform/superadmin' ||
+    url.pathname === '/platform/superadmin/' ||
+    url.pathname.startsWith('/platform/superadmin/') ||
+    url.pathname === '/platform/js/superadmin-attendance.js' ||
+    url.pathname === '/platform/js/campus-nexus-institutions.js';
+  if (isSuperAdminRequest) return;
 
   // Admin Exams must always receive the current HTML and scripts from the
   // origin. Never serve a stale cached dashboard bundle or cached login route.
