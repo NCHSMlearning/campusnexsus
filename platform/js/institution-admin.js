@@ -1591,18 +1591,18 @@ function resetClinicalSiteForm(){
 async function loadClinicalSites(){
  await loadClinicalPrograms();
  const body=$("iaClinicalSiteRows");if(!body)return;
- body.innerHTML='<tr><td colspan="7" class="ia-empty">Loading clinical sites…</td></tr>';
+ body.innerHTML='<tr><td colspan="8" class="ia-empty">Loading clinical sites…</td></tr>';
  try{
   if(!state.institutionId)throw new Error("Institution context is unavailable; no site query was made.");
   const {data,error}=await state.db.from("clinical_names")
-   .select("id,clinical_area_name,latitude,longitude,radius_meters,program,intake_year,block_term")
+   .select("id,clinical_area_name,latitude,longitude,radius_meters,program,intake_year,year_of_study,block_term")
    .eq("institution_id",state.institutionId)
    .order("clinical_area_name",{ascending:true}).limit(1000);
   if(error)throw error;
   iaClinicalSites=data||[];
-  if(!iaClinicalSites.length){body.innerHTML='<tr><td colspan="7" class="ia-empty">No clinical sites registered yet. Add the first approved facility above.</td></tr>';return;}
-  body.innerHTML=iaClinicalSites.map(site=>'<tr><td>'+iaClinicalEsc(site.clinical_area_name)+'</td><td>'+iaClinicalEsc(site.program)+'</td><td>'+iaClinicalEsc(site.intake_year)+'</td><td>'+iaClinicalEsc(site.block_term)+'</td><td>'+iaClinicalEsc(site.latitude)+', '+iaClinicalEsc(site.longitude)+'</td><td>'+iaClinicalEsc(site.radius_meters||200)+' m</td><td><button type="button" class="ia-secondary-btn" data-clinical-site-edit="'+iaClinicalEsc(site.id)+'">Edit</button></td></tr>').join("");
- }catch(error){body.innerHTML='<tr><td colspan="7" class="ia-empty">Could not load clinical sites: '+iaClinicalEsc(error.message)+'</td></tr>';throw error;}
+  if(!iaClinicalSites.length){body.innerHTML='<tr><td colspan="8" class="ia-empty">No clinical sites registered yet. Add the first approved facility above.</td></tr>';return;}
+  body.innerHTML=iaClinicalSites.map(site=>'<tr><td>'+iaClinicalEsc(site.clinical_area_name)+'</td><td>'+iaClinicalEsc(site.program)+'</td><td>'+iaClinicalEsc(site.intake_year)+'</td><td>'+iaClinicalEsc(site.year_of_study?("Year "+site.year_of_study):"—") +'</td><td>'+iaClinicalEsc(site.block_term)+'</td><td>'+iaClinicalEsc(site.latitude)+', '+iaClinicalEsc(site.longitude)+'</td><td>'+iaClinicalEsc(site.radius_meters||200)+' m</td><td><button type="button" class="ia-secondary-btn" data-clinical-site-edit="'+iaClinicalEsc(site.id)+'">Edit</button></td></tr>').join("");
+ }catch(error){body.innerHTML='<tr><td colspan="8" class="ia-empty">Could not load clinical sites: '+iaClinicalEsc(error.message)+'</td></tr>';throw error;}
 }
 function iaClinicalEsc(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
 function editClinicalSite(id){
