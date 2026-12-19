@@ -165,11 +165,15 @@
     // ============================================
 
     async function getCurrentStudentInfo() {
-        let profile = null;
+        // The portal already hydrates this profile before attendance initializes.
+        // Prefer that in-memory profile and avoid an unnecessary auth + profile round-trip.
+        const readyProfile = window.currentUserProfile || window.db?.currentUserProfile ||
+            window.db?.currentUser || window.currentUser || window.dashboardModule?.userData || window.userData;
+        let profile = readyProfile && (readyProfile.user_id || readyProfile.id) ? readyProfile : null;
         let source = 'none';
         const supabase = getSupabase();
 
-        if (supabase) {
+        if (supabase && !profile) {
             try {
                 const { data: { user }, error: authError } = await supabase.auth.getUser();
 
@@ -2561,6 +2565,9 @@
 
     async function waitForProfile(maxAttempts = MAX_PROFILE_ATTEMPTS) {
         console.log('⏳ Waiting for student profile to load...');
+        // Check the already-hydrated portal profile immediately; poll briefly only
+        // when the dashboard is still restoring its session.
+        maxAttempts = Math.min(Number(maxAttempts) || 8, 8);
 
         for (let attempt = 1; attempt <= maxAttempts; attempt++) {
             const info = await getCurrentStudentInfo();
@@ -2604,9 +2611,16 @@
             retries++;
         }
 
-        await loadClinicalLocations();
-        await loadApprovedUnits();
-        await loadActiveSessions();
+        // These independent, institution-scoped reads were previously sequential.
+        // Run them together so one slow query does not hold up the whole attendance UI.
+        const startupTasks = await Promise.allSettled([
+            loadClinicalLocations(),
+            loadApprovedUnits(),
+            loadActiveSessions()
+        ]);
+        startupTasks.forEach((result, index) => {
+            if (result.status === 'rejected') console.warn(`[Attendance] Startup task ${index + 1} failed:`, result.reason);
+        });
         await renderActiveSessions();
 
         const sessionType = document.getElementById('session-type');
