@@ -124,10 +124,10 @@
     state.loadingMore=true;
     const next=$('acNext');if(next){next.disabled=true;next.textContent='Loading…';}
     try{
-      const {data,error}=await db.rpc('get_superadmin_audit_events',{p_limit:500,p_offset:state.rows.length,p_action:state.action||null,p_search:state.search||null});
+      const {data,error}=await db.rpc('get_superadmin_audit_events',{p_limit:100,p_offset:state.rows.length,p_action:state.action||null,p_search:state.search||null});
       if(error)throw error;
       const batch=Array.isArray(data)?data:[];
-      state.rows=state.rows.concat(batch);state.hasMore=batch.length===500;render();
+      state.rows=state.rows.concat(batch);state.hasMore=batch.length===100;render();
     }catch(e){console.error('Could not load older audit events:',e);if($('auditCentreNotice'))$('auditCentreNotice').textContent='Older audit events could not be loaded: '+(e.message||'Unknown error');}
     finally{state.loadingMore=false;if(next)next.textContent='Next';}
   }
@@ -137,7 +137,7 @@
     if(!db){notice.textContent='Secure database client was not found on this page. Audit feed could not be loaded.';return;}
     notice.textContent='Loading protected audit records…';
     try {
-      const {data,error}=await db.rpc('get_superadmin_audit_events',{p_limit:500,p_offset:0,p_action:state.action||null,p_search:state.search||null});
+      const {data,error}=await db.rpc('get_superadmin_audit_events',{p_limit:100,p_offset:0,p_action:state.action||null,p_search:state.search||null});
       if(error) throw error;
       state.rows=Array.isArray(data)?data:[];
       state.hasMore=state.rows.length===500;
