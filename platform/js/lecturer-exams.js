@@ -1814,7 +1814,7 @@ const FROM_ADDRESS =
                 const startTime = this.value([
                     'exam_start_time',
                     'examStartTime'
-                ]) || '09:00';
+                ]);
 
                 const deadline = this.value([
                     'exam_deadline'
