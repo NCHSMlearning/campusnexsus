@@ -401,7 +401,9 @@ async function loadDashboard(){
   ["upcoming schedule",()=>loadOverviewUpcoming()],
   ["recent activity",()=>loadOverviewRecentActivity()]
  ].map(async([label,job])=>{try{await job();}catch(error){console.warn("[Institution dashboard] "+label+" delayed:",error.message);}});
- await Promise.allSettled([...metricJobs,recentExamsJob,...secondaryJobs]);
+ // Secondary panels hydrate in the background and never delay dashboard completion.
+ void Promise.allSettled(secondaryJobs);
+ await Promise.allSettled([...metricJobs,recentExamsJob]);
 }
 // Student directory is owned by User Management > Students; no duplicate loader here.
 async function loadStaff(){
