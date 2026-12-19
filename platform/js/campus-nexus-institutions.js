@@ -1432,28 +1432,27 @@
     ensureInstitutionModal();
     setupInstitutionWizard();
 
-    // The Add Institution toolbar action was not wired to the modal.
-    // Delegate by stable action attributes and visible label so the existing
-    // dashboard button opens the same validated six-step creation wizard.
-    if (!window.__cnAddInstitutionActionBound) {
-      window.__cnAddInstitutionActionBound = true;
-      document.addEventListener("click", event => {
-        const trigger = event.target?.closest?.(
-          '[data-action="add-institution"],[data-add-institution],#cnAddInstitution,#addInstitutionBtn,button,a'
-        );
-        if (!trigger) return;
-        const label = (trigger.textContent || "").replace(/\\s+/g," ").trim();
-        const explicit = trigger.matches('[data-action="add-institution"],[data-add-institution],#cnAddInstitution,#addInstitutionBtn');
-        if (!explicit && !/^add\\s+institution$/i.test(label)) return;
+    // Bind the visible Add Institution control directly. The form lives in
+    // a modal after initialization, so scrolling to its old inline location
+    // leaves the user looking at an empty workspace.
+    const openAddInstitution = () => {
+      resetForm();
+      editingId = null;
+      $("cnInstitutionModalHeading").textContent = "Add a new institution";
+      $("cnInstitutionFormTitle").textContent = "Register a new institution";
+      $("cnInstitutionSave").textContent = "Add institution";
+      openInstitutionModal();
+      requestAnimationFrame(() => $("cnInstitutionName")?.focus());
+    };
+    window.cnOpenAddInstitution = openAddInstitution;
+    const addInstitutionButton = $("cnAddInstitution");
+    if (addInstitutionButton && addInstitutionButton.dataset.cnOpenBound !== "1") {
+      addInstitutionButton.dataset.cnOpenBound = "1";
+      addInstitutionButton.addEventListener("click", event => {
         event.preventDefault();
         event.stopPropagation();
-        resetForm();
-        editingId = null;
-        $("cnInstitutionModalHeading").textContent = "Add a new institution";
-        $("cnInstitutionFormTitle").textContent = "Register a new institution";
-        $("cnInstitutionSave").textContent = "Add institution";
-        openInstitutionModal();
-      }, true);
+        openAddInstitution();
+      });
     }
 
     $("cnInstitutionCancel").addEventListener("click",resetForm);
