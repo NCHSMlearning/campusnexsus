@@ -354,18 +354,54 @@ async function loadOverviewRecentActivity(){
 }
 
 async function loadDashboard(){
+ // Render each core metric as soon as its own tenant-scoped query resolves.
+ // Secondary analytics must never hold the primary dashboard cards hostage.
  const tasks=[
- ["students",()=>count("students")],["activeStudents",()=>countIn("students","status",["active","approved"])],["pendingStudents",()=>count("consolidated_user_profiles_table",{role:"student",status:"pending"})],["graduatedStudents",()=>count("students",{status:"graduated"})],["staff",()=>count("lecturers")],["programs",()=>count("programs")],["exams",()=>count("exams")],["attendance",()=>count("attendance")],["results",()=>count("student_marks",{published:true})],
- ["admissions",()=>count("institution_admissions")],["hr",()=>count("institution_hr_records")],["timetable",()=>count("institution_timetable_entries")],["placements",()=>count("institution_clinical_placements")],["research",()=>count("institution_research_projects")],["welfare",()=>count("institution_welfare_cases")]
+  ["students",()=>count("students")],["activeStudents",()=>countIn("students","status",["active","approved"])],
+  ["pendingStudents",()=>count("consolidated_user_profiles_table",{role:"student",status:"pending"})],
+  ["graduatedStudents",()=>count("students",{status:"graduated"})],["staff",()=>count("lecturers")],
+  ["programs",()=>count("programs")],["exams",()=>count("exams")],["attendance",()=>count("attendance")],
+  ["results",()=>count("student_marks",{published:true})],["admissions",()=>count("institution_admissions")],
+  ["hr",()=>count("institution_hr_records")],["timetable",()=>count("institution_timetable_entries")],
+  ["placements",()=>count("institution_clinical_placements")],["research",()=>count("institution_research_projects")],
+  ["welfare",()=>count("institution_welfare_cases")]
  ];
- const values=await Promise.all(tasks.map(async([k,fn])=>{try{return [k,await fn()]}catch(e){console.warn("Institution metric unavailable",k,e.message);return [k,null]}}));
- await loadStudentAnalytics();
- await loadWorkspaceDashboardStats();
- await Promise.all([loadOverviewCommandCentre(),loadOverviewUpcoming(),loadOverviewRecentActivity()]);
- values.forEach(([k,v])=>{const ids={students:"statStudents",activeStudents:"statActiveStudents",pendingStudents:"statPendingStudents",graduatedStudents:"statGraduatedStudents",staff:"statStaff",programs:"statPrograms",exams:"statExams",attendance:"statAttendance",results:"statResults",admissions:"statAdmissions",hr:"statHR",timetable:"statTimetable",placements:"statPlacements",research:"statResearch",welfare:"statWelfare"};const id=ids[k];if($(id))$(id).textContent=v===null?"—":v.toLocaleString("en-KE");const reportIds={students:"repStudents",activeStudents:null,pendingStudents:null,graduatedStudents:null,staff:"repStaff",programs:"repPrograms",exams:"repExams",attendance:"repAttendance",results:"repResults",admissions:"repAdmissions",hr:"repHR",timetable:"repTimetable",placements:"repPlacements",research:"repResearch",welfare:"repWelfare"};const reportId=reportIds[k];if($(reportId))$(reportId).textContent=v===null?"—":v.toLocaleString("en-KE");});
- if($("iaStudentNavCount"))$("iaStudentNavCount").textContent=$("statStudents")?.textContent||"—";
- let exams=[];try{exams=await loadRows("exams","id,title,exam_name,course_name,target_program,program_type,block,exam_date,approval_status,is_published,status,created_at",6);}catch(e){console.warn("Recent examinations unavailable:",e.message);}
- const recent=$("iaRecentExams");if(!recent)return;recent.replaceChildren();if(!exams.length){const e=document.createElement("div");e.className="ia-empty";e.textContent="No examination records are available yet.";recent.append(e);}else exams.forEach(x=>{const box=document.createElement("div");box.className="ia-list-row";const left=document.createElement("div");const b=document.createElement("b");b.textContent=x.title||x.exam_name||x.course_name||"Examination";const sm=document.createElement("small");sm.textContent=[x.target_program||x.program_type,x.exam_date].filter(Boolean).join(" · ");left.append(b,sm);const tag=document.createElement("span");tag.className="ia-status";tag.textContent=x.is_published?"Published":statusLabel(x.approval_status||x.status);box.append(left,tag);recent.append(box);});
+ const ids={students:"statStudents",activeStudents:"statActiveStudents",pendingStudents:"statPendingStudents",graduatedStudents:"statGraduatedStudents",staff:"statStaff",programs:"statPrograms",exams:"statExams",attendance:"statAttendance",results:"statResults",admissions:"statAdmissions",hr:"statHR",timetable:"statTimetable",placements:"statPlacements",research:"statResearch",welfare:"statWelfare"};
+ const reportIds={students:"repStudents",activeStudents:null,pendingStudents:null,graduatedStudents:null,staff:"repStaff",programs:"repPrograms",exams:"repExams",attendance:"repAttendance",results:"repResults",admissions:"repAdmissions",hr:"repHR",timetable:"repTimetable",placements:"repPlacements",research:"repResearch",welfare:"repWelfare"};
+ const metricJobs=tasks.map(async([key,query])=>{
+  let value=null;
+  try{value=await query();}catch(error){console.warn("[Institution dashboard] Metric unavailable:",key,error.message);}
+  const formatted=value===null?"—":Number(value).toLocaleString("en-KE");
+  if($(ids[key]))$(ids[key]).textContent=formatted;
+  if(reportIds[key]&&$(reportIds[key]))$(reportIds[key]).textContent=formatted;
+  if(key==="students"&&$("iaStudentNavCount"))$("iaStudentNavCount").textContent=formatted;
+ });
+ const recentExamsJob=(async()=>{
+  let exams=[];
+  try{exams=await loadRows("exams","id,title,exam_name,course_name,target_program,program_type,block,exam_date,approval_status,is_published,status,created_at",6);}
+  catch(error){console.warn("[Institution dashboard] Recent examinations unavailable:",error.message);}
+  const recent=$("iaRecentExams");if(!recent)return;
+  recent.replaceChildren();
+  if(!exams.length){const emptyNode=document.createElement("div");emptyNode.className="ia-empty";emptyNode.textContent="No examination records are available yet.";recent.append(emptyNode);return;}
+  exams.forEach(item=>{
+   const box=document.createElement("div");box.className="ia-list-row";
+   const left=document.createElement("div"),title=document.createElement("b"),detail=document.createElement("small");
+   title.textContent=item.title||item.exam_name||item.course_name||"Examination";
+   detail.textContent=[item.target_program||item.program_type,item.exam_date].filter(Boolean).join(" · ");
+   left.append(title,detail);
+   const tag=document.createElement("span");tag.className="ia-status";
+   tag.textContent=item.is_published?"Published":statusLabel(item.approval_status||item.status);
+   box.append(left,tag);recent.append(box);
+  });
+ })();
+ const secondaryJobs=[
+  ["student analytics",()=>loadStudentAnalytics()],
+  ["workspace statistics",()=>loadWorkspaceDashboardStats()],
+  ["overview command centre",()=>loadOverviewCommandCentre()],
+  ["upcoming schedule",()=>loadOverviewUpcoming()],
+  ["recent activity",()=>loadOverviewRecentActivity()]
+ ].map(async([label,job])=>{try{await job();}catch(error){console.warn("[Institution dashboard] "+label+" delayed:",error.message);}});
+ await Promise.allSettled([...metricJobs,recentExamsJob,...secondaryJobs]);
 }
 // Student directory is owned by User Management > Students; no duplicate loader here.
 async function loadStaff(){
