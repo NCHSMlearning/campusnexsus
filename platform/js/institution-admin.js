@@ -1597,6 +1597,7 @@ function iaClinicalEsc(value){return String(value??"").replace(/[&<>"']/g,ch=>({
 function editClinicalSite(id){
  const site=iaClinicalSites.find(x=>String(x.id)===String(id));if(!site)return;
  $("iaClinicalSiteId").value=site.id;$("iaClinicalSiteName").value=site.clinical_area_name||"";
+ $("iaClinicalSiteProgram").value=site.program||"";
  $("iaClinicalSiteLat").value=site.latitude??"";
  $("iaClinicalSiteLon").value=site.longitude??"";$("iaClinicalSiteRadius").value=site.radius_meters||200;
  $("iaClinicalSiteSave").innerHTML='<i class="fa-solid fa-floppy-disk"></i> Update clinical site';
