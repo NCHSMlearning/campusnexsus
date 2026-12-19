@@ -1545,9 +1545,9 @@ async function loadClinicalPrograms(selected){
  }
 }
 async function loadClinicalIntakes(programCode,selected){
- const intakeSelect=$("iaClinicalSiteIntake"),periodSelect=$("iaClinicalSiteBlock");
+ const intakeSelect=$("iaClinicalSiteIntake"),yearSelect=$("iaClinicalSiteYear"),periodSelect=$("iaClinicalSiteBlock");
  iaClinicalSetOptions(intakeSelect,"Loading intakes…",[]);intakeSelect.disabled=true;
- iaClinicalSetOptions(periodSelect,"Loading academic structure…",[]);periodSelect.disabled=true;iaClinicalStructure=null;
+ iaClinicalSetOptions(yearSelect,"Loading years of study…",[]);yearSelect.disabled=true;iaClinicalSetOptions(periodSelect,"Loading academic structure…",[]);periodSelect.disabled=true;iaClinicalStructure=null;
  const program=iaClinicalPrograms.find(p=>String(p.program_code).toLowerCase()===String(programCode).toLowerCase());
  if(!program)return;
  try{
@@ -1561,6 +1561,8 @@ async function loadClinicalIntakes(programCode,selected){
   iaClinicalSetOptions(intakeSelect,years.length?"Select intake year":"No intakes configured",years.map(year=>({value:year,label:String(year)})),selected);
   intakeSelect.disabled=!years.length;
   iaClinicalStructure=structure||null;
+  const totalYears=Number(iaClinicalStructure?.config?.total_years)||0;
+  iaClinicalSetOptions(yearSelect,totalYears?"Select year of study":"No study years configured",Array.from({length:totalYears},(_,i)=>({value:i+1,label:"Year "+(i+1)})),null);yearSelect.disabled=!totalYears;
   const label=$("[data-clinical-period-label]");if(label)label.textContent=(iaClinicalStructure?.singular||"Academic period")+" *";
   const periods=(iaClinicalStructure?.periods||[]).map(p=>({value:p.name,label:p.name}));
   iaClinicalSetOptions(periodSelect,periods.length?"Select "+(iaClinicalStructure?.lower||"period"):"No academic periods configured",periods);
@@ -1568,13 +1570,14 @@ async function loadClinicalIntakes(programCode,selected){
   if(!structure)throw new Error("Configure this programme's blocks, semesters or terms before registering clinical sites.");
  }catch(error){
   iaClinicalSetOptions(intakeSelect,"Unable to load intakes",[]);intakeSelect.disabled=true;
-  iaClinicalSetOptions(periodSelect,"Academic structure unavailable",[]);periodSelect.disabled=true;
+  iaClinicalSetOptions(yearSelect,"Academic structure unavailable",[]);yearSelect.disabled=true;iaClinicalSetOptions(periodSelect,"Academic structure unavailable",[]);periodSelect.disabled=true;
   const status=$("iaClinicalSiteStatus");if(status)status.textContent="Could not load this programme's academic structure: "+error.message;
  }
 }
 function resetClinicalFormAcademicFields(){
  iaClinicalSetOptions($("iaClinicalSiteProgram"),"Select programme",iaClinicalPrograms.map(p=>({value:p.program_code,label:(p.program_name||p.program_code)+" ("+p.program_code+")"})));
  iaClinicalSetOptions($("iaClinicalSiteIntake"),"Select programme first",[]);$("iaClinicalSiteIntake").disabled=true;
+ iaClinicalSetOptions($("iaClinicalSiteYear"),"Select programme first",[]);$("iaClinicalSiteYear").disabled=true;
  iaClinicalSetOptions($("iaClinicalSiteBlock"),"Select programme first",[]);$("iaClinicalSiteBlock").disabled=true;
  const label=$("[data-clinical-period-label]");if(label)label.textContent="Academic period *";
 }
@@ -1611,19 +1614,19 @@ function editClinicalSite(id){
  $("iaClinicalSiteSave").innerHTML='<i class="fa-solid fa-floppy-disk"></i> Update clinical site';
  $("iaClinicalSiteStatus").textContent="Editing "+site.clinical_area_name+".";
  $("iaClinicalSiteName").focus();
- loadClinicalIntakes(site.program,site.intake_year).then(()=>{if($("iaClinicalSiteBlock"))$("iaClinicalSiteBlock").value=site.block_term||"";});
+ loadClinicalIntakes(site.program,site.intake_year).then(()=>{if($("iaClinicalSiteYear"))$("iaClinicalSiteYear").value=String(site.year_of_study||"");if($("iaClinicalSiteBlock"))$("iaClinicalSiteBlock").value=site.block_term||"";});
 }
 async function saveClinicalSite(event){
  event.preventDefault();
  const status=$("iaClinicalSiteStatus"),button=$("iaClinicalSiteSave");
  const institutionId=state.institutionId;
  const name=$("iaClinicalSiteName").value.trim(),program=$("iaClinicalSiteProgram").value;
- const intake=$("iaClinicalSiteIntake").value,block=$("iaClinicalSiteBlock").value;
+ const intake=$("iaClinicalSiteIntake").value,yearOfStudy=$("iaClinicalSiteYear").value,block=$("iaClinicalSiteBlock").value;
  const latitude=Number($("iaClinicalSiteLat").value),longitude=Number($("iaClinicalSiteLon").value),radius=Number($("iaClinicalSiteRadius").value);
  if(!institutionId){status.textContent="Institution context missing. Site was not saved.";return;}
- if(!name||!program||!intake||!block||!Number.isFinite(latitude)||latitude < -90||latitude>90||!Number.isFinite(longitude)||longitude < -180||longitude>180||!Number.isInteger(radius)||radius<25||radius>5000){status.textContent="Complete all fields with valid coordinates and a radius between 25 and 5,000 metres.";return;}
+ if(!name||!program||!intake||!yearOfStudy||!block||!Number.isFinite(latitude)||latitude < -90||latitude>90||!Number.isFinite(longitude)||longitude < -180||longitude>180||!Number.isInteger(radius)||radius<25||radius>5000){status.textContent="Complete all fields with valid coordinates and a radius between 25 and 5,000 metres.";return;}
  const id=$("iaClinicalSiteId").value;
- const payload={institution_id:institutionId,clinical_area_name:name,program,intake_year:intake,block_term:block,latitude,longitude,radius_meters:radius};
+ const payload={institution_id:institutionId,clinical_area_name:name,program,intake_year:intake,year_of_study:Number(yearOfStudy),block_term:block,latitude,longitude,radius_meters:radius};
  button.disabled=true;status.textContent="Saving clinical site…";
  try{
   const result=id
