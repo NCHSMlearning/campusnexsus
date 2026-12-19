@@ -1334,7 +1334,7 @@
         host.innerHTML='<div class="lrr-feature-empty">Loading audit trail…</div>';
         const {data,error}=await client.from(TABLE_AUDIT_LOGS)
           .select('id,timestamp,user_id,user_email,role,user_role,actor_name,action_type,module,target_table,target_id,description,status,details,old_data,new_data,source,ip_address,device_info,user_agent')
-          .order('timestamp',{ascending:false}).limit(2000);
+          .order('timestamp',{ascending:false}).limit(100);
         if(error){host.innerHTML='<div class="lrr-feature-empty">Could not load audit logs: '+escapeHtml(error.message)+'</div>';return;}
         auditRows=data||[];
         const moduleSelect=getElement('lrrAuditModule');
