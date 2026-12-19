@@ -32,9 +32,9 @@
    const byId=new Map(directory.map(x=>[String(x.id),x]));
    const options=$("att_student_id");
    if(options){const oldValue=options.value;options.innerHTML='<option value="">-- Select Student --</option>'+directory.map(x=>'<option value="'+esc(x.id)+'" data-institution="'+esc(x.institution_id||"")+'">'+esc(x.full_name||x.admission_number||x.id)+' · '+esc(x.admission_number||"")+'</option>').join("");if(directory.some(x=>String(x.id)===oldValue))options.value=oldValue;}
-   const geoRows=geo.data||[];
+   const geoLogRows=geo.data||[];
    const manualRows=(manual.data||[]).map(x=>{const student=byId.get(String(x.student_id))||{};return{id:"manual-"+x.id,student_name:student.full_name||student.admission_number||x.student_id,student_id:student.admission_number||x.student_id,program:student.course||"",session_type:"Manual",target_name:x.course_or_rotation||"Manual check-in",check_in_time:x.timestamp||x.date,attendance_status:x.status||"Present",is_verified:String(x.status||"").toLowerCase()==="present",institution_id:x.institution_id||student.institution_id||"",verification_source:"Manual attendance",_manual:true};});
-   state.rows=[...geoRows,...manualRows].sort((a,b)=>new Date(b.check_in_time||b.created_at||0)-new Date(a.check_in_time||a.created_at||0));
+   state.rows=[...geoLogRows,...manualRows].sort((a,b)=>new Date(b.check_in_time||b.created_at||0)-new Date(a.check_in_time||a.created_at||0));
    render();note("Attendance refreshed · "+state.rows.length+" geo and manual records loaded.");
   }catch(e){console.error("[Super Admin attendance]",e);note("Unable to load attendance records: "+e.message,true);}
  }
