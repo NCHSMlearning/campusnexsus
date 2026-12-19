@@ -3838,9 +3838,9 @@
   <form id="iaClinicalSiteForm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-top:16px">
    <input type="hidden" id="iaClinicalSiteId">
    <label>Facility name *<input id="iaClinicalSiteName" required maxlength="180" placeholder="e.g. Nakuru County Teaching and Referral Hospital"></label>
-   <label>Programme *<input id="iaClinicalSiteProgram" required placeholder="e.g. KRCHN"></label>
-   <label>Intake year *<input id="iaClinicalSiteIntake" required inputmode="numeric" placeholder="e.g. 2025"></label>
-   <label>Block / semester *<input id="iaClinicalSiteBlock" required placeholder="e.g. Block 4"></label>
+   <label>Programme *<select id="iaClinicalSiteProgram" required><option value="">Loading programmes…</option></select></label>
+   <label>Intake year *<select id="iaClinicalSiteIntake" required disabled><option value="">Select programme first</option></select></label>
+   <label><span data-clinical-period-label>Academic period *</span><select id="iaClinicalSiteBlock" required disabled><option value="">Select programme first</option></select></label>
    <label>Latitude *<input id="iaClinicalSiteLat" type="number" step="any" min="-90" max="90" required placeholder="-0.3031"></label>
    <label>Longitude *<input id="iaClinicalSiteLon" type="number" step="any" min="-180" max="180" required placeholder="36.0800"></label>
    <label>Attendance radius (metres) *<input id="iaClinicalSiteRadius" type="number" min="25" max="5000" step="1" value="200" required></label>
