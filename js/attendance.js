@@ -782,45 +782,40 @@
         try {
             const supabase = getSupabase();
             if (!supabase) return [];
-
             const studentInfo = await getCurrentStudentInfo();
-            const intakeYear = studentInfo?.intake_year || '2024';
-            const blockTerm = studentInfo?.block || 'Block 4';
-
-            console.log(`🏥 Loading clinical locations for: ${intakeYear}, ${blockTerm}`);
-
-            const { data, error } = await supabase
-                .from('clinical_names')
-                .select('id, clinical_area_name, latitude, longitude, radius_meters, block_term, intake_year')
-            .eq('institution_id', window.CURRENT_INSTITUTION_ID || window.currentUserProfile?.institution_id)
-                .eq('program', 'KRCHN')
-                .eq('intake_year', String(intakeYear).trim())
-                .eq('block_term', blockTerm.trim());
-
+            const institutionId = String(studentInfo?.institution_id || window.CURRENT_INSTITUTION_ID || window.currentUserProfile?.institution_id || '').trim();
+            const program = String(studentInfo?.program || studentInfo?.department || '').trim();
+            const intakeYear = String(studentInfo?.intake_year || '').trim();
+            const blockTerm = String(studentInfo?.block || studentInfo?.current_block || '').trim();
+            if (!institutionId || !program || !intakeYear || !blockTerm) {
+                console.warn('[Attendance] Clinical sites not loaded: student institution, programme, intake or block is missing.');
+                clinicalLocations = [];
+                return [];
+            }
+            let query = supabase.from('clinical_names')
+                .select('id, clinical_area_name, latitude, longitude, radius_meters, block_term, intake_year, program')
+                .eq('institution_id', institutionId)
+                .ilike('program', program)
+                .eq('intake_year', intakeYear)
+                .or('block_term.is.null,block_term.eq.' + blockTerm);
+            const { data, error } = await query.order('clinical_area_name', { ascending: true });
             if (error) throw error;
-
-            clinicalLocations = (data || []).map(loc => {
-                let radius = loc.radius_meters || 200;
-                const lowerName = loc.clinical_area_name.toLowerCase();
-                if (lowerName.includes('nakuru county referral hospital')) {
-                    radius = 280;
-                }
-                return {
-                    id: `clinical_${loc.id}`,
-                    name: loc.clinical_area_name,
-                    type: 'clinical',
-                    latitude: parseFloat(loc.latitude),
-                    longitude: parseFloat(loc.longitude),
-                    radius: radius,
-                    intake_year: loc.intake_year,
-                    block_term: loc.block_term
-                };
-            });
-
-            console.log(`✅ Loaded ${clinicalLocations.length} clinical locations for ${blockTerm}, ${intakeYear}`);
+            clinicalLocations = (data || []).filter(loc => isValidGeoPoint(loc.latitude, loc.longitude)).map(loc => ({
+                id: `clinical_${loc.id}`,
+                name: loc.clinical_area_name,
+                type: 'clinical',
+                latitude: Number(loc.latitude),
+                longitude: Number(loc.longitude),
+                radius: Number(loc.radius_meters) || ACCURACY_CONFIG.CLINICAL_RADIUS,
+                intake_year: String(loc.intake_year || ''),
+                block_term: loc.block_term || null,
+                program: loc.program || program
+            }));
+            console.log(`[Attendance] Loaded ${clinicalLocations.length} eligible clinical sites for ${program}, ${intakeYear}, ${blockTerm}.`);
             return clinicalLocations;
-        } catch(e) {
-            console.error('Error loading clinical locations:', e);
+        } catch (error) {
+            console.error('Error loading clinical locations:', error);
+            clinicalLocations = [];
             return [];
         }
     }
@@ -1167,31 +1162,18 @@
 
         if (sessionType === 'clinical') {
             const studentInfo = await getCurrentStudentInfo();
-            const blockTerm = studentInfo?.block || 'Block 4';
-            const intakeYear = studentInfo?.intake_year || '2024';
-
-            console.log(`🏥 Loading clinical locations for ${blockTerm}, ${intakeYear}`);
-
-            if (clinicalLocations.length === 0) {
-                await loadClinicalLocations();
+            const blockTerm = String(studentInfo?.block || studentInfo?.current_block || '').trim();
+            const intakeYear = String(studentInfo?.intake_year || '').trim();
+            if (!blockTerm || !intakeYear) {
+                targetSelect.innerHTML = '<option value="">Your programme, intake or block is missing from your profile</option>';
+                targetSelect.disabled = true;
+                return;
             }
-
-            options = clinicalLocations
-                .filter(loc => {
-                    const locBlock = loc.block_term || 'Block 4';
-                    const locIntake = loc.intake_year || '2024';
-                    return locBlock === blockTerm && locIntake === intakeYear;
-                })
-                .map(loc => ({
-                    id: loc.id,
-                    name: loc.name,
-                    type: 'clinical',
-                    latitude: loc.latitude,
-                    longitude: loc.longitude,
-                    radius: loc.radius || 200
-                }));
-
-            console.log(`🏥 Found ${options.length} clinical locations for ${blockTerm}, ${intakeYear}`);
+            clinicalLocations = await loadClinicalLocations();
+            options = clinicalLocations.map(loc => ({
+                id: loc.id, name: loc.name, type: 'clinical',
+                latitude: loc.latitude, longitude: loc.longitude, radius: loc.radius || 200
+            }));
         } else if (sessionType === 'class' || sessionType === 'lab' || sessionType === 'tutorial') {
             if (approvedUnits.length === 0) await loadApprovedUnits();
             options = approvedUnits.map(unit => ({
