@@ -153,7 +153,8 @@
       '<section class="cn-product-access"><div class="cn-product-access-heading"><strong>Choose the institution products</strong><small>These choices control which main workspace the institution can use. You can enable either product or both.</small></div><div class="cn-product-access-grid">' +
       '<label class="cn-product-choice"><input id="cnProductExam" type="checkbox" ' + (examEnabled ? "checked" : "") + '><span class="cn-product-choice-icon"><i class="fas fa-file-signature"></i></span><span><strong>Examination Dashboard</strong><small>Exam setup, student examination access, proctoring and exam administration</small></span></label>' +
       '<label class="cn-product-choice"><input id="cnProductLms" type="checkbox" ' + (lmsEnabled ? "checked" : "") + '><span class="cn-product-choice-icon"><i class="fas fa-book-open"></i></span><span><strong>Learning Management System (LMS)</strong><small>Courses, learning resources, lessons, assignments and classroom tools</small></span></label>' +
-      '</div><p class="cn-product-access-note">Select Examination Dashboard for exam-only institutions. Select LMS for learning institutions. Both can be enabled when required.</p></section>' +
+      '<label class="cn-product-choice"><input id="cnProductFinance" type="checkbox" ' + (selected.includes("finance") ? "checked" : "") + '><span class="cn-product-choice-icon"><i class="fas fa-wallet"></i></span><span><strong>Finance &amp; Payments</strong><small>Student fees, invoices, receipts, payment tracking, budgets and payroll finance access</small></span></label>' +
+      '</div><p class="cn-product-access-note">Choose one or more products. Portal login access is managed separately from these module entitlements.</p></section>' +
       MODULE_GROUPS.map(([group, items]) =>
         '<section class="cn-module-group"><div class="cn-module-group-title">' + esc(group) +
         '<small>' + items.length + ' options</small></div><div class="cn-module-grid">' +
@@ -171,6 +172,7 @@
       const keys = [...host.querySelectorAll('input[name="cnModule"]:checked')].map(input => input.value);
       $("cnProductExam").checked = ["examinations","admin_exams","proctoring"].every(key => keys.includes(key));
       $("cnProductLms").checked = keys.includes("learning_management");
+      $("cnProductFinance").checked = keys.includes("finance");
       updateCount();
     };
     $("cnProductExam").addEventListener("change", event => {
@@ -182,6 +184,11 @@
     });
     $("cnProductLms").addEventListener("change", event => {
       const input = host.querySelector('input[name="cnModule"][value="learning_management"]');
+      if (input) input.checked = event.target.checked;
+      updateCount();
+    });
+    $("cnProductFinance").addEventListener("change", event => {
+      const input = host.querySelector('input[name="cnModule"][value="finance"]');
       if (input) input.checked = event.target.checked;
       updateCount();
     });
@@ -608,7 +615,7 @@
         if ((pass || confirm) && pass.length<10) { notify("The administrator password must contain at least 10 characters.","error"); return false; }
         if (pass!==confirm) { notify("The administrator passwords do not match.","error"); return false; }
       }
-      if (active===5 && !$("cnProductExam")?.checked && !$("cnProductLms")?.checked) { notify("Select Examination Dashboard, LMS, or both.","error"); return false; }
+      if (active===5 && !["cnProductExam","cnProductLms","cnProductFinance"].some(id => $(id)?.checked)) { notify("Select at least one product: Examinations, LMS or Finance & Payments.","error"); return false; }
       return true;
     };
     const go = next => {
