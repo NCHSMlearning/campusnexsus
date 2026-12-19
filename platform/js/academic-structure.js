@@ -58,9 +58,19 @@
     .map(x=>({id:x.id,name:clean(x.block_name),sequence:Number(x.block_sequence)}))
     .filter(x=>x.name);
    const configuredTotal=Number(config?.total_periods);
+   const periodsPerYear=Number(config?.periods_per_year);
    const periodLabel=clean(config?.period_label)||meta.singular;
    let periods=configuredPeriods;
-   if(config && Number.isInteger(configuredTotal) && configuredTotal>0 &&
+   if(meta.type==='Semester' && Number.isInteger(periodsPerYear) && periodsPerYear>0){
+    // Semester numbering is local to each academic year. total_periods remains
+    // the full-programme progression count (e.g. 6 over 3 years), but every
+    // selector must offer Semester 1 and Semester 2, not Semester 1–6.
+    const bySequence=new Map(configuredPeriods.map(x=>[x.sequence,x]));
+    periods=Array.from({length:periodsPerYear},(_,index)=>{
+     const configured=bySequence.get(index);
+     return {id:configured?.id||null,name:periodLabel+' '+(index+1),sequence:index};
+    });
+   }else if(config && Number.isInteger(configuredTotal) && configuredTotal>0 &&
       periodLabel && configuredPeriods.length<configuredTotal){
     const bySequence=new Map(configuredPeriods.map(x=>[x.sequence,x]));
     periods=Array.from({length:configuredTotal},(_,index)=>
