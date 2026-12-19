@@ -2448,6 +2448,7 @@ const FROM_ADDRESS =
                     title,
                     exam_name: title,
                     exam_type: type,
+                    is_main_exam: ['EXAM', 'END_TERM'].includes(String(type).trim().toUpperCase()),
                     exam_basis: basis,
                     exam_date: date,
                     exam_start_time: startTime,
