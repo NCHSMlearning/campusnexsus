@@ -4170,15 +4170,19 @@ body:has(#dashboard-content.active){background:#f4f6fb!important}
 
                <select id="exam_type" required style="width: 100%; padding: 11px 16px; border-radius: 12px; border: 1px solid #e2e8f0; background: white; font-size: 14px; outline: none;">
     <option value="">-- Select --</option>
-    <optgroup label="🎯 Main Exams (Count Toward Final Grade)">
-        <option value="EXAM">📝 Final Exam</option>
+    <optgroup label="🎯 Main / Final Examination (Official Marks Approval)">
+        <option value="EXAM">📝 Main / Final Exam</option>
         <option value="END_TERM">📚 End of Term Exam</option>
-        <option value="SUPPLEMENTARY">🔁 Supplementary Exam</option>
     </optgroup>
-    <optgroup label="📋 CATs & Formative (Practice Only)">
-        <option value="CAT">📋 CAT</option>
+    <optgroup label="📋 Continuous Assessment (Saved Separately)">
         <option value="CAT_1">📋 CAT 1</option>
         <option value="CAT_2">📋 CAT 2</option>
+        <option value="CAT">📋 Other CAT</option>
+    </optgroup>
+    <optgroup label="🔁 Supplementary / Special Attempts (Separate Record)">
+        <option value="SUPPLEMENTARY">🔁 Supplementary Exam</option>
+    </optgroup>
+    <optgroup label="🩺 Other Formative Assessments (Not Main Exam Approval)">
         <option value="OSCE">🩺 OSCE</option>
         <option value="PRACTICAL">🔬 Practical</option>
         <option value="ASSIGNMENT">📄 Assignment</option>
@@ -4351,6 +4355,10 @@ body:has(#dashboard-content.active){background:#f4f6fb!important}
             </div>
 
         </div>
+
+        <p style="margin:-5px 0 18px; padding:10px 12px; border-radius:9px; background:#eff6ff; color:#1e40af; font-size:12px; line-height:1.5;">
+            <strong>Separate scheduling:</strong> Create CAT 1, CAT 2 and the Main / Final Exam as separate assessments. Each has its own date, start time and duration. CAT marks are saved independently; only the Main / Final Exam enters official marks approval. Supplementary exams are recorded separately.
+        </p>
 
 
         <!-- ====================================================
