@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="/css/campus-nexus-uiverse-system.css?v=20261212-uiverse-v1">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
-<script src="/platform/js/institution-admin.js?v=20261220-clinical-dropdown-load-v2" defer></script><script src="/platform/js/institution-admin-timetable.js?v=20261218-sessions-filter-separation-v1" defer></script><script src="/platform/js/academic-structure.js?v=20261220-clinical-dropdown-load-v2" defer></script>
+<script src="/platform/js/institution-admin.js?v=20261220-clinical-dropdown-load-v3" defer></script><script src="/platform/js/institution-admin-timetable.js?v=20261218-sessions-filter-separation-v1" defer></script><script src="/platform/js/academic-structure.js?v=20261220-clinical-dropdown-load-v2" defer></script>
 
 <script src="/platform/js/institution-admin-programs.js?v=20261220-clinical-dropdown-load-v2" defer></script>
 <script src="/platform/js/institution-admin-curriculum.js?v=20261216-registration-command-centre-v2" defer></script>
@@ -3831,6 +3831,26 @@
  </dialog>
 </section>
 
+<style id="ia-clinical-site-mobile-fix">
+#view-placements #iaClinicalSiteForm{grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:end}
+#view-placements #iaClinicalSiteForm>label{display:flex;flex-direction:column;align-items:stretch;gap:7px;min-width:0;color:var(--ia-text,#24445f);font-size:13px;font-weight:700}
+#view-placements #iaClinicalSiteForm input,#view-placements #iaClinicalSiteForm select{display:block;width:100%;min-width:0;max-width:100%;min-height:48px;box-sizing:border-box;padding:10px 13px;border:1px solid #d5e1ed;border-radius:12px;background:#fff;color:#17324d;font:600 14px Inter,system-ui,sans-serif}
+#view-placements #iaClinicalSiteForm select:disabled{background:#f1f5f9;color:#718096;opacity:1}
+#view-placements #iaClinicalSiteForm input:focus,#view-placements #iaClinicalSiteForm select:focus{outline:3px solid rgba(14,165,233,.16);border-color:#0b84c6}
+#view-placements #iaClinicalSiteForm>div{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap;min-width:0}
+#view-placements #iaClinicalSiteForm>div button{min-height:46px;white-space:nowrap}
+#view-placements #iaClinicalSiteStatus{grid-column:1/-1;line-height:1.5;overflow-wrap:anywhere}
+@media(max-width:700px){
+ #view-placements .ia-panel{padding:16px!important}
+ #view-placements #iaClinicalSiteForm{grid-template-columns:minmax(0,1fr)!important;gap:13px!important}
+ #view-placements #iaClinicalSiteForm>label{width:100%;font-size:13px}
+ #view-placements #iaClinicalSiteForm>label input,#view-placements #iaClinicalSiteForm>label select{width:100%;font-size:16px}
+ #view-placements #iaClinicalSiteForm>div{display:grid;grid-template-columns:1fr;gap:9px}
+ #view-placements #iaClinicalSiteForm>div button{width:100%;justify-content:center}
+ #view-placements .ia-page-heading{align-items:flex-start;gap:12px;flex-wrap:wrap}
+ #view-placements .ia-page-heading>button{width:100%}
+}
+</style>
 <section class="ia-view" id="view-placements">
  <div class="ia-page-heading"><div><span class="ia-eyebrow">CLINICAL EDUCATION</span><h1>Clinical placements & sites</h1><p>Register approved clinical facilities and manage student facility allocations.</p></div><button type="button" class="ia-secondary-btn" id="iaClinicalSiteRefresh"><i class="fa-solid fa-rotate"></i> Refresh sites</button></div>
  <div class="ia-panel" style="padding:18px;margin-bottom:16px">
