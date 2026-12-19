@@ -1345,25 +1345,55 @@ function iaTimetableDateValue(d){return String(d||"").slice(0,10);}
 function iaTimetableWeekStart(value){const d=new Date((value||new Date().toISOString().slice(0,10))+"T12:00:00");const day=(d.getDay()+6)%7;d.setDate(d.getDate()-day);return d.toISOString().slice(0,10);}
 function iaTimetableEsc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 
-let iaTimetableLookups={programmes:[],courses:[],lecturers:[],intakes:[],venues:[]};
+let iaTimetableLookups={programmes:[],courses:[],lecturers:[],intakes:[],venues:[],blocks:[]};
+function iaTimetableNorm(value){return String(value??"").trim().toLowerCase().replace(/\\s+/g," ");}
+function iaTimetableSelectedProgram(){const value=$("iaTimetableProgramme")?.value||"";return iaTimetableLookups.programmes.find(x=>String(x.id)===value||(x.program_name||x.program_code)===value)||null;}
+function iaTimetableUnitsFor(program,block){
+ const programName=iaTimetableNorm(program?.program_name),programCode=iaTimetableNorm(program?.program_code),programId=String(program?.id||"");
+ return iaTimetableLookups.courses.filter(course=>{
+  const target=iaTimetableNorm(course.target_program);
+  const belongs=!target||target===programName||target===programCode||target===programId||programName.includes(target)||target.includes(programName)||programCode.includes(target)||target.includes(programCode);
+  const courseBlock=iaTimetableNorm(course.block);
+  const period=!block||!courseBlock||courseBlock===iaTimetableNorm(block);
+  return belongs&&period;
+ });
+}
+function refreshTimetableUnitOptions(preserve){
+ const el=$("iaTimetableCourse");if(!el)return;
+ const previous=preserve?el.value:"",program=iaTimetableSelectedProgram(),block=$("iaTimetableBlock")?.value||"";
+ const units=program?iaTimetableUnitsFor(program,block):[];
+ fill("iaTimetableCourse",units,"unit",x=>x.course_name||x.name||x.unit_code||x.code);
+ if(previous&&[...el.options].some(option=>option.value===previous))el.value=previous;
+ if(!units.length&&program){el.innerHTML='<option value="">No units found for this programme / period</option>';}
+}
 async function loadTimetableLookups(){
  const queries=await Promise.all([
- state.db.from("programs").select("id,program_name,program_code").eq("institution_id",state.institutionId).order("program_name"),
- state.db.from("courses").select("id,course_name,name,code,unit_code,target_program,block").eq("institution_id",state.institutionId).order("course_name"),
- loadStaff().then(()=>({data:(state.rows.staff||[]).filter(x=>x.portal_user_id).map(x=>({user_id:x.portal_user_id,full_name:x.full_name||[x.first_name,x.other_names].filter(Boolean).join(" "),portal_role:x.portal_role||"",portal_status:x.portal_status||x.status||""})),error:null})),
- state.db.from("institution_venues").select("venue_name").eq("institution_id",state.institutionId).eq("is_active",true).order("venue_name"),
- state.db.from("program_intakes").select("program_id,intake_year,intake_name").eq("institution_id",state.institutionId).order("intake_year",{ascending:false}),
- state.db.from("program_blocks").select("program_id,block_name,block_sequence").eq("institution_id",state.institutionId).eq("status","active").order("block_sequence")
+  state.db.from("programs").select("id,program_name,program_code").eq("institution_id",state.institutionId).order("program_name"),
+  state.db.from("courses").select("id,course_name,name,code,unit_code,target_program,block").eq("institution_id",state.institutionId).order("course_name"),
+  loadStaff().then(()=>({data:(state.rows.staff||[]).filter(x=>x.portal_user_id).map(x=>({user_id:x.portal_user_id,full_name:x.full_name||[x.first_name,x.other_names].filter(Boolean).join(" "),portal_role:x.portal_role||"",portal_status:x.portal_status||x.status||""})),error:null})),
+  state.db.from("institution_venues").select("venue_name").eq("institution_id",state.institutionId).eq("is_active",true).order("venue_name"),
+  state.db.from("program_intakes").select("program_id,intake_year,intake_name").eq("institution_id",state.institutionId).order("intake_year",{ascending:false}),
+  state.db.from("program_blocks").select("program_id,block_name,block_sequence").eq("institution_id",state.institutionId).eq("status","active").order("block_sequence")
  ]);
- iaTimetableLookups.programmes=queries[0].data||[];iaTimetableLookups.courses=queries[1].data||[];iaTimetableLookups.lecturers=(queries[2].data||[]).filter(x=>String(x.portal_role||"").toLowerCase()==="lecturer"&&["active","approved"].includes(String(x.portal_status||"active").toLowerCase()));iaTimetableLookups.intakes=queries[4].data||[];iaTimetableLookups.blocks=queries[5].data||[];
+ for(const [index,result] of queries.entries())if(result?.error)console.warn("[Institution timetable] Lookup query "+index+" failed:",result.error.message);
+ iaTimetableLookups.programmes=queries[0].data||[];iaTimetableLookups.courses=queries[1].data||[];
+ iaTimetableLookups.lecturers=(queries[2].data||[]).filter(x=>String(x.portal_role||"").toLowerCase()==="lecturer"&&["active","approved"].includes(String(x.portal_status||"active").toLowerCase()));
+ iaTimetableLookups.venues=(queries[3].data||[]).map(x=>x.venue_name).filter(Boolean);iaTimetableLookups.intakes=queries[4].data||[];iaTimetableLookups.blocks=queries[5].data||[];
  const intake=$("iaTimetableIntake");if(intake)intake.innerHTML='<option value="">Select intake</option>'+[...new Set(iaTimetableLookups.intakes.map(x=>String(x.intake_year)))].map(y=>'<option>'+iaTimetableEsc(y)+'</option>').join("");
  const study=$("iaTimetableYear");if(study)study.innerHTML='<option value="">Select year</option>'+Array.from({length:6},(_,i)=>'<option value="'+(i+1)+'">Year '+(i+1)+'</option>').join("");
  const period=$("iaTimetableBlock");if(period)period.innerHTML='<option value="">Select period</option>'+[...new Set(iaTimetableLookups.blocks.map(x=>x.block_name).filter(Boolean))].map(x=>'<option>'+iaTimetableEsc(x)+'</option>').join("");
  fill("iaTimetableProgramme",iaTimetableLookups.programmes,"programme",x=>x.program_name||x.program_code);
  fill("iaTimetableLecturer",iaTimetableLookups.lecturers,"lecturer",x=>x.full_name||x.name||x.staff_name||x.email);
  fill("iaTimetableVenue",iaTimetableLookups.venues,"venue",x=>x);
- $("iaTimetableProgramme").onchange=()=>{const program=$("iaTimetableProgramme").value;const selected=iaTimetableLookups.programmes.find(x=>(x.program_name||x.program_code)===program);const units=iaTimetableLookups.courses.filter(x=>!x.target_program||String(x.target_program).toLowerCase()===program.toLowerCase()||String(x.target_program).toLowerCase()===String(selected?.program_code||"").toLowerCase());fill("iaTimetableCourse",units,"unit",x=>x.course_name||x.name||x.unit_code||x.code);const intakeOptions=iaTimetableLookups.intakes.filter(x=>!selected||x.program_id===selected.id);const el=$("iaTimetableIntake");if(el)el.innerHTML='<option value="">Select intake</option>'+[...new Set(intakeOptions.map(x=>String(x.intake_year)))].map(y=>'<option>'+iaTimetableEsc(y)+'</option>').join("");const blockOptions=iaTimetableLookups.blocks.filter(x=>!selected||x.program_id===selected.id);const b=$("iaTimetableBlock");if(b)b.innerHTML='<option value="">Select period</option>'+blockOptions.map(x=>'<option>'+iaTimetableEsc(x.block_name)+'</option>').join("");};
- $("iaTimetableBlock").addEventListener("change",()=>renderInstitutionTimetable());
+ $("iaTimetableProgramme").onchange=()=>{
+  const selected=iaTimetableSelectedProgram();
+  const intakeOptions=iaTimetableLookups.intakes.filter(x=>!selected||String(x.program_id)===String(selected.id));
+  const intakeEl=$("iaTimetableIntake");if(intakeEl)intakeEl.innerHTML='<option value="">Select intake</option>'+[...new Set(intakeOptions.map(x=>String(x.intake_year)))].map(y=>'<option>'+iaTimetableEsc(y)+'</option>').join("");
+  const blockOptions=iaTimetableLookups.blocks.filter(x=>!selected||String(x.program_id)===String(selected.id));
+  const blockEl=$("iaTimetableBlock");if(blockEl)blockEl.innerHTML='<option value="">Select period</option>'+blockOptions.map(x=>'<option>'+iaTimetableEsc(x.block_name)+'</option>').join("");
+  refreshTimetableUnitOptions(false);updateTimetableEntryPreview();
+ };
+ $("iaTimetableBlock").onchange=()=>{refreshTimetableUnitOptions(false);renderInstitutionTimetable();updateTimetableEntryPreview();};
 }
 function updateTimetableEntryPreview(){
  const ids=["iaTimetableTitle","iaTimetableProgramme","iaTimetableIntake","iaTimetableYear","iaTimetableBlock","iaTimetableCourse","iaTimetableLecturer","iaTimetableDate","iaTimetableStart","iaTimetableEnd","iaTimetableVenue"];
