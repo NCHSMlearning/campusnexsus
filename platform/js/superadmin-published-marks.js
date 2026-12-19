@@ -896,7 +896,7 @@ async function loadPublishedMarks() {
             console.log('📥 Loading all marks with pagination...');
             
             let page = 0;
-            const pageSize = 500;
+            const pageSize = 100;
             let hasMore = true;
             let totalLoaded = 0;
             
