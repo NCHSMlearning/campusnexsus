@@ -421,172 +421,36 @@
 
         async getUltraAccurateLocation(options = {}) {
             return new Promise((resolve) => {
-                const {
-                    minReadings = ACCURACY_CONFIG.MIN_READINGS,
-                    stabilizationTime = ACCURACY_CONFIG.STABILIZATION_TIME,
-                    maxAccuracy = ACCURACY_CONFIG.MAX_ACCEPTABLE_ACCURACY,
-                    timeout = 25000
-                } = options;
-
-                if (!navigator.geolocation) {
-                    showToast('❌ GPS not supported on this device', 'error');
-                    resolve(null);
-                    return;
-                }
-
-                let readings = [];
-                let isResolved = false;
-
-                const getReading = () => {
-                    return new Promise((resolveReading) => {
-                        navigator.geolocation.getCurrentPosition(
-                            (position) => {
-                                const reading = {
-                                    lat: position.coords.latitude,
-                                    lon: position.coords.longitude,
-                                    accuracy: position.coords.accuracy,
-                                    altitude: position.coords.altitude,
-                                    speed: position.coords.speed,
-                                    heading: position.coords.heading,
-                                    timestamp: position.timestamp
-                                };
-                                resolveReading(reading);
-                            },
-                            (error) => {
-                                resolveReading(null);
-                            },
-                            {
-                                enableHighAccuracy: true,
-                                timeout: 5000,
-                                maximumAge: 0
-                            }
-                        );
-                    });
+                const minReadings = Math.max(3, Number(options.minReadings || 5));
+                const maxAccuracy = Number(options.maxAccuracy || ACCURACY_CONFIG.MAX_ACCEPTABLE_ACCURACY);
+                const timeout = Math.min(15000, Math.max(8000, Number(options.timeout || 12000)));
+                if (!navigator.geolocation) { showToast('Location services are not available in this browser.', 'error'); resolve(null); return; }
+                const readings = []; let watchId = null, settled = false, timer = null;
+                const finish = (location) => { if (settled) return; settled = true; if (watchId !== null) navigator.geolocation.clearWatch(watchId); if (timer) clearTimeout(timer); if (location) { location.rawReadings = readings.slice(); location.source = 'gps-watch'; this.stableLocation = location; } resolve(location || null); };
+                const average = () => {
+                    const valid = readings.filter(r => Number.isFinite(r.accuracy) && r.accuracy <= 200); if (valid.length < 3) return null;
+                    const weighted = valid.reduce((a,r) => { const w=1/Math.max(1,r.accuracy); a.lat+=r.lat*w; a.lon+=r.lon*w; a.weight+=w; a.accuracy+=r.accuracy; return a; },{lat:0,lon:0,weight:0,accuracy:0});
+                    const lat=weighted.lat/weighted.weight, lon=weighted.lon/weighted.weight;
+                    const stdDev=Math.sqrt(valid.reduce((sum,r)=>sum+this.calculateDistance(lat,lon,r.lat,r.lon)**2,0)/valid.length);
+                    return {lat,lon,accuracy:weighted.accuracy/valid.length,readingsCount:valid.length,stdDev,confidence:Math.max(0,100-stdDev*2)};
                 };
-
-                const calculateWeightedAverage = (readings) => {
-                    if (readings.length === 0) return null;
-
-                    let totalWeight = 0;
-                    let weightedLat = 0;
-                    let weightedLon = 0;
-                    let totalAccuracy = 0;
-                    let validReadings = 0;
-
-                    readings.forEach(r => {
-                        if (r.accuracy > 100) return;
-                        const weight = 1 / (r.accuracy + 1);
-                        weightedLat += r.lat * weight;
-                        weightedLon += r.lon * weight;
-                        totalWeight += weight;
-                        totalAccuracy += r.accuracy;
-                        validReadings++;
-                    });
-
-                    if (totalWeight === 0 || validReadings < 2) return null;
-
-                    const avgLat = weightedLat / totalWeight;
-                    const avgLon = weightedLon / totalWeight;
-
-                    let variance = 0;
-                    let validCount = 0;
-                    readings.forEach(r => {
-                        if (r.accuracy > 100) return;
-                        const dist = this.calculateDistance(avgLat, avgLon, r.lat, r.lon);
-                        variance += dist * dist;
-                        validCount++;
-                    });
-                    variance /= validCount;
-                    const stdDev = Math.sqrt(variance);
-
-                    return {
-                        lat: avgLat,
-                        lon: avgLon,
-                        accuracy: totalAccuracy / validReadings,
-                        readingsCount: validReadings,
-                        stdDev: stdDev,
-                        confidence: Math.max(0, 100 - (stdDev * 2))
-                    };
+                const onPosition = (position) => {
+                    if (settled || !position || !position.coords) return;
+                    const r={lat:Number(position.coords.latitude),lon:Number(position.coords.longitude),accuracy:Number(position.coords.accuracy||9999),altitude:position.coords.altitude,speed:position.coords.speed,heading:position.coords.heading,timestamp:position.timestamp||Date.now()};
+                    if (!this.isPlausibleLocation(r.lat,r.lon) || r.accuracy>200) return;
+                    const previous=readings[readings.length-1]; if(previous && r.timestamp<=previous.timestamp) return;
+                    if(previous && this.calculateDistance(previous.lat,previous.lon,r.lat,r.lon)>ACCURACY_CONFIG.MAX_DRIFT*3) return;
+                    readings.push(r); if(readings.length>minReadings) readings.shift();
+                    this.updateGPSProgress(Math.min(readings.length,minReadings),minReadings);
+                    if(readings.length>=minReadings){const result=average();if(result&&result.accuracy<=Math.max(maxAccuracy,ACCURACY_CONFIG.CLINICAL_MAX_ACCURACY)&&result.stdDev<=ACCURACY_CONFIG.MAX_DRIFT&&result.confidence>=50){result.verification={passed:true,reason:''};finish(result);}}
                 };
-
-                const collectReadings = async () => {
-                    while (readings.length < minReadings && !isResolved) {
-                        const reading = await getReading();
-                        if (reading && reading.accuracy < 200) {
-                            if (readings.length > 0) {
-                                const avg = calculateWeightedAverage(readings);
-                                if (avg) {
-                                    const dist = this.calculateDistance(
-                                        avg.lat, avg.lon,
-                                        reading.lat, reading.lon
-                                    );
-                                    if (dist > ACCURACY_CONFIG.MAX_DRIFT * 2) {
-                                        console.log(`⚠️ Rejected outlier: ${dist.toFixed(0)}m from average`);
-                                        continue;
-                                    }
-                                }
-                            }
-                            readings.push(reading);
-                            console.log(`📡 Reading ${readings.length}/${minReadings}: ±${reading.accuracy.toFixed(0)}m`);
-
-                            this.updateGPSProgress(readings.length, minReadings);
-                        }
-
-                        if (readings.length >= minReadings) {
-                            break;
-                        }
-                    }
-
-                    const finalLocation = calculateWeightedAverage(readings);
-
-                    if (!finalLocation) {
-                        isResolved = true;
-                        resolve(null);
-                        return;
-                    }
-
-                    const verification = this.verifyLocation(finalLocation);
-
-                    if (!verification.passed) {
-                        isResolved = true;
-                        showToast(`❌ GPS verification failed: ${verification.reason}`, 'error', 5000);
-                        resolve(null);
-                        return;
-                    }
-
-                    try {
-                        finalLocation.address = await getAddressFromCoordinates(finalLocation.lat, finalLocation.lon);
-                    } catch(e) {
-                        finalLocation.address = `${finalLocation.lat.toFixed(6)}, ${finalLocation.lon.toFixed(6)}`;
-                    }
-
-                    finalLocation.rawReadings = readings;
-                    finalLocation.verification = verification;
-                    this.stableLocation = finalLocation;
-                    isResolved = true;
-
-                    resolve(finalLocation);
-                };
-
-                collectReadings();
-
-                setTimeout(() => {
-                    if (!isResolved) {
-                        isResolved = true;
-                        if (readings.length >= 2) {
-                            const finalLocation = calculateWeightedAverage(readings);
-                            if (finalLocation) {
-                                resolve(finalLocation);
-                                return;
-                            }
-                        }
-                        showToast('⏰ GPS timeout - please try again', 'error');
-                        resolve(null);
-                    }
-                }, timeout);
+                const onError = (error) => { console.warn('[Attendance GPS] watchPosition error:',error&&error.code,error&&error.message); if(!readings.length) finish(null); };
+                try {
+                    watchId=navigator.geolocation.watchPosition(onPosition,onError,{enableHighAccuracy:true,maximumAge:3000,timeout:10000});
+                    timer=setTimeout(()=>{const result=average();if(result&&result.readingsCount>=3&&result.accuracy<=ACCURACY_CONFIG.CLINICAL_MAX_ACCURACY&&result.stdDev<=ACCURACY_CONFIG.MAX_DRIFT&&result.confidence>=50){result.verification={passed:true,reason:''};finish(result);}else{showToast('GPS is taking too long or the signal is unstable. Check location settings and retry.','warning',5000);finish(null);}},timeout);
+                } catch(error) { console.error('[Attendance GPS] Could not start watch:',error); finish(null); }
             });
         }
-
         verifyLocation(location) {
             let passed = true;
             let reason = '';
@@ -2064,7 +1928,7 @@
                 };
 
                 try {
-                    location.address = await getAddressFromCoordinates(location.lat, location.lon);
+                    location.address = location.lat.toFixed(6) + ', ' + location.lon.toFixed(6);
                 } catch (_) {
                     location.address = `${location.lat.toFixed(6)}, ${location.lon.toFixed(6)}`;
                 }
