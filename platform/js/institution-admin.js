@@ -1526,18 +1526,25 @@ function iaClinicalSetOptions(select,placeholder,items,selected){
 }
 async function loadClinicalPrograms(selected){
  const select=$("iaClinicalSiteProgram");if(!select)return;
+ // Preserve a programme restored by the browser/edit flow before replacing options.
+ const requested=String(selected??select.value??"").trim();
+ const previousIntake=$("iaClinicalSiteIntake")?.value||"";
  select.disabled=true;iaClinicalSetOptions(select,"Loading programmes…",[]);
  try{
   if(!state.institutionId)throw new Error("Institution context is unavailable.");
-  // Match the Programme Management module: load the institution's complete programme catalogue,
-  // then expose only active programmes in the clinical-site selector.
   const result=await withTimeout(state.db.from("programs").select("*").eq("institution_id",state.institutionId).order("program_code",{ascending:true}),"Clinical programme list",15000);
   if(result.error)throw result.error;
   iaClinicalPrograms=(result.data||[]).filter(p=>String(p.status||"active").toLowerCase()==="active"&&p.program_code);
-  iaClinicalSetOptions(select,iaClinicalPrograms.length?"Select programme":"No active programmes configured for this institution",iaClinicalPrograms.map(p=>({value:p.program_code,label:(p.program_name||p.program_code)+(p.program_code?" ("+p.program_code+")":"")})),selected);
+  iaClinicalSetOptions(select,iaClinicalPrograms.length?"Select programme":"No active programmes configured for this institution",iaClinicalPrograms.map(p=>({value:p.program_code,label:(p.program_name||p.program_code)+(p.program_code?" ("+p.program_code+")":"")})),requested);
   select.disabled=!iaClinicalPrograms.length;
-  if(selected&&select.value)await loadClinicalIntakes(selected);
-  const status=$("iaClinicalSiteStatus");if(status)status.textContent=iaClinicalPrograms.length?"Programmes loaded. Select a programme to load its intakes and academic periods.":"No active programmes are configured. Add or activate a programme in Programme Management.";
+  // Always initialise dependent dropdowns when a programme is already selected
+  // (browser form restoration does not dispatch a change event).
+  const activeProgram=String(select.value||"").trim();
+  if(activeProgram)await loadClinicalIntakes(activeProgram,previousIntake);
+  else{
+   resetClinicalFormAcademicFields();
+   const status=$("iaClinicalSiteStatus");if(status)status.textContent=iaClinicalPrograms.length?"Programmes loaded. Select a programme to load its intakes, year of study and academic period.":"No active programmes are configured. Add or activate a programme in Programme Management.";
+  }
  }catch(error){
   console.error("[Clinical sites] Programme dropdown failed:",error);
   iaClinicalSetOptions(select,"Programme list unavailable — retry",[]);select.disabled=false;
@@ -1546,6 +1553,8 @@ async function loadClinicalPrograms(selected){
 }
 async function loadClinicalIntakes(programCode,selected){
  const intakeSelect=$("iaClinicalSiteIntake"),yearSelect=$("iaClinicalSiteYear"),periodSelect=$("iaClinicalSiteBlock");
+ const previousYear=yearSelect?.value||"";
+ const previousPeriod=periodSelect?.value||"";
  iaClinicalSetOptions(intakeSelect,"Loading intakes…",[]);intakeSelect.disabled=true;
  iaClinicalSetOptions(yearSelect,"Loading years of study…",[]);yearSelect.disabled=true;iaClinicalSetOptions(periodSelect,"Loading academic structure…",[]);periodSelect.disabled=true;iaClinicalStructure=null;
  const program=iaClinicalPrograms.find(p=>String(p.program_code).toLowerCase()===String(programCode).toLowerCase());
@@ -1561,13 +1570,19 @@ async function loadClinicalIntakes(programCode,selected){
   iaClinicalSetOptions(intakeSelect,years.length?"Select intake year":"No intakes configured",years.map(year=>({value:year,label:String(year)})),selected);
   intakeSelect.disabled=!years.length;
   iaClinicalStructure=structure||null;
-  const totalYears=Number(iaClinicalStructure?.config?.total_years)||0;
-  iaClinicalSetOptions(yearSelect,totalYears?"Select year of study":"No study years configured",Array.from({length:totalYears},(_,i)=>({value:i+1,label:"Year "+(i+1)})),null);yearSelect.disabled=!totalYears;
+  // Prefer the configured duration; fall back to the programme catalogue duration.
+  // Some older programme records have duration_months but no program_config.total_years.
+  const configuredYears=Number(iaClinicalStructure?.config?.total_years)||0;
+  const durationMonths=Number(program.duration_months)||0;
+  const totalYears=configuredYears>0?configuredYears:(durationMonths>0?Math.ceil(durationMonths/12):0);
+  iaClinicalSetOptions(yearSelect,totalYears?"Select year of study":"Programme duration not configured",Array.from({length:totalYears},(_,i)=>({value:i+1,label:"Year "+(i+1)})),previousYear);
+  yearSelect.disabled=!totalYears;
   const label=$("[data-clinical-period-label]");if(label)label.textContent=(iaClinicalStructure?.singular||"Academic period")+" *";
   const periods=(iaClinicalStructure?.periods||[]).map(p=>({value:p.name,label:p.name}));
-  iaClinicalSetOptions(periodSelect,periods.length?"Select "+(iaClinicalStructure?.lower||"period"):"No academic periods configured",periods);
+  iaClinicalSetOptions(periodSelect,periods.length?"Select "+(iaClinicalStructure?.lower||"period"):"No academic periods configured",periods,previousPeriod);
   periodSelect.disabled=!periods.length;
   if(!structure)throw new Error("Configure this programme's blocks, semesters or terms before registering clinical sites.");
+  const status=$("iaClinicalSiteStatus");if(status)status.textContent="Programme, intake, year of study and academic periods loaded.";
  }catch(error){
   iaClinicalSetOptions(intakeSelect,"Unable to load intakes",[]);intakeSelect.disabled=true;
   iaClinicalSetOptions(yearSelect,"Academic structure unavailable",[]);yearSelect.disabled=true;iaClinicalSetOptions(periodSelect,"Academic structure unavailable",[]);periodSelect.disabled=true;
