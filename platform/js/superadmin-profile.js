@@ -540,7 +540,7 @@ async function loadRecentActivity(append = false) {
     if(!append)container.innerHTML='<div style="padding:22px;text-align:center;color:#64748b"><i class="fas fa-spinner fa-spin"></i> Loading system-wide audit trail…</div>';
     try{
       const {data,error}=await sb.rpc('get_superadmin_audit_events',{
-        p_limit:100,p_offset:profileRecentActivityOffset,p_action:null,p_search:null
+        p_limit:30,p_offset:profileRecentActivityOffset,p_action:null,p_search:null
       });
       if(error)throw error;
       const batch=Array.isArray(data)?data:[];
