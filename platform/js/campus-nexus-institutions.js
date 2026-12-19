@@ -542,7 +542,7 @@
     });
     const footer = document.createElement("div");
     footer.className = "cn-wizard-footer";
-    footer.innerHTML = '<button type="button" class="cn-wizard-previous" id="cnWizardPrevious"><i class="fas fa-arrow-left"></i> Previous</button><span class="cn-wizard-step-count" id="cnWizardStepCount">Step 1 of 6</span><div class="cn-wizard-footer-actions"><button type="button" class="cn-wizard-cancel" id="cnWizardCancel">Cancel</button><button type="button" class="cn-wizard-next" id="cnWizardNext">Save & Continue <i class="fas fa-arrow-right"></i></button></div>';
+    footer.innerHTML = '<button type="button" class="cn-wizard-previous" id="cnWizardPrevious"><i class="fas fa-arrow-left"></i> Previous</button><span class="cn-wizard-step-count" id="cnWizardStepCount">Step 1 of 7</span><div class="cn-wizard-footer-actions"><button type="button" class="cn-wizard-cancel" id="cnWizardCancel">Cancel</button><button type="button" class="cn-wizard-next" id="cnWizardNext">Save & Continue <i class="fas fa-arrow-right"></i></button></div>';
     main.appendChild(footer);
     const actions = all.filter(node => node.querySelector?.("#cnInstitutionSave,#cnInstitutionCancel") || ["cnInstitutionSave","cnInstitutionCancel"].includes(node.id));
     const fieldStepById = new Map();
@@ -603,12 +603,12 @@
       if (active===0 && (!$("cnInstitutionName")?.value.trim() || !$("cnInstitutionCode")?.value.trim() || !$("cnInstitutionSlug")?.value.trim())) {
         notify("Complete the institution name, code and portal slug before continuing.","error"); return false;
       }
-      if (active===3) {
+      if (active===4) {
         const pass=$("cnInstitutionAdminPassword")?.value||"", confirm=$("cnInstitutionAdminPasswordConfirm")?.value||"";
         if ((pass || confirm) && pass.length<10) { notify("The administrator password must contain at least 10 characters.","error"); return false; }
         if (pass!==confirm) { notify("The administrator passwords do not match.","error"); return false; }
       }
-      if (active===4 && !$("cnProductExam")?.checked && !$("cnProductLms")?.checked) { notify("Select Examination Dashboard, LMS, or both.","error"); return false; }
+      if (active===5 && !$("cnProductExam")?.checked && !$("cnProductLms")?.checked) { notify("Select Examination Dashboard, LMS, or both.","error"); return false; }
       return true;
     };
     const go = next => {
