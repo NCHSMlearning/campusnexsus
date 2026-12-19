@@ -787,16 +787,18 @@
             const program = String(studentInfo?.program || studentInfo?.department || '').trim();
             const intakeYear = String(studentInfo?.intake_year || '').trim();
             const blockTerm = String(studentInfo?.block || studentInfo?.current_block || '').trim();
-            if (!institutionId || !program || !intakeYear || !blockTerm) {
-                console.warn('[Attendance] Clinical sites not loaded: student institution, programme, intake or block is missing.');
+            const yearOfStudy = Number(String(studentInfo?.year_of_study || '').match(/[0-9]+/)?.[0]) || null;
+            if (!institutionId || !program || !intakeYear || !yearOfStudy || !blockTerm) {
+                console.warn('[Attendance] Clinical sites not loaded: student institution, programme, intake, year of study or academic period is missing.');
                 clinicalLocations = [];
                 return [];
             }
             let query = supabase.from('clinical_names')
-                .select('id, clinical_area_name, latitude, longitude, radius_meters, block_term, intake_year, program')
+                .select('id, clinical_area_name, latitude, longitude, radius_meters, block_term, intake_year, year_of_study, program')
                 .eq('institution_id', institutionId)
                 .ilike('program', program)
                 .eq('intake_year', intakeYear)
+                .eq('year_of_study', yearOfStudy)
                 .or('block_term.is.null,block_term.eq.' + blockTerm);
             const { data, error } = await query.order('clinical_area_name', { ascending: true });
             if (error) throw error;
@@ -808,10 +810,11 @@
                 longitude: Number(loc.longitude),
                 radius: Number(loc.radius_meters) || ACCURACY_CONFIG.CLINICAL_RADIUS,
                 intake_year: String(loc.intake_year || ''),
+                year_of_study: Number(loc.year_of_study) || null,
                 block_term: loc.block_term || null,
                 program: loc.program || program
             }));
-            console.log(`[Attendance] Loaded ${clinicalLocations.length} eligible clinical sites for ${program}, ${intakeYear}, ${blockTerm}.`);
+            console.log(`[Attendance] Loaded ${clinicalLocations.length} eligible clinical sites for ${program}, intake ${intakeYear}, Year ${yearOfStudy}, ${blockTerm}.`);
             return clinicalLocations;
         } catch (error) {
             console.error('Error loading clinical locations:', error);
@@ -1164,8 +1167,9 @@
             const studentInfo = await getCurrentStudentInfo();
             const blockTerm = String(studentInfo?.block || studentInfo?.current_block || '').trim();
             const intakeYear = String(studentInfo?.intake_year || '').trim();
-            if (!blockTerm || !intakeYear) {
-                targetSelect.innerHTML = '<option value="">Your programme, intake or block is missing from your profile</option>';
+            const yearOfStudy = Number(String(studentInfo?.year_of_study || '').match(/[0-9]+/)?.[0]) || null;
+            if (!blockTerm || !intakeYear || !yearOfStudy) {
+                targetSelect.innerHTML = '<option value="">Your programme, intake, year of study or academic period is missing from your profile</option>';
                 targetSelect.disabled = true;
                 return;
             }
