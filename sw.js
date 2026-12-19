@@ -1,5 +1,5 @@
 // CampusNexus service worker — network-first navigation and versioned assets.
-const CACHE_NAME = 'campusnexus-v31';
+const CACHE_NAME = 'campusnexus-v32';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -117,7 +117,17 @@ self.addEventListener('fetch', event => {
     url.pathname === '/platform/institution-admin' ||
     url.pathname === '/platform/institution-admin/' ||
     url.pathname.startsWith('/platform/institution-admin/');
-  if (isInstitutionAdminRequest) return;
+  // The authenticated Institution Admin dashboard and its academic dropdown
+  // dependencies must never be served from an older script cache. A stale
+  // institution-admin.js can leave dependent selectors permanently loading.
+  const isInstitutionAdminCoreAsset =
+    url.pathname === '/platform/js/institution-admin.js' ||
+    url.pathname === '/platform/js/academic-structure.js' ||
+    url.pathname === '/platform/js/institution-admin-programs.js';
+  if (isInstitutionAdminRequest || isInstitutionAdminCoreAsset) {
+    event.respondWith(fetch(new Request(request, { cache: 'no-store' })));
+    return;
+  }
 
   const isInstitutionUserManagementAsset =
     url.pathname === '/platform/js/institution-admin-users.js';
