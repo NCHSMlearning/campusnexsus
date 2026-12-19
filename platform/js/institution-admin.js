@@ -1407,6 +1407,44 @@ function exportInstitutionTimetable(){
  const w=window.open("","_blank");if(!w){message("Allow pop-ups to export the timetable.",true);return;}
  w.document.write('<!doctype html><html><head><title>Academic Timetable</title><style>body{font:13px Arial;padding:28px;color:#17324d}h1{margin-bottom:4px}p{color:#64748b}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #dbe3ee;padding:9px;text-align:left}th{background:#eef4fa}@media print{button{display:none}}</style></head><body><h1>Academic Timetable</h1><p>'+start+' to '+new Date(new Date(start+"T12:00:00").getTime()+6*86400000).toISOString().slice(0,10)+'</p><table><thead><tr><th>Date</th><th>Start</th><th>End</th><th>Title</th><th>Unit</th><th>Programme</th><th>Block</th><th>Lecturer</th><th>Venue</th></tr></thead><tbody>'+rows+'</tbody></table><script>window.onload=()=>window.print()<\/script></body></html>');w.document.close();
 }
+async function ensureTimetableExcelJS(){
+ if(window.ExcelJS)return window.ExcelJS;
+ await new Promise((resolve,reject)=>{const script=document.createElement("script");script.src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";script.async=true;script.onload=resolve;script.onerror=()=>reject(new Error("Excel library failed to load. Check network/CSP."));document.head.append(script);});
+ if(!window.ExcelJS)throw new Error("Excel library unavailable.");return window.ExcelJS;
+}
+async function downloadTimetableExcelTemplate(){
+ const status=$("iaTimetableBulkStatus");try{const ExcelJS=await ensureTimetableExcelJS(),wb=new ExcelJS.Workbook(),ws=wb.addWorksheet("Timetable");
+ ws.columns=[["Activity Title",32],["Programme",34],["Intake Year",14],["Year of Study",15],["Block / Semester",20],["Unit / Course",34],["Lecturer",28],["Session Type",16],["Date (YYYY-MM-DD)",20],["Start Time (HH:MM)",20],["End Time (HH:MM)",20],["Venue",24]].map(([header,width])=>({header,width}));
+ ws.getRow(1).font={bold:true,color:{argb:"FFFFFFFF"}};ws.getRow(1).fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF164E78"}};ws.views=[{state:"frozen",ySplit:1}];ws.autoFilter={from:"A1",to:"L1"};
+ const guide=wb.addWorksheet("Instructions");["CAMPUS NEXUS — BULK TIMETABLE TEMPLATE","One teaching session per row on the Timetable sheet.","Use exact Programme, Unit, Lecturer and Block names from Institution Admin dropdowns.","Date: YYYY-MM-DD. Time: 24-hour HH:MM (08:00, 10:00).","Session Type: lecture, tutorial, practical, clinical, exam or other.","Intake Year must be configured for the selected programme.","Do not change column headings. Remove blank/example rows before upload.","All rows are validated before saving; any validation error prevents the upload."].forEach(x=>guide.addRow([x]));guide.getColumn(1).width=110;guide.getColumn(1).alignment={wrapText:true};
+ const blob=new Blob([await wb.xlsx.writeBuffer()],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="Campus_Nexus_Bulk_Timetable_Template.xlsx";a.click();URL.revokeObjectURL(url);if(status)status.textContent="Excel template downloaded.";
+ }catch(e){if(status)status.textContent=e.message;message("Template download failed: "+e.message,true);}
+}
+function timetableExcelDate(v){if(v instanceof Date)return v.toISOString().slice(0,10);if(typeof v==="number")return new Date(Date.UTC(1899,11,30)+v*86400000).toISOString().slice(0,10);const s=String(v??"").trim();if(/^\d{4}-\d{2}-\d{2}$/.test(s))return s;const d=new Date(s);return Number.isNaN(d.getTime())?"":d.toISOString().slice(0,10);}
+function timetableExcelTime(v){if(v instanceof Date)return v.toTimeString().slice(0,5);if(typeof v==="number"){const m=Math.round(v*1440);return String(Math.floor(m/60)%24).padStart(2,"0")+":"+String(m%60).padStart(2,"0");}const m=String(v??"").trim().match(/^(\d{1,2}):(\d{2})/);return m?m[1].padStart(2,"0")+":"+m[2]:"";}
+async function uploadInstitutionTimetableExcel(file){
+ const status=$("iaTimetableBulkStatus");if(!file)return;
+ try{const ExcelJS=await ensureTimetableExcelJS();if(!iaTimetableLookups.programmes.length)await loadTimetableLookups();const wb=new ExcelJS.Workbook();await wb.xlsx.load(await file.arrayBuffer());const ws=wb.getWorksheet("Timetable")||wb.worksheets[0];if(!ws||ws.rowCount<2)throw new Error("Workbook contains no timetable rows.");
+ const headers=(ws.getRow(1).values||[]).slice(1).map(v=>iaTimetableNorm(v)),expected=["activity title","programme","intake year","year of study","block / semester","unit / course","lecturer","session type","date (yyyy-mm-dd)","start time (hh:mm)","end time (hh:mm)","venue"],ix=expected.map(x=>headers.indexOf(x));if(ix.some(x=>x<0))throw new Error("Column headings do not match. Download the official template.");
+ const errors=[],payloads=[];
+ for(let n=2;n<=ws.rowCount;n++){const vals=ix.map(i=>ws.getRow(n).getCell(i+1).value);if(vals.every(v=>v==null||String(v).trim()===""))continue;
+ const [title,programName,intake,year,block,unit,lecturer,type,date,start,end,venue]=vals,txt=v=>String(v??"").trim(),norm=v=>iaTimetableNorm(v);
+ const p=iaTimetableLookups.programmes.find(x=>norm(x.program_name||x.program_code)===norm(programName));
+ const u=p?iaTimetableUnitsFor(p,txt(block)).find(x=>[x.course_name,x.name,x.unit_code,x.code].some(v=>norm(v)===norm(unit))):null;
+ const l=iaTimetableLookups.lecturers.find(x=>norm(x.full_name||x.name||x.staff_name||x.email)===norm(lecturer)),d=timetableExcelDate(date),s=timetableExcelTime(start),e=timetableExcelTime(end),missing=[];
+ if(!txt(title))missing.push("Activity Title");if(!p)missing.push("Programme");if(!txt(intake))missing.push("Intake Year");if(!txt(year))missing.push("Year of Study");if(!txt(block))missing.push("Block / Semester");if(!u)missing.push("Unit / Course");if(!l)missing.push("Lecturer");if(!d)missing.push("Date");if(!s||!e||e<=s)missing.push("Start/End Time");if(!txt(venue))missing.push("Venue");
+ if(missing.length){errors.push("Row "+n+": "+missing.join(", "));continue;}
+ if(!iaTimetableLookups.intakes.some(x=>String(x.program_id)===String(p.id)&&String(x.intake_year)===txt(intake))){errors.push("Row "+n+": Intake is not configured for "+(p.program_name||p.program_code));continue;}
+ payloads.push({institution_id:state.institutionId,session_title:txt(title),programme:p.program_name||p.program_code,intake_year:txt(intake),year_of_study:txt(year),block:txt(block),course_name:u.course_name||u.name||u.unit_code||u.code,lecturer_name:l.full_name||l.name||l.staff_name||l.email,session_type:norm(type)||"lecture",session_date:d,start_time:s,end_time:e,venue:txt(venue),created_by:state.user?.id,updated_at:new Date().toISOString()});
+ }
+ if(errors.length)throw new Error("No rows uploaded. Correct these errors first:\n"+errors.slice(0,15).join("\n")+(errors.length>15?"\n…and "+(errors.length-15)+" more.":""));if(!payloads.length)throw new Error("No populated rows found.");
+ if(status)status.textContent="Saving "+payloads.length+" timetable entries…";
+ const inserted=await state.db.from("institution_timetable_entries").insert(payloads).select("id,session_date,start_time,end_time,session_title,course_name,lecturer_name,venue,programme,block");if(inserted.error)throw inserted.error;
+ const portal=(inserted.data||[]).map(r=>{const d=new Date(r.session_date+"T12:00:00"),week=Math.ceil((((d-new Date(d.getFullYear(),0,1))/86400000)+new Date(d.getFullYear(),0,1).getDay()+1)/7);return {institution_timetable_entry_id:r.id,institution_id:state.institutionId,day_of_week:d.toLocaleDateString("en-US",{weekday:"long"}),week_number:week,start_time:r.start_time,end_time:r.end_time,session_name:r.session_title,course_name:r.course_name,lecturer_name:r.lecturer_name,venue:r.venue,program:r.programme,block:r.block,academic_year:r.session_date.slice(0,4),semester:r.block,class_date:r.session_date};});
+ const sync=await state.db.from("timetables").insert(portal);if(sync.error)throw new Error("Institution timetable saved, but Student Portal sync failed: "+sync.error.message);
+ if(status)status.textContent="Uploaded and synced "+inserted.data.length+" timetable entries.";await loadInstitutionTimetable();message(inserted.data.length+" timetable entries uploaded and synced to Student Portal.");
+ }catch(e){if(status)status.textContent=e.message;message("Bulk timetable upload failed: "+e.message,true);}finally{if($("iaTimetableBulkFile"))$("iaTimetableBulkFile").value="";}
+}
 async function loadInstitutionTimetable(){
  const body=$("iaTimetableRows");if(!body)return;
  body.innerHTML='<tr><td colspan="7" class="ia-empty">Loading timetable…</td></tr>';
@@ -1472,6 +1510,8 @@ async function deleteInstitutionTimetableEntry(id){const entry=iaTimetableEntrie
 async function loadView(view){try{if(view==="staff"&&!state.rows.staff)await loadStaff();if(view==="academic")await loadAcademic();if(view==="proctoring")await loadCNSEBInstitutionMonitor();/* Timetable planning and operational sessions use separate tables and views. */if(view==="timetable")await loadInstitutionTimetable();if(view==="sessions")await loadOperationalSessions();if(view==="learning")await loadLearning();}catch(e){message("Unable to load "+view+": "+e.message,true);}}
 function bind(){
  $("iaTimetableEntryForm")?.addEventListener("submit",saveInstitutionTimetableEntry);
+ $("iaTimetableTemplate")?.addEventListener("click",downloadTimetableExcelTemplate);
+ $("iaTimetableBulkFile")?.addEventListener("change",event=>uploadInstitutionTimetableExcel(event.target.files?.[0]));
  $("iaTimetableRepeat")?.addEventListener("change",()=>{$("iaTimetableRepeatWeeks").disabled=$("iaTimetableRepeat").value!=="weekly";});
  $("iaAddTimetableEntry")?.addEventListener("click",()=>openTimetableEntry(null));
  $("iaTimetableDialogClose")?.addEventListener("click",()=>$("iaTimetableEntryDialog").close());
