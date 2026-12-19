@@ -185,10 +185,9 @@
       return;
     }
     const enabled = new Set(entitlements.data.map(x => String(x).toLowerCase()));
-    if (!enabled.size) {
-      showBlocked(null, "Your institution has not enabled any portal modules for this account. Contact your institution administrator.");
-      return;
-    }
+    // An institution may intentionally enable zero optional modules while keeping
+    // its student, lecturer and administrator portals available. An empty entitlement
+    // set therefore hides module navigation but must never block portal login.
     enabled.delete("library"); // The library service is not yet implemented for tenant accounts.
     window.CampusNexusModules = {
       ready:true, legacy:false, enabled,
