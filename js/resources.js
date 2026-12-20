@@ -2122,7 +2122,7 @@ class ResourcesModule {
             if (!programCode) throw new Error('Your programme is missing from your student profile. Contact your institution administrator.');
 
             const intakeYear = profile.intake_year || profile.year_of_intake || profile.intake || null;
-            const yearOfStudy = profile.year_of_study || profile.current_year_of_study || null;
+            const yearOfStudy = profile._derived_academic_year || profile.year_of_study || profile.current_year_of_study || profile.current_year || profile.year || null;
             let query = supabase
                 .from('resources')
                 .select('*')
