@@ -515,104 +515,133 @@ function generateEmailHTML(payment, receiptNumber, studentName, date, time, pdfA
 // 📄 GENERATE RECEIPT HTML - NEW FUNCTION
 // ============================================================
 
-function generateReceiptHTML(payment, receiptNumber, studentName, date, time) {
-    const amount = parseFloat(payment.amount).toFixed(2);
+function receiptEscape(value) {
+    return String(value ?? '').replace(/[&<>"']/g, ch => ({
+        '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    })[ch]);
+}
+
+async function getInstitutionReceiptBranding() {
+    const supabase = getSupabaseClient();
+    const student = studentFinanceState.student || window.currentUserProfile || {};
+    const institutionId = studentFinanceState.institutionId ||
+        student.institution_id || window.CURRENT_INSTITUTION_ID ||
+        window.currentUserProfile?.institution_id;
+    if (!supabase || !institutionId) {
+        throw new Error('The authenticated institution could not be identified. Receipt generation has been stopped to prevent incorrect institutional branding.');
+    }
+    const {data, error} = await supabase.from('institutions')
+        .select('id,name,short_code,school_code,logo_url,primary_color,secondary_color,brand_colors,contact_email,admin_email,contact_phone,website_url,physical_address,postal_address,county,country,registration_number,document_code')
+        .eq('id', institutionId).maybeSingle();
+    if (error) throw error;
+    if (!data) throw new Error('Institution details could not be loaded. Please refresh and try again.');
+    const colors = data.brand_colors && typeof data.brand_colors === 'object' ? data.brand_colors : {};
+    const validColor = (value, fallback) => /^#[0-9a-f]{6}$/i.test(String(value || '')) ? value : fallback;
+    return {
+        ...data,
+        primary: validColor(data.primary_color || colors.primary, '#103b5c'),
+        secondary: validColor(data.secondary_color || colors.secondary, '#174d70'),
+        gold: '#c69a32',
+        logo: /^https:\/\//i.test(data.logo_url || '') ? data.logo_url : ''
+    };
+}
+
+function amountInWords(value) {
+    const n = Math.round(Number(value) * 100) / 100;
+    if (!Number.isFinite(n) || n < 0) return '';
+    const small = ['Zero','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'];
+    const tens = ['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+    const under1000 = x => {
+        let out = '';
+        if (x >= 100) { out += small[Math.floor(x/100)] + ' Hundred'; x %= 100; }
+        if (x >= 20) { out += (out ? ' ' : '') + tens[Math.floor(x/10)]; x %= 10; }
+        if (x > 0) out += (out ? ' ' : '') + small[x];
+        return out;
+    };
+    const whole = Math.floor(n), cents = Math.round((n-whole)*100);
+    let x=whole, parts=[];
+    for (const [size,label] of [[1000000000,'Billion'],[1000000,'Million'],[1000,'Thousand'],[1,'']]) {
+        if (x >= size) {
+            const chunk = Math.floor(x/size);
+            parts.push(under1000(chunk) + (label ? ' '+label : ''));
+            x %= size;
+        }
+    }
+    return (parts.join(' ') || 'Zero') + ' Kenya Shillings' +
+        (cents ? ' and ' + under1000(cents) + ' Cents' : ' Only');
+}
+
+async function generateReceiptHTML(payment, receiptNumber, studentName, date, time) {
+    const institution = await getInstitutionReceiptBranding();
+    const amount = Number(payment.amount || 0);
     const period = payment.period || 'N/A';
     const method = payment.payment_method || 'M-Pesa';
-    const transactionId = payment.transaction_id || payment.checkout_request_id || 'N/A';
-    const reference = payment.reference_number || 'N/A';
-    const program = payment.program || 'KRCHN';
-    
-    return `
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Payment Receipt - ${receiptNumber}</title>
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f0f2f5; padding: 20px; }
-        .receipt-container { max-width: 700px; margin: 0 auto; background: #ffffff; border-radius: 16px; box-shadow: 0 10px 40px rgba(0,0,0,0.12); overflow: hidden; }
-        .header { background: linear-gradient(135deg, #0A3D62, #1a5276); padding: 30px 35px 25px; text-align: center; color: white; }
-        .header .logo { font-size: 28px; font-weight: 700; letter-spacing: 1px; }
-        .header .logo span { color: #f1c40f; }
-        .header .subtitle { font-size: 14px; opacity: 0.85; margin-top: 4px; font-weight: 300; }
-        .header .receipt-badge { display: inline-block; background: rgba(255,255,255,0.15); padding: 6px 24px; border-radius: 20px; margin-top: 12px; font-size: 13px; font-weight: 600; letter-spacing: 1px; border: 1px solid rgba(255,255,255,0.2); }
-        .body { padding: 30px 35px 20px; }
-        .greeting { font-size: 15px; color: #2c3e50; margin-bottom: 20px; }
-        .greeting strong { color: #0A3D62; }
-        .status-banner { background: #d4edda; border-radius: 10px; padding: 14px 20px; text-align: center; margin-bottom: 22px; border-left: 4px solid #28a745; }
-        .status-banner .status-icon { font-size: 20px; margin-right: 8px; }
-        .status-banner .status-text { font-weight: 700; color: #155724; font-size: 16px; }
-        .details-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 20px; background: #f8f9fa; border-radius: 12px; padding: 18px 22px; margin-bottom: 20px; }
-        .details-grid .item { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid #e9ecef; }
-        .details-grid .item:last-child { border-bottom: none; }
-        .details-grid .label { color: #6c757d; font-size: 13px; font-weight: 500; }
-        .details-grid .value { color: #2c3e50; font-size: 13px; font-weight: 600; text-align: right; }
-        .amount-box { background: linear-gradient(135deg, #eaf2f8, #d6eaf8); border-radius: 12px; padding: 20px; text-align: center; margin-bottom: 20px; border: 2px solid #0A3D62; }
-        .amount-box .label { font-size: 13px; color: #2c3e50; font-weight: 500; }
-        .amount-box .amount { font-size: 38px; font-weight: 800; color: #0A3D62; letter-spacing: 1px; }
-        .mpesa-confirm { background: #fef9e7; border-radius: 10px; padding: 14px 18px; border-left: 4px solid #f39c12; margin-bottom: 20px; }
-        .mpesa-confirm p { margin: 0; font-size: 13px; color: #7d6608; display: flex; justify-content: space-between; align-items: center; }
-        .mpesa-confirm .code { font-weight: 700; font-family: monospace; font-size: 15px; color: #0A3D62; }
-        .footer { background: #f8f9fa; padding: 20px 35px 25px; text-align: center; border-top: 1px solid #e9ecef; }
-        .footer .thanks { font-size: 18px; font-weight: 700; color: #0A3D62; margin-bottom: 4px; }
-        .footer .contact { font-size: 12px; color: #6c757d; margin: 4px 0; }
-        .footer .secure { display: inline-block; background: #28a745; color: white; font-size: 11px; padding: 3px 16px; border-radius: 20px; font-weight: 600; margin-top: 8px; }
-        @media print { body { background: white; padding: 0; } .receipt-container { box-shadow: none; border-radius: 0; } .header { -webkit-print-color-adjust: exact; print-color-adjust: exact; } .status-banner { -webkit-print-color-adjust: exact; print-color-adjust: exact; } .amount-box { -webkit-print-color-adjust: exact; print-color-adjust: exact; } .mpesa-confirm { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
-        @media (max-width: 480px) { .body { padding: 20px; } .header { padding: 20px; } .details-grid { grid-template-columns: 1fr; gap: 4px; } .amount-box .amount { font-size: 28px; } }
-    </style>
-</head>
-<body>
-    <div class="receipt-container">
-        <div class="header">
-            <div class="logo">NCH<span>SM</span></div>
-            <div class="subtitle">Nakuru College of Health Sciences and Management</div>
-            <div class="receipt-badge">📋 OFFICIAL PAYMENT RECEIPT</div>
-        </div>
-        
-        <div class="body">
-            <div class="greeting">Dear <strong>${studentName}</strong>,</div>
-            
-            <div class="status-banner">
-                <span class="status-icon">✅</span>
-                <span class="status-text">PAYMENT CONFIRMED &amp; COMPLETED</span>
-            </div>
-            
-            <div class="details-grid">
-                <div class="item"><span class="label">Receipt Number</span><span class="value">${receiptNumber}</span></div>
-                <div class="item"><span class="label">Student Name</span><span class="value">${studentName}</span></div>
-                <div class="item"><span class="label">Program</span><span class="value">${program}</span></div>
-                <div class="item"><span class="label">Payment Date</span><span class="value">${date} at ${time}</span></div>
-                <div class="item"><span class="label">Payment Method</span><span class="value">${method}</span></div>
-                <div class="item"><span class="label">Transaction ID</span><span class="value" style="font-size:11px;font-family:monospace;">${transactionId}</span></div>
-                <div class="item"><span class="label">Reference</span><span class="value" style="font-size:11px;font-family:monospace;">${reference}</span></div>
-                <div class="item"><span class="label">Period</span><span class="value">${period}</span></div>
-                <div class="item"><span class="label">Status</span><span class="value" style="color:#28a745;">✅ COMPLETED</span></div>
-            </div>
-            
-            <div class="amount-box">
-                <div class="label">AMOUNT PAID</div>
-                <div class="amount">KES ${amount}</div>
-            </div>
-            
-            <div class="mpesa-confirm">
-                <p>
-                    <span>📱 M-Pesa Confirmation Code</span>
-                    <span class="code">${receiptNumber}</span>
-                </p>
-            </div>
-        </div>
-        
-        <div class="footer">
-            <div class="thanks">🙏 Thank You for Your Payment!</div>
-            <div class="contact">📞 +254 790 969 743 &nbsp;|&nbsp; 📧 finance@nchsm.ac.ke</div>
-            <span class="secure">🔒 Secure Payment Receipt</span>
-        </div>
-    </div>
-</body>
-</html>`;
+    const transactionId = payment.transaction_id || payment.checkout_request_id || payment.transaction_reference || 'N/A';
+    const reference = payment.reference_number || payment.receipt_number || receiptNumber;
+    const program = payment.program || studentFinanceState.student?.program || 'N/A';
+    const e = receiptEscape;
+    const institutionName = e(institution.name);
+    const logo = institution.logo
+        ? '<img class="institution-logo" src="' + e(institution.logo) + '" alt="' + institutionName + ' logo">'
+        : '<div class="institution-monogram">' + e(String(institution.short_code || institution.school_code || institution.name).split(/\\s+/).map(x=>x[0]||'').join('').slice(0,4).toUpperCase()) + '</div>';
+    const address = [institution.physical_address, institution.postal_address, institution.county, institution.country]
+        .filter(Boolean).join(' · ');
+    const contact = [institution.contact_phone, institution.contact_email || institution.admin_email, institution.website_url]
+        .filter(Boolean).join('  |  ');
+    const isMpesa = /mpesa|m-pesa/i.test(method);
+    return `<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Official Finance Receipt ${e(receiptNumber)} — ${institutionName}</title>
+<style>
+:root{--navy:${institution.primary};--secondary:${institution.secondary};--gold:#c69a32;--gold-light:#f8f1df;--ink:#25364a;--muted:#697789}
+*{box-sizing:border-box}body{margin:0;padding:24px;background:#eef1f5;font-family:Arial,Helvetica,sans-serif;color:var(--ink)}
+.receipt{max-width:820px;margin:0 auto;background:#fff;border:1px solid #dfd6c1;box-shadow:0 16px 48px rgba(20,35,50,.13);position:relative}
+.receipt:before{content:"";display:block;height:8px;background:linear-gradient(90deg,var(--navy),var(--gold),#e4c879,var(--navy))}
+.top{padding:28px 38px 22px;text-align:center;border-bottom:1px solid #e8dfca}
+.brand{display:flex;align-items:center;justify-content:center;gap:15px}.institution-logo,.institution-monogram{width:76px;height:76px;object-fit:contain}.institution-monogram{display:grid;place-items:center;border:2px solid var(--gold);border-radius:50%;font-size:20px;font-weight:800;color:var(--navy);background:#fffaf0}
+h1{margin:0;color:var(--navy);font-size:24px;letter-spacing:.2px}.school-code{margin-top:5px;color:var(--muted);font-size:11px;letter-spacing:1.4px;text-transform:uppercase}
+.address{margin:12px auto 0;color:var(--muted);font-size:11px;line-height:1.5}
+.doc-title{display:inline-block;margin-top:20px;padding:9px 24px;border:1px solid var(--gold);background:linear-gradient(120deg,#fffdf7,var(--gold-light));color:#775714;font-size:13px;font-weight:800;letter-spacing:2px}
+.body{padding:30px 38px}.meta{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;margin-bottom:24px}.meta small{display:block;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:1px}.meta strong{display:block;margin-top:5px;color:var(--navy);font-size:14px}
+.status{padding:12px 16px;margin-bottom:22px;border:1px solid #c6dfce;background:#f0f8f1;color:#17643a;font-size:13px;font-weight:800;text-align:center;letter-spacing:.8px}
+.amount{padding:20px;text-align:center;border:1px solid #d8bd7d;background:linear-gradient(135deg,#fffdf7,#f8f0dc);margin-bottom:22px}
+.amount small{display:block;color:#82631e;font-size:11px;letter-spacing:1.5px;font-weight:700}.amount strong{display:block;color:var(--navy);font-size:34px;margin:7px 0}.amount span{font-size:11px;color:#796d55}
+.section-title{margin:22px 0 9px;padding-bottom:8px;border-bottom:2px solid var(--gold);font-size:11px;letter-spacing:1.3px;color:var(--navy);font-weight:800}
+table{width:100%;border-collapse:collapse;font-size:12px}td{padding:10px 8px;border-bottom:1px solid #e9edf1;vertical-align:top}td:first-child{width:38%;color:var(--muted)}td:last-child{text-align:right;color:var(--ink);font-weight:700;overflow-wrap:anywhere}
+.amount-words{margin-top:14px;padding:13px 15px;background:#faf9f5;border-left:3px solid var(--gold);font-size:11px;line-height:1.6}.amount-words strong{color:var(--navy)}
+.legal{margin-top:24px;padding:13px 15px;border:1px dashed #d9c58e;color:#716447;font-size:10px;line-height:1.6}
+.footer{padding:20px 38px 26px;border-top:1px solid #e8dfca;text-align:center}.footer strong{display:block;color:var(--navy);font-size:14px}.footer p{margin:7px 0;color:var(--muted);font-size:10px;line-height:1.5}.seal{display:inline-block;margin-top:8px;padding:6px 14px;border:1px solid var(--gold);color:#805f18;font-size:9px;font-weight:800;letter-spacing:1.3px}
+.actions{text-align:center;padding:0 20px 24px}.actions button{padding:11px 22px;margin:5px;border:0;background:var(--navy);color:#fff;font-weight:700;cursor:pointer}.actions .secondary{background:#e8edf2;color:var(--navy)}
+@media(max-width:600px){body{padding:0}.receipt{border-left:0;border-right:0}.top{padding:22px 16px}.body{padding:22px 18px}.footer{padding:18px}.institution-logo,.institution-monogram{width:58px;height:58px}.brand{gap:10px}h1{font-size:19px}.amount strong{font-size:28px}.meta{flex-direction:column;gap:12px}}
+@media print{body{padding:0;background:#fff}.receipt{max-width:none;box-shadow:none;border:0}.actions{display:none!important}.top,.amount,.doc-title,.receipt:before{-webkit-print-color-adjust:exact;print-color-adjust:exact} }
+</style></head><body><main class="receipt">
+<header class="top"><div class="brand">${logo}<div><h1>${institutionName}</h1><div class="school-code">${e(institution.school_code || institution.short_code || 'Institution')}</div></div></div>
+<div class="address">${e(address || institution.website_url || '')}</div><div class="doc-title">OFFICIAL FINANCE PAYMENT RECEIPT</div></header>
+<section class="body">
+<div class="meta"><div><small>Received from</small><strong>${e(studentName)}</strong></div><div style="text-align:right"><small>Official receipt no.</small><strong>${e(receiptNumber)}</strong></div></div>
+<div class="status">✓ &nbsp; PAYMENT VERIFIED AND POSTED TO STUDENT ACCOUNT</div>
+<div class="amount"><small>AMOUNT RECEIVED</small><strong>KES ${amount.toLocaleString('en-KE',{minimumFractionDigits:2,maximumFractionDigits:2})}</strong><span>Kenya Shillings</span></div>
+<div class="section-title">STUDENT AND PAYMENT PARTICULARS</div>
+<table>
+<tr><td>Student name</td><td>${e(studentName)}</td></tr>
+<tr><td>Admission / Student number</td><td>${e(payment.admission_number || payment.student_number || studentFinanceState.student?.admission_number || studentFinanceState.student?.student_id || '—')}</td></tr>
+<tr><td>Programme</td><td>${e(program)}</td></tr>
+<tr><td>Fee period / Semester</td><td>${e(period)}</td></tr>
+<tr><td>Payment date</td><td>${e(date)} at ${e(time)}</td></tr>
+<tr><td>Payment channel</td><td>${e(method)}</td></tr>
+<tr><td>Gateway transaction ID</td><td>${e(transactionId)}</td></tr>
+<tr><td>${isMpesa ? 'M-Pesa confirmation code' : 'Payment reference'}</td><td>${e(payment.mpesa_receipt_number || payment.receipt_number || reference)}</td></tr>
+<tr><td>Institution reference</td><td>${e(institution.document_code || institution.school_code || institution.short_code || institution.id)}</td></tr>
+<tr><td>Posting status</td><td style="color:#17643a">VERIFIED · COMPLETED</td></tr>
+</table>
+<div class="amount-words"><strong>Amount in words:</strong> ${e(amountInWords(amount))}.</div>
+<div class="section-title">FINANCE RECORD</div>
+<table><tr><td>Receipt classification</td><td>Student fee payment</td></tr><tr><td>Issued by</td><td>${institutionName} Finance Office</td></tr><tr><td>Receipt generated</td><td>${e(new Date().toLocaleString('en-KE',{timeZone:'Africa/Nairobi'}))}</td></tr></table>
+<div class="legal">This receipt confirms that the payment identified above has been verified and recorded in the institution's student finance ledger. Retain this document for your records. For any discrepancy, contact the institution's Finance Office quoting the official receipt number.</div>
+</section>
+<footer class="footer"><strong>${institutionName} · Finance Office</strong><p>${e(contact)}</p><span class="seal">OFFICIAL INSTITUTIONAL FINANCIAL RECORD</span></footer>
+<div class="actions"><button onclick="window.print()">Print / Save as PDF</button><button class="secondary" onclick="window.close()">Close</button></div>
+</main></body></html>`;
 }
 
 // ============================================================
@@ -741,273 +770,74 @@ function closeSuccessPopupAndRefresh() {
     }
 }
 
-function downloadReceipt() {
+async function buildCurrentReceiptHTML() {
     const data = window._lastReceiptData;
-    if (!data) {
-        showToast('❌ No receipt data available', 'error');
-        return;
-    }
-    
-    const receiptHTML = generateReceiptHTML(
-        { 
-            amount: data.amount, 
-            period: data.period,
-            receipt_number: data.receiptNumber,
-            payment_method: 'M-Pesa',
-            reference_number: data.receiptNumber,
-            program: studentFinanceState.student?.program || 'KRCHN'
-        },
+    if (!data) throw new Error('No completed payment receipt is available.');
+    const student = studentFinanceState.student || window.currentUserProfile || {};
+    const payment = {
+        ...data,
+        amount: data.amount,
+        period: data.period,
+        receipt_number: data.receiptNumber,
+        payment_method: data.payment_method || 'M-Pesa',
+        transaction_id: data.transactionId || data.transaction_id || data.checkout_request_id || 'N/A',
+        checkout_request_id: data.checkout_request_id || data.transactionId || 'N/A',
+        reference_number: data.reference || data.reference_number || data.receiptNumber,
+        program: data.program || student.program || 'N/A',
+        admission_number: student.admission_number || student.student_number || ''
+    };
+    const paidAt = data.paymentDate ? new Date(data.paymentDate) : new Date();
+    return generateReceiptHTML(
+        payment,
         data.receiptNumber,
-        studentFinanceState.student?.full_name || studentFinanceState.student?.name || 'Student',
-        new Date().toLocaleDateString('en-KE', { year: 'numeric', month: 'long', day: 'numeric' }),
-        new Date().toLocaleTimeString('en-KE', { hour: '2-digit', minute: '2-digit' })
+        student.full_name || student.name || 'Student',
+        paidAt.toLocaleDateString('en-KE',{year:'numeric',month:'long',day:'numeric',timeZone:'Africa/Nairobi'}),
+        paidAt.toLocaleTimeString('en-KE',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Nairobi'})
     );
-    
-    const blob = new Blob([receiptHTML], { type: 'text/html' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `receipt-${data.receiptNumber}.html`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    
-    showToast('📥 Receipt downloaded!', 'success');
 }
-// ============================================================
-// 🖨️ PRINT RECEIPT - ADD THIS AFTER downloadReceipt()
-// ============================================================
 
-function printReceipt() {
-    const data = window._lastReceiptData;
-    if (!data) {
-        showToast('❌ No receipt data available', 'error');
-        return;
+async function downloadReceipt() {
+    try {
+        const html = await buildCurrentReceiptHTML();
+        const data = window._lastReceiptData;
+        const blob = new Blob([html],{type:'text/html;charset=utf-8'});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href=url;a.download='Official-Receipt-'+data.receiptNumber+'.html';
+        document.body.appendChild(a);a.click();a.remove();
+        setTimeout(()=>URL.revokeObjectURL(url),1500);
+        showToast('Official institutional receipt downloaded. Open it and choose Print / Save as PDF.','success');
+    } catch(error) {
+        console.error('Receipt download failed:',error);
+        showToast(error.message || 'Could not generate the official receipt.','error');
     }
-    
-    // Get student details
-    const studentName = studentFinanceState.student?.full_name || 
-                       studentFinanceState.student?.name || 
-                       'Student';
-    const program = studentFinanceState.student?.program || 'KRCHN';
-    
-    // Generate receipt HTML
-    const receiptHTML = generateReceiptHTML(
-        { 
-            amount: data.amount, 
-            period: data.period,
-            receipt_number: data.receiptNumber,
-            payment_method: 'M-Pesa',
-            reference_number: data.receiptNumber,
-            program: program
-        },
-        data.receiptNumber,
-        studentName,
-        new Date().toLocaleDateString('en-KE', { year: 'numeric', month: 'long', day: 'numeric' }),
-        new Date().toLocaleTimeString('en-KE', { hour: '2-digit', minute: '2-digit' })
-    );
-    
-    // Open in new window for printing
-    const printWindow = window.open('', '_blank', 'width=800,height=600,scrollbars=yes');
-    if (!printWindow) {
-        showToast('❌ Please allow popups to print', 'error');
-        return;
+}
+window.downloadReceipt = downloadReceipt;
+
+async function printReceipt() {
+    let printWindow = null;
+    try {
+        // Open synchronously so mobile Safari does not block the print window.
+        printWindow = window.open('about:blank','_blank');
+        if (!printWindow) {
+            showToast('Please allow pop-ups to print your official receipt.','error');
+            return;
+        }
+        printWindow.document.write('<!doctype html><title>Preparing official receipt…</title><p style="font-family:Arial;padding:24px">Preparing your institution-branded official receipt…</p>');
+        printWindow.document.close();
+        const html = await buildCurrentReceiptHTML();
+        printWindow.document.open();
+        printWindow.document.write(html);
+        printWindow.document.close();
+        printWindow.focus();
+        showToast('Official institutional receipt is ready. Choose Print / Save as PDF.','success');
+    } catch(error) {
+        if (printWindow && !printWindow.closed) printWindow.close();
+        console.error('Receipt print failed:',error);
+        showToast(error.message || 'Could not prepare the official receipt.','error');
     }
-    
-    printWindow.document.write(`
-        <!DOCTYPE html>
-        <html>
-        <head>
-            <title>Payment Receipt - ${data.receiptNumber}</title>
-            <style>
-                body { 
-                    font-family: 'Segoe UI', Tahoma, Arial, sans-serif; 
-                    background: white; 
-                    padding: 20px; 
-                    margin: 0;
-                }
-                .receipt-container {
-                    max-width: 700px;
-                    margin: 0 auto;
-                    background: #ffffff;
-                    border-radius: 16px;
-                    box-shadow: 0 10px 40px rgba(0,0,0,0.12);
-                    overflow: hidden;
-                }
-                .header {
-                    background: linear-gradient(135deg, #0A3D62, #1a5276);
-                    padding: 30px 35px 25px;
-                    text-align: center;
-                    color: white;
-                }
-                .header .logo {
-                    font-size: 28px;
-                    font-weight: 700;
-                    letter-spacing: 1px;
-                }
-                .header .logo span { color: #f1c40f; }
-                .header .subtitle {
-                    font-size: 14px;
-                    opacity: 0.85;
-                    margin-top: 4px;
-                    font-weight: 300;
-                }
-                .header .receipt-badge {
-                    display: inline-block;
-                    background: rgba(255,255,255,0.15);
-                    padding: 6px 24px;
-                    border-radius: 20px;
-                    margin-top: 12px;
-                    font-size: 13px;
-                    font-weight: 600;
-                    letter-spacing: 1px;
-                    border: 1px solid rgba(255,255,255,0.2);
-                }
-                .body { padding: 30px 35px 20px; }
-                .greeting { font-size: 15px; color: #2c3e50; margin-bottom: 20px; }
-                .greeting strong { color: #0A3D62; }
-                .status-banner {
-                    background: #d4edda;
-                    border-radius: 10px;
-                    padding: 14px 20px;
-                    text-align: center;
-                    margin-bottom: 22px;
-                    border-left: 4px solid #28a745;
-                }
-                .status-banner .status-icon { font-size: 20px; margin-right: 8px; }
-                .status-banner .status-text { font-weight: 700; color: #155724; font-size: 16px; }
-                .details-grid {
-                    display: grid;
-                    grid-template-columns: 1fr 1fr;
-                    gap: 8px 20px;
-                    background: #f8f9fa;
-                    border-radius: 12px;
-                    padding: 18px 22px;
-                    margin-bottom: 20px;
-                }
-                .details-grid .item {
-                    display: flex;
-                    justify-content: space-between;
-                    padding: 5px 0;
-                    border-bottom: 1px solid #e9ecef;
-                }
-                .details-grid .item:last-child { border-bottom: none; }
-                .details-grid .label { color: #6c757d; font-size: 13px; font-weight: 500; }
-                .details-grid .value { color: #2c3e50; font-size: 13px; font-weight: 600; text-align: right; }
-                .amount-box {
-                    background: linear-gradient(135deg, #eaf2f8, #d6eaf8);
-                    border-radius: 12px;
-                    padding: 20px;
-                    text-align: center;
-                    margin-bottom: 20px;
-                    border: 2px solid #0A3D62;
-                }
-                .amount-box .label { font-size: 13px; color: #2c3e50; font-weight: 500; }
-                .amount-box .amount {
-                    font-size: 38px;
-                    font-weight: 800;
-                    color: #0A3D62;
-                    letter-spacing: 1px;
-                }
-                .mpesa-confirm {
-                    background: #fef9e7;
-                    border-radius: 10px;
-                    padding: 14px 18px;
-                    border-left: 4px solid #f39c12;
-                    margin-bottom: 20px;
-                }
-                .mpesa-confirm p { 
-                    margin: 0; 
-                    font-size: 13px; 
-                    color: #7d6608; 
-                    display: flex;
-                    justify-content: space-between;
-                    align-items: center;
-                }
-                .mpesa-confirm .code {
-                    font-weight: 700;
-                    font-family: monospace;
-                    font-size: 15px;
-                    color: #0A3D62;
-                }
-                .footer {
-                    background: #f8f9fa;
-                    padding: 20px 35px 25px;
-                    text-align: center;
-                    border-top: 1px solid #e9ecef;
-                }
-                .footer .thanks {
-                    font-size: 18px;
-                    font-weight: 700;
-                    color: #0A3D62;
-                    margin-bottom: 4px;
-                }
-                .footer .contact {
-                    font-size: 12px;
-                    color: #6c757d;
-                    margin: 4px 0;
-                }
-                .footer .secure {
-                    display: inline-block;
-                    background: #28a745;
-                    color: white;
-                    font-size: 11px;
-                    padding: 3px 16px;
-                    border-radius: 20px;
-                    font-weight: 600;
-                    margin-top: 8px;
-                }
-                @media print {
-                    body { background: white; padding: 0; }
-                    .receipt-container { box-shadow: none; border-radius: 0; }
-                    .header { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-                    .status-banner { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-                    .amount-box { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-                    .mpesa-confirm { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-                    .footer .secure { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-                    .no-print { display: none !important; }
-                }
-                @media (max-width: 480px) {
-                    .body { padding: 20px; }
-                    .header { padding: 20px; }
-                    .details-grid { grid-template-columns: 1fr; gap: 4px; }
-                    .amount-box .amount { font-size: 28px; }
-                }
-            </style>
-        </head>
-        <body>
-            ${receiptHTML}
-            <div style="text-align: center; margin-top: 20px;" class="no-print">
-                <button onclick="window.print()" style="padding: 12px 30px; background: #0A3D62; color: white; border: none; border-radius: 8px; font-size: 16px; cursor: pointer; font-weight: 600;">
-                    🖨️ Print Receipt
-                </button>
-                <button onclick="window.close()" style="padding: 12px 30px; background: #e2e8f0; color: #0A3D62; border: none; border-radius: 8px; font-size: 16px; cursor: pointer; font-weight: 600; margin-left: 10px;">
-                    Close
-                </button>
-                <p style="font-size: 12px; color: #94a3b8; margin-top: 10px;">
-                    Press Ctrl+P or click the Print button above
-                </p>
-            </div>
-        </body>
-        </html>
-    `);
-    
-    printWindow.document.close();
-    printWindow.focus();
-    
-    showToast('🖨️ Receipt ready for printing', 'info');
 }
 window.printReceipt = printReceipt;
-
-// ============================================================
-// 📊 FETCH FINANCE DATA FROM SUPABASE - FIXED
-// ============================================================
-
-
-// ============================================================
-// 🎓 CURRENT BLOCK / TERM FROM STUDENT PROFILE
-// ============================================================
 
 function getCurrentProfileFinancePeriod(profile = null) {
     const p =
@@ -3366,8 +3196,13 @@ async function pollStudentPaymentStatus(transactionId, amount, period) {
                 receiptNumber,
                 period: mapPeriodToDisplay(data?.period || period),
                 transactionId: data?.checkout_request_id || transactionId,
-                reference: data?.reference_number || receiptNumber
-            };
+                checkout_request_id: data?.checkout_request_id || transactionId,
+                reference: data?.reference_number || data?.receipt_number || receiptNumber,
+                payment_method: data?.payment_method || 'M-Pesa',
+                paymentDate: data?.updated_at || data?.payment_date || new Date().toISOString(),
+                program: data?.program || studentFinanceState.student?.program || 'N/A',
+                institution_id: data?.institution_id || studentFinanceState.institutionId || window.CURRENT_INSTITUTION_ID || studentFinanceState.student?.institution_id
+            };;
 
             closePaymentModal();
 
