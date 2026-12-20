@@ -716,16 +716,18 @@ class NurseIQModule {
 // 💾 SAVE TO DATABASE - FIXED (no ON CONFLICT)
 // ============================================================
 async saveProgressToDatabase() {
-    if (!this.userId || this.userId.startsWith('anonymous_')) return;
-    if (this._isSaving) return;
+    if (!this.userId || this.userId.startsWith('anonymous_')) return false;
+    if (this._isSaving) {
+        this._saveQueued = true;
+        return false;
+    }
     
     this._isSaving = true;
     
     try {
         const supabase = this.getSupabaseClient();
         if (!supabase) {
-            this._isSaving = false;
-            return;
+            throw new Error('Supabase client unavailable; NurseIQ progress was not saved.');
         }
         
         // Count correct answers for points
@@ -784,64 +786,14 @@ async saveProgressToDatabase() {
             if (progressError) {
                 console.warn('⚠️ Could not save user_progress:', progressError.message || progressError);
             } else {
-                console.log('✅ Saved to user_progress');
+                throw new Error('Could not save NurseIQ progress: ' + (progressError.message || 'database write failed'));
             }
         } else {
-            console.warn('⚠️ No matching consolidated profile found for this user. Keeping NurseIQ progress locally until the profile is provisioned.');
+            throw new Error('No matching student profile exists. NurseIQ progress remains unsaved on the server.');
         }
         
-        // 2. Save/Update nurseiq_attempts - FIXED: Check if record exists first
-        if (totalAnswered > 0 && canPersistServerProgress) {
-            try {
-                // First check if a record exists for this student
-                const { data: existing, error: checkError } = await supabase
-                    .from('nurseiq_attempts')
-                    .select('id')
-                .eq('institution_id', window.CURRENT_INSTITUTION_ID || window.currentUserProfile?.institution_id)
-                    .eq('student_id', this.userId)
-                    .maybeSingle();
-                
-                if (checkError) {
-                    console.warn('⚠️ Error checking nurseiq_attempts:', checkError);
-                }
-                
-                if (existing) {
-                    // Update existing record
-                    const { error: updateError } = await supabase
-                        .from('nurseiq_attempts')
-                        .update({
-                            score: correctAnswers,
-                            total_questions: totalAnswered,
-                            completed_at: new Date().toISOString()
-                        })
-                        .eq('id', existing.id);
-                    
-                    if (updateError) {
-                        console.error('❌ Error updating nurseiq_attempts:', updateError);
-                    } else {
-                        console.log('✅ Updated nurseiq_attempts');
-                    }
-                } else {
-                    // Insert new record
-                    const { error: insertError } = await supabase
-                        .from('nurseiq_attempts')
-                        .insert([{
-                            student_id: this.userId,
-                            score: correctAnswers,
-                            total_questions: totalAnswered,
-                            completed_at: new Date().toISOString()
-                        }]);
-                    
-                    if (insertError) {
-                        console.error('❌ Error inserting nurseiq_attempts:', insertError);
-                    } else {
-                        console.log('✅ Inserted nurseiq_attempts');
-                    }
-                }
-            } catch (error) {
-                console.error('❌ Error with nurseiq_attempts operation:', error);
-            }
-        }
+        // Practice history is recorded once per completed session in finishPractice(),
+        // never during autosave. This prevents overwriting one cumulative row.
         
         // 3. Update consolidated_user_profiles_table
         try {
@@ -879,9 +831,49 @@ async saveProgressToDatabase() {
         
     } catch (error) {
         console.error('❌ Exception in saveProgressToDatabase:', error);
+        this.showNotification?.('NurseIQ progress could not be saved. Please check your connection and retry.', 'error');
+        return false;
     } finally {
         this._isSaving = false;
+        if (this._saveQueued) {
+            this._saveQueued = false;
+            queueMicrotask(() => this.saveProgressToDatabase());
+        }
     }
+    return true;
+}
+
+async recordPracticeAttempt(stats) {
+    const supabase = this.getSupabaseClient();
+    const institutionId = window.CURRENT_INSTITUTION_ID || this.user?.institution_id || window.currentUserProfile?.institution_id;
+    if (!supabase || !this.userId || !institutionId) {
+        throw new Error('Student account or institution could not be verified; practice attempt was not recorded.');
+    }
+
+    const { data: profile, error: profileError } = await supabase
+        .from('consolidated_user_profiles_table')
+        .select('user_id')
+        .eq('user_id', this.userId)
+        .eq('institution_id', institutionId)
+        .maybeSingle();
+    if (profileError || !profile) {
+        throw new Error('Student profile could not be verified for this institution.');
+    }
+
+    const payload = {
+        student_id: this.userId,
+        institution_id: institutionId,
+        score: Number(stats.correct || 0),
+        total_questions: Number(stats.answered || 0),
+        answered_questions: Number(stats.answered || 0),
+        accuracy: Number(stats.accuracy || 0),
+        unit_catalog_id: this.currentCourseForTest?.id || null,
+        course_name: this.currentCourseForTest?.name || null,
+        completed_at: new Date().toISOString()
+    };
+    const { error } = await supabase.from('nurseiq_attempts').insert(payload);
+    if (error) throw error;
+    return true;
 }
     // ============================================================
     // 💰 CALCULATE NURSEIQ POINTS
@@ -2203,11 +2195,17 @@ async saveProgressToDatabase() {
         );
         
         if (confirmFinish) {
-            // ✅ Force save before finishing
-            await this.saveProgressToDatabase();
-            this.closeCourseTestFullscreen();
-            this.showNotification(`🎉 Practice complete! ${accuracy}% accuracy`, 'success');
-            this.saveUserProgress();
+            try {
+                // Persist answer state first, then append an immutable history row.
+                const saved = await this.saveProgressToDatabase();
+                if (!saved) throw new Error('Your answers could not be saved. Please retry before finishing.');
+                await this.recordPracticeAttempt(userStats);
+                this.closeCourseTestFullscreen();
+                this.showNotification(`🎉 Practice complete! ${accuracy}% accuracy — attempt saved`, 'success');
+            } catch (error) {
+                console.error('❌ NurseIQ practice completion save failed:', error);
+                this.showNotification('Practice could not be recorded. Your session is still open; please retry.', 'error');
+            }
         }
     }
     
