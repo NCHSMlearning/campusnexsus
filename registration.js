@@ -1827,6 +1827,9 @@ document.getElementById('register-form').addEventListener('submit', async functi
         const guardian_name = sanitizeInput(document.getElementById('guardian_name').value.trim() || '');
         const guardian_phone = sanitizeInput(document.getElementById('guardian_phone').value.trim() || '');
         const guardian_email = sanitizeInput(document.getElementById('guardian_email')?.value.trim().toLowerCase() || '');
+        if (guardian_email && !isValidEmail(guardian_email).valid) {
+            throw new Error('Please enter a valid parent/guardian email address.');
+        }
         const guardian_address = sanitizeInput(document.getElementById('guardian_address')?.value.trim() || '');
         const year_of_study = document.getElementById('year_of_study')?.value ? String(Number(document.getElementById('year_of_study').value)) : '';
         const professional_bio = sanitizeInput(document.getElementById('professional_bio')?.value.trim() || '');
