@@ -205,7 +205,7 @@ form.addEventListener('submit',async e=>{
   // Supabase Auth expects CAPTCHA inside gotrue_meta_security on the password-grant
   // request. Passing {captchaToken} as a second SDK argument is ignored by supabase-js
   // and causes "no captcha_token found" when project CAPTCHA protection is enabled.
-  const authBase=String(client.supabaseUrl||window.EXAM_SUPABASE_CONFIG?.url||'').replace(/\\/+$/,'');
+  const authBase=String(client.supabaseUrl||window.EXAM_SUPABASE_CONFIG?.url||'').replace(/\/+$/,'');
   const publicKey=String(window.EXAM_SUPABASE_CONFIG?.publishableKey||'sb_publishable_5Cg5FFudf03UnmOXGNGMHQ_uK9S-uQX');
   if(!authBase||!publicKey)throw new Error('The examination sign-in service is not configured. Refresh and try again.');
   const response=await fetch(authBase+'/auth/v1/token?grant_type=password',{
