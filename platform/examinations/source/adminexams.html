@@ -219,6 +219,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
 </style>
 <link rel="stylesheet" href="/css/campus-nexus-buttons.css?v=20261204-global-buttons-v1">
 <link rel="stylesheet" href="/css/campus-nexus-light-mode-system.css?v=20261218-light-system-v1">
+<link rel="stylesheet" href="/platform/examinations/source/css/exam-dashboard-parity.css?v=20261220-responsive-parity-v1">
 </head>
 <body>
 
@@ -1916,7 +1917,8 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
                         <label>Pass mark *<input type="number" id="examPassMark" min="0" max="1000" value="60" required></label>
                         <label>Minimum fee balance (%)<input type="number" id="examMinFee" min="0" max="100" value="0"></label>
                         <label>Marks entry deadline<input type="date" id="examDeadline"></label>
-                        <label>Online exam link (optional)<input type="url" id="examLink" placeholder="https://…"></label>
+                        <div class="exam-link-control" style="grid-column:1/-1"><button type="button" id="toggleExamLinkButton" class="btn btn-secondary" aria-expanded="false" onclick="toggleAdminExamLink()"><i class="fas fa-link"></i> Enable online exam link</button><small style="display:block;margin-top:5px;color:#64748b">The examination link stays hidden unless you choose to enable it.</small></div>
+                        <label id="examLinkField" hidden>Online exam link<input type="url" id="examLink" placeholder="https://…"></label>
                         <label>Assessment basis<select id="examBasis"><option value="ordinary">Ordinary</option><option value="consolidated">Consolidated</option><option value="supplementary">Supplementary</option><option value="special">Special</option></select></label>
                         <label>Draft status<select id="examStatus"><option value="draft">Draft</option><option value="scheduled">Scheduled</option></select></label>
                     </div>
@@ -2314,5 +2316,8 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
 <script src="/platform/examinations/source/js/cnseb-admin-workspace.js?v=20261202-device-presence-v1"></script>
 <script src="/platform/examinations/source/js/exam-access-policy.js?v=20261202-institution-method-policy-v1"></script>
 <script src="/js/campus-nexus-scroll-repair.js?v=20261128-sidebar-scroll-v4" defer></script>
+<script>
+window.toggleAdminExamLink=function(){var field=document.getElementById("examLinkField");var button=document.getElementById("toggleExamLinkButton");if(!field||!button)return;var opening=field.hidden;field.hidden=!opening;button.setAttribute("aria-expanded",String(opening));button.innerHTML=opening?'<i class="fas fa-eye-slash"></i> Hide online exam link':'<i class="fas fa-link"></i> Enable online exam link';if(opening){var input=document.getElementById("examLink");if(input)input.focus();}};
+</script>
 </body>
 </html>
