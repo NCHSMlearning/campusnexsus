@@ -164,8 +164,19 @@ async function loadSchool(){
  }
 }
 $('togglePassword').addEventListener('click',()=>{const visible=password.type==='password';password.type=visible?'text':'password';$('togglePassword').textContent=visible?'Hide':'Show'});
-window.cnLoadExamInstitution=loadSchool;
-loadButton.addEventListener('click',loadSchool);
+window.cnLoadExamInstitution=function(){
+ try{
+  if(!schoolCode||!loadButton||!schoolStatus){alert('The institution verification form did not finish loading. Refresh the page.');return;}
+  schoolStatus.textContent='Connecting to Campus Nexus…';
+  schoolStatus.style.color='#718096';
+  loadSchool();
+ }catch(error){
+  console.error('[Exam Login] Verify button error:',error);
+  schoolStatus.textContent=error?.message||'Unable to start institution verification. Refresh and try again.';
+  schoolStatus.style.color='#a52b2b';
+ }
+};
+loadButton.addEventListener('click',function(event){event.preventDefault();window.cnLoadExamInstitution();},{capture:true});
 const suppliedCode=new URLSearchParams(location.search).get('school_code');
 if(suppliedCode){schoolCode.value=suppliedCode;loadSchool();}else{schoolCode.focus();}
 schoolCode.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();loadSchool()}});
