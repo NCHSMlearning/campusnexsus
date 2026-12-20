@@ -725,6 +725,8 @@
                 this.updateUserData();
                 this.catalogProgramCode = this.programCode;
                 await this.fetchUnitCodes();
+                // Load year + semester filters before querying available units.
+                await this.loadBlocks(supabase);
                 // Existing registrations remain visible even while new registration is closed.
                 await this.loadRegisteredUnits(supabase);
                 const registrationOpen = await this.isUnitRegistrationOpen(false);
@@ -735,7 +737,6 @@
                     this.availableBody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:34px 18px;color:#b91c1c;"><i class="fas fa-lock" style="font-size:27px;display:block;margin-bottom:10px;"></i><strong>Unit registration is currently closed</strong><p style="margin:7px 0 0;color:#64748b;">' + this.escapeHtml(this.unitRegistrationClosedMessage) + '</p></td></tr>';
                 }
                 await this.loadMaxUnits(supabase);
-                await this.loadBlocks(supabase);
                 await this.loadSupplementaryData();
                 
                 // ✅ FIX: Await the async display function
