@@ -1470,6 +1470,7 @@ function acceptTerms() {
 // ============================================
 // DRAFT SAVE/RESTORE — persists form values across refreshes on this browser.
 const REGISTRATION_DRAFT_KEY = 'registration_draft';
+const registrationDraftStorage = window.sessionStorage; // Cleared when this browser tab is closed.
 function saveDraft(options = {}) {
     const form = document.getElementById('register-form');
     if (!form) return;
@@ -1486,7 +1487,7 @@ function saveDraft(options = {}) {
         data._docs[key] = file ? { selected: true, name: file.name || 'Selected file' } : { selected: false };
     });
     try {
-        localStorage.setItem(REGISTRATION_DRAFT_KEY, JSON.stringify(data));
+        registrationDraftStorage.setItem(REGISTRATION_DRAFT_KEY, JSON.stringify(data));
         if (!options.silent) showFeedback('✅ Draft saved. Your entered details will be restored after refresh.', 'success');
         return true;
     } catch (error) {
@@ -1497,7 +1498,7 @@ function saveDraft(options = {}) {
 }
 
 function loadDraft(options = {}) {
-    const saved = localStorage.getItem(REGISTRATION_DRAFT_KEY);
+    const saved = registrationDraftStorage.getItem(REGISTRATION_DRAFT_KEY) || localStorage.getItem(REGISTRATION_DRAFT_KEY);
     if (!saved) {
         if (!options.silent) showFeedback('No saved draft found.', 'warning');
         return false;
@@ -1513,6 +1514,8 @@ function loadDraft(options = {}) {
             if (numberNode) numberNode.textContent = data._generatedNumber;
         }
         const fields = data._fields || data;
+        // Migrate legacy persistent drafts into tab-scoped storage, then remove the older copy.
+        try { registrationDraftStorage.setItem(REGISTRATION_DRAFT_KEY, JSON.stringify(data)); localStorage.removeItem(REGISTRATION_DRAFT_KEY); } catch (_) {}
         Object.entries(fields).forEach(([key, entry]) => {
             if (key.startsWith('_')) return;
             const record = entry && typeof entry === 'object' && Object.prototype.hasOwnProperty.call(entry, 'value')
@@ -1925,7 +1928,7 @@ document.getElementById('register-form').addEventListener('submit', async functi
 
         // A one-time random proof lets the trusted photo endpoint securely persist
         // the file even when email confirmation means signUp returns no session.
-        const registrationPhotoToken = uploadedDocs.profile_photo
+        const registrationPhotoToken = Object.values(uploadedDocs).some(Boolean)
             ? Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join('')
             : null;
         let userMetadata = {
@@ -2048,132 +2051,83 @@ document.getElementById('register-form').addEventListener('submit', async functi
         const userId = authData.user.id;
         const uploadPromises = [];
         
-        // Persist the selected photo through the trusted registration endpoint.
-        // Public sign-up often has no authenticated session until email confirmation,
-        // so direct Storage/profile writes are correctly rejected by RLS.
-        if (uploadedDocs.profile_photo) {
-            const photoFile = uploadedDocs.profile_photo;
-            if (!['image/jpeg','image/png','image/webp'].includes(photoFile.type)) throw new Error('Profile photo must be JPG, PNG or WebP.');
-            if (photoFile.size > 2 * 1024 * 1024) throw new Error('Profile photo must be 2 MB or smaller.');
-            const bytes = new Uint8Array(await photoFile.arrayBuffer());
+        // Upload all selected files through the trusted server-side endpoint.
+        // The public signup client may not have a session yet, so direct Storage
+        // writes would be rejected by the user-documents RLS policies.
+        const registrationFiles = [];
+        if (uploadedDocs.profile_photo) registrationFiles.push({ type: 'profile_photo', file: uploadedDocs.profile_photo });
+        if (role === 'student') {
+            ['kcse', 'id'].forEach(type => { if (uploadedDocs[type]) registrationFiles.push({ type, file: uploadedDocs[type] }); });
+        } else if (role === 'lecturer') {
+            ['lecturer_id', 'kra_pin', 'university_cert', 'cv'].forEach(type => { if (uploadedDocs[type]) registrationFiles.push({ type, file: uploadedDocs[type] }); });
+        }
+
+        const encodeFileAsDataUrl = async file => {
+            const bytes = new Uint8Array(await file.arrayBuffer());
             let binary = '';
             for (let offset = 0; offset < bytes.length; offset += 0x8000) {
                 binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
             }
-            const photoDataUrl = 'data:' + photoFile.type + ';base64,' + btoa(binary);
+            return 'data:' + file.type + ';base64,' + btoa(binary);
+        };
+
+        if (registrationFiles.length) {
             const photoStatus = document.getElementById('photoStatus');
             const photoProgress = document.getElementById('photoProgress');
             const photoProgressBar = document.getElementById('photoProgressBar');
-            if (photoStatus) photoStatus.textContent = 'Uploading photo securely to Campus Nexus storage…';
             if (photoProgress) photoProgress.classList.add('active');
-            if (photoProgressBar) photoProgressBar.style.width = '0%';
 
-            // XMLHttpRequest exposes real request-upload progress; the edge function
-            // performs the authenticated-token check and writes the object to Storage.
-            const photoResult = await new Promise((resolve, reject) => {
-                const xhr = new XMLHttpRequest();
-                xhr.open('POST', SUPABASE_URL + '/functions/v1/registration-profile-photo');
-                xhr.setRequestHeader('Content-Type', 'application/json');
-                xhr.setRequestHeader('apikey', SUPABASE_PUBLISHABLE_KEY);
-                xhr.upload.onprogress = (event) => {
-                    if (event.lengthComputable && photoProgressBar) {
-                        photoProgressBar.style.width = Math.round((event.loaded / event.total) * 100) + '%';
-                    }
-                };
-                xhr.onload = () => {
-                    let result = {};
-                    try { result = JSON.parse(xhr.responseText || '{}'); } catch (_) {}
-                    if (xhr.status >= 200 && xhr.status < 300 && result.success) resolve(result);
-                    else reject(new Error(result.error || 'Profile photo could not be securely saved. Please upload it again.'));
-                };
-                xhr.onerror = () => reject(new Error('Network error while saving the profile photo. Please try again.'));
-                xhr.onabort = () => reject(new Error('Profile photo upload was interrupted. Please try again.'));
-                xhr.send(JSON.stringify({
-                    user_id: userId,
-                    token: registrationPhotoToken,
-                    content_type: photoFile.type,
-                    data_url: photoDataUrl
-                }));
-            });
-            if (photoStatus) {
-                photoStatus.textContent = '✓ Photo saved to secure storage and linked to your profile.';
-                photoStatus.className = 'photo-status uploaded';
+            for (let index = 0; index < registrationFiles.length; index++) {
+                const item = registrationFiles[index];
+                const file = item.file;
+                const isPhoto = item.type === 'profile_photo';
+                if (isPhoto && (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 2 * 1024 * 1024)) {
+                    throw new Error('Profile photo must be JPG, PNG or WebP and 2 MB or smaller.');
+                }
+                if (!isPhoto && (!ALLOWED_FILE_TYPES.includes(file.type) || file.size > MAX_FILE_SIZE)) {
+                    throw new Error((file.name || item.type) + ' is not an accepted document or exceeds the 5 MB limit.');
+                }
+                if (photoStatus && isPhoto) photoStatus.textContent = 'Uploading profile photo securely…';
+                if (photoProgressBar) photoProgressBar.style.width = Math.round((index / registrationFiles.length) * 100) + '%';
+
+                const response = await fetch(SUPABASE_URL + '/functions/v1/registration-profile-photo', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'apikey': SUPABASE_PUBLISHABLE_KEY
+                    },
+                    body: JSON.stringify({
+                        user_id: userId,
+                        token: registrationPhotoToken,
+                        file_type: item.type,
+                        file_name: file.name,
+                        content_type: file.type,
+                        data_url: await encodeFileAsDataUrl(file),
+                        finalize: index === registrationFiles.length - 1
+                    })
+                });
+                let result = {};
+                try { result = await response.json(); } catch (_) {}
+                if (!response.ok || !result.success) {
+                    throw new Error(result.error || ('Could not save ' + (file.name || item.type) + '.'));
+                }
+                if (isPhoto && photoStatus) {
+                    photoStatus.textContent = '✓ Profile photo saved securely.';
+                    photoStatus.className = 'photo-status uploaded';
+                }
+                console.log('Registration file saved:', item.type, result.path);
             }
             if (photoProgressBar) photoProgressBar.style.width = '100%';
             if (photoProgress) setTimeout(() => photoProgress.classList.remove('active'), 600);
-            console.log('Profile photo stored and linked:', photoResult.path);
         }
 
-        // Upload student documents
-        if (role === 'student') {
-            const studentDocTypes = ['kcse', 'id'];
-            for (const docType of studentDocTypes) {
-                if (uploadedDocs[docType]) {
-                    const file = uploadedDocs[docType];
-                    const ext = file.name.split('.').pop();
-                    const docPath = `documents/${userId}/${docType}.${ext}`;
-                    const uploadPromise = sb.storage
-                        .from('user-documents')
-                        .upload(docPath, file, { upsert: true })
-                        .then(async uploadResult => {
-                            if (uploadResult.error) throw uploadResult.error;
-                            console.log(`✅ ${docType} document uploaded`);
-                            const { error: metadataError } = await sb.from('user_documents')
-                                .insert({
-                                    user_id: userId,
-                                    institution_id: resolvedInstitutionContext?.institution_id || null,
-                                    document_type: docType,
-                                    file_path: docPath,
-                                    file_name: file.name,
-                                    upload_date: new Date().toISOString()
-                                });
-                            if (metadataError) throw metadataError;
-                            return true;
-                        })
-                        .catch(err => {
-                            console.error(`❌ Failed to upload or register ${docType}:`, err);
-                            return false;
-                        });
-                    uploadPromises.push(uploadPromise);
-                }
-            }
-        }
-        
-        // Upload lecturer documents
-        if (role === 'lecturer') {
-            const lecturerDocTypes = ['lecturer_id', 'kra_pin', 'university_cert', 'cv'];
-            for (const docType of lecturerDocTypes) {
-                if (uploadedDocs[docType]) {
-                    const file = uploadedDocs[docType];
-                    const ext = file.name.split('.').pop();
-                    const docPath = `documents/${userId}/${docType}.${ext}`;
-                    const uploadPromise = sb.storage
-                        .from('user-documents')
-                        .upload(docPath, file, { upsert: true })
-                        .then(() => {
-                            console.log(`✅ ${docType} document uploaded`);
-                            return sb.from('user_documents')
-                                .insert({
-                                    user_id: userId,
-                                    document_type: docType,
-                                    file_path: docPath,
-                                    file_name: file.name,
-                                    upload_date: new Date().toISOString()
-                                });
-                        })
-                        .catch(err => console.error(`❌ Failed to upload ${docType}:`, err));
-                    uploadPromises.push(uploadPromise);
-                }
-            }
-        }
-        
-        await Promise.allSettled(uploadPromises);
         
         const displayIntake = getDisplayIntake(program_type, intakeData.intake_year, intakeData.intake_month);
         showFeedback(`✅ Registration submitted! Your account is pending administrator approval. You will be able to log in once approved.`, 'success');
         
         showSuccessAnimation(displayIntake, role);
-        localStorage.removeItem('registration_draft');
+        registrationDraftStorage.removeItem(REGISTRATION_DRAFT_KEY);
+        localStorage.removeItem(REGISTRATION_DRAFT_KEY);
         
         btn.disabled = false;
         document.getElementById('button-text').textContent = '✅ Create Account';
