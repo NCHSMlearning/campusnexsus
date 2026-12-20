@@ -1098,7 +1098,7 @@ function renderEnrollmentHistoryTable() {
 
     let html = '';
     history.forEach((r, index) => {
-        const requestType = r.request_type === 'change_program' ? 'Change of Program' : 'Readmission';
+        const requestType = ['change_program', 'change-program'].includes(r.request_type) ? 'Change of Program' : 'Readmission';
         const typeIcon = r.request_type === 'change_program' ? 'fa-exchange-alt' : 'fa-undo-alt';
         const typeColor = r.request_type === 'change_program' ? '#4C1D95' : '#059669';
 
