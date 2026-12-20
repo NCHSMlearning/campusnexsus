@@ -34,6 +34,7 @@ table{max-width:100%}
 img,video,canvas{max-width:100%}
 .modal,.modal-overlay{overscroll-behavior:contain}
 .modal-content,.modal-card{max-width:calc(100vw - 28px)}
+#examLinkField[hidden]{display:none!important}
 /* Keep the admin and lecturer command bars aligned without forcing overflow. */
 .command-topbar{min-width:0}
 .command-brand,.command-brand-copy,.header-actions{min-width:0}
