@@ -164,6 +164,7 @@ async function loadSchool(){
  }
 }
 $('togglePassword').addEventListener('click',()=>{const visible=password.type==='password';password.type=visible?'text':'password';$('togglePassword').textContent=visible?'Hide':'Show'});
+window.cnLoadExamInstitution=loadSchool;
 loadButton.addEventListener('click',loadSchool);
 const suppliedCode=new URLSearchParams(location.search).get('school_code');
 if(suppliedCode){schoolCode.value=suppliedCode;loadSchool();}else{schoolCode.focus();}
