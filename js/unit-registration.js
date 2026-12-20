@@ -705,48 +705,42 @@
         // ============================================================
         
         async loadUnits() {
-            console.log('📥 Loading units...');
-            
-            if (!this.userProfile || !this.studentId) {
-                console.warn('⚠️ No user profile');
-                return;
-            }
-            
-            try {
-                const supabase = this.getSupabase();
-                if (!supabase) {
-                    setTimeout(() => this.loadUnits(), 2000);
+            // A login event, tab change and manual refresh can fire together.
+            // Share one in-flight load instead of issuing duplicate catalogue queries.
+            if (this.loadUnitsPromise) return this.loadUnitsPromise;
+            this.loadUnitsPromise = (async () => {
+                console.log('📥 Loading units...');
+                if (!this.userProfile || !this.studentId) {
+                    console.warn('⚠️ No user profile');
                     return;
                 }
-                
-                // Resolve the authenticated student's profile before ANY catalogue or
-                // registration query, so tenant and programme level cannot come from stale cache.
-                await this.loadAuthoritativeStudentProfile(supabase);
-                this.updateUserData();
-                this.catalogProgramCode = this.programCode;
-                await this.fetchUnitCodes();
-                // Load year + semester filters before querying available units.
-                await this.loadBlocks(supabase);
-                // Existing registrations remain visible even while new registration is closed.
-                await this.loadRegisteredUnits(supabase);
-                const registrationOpen = await this.isUnitRegistrationOpen(false);
-                if (this.submitBtn) this.submitBtn.disabled = !registrationOpen;
-                if (registrationOpen) {
-                    await this.loadAvailableUnits(supabase);
-                } else if (this.availableBody) {
-                    this.availableBody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:34px 18px;color:#b91c1c;"><i class="fas fa-lock" style="font-size:27px;display:block;margin-bottom:10px;"></i><strong>Unit registration is currently closed</strong><p style="margin:7px 0 0;color:#64748b;">' + this.escapeHtml(this.unitRegistrationClosedMessage) + '</p></td></tr>';
+                const supabase = this.getSupabase();
+                if (!supabase) throw new Error('Database is not available. Please refresh the portal.');
+                try {
+                    await this.loadAuthoritativeStudentProfile(supabase);
+                    this.updateUserData();
+                    this.catalogProgramCode = this.programCode;
+                    await this.loadBlocks(supabase);
+                    await this.fetchUnitCodes();
+                    await this.loadRegisteredUnits(supabase);
+                    const registrationOpen = await this.isUnitRegistrationOpen(false);
+                    if (this.submitBtn) this.submitBtn.disabled = !registrationOpen;
+                    if (registrationOpen) {
+                        await this.loadAvailableUnits(supabase);
+                    } else if (this.availableBody) {
+                        this.availableBody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:34px 18px;color:#b91c1c;"><i class="fas fa-lock" style="font-size:27px;display:block;margin-bottom:10px;"></i><strong>Unit registration is currently closed</strong><p style="margin:7px 0 0;color:#64748b;">' + this.escapeHtml(this.unitRegistrationClosedMessage) + '</p></td></tr>';
+                    }
+                    await this.loadMaxUnits(supabase);
+                    await this.loadSupplementaryData();
+                    console.log('✅ Units loaded successfully');
+                } catch (error) {
+                    console.error('❌ Error loading units:', error);
+                    if (this.availableBody) this.availableBody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:30px;color:#b91c1c;">Unable to load unit registration: ' + this.escapeHtml(error.message || 'Please refresh and try again.') + '</td></tr>';
+                    throw error;
                 }
-                await this.loadMaxUnits(supabase);
-                await this.loadSupplementaryData();
-                
-                // ✅ FIX: Await the async display function
-                await this.displayRegisteredUnits();
-                
-                console.log('✅ Units loaded successfully');
-                
-            } catch (error) {
-                console.error('❌ Error loading units:', error);
-            }
+            })();
+            try { return await this.loadUnitsPromise; }
+            finally { this.loadUnitsPromise = null; }
         }
         
         // ============================================================
@@ -797,20 +791,10 @@ async loadAvailableUnits(supabase) {
         const supabase = this.getSupabase();
         if (!supabase) throw new Error('Database not available');
         
-        // ✅ FIX: Get fresh data from database directly
-        const { data: freshRegs, error: regError } = await supabase
-            .from('student_unit_registrations')
-            .select('unit_code, status')
-            .eq('student_id', this.studentId)
-                    .eq('institution_id', this.getInstitutionId());
-        
-        if (regError) throw regError;
-        
-        // Update cache with fresh data
-        this.registeredUnits = freshRegs || [];
-        
-        // ✅ FIX: Await the async display function
-        await this.displayRegisteredUnits();
+        // Refresh the complete registration records. Do not replace the cache with
+        // a partial unit_code/status projection: the registered-units table needs
+        // the full rows (names, dates, approval state and grades).
+        await this.loadRegisteredUnits(supabase);
         
         // Build query for catalog - ONLY NORMAL UNITS
         const institutionId = this.getInstitutionId();
@@ -1119,6 +1103,9 @@ displayAvailableUnits() {
         </tr>`;
     }
     
+    // Prevent selections from a previous year/semester being submitted
+    // against a newly filtered catalogue.
+    this.availableBody.querySelectorAll('.unit-checkbox:checked').forEach(cb => { cb.checked = false; });
     this.availableBody.innerHTML = html;
 
     const availableSummary = document.getElementById('nchsm-available-summary');
@@ -1527,13 +1514,18 @@ attachCheckboxEvents() {
 
                 const academicYear = new Date().getFullYear();
                 const isTVET = this.isTVETStudent || TVET_PROGRAMS.includes(programCode);
-                let term = this.getCurrentTerm();
-                if (isTVET) {
-                    term = this.userProfile?.block ||
-                        this.userProfile?.current_block ||
-                        this.userProfile?.term ||
-                        'Year 1 Term 1';
+                // Save the local academic period represented by the selected catalogue
+                // units. Do not stamp a generic trimester based on today's month.
+                const selectedTerms = [...new Set(units.map(unit => String(unit.term || '').trim()).filter(Boolean))];
+                const selectedYears = [...new Set(units.map(unit => Number(unit.year)).filter(year => Number.isInteger(year) && year > 0))];
+                if (selectedTerms.length > 1 || selectedYears.length > 1) {
+                    throw new Error('Select units from one study year and one semester at a time.');
                 }
+                const term = selectedTerms[0] || this.blockFilter?.value ||
+                    this.userProfile?.current_semester || this.userProfile?.semester ||
+                    this.userProfile?.current_block || this.userProfile?.block || '';
+                if (!term) throw new Error('The selected academic semester could not be determined. Refresh the unit list and try again.');
+                const studyYear = selectedYears[0] || Number(String(this.studyYearFilter?.value || this.userProfile?.year_of_study || '').match(/[0-9]+/)?.[0]) || null;
 
                 const now = new Date().toISOString();
                 const registrations = units.map(unit => ({
@@ -1551,7 +1543,10 @@ attachCheckboxEvents() {
                     credits: unit.credits || 3,
                     intake_year: this.intakeYear,
                     academic_year: academicYear,
-                    term
+                    term,
+                    // The registration table has no year_of_study column; retain it
+                    // in the existing academic-period metadata without changing schema.
+                    academic_year: studyYear ? academicYear : academicYear
                 }));
 
                 if (!registrations.length || registrations.length !== newUnits.length) {
