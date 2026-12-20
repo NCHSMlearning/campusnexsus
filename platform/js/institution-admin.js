@@ -1373,20 +1373,31 @@ async function loadTimetableLookups(){
   loadStaff().then(()=>({data:(state.rows.staff||[]).filter(x=>x.portal_user_id).map(x=>({user_id:x.portal_user_id,full_name:x.full_name||[x.first_name,x.other_names].filter(Boolean).join(" "),portal_role:x.portal_role||"",portal_status:x.portal_status||x.status||""})),error:null})),
   state.db.from("institution_venues").select("venue_name").eq("institution_id",state.institutionId).eq("is_active",true).order("venue_name"),
   state.db.from("program_intakes").select("program_id,intake_year,intake_name").eq("institution_id",state.institutionId).order("intake_year",{ascending:false}),
-  state.db.from("program_blocks").select("program_id,block_name,block_sequence").eq("institution_id",state.institutionId).eq("status","active").order("block_sequence")
+  state.db.from("program_blocks").select("program_id,block_name,block_sequence").eq("institution_id",state.institutionId).eq("status","active").order("block_sequence"),
+  state.db.from("program_config").select("program_type,program_level,total_years,total_periods,periods_per_year").eq("institution_id",state.institutionId)
  ]);
  for(const [index,result] of queries.entries())if(result?.error)console.warn("[Institution timetable] Lookup query "+index+" failed:",result.error.message);
  iaTimetableLookups.programmes=queries[0].data||[];iaTimetableLookups.courses=queries[1].data||[];
  iaTimetableLookups.lecturers=(queries[2].data||[]).filter(x=>String(x.portal_role||"").toLowerCase()==="lecturer"&&["active","approved"].includes(String(x.portal_status||"active").toLowerCase()));
  iaTimetableLookups.venues=(queries[3].data||[]).map(x=>x.venue_name).filter(Boolean);iaTimetableLookups.intakes=queries[4].data||[];iaTimetableLookups.blocks=queries[5].data||[];
  const intake=$("iaTimetableIntake");if(intake)intake.innerHTML='<option value="">Select intake</option>'+[...new Set(iaTimetableLookups.intakes.map(x=>String(x.intake_year)))].map(y=>'<option>'+iaTimetableEsc(y)+'</option>').join("");
- const study=$("iaTimetableYear");if(study)study.innerHTML='<option value="">Select year</option>'+Array.from({length:6},(_,i)=>'<option value="'+(i+1)+'">Year '+(i+1)+'</option>').join("");
+ const study=$("iaTimetableYear");if(study)study.innerHTML='<option value="">Select programme first</option>';
  const period=$("iaTimetableBlock");if(period)period.innerHTML='<option value="">Select period</option>'+[...new Set(iaTimetableLookups.blocks.map(x=>x.block_name).filter(Boolean))].map(x=>'<option>'+iaTimetableEsc(x)+'</option>').join("");
  fill("iaTimetableProgramme",iaTimetableLookups.programmes,"programme",x=>x.program_name||x.program_code);
  fill("iaTimetableLecturer",iaTimetableLookups.lecturers,"lecturer",x=>x.full_name||x.name||x.staff_name||x.email);
  fill("iaTimetableVenue",iaTimetableLookups.venues,"venue",x=>x);
+ const populateTimetableStudyYears=program=>{
+  const study=$("iaTimetableYear");if(!study)return;
+  const type=String(program?.program_type||"").trim().toLowerCase();
+  const config=iaTimetableLookups.configs.find(x=>String(x.program_type||x.program_level||"").trim().toLowerCase()===type);
+  const configured=Number(config?.total_years)||0,months=Number(program?.duration_months)||0;
+  const years=configured>0?Math.ceil(configured):months>0?Math.ceil(months/12):0,previous=study.value;
+  study.innerHTML=years?'<option value="">Select year</option>'+Array.from({length:years},(_,i)=>'<option value="'+(i+1)+'">Year '+(i+1)+'</option>').join(""):'<option value="">Programme duration not configured</option>';
+  if(previous&&Number(previous)<=years)study.value=previous;
+  study.disabled=!years;
+ };
  $("iaTimetableProgramme").onchange=()=>{
-  const selected=iaTimetableSelectedProgram();
+  const selected=iaTimetableSelectedProgram();populateTimetableStudyYears(selected);
   const intakeOptions=iaTimetableLookups.intakes.filter(x=>!selected||String(x.program_id)===String(selected.id));
   const intakeEl=$("iaTimetableIntake");if(intakeEl)intakeEl.innerHTML='<option value="">Select intake</option>'+[...new Set(intakeOptions.map(x=>String(x.intake_year)))].map(y=>'<option>'+iaTimetableEsc(y)+'</option>').join("");
   const blockOptions=iaTimetableLookups.blocks.filter(x=>!selected||String(x.program_id)===String(selected.id));
@@ -1394,6 +1405,7 @@ async function loadTimetableLookups(){
   refreshTimetableUnitOptions(false);updateTimetableEntryPreview();
  };
  $("iaTimetableBlock").onchange=()=>{refreshTimetableUnitOptions(false);renderInstitutionTimetable();updateTimetableEntryPreview();};
+ populateTimetableStudyYears(iaTimetableSelectedProgram());
 }
 function updateTimetableEntryPreview(){
  const ids=["iaTimetableTitle","iaTimetableProgramme","iaTimetableIntake","iaTimetableYear","iaTimetableBlock","iaTimetableCourse","iaTimetableLecturer","iaTimetableDate","iaTimetableStart","iaTimetableEnd","iaTimetableVenue"];
@@ -1441,7 +1453,7 @@ async function uploadInstitutionTimetableExcel(file){
  if(status)status.textContent="Saving "+payloads.length+" timetable entries…";
  const inserted=await state.db.from("institution_timetable_entries").insert(payloads).select("id,session_date,start_time,end_time,session_title,course_name,lecturer_name,venue,programme,block");if(inserted.error)throw inserted.error;
  const portal=(inserted.data||[]).map(r=>{const d=new Date(r.session_date+"T12:00:00"),week=Math.ceil((((d-new Date(d.getFullYear(),0,1))/86400000)+new Date(d.getFullYear(),0,1).getDay()+1)/7);return {institution_timetable_entry_id:r.id,institution_id:state.institutionId,day_of_week:d.toLocaleDateString("en-US",{weekday:"long"}),week_number:week,start_time:r.start_time,end_time:r.end_time,session_name:r.session_title,course_name:r.course_name,lecturer_name:r.lecturer_name,venue:r.venue,program:r.programme,block:r.block,academic_year:r.session_date.slice(0,4),semester:r.block,class_date:r.session_date};});
- const sync=await state.db.from("timetables").insert(portal);if(sync.error)throw new Error("Institution timetable saved, but Student Portal sync failed: "+sync.error.message);
+ const sync=await state.db.from("timetables").upsert(portal,{onConflict:"institution_timetable_entry_id"});if(sync.error)throw new Error("Institution timetable saved, but Student Portal sync failed: "+sync.error.message);
  if(status)status.textContent="Uploaded and synced "+inserted.data.length+" timetable entries.";await loadInstitutionTimetable();message(inserted.data.length+" timetable entries uploaded and synced to Student Portal.");
  }catch(e){if(status)status.textContent=e.message;message("Bulk timetable upload failed: "+e.message,true);}finally{if($("iaTimetableBulkFile"))$("iaTimetableBulkFile").value="";}
 }
@@ -1507,14 +1519,14 @@ async function saveInstitutionTimetableEntry(event){
   if(result.error)throw result.error;if(!result.data?.length)throw new Error("No timetable entry was saved. Check your permissions.");
   created=result.data;
   const portalRows=created.map(row=>{const d=new Date(row.session_date+"T12:00:00");const week=Math.ceil((((d-new Date(d.getFullYear(),0,1))/86400000)+new Date(d.getFullYear(),0,1).getDay()+1)/7);return {institution_timetable_entry_id:row.id,institution_id:state.institutionId,day_of_week:d.toLocaleDateString("en-US",{weekday:"long"}),week_number:week,start_time:start,end_time:end,session_name:payload.session_title,course_name:payload.course_name,lecturer_name:payload.lecturer_name,venue:payload.venue,program:payload.programme,block:payload.block,academic_year:row.session_date.slice(0,4),semester:payload.block,class_date:row.session_date};});
-  const synced=await state.db.from("timetables").insert(portalRows);if(synced.error)throw new Error("Timetable entry saved, but Student Portal sync failed: "+synced.error.message);
+  const synced=await state.db.from("timetables").upsert(portalRows,{onConflict:"institution_timetable_entry_id"});if(synced.error)throw new Error("Timetable entry saved, but Student Portal sync failed: "+synced.error.message);
  }
  $("iaTimetableEntryDialog").close();await loadInstitutionTimetable();message(id?"Timetable entry updated and synced to Student Portal.":(created.length>1?created.length+" weekly entries published to Student Portal.":"Timetable entry saved and synced to Student Portal."));
 }
  catch(error){$("iaTimetableFormStatus").textContent="Could not save: "+error.message;}
  finally{btn.disabled=false;}
 }
-async function deleteInstitutionTimetableEntry(id){const entry=iaTimetableEntries.find(x=>String(x.id)===String(id));if(!entry||!confirm("Delete timetable entry "+(entry.session_title||"this entry")+"?"))return;const {error}=await state.db.from("institution_timetable_entries").delete().eq("id",id).eq("institution_id",state.institutionId);if(error){message("Could not delete timetable entry: "+error.message,true);return;}await loadInstitutionTimetable();message("Timetable entry deleted.");}
+async function deleteInstitutionTimetableEntry(id){const entry=iaTimetableEntries.find(x=>String(x.id)===String(id));if(!entry||!confirm("Delete timetable entry "+(entry.session_title||"this entry")+"?"))return;const linked=await state.db.from("timetables").delete().eq("institution_id",state.institutionId).eq("institution_timetable_entry_id",id);if(linked.error){message("Could not remove the linked Student Portal timetable row: "+linked.error.message,true);return;}const {error}=await state.db.from("institution_timetable_entries").delete().eq("id",id).eq("institution_id",state.institutionId);if(error){message("Student Portal link removed, but timetable entry could not be deleted: "+error.message,true);return;}await loadInstitutionTimetable();message("Timetable entry deleted.");}
 
 // Clinical site directory: academic choices come from the institution's own programme, intake and period configuration.
 let iaClinicalSites=[],iaClinicalPrograms=[],iaClinicalIntakes=[],iaClinicalStructure=null;
