@@ -1707,10 +1707,47 @@ window.verifyCSRFToken = function() {
 
 // ============================================
 // CLOUDFLARE TURNSTILE - REGISTRATION
-// Render only when the Security step is visible so mobile browsers
-// do not initialize the challenge inside a hidden panel.
-// ============================================
-// ============================================
+(function () {
+    let widgetId = null;
+    let token = '';
+    const status = (message, state) => {
+        const node = document.getElementById('registration-turnstile-status');
+        if (node) { node.textContent = message; node.dataset.state = state || ''; }
+    };
+    window.cnRegistrationTurnstileSuccess = value => {
+        token = String(value || '');
+        status(token ? 'Security verification complete.' : 'Please complete the security check.', token ? 'success' : 'error');
+    };
+    window.cnRegistrationTurnstileExpired = () => { token = ''; status('Security verification expired. Please verify again.', 'warning'); };
+    window.cnRegistrationTurnstileError = () => { token = ''; status('Security verification could not load. Check your connection and retry.', 'error'); };
+    function render() {
+        const node = document.getElementById('registration-turnstile');
+        const section = document.querySelector('.form-section[data-section="4"]');
+        if (!node || !section || section.style.display === 'none' || !window.turnstile || widgetId !== null) return;
+        try {
+            widgetId = window.turnstile.render(node, {
+                sitekey: node.getAttribute('data-sitekey'), theme: node.getAttribute('data-theme') || 'auto',
+                size: 'flexible', action: 'registration',
+                callback: window.cnRegistrationTurnstileSuccess,
+                'expired-callback': window.cnRegistrationTurnstileExpired,
+                'error-callback': window.cnRegistrationTurnstileError,
+                'timeout-callback': window.cnRegistrationTurnstileExpired,
+                'refresh-expired': 'auto', 'refresh-timeout': 'auto', retry: 'auto'
+            });
+        } catch (error) { console.warn('Registration Turnstile render deferred:', error); status('Security verification is loading. Please wait or refresh.', 'warning'); }
+    }
+    window.cnRegistrationTurnstileOnload = render;
+    window.renderRegistrationTurnstile = render;
+    window.getRegistrationTurnstileToken = () => token || document.querySelector('#register-form [name="cf-turnstile-response"]')?.value?.trim() || '';
+    window.resetRegistrationTurnstile = () => {
+        token = '';
+        try { if (window.turnstile && widgetId !== null) window.turnstile.reset(widgetId); } catch (error) { console.warn(error); }
+        status('Please complete the security check again.', 'warning');
+    };
+    document.addEventListener('DOMContentLoaded', render);
+    window.addEventListener('load', render);
+})();
+
 // FORM SUBMISSION
 // ============================================
 document.getElementById('register-form').addEventListener('submit', async function(e) {
@@ -1925,10 +1962,14 @@ document.getElementById('register-form').addEventListener('submit', async functi
         
         console.log('📤 Sending user data:', { email, metadata: userMetadata });
         
+        const captchaToken = window.getRegistrationTurnstileToken?.() || '';
+        if (!captchaToken) throw new Error('Please complete the Cloudflare security verification before creating your account.');
+
         const { data: authData, error: authError } = await sb.auth.signUp({
             email,
             password,
             options: {
+                captchaToken,
                 data: userMetadata,
                 emailRedirectTo: getInstitutionLoginUrl(role)
             }
@@ -2127,6 +2168,7 @@ document.getElementById('register-form').addEventListener('submit', async functi
         document.getElementById('button-text').textContent = '✅ Create Account';
         
     } catch (error) {
+        window.resetRegistrationTurnstile?.();
         console.error('❌ Registration error:', error);
         let errorMessage = error.message || 'Unknown error occurred. Please try again.';
         showFeedback(`❌ ${sanitizeInput(errorMessage)}`, 'error');
