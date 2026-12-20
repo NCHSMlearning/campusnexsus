@@ -2061,7 +2061,7 @@ class ResourcesModule {
 
     normalizeAcademicPeriod(value) {
         return String(value ?? '').trim().toLowerCase()
-            .replace(/[_-]+/g, ' ').replace(/\\s+/g, ' ');
+            .replace(/[_-]+/g, ' ').replace(/\s+/g, ' ');
     }
 
     getTermKeyFromNumber(termNumber) {
@@ -2660,7 +2660,19 @@ class ResourcesModule {
     // ============================================================
     getFileType(filePath) {
         if (!filePath) return 'unknown';
-        const cleanPath = String(filePath).split(/[?#]/)[0];
+        const raw = String(filePath).trim().toLowerCase();
+        const mimeTypes = {
+            'application/pdf': 'pdf',
+            'image/jpeg': 'image', 'image/png': 'image', 'image/gif': 'image',
+            'image/webp': 'image', 'image/bmp': 'image',
+            'video/mp4': 'video', 'video/webm': 'video', 'video/quicktime': 'video',
+            'application/msword': 'doc',
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx',
+            'application/vnd.ms-powerpoint': 'ppt',
+            'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'pptx'
+        };
+        if (mimeTypes[raw]) return mimeTypes[raw];
+        const cleanPath = raw.split(/[?#]/)[0];
         const ext = cleanPath.split('.').pop().toLowerCase();
         if (ext === 'pdf') return 'pdf';
         if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp'].includes(ext)) return 'image';
