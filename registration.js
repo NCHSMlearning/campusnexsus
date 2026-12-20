@@ -1826,12 +1826,18 @@ document.getElementById('register-form').addEventListener('submit', async functi
         const student_id_number = sanitizeInput(document.getElementById('student_id_number').value.trim());
         const guardian_name = sanitizeInput(document.getElementById('guardian_name').value.trim() || '');
         const guardian_phone = sanitizeInput(document.getElementById('guardian_phone').value.trim() || '');
+        const guardian_email = sanitizeInput(document.getElementById('guardian_email')?.value.trim().toLowerCase() || '');
+        const guardian_address = sanitizeInput(document.getElementById('guardian_address')?.value.trim() || '');
+        const year_of_study = document.getElementById('year_of_study')?.value ? String(Number(document.getElementById('year_of_study').value)) : '';
+        const professional_bio = sanitizeInput(document.getElementById('professional_bio')?.value.trim() || '');
+        const qualifications = sanitizeInput(document.getElementById('qualifications')?.value.trim() || '');
+        const specialization = sanitizeInput(document.getElementById('specialization')?.value.trim() || '');
         const department = sanitizeInput(document.getElementById('department').value);
         const employment_date = document.getElementById('employment_date').value || '';
         
         // 8. Check for SQL injection
         const sqlCheckInputs = [full_name, phone, alt_phone, national_id, address, 
-                               guardian_name, guardian_phone, student_id_number];
+                               guardian_name, guardian_phone, guardian_email, guardian_address, year_of_study, professional_bio, qualifications, specialization, student_id_number];
         for (const input of sqlCheckInputs) {
             if (containsSQLInjection(input)) {
                 throw new Error('Invalid characters detected in input fields');
@@ -1955,6 +1961,9 @@ document.getElementById('register-form').addEventListener('submit', async functi
                 current_block: defaultBlock,
                 guardian_name: guardian_name,
                 guardian_phone: guardian_phone,
+                guardian_email: guardian_email,
+                guardian_address: guardian_address,
+                year_of_study: year_of_study || null,
                 admission_date: admissionDate,
                 admission_year: today.getFullYear().toString(),
                 doc_kcse: uploadedDocs.kcse ? 'uploaded' : 'pending',
@@ -1967,6 +1976,9 @@ document.getElementById('register-form').addEventListener('submit', async functi
                 department: department,
                 program: program_type,
                 employment_date: employment_date,
+                professional_bio: professional_bio,
+                qualifications: qualifications,
+                specialization: specialization,
                 staff_id: 'AUTO_GENERATED',
                 doc_lecturer_id: uploadedDocs.lecturer_id ? 'uploaded' : 'pending',
                 doc_kra_pin: uploadedDocs.kra_pin ? 'uploaded' : 'pending',
@@ -2438,6 +2450,9 @@ document.getElementById('password').addEventListener('input', function() {
                 if (input.id !== 'student_id_number' &&
                     input.id !== 'guardian_name' &&
                     input.id !== 'guardian_phone' &&
+                    input.id !== 'guardian_email' &&
+                    input.id !== 'guardian_address' &&
+                    input.id !== 'year_of_study' &&
                     input.id !== 'nyanchwa_semester') {
                     input.setAttribute('required', '');
                 } else if (input.id === 'nyanchwa_semester') {
