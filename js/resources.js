@@ -2142,11 +2142,38 @@ class ResourcesModule {
             if (error) throw error;
 
             const normalizeScope = value => String(value ?? "").trim().toLowerCase().replace(/[_-]+/g, " ").replace(/\s+/g, " ");
+            const extractStudyYear = value => {
+                const match = String(value ?? "").match(/\d+/);
+                return match ? Number(match[0]) : null;
+            };
+            const studentYearNumber = extractStudyYear(yearOfStudy);
+            const currentPeriod = normalizeScope(this.getStudentAcademicPeriod(profile));
+            const periodType = this.academicStructure?.type || this.academicPeriodType || 'Block';
             this.allResources = (Array.isArray(resources) ? resources : []).filter(resource => {
                 const status = String(resource.approval_status || "").trim().toLowerCase();
                 if (!["approved", "published"].includes(status)) return false;
+
                 const targetYear = String(resource.year_of_study || "").trim();
-                return !targetYear || (!!yearOfStudy && normalizeScope(targetYear) === normalizeScope(yearOfStudy));
+                if (targetYear) {
+                    const resourceYearNumber = extractStudyYear(targetYear);
+                    if (studentYearNumber !== null && resourceYearNumber !== null) {
+                        // Previous study years remain available for revision; future years never do.
+                        if (resourceYearNumber > studentYearNumber) return false;
+                        if (resourceYearNumber === studentYearNumber) {
+                            const resourcePeriod = normalizeScope(
+                                periodType === 'Term' ? (resource.term || resource.block) :
+                                (resource.block || resource.term)
+                            );
+                            // Within the current year, show only the student's current period.
+                            if (resourcePeriod && currentPeriod && resourcePeriod !== currentPeriod) return false;
+                        }
+                    } else if (!yearOfStudy || normalizeScope(targetYear) !== normalizeScope(yearOfStudy)) {
+                        // Preserve safe exact matching for legacy non-numeric year labels.
+                        return false;
+                    }
+                }
+                // Resources without a study-year or period are institution/programme-wide materials.
+                return true;
             });
             console.info('[Student Resources] Loaded institution-scoped materials', {
                 institutionId,
