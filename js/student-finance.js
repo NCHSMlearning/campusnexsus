@@ -3413,28 +3413,18 @@ async function pollStudentPaymentStatus(transactionId, amount, period) {
 }
 
 async function cancelStudentPayment() {
+    // This only stops the browser from waiting. It cannot cancel an M-Pesa
+    // transaction already sent to PayHero, so never mark the ledger row
+    // cancelled here. A later verified PayHero callback must still be able
+    // to credit the account if the customer completed the PIN prompt.
     pendingPayment.cancelled = true;
     pendingPayment.isProcessing = false;
-    pendingPayment.status = 'cancelled';
-
-    const supabase = getSupabaseClient();
-    if (supabase && pendingPayment.paymentId) {
-        try {
-            await supabase
-                .from('finance_payments')
-                .update({
-                    status: 'cancelled',
-                    notes: 'Payment cancelled by student before completion.',
-                    updated_at: new Date().toISOString()
-                })
-                .eq('id', pendingPayment.paymentId);
-        } catch (error) {
-            console.warn('⚠️ Could not mark payment cancelled:', error.message);
-        }
-    }
-
+    pendingPayment.status = 'waiting_for_gateway_result';
     closePaymentModal();
-    showToast('Payment cancelled.', 'warning');
+    showToast(
+        'Stopped waiting. If you completed the M-Pesa prompt, your payment will still be verified and credited automatically.',
+        'info'
+    );
 }
 
 function showStudentPaymentFailure(message) {
