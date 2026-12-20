@@ -207,7 +207,7 @@ async loadConfiguredAcademicScope(formPrefix, selected = {}) {
         } else {
             throw new Error('Institution academic structure resolver is unavailable.');
         }
-        if (!structure?.program || !structure?.config) {
+        if (!structure?.program || !Array.isArray(structure.periods)) {
             throw new Error('No active academic structure is configured for this programme.');
         }
         this.academicStructures[formPrefix] = structure;
@@ -239,7 +239,9 @@ async loadConfiguredAcademicScope(formPrefix, selected = {}) {
         }
 
         // Academic years are derived from the configured total_years.
-        const totalYears = Number(structure.config.total_years || 0);
+        const configuredYears = Number(structure.config?.total_years || 0);
+        const durationMonths = Number(structure.program.duration_months || 0);
+        const totalYears = configuredYears > 0 ? configuredYears : (durationMonths > 0 ? Math.ceil(durationMonths / 12) : 0);
         if (yearSelect) {
             const previous = String(selected.yearOfStudy ?? yearSelect.value ?? '');
             yearSelect.replaceChildren(new Option('-- Select year of study --', ''));
@@ -247,6 +249,7 @@ async loadConfiguredAcademicScope(formPrefix, selected = {}) {
                 yearSelect.add(new Option('Year ' + year, 'Year ' + year));
             }
             yearSelect.value = [...yearSelect.options].some(o => o.value === previous) ? previous : '';
+            yearSelect.required = totalYears > 0;
             yearSelect.disabled = totalYears < 1;
         }
 
@@ -1234,7 +1237,8 @@ const isPastPaper = document.getElementById('lecturer_is_pastpaper')?.checked ||
 
 // Validate
 
-if (!program || !intake || !yearOfStudy || !block || !title || !fileInput?.files?.length) {
+const yearSelect = document.getElementById('lecturer_year_of_study');
+if (!program || !intake || (yearSelect && !yearSelect.disabled && !yearOfStudy) || !block || !title || !fileInput?.files?.length) {
 
 window.showNotification?.('Please select the configured intake, year of study and academic period, then complete the required resource details.', 'error') ||
 
@@ -1724,8 +1728,9 @@ async saveEdit() {
         const title = document.getElementById('edit_lecturer_title')?.value.trim();
         const description = document.getElementById('edit_lecturer_description')?.value?.trim() || '';
 
-        if (!program || !intake || !yearOfStudy || !block || !title) {
-            throw new Error('Please complete Program, configured Intake, Year of Study, Academic Period and Resource Title.');
+        const yearSelect = document.getElementById('edit_lecturer_year_of_study');
+        if (!program || !intake || (yearSelect && !yearSelect.disabled && !yearOfStudy) || !block || !title) {
+            throw new Error('Please complete Program, configured Intake, Year of Study (when configured), Academic Period and Resource Title.');
         }
 
         const newFile = document.getElementById('edit_lecturer_resource_file')?.files?.[0];
