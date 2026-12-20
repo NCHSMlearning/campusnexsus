@@ -54,6 +54,7 @@
             this.availableBody = document.getElementById('availableUnitsBody');
             this.registeredBody = document.getElementById('registeredUnitsBody');
             this.blockFilter = document.getElementById('BlockFilter');
+            this.studyYearFilter = document.getElementById('StudyYearFilter');
             this.unitTypeFilter = document.getElementById('UnitTypeFilter');
             this.regType = document.getElementById('RegType');
             this.refreshBtn = document.getElementById('refreshUnitsBtn');
@@ -477,9 +478,12 @@
             
             if (this.blockFilter) {
                 this.blockFilter.addEventListener('change', () => {
-                    if (this.regType?.value && this.isInitialized) {
-                        this.loadAvailableUnits();
-                    }
+                    if (this.regType?.value && this.isInitialized) this.loadAvailableUnits();
+                });
+            }
+            if (this.studyYearFilter) {
+                this.studyYearFilter.addEventListener('change', () => {
+                    if (this.regType?.value && this.isInitialized) this.loadAvailableUnits();
                 });
             }
             
@@ -820,9 +824,12 @@ async loadAvailableUnits(supabase) {
             .eq('program', programCode)
             .eq('status', 'active');
         
+        const studyYear = this.studyYearFilter?.value;
+        if (studyYear) query = query.eq('year', Number(studyYear));
         const block = this.blockFilter?.value;
         if (block && block !== "") {
-            query = query.eq('block', block);
+            // Semester labels repeat every study year; always pair this with year.
+            query = query.eq('term', block);
         }
         
         const unitType = this.unitTypeFilter?.value;
@@ -935,6 +942,46 @@ async loadAvailableUnits(supabase) {
                         : 'Ask your institution administrator to configure active ' + plural.toLowerCase() + ' for this programme.';
                 }
                 this.academicStructure = structure;
+
+                // Study year is a separate dimension from semester. Semester 1
+                // and Semester 2 repeat in every year of a multi-year programme.
+                const yearResult = await supabase.from('units_catalog')
+                    .select('year').eq('institution_id', institutionId)
+                    .eq('program', this.catalogProgramCode).eq('status', 'active')
+                    .not('year', 'is', null).order('year', { ascending: true });
+                if (yearResult.error) throw yearResult.error;
+                const years = [...new Set((yearResult.data || []).map(row => Number(row.year))
+                    .filter(year => Number.isInteger(year) && year > 0))].sort((a,b) => a-b);
+                if (!this.studyYearFilter && this.blockFilter) {
+                    this.studyYearFilter = document.createElement('select');
+                    this.studyYearFilter.id = 'StudyYearFilter';
+                    this.studyYearFilter.className = this.blockFilter.className || '';
+                    this.studyYearFilter.style.cssText = this.blockFilter.style.cssText || '';
+                    this.blockFilter.parentNode.insertBefore(this.studyYearFilter, this.blockFilter);
+                    this.studyYearFilter.addEventListener('change', () => {
+                        if (this.regType?.value && this.isInitialized) this.loadAvailableUnits();
+                    });
+                }
+                if (this.studyYearFilter) {
+                    const previousYear = this.studyYearFilter.value;
+                    this.studyYearFilter.replaceChildren();
+                    const yearPlaceholder = document.createElement('option');
+                    yearPlaceholder.value = '';
+                    yearPlaceholder.textContent = years.length ? 'All study years' : 'No study years configured';
+                    this.studyYearFilter.appendChild(yearPlaceholder);
+                    years.forEach(year => {
+                        const option = document.createElement('option');
+                        option.value = String(year);
+                        option.textContent = 'Year ' + year;
+                        this.studyYearFilter.appendChild(option);
+                    });
+                    const profileYear = Number(profile.year_of_study || profile.study_year || profile.current_year || profile.year);
+                    const preferredYear = years.includes(Number(previousYear)) ? Number(previousYear) :
+                        (years.includes(profileYear) ? profileYear : null);
+                    this.studyYearFilter.value = preferredYear ? String(preferredYear) : '';
+                    this.studyYearFilter.disabled = years.length === 0;
+                    this.studyYearFilter.setAttribute('aria-label', 'Filter by year of study');
+                }
             } catch (error) {
                 console.error('Error loading institution academic periods:', error);
                 if (this.blockFilter) {
