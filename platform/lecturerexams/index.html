@@ -1205,187 +1205,202 @@
     // ============================================================
     async function loadDashboard() {
         const dashboardRequest = ++dashboardLoadSequence;
+        const isCurrent = () => dashboardRequest === dashboardLoadSequence;
         const setMetric = (id, value) => {
             const node = document.getElementById(id);
             if (node) node.textContent = value;
         };
         const safeText = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+        const setError = (message) => {
+            console.warn('[Lecturer dashboard]', message);
+        };
         try {
             if (!lecturerInstitutionId) throw new Error('Institution context is missing; refusing to load cross-institution analytics. Please sign in again using your institution code.');
             await resolveLecturerOwnerIdentity();
+            if (!isCurrent()) return;
             if (!lecturerOwnerIds.size) throw new Error('Your lecturer identity could not be verified. Please sign in again so your dashboard only displays your assessments.');
-            let q = sb.from('exams').select('id, exam_name, status, created_by, created_by_actor, target_program, program_type, course_code, course_name, block, institution_id, pass_mark, total_marks, marks_out_of, created_at').order('id', { ascending: false });
-            q = q.eq('institution_id', lecturerInstitutionId);
-            const { data: exams, error: examsError } = await q;
-            if (examsError) throw examsError;
-            if (dashboardRequest !== dashboardLoadSequence) return;
 
-            // Personal scope includes lecturer-created and subject-assigned exams.
-            let subjectAssignments=[];
+            // Fetch the institution's assessments once; all subsequent metrics use this scoped set.
+            const { data: exams, error: examsError } = await sb.from('exams')
+                .select('id, exam_name, status, created_by, created_by_actor, target_program, program_type, course_code, course_name, block, institution_id, pass_mark, total_marks, marks_out_of, created_at')
+                .eq('institution_id', lecturerInstitutionId)
+                .order('id', { ascending: false });
+            if (examsError) throw examsError;
+            if (!isCurrent()) return;
+
+            // Resolve personal ownership and subject assignments before calculating lecturer scope.
+            let subjectAssignments = [];
             try {
-                const {data,error}=await sb.from('lecturer_subject_assignments')
+                const { data, error } = await sb.from('lecturer_subject_assignments')
                     .select('lecturer_id,program,block,subject_name,subject_code,institution_id')
-                    .eq('institution_id',lecturerInstitutionId).in('lecturer_id',[...lecturerOwnerIds]);
-                if(error)console.warn('Lecturer subject assignments unavailable:',error.message);
-                else subjectAssignments=data||[];
-            } catch(e){console.warn('Lecturer subject assignment lookup skipped:',e)}
-            const norm=v=>String(v||'').trim().toLowerCase().replace(/[^a-z0-9]/g,'');
-            const assignedExam=exam=>subjectAssignments.some(a=>{
-                const code=norm(exam.course_code),name=norm(exam.course_name||exam.exam_name);
-                const ac=norm(a.subject_code),an=norm(a.subject_name);
-                const programOk=!a.program||!exam.target_program||norm(a.program)===norm(exam.target_program)||norm(a.program)===norm(exam.program_type);
-                const blockOk=!a.block||!exam.block||norm(a.block)===norm(exam.block);
-                return programOk&&blockOk&&Boolean((ac&&(code===ac||name===ac))||(an&&(name===an||code===an)));
+                    .eq('institution_id', lecturerInstitutionId)
+                    .in('lecturer_id', [...lecturerOwnerIds]);
+                if (error) setError('Subject assignments unavailable: ' + error.message);
+                else subjectAssignments = data || [];
+            } catch (error) { setError('Subject assignment lookup failed: ' + (error.message || error)); }
+
+            const norm = value => String(value || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+            const assignedExam = exam => subjectAssignments.some(assignment => {
+                const code = norm(exam.course_code), name = norm(exam.course_name || exam.exam_name);
+                const assignedCode = norm(assignment.subject_code), assignedName = norm(assignment.subject_name);
+                const programOk = !assignment.program || !exam.target_program || norm(assignment.program) === norm(exam.target_program) || norm(assignment.program) === norm(exam.program_type);
+                const blockOk = !assignment.block || !exam.block || norm(assignment.block) === norm(exam.block);
+                return programOk && blockOk && Boolean((assignedCode && (code === assignedCode || name === assignedCode)) || (assignedName && (name === assignedName || code === assignedName)));
             });
-            const examRows=(exams||[]).filter(exam=>isLecturerOwnExam(exam)||assignedExam(exam));
-            const examIds=examRows.map(e=>e.id).filter(Boolean);
-            // Render assessment totals immediately. A separate grades/RLS problem must
-            // never leave the whole dashboard looking as if the lecturer has no data.
-            const normalizedStatus = e => String(e.status || 'draft').trim().toLowerCase();
-            const published = examRows.filter(e => ['published','active','released'].includes(normalizedStatus(e))).length;
-            const drafts = examRows.filter(e => ['draft','unpublished'].includes(normalizedStatus(e))).length;
-            const pending = examRows.filter(e => ['pending','pending_approval','submitted','under_review'].includes(normalizedStatus(e))).length;
-            const archived = examRows.filter(e => ['archived','closed','completed'].includes(normalizedStatus(e))).length;
+            const examRows = (exams || []).filter(exam => isLecturerOwnExam(exam) || assignedExam(exam));
+            const examIds = examRows.map(exam => exam.id).filter(Boolean);
+            const normalizedStatus = exam => String(exam.status || 'draft').trim().toLowerCase();
+            const published = examRows.filter(exam => ['published','active','released'].includes(normalizedStatus(exam))).length;
+            const drafts = examRows.filter(exam => ['draft','unpublished'].includes(normalizedStatus(exam))).length;
+            const pending = examRows.filter(exam => ['pending','pending_approval','submitted','under_review'].includes(normalizedStatus(exam))).length;
+            const archived = examRows.filter(exam => ['archived','closed','completed'].includes(normalizedStatus(exam))).length;
+
+            // Paint assessment totals immediately; slower grade and activity queries must not block them.
             setMetric('statTotalExams', examRows.length);
+            setMetric('statPublishedExams', published);
+            setMetric('statDraftExams', drafts);
             const pipeline = document.getElementById('lecturerAssessmentPipeline');
             if (pipeline) {
                 const total = examRows.length || 1;
                 const items = [['Published',published,'#0d9488'],['Drafts',drafts,'#f59e0b'],['Pending review',pending,'#64748b'],['Archived / completed',archived,'#64748b']];
                 pipeline.innerHTML = items.map(([label,count,color]) => {
                     const width = examRows.length ? Math.round(count / total * 100) : 0;
-                    return count>0 ? '<div class="analytics-pipeline-row"><div class="analytics-pipeline-meta"><span>'+label+'</span><strong>'+count+'</strong></div><div class="analytics-track"><span style="width:'+width+'%;background:'+color+'"></span></div></div>' : '';
+                    return count > 0 ? '<div class="analytics-pipeline-row"><div class="analytics-pipeline-meta"><span>'+label+'</span><strong>'+count+'</strong></div><div class="analytics-track"><span style="width:'+width+'%;background:'+color+'"></span></div></div>' : '';
                 }).join('') + '<div class="analytics-total-line"><span>Total assessments</span><strong>'+examRows.length+'</strong></div>';
             }
-            let grades = [];
-            let gradesWarning = '';
-            if (examIds.length) {
+
+            // Independent data sources now load concurrently and update their own cards as soon as ready.
+            const gradeTask = (async () => {
+                if (!examIds.length) return { grades: [], warning: '' };
                 const { data, error } = await sb.from('exam_grades')
                     .select('exam_id, student_id, result_status, marks')
                     .eq('institution_id', lecturerInstitutionId)
                     .eq('question_id', ZERO_QUESTION_ID)
                     .in('exam_id', examIds);
-                if (error) { console.warn('Lecturer grade analytics unavailable:', error); gradesWarning = error.message || 'Grade analytics unavailable'; }
-                else grades = data || [];
-            }
+                if (error) return { grades: [], warning: error.message || 'Grade analytics unavailable' };
+                return { grades: data || [], warning: '' };
+            })();
 
-            const uniqueStudents = new Set(grades.map(g => g.student_id).filter(Boolean));
-            const markedGrades = grades.filter(g => g.marks !== null && g.marks !== undefined && g.marks !== '' && Number.isFinite(Number(g.marks)));
+            const operationalTask = (async () => {
+                const result = { live: 0, submitted: null, inProgress: null, pending: null, released: null, attendance: null, alerts: null };
+                if (!examIds.length) return { ...result, submitted: 0, inProgress: 0, pending: 0, released: 0, attendance: 0, alerts: 0 };
+                const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+                const queries = await Promise.allSettled([
+                    sb.from('exam_attempts').select('student_id').eq('institution_id', lecturerInstitutionId).eq('status','IN_PROGRESS').gte('last_seen_at',fiveMinutesAgo).in('exam_id',examIds),
+                    sb.from('exam_attempts').select('id',{count:'exact',head:true}).eq('institution_id',lecturerInstitutionId).in('exam_id',examIds).eq('status','SUBMITTED'),
+                    sb.from('exam_attempts').select('id',{count:'exact',head:true}).eq('institution_id',lecturerInstitutionId).in('exam_id',examIds).eq('status','IN_PROGRESS'),
+                    sb.from('exam_attempts').select('id',{count:'exact',head:true}).eq('institution_id',lecturerInstitutionId).in('exam_id',examIds).eq('status','PENDING_REVIEW'),
+                    sb.from('released_exam_results').select('id',{count:'exact',head:true}).eq('institution_id',lecturerInstitutionId).in('exam_id',examIds),
+                    sb.from('exam_attendance').select('id',{count:'exact',head:true}).eq('institution_id',lecturerInstitutionId).in('exam_id',examIds).not('sign_in_time','is',null),
+                    sb.from('exam_proctoring_logs').select('id',{count:'exact',head:true}).eq('institution_id',lecturerInstitutionId).in('exam_id',examIds).in('severity',['critical','warning']).eq('is_read',false)
+                ]);
+                const value = index => queries[index].status === 'fulfilled' ? queries[index].value : null;
+                const live = value(0);
+                if (live?.error) setError('Live candidates unavailable: '+live.error.message);
+                else if (live) result.live = new Set((live.data || []).map(row => row.student_id).filter(Boolean)).size;
+                const keys = ['submitted','inProgress','pending','released','attendance','alerts'];
+                for (let i=0;i<keys.length;i++) {
+                    const response = value(i+1);
+                    if (response?.error || !response) setError(keys[i]+' metric unavailable: '+(response?.error?.message || queries[i+1].reason?.message || 'request failed'));
+                    else result[keys[i]] = response.count ?? 0;
+                }
+                return result;
+            })();
+
+            const recentTask = (async () => {
+                const recent = examRows.slice(0,5);
+                return Promise.all(recent.map(async exam => {
+                    const [{ count, error }] = await Promise.all([
+                        sb.from('exam_attempts').select('id',{count:'exact',head:true}).eq('institution_id',lecturerInstitutionId).eq('exam_id',exam.id).eq('status','SUBMITTED')
+                    ]);
+                    const graded = 0; // Replaced with grade-derived totals when the grade task resolves.
+                    return { submitted: error ? null : (count ?? 0), examId: String(exam.id), graded };
+                }));
+            })();
+
             const examById = new Map(examRows.map(exam => [String(exam.id), exam]));
-            const passRows = grades.filter(g => {
-                const status=String(g.result_status||'').toUpperCase();
-                if(status==='PASS')return true;if(status==='FAIL')return false;
-                const exam=examById.get(String(g.exam_id)),pass=Number(exam?.pass_mark);
-                return Number.isFinite(Number(g.marks)) && exam?.pass_mark!==null && exam?.pass_mark!==undefined && exam?.pass_mark!=='' && Number.isFinite(pass) && Number(g.marks)>=pass;
+            const [gradeOutcome, operationalOutcome, recentOutcome] = await Promise.allSettled([gradeTask, operationalTask, recentTask]);
+            if (!isCurrent()) return;
+
+            let grades = [];
+            let gradesWarning = '';
+            if (gradeOutcome.status === 'fulfilled') {
+                grades = gradeOutcome.value.grades;
+                gradesWarning = gradeOutcome.value.warning;
+            } else gradesWarning = gradeOutcome.reason?.message || 'Grade analytics unavailable';
+
+            const uniqueStudents = new Set(grades.map(row => row.student_id).filter(Boolean));
+            const markedGrades = grades.filter(row => row.marks !== null && row.marks !== undefined && row.marks !== '' && Number.isFinite(Number(row.marks)));
+            const passRows = grades.filter(row => {
+                const status = String(row.result_status || '').toUpperCase();
+                if (status === 'PASS') return true;
+                if (status === 'FAIL') return false;
+                const exam = examById.get(String(row.exam_id)), pass = Number(exam?.pass_mark);
+                return Number.isFinite(Number(row.marks)) && exam?.pass_mark !== null && exam?.pass_mark !== undefined && exam?.pass_mark !== '' && Number.isFinite(pass) && Number(row.marks) >= pass;
             });
-            const failRows = grades.filter(g => {
-                const status=String(g.result_status||'').toUpperCase();
-                if(status==='FAIL')return true;if(status==='PASS')return false;
-                const exam=examById.get(String(g.exam_id)),pass=Number(exam?.pass_mark);
-                return Number.isFinite(Number(g.marks)) && exam?.pass_mark!==null && exam?.pass_mark!==undefined && exam?.pass_mark!=='' && Number.isFinite(pass) && Number(g.marks)<pass;
+            const failRows = grades.filter(row => {
+                const status = String(row.result_status || '').toUpperCase();
+                if (status === 'FAIL') return true;
+                if (status === 'PASS') return false;
+                const exam = examById.get(String(row.exam_id)), pass = Number(exam?.pass_mark);
+                return Number.isFinite(Number(row.marks)) && exam?.pass_mark !== null && exam?.pass_mark !== undefined && exam?.pass_mark !== '' && Number.isFinite(pass) && Number(row.marks) < pass;
             });
             const decidedRows = passRows.length + failRows.length;
-            const marks = grades.filter(g => g.marks !== null && g.marks !== undefined && g.marks !== '').map(g => Number(g.marks)).filter(n => Number.isFinite(n));
-            const markEntries = grades.filter(g=>g.marks!==null&&g.marks!==undefined&&g.marks!==''&&Number.isFinite(Number(g.marks))).map(g=>({mark:Number(g.marks),outOf:Number(examById.get(String(g.exam_id))?.total_marks||examById.get(String(g.exam_id))?.marks_out_of)||null}));
+            const marks = markedGrades.map(row => Number(row.marks));
+            const markEntries = markedGrades.map(row => ({ mark:Number(row.marks), outOf:Number(examById.get(String(row.exam_id))?.total_marks || examById.get(String(row.exam_id))?.marks_out_of) || null }));
             const averageMarks = markEntries.length ? markEntries.reduce((sum,row)=>sum+row.mark,0)/markEntries.length : null;
             const commonDenominator = markEntries.length && markEntries.every(row=>row.outOf && row.outOf===markEntries[0].outOf) ? markEntries[0].outOf : null;
             const averagePercent = markEntries.length && markEntries.every(row=>row.outOf) ? markEntries.reduce((sum,row)=>sum+(row.mark/row.outOf*100),0)/markEntries.length : null;
-            const passRate = decidedRows ? (passRows.length / decidedRows) * 100 : null;
+            const passRate = decidedRows ? passRows.length / decidedRows * 100 : null;
             const unclassifiedRows = Math.max(0, grades.length-decidedRows);
-            const examsWithoutPassMark = new Set(grades.filter(g=>{const e=examById.get(String(g.exam_id));return e?.pass_mark===null||e?.pass_mark===undefined||e?.pass_mark==='';}).map(g=>String(g.exam_id)));
+            const examsWithoutPassMark = new Set(grades.filter(row=>{const exam=examById.get(String(row.exam_id));return exam?.pass_mark===null||exam?.pass_mark===undefined||exam?.pass_mark==='';}).map(row=>String(row.exam_id)));
 
-            const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
-            let liveCount = 0;
-            let operations = { submitted: null, inProgress: null, pendingMarking: null, released: null, attendance: null, alerts: null };
-            if (examIds.length) {
-                const [liveResult, submittedResult, inProgressResult, pendingResult, releasedResult, attendanceResult, alertResult] = await Promise.all([
-                    sb.from('exam_attempts').select('student_id')
-                        .eq('institution_id', lecturerInstitutionId).eq('status','IN_PROGRESS')
-                        .gte('last_seen_at',fiveMinutesAgo).in('exam_id',examIds),
-                    sb.from('exam_attempts').select('id', { count: 'exact', head: true })
-                        .eq('institution_id', lecturerInstitutionId).in('exam_id',examIds).eq('status','SUBMITTED'),
-                    sb.from('exam_attempts').select('id', { count: 'exact', head: true })
-                        .eq('institution_id', lecturerInstitutionId).in('exam_id',examIds).eq('status','IN_PROGRESS'),
-                    sb.from('exam_attempts').select('id', { count: 'exact', head: true })
-                        .eq('institution_id', lecturerInstitutionId).in('exam_id',examIds).eq('status','PENDING_REVIEW'),
-                    sb.from('released_exam_results').select('id', { count: 'exact', head: true })
-                        .eq('institution_id', lecturerInstitutionId).in('exam_id',examIds),
-                    sb.from('exam_attendance').select('id', { count: 'exact', head: true })
-                        .eq('institution_id', lecturerInstitutionId).in('exam_id',examIds).not('sign_in_time','is',null),
-                    sb.from('exam_proctoring_logs').select('id', { count: 'exact', head: true })
-                        .eq('institution_id', lecturerInstitutionId).in('exam_id',examIds)
-                        .in('severity',['critical','warning']).eq('is_read',false)
-                ]);
-                if (liveResult.error) console.warn('Live candidate analytics unavailable:', liveResult.error.message);
-                else liveCount = new Set((liveResult.data || []).map(l => l.student_id).filter(Boolean)).size;
-                const operationalResults = [
-                    ['submitted',submittedResult],['inProgress',inProgressResult],['pendingMarking',pendingResult],
-                    ['released',releasedResult],['attendance',attendanceResult],['alerts',alertResult]
-                ];
-                for (const [key,result] of operationalResults) {
-                    if (result.error) console.warn('Lecturer dashboard '+key+' metric unavailable:',result.error.message);
-                    else operations[key] = result.count ?? 0;
-                }
-            } else {
-                Object.keys(operations).forEach(key => operations[key] = 0);
-            }
-
-            if (dashboardRequest !== dashboardLoadSequence) return;
             setMetric('statTotalStudents', gradesWarning ? '—' : uniqueStudents.size);
             setMetric('statPassed', gradesWarning ? '—' : passRows.length);
-            setMetric('statLiveStudents', liveCount);
-            setMetric('statPublishedExams', published);
-            setMetric('statDraftExams', drafts);
             setMetric('statGradedRecords', gradesWarning ? '—' : markedGrades.length);
-            setMetric('statPassRate', gradesWarning ? '—' : (passRate === null ? '—' : passRate.toFixed(1) + '%'));
-            setMetric('statSubmittedAttempts', operations.submitted === null ? '—' : operations.submitted);
-            setMetric('statAttemptsInProgress', operations.inProgress === null ? '—' : operations.inProgress);
-            const pendingMarkingCount = operations.submitted === null || gradesWarning ? null : Math.max(0, operations.submitted - markedGrades.length);
-            setMetric('statPendingMarking', pendingMarkingCount === null ? '—' : pendingMarkingCount);
-            setMetric('statReleasedResults', operations.released === null ? '—' : operations.released);
-            setMetric('statAttendanceRecords', operations.attendance === null ? '—' : operations.attendance);
-            setMetric('statIntegrityAlerts', operations.alerts === null ? '—' : operations.alerts);
-
+            setMetric('statPassRate', gradesWarning ? '—' : (passRate === null ? '—' : passRate.toFixed(1)+'%'));
+            if (gradesWarning) setError('Grade analytics unavailable: '+gradesWarning);
             const performance = document.getElementById('lecturerPerformanceSnapshot');
             if (performance && gradesWarning) {
                 performance.innerHTML = '<p class="analytics-empty">Assessment totals loaded, but result analytics are temporarily unavailable. '+safeText(gradesWarning)+'</p>';
             } else if (performance) {
-                const rateText = passRate === null ? '—' : passRate.toFixed(1) + '%';
-                const avgText = averageMarks === null ? '—' : commonDenominator ? averageMarks.toFixed(1)+' / '+commonDenominator : averagePercent!==null ? averagePercent.toFixed(1)+'% average' : averageMarks.toFixed(1)+' marks (different exam totals)';
-                performance.innerHTML =
-                    '<div class="analytics-primary-metric"><span>Average recorded marks</span><strong>'+avgText+'</strong><small>Based on '+marks.length+' numeric result records</small></div>'+
-                    '<div class="analytics-outcome-grid"><div><span class="outcome-dot pass"></span><strong>'+passRows.length+'</strong><small>Pass</small></div><div><span class="outcome-dot fail"></span><strong>'+failRows.length+'</strong><small>Fail</small></div><div><span class="outcome-dot pending"></span><strong>'+unclassifiedRows+'</strong><small>Unclassified</small></div></div>'+(unclassifiedRows?'<p class="cn-unclassified-note">'+unclassifiedRows+' results have no pass/fail outcome. Check the pass mark for '+examsWithoutPassMark.size+' exam(s). <button type="button" data-cn-fix-passmark>Set pass mark →</button></p>':'')+
-                    '<div class="analytics-passrate"><div><span>Pass rate</span><strong>'+rateText+'</strong></div><div class="analytics-track"><span style="width:'+(passRate === null ? 0 : Math.max(0,Math.min(100,passRate)))+'%;background:linear-gradient(90deg,#0d9488,#35c6a6)"></span></div></div>';
+                const rateText = passRate === null ? '—' : passRate.toFixed(1)+'%';
+                const avgText = averageMarks === null ? '—' : commonDenominator ? averageMarks.toFixed(1)+' / '+commonDenominator : averagePercent !== null ? averagePercent.toFixed(1)+'% average' : averageMarks.toFixed(1)+' marks (different exam totals)';
+                performance.innerHTML = '<div class="analytics-primary-metric"><span>Average recorded marks</span><strong>'+avgText+'</strong><small>Based on '+marks.length+' numeric result records</small></div>'+
+                    '<div class="analytics-outcome-grid"><div><span class="outcome-dot pass"></span><strong>'+passRows.length+'</strong><small>Pass</small></div><div><span class="outcome-dot fail"></span><strong>'+failRows.length+'</strong><small>Fail</small></div><div><span class="outcome-dot pending"></span><strong>'+unclassifiedRows+'</strong><small>Unclassified</small></div></div>'+
+                    (unclassifiedRows?'<p class="cn-unclassified-note">'+unclassifiedRows+' results have no pass/fail outcome. Check the pass mark for '+examsWithoutPassMark.size+' exam(s). <button type="button" data-cn-fix-passmark>Set pass mark →</button></p>':'')+
+                    '<div class="analytics-passrate"><div><span>Pass rate</span><strong>'+rateText+'</strong></div><div class="analytics-track"><span style="width:'+(passRate===null?0:Math.max(0,Math.min(100,passRate)))+'%;background:linear-gradient(90deg,#0d9488,#35c6a6)"></span></div></div>';
             }
 
-            const recent = examRows.slice(0,5);
+            if (operationalOutcome.status === 'fulfilled') {
+                const operations = operationalOutcome.value;
+                setMetric('statLiveStudents', operations.live);
+                setMetric('statSubmittedAttempts', operations.submitted ?? '—');
+                setMetric('statAttemptsInProgress', operations.inProgress ?? '—');
+                setMetric('statPendingMarking', operations.submitted === null || gradesWarning ? '—' : Math.max(0,operations.submitted-markedGrades.length));
+                setMetric('statReleasedResults', operations.released ?? '—');
+                setMetric('statAttendanceRecords', operations.attendance ?? '—');
+                setMetric('statIntegrityAlerts', operations.alerts ?? '—');
+            } else setError('Operational metrics failed: '+(operationalOutcome.reason?.message || operationalOutcome.reason));
+
             const recentNode = document.getElementById('recentExamsList');
-            if (recentNode) {
-                const recentStats=await Promise.all(recent.map(async exam=>{
-                    const {count,error}=await sb.from('exam_attempts').select('id',{count:'exact',head:true}).eq('institution_id',lecturerInstitutionId).eq('exam_id',exam.id).eq('status','SUBMITTED');
-                    const graded=grades.filter(g=>String(g.exam_id)===String(exam.id)&&g.marks!==null&&g.marks!==undefined&&g.marks!=='').length;
-                    return {submitted:error?null:(count??0),graded};
-                }));
-                const titleCase=value=>String(value||'Untitled assessment').toLowerCase().replace(/\b([a-z])/g,m=>m.toUpperCase());
-                recentNode.innerHTML = recent.length ? recent.map((e,i)=>{
-                    const stat=recentStats[i],date=e.created_at?new Date(e.created_at).toLocaleDateString('en-KE',{day:'2-digit',month:'short'}):'Date unavailable';
-                    const context=(e.course_name||e.course_code||'Assessment')+' · '+date+' · '+(stat.submitted===null?'Submissions unavailable':stat.submitted+' submissions')+' · '+stat.graded+' marked';
-                    return '<button type="button" class="cn-recent-exam-row" data-cn-recent-exam="'+safeText(e.exam_name||'')+'"><span class="cn-recent-main"><strong>'+safeText(titleCase(e.exam_name))+'</strong><small>'+safeText(context)+'</small></span><span class="status-badge '+(normalizedStatus(e)==='published'?'active':'pending')+'">'+safeText(titleCase(e.status||'draft'))+'</span><i class="fas fa-chevron-right"></i></button>';
-                }).join('') :
-                '<p class="analytics-empty">No assessments have been created for this programme yet.</p>';
-            }
-        } catch (e) {
-            console.error('Lecturer dashboard analytics error:', e);
-            // Never leave the HTML placeholder zeroes in place when a request failed.
-            // A dash means unavailable; a genuine zero is only rendered after a successful query.
-            ['statTotalExams','statTotalStudents','statPassed','statLiveStudents','statPublishedExams',
-             'statDraftExams','statGradedRecords','statPassRate','statSubmittedAttempts',
-             'statAttemptsInProgress','statPendingMarking','statReleasedResults',
-             'statAttendanceRecords','statIntegrityAlerts'].forEach(id => {
-                const node = document.getElementById(id);
-                if (node) node.textContent = '—';
-            });
+            if (recentNode && recentOutcome.status === 'fulfilled') {
+                const stats = recentOutcome.value;
+                const titleCase = value => String(value || 'Untitled assessment').toLowerCase().replace(/\b([a-z])/g,match=>match.toUpperCase());
+                recentNode.innerHTML = examRows.length ? examRows.slice(0,5).map((exam,index) => {
+                    const stat = stats[index] || { submitted:null };
+                    const graded = grades.filter(row=>String(row.exam_id)===String(exam.id)&&row.marks!==null&&row.marks!==undefined&&row.marks!=='').length;
+                    const date = exam.created_at ? new Date(exam.created_at).toLocaleDateString('en-KE',{day:'2-digit',month:'short'}) : 'Date unavailable';
+                    const context = (exam.course_name||exam.course_code||'Assessment')+' · '+date+' · '+(stat.submitted===null?'Submissions unavailable':stat.submitted+' submissions')+' · '+graded+' marked';
+                    return '<button type="button" class="cn-recent-exam-row" data-cn-recent-exam="'+safeText(exam.exam_name||'')+'"><span class="cn-recent-main"><strong>'+safeText(titleCase(exam.exam_name))+'</strong><small>'+safeText(context)+'</small></span><span class="status-badge '+(normalizedStatus(exam)==='published'?'active':'pending')+'">'+safeText(titleCase(exam.status||'draft'))+'</span><i class="fas fa-chevron-right"></i></button>';
+                }).join('') : '<p class="analytics-empty">No assessments have been created for this programme yet.</p>';
+            } else if (recentNode) setError('Recent assessment activity could not be loaded.');
+        } catch (error) {
+            console.error('Lecturer dashboard analytics error:', error);
+            if (!isCurrent()) return;
+            ['statTotalExams','statTotalStudents','statPassed','statLiveStudents','statPublishedExams','statDraftExams','statGradedRecords','statPassRate','statSubmittedAttempts','statAttemptsInProgress','statPendingMarking','statReleasedResults','statAttendanceRecords','statIntegrityAlerts'].forEach(id => setMetric(id,'—'));
             const pipeline = document.getElementById('lecturerAssessmentPipeline');
-            if (pipeline) pipeline.innerHTML = '<p class="analytics-empty">Unable to load assessment analytics: '+String(e.message||e).replace(/[&<>]/g,'')+'. Please check your institution access.</p>';
+            if (pipeline) pipeline.innerHTML = '<p class="analytics-empty">Unable to load assessment analytics: '+safeText(error.message||error)+'. Please check your institution access.</p>';
             const performance = document.getElementById('lecturerPerformanceSnapshot');
             if (performance) performance.innerHTML = '<p class="analytics-empty">Performance analytics are temporarily unavailable.</p>';
         }
