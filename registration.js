@@ -1538,7 +1538,14 @@ function loadDraft(options = {}) {
             if (filenameEl) filenameEl.textContent = 'File must be selected again after refresh';
         });
         if (typeof updateIntakePreview === 'function') updateIntakePreview();
-        if (data._currentStep && typeof goToStep === 'function') goToStep(Math.min(4, Math.max(1, Number(data._currentStep))));
+        if (data._currentStep) {
+            currentStep = Math.min(4, Math.max(1, Number(data._currentStep) || 1));
+            document.querySelectorAll('.form-section').forEach(section => {
+                section.style.display = Number(section.dataset.section) === currentStep ? 'block' : 'none';
+            });
+            if (typeof updateProgress === 'function') updateProgress();
+            if (currentStep === 4) requestAnimationFrame(() => window.renderRegistrationTurnstile?.());
+        }
         if (!options.silent) showFeedback('✅ Your saved registration details have been restored.', 'success');
         return true;
     } catch (error) {
