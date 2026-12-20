@@ -1344,9 +1344,13 @@ function updateIntakePreview() {
     if (typeof feather !== 'undefined') feather.replace();
 }
 
-function getDisplayIntake(program, year, month) {
+function getDisplayIntake(program, year, month, semester, periodLabel) {
     if (!year) return 'N/A';
-    if (isNyanchwaSemesterProgramme(program)) return 'Academic Year ' + year + (month ? ' · Semester ' + String(month).replace(/^SEM/i,'') : '');
+    // Semester is a separate academic-period value; never reuse the intake month (e.g. 09 = September) as a semester number.
+    if (isNyanchwaSemesterProgramme(program)) {
+        const selectedPeriod = String(semester || '').trim();
+        return 'Academic Year ' + year + (selectedPeriod ? ' · ' + (periodLabel || 'Semester') + ' ' + selectedPeriod.replace(/^SEM/i,'') : '');
+    }
     const nursing = ['DCHN','KRCHN'].includes(String(program || '').toUpperCase()) ||
         /nurs/i.test(document.getElementById('program_type')?.selectedOptions?.[0]?.dataset?.category || '');
     if (nursing) return 'March ' + year;
@@ -1373,7 +1377,7 @@ function getIntakeData() {
         semester,
         current_semester: semester,
         period_label: semesterStructure ? (selectedAcademicStructure.period_label || 'Semester') : '',
-        display: year && month ? (monthNames[month] || month) + ' ' + year + (semester ? ' · ' + (selectedAcademicStructure.period_label || 'Semester') + ' ' + semester : '') : ''
+        display: semesterStructure ? (year ? 'Academic Year ' + year + (semester ? ' · ' + (selectedAcademicStructure.period_label || 'Semester') + ' ' + semester : '') : '') : (year && month ? (monthNames[month] || month) + ' ' + year : '')
     };
 }
 // ============================================
@@ -2139,7 +2143,7 @@ document.getElementById('register-form').addEventListener('submit', async functi
         }
 
         
-        const displayIntake = getDisplayIntake(program_type, intakeData.intake_year, intakeData.intake_month);
+        const displayIntake = getDisplayIntake(program_type, intakeData.intake_year, intakeData.intake_month, intakeData.semester, intakeData.period_label);
         showFeedback(`✅ Registration submitted! Your account is pending administrator approval. You will be able to log in once approved.`, 'success');
         
         showSuccessAnimation(displayIntake, role);
