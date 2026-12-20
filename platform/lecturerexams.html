@@ -1432,6 +1432,7 @@
                     return '<button type="button" class="cn-recent-exam-row" data-cn-recent-exam="'+safeText(e.exam_name||'')+'"><span class="cn-recent-main"><strong>'+safeText(titleCase(e.exam_name))+'</strong><small>'+safeText(context)+'</small></span><span class="status-badge '+(normalizedStatus(e)==='published'?'active':'pending')+'">'+safeText(titleCase(e.status||'draft'))+'</span><i class="fas fa-chevron-right"></i></button>';
                 }).join('') :
                 '<p class="analytics-empty">No assessments have been created for this programme yet.</p>';
+            }
         } catch (e) {
             console.error('Lecturer dashboard analytics error:', e);
             // Never leave the HTML placeholder zeroes in place when a request failed.
