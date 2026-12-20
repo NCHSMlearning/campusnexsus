@@ -283,7 +283,7 @@
  </div>
  <nav class="cn-ultra-quick" aria-label="Quick actions">
   <button type="button" data-cn-create-exam><i class="fas fa-plus"></i><span>Create exam</span></button>
-  <button type="button" onclick="switchTab('results')"><i class="fas fa-pen-to-square"></i><span>Mark</span></button>
+  <button type="button" onclick="switchTab('aiMarking')"><i class="fas fa-pen-to-square"></i><span>Mark</span></button>
   <button type="button" onclick="switchTab('myExams')"><i class="fas fa-list"></i><span>My exams</span></button>
   <button type="button" onclick="switchTab('results')"><i class="fas fa-chart-column"></i><span>Results</span></button>
  </nav>
@@ -1195,6 +1195,12 @@
             document.getElementById('sidebarOverlay').classList.remove('active');
         }
     }
+
+    // Inline dashboard and sidebar controls call these handlers from HTML.
+    // The portal logic lives in a closure, so explicitly expose the safe
+    // navigation functions for mobile and desktop touch/click interactions.
+    window.switchTab = switchTab;
+    window.toggleSidebar = toggleSidebar;
 
     // ============================================================
     // DASHBOARD — shows program-wide stats
