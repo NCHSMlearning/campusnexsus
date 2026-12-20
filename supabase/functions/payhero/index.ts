@@ -460,32 +460,65 @@ async function handleWebhook(req: Request) {
           throw new Error("Campus Nexus receipt email service is not configured (BREVO_API_KEY / BREVO_SENDER_EMAIL).");
         }
         const esc = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"} as Record<string,string>)[c]);
-        const institutionName = String(completion?.institution_name || "Campus Nexus Institution");
+        const {data: institutionBrand, error: brandError} = await supabaseClient
+          .from("institutions")
+          .select("name,school_code,short_code,logo_url,primary_color,secondary_color,brand_colors,contact_email,admin_email,contact_phone,website_url,physical_address,postal_address,county,country")
+          .eq("id",payment.institution_id).maybeSingle();
+        if (brandError) throw brandError;
+        if (!institutionBrand) throw new Error("Institution branding could not be loaded for this receipt.");
+        const institutionName = String(institutionBrand.name || completion?.institution_name || "Institution");
         const studentName = String(completion?.student_name || payment.student_name || "Student");
-        const receipt = String(completedPayment.receipt_number || receiptNumber || "Campus Nexus Receipt");
+        const receipt = String(completedPayment.receipt_number || receiptNumber || "Official Receipt");
         const date = new Date().toLocaleString("en-KE",{timeZone:"Africa/Nairobi",dateStyle:"long",timeStyle:"short"});
+        const primaryRaw = String(institutionBrand.primary_color || institutionBrand.brand_colors?.primary || "#103b5c");
+        const secondaryRaw = String(institutionBrand.secondary_color || institutionBrand.brand_colors?.secondary || "#174d70");
+        const safeColor = (value:string,fallback:string) => /^#[0-9a-f]{6}$/i.test(value) ? value : fallback;
+        const primary = safeColor(primaryRaw,"#103b5c");
+        const secondary = safeColor(secondaryRaw,"#174d70");
+        const logoUrl = /^https:\/\//i.test(String(institutionBrand.logo_url || "")) ? String(institutionBrand.logo_url) : "";
+        const institutionAddress = [institutionBrand.physical_address,institutionBrand.postal_address,institutionBrand.county,institutionBrand.country].filter(Boolean).join(" · ");
+        const institutionContact = [institutionBrand.contact_phone,institutionBrand.contact_email || institutionBrand.admin_email,institutionBrand.website_url].filter(Boolean).join(" | ");
+        const logoMarkup = logoUrl
+          ? `<img src="${esc(logoUrl)}" alt="${esc(institutionName)} logo" style="width:68px;height:68px;object-fit:contain;vertical-align:middle;margin-right:14px">`
+          : "";
         const htmlContent = `
-          <div style="margin:0;padding:28px 12px;background:#f3f6fb;font-family:Arial,sans-serif;color:#172b4d">
-            <div style="max-width:620px;margin:auto;background:#fff;border:1px solid #e4eaf2;border-radius:16px;overflow:hidden">
-              <div style="padding:26px 30px;background:#102b55;color:#fff"><div style="font-size:11px;letter-spacing:2px;color:#a9d7ff;font-weight:bold">CAMPUS NEXUS · FINANCE</div><h1 style="margin:10px 0 4px;font-size:24px">Payment receipt</h1><div style="color:#d7e8ff">${esc(institutionName)}</div></div>
-              <div style="padding:28px 30px"><p>Hello ${esc(studentName)},</p><p>Your payment has been verified successfully and credited to your student finance account.</p>
-                <div style="margin:20px 0;padding:18px;background:#f1f6fc;border-radius:12px;text-align:center"><div style="font-size:12px;color:#64748b">AMOUNT RECEIVED</div><div style="font-size:30px;font-weight:bold;color:#102b55">KES ${Number(completedPayment.amount || payment.amount).toLocaleString("en-KE",{minimumFractionDigits:2,maximumFractionDigits:2})}</div></div>
+          <div style="margin:0;padding:28px 12px;background:#f1f3f6;font-family:Arial,sans-serif;color:#25364a">
+            <div style="max-width:680px;margin:auto;background:#fff;border:1px solid #dfd6c1;overflow:hidden">
+              <div style="height:7px;background:linear-gradient(90deg,${primary},#c69a32,#e4c879,${primary})"></div>
+              <div style="padding:25px 28px;text-align:center;border-bottom:1px solid #e8dfca">
+                <div>${logoMarkup}<span style="display:inline-block;vertical-align:middle;text-align:left"><strong style="font-size:21px;color:${primary}">${esc(institutionName)}</strong><br><small style="font-size:10px;color:#697789;letter-spacing:1px">${esc(institutionBrand.school_code || institutionBrand.short_code || "INSTITUTION")}</small></span></div>
+                <p style="margin:12px 0 0;padding:9px;border:1px solid #c69a32;background:#fbf7eb;color:#805f18;font-size:12px;font-weight:bold;letter-spacing:1.5px">OFFICIAL FINANCE PAYMENT RECEIPT</p>
+                <p style="font-size:11px;color:#697789">${esc(institutionAddress)}</p>
+              </div>
+              <div style="padding:26px 28px">
+                <p>Hello <strong>${esc(studentName)}</strong>,</p>
+                <p>Your payment has been verified and posted to your student finance account.</p>
+                <div style="margin:20px 0;padding:20px;background:linear-gradient(135deg,#fffdf7,#f8f0dc);border:1px solid #d8bd7d;text-align:center">
+                  <div style="font-size:11px;color:#82631e;letter-spacing:1.5px">AMOUNT RECEIVED</div>
+                  <div style="font-size:30px;font-weight:bold;color:${primary};margin:8px 0">KES ${Number(completedPayment.amount || payment.amount).toLocaleString("en-KE",{minimumFractionDigits:2,maximumFractionDigits:2})}</div>
+                  <div style="font-size:11px;color:#796d55">KENYA SHILLINGS</div>
+                </div>
                 <table style="width:100%;border-collapse:collapse;font-size:13px">
-                  <tr><td style="padding:10px;border-bottom:1px solid #edf1f5;color:#64748b">Receipt number</td><td style="padding:10px;border-bottom:1px solid #edf1f5;font-weight:bold">${esc(receipt)}</td></tr>
-                  <tr><td style="padding:10px;border-bottom:1px solid #edf1f5;color:#64748b">Student</td><td style="padding:10px;border-bottom:1px solid #edf1f5">${esc(studentName)}</td></tr>
-                  <tr><td style="padding:10px;border-bottom:1px solid #edf1f5;color:#64748b">Programme</td><td style="padding:10px;border-bottom:1px solid #edf1f5">${esc(payment.program || "—")}</td></tr>
-                  <tr><td style="padding:10px;border-bottom:1px solid #edf1f5;color:#64748b">Fee period</td><td style="padding:10px;border-bottom:1px solid #edf1f5">${esc(payment.period || "—")}</td></tr>
-                  <tr><td style="padding:10px;border-bottom:1px solid #edf1f5;color:#64748b">Payment method</td><td style="padding:10px;border-bottom:1px solid #edf1f5">${esc(payment.payment_method || "M-Pesa")}</td></tr>
-                  <tr><td style="padding:10px;border-bottom:1px solid #edf1f5;color:#64748b">M-Pesa reference</td><td style="padding:10px;border-bottom:1px solid #edf1f5">${esc(receiptNumber || "—")}</td></tr>
-                  <tr><td style="padding:10px;border-bottom:1px solid #edf1f5;color:#64748b">Date received</td><td style="padding:10px;border-bottom:1px solid #edf1f5">${esc(date)}</td></tr>
-                  <tr><td style="padding:10px;border-bottom:1px solid #edf1f5;color:#64748b">Status</td><td style="padding:10px;border-bottom:1px solid #edf1f5;color:#08784d;font-weight:bold">VERIFIED · CREDITED</td></tr>
+                  <tr><td style="padding:10px;border-bottom:1px solid #edf1f5;color:#64748b">Official receipt number</td><td style="padding:10px;border-bottom:1px solid #edf1f5;text-align:right;font-weight:bold">${esc(receipt)}</td></tr>
+                  <tr><td style="padding:10px;border-bottom:1px solid #edf1f5;color:#64748b">Student</td><td style="padding:10px;border-bottom:1px solid #edf1f5;text-align:right">${esc(studentName)}</td></tr>
+                  <tr><td style="padding:10px;border-bottom:1px solid #edf1f5;color:#64748b">Programme</td><td style="padding:10px;border-bottom:1px solid #edf1f5;text-align:right">${esc(payment.program || "—")}</td></tr>
+                  <tr><td style="padding:10px;border-bottom:1px solid #edf1f5;color:#64748b">Fee period</td><td style="padding:10px;border-bottom:1px solid #edf1f5;text-align:right">${esc(payment.period || "—")}</td></tr>
+                  <tr><td style="padding:10px;border-bottom:1px solid #edf1f5;color:#64748b">Payment method</td><td style="padding:10px;border-bottom:1px solid #edf1f5;text-align:right">${esc(payment.payment_method || "M-Pesa")}</td></tr>
+                  <tr><td style="padding:10px;border-bottom:1px solid #edf1f5;color:#64748b">Gateway reference</td><td style="padding:10px;border-bottom:1px solid #edf1f5;text-align:right">${esc(receiptNumber || "—")}</td></tr>
+                  <tr><td style="padding:10px;border-bottom:1px solid #edf1f5;color:#64748b">Date received</td><td style="padding:10px;border-bottom:1px solid #edf1f5;text-align:right">${esc(date)}</td></tr>
+                  <tr><td style="padding:10px;border-bottom:1px solid #edf1f5;color:#64748b">Posting status</td><td style="padding:10px;border-bottom:1px solid #edf1f5;text-align:right;color:#17643a;font-weight:bold">VERIFIED · COMPLETED</td></tr>
                 </table>
-                <p style="font-size:12px;color:#64748b;line-height:1.6">Keep this email as your official payment receipt. Your student finance account has been updated automatically.</p>
-              </div><div style="padding:16px 30px;background:#f8fafc;color:#7b8794;font-size:11px">Campus Nexus · Automated finance notification</div>
+                <p style="margin-top:20px;padding:12px;background:#faf9f5;border-left:3px solid #c69a32;font-size:11px;line-height:1.6;color:#716447">This receipt confirms that the payment has been verified and recorded in the institution's student finance ledger. Retain it for your records.</p>
+              </div>
+              <div style="padding:18px 28px;background:#faf9f5;border-top:1px solid #e8dfca;text-align:center">
+                <strong style="color:${primary}">${esc(institutionName)} · Finance Office</strong>
+                <p style="font-size:11px;color:#697789">${esc(institutionContact)}</p>
+                <small style="font-size:9px;color:#805f18;letter-spacing:1px">OFFICIAL INSTITUTIONAL FINANCIAL RECORD</small>
+              </div>
             </div>
           </div>`;
         const emailPayload: any = {
-          sender:{name:"Campus Nexus Finance",email:senderEmail},
+          sender:{name:institutionName+" Finance Office",email:senderEmail},
           to:[{email:recipient,name:studentName}],
           subject:"Payment receipt "+receipt+" — "+institutionName,
           htmlContent
