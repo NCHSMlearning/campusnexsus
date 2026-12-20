@@ -1003,6 +1003,7 @@ function goToStep(step) {
     });
     updateProgress();
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (step === 4) renderRegistrationTurnstile();
 }
 
 function updateProgress() {
@@ -1651,6 +1652,49 @@ window.verifyCSRFToken = function() {
 };
 
 // ============================================
+// CLOUDFLARE TURNSTILE - REGISTRATION
+// ============================================
+let registrationTurnstileWidgetId = null;
+function renderRegistrationTurnstile() {
+    const container = document.getElementById('registration-turnstile');
+    const status = document.getElementById('registration-captcha-status');
+    const form = document.getElementById('register-form');
+    if (!container || !form) return;
+    if (!window.turnstile || typeof window.turnstile.render !== 'function') {
+        if (status) status.textContent = 'Security verification is loading. Please wait a moment.';
+        return;
+    }
+    if (registrationTurnstileWidgetId !== null) return;
+    try {
+        registrationTurnstileWidgetId = window.turnstile.render(container, {
+            sitekey: '0x4AAAAAAGspBRW7fb7D3u9X',
+            callback: function(token) {
+                form.dataset.turnstileTokenAt = String(Date.now());
+                form.dataset.turnstileReady = 'true';
+                if (status) status.textContent = 'Security check completed. You can create your account.';
+            },
+            'expired-callback': function() {
+                delete form.dataset.turnstileTokenAt;
+                form.dataset.turnstileReady = 'false';
+                if (status) status.textContent = 'Security check expired. Please complete it again.';
+            },
+            'error-callback': function() {
+                delete form.dataset.turnstileTokenAt;
+                form.dataset.turnstileReady = 'false';
+                if (status) status.textContent = 'Security verification could not load. Check your connection and retry.';
+            }
+        });
+        form.dataset.turnstileReady = 'false';
+    } catch (error) {
+        console.error('Registration Turnstile initialization failed:', error);
+        if (status) status.textContent = 'Security verification could not start. Please reload this page.';
+    }
+}
+window.onRegistrationTurnstileLoad = function() {
+    if (currentStep === 4) renderRegistrationTurnstile();
+};
+
+// ============================================
 // FORM SUBMISSION
 // ============================================
 document.getElementById('register-form').addEventListener('submit', async function(e) {
@@ -1867,12 +1911,21 @@ document.getElementById('register-form').addEventListener('submit', async functi
         
         console.log('📤 Sending user data:', { email, metadata: userMetadata });
         
+        const registrationForm = document.getElementById('register-form');
+        const captchaToken = registrationForm?.querySelector('[name="cf-turnstile-response"]')?.value?.trim() || '';
+        const captchaAge = Date.now() - Number(registrationForm?.dataset.turnstileTokenAt || 0);
+        if (!captchaToken || registrationForm?.dataset.turnstileReady !== 'true' ||
+            !registrationForm?.dataset.turnstileTokenAt || captchaAge > 240000) {
+            throw new Error('Please complete the security verification before creating your account. If it has expired, complete the check again.');
+        }
+
         const { data: authData, error: authError } = await sb.auth.signUp({
-            email, 
+            email,
             password,
-            options: { 
+            options: {
                 data: userMetadata,
-                emailRedirectTo: window.location.origin + '/login.html'
+                emailRedirectTo: window.location.origin + '/login.html',
+                captchaToken
             }
         });
         
@@ -2009,6 +2062,18 @@ document.getElementById('register-form').addEventListener('submit', async functi
         
     } catch (error) {
         console.error('❌ Registration error:', error);
+        const registrationForm = document.getElementById('register-form');
+        if (registrationTurnstileWidgetId !== null && window.turnstile) {
+            try { window.turnstile.reset(registrationTurnstileWidgetId); } catch (resetError) {
+                console.warn('Could not reset registration security check:', resetError);
+            }
+        }
+        if (registrationForm) {
+            delete registrationForm.dataset.turnstileTokenAt;
+            registrationForm.dataset.turnstileReady = 'false';
+        }
+        const captchaStatus = document.getElementById('registration-captcha-status');
+        if (captchaStatus) captchaStatus.textContent = 'Complete the security check before trying again.';
         let errorMessage = error.message || 'Unknown error occurred. Please try again.';
         showFeedback(`❌ ${sanitizeInput(errorMessage)}`, 'error');
         btn.disabled = false;
