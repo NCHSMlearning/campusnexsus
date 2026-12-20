@@ -768,6 +768,7 @@
                 console.error('Error loading registered units:', error);
                 this.registeredUnits = [];
                 await this.displayRegisteredUnits();
+                throw error;
             }
         }
         
@@ -975,6 +976,7 @@ async loadAvailableUnits(supabase) {
                     this.blockFilter.disabled = true;
                     this.blockFilter.title = error.message || 'Institution academic settings are unavailable.';
                 }
+                throw error;
             }
         }
 // ============================================================
