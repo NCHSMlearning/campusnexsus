@@ -4,6 +4,16 @@
   "trailingSlash": false,
   "redirects": [
     {
+      "source": "/platform/lecturerexams/",
+      "destination": "/platform/lecturerexams.html",
+      "permanent": true
+    },
+    {
+      "source": "/platform/lecturerexams/index.html",
+      "destination": "/platform/lecturerexams.html",
+      "permanent": true
+    },
+    {
       "source": "/forgot-password.html",
       "destination": "/forgot-password",
       "permanent": true
