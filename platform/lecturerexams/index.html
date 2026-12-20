@@ -1278,7 +1278,9 @@
                     .eq('question_id', ZERO_QUESTION_ID)
                     .in('exam_id', examIds);
                 if (error) return { grades: [], warning: error.message || 'Grade analytics unavailable' };
-                return { grades: data || [], warning: '' };
+                const loadedGrades = data || [];
+                if (isCurrent()) setMetric('statTotalStudents', new Set(loadedGrades.map(row=>row.student_id).filter(Boolean)).size);
+                return { grades: loadedGrades, warning: '' };
             })();
 
             const operationalTask = (async () => {
@@ -1303,6 +1305,15 @@
                     const response = value(i+1);
                     if (response?.error || !response) setError(keys[i]+' metric unavailable: '+(response?.error?.message || queries[i+1].reason?.message || 'request failed'));
                     else result[keys[i]] = response.count ?? 0;
+                }
+                // Publish operational values as soon as this independent group completes.
+                if (isCurrent()) {
+                    setMetric('statLiveStudents', result.live);
+                    setMetric('statSubmittedAttempts', result.submitted ?? '—');
+                    setMetric('statAttemptsInProgress', result.inProgress ?? '—');
+                    setMetric('statReleasedResults', result.released ?? '—');
+                    setMetric('statAttendanceRecords', result.attendance ?? '—');
+                    setMetric('statIntegrityAlerts', result.alerts ?? '—');
                 }
                 return result;
             })();
