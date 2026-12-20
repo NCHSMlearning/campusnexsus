@@ -3945,26 +3945,7 @@ document.addEventListener('DOMContentLoaded',function(){
 </script>
 
 <script src="/js/campus-nexus-scroll-repair.js?v=20261128-sidebar-scroll-v4" defer></script>
-<script id="cn-lecturer-dashboard-actions-v1">
-(function(){
- function openCreateExam(){
-   if(typeof window.switchTab==='function')window.switchTab('myExams');
-   var attempts=0;
-   var timer=setInterval(function(){
-     attempts++;
-     var button=document.getElementById('lebCreate');
-     if(button){clearInterval(timer);button.click();}
-     if(attempts>30)clearInterval(timer);
-   },150);
- }
- document.addEventListener('click',function(event){
-   var trigger=event.target.closest('[data-cn-create-exam]');
-   if(!trigger)return;
-   event.preventDefault();
-   openCreateExam();
- });
-})();
-</script>
+
 <script id="cn-lecturer-overview-daypart">
 (function(){
  const update=()=>{const h=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Nairobi',hour:'2-digit',hourCycle:'h23'}).format(new Date()));const el=document.getElementById('lecturerOverviewDaypart');if(el)el.textContent=h>=5&&h<12?'Good Morning':h>=12&&h<17?'Good Afternoon':h>=17&&h<21?'Good Evening':'Good Night';};
@@ -4251,6 +4232,38 @@ body{font-size:14px!important;line-height:1.55!important;color:var(--cnlx-text)!
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
  window.addEventListener('pageshow',greet);
+})();
+</script>
+<script id="cn-lecturer-dashboard-actions-v2">
+(function(){
+ let opening=false;
+ function notice(message,type){
+  if(typeof window.showNotification==='function')window.showNotification(message,type||'info');
+  else if(typeof window.showToast==='function')window.showToast(message,type||'info');
+ }
+ function openCreateExam(){
+  if(opening)return;
+  opening=true;
+  if(typeof window.switchTab==='function')window.switchTab('myExams');
+  const find=()=>document.getElementById('lebCreate');
+  const existing=find();
+  if(existing){opening=false;existing.click();return;}
+  const observer=new MutationObserver(()=>{
+   const button=find();
+   if(button){observer.disconnect();clearTimeout(timeout);opening=false;button.click();}
+  });
+  observer.observe(document.body,{childList:true,subtree:true});
+  const timeout=setTimeout(()=>{
+   observer.disconnect();opening=false;
+   notice('The exam builder did not finish loading. Refresh the My Exams section and try again.','error');
+  },10000);
+ }
+ document.addEventListener('click',function(event){
+  const trigger=event.target.closest('[data-cn-create-exam]');
+  if(!trigger)return;
+  event.preventDefault();
+  openCreateExam();
+ });
 })();
 </script>
 </body>
