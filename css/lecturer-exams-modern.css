@@ -657,3 +657,55 @@ body #sidebar .logout-btn-sidebar{background:rgba(255,255,255,.12)!important;col
  #myExams #examsTable th:last-child,#myExams #examsTable td.lx-actions{width:170px!important;min-width:170px!important}
  #myExams .lx-exam-action{min-height:32px!important;padding:7px 9px!important;font-size:10px!important}
 }
+
+
+/* Fix the live lecturer exam list shown in production: keep row actions stacked,
+   aligned to one edge, and prevent the floating command bar covering content. */
+body .command-topbar{
+ position:relative!important;
+ top:auto!important;
+}
+body #myExams table tbody td:last-child,
+body #myExams #examsTable tbody td:last-child{
+ display:flex!important;
+ flex-direction:column!important;
+ align-items:flex-start!important;
+ justify-content:center!important;
+ gap:7px!important;
+ min-width:220px!important;
+ white-space:normal!important;
+ text-align:left!important;
+}
+body #myExams table tbody td:last-child button,
+body #myExams #examsTable tbody td:last-child button{
+ display:inline-flex!important;
+ align-items:center!important;
+ justify-content:center!important;
+ align-self:flex-start!important;
+ width:auto!important;
+ max-width:100%!important;
+ min-height:38px!important;
+ margin:0!important;
+ white-space:nowrap!important;
+}
+body #myExams table tbody td:last-child small,
+body #myExams table tbody td:last-child .attendance-status,
+body #myExams table tbody td:last-child [class*="attendance"]{
+ display:block!important;
+ margin:2px 0 0!important;
+ line-height:1.4!important;
+}
+body #myExams table tbody td:last-child .attendance-actions,
+body #myExams table tbody td:last-child .attendance-row,
+body #myExams table tbody td:last-child .action-row{
+ display:flex!important;
+ flex-wrap:wrap!important;
+ align-items:center!important;
+ justify-content:flex-start!important;
+ gap:8px!important;
+ width:100%!important;
+}
+@media(max-width:700px){
+ body #myExams table{min-width:900px!important}
+ body #myExams table tbody td:last-child{min-width:205px!important;padding:12px!important}
+}
