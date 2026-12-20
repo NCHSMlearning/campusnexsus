@@ -133,6 +133,10 @@ dashboardUrl: 'https://nchsm.co.ke/student',
 resolvedLecturerId: null,
 lecturerIdIsValid: false,
 
+academicStructures: {},
+
+configuredIntakes: {},
+
 // ==========================================
 // CANONICAL PROGRAM NORMALIZATION
 // ==========================================
@@ -178,6 +182,124 @@ getCanonicalSelectedProgram(elementId, fallback = 'KRCHN') {
     return this.normalizeProgram(raw) || fallback;
 },
 
+// Resolve the exact structure configured by this institution for this programme.
+// Semester selectors use the configured periods_per_year (e.g. Semester 1 and 2
+// within each study year), never the full-programme semester sequence.
+async loadConfiguredAcademicScope(formPrefix, selected = {}) {
+    const programId = formPrefix === 'edit_' ? 'edit_lecturer_program' : 'lecturer_program';
+    const intakeId = formPrefix === 'edit_' ? 'edit_lecturer_intake' : 'lecturer_intake';
+    const blockId = formPrefix === 'edit_' ? 'edit_lecturer_block' : 'lecturer_block';
+    const yearId = formPrefix === 'edit_' ? 'edit_lecturer_year_of_study' : 'lecturer_year_of_study';
+    const program = this.getCanonicalSelectedProgram(programId, '');
+    const institutionId = String(this.lecturerProfile?.institution_id || window.CURRENT_INSTITUTION_ID || window.currentInstitutionId || '').trim();
+    const supabase = window.lecturerDB?.supabase;
+    const programSelect = document.getElementById(programId);
+    const intakeSelect = document.getElementById(intakeId);
+    const periodSelect = document.getElementById(blockId);
+    const yearSelect = this.ensureStudyYearSelect(formPrefix);
+    if (!program || !institutionId || !supabase) return null;
+
+    [intakeSelect, periodSelect, yearSelect].forEach(el => { if (el) el.disabled = true; });
+    try {
+        let structure;
+        if (window.CampusAcademicStructure?.resolve) {
+            structure = await window.CampusAcademicStructure.resolve(supabase, institutionId, program, { refresh: true });
+        } else {
+            throw new Error('Institution academic structure resolver is unavailable.');
+        }
+        if (!structure?.program || !structure?.config) {
+            throw new Error('No active academic structure is configured for this programme.');
+        }
+        this.academicStructures[formPrefix] = structure;
+
+        // Intake choices come only from the institution's configured programme intakes.
+        const { data: intakes, error: intakeError } = await supabase
+            .from('program_intakes')
+            .select('intake_year,intake_month,start_date,status')
+            .eq('institution_id', institutionId)
+            .eq('program_id', structure.program.id)
+            .order('start_date', { ascending: true });
+        if (intakeError) throw intakeError;
+        const activeIntakes = (intakes || []).filter(row =>
+            !['cancelled', 'inactive'].includes(String(row.status || '').toLowerCase())
+        );
+        if (intakeSelect) {
+            const previous = String(selected.intake ?? intakeSelect.value ?? '');
+            intakeSelect.replaceChildren(new Option('-- Select configured intake --', ''));
+            activeIntakes.forEach(row => {
+                const value = String(row.intake_year || (row.start_date ? new Date(row.start_date + 'T00:00:00').getFullYear() : ''));
+                if (!value) return;
+                const month = row.intake_month ? ' · ' + row.intake_month : '';
+                intakeSelect.add(new Option(value + month, value));
+            });
+            intakeSelect.value = [...intakeSelect.options].some(o => o.value === previous) ? previous : '';
+            intakeSelect.disabled = activeIntakes.length === 0;
+            intakeSelect.title = activeIntakes.length ? '' : 'No intakes configured for this programme by the institution.';
+        }
+
+        // Academic years are derived from the configured total_years.
+        const totalYears = Number(structure.config.total_years || 0);
+        if (yearSelect) {
+            const previous = String(selected.yearOfStudy ?? yearSelect.value ?? '');
+            yearSelect.replaceChildren(new Option('-- Select year of study --', ''));
+            for (let year = 1; year <= totalYears; year++) {
+                yearSelect.add(new Option('Year ' + year, 'Year ' + year));
+            }
+            yearSelect.value = [...yearSelect.options].some(o => o.value === previous) ? previous : '';
+            yearSelect.disabled = totalYears < 1;
+        }
+
+        // Period options are read from CampusAcademicStructure, which respects
+        // program_blocks and program_config.periods_per_year for this tenant.
+        if (periodSelect) {
+            const previous = String(selected.period ?? periodSelect.value ?? '');
+            const label = structure.singular || 'Academic Period';
+            periodSelect.replaceChildren(new Option('-- Select ' + label.toLowerCase() + ' --', ''));
+            (structure.periods || []).forEach(period => {
+                periodSelect.add(new Option(period.name, period.name));
+            });
+            periodSelect.value = [...periodSelect.options].some(o => o.value === previous) ? previous : '';
+            periodSelect.disabled = !(structure.periods || []).length;
+            const labelNode = periodSelect.parentElement?.querySelector('label');
+            if (labelNode) labelNode.textContent = label + ' *';
+        }
+        [intakeSelect, periodSelect, yearSelect].forEach(el => { if (el && el.options.length > 1) el.disabled = false; });
+        return structure;
+    } catch (error) {
+        console.error('[Lecturer Resources] Could not load institution academic scope:', error);
+        [intakeSelect, periodSelect, yearSelect].forEach(el => {
+            if (!el) return;
+            el.replaceChildren(new Option('Academic configuration unavailable', ''));
+            el.disabled = true;
+        });
+        window.showNotification?.('Academic options could not be loaded from your institution settings: ' + error.message, 'error');
+        return null;
+    }
+},
+
+ensureStudyYearSelect(formPrefix) {
+    const id = formPrefix === 'edit_' ? 'edit_lecturer_year_of_study' : 'lecturer_year_of_study';
+    let select = document.getElementById(id);
+    if (select) return select;
+    const blockId = formPrefix === 'edit_' ? 'edit_lecturer_block' : 'lecturer_block';
+    const block = document.getElementById(blockId);
+    if (!block?.parentElement) return null;
+    const wrapper = document.createElement('div');
+    wrapper.style.cssText = 'margin-top:12px;min-width:0;';
+    const label = document.createElement('label');
+    label.htmlFor = id;
+    label.textContent = 'Year of Study *';
+    label.style.cssText = 'display:block;font-weight:600;font-size:13px;color:#475569;margin-bottom:6px;';
+    select = document.createElement('select');
+    select.id = id;
+    select.required = true;
+    select.style.cssText = 'width:100%;padding:10px 14px;border:1px solid #e2e8f0;border-radius:8px;font-size:14px;background:#fff;';
+    select.add(new Option('-- Select year of study --', ''));
+    wrapper.append(label, select);
+    block.parentElement.insertAdjacentElement('afterend', wrapper);
+    return select;
+},
+
 // ==========================================
 
 // INITIALIZE
@@ -192,7 +314,7 @@ await this.loadLecturerProfile();
 
 await this.loadAllResources();
 
-this.populateFormOptions();
+await this.populateFormOptions();
 
 this.setupEventListeners();
 
@@ -486,18 +608,17 @@ return programs[code] || code;
 
 // ==========================================
 
-populateFormOptions() {
-
-this.populateProgramDropdown();
-
-this.populateIntakeOptions();
-
-this.populateBlockOptions();
-
-this.populatePastPaperYears();
-
-this.populateFilterOptions();
-
+async populateFormOptions() {
+    this.populateProgramDropdown();
+    this.populatePastPaperYears();
+    this.populateFilterOptions();
+    this.ensureStudyYearSelect('');
+    this.ensureStudyYearSelect('edit_');
+    const programs = this.normalizePrograms(this.assignedPrograms);
+    if (programs.length) {
+        await this.loadConfiguredAcademicScope('', {});
+        await this.loadConfiguredAcademicScope('edit_', {});
+    }
 },
 
 // ==========================================
@@ -550,35 +671,7 @@ select.value = this.normalizeProgram(this.assignedPrograms[0]) || 'KRCHN';
 
 // ==========================================
 
-populateIntakeOptions() {
-
-const currentYear = new Date().getFullYear();
-
-const selects = ['lecturer_intake', 'edit_lecturer_intake'];
-
-selects.forEach(id => {
-
-const select = document.getElementById(id);
-
-if (!select) return;
-
-select.innerHTML = '<option value="">Select Intake</option>';
-
-for (let year = currentYear - 3; year <= currentYear + 2; year++) {
-
-const option = document.createElement('option');
-
-option.value = year;
-
-option.textContent = year;
-
-select.appendChild(option);
-
-}
-
-});
-
-},
+populateIntakeOptions() { return this.loadConfiguredAcademicScope('', {}); },
 
 // ==========================================
 
@@ -586,35 +679,7 @@ select.appendChild(option);
 
 // ==========================================
 
-populateBlockOptions() {
-
-const blocks = ['Introductory', 'Block 1', 'Block 2', 'Block 3', 'Block 4', 'Block 5', 'Final'];
-
-const selects = ['lecturer_block', 'edit_lecturer_block'];
-
-selects.forEach(id => {
-
-const select = document.getElementById(id);
-
-if (!select) return;
-
-select.innerHTML = '<option value="">Select Block</option>';
-
-blocks.forEach(block => {
-
-const option = document.createElement('option');
-
-option.value = block;
-
-option.textContent = block;
-
-select.appendChild(option);
-
-});
-
-});
-
-},
+populateBlockOptions() { return this.loadConfiguredAcademicScope('', {}); },
 
 // ==========================================
 
@@ -1157,6 +1222,8 @@ const program = this.normalizeProgram(selectedProgram) || 'KRCHN';
 
 const intake = document.getElementById('lecturer_intake')?.value;
 
+const yearOfStudy = document.getElementById('lecturer_year_of_study')?.value;
+
 const block = document.getElementById('lecturer_block')?.value;
 
 const title = document.getElementById('lecturer_resource_title')?.value.trim();
@@ -1169,9 +1236,9 @@ const isPastPaper = document.getElementById('lecturer_is_pastpaper')?.checked ||
 
 // Validate
 
-if (!program || !intake || !block || !title || !fileInput?.files?.length) {
+if (!program || !intake || !yearOfStudy || !block || !title || !fileInput?.files?.length) {
 
-window.showNotification?.('Please fill all required fields.', 'error') ||
+window.showNotification?.('Please select the configured intake, year of study and academic period, then complete the required resource details.', 'error') ||
 
 alert('Please fill all required fields.');
 
@@ -1266,6 +1333,8 @@ program_type: program,
 target_program: program,
 
 intake: intake,
+
+year_of_study: yearOfStudy,
 
 block: block,
 
@@ -1571,6 +1640,8 @@ editResource(resourceId) {
         this.normalizeProgram(resource.target_program || resource.program_type || 'KRCHN')
     );
     setValue('edit_lecturer_intake', resource.intake || '');
+    await this.loadConfiguredAcademicScope('edit_', { intake: resource.intake || '', yearOfStudy: resource.year_of_study || '', period: resource.block || resource.block_term || '' });
+    setValue('edit_lecturer_year_of_study', resource.year_of_study || '');
     setValue('edit_lecturer_block', resource.block || resource.block_term || '');
     setValue('edit_lecturer_title', resource.title || '');
     setValue('edit_lecturer_description', resource.description || '');
@@ -1652,12 +1723,13 @@ async saveEdit() {
         const selectedProgram = document.getElementById('edit_lecturer_program')?.value;
         const program = this.normalizeProgram(selectedProgram) || 'KRCHN';
         const intake = document.getElementById('edit_lecturer_intake')?.value;
+        const yearOfStudy = document.getElementById('edit_lecturer_year_of_study')?.value;
         const block = document.getElementById('edit_lecturer_block')?.value;
         const title = document.getElementById('edit_lecturer_title')?.value.trim();
         const description = document.getElementById('edit_lecturer_description')?.value?.trim() || '';
 
-        if (!program || !intake || !block || !title) {
-            throw new Error('Please complete Program, Intake, Block and Resource Title.');
+        if (!program || !intake || !yearOfStudy || !block || !title) {
+            throw new Error('Please complete Program, configured Intake, Year of Study, Academic Period and Resource Title.');
         }
 
         const newFile = document.getElementById('edit_lecturer_resource_file')?.files?.[0];
@@ -1671,6 +1743,7 @@ async saveEdit() {
             target_program: this.normalizeProgram(program) || 'KRCHN',
             program_type: this.normalizeProgram(program) || 'KRCHN',
             intake,
+            year_of_study: yearOfStudy,
             block,
             block_term: block,
             title,
@@ -1992,6 +2065,15 @@ this.filterType('all');
 // ==========================================
 
 setupEventListeners() {
+
+// Refresh academic selectors whenever the lecturer changes programme.
+['lecturer_program', 'edit_lecturer_program'].forEach((id, index) => {
+    const select = document.getElementById(id);
+    if (select && !select.dataset.academicScopeBound) {
+        select.addEventListener('change', () => this.loadConfiguredAcademicScope(index ? 'edit_' : '', {}));
+        select.dataset.academicScopeBound = 'true';
+    }
+});
 
 // Form submission is handled by onsubmit attribute
 
