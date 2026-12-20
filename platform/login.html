@@ -5,6 +5,8 @@
 <link rel="manifest" href="/manifest.json?v=12">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <link rel="preconnect" href="https://challenges.cloudflare.com" crossorigin>
+    <link rel="dns-prefetch" href="//challenges.cloudflare.com">
     <title>Institution Sign In | Campus Nexus</title>
     
     <!-- ========== SECURITY HEADERS ========== -->
@@ -81,9 +83,43 @@
     status('Security verification could not load. Check your connection, disable content blocking for this site, and retry.', 'error');
   };
   window.cnTurnstileTimeout = window.cnTurnstileExpired;
+
+  // Explicit rendering prevents an async script in <head> from scanning
+  // before the login form exists. The script still downloads as early as possible.
+  window.cnTurnstileOnload = function () {
+    function renderLoginWidget() {
+      var widget = document.querySelector('#loginForm .cf-turnstile');
+      if (!widget || !window.turnstile || widget.dataset.cnRendered === 'true') return;
+      try {
+        var widgetId = window.turnstile.render(widget, {
+          sitekey: widget.getAttribute('data-sitekey'),
+          theme: widget.getAttribute('data-theme') || 'auto',
+          size: 'flexible',
+          action: 'login',
+          callback: window.cnTurnstileSuccess,
+          'expired-callback': window.cnTurnstileExpired,
+          'error-callback': window.cnTurnstileError,
+          'timeout-callback': window.cnTurnstileTimeout,
+          'refresh-expired': 'auto',
+          'refresh-timeout': 'auto',
+          retry: 'auto'
+        });
+        widget.dataset.cnRendered = 'true';
+        widget.dataset.cnWidgetId = String(widgetId);
+      } catch (error) {
+        console.warn('Turnstile render deferred:', error);
+        status('Security verification is loading. Please wait or refresh if it does not appear.', 'warning');
+      }
+    }
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', renderLoginWidget, { once: true });
+    } else {
+      renderLoginWidget();
+    }
+  };
 })();
 </script>
-<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&amp;onload=cnTurnstileOnload" async></script>
     
     <!-- Feather Icons -->
     <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
