@@ -259,6 +259,21 @@
                         <input type="tel" id="guardian_phone" name="guardian_phone" placeholder="e.g., 07XXXXXXXX">
                     </div>
                 </div>
+                <div class="two-columns">
+                    <div class="form-group">
+                        <label for="guardian_email"><i data-feather="mail"></i> Parent/Guardian Email <span style="font-weight:400;color:#64748B;">(Optional)</span></label>
+                        <input type="email" id="guardian_email" name="guardian_email" autocomplete="email" placeholder="parent@example.com">
+                    </div>
+                    <div class="form-group">
+                        <label for="guardian_address"><i data-feather="map-pin"></i> Parent/Guardian Address <span style="font-weight:400;color:#64748B;">(Optional)</span></label>
+                        <input type="text" id="guardian_address" name="guardian_address" placeholder="Postal or physical address">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="year_of_study"><i data-feather="calendar"></i> Year of Study <span style="font-weight:400;color:#64748B;">(Optional; enter the year assigned by your institution)</span></label>
+                    <input type="number" id="year_of_study" name="year_of_study" min="1" step="1" inputmode="numeric" placeholder="e.g. 1">
+                    <div class="help-text">Do not calculate this from semester or block. Your institution determines the correct year of study.</div>
+                </div>
 
                 <!-- Student Type Selection -->
                 <div class="form-group">
@@ -430,7 +445,20 @@
                         <input type="date" id="employment_date" name="employment_date">
                     </div>
                 </div>
-                
+                <div class="form-group">
+                    <label for="professional_bio"><i data-feather="user"></i> Professional Bio <span style="font-weight:400;color:#64748B;">(Optional)</span></label>
+                    <textarea id="professional_bio" name="professional_bio" rows="3" maxlength="3000" placeholder="Briefly describe your professional experience and teaching interests"></textarea>
+                </div>
+                <div class="two-columns">
+                    <div class="form-group">
+                        <label for="qualifications"><i data-feather="award"></i> Qualifications <span style="font-weight:400;color:#64748B;">(Optional)</span></label>
+                        <textarea id="qualifications" name="qualifications" rows="3" maxlength="2000" placeholder="List your academic and professional qualifications"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="specialization"><i data-feather="book-open"></i> Specialization <span style="font-weight:400;color:#64748B;">(Optional)</span></label>
+                        <textarea id="specialization" name="specialization" rows="3" maxlength="2000" placeholder="Your clinical, academic or technical specialization"></textarea>
+                    </div>
+                </div>
                 <div style="margin-top:12px;">
                     <p style="font-weight:600;font-size:0.8rem;color:#1e293b;margin-bottom:8px;">
                         📁 Lecturer Documents <span style="font-weight:400;color:#64748B;">(Optional)</span>
