@@ -2648,9 +2648,14 @@ executeLogin: async function(identifier, password, captchaToken) {
             console.error('❌ Cloudflare Turnstile verification error:', error);
 
             try {
-                const widget = form?.querySelector('.cf-turnstile');
-                if (window.turnstile && widget) {
-                    window.turnstile.reset(widget);
+                // reset() accepts a widget ID, not the DOM element. With the
+                // auto-rendered single login widget, omitting the ID is correct.
+                if (window.turnstile && typeof window.turnstile.reset === 'function') {
+                    window.turnstile.reset();
+                }
+                if (form) {
+                    form.dataset.turnstileReady = 'false';
+                    form.dataset.turnstileTokenAt = '';
                 }
             } catch (_) {}
 
@@ -2734,8 +2739,14 @@ executeLogin: async function(identifier, password, captchaToken) {
             console.log(`🔐 Logging in: ${identifier}`);
             // Cloudflare must pass before any credential authentication.
             console.log('🛡️ Verifying Cloudflare Turnstile...');
-const captchaToken = document.querySelector('#loginForm [name="cf-turnstile-response"]')?.value?.trim() || '';
-            if (!captchaToken) throw new Error('Please complete the Cloudflare security verification.');
+const loginForm = document.getElementById('loginForm');
+            const captchaToken = loginForm?.querySelector('[name="cf-turnstile-response"]')?.value?.trim() || '';
+            const tokenAge = Date.now() - Number(loginForm?.dataset.turnstileTokenAt || 0);
+            if (!captchaToken || loginForm?.dataset.turnstileReady === 'false' ||
+                (loginForm?.dataset.turnstileTokenAt && tokenAge > 240000)) {
+                try { if (window.turnstile && typeof window.turnstile.reset === 'function') window.turnstile.reset(); } catch (_) {}
+                throw new Error('Please complete the Cloudflare security verification again. If the verification box is missing, refresh the page or try an updated browser.');
+            }
 
             
             const result = await this.executeLogin(identifier, password, captchaToken);
