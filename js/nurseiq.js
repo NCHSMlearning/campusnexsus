@@ -841,7 +841,13 @@ async saveProgressToDatabase(options = {}) {
         saveSucceeded = true;
         
     } catch (error) {
-        console.error('❌ Exception in saveProgressToDatabase:', error);
+        this._lastProgressSaveError = error?.message || String(error);
+        console.error('❌ Exception in saveProgressToDatabase:', {
+            message: error?.message,
+            code: error?.code,
+            details: error?.details,
+            hint: error?.hint
+        });
         if (!options.silent && !this._saveErrorNotified) {
             this._saveErrorNotified = true;
             this.showNotification?.('NurseIQ progress could not be saved. Please retry.', 'error');
@@ -2258,8 +2264,15 @@ async recordPracticeAttempt(stats) {
                     this.saveTimeout = null;
                 }
                 // Persist answer state first, then append an immutable history row.
-                const saved = await this.saveProgressToDatabase();
-                if (!saved) throw new Error('Your answers could not be saved. Please retry before finishing.');
+                let saved = await this.saveProgressToDatabase({ silent: true });
+                // If a background autosave failed or was already in flight, make
+                // one explicit foreground retry before blocking completion.
+                if (!saved) {
+                    saved = await this.saveProgressToDatabase({ silent: false });
+                }
+                if (!saved) {
+                    throw new Error(this._lastProgressSaveError || 'The database did not confirm saving your answers.');
+                }
                 await this.recordPracticeAttempt(userStats);
                 this.closeCourseTestFullscreen();
                 this.showNotification(`🎉 Practice complete! ${accuracy}% accuracy — attempt saved`, 'success');
