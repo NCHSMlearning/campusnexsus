@@ -258,7 +258,7 @@
     const field=$("email");
     if(field)setTimeout(()=>field.focus(),120);
     const branding=document.createElement("script");
-    branding.src="/platform/js/institution-login-branding.js?v=20261212-universal-brand-v10";
+    branding.src="/platform/js/institution-login-branding.js?v=20261220-csp-branding-fix-v2";
     branding.async=true;
     document.head.appendChild(branding);
     dispatchEvent(new CustomEvent("campusnexus:school-selected",{detail:{institutionId:selected.institution_id,schoolCode:code}}));
