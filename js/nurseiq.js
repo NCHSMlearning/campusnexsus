@@ -2186,7 +2186,24 @@ async recordPracticeAttempt(stats) {
     // ============================================================
     // ➡️ NEXT QUESTION
     // ============================================================
-    nextQuestion() {
+    async nextQuestion() {
+        const question = this.currentCourseQuestions[this.currentQuestionIndex];
+        if (!question) return;
+
+        const existingAnswer = this.userTestAnswers?.[question.id];
+
+        // Selecting an option and pressing Next is an implicit submission.
+        // A question with no selected option remains unanswered: do not create
+        // an answer record, award points, or call the answer-save path.
+        if (
+            existingAnswer &&
+            existingAnswer.selectedOptionIndex !== undefined &&
+            existingAnswer.selectedOptionIndex !== null &&
+            !existingAnswer.answered
+        ) {
+            await this.checkAnswer();
+        }
+
         if (this.currentQuestionIndex < this.currentCourseQuestions.length - 1) {
             this.currentQuestionIndex++;
             this.loadCurrentQuestion();
