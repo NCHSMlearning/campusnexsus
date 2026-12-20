@@ -992,6 +992,10 @@ window.goToStep = function(step) {
     if (targetSection) {
         targetSection.style.display = 'block';
     }
+    if (step === 4) {
+        // Let the visible security panel lay out before rendering Turnstile.
+        requestAnimationFrame(() => window.renderRegistrationTurnstile?.());
+    }
     
     // Handle Step 2 - Show role-specific fields
     if (step === 2) {
