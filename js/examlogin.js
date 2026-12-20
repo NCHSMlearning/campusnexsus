@@ -5,6 +5,37 @@ const form=$('examLoginForm'),email=$('email'),password=$('password'),schoolCode
 let selectedInstitution=null;
 const credentialsPanel=$('loginCredentialsPanel');
 const schoolCodeField=$('schoolCodeField');
+let examTurnstileWidgetId=null;
+let examTurnstileToken='';
+window.onExamTurnstileLoad=function(){
+ if(selectedInstitution)renderExamTurnstile();
+};
+function renderExamTurnstile(){
+ const host=$('examTurnstileWidget');
+ if(!host||!window.turnstile||!selectedInstitution)return;
+ if(examTurnstileWidgetId!==null){try{window.turnstile.reset(examTurnstileWidgetId)}catch(_){};return;}
+ examTurnstileWidgetId=window.turnstile.render(host,{
+  sitekey:'0x4AAAAAAGspBRW7fb7D3u9X',
+  theme:'light',
+  size:'flexible',
+  callback:token=>{examTurnstileToken=String(token||'')},
+  'expired-callback':()=>{examTurnstileToken=''},
+  'error-callback':()=>{examTurnstileToken=''}
+ });
+}
+async function verifyExamTurnstile(){
+ const token=examTurnstileToken||document.querySelector('#examLoginForm [name="cf-turnstile-response"]')?.value?.trim()||'';
+ if(!token)throw new Error('Please complete the Cloudflare security verification.');
+ const client=clientReady();
+ const {data,error}=await client.functions.invoke('cloudflare-turnstile',{body:{token}});
+ if(error||data?.success!==true){
+  try{if(window.turnstile&&examTurnstileWidgetId!==null)window.turnstile.reset(examTurnstileWidgetId)}catch(_){}
+  examTurnstileToken='';
+  throw new Error('Cloudflare security verification failed. Please try again.');
+ }
+ return true;
+}
+
 credentialsPanel.hidden=true;
 form.style.display='block';
 const show=(text,type='error')=>{message.textContent=text;message.className='message '+type};
@@ -89,6 +120,7 @@ function paintInstitution(institution){
  schoolCode.readOnly=true;
  loadButton.disabled=true;loadButton.textContent='School loaded';
  credentialsPanel.hidden=false;
+ renderExamTurnstile();
  $('examLoginTitle').textContent='Welcome back';
  $('examLoginIntro').textContent='Sign in with your registered Campus Nexus account. You will be directed to the correct examination dashboard for your role.';
  email.focus();
@@ -160,8 +192,10 @@ schoolCode.addEventListener('input',()=>{
 form.addEventListener('submit',async e=>{
  e.preventDefault();message.className='message';
  if(!selectedInstitution){show('Enter your school code and select Load school before signing in.');return}
- button.disabled=true;button.textContent='Signing in…';
+ button.disabled=true;button.textContent='Verifying…';
  try{
+  await verifyExamTurnstile();
+  button.textContent='Signing in…';
   const client=clientReady();
   const {data,error}=await client.auth.signInWithPassword({email:email.value.trim(),password:password.value});
   if(error)throw error;
@@ -210,6 +244,6 @@ form.addEventListener('submit',async e=>{
    return;
   }
   throw new Error('This account is not authorised for the examination portal. Use your institution administrator or student login.');
- }catch(error){show(error?.message||'Unable to sign in. Check your details and try again.');button.disabled=false;button.textContent='Sign in to examinations'}
+ }catch(error){show(error?.message||'Unable to sign in. Check your details and try again.');try{if(window.turnstile&&examTurnstileWidgetId!==null)window.turnstile.reset(examTurnstileWidgetId)}catch(_){}examTurnstileToken='';button.disabled=false;button.textContent='Sign in to examinations'}
 });
 })();
