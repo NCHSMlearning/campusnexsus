@@ -577,7 +577,15 @@
         </div>
     </div>
 
-    <div class="form-group">
+        <div class="form-group" id="registration-turnstile-group">
+        <label><i data-feather="shield"></i> Security Verification</label>
+        <div class="turnstile-wrapper" style="display:flex;justify-content:center;min-height:65px;max-width:100%;overflow:visible;">
+            <div id="registration-turnstile" class="cf-turnstile" data-sitekey="0x4AAAAAAGspBRW7fb7D3u9X" data-theme="auto" data-size="flexible"></div>
+        </div>
+        <div id="registration-turnstile-status" role="status" aria-live="polite" style="font-size:0.82rem;text-align:center;margin-top:8px;color:#64748b;">Complete the security check before creating your account.</div>
+    </div>
+
+<div class="form-group">
         <div class="terms-container">
             <input type="checkbox" id="terms" required>
             <label for="terms">
@@ -696,7 +704,8 @@
 <!-- ============================================ -->
 <!-- JAVASCRIPT - registration.js -->
 <!-- ============================================ -->
-<script src="registration.js?v=20261220-no-registration-captcha-v60"></script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&amp;onload=cnRegistrationTurnstileOnload" async defer></script>
+<script src="registration.js?v=20261220-registration-turnstile-fix-v61"></script>
 <script src="code-protection.js"></script>
 
 <!-- ============================================ -->
