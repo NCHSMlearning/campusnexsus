@@ -2147,7 +2147,13 @@ class ResourcesModule {
                 return match ? Number(match[0]) : null;
             };
             const studentYearNumber = extractStudyYear(yearOfStudy);
-            const currentPeriod = normalizeScope(this.getStudentAcademicPeriod(profile));
+            const currentPeriodValue = this.getStudentAcademicPeriod(profile);
+            const currentPeriod = normalizeScope(currentPeriodValue);
+            const periodOrdinal = value => {
+                const match = String(value ?? '').match(/(\\d+)/);
+                return match ? Number(match[1]) : null;
+            };
+            const currentPeriodOrdinal = periodOrdinal(currentPeriodValue);
             const periodType = this.academicStructure?.type || this.academicPeriodType || 'Block';
             this.allResources = (Array.isArray(resources) ? resources : []).filter(resource => {
                 const status = String(resource.approval_status || "").trim().toLowerCase();
@@ -2160,12 +2166,17 @@ class ResourcesModule {
                         // Previous study years remain available for revision; future years never do.
                         if (resourceYearNumber > studentYearNumber) return false;
                         if (resourceYearNumber === studentYearNumber) {
-                            const resourcePeriod = normalizeScope(
-                                periodType === 'Term' ? (resource.term || resource.block) :
-                                (resource.block || resource.term)
-                            );
-                            // Within the current year, show only the student's current period.
-                            if (resourcePeriod && currentPeriod && resourcePeriod !== currentPeriod) return false;
+                            const resourcePeriodValue = resource.block || resource.block_term || resource.term;
+                            const resourcePeriod = normalizeScope(resourcePeriodValue);
+                            const resourcePeriodOrdinal = periodOrdinal(resourcePeriodValue);
+                            // Within the current year, current and earlier numbered periods
+                            // are available; later periods remain locked. Use exact matching
+                            // for configured labels without a numeric sequence.
+                            if (currentPeriodOrdinal !== null && resourcePeriodOrdinal !== null) {
+                                if (resourcePeriodOrdinal > currentPeriodOrdinal) return false;
+                            } else if (resourcePeriod && currentPeriod && resourcePeriod !== currentPeriod) {
+                                return false;
+                            }
                         }
                     } else if (!yearOfStudy || normalizeScope(targetYear) !== normalizeScope(yearOfStudy)) {
                         // Preserve safe exact matching for legacy non-numeric year labels.
