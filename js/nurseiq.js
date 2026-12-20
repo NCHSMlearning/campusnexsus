@@ -853,34 +853,54 @@ async saveProgressToDatabase(options = {}) {
 
 async recordPracticeAttempt(stats) {
     const supabase = this.getSupabaseClient();
-    const institutionId = window.CURRENT_INSTITUTION_ID || this.user?.institution_id || window.currentUserProfile?.institution_id;
-    if (!supabase || !this.userId || !institutionId) {
-        throw new Error('Student account or institution could not be verified; practice attempt was not recorded.');
+    if (!supabase || !this.userId) {
+        throw new Error('Authenticated student session is unavailable.');
     }
 
+    // Resolve tenant from the authoritative profile row, not a possibly stale
+    // browser global or cached profile object.
     const { data: profile, error: profileError } = await supabase
         .from('consolidated_user_profiles_table')
-        .select('user_id')
+        .select('user_id, institution_id')
         .eq('user_id', this.userId)
-        .eq('institution_id', institutionId)
         .maybeSingle();
-    if (profileError || !profile) {
-        throw new Error('Student profile could not be verified for this institution.');
+
+    if (profileError) {
+        throw new Error('Could not verify your student profile: ' + profileError.message);
+    }
+    if (!profile?.institution_id) {
+        throw new Error('Your student profile has no institution assigned. Contact your institution administrator.');
     }
 
+    const answered = Number(stats.answered || 0);
+    const totalQuestions = Number(this.currentCourseQuestions?.length || answered);
     const payload = {
         student_id: this.userId,
-        institution_id: institutionId,
+        institution_id: profile.institution_id,
         score: Number(stats.correct || 0),
-        total_questions: Number(stats.answered || 0),
-        answered_questions: Number(stats.answered || 0),
+        total_questions: totalQuestions,
+        answered_questions: answered,
         accuracy: Number(stats.accuracy || 0),
         unit_catalog_id: this.currentCourseForTest?.id || null,
         course_name: this.currentCourseForTest?.name || null,
         completed_at: new Date().toISOString()
     };
-    const { error } = await supabase.from('nurseiq_attempts').insert(payload);
-    if (error) throw error;
+
+    const { error: insertError } = await supabase
+        .from('nurseiq_attempts')
+        .insert(payload);
+
+    if (insertError) {
+        console.error('❌ NurseIQ attempt insert rejected:', {
+            code: insertError.code,
+            message: insertError.message,
+            details: insertError.details,
+            hint: insertError.hint,
+            institution_id: profile.institution_id,
+            unit_catalog_id: payload.unit_catalog_id
+        });
+        throw new Error('Database rejected the practice record: ' + insertError.message);
+    }
     return true;
 }
     // ============================================================
@@ -2213,7 +2233,12 @@ async recordPracticeAttempt(stats) {
                 this.showNotification(`🎉 Practice complete! ${accuracy}% accuracy — attempt saved`, 'success');
             } catch (error) {
                 console.error('❌ NurseIQ practice completion save failed:', error);
-                this.showNotification('Practice could not be recorded. Your session is still open; please retry.', 'error');
+                this.showNotification(
+                    error?.message
+                        ? `Practice not recorded: ${error.message}`
+                        : 'Practice could not be recorded. Your session is still open; please retry.',
+                    'error'
+                );
             }
         }
     }
