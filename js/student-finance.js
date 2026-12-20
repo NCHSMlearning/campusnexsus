@@ -716,7 +716,7 @@ function showSuccessPopup(amount, receiptNumber, period, emailSent = false) {
         </div>
         <div id="email-status-container" style="margin: 12px 0; padding: 12px; background: ${emailSent ? '#f0fdf4' : '#fef3c7'}; border-radius: 8px; border: 1px solid ${emailSent ? '#86efac' : '#fcd34d'};">
             <div style="font-size: 13px; color: ${emailSent ? '#065f46' : '#92400e'};">
-                ${emailSent ? '📧 Receipt sent to your email (PDF attached)' : '📧 Sending receipt to your email...'}
+                ${emailSent ? '📧 Official institutional receipt sent to your email' : '📧 Sending receipt to your email...'}
             </div>
         </div>
         <div style="display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap;">
