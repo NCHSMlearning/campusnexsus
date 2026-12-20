@@ -784,9 +784,9 @@ async saveProgressToDatabase() {
                 }, { onConflict: 'user_id' });
             
             if (progressError) {
-                console.warn('⚠️ Could not save user_progress:', progressError.message || progressError);
-            } else {
                 throw new Error('Could not save NurseIQ progress: ' + (progressError.message || 'database write failed'));
+            } else {
+                console.log('✅ Saved NurseIQ progress to user_progress');
             }
         } else {
             throw new Error('No matching student profile exists. NurseIQ progress remains unsaved on the server.');
