@@ -119,7 +119,7 @@ class NurseIQModule {
         this.programDisplayName = getProgramDisplayName(program);
         this.isTVETStudent = isTVETProgram(program);
         this.intakeYear = this.user?.intake_year || this.user?.intake || '2026';
-        this.userBlock = this.user?.current_block || this.user?.block || 'Introductory';
+        this.userBlock = this.user?.current_period || this.user?.academic_period || this.user?.current_semester || this.user?.semester || this.user?.current_block || this.user?.block || '';
         
         this.currentProgram = this.isTVETStudent ? 'tvet' : 'nursing';
         
@@ -1144,7 +1144,7 @@ async saveProgressToDatabase() {
             const studentProgram = String(this.programCode || '').trim();
             const studentBlock = String(this.userBlock || '').trim();
             if (!studentProgram || !studentBlock) {
-                throw new Error('Your programme or current block is missing from your student profile. Please contact the School of Nursing.');
+                throw new Error('Your programme or current academic period is missing from your student profile. Please contact the institution administrator.');
             }
 
             const { data: catalogUnits, error: catalogError } = await supabase
@@ -1576,7 +1576,7 @@ async saveProgressToDatabase() {
             const studentProgram = String(this.programCode || '').trim();
             const studentBlock = String(this.userBlock || '').trim();
             if (!studentProgram || !studentBlock) {
-                throw new Error('Your programme or current block is missing from your student profile.');
+                throw new Error('Your programme or current academic period is missing from your student profile.');
             }
 
             const { data: catalogUnits, error: catalogError } = await supabase
@@ -3203,7 +3203,7 @@ async saveProgressToDatabase() {
             this.programDisplayName = getProgramDisplayName(program);
             this.isTVETStudent = isTVETProgram(program);
             this.intakeYear = this.user?.intake_year || this.user?.intake || '2026';
-            this.userBlock = this.user?.current_block || this.user?.block || 'Introductory';
+            this.userBlock = this.user?.current_period || this.user?.academic_period || this.user?.current_semester || this.user?.semester || this.user?.current_block || this.user?.block || '';
             this.currentProgram = this.isTVETStudent ? 'tvet' : 'nursing';
 
             console.log('✅ NurseIQ authenticated user resolved:', this.userId);
