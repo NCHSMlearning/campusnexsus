@@ -1766,6 +1766,7 @@ window.verifyCSRFToken = function() {
 // ============================================
 document.getElementById('register-form').addEventListener('submit', async function(e) {
     e.preventDefault();
+    let createdAuthUserId = null;
     
     const messageDiv = document.getElementById('message');
     messageDiv.textContent = '';
@@ -1996,6 +1997,7 @@ document.getElementById('register-form').addEventListener('submit', async functi
             throw authError;
         }
         
+        createdAuthUserId = authData.user.id;
         console.log('✅ Auth user created:', authData.user.id);
 
         // Registration email is sent server-side after the profile trigger has completed.
@@ -2136,6 +2138,11 @@ document.getElementById('register-form').addEventListener('submit', async functi
         window.resetRegistrationTurnstile?.();
         console.error('❌ Registration error:', error);
         let errorMessage = error.message || 'Unknown error occurred. Please try again.';
+        if (createdAuthUserId) {
+            errorMessage = 'Your account was created successfully, but one or more files could not be saved. Do not submit registration again. Contact your institution administrator and provide this registration reference: ' + createdAuthUserId + '. Details: ' + errorMessage;
+            const messageNode = document.getElementById('message');
+            if (messageNode) messageNode.dataset.registrationCreated = createdAuthUserId;
+        }
         showFeedback(`❌ ${sanitizeInput(errorMessage)}`, 'error');
         btn.disabled = false;
         document.getElementById('button-text').textContent = '✅ Create Account';
