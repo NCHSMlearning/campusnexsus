@@ -1002,6 +1002,7 @@ function goToStep(step) {
         section.style.display = section.dataset.section == step ? 'block' : 'none';
     });
     updateProgress();
+    if (step === 4) requestAnimationFrame(() => window.renderRegistrationTurnstile?.());
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
