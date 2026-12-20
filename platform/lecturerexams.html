@@ -310,11 +310,11 @@
  </section>
  <section class="cn-ultra-section">
   <div class="cn-ultra-heading"><h3>Recent exams</h3><button type="button" onclick="switchTab('myExams')">See all <i class="fas fa-arrow-right"></i></button></div>
-  <div id="recentExamsList" class="cn-ultra-recent"><p class="analytics-empty">Your recent examinations will appear here.</p></div>
+  <div id="legacyRecentExamsList" class="cn-ultra-recent"><p class="analytics-empty">Your recent examinations will appear here.</p></div>
  </section>
  <section class="cn-ultra-section">
   <div class="cn-ultra-heading"><h3>Student outcomes</h3><button type="button" onclick="switchTab('results')">Open results <i class="fas fa-arrow-right"></i></button></div>
-  <div id="lecturerPerformanceSnapshot" class="cn-ultra-outcomes"><p class="analytics-empty">Performance data will appear when results load.</p></div>
+  <div id="legacyLecturerPerformanceSnapshot" class="cn-ultra-outcomes"><p class="analytics-empty">Performance data will appear when results load.</p></div>
  </section>
  <div class="cn-ultra-legacy" aria-hidden="true">
   <span id="statPassed">0</span><span id="statLiveStudents">0</span><span id="statAttemptsInProgress">0</span><span id="statReleasedResults">0</span><span id="statAttendanceRecords">0</span><span id="statIntegrityAlerts">—</span>
@@ -4492,5 +4492,48 @@ body{font-size:14px!important;line-height:1.55!important;color:var(--cnlx-text)!
 #dashboard .cn-ultra-stats .cn-ultra-stat:nth-child(3)>strong{color:#172b4d!important}
 #dashboard .cn-ultra-stats .cn-ultra-stat:nth-child(3)>small{color:#71829a!important}
 </style>
+<style id="cn-lecturer-mobile-sidebar-reliability-v1">
+@media(max-width:1000px){
+ html,body{overflow-x:hidden!important}
+ #sidebar.sidebar{position:fixed!important;inset:0 auto 0 0!important;height:100dvh!important;max-height:100dvh!important;width:min(300px,86vw)!important;max-width:86vw!important;display:flex!important;flex-direction:column!important;transform:translate3d(-110%,0,0)!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;transition:transform .24s ease,visibility .24s,opacity .2s!important;z-index:12020!important;will-change:transform!important}
+ #sidebar.sidebar.open{transform:translate3d(0,0,0)!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
+ #sidebar .sidebar-scroll{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior:contain!important;padding-bottom:30px!important}
+ #sidebarOverlay.sidebar-overlay{display:block!important;position:fixed!important;inset:0!important;background:rgba(8,18,39,.58)!important;backdrop-filter:blur(3px)!important;opacity:0!important;visibility:hidden!important;pointer-events:none!important;z-index:12010!important;transition:opacity .22s ease,visibility .22s ease!important}
+ #sidebarOverlay.sidebar-overlay.active{opacity:1!important;visibility:visible!important;pointer-events:auto!important}
+ .main-content{position:relative!important;z-index:1!important;margin-left:0!important;width:100%!important;max-width:100%!important;min-width:0!important}
+ .command-topbar{position:relative!important;z-index:5!important}
+ .command-topbar .mobile-toggle{display:inline-flex!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:12030!important;touch-action:manipulation!important;cursor:pointer!important;pointer-events:auto!important}
+}
+@media(max-width:600px){#sidebar.sidebar{width:min(310px,88vw)!important;max-width:88vw!important}.sidebar-header{flex:0 0 auto!important}.sidebar-menu a{min-height:44px!important;display:flex!important;align-items:center!important}}
+</style>
+<script id="cn-lecturer-mobile-sidebar-controller-v1">
+(function(){
+ function setOpen(open){
+  var sidebar=document.getElementById('sidebar'),overlay=document.getElementById('sidebarOverlay'),toggle=document.querySelector('.command-topbar .mobile-toggle');
+  if(!sidebar||!overlay)return;
+  var next=typeof open==='boolean'?open:!sidebar.classList.contains('open');
+  sidebar.classList.toggle('open',next);overlay.classList.toggle('active',next);
+  document.body.classList.toggle('cn-sidebar-open',next);
+  if(toggle)toggle.setAttribute('aria-expanded',String(next));
+  if(next){sidebar.setAttribute('aria-modal','true');sidebar.setAttribute('role','dialog');}
+  else{sidebar.removeAttribute('aria-modal');sidebar.removeAttribute('role');}
+ }
+ window.cnSetLecturerSidebarOpen=setOpen;
+ window.toggleSidebar=function(){setOpen();};
+ document.addEventListener('click',function(e){
+  var toggle=e.target.closest('.command-topbar .mobile-toggle');
+  if(toggle){e.preventDefault();e.stopPropagation();setOpen();return;}
+  if(e.target.closest('#sidebarOverlay')){e.preventDefault();setOpen(false);return;}
+  if(window.matchMedia('(max-width:1000px)').matches&&e.target.closest('#sidebar .sidebar-menu a'))setOpen(false);
+ });
+ document.addEventListener('keydown',function(e){if(e.key==='Escape')setOpen(false);});
+ window.addEventListener('resize',function(){if(!window.matchMedia('(max-width:1000px)').matches)setOpen(false);});
+ document.addEventListener('DOMContentLoaded',function(){
+  var toggle=document.querySelector('.command-topbar .mobile-toggle');
+  if(toggle){toggle.setAttribute('aria-controls','sidebar');toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label','Open navigation menu');}
+  setOpen(false);
+ });
+})();
+</script>
 </body>
 </html>
