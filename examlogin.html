@@ -252,7 +252,7 @@ body{padding:0!important;display:block!important;min-height:100svh;background:#e
         <div class="school-lookup">
           <span class="field-icon" aria-hidden="true">⌂</span>
           <input id="schoolCode" name="schoolCode" type="text" autocomplete="organization" placeholder="Enter your institution school code" required>
-          <button type="button" id="loadSchoolBtn">Verify <span aria-hidden="true">→</span></button>
+          <button type="button" id="loadSchoolBtn" onclick="window.cnLoadExamInstitution && window.cnLoadExamInstitution()">Verify <span aria-hidden="true">→</span></button>
         </div>
         <div class="school-status" id="schoolStatus">Your institution name and logo will appear here after verification.</div>
       </div>
@@ -278,7 +278,7 @@ body{padding:0!important;display:block!important;min-height:100svh;background:#e
   </section>
   <footer class="foot"><span>© 2026 Campus Nexus · Academic Management Platform</span></footer>
 </main></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="/js/exam-supabase.js?v=20261120-1"></script><script src="/js/examlogin.js?v=20261220-captcha-payload-fix-v2"></script><script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onExamTurnstileLoad&render=explicit" async defer></script><script src="/platform/js/institution-login-branding.js?v=20261124-responsive-login-v2" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="/js/exam-supabase.js?v=20261120-1"></script><script src="/js/examlogin.js?v=20261220-exam-institution-verify-fix-v3"></script><script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onExamTurnstileLoad&render=explicit" async defer></script><script src="/platform/js/institution-login-branding.js?v=20261124-responsive-login-v2" defer></script>
 <script>
 (function(){
   const params=new URLSearchParams(location.search);
