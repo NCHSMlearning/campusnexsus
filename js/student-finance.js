@@ -390,152 +390,38 @@ function loadScript(src) {
 // ============================================================
 
 async function sendPaymentReceiptEmail(paymentData) {
+    // Receipt delivery is performed server-side by the PayHero webhook only
+    // after the gateway result has been matched and the finance ledger credited.
+    // The browser waits for that server-side delivery status; it never calls a
+    // legacy Supabase project or sends a second copy of the receipt.
     try {
-        console.log('📧 Sending payment receipt email with PDF...');
-        
         const supabase = getSupabaseClient();
-        if (!supabase) {
-            console.warn('⚠️ No Supabase client, cannot send email');
-            return false;
-        }
-        
-        const user = window.currentUserProfile || window.currentUser;
-        if (!user) {
-            console.warn('⚠️ No user found');
-            return false;
-        }
-        
-        const studentEmail = user.email || paymentData.student_email;
-        const studentName = user.full_name || user.name || 'Student';
-        
-        if (!studentEmail) {
-            console.warn('⚠️ No student email found');
-            return false;
-        }
-        
-        const amount = paymentData.amount || 0;
-        const receiptNumber = paymentData.receipt_number || paymentData.reference_number || 'N/A';
-        const period = paymentData.period || 'N/A';
-        const transactionId = paymentData.transaction_id || paymentData.checkout_request_id || 'N/A';
-        
-        // ✅ Generate PDF
-        console.log('📄 Generating PDF receipt...');
-        const pdfDataUrl = await generatePDFReceipt(
-            {
-                amount: amount,
-                period: period,
-                receipt_number: receiptNumber,
-                payment_method: paymentData.payment_method || 'M-Pesa',
-                reference_number: paymentData.reference_number || 'N/A',
-                program: paymentData.program || user.program || 'KRCHN',
-                checkout_request_id: transactionId
-            },
-            receiptNumber,
-            studentName
-        );
-        
-        // ✅ Prepare email payload
-        const emailPayload = {
-            to: studentEmail,
-            subject: `💰 Payment Receipt - ${receiptNumber}`,
-            from: 'NCHSM Finance <finance@nchsm.co.ke>'
-        };
-        
-        // ✅ Add HTML body
-        const date = new Date().toLocaleDateString('en-KE', {
-            year: 'numeric',
-            month: 'long',
-            day: 'numeric'
-        });
-        const time = new Date().toLocaleTimeString('en-KE', {
-            hour: '2-digit',
-            minute: '2-digit'
-        });
-        
-        emailPayload.html = generateEmailHTML(paymentData, receiptNumber, studentName, date, time, Boolean(pdfDataUrl));
-        
-        // ✅ Add PDF attachment if generated successfully
-        if (pdfDataUrl) {
-            const base64Data = pdfDataUrl.split(',')[1];
-            emailPayload.attachments = [
-                {
-                    filename: `receipt-${receiptNumber}.pdf`,
-                    content: base64Data,
-                    contentType: 'application/pdf'
-                }
-            ];
-            console.log('✅ PDF attachment added to email');
-        } else {
-            console.warn('⚠️ PDF generation failed, sending HTML only');
-        }
-        
-        // Send only through the authenticated Supabase session.
-        const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
-        const accessToken = sessionData?.session?.access_token;
-        if (sessionError || !accessToken) throw new Error('Please sign in again before sending the receipt email.');
+        if (!supabase || !paymentData?.id) return false;
 
-        const response = await fetch('https://lwhtjozfsmbyihenfunw.supabase.co/functions/v1/send-email', {
-            method: 'POST',
-            headers: {
-                'Authorization': 'Bearer ' + accessToken,
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(emailPayload)
-        });
-        
-        const data = await response.json();
-        console.log('📥 Email response:', data);
-        
-        if (data.success) {
-            console.log(`✅ Receipt email sent to ${studentEmail}`);
-            if (pdfDataUrl) {
-                console.log('📎 PDF receipt attached');
+        const startedAt = Date.now();
+        const timeoutMs = 20000;
+        while (Date.now() - startedAt < timeoutMs) {
+            const { data, error } = await supabase
+                .from('finance_payments')
+                .select('email_sent,email_error,status')
+                .eq('id', paymentData.id)
+                .maybeSingle();
+
+            if (error) {
+                console.warn('Could not read receipt delivery status:', error.message);
+                return false;
             }
-            
-            // ✅ Also send copy to admin
-            if (studentEmail !== 'finance@nchsm.co.ke') {
-                const adminPayload = {
-                    to: 'finance@nchsm.co.ke',
-                    subject: `📋 Payment Receipt - ${receiptNumber} (Admin Copy)`,
-                    html: generateEmailHTML(paymentData, receiptNumber, studentName, date, time, Boolean(pdfDataUrl)),
-                    from: 'NCHSM Finance <finance@nchsm.co.ke>'
-                };
-                
-                if (pdfDataUrl) {
-                    const base64Data = pdfDataUrl.split(',')[1];
-                    adminPayload.attachments = [
-                        {
-                            filename: `receipt-${receiptNumber}-admin.pdf`,
-                            content: base64Data,
-                            contentType: 'application/pdf'
-                        }
-                    ];
-                }
-                
-                const adminResponse = await fetch('https://lwhtjozfsmbyihenfunw.supabase.co/functions/v1/send-email', {
-                    method: 'POST',
-                    headers: {
-                        'Authorization': 'Bearer ' + accessToken,
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify(adminPayload)
-                });
-                const adminResult = await adminResponse.json().catch(() => ({}));
-                if (!adminResponse.ok || !adminResult.success) {
-                    console.warn('⚠️ Admin receipt copy failed:', adminResult.error || adminResponse.status);
-                } else {
-                    console.log('📧 Admin copy sent');
-                }
+            if (data?.email_sent === true) return true;
+            if (data?.email_error) {
+                console.warn('Server-side receipt email failed:', data.email_error);
+                return false;
             }
-            
-            return true;
-        } else {
-            console.error('❌ Email failed:', data.error);
-            return false;
+            await new Promise(resolve => setTimeout(resolve, 1500));
         }
-        
+        console.warn('Receipt email is still processing on the server.');
+        return false;
     } catch (error) {
-        console.error('❌ Email error:', error);
+        console.error('Receipt delivery status check failed:', error);
         return false;
     }
 }
