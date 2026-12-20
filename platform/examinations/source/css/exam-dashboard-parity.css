@@ -1,0 +1,99 @@
+/* Campus Nexus examination dashboards — responsive parity layer.
+   Loaded after legacy dashboard styles; intentionally presentation-only. */
+:root{
+  --cn-exam-ink:#102b48;--cn-exam-muted:#647b91;--cn-exam-line:#dce7f0;
+  --cn-exam-surface:#fff;--cn-exam-bg:#f3f7fc;--cn-exam-accent:#0b6b91;
+}
+html{scroll-behavior:smooth}
+body{min-width:320px;overflow-x:hidden}
+button,a,input,select,textarea{ -webkit-tap-highlight-color:transparent }
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+  outline:3px solid rgba(14,165,190,.35)!important;outline-offset:2px!important
+}
+button:not(:disabled){cursor:pointer}
+button:disabled{cursor:not-allowed!important;opacity:.58}
+.main-content{min-width:0}
+.tab-content,.tab-content.active,.main-content>*{min-width:0}
+.stat-card,.dashboard-card,.content-card,.panel,.exam-card,.results-card{
+  min-width:0;overflow-wrap:anywhere
+}
+.stat-card,.panel,.dashboard-card,.content-card{
+  transition:box-shadow .18s ease,border-color .18s ease
+}
+.stat-card:hover,.panel:hover,.dashboard-card:hover,.content-card:hover{
+  box-shadow:0 10px 26px rgba(16,43,72,.075)
+}
+.btn,.button,.btn-primary,.btn-secondary,.btn-success,.btn-danger,.btn-warning,
+button[class*="btn-"],.quick-action-btn{
+  min-height:38px;max-width:100%;white-space:normal;line-height:1.25
+}
+input,select,textarea{max-width:100%;min-width:0}
+.table-responsive,.table-scroll,.table-container,.student-results-table-scroll,
+.results-table-scroll,.lx-table-wrap{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+table{max-width:100%}
+img,video,canvas{max-width:100%}
+.modal,.modal-overlay{overscroll-behavior:contain}
+.modal-content,.modal-card{max-width:calc(100vw - 28px)}
+/* Keep the admin and lecturer command bars aligned without forcing overflow. */
+.command-topbar{min-width:0}
+.command-brand,.command-brand-copy,.header-actions{min-width:0}
+.command-brand-copy h1{overflow-wrap:anywhere}
+.header-actions{flex-wrap:wrap}
+@media(max-width:1000px){
+  body{overflow-x:hidden}
+  .sidebar{position:fixed!important;inset:0 auto 0 0!important;height:100dvh!important;
+    width:min(292px,86vw)!important;max-width:86vw!important;transform:translateX(-105%)!important;
+    transition:transform .22s ease!important;z-index:1005!important;overflow:hidden!important}
+  .sidebar.open{transform:translateX(0)!important}
+  .sidebar-overlay{display:none!important;position:fixed!important;inset:0!important;
+    z-index:1000!important;background:rgba(3,16,32,.58)!important}
+  .sidebar-overlay.active{display:block!important}
+  .main-content{margin-left:0!important;width:100%!important;max-width:100%!important;
+    min-width:0!important;padding-left:clamp(12px,2.5vw,24px)!important;
+    padding-right:clamp(12px,2.5vw,24px)!important}
+  .command-topbar{margin-left:calc(-1 * clamp(12px,2.5vw,24px))!important;
+    margin-right:calc(-1 * clamp(12px,2.5vw,24px))!important;
+    padding-left:clamp(12px,2.5vw,24px)!important;
+    padding-right:clamp(12px,2.5vw,24px)!important}
+  .command-topbar .mobile-toggle{display:inline-flex!important;align-items:center;
+    justify-content:center;min-width:40px;min-height:40px}
+}
+@media(max-width:700px){
+  .command-topbar{min-height:64px!important;height:auto!important;gap:8px!important;
+    flex-wrap:nowrap!important}
+  .command-brand{flex:1 1 auto!important;min-width:0!important;gap:8px!important}
+  .command-cap{flex:0 0 38px!important;width:38px!important;height:38px!important;font-size:22px!important}
+  .command-brand-copy h1{font-size:clamp(14px,4vw,18px)!important;line-height:1.2!important}
+  .command-brand-copy p{display:none!important}
+  .command-topbar .header-actions{flex:0 0 auto!important;gap:6px!important}
+  .command-topbar .admin-profile,.command-topbar .lecturer-command-date{display:none!important}
+  .command-welcome,.lecturer-dashboard-hero,.lecturer-overview-heading{
+    align-items:flex-start!important;gap:10px!important;padding:13px!important;flex-wrap:wrap!important
+  }
+  .welcome-date{min-width:0!important;width:100%!important}
+  .stats-grid,#dashboardStats{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+  .stat-card{padding:12px!important}
+  .stat-card .number,.stat-value{font-size:clamp(17px,5vw,23px)!important}
+  .quick-actions{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .panel,.dashboard-card,.content-card{padding:14px!important}
+  .panel-heading,.toolbar,.lx-table-heading{align-items:flex-start!important;flex-wrap:wrap!important}
+  .result-actions,.actions,.form-actions{flex-wrap:wrap!important}
+  .result-actions button,.actions button{min-height:36px}
+  .modal{padding:8px!important}
+  .modal-content,.modal-card{width:100%!important;max-width:100%!important;
+    max-height:calc(100dvh - 16px)!important;overflow:auto!important}
+  .modal-content{padding:16px!important}
+  #examModal #examForm>div:last-of-type{position:sticky;bottom:0}
+  .table-responsive,.table-scroll,.table-container,.student-results-table-scroll,
+  .results-table-scroll,.lx-table-wrap{width:100%!important}
+}
+@media(max-width:420px){
+  .stats-grid,#dashboardStats{grid-template-columns:1fr 1fr!important}
+  .quick-actions{grid-template-columns:1fr!important}
+  .command-topbar .mobile-toggle{min-width:36px!important;width:36px!important;height:36px!important}
+  .main-content{padding-bottom:24px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;
+    animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
