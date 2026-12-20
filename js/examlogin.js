@@ -26,14 +26,7 @@ function renderExamTurnstile(){
 async function verifyExamTurnstile(){
  const token=examTurnstileToken||document.querySelector('#examLoginForm [name="cf-turnstile-response"]')?.value?.trim()||'';
  if(!token)throw new Error('Please complete the Cloudflare security verification.');
- const client=clientReady();
- const {data,error}=await client.functions.invoke('cloudflare-turnstile',{body:{token}});
- if(error||data?.success!==true){
-  try{if(window.turnstile&&examTurnstileWidgetId!==null)window.turnstile.reset(examTurnstileWidgetId)}catch(_){}
-  examTurnstileToken='';
-  throw new Error('Cloudflare security verification failed. Please try again.');
- }
- return true;
+ return token;
 }
 
 credentialsPanel.hidden=true;
@@ -194,10 +187,10 @@ form.addEventListener('submit',async e=>{
  if(!selectedInstitution){show('Enter your school code and select Load school before signing in.');return}
  button.disabled=true;button.textContent='Verifying…';
  try{
-  await verifyExamTurnstile();
+  const captchaToken=await verifyExamTurnstile();
   button.textContent='Signing in…';
   const client=clientReady();
-  const {data,error}=await client.auth.signInWithPassword({email:email.value.trim(),password:password.value});
+  const {data,error}=await client.auth.signInWithPassword({email:email.value.trim(),password:password.value},{captchaToken});
   if(error)throw error;
   if(!data?.user)throw new Error('Sign-in could not be completed. Please try again.');
   localStorage.setItem('currentUserId',data.user.id);
