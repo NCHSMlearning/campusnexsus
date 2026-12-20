@@ -1670,26 +1670,20 @@
                 reqLocation.innerHTML = `<i class="fas fa-exclamation-triangle" style="color: #f59e0b; font-size: 11px;"></i> GPS OK: ${location.accuracy.toFixed(0)}m`;
                 reqLocation.style.color = '#92400e';
             } else {
-                reqLocation.innerHTML = `<i class="fas fa-circle" style="color: #dc2626; font-size: 6px;"></i> GPS location acquired`;
-                reqLocation.style.color = '#94a3b8';
+                reqLocation.innerHTML = `<i class="fas fa-info-circle" style="color: #64748b; font-size: 11px;"></i> GPS will be verified when you check in`;
+                reqLocation.style.color = '#64748b';
             }
         }
 
         if (checkBtn) {
-            const allMet = sessionType && sessionType !== '' && targetSelected && location &&
-                Number.isFinite(Number(location.accuracy)) && location.accuracy <= 200;
-            if (allMet) {
-                checkBtn.disabled = false;
-                checkBtn.style.background = 'linear-gradient(135deg, #4f46e5, #7c3aed)';
-                checkBtn.style.opacity = '1';
-                checkBtn.style.cursor = 'pointer';
-                checkBtn.innerHTML = '<i class="fas fa-fingerprint" style="font-size: 18px;"></i> Check In Now';
-            } else {
-                checkBtn.disabled = true;
-                checkBtn.style.background = '#94a3b8';
-                checkBtn.style.opacity = '0.6';
-                checkBtn.style.cursor = 'not-allowed';
-            }
+            // Let the student choose a clinical site first. GPS is requested
+            // only after the explicit Check In tap, not during page startup.
+            const selectionReady = Boolean(sessionType && targetSelected);
+            checkBtn.disabled = !selectionReady;
+            checkBtn.style.background = selectionReady ? 'linear-gradient(135deg, #4f46e5, #7c3aed)' : '#94a3b8';
+            checkBtn.style.opacity = selectionReady ? '1' : '0.6';
+            checkBtn.style.cursor = selectionReady ? 'pointer' : 'not-allowed';
+            if (selectionReady) checkBtn.innerHTML = '<i class="fas fa-fingerprint" style="font-size: 18px;"></i> Check In Now';
         }
     }
 
@@ -2124,6 +2118,12 @@
             }
 
             btn.innerHTML = '📡 Acquiring GPS...';
+            const gpsStatus = document.getElementById('gps-status');
+            if (gpsStatus) {
+                gpsStatus.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span>Acquiring GPS for check-in…</span>';
+                gpsStatus.style.background = '#fef3c7';
+                gpsStatus.style.color = '#92400e';
+            }
             const studentInfo = await getCurrentStudentInfo();
 
             if (!studentInfo || !studentInfo.user_id) {
@@ -2244,9 +2244,11 @@
             const location = await getAccurateLocation();
 
             if (!location) {
+                await updateLocationDisplay(null);
                 btn.disabled = false;
                 btn.innerHTML = '📍 Check In Now';
                 btn.style.opacity = '1';
+                updateRequirementsUI();
                 return;
             }
 
@@ -2681,10 +2683,15 @@
             };
         }
 
-        // Do not request GPS during portal/page initialization. Location is only
-        // requested after the student deliberately starts an attendance check-in.
-        // This avoids unsolicited permission prompts and timeout toasts on login.
+        // Do not request GPS during portal/page initialization. Clear stale loading
+        // indicators and acquire location only after the student's Check In tap.
         currentLocation = null;
+        const initialGpsStatus = document.getElementById('gps-status');
+        if (initialGpsStatus) {
+            initialGpsStatus.innerHTML = '<i class="fas fa-location-dot" style="color:#64748b;"></i> <span>Ready — GPS starts when you check in</span>';
+            initialGpsStatus.style.background = '#f1f5f9';
+            initialGpsStatus.style.color = '#475569';
+        }
         updateRequirementsUI();
 
         await loadHistory();
