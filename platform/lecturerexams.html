@@ -311,15 +311,15 @@
    <summary><span><strong>More stats</strong><small>10 additional measures</small></span><i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
    <div class="cn-more-stats-grid">
     <button type="button" class="cn-more-stat" data-cn-stat-tab="results"><span class="cn-more-stat-icon indigo"><i class="fas fa-users"></i></span><strong id="statTotalStudents">—</strong><small>Students with results</small></button>
-    <button type="button" class="cn-more-stat" data-cn-stat-tab="myExams"><span class="cn-more-stat-icon blue"><i class="fas fa-inbox"></i></span><strong id="statSubmittedAttempts">—</strong><small>Submissions received</small></button>
-    <button type="button" class="cn-more-stat" data-cn-stat-tab="results"><span class="cn-more-stat-icon green"><i class="fas fa-chart-column"></i></span><strong id="statReleasedResults">—</strong><small>Results released</small></button>
+    <button type="button" class="cn-more-stat" data-cn-stat-tab="myExams"><span class="cn-more-stat-icon blue"><i class="fas fa-inbox"></i></span><strong id="statSubmittedAttemptsMore">—</strong><small>Submissions received</small></button>
+    <button type="button" class="cn-more-stat" data-cn-stat-tab="results"><span class="cn-more-stat-icon green"><i class="fas fa-chart-column"></i></span><strong id="statReleasedResultsMore">—</strong><small>Results released</small></button>
     <button type="button" class="cn-more-stat" data-cn-stat-tab="myExams"><span class="cn-more-stat-icon amber"><i class="fas fa-file-pen"></i></span><strong id="statDraftExamsMore">—</strong><small>Draft examinations</small></button>
     <button type="button" class="cn-more-stat" data-cn-stat-tab="notifications"><span class="cn-more-stat-icon red"><i class="fas fa-shield-halved"></i></span><strong id="statIntegrityAlertsMore">—</strong><small>Unreviewed alerts</small></button>
     <button type="button" class="cn-more-stat" data-cn-stat-tab="aiMarking"><span class="cn-more-stat-icon slate"><i class="fas fa-pen"></i></span><strong id="statPendingMarkingMore">—</strong><small>Pending marking</small></button>
     <button type="button" class="cn-more-stat" data-cn-stat-tab="liveStudents"><span class="cn-more-stat-icon slate"><i class="fas fa-user-group"></i></span><strong id="statLiveStudentsMore">—</strong><small>Examining now</small></button>
     <button type="button" class="cn-more-stat" data-cn-stat-tab="liveStudents"><span class="cn-more-stat-icon slate"><i class="fas fa-list-check"></i></span><strong id="statAttemptsInProgressMore">—</strong><small>In progress</small></button>
-    <button type="button" class="cn-more-stat" data-cn-stat-tab="attendance"><span class="cn-more-stat-icon slate"><i class="fas fa-clipboard-check"></i></span><strong id="statAttendanceRecords">—</strong><small>Attendance records</small></button>
-    <button type="button" class="cn-more-stat" data-cn-stat-tab="results"><span class="cn-more-stat-icon slate"><i class="fas fa-flag-checkered"></i></span><strong id="statPassed">—</strong><small>Successful outcomes</small></button>
+    <button type="button" class="cn-more-stat" data-cn-stat-tab="attendance"><span class="cn-more-stat-icon slate"><i class="fas fa-clipboard-check"></i></span><strong id="statAttendanceRecordsMore">—</strong><small>Attendance records</small></button>
+    <button type="button" class="cn-more-stat" data-cn-stat-tab="results"><span class="cn-more-stat-icon slate"><i class="fas fa-flag-checkered"></i></span><strong id="statPassedMore">—</strong><small>Successful outcomes</small></button>
    </div>
   </details>
  </section>
@@ -4593,7 +4593,7 @@ body{font-size:14px!important;line-height:1.55!important;color:var(--cnlx-text)!
 </style>
 <script id="cn-lecturer-more-stats-controller-v1">
 (function(){
- const mirrors=[['statDraftExams','statDraftExamsMore'],['statIntegrityAlerts','statIntegrityAlertsMore'],['statPendingMarking','statPendingMarkingMore'],['statLiveStudents','statLiveStudentsMore'],['statAttemptsInProgress','statAttemptsInProgressMore']];
+ const mirrors=[['statDraftExams','statDraftExamsMore'],['statIntegrityAlerts','statIntegrityAlertsMore'],['statPendingMarking','statPendingMarkingMore'],['statLiveStudents','statLiveStudentsMore'],['statAttemptsInProgress','statAttemptsInProgressMore'],['statSubmittedAttempts','statSubmittedAttemptsMore'],['statReleasedResults','statReleasedResultsMore'],['statAttendanceRecords','statAttendanceRecordsMore'],['statPassed','statPassedMore']];
  function sync(){
   mirrors.forEach(([source,target])=>{const a=document.getElementById(source),b=document.getElementById(target);if(a&&b)b.textContent=a.textContent;});
   document.querySelectorAll('.cn-more-stat').forEach(card=>{
