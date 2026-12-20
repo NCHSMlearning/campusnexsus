@@ -1091,195 +1091,132 @@
         const table = document.getElementById('geo-attendance-history');
         if (!table) return;
 
-        table.innerHTML = `
-            <tr>
-                <td colspan="6" style="padding: 40px 20px; text-align: center; color: #94a3b8;">
-                    <div style="width: 30px; height: 30px; border: 3px solid #e5e7eb; border-top-color: #4C1D95; border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 8px;"></div>
-                    <p style="margin: 0; font-size: 13px;">Loading attendance history...</p>
-                </td>
-            </tr>
-        `;
+        const countEl = document.getElementById('history-count');
+        const showMessage = (message, color = '#64748b') => {
+            table.innerHTML = `<tr><td colspan="6" style="padding:32px 16px;text-align:center;color:${color};">${message}</td></tr>`;
+        };
+        table.innerHTML = `<tr><td colspan="6" style="padding:32px 16px;text-align:center;color:#64748b;"><div style="width:28px;height:28px;border:3px solid #e5e7eb;border-top-color:#4C1D95;border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 10px;"></div>Loading attendance history…</td></tr>`;
 
         const supabase = getSupabase();
         if (!supabase) {
-            table.innerHTML = `<tr><td colspan="6">Database not available</td></tr>`;
+            showMessage('Attendance database is unavailable. Please refresh and try again.', '#b91c1c');
             return;
         }
 
+        // Always resolve a real institution before querying: history must remain
+        // tenant-scoped and must never fall back to another institution's rows.
+        const institutionId = window.CURRENT_INSTITUTION_ID ||
+            window.currentUserProfile?.institution_id ||
+            window.db?.currentUserProfile?.institution_id;
+        if (!institutionId) {
+            showMessage('Your institution could not be identified. Sign in again, then refresh attendance.', '#b91c1c');
+            return;
+        }
+
+        const withTimeout = (promise, ms, label) => Promise.race([
+            promise,
+            new Promise((_, reject) => setTimeout(() => reject(new Error(label + ' timed out')), ms))
+        ]);
+
         try {
-            const studentInfo = await getCurrentStudentInfo();
+            const studentInfo = await withTimeout(getCurrentStudentInfo(), 8000, 'Student profile lookup');
             const userId = studentInfo?.user_id;
-            const admissionNumber = studentInfo?.admission_number || studentInfo?.student_id;
-            const studentName = studentInfo?.full_name;
+            const admissionNumber = studentInfo?.admission_number || studentInfo?.student_id ||
+                studentInfo?.registration_number;
 
-            console.log('👤 Loading history for:', { userId, admissionNumber, studentName });
-
-            let allRecords = [];
-
-            if (userId) {
-                const { data, error } = await supabase
-                    .from('geo_attendance_logs')
-                    .select('*')
-            .eq('institution_id', window.CURRENT_INSTITUTION_ID || window.currentUserProfile?.institution_id)
-                    .eq('user_id', userId)
-                    .order('check_in_time', { ascending: false });
-
-                if (!error && data) {
-                    allRecords = [...allRecords, ...data];
-                    console.log(`✅ Found ${data.length} records by user_id`);
-                }
-            }
-
-            if (admissionNumber) {
-                const { data, error } = await supabase
-                    .from('geo_attendance_logs')
-                    .select('*')
-            .eq('institution_id', window.CURRENT_INSTITUTION_ID || window.currentUserProfile?.institution_id)
-                    .eq('registration_number', admissionNumber)
-                    .order('check_in_time', { ascending: false });
-
-                if (!error && data) {
-                    const existingIds = new Set(allRecords.map(r => r.id));
-                    const newRecords = data.filter(r => !existingIds.has(r.id));
-                    allRecords = [...allRecords, ...newRecords];
-                    console.log(`✅ Added ${newRecords.length} records by registration_number`);
-                }
-            }
-
-            if (studentName) {
-                const { data, error } = await supabase
-                    .from('geo_attendance_logs')
-                    .select('*')
-            .eq('institution_id', window.CURRENT_INSTITUTION_ID || window.currentUserProfile?.institution_id)
-                    .eq('student_name', studentName)
-                    .order('check_in_time', { ascending: false });
-
-                if (!error && data) {
-                    const existingIds = new Set(allRecords.map(r => r.id));
-                    const newRecords = data.filter(r => !existingIds.has(r.id));
-                    allRecords = [...allRecords, ...newRecords];
-                    console.log(`✅ Added ${newRecords.length} records by student_name`);
-                }
-            }
-
-            if (admissionNumber) {
-                const { data, error } = await supabase
-                    .from('geo_attendance_logs')
-                    .select('*')
-            .eq('institution_id', window.CURRENT_INSTITUTION_ID || window.currentUserProfile?.institution_id)
-                    .eq('student_id', admissionNumber)
-                    .order('check_in_time', { ascending: false });
-
-                if (!error && data) {
-                    const existingIds = new Set(allRecords.map(r => r.id));
-                    const newRecords = data.filter(r => !existingIds.has(r.id));
-                    allRecords = [...allRecords, ...newRecords];
-                    console.log(`✅ Added ${newRecords.length} records by student_id (admission)`);
-                }
-            }
-
-            if (userId) {
-                const { data, error } = await supabase
-                    .from('geo_attendance_logs')
-                    .select('*')
-            .eq('institution_id', window.CURRENT_INSTITUTION_ID || window.currentUserProfile?.institution_id)
-                    .eq('student_id', userId)
-                    .order('check_in_time', { ascending: false });
-
-                if (!error && data) {
-                    const existingIds = new Set(allRecords.map(r => r.id));
-                    const newRecords = data.filter(r => !existingIds.has(r.id));
-                    allRecords = [...allRecords, ...newRecords];
-                    console.log(`✅ Added ${newRecords.length} records by student_id (UUID)`);
-                }
-            }
-
-            const seenIds = new Set();
-            const uniqueRecords = allRecords
-                .filter(r => {
-                    if (seenIds.has(r.id)) return false;
-                    seenIds.add(r.id);
-                    return true;
-                })
-                .sort((a, b) => new Date(b.check_in_time) - new Date(a.check_in_time));
-
-            console.log(`📊 TOTAL UNIQUE RECORDS: ${uniqueRecords.length}`);
-
-            if (uniqueRecords.length === 0) {
-                table.innerHTML = `
-                    <tr>
-                        <td colspan="6" style="padding: 40px; text-align: center; color: #94a3b8;">
-                            <i class="fas fa-calendar-times" style="font-size: 24px; display: block; margin-bottom: 8px;"></i>
-                            No attendance records found.
-                        </td>
-                    </tr>
-                `;
+            if (!userId && !admissionNumber) {
+                showMessage('Student profile is not ready. Please refresh the portal and try again.', '#b91c1c');
+                if (countEl) countEl.textContent = '0 records';
                 return;
             }
 
+            // Query the actual identifiers written by the attendance check-in
+            // flow concurrently. The old loader made up to five sequential
+            // requests (including a name match), delaying table initialization.
+            const requests = [];
+            const baseQuery = () => supabase.from('geo_attendance_logs')
+                .select('*')
+                .eq('institution_id', institutionId)
+                .order('check_in_time', { ascending: false })
+                .limit(200);
+
+            if (userId) requests.push(withTimeout(
+                baseQuery().eq('user_id', userId),
+                10000, 'Attendance history query (user)'
+            ));
+            if (admissionNumber) {
+                requests.push(withTimeout(
+                    baseQuery().eq('registration_number', admissionNumber),
+                    10000, 'Attendance history query (registration)'
+                ));
+                requests.push(withTimeout(
+                    baseQuery().eq('student_id', admissionNumber),
+                    10000, 'Attendance history query (student)'
+                ));
+            }
+
+            const results = await Promise.allSettled(requests);
+            const failed = results.filter(x => x.status === 'rejected' || x.value?.error);
+            const successful = results.filter(x => x.status === 'fulfilled' && !x.value?.error);
+            if (!successful.length && failed.length) {
+                const reason = failed[0].reason?.message || failed[0].value?.error?.message || 'Database query failed';
+                throw new Error(reason);
+            }
+
+            const byId = new Map();
+            successful.forEach(result => (result.value.data || []).forEach(record => {
+                byId.set(String(record.id), record);
+            }));
+            const uniqueRecords = [...byId.values()].sort(
+                (a, b) => new Date(b.check_in_time) - new Date(a.check_in_time)
+            );
+
             attendanceHistory = uniqueRecords;
             updateHistoryStats(uniqueRecords);
-
-            table.innerHTML = uniqueRecords.map(log => {
-                const accuracy = log.accuracy_m || log.accuracy_meters || 0;
-                const distance = log.distance_meters || 0;
-                const dist = distance >= 1000 ? (distance/1000).toFixed(2) + ' km' : distance.toFixed(0) + ' m';
-                const time = new Date(log.check_in_time).toLocaleString('en-KE', {
-                    timeZone: 'Africa/Nairobi',
-                    day: '2-digit', month: 'short', year: 'numeric',
-                    hour: '2-digit', minute: '2-digit'
-                });
-
-                let status = log.attendance_status || 'Pending';
-                let statusClass = 'status-badge-pending';
-                let statusIcon = '⏳';
-                if (status === 'Present' || status === 'Verified') {
-                    statusClass = 'status-badge-present';
-                    statusIcon = '✅';
-                } else if (status === 'Absent') {
-                    statusClass = 'status-badge-absent';
-                    statusIcon = '❌';
-                }
-
-                const sessionIcon = log.session_type === 'class' ? '📚' : log.session_type === 'clinical' ? '🏥' : '📅';
-                const targetName = log.target_name || log.location_name || 'Unknown';
-                const distanceClass = distance < 100 ? 'distance-verified' : distance < 200 ? 'distance-pending' : 'distance-absent';
-
-                return `
-                    <tr>
-                        <td style="padding: 10px 14px; white-space: nowrap; font-size: 12px; color: #475569;">${time}</td>
-                        <td style="padding: 10px 14px;">${sessionIcon} <span style="font-weight: 500; color: #1e293b;">${log.session_type || 'Unknown'}</span></td>
-                        <td style="padding: 10px 14px; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${targetName}">
-                            <span style="font-weight: 500; color: #1e293b;">${targetName}</span>
-                        </td>
-                        <td style="padding: 10px 14px; text-align: center;">
-                            <span class="${statusClass}">${statusIcon} ${status}</span>
-                        </td>
-                        <td style="padding: 10px 14px; text-align: center;">
-                            <span class="${distanceClass}" style="font-weight: 600;">${dist}</span>
-                        </td>
-                        <td style="padding: 10px 14px; text-align: center;">
-                            <span style="color: #64748b;">±${accuracy.toFixed(0)}m</span>
-                        </td>
-                    </tr>
-                `;
-            }).join('');
-
-            const countEl = document.getElementById('history-count');
             if (countEl) countEl.textContent = `${uniqueRecords.length} records`;
 
-            console.log(`✅ History loaded: ${uniqueRecords.length} records`);
+            if (!uniqueRecords.length) {
+                showMessage('No attendance records found for your account yet.');
+                return;
+            }
 
+            const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, ch => ({
+                '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+            }[ch]));
+            table.innerHTML = uniqueRecords.map(log => {
+                const accuracy = Number(log.accuracy_m ?? log.accuracy_meters ?? 0) || 0;
+                const distance = Number(log.distance_meters ?? log.verified_distance_m ?? 0) || 0;
+                const dist = distance >= 1000 ? (distance / 1000).toFixed(2) + ' km' : distance.toFixed(0) + ' m';
+                const parsedDate = new Date(log.check_in_time);
+                const time = Number.isNaN(parsedDate.getTime()) ? '—' : parsedDate.toLocaleString('en-KE', {
+                    timeZone: 'Africa/Nairobi', day: '2-digit', month: 'short', year: 'numeric',
+                    hour: '2-digit', minute: '2-digit'
+                });
+                const status = String(log.attendance_status || log.status || 'Pending');
+                const isPresent = ['present','verified'].includes(status.toLowerCase());
+                const isAbsent = status.toLowerCase() === 'absent';
+                const statusClass = isPresent ? 'status-badge-present' : isAbsent ? 'status-badge-absent' : 'status-badge-pending';
+                const statusIcon = isPresent ? '✅' : isAbsent ? '❌' : '⏳';
+                const sessionType = String(log.session_type || 'Unknown');
+                const sessionIcon = sessionType.toLowerCase() === 'class' ? '📚' : sessionType.toLowerCase() === 'clinical' ? '🏥' : '📅';
+                const targetName = escapeHtml(log.target_name || log.location_name || log.clinical_area || 'Unknown');
+                const distanceClass = distance < 100 ? 'distance-verified' : distance < 200 ? 'distance-pending' : 'distance-absent';
+                return `<tr>
+                    <td style="padding:10px 14px;white-space:nowrap;font-size:12px;color:#475569;">${escapeHtml(time)}</td>
+                    <td style="padding:10px 14px;">${sessionIcon} <span style="font-weight:500;color:#1e293b;">${escapeHtml(sessionType)}</span></td>
+                    <td style="padding:10px 14px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${targetName}"><span style="font-weight:500;color:#1e293b;">${targetName}</span></td>
+                    <td style="padding:10px 14px;text-align:center;"><span class="${statusClass}">${statusIcon} ${escapeHtml(status)}</span></td>
+                    <td style="padding:10px 14px;text-align:center;"><span class="${distanceClass}" style="font-weight:600;">${dist}</span></td>
+                    <td style="padding:10px 14px;text-align:center;"><span style="color:#64748b;">±${accuracy.toFixed(0)}m</span></td>
+                </tr>`;
+            }).join('');
+
+            console.log(`✅ Attendance history loaded: ${uniqueRecords.length} records`);
+            if (failed.length) console.warn('[Attendance History] Some identifier lookups failed:', failed);
         } catch (error) {
-            console.error('History error:', error);
-            table.innerHTML = `
-                <tr>
-                    <td colspan="6" style="padding: 40px; text-align: center; color: #ef4444;">
-                        <i class="fas fa-exclamation-triangle" style="font-size: 24px; display: block; margin-bottom: 8px;"></i>
-                        Error loading history: ${error.message}
-                    </td>
-                </tr>
-            `;
+            console.error('[Attendance History] Load failed:', error);
+            showMessage(`Could not load attendance history: ${String(error.message || error).replace(/[&<>"]/g, '')}. Tap Refresh to try again.`, '#b91c1c');
+            if (countEl) countEl.textContent = 'Unavailable';
         }
     }
 
