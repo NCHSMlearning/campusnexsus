@@ -446,7 +446,7 @@ async function handleWebhook(req: Request) {
     const {data:claim,error:claimError} = await supabaseClient.from("finance_payments")
       .update({email_sending_at:new Date().toISOString(),email_error:null})
       .eq("id",payment.id)
-      .or("email_sent.is.null,email_sent.eq.false")
+      .eq("email_sent",false)
       .or("email_sending_at.is.null,email_sending_at.lt."+staleBefore)
       .select("id").maybeSingle();
     if (claimError) throw claimError;
