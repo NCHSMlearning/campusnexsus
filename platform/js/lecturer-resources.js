@@ -2078,7 +2078,10 @@ setupEventListeners() {
 ['lecturer_program', 'edit_lecturer_program'].forEach((id, index) => {
     const select = document.getElementById(id);
     if (select && !select.dataset.academicScopeBound) {
-        select.addEventListener('change', () => this.loadConfiguredAcademicScope(index ? 'edit_' : '', {}));
+        select.addEventListener('change', async () => {
+            await this.loadConfiguredAcademicScope(index ? 'edit_' : '', {});
+            if (!index) this.populateFilterOptions();
+        });
         select.dataset.academicScopeBound = 'true';
     }
 });
