@@ -1125,6 +1125,37 @@ async saveProgressToDatabase() {
         setText('niqReviewPointsSummary', `+${this.examReviewState?.points || 0}`);
     }
 
+    // Resolve the student's current academic scope against the configured unit catalogue.
+    // The catalogue stores the period label in block/term and study year in year.
+    async getEligibleNurseIQUnits(supabase) {
+        const institutionId = window.CURRENT_INSTITUTION_ID || this.user?.institution_id || window.currentUserProfile?.institution_id;
+        const program = String(this.programCode || '').trim();
+        const period = String(this.userBlock || '').trim();
+        if (!institutionId || !program || !period) {
+            throw new Error('Your institution, programme or current academic period is missing from your student profile. Please contact the institution administrator.');
+        }
+        const { data, error } = await supabase.from('units_catalog')
+            .select('id, unit_code, unit_name, program, block, term, year, status')
+            .eq('institution_id', institutionId)
+            .ilike('program', program)
+            .ilike('status', 'active');
+        if (error) throw error;
+        const normalize = value => String(value ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        const studentPeriod = normalize(period);
+        const studentYearText = String(this.user?.year_of_study || this.user?.year || '').trim();
+        const studentYearMatch = studentYearText.match(/\\d+/);
+        const studentYear = studentYearMatch ? Number(studentYearMatch[0]) : null;
+        return (data || []).filter(unit => {
+            const unitPeriods = [unit.block, unit.term].map(normalize).filter(Boolean);
+            const periodMatches = unitPeriods.some(value => value === studentPeriod);
+            if (!periodMatches) return false;
+            // Older catalogues have no year value. Keep their period-based access working;
+            // where a year is configured, enforce it against the student's year of study.
+            if (studentYear && unit.year != null && Number(unit.year) !== studentYear) return false;
+            return true;
+        });
+    }
+
     // ============================================================
     // 📚 LOAD QUESTION BANK
     // ============================================================
@@ -1139,22 +1170,10 @@ async saveProgressToDatabase() {
             const supabase = this.getSupabaseClient();
             if (!supabase) throw new Error('No database connection');
             
-            // Use units_catalog as the academic source of truth for NurseIQ block access.
-            // The legacy courses table and its records/relationships are not modified.
-            const studentProgram = String(this.programCode || '').trim();
-            const studentBlock = String(this.userBlock || '').trim();
-            if (!studentProgram || !studentBlock) {
-                throw new Error('Your programme or current academic period is missing from your student profile. Please contact the institution administrator.');
-            }
-
-            const { data: catalogUnits, error: catalogError } = await supabase
-                .from('units_catalog')
-                .select('unit_code, unit_name, program, block')
-            .eq('institution_id', window.CURRENT_INSTITUTION_ID || window.currentUserProfile?.institution_id)
-                .ilike('program', studentProgram)
-                .ilike('block', studentBlock)
-                .ilike('status', 'active');
-            if (catalogError) throw catalogError;
+            // Use institution-configured period and year mappings; do not assume every programme uses blocks.
+            const catalogUnits = await this.getEligibleNurseIQUnits(supabase);
+            const studentProgram = this.programCode;
+            const studentBlock = this.userBlock;
 
             const allowedUnitCodes = new Set(
                 (catalogUnits || []).map(unit => String(unit.unit_code || '').trim().toUpperCase()).filter(Boolean)
@@ -1573,20 +1592,7 @@ async saveProgressToDatabase() {
             if (error) throw error;
 
             // Re-check block eligibility when a test is opened, not only when cards are listed.
-            const studentProgram = String(this.programCode || '').trim();
-            const studentBlock = String(this.userBlock || '').trim();
-            if (!studentProgram || !studentBlock) {
-                throw new Error('Your programme or current academic period is missing from your student profile.');
-            }
-
-            const { data: catalogUnits, error: catalogError } = await supabase
-                .from('units_catalog')
-                .select('unit_code')
-            .eq('institution_id', window.CURRENT_INSTITUTION_ID || window.currentUserProfile?.institution_id)
-                .ilike('program', studentProgram)
-                .ilike('block', studentBlock)
-                .ilike('status', 'active');
-            if (catalogError) throw catalogError;
+            const catalogUnits = await this.getEligibleNurseIQUnits(supabase);
 
             const allowedUnitCodes = new Set(
                 (catalogUnits || []).map(unit => String(unit.unit_code || '').trim().toUpperCase()).filter(Boolean)
