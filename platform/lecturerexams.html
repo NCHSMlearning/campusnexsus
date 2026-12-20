@@ -277,32 +277,50 @@
         </div>
 
         <section id="dashboard" class="tab-content active">
-            <div class="cn-lecturer-welcome">
-                <div class="cn-welcome-copy"><span class="cn-welcome-kicker">LECTURER WORKSPACE</span><h2><span id="lecturerOverviewDaypart">Good Morning</span>, <span id="lecturerOverviewGreeting">Lecturer</span> <span aria-hidden="true">👋</span></h2><p>Manage your examinations, marking and student performance.</p></div>
-                <div class="cn-welcome-art" aria-hidden="true"><i class="fas fa-graduation-cap"></i><i class="fas fa-book-open"></i><i class="fas fa-award"></i></div>
-            </div>
-
-            <div class="stats-grid lecturer-analytics-stats" id="dashboardStats">
-                <div class="stat-card"><div class="icon blue"><i class="fas fa-file-alt"></i></div><div><div class="number" id="statTotalExams">0</div><div class="label">My Assessments</div><small>Created for your programme</small></div></div>
-                <div class="stat-card"><div class="icon green"><i class="fas fa-user-graduate"></i></div><div><div class="number" id="statTotalStudents">0</div><div class="label">Students with Results</div><small>Unique students with recorded grade summaries</small></div></div>
-                <div class="stat-card"><div class="icon purple"><i class="fas fa-check-circle"></i></div><div><div class="number" id="statPassed">0</div><div class="label">Successful Outcomes</div><small>Students with a recorded pass</small></div></div>
-                <div class="stat-card"><div class="icon yellow"><i class="fas fa-eye"></i></div><div><div class="number" id="statLiveStudents">0</div><div class="label">Examining Now</div><small>Started within the last 5 minutes</small></div></div>
-                <div class="stat-card"><div class="icon teal"><i class="fas fa-cloud-upload-alt"></i></div><div><div class="number" id="statPublishedExams">0</div><div class="label">Published Exams</div><small>Visible to eligible students</small></div></div>
-                <div class="stat-card"><div class="icon orange"><i class="fas fa-file-pen"></i></div><div><div class="number" id="statDraftExams">0</div><div class="label">Draft Exams</div><small>Still being prepared</small></div></div>
-                <div class="stat-card"><div class="icon indigo"><i class="fas fa-list-check"></i></div><div><div class="number" id="statGradedRecords">0</div><div class="label">Marked Scripts</div><small>Scripts with a recorded numeric mark</small></div></div>
-                <div class="stat-card"><div class="icon rose"><i class="fas fa-chart-line"></i></div><div><div class="number" id="statPassRate">—</div><div class="label">Pass Percentage</div><small>Of decided outcomes</small></div></div>
-                <div class="stat-card"><div class="icon blue"><i class="fas fa-paper-plane"></i></div><div><div class="number" id="statSubmittedAttempts">—</div><div class="label">Submissions Received</div><small>Successfully submitted attempts</small></div></div>
-                <div class="stat-card"><div class="icon yellow"><i class="fas fa-hourglass-half"></i></div><div><div class="number" id="statAttemptsInProgress">—</div><div class="label">In Progress</div><small>Attempts not yet submitted</small></div></div>
-                <div class="stat-card"><div class="icon orange"><i class="fas fa-clipboard-check"></i></div><div><div class="number" id="statPendingMarking">—</div><div class="label">Pending Marking</div><small>Submitted scripts awaiting review</small></div></div>
-                <div class="stat-card"><div class="icon green"><i class="fas fa-bullhorn"></i></div><div><div class="number" id="statReleasedResults">—</div><div class="label">Results Released</div><small>Published to student accounts</small></div></div>
-                <div class="stat-card"><div class="icon teal"><i class="fas fa-clipboard-user"></i></div><div><div class="number" id="statAttendanceRecords">—</div><div class="label">Attendance Records</div><small>Recorded examination check-ins</small></div></div>
-                <div class="stat-card"><div class="icon rose"><i class="fas fa-shield-halved"></i></div><div><div class="number" id="statIntegrityAlerts">—</div><div class="label">Unreviewed Alerts</div><small>Critical and warning incidents</small></div></div>
-            </div>
-            <div class="lecturer-analytics-panels" id="lecturerAnalyticsPanels">
-                <section class="lecturer-analytics-panel">
-                    <div class="lecturer-analytics-panel-heading"><div><span class="analytics-kicker">ASSESSMENT OVERVIEW</span><h3>Assessment pipeline</h3></div><i class="fas fa-layer-group"></i></div>
-                    <div id="lecturerAssessmentPipeline" class="analytics-pipeline"><p class="analytics-empty">Analytics will appear when assessments load.</p></div>
-                </section>
+ <div class="cn-lecturer-welcome">
+  <div class="cn-welcome-copy"><span class="cn-welcome-kicker">LECTURER COMMAND CENTRE</span><h2><span id="lecturerOverviewDaypart">Good Morning</span>, <span id="lecturerOverviewGreeting">Lecturer</span></h2><p>Your examinations, marking progress and student outcomes at a glance.</p></div>
+  <div class="cn-welcome-art" aria-hidden="true"><i class="fas fa-graduation-cap"></i><i class="fas fa-book-open"></i><i class="fas fa-award"></i></div>
+ </div>
+ <nav class="cn-ultra-quick" aria-label="Quick actions">
+  <button type="button" data-cn-create-exam><i class="fas fa-plus"></i><span>Create exam</span></button>
+  <button type="button" onclick="switchTab('results')"><i class="fas fa-pen-to-square"></i><span>Mark</span></button>
+  <button type="button" onclick="switchTab('myExams')"><i class="fas fa-list"></i><span>My exams</span></button>
+  <button type="button" onclick="switchTab('results')"><i class="fas fa-chart-column"></i><span>Results</span></button>
+ </nav>
+ <section class="cn-ultra-section" aria-labelledby="cnAttentionTitle">
+  <div class="cn-ultra-heading"><h3 id="cnAttentionTitle">Needs your attention</h3><span id="cnAttentionCount">Checking…</span></div>
+  <div class="cn-ultra-attention">
+   <article class="cn-ultra-alert" id="cnIntegrityAttention"><span class="cn-ultra-alert-icon red"><i class="fas fa-shield-halved"></i></span><div><strong><span id="cnIntegrityAttentionValue">—</span> integrity alerts</strong><small>Critical and warning incidents awaiting review</small></div><button type="button" onclick="switchTab('notifications')">Review</button></article>
+   <article class="cn-ultra-alert" id="cnMarkingAttention"><span class="cn-ultra-alert-icon amber"><i class="fas fa-flag"></i></span><div><strong><span id="cnMarkingAttentionValue">—</span> scripts pending marking</strong><small>Submitted work that still needs your attention</small></div><button type="button" onclick="switchTab('aiMarking')">Review</button></article>
+   <article class="cn-ultra-alert" id="cnDraftAttention"><span class="cn-ultra-alert-icon blue"><i class="fas fa-pen"></i></span><div><strong><span id="cnDraftAttentionValue">—</span> draft examinations</strong><small>Assessments not yet published</small></div><button type="button" onclick="switchTab('myExams')">Continue</button></article>
+  </div>
+ </section>
+ <section class="cn-ultra-section" id="cnHappeningSection">
+  <div class="cn-ultra-heading"><h3>Happening now</h3><button type="button" onclick="switchTab('liveStudents')">Live candidates <i class="fas fa-arrow-right"></i></button></div>
+  <div class="cn-ultra-live"><span class="cn-ultra-live-dot"></span><strong id="cnLiveAttentionValue">—</strong><span>students currently sitting examinations</span></div>
+ </section>
+ <section class="cn-ultra-section">
+  <div class="cn-ultra-heading"><h3>At a glance</h3><button type="button" onclick="switchTab('myExams')">All statistics <i class="fas fa-arrow-right"></i></button></div>
+  <div class="cn-ultra-stats">
+   <article class="cn-ultra-stat"><strong><span id="statPublishedExams">—</span><small> / <span id="statTotalExams">—</span></small></strong><span>Exams published</span><div class="cn-ultra-meter"><i id="cnPublishedMeter"></i></div><small><b id="statDraftExams">—</b> drafts</small></article>
+   <article class="cn-ultra-stat"><strong><span id="statGradedRecords">—</span><small> / <span id="statSubmittedAttempts">—</span></small></strong><span>Scripts marked</span><div class="cn-ultra-meter purple"><i id="cnMarkedMeter"></i></div><small><b id="statPendingMarking">—</b> awaiting marking</small></article>
+   <article class="cn-ultra-stat"><strong id="statTotalStudents">—</strong><span>Students with results</span><small>Unique students with recorded grade summaries</small></article>
+   <article class="cn-ultra-stat"><strong id="statPassRate">—</strong><span>Pass rate</span><small>Calculated from decided outcomes only</small></article>
+  </div>
+ </section>
+ <section class="cn-ultra-section">
+  <div class="cn-ultra-heading"><h3>Recent exams</h3><button type="button" onclick="switchTab('myExams')">See all <i class="fas fa-arrow-right"></i></button></div>
+  <div id="recentExamsList" class="cn-ultra-recent"><p class="analytics-empty">Your recent examinations will appear here.</p></div>
+ </section>
+ <section class="cn-ultra-section">
+  <div class="cn-ultra-heading"><h3>Student outcomes</h3><button type="button" onclick="switchTab('results')">Open results <i class="fas fa-arrow-right"></i></button></div>
+  <div id="lecturerPerformanceSnapshot" class="cn-ultra-outcomes"><p class="analytics-empty">Performance data will appear when results load.</p></div>
+ </section>
+ <div class="cn-ultra-legacy" aria-hidden="true">
+  <span id="statPassed">0</span><span id="statLiveStudents">0</span><span id="statAttemptsInProgress">0</span><span id="statReleasedResults">0</span><span id="statAttendanceRecords">0</span><span id="statIntegrityAlerts">—</span>
+  <div id="lecturerAssessmentPipeline"></div>
+ </div>
+</section>
                 <section class="lecturer-analytics-panel">
                     <div class="lecturer-analytics-panel-heading"><div><span class="analytics-kicker">STUDENT OUTCOMES</span><h3>Performance snapshot</h3></div><i class="fas fa-chart-pie"></i></div>
                     <div id="lecturerPerformanceSnapshot" class="analytics-performance"><p class="analytics-empty">Performance data will appear when results load.</p></div>
@@ -4381,5 +4399,87 @@ body{font-size:14px!important;line-height:1.55!important;color:var(--cnlx-text)!
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
 })();
 </script>
-<style id="cn-lecturer-dashboard-compact-hero-v1">.cn-lecturer-welcome{min-height:76px!important;padding:14px 19px!important;margin-bottom:12px!important}.cn-welcome-art{display:none!important}.cn-welcome-copy h2{font-size:clamp(18px,1.8vw,23px)!important;margin:3px 0!important}.cn-welcome-copy p{font-size:11px!important}.cn-lecturer-welcome:after{width:220px;height:160px;top:-105px}@media(max-width:600px){.cn-lecturer-welcome{min-height:64px!important;padding:12px 14px!important}.cn-welcome-copy h2{font-size:18px!important}}</style></body>
+<style id="cn-lecturer-dashboard-compact-hero-v1">.cn-lecturer-welcome{min-height:76px!important;padding:14px 19px!important;margin-bottom:12px!important}.cn-welcome-art{display:none!important}.cn-welcome-copy h2{font-size:clamp(18px,1.8vw,23px)!important;margin:3px 0!important}.cn-welcome-copy p{font-size:11px!important}.cn-lecturer-welcome:after{width:220px;height:160px;top:-105px}@media(max-width:600px){.cn-lecturer-welcome{min-height:64px!important;padding:12px 14px!important}.cn-welcome-copy h2{font-size:18px!important}}</style><style id="cn-lecturer-command-centre-layout-v2">
+.cn-ultra-quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:-1px 0 25px;padding:15px;border:1px solid #e2e8f2;border-radius:20px;background:#fff;box-shadow:0 12px 30px rgba(24,42,80,.07)}
+.cn-ultra-quick button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:78px;border:0;border-radius:14px;background:#f0f2fc;color:#3648b0;font:700 12px Inter,system-ui,sans-serif;cursor:pointer}
+.cn-ultra-quick button:first-child{background:#3d43b4;color:#fff}
+.cn-ultra-quick button i{font-size:20px}.cn-ultra-quick button:focus-visible{outline:3px solid #8aa4ff;outline-offset:3px}
+.cn-ultra-section{margin:0 0 26px;min-width:0}
+.cn-ultra-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 2px 12px}
+.cn-ultra-heading h3{margin:0;color:#4b5876;font-size:14px;font-weight:850;letter-spacing:.065em;text-transform:uppercase}
+.cn-ultra-heading>span{color:#3d43b4;font-size:12px;font-weight:800}
+.cn-ultra-heading>button{border:0;background:transparent;color:#3d43b4;font-size:12px;font-weight:800;cursor:pointer}
+.cn-ultra-attention,.cn-ultra-recent{overflow:hidden;border:1px solid #e0e6f0;border-radius:17px;background:#fff;box-shadow:0 4px 16px rgba(22,39,77,.035)}
+.cn-ultra-alert{display:flex;align-items:center;gap:12px;min-width:0;padding:13px 15px;border-bottom:1px solid #e8edf4}
+.cn-ultra-alert:last-child{border-bottom:0}
+.cn-ultra-alert-icon{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:13px;font-size:16px}
+.cn-ultra-alert-icon.red{background:#ffeaed;color:#c9364a}.cn-ultra-alert-icon.amber{background:#fff4dc;color:#a66b05}.cn-ultra-alert-icon.blue{background:#edf0ff;color:#4149b8}
+.cn-ultra-alert>div{min-width:0;flex:1}.cn-ultra-alert strong{display:block;color:#202d4c;font-size:13px;font-weight:800;line-height:1.35}.cn-ultra-alert small{display:block;margin-top:3px;color:#74829d;font-size:11px;line-height:1.4}
+.cn-ultra-alert>button{flex:0 0 auto;border:0;border-radius:10px;padding:9px 13px;background:#eef0ff;color:#3948ad;font-size:11px;font-weight:800;cursor:pointer}
+#cnIntegrityAttention>button{background:#c9364a;color:#fff}#cnMarkingAttention>button{background:#fff3d9;color:#94620a}
+.cn-ultra-live{display:flex;align-items:center;gap:9px;padding:14px 16px;border:1px solid #c8eadc;border-radius:14px;background:#eaf8f1;color:#21684d;font-size:13px}
+.cn-ultra-live strong{font-size:16px;font-weight:850}.cn-ultra-live-dot{width:10px;height:10px;border-radius:50%;background:#29956c;box-shadow:0 0 0 5px #ccebdc}
+.cn-ultra-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.cn-ultra-stat{min-width:0;padding:17px;border:1px solid #e0e6f0;border-radius:17px;background:#fff;box-shadow:0 4px 16px rgba(22,39,77,.035)}
+.cn-ultra-stat>strong{display:block;color:#1d2948;font-size:28px;line-height:1.2;font-weight:850;letter-spacing:-.045em}
+.cn-ultra-stat>strong small{color:#7885a0;font-size:15px;font-weight:700;letter-spacing:0}
+.cn-ultra-stat>span{display:block;margin-top:4px;color:#52617e;font-size:12px;font-weight:750}
+.cn-ultra-stat>small{display:block;margin-top:7px;color:#7785a0;font-size:10px;line-height:1.45}
+.cn-ultra-stat>small b{color:#a36c08}
+.cn-ultra-meter{height:7px;overflow:hidden;margin-top:12px;border-radius:10px;background:#edf0f7}
+.cn-ultra-meter i{display:block;width:0;height:100%;border-radius:inherit;background:#299875;transition:width .3s ease}
+.cn-ultra-meter.purple i{background:#4548b7}
+.cn-ultra-recent{padding:0 14px}
+.cn-ultra-recent>div,.cn-ultra-recent>article{border-bottom:1px solid #e9edf4}
+.cn-ultra-recent>div:last-child,.cn-ultra-recent>article:last-child{border-bottom:0}
+.cn-ultra-outcomes{padding:15px;border:1px solid #e0e6f0;border-radius:17px;background:#fff;box-shadow:0 4px 16px rgba(22,39,77,.035)}
+.cn-ultra-outcomes .analytics-primary-metric strong{color:#1d2948}
+.cn-ultra-outcomes .analytics-outcome-grid{margin-top:12px}
+.cn-ultra-legacy{display:none!important}
+@media(max-width:600px){
+ .cn-lecturer-welcome{margin-bottom:0!important;min-height:120px!important;border-radius:0 0 0 0!important}
+ .cn-ultra-quick{position:relative;margin:-5px 0 23px;padding:12px 8px;gap:5px;border-radius:0 0 18px 18px}
+ .cn-ultra-quick button{min-height:70px;gap:7px;font-size:11px}
+ .cn-ultra-quick button i{font-size:19px}
+ .cn-ultra-section{margin-bottom:24px}
+ .cn-ultra-heading h3{font-size:12px}
+ .cn-ultra-alert{gap:9px;padding:12px 10px}
+ .cn-ultra-alert-icon{flex-basis:37px;width:37px;height:37px}
+ .cn-ultra-alert strong{font-size:12px}
+ .cn-ultra-alert small{font-size:10px}
+ .cn-ultra-alert>button{padding:8px 10px;font-size:10px}
+ .cn-ultra-live{font-size:11px;flex-wrap:wrap}
+ .cn-ultra-live strong{font-size:14px}
+ .cn-ultra-stats{gap:9px}
+ .cn-ultra-stat{padding:14px;border-radius:15px}
+ .cn-ultra-stat>strong{font-size:25px}
+ .cn-ultra-stat>span{font-size:11px}
+}
+</style>
+<script id="cn-lecturer-command-centre-bindings-v2">
+(function(){
+ function n(id){var el=document.getElementById(id);if(!el)return null;var raw=(el.textContent||'').trim().replace(/,/g,'');var v=Number(raw);return raw!==''&&Number.isFinite(v)?v:null;}
+ function setText(id,value){var el=document.getElementById(id);if(el)el.textContent=value===null?'—':String(value);}
+ function sync(){
+  var alerts=n('statIntegrityAlerts'),pending=n('statPendingMarking'),drafts=n('statDraftExams'),live=n('statLiveStudents');
+  setText('cnIntegrityAttentionValue',alerts);setText('cnMarkingAttentionValue',pending);setText('cnDraftAttentionValue',drafts);setText('cnLiveAttentionValue',live);
+  var count=[alerts,pending,drafts].filter(v=>v!==null&&v>0).length;
+  setText('cnAttentionCount',count+' item'+(count===1?'':'s'));
+  [['cnIntegrityAttention',alerts],['cnMarkingAttention',pending],['cnDraftAttention',drafts]].forEach(([id,v])=>{var el=document.getElementById(id);if(el)el.hidden=v===0;});
+  var liveSection=document.getElementById('cnHappeningSection');if(liveSection&&live!==null)liveSection.hidden=live===0;
+  var published=n('statPublishedExams'),total=n('statTotalExams'),marked=n('statGradedRecords'),submitted=n('statSubmittedAttempts');
+  var pm=document.getElementById('cnPublishedMeter'),mm=document.getElementById('cnMarkedMeter');
+  if(pm)pm.style.width=(total>0&&published!==null?Math.min(100,published/total*100):0)+'%';
+  if(mm)mm.style.width=(submitted>0&&marked!==null?Math.min(100,marked/submitted*100):0)+'%';
+ }
+ function observe(){
+  ['statIntegrityAlerts','statPendingMarking','statDraftExams','statLiveStudents','statPublishedExams','statTotalExams','statGradedRecords','statSubmittedAttempts'].forEach(id=>{
+   var el=document.getElementById(id);if(el)new MutationObserver(sync).observe(el,{childList:true,subtree:true,characterData:true});
+  });sync();
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',observe,{once:true});else observe();
+ window.addEventListener('pageshow',sync);
+})();
+</script>
+</body>
 </html>
