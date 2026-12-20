@@ -93,8 +93,7 @@
             color-mix(in srgb,${primary} 86%,transparent) 34%,
             color-mix(in srgb,${primary} 55%,transparent) 58%,
             color-mix(in srgb,${secondary} 22%,transparent) 100%),
-          linear-gradient(0deg,rgba(24,4,25,.62),rgba(24,4,25,.04) 62%),
-          url("https://upload.wikimedia.org/wikipedia/commons/5/51/Health_students.jpg")!important;
+          linear-gradient(0deg,rgba(24,4,25,.62),rgba(24,4,25,.04) 62%)!important;
         background-size:cover!important;background-position:center center!important;background-repeat:no-repeat!important;
       }
       .container:has(.login-card) .left-panel:before{background:radial-gradient(ellipse at 78% 12%,rgba(255,255,255,.17),transparent 34%),radial-gradient(ellipse at 8% 90%,rgba(3,20,38,.28),transparent 48%)!important}
