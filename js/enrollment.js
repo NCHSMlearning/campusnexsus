@@ -844,8 +844,8 @@ function renderEnrollmentRequestsTable() {
     let html = '';
     requests.forEach((r, index) => {
         const requestType = ['change_program', 'change-program'].includes(r.request_type) ? 'Change of Program' : 'Readmission';
-        const typeIcon = r.request_type === 'change_program' ? 'fa-exchange-alt' : 'fa-undo-alt';
-        const typeColor = r.request_type === 'change_program' ? '#4C1D95' : '#059669';
+        const typeIcon = ['change_program', 'change-program'].includes(r.request_type) ? 'fa-exchange-alt' : 'fa-undo-alt';
+        const typeColor = ['change_program', 'change-program'].includes(r.request_type) ? '#4C1D95' : '#059669';
 
         const statusClass = r.status || 'pending';
         const statusLabel = statusClass.charAt(0).toUpperCase() + statusClass.slice(1);
@@ -1041,13 +1041,13 @@ async function loadEnrollmentHistory() {
         let query = sb
             .from('student_requests')
             .select('*')
-            .eq('student_id', studentId)
-            .eq('institution_id', window.CURRENT_INSTITUTION_ID || window.currentUserProfile?.institution_id)
+            .eq('student_id', ENR_STATE.identity?.user_id)
+            .eq('institution_id', ENR_STATE.identity?.institution_id)
             .in('status', ['approved', 'rejected'])
             .order('updated_at', { ascending: false });
 
         if (type !== 'all') {
-            query = query.eq('request_type', type);
+            query = query.in('request_type', type === 'change-program' ? ['change-program', 'change_program'] : ['readmission']);
         }
         if (status !== 'all') {
             query = query.eq('status', status);
@@ -1532,7 +1532,7 @@ function exportEnrollmentRequests() {
 
     const headers = ['Request Type', 'From Program', 'To Program', 'Status', 'Date', 'Reason'];
     const rows = requests.map(r => {
-        const type = r.request_type === 'change_program' ? 'Change of Program' : 'Readmission';
+        const type = ['change_program', 'change-program'].includes(r.request_type) ? 'Change of Program' : 'Readmission';
         const fromProgram = r.current_program || r.previous_program || 'N/A';
         const toProgram = r.requested_program || 'N/A';
         const status = r.status || 'pending';
