@@ -976,9 +976,10 @@ async loadAvailableUnits(supabase) {
                         option.textContent = 'Year ' + year;
                         this.studyYearFilter.appendChild(option);
                     });
-                    const profileYear = Number(profile.year_of_study || profile.study_year || profile.current_year || profile.year);
+                    const rawProfileYear = profile.year_of_study || profile.study_year || profile.current_year || profile.year || '';
+                    const profileYear = Number(String(rawProfileYear).match(/[0-9]+/)?.[0]) || null;
                     const preferredYear = years.includes(Number(previousYear)) ? Number(previousYear) :
-                        (years.includes(profileYear) ? profileYear : null);
+                        (profileYear && years.includes(profileYear) ? profileYear : null);
                     this.studyYearFilter.value = preferredYear ? String(preferredYear) : '';
                     this.studyYearFilter.disabled = years.length === 0;
                     this.studyYearFilter.setAttribute('aria-label', 'Filter by year of study');
