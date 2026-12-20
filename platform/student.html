@@ -5062,8 +5062,11 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
 <label>Registration Type
         <select id="RegType"><option value="">-- Select --</option><option value="Normal">📘 Normal Registration</option></select>
 </label>
-<label>Block / Trimester
-        <select id="BlockFilter"><option value="">All Blocks</option></select>
+<label>Year of Study
+        <select id="StudyYearFilter" aria-label="Filter by year of study"><option value="">All Study Years</option></select>
+</label>
+<label>Semester / Academic Period
+        <select id="BlockFilter"><option value="">All Semesters</option></select>
 </label>
 <label>Unit Type
         <select id="UnitTypeFilter"><option value="">All Types</option><option value="Core">⭐ Core Units</option><option value="Elective">📗 Elective Units</option></select>
@@ -5073,6 +5076,7 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
 </label>
 </div>
 <div class="nchsm-filter-actions">
+<span style="margin-right:auto;font-size:12px;color:#64748b;">Selected: <strong id="selectedUnitsCount">0</strong> units</span>
 <button class="nchsm-btn nchsm-btn-secondary" id="refreshUnitsBtn"><i class="fas fa-sync-alt"></i> Refresh Units</button>
 <button class="nchsm-btn nchsm-btn-primary" id="submitRegistrationBtn"><i class="fas fa-paper-plane"></i> Submit Registration</button>
 </div>
@@ -5325,8 +5329,11 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
 <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
 <thead>
 <tr style="background: #f1f5f9; border-bottom: 2px solid #e2e8f0;">
-<th style="padding: 14px 18px; text-align: center; width: 45px; font-weight: 700; color: #475569; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px;">
-<i class="fas fa-check-square"></i>
+<th style="padding: 14px 18px; text-align: center; width: 58px; font-weight: 700; color: #475569; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px;">
+<label for="selectAllSupp" style="display:flex; flex-direction:column; align-items:center; gap:4px; cursor:pointer; margin:0;">
+<input id="selectAllSupp" type="checkbox" aria-label="Select all eligible supplementary units" style="width:18px;height:18px;cursor:pointer;accent-color:#B45309;margin:0;"/>
+<span style="font-size:9px;font-weight:700;letter-spacing:.4px;color:#64748b;">ALL</span>
+</label>
 </th>
 <th style="padding: 14px 18px; text-align: left; font-weight: 700; color: #475569; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px;">
 <i class="fas fa-hashtag"></i> Code
@@ -5363,7 +5370,7 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
                         Selected: <strong id="selectedSuppCount" style="color: #B45309; font-size: 18px;">0</strong> units
                     </span>
 <span style="font-size: 12px; color: #94a3b8; padding: 4px 12px; background: #f3f4f6; border-radius: 20px;">
-<i class="fas fa-info-circle"></i> Max 8 units allowed
+<i class="fas fa-info-circle"></i> <span id="maxUnitsAllowed">Max 8 units allowed</span>
                     </span>
 </div>
 <div style="display: flex; gap: 10px;">
