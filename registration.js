@@ -1137,7 +1137,7 @@ function goToStep(step) {
     });
     updateProgress();
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    if (step === 4) renderRegistrationTurnstile();
+    if (step === 1) renderRegistrationTurnstile();
 }
 
 function updateProgress() {
@@ -1749,7 +1749,7 @@ function renderRegistrationTurnstile() {
 }
 
 window.onRegistrationTurnstileLoad = function() {
-    if (currentStep === 4) renderRegistrationTurnstile();
+    if (currentStep === 1) renderRegistrationTurnstile();
 };
 
 // ============================================
@@ -2216,6 +2216,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     
     // Initialize
+    if (currentStep === 1) renderRegistrationTurnstile();
     updateIntakePreview();
     updateProgress();
     document.getElementById('role').dispatchEvent(new Event('change'));
