@@ -721,12 +721,18 @@ class NurseIQModule {
 // ============================================================
 async saveProgressToDatabase(options = {}) {
     if (!this.userId || this.userId.startsWith('anonymous_')) return false;
-    if (this._isSaving) {
-        this._saveQueued = true;
-        return false;
+    if (this._isSaving && this._activeSavePromise) {
+        // A Finish action must wait for the in-flight autosave, not mistake
+        // "already saving" for a failed save.
+        return await this._activeSavePromise;
     }
-    
+
     this._isSaving = true;
+    let resolveActiveSave;
+    this._activeSavePromise = new Promise(resolve => {
+        resolveActiveSave = resolve;
+    });
+    let saveSucceeded = false;
     
     try {
         const supabase = this.getSupabaseClient();
@@ -832,6 +838,7 @@ async saveProgressToDatabase(options = {}) {
         } catch (error) {
             console.error('❌ Error updating profile:', error);
         }
+        saveSucceeded = true;
         
     } catch (error) {
         console.error('❌ Exception in saveProgressToDatabase:', error);
@@ -842,12 +849,15 @@ async saveProgressToDatabase(options = {}) {
         return false;
     } finally {
         this._isSaving = false;
+        resolveActiveSave(saveSucceeded);
+        this._activeSavePromise = null;
         if (this._saveQueued) {
             this._saveQueued = false;
-            queueMicrotask(() => this.saveProgressToDatabase());
+            queueMicrotask(() => this.saveProgressToDatabase({ silent: true }));
         }
     }
     this._saveErrorNotified = false;
+    saveSucceeded = true;
     return true;
 }
 
@@ -2242,6 +2252,11 @@ async recordPracticeAttempt(stats) {
         
         if (confirmFinish) {
             try {
+                // Cancel any pending debounce and wait for an in-flight autosave.
+                if (this.saveTimeout) {
+                    clearTimeout(this.saveTimeout);
+                    this.saveTimeout = null;
+                }
                 // Persist answer state first, then append an immutable history row.
                 const saved = await this.saveProgressToDatabase();
                 if (!saved) throw new Error('Your answers could not be saved. Please retry before finishing.');
