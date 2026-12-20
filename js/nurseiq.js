@@ -2208,9 +2208,9 @@ async recordPracticeAttempt(stats) {
 
         const existingAnswer = this.userTestAnswers?.[question.id];
 
-        // Selecting an option and pressing Next is an implicit submission.
-        // A question with no selected option remains unanswered: do not create
-        // an answer record, award points, or call the answer-save path.
+        // First tap on Next submits a selected answer and leaves the explanation
+        // visible. A second tap advances. If nothing was selected, advance
+        // without creating an answer or writing an empty response.
         if (
             existingAnswer &&
             existingAnswer.selectedOptionIndex !== undefined &&
@@ -2218,6 +2218,7 @@ async recordPracticeAttempt(stats) {
             !existingAnswer.answered
         ) {
             await this.checkAnswer();
+            return;
         }
 
         if (this.currentQuestionIndex < this.currentCourseQuestions.length - 1) {
