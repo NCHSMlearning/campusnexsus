@@ -7,6 +7,11 @@
 // STATE
 // ============================================================
 const ENR_STATE = {
+    initialized: false,
+    initializing: null,
+    identity: null,
+    programs: [],
+    listenersBound: false,
     requests: [],
     history: [],
     reports: [],
@@ -30,10 +35,7 @@ const ENR_STATE = {
 // ============================================================
 // CONSTANTS
 // ============================================================
-const NURSING_PROGRAMS = ['KRCHN', 'DCHN'];
-const BLOCK_OPTIONS = ['Block 1', 'Block 2', 'Block 3', 'Block 4', 'Block 5', 'Block 6', 'Block 7', 'Block 8'];
-const TVET_YEARS = ['Year 1', 'Year 2', 'Year 3'];
-const TVET_TERMS = ['Term 1', 'Term 2', 'Term 3'];
+
 
 // ============================================================
 // SAFE DOM HELPERS
@@ -77,89 +79,67 @@ function getSupabaseClient() {
 // ============================================================
 // INITIALIZATION
 // ============================================================
-function initEnrollment() {
-    console.log('📋 Enrollment Module initialized');
-    
-    const sb = getSupabaseClient();
-    if (!sb) {
-        console.error('❌ Supabase client not available');
-        if (typeof showNotification === 'function') {
-            showNotification('Supabase client not available', 'error');
-        }
-        return;
-    }
-    
-    loadStudentInfo();
-    loadEnrollmentRequests();
-    loadEnrollmentHistory();
-    setTimeout(() => {
-        loadSessionReports();
-    }, 500);
-    // Stats will be updated after both requests and reports load
-    // So call it after both are loaded
-    setTimeout(() => {
-        updateEnrollmentStats();
-        updateReportBadge();
-    }, 1000);
-    setupEnrollmentEventListeners();
+async function initEnrollment() {
+    if (ENR_STATE.initialized) return;
+    if (ENR_STATE.initializing) return ENR_STATE.initializing;
+    ENR_STATE.initializing = (async () => {
+        const sb = getSupabaseClient();
+        if (!sb) throw new Error('Supabase client not available');
+        try {
+            await loadStudentInfo();
+            if (!ENR_STATE.currentStudentId || !ENR_STATE.identity?.institution_id) throw new Error('Student profile or institution could not be verified.');
+            await Promise.all([loadEnrollmentRequests(), loadEnrollmentHistory(), loadSessionReports(), loadInstitutionPrograms()]);
+            updateEnrollmentStats();
+            updateReportBadge();
+            setupEnrollmentEventListeners();
+            ENR_STATE.initialized = true;
+        } catch (error) {
+            console.error('Enrollment initialization failed:', error);
+            if (typeof showNotification === 'function') showNotification(error.message || 'Could not initialize Enrollment.', 'error');
+            throw error;
+        } finally { ENR_STATE.initializing = null; }
+    })();
+    return ENR_STATE.initializing;
 }
 // ============================================================
 // LOAD STUDENT INFO
 // ============================================================
 async function loadStudentInfo() {
-    try {
-        let user = null;
-        if (window.currentUserProfile) {
-            user = window.currentUserProfile;
-        } else if (window.db && window.db.currentUserProfile) {
-            user = window.db.currentUserProfile;
-        } else if (window.currentUser) {
-            user = window.currentUser;
-        }
-        
-        if (user) {
-            ENR_STATE.currentStudentId = user.student_id || user.id || user.user_id;
-            ENR_STATE.currentStudentProgram = user.program || 'N/A';
-            ENR_STATE.currentStudentName = user.full_name || user.name || 'Student';
-            ENR_STATE.currentBlock = user.current_block || user.block || null;
-            ENR_STATE.currentYear = user.current_year || user.year || null;
-            ENR_STATE.currentTerm = user.current_term || user.term || null;
-            ENR_STATE.programType = detectProgramType(ENR_STATE.currentStudentProgram);
-            
-            safeSetText('enrollmentStudentName', ENR_STATE.currentStudentName);
-            safeSetText('enrollmentStudentId', ENR_STATE.currentStudentId || 'N/A');
-            safeSetText('enrollmentProgram', ENR_STATE.currentStudentProgram);
-            
-            const currentDisplay = safeGetElement('enrCurrentProgramDisplay');
-            if (currentDisplay) currentDisplay.value = ENR_STATE.currentStudentProgram;
-            
-            const previousDisplay = safeGetElement('enrPreviousProgramDisplay');
-            if (previousDisplay) previousDisplay.value = ENR_STATE.currentStudentProgram;
-            
-            if (safeGetElement('enrSessionReportingTab')) {
-                await initializeSessionReporting();
-            }
-            
-            console.log('✅ Student info loaded');
-        } else {
-            console.warn('⚠️ User not found');
-            safeSetText('enrollmentStudentName', 'Student');
-            safeSetText('enrollmentStudentId', 'N/A');
-            safeSetText('enrollmentProgram', 'N/A');
-        }
-    } catch (error) {
-        console.error('Error loading student info:', error);
+    const sb = getSupabaseClient();
+    if (!sb?.auth?.getUser) throw new Error('Authentication service is unavailable.');
+    const { data: authData, error: authError } = await sb.auth.getUser();
+    if (authError || !authData?.user?.id) throw new Error('Please sign in again to access Enrollment.');
+    const authUser = authData.user;
+    let profile = [window.currentUserProfile, window.db?.currentUserProfile, window.currentUser]
+        .find(p => p && (p.user_id === authUser.id || p.id === authUser.id));
+    if (!profile) {
+        const { data, error } = await sb.from('consolidated_user_profiles_table').select('*')
+            .eq('user_id', authUser.id).eq('role', 'student').maybeSingle();
+        if (error) throw error;
+        profile = data;
     }
+    if (!profile || (profile.user_id && profile.user_id !== authUser.id) || (profile.role && profile.role !== 'student')) throw new Error('Signed-in account is not linked to a student profile.');
+    if (!profile.institution_id) throw new Error('Student institution is missing. Contact your administrator.');
+    ENR_STATE.identity = { user_id: authUser.id, student_id: String(profile.student_id || profile.id || authUser.id), institution_id: profile.institution_id };
+    ENR_STATE.currentStudentId = ENR_STATE.identity.student_id;
+    ENR_STATE.currentStudentProgram = profile.program || profile.program_code || 'N/A';
+    ENR_STATE.currentStudentName = profile.full_name || profile.name || 'Student';
+    ENR_STATE.currentBlock = profile.current_block || profile.block || null;
+    ENR_STATE.currentYear = profile.current_year || profile.year || null;
+    ENR_STATE.currentTerm = profile.current_term || profile.term || null;
+    ENR_STATE.programType = profile.program_type || null;
+    window.currentUserProfile = profile;
+    safeSetText('enrollmentStudentName', ENR_STATE.currentStudentName);
+    safeSetText('enrollmentStudentId', ENR_STATE.currentStudentId);
+    safeSetText('enrollmentProgram', ENR_STATE.currentStudentProgram);
+    const current = safeGetElement('enrCurrentProgramDisplay'); if (current) current.value = ENR_STATE.currentStudentProgram;
+    const previous = safeGetElement('enrPreviousProgramDisplay'); if (previous) previous.value = ENR_STATE.currentStudentProgram;
+    await initializeSessionReporting();
 }
-
 // ============================================================
 // DETECT PROGRAM TYPE
 // ============================================================
-function detectProgramType(programCode) {
-    if (!programCode) return 'TVET';
-    if (NURSING_PROGRAMS.includes(programCode)) return 'Nursing';
-    return 'TVET';
-}
+function detectProgramType(programCode) { return ENR_STATE.academicStructure?.program_type || ENR_STATE.programType || 'Configured'; }
 
 // ============================================================
 // GET PROGRAM DISPLAY NAME
@@ -202,118 +182,46 @@ function getProgramDisplayName(programCode) {
 // SESSION REPORTING - INITIALIZATION
 // ============================================================
 async function initializeSessionReporting() {
-    const program = ENR_STATE.currentStudentProgram;
-    const profile = window.currentUserProfile || window.db?.currentUserProfile || window.currentUser || {};
-    const institutionId = profile.institution_id || window.CURRENT_INSTITUTION_ID;
-    const programCode = profile.program || profile.program_code || program;
-    const sb = getSupabaseClient();
-
-    const currentProgramEl = safeGetElement('enrReportCurrentProgram');
-    const programTypeEl = safeGetElement('enrReportProgramType');
-    const autoDetect = safeGetElement('enrReportAutoDetect');
-    const sessionSelect = safeGetElement('enrReportSession');
-    const sessionLabel = safeGetElement('enrReportSessionLabel');
-    const helpText = safeGetElement('enrReportSessionHelpText');
-    const instructions = safeGetElement('enrReportInstructions');
-    const yearSelect = safeGetElement('enrReportYear');
-
-    if (currentProgramEl) currentProgramEl.textContent = getProgramDisplayName(program);
-    if (!sessionSelect) return;
-
-    const fallbackType = detectProgramType(program) === 'Nursing' ? 'Block' : 'Term';
-    ENR_STATE.academicStructure = null;
-    if (sb && institutionId && programCode && window.CampusAcademicStructure?.resolve) {
-        try {
-            ENR_STATE.academicStructure = await window.CampusAcademicStructure.resolve(
-                sb, institutionId, programCode, { refresh: true }
-            );
-        } catch (error) {
-            console.error('Could not resolve institution academic structure for enrollment reporting:', error);
-        }
+    const sb = getSupabaseClient(), profile = window.currentUserProfile || {};
+    const institutionId = ENR_STATE.identity?.institution_id, programCode = ENR_STATE.currentStudentProgram;
+    const sessionSelect = safeGetElement('enrReportSession'), yearSelect = safeGetElement('enrReportYear');
+    if (!sb || !institutionId || !programCode || !sessionSelect) throw new Error('Institution/programme context unavailable.');
+    const structure = await window.CampusAcademicStructure?.resolve?.(sb, institutionId, programCode, { refresh: true });
+    if (!structure || !Array.isArray(structure.periods) || !structure.periods.length) {
+        ENR_STATE.academicStructure = null;
+        sessionSelect.innerHTML = '<option value="">Academic periods not configured</option>';
+        if (yearSelect) yearSelect.innerHTML = '<option value="">Academic year unavailable</option>';
+        throw new Error('Academic structure is not configured for this programme. Session reporting is unavailable.');
     }
-
-    const structure = ENR_STATE.academicStructure || {
-        type: fallbackType,
-        singular: fallbackType,
-        plural: fallbackType === 'Block' ? 'Blocks' : 'Terms',
-        periods: []
-    };
-    const periodType = structure.type || fallbackType;
-    const periodLabel = structure.singular || periodType;
-    const programType = detectProgramType(program);
-
-    if (programTypeEl) {
-        programTypeEl.textContent = periodType + ' structure';
-        programTypeEl.style.background = periodType === 'Semester' ? '#dbeafe' : periodType === 'Term' ? '#fef3c7' : '#ede9fe';
-        programTypeEl.style.color = periodType === 'Semester' ? '#1e40af' : periodType === 'Term' ? '#92400e' : '#5b21b6';
-    }
-
-    const academicYear = String(profile.academic_year || profile.current_academic_year || '');
-    const nowYear = new Date().getFullYear();
-    const selectedYear = academicYear ? (academicYear.includes('/') ? academicYear : academicYear + '/' + (Number(academicYear) + 1)) : (nowYear + '/' + (nowYear + 1));
-    if (yearSelect) {
-        const years = [...new Set([
-            (nowYear - 1) + '/' + nowYear,
-            nowYear + '/' + (nowYear + 1),
-            (nowYear + 1) + '/' + (nowYear + 2),
-            (nowYear + 2) + '/' + (nowYear + 3),
-            selectedYear
-        ].filter(Boolean))];
-        yearSelect.replaceChildren();
-        const yearPlaceholder = document.createElement('option');
-        yearPlaceholder.value = '';
-        yearPlaceholder.textContent = '-- Select Academic Year --';
-        yearSelect.appendChild(yearPlaceholder);
-        years.forEach(y => {
-            const option = document.createElement('option');
-            option.value = y;
-            option.textContent = y;
-            yearSelect.appendChild(option);
-        });
-        yearSelect.value = years.includes(selectedYear) ? selectedYear : '';
-    }
-
-    const currentPeriod = periodType === 'Semester'
-        ? (profile.current_semester || profile.semester || profile.current_block || profile.block)
-        : periodType === 'Term'
-            ? (profile.current_term || profile.term || profile.current_block || profile.block)
-            : (profile.current_block || profile.block || profile.current_semester || profile.semester);
-
-    const configuredPeriods = (structure.periods || []).map(p => typeof p === 'string' ? p : p.name).filter(Boolean);
-    let options = configuredPeriods;
-    if (!options.length && !ENR_STATE.academicStructure) {
-        options = periodType === 'Block' ? BLOCK_OPTIONS :
-            periodType === 'Term' ? TVET_YEARS.flatMap(y => TVET_TERMS.map(t => y + ' - ' + t)) : [];
-    }
-
-    sessionSelect.innerHTML = '<option value="">-- Select ' + escapeHtml(periodLabel) + ' --</option>';
-    options.forEach(value => {
-        const option = document.createElement('option');
-        option.value = value;
-        option.textContent = value;
-        if (String(value).toLowerCase() === String(currentPeriod || '').toLowerCase()) option.selected = true;
-        sessionSelect.appendChild(option);
-    });
-    if (!options.length) {
-        const option = document.createElement('option');
-        option.value = '';
-        option.disabled = true;
-        option.textContent = 'No active ' + structure.plural?.toLowerCase() + ' configured';
-        sessionSelect.appendChild(option);
-    }
-
-    if (sessionLabel) sessionLabel.textContent = 'Current ' + periodLabel + ' *';
-    if (helpText) helpText.textContent = 'Select the ' + periodLabel.toLowerCase() + ' configured by your institution.';
-    if (instructions) instructions.textContent = 'Report back to your current ' + periodLabel.toLowerCase() + ' for ' + getProgramDisplayName(program) + '.';
-    const reportTitle = safeGetElement('enrReportTitle');
-    if (reportTitle) reportTitle.textContent = 'Report Back to ' + periodLabel;
-
-    if (autoDetect) {
-        autoDetect.textContent = currentPeriod
-            ? 'Auto-detected: ' + currentPeriod + ' · ' + periodType + ' structure'
-            : 'No current ' + periodLabel.toLowerCase() + ' assigned yet';
-        autoDetect.style.color = currentPeriod ? '#059669' : '#f59e0b';
-    }
+    ENR_STATE.academicStructure = structure;
+    const label = structure.singular || structure.type || 'Academic Period';
+    const startMonth = Number(structure.academic_year_start_month || 1), now = new Date();
+    const y = now.getFullYear() - (now.getMonth() + 1 < startMonth ? 1 : 0);
+    const year = String(profile.academic_year || profile.current_academic_year || (y + '/' + (y + 1)));
+    if (yearSelect) { yearSelect.replaceChildren(); const o=document.createElement('option'); o.value=year; o.textContent=year; o.selected=true; yearSelect.appendChild(o); }
+    const periods = structure.periods.map(p => typeof p === 'string' ? p : p.name).filter(Boolean);
+    sessionSelect.innerHTML = '<option value="">-- Select ' + escapeHtml(label) + ' --</option>';
+    periods.forEach(p => { const o=document.createElement('option'); o.value=p; o.textContent=p; sessionSelect.appendChild(o); });
+    const current = profile.current_semester || profile.semester || profile.current_term || profile.term || profile.current_block || profile.block;
+    if (current && periods.includes(current)) sessionSelect.value=current;
+    safeSetText('enrReportCurrentProgram', getProgramDisplayName(programCode));
+    safeSetText('enrReportProgramType', (structure.type || label) + ' structure');
+    safeSetText('enrReportSessionLabel', 'Current ' + label + ' *');
+    safeSetText('enrReportSessionHelpText', 'Select a ' + label.toLowerCase() + ' configured by your institution.');
+    safeSetText('enrReportInstructions', 'Report back to your current ' + label.toLowerCase() + '.');
+    safeSetText('enrReportTitle', 'Report Back to ' + label);
+    safeSetText('enrReportAutoDetect', current ? 'Auto-detected: ' + current : 'Select your current ' + label.toLowerCase() + '.');
+}
+async function loadInstitutionPrograms() {
+    const sb=getSupabaseClient(), institutionId=ENR_STATE.identity?.institution_id, select=safeGetElement('enrRequestedProgram');
+    if (!sb || !institutionId || !select) return;
+    const {data,error}=await sb.from('programs').select('program_code, program_name, status')
+        .eq('institution_id',institutionId).eq('status','active').order('program_name');
+    if (error) throw error;
+    ENR_STATE.programs=(data||[]).filter(p=>p.program_code);
+    select.replaceChildren();
+    const first=document.createElement('option'); first.value=''; first.textContent=ENR_STATE.programs.length?'-- Select Programme --':'No active programmes configured'; select.appendChild(first);
+    ENR_STATE.programs.filter(p=>p.program_code!==ENR_STATE.currentStudentProgram).forEach(p=>{const o=document.createElement('option');o.value=p.program_code;o.textContent=p.program_code+' - '+p.program_name;select.appendChild(o);});
 }
 // ============================================================
 // SUBMIT SESSION REPORT - WITH DUPLICATE CHECK
@@ -376,7 +284,7 @@ async function submitSessionReport() {
             .from('session_reports')
             .select('id, submitted_at, approval_status')
             .eq('student_id', studentId)
-            .eq('institution_id', window.CURRENT_INSTITUTION_ID || window.currentUserProfile?.institution_id)
+            .eq('institution_id', ENR_STATE.identity?.institution_id)
             .eq('academic_year', year)
             .eq('session', session);
 
@@ -417,7 +325,8 @@ async function submitSessionReport() {
         }
     } catch (error) {
         console.error('Error checking for existing report:', error);
-        // Continue with submission if check fails (fail open)
+        if (typeof showNotification === 'function') showNotification('Could not verify duplicate reports. Please retry.', 'error');
+        return;
     }
 
     // ✅ PROCEED WITH SUBMISSION
@@ -448,7 +357,7 @@ async function submitSessionReport() {
 
         const { data, error } = await sb
             .from('session_reports')
-            .insert({ ...reportData, institution_id: window.CURRENT_INSTITUTION_ID || window.currentUserProfile?.institution_id })
+            .insert({ ...reportData, institution_id: ENR_STATE.identity?.institution_id })
             .select();
 
         if (error) {
@@ -570,8 +479,7 @@ async function loadSessionReports() {
             .from('session_reports')
             .select('*')
             .eq('student_id', studentId)
-            .eq('institution_id', window.CURRENT_INSTITUTION_ID || window.currentUserProfile?.institution_id)
-            .eq('institution_id', window.CURRENT_INSTITUTION_ID || window.currentUserProfile?.institution_id)
+            .eq('institution_id', ENR_STATE.identity?.institution_id)
             .order('submitted_at', { ascending: false });
 
         if (error) throw error;
@@ -1671,6 +1579,8 @@ function escapeHtml(str) {
 // SETUP EVENT LISTENERS
 // ============================================================
 function setupEnrollmentEventListeners() {
+    if (ENR_STATE.listenersBound) return;
+    ENR_STATE.listenersBound = true;
     document.querySelectorAll('#enrTypeChangeProgram, #enrTypeReadmission').forEach(btn => {
         btn.addEventListener('click', function() {
             const type = this.id === 'enrTypeChangeProgram' ? 'change-program' : 'readmission';
