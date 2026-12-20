@@ -23,6 +23,7 @@ function build(){
  main.append(view);
  const activate=()=>{document.querySelectorAll(".ia-view").forEach(x=>x.classList.toggle("active",x===view));document.querySelectorAll(".ia-nav-item").forEach(x=>x.classList.toggle("active",x===item));group.classList.add("open");toggle.setAttribute("aria-expanded","true");document.getElementById("iaSidebar")?.classList.remove("open");document.getElementById("iaScrim")?.classList.remove("show");};
  item.addEventListener("click",()=>{activate();load();});
+ feeItem.addEventListener("click",()=>window.open("/platform/finance/#fee-governance","_blank","noopener"));
  $("iaFinanceRefresh")?.addEventListener("click",load);
  $("iaFinanceOpenWorkspace")?.addEventListener("click",()=>window.open("/platform/finance/","_blank","noopener"));
  $("iaFinanceClearanceSave")?.addEventListener("click",saveClearanceSetting);
@@ -31,7 +32,7 @@ function build(){
  loadClearanceSetting();
  $("iaFinanceSearch")?.addEventListener("input",renderAccounts);
  const menuSearch=$("iaSidebarSearch");
- menuSearch?.addEventListener("input",()=>{const q=(menuSearch.value||"").trim().toLowerCase();item.hidden=!!q&&!("finance payments fees accounts".includes(q));group.hidden=!!q&&item.hidden;});
+ menuSearch?.addEventListener("input",()=>{const q=(menuSearch.value||"").trim().toLowerCase();item.hidden=!!q&&!("finance payments accounts".includes(q));feeItem.hidden=!!q&&!("fee structure fees schedule governance finance".includes(q));group.hidden=!!q&&item.hidden&&feeItem.hidden;});
  const originalRefresh=api.refresh;
  if(typeof originalRefresh==="function"&&!api.__financeRefreshWrapped){api.refresh=async()=>{await originalRefresh();if(view.classList.contains("active"))await load();};api.__financeRefreshWrapped=true;}
 }
