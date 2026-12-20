@@ -223,6 +223,7 @@ async loadConfiguredAcademicScope(formPrefix, selected = {}) {
         const activeIntakes = (intakes || []).filter(row =>
             !['cancelled', 'inactive'].includes(String(row.status || '').toLowerCase())
         );
+        this.configuredIntakes[formPrefix] = activeIntakes;
         if (intakeSelect) {
             const previous = String(selected.intake ?? intakeSelect.value ?? '');
             intakeSelect.replaceChildren(new Option('-- Select configured intake --', ''));
@@ -611,7 +612,6 @@ return programs[code] || code;
 async populateFormOptions() {
     this.populateProgramDropdown();
     this.populatePastPaperYears();
-    this.populateFilterOptions();
     this.ensureStudyYearSelect('');
     this.ensureStudyYearSelect('edit_');
     const programs = this.normalizePrograms(this.assignedPrograms);
@@ -619,6 +619,7 @@ async populateFormOptions() {
         await this.loadConfiguredAcademicScope('', {});
         await this.loadConfiguredAcademicScope('edit_', {});
     }
+    this.populateFilterOptions();
 },
 
 // ==========================================
@@ -756,21 +757,17 @@ const yearFilter = document.getElementById('lecturer-year-filter');
 
 if (yearFilter) {
 
-const currentYear = new Date().getFullYear();
-
-yearFilter.innerHTML = '<option value="all">All Years</option>';
-
-for (let year = currentYear - 5; year <= currentYear + 1; year++) {
-
-const option = document.createElement('option');
-
-option.value = year;
-
-option.textContent = year;
-
-yearFilter.appendChild(option);
-
-}
+const configuredYears = [...new Set([
+    ...(this.configuredIntakes[''] || []).map(row => String(row.intake_year || (row.start_date ? new Date(row.start_date + 'T00:00:00').getFullYear() : '')).trim()),
+    ...(this.resources || []).map(row => String(row.intake || row.pastpaper_year || '').trim())
+].filter(Boolean))].sort((a, b) => Number(a) - Number(b));
+yearFilter.innerHTML = '<option value="all">All Intake / Exam Years</option>';
+configuredYears.forEach(year => {
+    const option = document.createElement('option');
+    option.value = year;
+    option.textContent = year;
+    yearFilter.appendChild(option);
+});
 
 }
 
@@ -998,7 +995,7 @@ tbody.innerHTML = filtered.map(r => {
             </td>
 
             <td style="padding:12px 16px;font-size:13px;color:#475569;white-space:nowrap;">
-                ${this.escapeHtml(r.block || r.block_term || 'N/A')}
+                ${this.escapeHtml([r.year_of_study, r.block || r.block_term].filter(Boolean).join(' / ') || 'N/A')}
             </td>
 
             <td style="padding:12px 16px;font-size:13px;color:#475569;white-space:nowrap;">
@@ -1998,7 +1995,7 @@ return;
 
 }
 
-const headers = ['Title', 'Description', 'Type', 'Program', 'Block', 'Year', 'Audio', 'Uploaded By', 'Date'];
+const headers = ['Title', 'Description', 'Type', 'Program', 'Year of Study', 'Academic Period', 'Intake Year', 'Exam Year', 'Audio', 'Uploaded By', 'Date'];
 
 const rows = filtered.map(r => [
 
@@ -2012,9 +2009,13 @@ this.getProgramDisplayName(
     this.normalizeProgram(r.target_program || r.program_type || 'KRCHN') || 'KRCHN'
 ),
 
+r.year_of_study || '',
+
 r.block || r.block_term || '',
 
-r.intake || r.pastpaper_year || '',
+r.intake || '',
+
+r.pastpaper_year || '',
 r.podcast_url ? 'Yes' : 'No',
 r.uploaded_by_name || '',
 
