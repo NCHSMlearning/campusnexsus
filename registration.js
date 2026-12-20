@@ -1468,85 +1468,88 @@ function acceptTerms() {
 
 // ============================================
 // ============================================
-// DRAFT SAVE/LOAD
-// ============================================
-// ============================================
-function saveDraft() {
-    const formData = new FormData(document.getElementById('register-form'));
-    const data = {};
-    for (const [key, value] of formData.entries()) {
-        data[key] = sanitizeInput(value);
+// DRAFT SAVE/RESTORE — persists form values across refreshes on this browser.
+const REGISTRATION_DRAFT_KEY = 'registration_draft';
+function saveDraft(options = {}) {
+    const form = document.getElementById('register-form');
+    if (!form) return;
+    const data = { _version: 2, _savedAt: new Date().toISOString(), _studentType: selectedStudentType,
+        _generatedNumber: generatedStudentNumber, _currentStep: currentStep || 1, _fields: {}, _docs: {} };
+    form.querySelectorAll('input, select, textarea').forEach((el, index) => {
+        if (el.type === 'file' || el.type === 'password' || el.name === 'csrf_token' || el.id === 'csrf_token_input') return;
+        const key = el.name || el.id || 'field_' + index;
+        if (el.type === 'radio') { if (el.checked) data._fields[key] = { type: 'radio', value: el.value }; return; }
+        if (el.type === 'checkbox') { data._fields[key] = { type: 'checkbox', value: el.checked }; return; }
+        data._fields[key] = { type: el.tagName.toLowerCase(), value: el.value };
+    });
+    Object.entries(uploadedDocs).forEach(([key, file]) => {
+        data._docs[key] = file ? { selected: true, name: file.name || 'Selected file' } : { selected: false };
+    });
+    try {
+        localStorage.setItem(REGISTRATION_DRAFT_KEY, JSON.stringify(data));
+        if (!options.silent) showFeedback('✅ Draft saved. Your entered details will be restored after refresh.', 'success');
+        return true;
+    } catch (error) {
+        console.error('Could not save registration draft:', error);
+        if (!options.silent) showFeedback('Could not save this draft. Your browser storage may be full.', 'error');
+        return false;
     }
-    data._docs = {};
-    for (const [key, value] of Object.entries(uploadedDocs)) {
-        data._docs[key] = value ? 'uploaded' : 'none';
-    }
-    data._studentType = selectedStudentType;
-    data._generatedNumber = generatedStudentNumber;
-    localStorage.setItem('registration_draft', JSON.stringify(data));
-    showFeedback('✅ Draft saved! You can continue later.', 'success');
 }
 
-function loadDraft() {
-    const saved = localStorage.getItem('registration_draft');
+function loadDraft(options = {}) {
+    const saved = localStorage.getItem(REGISTRATION_DRAFT_KEY);
     if (!saved) {
-        showFeedback('No saved draft found.', 'warning');
-        return;
+        if (!options.silent) showFeedback('No saved draft found.', 'warning');
+        return false;
     }
     try {
         const data = JSON.parse(saved);
-        Object.keys(data).forEach(key => {
-            if (key === '_docs') {
-                for (const [docType, status] of Object.entries(data._docs)) {
-                    if (status === 'uploaded') {
-                        const card = document.getElementById(`doc_${docType}`);
-                        const statusEl = document.getElementById(`doc_${docType}_status`);
-                        const filenameEl = document.getElementById(`doc_${docType}_filename`);
-                        if (card) {
-                            card.classList.add('uploaded');
-                            if (statusEl) {
-                                statusEl.textContent = '✅ Previously uploaded';
-                                statusEl.className = 'doc-status uploaded-text';
-                            }
-                            if (filenameEl) {
-                                filenameEl.textContent = 'Saved from draft';
-                            }
-                        }
-                    }
-                }
-                return;
-            }
-            if (key === '_studentType') {
-                if (data[key]) {
-                    selectStudentType(data[key]);
-                }
-                return;
-            }
-            if (key === '_generatedNumber') {
-                if (data[key]) {
-                    generatedStudentNumber = data[key];
-                    document.getElementById('generatedRegNumber').textContent = data[key];
-                }
-                return;
-            }
-            const input = document.querySelector(`[name="${key}"]`);
-            if (input) {
-                input.value = data[key];
-                if (key === 'program_type') {
-                    input.dispatchEvent(new Event('change'));
-                }
-            }
+        const form = document.getElementById('register-form');
+        if (!form) return false;
+        if (data._studentType && typeof selectStudentType === 'function') selectStudentType(data._studentType);
+        if (data._generatedNumber) {
+            generatedStudentNumber = data._generatedNumber;
+            const numberNode = document.getElementById('generatedRegNumber');
+            if (numberNode) numberNode.textContent = data._generatedNumber;
+        }
+        const fields = data._fields || data;
+        Object.entries(fields).forEach(([key, entry]) => {
+            if (key.startsWith('_')) return;
+            const record = entry && typeof entry === 'object' && Object.prototype.hasOwnProperty.call(entry, 'value')
+                ? entry : { type: 'text', value: entry };
+            const matches = form.querySelectorAll('[name="' + (window.CSS && CSS.escape ? CSS.escape(key) : key.replace(/["\\\\]/g, '\\\\$&')) + '"],#' + (window.CSS && CSS.escape ? CSS.escape(key) : key));
+            matches.forEach(el => {
+                if (el.type === 'file' || el.type === 'password' || el.name === 'csrf_token' || el.id === 'csrf_token_input') return;
+                if (el.type === 'radio') el.checked = String(el.value) === String(record.value);
+                else if (el.type === 'checkbox') el.checked = Boolean(record.value);
+                else el.value = record.value == null ? '' : record.value;
+                el.dispatchEvent(new Event('change', { bubbles: true }));
+                el.dispatchEvent(new Event('input', { bubbles: true }));
+            });
         });
-        showFeedback('✅ Draft loaded successfully!', 'success');
-        updateIntakePreview();
-    } catch (e) {
-        showFeedback('Error loading draft: ' + e.message, 'error');
+        // Browser security prevents restoring file-input contents. Explicitly ask for re-selection.
+        Object.entries(data._docs || {}).forEach(([docType, info]) => {
+            if (!info || !info.selected) return;
+            const card = document.getElementById('doc_' + docType);
+            const statusEl = document.getElementById('doc_' + docType + '_status');
+            const filenameEl = document.getElementById('doc_' + docType + '_filename');
+            if (card) card.classList.remove('uploaded');
+            if (statusEl) { statusEl.textContent = 'Please re-select: ' + (info.name || 'previous file'); statusEl.className = 'doc-status'; }
+            if (filenameEl) filenameEl.textContent = 'File must be selected again after refresh';
+        });
+        if (typeof updateIntakePreview === 'function') updateIntakePreview();
+        if (data._currentStep && typeof goToStep === 'function') goToStep(Math.min(4, Math.max(1, Number(data._currentStep))));
+        if (!options.silent) showFeedback('✅ Your saved registration details have been restored.', 'success');
+        return true;
+    } catch (error) {
+        console.error('Registration draft restore failed:', error);
+        if (!options.silent) showFeedback('Could not restore the saved draft: ' + error.message, 'error');
+        return false;
     }
 }
 
-// ============================================
-// ============================================
 // SUCCESS ANIMATION
+
 // ============================================
 // ============================================
 function getInstitutionLoginUrl(accountRole) {
@@ -2184,8 +2187,22 @@ document.getElementById('register-form').addEventListener('submit', async functi
 // ============================================
 // ============================================
 document.addEventListener('DOMContentLoaded', function() {
-    initializeInstitutionRegistration().catch(error => {
+    const registrationForm = document.getElementById('register-form');
+    if (registrationForm) {
+        let draftSaveTimer;
+        const queueDraftSave = () => {
+            clearTimeout(draftSaveTimer);
+            draftSaveTimer = setTimeout(() => saveDraft({ silent: true }), 500);
+        };
+        registrationForm.addEventListener('input', queueDraftSave);
+        registrationForm.addEventListener('change', queueDraftSave);
+    }
+    initializeInstitutionRegistration().then(() => {
+        // Wait for dynamic academic fields to populate before restoring saved selections.
+        requestAnimationFrame(() => loadDraft({ silent: true }));
+    }).catch(error => {
         console.error('Institution registration context could not be loaded:', error);
+        requestAnimationFrame(() => loadDraft({ silent: true }));
     });
     // Generate CSRF Token
     generateCSRFToken();
