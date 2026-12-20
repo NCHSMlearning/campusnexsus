@@ -3782,7 +3782,9 @@ window.viewLecturerStudentProgress = async function(studentId, studentName, exam
             sb.channel('lecturer-alerts')
                 .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'exam_proctoring_logs' }, async () => {
                     showToast('🔔 New proctoring alert!', 'warning');
-                    setupNotifications();loadNotifications();
+                    const {count,error}=await sb.from('exam_proctoring_logs').select('id',{count:'exact',head:true}).eq('institution_id',lecturerInstitutionId).eq('is_read',false).in('severity',['critical','warning']);
+                    if(!error){const badge=document.getElementById('notificationCount');if(badge)badge.textContent=count||0;}
+                    loadNotifications();
                 })
                 .subscribe();
 
