@@ -304,7 +304,7 @@
   <div class="cn-ultra-stats">
    <article class="cn-ultra-stat"><strong><span id="statPublishedExams">—</span><small> / <span id="statTotalExams">—</span></small></strong><span>Exams published</span><div class="cn-ultra-meter"><i id="cnPublishedMeter"></i></div><small><b id="statDraftExams">—</b> drafts</small></article>
    <article class="cn-ultra-stat"><strong><span id="statGradedRecords">—</span><small> / <span id="statSubmittedAttempts">—</span></small></strong><span>Scripts marked</span><div class="cn-ultra-meter purple"><i id="cnMarkedMeter"></i></div><small><b id="statPendingMarking">—</b> awaiting marking</small></article>
-   <article class="cn-ultra-stat"><strong id="statTotalStudents">—</strong><span>Students with results</span><small>Unique students with recorded grade summaries</small></article>
+   <article class="cn-ultra-stat"><strong id="statAverageScore">—</strong><span>Average score</span><small id="cnAverageScoreContext">Calculated from recorded numeric marks</small></article>
    <article class="cn-ultra-stat"><strong id="statPassRate">—</strong><span>Pass rate</span><small>Calculated from decided outcomes only</small></article>
   </div>
  </section>
@@ -323,7 +323,7 @@
 </section>
                 <section class="lecturer-analytics-panel">
                     <div class="lecturer-analytics-panel-heading"><div><span class="analytics-kicker">STUDENT OUTCOMES</span><h3>Performance snapshot</h3></div><i class="fas fa-chart-pie"></i></div>
-                    <div id="lecturerPerformanceSnapshot" class="analytics-performance"><p class="analytics-empty">Performance data will appear when results load.</p></div>
+                    <div id="legacyLecturerPerformanceSnapshot" class="analytics-performance" hidden></div>
                 </section>
             </div>
 
@@ -339,7 +339,7 @@
 
             <div style="background: white; border-radius: 16px; padding: 20px; border: 1px solid #e5e7eb; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
                 <h3 style="color: #0A3D62; margin: 0 0 12px 0; font-size: 0.9rem;"><i class="fas fa-clock" style="color: #FDB913;"></i> Recent Exams</h3>
-                <div id="recentExamsList"><p style="color: #94A3B8; text-align: center; padding: 20px; font-size: 0.85rem;">No exams yet</p></div>
+                <div id="legacyRecentExamsList" hidden></div>
             </div>
         </section>
 
@@ -1379,6 +1379,9 @@
             setMetric('statAttendanceRecords', operations.attendance === null ? '—' : operations.attendance);
             setMetric('statIntegrityAlerts', operations.alerts === null ? '—' : operations.alerts);
 
+            setMetric('statAverageScore', gradesWarning ? '—' : (averagePercent === null ? '—' : averagePercent.toFixed(1) + '%'));
+            const averageContext = document.getElementById('cnAverageScoreContext');
+            if (averageContext) averageContext.textContent = gradesWarning ? 'Result analytics unavailable' : (marks.length ? 'Based on ' + marks.length + ' numeric result records' : 'No numeric results recorded yet');
             const performance = document.getElementById('lecturerPerformanceSnapshot');
             if (performance && gradesWarning) {
                 performance.innerHTML = '<p class="analytics-empty">Assessment totals loaded, but result analytics are temporarily unavailable. '+safeText(gradesWarning)+'</p>';
@@ -4482,5 +4485,12 @@ body{font-size:14px!important;line-height:1.55!important;color:var(--cnlx-text)!
  window.addEventListener('pageshow',sync);
 })();
 </script>
+<style id="cn-lecturer-dashboard-reference-cleanup-v1">
+/* Keep the modern dashboard as the single source of visible dashboard content. */
+#dashboard>.lecturer-analytics-panel,#dashboard>.cn-quick-actions{display:none!important}
+#dashboard #legacyRecentExamsList,#dashboard #legacyLecturerPerformanceSnapshot{display:none!important}
+#dashboard .cn-ultra-stats .cn-ultra-stat:nth-child(3)>strong{color:#172b4d!important}
+#dashboard .cn-ultra-stats .cn-ultra-stat:nth-child(3)>small{color:#71829a!important}
+</style>
 </body>
 </html>
