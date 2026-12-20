@@ -79,7 +79,8 @@ Deno.serve(async (req: Request) => {
     } else {
       const { data: existing, error: lookupError } = await admin
         .from("user_documents").select("id")
-        .eq("user_id", user_id).eq("document_type", file_type).maybeSingle();
+        .eq("user_id", user_id).eq("document_type", file_type)
+        .order("created_at", { ascending: false }).limit(1).maybeSingle();
       if (lookupError) throw lookupError;
       const documentRow = {
         user_id, institution_id: profile.institution_id, document_type: file_type,
