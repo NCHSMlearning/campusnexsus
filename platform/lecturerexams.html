@@ -310,11 +310,11 @@
  </section>
  <section class="cn-ultra-section">
   <div class="cn-ultra-heading"><h3>Recent exams</h3><button type="button" onclick="switchTab('myExams')">See all <i class="fas fa-arrow-right"></i></button></div>
-  <div id="legacyRecentExamsList" class="cn-ultra-recent"><p class="analytics-empty">Your recent examinations will appear here.</p></div>
+  <div id="recentExamsList" class="cn-ultra-recent"><p class="analytics-empty">Your recent examinations will appear here.</p></div>
  </section>
  <section class="cn-ultra-section">
   <div class="cn-ultra-heading"><h3>Student outcomes</h3><button type="button" onclick="switchTab('results')">Open results <i class="fas fa-arrow-right"></i></button></div>
-  <div id="legacyLecturerPerformanceSnapshot" class="cn-ultra-outcomes"><p class="analytics-empty">Performance data will appear when results load.</p></div>
+  <div id="lecturerPerformanceSnapshot" class="cn-ultra-outcomes"><p class="analytics-empty">Performance data will appear when results load.</p></div>
  </section>
  <div class="cn-ultra-legacy" aria-hidden="true">
   <span id="statPassed">0</span><span id="statLiveStudents">0</span><span id="statAttemptsInProgress">0</span><span id="statReleasedResults">0</span><span id="statAttendanceRecords">0</span><span id="statIntegrityAlerts">—</span>
@@ -4325,83 +4325,8 @@ body{font-size:14px!important;line-height:1.55!important;color:var(--cnlx-text)!
  .tab-content button,.modal button{font-size:12px!important}
 }
 </style>
-<style id="cn-lecturer-dashboard-priority-layout-v1">
-#lecturerAnalyticsPanels,#dashboardStats{display:none!important}
-.cn-priority-actions{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}
-.cn-priority-actions .cn-action-card{flex:1 1 150px;min-height:54px;display:flex;align-items:center;justify-content:center;gap:10px;border-radius:13px!important;font-size:13px!important}
-.cn-attention-panel{margin:0 0 14px;padding:16px 18px;border:1px solid #e0e8f3;border-radius:17px;background:#fff;box-shadow:0 8px 22px rgba(20,38,76,.045)}
-.cn-attention-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px}
-.cn-attention-head h3{margin:0;color:#172b4d;font-size:15px;font-weight:850}
-.cn-attention-list{display:grid;gap:8px}
-.cn-attention-item{display:flex;align-items:center;gap:10px;min-height:39px;padding:8px 10px;border-radius:11px;background:#f7f9fd;color:#344761;font-size:12px}
-.cn-attention-item .cn-attention-dot{width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#d97706}
-.cn-attention-item.urgent .cn-attention-dot{background:#dc3545}
-.cn-attention-item button{margin-left:auto;border:0;background:transparent;color:#2454b4;font-weight:800;white-space:nowrap}
-.cn-attention-item strong{color:#172b4d}
-.cn-key-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin:0 0 14px}
-.cn-key-stat{min-width:0;padding:14px;border:1px solid #e1e8f2;border-radius:15px;background:linear-gradient(145deg,#fff,#f8faff);box-shadow:0 6px 18px rgba(20,38,76,.04)}
-.cn-key-stat span{display:block;color:#60738f;font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
-.cn-key-stat strong{display:block;margin-top:5px;color:#142c52;font-size:clamp(20px,2vw,26px);font-weight:850;letter-spacing:-.04em}
-.cn-live-exam-banner{display:none;margin:0 0 14px;padding:12px 15px;border:1px solid #b7e8d2;border-radius:13px;background:#effcf5;color:#087a55;font-size:12px;font-weight:800}
-.cn-recent-exam-row{width:100%;display:flex;align-items:center;gap:12px;padding:13px 12px;border:0;border-bottom:1px solid #edf1f6;border-radius:0;background:#fff;text-align:left;cursor:pointer}
-.cn-recent-exam-row:hover{background:#f7faff}
-.cn-recent-main{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
-.cn-recent-main strong{color:#193453;font-size:13px;font-weight:800}
-.cn-recent-main small{color:#526782;font-size:10px;line-height:1.45}
-.cn-recent-exam-row>i{color:#8797ad;font-size:11px}
-.cn-unclassified-note{padding:10px 12px;border-radius:10px;background:#fff8e8;color:#825b12;font-size:12px}
-.cn-unclassified-note button{border:0;background:none;color:#1d55a5;font-weight:850}
-.analytics-pipeline-row:has(.analytics-pipeline-meta strong:first-child){ }
-.analytics-pipeline-row:has(.analytics-pipeline-meta strong){ }
-@media(max-width:760px){.cn-key-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cn-key-stat{padding:12px}.cn-priority-actions .cn-action-card{flex:1 1 calc(50% - 8px)}.cn-attention-panel{padding:13px}.cn-attention-item{align-items:flex-start;flex-wrap:wrap}.cn-attention-item button{margin-left:auto}}
-</style>
-<script id="cn-lecturer-dashboard-priority-controller-v1">
-(function(){
- const byId=id=>document.getElementById(id);
- const value=id=>(byId(id)?.textContent||'—').trim();
- const number=id=>{const n=Number(value(id).replace(/[^0-9.-]/g,''));return Number.isFinite(n)?n:0};
- function titleName(){const el=byId('lecturerOverviewGreeting');const session=window.lecturerSessionData||{};const name=session.full_name||session.name||session.display_name||'';if(el&&name&&name.toLowerCase()!=='lecturer')el.textContent=name.trim().split(/\s+/)[0];}
- function mount(){
-  const dash=byId('dashboard'),hero=dash?.querySelector('.cn-lecturer-welcome'),stats=byId('dashboardStats'),actions=dash?.querySelector('.cn-quick-actions'),recent=byId('recentExamsList')?.parentElement;
-  if(!dash||!hero||!stats||!actions||byId('cnLecturerPriority'))return;
-  const priority=document.createElement('section');priority.id='cnLecturerPriority';
-  priority.innerHTML='<div class="cn-priority-actions"></div><section class="cn-attention-panel"><div class="cn-attention-head"><h3>Needs your attention</h3><span aria-live="polite" class="cn-attention-summary"></span></div><div class="cn-attention-list"></div></section><div class="cn-key-stats"><div class="cn-key-stat"><span>Active exams</span><strong data-stat="active">—</strong></div><div class="cn-key-stat"><span>Scripts to mark</span><strong data-stat="pending">—</strong></div><div class="cn-key-stat"><span>Pass rate</span><strong data-stat="pass">—</strong></div><div class="cn-key-stat"><span>Integrity alerts</span><strong data-stat="alerts">—</strong></div></div><div class="cn-live-exam-banner" aria-live="polite"></div>';
-  hero.insertAdjacentElement('afterend',priority);
-  const actionsSlot=priority.querySelector('.cn-priority-actions');
-  actionsSlot.append(...Array.from(actions.querySelectorAll('button')));
-  actions.classList.add('cn-priority-actions');actions.style.display='none';
-  function render(){
-   const live=number('statLiveStudents'),drafts=number('statDraftExams'),pending=number('statPendingMarking'),alerts=number('statIntegrityAlerts'),pass=value('statPassRate');
-   const active=number('statPublishedExams');
-   priority.querySelector('[data-stat="active"]').textContent=value('statPublishedExams');
-   priority.querySelector('[data-stat="pending"]').textContent=value('statPendingMarking');
-   priority.querySelector('[data-stat="pass"]').textContent=pass;
-   priority.querySelector('[data-stat="alerts"]').textContent=value('statIntegrityAlerts');
-   const banner=priority.querySelector('.cn-live-exam-banner');
-   if(live>0){banner.style.display='block';banner.textContent='🟢 '+live+' students are currently sitting an examination.'}else banner.style.display='none';
-   const list=priority.querySelector('.cn-attention-list'),items=[];
-   if(alerts>0)items.push('<div class="cn-attention-item urgent"><span class="cn-attention-dot"></span><span><strong>'+alerts+'</strong> integrity alerts to review</span><button type="button" data-cn-goto="notifications">Review →</button></div>');
-   if(pending>0)items.push('<div class="cn-attention-item"><span class="cn-attention-dot"></span><span><strong>'+pending+'</strong> submitted scripts awaiting marking</span><button type="button" data-cn-goto="results">Mark →</button></div>');
-   const performance=byId('lecturerPerformanceSnapshot')?.textContent||'';
-   const unclassified=Number((performance.match(/(\d+)\s*Unclassified/i)||[])[1]||0);
-   if(unclassified>0)items.push('<div class="cn-attention-item"><span class="cn-attention-dot"></span><span><strong>'+unclassified+'</strong> results without a pass/fail outcome</span><button type="button" data-cn-goto="myExams">Fix →</button></div>');
-   if(drafts>0)items.push('<div class="cn-attention-item"><span class="cn-attention-dot"></span><span><strong>'+drafts+'</strong> draft exam'+(drafts===1?'':'s')+' need attention</span><button type="button" data-cn-goto="myExams">Continue →</button></div>');
-   list.innerHTML=items.length?items.join(''):'<div class="cn-attention-item"><span class="cn-attention-dot" style="background:#0b9870"></span><strong>You’re all caught up ✓</strong></div>';
-   priority.querySelector('.cn-attention-summary').textContent=items.length?items.length+' item(s)':'All clear';
-  }
-  priority.addEventListener('click',e=>{
-   const go=e.target.closest('[data-cn-goto]');if(go){if(typeof window.switchTab==='function')window.switchTab(go.dataset.cnGoto);return;}
-   const recentButton=e.target.closest('[data-cn-recent-exam]');
-   if(recentButton){if(typeof window.switchTab==='function')window.switchTab('myExams');const search=byId('examSearchFilter');if(search){search.value=recentButton.dataset.cnRecentExam;search.dispatchEvent(new Event('input',{bubbles:true}));}return;}
-   if(e.target.closest('[data-cn-fix-passmark]')){if(typeof window.switchTab==='function')window.switchTab('myExams');}
-  });
-  const obs=new MutationObserver(render);
-  ['statPublishedExams','statPendingMarking','statPassRate','statIntegrityAlerts','statLiveStudents','statDraftExams','lecturerPerformanceSnapshot'].forEach(id=>{const el=byId(id);if(el)obs.observe(el,{childList:true,subtree:true,characterData:true});});
-  titleName();render();setTimeout(render,1200);
- }
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
-})();
-</script>
+
+
 <style id="cn-lecturer-dashboard-compact-hero-v1">.cn-lecturer-welcome{min-height:76px!important;padding:14px 19px!important;margin-bottom:12px!important}.cn-welcome-art{display:none!important}.cn-welcome-copy h2{font-size:clamp(18px,1.8vw,23px)!important;margin:3px 0!important}.cn-welcome-copy p{font-size:11px!important}.cn-lecturer-welcome:after{width:220px;height:160px;top:-105px}@media(max-width:600px){.cn-lecturer-welcome{min-height:64px!important;padding:12px 14px!important}.cn-welcome-copy h2{font-size:18px!important}}</style>
 <style id="cn-lecturer-command-centre-layout-v2">
 .cn-ultra-quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:-1px 0 25px;padding:15px;border:1px solid #e2e8f2;border-radius:20px;background:#fff;box-shadow:0 12px 30px rgba(24,42,80,.07)}
@@ -4533,6 +4458,43 @@ body{font-size:14px!important;line-height:1.55!important;color:var(--cnlx-text)!
   if(toggle){toggle.setAttribute('aria-controls','sidebar');toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label','Open navigation menu');}
   setOpen(false);
  });
+})();
+</script>
+<script id="cn-lecturer-dashboard-real-data-interactions-v2">
+(function(){
+ const $=id=>document.getElementById(id);
+ function greet(){
+  const now=new Date(),hour=now.getHours(),daypart=hour<12?'Good morning':hour<17?'Good afternoon':'Good evening';
+  const d=$('lecturerOverviewDaypart');if(d)d.textContent=daypart;
+  const session=window.lecturerSessionData||window.currentUserProfile||{};
+  const raw=session.full_name||session.name||session.display_name||session.lecturer_name||'Lecturer';
+  const name=String(raw).trim().split(/\\s+/)[0]||'Lecturer';
+  const el=$('lecturerOverviewGreeting');if(el)el.textContent=name;
+ }
+ function openRecent(row){
+  const name=row?.dataset?.cnRecentExam;if(!name)return;
+  if(typeof window.switchTab==='function')window.switchTab('myExams');
+  const search=$('examSearchFilter');
+  if(search){search.value=name;search.dispatchEvent(new Event('input',{bubbles:true}));}
+ }
+ document.addEventListener('click',function(e){
+  const row=e.target.closest('#recentExamsList [data-cn-recent-exam]');
+  if(row){e.preventDefault();openRecent(row);}
+  const pass=e.target.closest('[data-cn-fix-passmark]');
+  if(pass&&typeof window.switchTab==='function')window.switchTab('myExams');
+ });
+ function init(){
+  greet();
+  const list=$('recentExamsList');
+  if(list&&!list.dataset.cnReady){
+   list.dataset.cnReady='true';
+   list.setAttribute('aria-live','polite');
+  }
+  const performance=$('lecturerPerformanceSnapshot');
+  if(performance)performance.setAttribute('aria-live','polite');
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+ window.addEventListener('pageshow',greet);
 })();
 </script>
 </body>
