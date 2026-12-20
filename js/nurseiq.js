@@ -700,22 +700,26 @@ class NurseIQModule {
     async saveUserProgress() {
         if (!this.userId || this.userId.startsWith('anonymous_')) {
             console.warn('⚠️ NurseIQ progress not saved: authenticated user ID unavailable.');
-            return;
+            return false;
         }
 
         if (this.saveTimeout) clearTimeout(this.saveTimeout);
 
-        this.saveTimeout = setTimeout(() => {
-            this.saveProgressToDatabase();
-        }, 300);
+        // Debounced background save. Do not stack another immediate save or
+        // flood the student with repeated connection toasts while typing/practising.
+        this.saveTimeout = setTimeout(async () => {
+            this.saveTimeout = null;
+            await this.saveProgressToDatabase({ silent: true });
+        }, 900);
 
         this.updateDashboardMetrics();
+        return true;
     }
 
    // ============================================================
 // 💾 SAVE TO DATABASE - FIXED (no ON CONFLICT)
 // ============================================================
-async saveProgressToDatabase() {
+async saveProgressToDatabase(options = {}) {
     if (!this.userId || this.userId.startsWith('anonymous_')) return false;
     if (this._isSaving) {
         this._saveQueued = true;
@@ -831,7 +835,10 @@ async saveProgressToDatabase() {
         
     } catch (error) {
         console.error('❌ Exception in saveProgressToDatabase:', error);
-        this.showNotification?.('NurseIQ progress could not be saved. Please check your connection and retry.', 'error');
+        if (!options.silent && !this._saveErrorNotified) {
+            this._saveErrorNotified = true;
+            this.showNotification?.('NurseIQ progress could not be saved. Please retry.', 'error');
+        }
         return false;
     } finally {
         this._isSaving = false;
@@ -840,6 +847,7 @@ async saveProgressToDatabase() {
             queueMicrotask(() => this.saveProgressToDatabase());
         }
     }
+    this._saveErrorNotified = false;
     return true;
 }
 
@@ -2112,11 +2120,12 @@ async recordPracticeAttempt(stats) {
             explanationText.textContent = question.explanation || 'No explanation available.';
         }
         
-        // ✅ Save progress to Supabase
-        await this.saveUserProgress();
-        
-        // ✅ Force save to database immediately
-        await this.saveProgressToDatabase();
+        // Persist once immediately; avoid leaving a second debounced save queued.
+        if (this.saveTimeout) {
+            clearTimeout(this.saveTimeout);
+            this.saveTimeout = null;
+        }
+        await this.saveProgressToDatabase({ silent: true });
         
         this.showNotification(isCorrect ? 'You are correct! Point earned.' : 'Incorrect. Review the explanation.', isCorrect ? 'success' : 'error');
     }
