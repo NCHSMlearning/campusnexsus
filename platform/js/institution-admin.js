@@ -1345,7 +1345,7 @@ function iaTimetableDateValue(d){return String(d||"").slice(0,10);}
 function iaTimetableWeekStart(value){const d=new Date((value||new Date().toISOString().slice(0,10))+"T12:00:00");const day=(d.getDay()+6)%7;d.setDate(d.getDate()-day);return d.toISOString().slice(0,10);}
 function iaTimetableEsc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 
-let iaTimetableLookups={programmes:[],courses:[],lecturers:[],intakes:[],venues:[],blocks:[]};
+let iaTimetableLookups={programmes:[],courses:[],lecturers:[],intakes:[],venues:[],blocks:[],configs:[]};
 function iaTimetableNorm(value){return String(value??"").trim().toLowerCase().replace(/\\s+/g," ");}
 function iaTimetableSelectedProgram(){const value=$("iaTimetableProgramme")?.value||"";return iaTimetableLookups.programmes.find(x=>String(x.id)===value||(x.program_name||x.program_code)===value)||null;}
 function iaTimetableUnitsFor(program,block){
@@ -1368,7 +1368,7 @@ function refreshTimetableUnitOptions(preserve){
 }
 async function loadTimetableLookups(){
  const queries=await Promise.all([
-  state.db.from("programs").select("id,program_name,program_code").eq("institution_id",state.institutionId).order("program_name"),
+  state.db.from("programs").select("id,program_name,program_code,program_type,duration_months").eq("institution_id",state.institutionId).order("program_name"),
   state.db.from("courses").select("id,course_name,name,code,unit_code,target_program,block").eq("institution_id",state.institutionId).order("course_name"),
   loadStaff().then(()=>({data:(state.rows.staff||[]).filter(x=>x.portal_user_id).map(x=>({user_id:x.portal_user_id,full_name:x.full_name||[x.first_name,x.other_names].filter(Boolean).join(" "),portal_role:x.portal_role||"",portal_status:x.portal_status||x.status||""})),error:null})),
   state.db.from("institution_venues").select("venue_name").eq("institution_id",state.institutionId).eq("is_active",true).order("venue_name"),
@@ -1376,10 +1376,10 @@ async function loadTimetableLookups(){
   state.db.from("program_blocks").select("program_id,block_name,block_sequence").eq("institution_id",state.institutionId).eq("status","active").order("block_sequence"),
   state.db.from("program_config").select("program_type,program_level,total_years,total_periods,periods_per_year").eq("institution_id",state.institutionId)
  ]);
- for(const [index,result] of queries.entries())if(result?.error)console.warn("[Institution timetable] Lookup query "+index+" failed:",result.error.message);
+ for(const [index,result] of queries.entries())if(result?.error){if([0,1,4,5,6].includes(index))throw new Error("Required timetable lookup "+index+" failed: "+result.error.message);console.warn("[Institution timetable] Optional lookup "+index+" failed:",result.error.message);}
  iaTimetableLookups.programmes=queries[0].data||[];iaTimetableLookups.courses=queries[1].data||[];
  iaTimetableLookups.lecturers=(queries[2].data||[]).filter(x=>String(x.portal_role||"").toLowerCase()==="lecturer"&&["active","approved"].includes(String(x.portal_status||"active").toLowerCase()));
- iaTimetableLookups.venues=(queries[3].data||[]).map(x=>x.venue_name).filter(Boolean);iaTimetableLookups.intakes=queries[4].data||[];iaTimetableLookups.blocks=queries[5].data||[];
+ iaTimetableLookups.venues=(queries[3].data||[]).map(x=>x.venue_name).filter(Boolean);iaTimetableLookups.intakes=queries[4].data||[];iaTimetableLookups.blocks=queries[5].data||[];iaTimetableLookups.configs=queries[6]?.data||[];
  const intake=$("iaTimetableIntake");if(intake)intake.innerHTML='<option value="">Select intake</option>'+[...new Set(iaTimetableLookups.intakes.map(x=>String(x.intake_year)))].map(y=>'<option>'+iaTimetableEsc(y)+'</option>').join("");
  const study=$("iaTimetableYear");if(study)study.innerHTML='<option value="">Select programme first</option>';
  const period=$("iaTimetableBlock");if(period)period.innerHTML='<option value="">Select period</option>'+[...new Set(iaTimetableLookups.blocks.map(x=>x.block_name).filter(Boolean))].map(x=>'<option>'+iaTimetableEsc(x)+'</option>').join("");
