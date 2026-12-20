@@ -1512,7 +1512,10 @@ attachCheckboxEvents() {
                     );
                 }
 
-                const academicYear = new Date().getFullYear();
+                const today = new Date();
+                const academicStartMonth = Number(this.academicStructure?.config?.academic_year_start_month) || 1;
+                const academicYear = today.getMonth() + 1 >= academicStartMonth
+                    ? today.getFullYear() : today.getFullYear() - 1;
                 const isTVET = this.isTVETStudent || TVET_PROGRAMS.includes(programCode);
                 // Save the local academic period represented by the selected catalogue
                 // units. Do not stamp a generic trimester based on today's month.
@@ -1543,10 +1546,7 @@ attachCheckboxEvents() {
                     credits: unit.credits || 3,
                     intake_year: this.intakeYear,
                     academic_year: academicYear,
-                    term,
-                    // The registration table has no year_of_study column; retain it
-                    // in the existing academic-period metadata without changing schema.
-                    academic_year: studyYear ? academicYear : academicYear
+                    term
                 }));
 
                 if (!registrations.length || registrations.length !== newUnits.length) {
