@@ -45,7 +45,45 @@
     <script src="https://cdn.jsdelivr.net/npm/otplib@13.5.0/dist/index.global.js"></script>
     
     <!-- Cloudflare Turnstile -->
-    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+    <script>
+/* Campus Nexus Turnstile lifecycle callbacks: keep the widget state explicit on all devices. */
+(function () {
+  function form() { return document.getElementById('loginForm'); }
+  function status(message, kind) {
+    var node = document.getElementById('turnstileStatus');
+    if (!node) return;
+    node.textContent = message || '';
+    node.dataset.state = kind || '';
+    node.hidden = !message;
+  }
+  window.cnTurnstileSuccess = function (token) {
+    var f = form();
+    if (f) {
+      f.dataset.turnstileReady = 'true';
+      f.dataset.turnstileTokenAt = String(Date.now());
+    }
+    status('Security verification complete.', 'success');
+  };
+  window.cnTurnstileExpired = function () {
+    var f = form();
+    if (f) {
+      f.dataset.turnstileReady = 'false';
+      f.dataset.turnstileTokenAt = '';
+    }
+    status('Security verification expired. Please verify again.', 'warning');
+  };
+  window.cnTurnstileError = function () {
+    var f = form();
+    if (f) {
+      f.dataset.turnstileReady = 'false';
+      f.dataset.turnstileTokenAt = '';
+    }
+    status('Security verification could not load. Check your connection, disable content blocking for this site, and retry.', 'error');
+  };
+  window.cnTurnstileTimeout = window.cnTurnstileExpired;
+})();
+</script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
     
     <!-- Feather Icons -->
     <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
@@ -120,6 +158,12 @@
     margin: 16px 0 18px;
     min-height: 65px;
 }
+.turnstile-status{width:100%;margin:8px 0 0;text-align:center;font-size:12px;line-height:1.4;color:#475569}
+.turnstile-status[data-state="success"]{color:#047857}
+.turnstile-status[data-state="warning"],.turnstile-status[data-state="error"]{color:#b45309}
+.turnstile-wrapper{flex-wrap:wrap;min-width:0}
+.turnstile-wrapper .cf-turnstile{min-width:0}
+@media(max-width:420px){.turnstile-wrapper{justify-content:flex-start;overflow:visible}.turnstile-wrapper .cf-turnstile{max-width:100%;transform-origin:left center}}
 .turnstile-wrapper .cf-turnstile {
     max-width: 100%;
 }
@@ -2075,7 +2119,16 @@ body .turnstile-wrapper,body .cf-turnstile{max-width:100%!important}
                                  data-sitekey="0x4AAAAAAGspBRW7fb7D3u9X"
                                  data-theme="auto"
                                  data-size="flexible"
-                                 data-action="login"></div>
+                                 data-action="login"
+                                 data-callback="cnTurnstileSuccess"
+                                 data-expired-callback="cnTurnstileExpired"
+                                 data-error-callback="cnTurnstileError"
+                                 data-timeout-callback="cnTurnstileTimeout"
+                                 data-retry="auto"
+                                 data-refresh-expired="auto"
+                                 data-refresh-timeout="auto"
+                                 tabindex="0"></div>
+                            <p id="turnstileStatus" class="turnstile-status" role="status" aria-live="polite" hidden></p>
                         </div>
                         
                         <!-- Login Button -->
@@ -2291,7 +2344,7 @@ body .turnstile-wrapper,body .cf-turnstile{max-width:100%!important}
 
     <!-- ===== MAIN SECURITY SCRIPT ===== -->
     <script src="/platform/js/institution-login-gate.js?v=20261212-favicon-v3"></script>
-<script src="/platform/login-script-v27.js?v=20261214-session-persist-v4"></script>
+<script src="/platform/login-script-v27.js?v=20261220-turnstile-device-fix-v1"></script>
 <script src="/platform/js/native-auth.js?v=20261204-session-validation-v3" defer></script>
 <div id="nchsmAuthLoading" aria-hidden="true" role="status">
   <div class="nchsm-loading-card">
