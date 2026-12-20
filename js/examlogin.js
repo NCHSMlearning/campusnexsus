@@ -190,13 +190,32 @@ form.addEventListener('submit',async e=>{
   const captchaToken=await verifyExamTurnstile();
   button.textContent='Signing in…';
   const client=clientReady();
-  const {data,error}=await client.auth.signInWithPassword({email:email.value.trim(),password:password.value},{captchaToken});
-  if(error)throw error;
-  if(!data?.user)throw new Error('Sign-in could not be completed. Please try again.');
-  localStorage.setItem('currentUserId',data.user.id);
+  // Supabase Auth expects CAPTCHA inside gotrue_meta_security on the password-grant
+  // request. Passing {captchaToken} as a second SDK argument is ignored by supabase-js
+  // and causes "no captcha_token found" when project CAPTCHA protection is enabled.
+  const authBase=String(client.supabaseUrl||window.EXAM_SUPABASE_CONFIG?.url||'').replace(/\\/+$/,'');
+  const publicKey=String(window.EXAM_SUPABASE_CONFIG?.publishableKey||'sb_publishable_5Cg5FFudf03UnmOXGNGMHQ_uK9S-uQX');
+  if(!authBase||!publicKey)throw new Error('The examination sign-in service is not configured. Refresh and try again.');
+  const response=await fetch(authBase+'/auth/v1/token?grant_type=password',{
+   method:'POST',
+   headers:{'Content-Type':'application/json','apikey':publicKey},
+   body:JSON.stringify({email:email.value.trim(),password:password.value,gotrue_meta_security:{captcha_token:captchaToken}})
+  });
+  const authPayload=await response.json().catch(()=>({}));
+  if(!response.ok||!authPayload.access_token||!authPayload.refresh_token||!authPayload.user?.id){
+   throw new Error(authPayload.msg||authPayload.message||authPayload.error_description||authPayload.error||'Sign-in failed. Check your details and try again.');
+  }
+  const {data:sessionData,error:sessionError}=await client.auth.setSession({
+   access_token:authPayload.access_token,
+   refresh_token:authPayload.refresh_token
+  });
+  if(sessionError)throw sessionError;
+  const user=authPayload.user;
+  if(!user?.id)throw new Error('Sign-in could not be completed. Please try again.');
+  localStorage.setItem('currentUserId',user.id);
   localStorage.setItem('studentEmail',email.value.trim());
   const [{data:profile,error:profileError},{data:memberships,error:membershipError},{data:isSuper,error:superError}]=await Promise.all([
-   client.from('consolidated_user_profiles_table').select('role,status,login_enabled,institution_id,full_name,email').eq('user_id',data.user.id).maybeSingle(),
+   client.from('consolidated_user_profiles_table').select('role,status,login_enabled,institution_id,full_name,email').eq('user_id',user.id).maybeSingle(),
    client.from('institution_users').select('institution_id,role,status').eq('user_id',data.user.id).eq('role','institution_admin').eq('status','active'),
    client.rpc('is_current_user_superadmin')
   ]);
@@ -217,7 +236,7 @@ form.addEventListener('submit',async e=>{
   }
   if(['lecturer','instructor','teacher'].includes(accountRole)){
    if(String(profile.institution_id)!==String(selectedInstitution.id))throw new Error('This lecturer account does not belong to '+selectedInstitution.name+'. Check the school code.');
-   const lecturerVerification={user_id:data.user.id,role:accountRole,institution_id:profile.institution_id,full_name:profile.full_name||data.user.user_metadata?.full_name||'',email:profile.email||data.user.email||'',institution_name:selectedInstitution.name||'',school_code:selectedInstitution.school_code||selectedInstitution.short_code||'',verified_at:Date.now()};
+   const lecturerVerification={user_id:data.user.id,role:accountRole,institution_id:profile.institution_id,full_name:profile.full_name||user.user_metadata?.full_name||'',email:profile.email||user.email||'',institution_name:selectedInstitution.name||'',school_code:selectedInstitution.school_code||selectedInstitution.short_code||'',verified_at:Date.now()};
    sessionStorage.setItem('campusNexusExamLecturerAuth',JSON.stringify(lecturerVerification));
    localStorage.setItem('campusNexusExamLecturerAuth',JSON.stringify(lecturerVerification));
    show('Lecturer verified. Opening the lecturer examination dashboard…','info');
