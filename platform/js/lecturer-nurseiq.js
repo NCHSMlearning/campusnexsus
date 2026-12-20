@@ -4,7 +4,7 @@
  */
 (function () {
   'use strict';
-  const state = { sb: null, profile: null, lecturerId: null, assignments: [], units: [], questions: [], bulkRows: [], loading: false, initialized: false };
+  const state = { sb: null, profile: null, lecturerId: null, creatorProfileId: null, assignments: [], units: [], questions: [], bulkRows: [], loading: false, initialized: false };
   const $ = id => document.getElementById(id);
   const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const notify = (message, type='info') => {
@@ -37,6 +37,21 @@
     if (error) throw error;
     state.assignments = data || [];
     state.lecturerId = String(identity.id);
+
+    // medical_assessments.created_by references consolidated_user_profiles_table.id,
+    // not auth.users.id (the RPC's identity.id is the auth UUID used for assignments).
+    state.creatorProfileId = state.profile?.id || null;
+    if (!state.creatorProfileId) {
+      const { data: profileRow, error: profileError } = await state.sb
+        .from('consolidated_user_profiles_table')
+        .select('id')
+        .eq('user_id', authId)
+        .eq('role', 'lecturer')
+        .maybeSingle();
+      if (profileError) throw profileError;
+      state.creatorProfileId = profileRow?.id || null;
+    }
+    if (!state.creatorProfileId) throw new Error('Your lecturer profile could not be matched to its database record. Please sign out and sign in again, or contact the administrator.');
     if (!state.assignments.length) {
       console.info('[Lecturer NurseIQ] No units are assigned to this lecturer yet.');
     }
@@ -84,10 +99,10 @@
     });
   }
   async function loadQuestions() {
-    const authId = state.profile?.user_id || state.profile?.id;
+    if (!state.creatorProfileId) throw new Error('Lecturer profile identity is not ready. Refresh the NurseIQ section.');
     const { data, error } = await state.sb.from('medical_assessments')
       .select('id, unit_catalog_id, unit_name, unit_code, question_text, question_type, difficulty, status, is_published, created_at')
-      .eq('created_by', authId).order('created_at', { ascending: false });
+      .eq('created_by', state.creatorProfileId).order('created_at', { ascending: false });
     if (error) throw error;
     state.questions = data || [];
     renderStats();
@@ -154,10 +169,11 @@
       await resolveAssignments();
       await loadUnits();
       renderUnitOptions();
-      state.initialized = true;
       const message = $('niqLecMessage');
-      if (message) { message.className = 'niq-lec-message success'; message.textContent = 'Assigned units loaded. Your submissions are loading…'; }
-      loadQuestions().catch(error => { console.error('NurseIQ submissions load:', error); });
+      if (message) { message.className = 'niq-lec-message success'; message.textContent = 'Assigned units loaded. Loading your submissions…'; }
+      await loadQuestions();
+      state.initialized = true;
+      if (message) { message.className = 'niq-lec-message success'; message.textContent = 'NurseIQ is ready. Your assigned units and submissions are loaded.'; }
     } catch (error) {
       console.error('NurseIQ lecturer module:', error);
       state.initialized = false;
@@ -174,7 +190,7 @@
     const options = ['A','B','C','D'].map(letter => $('niqLecOption' + letter)?.value.trim() || '');
     const correct = $('niqLecCorrect')?.value;
     if (!question || options.some(value => !value) || !correct) return notify('Complete the question, all four options and the correct answer.', 'warning');
-    const authId = state.profile?.user_id || state.profile?.id;
+    if (!state.creatorProfileId) return renderError('Your lecturer profile identity is not ready. Refresh NurseIQ and try again.');
     const payload = {
       unit_catalog_id: unit.catalogUnit.id,
       unit_name: unit.catalogUnit.unit_name,
@@ -191,7 +207,7 @@
       is_active: true,
       is_published: false,
       status: 'pending',
-      created_by: authId,
+      created_by: state.creatorProfileId,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString()
     };
@@ -328,7 +344,8 @@
     if (!state.bulkRows.length || state.bulkRows.some(row => row.errors.length)) return notify('Correct all invalid rows before submitting the import.', 'warning');
     const button = $('niqLecBulkSubmit');
     const validRows = state.bulkRows.filter(row => !row.errors.length);
-    const payload = validRows.map(row => buildBulkPayload(row, unit, state.profile?.user_id || state.profile?.id));
+    if (!state.creatorProfileId) return notify('Your lecturer profile identity is not ready. Refresh NurseIQ and try again.', 'error');
+    const payload = validRows.map(row => buildBulkPayload(row, unit, state.creatorProfileId));
     if (button) { button.disabled = true; button.textContent = 'Submitting ' + payload.length + ' questions…'; }
     let inserted = 0;
     try {
