@@ -775,15 +775,15 @@ async function loadEnrollmentRequests() {
         let query = sb
             .from('student_requests')
             .select('*')
-            .eq('student_id', studentId)
-            .eq('institution_id', window.CURRENT_INSTITUTION_ID || window.currentUserProfile?.institution_id)
+            .eq('student_id', ENR_STATE.identity?.user_id)
+            .eq('institution_id', ENR_STATE.identity?.institution_id)
             .order('created_at', { ascending: false });
 
         if (status !== 'all') {
             query = query.eq('status', status);
         }
         if (type !== 'all') {
-            query = query.eq('request_type', type);
+            query = query.in('request_type', type === 'change-program' ? ['change-program', 'change_program'] : ['readmission']);
         }
 
         const { data, error } = await query;
@@ -843,7 +843,7 @@ function renderEnrollmentRequestsTable() {
 
     let html = '';
     requests.forEach((r, index) => {
-        const requestType = r.request_type === 'change_program' ? 'Change of Program' : 'Readmission';
+        const requestType = ['change_program', 'change-program'].includes(r.request_type) ? 'Change of Program' : 'Readmission';
         const typeIcon = r.request_type === 'change_program' ? 'fa-exchange-alt' : 'fa-undo-alt';
         const typeColor = r.request_type === 'change_program' ? '#4C1D95' : '#059669';
 
@@ -1289,8 +1289,8 @@ function showEnrSubTab(tab) {
     if (tab === 'my-requests') {
         loadEnrollmentRequests();
     } else if (tab === 'session-reporting') {
-        initializeSessionReporting();
-        setTimeout(() => loadSessionReports(), 200);
+        initializeSessionReporting().catch(error => console.error('Session reporting unavailable:', error));
+        loadSessionReports();
     } else if (tab === 'history') {
         loadEnrollmentHistory();
     } else if (tab === 'new-request') {
@@ -1376,11 +1376,10 @@ async function submitEnrollmentRequest() {
         return;
     }
 
-    if (!requestedProgram) {
-        if (typeof showNotification === 'function') {
-            showNotification('Please select a requested program', 'warning');
-        }
-        return;
+    const targetProgram = requestType === 'readmission' ? ENR_STATE.currentStudentProgram : requestedProgram;
+    if (!targetProgram) { showNotification?.('Select a target programme.', 'warning'); return; }
+    if (requestType === 'change-program' && (!ENR_STATE.programs.some(p => p.program_code === targetProgram) || targetProgram === ENR_STATE.currentStudentProgram)) {
+        showNotification?.('Choose a different active programme offered by your institution.', 'warning'); return;
     }
 
     if (!reason || reason.length < 10) {
@@ -1390,7 +1389,8 @@ async function submitEnrollmentRequest() {
         return;
     }
 
-    const studentId = ENR_STATE.currentStudentId;
+    const studentId = ENR_STATE.identity?.user_id;
+    if (!studentId || !ENR_STATE.identity?.institution_id) { showNotification?.('Student identity could not be verified. Please sign in again.', 'error'); return; }
     const studentName = ENR_STATE.currentStudentName || 'Unknown';
     const currentProgram = ENR_STATE.currentStudentProgram || 'N/A';
 
@@ -1405,11 +1405,21 @@ async function submitEnrollmentRequest() {
     if (typeof showLoading === 'function') showLoading('Submitting request...');
 
     try {
-        let documents = [];
-        if (docsInput && docsInput.files && docsInput.files.length > 0) {
-            for (const file of docsInput.files) {
-                documents.push({ name: file.name, size: file.size, type: file.type });
-            }
+        const documents = [];
+        const uploadedPaths = [];
+        const files = Array.from(docsInput?.files || []);
+        const allowedTypes = new Set(['application/pdf', 'image/jpeg', 'image/png']);
+        if (files.length > 5) throw new Error('You can attach a maximum of 5 supporting documents.');
+        for (const file of files) {
+            if (!allowedTypes.has(file.type) || file.size > 5 * 1024 * 1024) throw new Error('Each attachment must be a PDF, JPG or PNG no larger than 5 MB.');
+        }
+        for (const file of files) {
+            const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(-100);
+            const path = studentId + '/' + Date.now() + '_' + (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2)) + '_' + safeName;
+            const { error: uploadError } = await sb.storage.from('application-documents').upload(path, file, { upsert: false, contentType: file.type });
+            if (uploadError) throw uploadError;
+            uploadedPaths.push(path);
+            documents.push({ name: file.name, size: file.size, type: file.type, bucket: 'application-documents', path });
         }
 
         const requestData = {
@@ -1418,7 +1428,7 @@ async function submitEnrollmentRequest() {
             request_type: requestType,
             current_program: requestType === 'change-program' ? currentProgram : null,
             previous_program: requestType === 'readmission' ? currentProgram : null,
-            requested_program: requestedProgram,
+            requested_program: targetProgram,
             reason: reason,
             status: 'pending',
             documents: documents,
@@ -1428,7 +1438,7 @@ async function submitEnrollmentRequest() {
 
         const { data, error } = await sb
             .from('student_requests')
-            .insert({ ...requestData, institution_id: window.CURRENT_INSTITUTION_ID || window.currentUserProfile?.institution_id })
+            .insert({ ...requestData, institution_id: ENR_STATE.identity?.institution_id })
             .select();
 
         if (error) throw error;
@@ -1467,13 +1477,10 @@ async function submitEnrollmentRequest() {
         if (currentSection) currentSection.style.display = 'none';
         if (previousSection) previousSection.style.display = 'none';
 
-        setTimeout(() => {
-            loadEnrollmentRequests();
-            loadEnrollmentHistory();
-            updateEnrollmentStats();
-            updateEnrollmentBadges();
-            showEnrSubTab('my-requests');
-        }, 1000);
+        await Promise.all([loadEnrollmentRequests(), loadEnrollmentHistory()]);
+        updateEnrollmentStats();
+        updateEnrollmentBadges();
+        showEnrSubTab('my-requests');
 
     } catch (error) {
         if (typeof hideLoading === 'function') hideLoading();
@@ -1501,15 +1508,10 @@ async function submitEnrollmentRequest() {
 // ============================================================
 // REFRESH ENROLLMENT
 // ============================================================
-function refreshEnrollment() {
-    console.log('🔄 Refreshing all enrollment data...');
-    loadStudentInfo();
-    loadEnrollmentRequests();
-    loadEnrollmentHistory();
-    loadSessionReports();
-    updateEnrollmentStats();
-    updateEnrollmentBadges();
-    updateReportBadge();
+async function refreshEnrollment() {
+    console.log('Refreshing all enrollment data...');
+    ENR_STATE.initialized = false;
+    await initEnrollment();
     if (typeof showNotification === 'function') {
         showNotification('🔄 Data refreshed!', 'success');
     }
