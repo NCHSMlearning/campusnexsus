@@ -1145,9 +1145,15 @@ async saveProgressToDatabase() {
         const studentYearText = String(this.user?.year_of_study || this.user?.year || '').trim();
         const studentYearMatch = studentYearText.match(/\\d+/);
         const studentYear = studentYearMatch ? Number(studentYearMatch[0]) : null;
+        const periodOrdinal = value => {
+            const match = String(value ?? '').match(/(\\d+)/);
+            return match ? Number(match[1]) : null;
+        };
+        const currentPeriodOrdinal = periodOrdinal(period);
         return (data || []).filter(unit => {
             const unitPeriods = [unit.block, unit.term].map(normalize).filter(Boolean);
             const periodMatches = unitPeriods.some(value => value === studentPeriod);
+            const unitPeriodOrdinal = periodOrdinal(unit.block || unit.term);
             const unitYear = unit.year == null || unit.year === '' ? null : Number(unit.year);
 
             // Students can revise all completed years, plus their current configured period.
