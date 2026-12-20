@@ -731,11 +731,12 @@ const blockFilter = document.getElementById('lecturer-block-filter');
 
 if (blockFilter) {
 
-const blocks = ['Introductory', 'Block 1', 'Block 2', 'Block 3', 'Block 4', 'Block 5', 'Final'];
+const structure = this.academicStructures[''] || this.academicStructures['edit_'];
+const periods = (structure?.periods || []).map(period => period.name);
+const periodLabel = structure?.plural || 'Academic Periods';
+blockFilter.innerHTML = '<option value="all">All ' + periodLabel + '</option>';
 
-blockFilter.innerHTML = '<option value="all">All Blocks</option>';
-
-blocks.forEach(block => {
+periods.forEach(block => {
 
 const option = document.createElement('option');
 
@@ -1605,7 +1606,7 @@ window.showNotification?.('❌ ' + error.message, 'error');
 
 // ==========================================
 
-editResource(resourceId) {
+async editResource(resourceId) {
     const resource = this.resources.find(r => String(r.id) === String(resourceId));
 
     if (!resource) {
@@ -1625,8 +1626,6 @@ editResource(resourceId) {
     }
 
     this.populateProgramDropdown();
-    this.populateIntakeOptions();
-    this.populateBlockOptions();
     this.populatePastPaperYears();
 
     const setValue = (id, value) => {
@@ -1908,7 +1907,7 @@ const block = resourceData.block || resourceData.block_term;
 try {
 const { data: students, error } = await supabase
 .from('consolidated_user_profiles_table')
-.select('user_id, student_id, full_name, email, program, program_type, block, current_block, semester, current_semester, term, current_term')
+.select('user_id, student_id, full_name, email, program, program_type, block, current_block, semester, current_semester, term, current_term, year_of_study')
 .eq('institution_id', resourceData.institution_id)
 .eq('role', 'student')
 .eq('status', 'approved')
@@ -1917,10 +1916,13 @@ const { data: students, error } = await supabase
 
 if (error) throw error;
 
-const recipients = (students || []).filter(student =>
-student?.email &&
-String(student.current_block || student.block || student.current_semester || student.semester || student.current_term || student.term || '').trim().toLowerCase() === String(block || '').trim().toLowerCase()
-);
+const recipients = (students || []).filter(student => {
+const studentYear = String(student.year_of_study || '').trim().toLowerCase();
+const resourceYear = String(resourceData.year_of_study || '').trim().toLowerCase();
+const yearMatches = !resourceYear || studentYear === resourceYear;
+const periodMatches = String(student.current_block || student.block || student.current_semester || student.semester || student.current_term || student.term || '').trim().toLowerCase() === String(block || '').trim().toLowerCase();
+return student?.email && yearMatches && periodMatches;
+});
 
 if (!recipients.length) {
 console.log('📧 No approved students matched this resource.');
