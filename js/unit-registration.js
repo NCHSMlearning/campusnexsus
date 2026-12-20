@@ -736,7 +736,7 @@
                 } catch (error) {
                     console.error('❌ Error loading units:', error);
                     if (this.availableBody) this.availableBody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:30px;color:#b91c1c;">Unable to load unit registration: ' + this.escapeHtml(error.message || 'Please refresh and try again.') + '</td></tr>';
-                    throw error;
+                    return;
                 }
             })();
             try { return await this.loadUnitsPromise; }
@@ -1528,7 +1528,7 @@ attachCheckboxEvents() {
                     this.userProfile?.current_semester || this.userProfile?.semester ||
                     this.userProfile?.current_block || this.userProfile?.block || '';
                 if (!term) throw new Error('The selected academic semester could not be determined. Refresh the unit list and try again.');
-                const studyYear = selectedYears[0] || Number(String(this.studyYearFilter?.value || this.userProfile?.year_of_study || '').match(/[0-9]+/)?.[0]) || null;
+
 
                 const now = new Date().toISOString();
                 const registrations = units.map(unit => ({
