@@ -1137,7 +1137,6 @@ function goToStep(step) {
     });
     updateProgress();
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    if (step === 4) renderRegistrationTurnstile();
 }
 
 function updateProgress() {
@@ -1711,67 +1710,6 @@ window.verifyCSRFToken = function() {
 // Render only when the Security step is visible so mobile browsers
 // do not initialize the challenge inside a hidden panel.
 // ============================================
-let registrationTurnstileWidgetId = null;
-let registrationTurnstileScriptLoading = false;
-
-function mountRegistrationTurnstile() {
-    const container = document.getElementById('registration-turnstile');
-    const status = document.getElementById('registration-captcha-status');
-    const form = document.getElementById('register-form');
-    if (!container || !form || !window.turnstile || registrationTurnstileWidgetId !== null) return;
-    try {
-        registrationTurnstileWidgetId = window.turnstile.render(container, {
-            sitekey: (window.CAMPUS_NEXUS_SECURITY && window.CAMPUS_NEXUS_SECURITY.turnstileSiteKey) || '0x4AAAAAAGspBRW7fb7D3u9X',
-            theme: 'light',
-            size: 'flexible',
-            callback: function(token) {
-                form.dataset.turnstileTokenAt = String(Date.now());
-                form.dataset.turnstileReady = 'true';
-                if (status) status.textContent = 'Security check completed. You can create your account.';
-            },
-            'expired-callback': function() {
-                delete form.dataset.turnstileTokenAt;
-                form.dataset.turnstileReady = 'false';
-                if (status) status.textContent = 'Security check expired. Please complete it again.';
-            },
-            'error-callback': function() {
-                delete form.dataset.turnstileTokenAt;
-                form.dataset.turnstileReady = 'false';
-                if (status) status.textContent = 'Security verification could not load. Check your connection and retry.';
-            }
-        });
-        form.dataset.turnstileReady = 'false';
-    } catch (error) {
-        registrationTurnstileWidgetId = null;
-        console.error('Registration Turnstile render failed:', error);
-        if (status) status.textContent = 'Security verification could not start. Please reload this page.';
-    }
-}
-
-function renderRegistrationTurnstile() {
-    const container = document.getElementById('registration-turnstile');
-    const status = document.getElementById('registration-captcha-status');
-    if (!container || registrationTurnstileWidgetId !== null) return;
-    if (window.turnstile && typeof window.turnstile.render === 'function') {
-        mountRegistrationTurnstile();
-        return;
-    }
-    if (registrationTurnstileScriptLoading) return;
-    registrationTurnstileScriptLoading = true;
-    if (status) status.textContent = 'Loading security verification…';
-    const script = document.createElement('script');
-    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-    script.async = true;
-    script.defer = true;
-    script.onload = function() { registrationTurnstileScriptLoading = false; mountRegistrationTurnstile(); };
-    script.onerror = function() { registrationTurnstileScriptLoading = false; if (status) status.textContent = 'Security verification could not load. Check your connection, then reload the page.'; };
-    document.head.appendChild(script);
-}
-
-window.onRegistrationTurnstileLoad = function() {
-    if (currentStep === 4) renderRegistrationTurnstile();
-};
-
 // ============================================
 // FORM SUBMISSION
 // ============================================
@@ -1987,21 +1925,12 @@ document.getElementById('register-form').addEventListener('submit', async functi
         
         console.log('📤 Sending user data:', { email, metadata: userMetadata });
         
-        const registrationForm = document.getElementById('register-form');
-        const captchaToken = registrationForm?.querySelector('[name="cf-turnstile-response"]')?.value?.trim() || '';
-        const captchaAge = Date.now() - Number(registrationForm?.dataset.turnstileTokenAt || 0);
-        if (!captchaToken || registrationForm?.dataset.turnstileReady !== 'true' ||
-            !registrationForm?.dataset.turnstileTokenAt || captchaAge > 240000) {
-            throw new Error('Please complete the security verification before creating your account. If it has expired, complete the check again.');
-        }
-
         const { data: authData, error: authError } = await sb.auth.signUp({
             email,
             password,
             options: {
                 data: userMetadata,
-                emailRedirectTo: getInstitutionLoginUrl(role),
-                captchaToken
+                emailRedirectTo: getInstitutionLoginUrl(role)
             }
         });
         
@@ -2199,18 +2128,6 @@ document.getElementById('register-form').addEventListener('submit', async functi
         
     } catch (error) {
         console.error('❌ Registration error:', error);
-        const registrationForm = document.getElementById('register-form');
-        if (registrationTurnstileWidgetId !== null && window.turnstile) {
-            try { window.turnstile.reset(registrationTurnstileWidgetId); } catch (resetError) {
-                console.warn('Could not reset registration security check:', resetError);
-            }
-        }
-        if (registrationForm) {
-            delete registrationForm.dataset.turnstileTokenAt;
-            registrationForm.dataset.turnstileReady = 'false';
-        }
-        const captchaStatus = document.getElementById('registration-captcha-status');
-        if (captchaStatus) captchaStatus.textContent = 'Complete the security check before trying again.';
         let errorMessage = error.message || 'Unknown error occurred. Please try again.';
         showFeedback(`❌ ${sanitizeInput(errorMessage)}`, 'error');
         btn.disabled = false;
@@ -2236,7 +2153,6 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     
     // Initialize
-    if (currentStep === 4) renderRegistrationTurnstile();
     updateIntakePreview();
     updateProgress();
     document.getElementById('role').dispatchEvent(new Event('change'));
