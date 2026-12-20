@@ -1252,7 +1252,7 @@
                 const items = [['Published',published,'#0d9488'],['Drafts',drafts,'#f59e0b'],['Pending review',pending,'#64748b'],['Archived / completed',archived,'#64748b']];
                 pipeline.innerHTML = items.map(([label,count,color]) => {
                     const width = examRows.length ? Math.round(count / total * 100) : 0;
-                    return '<div class="analytics-pipeline-row"><div class="analytics-pipeline-meta"><span>'+label+'</span><strong>'+count+'</strong></div><div class="analytics-track"><span style="width:'+width+'%;background:'+color+'"></span></div></div>';
+                    return count>0 ? '<div class="analytics-pipeline-row"><div class="analytics-pipeline-meta"><span>'+label+'</span><strong>'+count+'</strong></div><div class="analytics-track"><span style="width:'+width+'%;background:'+color+'"></span></div></div>' : '';
                 }).join('') + '<div class="analytics-total-line"><span>Total assessments</span><strong>'+examRows.length+'</strong></div>';
             }
             let grades = [];
@@ -1284,7 +1284,10 @@
             });
             const decidedRows = passRows.length + failRows.length;
             const marks = grades.filter(g => g.marks !== null && g.marks !== undefined && g.marks !== '').map(g => Number(g.marks)).filter(n => Number.isFinite(n));
-            const averageMarks = marks.length ? marks.reduce((a,b) => a+b,0) / marks.length : null;
+            const markEntries = grades.filter(g=>g.marks!==null&&g.marks!==undefined&&g.marks!==''&&Number.isFinite(Number(g.marks))).map(g=>({mark:Number(g.marks),outOf:Number(examById.get(String(g.exam_id))?.total_marks||examById.get(String(g.exam_id))?.marks_out_of)||null}));
+            const averageMarks = markEntries.length ? markEntries.reduce((sum,row)=>sum+row.mark,0)/markEntries.length : null;
+            const commonDenominator = markEntries.length && markEntries.every(row=>row.outOf && row.outOf===markEntries[0].outOf) ? markEntries[0].outOf : null;
+            const averagePercent = markEntries.length && markEntries.every(row=>row.outOf) ? markEntries.reduce((sum,row)=>sum+(row.mark/row.outOf*100),0)/markEntries.length : null;
             const passRate = decidedRows ? (passRows.length / decidedRows) * 100 : null;
             const unclassifiedRows = Math.max(0, grades.length-decidedRows);
             const examsWithoutPassMark = new Set(grades.filter(g=>{const e=examById.get(String(g.exam_id));return e?.pass_mark===null||e?.pass_mark===undefined||e?.pass_mark==='';}).map(g=>String(g.exam_id)));
@@ -1346,7 +1349,7 @@
                 performance.innerHTML = '<p class="analytics-empty">Assessment totals loaded, but result analytics are temporarily unavailable. '+safeText(gradesWarning)+'</p>';
             } else if (performance) {
                 const rateText = passRate === null ? '—' : passRate.toFixed(1) + '%';
-                const avgText = averageMarks === null ? '—' : averageMarks.toFixed(1) + ' marks';
+                const avgText = averageMarks === null ? '—' : commonDenominator ? averageMarks.toFixed(1)+' / '+commonDenominator : averagePercent!==null ? averagePercent.toFixed(1)+'% average' : averageMarks.toFixed(1)+' marks (different exam totals)';
                 performance.innerHTML =
                     '<div class="analytics-primary-metric"><span>Average recorded marks</span><strong>'+avgText+'</strong><small>Based on '+marks.length+' numeric result records</small></div>'+
                     '<div class="analytics-outcome-grid"><div><span class="outcome-dot pass"></span><strong>'+passRows.length+'</strong><small>Pass</small></div><div><span class="outcome-dot fail"></span><strong>'+failRows.length+'</strong><small>Fail</small></div><div><span class="outcome-dot pending"></span><strong>'+unclassifiedRows+'</strong><small>Unclassified</small></div></div>'+(unclassifiedRows?'<p class="cn-unclassified-note">'+unclassifiedRows+' results have no pass/fail outcome. Check the pass mark for '+examsWithoutPassMark.size+' exam(s). <button type="button" data-cn-fix-passmark>Set pass mark →</button></p>':'')+
