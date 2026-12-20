@@ -279,7 +279,7 @@ class ResourcesModule {
         this.readerTitle.textContent = resource.title || 'Resource';
         this.currentResource = resource;
         
-        const fileType = this.getFileType(resource.file_path);
+        const fileType = this.getFileType(resource.file_path || resource.file_name || resource.file_url || resource.file_type);
         let contentHtml = '';
         
         if (fileType === 'pdf') {
@@ -1290,7 +1290,7 @@ class ResourcesModule {
 
         try {
             let fullText = '';
-            const fileType = this.getFileType(resource.file_path);
+            const fileType = this.getFileType(resource.file_path || resource.file_name || resource.file_url || resource.file_type);
 
             fullText = `${resource.title}. `;
 
@@ -1641,7 +1641,7 @@ class ResourcesModule {
         }
         
         this.currentResource = resource;
-        const fileType = this.getFileType(resource.file_path);
+        const fileType = this.getFileType(resource.file_path || resource.file_name || resource.file_url || resource.file_type);
         
         if (window.innerWidth < 768) {
             // MOBILE: keep documents inside the portal.
@@ -2027,14 +2027,14 @@ class ResourcesModule {
     updateBlockFilterOptions() {
         if (!this.blockFilter) return;
         const structure = this.academicStructure;
-        const periodType = structure?.type || this.academicPeriodType || (this.isTVETStudent ? 'Term' : 'Block');
+        const periodType = structure?.type || this.academicPeriodType || null;
         const periods = Array.isArray(structure?.periods) ? structure.periods : [];
         const selectedPeriod = this.getStudentAcademicPeriod();
 
         this.blockFilter.replaceChildren();
         const allOption = document.createElement('option');
         allOption.value = 'all';
-        allOption.textContent = 'All ' + (structure?.plural || (periodType === 'Semester' ? 'Semesters' : periodType === 'Term' ? 'Terms' : 'Blocks'));
+        allOption.textContent = 'All ' + (structure?.plural || (periodType === 'Semester' ? 'Semesters' : periodType === 'Term' ? 'Terms' : periodType === 'Block' ? 'Blocks' : 'Periods'));
         this.blockFilter.appendChild(allOption);
 
         if (periods.length) {
@@ -2046,21 +2046,22 @@ class ResourcesModule {
             });
             const match = periods.find(period => period.name.toLowerCase() === String(selectedPeriod).toLowerCase());
             if (match) this.blockFilter.value = 'period:' + match.name;
-        } else {
-            // Legacy compatibility when an institution has not configured program_blocks.
-            const isTerm = periodType === 'Term';
-            const mapping = isTerm ? this.TERM_MAPPING : this.BLOCK_MAPPING;
-            Object.entries(mapping).filter(([key]) => key !== 'all').forEach(([key, names]) => {
-                const option = document.createElement('option');
-                option.value = key;
-                option.textContent = names[0];
-                this.blockFilter.appendChild(option);
-                if (selectedPeriod && names.some(name => selectedPeriod.toLowerCase().includes(name.toLowerCase()))) {
-                    this.blockFilter.value = key;
-                }
-            });
+        } else if (selectedPeriod) {
+            // Do not invent Block/Term/Semester choices when the institution has
+            // not configured its academic periods. Keep the student's assigned
+            // period selectable while allowing all approved materials to remain visible.
+            const option = document.createElement('option');
+            option.value = 'period:' + selectedPeriod;
+            option.textContent = selectedPeriod;
+            this.blockFilter.appendChild(option);
+            this.blockFilter.value = option.value;
         }
         this.currentBlockFilter = this.blockFilter.value || 'all';
+    }
+
+    normalizeAcademicPeriod(value) {
+        return String(value ?? '').trim().toLowerCase()
+            .replace(/[_-]+/g, ' ').replace(/\\s+/g, ' ');
     }
 
     getTermKeyFromNumber(termNumber) {
@@ -2189,9 +2190,9 @@ class ResourcesModule {
             if (this.currentBlockFilter.startsWith('period:')) {
                 const selectedPeriod = this.currentBlockFilter.slice(7).trim().toLowerCase();
                 filtered = filtered.filter(resource => {
-                    const value = String(resource.block || resource.block_term || resource.term_text ||
-                        resource.term_name || resource.semester || '').trim().toLowerCase();
-                    return value === selectedPeriod;
+                    const value = this.normalizeAcademicPeriod(resource.block || resource.block_term ||
+                        resource.term_text || resource.term_name || resource.semester || resource.term);
+                    return value === this.normalizeAcademicPeriod(selectedPeriod);
                 });
             } else {
                 const periodType = this.academicStructure?.type || this.academicPeriodType || 'Block';
@@ -2201,9 +2202,9 @@ class ResourcesModule {
                 const termNumber = isTerm ? this.getTermNumberFromKey(this.currentBlockFilter) : null;
                 filtered = filtered.filter(resource => {
                     if (isTerm && termNumber !== null && Number(resource.term) === termNumber) return true;
-                    const value = String(resource.block || resource.block_term || resource.term_text ||
-                        resource.term_name || resource.semester || '').toLowerCase();
-                    return targetKeywords.some(keyword => value.includes(keyword.toLowerCase()));
+                    const value = this.normalizeAcademicPeriod(resource.block || resource.block_term ||
+                        resource.term_text || resource.term_name || resource.semester || resource.term);
+                    return targetKeywords.some(keyword => value.includes(this.normalizeAcademicPeriod(keyword)));
                 });
             }
         }
@@ -2659,7 +2660,8 @@ class ResourcesModule {
     // ============================================================
     getFileType(filePath) {
         if (!filePath) return 'unknown';
-        const ext = filePath.split('.').pop().toLowerCase();
+        const cleanPath = String(filePath).split(/[?#]/)[0];
+        const ext = cleanPath.split('.').pop().toLowerCase();
         if (ext === 'pdf') return 'pdf';
         if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp'].includes(ext)) return 'image';
         if (['mp4', 'avi', 'mov', 'wmv', 'webm'].includes(ext)) return 'video';
@@ -2750,7 +2752,11 @@ class ResourcesModule {
             });
         }
         if (this.yearFilter) {
-            const years = [...new Set(this.allResources.map(r => r.intake || r.pastpaper_year).filter(Boolean))];
+            // This selector filters past-paper examination year only; intake is a
+            // separate student cohort scope and must not be mixed into this list.
+            const years = [...new Set(this.allResources
+                .filter(r => r.resource_type === 'pastpaper')
+                .map(r => r.pastpaper_year).filter(Boolean))];
             this.yearFilter.innerHTML = '<option value="all">All Years</option>';
             years.sort((a, b) => b - a).forEach(year => {
                 const option = document.createElement('option');
