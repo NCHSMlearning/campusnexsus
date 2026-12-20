@@ -1377,9 +1377,9 @@ async function submitEnrollmentRequest() {
     }
 
     const targetProgram = requestType === 'readmission' ? ENR_STATE.currentStudentProgram : requestedProgram;
-    if (!targetProgram) { showNotification?.('Select a target programme.', 'warning'); return; }
+    if (!targetProgram) { if (typeof showNotification === 'function') showNotification('Select a target programme.', 'warning'); return; }
     if (requestType === 'change-program' && (!ENR_STATE.programs.some(p => p.program_code === targetProgram) || targetProgram === ENR_STATE.currentStudentProgram)) {
-        showNotification?.('Choose a different active programme offered by your institution.', 'warning'); return;
+        if (typeof showNotification === 'function') showNotification('Choose a different active programme offered by your institution.', 'warning'); return;
     }
 
     if (!reason || reason.length < 10) {
@@ -1390,7 +1390,7 @@ async function submitEnrollmentRequest() {
     }
 
     const studentId = ENR_STATE.identity?.user_id;
-    if (!studentId || !ENR_STATE.identity?.institution_id) { showNotification?.('Student identity could not be verified. Please sign in again.', 'error'); return; }
+    if (!studentId || !ENR_STATE.identity?.institution_id) { if (typeof showNotification === 'function') showNotification('Student identity could not be verified. Please sign in again.', 'error'); return; }
     const studentName = ENR_STATE.currentStudentName || 'Unknown';
     const currentProgram = ENR_STATE.currentStudentProgram || 'N/A';
 
@@ -1403,10 +1403,9 @@ async function submitEnrollmentRequest() {
     }
 
     if (typeof showLoading === 'function') showLoading('Submitting request...');
-
+    let uploadedPaths = [];
     try {
         const documents = [];
-        const uploadedPaths = [];
         const files = Array.from(docsInput?.files || []);
         const allowedTypes = new Set(['application/pdf', 'image/jpeg', 'image/png']);
         if (files.length > 5) throw new Error('You can attach a maximum of 5 supporting documents.');
@@ -1483,6 +1482,7 @@ async function submitEnrollmentRequest() {
         showEnrSubTab('my-requests');
 
     } catch (error) {
+        if (uploadedPaths.length) await sb.storage.from('application-documents').remove(uploadedPaths).catch(() => {});
         if (typeof hideLoading === 'function') hideLoading();
         console.error('Error submitting request:', error);
 
