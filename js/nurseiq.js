@@ -1148,11 +1148,19 @@ async saveProgressToDatabase() {
         return (data || []).filter(unit => {
             const unitPeriods = [unit.block, unit.term].map(normalize).filter(Boolean);
             const periodMatches = unitPeriods.some(value => value === studentPeriod);
-            if (!periodMatches) return false;
-            // Older catalogues have no year value. Keep their period-based access working;
-            // where a year is configured, enforce it against the student's year of study.
-            if (studentYear && unit.year != null && Number(unit.year) !== studentYear) return false;
-            return true;
+            const unitYear = unit.year == null || unit.year === '' ? null : Number(unit.year);
+
+            // Students can revise all completed years, plus their current configured period.
+            // Never expose units from a future year. In the current year, retain the
+            // institution's semester/term restriction. Older catalogues without a year
+            // continue to use period matching as a safe fallback.
+            if (studentYear && unitYear !== null && Number.isFinite(unitYear)) {
+                if (unitYear > studentYear) return false;
+                if (unitYear < studentYear) return true;
+                return periodMatches;
+            }
+
+            return periodMatches;
         });
     }
 
