@@ -2151,7 +2151,7 @@ class ResourcesModule {
             const currentPeriodValue = this.getStudentAcademicPeriod(profile);
             const currentPeriod = normalizeScope(currentPeriodValue);
             const periodOrdinal = value => {
-                const match = String(value ?? '').match(/(\\d+)/);
+                const match = String(value ?? '').match(/(\d+)/);
                 return match ? Number(match[1]) : null;
             };
             const currentPeriodOrdinal = periodOrdinal(currentPeriodValue);
