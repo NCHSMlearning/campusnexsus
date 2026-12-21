@@ -2224,12 +2224,12 @@ class DashboardModule {
             const profile = this.userProfile || window.currentUserProfile || {};
             const currentPeriod = String(
                 profile.current_block || profile.block || profile.semester || ''
-            ).trim().toLowerCase().replace(/\\s+/g, ' ');
+            ).trim().toLowerCase().replace(/\s+/g, ' ');
             const byUnit = new Map();
             (Array.isArray(registrations) ? registrations : []).forEach(reg => {
                 const status = String(reg.status || '').trim().toLowerCase();
                 const completion = String(reg.completion_status || '').trim().toLowerCase();
-                const registrationPeriod = String(reg.block || '').trim().toLowerCase().replace(/\\s+/g, ' ');
+                const registrationPeriod = String(reg.block || '').trim().toLowerCase().replace(/\s+/g, ' ');
                 if (!activeStatuses.has(status) || completion === 'completed') return;
                 // The dashboard card is for the student's current academic period.
                 // Historical registrations remain available in the full unit module.
