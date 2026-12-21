@@ -356,42 +356,46 @@
   #dashboard .next-class-card .next-class-details{grid-column:1!important;grid-template-columns:minmax(0,1fr)!important}
 }
 
-/* Next Class + Next Exam: natural-height desktop cards.
-   Do not stretch either card to fill the dashboard column. Keep exam content
-   anchored near its header instead of vertically centering it in empty space. */
+/* Next Class + Next Exam: identical desktop card dimensions.
+   A fixed shared grid row guarantees equal outer heights; the exam content
+   stays top-aligned so unused space is distributed below, not above it. */
 @media (min-width: 800px) {
   #dashboard .nchsm-class-exam-grid {
     display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    grid-auto-rows: auto !important;
-    align-items: start !important;
+    grid-template-rows: 390px !important;
+    grid-auto-rows: 390px !important;
+    align-items: stretch !important;
     align-content: start !important;
+    gap: 16px !important;
     height: auto !important;
     min-height: 0 !important;
-    gap: 16px !important;
   }
 
   #dashboard .nchsm-class-exam-grid > .next-class-card,
   #dashboard .nchsm-class-exam-grid > .next-exam-card {
-    display: block !important;
-    align-self: start !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-self: stretch !important;
     width: 100% !important;
     min-width: 0 !important;
-    height: auto !important;
+    height: 390px !important;
     min-height: 390px !important;
-    max-height: none !important;
+    max-height: 390px !important;
     margin: 0 !important;
     box-sizing: border-box !important;
     overflow: hidden !important;
   }
 
   #dashboard .next-exam-card .next-exam-body {
+    flex: 1 1 auto !important;
     display: flex !important;
     flex-direction: column !important;
     align-items: flex-start !important;
     justify-content: flex-start !important;
     height: auto !important;
     min-height: 0 !important;
+    margin-top: 0 !important;
     padding: 22px 24px !important;
     text-align: left !important;
     box-sizing: border-box !important;
@@ -404,20 +408,25 @@
     padding: 0 !important;
     text-align: left !important;
   }
+
+  #dashboard .next-class-card .nchsm-next-class-body {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+  }
 }
 
 @media (max-width: 799px) {
   #dashboard .nchsm-class-exam-grid {
     grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: auto !important;
     grid-auto-rows: auto !important;
     align-items: stretch !important;
-    height: auto !important;
-    min-height: 0 !important;
   }
 
   #dashboard .nchsm-class-exam-grid > .next-class-card,
   #dashboard .nchsm-class-exam-grid > .next-exam-card {
     height: auto !important;
     min-height: 0 !important;
+    max-height: none !important;
   }
 }
