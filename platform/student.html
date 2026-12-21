@@ -13090,7 +13090,51 @@ html,body{max-width:100%!important}
 <script src="/platform/js/institution-portal-branding.js?v=20261211-exam-signatories-v5" defer></script>
 <script src="/js/campus-nexus-code-guard.js?v=20261124-global-guard-v1" defer></script>
 <script src="/js/campus-nexus-scroll-repair.js?v=20261128-sidebar-scroll-v4" defer></script>
-<script src="/platform/js/student-graduation-documents.js?v=20261216-student-docs-v1" defer></script></body>
+<script src="/platform/js/student-graduation-documents.js?v=20261216-student-docs-v1" defer></script><style id="cn-feature-cards-equal-size">
+/* Equal-height feature cards and strictly contained decoration. */
+#dashboard .nchsm-class-exam-grid{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  align-items:stretch!important;
+  grid-auto-rows:1fr!important;
+  gap:12px!important;
+}
+#dashboard .nchsm-class-exam-grid>#quick-next-class.nc,
+#dashboard .nchsm-class-exam-grid>.next-exam-card{
+  box-sizing:border-box!important;
+  height:100%!important;
+  min-height:360px!important;
+  max-height:none!important;
+  align-self:stretch!important;
+  width:100%!important;
+}
+#dashboard .nchsm-class-exam-grid>#quick-next-class.nc{
+  position:relative!important;
+  isolation:isolate!important;
+  overflow:hidden!important;
+}
+#dashboard .nchsm-class-exam-grid>#quick-next-class.nc:before{
+  position:absolute!important;
+  z-index:-1!important;
+  right:-82px!important;
+  top:-82px!important;
+  width:180px!important;
+  height:180px!important;
+  pointer-events:none!important;
+}
+#dashboard .nchsm-class-exam-grid>#quick-next-class.nc>*{position:relative!important;z-index:1!important}
+#dashboard .nchsm-class-exam-grid>.next-exam-card{overflow:hidden!important;position:relative!important}
+@media(max-width:900px){
+ #dashboard .nchsm-class-exam-grid{grid-template-columns:minmax(0,1fr)!important;grid-auto-rows:auto!important}
+ #dashboard .nchsm-class-exam-grid>#quick-next-class.nc,
+ #dashboard .nchsm-class-exam-grid>.next-exam-card{height:auto!important;min-height:320px!important}
+}
+@media(max-width:640px){
+ #dashboard .nchsm-class-exam-grid>#quick-next-class.nc,
+ #dashboard .nchsm-class-exam-grid>.next-exam-card{min-height:300px!important}
+}
+</style>
+</body>
 <style id="nchsm-final-reference-lock">
 /* FINAL VISUAL LOCK — keeps the desktop dashboard close to the supplied reference image. */
 @media (min-width: 901px){
