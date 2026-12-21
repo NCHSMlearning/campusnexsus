@@ -13274,6 +13274,39 @@ html,body{max-width:100%!important}
 .nchsm-class-exam-grid>#next-exam-widget .next-exam-body{flex:1 1 auto!important;min-height:0!important}
 @media(max-width:900px){.nchsm-class-exam-grid{grid-template-columns:minmax(0,1fr)!important}.nchsm-class-exam-grid>#quick-next-class.nc,.nchsm-class-exam-grid>#next-exam-widget.next-exam-card{height:auto!important;min-height:340px!important;max-height:none!important}}
 </style>
+
+<style id="cn-next-exam-button-contrast-fix">
+/* Final mobile/desktop contrast correction for Next Exam actions. */
+#dashboard #next-exam-widget .ne-actions .ne-btn.primary,
+.nchsm-class-exam-grid #next-exam-widget .ne-actions .ne-btn.primary{
+  background:#7A1640!important;
+  background-color:#7A1640!important;
+  color:#FFFFFF!important;
+  border:1px solid #F2B6CC!important;
+  opacity:1!important;
+  -webkit-text-fill-color:#FFFFFF!important;
+}
+#dashboard #next-exam-widget .ne-actions .ne-btn.ghost,
+.nchsm-class-exam-grid #next-exam-widget .ne-actions .ne-btn.ghost{
+  background:#FFFFFF!important;
+  background-color:#FFFFFF!important;
+  color:#7A1640!important;
+  border:2px solid #7A1640!important;
+  opacity:1!important;
+  -webkit-text-fill-color:#7A1640!important;
+}
+#dashboard #next-exam-widget .ne-actions .ne-btn svg,
+#dashboard #next-exam-widget .ne-actions .ne-btn i{
+  color:inherit!important;
+  fill:currentColor!important;
+  stroke:currentColor!important;
+  opacity:1!important;
+}
+#dashboard #next-exam-widget .ne-actions .ne-btn:disabled{
+  opacity:1!important;
+}
+</style>
+
 </body>
 <style id="nchsm-final-reference-lock">
 /* FINAL VISUAL LOCK — keeps the desktop dashboard close to the supplied reference image. */
