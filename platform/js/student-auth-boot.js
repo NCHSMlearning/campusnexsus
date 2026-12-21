@@ -329,6 +329,8 @@ async function initializeApp() {
                 const title = document.querySelector('#main-header .nchsm-header-title');
                 const subtitle = document.querySelector('#main-header .nchsm-header-subtitle');
                 const logo = document.querySelector('#main-header .nchsm-header-logo');
+                const heroInstitution = document.querySelector('#dashboard .nchsm-hero-message');
+                if (heroInstitution) heroInstitution.textContent = tenantName;
                 if (title) title.textContent = tenantName;
                 if (subtitle) subtitle.textContent = 'Student Portal' + (tenantCode ? ' • ' + tenantCode : '');
                 if (logo && tenant.logo_url) {
