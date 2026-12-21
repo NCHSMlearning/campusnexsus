@@ -355,3 +355,59 @@
   #dashboard .next-class-card .next-class-main{grid-column:1!important;grid-row:auto!important}
   #dashboard .next-class-card .next-class-details{grid-column:1!important;grid-template-columns:minmax(0,1fr)!important}
 }
+
+/* Next Class + Next Exam: balanced desktop pair.
+   Both cards stretch to the taller card without constraining their content.
+   On smaller screens the existing single-column mobile layout is retained. */
+@media (min-width: 800px) {
+  #dashboard .nchsm-class-exam-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-auto-rows: 1fr !important;
+    align-items: stretch !important;
+    gap: 16px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  #dashboard .nchsm-class-exam-grid > .next-class-card,
+  #dashboard .nchsm-class-exam-grid > .next-exam-card {
+    display: flex !important;
+    flex-direction: column !important;
+    align-self: stretch !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 100% !important;
+    height: 100% !important;
+    max-height: none !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+  }
+
+  #dashboard .next-class-card .nchsm-next-class-body,
+  #dashboard .next-exam-card .next-exam-body {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  #dashboard .next-class-card .next-class-details,
+  #dashboard .next-exam-card .next-exam-status {
+    min-width: 0 !important;
+  }
+}
+
+@media (max-width: 799px) {
+  #dashboard .nchsm-class-exam-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-auto-rows: auto !important;
+    align-items: stretch !important;
+  }
+
+  #dashboard .nchsm-class-exam-grid > .next-class-card,
+  #dashboard .nchsm-class-exam-grid > .next-exam-card {
+    height: auto !important;
+    min-height: 0 !important;
+  }
+}
