@@ -1,6 +1,13 @@
 -- NurseIQ exam-preparation practice attempts.
 -- This table is intentionally separate from official exam grades and transcripts.
 begin;
+
+-- Explicit pathway tagging for approved NurseIQ questions.
+alter table public.medical_assessments add column if not exists exam_track text
+  check (exam_track is null or exam_track in ('nck','nclex','fqe'));
+create index if not exists medical_assessments_exam_track_idx
+  on public.medical_assessments(institution_id, exam_track, is_published)
+  where is_active = true;
 create table if not exists public.nurseiq_exam_prep_attempts (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
