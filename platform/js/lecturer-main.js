@@ -506,10 +506,29 @@ document.addEventListener('DOMContentLoaded', async function() {
             if (!supabase) throw new Error('Supabase client is unavailable.');
             const { data: authData, error: authError } = await supabase.auth.getUser();
             if (authError) throw authError;
-            const authId = authData?.user?.id;
+            const authId = authData?.user?.id || null;
+            console.info('[Lecturer Identity Diagnostic] Session/profile check', {
+                authenticatedUserId: authId,
+                profileUserId: userId || null,
+                idsMatch: Boolean(authId && userId && String(authId) === String(userId)),
+                institutionId: profile.institution_id || profile.institutionId || null,
+                profileEmail: profile.email || null
+            });
             if (!authId || String(authId) !== String(userId)) throw new Error('Lecturer profile does not match the authenticated session.');
             const { data: identity, error: identityError } = await supabase.rpc('current_lecturer_staff_assignment_identity');
-            if (identityError) throw identityError;
+            if (identityError) {
+                console.error('[Lecturer Identity Diagnostic] Assignment RPC returned an error', {
+                    code: identityError.code || null,
+                    message: identityError.message || String(identityError)
+                });
+                throw identityError;
+            }
+            console.info('[Lecturer Identity Diagnostic] Assignment RPC result', {
+                returnedUserId: identity?.id || null,
+                returnedUserMatchesSession: Boolean(identity?.id && String(identity.id) === String(authId)),
+                assignmentIdPresent: Boolean(identity?.assignment_id),
+                institutionId: identity?.institution_id || null
+            });
             if (!identity?.id || String(identity.id) !== String(authId) || !identity.assignment_id) {
                 throw new Error('Lecturer assignment mapping is missing or ambiguous. Ask the institution administrator to reconcile your assignments.');
             }
