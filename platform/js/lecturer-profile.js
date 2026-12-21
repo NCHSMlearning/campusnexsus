@@ -148,9 +148,9 @@ const LecturerProfile = {
             const fallbackUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=${this.isTVET ? '8b5cf6' : '4C1D95'}&color=fff&size=120`;
             avatar.onerror = () => { avatar.onerror = null; avatar.src = fallbackUrl; };
             const photoValue = p.profile_photo_url || p.avatar_url || p.passport_url || '';
-            if (/^https?:\\/\\//i.test(String(photoValue))) avatar.src = photoValue;
+            if (/^https?:\/\//i.test(String(photoValue))) avatar.src = photoValue;
             else if (photoValue) {
-                const objectPath = String(photoValue).replace(/^user-documents\\//, '');
+                const objectPath = String(photoValue).replace(/^user-documents\//, '');
                 const storage = window.lecturerDB?.supabase?.storage;
                 if (storage?.from) storage.from('user-documents').createSignedUrl(objectPath, 3600)
                     .then(({ data, error }) => { if (error) throw error; avatar.src = data?.signedUrl || fallbackUrl; })
