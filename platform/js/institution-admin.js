@@ -862,7 +862,7 @@ async function iaCompressAudioIfUseful(file){
 async function saveInstitutionResource(event){
  event?.preventDefault?.();const button=$("iaResourceSubmit"),editId=$("iaResourceEditId").value||null,old=(state.rows.resources||[]).find(x=>String(x.id)===String(editId));
  const title=$("iaResourceTitle").value.trim(),program=$("iaResourceProgram").value,intakeValue=$("iaResourceIntake").value||"",[intakeYear,intakeMonth=""]=intakeValue.split("::"),file=$("iaResourceFile").files?.[0]||null,audioSelected=$("iaResourcePodcast").files?.[0]||null;
- if(!title||!program){iaResourceNotice("Enter a title and select a programme.",true);return;}if($("iaResourceType").value==="pastpaper"&&(!$("iaResourcePastYear").value||!$("iaResourceExamType").value||!$("iaResourceCourse").value)){iaResourceNotice("Past papers require an exam year, exam type and course / unit selected from Academic Structure.",true);return;}if(!editId&&!file&&!audio){iaResourceNotice("Select a document or audio file.",true);return;}
+ if(!title||!program){iaResourceNotice("Enter a title and select a programme.",true);return;}if($("iaResourceType").value==="pastpaper"&&(!$("iaResourcePastYear").value||!$("iaResourceExamType").value||!$("iaResourceCourse").value)){iaResourceNotice("Past papers require an exam year, exam type and course / unit selected from Academic Structure.",true);return;}if(!editId&&!file&&!audioSelected){iaResourceNotice("Select a document or audio file.",true);return;}
  const maxBytes=50*1024*1024;
  if([file,audioSelected].filter(Boolean).some(f=>f.size>maxBytes)){iaResourceNotice("Each document or audio file must be 50 MB or smaller.",true);return;}
  let audio=audioSelected;
