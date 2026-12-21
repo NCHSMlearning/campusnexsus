@@ -14568,4 +14568,35 @@ body.dark-mode #dashboard .nchsm-events{color:#e8eef7!important}
     margin-top:auto!important;
   }
 }
+
+/* FINAL FIX: keep the Next Class and Next Exam panels exactly aligned.
+   The exam panel has more content; both desktop cards share one row height. */
+@media (min-width:901px){
+  #dashboard .nchsm-class-exam-grid{
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+    grid-auto-rows:530px!important;
+    align-items:stretch!important;
+  }
+  #dashboard .nchsm-class-exam-grid>#quick-next-class,
+  #dashboard .nchsm-class-exam-grid>#next-exam-widget{
+    height:530px!important;
+    min-height:530px!important;
+    max-height:530px!important;
+    align-self:stretch!important;
+    box-sizing:border-box!important;
+  }
+  #dashboard .nchsm-class-exam-grid>#quick-next-class{
+    display:flex!important;
+    flex-direction:column!important;
+  }
+  #dashboard #quick-next-class .nc-actions{margin-top:auto!important}
+}
+@media (max-width:900px){
+  #dashboard .nchsm-class-exam-grid{grid-template-columns:minmax(0,1fr)!important;grid-auto-rows:auto!important}
+  #dashboard .nchsm-class-exam-grid>#quick-next-class,
+  #dashboard .nchsm-class-exam-grid>#next-exam-widget{
+    height:auto!important;min-height:0!important;max-height:none!important;
+  }
+}
 </style>
