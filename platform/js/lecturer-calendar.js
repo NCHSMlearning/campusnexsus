@@ -21,7 +21,19 @@ const LecturerCalendar = {
     
     async init() {
         console.log('📅 Initializing Lecturer Calendar...');
-        await this.resolveLecturerId();
+        const assignmentId = await this.resolveLecturerId();
+        if (!assignmentId || !this.lecturerUuid) {
+            this.events = [];
+            this.assignedUnits = [];
+            this.timetableRows = [];
+            this.timetableError = 'Your lecturer assignment could not be verified. Calendar data is paused until the account mapping is reconciled.';
+            this.renderBlockTimetablePanel();
+            this.renderCalendar();
+            this.updateStats();
+            this.renderUpcomingEvents();
+            console.error('[Lecturer Calendar] Initialization stopped: verified lecturer identity is required.');
+            return;
+        }
         await this.loadAssignedUnits();
         await this.loadEvents();
         await this.loadBlockTimetable();
@@ -81,6 +93,11 @@ const LecturerCalendar = {
             
             const program = this.currentProgram || window.CURRENT_PROGRAM || profile.program || 'KRCHN';
             const supabase = window.lecturerDB?.supabase;
+            if (!this.lecturerUuid || !this.lecturerAssignmentId) {
+                this.events = [];
+                console.warn('[Lecturer Calendar] Skipping event queries because lecturer identity is not verified.');
+                return;
+            }
             
             if (!supabase) {
                 console.error('Calendar data service is unavailable');
@@ -616,7 +633,19 @@ const LecturerCalendar = {
     },
     
     async refresh() {
-        await this.resolveLecturerId();
+        const assignmentId = await this.resolveLecturerId();
+        if (!assignmentId || !this.lecturerUuid) {
+            this.events = [];
+            this.timetableRows = [];
+            this.timetableError = 'Your lecturer assignment could not be verified. Calendar data is paused.';
+            this.renderBlockTimetablePanel();
+            this.renderCalendar();
+            this.updateStats();
+            this.renderUpcomingEvents();
+            window.showNotification(this.timetableError, 'error');
+            return;
+        }
+        await this.loadAssignedUnits();
         await this.loadEvents();
         await this.loadBlockTimetable();
         this.renderBlockTimetablePanel();
