@@ -63,19 +63,38 @@ window.addStudentCalendarEvent = function (event) {
             'ACTION:DISPLAY','DESCRIPTION:Upcoming Campus Nexus event',
             'END:VALARM','END:VEVENT','END:VCALENDAR'
         ].filter(Boolean);
-        const blob = new Blob([lines.join('\r\n') + '\r\n'], { type: 'text/calendar;charset=utf-8' });
+        const icsText = lines.join('\r\n') + '\r\n';
+        const fileName = (String(title).replace(/[^a-z0-9_-]+/gi, '_').replace(/^_+|_+$/g, '').slice(0, 55) || 'campus_nexus_event') + '.ics';
+        const file = new File([icsText], fileName, { type: 'text/calendar;charset=utf-8' });
+
+        // On iPhone/iPad, hand the calendar event to the native share sheet.
+        // This avoids forcing a Safari Downloads save; the user can choose Calendar.
+        if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+            navigator.share({ files: [file], title: title, text: 'Add this Campus Nexus event to your calendar.' })
+                .then(() => {
+                    if (typeof window.showToast === 'function') window.showToast('Choose Calendar in the share sheet to add this event.', 'success');
+                })
+                .catch(error => {
+                    if (error?.name !== 'AbortError') {
+                        console.error('[Campus Nexus Calendar] Share failed:', error);
+                        if (typeof window.showToast === 'function') window.showToast('Could not open the calendar share sheet. Please try again.', 'error');
+                    }
+                });
+            return true;
+        }
+
+        // Other browsers retain the standard .ics download fallback.
+        const blob = new Blob([icsText], { type: 'text/calendar;charset=utf-8' });
         const url = URL.createObjectURL(blob);
         const anchor = document.createElement('a');
         anchor.href = url;
-        anchor.download = (String(title).replace(/[^a-z0-9_-]+/gi, '_').replace(/^_+|_+$/g, '').slice(0, 55) || 'campus_nexus_event') + '.ics';
+        anchor.download = fileName;
         anchor.style.display = 'none';
         document.body.appendChild(anchor);
         anchor.click();
         anchor.remove();
         window.setTimeout(() => URL.revokeObjectURL(url), 60000);
-        const message = 'Calendar file prepared. Open the downloaded .ics file and choose Add to Calendar to save the event.';
-        if (typeof window.showToast === 'function') window.showToast(message, 'success');
-        else console.info('[Campus Nexus Calendar]', message);
+        if (typeof window.showToast === 'function') window.showToast('Calendar event file prepared.', 'success');
         return true;
     } catch (error) {
         console.error('[Campus Nexus Calendar] Export failed:', error);
@@ -466,7 +485,7 @@ class DashboardModule {
         
         const tabName = tabMap[section] || section;
         
-        const navLink = document.querySelector(`.nav a[data-tab="${tabName}"]`);
+        const navLink = document.querySelector(`a[data-tab="${tabName}"]`);
         if (navLink) {
             navLink.click();
             this.showToast(`📂 ${section.replace('-', ' ').toUpperCase()}`, 1500);
@@ -2112,10 +2131,22 @@ class DashboardModule {
             reviseButton.addEventListener('click', async event => {
                 event.preventDefault();
                 this.navigateTo('resources');
-                if (window.resourcesModule?.openForExam) {
-                    await window.resourcesModule.openForExam(code, name);
+                const resourcesTab = document.getElementById('resources');
+                if (resourcesTab && !resourcesTab.classList.contains('active')) {
+                    document.querySelectorAll('.tab-content').forEach(tab => {
+                        tab.classList.remove('active');
+                        tab.style.display = 'none';
+                    });
+                    resourcesTab.classList.add('active');
+                    resourcesTab.style.display = 'block';
+                }
+                const resourceModule = window.resourcesModule;
+                if (resourceModule?.openForExam) {
+                    await resourceModule.openForExam(code, name);
+                    resourcesTab?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 } else {
                     console.warn('[Next Exam] Student Resources module is not ready yet.');
+                    if (typeof window.showToast === 'function') window.showToast('Resources are still loading. Please try again in a moment.', 'info');
                 }
             });
         }
