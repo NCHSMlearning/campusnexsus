@@ -463,7 +463,7 @@
     if (institutionResult.error) throw institutionResult.error;
     if (!institutionResult.data || String(institutionResult.data.status || "").toLowerCase() === "suspended") return;
     apply(institutionResult.data);
-    if (/\\/platform\\/lecturer(?:\\.html)?\\/?$/i.test(String(location.pathname || ""))) {
+    if (String(location.pathname || "").toLowerCase().includes("/platform/lecturer")) {
       document.documentElement.dataset.cnLecturerReady = "true";
       document.dispatchEvent(new CustomEvent("campusnexus:lecturer-branding-ready", {
         detail: { institutionId: String(institutionResult.data.id) }
