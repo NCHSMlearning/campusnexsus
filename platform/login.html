@@ -82,14 +82,22 @@
       f.dataset.turnstileTokenAt = '';
     }
     status('Cloudflare verification could not load. Loading the alternative security check…', 'warning');
-    var app = window.CampusNexusAuth || window.NCHSMAuth || window.Auth;
+    var app = window.NCHSMLogin;
     if (app && typeof app.showArithmeticFallback === 'function') {
       app.showArithmeticFallback('Cloudflare could not load. Use the arithmetic security check below.');
     } else {
       document.dispatchEvent(new CustomEvent('cn:turnstile-unavailable'));
     }
   };
-  window.cnTurnstileTimeout = window.cnTurnstileExpired;
+  window.cnTurnstileTimeout = window.cnTurnstileError;
+  // If the third-party script is blocked by an extension, firewall or network,
+  // its error callback may never fire. Reveal the fallback after 12 seconds.
+  window.setTimeout(function () {
+    var f = form();
+    if (f && f.dataset.turnstileReady !== 'true' && !window.turnstile) {
+      window.cnTurnstileError();
+    }
+  }, 12000);
 
   // Explicit rendering prevents an async script in <head> from scanning
   // before the login form exists. The script still downloads as early as possible.
