@@ -466,6 +466,14 @@ const LecturerDashboard = {
         const lecturerName = profile.full_name || profile.name || '';
         const lecturerId = String(this.lecturerUuid || this.lecturerAssignmentId || '').trim();
         const program = this.getCurrentProgram();
+        const normalizeProgram = value => String(value || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, ' ').replace(/\\s+/g, ' ').trim();
+        const programKey = normalizeProgram(program);
+        const programMatches = value => {
+            const candidate = normalizeProgram(value);
+            if (!candidate || !programKey || candidate === programKey || candidate.includes(programKey) || programKey.includes(candidate)) return true;
+            const aliases = new Set(['krchn','nursing','nursing program','nursing programme','krchn nursing','kenya registered community health nursing']);
+            return programKey === 'krchn' && aliases.has(candidate);
+        };
         const now = this.getKenyaNow();
         const assignedUnits = Array.isArray(this.assignedUnits) ? this.assignedUnits : [];
         const norm = value => String(value || '').trim().toLowerCase().replace(/\\s+/g, ' ');
