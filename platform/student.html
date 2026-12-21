@@ -12132,7 +12132,7 @@ body.dark-mode #ol-research-correction-modal .ol-research-editor-page{background
 <script src="code-protection.js"></script>
 <!-- ===== 3️⃣ THIRD: Database (Depends on utils.js) ===== -->
 <script src="/js/database.js?v=20261124-student-db-recovery-v6"></script><script src="/platform/js/academic-structure.js?v=20261218-year-semester-labels-v7"></script>
-<script src="/platform/js/student-auth-boot.js?v=20261221-verified-tenant-header-v5"></script>
+<script src="/platform/js/student-auth-boot.js?v=20261221-tenant-hero-branding-v6"></script>
 
 <!-- ===== 4️⃣ FOURTH: Core Modules ===== -->
 <script src="/js/gamification.js?v=20261127-tenant-attendance-v2"></script>
@@ -13965,5 +13965,40 @@ section.nchsm-class-exam-grid>article#next-exam-widget>.next-exam-body{flex:1 1 
 @media(max-width:900px){
 section.nchsm-class-exam-grid{grid-template-columns:minmax(0,1fr)!important;grid-auto-rows:auto!important}
 section.nchsm-class-exam-grid>article#quick-next-class,section.nchsm-class-exam-grid>article#next-exam-widget{height:auto!important;min-height:340px!important;max-height:none!important}
+}
+
+/* Final dashboard composition: match the two-panel reference and keep the fixed footer clear. */
+@media (min-width:901px){
+  #dashboard .nchsm-class-exam-grid{
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+    grid-auto-rows:minmax(620px,auto)!important;
+    align-items:stretch!important;
+    gap:16px!important;
+  }
+  #dashboard .nchsm-class-exam-grid>article#quick-next-class,
+  #dashboard .nchsm-class-exam-grid>article#next-exam-widget{
+    display:flex!important;flex-direction:column!important;
+    width:100%!important;height:100%!important;min-width:0!important;
+    min-height:620px!important;max-height:none!important;
+    align-self:stretch!important;margin:0!important;
+    box-sizing:border-box!important;border-radius:22px!important;
+    overflow:hidden!important;
+  }
+  #dashboard .nchsm-class-exam-grid>article#quick-next-class{
+    padding:22px!important;gap:16px!important;
+  }
+  #dashboard .nchsm-class-exam-grid>article#next-exam-widget .next-exam-body{
+    flex:1 1 auto!important;min-height:0!important;
+  }
+}
+#dashboard{padding-bottom:120px!important}
+@media(max-width:900px){
+  #dashboard .nchsm-class-exam-grid{grid-template-columns:minmax(0,1fr)!important;grid-auto-rows:auto!important}
+  #dashboard .nchsm-class-exam-grid>article#quick-next-class,
+  #dashboard .nchsm-class-exam-grid>article#next-exam-widget{
+    width:100%!important;height:auto!important;min-height:360px!important;max-height:none!important;
+  }
+  #dashboard{padding-bottom:110px!important}
 }
 </style>
