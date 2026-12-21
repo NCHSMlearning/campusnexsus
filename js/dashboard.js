@@ -2344,92 +2344,96 @@ class DashboardModule {
     async loadQuickNextClass() {
         const card = document.getElementById('quick-next-class');
         if (!card) return;
-        const setText = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };
         const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-        const showEmpty = (title, message, chip) => {
-            card.innerHTML = '<div class="nc-top"><span class="nc-eyebrow">Next class</span><span class="nc-chip later">' + esc(chip || 'No class scheduled') + '</span></div>' +
-              '<div class="nc-empty"><div style="flex:1;min-width:0"><h3>' + esc(title) + '</h3><p>' + esc(message) + '</p></div><i class="fas fa-calendar-check" aria-hidden="true"></i></div>' +
-              '<div class="nc-actions"><button class="nc-btn ghost" type="button" data-tab="calendar"><i class="fas fa-calendar-alt"></i> Open timetable</button></div>';
-            card.style.display = 'flex';
+        const norm = value => String(value ?? '').trim().toLowerCase().replace(/[_-]+/g,' ').replace(/\s+/g,' ');
+        const dateKey = date => new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Nairobi'}).format(date);
+        const at = (date,time) => new Date(String(date).slice(0,10)+'T'+(String(time || '00:00:00').length===5?String(time)+':00':String(time || '00:00:00'))+'+03:00');
+        const hm = date => date.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Nairobi'});
+        const dayName = (date,now) => {
+            const d=dateKey(date), t=dateKey(now), tomorrow=new Date(now.getTime()+86400000);
+            return d===t?'Today':d===dateKey(tomorrow)?'Tomorrow':date.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'Africa/Nairobi'});
         };
+        const duration = ms => { const m=Math.max(0,Math.round(ms/60000)); return m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+(m%60)+' min':''); };
+        const initials = name => String(name||'').trim().split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0].toUpperCase()).join('')||'—';
         try {
-            const profile = this.userProfile || {};
-            const institutionId = profile.institution_id;
-            if (!institutionId || !this.sb) throw new Error('Student institution or database connection is unavailable');
-            const now = new Date();
-            const todayDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Nairobi' }).format(now);
-            const norm = value => String(value ?? '').trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ');
-            const studentBlock = profile.current_block || profile.block || profile.current_semester || profile.semester || '';
-            const studentProgram = profile.program || profile.program_type || profile.department || '';
-            const studentIntake = String(profile.intake_year || profile.admission_year || '').trim();
-            const yearMatch = String(profile.year_of_study || '').match(/\d+/);
-            const studentYear = yearMatch ? Number(yearMatch[0]) : null;
-            const canonical = await this.sb.from('institution_timetable_entries').select('*')
-                .eq('institution_id', institutionId).gte('session_date', todayDate)
-                .order('session_date', {ascending:true}).order('start_time', {ascending:true});
-            if (canonical.error) console.warn('[Next class] Timetable query failed:', canonical.error);
-            let rows = canonical.data || [];
-            const ids = [...new Set(rows.map(r => r.programme).filter(v => /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(String(v || ''))))];
-            let programs = new Map();
-            if (ids.length) {
-                const pr = await this.sb.from('programs').select('id,program_code,program_name').in('id', ids);
-                if (!pr.error) programs = new Map((pr.data || []).map(p => [p.id,p]));
+            const profile=this.userProfile||{}, institutionId=profile.institution_id;
+            if(!institutionId||!this.sb) throw new Error('Student institution or database connection is unavailable');
+            const now=new Date(), today=dateKey(now);
+            const studentBlock=profile.current_block||profile.block||profile.current_semester||profile.semester||'';
+            const studentProgram=profile.program||profile.program_type||profile.department||'';
+            const intake=String(profile.intake_year||profile.admission_year||'').trim();
+            const ym=String(profile.year_of_study||'').match(/\d+/), year=ym?Number(ym[0]):null;
+            const canonical=await this.sb.from('institution_timetable_entries').select('*').eq('institution_id',institutionId)
+                .gte('session_date',today).order('session_date',{ascending:true}).order('start_time',{ascending:true});
+            if(canonical.error) console.warn('[Next class] Canonical timetable query:',canonical.error);
+            let rows=canonical.data||[];
+            const ids=[...new Set(rows.map(r=>r.programme).filter(v=>/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(String(v||''))))];
+            const programs=new Map();
+            if(ids.length){
+                const pr=await this.sb.from('programs').select('id,program_code,program_name').in('id',ids);
+                if(!pr.error)(pr.data||[]).forEach(p=>programs.set(p.id,p));
             }
-            const eligible = row => {
-                if (studentIntake && row.intake_year && String(row.intake_year).trim() !== studentIntake) return false;
-                const block = row.block || row.block_term || row.target_block;
-                if (studentBlock && block && norm(block) !== norm(studentBlock)) return false;
-                if (studentYear && row.year_of_study && Number(row.year_of_study) !== studentYear) return false;
-                if (studentProgram && row.programme) {
-                    const p = programs.get(row.programme);
-                    const candidate = p ? (p.program_code || p.program_name) : row.programme;
-                    if (norm(candidate) !== norm(studentProgram) && !norm(p?.program_name).includes(norm(studentProgram)) && !norm(studentProgram).includes(norm(p?.program_code || ''))) return false;
-                }
+            const eligible=r=>{
+                if(intake&&r.intake_year&&String(r.intake_year).trim()!==intake)return false;
+                const block=r.block||r.block_term||r.target_block||r.semester;
+                if(studentBlock&&block&&norm(block)!==norm(studentBlock))return false;
+                if(year&&r.year_of_study&&Number(r.year_of_study)!==year)return false;
+                const p=programs.get(r.programme), candidate=p?(p.program_code||p.program_name):r.programme;
+                if(studentProgram&&candidate&&norm(candidate)!==norm(studentProgram)&&!norm(p?.program_name).includes(norm(studentProgram))&&!norm(studentProgram).includes(norm(p?.program_code||'')))return false;
                 return true;
             };
-            rows = rows.filter(eligible).map(r => ({...r,class_date:r.session_date,
-                session_name:r.session_title || r.course_name || r.unit_name || 'Scheduled class',
-                course_name:r.course_name || r.unit_name || r.session_title || 'Class',
-                venue:r.venue || r.location_name || r.room || '',
-                lecturer_name:r.lecturer_name || r.lecturer || '',
-                unit_code:r.unit_code || r.course_code || ''}));
-            if (!rows.length) {
-                const legacy = await this.sb.from('timetables').select('*').eq('institution_id',institutionId)
-                    .gte('class_date',todayDate).order('class_date',{ascending:true}).order('start_time',{ascending:true});
-                if (legacy.error) console.warn('[Next class] Legacy timetable query failed:',legacy.error);
-                rows = (legacy.data || []).filter(r => eligible({...r,session_date:r.class_date,programme:r.program || r.programme,block:r.block || r.semester,intake_year:r.intake_year || r.academic_year}))
-                    .map(r => ({...r,session_name:r.session_name || r.course_name || 'Scheduled class',course_name:r.course_name || r.session_name || 'Class',venue:r.venue || r.room || '',lecturer_name:r.lecturer_name || r.lecturer || '',unit_code:r.unit_code || r.course_code || ''}));
+            const mapRow=r=>{
+                const d=r.session_date||r.class_date||r.date;
+                return {...r,classDate:d,startAt:at(d,r.start_time),endAt:at(d,r.end_time||r.start_time),
+                    unit_code:r.unit_code||r.course_code||r.subject_code||'CLASS',
+                    session_name:r.session_title||r.course_name||r.unit_name||r.subject_name||r.session_name||'Scheduled class',
+                    type:r.session_type||r.class_type||r.activity_type||'Lecture',
+                    room:r.venue||r.location_name||r.room||r.classroom||'To be confirmed',
+                    lecturer:r.lecturer_name||r.lecturer||r.instructor_name||r.supervisor_name||'To be confirmed'};
+            };
+            rows=rows.filter(eligible).map(mapRow);
+            if(!rows.length){
+                const legacy=await this.sb.from('timetables').select('*').eq('institution_id',institutionId)
+                    .gte('class_date',today).order('class_date',{ascending:true}).order('start_time',{ascending:true});
+                if(legacy.error)console.warn('[Next class] Legacy timetable query:',legacy.error);
+                rows=(legacy.data||[]).filter(r=>eligible({...r,programme:r.program||r.programme,session_date:r.class_date,block:r.block||r.semester,intake_year:r.intake_year||r.academic_year})).map(r=>mapRow({...r,session_date:r.class_date}));
             }
-            const future = rows.filter(r => {
-                const d = new Date(String(r.class_date).slice(0,10) + 'T' + (r.start_time || '00:00:00') + '+03:00');
-                return !Number.isNaN(d.getTime()) && now < d;
-            }).sort((x,y) => (String(x.class_date)+String(x.start_time)).localeCompare(String(y.class_date)+String(y.start_time)));
-            const next = future[0];
-            if (!next) { showEmpty('No upcoming class','There are no future classes published for your current programme and academic period. Check your timetable for updates.','No class scheduled'); return; }
-            const dateText = String(next.class_date).slice(0,10);
-            const start = String(next.start_time || '').slice(0,5) || 'TBA';
-            const end = String(next.end_time || '').slice(0,5) || 'TBA';
-            const date = new Date(dateText + 'T00:00:00+03:00');
-            const day = dateText === todayDate ? 'Today' : date.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'Africa/Nairobi'});
-            const startAt = new Date(dateText + 'T' + (next.start_time || '00:00:00') + '+03:00');
-            const endAt = new Date(dateText + 'T' + (next.end_time || '23:59:00') + '+03:00');
-            const live = now >= startAt && now < endAt;
-            const mins = Math.max(0,Math.ceil((startAt-now)/60000));
-            setText('quick-next-class-start',start);
-            setText('quick-next-class-end','to ' + end);
-            setText('quick-next-class-day',day);
-            setText('quick-next-class-code',next.unit_code || next.course_code || 'CLASS');
-            setText('quick-next-class-type',next.session_type || next.class_type || 'Scheduled');
-            setText('quick-next-class-name',next.session_name || next.course_name || 'Scheduled class');
-            setText('quick-next-class-venue',next.venue || 'To be confirmed');
-            setText('quick-next-class-lecturer',next.lecturer_name || 'To be confirmed');
-            const status = document.getElementById('quick-next-class-status');
-            if (status) { status.textContent = live ? 'In progress' : (mins <= 60 && dateText === todayDate ? 'Starting soon' : (dateText === todayDate ? 'Later today' : day)); status.className = 'nc-chip ' + (live ? 'live' : (mins <= 60 && dateText === todayDate ? 'soon' : 'later')); }
-            card.style.display = 'flex';
-            console.info('[Next class] Rendered supplied reference design:',next.session_name,dateText,start);
-        } catch (error) {
-            console.error('[Next class] Could not load timetable:',error);
-            showEmpty('Timetable temporarily unavailable','Please open your timetable or refresh the dashboard.','Temporarily unavailable');
+            rows=rows.filter(r=>!Number.isNaN(r.startAt.getTime())&&!Number.isNaN(r.endAt.getTime())&&r.endAt>r.startAt).sort((a,b)=>a.startAt-b.startAt);
+            const render=()=>{
+                const current=new Date(), currentDay=dateKey(current);
+                const active=rows.find(r=>r.startAt<=current&&r.endAt>current);
+                const upcoming=rows.find(r=>r.startAt>current);
+                const next=active||upcoming;
+                if(!next){
+                    const tomorrow=rows.find(r=>dateKey(r.startAt)!==currentDay);
+                    const preview=tomorrow?'<br>Next: <b>'+esc(tomorrow.unit_code+' '+tomorrow.session_name)+'</b>, '+esc(dayName(tomorrow.startAt,current))+' at '+esc(hm(tomorrow.startAt)):'';
+                    card.innerHTML='<div class="nc-top"><span class="nc-eyebrow">Next class</span><span class="nc-chip later">✓ Done for today</span></div><div class="nc-empty"><div style="flex:1;min-width:0"><h3>No more classes today</h3><p>You have completed your scheduled classes for today.'+preview+'</p></div><span class="nc-done-icon" aria-hidden="true">✓</span></div><div class="nc-actions"><button class="nc-btn ghost" type="button" data-tab="calendar">◷ Open timetable</button></div>';
+                    card.style.display='flex'; return;
+                }
+                const live=!!active, until=next.startAt-current, soon=!live&&until<=3600000;
+                const clinical=/clinical|placement|ward|rotation|practicum/i.test(String(next.type)+' '+String(next.session_name));
+                const day=dayName(next.startAt,current), after=rows.find(r=>r.startAt>=next.endAt);
+                const pct=live?Math.max(0,Math.min(100,Math.round((current-next.startAt)/(next.endAt-next.startAt)*100))):0;
+                const chip=live?'<span class="nc-chip live"><span class="dot"></span>In progress</span>':soon?'<span class="nc-chip soon">◷ Starts in '+esc(duration(until))+'</span>':'<span class="nc-chip later">'+esc(day)+'</span>';
+                const action=clinical?'<button class="nc-btn primary" type="button" data-tab="attendance">✓ Check in</button>':'<button class="nc-btn primary" type="button" data-tab="learning">▤ Materials</button>';
+                const progress=live?'<div class="nc-progress"><div class="nc-bar" role="progressbar" aria-label="Class progress" aria-valuenow="'+pct+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+pct+'%"></i></div><div><span>'+pct+'% done</span><span>'+esc(duration(next.endAt-current))+' left</span></div></div>':'';
+                const then=after?'<div class="nc-then">◷ <span>Then <b>'+esc(after.unit_code)+'</b> at '+esc(hm(after.startAt))+'</span><button type="button" data-tab="calendar">Timetable →</button></div>':'';
+                card.innerHTML='<div class="nc-top"><span class="nc-eyebrow">'+(live?'Now':'Next class')+'</span>'+chip+'</div>'+
+                    '<div class="nc-main"><div class="nc-time"><b>'+esc(hm(next.startAt))+'</b><span>to '+esc(hm(next.endAt))+'</span><small>'+esc(day)+'</small></div>'+
+                    '<div class="nc-what"><div class="nc-code"><span class="nc-tag gold">'+esc(next.unit_code)+'</span><span class="nc-tag '+(clinical?'teal':'')+'">'+esc(next.type)+'</span></div><h3 class="nc-name">'+esc(next.session_name)+'</h3></div></div>'+
+                    '<div class="nc-meta"><div><i class="fas fa-map-marker-alt" aria-hidden="true"></i><span><small>'+(clinical?'Ward / site':'Room')+'</small><b title="'+esc(next.room)+'">'+esc(next.room)+'</b></span></div>'+
+                    '<div><span class="av">'+esc(initials(next.lecturer))+'</span><span><small>'+(clinical?'Supervisor':'Lecturer')+'</small><b title="'+esc(next.lecturer)+'">'+esc(next.lecturer)+'</b></span></div></div>'+
+                    progress+'<div class="nc-actions">'+action+'<button class="nc-btn ghost" type="button" data-tab="messages">▢ Message</button></div>'+then;
+                card.style.display='flex';
+            };
+            render();
+            if(this._nextClassTicker)clearInterval(this._nextClassTicker);
+            this._nextClassTicker=setInterval(render,30000);
+            console.info('[Next class] Loaded '+rows.length+' matching timetable sessions.');
+        }catch(error){
+            console.error('[Next class] Timetable load failed:',error);
+            card.innerHTML='<div class="nc-top"><span class="nc-eyebrow">Next class</span><span class="nc-chip later">Temporarily unavailable</span></div><div class="nc-empty"><div><h3>Timetable unavailable</h3><p>Open your timetable or refresh the dashboard.</p></div></div><div class="nc-actions"><button class="nc-btn ghost" type="button" data-tab="calendar">Open timetable</button></div>';
+            card.style.display='flex';
         }
     }
     
