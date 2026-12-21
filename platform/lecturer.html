@@ -5,7 +5,19 @@
 html:not([data-cn-lecturer-ready="true"]) #mainContent{visibility:hidden!important}
 html:not([data-cn-lecturer-ready="true"]) body:before{content:"Loading your institution workspace…";position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:#f4f7fb;color:#18344d;font:600 15px system-ui,sans-serif;letter-spacing:.2px}
 html[data-cn-lecturer-ready="true"] #mainContent{visibility:visible!important}
-</style> 
+</style>
+<script>
+/* Fail-safe: never leave the lecturer behind an indefinite blank loading screen.
+   Authentication and tenant access remain enforced by the portal scripts and RLS. */
+(function () {
+  function revealWorkspaceFallback() {
+    if (document.documentElement.getAttribute('data-cn-lecturer-ready') === 'true') return;
+    document.documentElement.setAttribute('data-cn-lecturer-ready', 'true');
+    console.warn('[Lecturer Portal] Startup took too long; revealing workspace shell while modules continue initializing.');
+  }
+  window.setTimeout(revealWorkspaceFallback, 12000);
+})();
+</script> 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Lecturer Portal | Campus Nexus</title>
