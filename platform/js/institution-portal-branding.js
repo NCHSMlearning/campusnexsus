@@ -262,7 +262,7 @@
         ".lecturer-hero-tag{border-color:" + accent + "!important;color:" + primary + "!important}" +
         ".lecturer-hero-icon{background:" + accent + "!important;color:" + primary + "!important}" : "");
     /* Apply the institution palette to the complete workspace, not only its navigation. */
-    if (/student(?:\.html)?$/.test(path) || /\/student(?:\/|$)/.test(path)) {
+    if (path.endsWith('student') || path.endsWith('student.html') || path.includes('/student/')) {
       style.textContent +=
         "#dashboard .nchsm-hero{background:linear-gradient(112deg,"+primary+" 0%,"+secondary+" 100%)!important;border:1px solid "+accent+"!important}"+
         "#dashboard .nchsm-hero-image{display:none!important}"+
