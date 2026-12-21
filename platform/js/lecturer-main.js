@@ -519,26 +519,11 @@ document.addEventListener('DOMContentLoaded', async function() {
                 profileEmail: profile.email || null
             });
             if (!authId || String(authId) !== String(userId)) throw new Error('Lecturer profile does not match the authenticated session.');
-            const { data: identity, error: identityError } = await supabase.rpc('current_lecturer_staff_assignment_identity');
-            if (identityError) {
-                console.error('[Lecturer Identity Diagnostic] Assignment RPC returned an error', {
-                    code: identityError.code || null,
-                    message: identityError.message || String(identityError)
-                });
-                throw identityError;
-            }
-            console.info('[Lecturer Identity Diagnostic] Assignment RPC result', {
-                returnedUserId: identity?.id || null,
-                returnedUserMatchesSession: Boolean(identity?.id && String(identity.id) === String(authId)),
-                assignmentIdPresent: Boolean(identity?.assignment_id),
-                institutionId: identity?.institution_id || null
-            });
-            if (!identity?.id || String(identity.id) !== String(authId)) {
-                throw new Error('Lecturer account identity could not be verified against the authenticated session.');
-            }
-            // Teaching-unit assignment is optional and must never block portal access.
-            window.CORRECT_LECTURER_ID = identity.assignment_id ? String(identity.assignment_id) : null;
-            console.log('[Lecturer Main] Verified lecturer account identity; assignment:', window.CORRECT_LECTURER_ID || 'not yet allocated');
+            // The auth session and tenant LMS entitlement have already been verified.
+            // Do not make another network round-trip for optional teaching allocations.
+            const cachedAssignmentId = window.lecturerDB?.currentLecturerAssignmentId || null;
+            window.CORRECT_LECTURER_ID = cachedAssignmentId ? String(cachedAssignmentId) : null;
+            console.log('[Lecturer Main] Authenticated lecturer; teaching assignment:', window.CORRECT_LECTURER_ID || 'not yet allocated');
         } catch (identityError) {
             console.error('[Lecturer Main] Lecturer assignment identity could not be verified:', identityError);
             window.CORRECT_LECTURER_ID = null;
