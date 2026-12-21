@@ -2124,22 +2124,16 @@ class ResourcesModule {
 
             const intakeYear = profile.intake_year || profile.year_of_intake || profile.intake || null;
             const yearOfStudy = profile._derived_academic_year || profile.year_of_study || profile.current_year_of_study || profile.current_year || profile.year || null;
-            let query = supabase
+            // Fetch only this institution's published catalogue. Apply programme and
+            // cohort matching in JavaScript so legacy rows (intake_year vs intake,
+            // target_program vs program_type) are handled consistently.
+            const { data: resources, error } = await supabase
                 .from('resources')
                 .select('*')
                 .eq('institution_id', institutionId)
-                .or(`program_type.eq.${programCode},target_program.eq.${programCode}`)
-                .order('created_at', { ascending: false });
-
-            // Intake is an optional scope in the resource catalogue. If the student
-            // profile has no intake value, do not silently substitute another year.
-            if (intakeYear !== null && intakeYear !== undefined && String(intakeYear).trim() !== '') {
-                const safeIntake = String(intakeYear).trim().replace(/[(),]/g, '');
-                query = query.or(`intake.eq.${safeIntake},intake.is.null`);
-            }
-            query = query.in('approval_status', ['approved', 'published']);
-
-            const { data: resources, error } = await query;
+                .in('approval_status', ['approved', 'published'])
+                .order('created_at', { ascending: false })
+                .limit(1000);
             if (error) throw error;
 
             const normalizeScope = value => String(value ?? "").trim().toLowerCase().replace(/[_-]+/g, " ").replace(/\s+/g, " ");
@@ -2156,9 +2150,23 @@ class ResourcesModule {
             };
             const currentPeriodOrdinal = periodOrdinal(currentPeriodValue);
             const periodType = this.academicStructure?.type || this.academicPeriodType || 'Block';
+            const studentIntakeYear = String(intakeYear ?? '').trim();
+            const studentIntakeMonth = normalizeScope(profile.intake_month || '');
             this.allResources = (Array.isArray(resources) ? resources : []).filter(resource => {
                 const status = String(resource.approval_status || "").trim().toLowerCase();
                 if (!["approved", "published"].includes(status)) return false;
+
+                // Never cross institution or programme boundaries. Legacy resources
+                // may populate either program_type or target_program.
+                const resourcePrograms = [resource.program_type, resource.target_program, resource.program]
+                    .map(value => String(value || '').trim().toUpperCase()).filter(Boolean);
+                if (resourcePrograms.length && !resourcePrograms.includes(programCode)) return false;
+
+                // Prefer the dedicated cohort columns; fall back to the legacy intake field.
+                const resourceIntakeYear = String(resource.intake_year ?? resource.intake ?? '').trim();
+                if (resourceIntakeYear && studentIntakeYear && resourceIntakeYear !== studentIntakeYear) return false;
+                const resourceIntakeMonth = normalizeScope(resource.intake_month || '');
+                if (resourceIntakeMonth && studentIntakeMonth && resourceIntakeMonth !== studentIntakeMonth) return false;
 
                 const targetYear = String(resource.year_of_study || "").trim();
                 if (targetYear) {
