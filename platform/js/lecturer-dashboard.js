@@ -461,37 +461,63 @@ const LecturerDashboard = {
 
         const profile = window.lecturerDB?.getCurrentUserProfile?.() || {};
         const lecturerName = profile.full_name || profile.name || '';
+        const lecturerId = String(this.lecturerUuid || this.lecturerAssignmentId || '').trim();
         const program = this.getCurrentProgram();
         const now = this.getKenyaNow();
+        const assignedUnits = Array.isArray(this.assignedUnits) ? this.assignedUnits : [];
+        const norm = value => String(value || '').trim().toLowerCase().replace(/\\s+/g, ' ');
+        const unitMatch = row => assignedUnits.some(unit => {
+            const rowBlock = norm(row.block || row.block_term || row.class_block);
+            const unitBlock = norm(unit.block);
+            if (rowBlock && unitBlock && rowBlock !== unitBlock) return false;
+            const rowCode = norm(row.subject_code || row.unit_code || row.course_code);
+            const unitCode = norm(unit.subject_code);
+            if (rowCode && unitCode && rowCode === unitCode) return true;
+            const rowNames = [row.unit_name, row.subject_name, row.course_name, row.session_name, row.session_title, row.title].filter(Boolean);
+            return rowNames.some(name => this.unitNamesMatch(unit.subject_name, name));
+        });
 
         // ------------------------------------------------------------
-        // NEXT CLASS — same future-date/time selection as Student Dashboard,
-        // but scoped to this lecturer's timetable records.
+        // NEXT CLASS — only sessions belonging to this lecturer's
+        // verified unit/block assignments are eligible for display.
         // ------------------------------------------------------------
         try {
-            const todayDate = now.toISOString().split('T')[0];
+            const todayDate = new Intl.DateTimeFormat('en-CA', {
+                timeZone: 'Africa/Nairobi', year: 'numeric', month: '2-digit', day: '2-digit'
+            }).format(now);
+
+            if (!assignedUnits.length) {
+                throw new Error('No teaching units are currently assigned to this lecturer.');
+            }
+
             const { data: timetableRows, error } = await supabase
                 .from('timetables')
                 .select('*')
-                .eq('program', program)
+                .ilike('program', program)
                 .gte('class_date', todayDate)
                 .order('class_date', { ascending: true })
                 .order('start_time', { ascending: true });
 
             if (error) throw error;
 
-            const lecturerClasses = (timetableRows || []).filter(row =>
-                !row.is_holiday &&
-                !row.is_self_study &&
-                !row.is_exam &&
-                this.lecturerNameMatches(row.lecturer_name, lecturerName)
-            );
+            const lecturerClasses = (timetableRows || []).filter(row => {
+                if (row.is_holiday || row.is_self_study || row.is_exam || !unitMatch(row)) return false;
+                const rowLecturerId = String(row.lecturer_id || row.lecturer_staff_id || row.staff_id || '').trim();
+                if (rowLecturerId && lecturerId && rowLecturerId !== lecturerId) return false;
+                const rowLecturerName = String(row.lecturer_name || row.lecturer || '').trim();
+                if (!rowLecturerId && rowLecturerName && lecturerName &&
+                    !this.lecturerNameMatches(rowLecturerName, lecturerName)) return false;
+                return true;
+            });
 
             let nextClass = null;
             for (const cls of lecturerClasses) {
                 if (!cls.class_date || !cls.start_time) continue;
-                const classDateTime = new Date(`${cls.class_date}T${cls.start_time}`);
-                if (classDateTime > now) {
+                const classDateTime = new Date(`${cls.class_date}T${String(cls.start_time).slice(0, 8)}+03:00`);
+                const endDateTime = cls.end_time
+                    ? new Date(`${cls.class_date}T${String(cls.end_time).slice(0, 8)}+03:00`)
+                    : null;
+                if (endDateTime ? endDateTime > now : classDateTime > now) {
                     nextClass = cls;
                     break;
                 }
@@ -506,31 +532,31 @@ const LecturerDashboard = {
 
             if (!nextClass) {
                 if (timeEl) timeEl.innerHTML = '--:--';
-                if (durationEl) durationEl.textContent = 'No upcoming class';
+                if (durationEl) durationEl.textContent = 'No upcoming assigned class';
                 if (nameEl) nameEl.textContent = 'No Upcoming Class';
-                if (unitEl) unitEl.textContent = 'Check your timetable for the latest schedule.';
+                if (unitEl) unitEl.textContent = 'No future session was found for your assigned units.';
                 if (venueEl) venueEl.textContent = '—';
-                if (lecturerEl) lecturerEl.textContent = '—';
+                if (lecturerEl) lecturerEl.textContent = lecturerName || '—';
             } else {
-                const classDate = new Date(`${nextClass.class_date}T00:00:00`);
+                const classDate = new Date(`${nextClass.class_date}T00:00:00+03:00`);
                 const isToday = classDate.toDateString() === now.toDateString();
                 const startTime = String(nextClass.start_time || '').substring(0, 5) || 'TBA';
                 const endTime = String(nextClass.end_time || '').substring(0, 5) || 'TBA';
                 const dateLabel = isToday ? 'TODAY' : this.formatKenyaDate(classDate);
 
                 if (timeEl) timeEl.innerHTML = `${startTime}<span class="nrd-next-class-end-time">${endTime}</span>`;
-                if (durationEl) durationEl.textContent = `${dateLabel}`;
-                if (nameEl) nameEl.textContent = nextClass.session_name || nextClass.course_name || 'Scheduled Class';
-                if (unitEl) unitEl.textContent = nextClass.course_name || nextClass.session_name || nextClass.block || 'Scheduled teaching session';
-                if (venueEl) venueEl.textContent = nextClass.venue || 'Venue TBA';
-                if (lecturerEl) lecturerEl.textContent = nextClass.lecturer_name || 'TBA';
+                if (durationEl) durationEl.textContent = dateLabel;
+                if (nameEl) nameEl.textContent = nextClass.session_name || nextClass.course_name || nextClass.subject_name || 'Scheduled Class';
+                if (unitEl) unitEl.textContent = nextClass.course_name || nextClass.subject_name || nextClass.session_name || nextClass.block || 'Scheduled teaching session';
+                if (venueEl) venueEl.textContent = nextClass.venue || nextClass.room || 'Venue TBA';
+                if (lecturerEl) lecturerEl.textContent = nextClass.lecturer_name || lecturerName || 'TBA';
             }
         } catch (error) {
             console.error('❌ Next class query failed:', error);
             const nameEl = document.getElementById('nrdNextClassName');
             const unitEl = document.getElementById('nrdNextClassUnit');
-            if (nameEl) nameEl.textContent = 'Unable to load next class';
-            if (unitEl) unitEl.textContent = 'Open the schedule for details.';
+            if (nameEl) nameEl.textContent = 'No assigned class found';
+            if (unitEl) unitEl.textContent = 'Your timetable will appear when a session matches your assigned units.';
         }
 
         // ------------------------------------------------------------
