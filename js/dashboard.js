@@ -1940,7 +1940,7 @@ class DashboardModule {
                     <div><h3>No upcoming exam</h3><p>Your next scheduled assessment will appear here when it is published.</p></div>
                 </div>
                 <div class="ne-actions"><a class="ne-btn ghost" href="#exams" data-tab="cats">${svg(paths.cal)} Exam timetable</a></div>`;
-            if (header) header.innerHTML = '<div class="ne-reference-label">NEXT EXAM</div><span class="ne-reference-chip">No upcoming exam</span>';
+            if (header) { const oldChip = header.querySelector('.ne-reference-chip'); if (oldChip) oldChip.remove(); const chip = document.createElement('span'); chip.className = 'ne-reference-chip'; chip.textContent = 'None scheduled'; header.appendChild(chip); }
             if (statusBar) statusBar.textContent = '';
         const illustration = card.querySelector('.next-exam-illustration');
         if (illustration) illustration.hidden = true;
@@ -1988,7 +1988,7 @@ class DashboardModule {
             ? exam.bring_items : (String(type).toUpperCase().includes('OSCE') || String(type).toUpperCase().includes('PRACTICAL')
                 ? ['Full clinical uniform','Student ID','Fob watch'] : ['Student ID','Exam card','Blue or black pen']);
         const showReadiness = today || soon || blocked || pending;
-        if (header) header.innerHTML = `<div class="ne-reference-label">NEXT EXAM</div><span class="ne-reference-chip ${today ? 'today' : soon ? 'soon' : ''}">${escape(countdown)}</span>`;
+        if (header) { const oldChip = header.querySelector('.ne-reference-chip'); if (oldChip) oldChip.remove(); const chip = document.createElement('span'); chip.className = 'ne-reference-chip' + (today ? ' today' : soon ? ' soon' : ''); chip.textContent = countdown; header.appendChild(chip); }
         const payHref = '#finance';
         const reviseHref = '#resources';
 
