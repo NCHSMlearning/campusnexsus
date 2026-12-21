@@ -629,9 +629,13 @@ const LecturerDashboard = {
             }
             if (!profile) throw new Error('Lecturer profile was not ready after authentication.');
 
+            // Resolve the authenticated lecturer before loading any cached dashboard.
+            // This prevents a generic/default lecturer snapshot appearing on refresh.
+            const resolvedLecturerId = await this.withTimeout(this.resolveLecturerId(), 8000, 'Lecturer profile resolution');
+            if (!resolvedLecturerId) throw new Error('Your lecturer assignment could not be verified. The dashboard has been paused to prevent showing another or default lecturer data.');
+
             this.setCacheKey();
             this.loadCachedSnapshot();
-            await this.withTimeout(this.resolveLecturerId(), 8000, 'Lecturer profile resolution');
 
             // Unit assignments and timetable data are independent once the
             // staff-record identity has been resolved.
@@ -2108,7 +2112,8 @@ const LecturerDashboard = {
             const auth = await this.ensureSupabaseSession();
             this.lecturerUuid = auth.session.user.id;
             this.getCurrentProgram();
-            await this.resolveLecturerId();
+            const resolvedLecturerId = await this.resolveLecturerId();
+            if (!resolvedLecturerId) throw new Error('Your lecturer assignment could not be verified. Refresh stopped to prevent showing default lecturer data.');
             this.setCacheKey();
 
             await Promise.all([
