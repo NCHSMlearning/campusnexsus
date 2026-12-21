@@ -2890,11 +2890,11 @@
    </div>
    <label style="grid-column:1/-1">Description<textarea id="iaResourceDescription" rows="2" placeholder="Add a short description…" style="display:block;width:100%;margin-top:5px"></textarea></label>
    <label>Document / file<input id="iaResourceFile" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.jpg,.jpeg,.png,.mp4" style="display:block;width:100%;margin-top:5px"><small id="iaResourceCurrentFile" style="display:block;margin-top:6px;color:var(--ia-muted,#64748b)">Required for a new resource. Leave empty during edit to keep the current file.</small></label>
-   <label>Podcast / audio<input id="iaResourcePodcast" type="file" accept="audio/*" style="display:block;width:100%;margin-top:5px"><small style="display:block;margin-top:6px;color:var(--ia-muted,#64748b)">Optional audio companion. Leave empty to keep existing audio.</small></label>
+   <label>Podcast / audio<input id="iaResourcePodcast" type="file" accept=".mp3,.m4a,.aac,.wav,.ogg,.oga,.opus,.webm,.flac,audio/*" style="display:block;width:100%;margin-top:5px"><small style="display:block;margin-top:6px;color:var(--ia-muted,#64748b)">Optional audio companion: MP3, M4A, AAC, WAV, OGG, OPUS, WEBM or FLAC. Maximum 50 MB. Leave empty during edit to keep existing audio.</small></label>
    <div style="grid-column:1/-1;display:flex;gap:9px;align-items:center;flex-wrap:wrap;padding-top:6px;border-top:1px solid var(--ia-border,#e2e8f0)">
     <button id="iaResourceSubmit" type="submit" class="ia-primary-btn"><i class="fa-solid fa-cloud-arrow-up"></i> Publish resource</button>
     <button id="iaResourceCancel" type="button" class="ia-secondary-btn" hidden>Cancel edit</button>
-    <small>Maximum 30 MB per file. Files are stored in the institution's resource scope.</small>
+    <small>Maximum 50 MB per file. Documents and audio are stored in the institution's resource scope.</small>
    </div>
    <p id="iaResourceNotice" hidden style="grid-column:1/-1;margin:0" role="status" aria-live="polite"></p>
   </form>
