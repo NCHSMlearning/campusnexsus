@@ -73,6 +73,21 @@ const LecturerDashboard = {
     liveClockInterval: null,
 
     // ─── SHARED DASHBOARD RELIABILITY HELPERS ───
+    getAssignedStudentIdentifierMap() {
+        const identifiers = new Map();
+        (Array.isArray(this.assignedStudents) ? this.assignedStudents : []).forEach(student => {
+            const canonical = String(student.user_id || student.id || student.student_id || student.admission_number || '').trim();
+            if (!canonical) return;
+            [student.user_id, student.id, student.student_id, student.admission_number]
+                .map(value => String(value || '').trim())
+                .filter(Boolean)
+                .forEach(identifier => {
+                    if (!identifiers.has(identifier)) identifiers.set(identifier, canonical);
+                });
+        });
+        return identifiers;
+    },
+
     getSupabaseClient() {
         const candidates = [
             window.lecturerDB?.supabase,
