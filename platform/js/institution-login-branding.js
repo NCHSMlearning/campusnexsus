@@ -229,23 +229,25 @@
 
   async function loadBranding() {
     try {
-      const response = await fetch(SUPABASE_URL + "/rest/v1/rpc/resolve_institution_registration_context", {
+      const response = await fetch(SUPABASE_URL + "/functions/v1/resolve-institution", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           "apikey": SUPABASE_PUBLISHABLE_KEY,
           "Authorization": "Bearer " + SUPABASE_ANON_KEY
         },
-        body: JSON.stringify({ p_code: code || null, p_host: host || null }),
+        body: JSON.stringify({ school_code: code || null }),
         cache: "no-store"
       });
       if (!response.ok) {
         const detail = await response.text();
         throw new Error("Institution lookup failed (" + response.status + "): " + detail.slice(0, 240));
       }
-      const institution = await response.json();
-      if (Array.isArray(institution)) applyBranding(institution[0]);
-      else applyBranding(institution);
+      const payload = await response.json();
+      if (!payload?.success || !payload?.institution) {
+        throw new Error(payload?.error || "Institution lookup returned no verified institution.");
+      }
+      applyBranding(payload.institution);
     } catch (error) {
       console.error("[Campus Nexus] Institution branding could not be loaded:", error);
       document.documentElement.dataset.institutionBrandingError = "true";
