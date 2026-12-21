@@ -734,21 +734,40 @@ const LecturerDashboard = {
                     this.runDashboardTask(() => this.loadNextClassAndExam(), 10000, 'Next class and exam loading'),
                     this.runDashboardTask(() => this.loadAssignedStudents(), 10000, 'Assigned students loading')
                 ]);
+                // Keep the first paint responsive: hydrate only the headline metrics
+                // immediately. The secondary analytics panels are loaded in small batches
+                // after the dashboard is usable, avoiding a burst of 11 concurrent queries.
                 await Promise.all([
                     this.runDashboardTask(() => this.loadMetrics(), 10000, 'Dashboard metrics loading'),
                     this.runDashboardTask(() => this.loadAttendanceMetrics(), 10000, 'Attendance metrics loading'),
-                    this.runDashboardTask(() => this.loadClinicalHours(), 10000, 'Clinical hours loading'),
-                    this.runDashboardTask(() => this.loadRiskData(), 10000, 'Student risk data loading'),
-                    this.runDashboardTask(() => this.loadCourseProgress(), 10000, 'Student course progress loading'),
-                    this.runDashboardTask(() => this.loadTopStudents(), 10000, 'Top students loading'),
-                    this.runDashboardTask(() => this.loadAttendanceAlerts(), 10000, 'Attendance alerts loading'),
-                    this.runDashboardTask(() => this.loadIntelligentAlerts(), 10000, 'Intelligent alerts loading'),
-                    this.runDashboardTask(() => this.loadRecentActivity(), 10000, 'Recent activity loading'),
-                    this.runDashboardTask(() => this.loadCharts(), 10000, 'Dashboard charts loading'),
-                    this.runDashboardTask(() => this.loadWorkloadInsights(), 12000, 'Workload insights loading')
+                    this.runDashboardTask(() => this.loadClinicalHours(), 10000, 'Clinical hours loading')
                 ]);
                 this.saveToCache();
-                console.log('[Lecturer Dashboard] Background data hydration complete.');
+                console.log('[Lecturer Dashboard] Primary data hydration complete.');
+
+                const secondaryTasks = [
+                    ['Student risk data loading', () => this.loadRiskData()],
+                    ['Student course progress loading', () => this.loadCourseProgress()],
+                    ['Top students loading', () => this.loadTopStudents()],
+                    ['Attendance alerts loading', () => this.loadAttendanceAlerts()],
+                    ['Intelligent alerts loading', () => this.loadIntelligentAlerts()],
+                    ['Recent activity loading', () => this.loadRecentActivity()],
+                    ['Dashboard charts loading', () => this.loadCharts()],
+                    ['Workload insights loading', () => this.loadWorkloadInsights()]
+                ];
+                window.setTimeout(async () => {
+                    for (const [label, task] of secondaryTasks) {
+                        if (document.hidden) {
+                            await new Promise(resolve => {
+                                const resume = () => { document.removeEventListener('visibilitychange', resume); resolve(); };
+                                document.addEventListener('visibilitychange', resume, { once: true });
+                            });
+                        }
+                        await this.runDashboardTask(task, 12000, label);
+                    }
+                    this.saveToCache();
+                    console.log('[Lecturer Dashboard] Deferred analytics hydration complete.');
+                }, 350);
             }).catch(error => console.error('[Lecturer Dashboard] Background data hydration failed:', error));
         } catch (error) {
             console.error('❌ Dashboard initialization error:', error);
@@ -1684,22 +1703,27 @@ const LecturerDashboard = {
         const norm=v=>String(v||'').trim().toLowerCase();
         const threshold=this.getPassingThreshold();
         try{
-            const rows=await Promise.all(units.map(async unit=>{
-                const [regResult,markResult]=await Promise.all([
-                    supabase.from('student_unit_registrations').select('student_id').in('student_id',ids).eq('program',this.getCurrentProgram()).eq('unit_name',unit.subject_name).eq('block',unit.block).in('status',['approved','completed']),
-                    supabase.from('student_marks').select('student_id,admission_number,final_score,published,approval_status,updated_at,created_at').eq('program',this.getCurrentProgram()).eq('subject_name',unit.subject_name).eq('block',unit.block).eq('published',true).eq('approval_status','approved')
-                ]);
-                if(regResult.error)throw regResult.error;if(markResult.error)throw markResult.error;
-                const enrolled=new Set((regResult.data||[]).map(x=>String(x.student_id)));
+            // Fetch registrations and published marks once for all assigned units.
+            // The previous per-unit Promise.all generated 2N requests on every refresh.
+            const unitNames=[...new Set(units.map(unit=>String(unit.subject_name||'').trim()).filter(Boolean))];
+            const blocks=[...new Set(units.map(unit=>String(unit.block||'').trim()).filter(Boolean))];
+            const [regResult,markResult]=await Promise.all([
+                supabase.from('student_unit_registrations').select('student_id,unit_name,block').in('student_id',ids).eq('program',this.getCurrentProgram()).in('unit_name',unitNames).in('block',blocks).in('status',['approved','completed']),
+                supabase.from('student_marks').select('student_id,admission_number,subject_name,block,final_score,published,approval_status,updated_at,created_at').eq('program',this.getCurrentProgram()).in('subject_name',unitNames).in('block',blocks).eq('published',true).eq('approval_status','approved')
+            ]);
+            if(regResult.error)throw regResult.error;if(markResult.error)throw markResult.error;
+            const rows=units.map(unit=>{
+                const unitName=String(unit.subject_name||'').trim(),unitBlock=String(unit.block||'').trim();
+                const enrolled=new Set((regResult.data||[]).filter(x=>String(x.unit_name||'').trim()===unitName&&String(x.block||'').trim()===unitBlock).map(x=>String(x.student_id)));
                 const latest=new Map();
-                (markResult.data||[]).forEach(m=>{
+                (markResult.data||[]).filter(m=>String(m.subject_name||'').trim()===unitName&&String(m.block||'').trim()===unitBlock).forEach(m=>{
                     const score=Number(m.final_score);if(!Number.isFinite(score)||score<0||score>100||!this.isMarkForAssignedRegistration(m))return;
                     const id=String(m.admission_number||m.student_id||'').trim(),old=latest.get(id);
                     if(!old||new Date(m.updated_at||m.created_at||0)>new Date(old.updated_at||old.created_at||0))latest.set(id,m);
                 });
                 const scores=[...latest.values()].map(x=>Number(x.final_score));
                 return {unit:unit.subject_name,avg:scores.length?Math.round(scores.reduce((a,b)=>a+b,0)/scores.length):null,students:enrolled.size,marked:scores.length,completion:enrolled.size?Math.round(scores.length/enrolled.size*100):0,passRate:scores.length?Math.round(scores.filter(x=>x>=threshold).length/scores.length*100):null};
-            }));
+            });
             container.innerHTML=rows.map(p=>{
                 const color=p.avg===null?'#94a3b8':p.avg>=threshold?'#16a34a':'#d97706';
                 const status=p.avg===null?'Pending':p.avg>=threshold?'On track':'Needs review';
