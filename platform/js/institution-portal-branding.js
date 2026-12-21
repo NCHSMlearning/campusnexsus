@@ -396,6 +396,22 @@
         'html[data-institution-portal="true"] body #dashboard .nchsm-action i,html[data-institution-portal="true"] body #dashboard .nchsm-action span{color:#fff!important}'+
         'html[data-institution-portal="true"] body #sidebar .nav-premium a.active .nav-icon-wrapper{background:rgba(255,255,255,.18)!important;color:#fff!important;border:1px solid rgba(255,255,255,.30)!important}';
     }
+
+    /* Keep the Next Class and Next Exam cards on one institutional visual system.
+       Their content differs, but the surface, accents and controls share the tenant palette. */
+    if (/student(?:\\.html)?$/.test(path) || /\\/student(?:\\/|$)/.test(path)) {
+      style.textContent +=
+        'html[data-institution-portal="true"] body #dashboard #quick-next-class.nc{background:linear-gradient(115deg,'+primary+','+secondary+')!important;background-image:linear-gradient(115deg,'+primary+','+secondary+')!important;border:1px solid color-mix(in srgb,'+accent+' 42%,transparent)!important}'+
+        'html[data-institution-portal="true"] body #dashboard #quick-next-class.nc:before{background:color-mix(in srgb,'+accent+' 24%,transparent)!important}'+
+        'html[data-institution-portal="true"] body #dashboard #quick-next-class .nc-time,html[data-institution-portal="true"] body #dashboard #quick-next-class .nc-meta>div{background:rgba(255,255,255,.15)!important;border:1px solid rgba(255,255,255,.16)!important}'+
+        'html[data-institution-portal="true"] body #dashboard #quick-next-class .nc-chip,html[data-institution-portal="true"] body #dashboard #quick-next-class .nc-tag{background:color-mix(in srgb,'+accent+' 26%,transparent)!important;color:#fff!important}'+
+        'html[data-institution-portal="true"] body #dashboard #quick-next-class .nc-chip.soon,html[data-institution-portal="true"] body #dashboard #quick-next-class .nc-tag.gold{background:'+accent+'!important;color:'+primary+'!important}'+
+        'html[data-institution-portal="true"] body #dashboard #quick-next-class .nc-btn.primary{background:'+accent+'!important;border:1px solid '+accent+'!important;color:'+primary+'!important}'+
+        'html[data-institution-portal="true"] body #dashboard #quick-next-class .nc-btn.ghost{background:rgba(255,255,255,.10)!important;border:1px solid rgba(255,255,255,.48)!important;color:#fff!important}'+
+        'html[data-institution-portal="true"] body #dashboard #quick-next-class .nc-then{border-color:rgba(255,255,255,.25)!important;color:rgba(255,255,255,.82)!important}'+
+        'html[data-institution-portal="true"] body #dashboard #quick-next-class .nc-then button{color:'+accent+'!important}'+
+        'html[data-institution-portal="true"] body #dashboard .next-exam-card{background:linear-gradient(115deg,'+primary+','+secondary+')!important;background-image:linear-gradient(115deg,'+primary+','+secondary+')!important;border:1px solid color-mix(in srgb,'+accent+' 42%,transparent)!important}';
+    }
     if (!style.parentNode) (document.head || document.documentElement).appendChild(style);
 
     document.querySelectorAll(".nchsm-pwa-install,[data-pwa-install],#installBtn,#installButton")
