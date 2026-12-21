@@ -637,11 +637,11 @@ const LecturerDashboard = {
             this.setCacheKey();
             this.loadCachedSnapshot();
 
-            // Unit assignments and timetable data are independent once the
-            // staff-record identity has been resolved.
+            // Load the lecturer's own unit assignments first. The timetable and
+            // student roster must be scoped against this verified assignment list.
+            await this.runDashboardTask(() => this.loadAssignedUnits(), 10000, 'Assigned units loading');
             await Promise.all([
-                this.runDashboardTask(() => this.loadAssignedUnits(), 8000, 'Assigned units loading'),
-                this.runDashboardTask(() => this.loadNextClassAndExam(), 8000, 'Next class and exam loading'),
+                this.runDashboardTask(() => this.loadNextClassAndExam(), 10000, 'Next class and exam loading'),
                 this.runDashboardTask(() => this.loadAssignedStudents(), 10000, 'Assigned students loading')
             ]);
             this.updateWelcomeBanner();
@@ -781,7 +781,7 @@ const LecturerDashboard = {
                 this.isTVET = false;
             }
 
-            this.lecturerAssignmentId = staff.assignment_id ? String(staff.assignment_id).trim() : null;
+            this.lecturerAssignmentId = String(user.id).trim();
             window.CORRECT_LECTURER_ID = this.lecturerAssignmentId;
             console.log('[Lecturer Dashboard] Verified lecturer account identity; teaching assignment:', this.lecturerAssignmentId || 'not yet allocated');
             return this.lecturerUuid;
