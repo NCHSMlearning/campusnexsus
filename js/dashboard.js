@@ -2363,8 +2363,11 @@ class DashboardModule {
             const studentProgram=profile.program||profile.program_type||profile.department||'';
             const intake=String(profile.intake_year||profile.admission_year||'').trim();
             const ym=String(profile.year_of_study||'').match(/\d+/), year=ym?Number(ym[0]):null;
-            const canonical=await this.sb.from('institution_timetable_entries').select('*').eq('institution_id',institutionId)
-                .gte('session_date',today).order('session_date',{ascending:true}).order('start_time',{ascending:true});
+            const canonical=await Promise.race([
+                this.sb.from('institution_timetable_entries').select('*').eq('institution_id',institutionId)
+                    .gte('session_date',today).order('session_date',{ascending:true}).order('start_time',{ascending:true}).limit(200),
+                new Promise((_,reject)=>setTimeout(()=>reject(new Error('Timetable request timed out after 12 seconds')),12000))
+            ]);
             if(canonical.error) console.warn('[Next class] Canonical timetable query:',canonical.error);
             let rows=canonical.data||[];
             const ids=[...new Set(rows.map(r=>r.programme).filter(v=>/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(String(v||''))))];
@@ -2393,8 +2396,11 @@ class DashboardModule {
             };
             rows=rows.filter(eligible).map(mapRow);
             if(!rows.length){
-                const legacy=await this.sb.from('timetables').select('*').eq('institution_id',institutionId)
-                    .gte('class_date',today).order('class_date',{ascending:true}).order('start_time',{ascending:true});
+                const legacy=await Promise.race([
+                    this.sb.from('timetables').select('*').eq('institution_id',institutionId)
+                        .gte('class_date',today).order('class_date',{ascending:true}).order('start_time',{ascending:true}).limit(200),
+                    new Promise((_,reject)=>setTimeout(()=>reject(new Error('Legacy timetable request timed out after 12 seconds')),12000))
+                ]);
                 if(legacy.error)console.warn('[Next class] Legacy timetable query:',legacy.error);
                 rows=(legacy.data||[]).filter(r=>eligible({...r,programme:r.program||r.programme,session_date:r.class_date,block:r.block||r.semester,intake_year:r.intake_year||r.academic_year})).map(r=>mapRow({...r,session_date:r.class_date}));
             }
