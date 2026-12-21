@@ -452,10 +452,36 @@
   }
 
   async function resolve(forceRefresh) {
-    /* Always resolve branding from the authenticated user's server-side
-       profile and the current institutions row. CURRENT_INSTITUTION is only a
-       display cache and may contain stale colours after Super Admin edits. */
+    /* Student Portal branding must use the tenant context already verified by
+       student-auth-boot.js. That bootstrap resolves the signed-in user's own
+       profile, verifies its institution row and publishes the result only
+       after the tenant is known. Do not race it with a second auth-client
+       lookup: an early/alternate client can otherwise paint another tenant's
+       branding before the authenticated student context is ready. */
+    const path = String(location.pathname || "").toLowerCase();
+    const isStudentPortal = /^\\/platform\\/student(?:\\.html)?\\/?$/.test(path);
+    if (isStudentPortal) {
+      if (typeof window.waitForStudentPortalContext !== "function") {
+        throw new Error("Verified student institution context is not available yet.");
+      }
+      const profile = await Promise.race([
+        window.waitForStudentPortalContext(),
+        new Promise((_, reject) => window.setTimeout(
+          () => reject(new Error("Timed out waiting for verified student institution context.")),
+          20000
+        ))
+      ]);
+      const institution = profile && profile.institution;
+      const profileInstitutionId = String(profile && profile.institution_id || "").trim();
+      if (!institution || !institution.id || String(institution.id) !== profileInstitutionId) {
+        throw new Error("Student institution context failed its tenant identity check.");
+      }
+      apply(institution);
+      return;
+    }
 
+    /* Other portals resolve branding from the authenticated user's server-side
+       profile and the current institutions row. */
     let supabase = client();
     /* Lecturer pages initialise their dedicated database client after the
        deferred branding script. Wait for that authenticated client rather
