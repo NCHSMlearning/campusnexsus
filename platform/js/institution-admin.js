@@ -1456,9 +1456,21 @@ async function downloadTimetableExcelTemplate(){
 }
 function timetableExcelDate(v){if(v instanceof Date)return v.toISOString().slice(0,10);if(typeof v==="number")return new Date(Date.UTC(1899,11,30)+v*86400000).toISOString().slice(0,10);const s=String(v??"").trim();if(/^\d{4}-\d{2}-\d{2}$/.test(s))return s;const d=new Date(s);return Number.isNaN(d.getTime())?"":d.toISOString().slice(0,10);}
 function timetableExcelTime(v){if(v instanceof Date)return v.toTimeString().slice(0,5);if(typeof v==="number"){const m=Math.round(v*1440);return String(Math.floor(m/60)%24).padStart(2,"0")+":"+String(m%60).padStart(2,"0");}const m=String(v??"").trim().match(/^(\d{1,2}):(\d{2})/);return m?m[1].padStart(2,"0")+":"+m[2]:"";}
+function parseTimetableCSV(source){
+ const rows=[];let row=[],field="",quoted=false;
+ for(let i=0;i<source.length;i++){const ch=source[i],next=source[i+1];
+  if(quoted){if(ch==='"'&&next==='"'){field+='"';i++;}else if(ch==='"')quoted=false;else field+=ch;}
+  else if(ch==='"')quoted=true;
+  else if(ch===","){row.push(field);field="";}
+  else if(ch==="\n"){row.push(field.replace(/\r$/,""));rows.push(row);row=[];field="";}
+  else field+=ch;
+ }
+ if(field.length||row.length){row.push(field.replace(/\r$/,""));rows.push(row);}
+ return rows.filter(r=>r.some(v=>String(v??"").trim()!==""));
+}
 async function uploadInstitutionTimetableExcel(file){
  const status=$("iaTimetableBulkStatus");if(!file)return;
- try{const ExcelJS=await ensureTimetableExcelJS();if(!iaTimetableLookups.programmes.length)await loadTimetableLookups();const wb=new ExcelJS.Workbook();await wb.xlsx.load(await file.arrayBuffer());const ws=wb.getWorksheet("Timetable")||wb.worksheets[0];if(!ws||ws.rowCount<2)throw new Error("Workbook contains no timetable rows.");
+ try{const ExcelJS=await ensureTimetableExcelJS();if(!iaTimetableLookups.programmes.length)await loadTimetableLookups();const wb=new ExcelJS.Workbook();let ws;if(/\.csv$/i.test(file.name)){const rows=parseTimetableCSV(await file.text());if(!rows.length)throw new Error("CSV file is empty.");ws=wb.addWorksheet("Timetable");rows.forEach(row=>ws.addRow(row));}else{await wb.xlsx.load(await file.arrayBuffer());ws=wb.getWorksheet("Timetable")||wb.worksheets[0];}if(!ws||ws.rowCount<2)throw new Error("Workbook contains no timetable rows.");
  const headers=(ws.getRow(1).values||[]).slice(1).map(v=>iaTimetableNorm(v)),expected=["activity title","programme","intake year","year of study","block / semester","unit / course","lecturer","session type","date (yyyy-mm-dd)","start time (hh:mm)","end time (hh:mm)","venue"],ix=expected.map(x=>headers.indexOf(x));if(ix.some(x=>x<0))throw new Error("Column headings do not match. Download the official template.");
  const errors=[],payloads=[];
  for(let n=2;n<=ws.rowCount;n++){const vals=ix.map(i=>ws.getRow(n).getCell(i+1).value);if(vals.every(v=>v==null||String(v).trim()===""))continue;
