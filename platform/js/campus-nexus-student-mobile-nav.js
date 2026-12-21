@@ -536,10 +536,7 @@
     }
     var homeButton = makeButton('Home', icon.home, '', function () { activate('dashboard'); closeMenu(); });
     var learningButton = makeButton('Learning', icon.learning, '', function () { activate('hub-courses'); closeMenu(); });
-    var quickButton = makeButton('New', '<span class="cn-new-circle">' + icon.plus + '</span>', 'cn-student-nav-new', function () {
-      quickPanel.classList.toggle('show');
-      quickButton.setAttribute('aria-expanded', String(quickPanel.classList.contains('show')));
-    });
+    var quickButton = makeButton('Fees', '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M7 15h4"/></svg>', '', function () { activate('finance'); closeMenu(); });
     var examsButton = makeButton('Exams', '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>', '', function () { activate('cats'); closeMenu(); });
     var menuButton = makeButton('Menu', icon.menu, '', function (event) {
       if (event) { event.preventDefault(); event.stopPropagation(); }
@@ -585,6 +582,7 @@
       var tab = active && active.dataset.tab;
       homeButton.classList.toggle('is-active', !tab || tab === 'dashboard');
       learningButton.classList.toggle('is-active', tab === 'hub-courses' || tab === 'hub-online-learning' || tab === 'hub-lecture-card');
+      quickButton.classList.toggle('is-active', tab === 'finance');
     }
     var observer = new MutationObserver(syncActive);
     observer.observe(sidebar, {subtree:true, attributes:true, attributeFilter:['class','hidden','aria-hidden','data-cn-entitlement-hidden']});
