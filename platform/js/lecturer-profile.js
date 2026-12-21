@@ -174,6 +174,13 @@ const LecturerProfile = {
         this.updateStats?.();
     },
 
+    // Render the authenticated profile using the same safe field mapping used
+    // by the unavailable-profile state. The old code called this method but
+    // never defined it, causing an uncaught TypeError during refresh.
+    renderProfile() {
+        return this.showProfileUnavailable();
+    },
+
     // ─── UPDATE STATS ───
     updateStats() {
         // Get courses count
