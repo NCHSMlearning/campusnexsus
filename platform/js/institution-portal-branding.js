@@ -8,7 +8,16 @@
   let attempts = 0;
 
   function client() {
+    const path = String(location.pathname || "").toLowerCase();
+    const studentPortal = path.indexOf("/platform/student") === 0;
+    const lecturerPortal = path.indexOf("/platform/lecturer") === 0;
+    const portalFirst = studentPortal
+      ? [window.db && window.db.supabase, window.app && window.app.supabase]
+      : lecturerPortal
+        ? [window.lecturerDB && window.lecturerDB.supabase, window.lecturerDatabase && window.lecturerDatabase.supabase]
+        : [];
     const candidates = [
+      ...portalFirst,
       window.examSupabase,
       window.lecturerDB && window.lecturerDB.supabase,
       window.lecturerDatabase && window.lecturerDatabase.supabase,
