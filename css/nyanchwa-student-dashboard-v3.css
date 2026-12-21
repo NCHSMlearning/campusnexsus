@@ -48,3 +48,153 @@
 #dashboard.cn-ny-home .cn-tile.class strong{color:#A3EAC1}
 #dashboard.cn-ny-home .cn-alert[style*="display: none"]{display:none!important}
 @media(max-width:380px){#dashboard.cn-ny-home .cn-feehead{grid-template-columns:38px minmax(0,1fr)}#dashboard.cn-ny-home .cn-feehead .cn-status{grid-column:2;justify-self:start;max-width:none}}
+
+
+/* ============================================================
+   NYANCHWA STUDENT DASHBOARD — REFERENCE DESIGN FINISH
+   Applies the supplied v3 visual language to the existing live
+   dashboard. The authenticated portal header remains the ONLY
+   institutional header; no second school header is rendered.
+   Uses the tenant's saved palette rather than hard-coded branding.
+   ============================================================ */
+#dashboard.cn-ny-home{
+  --ny-primary:var(--cn-institution-primary,#5E0F31);
+  --ny-secondary:var(--cn-institution-secondary,#7A1640);
+  --ny-accent:var(--cn-institution-color-3,#F5B83D);
+  --ny-teal:var(--cn-institution-color-4,#0B6B5E);
+  --ny-ink:#1c2432;
+  --ny-muted:#687487;
+  --ny-border:#e7eaf0;
+  --ny-page:#f4f5f8;
+  background:var(--ny-page)!important;
+  color:var(--ny-ink)!important;
+  padding-bottom:calc(124px + env(safe-area-inset-bottom))!important;
+}
+#dashboard.cn-ny-home .cn-app{width:100%;max-width:1440px;margin:0 auto}
+#dashboard.cn-ny-home .cn-hero{
+  background:linear-gradient(118deg,var(--ny-primary),color-mix(in srgb,var(--ny-primary) 72%,var(--ny-secondary)))!important;
+  padding:22px clamp(18px,3vw,38px) 88px!important;
+}
+#dashboard.cn-ny-home .cn-student{margin-top:0!important}
+#dashboard.cn-ny-home .cn-avatar{
+  border-color:var(--ny-accent)!important;
+  background:color-mix(in srgb,var(--ny-primary) 10%,white)!important;
+  color:var(--ny-primary)!important;
+  box-shadow:0 0 0 5px color-mix(in srgb,var(--ny-accent) 18%,transparent);
+}
+#dashboard.cn-ny-home .cn-chip{background:color-mix(in srgb,var(--ny-secondary) 78%,#111)!important;color:#fff!important}
+#dashboard.cn-ny-home .cn-chip.gold{background:var(--ny-accent)!important;color:var(--ny-primary)!important}
+#dashboard.cn-ny-home .cn-main{gap:16px!important;margin-top:-62px!important}
+#dashboard.cn-ny-home .cn-card{
+  border:1px solid var(--ny-border)!important;
+  border-radius:20px!important;
+  box-shadow:0 8px 24px rgba(25,35,52,.065)!important;
+}
+#dashboard.cn-ny-home .cn-fee{min-height:0!important}
+#dashboard.cn-ny-home .cn-feehead{
+  display:grid!important;
+  grid-template-columns:42px minmax(0,1fr) auto!important;
+  align-items:center!important;
+  gap:12px!important;
+}
+#dashboard.cn-ny-home .cn-feehead>div:nth-child(2){min-width:0!important}
+#dashboard.cn-ny-home .cn-money{
+  display:block!important;
+  max-width:100%!important;
+  font-size:clamp(21px,2vw,27px)!important;
+  line-height:1.18!important;
+  white-space:normal!important;
+  overflow-wrap:normal!important;
+  word-break:normal!important;
+  font-variant-numeric:tabular-nums;
+}
+#dashboard.cn-ny-home .cn-status{
+  max-width:150px!important;
+  white-space:normal!important;
+  text-align:center!important;
+  line-height:1.25!important;
+  background:color-mix(in srgb,var(--ny-accent) 18%,white)!important;
+  color:var(--ny-primary)!important;
+}
+#dashboard.cn-ny-home .cn-btn.primary{background:var(--ny-primary)!important;color:#fff!important}
+#dashboard.cn-ny-home .cn-btn.secondary{border-color:var(--ny-border)!important;background:#f8fafc!important;color:var(--ny-primary)!important}
+#dashboard.cn-ny-home .cn-ico{background:color-mix(in srgb,var(--ny-accent) 18%,white)!important;color:var(--ny-primary)!important}
+#dashboard.cn-ny-home .cn-nextgrid{gap:12px!important}
+#dashboard.cn-ny-home .cn-tile{
+  min-height:142px!important;
+  border-radius:19px!important;
+  padding:16px!important;
+  box-shadow:0 8px 20px rgba(24,30,45,.10)!important;
+}
+#dashboard.cn-ny-home .cn-tile.class{background:#24131c!important}
+#dashboard.cn-ny-home .cn-tile.exam{background:var(--ny-primary)!important}
+#dashboard.cn-ny-home .cn-tile.class strong{color:#a3eac1!important}
+#dashboard.cn-ny-home .cn-tile.exam strong{color:#fff!important}
+#dashboard.cn-ny-home .cn-sectiontitle h2{color:var(--ny-primary)!important}
+#dashboard.cn-ny-home .cn-sectiontitle a{color:var(--ny-primary)!important}
+#dashboard.cn-ny-home .cn-action{
+  min-height:104px!important;
+  border:1px solid var(--ny-border)!important;
+  border-radius:17px!important;
+  box-shadow:0 5px 16px rgba(24,35,52,.045)!important;
+}
+#dashboard.cn-ny-home .cn-action i{
+  background:color-mix(in srgb,var(--ny-primary) 10%,white)!important;
+  color:var(--ny-primary)!important;
+}
+#dashboard.cn-ny-home .cn-ringbox,
+#dashboard.cn-ny-home .cn-streak{
+  background:#f7f5f6!important;
+  border:1px solid #eee8eb!important;
+  border-radius:16px!important;
+}
+#dashboard.cn-ny-home .cn-ring .fill{stroke:var(--ny-teal)!important}
+#dashboard.cn-ny-home .cn-ringbox:first-child .cn-ring .fill{stroke:var(--ny-accent)!important}
+#dashboard.cn-ny-home .cn-me{
+  background:color-mix(in srgb,var(--ny-primary) 8%,white)!important;
+  border-color:color-mix(in srgb,var(--ny-primary) 18%,white)!important;
+}
+#dashboard.cn-ny-home .cn-me .cn-avatar-sm{background:var(--ny-primary)!important}
+#dashboard.cn-ny-home .cn-notice{
+  border:1px solid var(--ny-border)!important;
+  box-shadow:0 5px 16px rgba(24,35,52,.045)!important;
+}
+#dashboard.cn-ny-home .cn-unit{
+  border:1px solid var(--ny-border)!important;
+  border-radius:15px!important;
+}
+#dashboard.cn-ny-home .cn-unit i{background:color-mix(in srgb,var(--ny-primary) 10%,white)!important;color:var(--ny-primary)!important}
+#dashboard.cn-ny-home .cn-unit.placement i{background:color-mix(in srgb,var(--ny-teal) 12%,white)!important;color:var(--ny-teal)!important}
+#dashboard.cn-ny-home .cn-filters button[aria-pressed=true]{background:var(--ny-primary)!important;border-color:var(--ny-primary)!important}
+#dashboard.cn-ny-home .cn-bottom{display:none!important}
+@media(min-width:760px){
+  #dashboard.cn-ny-home .cn-main{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:18px!important}
+  #dashboard.cn-ny-home .cn-fee,#dashboard.cn-ny-home .cn-alert,#dashboard.cn-ny-home .cn-nextgrid,
+  #dashboard.cn-ny-home .cn-nextwrap,#dashboard.cn-ny-home .cn-actionswrap,#dashboard.cn-ny-home .cn-progresswrap,
+  #dashboard.cn-ny-home .cn-lbwrap,#dashboard.cn-ny-home .cn-notice,#dashboard.cn-ny-home .cn-unitswrap{grid-column:1/-1}
+}
+@media(max-width:600px){
+  #dashboard.cn-ny-home{padding-bottom:calc(142px + env(safe-area-inset-bottom))!important}
+  #dashboard.cn-ny-home .cn-hero{padding:17px 16px 82px!important}
+  #dashboard.cn-ny-home .cn-main{padding:0 12px 26px!important;margin-top:-58px!important;gap:14px!important}
+  #dashboard.cn-ny-home .cn-feehead{grid-template-columns:38px minmax(0,1fr)!important}
+  #dashboard.cn-ny-home .cn-feehead .cn-status{grid-column:2!important;justify-self:start!important;max-width:none!important}
+  #dashboard.cn-ny-home .cn-money{font-size:clamp(20px,6vw,25px)!important}
+  #dashboard.cn-ny-home .cn-actions{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
+  #dashboard.cn-ny-home .cn-due{grid-column:1/-1!important}
+  #dashboard.cn-ny-home .cn-nextgrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  #dashboard.cn-ny-home .cn-tile{min-height:132px!important;padding:13px!important}
+  #dashboard.cn-ny-home .cn-grid3{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}
+  #dashboard.cn-ny-home .cn-action{min-height:94px!important;padding:10px 5px!important;font-size:11.5px!important}
+  #dashboard.cn-ny-home .cn-rings{gap:8px!important}
+  #dashboard.cn-ny-home .cn-ringbox{padding:11px 6px!important}
+  #dashboard.cn-ny-home .cn-ring{width:76px!important;height:76px!important}
+  #dashboard.cn-ny-home .cn-ring svg{width:76px!important;height:76px!important}
+}
+@media(max-width:360px){
+  #dashboard.cn-ny-home .cn-nextgrid{grid-template-columns:minmax(0,1fr)!important}
+  #dashboard.cn-ny-home .cn-grid3{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(prefers-reduced-motion:reduce){
+  #dashboard.cn-ny-home *{animation:none!important;transition:none!important}
+}
