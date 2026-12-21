@@ -78,7 +78,11 @@
           #main-content>.tab-content{margin-left:0!important}
         }
         @media (max-width:1023px){.sidebar-premium.sidebar{height:calc(100vh - 60px)!important;bottom:0!important;overflow:hidden!important}}
-    </style>
+    /* Keep the decorative plum orb clipped inside its own card; never overlap Next Exam. */
+#dashboard .nchsm-class-exam-grid>#quick-next-class.nc{overflow:hidden!important}
+#dashboard .nchsm-class-exam-grid>#quick-next-class.nc:before{right:-70px!important;top:-70px!important;z-index:0!important;pointer-events:none!important}
+#dashboard .nchsm-class-exam-grid>#quick-next-class.nc>*{z-index:1!important}
+</style>
 <!-- Chart.js for Academic Reports -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <!-- PWA Metadata -->
