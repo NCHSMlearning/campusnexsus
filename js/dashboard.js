@@ -54,8 +54,85 @@ window.addStudentCalendarEvent = function (event) {
         googleUrl.searchParams.set('ctz', 'Africa/Nairobi');
         googleUrl.searchParams.set('rem', '30');
 
-        // Open Google's pre-filled event form; the student confirms by tapping Save.
-        window.location.assign(googleUrl.toString());
+        // Build a standards-based calendar file for Apple Calendar and other providers.
+        const escapeIcs = value => String(value ?? '')
+            .replace(/\\/g, '\\\\')
+            .replace(/\r?\n/g, '\\n')
+            .replace(/,/g, '\\,')
+            .replace(/;/g, '\\;');
+        const utcStamp = value => value.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+        const uid = (window.crypto?.randomUUID ? window.crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)) + '@campusnexus.co.ke';
+        const icsLines = [
+            'BEGIN:VCALENDAR','VERSION:2.0',
+            'PRODID:-//Campus Nexus//Student Academic Calendar//EN',
+            'CALSCALE:GREGORIAN','METHOD:PUBLISH','BEGIN:VEVENT',
+            'UID:' + uid,'DTSTAMP:' + utcStamp(new Date()),
+            'DTSTART:' + utcStamp(start),'DTEND:' + utcStamp(end),
+            'SUMMARY:' + escapeIcs(title),'DESCRIPTION:' + escapeIcs(description),
+            event?.venue ? 'LOCATION:' + escapeIcs(event.venue) : '',
+            'STATUS:CONFIRMED','BEGIN:VALARM','TRIGGER:-PT30M',
+            'ACTION:DISPLAY','DESCRIPTION:Upcoming Campus Nexus event',
+            'END:VALARM','END:VEVENT','END:VCALENDAR'
+        ].filter(Boolean);
+        const icsText = icsLines.join('\r\n') + '\r\n';
+        const fileName = (String(title).replace(/[^a-z0-9_-]+/gi, '_').replace(/^_+|_+$/g, '').slice(0, 55) || 'campus_nexus_event') + '.ics';
+        const icsFile = new File([icsText], fileName, { type: 'text/calendar;charset=utf-8' });
+
+        const ua = navigator.userAgent || '';
+        const isAppleMobile = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        const isAndroid = /Android/i.test(ua);
+
+        if (isAppleMobile) {
+            // Prefer the native share sheet; Calendar may be offered as a destination.
+            if (navigator.share && navigator.canShare && navigator.canShare({ files: [icsFile] })) {
+                navigator.share({ files: [icsFile], title, text: 'Add this exam to your calendar.' })
+                    .then(() => {
+                        if (typeof window.showToast === 'function') window.showToast('Choose Calendar in the share sheet to add this exam.', 'success');
+                    })
+                    .catch(error => {
+                        if (error?.name !== 'AbortError') {
+                            console.error('[Campus Nexus Calendar] Apple share failed:', error);
+                            if (typeof window.showToast === 'function') window.showToast('Calendar sharing was unavailable. Your event file will be downloaded instead.', 'info');
+                            const url = URL.createObjectURL(new Blob([icsText], { type: 'text/calendar;charset=utf-8' }));
+                            const anchor = document.createElement('a');
+                            anchor.href = url; anchor.download = fileName; anchor.click();
+                            window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+                        }
+                    });
+                return true;
+            }
+            // Safari fallback: open/download the .ics file for Apple Calendar import.
+            const appleUrl = URL.createObjectURL(new Blob([icsText], { type: 'text/calendar;charset=utf-8' }));
+            const appleLink = document.createElement('a');
+            appleLink.href = appleUrl; appleLink.download = fileName; appleLink.click();
+            window.setTimeout(() => URL.revokeObjectURL(appleUrl), 60000);
+            if (typeof window.showToast === 'function') window.showToast('Open the calendar file from Downloads and choose Add to Calendar.', 'success');
+            return true;
+        }
+
+        if (isAndroid) {
+            // Google Calendar is the common native calendar destination on Android.
+            window.location.assign(googleUrl.toString());
+            return true;
+        }
+
+        // Desktop/other browsers: Google Calendar first, with an .ics fallback link.
+        const fallbackUrl = URL.createObjectURL(new Blob([icsText], { type: 'text/calendar;charset=utf-8' }));
+        const fallbackLink = document.createElement('a');
+        fallbackLink.href = fallbackUrl;
+        fallbackLink.download = fileName;
+        fallbackLink.style.cssText = 'position:fixed;left:-10000px;';
+        document.body.appendChild(fallbackLink);
+        const openGoogle = window.confirm('Open this exam in Google Calendar? Choose Cancel to download an .ics file for another calendar app.');
+        if (openGoogle) {
+            fallbackLink.remove();
+            URL.revokeObjectURL(fallbackUrl);
+            window.location.assign(googleUrl.toString());
+        } else {
+            fallbackLink.click();
+            fallbackLink.remove();
+            window.setTimeout(() => URL.revokeObjectURL(fallbackUrl), 60000);
+        }
         return true;
     } catch (error) {
         console.error('[Campus Nexus Calendar] Export failed:', error);
