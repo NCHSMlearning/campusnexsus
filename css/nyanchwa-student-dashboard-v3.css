@@ -39,3 +39,12 @@
 #dashboard.cn-ny-home .cn-legacy{display:none!important}
 
 #dashboard.cn-ny-home .cn-action{color:#34202A!important}#dashboard.cn-ny-home .cn-action i{color:var(--m7)!important}#dashboard.cn-ny-home .cn-bottom{display:none!important}
+
+/* Small-screen dashboard refinements */
+#dashboard.cn-ny-home .cn-feehead{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:10px}
+#dashboard.cn-ny-home .cn-feehead .cn-status{position:static;white-space:normal;max-width:124px;text-align:center;line-height:1.2}
+#dashboard.cn-ny-home .cn-feehead .cn-money{overflow-wrap:anywhere}
+#dashboard.cn-ny-home .cn-tile strong{color:#fff}
+#dashboard.cn-ny-home .cn-tile.class strong{color:#A3EAC1}
+#dashboard.cn-ny-home .cn-alert[style*="display: none"]{display:none!important}
+@media(max-width:380px){#dashboard.cn-ny-home .cn-feehead{grid-template-columns:38px minmax(0,1fr)}#dashboard.cn-ny-home .cn-feehead .cn-status{grid-column:2;justify-self:start;max-width:none}}
