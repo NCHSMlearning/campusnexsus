@@ -841,7 +841,7 @@ async function saveInstitutionResource(event){
  const maxBytes=50*1024*1024;
  if([file,audio].filter(Boolean).some(f=>f.size>maxBytes)){iaResourceNotice("Each document or audio file must be 50 MB or smaller.",true);return;}
  const audioMimeByExt={mp3:"audio/mpeg",mpeg:"audio/mpeg",mpga:"audio/mpeg",m4a:"audio/mp4",mp4:"audio/mp4",aac:"audio/aac",wav:"audio/wav",wave:"audio/wav",ogg:"audio/ogg",oga:"audio/ogg",opus:"audio/ogg",webm:"audio/webm",flac:"audio/flac"};
- const detectedAudioType=f=>{const ext=String(f?.name||"").split(".").pop().toLowerCase();return (f?.type&&f.type.startsWith("audio/"))?f.type:(audioMimeByExt[ext]||"");};
+ const detectedAudioType=f=>{const ext=String(f?.name||"").split(".").pop().toLowerCase(),reported=String(f?.type||"").toLowerCase();if(ext==="m4a"||reported==="audio/x-m4a"||reported==="audio/m4a")return "audio/mp4";if(ext==="mp3"&&reported==="audio/x-mp3")return "audio/mpeg";return (reported.startsWith("audio/")?reported:(audioMimeByExt[ext]||""));};
  if(audio&&!detectedAudioType(audio)){iaResourceNotice("Unsupported audio format. Use MP3, M4A, AAC, WAV, OGG, OPUS, WEBM or FLAC.",true);return;}
  button.disabled=true;button.textContent=editId?"Saving…":"Uploading…";const uploaded=[];
  try{
