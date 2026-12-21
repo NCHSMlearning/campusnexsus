@@ -1769,8 +1769,8 @@ function bind(){
  $("iaTimetableDialogClose")?.addEventListener("click",()=>$("iaTimetableEntryDialog").close());
  $("iaTimetableCancel")?.addEventListener("click",()=>$("iaTimetableEntryDialog").close());
  $("iaTimetableRefresh")?.addEventListener("click",loadInstitutionTimetable);
- $("iaTimetablePrev")?.addEventListener("click",()=>{const d=new Date($("iaTimetableWeek").value+"T12:00:00");d.setDate(d.getDate()-7);$("iaTimetableWeek").value=d.toISOString().slice(0,10);renderInstitutionTimetable();});
- $("iaTimetableNext")?.addEventListener("click",()=>{const d=new Date($("iaTimetableWeek").value+"T12:00:00");d.setDate(d.getDate()+7);$("iaTimetableWeek").value=d.toISOString().slice(0,10);renderInstitutionTimetable();});
+ $("iaTimetablePrev")?.addEventListener("click",()=>{const d=new Date($("iaTimetableWeek").value+"T12:00:00");d.setDate(d.getDate()-28);$("iaTimetableWeek").value=d.toISOString().slice(0,10);renderInstitutionTimetable();});
+ $("iaTimetableNext")?.addEventListener("click",()=>{const d=new Date($("iaTimetableWeek").value+"T12:00:00");d.setDate(d.getDate()+28);$("iaTimetableWeek").value=d.toISOString().slice(0,10);renderInstitutionTimetable();});
  $("iaTimetableExport")?.addEventListener("click",exportInstitutionTimetable);
  ["iaTimetableTitle","iaTimetableProgramme","iaTimetableIntake","iaTimetableYear","iaTimetableBlock","iaTimetableCourse","iaTimetableLecturer","iaTimetableDate","iaTimetableStart","iaTimetableEnd","iaTimetableVenue"].forEach(id=>$(id)?.addEventListener("input",updateTimetableEntryPreview));
 
