@@ -641,10 +641,9 @@ const LecturerDashboard = {
             // staff-record identity has been resolved.
             await Promise.all([
                 this.runDashboardTask(() => this.loadAssignedUnits(), 8000, 'Assigned units loading'),
-                this.runDashboardTask(() => this.loadNextClassAndExam(), 8000, 'Next class and exam loading')
+                this.runDashboardTask(() => this.loadNextClassAndExam(), 8000, 'Next class and exam loading'),
+                this.runDashboardTask(() => this.loadAssignedStudents(), 10000, 'Assigned students loading')
             ]);
-
-            await this.withTimeout(this.loadAssignedStudents(), 10000, 'Assigned students loading');
             this.updateWelcomeBanner();
             this.loadQuickStats();
 
