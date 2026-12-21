@@ -155,7 +155,19 @@
     try{
       if(!window.supabase?.createClient)throw new Error("Secure school lookup is unavailable. Refresh and try again.");
       const client=window.cnSchoolGateClient||(window.cnSchoolGateClient=window.supabase.createClient(SUPABASE_URL,KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:"cn-school-code-gate"}}));
-      const {data,error}=await client.rpc("resolve_institution_registration_context",{p_code:code,p_host:null});
+      // Never leave the institution gate in a permanent loading state when the
+      // network or Supabase RPC stalls. The UI is released after 15 seconds.
+      let verificationTimer;
+      let verificationResult;
+      try {
+        verificationResult = await Promise.race([
+          client.rpc("resolve_institution_registration_context",{p_code:code,p_host:null}),
+          new Promise((_,reject)=>{verificationTimer=setTimeout(()=>reject(new Error("Institution verification is taking too long. Check your connection and try again.")),15000);})
+        ]);
+      } finally {
+        if(verificationTimer)clearTimeout(verificationTimer);
+      }
+      const {data,error}=verificationResult;
       if(error)throw new Error("We could not verify that school code. Please try again.");
       const found=Array.isArray(data)?data[0]:data;
       if(!found?.institution_id||!found?.school_code)throw new Error("That school code was not recognised or the institution is inactive. Check the code with your school.");
