@@ -94,7 +94,10 @@
   // its error callback may never fire. Reveal the fallback after 12 seconds.
   window.setTimeout(function () {
     var f = form();
-    if (f && f.dataset.turnstileReady !== 'true' && !window.turnstile) {
+    // The Turnstile API can load while its iframe/widget remains blocked.
+    // Check for an actual verified token, not merely window.turnstile existing.
+    var token = f && f.querySelector('[name="cf-turnstile-response"]');
+    if (f && f.dataset.turnstileReady !== 'true' && !(token && token.value && token.value.trim())) {
       window.cnTurnstileError();
     }
   }, 12000);
