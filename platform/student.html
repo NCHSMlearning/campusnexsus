@@ -2148,38 +2148,30 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
 }
 </style>
 <style id="cn-next-class-reference-design">
-#dashboard .next-class-card.nc{position:relative!important;display:flex!important;flex-direction:column!important;gap:16px!important;width:100%!important;min-width:0!important;min-height:0!important;height:auto!important;padding:18px!important;border:1px solid rgba(255,255,255,.08)!important;border-radius:20px!important;overflow:hidden!important;background:#1e0b14!important;color:#fff!important;box-shadow:0 12px 28px rgba(30,11,20,.16)!important;font-family:Inter,system-ui,sans-serif!important}
-#dashboard .next-class-card.nc:before{content:""!important;position:absolute!important;right:-70px!important;top:-70px!important;width:200px!important;height:200px!important;border-radius:50%!important;background:#2e1220!important;pointer-events:none!important}
-#dashboard .next-class-card.nc>*{position:relative!important;z-index:1!important}
-#dashboard .next-class-card .nc-top{display:flex!important;align-items:center!important;gap:10px!important}
-#dashboard .next-class-card .nc-eyebrow{flex:1!important;font-size:11px!important;font-weight:800!important;letter-spacing:.09em!important;text-transform:uppercase!important;color:#cdb6c1!important}
-#dashboard .next-class-card .nc-chip{display:inline-flex!important;align-items:center!important;padding:6px 10px!important;border-radius:999px!important;font-size:11px!important;font-weight:750!important;white-space:nowrap!important;background:#3e1a2c!important;color:#f1e4ea!important}
-#dashboard .next-class-card .nc-chip.soon{background:#f5b83d!important;color:#3a2400!important}
-#dashboard .next-class-card .nc-chip.live{background:#14532d!important;color:#dcfce7!important}
-#dashboard .next-class-card .nc-main{display:flex!important;align-items:stretch!important;gap:14px!important;min-width:0!important}
-#dashboard .next-class-card .nc-time{flex:0 0 88px!important;width:88px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;padding:12px 5px!important;border-radius:15px!important;background:#2e1220!important;text-align:center!important}
-#dashboard .next-class-card .nc-time b{font-size:23px!important;font-weight:850!important;line-height:1.2!important;color:#fff!important;font-variant-numeric:tabular-nums!important}
-#dashboard .next-class-card .nc-time span{font-size:11px!important;color:#cdb6c1!important;margin-top:4px!important}
-#dashboard .next-class-card .nc-time small{font-size:10px!important;font-weight:800!important;color:#f5b83d!important;margin-top:7px!important;text-transform:uppercase!important}
-#dashboard .next-class-card .nc-what{flex:1!important;min-width:0!important;display:flex!important;flex-direction:column!important;justify-content:center!important;gap:9px!important}
-#dashboard .next-class-card .nc-code{display:flex!important;flex-wrap:wrap!important;gap:6px!important}
-#dashboard .next-class-card .nc-tag{padding:4px 8px!important;border-radius:6px!important;background:#3e1a2c!important;color:#f1e4ea!important;font-size:10px!important;font-weight:800!important;letter-spacing:.04em!important}
-#dashboard .next-class-card .nc-tag.gold{background:rgba(245,184,61,.16)!important;color:#f5b83d!important}
-#dashboard .next-class-card .nc-name{margin:0!important;color:#fff!important;font-size:clamp(17px,1.5vw,21px)!important;font-weight:850!important;line-height:1.25!important;overflow-wrap:anywhere!important}
-#dashboard .next-class-card .nc-meta{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
-#dashboard .next-class-card .nc-meta>div{display:flex!important;align-items:center!important;gap:9px!important;min-width:0!important;padding:11px!important;border-radius:12px!important;background:#2e1220!important}
-#dashboard .next-class-card .nc-meta>div>i{flex:0 0 auto!important;color:#cdb6c1!important}
-#dashboard .next-class-card .nc-meta span{display:block!important;min-width:0!important}
-#dashboard .next-class-card .nc-meta small{display:block!important;margin-bottom:3px!important;color:#cdb6c1!important;font-size:10px!important}
-#dashboard .next-class-card .nc-meta b{display:block!important;color:#fff!important;font-size:12px!important;font-weight:650!important;line-height:1.35!important;overflow-wrap:anywhere!important}
-#dashboard .next-class-card .nc-actions{display:flex!important;gap:8px!important}
-#dashboard .next-class-card .nc-btn{flex:1!important;min-height:42px!important;padding:9px 12px!important;border:0!important;border-radius:11px!important;background:#f5b83d!important;color:#3a2400!important;font-size:12px!important;font-weight:800!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;cursor:pointer!important}
-#dashboard .next-class-card .nc-btn.ghost{background:transparent!important;color:#fff!important;border:1px solid #5a2c42!important}
-#dashboard .next-class-card .nc-empty{display:flex!important;align-items:center!important;gap:14px!important;padding:8px 0!important}
-#dashboard .next-class-card .nc-empty h3{margin:0!important;color:#fff!important;font-size:19px!important;font-weight:850!important}
-#dashboard .next-class-card .nc-empty p{margin:5px 0 0!important;color:#cdb6c1!important;font-size:13px!important;line-height:1.5!important}
-#dashboard .next-class-card .nc-empty>i{font-size:38px!important;color:#f5b83d!important}
-@media(max-width:640px){#dashboard .next-class-card.nc{padding:15px!important;gap:13px!important;border-radius:16px!important}#dashboard .next-class-card .nc-time{flex-basis:78px!important;width:78px!important}#dashboard .next-class-card .nc-time b{font-size:21px!important}#dashboard .next-class-card .nc-meta{grid-template-columns:minmax(0,1fr)!important}}
+#quick-next-class.nc{--plum-950:#1E0B14;--plum-900:#2E1220;--plum-800:#3E1A2C;--gold-400:#F5B83D;--gold-text:#3A2400;--green-400:#4ADE80;--teal-300:#5EEAD4;position:relative!important;overflow:hidden!important;background:var(--plum-950)!important;color:#fff!important;border-radius:22px!important;padding:18px!important;display:flex!important;flex-direction:column!important;gap:16px!important;width:100%!important;min-width:0!important;height:auto!important;min-height:0!important;font-family:Inter,system-ui,sans-serif!important;box-shadow:0 10px 24px rgba(30,11,20,.14)!important}
+#quick-next-class.nc:before{content:""!important;position:absolute!important;right:-70px!important;top:-70px!important;width:200px!important;height:200px!important;border-radius:50%!important;background:var(--plum-900)!important;pointer-events:none!important}
+#quick-next-class.nc>*{position:relative!important;z-index:1!important}
+#quick-next-class .nc-top{display:flex!important;align-items:center!important;gap:10px!important}
+#quick-next-class .nc-eyebrow{flex:1!important;font-size:12px!important;font-weight:700!important;letter-spacing:.08em!important;text-transform:uppercase!important;color:#CDB6C1!important}
+#quick-next-class .nc-chip{display:inline-flex!important;align-items:center!important;gap:6px!important;font-size:12px!important;font-weight:700!important;padding:5px 10px!important;border-radius:999px!important;white-space:nowrap!important;background:var(--plum-800)!important;color:#F1E4EA!important}
+#quick-next-class .nc-chip.soon{background:var(--gold-400)!important;color:var(--gold-text)!important}#quick-next-class .nc-chip.live{background:#14532D!important;color:#DCFCE7!important}
+#quick-next-class .nc-chip .dot{width:8px!important;height:8px!important;border-radius:50%!important;background:var(--green-400)!important;animation:nc-pulse 1.6s infinite!important}
+@keyframes nc-pulse{70%{box-shadow:0 0 0 7px rgba(74,222,128,0)}100%{box-shadow:0 0 0 0 rgba(74,222,128,0)}}
+#quick-next-class .nc-main{display:flex!important;gap:14px!important;align-items:stretch!important;min-width:0!important}
+#quick-next-class .nc-time{flex:0 0 78px!important;width:78px!important;border-radius:16px!important;background:var(--plum-900)!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;padding:10px 4px!important;text-align:center!important}
+#quick-next-class .nc-time b{font-size:22px!important;font-weight:800!important;line-height:1.2!important;color:#fff!important}#quick-next-class .nc-time span{font-size:12px!important;color:#CDB6C1!important;margin-top:2px!important}#quick-next-class .nc-time small{font-size:11px!important;font-weight:700!important;color:var(--gold-400)!important;margin-top:6px!important;text-transform:uppercase!important}
+#quick-next-class .nc-what{flex:1!important;min-width:0!important;display:flex!important;flex-direction:column!important;justify-content:center!important;gap:6px!important}#quick-next-class .nc-code{display:flex!important;gap:6px!important;flex-wrap:wrap!important}
+#quick-next-class .nc-tag{font-size:11px!important;font-weight:700!important;letter-spacing:.05em!important;padding:3px 8px!important;border-radius:6px!important;background:var(--plum-800)!important;color:#F1E4EA!important}#quick-next-class .nc-tag.gold{background:rgba(245,184,61,.16)!important;color:var(--gold-400)!important}#quick-next-class .nc-tag.teal{background:rgba(94,234,212,.14)!important;color:var(--teal-300)!important}
+#quick-next-class .nc-name{font-size:20px!important;font-weight:800!important;line-height:1.2!important;margin:0!important;color:#fff!important;overflow-wrap:anywhere!important}
+#quick-next-class .nc-meta{display:grid!important;grid-template-columns:1fr 1fr!important;gap:10px!important}#quick-next-class .nc-meta>div{display:flex!important;align-items:center!important;gap:10px!important;min-width:0!important;background:var(--plum-900)!important;border-radius:12px!important;padding:10px!important}#quick-next-class .nc-meta i{flex-shrink:0!important;color:#CDB6C1!important}
+#quick-next-class .nc-meta .av{width:26px!important;height:26px!important;border-radius:50%!important;background:#F7E3EB!important;color:#7A1640!important;display:grid!important;place-items:center!important;font-size:11px!important;font-weight:800!important;flex-shrink:0!important}
+#quick-next-class .nc-meta span{display:block!important;min-width:0!important}#quick-next-class .nc-meta small{display:block!important;font-size:11px!important;color:#CDB6C1!important}#quick-next-class .nc-meta b{display:block!important;font-size:13px!important;font-weight:600!important;line-height:1.3!important;overflow-wrap:anywhere!important;color:#fff!important}
+#quick-next-class .nc-progress{display:flex!important;flex-direction:column!important;gap:6px!important}#quick-next-class .nc-bar{height:6px!important;border-radius:999px!important;background:var(--plum-800)!important;overflow:hidden!important}#quick-next-class .nc-bar i{display:block!important;height:100%!important;border-radius:999px!important;background:var(--green-400)!important}#quick-next-class .nc-progress>div:last-child{display:flex!important;justify-content:space-between!important;font-size:12px!important;color:#CDB6C1!important}
+#quick-next-class .nc-actions{display:flex!important;gap:8px!important}#quick-next-class .nc-btn{flex:1!important;min-width:0!important;min-height:44px!important;border-radius:12px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;font-size:14px!important;font-weight:700!important;text-decoration:none!important;white-space:nowrap!important;border:0!important;cursor:pointer!important;padding:8px 10px!important}#quick-next-class .nc-btn.primary{background:var(--gold-400)!important;color:var(--gold-text)!important}#quick-next-class .nc-btn.ghost{background:transparent!important;color:#fff!important;border:1px solid #5A2C42!important}
+#quick-next-class .nc-then{display:flex!important;align-items:center!important;gap:8px!important;border-top:1px solid var(--plum-800)!important;padding-top:12px!important;font-size:13px!important;color:#CDB6C1!important}#quick-next-class .nc-then b{color:#fff!important;font-weight:600!important}#quick-next-class .nc-then button{margin-left:auto!important;color:var(--gold-400)!important;font-weight:700!important;background:none!important;border:0!important;cursor:pointer!important;white-space:nowrap!important}
+#quick-next-class .nc-empty{display:flex!important;align-items:center!important;gap:14px!important}#quick-next-class .nc-empty h3{margin:0!important;font-size:20px!important;font-weight:800!important;color:#fff!important}#quick-next-class .nc-empty p{margin:4px 0 0!important;font-size:14px!important;color:#CDB6C1!important;line-height:1.45!important}#quick-next-class .nc-done-icon{flex-shrink:0!important;width:56px!important;height:56px!important;border:4px solid var(--gold-400)!important;border-radius:50%!important;display:grid!important;place-items:center!important;font-size:30px!important;color:#fff!important}
+@media(max-width:640px){#quick-next-class.nc{padding:15px!important;gap:13px!important;border-radius:18px!important}#quick-next-class .nc-meta{grid-template-columns:minmax(0,1fr)!important}#quick-next-class .nc-name{font-size:18px!important}#quick-next-class .nc-btn{font-size:12px!important}}
+@media(prefers-reduced-motion:reduce){#quick-next-class .nc-chip .dot{animation:none!important}}
 </style>
 </head>
 <body>
@@ -2621,13 +2613,7 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
 <!-- NEXT CLASS + NEXT EXAM -->
 <section class="nchsm-class-exam-grid">
 <!-- NEXT CLASS -->
-<article class="nc next-class-card" id="quick-next-class" aria-label="Next class">
-<div class="nc-top"><span class="nc-eyebrow">Next class</span><span class="nc-chip later" id="quick-next-class-status">Loading timetable…</span></div>
-<div class="nc-main"><div class="nc-time"><b id="quick-next-class-start">--:--</b><span id="quick-next-class-end">to --:--</span><small id="quick-next-class-day">--</small></div>
-<div class="nc-what"><div class="nc-code"><span class="nc-tag gold" id="quick-next-class-code">CLASS</span><span class="nc-tag" id="quick-next-class-type">Scheduled</span></div><h3 class="nc-name" id="quick-next-class-name">Loading your next class…</h3></div></div>
-<div class="nc-meta"><div><i class="fas fa-map-marker-alt" aria-hidden="true"></i><span><small>Room / venue</small><b id="quick-next-class-venue">To be confirmed</b></span></div><div><i class="fas fa-user-tie" aria-hidden="true"></i><span><small>Lecturer</small><b id="quick-next-class-lecturer">To be confirmed</b></span></div></div>
-<div class="nc-actions"><button class="nc-btn primary" type="button" data-tab="calendar"><i class="fas fa-calendar-alt"></i> Open timetable</button></div>
-</article>
+<article class="nc next-class-card" id="quick-next-class" aria-label="Next class"><div class="nc-top"><span class="nc-eyebrow">Next class</span><span class="nc-chip later">Loading timetable…</span></div><div class="nc-empty"><div><h3>Loading your next class…</h3><p>Checking your published timetable.</p></div></div></article>
 <article class="nchsm-card next-exam-card next-exam-widget" id="next-exam-widget">
 <div class="nchsm-card-head">
 <div class="nchsm-card-title">
@@ -12146,7 +12132,7 @@ body.dark-mode #ol-research-correction-modal .ol-research-editor-page{background
 
 <!-- ===== 4️⃣ FOURTH: Core Modules ===== -->
 <script src="/js/gamification.js?v=20261127-tenant-attendance-v2"></script>
-<script src="/js/dashboard.js?v=20261221-next-class-reference-design-v7"></script>
+<script src="/js/dashboard.js?v=20261221-next-class-five-states-v8"></script>
 <script src="/js/profile.js?v=20261218-year-semester-assignment-v8"></script>
 <script id="nchsm-username-settings">
 (function () {
