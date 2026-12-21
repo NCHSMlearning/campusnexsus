@@ -1501,7 +1501,7 @@ const FROM_ADDRESS =
                               'title="Delete unpublished, unapproved assessment">' +
                               '<i class="fas fa-trash"></i>' +
                               '</button>'
-                            : '');            '</button>';
+                            : '');
                 } else {
                     actions =
                         '<span style="color:#94a3b8;font-size:10px;">Other</span>';
