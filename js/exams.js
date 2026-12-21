@@ -185,7 +185,7 @@
             this.currentEmpty = document.getElementById('current-empty');
             this.completedEmpty = document.getElementById('completed-empty');
             this.currentCount = document.getElementById('current-count');
-            this.completedCount = document.getElementById('completed-assessments-count');
+            this.completedCount = document.getElementById('completed-assessments-section-count');
             this.completedAverage = document.getElementById('completed-average');
             this.currentHeaderCount = document.getElementById('current-assessments-count');
             this.completedHeaderCount = document.getElementById('completed-assessments-count');
