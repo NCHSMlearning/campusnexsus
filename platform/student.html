@@ -14292,3 +14292,161 @@ body.dark-mode #dashboard .nchsm-events{color:#e8eef7!important}
   #dashboard #next-exam-widget .next-exam-illustration{display:none!important}
 }
 </style>
+
+<!-- FINAL MOBILE NEXT EXAM PARITY: mirror the Next Class card flow -->
+<style id="cn-next-exam-mobile-parity-final">
+@media(max-width:900px){
+  #dashboard section.nchsm-class-exam-grid{grid-template-columns:minmax(0,1fr)!important;grid-auto-rows:auto!important;align-items:stretch!important;gap:14px!important}
+  #dashboard section.nchsm-class-exam-grid>#next-exam-widget{
+    display:flex!important;flex-direction:column!important;align-self:stretch!important;
+    width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;
+    margin:0!important;padding:0!important;overflow:hidden!important;box-sizing:border-box!important;
+    border-radius:20px!important;
+  }
+  #dashboard #next-exam-widget>.nchsm-card-head{
+    display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;
+    grid-template-rows:auto auto!important;align-items:center!important;gap:8px 10px!important;
+    width:100%!important;height:auto!important;min-height:0!important;flex:0 0 auto!important;
+    padding:15px!important;box-sizing:border-box!important;
+  }
+  #dashboard #next-exam-widget .nchsm-card-title{
+    grid-column:1!important;grid-row:1!important;display:flex!important;align-items:center!important;
+    gap:10px!important;min-width:0!important;
+  }
+  #dashboard #next-exam-widget .nchsm-card-title h2{
+    margin:0!important;font-size:18px!important;line-height:1.2!important;
+    font-weight:800!important;white-space:normal!important;
+  }
+  #dashboard #next-exam-widget .nchsm-card-title small{
+    display:block!important;font-size:12px!important;line-height:1.3!important;
+  }
+  #dashboard #next-exam-widget .ne-reference-chip{
+    grid-column:2!important;grid-row:1!important;justify-self:end!important;
+    display:inline-flex!important;align-items:center!important;white-space:nowrap!important;
+    font-size:12px!important;padding:7px 10px!important;
+  }
+  #dashboard #next-exam-widget .nchsm-view-btn{
+    grid-column:1/-1!important;grid-row:2!important;justify-self:start!important;
+    display:inline-flex!important;align-items:center!important;justify-content:center!important;
+    min-height:38px!important;height:38px!important;padding:0 13px!important;
+    font-size:12px!important;line-height:1!important;border-radius:999px!important;
+  }
+  #dashboard #next-exam-widget>.next-exam-body{
+    display:flex!important;flex-direction:column!important;align-items:stretch!important;
+    justify-content:flex-start!important;gap:13px!important;
+    width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;
+    padding:15px!important;box-sizing:border-box!important;text-align:left!important;
+    overflow:visible!important;
+  }
+  /* Same visual hierarchy as Next Class: date/time tile beside the subject. */
+  #dashboard #next-exam-widget .ne-main{
+    display:flex!important;flex-direction:row!important;align-items:center!important;
+    justify-content:flex-start!important;gap:13px!important;width:100%!important;
+    min-width:0!important;min-height:0!important;
+  }
+  #dashboard #next-exam-widget .ne-date{
+    display:flex!important;flex:0 0 70px!important;flex-direction:column!important;
+    align-items:stretch!important;justify-content:center!important;width:70px!important;
+    min-width:70px!important;max-width:70px!important;min-height:92px!important;
+    padding:0!important;margin:0!important;border-radius:13px!important;overflow:hidden!important;
+    background:#fff!important;color:#27131d!important;text-align:center!important;
+  }
+  #dashboard #next-exam-widget .ne-date .m{
+    display:block!important;padding:6px 2px!important;background:#F5B83D!important;
+    color:#3A2400!important;font-size:11px!important;font-weight:800!important;line-height:1.2!important;
+  }
+  #dashboard #next-exam-widget .ne-date .d{
+    display:block!important;padding:7px 2px 2px!important;font-size:25px!important;
+    font-weight:800!important;line-height:1!important;color:#27131d!important;
+  }
+  #dashboard #next-exam-widget .ne-date .w{
+    display:block!important;padding:2px 2px 7px!important;font-size:11px!important;
+    font-weight:600!important;line-height:1.2!important;color:#6B5F65!important;
+  }
+  #dashboard #next-exam-widget .ne-what{
+    display:flex!important;flex:1 1 auto!important;flex-direction:column!important;
+    justify-content:center!important;align-items:flex-start!important;gap:7px!important;
+    min-width:0!important;width:auto!important;
+  }
+  #dashboard #next-exam-widget .ne-tags{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;gap:6px!important;min-width:0!important}
+  #dashboard #next-exam-widget .ne-tag{display:inline-flex!important;align-items:center!important;font-size:11px!important;line-height:1.2!important;padding:5px 8px!important;border-radius:6px!important}
+  #dashboard #next-exam-widget .ne-name{
+    display:block!important;margin:0!important;font-size:19px!important;font-weight:800!important;
+    line-height:1.25!important;white-space:normal!important;overflow-wrap:anywhere!important;
+  }
+  #dashboard #next-exam-widget .ne-meta{
+    display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+    grid-auto-flow:row!important;gap:8px!important;width:100%!important;min-width:0!important;
+  }
+  #dashboard #next-exam-widget .ne-meta>div{
+    display:flex!important;flex-direction:column!important;align-items:flex-start!important;
+    justify-content:center!important;gap:3px!important;width:100%!important;min-width:0!important;
+    min-height:0!important;padding:10px 12px!important;box-sizing:border-box!important;
+    border-radius:11px!important;background:rgba(83,13,43,.72)!important;
+  }
+  #dashboard #next-exam-widget .ne-meta small{
+    display:block!important;font-size:12px!important;line-height:1.25!important;color:#F4D3E0!important;
+  }
+  #dashboard #next-exam-widget .ne-meta b{
+    display:block!important;margin:0!important;font-size:15px!important;font-weight:700!important;
+    line-height:1.35!important;white-space:normal!important;overflow-wrap:anywhere!important;
+    word-break:normal!important;color:#fff!important;
+  }
+  #dashboard #next-exam-widget .ne-alert{
+    display:flex!important;flex-direction:row!important;align-items:flex-start!important;gap:9px!important;
+    width:100%!important;min-width:0!important;padding:11px!important;box-sizing:border-box!important;
+    border-radius:11px!important;font-size:13px!important;line-height:1.4!important;
+  }
+  #dashboard #next-exam-widget .ne-alert>span{display:block!important;flex:1 1 auto!important;min-width:0!important;overflow-wrap:anywhere!important}
+  #dashboard #next-exam-widget .ne-alert a{display:inline-flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:center!important;margin-left:auto!important;white-space:nowrap!important}
+  #dashboard #next-exam-widget .ne-ready{
+    display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:9px!important;
+    width:100%!important;min-width:0!important;padding:13px!important;box-sizing:border-box!important;
+    border-radius:13px!important;background:rgba(83,13,43,.72)!important;
+  }
+  #dashboard #next-exam-widget .ne-ready h4{
+    display:block!important;margin:0!important;font-size:12px!important;font-weight:800!important;
+    line-height:1.3!important;letter-spacing:.05em!important;text-transform:uppercase!important;
+  }
+  #dashboard #next-exam-widget .ne-ready ul{
+    display:flex!important;flex-direction:column!important;align-items:stretch!important;
+    gap:10px!important;width:100%!important;margin:0!important;padding:0!important;list-style:none!important;
+  }
+  #dashboard #next-exam-widget .ne-ready li{
+    display:flex!important;flex-direction:row!important;align-items:flex-start!important;gap:9px!important;
+    width:100%!important;min-width:0!important;margin:0!important;padding:0!important;
+    font-size:14px!important;line-height:1.4!important;white-space:normal!important;
+  }
+  #dashboard #next-exam-widget .ne-ready li .st{
+    display:grid!important;flex:0 0 20px!important;width:20px!important;height:20px!important;
+    margin:0!important;place-items:center!important;
+  }
+  #dashboard #next-exam-widget .ne-ready li>span:last-child{
+    display:block!important;flex:1 1 auto!important;min-width:0!important;
+    white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important;
+  }
+  #dashboard #next-exam-widget .ne-ready li small{
+    display:block!important;margin-top:3px!important;font-size:12px!important;line-height:1.35!important;
+  }
+  #dashboard #next-exam-widget .ne-actions{
+    display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    align-items:stretch!important;gap:8px!important;width:100%!important;margin:0!important;
+  }
+  #dashboard #next-exam-widget .ne-btn{
+    display:flex!important;flex:initial!important;align-items:center!important;justify-content:center!important;
+    gap:6px!important;width:100%!important;min-width:0!important;height:auto!important;min-height:44px!important;
+    padding:9px 7px!important;box-sizing:border-box!important;border-radius:11px!important;
+    font-size:13px!important;line-height:1.2!important;font-weight:700!important;
+    white-space:normal!important;text-align:center!important;text-decoration:none!important;
+  }
+  #dashboard #next-exam-widget>.next-exam-status,
+  #dashboard #next-exam-widget .next-exam-illustration{display:none!important}
+}
+@media(max-width:380px){
+  #dashboard #next-exam-widget>.nchsm-card-head,
+  #dashboard #next-exam-widget>.next-exam-body{padding-left:12px!important;padding-right:12px!important}
+  #dashboard #next-exam-widget .ne-date{flex-basis:64px!important;width:64px!important;min-width:64px!important;max-width:64px!important}
+  #dashboard #next-exam-widget .ne-name{font-size:17px!important}
+  #dashboard #next-exam-widget .ne-ready li{font-size:13px!important}
+}
+</style>
