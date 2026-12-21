@@ -1225,11 +1225,21 @@ class DashboardModule {
             // If the RPC omits point fields, recover them from the student's profile.
             // This does not fabricate values; it only reads the existing profile totals.
             try {
-                const { data: profilePoints } = await this.sb
-                    .from('consolidated_user_profiles_table')
-                    .select('login_count, gamification_points, total_points, nurseiq_points, full_name')
-                    .eq('user_id', this.userId)
-                    .maybeSingle();
+                // The dashboard RPC is authoritative. Only make the profile fallback
+                // request when a required points/login field is actually absent.
+                const needsProfileFallback =
+                    data?.total_points == null ||
+                    data?.gamification?.points == null ||
+                    data?.nurseiq?.points == null ||
+                    data?.login?.count == null ||
+                    data?.login?.points == null;
+                const profilePoints = needsProfileFallback
+                    ? (await this.sb
+                        .from('consolidated_user_profiles_table')
+                        .select('login_count, gamification_points, total_points, nurseiq_points, full_name')
+                        .eq('user_id', this.userId)
+                        .maybeSingle()).data
+                    : null;
                 if (profilePoints) {
                     if (!this.metrics.totalPoints && profilePoints.total_points != null) {
                         this.metrics.totalPoints = Number(profilePoints.total_points) || 0;
