@@ -2165,6 +2165,24 @@ verifyStaffLogin: async function(identifier, password) {
   // ============================================
 // EXECUTE LOGIN - OPTIMIZED
 // ============================================
+resolveInstitutionContext: async function(schoolCode, registrationNumber) {
+    const code = String(schoolCode || '').trim();
+    if (!code) throw new Error('Enter your institution school code.');
+    if (!this.supabase?.functions?.invoke) throw new Error('Institution lookup service is unavailable. Please refresh and try again.');
+    const { data, error } = await this.supabase.functions.invoke('resolve-institution', {
+        body: { school_code: code, registration_number: registrationNumber || null }
+    });
+    if (error) {
+        console.error('[Campus Nexus] Institution Edge Function failed:', error);
+        throw new Error('Institution lookup is temporarily unavailable. Please try again.');
+    }
+    const institution = data?.institution || null;
+    if (!data?.success || !institution?.institution_id) {
+        throw new Error(data?.error || 'This school code was not recognised.');
+    }
+    return institution;
+},
+
 enforceInstitutionLmsAccess: async function(profile) {
     const role = String(profile?.role || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
     if (!['student','lecturer','staff'].includes(role)) return true;
@@ -2182,13 +2200,7 @@ enforceInstitutionLmsAccess: async function(profile) {
         let institutionId = String(profile?.institution_id || '').trim();
 
         if (!institutionId && schoolCode) {
-            const { data: context, error } = await this.supabase.rpc(
-                'resolve_institution_registration_context',
-                { p_code: schoolCode, p_host: null }
-            );
-            if (error || !context?.institution_id) {
-                throw new Error('Your institution could not be verified. Contact your institution administrator.');
-            }
+            const context = await this.resolveInstitutionContext(schoolCode);
             institutionId = String(context.institution_id);
         }
         if (!institutionId) {
@@ -2293,12 +2305,8 @@ executeLogin: async function(identifier, password, captchaToken) {
         const selectedSchoolCode = (new URLSearchParams(window.location.search).get('school_code') ||
             sessionStorage.getItem('campus_nexus_school_code') || '').trim();
         if (selectedSchoolCode && !['superadmin', 'super_admin'].includes(String(staffProfile.role || '').toLowerCase())) {
-            const { data: institutionContext, error: institutionError } = await this.supabase.rpc(
-                'resolve_institution_registration_context',
-                { p_code: selectedSchoolCode, p_host: null }
-            );
-            if (institutionError || !institutionContext?.institution_id ||
-                !staffProfile.institution_id || staffProfile.institution_id !== institutionContext.institution_id) {
+            const institutionContext = await this.resolveInstitutionContext(selectedSchoolCode);
+            if (!staffProfile.institution_id || staffProfile.institution_id !== institutionContext.institution_id) {
                 throw new Error('This staff account does not belong to the selected institution. Check the school code or use your institution login link.');
             }
         }
@@ -2569,12 +2577,8 @@ executeLogin: async function(identifier, password, captchaToken) {
         const selectedSchoolCode = (new URLSearchParams(window.location.search).get('school_code') ||
             sessionStorage.getItem('campus_nexus_school_code') || '').trim();
         if (selectedSchoolCode && !['superadmin', 'super_admin'].includes(String(profile.role || '').toLowerCase())) {
-            const { data: institutionContext, error: institutionError } = await this.supabase.rpc(
-                'resolve_institution_registration_context',
-                { p_code: selectedSchoolCode, p_host: null }
-            );
-            if (institutionError || !institutionContext?.institution_id ||
-                !profile.institution_id || profile.institution_id !== institutionContext.institution_id) {
+            const institutionContext = await this.resolveInstitutionContext(selectedSchoolCode);
+            if (!profile.institution_id || profile.institution_id !== institutionContext.institution_id) {
                 await this.supabase.auth.signOut();
                 throw new Error('This account does not belong to the selected institution. Check the school code or use your institution login link.');
             }
