@@ -408,7 +408,7 @@
 
     /* Keep the Next Class and Next Exam cards on one institutional visual system.
        Their content differs, but the surface, accents and controls share the tenant palette. */
-    if (/student(?:\\.html)?$/.test(path) || /\\/student(?:\\/|$)/.test(path)) {
+    if (path.endsWith('student') || path.endsWith('student.html') || path.includes('/student/')) {
       style.textContent +=
         'html[data-institution-portal="true"] body #dashboard #quick-next-class.nc{background:linear-gradient(115deg,'+primary+','+secondary+')!important;background-image:linear-gradient(115deg,'+primary+','+secondary+')!important;border:1px solid color-mix(in srgb,'+accent+' 42%,transparent)!important}'+
         'html[data-institution-portal="true"] body #dashboard #quick-next-class.nc:before{background:color-mix(in srgb,'+accent+' 24%,transparent)!important}'+
@@ -459,7 +459,7 @@
        lookup: an early/alternate client can otherwise paint another tenant's
        branding before the authenticated student context is ready. */
     const path = String(location.pathname || "").toLowerCase();
-    const isStudentPortal = /^\\/platform\\/student(?:\\.html)?\\/?$/.test(path);
+    const isStudentPortal = path === '/platform/student' || path === '/platform/student/' || path === '/platform/student.html' || path.startsWith('/platform/student/');
     if (isStudentPortal) {
       if (typeof window.waitForStudentPortalContext !== "function") {
         throw new Error("Verified student institution context is not available yet.");
