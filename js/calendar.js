@@ -846,6 +846,9 @@ function showEventDetails(event) {
                 </div>
                 ` : ''}
                 
+                <button id="calendar-event-add-button" type="button" style="width: 100%; padding: 12px; margin-bottom: 9px; border: 1px solid #4C1D95; border-radius: 10px; background: #fff; color: #4C1D95; font-weight: 700; cursor: pointer;">
+                    <i class="fas fa-calendar-plus" style="margin-right: 7px;"></i> Add to Calendar
+                </button>
                 <button onclick="document.getElementById('eventDetailModal').remove()" style="width: 100%; padding: 12px; border: none; border-radius: 10px; background: #4C1D95; color: white; font-weight: 600; cursor: pointer; transition: all 0.3s ease;" onmouseover="this.style.background='#6d28d9'" onmouseout="this.style.background='#4C1D95'">
                     Close
                 </button>
@@ -858,6 +861,31 @@ function showEventDetails(event) {
     if (existing) existing.remove();
     
     document.body.insertAdjacentHTML('beforeend', modalHtml);
+
+    const addToCalendarButton = document.getElementById('calendar-event-add-button');
+    if (addToCalendarButton) {
+        addToCalendarButton.addEventListener('click', () => {
+            if (typeof window.addStudentCalendarEvent !== 'function') {
+                showToast('Calendar export is not available. Please refresh the student portal.', 'error');
+                return;
+            }
+            const durationMinutes = event.duration || (
+                event.startTime && event.endTime
+                    ? Math.max(1, Math.round((new Date(event.date + 'T' + event.endTime) - new Date(event.date + 'T' + event.startTime)) / 60000))
+                    : 60
+            );
+            window.addStudentCalendarEvent({
+                date: event.date,
+                startTime: event.startTime || '09:00:00',
+                endTime: event.endTime || '',
+                durationMinutes,
+                title: event.title,
+                details: event.details || '',
+                venue: event.venue || '',
+                organizer: event.organizer || ''
+            });
+        });
+    }
     
     // Add styles if not exists
     if (!document.getElementById('modal-styles')) {
