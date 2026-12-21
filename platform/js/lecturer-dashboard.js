@@ -2231,19 +2231,26 @@ const LecturerDashboard = {
 
             this.updateWelcomeBanner();
             this.loadQuickStats();
+            // Refresh headline values together, then refresh secondary panels one at a
+            // time so a manual/automatic refresh cannot recreate the original query burst.
             await Promise.all([
                 this.runDashboardTask(() => this.loadMetrics(), 10000, 'Metrics refresh'),
                 this.runDashboardTask(() => this.loadAttendanceMetrics(), 10000, 'Attendance refresh'),
-                this.runDashboardTask(() => this.loadClinicalHours(), 10000, 'Clinical hours refresh'),
-                this.runDashboardTask(() => this.loadRiskData(), 10000, 'Risk refresh'),
-                this.runDashboardTask(() => this.loadCourseProgress(), 10000, 'Course progress refresh'),
-                this.runDashboardTask(() => this.loadTopStudents(), 10000, 'Top students refresh'),
-                this.runDashboardTask(() => this.loadAttendanceAlerts(), 10000, 'Attendance alerts refresh'),
-                this.runDashboardTask(() => this.loadIntelligentAlerts(), 10000, 'Intelligent alerts refresh'),
-                this.runDashboardTask(() => this.loadRecentActivity(), 10000, 'Recent activity refresh'),
-                this.runDashboardTask(() => this.loadCharts(), 10000, 'Charts refresh'),
-                this.runDashboardTask(() => this.loadWorkloadInsights(), 12000, 'Workload insights refresh')
+                this.runDashboardTask(() => this.loadClinicalHours(), 10000, 'Clinical hours refresh')
             ]);
+            const refreshTasks = [
+                ['Risk refresh', () => this.loadRiskData()],
+                ['Course progress refresh', () => this.loadCourseProgress()],
+                ['Top students refresh', () => this.loadTopStudents()],
+                ['Attendance alerts refresh', () => this.loadAttendanceAlerts()],
+                ['Intelligent alerts refresh', () => this.loadIntelligentAlerts()],
+                ['Recent activity refresh', () => this.loadRecentActivity()],
+                ['Charts refresh', () => this.loadCharts()],
+                ['Workload insights refresh', () => this.loadWorkloadInsights()]
+            ];
+            for (const [label, task] of refreshTasks) {
+                await this.runDashboardTask(task, 12000, label);
+            }
 
             this.updateTimeGreeting();
             this.updateLastUpdated();
