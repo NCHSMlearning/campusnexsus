@@ -13144,6 +13144,18 @@ html,body{max-width:100%!important}
 #dashboard .nchsm-class-exam-grid>.next-exam-card .next-exam-body{flex:1 1 auto!important;min-height:0!important}
 @media(max-width:900px){#dashboard .nchsm-class-exam-grid{grid-template-columns:minmax(0,1fr)!important}#dashboard .nchsm-class-exam-grid>#quick-next-class.nc,#dashboard .nchsm-class-exam-grid>.next-exam-card{height:auto!important;min-height:340px!important;max-height:none!important}}
 </style>
+<style id="cn-feature-cards-unscoped-fix">/* Unscoped final fix: this dashboard section is outside the #dashboard wrapper. */
+.nchsm-class-exam-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:stretch!important;gap:12px!important}
+.nchsm-class-exam-grid>#quick-next-class.nc,
+.nchsm-class-exam-grid>#next-exam-widget.next-exam-card{display:flex!important;flex-direction:column!important;box-sizing:border-box!important;width:100%!important;height:400px!important;min-height:400px!important;max-height:400px!important;align-self:stretch!important;margin:0!important;position:relative!important}
+.nchsm-class-exam-grid>#quick-next-class.nc{overflow:hidden!important;isolation:isolate!important}
+.nchsm-class-exam-grid>#quick-next-class.nc:before,
+.nchsm-class-exam-grid>#quick-next-class.nc:after{content:none!important;display:none!important}
+.nchsm-class-exam-grid>#quick-next-class.nc>*{position:relative!important;z-index:1!important}
+.nchsm-class-exam-grid>#next-exam-widget.next-exam-card{overflow:hidden!important}
+.nchsm-class-exam-grid>#next-exam-widget .next-exam-body{flex:1 1 auto!important;min-height:0!important}
+@media(max-width:900px){.nchsm-class-exam-grid{grid-template-columns:minmax(0,1fr)!important}.nchsm-class-exam-grid>#quick-next-class.nc,.nchsm-class-exam-grid>#next-exam-widget.next-exam-card{height:auto!important;min-height:340px!important;max-height:none!important}}
+</style>
 </body>
 <style id="nchsm-final-reference-lock">
 /* FINAL VISUAL LOCK — keeps the desktop dashboard close to the supplied reference image. */
