@@ -63,24 +63,19 @@ window.addStudentCalendarEvent = function (event) {
             'ACTION:DISPLAY','DESCRIPTION:Upcoming Campus Nexus event',
             'END:VALARM','END:VEVENT','END:VCALENDAR'
         ].filter(Boolean);
-        const icsText = lines.join('\r\n') + '\r\n';
-        const fileName = (String(title).replace(/[^a-z0-9_-]+/gi, '_').replace(/^_+|_+$/g, '').slice(0, 55) || 'campus_nexus_event') + '.ics';
-        const file = new File([icsText], fileName, { type: 'text/calendar;charset=utf-8' });
+        const googleDate = value => value.toISOString().replace(/[-:]/g, '').replace(/\\.\\d{3}Z$/, 'Z');
+        const googleUrl = new URL('https://calendar.google.com/calendar/render');
+        googleUrl.searchParams.set('action', 'TEMPLATE');
+        googleUrl.searchParams.set('text', title);
+        googleUrl.searchParams.set('dates', googleDate(start) + '/' + googleDate(end));
+        googleUrl.searchParams.set('details', description);
+        googleUrl.searchParams.set('location', event?.venue || '');
+        googleUrl.searchParams.set('ctz', 'Africa/Nairobi');
+        googleUrl.searchParams.set('rem', '30');
 
-        // On iPhone/iPad, hand the calendar event to the native share sheet.
-        // This avoids forcing a Safari Downloads save; the user can choose Calendar.
-        if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
-            navigator.share({ files: [file], title: title, text: 'Add this Campus Nexus event to your calendar.' })
-                .then(() => {
-                    if (typeof window.showToast === 'function') window.showToast('Choose Calendar in the share sheet to add this event.', 'success');
-                })
-                .catch(error => {
-                    if (error?.name !== 'AbortError') {
-                        console.error('[Campus Nexus Calendar] Share failed:', error);
-                        if (typeof window.showToast === 'function') window.showToast('Could not open the calendar share sheet. Please try again.', 'error');
-                    }
-                });
-            return true;
+        // Open Google's pre-filled event form. The student confirms by tapping Save.
+        window.location.assign(googleUrl.toString());
+        return true;
         }
 
         // Other browsers retain the standard .ics download fallback.
