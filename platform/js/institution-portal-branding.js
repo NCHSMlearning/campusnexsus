@@ -10,6 +10,8 @@
   function client() {
     const candidates = [
       window.examSupabase,
+      window.lecturerDB && window.lecturerDB.supabase,
+      window.lecturerDatabase && window.lecturerDatabase.supabase,
       window.db && window.db.supabase,
       window.sb,
       window.supabaseClient,
@@ -84,6 +86,7 @@
     const pageKind = /lecturerexams/.test(path) ? "Lecturer Examination Workspace" :
       /adminexams|examinations\/source\/adminexams|admin\.html|examinations\/index/.test(path) ? "Examination Command Centre" :
       /institution-admin/.test(path) ? "Institution Administration" :
+      /\/platform\/lecturer(?:\.html)?\/?$/.test(path) ? "Lecturer Portal" :
       /studentexam|student-exams/.test(path) ? "Student Examination Centre" :
       /exam\.html/.test(path) ? "Online Examination" : "Student Portal";
     const title = identity + " · " + pageKind;
@@ -145,7 +148,7 @@
       setText(".command-brand-copy p", "Assessments • Results • Student monitoring");
     }
     setText("#institution-name", name);
-    setText("#institution-portal-label", "STUDENT PORTAL");
+    setText("#institution-portal-label", /\/platform\/lecturer(?:\.html)?\/?$/.test(path) ? "LECTURER PORTAL" : "STUDENT PORTAL");
     setText("[data-institution-name]", name);
     setText("[data-institution-code]", code);
     /* Student footer identity follows the authenticated institution, never a baked-in NCHSM label. */
@@ -408,7 +411,7 @@
     document.dispatchEvent(new CustomEvent("campusnexus:institution-branding-applied", {
       detail: { institutionId: institution.id, name: name, schoolCode: code, logoUrl: institution.logo_url || null }
     }));
-    console.info("[Campus Nexus] Student institution branding applied:", title);
+    console.info("[Campus Nexus] Institution branding applied:", title);
     return true;
   }
 
