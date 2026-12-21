@@ -11985,7 +11985,7 @@ body.dark-mode #ol-research-correction-modal .ol-research-editor-page{background
 <!-- ========== GLOBAL FOOTER — COMPACT COPYRIGHT ROW ========== -->
 <footer class="app-footer nchsm-reference-footer nchsm-compact-global-footer">
 <div class="nchsm-footer-bottom">
-<span>© 2026 Nakuru College of Health Sciences &amp; Management. All rights reserved.</span>
+<span class="cn-footer-copyright">© <span id="cn-footer-year">2026</span> <span id="cn-footer-institution" data-cn-footer-institution>Your Institution</span>. All rights reserved.</span>
 <nav aria-label="Footer links" class="nchsm-footer-links">
 <div class="nchsm-footer-primary-links">
 <a data-footer-action="privacy" href="#privacy">Privacy</a><span aria-hidden="true">|</span>
@@ -11997,6 +11997,29 @@ body.dark-mode #ol-research-correction-modal .ol-research-editor-page{background
 <span class="nchsm-system-online"><i aria-hidden="true" class="fas fa-circle"></i> System Online</span>
 </div>
 </footer>
+<style id="cn-institutional-footer-theme">
+/* Footer identity follows the authenticated tenant branding loaded by institution-portal-branding.js. */
+.app-footer.nchsm-compact-global-footer{
+  border-top:1px solid color-mix(in srgb,var(--cn-institution-primary,var(--institution-primary,#0b3d70)) 22%,transparent)!important;
+  background:color-mix(in srgb,var(--cn-institution-primary,var(--institution-primary,#0b3d70)) 4%,#f7f9fc)!important;
+  color:var(--cn-institution-primary,var(--institution-primary,#0b3d70))!important;
+}
+.app-footer.nchsm-compact-global-footer .nchsm-footer-bottom{
+  color:var(--cn-institution-primary,var(--institution-primary,#0b3d70))!important;
+}
+.app-footer.nchsm-compact-global-footer .nchsm-footer-links a{
+  color:var(--cn-institution-primary,var(--institution-primary,#0b3d70))!important;
+}
+.app-footer.nchsm-compact-global-footer .nchsm-powered-link strong{
+  color:var(--cn-institution-secondary,var(--institution-secondary,#0f766e))!important;
+}
+.app-footer.nchsm-compact-global-footer .nchsm-system-online i{
+  color:var(--cn-institution-secondary,var(--institution-secondary,#0f766e))!important;
+}
+@media(prefers-reduced-motion:no-preference){
+ .app-footer.nchsm-compact-global-footer a{transition:color .18s ease,background .18s ease}
+}
+</style>
 <style id="nchsm-footer-links-working">
 /* Keep all three footer links visible, distinct and interactive. */
 .nchsm-footer-primary-links a{
