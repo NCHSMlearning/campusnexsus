@@ -26,7 +26,7 @@
             // Unit registration data
             this.registeredUnits = [];
             this.allUnits = [];
-            this.maxUnits = 15;
+            this.maxUnits = Number.POSITIVE_INFINITY; // No fixed unit-count cap; academic eligibility remains enforced.
             this.isSubmitting = false;
             this.isInitialized = false;
             
@@ -848,33 +848,15 @@ async loadAvailableUnits(supabase) {
         // LOAD MAX UNITS
         // ============================================================
         
-        async loadMaxUnits(supabase) {
-            try {
-                const institutionId = this.getInstitutionId();
-                if (!institutionId) throw new Error('Institution is not resolved.');
-                let { data, error } = await supabase
-                    .from('app_settings')
-                    .select('value')
-                    .eq('key', 'max_units_per_trimester')
-                    .eq('institution_id', institutionId)
-                    .maybeSingle();
-                if (!error && !data) {
-                    const globalSetting = await supabase
-                        .from('app_settings')
-                        .select('value')
-                        .eq('key', 'max_units_per_trimester')
-                        .is('institution_id', null)
-                        .maybeSingle();
-                    data = globalSetting.data;
-                    error = globalSetting.error;
-                }
-                if (!error && data) this.maxUnits = parseInt(data.value);
-            } catch (error) {
-                console.log('Using default max units: 15');
-            }
-            
+        async loadMaxUnits() {
+            // Unit registration has no fixed maximum-count restriction.
+            this.maxUnits = Number.POSITIVE_INFINITY;
             const maxUnitsSpan = document.getElementById('maxUnitsAllowed');
-            if (maxUnitsSpan) maxUnitsSpan.textContent = this.maxUnits;
+            if (maxUnitsSpan) {
+                const limitLabel = maxUnitsSpan.closest('[data-unit-limit], .unit-limit-info, .max-units-info');
+                if (limitLabel) limitLabel.hidden = true;
+                else maxUnitsSpan.textContent = 'No fixed limit';
+            }
         }
         
         // ============================================================
@@ -1487,11 +1469,6 @@ attachCheckboxEvents() {
                 const currentTotal = this.registeredUnits.filter(u =>
                     ['pending', 'approved'].includes(String(u.status || '').toLowerCase())
                 ).length;
-
-                if (newUnits.length + currentTotal > this.maxUnits) {
-                    this.showError(`You can only register up to ${this.maxUnits} units total. You currently have ${currentTotal}.`, 'warning');
-                    return;
-                }
 
                 // Use the same resolved programme code used by the unit catalogue loader.
                 const { data: units, error: unitsError } = await supabase
@@ -2294,11 +2271,7 @@ async registerSupplementaryUnits() {
         return;
     }
     
-    if (selectedCheckboxes.length > 8) {
-        this.showError('Maximum 8 units allowed.', 'warning');
-        return;
-    }
-    
+
     const selectedUnits = [];
     selectedCheckboxes.forEach(cb => {
         try {
