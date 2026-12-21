@@ -149,6 +149,9 @@
     }
     setText("#institution-name", name);
     setText("#institution-portal-label", /\/platform\/lecturer(?:\.html)?\/?$/.test(path) ? "LECTURER PORTAL" : "STUDENT PORTAL");
+    if (/\/platform\/lecturer(?:\.html)?\/?$/.test(path)) {
+      setText(".nrd-kicker", name.toUpperCase() + " • LECTURER PORTAL");
+    }
     setText("[data-institution-name]", name);
     setText("[data-institution-code]", code);
     /* Student footer identity follows the authenticated institution, never a baked-in NCHSM label. */
@@ -235,6 +238,14 @@
       ".command-welcome,.welcome-card,.command-welcome-card{border-color:" + accent + "!important}" +
       ".command-welcome .welcome-symbol,.command-welcome .welcome-icon{background:" + colors[2] + "!important;color:" + primary + "!important}" +
       ".command-brand-copy h1,.command-brand-copy p{color:#fff!important}" +
+      (/\/platform\/lecturer(?:\.html)?\/?$/.test(path) ?
+        "#sidebar{background:linear-gradient(180deg,"+primary+" 0%,"+primary+" 72%,"+secondary+" 125%)!important}"+
+        "#dashboard-content .nrd-hero{background:linear-gradient(112deg,"+primary+" 0%,"+secondary+" 100%)!important;border:1px solid "+accent+"!important}"+
+        "#dashboard-content .nrd-hero-overlay{background:linear-gradient(112deg,"+primary+" 0%,"+secondary+" 100%)!important;opacity:1!important}"+
+        "#dashboard-content .nrd-kicker{color:"+accent+"!important}"+
+        "#dashboard-content .nrd-meta span{border-color:color-mix(in srgb,"+accent+" 45%,white)!important}"+
+        "#dashboard-content .nrd-metric-icon{background:color-mix(in srgb,"+secondary+" 12%,white)!important;color:"+secondary+"!important}"+
+        "#dashboard-content .nrd-next-class{background:linear-gradient(115deg,"+primary+","+secondary+")!important}" : "");
       ".command-brand-copy p{opacity:.9!important}" +
       ( /lecturerexams/.test(path) ?
         ".lecturer-dashboard-hero{background:linear-gradient(110deg," + primary + "," + secondary + ")!important;border-color:" + accent + "!important}" +
@@ -420,8 +431,17 @@
        profile and the current institutions row. CURRENT_INSTITUTION is only a
        display cache and may contain stale colours after Super Admin edits. */
 
-    const supabase = client();
-    if (!supabase) return;
+    let supabase = client();
+    /* Lecturer pages initialise their dedicated database client after the
+       deferred branding script. Wait for that authenticated client rather
+       than silently leaving the NCHSM defaults on screen. */
+    if (!supabase && window.lecturerDB && typeof window.lecturerDB.initialize === "function") {
+      try { await window.lecturerDB.initialize(); } catch (error) {
+        console.warn("[Campus Nexus] Lecturer client initialization for branding failed:", error && error.message || error);
+      }
+      supabase = client();
+    }
+    if (!supabase) throw new Error("Authenticated portal database client is not ready.");
     const auth = await supabase.auth.getUser();
     const user = auth && auth.data && auth.data.user;
     if (auth.error || !user) return;
