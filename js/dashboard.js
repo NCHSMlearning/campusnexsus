@@ -2415,7 +2415,7 @@ class DashboardModule {
                 const day=dayName(next.startAt,current), after=rows.find(r=>r.startAt>=next.endAt);
                 const pct=live?Math.max(0,Math.min(100,Math.round((current-next.startAt)/(next.endAt-next.startAt)*100))):0;
                 const chip=live?'<span class="nc-chip live"><span class="dot"></span>In progress</span>':soon?'<span class="nc-chip soon">◷ Starts in '+esc(duration(until))+'</span>':'<span class="nc-chip later">'+esc(day)+'</span>';
-                const action=clinical?'<button class="nc-btn primary" type="button" data-tab="attendance">✓ Check in</button>':'<button class="nc-btn primary" type="button" data-tab="learning">▤ Materials</button>';
+                const action=clinical?'<button class="nc-btn primary" type="button" data-tab="attendance">✓ Check in</button>':'<button class="nc-btn primary" type="button" data-tab="resources">▤ Materials</button>';
                 const progress=live?'<div class="nc-progress"><div class="nc-bar" role="progressbar" aria-label="Class progress" aria-valuenow="'+pct+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+pct+'%"></i></div><div><span>'+pct+'% done</span><span>'+esc(duration(next.endAt-current))+' left</span></div></div>':'';
                 const then=after?'<div class="nc-then">◷ <span>Then <b>'+esc(after.unit_code)+'</b> at '+esc(hm(after.startAt))+'</span><button type="button" data-tab="calendar">Timetable →</button></div>':'';
                 card.innerHTML='<div class="nc-top"><span class="nc-eyebrow">'+(live?'Now':'Next class')+'</span>'+chip+'</div>'+
