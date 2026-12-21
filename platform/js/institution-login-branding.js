@@ -229,25 +229,17 @@
 
   async function loadBranding() {
     try {
-      const response = await fetch(SUPABASE_URL + "/functions/v1/resolve-institution", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "apikey": SUPABASE_PUBLISHABLE_KEY,
-          "Authorization": "Bearer " + SUPABASE_ANON_KEY
-        },
-        body: JSON.stringify({ school_code: code || null }),
-        cache: "no-store"
-      });
-      if (!response.ok) {
-        const detail = await response.text();
-        throw new Error("Institution lookup failed (" + response.status + "): " + detail.slice(0, 240));
+      // Reuse the institution record verified by the mandatory school-code gate.
+      let verified = null;
+      try {
+        const raw = sessionStorage.getItem("campus_nexus_institution_context");
+        verified = raw ? JSON.parse(raw) : null;
+      } catch (_) {}
+      if (!verified?.institution_id || !verified?.school_code ||
+          String(verified.school_code).trim().toLowerCase() !== String(code).trim().toLowerCase()) {
+        throw new Error("The verified institution context is unavailable. Return to the school-code step and verify again.");
       }
-      const payload = await response.json();
-      if (!payload?.success || !payload?.institution) {
-        throw new Error(payload?.error || "Institution lookup returned no verified institution.");
-      }
-      applyBranding(payload.institution);
+      applyBranding(verified);
     } catch (error) {
       console.error("[Campus Nexus] Institution branding could not be loaded:", error);
       document.documentElement.dataset.institutionBrandingError = "true";
