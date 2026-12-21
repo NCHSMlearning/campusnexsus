@@ -311,8 +311,11 @@ const LecturerDashboard = {
             const normalize = value => String(value || '').trim();
             const canonicalProgram = value => {
                 const code = normalize(value);
-                // "Nursing" is a department label, not the database programme code.
-                return code.toLowerCase() === 'nursing' ? 'KRCHN' : code;
+                const key = code.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+                if (key === 'nursing' || key === 'nursing program' || key === 'nursing programme' ||
+                    key === 'krchn nursing' || key === 'kenya registered community health nursing' ||
+                    key === 'kenya registered community health nurse') return 'KRCHN';
+                return code;
             };
             const profile = window.lecturerDB?.getCurrentUserProfile?.() || {};
 
@@ -493,7 +496,6 @@ const LecturerDashboard = {
             const { data: timetableRows, error } = await supabase
                 .from('timetables')
                 .select('*')
-                .ilike('program', program)
                 .gte('class_date', todayDate)
                 .order('class_date', { ascending: true })
                 .order('start_time', { ascending: true });
@@ -502,6 +504,7 @@ const LecturerDashboard = {
 
             const lecturerClasses = (timetableRows || []).filter(row => {
                 if (row.is_holiday || row.is_self_study || row.is_exam || !unitMatch(row)) return false;
+                if (row.program && !programMatches(row.program)) return false;
                 const rowLecturerId = String(row.lecturer_id || row.lecturer_staff_id || row.staff_id || '').trim();
                 if (rowLecturerId && lecturerId && rowLecturerId !== lecturerId) return false;
                 const rowLecturerName = String(row.lecturer_name || row.lecturer || '').trim();
@@ -834,11 +837,18 @@ const LecturerDashboard = {
 
             if (error) throw error;
 
-            const normalize = value => String(value || '').trim().toLowerCase();
+            const normalize = value => String(value || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, ' ').replace(/\\s+/g, ' ').trim();
             const program = normalize(this.getCurrentProgram());
+            const programMatches = value => {
+                const candidate = normalize(value);
+                if (!program || !candidate) return true;
+                if (candidate === program || candidate.includes(program) || program.includes(candidate)) return true;
+                const nursingAliases = new Set(['krchn','nursing','nursing program','nursing programme','krchn nursing','kenya registered community health nursing']);
+                return program === 'krchn' ? nursingAliases.has(candidate) : false;
+            };
             const ownRows = (assignments || []).filter(row =>
                 String(row.lecturer_id || '') === lecturerId &&
-                (!program || normalize(row.program) === program)
+                programMatches(row.program)
             );
             const uniqueUnits = new Map();
             ownRows.forEach(unit => {
