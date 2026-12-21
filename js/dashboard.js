@@ -1513,13 +1513,21 @@ class DashboardModule {
 
             const { data: registrations, error } = await this.sb
                 .from('student_unit_registrations')
-                .select('id, status')
+                .select('id, status, block, completion_status')
                 .eq('student_id', studentId)
                 .eq('institution_id', institutionId);
             
             if (error) throw error;
-            
-            const approved = registrations?.filter(r => r.status === 'approved').length || 0;
+
+            const profile = this.userProfile || window.currentUserProfile || {};
+            const currentPeriod = String(profile.current_block || profile.block || profile.semester || '')
+                .trim().toLowerCase().replace(/\s+/g, ' ');
+            const approved = registrations?.filter(reg => {
+                const period = String(reg.block || '').trim().toLowerCase().replace(/\s+/g, ' ');
+                return String(reg.status || '').toLowerCase() === 'approved' &&
+                    String(reg.completion_status || '').toLowerCase() !== 'completed' &&
+                    (!currentPeriod || !period || period === currentPeriod);
+            }).length || 0;
             this.metrics.examCard = { approved, eligible: approved > 0 };
             
         } catch (error) {
