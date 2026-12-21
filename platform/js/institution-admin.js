@@ -1430,10 +1430,16 @@ function updateTimetableEntryPreview(){
  $("iaTimetableEntryPreviewText").textContent=[v("iaTimetableTitle")||"Class",v("iaTimetableProgramme"),v("iaTimetableBlock"),v("iaTimetableCourse"),v("iaTimetableLecturer"),d,(v("iaTimetableStart")+"–"+v("iaTimetableEnd")),v("iaTimetableVenue")].filter(Boolean).join(" · ");
 }
 function exportInstitutionTimetable(){
- const start=iaTimetableWeekStart($("iaTimetableWeek").value),entries=iaTimetableEntries.filter(x=>x.session_date>=start&&x.session_date<=(()=>{const d=new Date(start+"T12:00:00");d.setDate(d.getDate()+6);return d.toISOString().slice(0,10)})());
- const rows=entries.map(x=>'<tr>'+[x.session_date,x.start_time,x.end_time,x.session_title,x.course_name,x.programme,x.block,x.lecturer_name,x.venue].map(v=>'<td>'+iaTimetableEsc(v||"")+'</td>').join("")+'</tr>').join("");
+ const start=iaTimetableWeekStart($("iaTimetableWeek").value),endDate=new Date(start+"T12:00:00");endDate.setDate(endDate.getDate()+27);const end=endDate.toISOString().slice(0,10);
+ const program=$("iaTimetableProgrammeFilter")?.value||"",block=$("iaTimetableBlockFilter")?.value||"";
+ const entries=iaTimetableEntries.filter(x=>(!program||x.programme===program)&&(!block||x.block===block)&&iaTimetableDateValue(x.session_date)>=start&&iaTimetableDateValue(x.session_date)<=end);
  const w=window.open("","_blank");if(!w){message("Allow pop-ups to export the timetable.",true);return;}
- w.document.write('<!doctype html><html><head><title>Academic Timetable</title><style>body{font:13px Arial;padding:28px;color:#17324d}h1{margin-bottom:4px}p{color:#64748b}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #dbe3ee;padding:9px;text-align:left}th{background:#eef4fa}@media print{button{display:none}}</style></head><body><h1>Academic Timetable</h1><p>'+start+' to '+new Date(new Date(start+"T12:00:00").getTime()+6*86400000).toISOString().slice(0,10)+'</p><table><thead><tr><th>Date</th><th>Start</th><th>End</th><th>Title</th><th>Unit</th><th>Programme</th><th>Block</th><th>Lecturer</th><th>Venue</th></tr></thead><tbody>'+rows+'</tbody></table><script>window.onload=()=>window.print()<\/script></body></html>');w.document.close();
+ const esc=iaTimetableEsc;
+ const lecturers=[...new Set(entries.map(x=>x.lecturer_name||"Unassigned"))].sort();
+ const legend=lecturers.map(name=>'<span style="display:inline-block;padding:6px 10px;margin:3px;background:'+timetableLecturerColour(name)+';border:1px solid #dbe3ee;border-radius:5px">'+esc(name)+'</span>').join("");
+ const weeks=Array.from({length:4},(_,wi)=>{const ws=new Date(start+"T12:00:00");ws.setDate(ws.getDate()+wi*7);const days=Array.from({length:5},(_,di)=>{const d=new Date(ws);d.setDate(d.getDate()+di);const key=d.toISOString().slice(0,10);const cells=[0,1,2].map(slot=>{const items=entries.filter(x=>iaTimetableDateValue(x.session_date)===key&&timetableSlotFor(x)===slot);return items.map(x=>'<div class="lesson" style="background:'+timetableLecturerColour(x.lecturer_name)+'"><b>'+esc(x.course_name||x.session_title||"Class")+'</b><em>'+esc(x.session_title&&x.course_name&&x.session_title!==x.course_name?x.session_title:"")+'</em><strong>'+esc(x.lecturer_name||"Lecturer TBA")+'</strong><small>'+esc(x.venue||"Venue TBA")+' · '+esc(String(x.start_time||"").slice(0,5))+'–'+esc(String(x.end_time||"").slice(0,5))+'</small></div>').join("")||'<span class="empty">—</span>';});return '<tr><th>'+["MON","TUE","WED","THU","FRI"][di]+'</th><td>'+cells[0]+'</td><td class="pause">BREAK</td><td>'+cells[1]+'</td><td class="pause">LUNCH</td><td>'+cells[2]+'</td></tr>';}).join("");
+ return '<section><h2>WEEK '+(wi+1)+'</h2><table><thead><tr><th>DAY</th><th>8:00 – 10:30 AM</th><th>BREAK</th><th>11:00 AM – 1:00 PM</th><th>LUNCH</th><th>2:00 – 5:00 PM</th></tr></thead><tbody>'+days+'</tbody></table></section>';}).join("");
+ w.document.write('<!doctype html><html><head><title>Institutional Timetable</title><style>@page{size:A4 landscape;margin:10mm}body{font:11px Arial;color:#17324d;margin:20px}h1{font-size:20px;margin:0 0 4px}p{color:#64748b;margin:4px 0 12px}.legend{margin:10px 0 18px}section{break-after:page;margin:0 0 18px}h2{padding:9px 12px;background:#234477;color:#fff;font-size:12px}table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{border:1px solid #fff;padding:5px;text-align:center;vertical-align:middle}thead th{background:#234477;color:white}tbody th{background:#234477;color:white;width:7%}td{background:#f7f9fc}.pause{background:#e4e7eb;color:#bd5968;font-style:italic;font-weight:bold;width:6%}.lesson{padding:8px 4px;margin:2px 0;min-height:55px}.lesson b,.lesson strong,.lesson small,.lesson em{display:block;margin:2px}.lesson em{font-size:10px}.lesson small{font-size:9px;color:#526477}.empty{color:#94a3b8}@media print{section:last-child{break-after:auto}}</style></head><body><h1>Institutional Academic Timetable</h1><p>'+esc(start)+' to '+esc(end)+' · Four-week view · '+esc(program||"All programmes")+' · '+esc(block||"All periods")+'</p><div class="legend">'+legend+'</div>'+weeks+'</body></html>');w.document.close();setTimeout(()=>w.print(),300);
 }
 async function ensureTimetableExcelJS(){
  if(window.ExcelJS)return window.ExcelJS;
@@ -1495,18 +1501,65 @@ async function loadInstitutionTimetable(){
   renderInstitutionTimetable();
  }catch(error){body.innerHTML='<tr><td colspan="7" class="ia-empty">Timetable loading failed: '+iaTimetableEsc(error.message)+'</td></tr>';message("Unable to load institutional timetable: "+error.message,true);}
 }
+function timetableLecturerColour(name){
+ const palette=["#cfeee8","#e7d8eb","#f8f2d9","#f5d9b1","#dce2e6","#d9e9fb","#e3f2e3","#f6d9dc"];
+ let hash=0;for(const ch of String(name||"Unassigned"))hash=(hash*31+ch.charCodeAt(0))>>>0;
+ return palette[hash%palette.length];
+}
+function timetableSlotFor(entry){
+ const s=String(entry.start_time||"").slice(0,5);
+ if(s>="07:00"&&s<"10:45")return 0;
+ if(s>="10:45"&&s<"13:15")return 1;
+ if(s>="13:15"&&s<="18:00")return 2;
+ return s<"11:00"?0:s<"14:00"?1:2;
+}
 function renderInstitutionTimetable(){
- const start=iaTimetableWeekStart($("iaTimetableWeek")?.value),endDate=new Date(start+"T12:00:00");endDate.setDate(endDate.getDate()+6);const end=endDate.toISOString().slice(0,10);
- const program=$("iaTimetableProgrammeFilter")?.value||"",block=$("iaTimetableBlockFilter")?.value||"";
+ const start=iaTimetableWeekStart($("iaTimetableWeek")?.value),program=$("iaTimetableProgrammeFilter")?.value||"",block=$("iaTimetableBlockFilter")?.value||"";
+ const endDate=new Date(start+"T12:00:00");endDate.setDate(endDate.getDate()+27);const end=endDate.toISOString().slice(0,10);
  const filtered=iaTimetableEntries.filter(x=>(!program||x.programme===program)&&(!block||x.block===block)&&iaTimetableDateValue(x.session_date)>=start&&iaTimetableDateValue(x.session_date)<=end);
  const body=$("iaTimetableRows");body.replaceChildren();
- const weekEnd=new Date(end+"T12:00:00");$("iaTimetableWeekLabel").textContent=new Date(start+"T12:00:00").toLocaleDateString("en-KE",{day:"numeric",month:"short"})+" – "+weekEnd.toLocaleDateString("en-KE",{day:"numeric",month:"long",year:"numeric"});
+ const first=new Date(start+"T12:00:00"),last=new Date(end+"T12:00:00");
+ $("iaTimetableWeekLabel").textContent="Four-week timetable · "+first.toLocaleDateString("en-KE",{day:"numeric",month:"short"})+" – "+last.toLocaleDateString("en-KE",{day:"numeric",month:"long",year:"numeric"});
  const grid=$("iaTimetableCalendarGrid");grid.replaceChildren();
- for(let i=0;i<7;i++){const day=new Date(start+"T12:00:00");day.setDate(day.getDate()+i);const key=day.toISOString().slice(0,10);const items=filtered.filter(x=>x.session_date===key);const col=document.createElement("div");col.style.cssText="min-width:130px;border:1px solid var(--ia-border,#dbe3ee);border-radius:12px;padding:10px;background:var(--ia-card,#fff)";const head=document.createElement("strong");head.textContent=day.toLocaleDateString("en-KE",{weekday:"short",day:"numeric",month:"short"});col.append(head);if(!items.length){const empty=document.createElement("p");empty.textContent="No classes";empty.style.cssText="font-size:12px;color:var(--ia-muted,#64748b)";col.append(empty);}items.forEach(x=>{const card=document.createElement("div");card.style.cssText="margin-top:8px;padding:9px;border-radius:9px;background:var(--ia-soft,#eff6ff);border-left:3px solid var(--cn-institution-secondary,#2563eb);font-size:12px";const b=document.createElement("b");b.textContent=x.course_name||x.session_title;const tm=document.createElement("div");tm.textContent=String(x.start_time).slice(0,5)+"–"+String(x.end_time).slice(0,5);const venue=document.createElement("small");venue.textContent=x.venue||"Venue TBA";card.append(b,tm,venue);col.append(card);});grid.append(col);}
-
- if(!filtered.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=7;td.className="ia-empty";td.textContent="No timetable entries for this week and filter. Use Add Timetable Entry to create the academic schedule.";tr.append(td);body.append(tr);}
- filtered.forEach(x=>{const tr=document.createElement("tr");const day=new Date(x.session_date+"T12:00:00").toLocaleDateString("en-KE",{weekday:"short",day:"2-digit",month:"short"});[day,(String(x.start_time||"").slice(0,5)+" – "+String(x.end_time||"").slice(0,5)),x.course_name||x.session_title,(x.programme||"—")+(x.block?" / "+x.block:""),x.lecturer_name||"—",x.venue||"—"].forEach(v=>{const td=document.createElement("td");td.textContent=v||"—";tr.append(td);});const td=document.createElement("td");td.innerHTML='<button type="button" class="ia-secondary-btn" data-timetable-edit="'+iaTimetableEsc(x.id)+'">Edit</button> <button type="button" class="ia-secondary-btn" data-timetable-delete="'+iaTimetableEsc(x.id)+'">Delete</button>';tr.append(td);body.append(tr);});
- $("iaTimetableEntryCount").textContent=iaTimetableEntries.length.toLocaleString();$("iaTimetableWeekCount").textContent=filtered.length.toLocaleString();$("iaTimetableProgrammeCount").textContent=new Set(filtered.map(x=>x.programme).filter(Boolean)).size.toLocaleString();$("iaTimetableDayCount").textContent=new Set(filtered.map(x=>x.session_date)).size.toLocaleString();
+ const lecturers=[...new Set(filtered.map(x=>x.lecturer_name||"Unassigned"))].sort();
+ const legend=document.createElement("div");legend.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px;grid-column:1/-1";
+ lecturers.forEach(name=>{const item=document.createElement("span");item.style.cssText="display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border:1px solid #dbe3ee;border-radius:7px;background:"+timetableLecturerColour(name)+";font-size:11px;color:#17324d;font-weight:700";item.textContent=name;legend.append(item);});
+ grid.style.cssText="display:grid;grid-template-columns:minmax(0,1fr);gap:18px;overflow:visible";
+ if(legend.childNodes.length)grid.append(legend);
+ for(let w=0;w<4;w++){
+  const ws=new Date(first);ws.setDate(ws.getDate()+w*7);const we=new Date(ws);we.setDate(we.getDate()+4);
+  const section=document.createElement("section");section.style.cssText="min-width:0;border:1px solid var(--ia-border,#dbe3ee);border-radius:12px;overflow:hidden;background:var(--ia-card,#fff)";
+  const banner=document.createElement("div");banner.style.cssText="padding:10px 14px;background:#234477;color:#fff;font-weight:800;font-size:12px;letter-spacing:.04em";banner.textContent="WEEK "+(w+1)+" · "+ws.toLocaleDateString("en-KE",{day:"numeric",month:"short"})+" – "+we.toLocaleDateString("en-KE",{day:"numeric",month:"short",year:"numeric"});section.append(banner);
+  const table=document.createElement("table");table.style.cssText="width:100%;min-width:760px;border-collapse:collapse;table-layout:fixed;font-size:11px";
+  const thead=document.createElement("thead"),hr=document.createElement("tr");
+  ["DAY","8:00 – 10:30 AM","BREAK","11:00 AM – 1:00 PM","LUNCH","2:00 – 5:00 PM"].forEach((label,i)=>{const th=document.createElement("th");th.textContent=label;th.style.cssText="padding:9px 6px;background:#234477;color:#fff;border:1px solid #fff;"+([0,2,4].includes(i)?"width:8%":"width:25%");hr.append(th);});thead.append(hr);table.append(thead);
+  const tb=document.createElement("tbody");
+  for(let dayIndex=0;dayIndex<5;dayIndex++){
+   const day=new Date(ws);day.setDate(day.getDate()+dayIndex);const key=day.toISOString().slice(0,10),tr=document.createElement("tr");
+   const dayCell=document.createElement("th");dayCell.textContent=["MON","TUE","WED","THU","FRI"][dayIndex];dayCell.style.cssText="background:#234477;color:#fff;border:1px solid #fff;padding:12px 5px;vertical-align:middle";tr.append(dayCell);
+   for(let slot=0;slot<3;slot++){
+    if(slot===1||slot===2){const pause=document.createElement("td");pause.textContent=slot===1?"BREAK":"LUNCH";pause.style.cssText="background:#e4e7eb;color:#c05a68;font-style:italic;font-weight:800;text-align:center;vertical-align:middle;border:1px solid #fff;writing-mode:vertical-rl;";pause.rowSpan=1;tr.append(pause);}
+    const cell=document.createElement("td");cell.style.cssText="padding:6px;vertical-align:middle;border:1px solid #fff;background:#f8fafc;min-height:62px";
+    const items=filtered.filter(x=>iaTimetableDateValue(x.session_date)===key&&timetableSlotFor(x)===slot).sort((a,b)=>String(a.start_time).localeCompare(String(b.start_time)));
+    items.forEach(x=>{const card=document.createElement("div");card.style.cssText="padding:8px 6px;margin:2px 0;background:"+timetableLecturerColour(x.lecturer_name)+";color:#203348;text-align:center;border:1px solid rgba(255,255,255,.9);min-height:55px";
+     const title=document.createElement("strong");title.textContent=x.course_name||x.session_title||"Class";title.style.cssText="display:block;font-size:11px;line-height:1.25";
+     const topic=document.createElement("em");topic.textContent=x.session_title&&x.course_name&&x.session_title!==x.course_name?x.session_title:"";topic.style.cssText="display:block;font-size:10px;margin-top:2px";
+     const lecturer=document.createElement("b");lecturer.textContent=x.lecturer_name||"Lecturer TBA";lecturer.style.cssText="display:block;margin-top:4px;font-size:10px";
+     const venue=document.createElement("small");venue.textContent=x.venue||"Venue TBA";venue.style.cssText="display:block;margin-top:3px;font-size:9px;color:#526477";
+     const time=document.createElement("small");time.textContent=String(x.start_time||"").slice(0,5)+" – "+String(x.end_time||"").slice(0,5);time.style.cssText="display:block;font-size:9px";
+     card.append(title,topic,lecturer,venue,time);cell.append(card);
+    });
+    if(!items.length){cell.textContent="—";cell.style.color="#94a3b8";cell.style.textAlign="center";}
+    tr.append(cell);
+   }
+   tb.append(tr);
+  }
+  table.append(tb);const wrap=document.createElement("div");wrap.style.cssText="width:100%;overflow-x:auto";wrap.append(table);section.append(wrap);grid.append(section);
+ }
+ if(!filtered.length){const note=document.createElement("p");note.textContent="No entries found in this four-week period. Upload an Excel/CSV timetable or add entries manually.";note.style.cssText="padding:16px;color:var(--ia-muted,#64748b)";grid.append(note);}
+ const list=filtered.slice().sort((a,b)=>String(a.session_date).localeCompare(String(b.session_date))||String(a.start_time).localeCompare(String(b.start_time)));
+ list.forEach(x=>{const tr=document.createElement("tr");const day=new Date(x.session_date+"T12:00:00").toLocaleDateString("en-KE",{weekday:"short",day:"2-digit",month:"short"});[day,(String(x.start_time||"").slice(0,5)+" – "+String(x.end_time||"").slice(0,5)),x.course_name||x.session_title,(x.programme||"—")+(x.block?" / "+x.block:""),x.lecturer_name||"—",x.venue||"—"].forEach(v=>{const td=document.createElement("td");td.textContent=v||"—";tr.append(td);});const td=document.createElement("td");td.innerHTML='<button type="button" class="ia-secondary-btn" data-timetable-edit="'+iaTimetableEsc(x.id)+'">Edit</button> <button type="button" class="ia-secondary-btn" data-timetable-delete="'+iaTimetableEsc(x.id)+'">Delete</button>';tr.append(td);body.append(tr);});
+ $("iaTimetableEntryCount").textContent=iaTimetableEntries.length.toLocaleString();$("iaTimetableWeekCount").textContent=filtered.length.toLocaleString();$("iaTimetableProgrammeCount").textContent=new Set(filtered.map(x=>x.programme).filter(Boolean)).size.toLocaleString();$("iaTimetableDayCount").textContent=new Set(filtered.map(x=>x.session_date).size).size.toLocaleString();
 }
 function openTimetableEntry(entry){
  const form=$("iaTimetableEntryForm");form.reset();$("iaTimetableEntryId").value=entry?.id||"";
