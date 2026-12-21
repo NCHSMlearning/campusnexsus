@@ -140,107 +140,40 @@ const LecturerProfile = {
     },
     
     showProfileUnavailable() {
-        const nameEl = document.getElementById('profileNameDisplay');
-        if (nameEl) nameEl.textContent = 'Profile unavailable';
+        const profile = this.profile || {};
+        const name = profile.full_name || 'Lecturer';
+        const typeLabel = this.getProgramTypeLabel?.() || 'Academic Staff';
+        const fallbackUrl = 'https://ui-avatars.com/api/?name=' + encodeURIComponent(name) + '&background=4C1D95&color=fff&size=120';
         const avatar = document.getElementById('profileImg');
         if (avatar) {
-            const name = p.full_name || 'Lecturer';
-            const fallbackUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=${this.isTVET ? '8b5cf6' : '4C1D95'}&color=fff&size=120`;
             avatar.onerror = () => { avatar.onerror = null; avatar.src = fallbackUrl; };
-            const photoValue = p.profile_photo_url || p.avatar_url || p.passport_url || '';
-            if (/^https?:\/\//i.test(String(photoValue))) avatar.src = photoValue;
-            else if (photoValue) {
-                const objectPath = String(photoValue).replace(/^user-documents\//, '');
-                const storage = window.lecturerDB?.supabase?.storage;
-                if (storage?.from) storage.from('user-documents').createSignedUrl(objectPath, 3600)
-                    .then(({ data, error }) => { if (error) throw error; avatar.src = data?.signedUrl || fallbackUrl; })
-                    .catch(error => { console.warn('Lecturer photo could not be resolved:', error); avatar.src = fallbackUrl; });
-                else avatar.src = fallbackUrl;
-            } else avatar.src = fallbackUrl;
+            avatar.src = fallbackUrl;
         }
-
-        // Name and role
-        const nameEl = document.getElementById('profileNameDisplay');
-        if (nameEl) nameEl.textContent = p.full_name || 'N/A';
-        
-        const roleEl = document.getElementById('profileRoleDisplay');
-        if (roleEl) {
-            roleEl.textContent = `${p.role || 'Lecturer'} • ${typeLabel}`;
-        }
-        
-        // Program type badge
-        const typeBadge = document.getElementById('profileTypeBadge');
-        if (typeBadge) {
-            typeBadge.textContent = `${emoji} ${typeLabel}`;
-            typeBadge.style.background = this.isTVET ? '#8b5cf6' : '#4C1D95';
-            typeBadge.style.color = 'white';
-            typeBadge.style.padding = '2px 12px';
-            typeBadge.style.borderRadius = '20px';
-            typeBadge.style.fontSize = '11px';
-            typeBadge.style.fontWeight = '600';
-            typeBadge.style.display = 'inline-block';
-        }
-        
-        // Details - Read-only fields
-        const fields = {
-            'profileId': p.staff_id || p.employee_id || p.user_id || 'N/A',
-            'profileEmail': p.email || 'N/A',
-            'profilePhone': p.phone || p.phone_number || 'N/A',
-            // ✅ FIX: Show program as department for TVET
-            'profileDept': displayDepartment,  // ← FIXED: Shows DPOTT/CPOTT instead of Nursing
-            'profileJoinDate': p.join_date ? this.formatDate(p.join_date) : p.created_at ? this.formatDate(p.created_at) : 'N/A',
-            'profileProgramFocus': `${displayProgram} (${typeLabel})`
+        const values = {
+            profileNameDisplay: name, profileRoleDisplay: profile.role || 'Lecturer',
+            profileTypeBadge: typeLabel, profileId: profile.staff_id || profile.employee_id || profile.user_id || 'N/A',
+            profileEmail: profile.email || 'N/A', profilePhone: profile.phone || profile.phone_number || 'N/A',
+            profileDept: profile.department || profile.program || 'N/A',
+            profileJoinDate: profile.join_date ? this.formatDate(profile.join_date) : (profile.created_at ? this.formatDate(profile.created_at) : 'N/A'),
+            profileProgramFocus: profile.program || profile.department || 'N/A',
+            settingsFullName: name, settingsEmail: profile.email || '',
+            settingsProgram: profile.program || profile.department || 'N/A',
+            settingsStaffId: profile.staff_id || profile.employee_id || 'N/A',
+            settingsRole: profile.role || 'Lecturer', editFullName: name,
+            editEmail: profile.email || '', editPhone: profile.phone || profile.phone_number || '',
+            editDepartment: profile.department || profile.program || ''
         };
-        
-        Object.keys(fields).forEach(id => {
+        Object.entries(values).forEach(([id, value]) => {
             const el = document.getElementById(id);
             if (!el) return;
-            // Inputs display their content through value, not textContent.
-            if (el.matches('input, textarea, select')) el.value = fields[id];
-            else el.textContent = fields[id];
+            if (el.matches('input,textarea,select')) el.value = value;
+            else el.textContent = value;
         });
-        
-        // Editable fields (for inline editing)
-        const editFields = {
-            'editFullName': p.full_name || '',
-            'editEmail': p.email || '',
-            'editPhone': p.phone || p.phone_number || '',
-            // ✅ FIX: Show program in edit department field
-            'editDepartment': displayDepartment || p.department || ''
-        };
-        
-        Object.keys(editFields).forEach(id => {
-            const el = document.getElementById(id);
-            if (el) el.value = editFields[id];
-        });
-        
-        // Settings page profile info
-        const settingsFields = {
-            'settingsFullName': p.full_name || 'N/A',
-            'settingsEmail': p.email || 'N/A',
-            // ✅ FIX: Show program as department
-            'settingsProgram': `${displayDepartment} (${typeLabel})`,
-            'settingsStaffId': p.staff_id || p.employee_id || 'N/A',
-            'settingsRole': `${p.role || 'Lecturer'} • ${typeLabel}`
-        };
-        
-        Object.keys(settingsFields).forEach(id => {
-            const el = document.getElementById(id);
-            if (el) el.textContent = settingsFields[id];
-        });
-        
-        // Update stats
-        this.updateStats();
-        
-        // Update program badge in sidebar
-        const programBadge = document.getElementById('userProgramBadge');
-        if (programBadge) {
-            programBadge.textContent = `${displayDepartment} (${typeLabel})`;
-            programBadge.style.background = this.isTVET ? 'rgba(139,92,246,0.3)' : 'rgba(76,29,149,0.3)';
-            programBadge.style.border = this.isTVET ? '1px solid #8b5cf6' : '1px solid #4C1D95';
-        }
+        const badge = document.getElementById('userProgramBadge');
+        if (badge) badge.textContent = profile.program || profile.department || 'Academic Staff';
+        this.updateStats?.();
     },
-    
+
     // ─── UPDATE STATS ───
     updateStats() {
         // Get courses count
