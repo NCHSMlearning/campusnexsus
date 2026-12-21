@@ -81,7 +81,13 @@
       f.dataset.turnstileReady = 'false';
       f.dataset.turnstileTokenAt = '';
     }
-    status('Security verification could not load. Check your connection, disable content blocking for this site, and retry.', 'error');
+    status('Cloudflare verification could not load. Loading the alternative security check…', 'warning');
+    var app = window.CampusNexusAuth || window.NCHSMAuth || window.Auth;
+    if (app && typeof app.showArithmeticFallback === 'function') {
+      app.showArithmeticFallback('Cloudflare could not load. Use the arithmetic security check below.');
+    } else {
+      document.dispatchEvent(new CustomEvent('cn:turnstile-unavailable'));
+    }
   };
   window.cnTurnstileTimeout = window.cnTurnstileExpired;
 
@@ -201,6 +207,12 @@
 .turnstile-wrapper{flex-wrap:wrap;min-width:0}
 .turnstile-wrapper .cf-turnstile{min-width:0}
 @media(max-width:420px){.turnstile-wrapper{justify-content:flex-start;overflow:visible}.turnstile-wrapper .cf-turnstile{max-width:100%;transform-origin:left center}}
+.arithmetic-fallback{width:min(100%,360px);margin:10px auto 0;padding:14px;border:1px solid #d7e2ed;border-radius:12px;background:#f8fbff;text-align:center}
+.arithmetic-fallback[hidden]{display:none!important}
+.arithmetic-fallback label{display:block;font-size:12px;font-weight:700;color:#334155}
+.arithmetic-question{margin:8px 0;font-size:22px;font-weight:800;color:#0b4965}
+.arithmetic-fallback input{width:100%;min-height:42px;padding:9px 12px;border:1px solid #b8c8d8;border-radius:8px;font:inherit;text-align:center}
+.arithmetic-fallback small{display:block;margin-top:8px;color:#64748b;font-size:11px}
 .turnstile-wrapper .cf-turnstile {
     max-width: 100%;
 }
@@ -2166,6 +2178,12 @@ body .turnstile-wrapper,body .cf-turnstile{max-width:100%!important}
                                  data-refresh-timeout="auto"
                                  tabindex="0"></div>
                             <p id="turnstileStatus" class="turnstile-status" role="status" aria-live="polite" hidden></p>
+                            <section id="arithmeticFallback" class="arithmetic-fallback" hidden aria-live="polite">
+                                <label for="arithmeticAnswer">Alternative security check</label>
+                                <p id="arithmeticQuestion" class="arithmetic-question">Loading question…</p>
+                                <input id="arithmeticAnswer" name="arithmeticAnswer" type="number" inputmode="numeric" autocomplete="off" placeholder="Your answer" aria-label="Answer to arithmetic security question">
+                                <small>Cloudflare verification is unavailable. Solve this question to continue.</small>
+                            </section>
                         </div>
                         
                         <!-- Login Button -->
