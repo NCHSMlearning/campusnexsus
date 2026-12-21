@@ -614,24 +614,66 @@ const LecturerDashboard = {
             });
 
             const exam = futureExams[0] || null;
-            const nameEl = document.getElementById('nrdNextExamName');
-            const metaEl = document.getElementById('nrdNextExamMeta');
-
+            const setText = (id, value) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = value == null || value === '' ? '—' : String(value);
+            };
+            const meta = document.getElementById('lecExamMeta');
+            const countdown = document.getElementById('lecExamCountdown');
+            const empty = document.getElementById('lecExamEmpty');
+            const dateBox = document.querySelector('#next-exam-details .lec-exam-date');
+            const status = document.getElementById('dashboard-exam-status');
             if (!exam) {
-                if (nameEl) nameEl.textContent = 'No upcoming exam';
-                if (metaEl) metaEl.textContent = assignedNames.length
-                    ? 'No upcoming exam found for your assigned units.'
-                    : 'No assigned units available for exam matching.';
+                setText('nrdNextExamName', 'No upcoming exams');
+                setText('nrdNextExamMeta', assignedNames.length
+                    ? 'Your assigned units have no upcoming scheduled assessments.'
+                    : 'No teaching units are currently assigned to your account.');
+                if (dateBox) dateBox.hidden = true;
+                if (meta) meta.hidden = true;
+                if (countdown) countdown.hidden = true;
+                if (empty) empty.hidden = false;
+                if (status) status.textContent = 'No Exams';
                 this.metrics.nextExam = null;
             } else {
                 const examTime = exam.exam_start_time || (exam.start_time ? new Date(exam.start_time).toTimeString().slice(0, 5) : 'TBA');
-                const examDate = new Date(`${exam.exam_date}T00:00:00`);
+                const examEnd = exam.exam_end_time || exam.end_time || '';
+                const examDate = new Date(`${exam.exam_date}T00:00:00+03:00`);
+                const timeParts = String(examTime).match(/^(\\d{1,2}):(\\d{2})/);
+                const startAt = new Date(examDate);
+                if (timeParts) startAt.setHours(Number(timeParts[1]), Number(timeParts[2]), 0, 0);
                 const type = exam.exam_type || 'EXAM';
                 const title = exam.exam_name || exam.title || exam.course_code || 'Scheduled Exam';
+                const code = exam.course_code || exam.unit_code || exam.subject_code || exam.exam_code || 'ASSESSMENT';
                 const block = exam.block || exam.block_term || '';
+                const venue = exam.venue || exam.exam_venue || exam.room || 'Venue TBA';
+                const nowTime = this.getKenyaNow();
+                const msLeft = Math.max(0, startAt.getTime() - nowTime.getTime());
+                const totalMinutes = Math.floor(msLeft / 60000);
+                const daysLeft = Math.floor(totalMinutes / 1440);
+                const hoursLeft = Math.floor((totalMinutes % 1440) / 60);
+                const minutesLeft = totalMinutes % 60;
+                const sameDay = examDate.toDateString() === nowTime.toDateString();
+                const dayLabel = sameDay ? (msLeft ? 'Today' : 'Today') : this.formatKenyaDate(examDate);
+                const dateStatus = msLeft <= 0 ? 'In progress / started' : daysLeft === 0 ? 'Today' : daysLeft === 1 ? 'Tomorrow' : `In ${daysLeft} days`;
 
-                if (nameEl) nameEl.textContent = title;
-                if (metaEl) metaEl.textContent = `${type} • ${this.formatKenyaDate(examDate)} • ${examTime.substring(0, 5)}${block ? ` • ${block}` : ''}`;
+                setText('nrdNextExamName', title);
+                setText('nrdNextExamMeta', `${type} • ${dayLabel}${block ? ` • ${block}` : ''}`);
+                setText('lecExamMonth', examDate.toLocaleDateString('en-GB', { month: 'short', timeZone: 'Africa/Nairobi' }).toUpperCase());
+                setText('lecExamDay', examDate.toLocaleDateString('en-GB', { day: 'numeric', timeZone: 'Africa/Nairobi' }));
+                setText('lecExamWeekday', examDate.toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'Africa/Nairobi' }));
+                setText('lecExamCode', code);
+                setText('lecExamType', type);
+                setText('lecExamTime', `${String(examTime).slice(0, 5)}${examEnd ? `–${String(examEnd).slice(0, 5)}` : ''}`);
+                setText('lecExamVenue', venue);
+                setText('lecExamBlock', block || 'All blocks');
+                setText('lecExamDays', daysLeft);
+                setText('lecExamHours', hoursLeft);
+                setText('lecExamMinutes', minutesLeft);
+                if (dateBox) dateBox.hidden = false;
+                if (meta) meta.hidden = false;
+                if (countdown) countdown.hidden = msLeft <= 0;
+                if (empty) empty.hidden = true;
+                if (status) status.textContent = dateStatus;
                 this.metrics.nextExam = exam;
             }
         } catch (error) {
