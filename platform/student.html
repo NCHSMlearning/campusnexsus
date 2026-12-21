@@ -13896,3 +13896,16 @@ body.dark-mode #dashboard .nchsm-events{color:#e8eef7!important}
  #dashboard .nchsm-class-exam-grid>#quick-next-class.nc .nc-meta{grid-template-columns:minmax(0,1fr)!important}
 }
 </style>
+
+<style id="cn-feature-cards-last-cascade">
+@media (min-width:901px){
+section.nchsm-class-exam-grid{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-auto-rows:540px!important;align-items:stretch!important}
+section.nchsm-class-exam-grid>article#quick-next-class,section.nchsm-class-exam-grid>article#next-exam-widget{display:flex!important;flex-direction:column!important;box-sizing:border-box!important;width:100%!important;height:540px!important;min-height:540px!important;max-height:540px!important;margin:0!important;align-self:stretch!important;overflow:hidden!important}
+section.nchsm-class-exam-grid>article#quick-next-class:before,section.nchsm-class-exam-grid>article#quick-next-class:after{display:none!important;content:none!important}
+section.nchsm-class-exam-grid>article#next-exam-widget>.next-exam-body{flex:1 1 auto!important;display:flex!important;align-items:center!important;justify-content:center!important}
+}
+@media(max-width:900px){
+section.nchsm-class-exam-grid{grid-template-columns:minmax(0,1fr)!important;grid-auto-rows:auto!important}
+section.nchsm-class-exam-grid>article#quick-next-class,section.nchsm-class-exam-grid>article#next-exam-widget{height:auto!important;min-height:340px!important;max-height:none!important}
+}
+</style>
