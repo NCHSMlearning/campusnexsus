@@ -326,44 +326,104 @@ async function initializeApp() {
             const applyVerifiedStudentBranding = (tenant) => {
                 const tenantName = String(tenant?.name || 'Your Institution').trim();
                 const tenantCode = String(tenant?.school_code || tenant?.short_code || '').trim();
-                const title = document.querySelector('#main-header .nchsm-header-title');
-                const subtitle = document.querySelector('#main-header .nchsm-header-subtitle');
-                const logo = document.querySelector('#main-header .nchsm-header-logo');
-                const heroInstitution = document.querySelector('#dashboard .nchsm-hero-message');
-                const heroScript = document.querySelector('#dashboard .nchsm-hero-script');
-                const heroTagline = document.querySelector('#dashboard .nchsm-hero-tagline');
-                if (heroInstitution) heroInstitution.textContent = tenantName + ' • Shaping Future Healthcare Professionals';
-                if (heroScript) heroScript.textContent = 'Knowledge • Skills • Competence';
-                if (heroTagline) heroTagline.textContent = tenantName + ' • Student Portal';
-                if (title) title.textContent = tenantName;
-                if (subtitle) subtitle.textContent = 'Student Portal' + (tenantCode ? ' • ' + tenantCode : '');
-                if (logo && tenant.logo_url) {
-                    logo.src = tenant.logo_url;
-                    logo.alt = tenantName + ' logo';
-                    logo.onerror = function () {
-                        this.onerror = null;
-                        this.src = '/images/Logo_NCHSM.png';
-                    };
-                } else if (logo) {
-                    logo.alt = tenantName + ' logo';
-                }
-                document.title = tenantName + ' · Student Portal | Campus Nexus';
-                document.documentElement.dataset.institutionName = tenantName;
-                document.documentElement.dataset.institutionCode = tenantCode;
-                document.documentElement.dataset.institutionId = String(tenant.id);
-                const palette = Array.isArray(tenant.brand_colors) ? tenant.brand_colors : [];
-                const colors = [
-                    tenant.primary_color || palette[0],
-                    tenant.secondary_color || palette[1],
-                    palette[2], palette[3], palette[4], palette[5]
+                const validColor = (value, fallback) => {
+                    const color = String(value || '').trim();
+                    if (/^#[0-9a-f]{3}$/i.test(color)) return '#' + color.slice(1).split('').map(ch => ch + ch).join('');
+                    return /^#[0-9a-f]{6}$/i.test(color) ? color : fallback;
+                };
+                const paletteSource = tenant?.brand_colors;
+                const named = paletteSource && !Array.isArray(paletteSource) && typeof paletteSource === 'object' ? paletteSource : {};
+                const palette = Array.isArray(paletteSource) ? paletteSource : [
+                    named.primary, named.secondary, named.accent1 || named.accent || named.gold || named.tertiary,
+                    named.accent2, named.accent3, named.accent4
                 ];
-                colors.forEach((color, index) => {
-                    if (typeof color === 'string' && /^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(color)) {
-                        document.documentElement.style.setProperty('--cn-institution-color-' + (index + 1), color);
+                const defaults = ['#082f49', '#0f766e', '#d4a017', '#2563eb', '#7c3aed', '#db2777'];
+                const colors = defaults.map((fallback, index) => validColor(
+                    index === 0 ? (tenant?.primary_color || palette[index]) :
+                    index === 1 ? (tenant?.secondary_color || palette[index]) : palette[index], fallback
+                ));
+                const [primary, secondary, accent] = colors;
+                const logoUrl = String(tenant?.logo_url || '').trim();
+                const logoSrc = /^(https:\/\/|\/)/i.test(logoUrl) ? logoUrl : '';
+                const root = document.documentElement;
+                root.dataset.institutionPortal = 'true';
+                root.dataset.institutionName = tenantName;
+                root.dataset.institutionCode = tenantCode;
+                root.dataset.institutionId = String(tenant.id);
+                colors.forEach((color, index) => root.style.setProperty('--cn-institution-color-' + (index + 1), color));
+                root.style.setProperty('--cn-institution-primary', primary);
+                root.style.setProperty('--cn-institution-secondary', secondary);
+                root.style.setProperty('--cn-institution-gold', accent);
+                root.style.setProperty('--institution-primary', primary);
+                root.style.setProperty('--institution-secondary', secondary);
+                root.style.setProperty('--institution-gold', accent);
+                root.style.setProperty('--nchsm-navy', primary);
+                root.style.setProperty('--nchsm-teal', secondary);
+                root.style.setProperty('--nchsm-gold', accent);
+
+                const setText = (selector, value) => document.querySelectorAll(selector).forEach(el => { el.textContent = value; });
+                setText('#main-header .nchsm-header-title', tenantName);
+                setText('#main-header .nchsm-header-subtitle', 'Student Portal' + (tenantCode ? ' • ' + tenantCode : ''));
+                setText('#dashboard .nchsm-hero-message', tenantName + ' • Shaping Future Healthcare Professionals');
+                setText('#dashboard .nchsm-hero-tagline', tenantName + ' • Student Portal');
+                setText('#dashboard .nchsm-hero-script', 'Knowledge • Skills • Competence');
+                setText('#cn-footer-institution,[data-cn-footer-institution]', tenantName);
+                document.title = tenantName + ' · Student Portal | Campus Nexus';
+
+                const logoSelectors = '#main-header .nchsm-header-logo,.nchsm-header-logo,[data-institution-logo],#institutionLogo,.sidebar-header .brand-crest';
+                if (logoSrc) document.querySelectorAll(logoSelectors).forEach(host => {
+                    let img = host.matches('img') ? host : host.querySelector('img');
+                    if (!img) {
+                        host.replaceChildren();
+                        img = document.createElement('img');
+                        img.style.cssText = 'display:block;width:100%;height:100%;object-fit:contain';
+                        host.appendChild(img);
                     }
+                    img.src = logoSrc;
+                    img.alt = tenantName + ' logo';
+                    img.removeAttribute('srcset');
                 });
-                if (colors[0]) document.documentElement.style.setProperty('--cn-institution-primary', colors[0]);
-                if (colors[1]) document.documentElement.style.setProperty('--cn-institution-secondary', colors[1]);
+
+                let theme = document.getElementById('cn-verified-student-institution-theme');
+                if (!theme) {
+                    theme = document.createElement('style');
+                    theme.id = 'cn-verified-student-institution-theme';
+                    (document.head || document.documentElement).appendChild(theme);
+                }
+                theme.textContent = `
+                    :root {
+                        --cn-institution-primary: ${primary};
+                        --cn-institution-secondary: ${secondary};
+                        --cn-institution-gold: ${accent};
+                        --cn-brand-primary: ${primary};
+                        --cn-brand-secondary: ${secondary};
+                        --cn-brand-accent: ${accent};
+                    }
+                    #sidebar,.sidebar { background:linear-gradient(180deg,${primary},color-mix(in srgb,${secondary} 28%,${primary}))!important; }
+                    #sidebar .nav-premium a.active,#sidebar .nav-premium a:hover { background:linear-gradient(110deg,${primary},${secondary})!important;color:#fff!important; }
+                    #dashboard .nchsm-hero { background:linear-gradient(112deg,${primary},${secondary})!important;background-image:linear-gradient(112deg,${primary},${secondary})!important;border-color:${accent}!important; }
+                    #dashboard .nchsm-hero-image,#dashboard .nchsm-hero-right { display:none!important; }
+                    #dashboard .nchsm-hero-overlay { background:linear-gradient(112deg,${primary},${secondary})!important;opacity:1!important; }
+                    #dashboard .nchsm-hero-tagline { color:${accent}!important; }
+                    #dashboard .nchsm-metric.metric-total { border-color:${accent}!important; }
+                    #dashboard .nchsm-announcement { border-color:${accent}!important; }
+                    #dashboard .nchsm-announcement>i { color:${accent}!important; }
+                    #dashboard .next-class-card,#dashboard .next-exam-card,
+                    #dashboard #quick-next-class.nc { background:linear-gradient(115deg,${primary},${secondary})!important;background-image:linear-gradient(115deg,${primary},${secondary})!important;border-color:${accent}!important; }
+                    #dashboard .nchsm-action.action-green { background:${colors[0]}!important; }
+                    #dashboard .nchsm-action.action-blue { background:${colors[1]}!important; }
+                    #dashboard .nchsm-action.action-report { background:${colors[2]}!important;color:${primary}!important; }
+                    #dashboard .nchsm-action.action-orange { background:${colors[3]}!important; }
+                    #dashboard .nchsm-action.action-purple { background:${colors[4]}!important; }
+                    #dashboard .nchsm-action.action-teal { background:${colors[5]}!important; }
+                    #main-header .nchsm-header-title { color:${primary}!important; }
+                    #main-header .nchsm-header-logo { border-color:${accent}!important; }
+                    #main-header .nchsm-header-brand { border-color:${accent}!important; }
+                    #cn-student-footer,.cn-student-footer { border-color:${accent}!important; }
+                `;
+                window.CURRENT_INSTITUTION = tenant;
+                window.CURRENT_INSTITUTION_ID = String(tenant.id);
+                window.CURRENT_INSTITUTION_CODE = tenantCode;
             };
             applyVerifiedStudentBranding(institution);
 
