@@ -455,17 +455,11 @@ html,body{background:#f4f8fc!important;}
 .nchsm-action i{font-size:20px}
 .action-green{background:#10b981}.action-blue{background:#087bf0}.action-purple{background:#9438e9}.action-orange{background:#ff9500}
 .action-pink{background:#fa4771}.action-teal{background:#0da5ae}.action-indigo{background:#4d43e6}.action-slate{background:#61758a}.action-report{background:#0f766e}
-
-.nchsm-progress-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px 8px 12px}
-.nchsm-progress-item{text-align:center;min-width:0}
 .nchsm-ring{position:relative;width:86px;height:86px;margin:0 auto 6px}
 .nchsm-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
 .ring-track{fill:none;stroke:#e5eef6;stroke-width:8}
 .ring-fill{fill:none;stroke-width:8;stroke-linecap:round;stroke-dasharray:251.33;stroke-dashoffset:55.3}
 .ring-blue{stroke:#1684ed}.ring-green{stroke:#56d09c}.ring-purple{stroke:#a879ef}.ring-gold{stroke:#f6bf4a}
-.nchsm-ring-value{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800;color:#172742}
-.nchsm-progress-item>strong{display:block;font-size:11px;color:#132744}
-.nchsm-progress-item>span{display:block;font-size:11px;color:#66809e;margin-top:3px;font-weight:600}
 
 .nchsm-leaderboard{padding:0 8px 8px}
 .leader-row{display:grid;grid-template-columns:31px 1fr 48px;align-items:center;min-height:28px;border-bottom:1px solid #e7eef5;font-size:11px;color:#18304d}
@@ -572,14 +566,24 @@ html,body{background:#f4f8fc!important;}
   .nchsm-card-title h2{font-size:13px}.nchsm-card-title small{font-size:9px}.nchsm-card-title>i{font-size:19px}
   .nchsm-view-btn{padding:6px 9px;font-size:9px}
   .nchsm-action-grid{grid-template-columns:1fr 1fr;gap:7px;padding:9px}
-  .nchsm-action{min-height:68px;font-size:10px}.nchsm-action i{font-size:17px}
-  .nchsm-progress-grid{gap:0;padding:8px 3px 10px}.nchsm-ring{width:70px;height:70px}.nchsm-ring-value{font-size:13px}
-  .nchsm-progress-item>strong,.nchsm-progress-item>span{font-size:9px}
+  .nchsm-action{min-height:68px;font-size:10px}.nchsm-action i{font-size:17px}.nchsm-ring{width:70px;height:70px}
   .nchsm-milestones{gap:4px}.streak-milestone{min-width:31px;padding:5px 4px;font-size:9px}
   .nchsm-footer-main{min-height:61px;padding:8px 12px}.nchsm-footer-brand strong{font-size:11px}.nchsm-footer-brand span{font-size:8px}
   .nchsm-footer-future{font-size:9px}.nchsm-footer-future strong{font-size:10px}
   .nchsm-footer-bottom{font-size:8px;padding:0 9px}
 }
+
+/* Canonical progress-ring layout. Keep these rules here; do not layer overrides. */
+#dashboard .nchsm-progress-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:start;gap:clamp(3px,1.2vw,10px);height:auto;min-height:0;padding:14px 8px 16px;box-sizing:border-box}
+#dashboard .nchsm-progress-item{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;min-width:0;width:100%;text-align:center}
+#dashboard .nchsm-progress-item .nchsm-ring{position:relative;display:block;flex:none;width:clamp(54px,17vw,68px);height:clamp(54px,17vw,68px);max-width:100%;margin:0 auto 9px;box-sizing:border-box}
+#dashboard .nchsm-progress-item .nchsm-ring svg{display:block;width:100%;height:100%}
+#dashboard .nchsm-progress-item .nchsm-ring-value{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;width:100%;height:100%;max-width:100%;min-width:0;padding:4px;box-sizing:border-box;font-size:clamp(12px,3.5vw,17px);line-height:1.05;font-weight:850;text-align:center;letter-spacing:-.25px;white-space:normal;overflow-wrap:anywhere;word-break:normal;overflow:hidden}
+#dashboard #dashboard-current-block-short{font-size:clamp(9px,2.5vw,12px);line-height:1.05;letter-spacing:-.1px;padding:5px;white-space:normal;overflow-wrap:anywhere;word-break:break-word;overflow:hidden;max-width:100%}
+#dashboard .nchsm-progress-item>strong,#dashboard .nchsm-progress-item>span{display:block;width:100%;max-width:100%;min-width:0;text-align:center;white-space:normal;overflow-wrap:anywhere;line-height:1.2;box-sizing:border-box}
+#dashboard .nchsm-progress-item>strong{font-size:clamp(9px,2.6vw,12px)}
+#dashboard .nchsm-progress-item>span{font-size:clamp(8px,2.3vw,10px);margin-top:4px}
+@media(max-width:360px){#dashboard .nchsm-progress-grid{gap:2px;padding-left:3px;padding-right:3px}#dashboard .nchsm-progress-item .nchsm-ring{width:52px;height:52px}#dashboard .nchsm-progress-item .nchsm-ring-value{font-size:12px}#dashboard #dashboard-current-block-short{font-size:8px}}
 </style>
 <style id="nchsm-final-reference-layout-fix">
 /* ================================================================
@@ -840,8 +844,6 @@ html,body{background:#f4f8fc!important}
 #dashboard .next-exam-card{min-height:150px!important;border-radius:12px!important}
 #dashboard .next-exam-body{min-height:78px!important;display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important}
 #dashboard .progress-card{min-height:150px!important}
-#dashboard .nchsm-progress-grid{padding:10px 8px 12px!important}
-#dashboard .nchsm-ring{width:82px!important;height:82px!important}
 
 /* Lower dashboard row and leaderboard. */
 #dashboard .nchsm-bottom-grid{grid-template-columns:1.05fr 1.08fr 1fr!important;gap:12px!important;margin-top:12px!important}
@@ -932,10 +934,6 @@ html,body{background:#f4f8fc!important}
 #dashboard .nchsm-dashboard-bottom-grid{display:grid!important;grid-template-columns:1.05fr 1fr 1.05fr!important;gap:12px!important;margin-top:10px!important;align-items:stretch!important}
 #dashboard .nchsm-dashboard-bottom-grid>.nchsm-card{min-width:0!important;height:180px!important;min-height:180px!important;margin:0!important;border-radius:11px!important}
 #dashboard .nchsm-dashboard-bottom-grid .nchsm-card-head{height:48px!important;min-height:48px!important}
-#dashboard .nchsm-progress-grid{padding:8px 7px 10px!important;grid-template-columns:repeat(4,1fr)!important;gap:2px!important}
-#dashboard .nchsm-ring{width:72px!important;height:72px!important;margin-bottom:4px!important}
-#dashboard .nchsm-progress-item>strong{font-size:10px!important}
-#dashboard .nchsm-progress-item>span{font-size:9px!important}
 #dashboard .nchsm-streak-body{padding:7px 12px!important}
 #dashboard .nchsm-events{padding:4px 8px!important}
 
@@ -1072,10 +1070,6 @@ body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif!important}
 #dashboard .nchsm-dashboard-bottom-grid{display:grid!important;grid-template-columns:1.05fr 1fr 1fr!important;gap:12px!important;margin-top:10px!important;align-items:stretch!important}
 #dashboard .nchsm-dashboard-bottom-grid>.nchsm-card{height:176px!important;min-height:176px!important;margin:0!important;border-radius:11px!important;box-sizing:border-box!important}
 #dashboard .nchsm-dashboard-bottom-grid .nchsm-card-head{height:48px!important;min-height:48px!important}
-#dashboard .nchsm-progress-grid{padding:7px 7px 9px!important;gap:2px!important}
-#dashboard .nchsm-ring{width:76px!important;height:76px!important;margin-bottom:4px!important}
-#dashboard .nchsm-ring-value{font-size:15px!important}
-#dashboard .nchsm-progress-item>strong,#dashboard .nchsm-progress-item>span{font-size:9px!important}
 #dashboard .nchsm-streak-body{padding:7px 13px 10px!important}
 #dashboard .streak-milestone{font-size:9px!important;padding:5px 6px!important;min-width:36px!important}
 #dashboard .nchsm-streak-line{margin:5px 0 9px!important}
@@ -1306,10 +1300,6 @@ body.dark-mode .calendar-stat,body.dark-mode .calendar-toolbar,body.dark-mode .c
 #dashboard .quick-snapshot-card,#dashboard .nchsm-snapshot-progress-grid>.progress-card{height:168px!important;min-height:168px!important}
 #dashboard .nchsm-snapshot-grid{height:112px!important;gap:7px!important}
 #dashboard .nchsm-snapshot-item{border-radius:9px!important}
-#dashboard .nchsm-progress-grid{height:112px!important;padding:7px 6px!important}
-#dashboard .nchsm-ring{width:68px!important;height:68px!important}
-#dashboard .nchsm-ring-value{font-size:12px!important}
-#dashboard .nchsm-progress-item>strong,#dashboard .nchsm-progress-item>span{font-size:9px!important}
 
 /* Lower cards */
 #dashboard .nchsm-bottom-grid{gap:10px!important;margin-top:10px!important}
@@ -1352,8 +1342,6 @@ body.dark-mode .calendar-stat,body.dark-mode .calendar-toolbar,body.dark-mode .c
   #dashboard .nchsm-metric-value{font-size:12px!important}
   #dashboard .nchsm-action-grid,#dashboard .quick-actions-card .nchsm-action-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
   #dashboard .quick-actions-card .nchsm-action{height:62px!important;min-height:62px!important}
-  #dashboard .nchsm-progress-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;height:auto!important}
-  #dashboard .nchsm-ring{width:62px!important;height:62px!important}
 }
 </style>
 <style id="nchsm-student-blog-ui">
@@ -2072,14 +2060,6 @@ body.dark-mode > #ol-research-modal > #ol-research-dialog .ol-rs-tool{background
 #dashboard .nchsm-snapshot-item.snapshot-units>i{background:var(--cn-institution-color-2,#168a70)!important}
 #dashboard .nchsm-snapshot-item.snapshot-resources>i{background:var(--cn-institution-color-3,#397bd8)!important}
 #dashboard .nchsm-snapshot-item.snapshot-gpa>i{background:var(--cn-institution-color-4,#d58b16)!important}
-#dashboard .nchsm-progress-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;align-items:start!important;gap:8px!important;height:auto!important;min-height:0!important;padding:16px 10px 18px!important}
-#dashboard .nchsm-progress-item{min-width:0!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:6px!important;text-align:center!important}
-#dashboard .nchsm-progress-item .nchsm-ring{width:78px!important;height:78px!important;max-width:100%!important;position:relative!important;flex:none!important}
-#dashboard .nchsm-ring-value{position:absolute!important;inset:0!important;display:flex!important;align-items:center!important;justify-content:center!important;font-size:19px!important;font-weight:800!important;line-height:1!important;white-space:nowrap!important;overflow:visible!important;letter-spacing:-.4px!important}
-#dashboard .nchsm-progress-item>strong{font-size:11px!important;line-height:1.25!important;color:#243b53!important}
-#dashboard .nchsm-progress-item>span{font-size:10px!important;line-height:1.3!important;color:#718096!important;max-width:100%!important;overflow-wrap:anywhere!important}
-#dashboard .nchsm-current-block-progress .nchsm-ring-value{font-size:18px!important;letter-spacing:0!important}
-#dashboard .nchsm-current-block-progress>span{font-weight:650!important}
 #dashboard .nchsm-streak-body{padding:14px 16px 16px!important;display:flex!important;flex-direction:column!important;gap:12px!important}
 #dashboard .nchsm-milestones{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:7px!important}
 #dashboard .nchsm-milestones .streak-milestone{display:flex!important;align-items:center!important;justify-content:center!important;min-height:38px!important;padding:7px 4px!important;border-radius:10px!important;background:#f0f5fa!important;color:#52677d!important;font-size:11px!important;font-weight:750!important;white-space:nowrap!important}
@@ -2102,7 +2082,7 @@ body.dark-mode > #ol-research-modal > #ol-research-dialog .ol-rs-tool{background
 #dashboard .nchsm-courses .course-row .course-code{max-width:100%!important;padding:5px 9px!important;border-radius:7px!important;background:color-mix(in srgb,var(--cn-institution-color-1,#1769aa) 10%,white)!important;color:var(--cn-institution-color-1,#1769aa)!important;font-size:10px!important;font-weight:800!important}
 #dashboard .nchsm-courses .course-row>i{color:var(--cn-institution-color-1,#1769aa)!important}
 @media(max-width:1050px){#dashboard .nchsm-snapshot-progress-grid{grid-template-columns:1fr!important}#dashboard .quick-snapshot-card,#dashboard .nchsm-snapshot-progress-grid>.progress-card{height:auto!important}}
-@media(max-width:600px){#dashboard .nchsm-snapshot-grid{gap:7px!important;padding:9px!important}#dashboard .nchsm-snapshot-item{grid-template-columns:34px minmax(0,1fr)!important;min-height:66px!important;padding:9px!important;column-gap:8px!important}#dashboard .nchsm-snapshot-item>i{width:34px!important;height:34px!important;font-size:14px!important}#dashboard .nchsm-snapshot-item>strong{font-size:18px!important}#dashboard .nchsm-progress-grid{gap:4px!important;padding:13px 4px!important}#dashboard .nchsm-progress-item .nchsm-ring{width:64px!important;height:64px!important}#dashboard .nchsm-ring-value{font-size:16px!important}#dashboard .nchsm-progress-item>strong{font-size:10px!important}#dashboard .nchsm-progress-item>span{font-size:9px!important}#dashboard .nchsm-courses{grid-template-columns:1fr!important;padding:10px!important}}
+@media(max-width:600px){#dashboard .nchsm-snapshot-grid{gap:7px!important;padding:9px!important}#dashboard .nchsm-snapshot-item{grid-template-columns:34px minmax(0,1fr)!important;min-height:66px!important;padding:9px!important;column-gap:8px!important}#dashboard .nchsm-snapshot-item>i{width:34px!important;height:34px!important;font-size:14px!important}#dashboard .nchsm-snapshot-item>strong{font-size:18px!important}#dashboard .nchsm-courses{grid-template-columns:1fr!important;padding:10px!important}}
 </style>
 <style id="cn-student-desktop-sidebar-content-alignment-v1">
 /* The live desktop sidebar is 260px; legacy styles offset main content by 180px. */
@@ -13049,94 +13029,7 @@ html,body{max-width:100%!important}
 <script src="/js/campus-nexus-code-guard.js?v=20261124-global-guard-v1" defer></script>
 <script src="/js/campus-nexus-scroll-repair.js?v=20261128-sidebar-scroll-v4" defer></script>
 <script src="/platform/js/student-graduation-documents.js?v=20261216-student-docs-v1" defer></script>
-<style id="cn-student-progress-ring-fit-v1">
-/* Keep progress values inside their rings at every viewport width. */
-#dashboard .nchsm-progress-grid{
-  display:grid!important;
-  grid-template-columns:repeat(4,minmax(0,1fr))!important;
-  align-items:start!important;
-  gap:clamp(4px,1.2vw,14px)!important;
-  padding:14px clamp(8px,1.5vw,18px) 16px!important;
-  height:auto!important;
-  min-height:0!important;
-  box-sizing:border-box!important;
-}
-#dashboard .nchsm-progress-item{
-  display:flex!important;
-  flex-direction:column!important;
-  align-items:center!important;
-  justify-content:flex-start!important;
-  min-width:0!important;
-  width:100%!important;
-  overflow:visible!important;
-  text-align:center!important;
-}
-#dashboard .nchsm-progress-item .nchsm-ring{
-  position:relative!important;
-  flex:0 0 clamp(62px,7.2vw,88px)!important;
-  width:clamp(62px,7.2vw,88px)!important;
-  height:clamp(62px,7.2vw,88px)!important;
-  max-width:100%!important;
-  margin:0 auto 12px!important;
-  box-sizing:border-box!important;
-}
-#dashboard .nchsm-progress-item .nchsm-ring svg{
-  display:block!important;
-  width:100%!important;
-  height:100%!important;
-}
-#dashboard .nchsm-progress-item .nchsm-ring-value{
-  position:absolute!important;
-  inset:0!important;
-  display:flex!important;
-  align-items:center!important;
-  justify-content:center!important;
-  width:100%!important;
-  max-width:100%!important;
-  min-width:0!important;
-  height:100%!important;
-  padding:5px!important;
-  box-sizing:border-box!important;
-  overflow:hidden!important;
-  text-align:center!important;
-  white-space:normal!important;
-  overflow-wrap:normal!important;
-  word-break:normal!important;
-  text-overflow:clip!important;
-  font-size:clamp(14px,1.65vw,22px)!important;
-  line-height:1.05!important;
-  letter-spacing:-.35px!important;
-}
-#dashboard .nchsm-current-block-progress .nchsm-ring-value{
-  padding:7px!important;
-  font-size:clamp(10px,1.15vw,15px)!important;
-  line-height:1.1!important;
-  letter-spacing:-.15px!important;
-}
-#dashboard .nchsm-progress-item>strong,
-#dashboard .nchsm-progress-item>span{
-  display:block!important;
-  width:100%!important;
-  max-width:100%!important;
-  min-width:0!important;
-  text-align:center!important;
-  white-space:normal!important;
-  overflow-wrap:anywhere!important;
-  line-height:1.25!important;
-}
-#dashboard .nchsm-progress-item>strong{font-size:clamp(10px,1.05vw,14px)!important}
-#dashboard .nchsm-progress-item>span{font-size:clamp(9px,.95vw,12px)!important;margin-top:5px!important}
-@media(max-width:560px){
-  #dashboard .nchsm-progress-grid{gap:3px!important;padding:10px 4px 12px!important}
-  #dashboard .nchsm-progress-item .nchsm-ring{
-    flex-basis:58px!important;width:58px!important;height:58px!important;margin-bottom:8px!important;
-  }
-  #dashboard .nchsm-progress-item .nchsm-ring-value{font-size:14px!important;padding:3px!important}
-  #dashboard .nchsm-current-block-progress .nchsm-ring-value{font-size:9px!important;padding:5px!important}
-  #dashboard .nchsm-progress-item>strong{font-size:9px!important}
-  #dashboard .nchsm-progress-item>span{font-size:8px!important}
-}
-</style>
+
 </body>
 <style id="nchsm-final-reference-lock">
 /* FINAL VISUAL LOCK — keeps the desktop dashboard close to the supplied reference image. */
@@ -13849,55 +13742,5 @@ body.dark-mode #dashboard .nchsm-events{color:#e8eef7!important}
 </style>
 
 
-<style id="cn-student-progress-ring-final-override-v2">
-/* Final override must load after legacy dashboard and reference-lock styles. */
-#dashboard .nchsm-progress-grid{
-  display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;
-  gap:clamp(3px,1.2vw,10px)!important;height:auto!important;min-height:0!important;
-  padding:14px 8px 16px!important;align-items:start!important;box-sizing:border-box!important;
-}
-#dashboard .nchsm-progress-item{
-  display:flex!important;flex-direction:column!important;align-items:center!important;
-  justify-content:flex-start!important;min-width:0!important;width:100%!important;
-  text-align:center!important;overflow:visible!important;
-}
-#dashboard .nchsm-progress-item .nchsm-ring{
-  position:relative!important;display:block!important;flex:none!important;
-  width:clamp(54px,17vw,68px)!important;height:clamp(54px,17vw,68px)!important;
-  max-width:100%!important;margin:0 auto 9px!important;box-sizing:border-box!important;
-}
-#dashboard .nchsm-progress-item .nchsm-ring svg{
-  display:block!important;width:100%!important;height:100%!important;
-}
-#dashboard .nchsm-progress-item .nchsm-ring-value{
-  position:absolute!important;inset:0!important;display:flex!important;
-  align-items:center!important;justify-content:center!important;
-  width:100%!important;height:100%!important;max-width:100%!important;min-width:0!important;
-  padding:4px!important;box-sizing:border-box!important;
-  font-size:clamp(12px,3.5vw,17px)!important;line-height:1.05!important;
-  font-weight:850!important;text-align:center!important;letter-spacing:-.25px!important;
-  white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important;
-  overflow:hidden!important;text-overflow:clip!important;
-}
-#dashboard #dashboard-current-block-short{
-  font-size:clamp(9px,2.5vw,12px)!important;line-height:1.05!important;
-  letter-spacing:-.1px!important;padding:5px!important;
-  white-space:normal!important;overflow-wrap:anywhere!important;word-break:break-word!important;
-  overflow:hidden!important;text-overflow:clip!important;max-width:100%!important;
-}
-#dashboard .nchsm-progress-item>strong,
-#dashboard .nchsm-progress-item>span{
-  display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;
-  text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important;
-  line-height:1.2!important;box-sizing:border-box!important;
-}
-#dashboard .nchsm-progress-item>strong{font-size:clamp(9px,2.6vw,12px)!important}
-#dashboard .nchsm-progress-item>span{font-size:clamp(8px,2.3vw,10px)!important;margin-top:4px!important}
-@media(max-width:360px){
- #dashboard .nchsm-progress-grid{gap:2px!important;padding-left:3px!important;padding-right:3px!important}
- #dashboard .nchsm-progress-item .nchsm-ring{width:52px!important;height:52px!important}
- #dashboard .nchsm-progress-item .nchsm-ring-value{font-size:12px!important}
- #dashboard #dashboard-current-block-short{font-size:8px!important}
-}
-</style>
+
 </html>
