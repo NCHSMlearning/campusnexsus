@@ -1455,38 +1455,16 @@ class DashboardModule {
         if (!this.userId || !this.sb) return;
         
         try {
-            const institutionId = this.userProfile?.institution_id || window.currentUserProfile?.institution_id;
-            if (!institutionId) throw new Error('Student institution context is unavailable.');
-
-            // Attendance rows may identify a student by auth UUID in user_id
-            // and by admission number in student_id. Read both keys and merge
-            // by row id so a record is never counted twice.
-            const { data: studentRecord, error: studentError } = await this.sb
-                .from('students')
-                .select('admission_number')
-                .eq('user_id', this.userId)
-                .eq('institution_id', institutionId)
-                .maybeSingle();
-            if (studentError) throw studentError;
-
-            const [byUser, byAdmission] = await Promise.all([
-                this.sb.from('geo_attendance_logs').select('id,is_verified')
-                    .eq('user_id', this.userId).eq('institution_id', institutionId),
-                studentRecord?.admission_number
-                    ? this.sb.from('geo_attendance_logs').select('id,is_verified')
-                        .eq('student_id', studentRecord.admission_number).eq('institution_id', institutionId)
-                    : Promise.resolve({ data: [], error: null })
-            ]);
-            if (byUser.error) throw byUser.error;
-            if (byAdmission.error) throw byAdmission.error;
-
-            const uniqueLogs = new Map();
-            [...(byUser.data || []), ...(byAdmission.data || [])].forEach(log => {
-                uniqueLogs.set(log.id || String(uniqueLogs.size), log);
-            });
-            const logs = [...uniqueLogs.values()];
-            const total = logs.length;
-            const verified = logs.filter(l => l.is_verified === true).length;
+            const { data: logs, error } = await this.sb
+                .from('geo_attendance_logs')
+                .select('is_verified')
+                .eq('student_id', this.userId)
+                .eq('institution_id', this.userProfile?.institution_id);
+            
+            if (error) throw error;
+            
+            const total = logs?.length || 0;
+            const verified = logs?.filter(l => l.is_verified === true).length || 0;
             const rate = total > 0 ? Math.round((verified / total) * 100) : 0;
             
             this.metrics.attendance = { rate, verified, total, pending: total - verified, points: verified * 10 };
@@ -1513,21 +1491,13 @@ class DashboardModule {
 
             const { data: registrations, error } = await this.sb
                 .from('student_unit_registrations')
-                .select('id, status, block, completion_status')
+                .select('id, status')
                 .eq('student_id', studentId)
                 .eq('institution_id', institutionId);
             
             if (error) throw error;
-
-            const profile = this.userProfile || window.currentUserProfile || {};
-            const currentPeriod = String(profile.current_block || profile.block || profile.semester || '')
-                .trim().toLowerCase().replace(/\s+/g, ' ');
-            const approved = registrations?.filter(reg => {
-                const period = String(reg.block || '').trim().toLowerCase().replace(/\s+/g, ' ');
-                return String(reg.status || '').toLowerCase() === 'approved' &&
-                    String(reg.completion_status || '').toLowerCase() !== 'completed' &&
-                    (!currentPeriod || !period || period === currentPeriod);
-            }).length || 0;
+            
+            const approved = registrations?.filter(r => r.status === 'approved').length || 0;
             this.metrics.examCard = { approved, eligible: approved > 0 };
             
         } catch (error) {
@@ -2082,7 +2052,6 @@ class DashboardModule {
     async loadLeaderboardData(period = 'all') {
         const container = this.elements?.dashboardLeaderboard || document.querySelector('.nchsm-leaderboard');
         if (!container) return;
-        const requestId = this._leaderboardRequestId = (this._leaderboardRequestId || 0) + 1;
         const normalizedPeriod = String(period || 'all').toLowerCase().replace(/[^a-z]/g, '');
         const isAllTime = ['all', 'alltime', 'lifetime'].includes(normalizedPeriod);
         container.querySelectorAll('.leader-row:not(.leader-head), .leaderboard-message').forEach(row => row.remove());
@@ -2109,28 +2078,10 @@ class DashboardModule {
                 .eq('institution_id', this.userProfile?.institution_id)
                 .order('user_id', { ascending: true });
             if (error) throw error;
-            // Concurrent refreshes can finish out of order. Only the newest
-            // request is allowed to paint the leaderboard.
-            if (requestId !== this._leaderboardRequestId) return;
-
-            // Consolidate duplicate profile rows by auth user id. A student
-            // must appear once even if legacy profile rows were duplicated.
-            const uniqueProfiles = new Map();
-            (profiles || []).forEach(profile => {
-                const id = String(profile.user_id || '');
-                if (!id) return;
-                const existing = uniqueProfiles.get(id);
-                if (!existing) uniqueProfiles.set(id, profile);
-                else {
-                    const score = p => (Number(p.gamification_points) || 0) +
-                        (Number(p.nurseiq_points) || 0) + ((Number(p.login_count) || 0) * 10);
-                    if (score(profile) > score(existing)) uniqueProfiles.set(id, profile);
-                }
-            });
 
             // Calculate points from their source components instead of trusting
             // total_points, which legacy clients may overwrite with partial totals.
-            const rankedUsers = ([...uniqueProfiles.values()]).map(profile => ({
+            const rankedUsers = (profiles || []).map(profile => ({
                 ...profile,
                 total_points:
                     (Number(profile.gamification_points) || 0) +
@@ -2229,19 +2180,11 @@ class DashboardModule {
             if (regError) throw regError;
 
             const activeStatuses = new Set(['approved']);
-            const profile = this.userProfile || window.currentUserProfile || {};
-            const currentPeriod = String(
-                profile.current_block || profile.block || profile.semester || ''
-            ).trim().toLowerCase().replace(/\s+/g, ' ');
             const byUnit = new Map();
             (Array.isArray(registrations) ? registrations : []).forEach(reg => {
                 const status = String(reg.status || '').trim().toLowerCase();
                 const completion = String(reg.completion_status || '').trim().toLowerCase();
-                const registrationPeriod = String(reg.block || '').trim().toLowerCase().replace(/\s+/g, ' ');
                 if (!activeStatuses.has(status) || completion === 'completed') return;
-                // The dashboard card is for the student's current academic period.
-                // Historical registrations remain available in the full unit module.
-                if (currentPeriod && registrationPeriod && registrationPeriod !== currentPeriod) return;
                 const code = String(reg.unit_code || '').trim();
                 const name = String(reg.unit_name || '').trim();
                 if (!code && !name) return;
@@ -2608,7 +2551,7 @@ class DashboardModule {
             const cleanPeriod = match ? match[2].trim() : block;
             const periodType = match ? match[1].toLowerCase() : String(structure.singular || 'Block').toLowerCase();
             const label = structure.singular || (periodType === 'semester' ? 'Semester' : periodType === 'term' ? 'Term' : 'Block');
-            const compact = cleanPeriod || block;
+            const compact = (periodType.startsWith('sem') ? 'S' : periodType.startsWith('term') ? 'T' : 'B') + (cleanPeriod || '—');
             if (shortEl) {
                 shortEl.textContent = compact;
                 shortEl.title = label + ' ' + cleanPeriod;
@@ -2767,18 +2710,44 @@ class DashboardModule {
     // ============================================================
 
     async syncAcademicReportsSnapshot() {
-        const target = this.elements?.snapshotCGPA || document.getElementById('snapshot-cgpa');
-        if (!target) return;
+        try {
+            const target = this.elements?.snapshotCGPA || document.getElementById('snapshot-cgpa');
+            if (!target) return;
 
-        // Only display the GPA returned by the authenticated dashboard RPC.
-        // A transcript DOM fallback can be stale or belong to a previous account.
-        const gpa = this.metrics?.academic?.cumulative_gpa ??
-            window.nchsmDashboardRPCData?.academic?.cumulative_gpa;
-        if (gpa === null || gpa === undefined || !Number.isFinite(Number(gpa))) {
+            // The dashboard RPC is authoritative. Do not let a stale transcript
+            // placeholder (for example 0.00) overwrite its verified GPA.
+            const rpcGpa = this.metrics?.academic?.cumulative_gpa ??
+                window.nchsmDashboardRPCData?.academic?.cumulative_gpa;
+            if (rpcGpa !== null && rpcGpa !== undefined && Number.isFinite(Number(rpcGpa))) {
+                target.textContent = Number(rpcGpa).toFixed(2);
+                return;
+            }
+
+            const readGpa = () => {
+                const source = document.getElementById('transcript-cgpa');
+                if (!source) return false;
+                const raw = (source.textContent || source.innerText || '').trim();
+                if (!raw || raw === '--') return false;
+                target.textContent = raw;
+                return true;
+            };
+
+            if (readGpa()) return;
+
+            try {
+                if (window.academicReportsModule &&
+                    typeof window.academicReportsModule.loadReports === 'function') {
+                    await window.academicReportsModule.loadReports();
+                }
+            } catch (reportError) {
+                console.warn('Academic Reports snapshot load:', reportError);
+            }
+
+            if (readGpa()) return;
             target.textContent = '--';
-            return;
+        } catch (error) {
+            console.warn('Cumulative GPA snapshot unavailable:', error);
         }
-        target.textContent = Number(gpa).toFixed(2);
     }
 
     saveToCache() {
