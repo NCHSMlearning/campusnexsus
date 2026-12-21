@@ -553,7 +553,8 @@
   window.addEventListener("storage", event => {
     if (!event.key || /institution|brand|school/i.test(event.key)) refreshBranding();
   });
-  window.setInterval(refreshBranding, 30000);
+  // Realtime and focus/pageshow events handle normal updates; keep a 5-minute fallback instead of polling every 30 seconds.
+  window.setInterval(refreshBranding, 300000);
 
   // student-auth-boot dispatches appReady on document, so listen there.
   document.addEventListener("appReady", boot);
