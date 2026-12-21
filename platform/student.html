@@ -14492,3 +14492,47 @@ body.dark-mode #dashboard .nchsm-events{color:#e8eef7!important}
   }
 }
 </style>
+
+<style id="cn-desktop-feature-cards-equal-height-final-v3">
+/* Desktop parity: target the real grid directly, without relying on #dashboard ancestry. */
+@media(min-width:901px){
+  .nchsm-class-exam-grid{
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    grid-auto-rows:1fr!important;
+    align-items:stretch!important;
+    justify-items:stretch!important;
+    gap:16px!important;
+  }
+  .nchsm-class-exam-grid>article#quick-next-class,
+  .nchsm-class-exam-grid>article#next-exam-widget{
+    display:flex!important;
+    flex-direction:column!important;
+    align-self:stretch!important;
+    justify-self:stretch!important;
+    width:100%!important;
+    height:100%!important;
+    min-height:520px!important;
+    max-height:none!important;
+    margin:0!important;
+    box-sizing:border-box!important;
+  }
+  .nchsm-class-exam-grid>article#quick-next-class{
+    padding:18px!important;
+    gap:16px!important;
+  }
+  .nchsm-class-exam-grid>article#quick-next-class .nc-actions{
+    margin-top:auto!important;
+  }
+  .nchsm-class-exam-grid>article#next-exam-widget{
+    padding:0!important;
+  }
+  .nchsm-class-exam-grid>article#next-exam-widget>.next-exam-body{
+    flex:1 1 auto!important;
+    min-height:0!important;
+  }
+  .nchsm-class-exam-grid>article#next-exam-widget .ne-actions{
+    margin-top:auto!important;
+  }
+}
+</style>
