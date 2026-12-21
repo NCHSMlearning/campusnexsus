@@ -2612,6 +2612,52 @@ executeLogin: async function(identifier, password, captchaToken) {
     // ============================================
     // ============================================
     // ============================================
+    // ARITHMETIC CAPTCHA FALLBACK (SERVER VERIFIED)
+    // ============================================
+    showArithmeticFallback: async function(message) {
+        const form = document.getElementById('loginForm');
+        const panel = document.getElementById('arithmeticFallback');
+        const question = document.getElementById('arithmeticQuestion');
+        const answer = document.getElementById('arithmeticAnswer');
+        const status = document.getElementById('turnstileStatus');
+        if (!form || !panel || !question || !this.supabase) return false;
+        panel.hidden = false;
+        if (status) { status.textContent = message || 'Cloudflare verification is unavailable. Complete this alternative security check.'; status.dataset.state = 'warning'; }
+        try {
+            const { data, error } = await this.supabase.functions.invoke('login-arithmetic-challenge', { body: { action: 'challenge' } });
+            if (error || !data?.success || !data.challenge || !data.signature) throw new Error('Alternative security verification is temporarily unavailable. Please refresh and try again.');
+            form.dataset.arithmeticChallenge = data.challenge;
+            form.dataset.arithmeticSignature = data.signature;
+            question.textContent = String(data.a) + ' + ' + String(data.b) + ' = ?';
+            answer.value = '';
+            answer.focus();
+            return true;
+        } catch (error) {
+            question.textContent = 'Security check unavailable';
+            if (status) { status.textContent = error.message || 'Security verification is unavailable. Please retry.'; status.dataset.state = 'error'; }
+            return false;
+        }
+    },
+
+    verifyArithmeticFallback: async function() {
+        const form = document.getElementById('loginForm');
+        const answer = document.getElementById('arithmeticAnswer');
+        const challenge = form?.dataset.arithmeticChallenge || '';
+        const signature = form?.dataset.arithmeticSignature || '';
+        if (!challenge || !signature || !answer?.value.trim()) throw new Error('Complete the arithmetic security check before signing in.');
+        const { data, error } = await this.supabase.functions.invoke('login-arithmetic-challenge', {
+            body: { action: 'verify', challenge, signature, answer: answer.value.trim() }
+        });
+        if (error || data?.success !== true || data?.verified !== true) {
+            await this.showArithmeticFallback(data?.error || 'Incorrect answer. A new security question has been generated.');
+            throw new Error(data?.error || 'Incorrect security answer. Please try the new question.');
+        }
+        form.dataset.arithmeticChallenge = '';
+        form.dataset.arithmeticSignature = '';
+        return true;
+    },
+
+    // ============================================
     // CLOUDFLARE TURNSTILE - SERVER-SIDE VERIFICATION
     // ============================================
     verifyCloudflareTurnstile: async function() {
@@ -2740,15 +2786,20 @@ executeLogin: async function(identifier, password, captchaToken) {
             // Cloudflare must pass before any credential authentication.
             console.log('🛡️ Verifying Cloudflare Turnstile...');
 const loginForm = document.getElementById('loginForm');
-            const captchaToken = loginForm?.querySelector('[name="cf-turnstile-response"]')?.value?.trim() || '';
+            let captchaToken = loginForm?.querySelector('[name="cf-turnstile-response"]')?.value?.trim() || '';
             const tokenAge = Date.now() - Number(loginForm?.dataset.turnstileTokenAt || 0);
-            if (!captchaToken || loginForm?.dataset.turnstileReady === 'false' ||
-                (loginForm?.dataset.turnstileTokenAt && tokenAge > 240000)) {
+            const turnstileValid = !!captchaToken && loginForm?.dataset.turnstileReady === 'true' &&
+                !!loginForm?.dataset.turnstileTokenAt && tokenAge <= 240000;
+            if (turnstileValid) {
+                // Primary path: Cloudflare Turnstile token.
+            } else if (loginForm?.dataset.arithmeticChallenge && loginForm?.dataset.arithmeticSignature) {
+                await this.verifyArithmeticFallback();
+                captchaToken = null;
+            } else {
                 try { if (window.turnstile && typeof window.turnstile.reset === 'function') window.turnstile.reset(); } catch (_) {}
-                throw new Error('Please complete the Cloudflare security verification again. If the verification box is missing, refresh the page or try an updated browser.');
+                throw new Error('Complete the security verification before signing in.');
             }
 
-            
             const result = await this.executeLogin(identifier, password, captchaToken);
             
             this.resetFailedAttempts();
