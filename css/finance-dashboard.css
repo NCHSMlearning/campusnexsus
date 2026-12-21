@@ -42,3 +42,6 @@
 
 /* Keep hidden finance layers hidden despite component display rules. */
 #finBoot[hidden], #finApp[hidden] { display: none !important; }
+
+/* Finance workspace has its own verified session controls; hide the shared floating identity overlay to prevent header obstruction. */
+#cnDashboardUtility{display:none!important;}
