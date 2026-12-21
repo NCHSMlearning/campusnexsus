@@ -43,17 +43,21 @@ async function loadClearanceSetting(){
   const {data,error}=await api.db.from("institution_finance_clearance_settings").select("minimum_payment_percentage,exam_card_payment_required,exam_card_minimum_payment_percentage").eq("institution_id",api.institutionId).maybeSingle();
   if(error)throw error;
   const unitValue=Number(data?.minimum_payment_percentage??20);
-  unit.value=String(unitValue);required.value="true";exam.value="100";required.disabled=true;exam.disabled=true;
+  const examRequired=data?.exam_card_payment_required!==false;
+  const examValue=Number(data?.exam_card_minimum_payment_percentage??100);
+  unit.value=String(unitValue);
+  required.value=String(examRequired);
+  exam.value=String(examValue);
+  required.disabled=false;
+  exam.disabled=!examRequired;
   unitNotice.textContent="Unit registration minimum: "+unitValue+"% verified payment.";
-  examNotice.textContent="Exam card requires 100% verified payment.";
-  if(!data||data.exam_card_payment_required!==true||Number(data.exam_card_minimum_payment_percentage)!==100){
-   const fixed=await api.db.from("institution_finance_clearance_settings").upsert({institution_id:api.institutionId,minimum_payment_percentage:unitValue,exam_card_payment_required:true,exam_card_minimum_payment_percentage:100,updated_at:new Date().toISOString(),updated_by:api.user?.id||null},{onConflict:"institution_id"});
-   if(fixed.error)throw fixed.error;
-  }
+  examNotice.textContent=examRequired
+   ?"Exam card requires "+examValue+"% verified payment."
+   :"Exam card payment restriction is disabled for this institution.";
  }catch(e){console.error("[Finance clearance settings]",e);unitNotice.textContent="Could not load finance clearance settings: "+(e.message||"Unknown error");examNotice.textContent="Could not load exam card setting: "+(e.message||"Check your connection and institution permissions.");}
 }
 async function saveClearanceSetting(){const button=$("iaFinanceClearanceSave");button.disabled=true;button.textContent="Saving…";try{const payload={institution_id:api.institutionId,minimum_payment_percentage:Number($("iaFinanceClearanceThreshold").value),updated_at:new Date().toISOString(),updated_by:api.user?.id||null};const {error}=await api.db.from("institution_finance_clearance_settings").upsert(payload,{onConflict:"institution_id"});if(error)throw error;$("iaFinanceClearanceNotice").textContent="Saved. Unit registration and lecture card now require "+payload.minimum_payment_percentage+"% verified payment.";}catch(e){$("iaFinanceClearanceNotice").textContent="Save failed: "+(e.message||"Unknown error");}finally{button.disabled=false;button.textContent="Save setting";}}
-async function saveExamCardSetting(){const button=$("iaExamCardFinanceSave");button.disabled=true;button.textContent="Saving…";try{const required=true;const payload={institution_id:api.institutionId,exam_card_payment_required:required,exam_card_minimum_payment_percentage:100,updated_at:new Date().toISOString(),updated_by:api.user?.id||null};const {error}=await api.db.from("institution_finance_clearance_settings").upsert(payload,{onConflict:"institution_id"});if(error)throw error;$("iaExamCardFinanceNotice").textContent=required?"Saved. Students need at least "+payload.exam_card_minimum_payment_percentage+"% verified payment for the exam card.":"Saved. Exam card payment restriction is disabled.";}catch(e){$("iaExamCardFinanceNotice").textContent="Save failed: "+(e.message||"Unknown error");}finally{button.disabled=false;button.textContent="Save exam card setting";}}
+async function saveExamCardSetting(){const button=$("iaExamCardFinanceSave"),requiredSelect=$("iaExamCardFinanceRequired"),threshold=$("iaExamCardFinanceThreshold"),notice=$("iaExamCardFinanceNotice");button.disabled=true;button.textContent="Saving…";try{if(!api?.institutionId||!api?.db)throw new Error("Institution session is not ready.");const required=requiredSelect.value==="true";const percentage=Number(threshold.value);if(![0,5,10,15,20,25,30,35,40,45,50,55,60,65,70,75,80,85,90,95,100].includes(percentage))throw new Error("Select a valid exam card payment percentage.");const payload={institution_id:api.institutionId,exam_card_payment_required:required,exam_card_minimum_payment_percentage:percentage,updated_at:new Date().toISOString(),updated_by:api.user?.id||null};const {error}=await api.db.from("institution_finance_clearance_settings").upsert(payload,{onConflict:"institution_id"});if(error)throw error;requiredSelect.disabled=false;threshold.disabled=!required;notice.textContent=required?"Saved. Students need at least "+percentage+"% verified payment for the exam card.":"Saved. Exam card payment restriction is disabled."; }catch(e){notice.textContent="Save failed: "+(e.message||"Unknown error");}finally{button.disabled=false;button.textContent="Save exam card setting";}}
 function accountAmounts(x){
  const assessed=Number(x.total_fees_due)>0?Number(x.total_fees_due):Number(x.total_due)||0;
  const paid=Number(x.total_paid)||0;
