@@ -8,7 +8,7 @@
 #dashboard.cn-ny-home .cn-school{flex:1;min-width:0;line-height:1.25}#dashboard.cn-ny-home .cn-school b{display:block;font-weight:700}#dashboard.cn-ny-home .cn-school span{font-size:12px;color:#F1D6E1}
 #dashboard.cn-ny-home .cn-iconbtn{height:44px;min-width:44px;border:0;border-radius:12px;background:var(--m8);color:#fff;position:relative}
 #dashboard.cn-ny-home .cn-badge{position:absolute;right:-4px;top:-4px;background:var(--gold);color:#fff;border:2px solid var(--m9);border-radius:20px;min-width:18px;padding:1px 4px;font-size:11px}
-#dashboard.cn-ny-home .cn-student{margin-top:24px;gap:16px}
+#dashboard.cn-ny-home .cn-student{margin-top:0;gap:16px}
 #dashboard.cn-ny-home .cn-avatar{width:76px;height:76px;border-radius:50%;border:5px solid var(--gold);background:var(--m1);color:var(--m9);display:grid;place-items:center;font:800 20px 'Plus Jakarta Sans',sans-serif;flex:none}
 #dashboard.cn-ny-home .cn-greet{font-size:13px;color:#F1D6E1}#dashboard.cn-ny-home .cn-student h1{font:800 24px/1.2 'Plus Jakarta Sans',sans-serif;margin:2px 0 7px;color:#fff}
 #dashboard.cn-ny-home .cn-chips{display:flex;gap:6px;flex-wrap:wrap}.cn-chip{background:var(--m8);border-radius:999px;padding:5px 10px;font-size:12px;font-weight:600}.cn-chip.gold{background:var(--gold);color:#fff}
