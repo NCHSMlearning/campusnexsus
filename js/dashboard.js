@@ -42,28 +42,9 @@ window.addStudentCalendarEvent = function (event) {
         } else {
             end = new Date(start.getTime() + Math.max(1, Number(event?.durationMinutes || 60)) * 60000);
         }
-        const escapeIcs = value => String(value ?? '')
-            .replace(/\\/g, '\\\\')
-            .replace(/\r?\n/g, '\\n')
-            .replace(/,/g, '\\,')
-            .replace(/;/g, '\\;');
-        const utcStamp = value => value.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
-        const uid = (window.crypto?.randomUUID ? window.crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)) + '@campusnexus.co.ke';
         const title = event?.title || 'Campus Nexus academic event';
         const description = [event?.details, event?.organizer ? 'Organizer: ' + event.organizer : '', 'Added from Campus Nexus Student Portal.'].filter(Boolean).join('\n');
-        const lines = [
-            'BEGIN:VCALENDAR','VERSION:2.0',
-            'PRODID:-//Campus Nexus//Student Academic Calendar//EN',
-            'CALSCALE:GREGORIAN','METHOD:PUBLISH','BEGIN:VEVENT',
-            'UID:' + uid,'DTSTAMP:' + utcStamp(new Date()),
-            'DTSTART:' + utcStamp(start),'DTEND:' + utcStamp(end),
-            'SUMMARY:' + escapeIcs(title),'DESCRIPTION:' + escapeIcs(description),
-            event?.venue ? 'LOCATION:' + escapeIcs(event.venue) : '',
-            'STATUS:CONFIRMED','BEGIN:VALARM','TRIGGER:-PT30M',
-            'ACTION:DISPLAY','DESCRIPTION:Upcoming Campus Nexus event',
-            'END:VALARM','END:VEVENT','END:VCALENDAR'
-        ].filter(Boolean);
-        const googleDate = value => value.toISOString().replace(/[-:]/g, '').replace(/\\.\\d{3}Z$/, 'Z');
+        const googleDate = value => value.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
         const googleUrl = new URL('https://calendar.google.com/calendar/render');
         googleUrl.searchParams.set('action', 'TEMPLATE');
         googleUrl.searchParams.set('text', title);
@@ -73,23 +54,8 @@ window.addStudentCalendarEvent = function (event) {
         googleUrl.searchParams.set('ctz', 'Africa/Nairobi');
         googleUrl.searchParams.set('rem', '30');
 
-        // Open Google's pre-filled event form. The student confirms by tapping Save.
+        // Open Google's pre-filled event form; the student confirms by tapping Save.
         window.location.assign(googleUrl.toString());
-        return true;
-        }
-
-        // Other browsers retain the standard .ics download fallback.
-        const blob = new Blob([icsText], { type: 'text/calendar;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const anchor = document.createElement('a');
-        anchor.href = url;
-        anchor.download = fileName;
-        anchor.style.display = 'none';
-        document.body.appendChild(anchor);
-        anchor.click();
-        anchor.remove();
-        window.setTimeout(() => URL.revokeObjectURL(url), 60000);
-        if (typeof window.showToast === 'function') window.showToast('Calendar event file prepared.', 'success');
         return true;
     } catch (error) {
         console.error('[Campus Nexus Calendar] Export failed:', error);
