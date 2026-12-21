@@ -529,11 +529,12 @@ document.addEventListener('DOMContentLoaded', async function() {
                 assignmentIdPresent: Boolean(identity?.assignment_id),
                 institutionId: identity?.institution_id || null
             });
-            if (!identity?.id || String(identity.id) !== String(authId) || !identity.assignment_id) {
-                throw new Error('Lecturer assignment mapping is missing or ambiguous. Ask the institution administrator to reconcile your assignments.');
+            if (!identity?.id || String(identity.id) !== String(authId)) {
+                throw new Error('Lecturer account identity could not be verified against the authenticated session.');
             }
-            window.CORRECT_LECTURER_ID = String(identity.assignment_id);
-            console.log('[Lecturer Main] Verified lecturer assignment key resolved.');
+            // Teaching-unit assignment is optional and must never block portal access.
+            window.CORRECT_LECTURER_ID = identity.assignment_id ? String(identity.assignment_id) : null;
+            console.log('[Lecturer Main] Verified lecturer account identity; assignment:', window.CORRECT_LECTURER_ID || 'not yet allocated');
         } catch (identityError) {
             console.error('[Lecturer Main] Lecturer assignment identity could not be verified:', identityError);
             window.CORRECT_LECTURER_ID = null;
