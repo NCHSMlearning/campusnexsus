@@ -270,3 +270,68 @@ body.light-theme #main-content #dashboard :is(.nchsm-metric,.nchsm-card,.next-cl
 @media(prefers-reduced-motion:reduce){
   #dashboard .nchsm-action,#dashboard .course-row,#dashboard .nchsm-view-btn{transition:none!important}
 }
+
+
+/* Institution identity is supplied at runtime by institution-portal-branding.js.
+   Never pin one school's colours here: this layer consumes its six saved colours. */
+#dashboard .nchsm-dashboard{
+  --cn-dash-primary:var(--cn-institution-primary,var(--institution-primary,#082f49));
+  --cn-dash-secondary:var(--cn-institution-secondary,var(--institution-secondary,#0f766e));
+  --cn-dash-gold:var(--cn-institution-gold,var(--institution-gold,#d4a017));
+  --cn-dash-accent-2:var(--cn-institution-color-4,#2563eb);
+  --cn-dash-accent-3:var(--cn-institution-color-5,#7c3aed);
+  --cn-dash-accent-4:var(--cn-institution-color-6,#db2777);
+}
+#dashboard .nchsm-hero{
+  background:linear-gradient(112deg,var(--cn-dash-primary),color-mix(in srgb,var(--cn-dash-primary) 72%,var(--cn-dash-secondary)))!important;
+  border-color:color-mix(in srgb,var(--cn-dash-secondary) 48%,transparent)!important;
+}
+#dashboard .nchsm-hero-overlay{
+  background:linear-gradient(90deg,color-mix(in srgb,var(--cn-dash-primary) 96%,#000) 0%,color-mix(in srgb,var(--cn-dash-primary) 78%,transparent) 48%,transparent 100%)!important;
+}
+#dashboard .nchsm-hero-tagline{color:var(--cn-dash-gold)!important}
+#dashboard .nchsm-metric{border-top:3px solid color-mix(in srgb,var(--cn-dash-primary) 62%,white)!important}
+#dashboard .metric-level .nchsm-metric-icon,
+#dashboard .metric-total .nchsm-metric-icon{background:color-mix(in srgb,var(--cn-dash-gold) 18%,white)!important;color:var(--cn-dash-gold)!important}
+#dashboard .metric-nurseiq .nchsm-metric-icon{background:color-mix(in srgb,var(--cn-dash-accent-3) 13%,white)!important;color:var(--cn-dash-accent-3)!important}
+#dashboard .metric-attendance .nchsm-metric-icon{background:color-mix(in srgb,var(--cn-dash-secondary) 14%,white)!important;color:var(--cn-dash-secondary)!important}
+#dashboard .metric-login .nchsm-metric-icon{background:color-mix(in srgb,var(--cn-dash-accent-2) 13%,white)!important;color:var(--cn-dash-accent-2)!important}
+#dashboard .nchsm-card-title>i,
+#dashboard .nchsm-view-btn{color:var(--cn-dash-primary)!important}
+#dashboard .nchsm-view-btn{
+  background:color-mix(in srgb,var(--cn-dash-primary) 9%,white)!important;
+  border:1px solid color-mix(in srgb,var(--cn-dash-primary) 18%,white)!important;
+}
+#dashboard .action-green{background:var(--cn-dash-secondary)!important}
+#dashboard .action-blue{background:var(--cn-dash-primary)!important}
+#dashboard .action-purple{background:var(--cn-dash-accent-3)!important}
+#dashboard .action-orange{background:var(--cn-dash-gold)!important}
+#dashboard .action-pink{background:var(--cn-dash-accent-4)!important}
+#dashboard .action-teal{background:var(--cn-dash-secondary)!important}
+#dashboard .action-indigo{background:var(--cn-dash-accent-2)!important}
+#dashboard .action-slate{background:color-mix(in srgb,var(--cn-dash-primary) 66%,#64748b)!important}
+#dashboard .action-report{background:var(--cn-dash-primary)!important}
+#dashboard .nchsm-ring .ring-blue{stroke:var(--cn-dash-primary)!important}
+#dashboard .nchsm-ring .ring-green{stroke:var(--cn-dash-secondary)!important}
+#dashboard .nchsm-ring .ring-purple{stroke:var(--cn-dash-accent-3)!important}
+#dashboard .nchsm-ring .ring-gold{stroke:var(--cn-dash-gold)!important}
+#dashboard .course-code{color:var(--cn-dash-primary)!important}
+#dashboard .leader-row .rank-1{background:var(--cn-dash-gold)!important}
+#dashboard .leader-row .rank-2{background:color-mix(in srgb,var(--cn-dash-primary) 16%,white)!important}
+#dashboard .leader-row .rank-3{background:color-mix(in srgb,var(--cn-dash-secondary) 18%,white)!important}
+body.dark-mode #main-content #dashboard .nchsm-dashboard,
+body.dark-theme #main-content #dashboard .nchsm-dashboard{
+  --cn-dash-primary:var(--cn-institution-primary,var(--institution-primary,#082f49));
+  --cn-dash-secondary:var(--cn-institution-secondary,var(--institution-secondary,#0f766e));
+  --cn-dash-gold:var(--cn-institution-gold,var(--institution-gold,#d4a017));
+}
+body.dark-mode #main-content #dashboard .nchsm-view-btn,
+body.dark-theme #main-content #dashboard .nchsm-view-btn{
+  color:color-mix(in srgb,var(--cn-dash-primary) 28%,#fff)!important;
+  background:color-mix(in srgb,var(--cn-dash-primary) 30%,#10233e)!important;
+  border-color:color-mix(in srgb,var(--cn-dash-primary) 52%,transparent)!important;
+}
+body.dark-mode #main-content #dashboard .nchsm-announcement,
+body.dark-theme #main-content #dashboard .nchsm-announcement{
+  border-left-color:var(--cn-dash-gold)!important;
+}
