@@ -776,7 +776,7 @@ function iaResourceNotice(text,error=false){const e=$("iaResourceNotice");if(e){
 function iaResourceSetType(type){const past=type==="pastpaper";$("iaResourceType").value=past?"pastpaper":"material";$("iaResourcePastPaperToggle").checked=past;$("iaResourcePastPaperFields").hidden=!past;$("iaResourcePastYear").required=past;$("iaResourceExamType").required=past;$("iaResourceCourse").required=past;}
 function iaResourceUpdateTypeButtons(active="all"){const map={all:"iaResourceTypeAll",material:"iaResourceTypeMaterial",pastpaper:"iaResourceTypePastPaper"};Object.entries(map).forEach(([key,id])=>{const el=$(id);if(!el)return;el.setAttribute("aria-pressed",String(key===active));el.style.background=key===active?"#4c1d95":"transparent";el.style.color=key===active?"#fff":"var(--ia-text,#334155)";el.style.borderColor=key===active?"#4c1d95":"var(--ia-border,#cbd5e1)";});if($("iaResourceTypeFilter"))$("iaResourceTypeFilter").value=active;}
 function iaResourceResetForm(){if($("iaResourceAudiencePreview"))$("iaResourceAudiencePreview").textContent="Select a programme and intake year to preview the student email audience."; $("iaResourceForm")?.reset();$("iaResourceEditId").value="";$("iaResourceFormTitle").innerHTML="<i class='fa-solid fa-cloud-arrow-up'></i> Upload learning resource";$("iaResourceSubmit").innerHTML="<i class='fa-solid fa-cloud-arrow-up'></i> Publish resource";$("iaResourceCancel").hidden=true;$("iaResourceCurrentFile").textContent="Required for a new resource. Leave empty during edit to keep the current file.";iaResourceSetType("material");}
-function iaResourceSetEdit(r){if(!r)return;$("iaResourceFile").value="";$("iaResourcePodcast").value="";$("iaResourceEditId").value=r.id;$("iaResourceTitle").value=r.title||"";$("iaResourceDescription").value=r.description||"";$("iaResourceCategory").value=r.category||"General";$("iaResourceProgram").value=r.target_program||r.program_type||"";iaResourceUpdateAcademicDropdowns($("iaResourceProgram").value,{intake:String(r.intake_year??r.intake??"")+"::"+String(r.intake_month||""),period:r.block||r.block_term||"",course:r.course_name||r.unit_name||""});$("iaResourceYearOfStudy").value=r.year_of_study||"";$("iaResourcePastYear").value=r.pastpaper_year||"";$("iaResourceExamType").value=r.exam_type||"";iaResourceSetType(r.resource_type||"material");$("iaResourceFormTitle").innerHTML="<i class='fa-solid fa-pen-to-square'></i> Edit learning resource";$("iaResourceSubmit").innerHTML="<i class='fa-solid fa-floppy-disk'></i> Save changes";$("iaResourceCancel").hidden=false;$("iaResourceCurrentFile").textContent=r.file_name?"Current file: "+r.file_name:"No document attached";iaPreviewResourceAudience();$("iaResourceForm")?.scrollIntoView({behavior:"smooth",block:"start"});}
+function iaResourceSetEdit(r){if(!r)return;$("iaResourceFile").value="";$("iaResourcePodcast").value="";$("iaResourceEditId").value=r.id;$("iaResourceTitle").value=r.title||"";$("iaResourceDescription").value=r.description||"";$("iaResourceCategory").value=r.category||"General";$("iaResourceProgram").value=r.target_program||r.program_type||"";iaResourceUpdateAcademicDropdowns($("iaResourceProgram").value,{intake:String(r.intake_year??r.intake??"")+"::"+String(r.intake_month||""),period:r.block||r.block_term||"",course:r.course_name||r.unit_name||""});$("iaResourceYearOfStudy").value=r.year_of_study||"";$("iaResourcePastYear").value=r.pastpaper_year||"";$("iaResourceExamType").value=r.exam_type||"";iaResourceSetType(r.resource_type||"material");$("iaResourceFormTitle").innerHTML="<i class='fa-solid fa-pen-to-square'></i> Edit learning resource";$("iaResourceSubmit").innerHTML="<i class='fa-solid fa-floppy-disk'></i> Save changes";$("iaResourceCancel").hidden=false;$("iaResourceCurrentFile").textContent=(r.file_name?"Current document: "+r.file_name:"No document attached")+(r.podcast_path?" · Current audio: "+String(r.podcast_path).split("/").pop():" · No audio attached")+". Leave either picker empty to keep its current file.";iaPreviewResourceAudience();$("iaResourceForm")?.scrollIntoView({behavior:"smooth",block:"start"});}
 function iaResourceNormalizeScope(value){return String(value??"").trim().toLowerCase().replace(/[_-]+/g," ").replace(/\s+/g," ");}
 let iaResourceAudiencePreviewToken=0;
 async function iaPreviewResourceAudience(){
@@ -834,12 +834,39 @@ async function iaNotifyResourceAudience(resource,action){
   return {eligible:audience.length,sent,failed};
  }catch(error){console.error("[Institution Admin] Resource notification failed",error);return {eligible:0,sent:0,failed:0,error:String(error?.message||error)};}
 }
+async function iaCompressAudioIfUseful(file){
+ if(!file||file.size<=10*1024*1024)return file;
+ const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+ if(!AudioContextClass||typeof MediaRecorder==="undefined")return file;
+ let context;
+ try{
+  context=new AudioContextClass();
+  const decoded=await context.decodeAudioData(await file.arrayBuffer());
+  const rate=decoded.sampleRate>32000?32000:decoded.sampleRate;
+  const offline=new OfflineAudioContext(1,Math.ceil(decoded.duration*rate),rate);
+  const source=offline.createBufferSource();source.buffer=decoded;
+  source.connect(offline.destination);source.start(0);
+  const rendered=await offline.startRendering();
+  const live=context.createMediaStreamDestination(),play=context.createBufferSource();play.buffer=rendered;play.connect(live);
+  const types=["audio/webm;codecs=opus","audio/ogg;codecs=opus","audio/mp4"].filter(t=>MediaRecorder.isTypeSupported?.(t));
+  if(!types.length)return file;
+  const mime=types[0],recorder=new MediaRecorder(live.stream,{mimeType:mime,audioBitsPerSecond:96000}),chunks=[];
+  const finished=new Promise((resolve,reject)=>{recorder.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data);};recorder.onerror=()=>reject(new Error("Audio compression failed."));recorder.onstop=()=>resolve(new Blob(chunks,{type:mime.split(";")[0]}));});
+  recorder.start(250);play.start(0);await new Promise(resolve=>{play.onended=resolve;});recorder.stop();
+  const blob=await finished;if(!blob.size||blob.size>=file.size)return file;
+  const ext=mime.includes("webm")?"webm":mime.includes("ogg")?"ogg":"m4a";
+  return new File([blob],file.name.replace(/\.[^.]+$/,"")+".compressed."+ext,{type:blob.type||mime.split(";")[0],lastModified:Date.now()});
+ }catch(error){console.warn("[Institution Admin] Audio compression skipped; original retained.",error);return file;}
+ finally{try{await context?.close();}catch{}}
+}
 async function saveInstitutionResource(event){
  event?.preventDefault?.();const button=$("iaResourceSubmit"),editId=$("iaResourceEditId").value||null,old=(state.rows.resources||[]).find(x=>String(x.id)===String(editId));
- const title=$("iaResourceTitle").value.trim(),program=$("iaResourceProgram").value,intakeValue=$("iaResourceIntake").value||"",[intakeYear,intakeMonth=""]=intakeValue.split("::"),file=$("iaResourceFile").files?.[0]||null,audio=$("iaResourcePodcast").files?.[0]||null;
+ const title=$("iaResourceTitle").value.trim(),program=$("iaResourceProgram").value,intakeValue=$("iaResourceIntake").value||"",[intakeYear,intakeMonth=""]=intakeValue.split("::"),file=$("iaResourceFile").files?.[0]||null,audioSelected=$("iaResourcePodcast").files?.[0]||null;
  if(!title||!program){iaResourceNotice("Enter a title and select a programme.",true);return;}if($("iaResourceType").value==="pastpaper"&&(!$("iaResourcePastYear").value||!$("iaResourceExamType").value||!$("iaResourceCourse").value)){iaResourceNotice("Past papers require an exam year, exam type and course / unit selected from Academic Structure.",true);return;}if(!editId&&!file&&!audio){iaResourceNotice("Select a document or audio file.",true);return;}
  const maxBytes=50*1024*1024;
- if([file,audio].filter(Boolean).some(f=>f.size>maxBytes)){iaResourceNotice("Each document or audio file must be 50 MB or smaller.",true);return;}
+ if([file,audioSelected].filter(Boolean).some(f=>f.size>maxBytes)){iaResourceNotice("Each document or audio file must be 50 MB or smaller.",true);return;}
+ let audio=audioSelected;
+ if(audio&&audio.size>10*1024*1024){iaResourceNotice("Optimizing audio for faster upload…");audio=await iaCompressAudioIfUseful(audio);if(audio!==audioSelected)iaResourceNotice("Audio optimized: "+(audioSelected.size/1048576).toFixed(1)+" MB → "+(audio.size/1048576).toFixed(1)+" MB.");else iaResourceNotice("This browser could not safely re-encode the audio; uploading the original file.");}
  const audioMimeByExt={mp3:"audio/mpeg",mpeg:"audio/mpeg",mpga:"audio/mpeg",m4a:"audio/mp4",mp4:"audio/mp4",aac:"audio/aac",wav:"audio/wav",wave:"audio/wav",ogg:"audio/ogg",oga:"audio/ogg",opus:"audio/ogg",webm:"audio/webm",flac:"audio/flac"};
  const detectedAudioType=f=>{const ext=String(f?.name||"").split(".").pop().toLowerCase(),reported=String(f?.type||"").toLowerCase();if(ext==="m4a"||reported==="audio/x-m4a"||reported==="audio/m4a")return "audio/mp4";if(ext==="mp3"&&reported==="audio/x-mp3")return "audio/mpeg";return (reported.startsWith("audio/")?reported:(audioMimeByExt[ext]||""));};
  if(audio&&!detectedAudioType(audio)){iaResourceNotice("Unsupported audio format. Use MP3, M4A, AAC, WAV, OGG, OPUS, WEBM or FLAC.",true);return;}
