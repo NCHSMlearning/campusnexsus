@@ -801,7 +801,7 @@ async function iaPreviewResourceAudience(){
   const valid=matched.filter(s=>/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(String(s.email||"")));
   const missing=matched.length-valid.length;
   if(token!==iaResourceAudiencePreviewToken)return;
-  el.innerHTML='<strong>Notification audience preview</strong><span style="display:flex;gap:14px;flex-wrap:wrap;margin-top:5px"><span>Matching students: <b>'+matched.length+'</b></span><span>Will receive email: <b>'+valid.length+'</b></span><span>Missing/invalid email: <b>'+missing+'</b></span></span><small style="display:block;margin-top:5px">Based on approved/active students in this institution, programme, intake year'+(period?' and academic period':'')+'. Final delivery counts are shown after publishing.</small>';
+  el.innerHTML='<strong>Notification audience preview</strong><span style="display:flex;gap:14px;flex-wrap:wrap;margin-top:5px"><span>Matching students: <b>'+matched.length+'</b></span><span>Will receive email: <b>'+valid.length+'</b></span><span>Missing/invalid email: <b>'+missing+'</b></span></span><small style="display:block;margin-top:5px">Based on approved/active students in this institution, programme, intake year'+(intakeMonth?' and '+intakeMonth+' intake':'')+(yearOfStudy?' and Year of Study '+yearOfStudy:'')+(period?' and academic period':'')+'. Final delivery counts are shown after publishing.</small>';
  }catch(error){if(token===iaResourceAudiencePreviewToken)el.textContent="Unable to calculate email audience: "+String(error.message||error);}
 }
 async function iaNotifyResourceAudience(resource,action){
