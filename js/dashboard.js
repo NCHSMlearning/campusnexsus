@@ -1954,7 +1954,7 @@ class DashboardModule {
         const weekday = validDate ? dateValue.toLocaleDateString('en-GB', { weekday:'short' }) : '';
         const today = daysLeft === 0;
         const soon = daysLeft > 0 && daysLeft <= 7;
-        const cardState = String(exam?.exam_card_status || exam?.exam_card_state || exam?.card_status || '').toLowerCase();
+        const cardState = String(exam?.exam_card_status || exam?.exam_card_state || exam?.card_status || exam?.examCard || '').toLowerCase();
         const blocked = ['blocked','on_hold','hold','held'].includes(cardState);
         const pending = ['pending','processing'].includes(cardState);
         const ready = ['ready','approved','issued'].includes(cardState);
