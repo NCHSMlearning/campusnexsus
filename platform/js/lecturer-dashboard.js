@@ -632,7 +632,7 @@ const LecturerDashboard = {
             // Resolve the authenticated lecturer before loading any cached dashboard.
             // This prevents a generic/default lecturer snapshot appearing on refresh.
             const resolvedLecturerId = await this.withTimeout(this.resolveLecturerId(), 8000, 'Lecturer profile resolution');
-            if (!resolvedLecturerId) throw new Error('Your lecturer assignment could not be verified. The dashboard has been paused to prevent showing another or default lecturer data.');
+            if (!this.lecturerUuid) throw new Error('Your authenticated lecturer identity could not be verified.');
 
             this.setCacheKey();
             this.loadCachedSnapshot();
@@ -769,11 +769,11 @@ const LecturerDashboard = {
             // scoped SECURITY DEFINER RPC instead of requiring HR module access.
             const { data: staff, error: identityError } = await supabase.rpc('current_lecturer_staff_assignment_identity');
             if (identityError) throw identityError;
-            if (!staff?.id || String(staff.id) !== String(user.id) || !staff.assignment_id) throw new Error('Your lecturer account has no unique assignment mapping. Ask the institution administrator to reconcile your lecturer assignments.');
+            if (!staff?.id || String(staff.id) !== String(user.id)) throw new Error('Your lecturer account identity could not be verified against the authenticated session.');
 
             const profile = window.lecturerDB?.getCurrentUserProfile?.() || {};
             this.lecturerUuid = user.id;
-            this.lecturerAssignmentId = String(staff.assignment_id).trim();
+            // Assignment is optional. Keep it null until the institution allocates units.
             this.currentProgram = String(window.CURRENT_PROGRAM || profile.program || staff.program || this.currentProgram || 'KRCHN').trim();
             if (this.currentProgram) {
                 this.isTVET = this.currentProgram.toUpperCase() !== 'KRCHN';
@@ -782,12 +782,10 @@ const LecturerDashboard = {
                 this.isTVET = false;
             }
 
+            this.lecturerAssignmentId = staff.assignment_id ? String(staff.assignment_id).trim() : null;
             window.CORRECT_LECTURER_ID = this.lecturerAssignmentId;
-            console.log('[Lecturer Dashboard] Resolved own authenticated assignment ID through secure RPC:', {
-                program: this.currentProgram,
-                lecturerIdResolved: Boolean(this.lecturerAssignmentId)
-            });
-            return this.lecturerAssignmentId;
+            console.log('[Lecturer Dashboard] Verified lecturer account identity; teaching assignment:', this.lecturerAssignmentId || 'not yet allocated');
+            return this.lecturerUuid;
         } catch (error) {
             console.error('[Lecturer Dashboard] Lecturer identity resolution failed:', error);
             this.lecturerAssignmentId = null;
@@ -2113,7 +2111,7 @@ const LecturerDashboard = {
             this.lecturerUuid = auth.session.user.id;
             this.getCurrentProgram();
             const resolvedLecturerId = await this.resolveLecturerId();
-            if (!resolvedLecturerId) throw new Error('Your lecturer assignment could not be verified. Refresh stopped to prevent showing default lecturer data.');
+            if (!this.lecturerUuid) throw new Error('Your authenticated lecturer identity could not be verified. Refresh stopped to prevent showing default lecturer data.');
             this.setCacheKey();
 
             await Promise.all([
