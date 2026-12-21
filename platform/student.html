@@ -13048,7 +13048,96 @@ html,body{max-width:100%!important}
 <script src="/platform/js/institution-portal-branding.js?v=20261221-dynamic-footer-v1" defer></script>
 <script src="/js/campus-nexus-code-guard.js?v=20261124-global-guard-v1" defer></script>
 <script src="/js/campus-nexus-scroll-repair.js?v=20261128-sidebar-scroll-v4" defer></script>
-<script src="/platform/js/student-graduation-documents.js?v=20261216-student-docs-v1" defer></script></body>
+<script src="/platform/js/student-graduation-documents.js?v=20261216-student-docs-v1" defer></script>
+<style id="cn-student-progress-ring-fit-v1">
+/* Keep progress values inside their rings at every viewport width. */
+#dashboard .nchsm-progress-grid{
+  display:grid!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  align-items:start!important;
+  gap:clamp(4px,1.2vw,14px)!important;
+  padding:14px clamp(8px,1.5vw,18px) 16px!important;
+  height:auto!important;
+  min-height:0!important;
+  box-sizing:border-box!important;
+}
+#dashboard .nchsm-progress-item{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  min-width:0!important;
+  width:100%!important;
+  overflow:visible!important;
+  text-align:center!important;
+}
+#dashboard .nchsm-progress-item .nchsm-ring{
+  position:relative!important;
+  flex:0 0 clamp(62px,7.2vw,88px)!important;
+  width:clamp(62px,7.2vw,88px)!important;
+  height:clamp(62px,7.2vw,88px)!important;
+  max-width:100%!important;
+  margin:0 auto 12px!important;
+  box-sizing:border-box!important;
+}
+#dashboard .nchsm-progress-item .nchsm-ring svg{
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+}
+#dashboard .nchsm-progress-item .nchsm-ring-value{
+  position:absolute!important;
+  inset:0!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  height:100%!important;
+  padding:5px!important;
+  box-sizing:border-box!important;
+  overflow:hidden!important;
+  text-align:center!important;
+  white-space:normal!important;
+  overflow-wrap:normal!important;
+  word-break:normal!important;
+  text-overflow:clip!important;
+  font-size:clamp(14px,1.65vw,22px)!important;
+  line-height:1.05!important;
+  letter-spacing:-.35px!important;
+}
+#dashboard .nchsm-current-block-progress .nchsm-ring-value{
+  padding:7px!important;
+  font-size:clamp(10px,1.15vw,15px)!important;
+  line-height:1.1!important;
+  letter-spacing:-.15px!important;
+}
+#dashboard .nchsm-progress-item>strong,
+#dashboard .nchsm-progress-item>span{
+  display:block!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  text-align:center!important;
+  white-space:normal!important;
+  overflow-wrap:anywhere!important;
+  line-height:1.25!important;
+}
+#dashboard .nchsm-progress-item>strong{font-size:clamp(10px,1.05vw,14px)!important}
+#dashboard .nchsm-progress-item>span{font-size:clamp(9px,.95vw,12px)!important;margin-top:5px!important}
+@media(max-width:560px){
+  #dashboard .nchsm-progress-grid{gap:3px!important;padding:10px 4px 12px!important}
+  #dashboard .nchsm-progress-item .nchsm-ring{
+    flex-basis:58px!important;width:58px!important;height:58px!important;margin-bottom:8px!important;
+  }
+  #dashboard .nchsm-progress-item .nchsm-ring-value{font-size:14px!important;padding:3px!important}
+  #dashboard .nchsm-current-block-progress .nchsm-ring-value{font-size:9px!important;padding:5px!important}
+  #dashboard .nchsm-progress-item>strong{font-size:9px!important}
+  #dashboard .nchsm-progress-item>span{font-size:8px!important}
+}
+</style>
+</body>
 <style id="nchsm-final-reference-lock">
 /* FINAL VISUAL LOCK — keeps the desktop dashboard close to the supplied reference image. */
 @media (min-width: 901px){
