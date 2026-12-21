@@ -2016,12 +2016,24 @@ class DashboardModule {
                 <li>${status(false,true)}<span>Bring: ${bring.map(escape).join(', ')}<small>Arrive 15 min early. Phones off and in your bag.</small></span></li>
             </ul></div>` : ''}
             <div class="ne-actions">
-                ${ready && (today || soon) ? `<a class="ne-btn primary" href="#exam-card" data-tab="exam-card">${svg(paths.card)} Exam card</a>` : `<a class="ne-btn primary" href="${reviseHref}" data-tab="resources">${svg(paths.book)} Revise</a>`}
+                ${ready && (today || soon) ? `<a class="ne-btn primary" href="#exam-card" data-tab="exam-card">${svg(paths.card)} Exam card</a>` : `<button class="ne-btn primary" type="button" data-exam-revise>${svg(paths.book)} Revise</button>`}
                 <a class="ne-btn ghost" href="#add-to-calendar">${svg(paths.cal)} Add to calendar</a>
             </div>`;
 
         card.classList.add('ne-reference-layout');
         if (statusBar) statusBar.textContent = '';
+        const reviseButton = container.querySelector('[data-exam-revise]');
+        if (reviseButton) {
+            reviseButton.addEventListener('click', async event => {
+                event.preventDefault();
+                this.navigateTo('resources');
+                if (window.resourcesModule?.openForExam) {
+                    await window.resourcesModule.openForExam(code, name);
+                } else {
+                    console.warn('[Next Exam] Student Resources module is not ready yet.');
+                }
+            });
+        }
         container.querySelectorAll('[data-tab]').forEach(link => {
             link.addEventListener('click', event => {
                 event.preventDefault();
