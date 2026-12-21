@@ -148,6 +148,11 @@
     setText("#institution-portal-label", "STUDENT PORTAL");
     setText("[data-institution-name]", name);
     setText("[data-institution-code]", code);
+    /* Student footer identity follows the authenticated institution, never a baked-in NCHSM label. */
+    setText("#cn-footer-institution", name);
+    setText("#cn-footer-year", String(new Date().getFullYear()));
+    setText("[data-cn-footer-institution]", name);
+    setText("[data-cn-footer-tagline]", "Committed to excellence in education and professional development");
 
     const logoHosts = document.querySelectorAll(
       ".nchsm-header-logo,[data-institution-logo],#institutionLogo,.sidebar-header .brand-crest,#iaLogo,#iaSettingsBrandLogo"
