@@ -1918,6 +1918,7 @@ class DashboardModule {
         const card = document.getElementById('next-exam-widget');
         const container = document.getElementById('next-exam-details');
         const statusBar = document.getElementById('dashboard-exam-status');
+        const header = card?.querySelector('.nchsm-card-head');
         if (!card || !container) return;
 
         const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({
@@ -1939,7 +1940,10 @@ class DashboardModule {
                     <div><h3>No upcoming exam</h3><p>Your next scheduled assessment will appear here when it is published.</p></div>
                 </div>
                 <div class="ne-actions"><a class="ne-btn ghost" href="#exams" data-tab="cats">${svg(paths.cal)} Exam timetable</a></div>`;
-            if (statusBar) statusBar.textContent = 'No Exams';
+            if (header) header.innerHTML = '<div class="ne-reference-label">NEXT EXAM</div><span class="ne-reference-chip">No upcoming exam</span>';
+            if (statusBar) statusBar.textContent = '';
+        const illustration = card.querySelector('.next-exam-illustration');
+        if (illustration) illustration.hidden = true;
             card.classList.add('ne-reference-layout');
             return;
         }
@@ -1984,11 +1988,11 @@ class DashboardModule {
             ? exam.bring_items : (String(type).toUpperCase().includes('OSCE') || String(type).toUpperCase().includes('PRACTICAL')
                 ? ['Full clinical uniform','Student ID','Fob watch'] : ['Student ID','Exam card','Blue or black pen']);
         const showReadiness = today || soon || blocked || pending;
+        if (header) header.innerHTML = `<div class="ne-reference-label">NEXT EXAM</div><span class="ne-reference-chip ${today ? 'today' : soon ? 'soon' : ''}">${escape(countdown)}</span>`;
         const payHref = '#finance';
         const reviseHref = '#resources';
 
         container.innerHTML = `
-            <div class="ne-countdown"><span>${escape(countdown)}</span></div>
             <div class="ne-main">
                 <div class="ne-date">
                     <div class="m">${escape(start.toLocaleDateString('en-GB',{month:'short'}).toUpperCase())}</div>
