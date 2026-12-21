@@ -12,6 +12,7 @@
    const tasks=[];
    if(!loaded.registrations)tasks.push(loadRegistrations());
    if(!loaded.control)tasks.push(loadUnitRegistrationControl());
+   tasks.push(loadUnitFinanceThreshold());
    if(tasks.length)await Promise.allSettled(tasks);
   }
  }
@@ -49,6 +50,35 @@
   if(hint)hint.textContent=statusKey==="scheduled"?"Registration is scheduled to open at the selected Kenya time.":open?"Students can submit new unit registrations until the closing deadline.":"Students cannot submit new unit registrations. Existing records and approvals remain available.";
   const note=$("iaUnitRegistrationScheduleNote");
   if(note)note.textContent=data?.opens_at||data?.closes_at?"Schedule saved. All displayed dates and times use Kenya time (EAT, UTC+3).":"Set an opening date and/or closing deadline. Leave a field blank for no restriction on that side of the window.";
+ }
+ function ensureUnitFinanceControl(){
+  if($("iaUnitFinanceThreshold"))return;
+  const schedule=$("iaUnitRegistrationSchedule");if(!schedule)return;
+  const panel=document.createElement("section");panel.className="ia-panel";panel.style.cssText="margin:16px 0;padding:18px";
+  panel.innerHTML='<div style="display:flex;gap:16px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap"><div style="min-width:220px;flex:1"><span class="ia-reg-section-kicker">FINANCE ELIGIBILITY</span><h2 style="margin:5px 0">Minimum fee payment for unit registration</h2><p style="margin:0;color:var(--ia-muted,#64748b)">Students must have paid at least this percentage of their institution-assessed fees before submitting unit registrations. This setting is institution-specific and applies even while registration is open.</p></div><label style="display:flex;flex-direction:column;gap:7px;font-weight:700">Minimum paid<select id="iaUnitFinanceThreshold" class="ia-module-search" style="min-width:140px"><option value="0">No minimum</option><option value="20">20%</option><option value="30">30%</option><option value="40">40%</option><option value="45">45%</option><option value="50">50%</option><option value="55">55%</option></select></label><button type="button" class="ia-primary-btn" id="iaUnitFinanceSave">Save finance requirement</button></div><p id="iaUnitFinanceNotice" role="status" style="margin:12px 0 0;color:var(--ia-muted,#64748b)">Loading institution finance requirement…</p>';
+  schedule.insertAdjacentElement("afterend",panel);
+  $("iaUnitFinanceSave").addEventListener("click",saveUnitFinanceThreshold);
+ }
+ async function loadUnitFinanceThreshold(){
+  ensureUnitFinanceControl();
+  try{
+   const {data,error}=await db().from("institution_finance_clearance_settings").select("minimum_payment_percentage").eq("institution_id",tenant()).maybeSingle();
+   if(error)throw error;
+   $("iaUnitFinanceThreshold").value=String(data?.minimum_payment_percentage??20);
+   $("iaUnitFinanceNotice").textContent=Number(data?.minimum_payment_percentage??20)===0?"No minimum payment is required for unit registration.":"Students need at least "+Number(data?.minimum_payment_percentage??20)+"% verified fee payment to register units.";
+  }catch(e){$("iaUnitFinanceNotice").textContent="Could not load finance requirement: "+e.message;}
+ }
+ async function saveUnitFinanceThreshold(){
+  const button=$("iaUnitFinanceSave"),select=$("iaUnitFinanceThreshold"),notice=$("iaUnitFinanceNotice");
+  const value=Number(select.value);if(![0,20,30,40,45,50,55].includes(value)){notice.textContent="Choose a supported payment percentage.";return;}
+  button.disabled=true;button.textContent="Saving…";
+  try{
+   const {data:userData}=await db().auth.getUser();
+   const {error}=await db().from("institution_finance_clearance_settings").upsert({institution_id:tenant(),minimum_payment_percentage:value,updated_at:new Date().toISOString(),updated_by:userData?.user?.id||null},{onConflict:"institution_id"});
+   if(error)throw error;
+   notice.textContent=value===0?"Saved. No minimum fee payment is required for unit registration.":"Saved. Students need at least "+value+"% verified fee payment before registering units.";
+  }catch(e){notice.textContent="Could not save finance requirement: "+e.message;}
+  finally{button.disabled=false;button.textContent="Save finance requirement";}
  }
  async function loadUnitRegistrationControl(){
   const status=$("iaUnitRegistrationControlStatus"),toggle=$("iaUnitRegistrationToggle");
