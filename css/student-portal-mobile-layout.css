@@ -280,33 +280,6 @@
   --font-head:"Plus Jakarta Sans",Inter,system-ui,sans-serif;
 }
 /* Desktop-only equal-card geometry. Mobile rules below remain unchanged. */
-@media(min-width:800px) {
-  #dashboard .nchsm-class-exam-grid {
-    display:grid!important;
-    grid-template-columns:repeat(2,minmax(0,1fr))!important;
-    grid-template-rows:minmax(460px,auto)!important;
-    grid-auto-rows:minmax(460px,auto)!important;
-    align-items:stretch!important;
-    align-content:start!important;
-    gap:16px!important;
-  }
-  #dashboard .nchsm-class-exam-grid > .next-class-card,
-  #dashboard .nchsm-class-exam-grid > .next-exam-card {
-    width:100%!important; min-width:0!important; min-height:460px!important;
-    height:100%!important; max-height:none!important; margin:0!important;
-    box-sizing:border-box!important; align-self:stretch!important;
-  }
-  #dashboard .next-class-card.nc,
-  #dashboard .next-exam-card.ne {
-    display:flex!important;flex-direction:column!important;
-  }
-  #dashboard .next-exam-card.ne .ne-content {
-    display:flex!important;flex:1 1 auto!important;flex-direction:column!important;
-    gap:16px!important;min-height:0!important;
-  }
-  #dashboard .next-class-card.nc .nc-actions,
-  #dashboard .next-exam-card.ne .ne-actions {margin-top:auto!important}
-}
 #dashboard .nchsm-class-exam-grid > .next-class-card,
 #dashboard .nchsm-class-exam-grid > .next-exam-card {
   width:100%!important; min-width:0!important; min-height:0!important;
@@ -447,6 +420,34 @@
   #dashboard .next-exam-card.ne .ne-name {font-size:18px!important}
 }
 
+
+@media(min-width:800px) {
+  #dashboard .nchsm-class-exam-grid {
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    grid-template-rows:minmax(460px,auto)!important;
+    grid-auto-rows:minmax(460px,auto)!important;
+    align-items:stretch!important;
+    align-content:start!important;
+    gap:16px!important;
+  }
+  #dashboard .nchsm-class-exam-grid > .next-class-card,
+  #dashboard .nchsm-class-exam-grid > .next-exam-card {
+    width:100%!important; min-width:0!important; min-height:460px!important;
+    height:100%!important; max-height:none!important; margin:0!important;
+    box-sizing:border-box!important; align-self:stretch!important;
+  }
+  #dashboard .next-class-card.nc,
+  #dashboard .next-exam-card.ne {
+    display:flex!important;flex-direction:column!important;
+  }
+  #dashboard .next-exam-card.ne .ne-content {
+    display:flex!important;flex:1 1 auto!important;flex-direction:column!important;
+    gap:16px!important;min-height:0!important;
+  }
+  #dashboard .next-class-card.nc .nc-actions,
+  #dashboard .next-exam-card.ne .ne-actions {margin-top:auto!important}
+}
 
 /* Card-specific responsive behavior is centralized here, not layered elsewhere. */
 @media(max-width:799px) {
