@@ -514,3 +514,11 @@
   #dashboard .next-exam-card.ne .ne-main {align-items:flex-start!important}
   #dashboard .next-exam-card.ne .ne-name {font-size:18px!important}
 }
+
+/* Let the supplied exam-card content breathe and keep its action row at the bottom. */
+#dashboard .next-exam-card.ne .ne-content {
+  display:flex!important;flex:1 1 auto!important;flex-direction:column!important;
+  gap:16px!important;min-height:0!important;
+}
+#dashboard .next-exam-card.ne .ne-actions {margin-top:auto!important}
+#dashboard .next-exam-card.ne .ne-status {display:none!important}
