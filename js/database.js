@@ -19,6 +19,9 @@ class Database {
         this.profileModule = null;
         this.connectionCount = 0;
         this.lastConnectionTime = null;
+        // Cache signed profile-photo URLs to avoid repeated Storage metadata reads.
+        this.photoUrlCache = new Map();
+        this.photoUrlRequests = new Map();
     }
 
     // Initialize database connection with GitHub Secrets
@@ -1861,6 +1864,9 @@ class Database {
                 throw uploadError;
             }
 
+            // The object was replaced; invalidate its cached signed URL.
+            this.photoUrlCache?.delete(`user-documents:${filePath}`);
+
             const { data: urlData, error: signedUrlError } = await supabase.storage
                 .from('user-documents')
                 .createSignedUrl(filePath, 3600);
@@ -1929,9 +1935,28 @@ class Database {
         }
 
         if (!supabase?.storage?.from) throw new Error('Storage service is unavailable.');
-        const { data, error } = await supabase.storage.from(bucket).createSignedUrl(objectPath, 3600);
-        if (error) throw error;
-        return data?.signedUrl || null;
+
+        const cacheKey = `${bucket}:${objectPath}`;
+        const cached = this.photoUrlCache?.get(cacheKey);
+        if (cached && cached.expiresAt > Date.now()) return cached.url;
+        const pending = this.photoUrlRequests?.get(cacheKey);
+        if (pending) return pending;
+
+        this.photoUrlCache ||= new Map();
+        this.photoUrlRequests ||= new Map();
+        const request = (async () => {
+            const { data, error } = await supabase.storage.from(bucket).createSignedUrl(objectPath, 3600);
+            if (error) throw error;
+            const signedUrl = data?.signedUrl || null;
+            if (signedUrl) this.photoUrlCache.set(cacheKey, {
+                url: signedUrl,
+                expiresAt: Date.now() + 50 * 60 * 1000
+            });
+            return signedUrl;
+        })();
+        this.photoUrlRequests.set(cacheKey, request);
+        try { return await request; }
+        finally { this.photoUrlRequests.delete(cacheKey); }
     }
 
     getCurrentUserProfile() {
