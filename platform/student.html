@@ -13134,6 +13134,16 @@ html,body{max-width:100%!important}
  #dashboard .nchsm-class-exam-grid>.next-exam-card{min-height:300px!important}
 }
 </style>
+<style id="cn-feature-cards-final-size">/* Equal feature card dimensions; remove oversized decorative orb. */
+#dashboard .nchsm-class-exam-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:stretch!important;gap:12px!important}
+#dashboard .nchsm-class-exam-grid>#quick-next-class.nc,#dashboard .nchsm-class-exam-grid>.next-exam-card{width:100%!important;height:400px!important;min-height:400px!important;max-height:400px!important;box-sizing:border-box!important;align-self:stretch!important;margin:0!important}
+#dashboard .nchsm-class-exam-grid>#quick-next-class.nc{overflow:hidden!important;isolation:isolate!important}
+#dashboard .nchsm-class-exam-grid>#quick-next-class.nc:before,#dashboard .nchsm-class-exam-grid>#quick-next-class.nc:after{content:none!important;display:none!important}
+#dashboard .nchsm-class-exam-grid>#quick-next-class.nc>*{position:relative!important;z-index:1!important}
+#dashboard .nchsm-class-exam-grid>.next-exam-card{overflow:hidden!important;display:flex!important;flex-direction:column!important}
+#dashboard .nchsm-class-exam-grid>.next-exam-card .next-exam-body{flex:1 1 auto!important;min-height:0!important}
+@media(max-width:900px){#dashboard .nchsm-class-exam-grid{grid-template-columns:minmax(0,1fr)!important}#dashboard .nchsm-class-exam-grid>#quick-next-class.nc,#dashboard .nchsm-class-exam-grid>.next-exam-card{height:auto!important;min-height:340px!important;max-height:none!important}}
+</style>
 </body>
 <style id="nchsm-final-reference-lock">
 /* FINAL VISUAL LOCK — keeps the desktop dashboard close to the supplied reference image. */
