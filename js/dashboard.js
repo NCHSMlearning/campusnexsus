@@ -16,6 +16,76 @@
 // 12. ✅ GOOGLE ANALYTICS INTEGRATION - Full tracking
 // ============================================================
 
+/* ============================================================
+   STUDENT CALENDAR EXPORT
+   Creates a standards-compliant .ics file that can be imported
+   into Apple Calendar, Google Calendar, Outlook and other apps.
+   The student confirms the import on their device.
+   ============================================================ */
+window.addStudentCalendarEvent = function (event) {
+    try {
+        const date = String(event?.date || '').slice(0, 10);
+        const rawStart = String(event?.startTime || '09:00').trim();
+        const startTime = /^\d{2}:\d{2}$/.test(rawStart) ? rawStart + ':00' : rawStart.slice(0, 8);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}:\d{2}$/.test(startTime)) {
+            throw new Error('The event date or start time is invalid.');
+        }
+        // Academic schedules are stored in Kenya time (UTC+03:00).
+        const start = new Date(date + 'T' + startTime + '+03:00');
+        if (Number.isNaN(start.getTime())) throw new Error('Could not read the event date.');
+        let end;
+        const rawEnd = String(event?.endTime || '').trim();
+        if (rawEnd) {
+            const endTime = /^\d{2}:\d{2}$/.test(rawEnd) ? rawEnd + ':00' : rawEnd.slice(0, 8);
+            end = new Date(date + 'T' + endTime + '+03:00');
+            if (Number.isNaN(end.getTime()) || end <= start) end = new Date(start.getTime() + Math.max(1, Number(event?.durationMinutes || 60)) * 60000);
+        } else {
+            end = new Date(start.getTime() + Math.max(1, Number(event?.durationMinutes || 60)) * 60000);
+        }
+        const escapeIcs = value => String(value ?? '')
+            .replace(/\\/g, '\\\\')
+            .replace(/\r?\n/g, '\\n')
+            .replace(/,/g, '\\,')
+            .replace(/;/g, '\\;');
+        const utcStamp = value => value.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+        const uid = (window.crypto?.randomUUID ? window.crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)) + '@campusnexus.co.ke';
+        const title = event?.title || 'Campus Nexus academic event';
+        const description = [event?.details, event?.organizer ? 'Organizer: ' + event.organizer : '', 'Added from Campus Nexus Student Portal.'].filter(Boolean).join('\n');
+        const lines = [
+            'BEGIN:VCALENDAR','VERSION:2.0',
+            'PRODID:-//Campus Nexus//Student Academic Calendar//EN',
+            'CALSCALE:GREGORIAN','METHOD:PUBLISH','BEGIN:VEVENT',
+            'UID:' + uid,'DTSTAMP:' + utcStamp(new Date()),
+            'DTSTART:' + utcStamp(start),'DTEND:' + utcStamp(end),
+            'SUMMARY:' + escapeIcs(title),'DESCRIPTION:' + escapeIcs(description),
+            event?.venue ? 'LOCATION:' + escapeIcs(event.venue) : '',
+            'STATUS:CONFIRMED','BEGIN:VALARM','TRIGGER:-PT30M',
+            'ACTION:DISPLAY','DESCRIPTION:Upcoming Campus Nexus event',
+            'END:VALARM','END:VEVENT','END:VCALENDAR'
+        ].filter(Boolean);
+        const blob = new Blob([lines.join('\r\n') + '\r\n'], { type: 'text/calendar;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = (String(title).replace(/[^a-z0-9_-]+/gi, '_').replace(/^_+|_+$/g, '').slice(0, 55) || 'campus_nexus_event') + '.ics';
+        anchor.style.display = 'none';
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+        const message = 'Calendar file prepared. Open the downloaded .ics file and choose Add to Calendar to save the event.';
+        if (typeof window.showToast === 'function') window.showToast(message, 'success');
+        else console.info('[Campus Nexus Calendar]', message);
+        return true;
+    } catch (error) {
+        console.error('[Campus Nexus Calendar] Export failed:', error);
+        const message = error?.message || 'Could not prepare this calendar event.';
+        if (typeof window.showToast === 'function') window.showToast(message, 'error');
+        else window.alert(message);
+        return false;
+    }
+};
+
 class DashboardModule {
     constructor(supabaseClient) {
         console.log('🚀 Initializing DashboardModule...');
@@ -2017,11 +2087,26 @@ class DashboardModule {
             </ul></div>` : ''}
             <div class="ne-actions">
                 ${ready && (today || soon) ? `<a class="ne-btn primary" href="#exam-card" data-tab="exam-card">${svg(paths.card)} Exam card</a>` : `<button class="ne-btn primary" type="button" data-exam-revise>${svg(paths.book)} Revise</button>`}
-                <a class="ne-btn ghost" href="#add-to-calendar">${svg(paths.cal)} Add to calendar</a>
+                <button class="ne-btn ghost" type="button" data-add-exam-calendar>${svg(paths.cal)} Add to calendar</button>
             </div>`;
 
         card.classList.add('ne-reference-layout');
         if (statusBar) statusBar.textContent = '';
+        const addCalendarButton = container.querySelector('[data-add-exam-calendar]');
+        if (addCalendarButton) {
+            addCalendarButton.addEventListener('click', () => {
+                window.addStudentCalendarEvent({
+                    date: exam.exam_date,
+                    startTime: exam.exam_start_time || '09:00:00',
+                    durationMinutes,
+                    title: name,
+                    details: [code, type, exam.description || exam.instructions || ''].filter(Boolean).join(' — '),
+                    venue: venue === 'Venue to be confirmed' ? '' : venue,
+                    organizer: 'Examinations Department'
+                });
+            });
+        }
+
         const reviseButton = container.querySelector('[data-exam-revise]');
         if (reviseButton) {
             reviseButton.addEventListener('click', async event => {
