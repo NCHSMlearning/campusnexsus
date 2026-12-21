@@ -2152,7 +2152,7 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
 }
 </style>
 <style id="cn-next-class-reference-design">
-#quick-next-class.nc{--plum-950:#1E0B14;--plum-900:#2E1220;--plum-800:#3E1A2C;--gold-400:#F5B83D;--gold-text:#3A2400;--green-400:#4ADE80;--teal-300:#5EEAD4;position:relative!important;overflow:hidden!important;background:var(--plum-950)!important;color:#fff!important;border-radius:22px!important;padding:18px!important;display:flex!important;flex-direction:column!important;gap:16px!important;width:100%!important;min-width:0!important;height:auto!important;min-height:0!important;font-family:Inter,system-ui,sans-serif!important;box-shadow:0 10px 24px rgba(30,11,20,.14)!important}
+#quick-next-class.nc{--plum-950:var(--cn-institution-primary,var(--institution-primary,#0b3552));--plum-900:color-mix(in srgb,var(--cn-institution-secondary,var(--institution-secondary,#0f766e)) 28%,var(--cn-institution-primary,var(--institution-primary,#0b3552)));--plum-800:color-mix(in srgb,var(--cn-institution-secondary,var(--institution-secondary,#0f766e)) 42%,var(--cn-institution-primary,var(--institution-primary,#0b3552)));--gold-400:var(--cn-institution-gold,var(--institution-gold,#d4a017));--gold-text:var(--cn-institution-primary,var(--institution-primary,#0b3552));--green-400:#4ADE80;--teal-300:#5EEAD4;position:relative!important;overflow:hidden!important;background:var(--plum-950)!important;color:#fff!important;border-radius:22px!important;padding:18px!important;display:flex!important;flex-direction:column!important;gap:16px!important;width:100%!important;min-width:0!important;height:auto!important;min-height:0!important;font-family:Inter,system-ui,sans-serif!important;box-shadow:0 10px 24px rgba(30,11,20,.14)!important}
 #quick-next-class.nc:before{content:""!important;position:absolute!important;right:-70px!important;top:-70px!important;width:200px!important;height:200px!important;border-radius:50%!important;background:var(--plum-900)!important;pointer-events:none!important}
 #quick-next-class.nc>*{position:relative!important;z-index:1!important}
 #quick-next-class .nc-top{display:flex!important;align-items:center!important;gap:10px!important}
@@ -12136,7 +12136,7 @@ body.dark-mode #ol-research-correction-modal .ol-research-editor-page{background
 
 <!-- ===== 4️⃣ FOURTH: Core Modules ===== -->
 <script src="/js/gamification.js?v=20261127-tenant-attendance-v2"></script>
-<script src="/js/dashboard.js?v=20261221-next-class-five-states-v8"></script>
+<script src="/js/dashboard.js?v=20261221-next-class-institution-brand-v9"></script>
 <script src="/js/profile.js?v=20261218-year-semester-assignment-v8"></script>
 <script id="nchsm-username-settings">
 (function () {
@@ -13810,8 +13810,8 @@ body.dark-mode #dashboard .nchsm-events{color:#e8eef7!important}
   height:auto!important;min-height:0!important;max-height:none!important;
   overflow:visible!important;box-sizing:border-box!important;
   padding:20px!important;gap:16px!important;
-  background:#1E0B14!important;background-image:none!important;
-  border:1px solid rgba(255,255,255,.08)!important;border-radius:20px!important;
+  background:linear-gradient(115deg,var(--cn-institution-primary,var(--institution-primary,#0b3552)),var(--cn-institution-secondary,var(--institution-secondary,#0f766e)))!important;background-image:linear-gradient(115deg,var(--cn-institution-primary,var(--institution-primary,#0b3552)),var(--cn-institution-secondary,var(--institution-secondary,#0f766e)))!important;
+  border:1px solid color-mix(in srgb,var(--cn-institution-gold,var(--institution-gold,#d4a017)) 35%,transparent)!important;border-radius:20px!important;
   box-shadow:0 10px 24px rgba(30,11,20,.14)!important;
 }
 #dashboard .nchsm-class-exam-grid>#quick-next-class.nc:after{display:none!important}
