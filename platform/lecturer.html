@@ -1,6 +1,11 @@
 <!DOCTYPE html>
 <html lang="en"> 
-<head> 
+<head>
+<style id="cn-lecturer-no-default-flash">
+html:not([data-cn-lecturer-ready="true"]) #mainContent{visibility:hidden!important}
+html:not([data-cn-lecturer-ready="true"]) body:before{content:"Loading your institution workspace…";position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:#f4f7fb;color:#18344d;font:600 15px system-ui,sans-serif;letter-spacing:.2px}
+html[data-cn-lecturer-ready="true"] #mainContent{visibility:visible!important}
+</style> 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Lecturer Portal | Campus Nexus</title>
