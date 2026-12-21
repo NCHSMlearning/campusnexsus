@@ -2126,7 +2126,7 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
 #sidebar .sidebar-nav-premium a.active .nav-icon-wrapper{color:var(--cn-institution-primary,var(--institution-primary,#2454d8))!important;background:color-mix(in srgb,var(--cn-institution-primary,var(--institution-primary,#2454d8)) 12%,white)!important}
 </style>
 <link href="/css/student-portal-theme-contrast.css?v=20261218-all-sections-audit-v13" rel="stylesheet"/>
-<link href="/css/student-portal-mobile-layout.css?v=20261221-next-class-card-layout-v7" rel="stylesheet"/><style id="cn-dashboard-finance-next-class-fix">
+<link href="/css/student-portal-mobile-layout.css?v=20261221-next-class-card-layout-v8" rel="stylesheet"/><style id="cn-dashboard-finance-next-class-fix">
 /* Keep the Finance amount fully readable at every dashboard width. */
 #dashboard .nchsm-metrics{
   display:grid!important;
@@ -14074,49 +14074,44 @@ body.dark-mode #dashboard .nchsm-events{color:#e8eef7!important}
 }
 </style>
 <style id="cn-feature-cards-last-cascade">
-@media (min-width:901px){
-section.nchsm-class-exam-grid{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-auto-rows:540px!important;align-items:stretch!important}
-section.nchsm-class-exam-grid>article#quick-next-class,section.nchsm-class-exam-grid>article#next-exam-widget{display:flex!important;flex-direction:column!important;box-sizing:border-box!important;width:100%!important;height:540px!important;min-height:540px!important;max-height:540px!important;margin:0!important;align-self:stretch!important;overflow:hidden!important}
-section.nchsm-class-exam-grid>article#quick-next-class:before,section.nchsm-class-exam-grid>article#quick-next-class:after{display:none!important;content:none!important}
-section.nchsm-class-exam-grid>article#next-exam-widget>.next-exam-body{flex:1 1 auto!important;display:flex!important;align-items:center!important;justify-content:center!important}
+/* Canonical responsive geometry for Next Class and Next Exam.
+   The available card-column width determines the layout; card content determines height. */
+#dashboard section.nchsm-class-exam-grid{
+  display:grid!important;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))!important;
+  grid-auto-rows:auto!important;
+  align-items:stretch!important;
+  gap:16px!important;
+  margin-top:16px!important;
 }
-@media(max-width:900px){
-section.nchsm-class-exam-grid{grid-template-columns:minmax(0,1fr)!important;grid-auto-rows:auto!important}
-section.nchsm-class-exam-grid>article#quick-next-class,section.nchsm-class-exam-grid>article#next-exam-widget{height:auto!important;min-height:340px!important;max-height:none!important}
+#dashboard section.nchsm-class-exam-grid>article#quick-next-class,
+#dashboard section.nchsm-class-exam-grid>article#next-exam-widget{
+  display:flex!important;
+  flex-direction:column!important;
+  width:100%!important;
+  height:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  max-height:none!important;
+  align-self:stretch!important;
+  margin:0!important;
+  box-sizing:border-box!important;
+  border-radius:22px!important;
+  overflow:hidden!important;
 }
-
-/* Final dashboard composition: match the two-panel reference and keep the fixed footer clear. */
-@media (min-width:901px){
-  #dashboard .nchsm-class-exam-grid{
-    display:grid!important;
-    grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
-    grid-auto-rows:minmax(620px,auto)!important;
-    align-items:stretch!important;
-    gap:16px!important;
-  }
-  #dashboard .nchsm-class-exam-grid>article#quick-next-class,
-  #dashboard .nchsm-class-exam-grid>article#next-exam-widget{
-    display:flex!important;flex-direction:column!important;
-    width:100%!important;height:100%!important;min-width:0!important;
-    min-height:620px!important;max-height:none!important;
-    align-self:stretch!important;margin:0!important;
-    box-sizing:border-box!important;border-radius:22px!important;
-    overflow:hidden!important;
-  }
-  #dashboard .nchsm-class-exam-grid>article#quick-next-class{
-    padding:22px!important;gap:16px!important;
-  }
-  #dashboard .nchsm-class-exam-grid>article#next-exam-widget .next-exam-body{
-    flex:1 1 auto!important;min-height:0!important;
-  }
+#dashboard section.nchsm-class-exam-grid>article#quick-next-class{
+  padding:18px!important;
+  gap:16px!important;
 }
-#dashboard{padding-bottom:120px!important}
-@media(max-width:900px){
-  #dashboard .nchsm-class-exam-grid{grid-template-columns:minmax(0,1fr)!important;grid-auto-rows:auto!important}
-  #dashboard .nchsm-class-exam-grid>article#quick-next-class,
-  #dashboard .nchsm-class-exam-grid>article#next-exam-widget{
-    width:100%!important;height:auto!important;min-height:360px!important;max-height:none!important;
-  }
-  #dashboard{padding-bottom:110px!important}
+#dashboard section.nchsm-class-exam-grid>article#next-exam-widget{
+  padding:0!important;
+}
+#dashboard section.nchsm-class-exam-grid>article#next-exam-widget>.next-exam-body{
+  flex:1 1 auto!important;
+  min-height:0!important;
+}
+#dashboard section.nchsm-class-exam-grid>article#quick-next-class .nc-actions,
+#dashboard section.nchsm-class-exam-grid>article#next-exam-widget .ne-actions{
+  margin-top:auto!important;
 }
 </style>
