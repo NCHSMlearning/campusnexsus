@@ -75,6 +75,7 @@ class ResourcesModule {
         this.currentFileType = 'all';
         this.currentCourse = 'all';
         this.currentYear = 'all';
+        this.currentExamResourceFilter = null;
         this.isLoading = false;
         this.supabaseClient = null;
         this.academicStructure = null;
@@ -2208,6 +2209,53 @@ class ResourcesModule {
         }
     }
 
+    // Open the resource catalogue focused on the unit attached to an exam.
+    async openForExam(unitCode, examName) {
+        const waitForLoad = async () => {
+            let attempts = 0;
+            while (this.isLoading && attempts++ < 100) {
+                await new Promise(resolve => setTimeout(resolve, 100));
+            }
+            if (!this.allResources.length && !this.isLoading) await this.loadResources();
+            attempts = 0;
+            while (this.isLoading && attempts++ < 100) {
+                await new Promise(resolve => setTimeout(resolve, 100));
+            }
+        };
+        await waitForLoad();
+
+        this.currentBlockFilter = 'all';
+        this.currentResourceType = 'all';
+        this.currentFileType = 'all';
+        this.currentCourse = 'all';
+        this.currentYear = 'all';
+        this.currentSearchTerm = '';
+        if (this.blockFilter) this.blockFilter.value = 'all';
+        if (this.typeFilter) this.typeFilter.value = 'all';
+        if (this.courseFilter) this.courseFilter.value = 'all';
+        if (this.yearFilter) this.yearFilter.value = 'all';
+        if (this.searchInput) this.searchInput.value = '';
+        document.querySelectorAll('.type-tab').forEach(tab => {
+            tab.classList.toggle('active', tab.getAttribute('data-type') === 'all');
+        });
+
+        this.currentExamResourceFilter = {
+            code: String(unitCode || '').trim(),
+            name: String(examName || '').trim()
+        };
+        this.applyFilters();
+
+        if (!this.filteredResources.length) {
+            const label = this.currentExamResourceFilter.code || this.currentExamResourceFilter.name || 'this unit';
+            this.currentExamResourceFilter = null;
+            this.applyFilters();
+            this.showToast('No uploaded resources matched ' + label + '. Showing all available resources.', 'info');
+        } else {
+            const label = this.currentExamResourceFilter.code || this.currentExamResourceFilter.name;
+            this.showToast('Showing ' + this.filteredResources.length + ' resource(s) for ' + label + '.', 'success');
+        }
+    }
+
     // ============================================================
     // FILTERS & RENDERING
     // ============================================================
@@ -2222,6 +2270,23 @@ class ResourcesModule {
         
         if (this.currentResourceType !== 'all') {
             filtered = filtered.filter(r => r.resource_type === this.currentResourceType);
+        }
+
+        // When launched from Next Exam, prioritize resources attached to that
+        // assessment's unit code or title without changing the normal catalogue.
+        if (this.currentExamResourceFilter) {
+            const normalize = value => String(value ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+            const code = normalize(this.currentExamResourceFilter.code);
+            const name = normalize(this.currentExamResourceFilter.name);
+            filtered = filtered.filter(resource => {
+                const fields = [
+                    resource.unit_code, resource.course_code, resource.subject_code,
+                    resource.unit_name, resource.course_name, resource.title, resource.description
+                ].map(normalize).filter(Boolean);
+                const codeMatch = code && fields.some(value => value.includes(code));
+                const nameMatch = name && fields.some(value => value.includes(name));
+                return !!(codeMatch || nameMatch);
+            });
         }
         
         if (this.currentBlockFilter !== 'all') {
