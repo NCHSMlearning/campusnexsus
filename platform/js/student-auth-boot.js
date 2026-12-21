@@ -320,6 +320,47 @@ async function initializeApp() {
                 return;
             }
 
+            // Apply the verified student's tenant identity directly to the visible portal shell.
+            // This runs only after the institution row has been fetched by the student's
+            // authenticated institution_id, so no NCHSM/Nakuru fallback can overwrite Nyanchwa.
+            const applyVerifiedStudentBranding = (tenant) => {
+                const tenantName = String(tenant?.name || 'Your Institution').trim();
+                const tenantCode = String(tenant?.school_code || tenant?.short_code || '').trim();
+                const title = document.querySelector('#main-header .nchsm-header-title');
+                const subtitle = document.querySelector('#main-header .nchsm-header-subtitle');
+                const logo = document.querySelector('#main-header .nchsm-header-logo');
+                if (title) title.textContent = tenantName;
+                if (subtitle) subtitle.textContent = 'Student Portal' + (tenantCode ? ' • ' + tenantCode : '');
+                if (logo && tenant.logo_url) {
+                    logo.src = tenant.logo_url;
+                    logo.alt = tenantName + ' logo';
+                    logo.onerror = function () {
+                        this.onerror = null;
+                        this.src = '/images/Logo_NCHSM.png';
+                    };
+                } else if (logo) {
+                    logo.alt = tenantName + ' logo';
+                }
+                document.title = tenantName + ' · Student Portal | Campus Nexus';
+                document.documentElement.dataset.institutionName = tenantName;
+                document.documentElement.dataset.institutionCode = tenantCode;
+                document.documentElement.dataset.institutionId = String(tenant.id);
+                const palette = Array.isArray(tenant.brand_colors) ? tenant.brand_colors : [];
+                const colors = [
+                    tenant.primary_color || palette[0],
+                    tenant.secondary_color || palette[1],
+                    palette[2], palette[3], palette[4], palette[5]
+                ];
+                colors.forEach((color, index) => {
+                    if (typeof color === 'string' && /^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(color)) {
+                        document.documentElement.style.setProperty('--cn-institution-color-' + (index + 1), color);
+                    }
+                });
+                if (colors[0]) document.documentElement.style.setProperty('--cn-institution-primary', colors[0]);
+                if (colors[1]) document.documentElement.style.setProperty('--cn-institution-secondary', colors[1]);
+            };
+            applyVerifiedStudentBranding(institution);
+
             authenticatedStudentProfile.institution = institution;
             authenticatedStudentProfile.institution_name = institution.name || '';
             authenticatedStudentProfile.institution_code = schoolCode;
