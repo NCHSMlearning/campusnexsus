@@ -14545,3 +14545,56 @@ body.dark-mode #dashboard .nchsm-events{color:#e8eef7!important}
   #dashboard #next-exam-widget .ne-ready li{font-size:13px!important}
 }
 </style>
+
+<style id="cn-student-top-metrics-final-order-v2">
+/* Final top-summary card rules. This block intentionally comes after legacy
+   reference styles so they cannot override the tenant-branded card layout. */
+#dashboard .nchsm-metrics{
+  display:grid!important;
+  grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr))!important;
+  align-items:stretch!important;gap:12px!important;margin:14px 0!important;
+}
+#dashboard .nchsm-metric{
+  grid-column:auto!important;grid-row:auto!important;min-width:0!important;
+  min-height:142px!important;height:auto!important;padding:15px!important;
+  display:flex!important;flex-direction:column!important;align-items:flex-start!important;
+  justify-content:space-between!important;gap:10px!important;box-sizing:border-box!important;
+  border-radius:17px!important;background:#fff!important;
+  border:1px solid color-mix(in srgb,var(--cn-institution-primary,#0b3552) 18%,#e6edf4)!important;
+  box-shadow:0 3px 12px rgba(15,35,55,.055)!important;overflow:hidden!important;
+}
+#dashboard .metric-finance{
+  grid-column:auto!important;min-height:142px!important;padding:17px!important;
+  color:#fff!important;border:0!important;
+  background:linear-gradient(125deg,var(--cn-institution-primary,#0b3552),var(--cn-institution-secondary,#0f766e))!important;
+}
+#dashboard .metric-finance .nchsm-metric-icon{background:rgba(255,255,255,.16)!important;color:#fff!important}
+#dashboard .metric-finance .nchsm-metric-label,
+#dashboard .metric-finance .nchsm-metric-label strong,
+#dashboard .metric-finance .nchsm-metric-sub{color:#fff!important}
+#dashboard .metric-finance .nchsm-metric-label{color:rgba(255,255,255,.84)!important}
+#dashboard .metric-nurseiq{border-top:4px solid var(--cn-institution-color-3,var(--cn-institution-gold,#d4a017))!important}
+#dashboard .metric-attendance{border-top:4px solid var(--cn-institution-color-4,var(--cn-institution-secondary,#0f766e))!important}
+#dashboard .metric-login{border-top:4px solid var(--cn-institution-color-5,var(--cn-institution-primary,#0b3552))!important}
+#dashboard .metric-nurseiq .nchsm-metric-icon{background:color-mix(in srgb,var(--cn-institution-color-3,var(--cn-institution-gold,#d4a017)) 15%,white)!important;color:var(--cn-institution-color-3,var(--cn-institution-gold,#d4a017))!important}
+#dashboard .metric-attendance .nchsm-metric-icon{background:color-mix(in srgb,var(--cn-institution-color-4,var(--cn-institution-secondary,#0f766e)) 15%,white)!important;color:var(--cn-institution-color-4,var(--cn-institution-secondary,#0f766e))!important}
+#dashboard .metric-login .nchsm-metric-icon{background:color-mix(in srgb,var(--cn-institution-color-5,var(--cn-institution-primary,#0b3552)) 15%,white)!important;color:var(--cn-institution-color-5,var(--cn-institution-primary,#0b3552))!important}
+#dashboard .nchsm-metric-label{color:#64748b!important;font-size:12px!important;line-height:1.3!important;font-weight:700!important;white-space:normal!important}
+#dashboard .nchsm-metric-label strong{display:block!important;margin-top:5px!important;color:#172b45!important;font-size:clamp(21px,2vw,29px)!important;line-height:1.12!important;overflow-wrap:anywhere!important}
+#dashboard .nchsm-metric-sub{color:#64748b!important;font-size:11px!important;line-height:1.35!important;white-space:normal!important}
+@media(max-width:900px){
+  #dashboard .nchsm-metrics{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important;margin:10px 0!important}
+  #dashboard .nchsm-metric{grid-column:auto!important;min-height:112px!important;padding:11px!important;border-radius:15px!important}
+  #dashboard .metric-finance{grid-column:1/-1!important;min-height:132px!important;padding:14px!important}
+  #dashboard .metric-login{grid-column:1/-1!important}
+  #dashboard .nchsm-metric-icon{width:34px!important;height:34px!important;flex-basis:34px!important;border-radius:10px!important}
+  #dashboard .nchsm-metric-label{font-size:11px!important}
+  #dashboard .nchsm-metric-label strong{font-size:20px!important}
+  #dashboard .metric-finance .nchsm-metric-label strong{font-size:26px!important}
+}
+@media(max-width:360px){
+  #dashboard .nchsm-metrics{gap:7px!important}
+  #dashboard .nchsm-metric{padding:9px!important}
+  #dashboard .nchsm-metric-label strong{font-size:18px!important}
+}
+</style>
