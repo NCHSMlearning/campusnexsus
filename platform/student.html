@@ -13798,3 +13798,31 @@ body.dark-mode #dashboard .nchsm-events{color:#e8eef7!important}
 </style>
 
 </html>
+<style id="cn-next-class-overflow-correction">
+/* Final correction: prevent legacy fixed-height/gradient rules clipping the five-state card. */
+#dashboard .nchsm-class-exam-grid{align-items:start!important;grid-auto-rows:auto!important}
+#dashboard .nchsm-class-exam-grid>#quick-next-class.nc{
+  display:flex!important;flex-direction:column!important;align-self:start!important;
+  height:auto!important;min-height:0!important;max-height:none!important;
+  overflow:visible!important;box-sizing:border-box!important;
+  padding:20px!important;gap:16px!important;
+  background:#1E0B14!important;background-image:none!important;
+  border:1px solid rgba(255,255,255,.08)!important;border-radius:20px!important;
+  box-shadow:0 10px 24px rgba(30,11,20,.14)!important;
+}
+#dashboard .nchsm-class-exam-grid>#quick-next-class.nc:after{display:none!important}
+#dashboard .nchsm-class-exam-grid>#quick-next-class.nc:before{z-index:0!important}
+#dashboard .nchsm-class-exam-grid>#quick-next-class.nc .nc-main{min-height:100px!important}
+#dashboard .nchsm-class-exam-grid>#quick-next-class.nc .nc-meta{min-height:64px!important}
+#dashboard .nchsm-class-exam-grid>#quick-next-class.nc .nc-actions{min-height:44px!important}
+#dashboard .nchsm-class-exam-grid>#quick-next-class.nc .nc-then{min-height:34px!important}
+#dashboard .nchsm-class-exam-grid>.next-exam-card{height:auto!important;min-height:260px!important;max-height:none!important;align-self:start!important}
+@media(max-width:900px){
+ #dashboard .nchsm-class-exam-grid{grid-template-columns:minmax(0,1fr)!important}
+ #dashboard .nchsm-class-exam-grid>#quick-next-class.nc{width:100%!important}
+}
+@media(max-width:640px){
+ #dashboard .nchsm-class-exam-grid>#quick-next-class.nc{padding:15px!important;gap:13px!important}
+ #dashboard .nchsm-class-exam-grid>#quick-next-class.nc .nc-meta{grid-template-columns:minmax(0,1fr)!important}
+}
+</style>
