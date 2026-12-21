@@ -2240,7 +2240,7 @@ executeLogin: async function(identifier, password, captchaToken) {
         let staffAuth = await this.supabase.auth.signInWithPassword({
             email: staffProfile.email,
             password: password
-        }, { captchaToken });
+        }, captchaToken ? { captchaToken } : undefined);
         if (staffAuth.error || !staffAuth.data?.session?.refresh_token || !staffAuth.data?.user?.id) {
             // Some staff accounts are provisioned through the server-side username resolver.
             // Ask it for a short-lived Supabase Auth session; never store the staff password.
