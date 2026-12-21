@@ -708,53 +708,48 @@ const LecturerDashboard = {
             }
             if (!profile) throw new Error('Lecturer profile was not ready after authentication.');
 
-            // Resolve the authenticated lecturer before loading any cached dashboard.
-            // This prevents a generic/default lecturer snapshot appearing on refresh.
-            const resolvedLecturerId = await this.withTimeout(this.resolveLecturerId(), 8000, 'Lecturer profile resolution');
-            if (!this.lecturerUuid) throw new Error('Your authenticated lecturer identity could not be verified.');
-
+            // Render the lecturer's own cached shell immediately. Academic allocations
+            // are optional and their RPC must never hold the dashboard hostage.
             this.setCacheKey();
             this.loadCachedSnapshot();
-
-            // Load the lecturer's own unit assignments first. The timetable and
-            // student roster must be scoped against this verified assignment list.
-            await this.runDashboardTask(() => this.loadAssignedUnits(), 10000, 'Assigned units loading');
-            await Promise.all([
-                this.runDashboardTask(() => this.loadNextClassAndExam(), 10000, 'Next class and exam loading'),
-                this.runDashboardTask(() => this.loadAssignedStudents(), 10000, 'Assigned students loading')
-            ]);
             this.updateWelcomeBanner();
             this.loadQuickStats();
-
-            // These sections depend on the lecturer's assigned students/units,
-            // but not on one another. Run together to avoid serial page delays.
-            await Promise.all([
-                this.runDashboardTask(() => this.loadMetrics(), 10000, 'Dashboard metrics loading'),
-                this.runDashboardTask(() => this.loadAttendanceMetrics(), 10000, 'Attendance metrics loading'),
-                this.runDashboardTask(() => this.loadClinicalHours(), 10000, 'Clinical hours loading'),
-                this.runDashboardTask(() => this.loadRiskData(), 10000, 'Student risk data loading'),
-                this.runDashboardTask(() => this.loadCourseProgress(), 10000, 'Course progress loading'),
-                this.runDashboardTask(() => this.loadTopStudents(), 10000, 'Top students loading'),
-                this.runDashboardTask(() => this.loadAttendanceAlerts(), 10000, 'Attendance alerts loading'),
-                this.runDashboardTask(() => this.loadIntelligentAlerts(), 10000, 'Intelligent alerts loading'),
-                this.runDashboardTask(() => this.loadRecentActivity(), 10000, 'Recent activity loading'),
-                this.runDashboardTask(() => this.loadCharts(), 10000, 'Dashboard charts loading'),
-                this.runDashboardTask(() => this.loadWorkloadInsights(), 12000, 'Workload insights loading')
-            ]);
-
             this.setupEventListeners();
             this.startLiveClock();
             this.startAutoRefresh();
             this.updateLastUpdated();
             this.updateProgramBadge();
             this.updateDashboardGradingInfo();
-            this.saveToCache();
             this._initialized = true;
-            console.log('✅ Lecturer dashboard initialized:', {
-                units: this.assignedUnits.length,
-                students: this.assignedStudents.length,
-                program: this.currentProgram
-            });
+
+            // Resolve assignment identity in the background, then hydrate only
+            // data scoped to this authenticated lecturer. No default data is used.
+            this.resolveLecturerId().then(async lecturerId => {
+                if (!lecturerId) {
+                    console.warn('[Lecturer Dashboard] Teaching allocation not available; showing empty assignment sections.');
+                    return;
+                }
+                await this.runDashboardTask(() => this.loadAssignedUnits(), 10000, 'Assigned units loading');
+                await Promise.all([
+                    this.runDashboardTask(() => this.loadNextClassAndExam(), 10000, 'Next class and exam loading'),
+                    this.runDashboardTask(() => this.loadAssignedStudents(), 10000, 'Assigned students loading')
+                ]);
+                await Promise.all([
+                    this.runDashboardTask(() => this.loadMetrics(), 10000, 'Dashboard metrics loading'),
+                    this.runDashboardTask(() => this.loadAttendanceMetrics(), 10000, 'Attendance metrics loading'),
+                    this.runDashboardTask(() => this.loadClinicalHours(), 10000, 'Clinical hours loading'),
+                    this.runDashboardTask(() => this.loadRiskData(), 10000, 'Student risk data loading'),
+                    this.runDashboardTask(() => this.loadCourseProgress(), 10000, 'Student course progress loading'),
+                    this.runDashboardTask(() => this.loadTopStudents(), 10000, 'Top students loading'),
+                    this.runDashboardTask(() => this.loadAttendanceAlerts(), 10000, 'Attendance alerts loading'),
+                    this.runDashboardTask(() => this.loadIntelligentAlerts(), 10000, 'Intelligent alerts loading'),
+                    this.runDashboardTask(() => this.loadRecentActivity(), 10000, 'Recent activity loading'),
+                    this.runDashboardTask(() => this.loadCharts(), 10000, 'Dashboard charts loading'),
+                    this.runDashboardTask(() => this.loadWorkloadInsights(), 12000, 'Workload insights loading')
+                ]);
+                this.saveToCache();
+                console.log('[Lecturer Dashboard] Background data hydration complete.');
+            }).catch(error => console.error('[Lecturer Dashboard] Background data hydration failed:', error));
         } catch (error) {
             console.error('❌ Dashboard initialization error:', error);
         } finally {
@@ -877,8 +872,13 @@ const LecturerDashboard = {
             const supabase = this.getSupabaseClient();
             if (!supabase) throw new Error('Supabase client is unavailable.');
 
-            const lecturerId = String(this.lecturerAssignmentId || await this.resolveLecturerId() || '').trim();
-            if (!lecturerId) throw new Error('Lecturer staff-record ID could not be resolved.');
+            const lecturerId = String(this.lecturerAssignmentId || '').trim();
+            if (!lecturerId) {
+                this.assignedUnits = [];
+                this.assignedStudents = [];
+                this.loadQuickStats();
+                return [];
+            }
 
             const { data: assignments, error } = await supabase
                 .from('lecturer_subject_assignments')
