@@ -2346,7 +2346,13 @@ executeLogin: async function(identifier, password, captchaToken) {
                         'Content-Type': 'application/json',
                         'apikey': publicKey
                     },
-                    body: JSON.stringify({ email: identifier.trim(), password, gotrue_meta_security: { captcha_token: captchaToken } })
+                    // Only send CAPTCHA metadata when a real Turnstile token exists.
+                    // A null token is not a valid provider CAPTCHA response.
+                    body: JSON.stringify({
+                        email: identifier.trim(),
+                        password,
+                        ...(captchaToken ? { gotrue_meta_security: { captcha_token: captchaToken } } : {})
+                    })
                 });
                 tokenPayload = await tokenResponse.json().catch(() => ({}));
             } catch (networkError) {
@@ -2425,7 +2431,10 @@ executeLogin: async function(identifier, password, captchaToken) {
                 'reason': 'invalid_credentials'
             });
 
-            if (authError.message.includes('Invalid login credentials')) {
+            if (/captcha|security verification|turnstile/i.test(authError.message)) {
+                console.error('[Campus Nexus] Supabase CAPTCHA rejected or requires a provider token:', authError.message);
+                throw new Error('Security verification was not accepted by the authentication service. Your password has not been verified as incorrect. Reload and retry the security check.');
+            } else if (authError.message.includes('Invalid login credentials')) {
                 throw new Error('Invalid username/email or password');
             } else if (authError.message.includes('Email not confirmed')) {
                 throw new Error('Please verify your email');
