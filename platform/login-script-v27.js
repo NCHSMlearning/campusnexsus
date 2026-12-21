@@ -2168,6 +2168,18 @@ verifyStaffLogin: async function(identifier, password) {
 resolveInstitutionContext: async function(schoolCode, registrationNumber) {
     const code = String(schoolCode || '').trim();
     if (!code) throw new Error('Enter your institution school code.');
+    // Reuse the verified gate result for ordinary institution checks. Keep
+    // registration-number-specific lookups on the server-side resolver.
+    if (!registrationNumber) {
+        try {
+            const raw = sessionStorage.getItem('campus_nexus_institution_context');
+            const cached = raw ? JSON.parse(raw) : null;
+            if (cached?.institution_id && cached?.school_code &&
+                String(cached.school_code).trim().toLowerCase() === code.toLowerCase()) return cached;
+        } catch (cacheError) {
+            console.warn('[Campus Nexus] Verified institution context cache unavailable:', cacheError);
+        }
+    }
     if (!this.supabase?.functions?.invoke) throw new Error('Institution lookup service is unavailable. Please refresh and try again.');
     const { data, error } = await this.supabase.functions.invoke('resolve-institution', {
         body: { school_code: code, registration_number: registrationNumber || null }
