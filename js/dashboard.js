@@ -2608,7 +2608,7 @@ class DashboardModule {
             const cleanPeriod = match ? match[2].trim() : block;
             const periodType = match ? match[1].toLowerCase() : String(structure.singular || 'Block').toLowerCase();
             const label = structure.singular || (periodType === 'semester' ? 'Semester' : periodType === 'term' ? 'Term' : 'Block');
-            const compact = (periodType.startsWith('sem') ? 'S' : periodType.startsWith('term') ? 'T' : 'B') + (cleanPeriod || '—');
+            const compact = cleanPeriod || block;
             if (shortEl) {
                 shortEl.textContent = compact;
                 shortEl.title = label + ' ' + cleanPeriod;
