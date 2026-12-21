@@ -182,3 +182,49 @@
   #cn-student-bottom-nav .cn-student-nav-item span {font-size:11px!important}
   #cn-student-bottom-nav .cn-student-nav-new {margin-top:0!important}
 }
+
+
+/* Dashboard metric cards: prevent finance balance clipping and uneven squeeze. */
+#dashboard .nchsm-metrics{
+  display:grid!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  width:100%!important;max-width:100%!important;
+  align-items:stretch!important;gap:12px!important;box-sizing:border-box!important;
+}
+#dashboard .nchsm-metrics>.nchsm-metric{
+  display:flex!important;flex-direction:row!important;align-items:center!important;
+  width:100%!important;min-width:0!important;max-width:none!important;
+  height:auto!important;min-height:104px!important;box-sizing:border-box!important;
+  padding:14px!important;gap:12px!important;overflow:visible!important;
+}
+#dashboard .nchsm-metric-icon{
+  flex:0 0 48px!important;width:48px!important;height:48px!important;
+}
+#dashboard .nchsm-metric-body{
+  display:flex!important;flex:1 1 0!important;flex-direction:column!important;
+  align-items:flex-start!important;justify-content:center!important;
+  width:calc(100% - 60px)!important;min-width:0!important;max-width:100%!important;
+  gap:4px!important;overflow:visible!important;
+}
+#dashboard .nchsm-metric-label{
+  display:block!important;width:100%!important;max-width:100%!important;
+  font-size:13px!important;line-height:1.25!important;
+  white-space:normal!important;overflow-wrap:normal!important;word-break:normal!important;
+}
+#dashboard .nchsm-metric-value{
+  display:block!important;width:100%!important;max-width:100%!important;
+  font-size:clamp(17px,1.5vw,22px)!important;line-height:1.2!important;
+  white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important;
+}
+#dashboard .nchsm-metric-sub{
+  display:block!important;width:100%!important;max-width:100%!important;
+  font-size:12px!important;line-height:1.3!important;
+  white-space:normal!important;overflow-wrap:anywhere!important;
+}
+@media(max-width:900px){
+  #dashboard .nchsm-metrics{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:480px){
+  #dashboard .nchsm-metrics{grid-template-columns:minmax(0,1fr)!important}
+  #dashboard .nchsm-metrics>.nchsm-metric{min-height:88px!important;padding:12px!important}
+}
