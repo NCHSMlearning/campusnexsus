@@ -2353,7 +2353,7 @@ class DashboardModule {
             const d=dateKey(date), t=dateKey(now), tomorrow=new Date(now.getTime()+86400000);
             return d===t?'Today':d===dateKey(tomorrow)?'Tomorrow':date.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'Africa/Nairobi'});
         };
-        const duration = ms => { const m=Math.max(0,Math.round(ms/60000)); return m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+(m%60)+' min':''); };
+        const duration = ms => { const total=Math.max(0,Math.ceil(ms/60000)); const hours=Math.floor(total/60), minutes=total%60; return hours+'h '+String(minutes).padStart(2,'0')+'m'; };
         const initials = name => String(name||'').trim().split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0].toUpperCase()).join('')||'—';
         try {
             const profile=this.userProfile||{}, institutionId=profile.institution_id;
@@ -2414,7 +2414,7 @@ class DashboardModule {
                 const clinical=/clinical|placement|ward|rotation|practicum/i.test(String(next.type)+' '+String(next.session_name));
                 const day=dayName(next.startAt,current), after=rows.find(r=>r.startAt>=next.endAt);
                 const pct=live?Math.max(0,Math.min(100,Math.round((current-next.startAt)/(next.endAt-next.startAt)*100))):0;
-                const chip=live?'<span class="nc-chip live"><span class="dot"></span>In progress</span>':soon?'<span class="nc-chip soon">◷ Starts in '+esc(duration(until))+'</span>':'<span class="nc-chip later">'+esc(day)+'</span>';
+                const chip=live?'<span class="nc-chip live"><span class="dot"></span>In progress</span>':clinical?'<span class="nc-chip soon">◷ Clinical · '+esc(day)+' · '+esc(duration(until))+'</span>':'<span class="nc-chip '+(soon?'soon':'later')+'">◷ '+esc(day)+' · '+esc(duration(until))+'</span>';
                 const action=clinical?'<button class="nc-btn primary" type="button" data-tab="attendance">✓ Check in</button>':'<button class="nc-btn primary" type="button" data-tab="resources">▤ Materials</button>';
                 const progress=live?'<div class="nc-progress"><div class="nc-bar" role="progressbar" aria-label="Class progress" aria-valuenow="'+pct+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+pct+'%"></i></div><div><span>'+pct+'% done</span><span>'+esc(duration(next.endAt-current))+' left</span></div></div>':'';
                 const then=after?'<div class="nc-then">◷ <span>Then <b>'+esc(after.unit_code)+'</b> at '+esc(hm(after.startAt))+'</span><button type="button" data-tab="calendar">Timetable →</button></div>':'';
