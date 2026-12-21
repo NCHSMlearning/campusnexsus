@@ -1,4 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap');
 #dashboard.cn-ny-home{--m9:#5E0F31;--m8:#74173F;--m7:#7A1640;--m1:#F7E3EB;--plum:#1E0B14;--gold:#F5B83D;--gold1:#FFF4DC;--amber:#8A4B00;--teal:#0B6B5E;--teal1:#DDF3EE;--blue:#1F4E8C;--blue1:#E6F0FB;--purple:#4B2F8F;--purple1:#EEE8FB;--ink:#1C1418;--muted:#6B5F65;--line:#EBE3E7;--bg:#F4F1F2;--card:#fff;color:var(--ink);background:var(--bg);font:14px Inter,system-ui,sans-serif;min-height:100vh;padding-bottom:108px;overflow:hidden}
 #dashboard.cn-ny-home *{box-sizing:border-box}
 #dashboard.cn-ny-home .cn-app{max-width:1240px;margin:auto}
