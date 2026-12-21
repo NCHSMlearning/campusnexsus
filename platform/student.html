@@ -2122,7 +2122,32 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
 #sidebar .sidebar-nav-premium a.active .nav-icon-wrapper{color:var(--cn-institution-primary,var(--institution-primary,#2454d8))!important;background:color-mix(in srgb,var(--cn-institution-primary,var(--institution-primary,#2454d8)) 12%,white)!important}
 </style>
 <link href="/css/student-portal-theme-contrast.css?v=20261218-all-sections-audit-v13" rel="stylesheet"/>
-<link href="/css/student-portal-mobile-layout.css?v=20261221-footer-wrap-v3" rel="stylesheet"/></head>
+<link href="/css/student-portal-mobile-layout.css?v=20261221-finance-metric-wrap-v4" rel="stylesheet"/><style id="cn-dashboard-finance-next-class-fix">
+/* Keep the Finance amount fully readable at every dashboard width. */
+#dashboard .nchsm-metrics{
+  display:grid!important;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))!important;
+  gap:12px!important;
+}
+#dashboard .nchsm-metric{min-width:0!important;box-sizing:border-box!important}
+#dashboard .nchsm-metric-body{min-width:0!important;flex:1 1 auto!important}
+#dashboard .metric-finance .nchsm-metric-label{
+  display:flex!important;flex-direction:column!important;align-items:flex-start!important;
+  gap:2px!important;white-space:normal!important;min-width:0!important;
+}
+#dashboard .metric-finance .nchsm-metric-label strong{
+  display:block!important;max-width:100%!important;white-space:normal!important;
+  overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere!important;
+  word-break:normal!important;font-size:clamp(14px,1.35vw,19px)!important;line-height:1.25!important;
+}
+#dashboard .metric-finance .nchsm-metric-sub{white-space:normal!important;overflow-wrap:anywhere!important}
+#dashboard .next-class-empty{width:100%;padding:24px 12px;text-align:center;color:inherit;font-weight:600}
+@media(max-width:640px){
+  #dashboard .nchsm-metrics{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+  #dashboard .metric-finance .nchsm-metric-label strong{font-size:14px!important}
+}
+</style>
+</head>
 <body>
 <!-- LOADING SCREEN -->
 <div id="loading-screen">
@@ -12102,7 +12127,7 @@ body.dark-mode #ol-research-correction-modal .ol-research-editor-page{background
 
 <!-- ===== 4️⃣ FOURTH: Core Modules ===== -->
 <script src="/js/gamification.js?v=20261127-tenant-attendance-v2"></script>
-<script src="/js/dashboard.js?v=20261211-dashboard-ui-cleanup-v5"></script>
+<script src="/js/dashboard.js?v=20261221-timetable-source-fix-v6"></script>
 <script src="/js/profile.js?v=20261218-year-semester-assignment-v8"></script>
 <script id="nchsm-username-settings">
 (function () {
