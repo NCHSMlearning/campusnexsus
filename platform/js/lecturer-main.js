@@ -416,6 +416,10 @@ document.addEventListener('DOMContentLoaded', async function() {
             }
         }
 
+        // The authenticated lecturer workspace is allowed to render independently
+        // of teaching-unit allocation and optional module initialization.
+        document.documentElement.setAttribute('data-cn-lecturer-ready', 'true');
+
         // ==========================================
         // 6. Detect program type
         // ==========================================
