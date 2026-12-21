@@ -21,7 +21,7 @@
   const examThreshold=EXAM_OPTIONS.includes(Number(setting.data?.exam_card_minimum_payment_percentage))?Number(setting.data.exam_card_minimum_payment_percentage):100;
   const candidates=account.data||[];
   const row=candidates.find(x=>String(x.student_id)===String(userId))||candidates.find(x=>String(x.student_id)===String(profile.id))||candidates.find(x=>String(x.student_id)===String(profile.student_uuid))||candidates[0]||null;
-  if(!row) return {institutionId,threshold,percentage:0,paid:0,due:0,cleared:false,hasAccount:false,examRequired,examThreshold,examCleared:!examRequired};
+  if(!row) return {institutionId,threshold,percentage:0,paid:0,due:0,cleared:threshold<=0,hasAccount:false,examRequired,examThreshold,examCleared:!examRequired,reason:threshold<=0?'No minimum fee payment is configured.':'Student finance account is not available.'};
   const dueValues=[row.total_fees_due,row.total_due].map(Number).filter(Number.isFinite);
   const due=Math.max(0,dueValues.find(v=>v>0)??dueValues[0]??0),paid=Math.max(0,Number(row.total_paid)||0);
   const percentage=due>0?Math.min(100,Math.max(0,paid/due*100)):0;
