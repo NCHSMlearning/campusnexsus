@@ -1494,9 +1494,9 @@ const FROM_ADDRESS =
                         '</button>' +
                         (canDelete
                             ? '<button type="button" ' +
-                              'onclick="LecturerExams.del(\\'' +
+                              'onclick="LecturerExams.del(\'' +
                               this.esc(ex.id) +
-                              '\\')" ' +
+                              '\')" ' +
                               'style="background:#fee2e2;color:#dc2626;border:0;padding:6px 10px;border-radius:6px;cursor:pointer;font-size:11px;margin-left:4px;" ' +
                               'title="Delete unpublished, unapproved assessment">' +
                               '<i class="fas fa-trash"></i>' +
