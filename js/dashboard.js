@@ -1914,13 +1914,16 @@ class DashboardModule {
     }
     
     updateNextExamWidget(exam) {
-        const container = document.querySelector('.next-exam-widget');
-        if (!container) return;
+        // Keep the existing card header and footer. Only render the content area.
+        const card = document.getElementById('next-exam-widget');
+        const container = document.getElementById('next-exam-details');
+        const statusBar = document.getElementById('dashboard-exam-status');
+        if (!card || !container) return;
 
         const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({
             '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
         }[c]));
-        const icon = {
+        const paths = {
             check:'<path d="M20 6L9 17l-5-5"/>',
             alert:'<path d="M12 8v5M12 16.5v.5"/>',
             book:'<path d="M2 4h7a3 3 0 0 1 3 3v14a2 2 0 0 0-2-2H2zM22 4h-7a3 3 0 0 0-3 3v14a2 2 0 0 1 2-2h8z"/>',
@@ -1929,92 +1932,92 @@ class DashboardModule {
         };
         const svg = (path, size = 16, width = 2) =>
             `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
-        const dateValue = exam ? new Date(exam.exam_date) : null;
+
+        if (!exam || !exam.exam_date) {
+            container.innerHTML = `
+                <div class="ne-empty">
+                    <div><h3>No upcoming exam</h3><p>Your next scheduled assessment will appear here when it is published.</p></div>
+                </div>
+                <div class="ne-actions"><a class="ne-btn ghost" href="#exams" data-tab="cats">${svg(paths.cal)} Exam timetable</a></div>`;
+            if (statusBar) statusBar.textContent = 'No Exams';
+            card.classList.add('ne-reference-layout');
+            return;
+        }
+
+        const start = new Date(exam.exam_date);
+        if (Number.isNaN(start.getTime())) {
+            container.innerHTML = '<div class="ne-empty"><strong>Exam date unavailable</strong></div>';
+            if (statusBar) statusBar.textContent = 'Date unavailable';
+            return;
+        }
+        const time = String(exam.exam_start_time || '00:00').slice(0,5);
+        const [hh, mm] = time.split(':').map(Number);
+        start.setHours(hh || 0, mm || 0, 0, 0);
+        const durationMinutes = Math.max(1, Number(exam.duration_minutes || 90));
+        const end = new Date(start.getTime() + durationMinutes * 60000);
         const now = this.getKenyaNow ? this.getKenyaNow() : new Date();
-        const validDate = dateValue && !Number.isNaN(dateValue.getTime());
-        const examTime = exam?.exam_start_time || '00:00:00';
-        const [hours, minutes] = examTime.split(':').map(Number);
-        if (validDate) dateValue.setHours(hours || 0, minutes || 0, 0, 0);
-        const endDate = validDate ? new Date(dateValue.getTime() + (Number(exam.duration_minutes) || 90) * 60000) : null;
-        const daysLeft = validDate ? Math.round((new Date(dateValue).setHours(0,0,0,0) - new Date(now).setHours(0,0,0,0)) / 86400000) : null;
-        const minsLeft = validDate ? Math.max(0, Math.floor((dateValue - now) / 60000)) : 0;
-        const isCat = String(exam?.exam_type || '').toUpperCase().includes('CAT');
-        const type = isCat ? 'CAT' : (exam?.exam_type || 'EXAM');
-        const code = exam?.unit_code || exam?.course_code || exam?.subject_code || '';
-        const name = exam ? (exam.exam_name || exam.title || 'Scheduled assessment') : '';
-        const venue = exam?.venue || exam?.exam_venue || exam?.exam_hall || 'Venue to be confirmed';
-        const totalMarks = Number(exam?.total_marks || exam?.marks_out_of || (isCat ? 30 : 100));
-        const passMark = Number(exam?.pass_mark || Math.round(totalMarks * 0.6));
-        const durationMinutes = Number(exam?.duration_minutes || 90);
-        const duration = durationMinutes >= 60
-            ? `${Math.floor(durationMinutes / 60)} h${durationMinutes % 60 ? ' ' + durationMinutes % 60 + ' min' : ''}`
-            : `${durationMinutes} min`;
-        const dateLabel = validDate ? dateValue.toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' }) : '';
-        const month = validDate ? dateValue.toLocaleDateString('en-GB', { month:'short' }).toUpperCase() : '';
-        const weekday = validDate ? dateValue.toLocaleDateString('en-GB', { weekday:'short' }) : '';
+        const dayStart = new Date(now); dayStart.setHours(0,0,0,0);
+        const examDay = new Date(start); examDay.setHours(0,0,0,0);
+        const daysLeft = Math.round((examDay - dayStart) / 86400000);
         const today = daysLeft === 0;
         const soon = daysLeft > 0 && daysLeft <= 7;
-        const cardState = String(exam?.exam_card_status || exam?.exam_card_state || exam?.card_status || exam?.examCard || '').toLowerCase();
+        const typeRaw = String(exam.exam_type || exam.assessment_type || 'EXAM');
+        const type = typeRaw.toUpperCase().includes('CAT') ? 'CAT' : typeRaw;
+        const code = exam.unit_code || exam.course_code || exam.subject_code || exam.exam_code || '';
+        const name = exam.exam_name || exam.title || 'Scheduled assessment';
+        const venue = exam.venue || exam.exam_venue || exam.exam_hall || 'Venue to be confirmed';
+        const cardState = String(exam.exam_card_status || exam.exam_card_state || exam.card_status || exam.examCard || '').toLowerCase().replace(/[ -]/g,'_');
         const blocked = ['blocked','on_hold','hold','held'].includes(cardState);
         const pending = ['pending','processing'].includes(cardState);
         const ready = ['ready','approved','issued'].includes(cardState);
+        const marks = Number(exam.total_marks || exam.marks_out_of || 0);
+        const passMark = Number(exam.pass_mark || (marks ? Math.round(marks * .6) : 0));
+        const duration = durationMinutes >= 60
+            ? `${Math.floor(durationMinutes / 60)} h${durationMinutes % 60 ? ' ' + durationMinutes % 60 + ' min' : ''}`
+            : `${durationMinutes} min`;
+        const countdown = today ? 'Today' : daysLeft === 1 ? 'Tomorrow' : daysLeft > 1 ? `In ${daysLeft} days` : 'Scheduled';
+        const status = (ok, waiting) => ok
+            ? `<span class="st ok">${svg(paths.check,12,3)}</span>`
+            : waiting ? '<span class="st todo"></span>'
+            : `<span class="st bad">${svg(paths.alert,12,3)}</span>`;
+        const bring = Array.isArray(exam.bring_items) && exam.bring_items.length
+            ? exam.bring_items : (String(type).toUpperCase().includes('OSCE') || String(type).toUpperCase().includes('PRACTICAL')
+                ? ['Full clinical uniform','Student ID','Fob watch'] : ['Student ID','Exam card','Blue or black pen']);
         const showReadiness = today || soon || blocked || pending;
-        const countdownText = today
-            ? (minsLeft > 0 ? `Starts in ${Math.floor(minsLeft / 60)}h ${minsLeft % 60}m` : 'Today')
-            : daysLeft === 1 ? 'Tomorrow'
-            : daysLeft > 1 ? `In ${daysLeft} days`
-            : daysLeft === 0 ? 'Today' : 'Scheduled';
-        const status = (ok, wait) => ok
-            ? `<span class="st ok">${svg(icon.check,12,3)}</span>`
-            : wait ? '<span class="st todo"></span>'
-            : `<span class="st bad">${svg(icon.alert,12,3)}</span>`;
-        const bring = ['Student ID','Exam card','Blue or black pen'];
-        const blockReason = exam?.exam_card_reason || exam?.block_reason || 'Clear any outstanding requirements to get your exam card.';
+        const payHref = '#finance';
+        const reviseHref = '#resources';
 
-        container.classList.remove('nchsm-card');
-        container.classList.add('ne');
-        container.style.cursor = 'default';
+        container.innerHTML = `
+            <div class="ne-countdown"><span>${escape(countdown)}</span></div>
+            <div class="ne-main">
+                <div class="ne-date">
+                    <div class="m">${escape(start.toLocaleDateString('en-GB',{month:'short'}).toUpperCase())}</div>
+                    <div class="d">${start.getDate()}</div>
+                    <div class="w">${escape(start.toLocaleDateString('en-GB',{weekday:'short'}))}</div>
+                </div>
+                <div class="ne-what">
+                    <div class="ne-tags">${code ? `<span class="ne-tag gold">${escape(code)}</span>` : ''}<span class="ne-tag">${escape(type)}</span></div>
+                    <h3 class="ne-name">${escape(name)}</h3>
+                </div>
+            </div>
+            <div class="ne-meta">
+                <div><small>Time</small><b>${escape(time)}–${escape(end.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}))}</b></div>
+                <div><small>${String(type).toUpperCase().includes('OSCE') || String(type).toUpperCase().includes('PRACTICAL') ? 'Station / Venue' : 'Venue'}</small><b>${escape(venue)}</b></div>
+                <div><small>Duration</small><b>${escape(duration)}</b></div>
+            </div>
+            ${blocked ? `<div class="ne-alert" role="alert">${svg('<circle cx="12" cy="12" r="9"/>'+paths.alert,26,2.2)}<span><b>Exam card on hold</b>${escape(exam.exam_card_reason || exam.block_reason || 'Clear your fee balance to get your exam card.')}</span><a href="${payHref}" data-tab="finance">Pay fees</a></div>` : ''}
+            ${showReadiness ? `<div class="ne-ready"><h4>Exam readiness</h4><ul>
+                <li>${status(exam.registration_status !== 'not_registered' && exam.registered !== false,false)}<span>Registered${code ? ' for ' + escape(code) : ''}</span></li>
+                <li>${status(ready,pending)}<span>Exam card ${ready ? 'ready' : pending ? 'being processed' : blocked ? 'on hold' : 'status to be confirmed'}</span></li>
+                <li>${status(false,true)}<span>Bring: ${bring.map(escape).join(', ')}<small>Arrive 15 min early. Phones off and in your bag.</small></span></li>
+            </ul></div>` : ''}
+            <div class="ne-actions">
+                ${ready && (today || soon) ? `<a class="ne-btn primary" href="#exam-card" data-tab="exam-card">${svg(paths.card)} Exam card</a>` : `<a class="ne-btn primary" href="${reviseHref}" data-tab="resources">${svg(paths.book)} Revise</a>`}
+                <a class="ne-btn ghost" href="#add-to-calendar">${svg(paths.cal)} Add to calendar</a>
+            </div>`;
 
-        if (!exam || !validDate) {
-            container.innerHTML = `
-                <div class="ne-top"><span class="ne-eyebrow">Next exam</span><span class="ne-chip later">None scheduled</span></div>
-                <div class="ne-empty"><div style="flex:1"><h3>No upcoming exams</h3>
-                  <p>Your CATs and end-of-semester exams will appear here when the examination timetable is published.</p></div>
-                </div>
-                <div class="ne-actions"><a class="ne-btn ghost" href="#exams" data-tab="cats">${svg(icon.cal)} Exam timetable</a></div>
-            `;
-        } else {
-            const details = `
-                <div class="ne-main">
-                  <div class="ne-date"><div class="m">${escape(month)}</div><div class="d">${dateValue.getDate()}</div><div class="w">${escape(weekday)}</div></div>
-                  <div class="ne-what"><div class="ne-tags">${code ? `<span class="ne-tag gold">${escape(code)}</span>` : ''}<span class="ne-tag">${escape(type)}</span></div>
-                    <h3 class="ne-name">${escape(name)}</h3></div>
-                </div>
-                <div class="ne-meta">
-                  <div><small>Time</small><b>${escape(examTime.substring(0,5))}–${escape(endDate.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}))}</b></div>
-                  <div><small>Venue</small><b>${escape(venue)}</b></div>
-                  <div><small>Duration</small><b>${escape(duration)}</b></div>
-                </div>
-                ${blocked ? `<div class="ne-alert" role="alert">${svg('<circle cx="12" cy="12" r="9"/>' + icon.alert,26,2.2)}<span><b>Exam card on hold</b>${escape(blockReason)}</span><a href="#finance" data-tab="finance">Pay fees</a></div>` : ''}
-                ${showReadiness ? `<div class="ne-ready"><h4>Exam readiness</h4><ul>
-                    <li>${status(true,false)}<span>Exam scheduled for ${escape(code || name)}</span></li>
-                    <li>${status(ready,pending)}<span>Exam card ${ready ? 'ready' : pending ? 'being processed' : blocked ? 'on hold' : 'status not yet confirmed'}</span></li>
-                    <li>${status(false,true)}<span>Bring: ${bring.map(escape).join(', ')}<small>Arrive 15 min early. Phones off and in your bag.</small></span></li>
-                  </ul></div>` : ''}
-                <div class="ne-actions">
-                  <a class="ne-btn primary" href="#revision" data-tab="resources">${svg(icon.book)} Revise</a>
-                  <a class="ne-btn ghost" href="#add-to-calendar">${svg(icon.cal)} Add to calendar</a>
-                </div>
-            `;
-            container.innerHTML = `
-                <div class="ne-top"><span class="ne-eyebrow">${today ? 'Exam today' : 'Next exam'}</span><span class="ne-chip ${today ? 'today' : soon ? 'soon' : 'later'}">${escape(countdownText)}</span></div>
-                <div id="next-exam-details" class="ne-content">${details}</div>
-                <div id="dashboard-exam-status" class="ne-status" aria-live="polite">${escape(dateLabel)} · ${totalMarks} marks · Pass mark ${passMark}</div>
-            `;
-        }
-
-        this.elements.nextExamDetails = container.querySelector('#next-exam-details');
-        this.elements.examStatus = container.querySelector('#dashboard-exam-status');
+        card.classList.add('ne-reference-layout');
+        if (statusBar) statusBar.textContent = '';
         container.querySelectorAll('[data-tab]').forEach(link => {
             link.addEventListener('click', event => {
                 event.preventDefault();
