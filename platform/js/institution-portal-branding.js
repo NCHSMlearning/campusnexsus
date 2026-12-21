@@ -388,8 +388,6 @@
         'html[data-institution-portal="true"] body #dashboard .nchsm-announcement{border:1px solid '+accent+'!important;background:color-mix(in srgb,'+accent+' 9%,white)!important}'+
         'html[data-institution-portal="true"] body #dashboard .nchsm-announcement>i{color:'+secondary+'!important}'+
         'html[data-institution-portal="true"] body #dashboard .nchsm-announcement strong{color:'+primary+'!important}'+
-        'html[data-institution-portal="true"] body #dashboard .next-class-card{background:linear-gradient(115deg,'+primary+','+secondary+')!important}'+
-        'html[data-institution-portal="true"] body #dashboard .next-exam-card{background:linear-gradient(115deg,'+primary+','+secondary+')!important;color:#fff!important}'+
         'html[data-institution-portal="true"] body #dashboard .next-exam-card:before,html[data-institution-portal="true"] body #dashboard .next-exam-card:after{opacity:.16!important}'+
         'html[data-institution-portal="true"] body #dashboard .nchsm-action.action-green{background:'+colors[0]+'!important}'+
         'html[data-institution-portal="true"] body #dashboard .nchsm-action.action-blue{background:'+colors[1]+'!important}'+
@@ -421,7 +419,6 @@
         'html[data-institution-portal="true"] body #dashboard #quick-next-class .nc-btn.ghost{background:rgba(255,255,255,.10)!important;border:1px solid rgba(255,255,255,.48)!important;color:#fff!important}'+
         'html[data-institution-portal="true"] body #dashboard #quick-next-class .nc-then{border-color:rgba(255,255,255,.25)!important;color:rgba(255,255,255,.82)!important}'+
         'html[data-institution-portal="true"] body #dashboard #quick-next-class .nc-then button{color:'+accent+'!important}'+
-        'html[data-institution-portal="true"] body #dashboard .next-exam-card{background:linear-gradient(115deg,'+primary+','+secondary+')!important;background-image:linear-gradient(115deg,'+primary+','+secondary+')!important;border:1px solid color-mix(in srgb,'+accent+' 42%,transparent)!important}';
     }
     if (!style.parentNode) (document.head || document.documentElement).appendChild(style);
 
