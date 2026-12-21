@@ -2841,6 +2841,25 @@ const loginForm = document.getElementById('loginForm');
             
         } catch (error) {
             console.error('💥 Login error:', error);
+
+            // Turnstile tokens are single-use. Supabase Auth rejects reused
+            // tokens as timeout-or-duplicate. Force a fresh challenge after
+            // every failed authentication attempt.
+            try {
+                const form = document.getElementById('loginForm');
+                const widget = form?.querySelector('.cf-turnstile');
+                const widgetId = widget?.dataset.cnWidgetId;
+                if (form) {
+                    form.dataset.turnstileReady = 'false';
+                    form.dataset.turnstileTokenAt = '';
+                }
+                if (window.turnstile && typeof window.turnstile.reset === 'function') {
+                    if (widgetId) window.turnstile.reset(widgetId);
+                    else window.turnstile.reset();
+                }
+            } catch (resetError) {
+                console.warn('[Campus Nexus] Could not refresh Turnstile after failed login:', resetError);
+            }
             
             // ✅ Track login failure
             trackGALogin('login_failed', {
