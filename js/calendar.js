@@ -929,7 +929,7 @@ async function fetchEventsFromDatabase() {
         const { data: calendarEvents, error } = await supabase
             .from('calendar_events')
             .select('*')
-            .eq('institution_id', window.CURRENT_INSTITUTION_ID || window.currentUserProfile?.institution_id)
+            .eq('institution_id', institutionId)
             .or(`target_program.eq.${userProgram},target_program.eq.General`)
             .or(`target_block.eq.${userBlock},target_block.is.null`)
             .order('event_date', { ascending: true });
@@ -968,6 +968,7 @@ async function fetchEventsFromDatabase() {
         const { data: examsData, error } = await supabase
             .from('exams_with_courses')
             .select('*')
+            .eq('institution_id', institutionId)
             .or(`program_type.eq.${userProgram},program_type.is.null`)
             .or(`block_term.eq.${userBlock},block_term.is.null`)
             .order('exam_date', { ascending: true });
