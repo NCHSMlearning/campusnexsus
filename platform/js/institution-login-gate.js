@@ -227,13 +227,13 @@
     }
     try{
       sessionStorage.setItem("campus_nexus_school_code",code);
+      // Reuse the institution record already verified by the school-code gate.
+      // This prevents login and branding from issuing duplicate institution lookups.
       sessionStorage.setItem("campus_nexus_institution_context",JSON.stringify({
+        ...selected,
         institution_id:selected.institution_id,
         institution_name:selected.institution_name,
-        school_code:code,
-        logo_url:selected.logo_url||null,
-        primary_color:selected.primary_color||null,
-        secondary_color:selected.secondary_color||null
+        school_code:code
       }));
     }catch(_){}
     try{sessionStorage.removeItem("campus_nexus_login_portal");}catch(_){}
