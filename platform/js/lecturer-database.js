@@ -127,14 +127,9 @@ class LecturerDatabase {
             
             this.currentUserId = session.user.id;
             console.log('✅ Lecturer authenticated:', this.currentUserId);
-            const { data: identity, error: identityError } = await this.supabase.rpc('current_lecturer_staff_assignment_identity');
-            if (identityError) throw identityError;
-            if (identity?.id && String(identity.id) === String(this.currentUserId) && identity.assignment_id) {
-                this.currentLecturerAssignmentId = String(identity.assignment_id);
-            } else {
-                this.currentLecturerAssignmentId = null;
-                console.warn('[Lecturer Database] No unique lecturer assignment mapping; assignment-scoped data will remain empty.');
-            }
+            // Authentication must not depend on academic unit allocation.
+            // Assignment identity is resolved only by modules that need it.
+            this.currentLecturerAssignmentId = null;
             await this.loadLecturerProfile();
             
             return true;
