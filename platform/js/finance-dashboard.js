@@ -60,7 +60,7 @@ async function loadAll(){
    state.db.from("finance_payments").select("id,student_id,student_name,student_email,program,amount,payment_method,reference_number,payment_date,period,status,notes,recorded_by,recorded_by_name,created_at,program_type,checkout_request_id,merchant_request_id,phone_number,receipt_number,metadata,institution_id").eq("institution_id",state.institutionId).order("created_at",{ascending:false}).limit(1000),
    state.db.from("finance_account_adjustments").select("id,institution_id,account_id,student_id,adjustment_type,amount,signed_amount,period,reason,reference_number,created_by,created_by_name,created_at").eq("institution_id",state.institutionId).order("created_at",{ascending:false}).limit(500),
    state.db.from("finance_fee_structure").select("id,program,program_code,block_term,intake_year,amount,total,description,level,duration,mode,approval_status,is_active,effective_from,effective_to,version_number,period_type,currency_code,published_at").eq("institution_id",state.institutionId).eq("is_active",true).in("approval_status",["approved","published"]).order("created_at",{ascending:false}).limit(500),
-   state.profiles.some(p=>p.user_id)?state.db.from("finance_invoices").select("id,invoice_number,student_id,student_name,student_email,program,intake_year,invoice_date,due_date,period,total_amount,amount_paid,balance,status,items,notes,created_at,updated_at").in("student_id",state.profiles.map(p=>p.user_id).filter(Boolean)).order("created_at",{ascending:false}).limit(1000):Promise.resolve({data:[],error:null})
+   state.profiles.some(p=>p.id)?state.db.from("finance_invoices").select("id,invoice_number,student_id,student_name,student_email,program,intake_year,invoice_date,due_date,period,total_amount,amount_paid,balance,status,items,notes,created_at,updated_at").in("student_id",state.profiles.map(p=>p.id).filter(Boolean)).order("created_at",{ascending:false}).limit(1000):Promise.resolve({data:[],error:null})
   ]);
   if(p.error)throw p.error;if(a.error)throw a.error;if(f.error)throw f.error;if(inv.error)throw inv.error;
   state.payments=p.data||[];state.adjustments=a.data||[];state.feeStructures=f.data||[];state.invoices=inv.data||[];
@@ -93,7 +93,7 @@ function matchedProfile(account){
 }
 function render(){
  const t=totals(),missing=state.profiles.filter(p=>!state.accounts.some(a=>[p.id,p.user_id,p.student_uuid,p.student_id].filter(Boolean).some(v=>String(v)===String(a.student_id)))).length;
- const pending=state.payments.filter(p=>norm(p.status)==="pending").length;const unlinked=state.accounts.filter(a=>!matchedProfile(a)).length;
+ const pending=state.payments.filter(p=>["pending","pending_verification","awaiting_confirmation","processing"].includes(norm(p.status))).length;const unlinked=state.accounts.filter(a=>!matchedProfile(a)).length;
  $("finAccounts").textContent=state.accounts.length.toLocaleString("en-KE");$("finDue").textContent=money(t.due);$("finPaid").textContent=money(t.paid);$("finBalance").textContent=money(t.balance);
  $("finPending").textContent=pending.toLocaleString("en-KE");$("finMissing").textContent=missing.toLocaleString("en-KE");$("finUnlinked").textContent=unlinked.toLocaleString("en-KE");
  renderProgramFilter();renderAccounts();renderPayments();renderAdjustments();renderFeeSchedules();renderInvoices();drawCharts();
@@ -117,7 +117,7 @@ function renderAccounts(){
 function renderPayments(){
  const q=norm($("finPaymentSearch").value),status=$("finPaymentStatus").value;
  const rows=state.payments.filter(p=>(!status||norm(p.status)===status)&&(!q||[p.student_name,p.receipt_number,p.reference_number,p.payment_method,p.phone_number,p.checkout_request_id].join(" ").toLowerCase().includes(q)));
- $("finPaymentRows").innerHTML=rows.length?rows.map(p=>{const s=norm(p.status)||"pending";return '<tr><td>'+esc(p.payment_date||p.created_at||"—")+'</td><td><strong>'+esc(p.student_name||"—")+'</strong></td><td>'+money(p.amount)+'</td><td>'+esc(p.payment_method||"—")+'</td><td>'+esc(p.phone_number||"—")+'</td><td>'+esc(p.receipt_number||p.reference_number||p.checkout_request_id||"—")+'</td><td><span class="fin-pill '+esc(s)+'">'+esc(s.replace(/_/g," ")) +'</span></td><td><button class="fin-row-action" data-print-payment="'+esc(p.id)+'">Print</button></td></tr>';}).join(""):'<tr><td colspan="7" class="fin-empty">No payment records match this filter.</td></tr>';
+ $("finPaymentRows").innerHTML=rows.length?rows.map(p=>{const s=norm(p.status)||"pending";return '<tr><td>'+esc(p.payment_date||p.created_at||"—")+'</td><td><strong>'+esc(p.student_name||"—")+'</strong></td><td>'+money(p.amount)+'</td><td>'+esc(p.payment_method||"—")+'</td><td>'+esc(p.phone_number||"—")+'</td><td>'+esc(p.receipt_number||p.reference_number||p.checkout_request_id||"—")+'</td><td><span class="fin-pill '+esc(s)+'">'+esc(s.replace(/_/g," ")) +'</span></td><td><button class="fin-row-action" data-print-payment="'+esc(p.id)+'">Print</button></td></tr>';}).join(""):'<tr><td colspan="8" class="fin-empty">No payment records match this filter.</td></tr>';
 }
 function renderAdjustments(){
  const names=new Map(state.accounts.map(a=>[String(a.student_id),a.student_name||"Student"]));
@@ -164,7 +164,7 @@ async function createInvoice(event){
   if(!Number.isFinite(amount)||amount<=0)throw new Error("Enter an invoice amount greater than zero.");
   if(!dueDate)throw new Error("Select an invoice due date.");
   const today=new Date().toISOString().slice(0,10);
-  const invoiceStudentId=profile.user_id;if(!invoiceStudentId)throw new Error("This student profile has no linked Campus Nexus user identity. Reconcile the student profile before issuing an invoice.");
+  const invoiceStudentId=profile.id;if(!invoiceStudentId)throw new Error("This student profile has no valid profile identity. Reconcile the student profile before issuing an invoice.");
   const payload={student_id:invoiceStudentId,student_name:profile.full_name||"Student",student_email:profile.email||null,program:profile.program||null,intake_year:profile.intake_year||null,invoice_date:today,due_date:dueDate,period,total_amount:amount,amount_paid:0,balance:amount,status:"pending",items:[{description:period+" fees",amount}],notes:$("finInvoiceNotes").value.trim()||"Issued by Campus Nexus Finance",created_at:new Date().toISOString(),updated_at:new Date().toISOString()};
   const {error}=await state.db.from("finance_invoices").insert(payload);if(error)throw error;
   $("finInvoiceDialog").close();notice("Invoice created successfully.");
