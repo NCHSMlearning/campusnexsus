@@ -1606,7 +1606,7 @@ function parseTimetableCSV(source){
  return rows.filter(r=>r.some(v=>String(v??"").trim()!==""));
 }
 async function uploadInstitutionTimetableExcel(file){
- const status=$("iaTimetableBulkStatus");if(!file)return;iaPendingTimetableFileName=file.name;
+ const status=$("iaTimetableBulkStatus");if(!file)return;iaPendingTimetableFileName=file.name;iaActiveTimetableImportId=null;if($("iaTimetableImportPublish"))$("iaTimetableImportPublish").disabled=true;if($("iaTimetableImportUnpublish"))$("iaTimetableImportUnpublish").hidden=true;
  try{const ExcelJS=await ensureTimetableExcelJS();if(!iaTimetableLookups.programmes.length)await loadTimetableLookups();const wb=new ExcelJS.Workbook();let ws;if(/\.csv$/i.test(file.name)){const rows=parseTimetableCSV(await file.text());if(!rows.length)throw new Error("CSV file is empty.");ws=wb.addWorksheet("Timetable");rows.forEach(row=>ws.addRow(row));}else{await wb.xlsx.load(await file.arrayBuffer());ws=wb.getWorksheet("Timetable")||wb.worksheets[0];}if(!ws||ws.rowCount<2)throw new Error("Workbook contains no timetable rows.");
  const headers=(ws.getRow(1).values||[]).slice(1).map(v=>iaTimetableNorm(v)),expected=["activity title","programme","intake year","year of study","block / semester","unit / course","lecturer","session type","date (yyyy-mm-dd)","start time (hh:mm)","end time (hh:mm)","venue"],ix=expected.map(x=>headers.indexOf(x));if(ix.some(x=>x<0))throw new Error("Column headings do not match. Download the official template.");
  const errors=[],payloads=[];
