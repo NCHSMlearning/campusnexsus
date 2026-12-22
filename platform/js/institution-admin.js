@@ -255,6 +255,7 @@ async function loadWorkspaceDashboardStats(){
    const r=await state.db.from("institution_workspace_records").select("id",{count:"exact",head:true}).eq("institution_id",state.institutionId).eq("module_key",key);if(r.error)throw r.error;return {key,count:r.count||0};
   }));
   const active=results.filter(x=>x.count>0),inactive=results.filter(x=>x.count===0);
+ if(list&&!list.dataset.navigationBound){list.addEventListener("click",event=>{const link=event.target.closest("[data-open-view]");if(!link)return;event.preventDefault();const view=link.dataset.openView;activate(view);closeMenu();loadView(view);});list.dataset.navigationBound="true";}
   const makeRow=item=>{const a=dashNode("a","ia-command-module-row");a.href="#"+destinations[item.key];a.dataset.openView=destinations[item.key];a.append(dashNode("span","",labels[item.key]),dashNode("strong","",item.count.toLocaleString("en-KE")+" records"));return a;};
   if(list){active.forEach(item=>list.append(makeRow(item)));if(inactive.length){const details=dashNode("details","ia-inactive-modules"),summary=dashNode("summary","",inactive.length+" enabled modules with no records");details.append(summary);inactive.forEach(item=>details.append(makeRow(item)));list.append(details);}}
   if(stamp)stamp.textContent=visible.length+" enabled · "+active.length+" with activity";
@@ -348,10 +349,11 @@ async function loadOverviewUpcoming(){
    (r.data||[]).forEach(x=>{const raw=x.session_date;if(!raw)return;const d=new Date(raw);if(Number.isNaN(d.getTime())||d<today)return;items.push({date:d,title:x.course_name||x.session_title||"Timetable class",detail:[x.programme,x.block,(x.start_time||"").slice(0,5),x.venue].filter(Boolean).join(" · "),view:"timetable",kind:"Upcoming class"});});
   }catch(e){console.warn("[Dashboard upcoming timetable]",e.message);}
  }
- items.sort((a,b)=>a.date-b.date);
- items.slice(0,6).forEach(item=>{const row=dashNode("button","ia-upcoming-row");row.type="button";row.dataset.openView=item.view;const date=dashNode("span","ia-upcoming-date");date.append(dashNode("b","",item.date.toLocaleDateString("en-KE",{day:"2-digit"})),dashNode("small","",item.date.toLocaleDateString("en-KE",{month:"short"})));const copy=dashNode("span");copy.append(dashNode("b","",item.title),dashNode("small","",item.detail||item.kind));row.append(date,copy,dashNode("em","",item.kind));list.append(row);});
- if(!items.length)list.append(dashNode("div","ia-empty","No future examinations or timetable sessions were found in the available schedule records."));
- setText("iaUpcomingUpdated",items.length+" scheduled items");
+ const uniqueItems=[...new Map(items.map(item=>[item.date.toISOString().slice(0,10)+"|"+item.title.toLowerCase().trim()+"|"+String(item.detail||"").toLowerCase().trim(),item])).values()];
+ uniqueItems.sort((a,b)=>a.date-b.date);
+ uniqueItems.slice(0,6).forEach(item=>{const row=dashNode("button","ia-upcoming-row");row.type="button";row.dataset.openView=item.view;const date=dashNode("span","ia-upcoming-date");date.append(dashNode("b","",item.date.toLocaleDateString("en-KE",{day:"2-digit"})),dashNode("small","",item.date.toLocaleDateString("en-KE",{month:"short"})));const copy=dashNode("span");copy.append(dashNode("b","",item.title),dashNode("small","",item.detail||item.kind));row.append(date,copy,dashNode("em","",item.kind));list.append(row);});
+ if(!uniqueItems.length)list.append(dashNode("div","ia-empty","No future examinations or timetable sessions were found in the available schedule records."));
+ setText("iaUpcomingUpdated",uniqueItems.length+" unique scheduled items");
 }
 async function loadOverviewRecentActivity(){
  const list=$("iaDashRecentActivity");if(!list)return;list.replaceChildren();
