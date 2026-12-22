@@ -2,7 +2,7 @@
 "use strict";
 const URL="https://irahplkvocaakjxuisto.supabase.co";
 const KEY="sb_publishable_5Cg5FFudf03UnmOXGNGMHQ_uK9S-uQX";
-const $=id=>document.getElementById(id), state={db:null,user:null,profile:null,institution:null,institutionId:null,modules:new Set(),rows:{}};
+const $=id=>document.getElementById(id), state={db:null,user:null,profile:null,institution:null,institutionId:null,modules:new Set(),rows:{},isHod:false,department:null};
 const MODULES={marks_entry:"Marks entry",marks_approval:"Marks approval",mark_entry_control:"Mark entry control",published_marks:"Published marks",student_management:"Student management",lecturer_portal:"Staff & lecturers",academic_management:"Academic management",admin_exams:"Examinations",examinations:"Examinations",attendance:"Attendance",learning_management:"Learning management",analytics_reports:"Analytics & reports",administrator_portal:"Institution settings",proctoring:"Exam proctoring",transcripts_certificates:"Transcripts & certificates",admissions:"Admissions",timetable:"Timetabling & sessions",clinical_placements:"Clinical placements",research_management:"Research management",quality_assurance:"Quality assurance",student_welfare:"Student welfare & discipline",library:"Library management",hostel_management:"Accommodation & hostels",transport_management:"Transport management",career_services:"Career services & alumni",events:"Events & calendar",human_resources:"Human resources",timetable:"Timetabling",clinical_placements:"Clinical placements",research_management:"Research management",student_welfare:"Student welfare & discipline",finance:"Finance & payments",inventory:"Inventory & procurement",asset_management:"Asset management",document_management:"Records & document management",communication:"Communication & notifications",helpdesk:"Helpdesk & support",};
 function message(text,error=false){const el=$("iaNotice");if(!el)return;el.hidden=!text;el.textContent=text||"";el.style.background=error?"#fff0ef":"#eaf8f2";el.style.color=error?"#a12b2b":"#16634a";}
 function setText(id,value){const el=$(id);if(el)el.textContent=value==null?"":String(value);return el;}
@@ -46,15 +46,18 @@ async function verifyAccess(){
  if(!ownProfile||ownProfile.user_id!==state.user.id)throw new Error("Your signed-in account has no matching Campus Nexus administrator profile. Check that you are using the correct registered email account.");
  state.profile=ownProfile;
  const role=String(state.profile.role||"").toLowerCase();
- if(!["institution_admin","admin"].includes(role))throw new Error("This dashboard is only for institutional administrators.");
+ const hodRoles=["hod","head_of_department","nursing_hod","tvet_hod"];state.isHod=hodRoles.includes(role);if(!state.isHod&&!["institution_admin","admin"].includes(role))throw new Error("This workspace is available to Institutional Administrators and assigned HOD accounts.");
  if(!["active","approved"].includes(String(state.profile.status||"").toLowerCase())||state.profile.login_enabled===false)throw new Error("Your administrator account is not active. Contact the Platform Superadmin.");
  bootStage("Checking your institution assignment…");
  const m=await withTimeout(state.db.from("institution_users").select("institution_id,role,status").eq("user_id",state.user.id).eq("status","active"),"Institution membership lookup");
  if(m.error)throw m.error;
- const memberships=(m.data||[]).filter(x=>x.role==="institution_admin"&&(!state.profile.institution_id||x.institution_id===state.profile.institution_id));
- if(memberships.length!==1)throw new Error("This account must have exactly one active institution administrator assignment.");
+ const memberships=(m.data||[]).filter(x=>(state.isHod?hodRoles.includes(String(x.role||"").toLowerCase()):x.role==="institution_admin")&&(!state.profile.institution_id||x.institution_id===state.profile.institution_id));
+ if(memberships.length!==1)throw new Error("This account must have exactly one active institution assignment.");
  state.institutionId=memberships[0].institution_id;
+ state.department=String(state.profile.department||"").trim()||null;
+ if(state.isHod&&!state.department)throw new Error("Your HOD account has no department assignment. Ask the Institutional Administrator to assign your department before submitting timetables.");
  if(state.profile.institution_id&&state.profile.institution_id!==state.institutionId)throw new Error("Your profile and institution membership do not match. Contact platform support.");
+ if(state.isHod&&String(state.profile.role||"").toLowerCase()!==String(memberships[0].role||"").toLowerCase())throw new Error("Your HOD profile and institution assignment do not match.");
  bootStage("Loading your institution code…");
  const i=await withTimeout(state.db.from("institutions").select("id,name,school_code,short_code,institution_type,logo_url,primary_color,secondary_color,brand_colors,status,admin_email,contact_email,contact_phone,website_url").eq("id",state.institutionId).single(),"Institution details lookup");
  if(i.error)throw i.error;state.institution=i.data;
@@ -1723,14 +1726,15 @@ function renderTimetableImportPreview(rows){
 }
 async function loadTimetableImportDrafts(){
  const host=$("iaTimetableDraftList");if(!host)return;host.textContent="Loading saved drafts…";
- const result=await state.db.from("institution_timetable_imports").select("id,title,source_filename,status,created_at,updated_at,entries").eq("institution_id",state.institutionId).order("updated_at",{ascending:false}).limit(50);
+ let query=state.db.from("institution_timetable_imports").select("id,title,source_filename,status,created_at,updated_at,entries,department,created_by").eq("institution_id",state.institutionId);if(state.isHod)query=query.eq("created_by",state.user.id).eq("department",state.department);const result=await query.order("updated_at",{ascending:false}).limit(50);
  if(result.error){host.textContent="Could not load drafts: "+result.error.message;return;}
  host.replaceChildren();
  if(!result.data?.length){host.textContent="No saved timetable imports yet.";return;}
  result.data.forEach(draft=>{const row=document.createElement("div");row.style.cssText="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:9px 0;border-top:1px solid var(--ia-border,#e5edf4)";
  const info=document.createElement("div"),title=document.createElement("strong"),meta=document.createElement("small");title.textContent=draft.title||"Untitled timetable";meta.textContent=" · "+(draft.status||"draft")+" · "+(Array.isArray(draft.entries)?draft.entries.length:0)+" rows · "+(draft.source_filename||"Manual");info.append(title,meta);
  const actions=document.createElement("div"),open=document.createElement("button");open.type="button";open.className="ia-secondary-btn";open.textContent=draft.status==="draft"?"Reopen draft":"View import";open.addEventListener("click",()=>openSavedTimetableDraft(draft.id));actions.append(open);
- if(draft.status==="draft"){const reconcile=document.createElement("button");reconcile.type="button";reconcile.className="ia-secondary-btn";reconcile.textContent="Check publish status";reconcile.addEventListener("click",()=>reconcileTimetableImport(draft.id).catch(e=>message("Reconciliation failed: "+e.message,true)));actions.append(reconcile);}
+ if(!state.isHod&&draft.status==="submitted"){const approve=document.createElement("button");approve.type="button";approve.className="ia-primary-btn";approve.textContent="Approve & publish";approve.addEventListener("click",()=>approveAndPublishTimetable(draft.id).catch(e=>message("Approval failed: "+e.message,true)));actions.append(approve);}
+ if(draft.status==="draft"&&!state.isHod){const reconcile=document.createElement("button");reconcile.type="button";reconcile.className="ia-secondary-btn";reconcile.textContent="Check publish status";reconcile.addEventListener("click",()=>reconcileTimetableImport(draft.id).catch(e=>message("Reconciliation failed: "+e.message,true)));actions.append(reconcile);}
  row.append(info,actions);host.append(row);});
 }
 async function openSavedTimetableDraft(id){
@@ -1740,7 +1744,8 @@ async function openSavedTimetableDraft(id){
  renderTimetableImportPreview(iaPendingTimetableImport);
  const actions=$("iaTimetableImportActions");if(actions)actions.hidden=!iaPendingTimetableImport.length;
  const published=draft.status==="published";
- if($("iaTimetableImportPublish"))$("iaTimetableImportPublish").disabled=published||draft.status!=="draft";
+ if($("iaTimetableImportPublish"))$("iaTimetableImportPublish").disabled=state.isHod||published||!["draft","approved"].includes(draft.status);
+ if($("iaTimetableImportSubmit")){$("iaTimetableImportSubmit").hidden=!state.isHod;$("iaTimetableImportSubmit").disabled=draft.status!=="draft";}
  if($("iaTimetableImportUnpublish"))$("iaTimetableImportUnpublish").hidden=!published;
  $("iaTimetableBulkStatus").textContent="Loaded "+(draft.title||"saved timetable")+" · "+draft.status+".";
 }
@@ -1757,16 +1762,31 @@ async function reconcileTimetableImport(id){
 }
 async function saveTimetableImportDraft(){
  const rows=iaPendingTimetableImport, status=$("iaTimetableBulkStatus");if(!rows?.length)return;
- const result=await state.db.from("institution_timetable_imports").insert({institution_id:state.institutionId,title:$("iaTimetableImportTitle")?.value?.trim()||"Imported timetable draft",source_filename:iaPendingTimetableFileName||null,status:"draft",entries:rows,created_by:state.user?.id}).select("id").single();
+ const result=await state.db.from("institution_timetable_imports").insert({institution_id:state.institutionId,title:$("iaTimetableImportTitle")?.value?.trim()||"Imported timetable draft",source_filename:iaPendingTimetableFileName||null,department:state.department||null,status:"draft",entries:rows,created_by:state.user?.id}).select("id").single();
  if(result.error){if(status)status.textContent="Draft save failed: "+result.error.message;message("Draft save failed: "+result.error.message,true);return;}
  iaActiveTimetableImportId=result.data.id; if(status)status.textContent="Draft saved privately. It is not visible to students or lecturers.";
- if($("iaTimetableImportPublish"))$("iaTimetableImportPublish").disabled=false;
- message("Timetable draft saved. Review and publish it when ready.");
+ if($("iaTimetableImportPublish"))$("iaTimetableImportPublish").disabled=state.isHod;
+ if($("iaTimetableImportSubmit"))$("iaTimetableImportSubmit").hidden=!state.isHod;
+ message(state.isHod?"Timetable draft saved. Submit it to your Institutional Administrator for review.":"Timetable draft saved. Review and publish it when ready.");
+}
+async function submitTimetableImportForReview(){
+ if(!state.isHod)throw new Error("Only HOD accounts submit timetables for review.");
+ if(!iaActiveTimetableImportId)throw new Error("Save the timetable as a draft first.");
+ const result=await state.db.from("institution_timetable_imports").update({status:"submitted",submitted_by:state.user.id,submitted_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",iaActiveTimetableImportId).eq("institution_id",state.institutionId).eq("created_by",state.user.id).eq("department",state.department).eq("status","draft");
+ if(result.error)throw result.error;
+ if($("iaTimetableBulkStatus"))$("iaTimetableBulkStatus").textContent="Submitted to the Institutional Administrator for review.";
+ if($("iaTimetableImportSubmit"))$("iaTimetableImportSubmit").disabled=true;
+ await loadTimetableImportDrafts();message("Timetable submitted for institutional approval.");
+}
+async function approveAndPublishTimetable(id){
+ if(state.isHod)throw new Error("HOD accounts cannot approve or publish timetables.");
+ const approved=await state.db.from("institution_timetable_imports").update({status:"approved",reviewed_by:state.user.id,reviewed_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",id).eq("institution_id",state.institutionId).eq("status","submitted");
+ if(approved.error)throw approved.error;iaActiveTimetableImportId=id;await publishTimetableImportDraft();await loadTimetableImportDrafts();
 }
 async function publishTimetableImportDraft(){
  const status=$("iaTimetableBulkStatus");if(!iaActiveTimetableImportId){if(status)status.textContent="Save this preview as a draft first.";return;}
  const draft=await state.db.from("institution_timetable_imports").select("entries,status").eq("id",iaActiveTimetableImportId).eq("institution_id",state.institutionId).single();
- if(draft.error)throw draft.error;if(draft.data.status!=="draft")throw new Error("Only a saved draft can be published.");
+ if(draft.error)throw draft.error;if(!["draft","approved"].includes(draft.data.status))throw new Error("Only a saved draft approved for publication can be published.");
  const rows=Array.isArray(draft.data.entries)?draft.data.entries:[];if(!rows.length)throw new Error("Draft contains no timetable entries.");
  const clashes=await iaTimetableValidateConflicts(rows);if(clashes.length)throw new Error("Publishing blocked. Resolve timetable clashes first:\n"+iaTimetableFormatConflicts(clashes));
  const already=await state.db.from("institution_timetable_entries").select("id").eq("institution_id",state.institutionId).eq("import_id",iaActiveTimetableImportId).limit(1);if(already.error)throw already.error;if(already.data?.length)throw new Error("This draft has already created timetable entries. Refresh instead of publishing it again.");
@@ -2079,6 +2099,7 @@ function bind(){
  $("iaTimetableBulkFile")?.addEventListener("change",event=>uploadInstitutionTimetableExcel(event.target.files?.[0]));
  $("iaTimetableImportSave")?.addEventListener("click",()=>saveTimetableImportDraft().catch(e=>message("Draft save failed: "+e.message,true)));
  $("iaTimetableDraftRefresh")?.addEventListener("click",()=>loadTimetableImportDrafts());
+ $("iaTimetableImportSubmit")?.addEventListener("click",()=>submitTimetableImportForReview().catch(e=>message("Submission failed: "+e.message,true)));
  loadTimetableImportDrafts().catch(e=>console.warn("[Timetable drafts]",e.message));
  $("iaTimetableImportPublish")?.addEventListener("click",()=>publishTimetableImportDraft().catch(e=>message("Publish failed: "+e.message,true)));
  
@@ -2278,7 +2299,7 @@ async function start(){try{bootStage("Preparing secure connection…");await wit
  // the workspace. Dashboard analytics and optional module metrics must never hold
  // the entire application behind the boot screen on reload or a slow connection.
  const boot=$("iaBoot"),app=$("iaApp");if(app)app.hidden=false;if(boot)boot.hidden=true;
- const requestedView=decodeURIComponent(location.hash.replace(/^#/, ""));const initialView=requestedView&&$("view-"+requestedView)?requestedView:"overview";activate(initialView);requestAnimationFrame(()=>{loadInstitutionResourceOptions().catch(error=>console.warn("[Institution Admin] Resource filters could not be initialized:",error));const jobs=[withTimeout(loadDashboard(),"Dashboard data loading",15000).catch(error=>{console.warn("[Institution Admin] Workspace opened; dashboard data is delayed:",error);message("Your workspace is open, but some dashboard data is taking longer than expected. Use Refresh to try again.",true);})];if(initialView!=="overview")jobs.push(loadView(initialView));Promise.allSettled(jobs);});
+ const requestedView=decodeURIComponent(location.hash.replace(/^#/, ""));const initialView=state.isHod?"timetable":(requestedView&&$("view-"+requestedView)?requestedView:"overview");if(state.isHod){document.querySelectorAll("#iaNav [data-view]").forEach(el=>{el.hidden=el.dataset.view!=="timetable";});document.querySelectorAll("#iaNav .ia-nav-group").forEach(group=>{const has=[...group.querySelectorAll("[data-view]")].some(el=>!el.hidden);group.hidden=!has;group.classList.toggle("open",has);});document.querySelectorAll(".ia-view").forEach(el=>{el.hidden=el.id!=="view-timetable";});}activate(initialView);requestAnimationFrame(()=>{const jobs=[];if(!state.isHod){loadInstitutionResourceOptions().catch(error=>console.warn("[Institution Admin] Resource filters could not be initialized:",error));jobs.push(withTimeout(loadDashboard(),"Dashboard data loading",15000).catch(error=>{console.warn("[Institution Admin] Workspace opened; dashboard data is delayed:",error);message("Your workspace is open, but some dashboard data is taking longer than expected. Use Refresh to try again.",true);}));}if(initialView!=="overview")jobs.push(loadView(initialView));Promise.allSettled(jobs);});
  }catch(e){console.error("[Institution Admin]",e);fail(e.message);if(/session|sign in|administrator profile/i.test(e.message))setTimeout(()=>location.replace("/platform/login?expired=1&redirect=%2Fplatform%2Finstitution-admin"),2800);}}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start();
 })();
