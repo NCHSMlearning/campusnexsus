@@ -2496,7 +2496,7 @@ async function saveMarksEntry() {
 // EXPORT MARKS TO CSV WITH RETAKE DATA
 // ============================================================
 
-async function exportMarksEntry() {
+async async function exportMarksEntry() {
     const marks = me_currentMarks;
     if (window.NCHSMMarksAudit) await window.NCHSMMarksAudit('MARKS_EXPORT_REQUESTED',{description:'Requested marks entry CSV export',record_count:marks?.length||0,format:'CSV',filters:{program:me_currentProgram,block:me_currentBlock,unit:me_currentUnit,academic_year:me_currentYear}});
     if (!marks || marks.length === 0) {
