@@ -321,32 +321,46 @@
    the first navigation row from sliding underneath the search field on iOS. */
 @media(max-width:760px){
  #iaSidebar{
-  display:flex!important;flex-direction:column!important;
-  height:100dvh!important;max-height:100dvh!important;
-  overflow:hidden!important;
-  padding-top:calc(14px + env(safe-area-inset-top,0px))!important;
-  padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))!important;
+  position:fixed!important;inset:0 auto 0 0!important;
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;
+  width:min(84vw,300px)!important;max-width:300px!important;min-width:0!important;
+  height:100vh!important;height:100dvh!important;max-height:100vh!important;max-height:100dvh!important;
+  overflow:hidden!important;overscroll-behavior:none!important;
+  padding-top:calc(10px + env(safe-area-inset-top,0px))!important;
+  padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))!important;
   box-sizing:border-box!important;
  }
- #iaSidebar .ia-brand,#iaSidebar .ia-tenant,#iaSidebar .ia-sidebar-search,#iaSidebar .ia-sidebar-bottom{
-  position:relative!important;z-index:2!important;flex:0 0 auto!important;
+ #iaSidebar .ia-brand,#iaSidebar .ia-tenant,#iaSidebar .ia-sidebar-search{
+  position:relative!important;z-index:2!important;flex:0 0 auto!important;min-height:0!important;
  }
  #iaSidebar .ia-sidebar-search{
-  margin:0 4px 12px!important;background:#174873!important;
-  min-height:62px!important;box-shadow:0 5px 16px rgba(0,0,0,.16)!important;
+  margin:0 4px 8px!important;min-height:48px!important;
+  box-shadow:0 5px 16px rgba(0,0,0,.16)!important;
  }
  #iaSidebar .ia-nav{
   position:relative!important;z-index:1!important;
-  display:flex!important;flex:1 1 auto!important;min-height:0!important;
-  height:auto!important;overflow-x:hidden!important;overflow-y:auto!important;
-  overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;
-  padding:12px 2px 18px!important;margin:0!important;
-  scroll-padding-top:12px!important;
+  display:flex!important;flex:1 1 0!important;flex-direction:column!important;
+  align-items:stretch!important;min-height:0!important;min-width:0!important;
+  height:0!important;max-height:none!important;
+  overflow-x:hidden!important;overflow-y:auto!important;
+  overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:touch!important;
+  touch-action:pan-y!important;scrollbar-gutter:stable;
+  padding:8px 2px 14px!important;margin:0!important;
+  scroll-padding-top:8px!important;scroll-padding-bottom:14px!important;
  }
- #iaSidebar .ia-nav-group{flex:0 0 auto!important}
- #iaSidebar .ia-nav-label{min-height:60px!important;padding:15px 18px!important}
- #iaSidebar .ia-nav-group-items{position:static!important}
- #iaSidebar .ia-sidebar-bottom{padding-top:10px!important;background:#082f49!important}
+ #iaSidebar .ia-nav-group{display:block!important;position:static!important;flex:0 0 auto!important;width:100%!important;min-width:0!important}
+ #iaSidebar .ia-nav-label{min-height:52px!important;padding:12px 15px!important}
+ #iaSidebar .ia-nav-group-items{position:static!important;display:block}
+ #iaSidebar .ia-sidebar-bottom{
+  position:relative!important;inset:auto!important;z-index:3!important;
+  display:flex!important;flex:0 0 auto!important;flex-direction:column!important;
+  width:100%!important;max-height:none!important;overflow:visible!important;
+  margin-top:auto!important;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px))!important;
+  background:linear-gradient(180deg,transparent 0%,#082f49 16%)!important;
+  box-sizing:border-box!important;
+ }
+ #iaSidebar .ia-support{margin:0 0 8px!important}
+ #iaSidebar .ia-logout{margin:0!important}
 }
 </style>
 <style id="ia-secure-exam-launch-styles">
