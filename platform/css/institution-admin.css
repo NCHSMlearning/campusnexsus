@@ -4101,3 +4101,13 @@ body>#iaExamEditDialog .ia-module-form-head p{margin:5px 0 0;color:#64748b;font-
 #iaApp .ia-finance-feature .ia-finance-program-row i{background:var(--finance-secondary)!important}
 #iaApp .ia-finance-feature .ia-finance-actions button:first-child{background:var(--finance-accent)!important;border-color:var(--finance-accent)!important;color:#10243a!important}
 #iaApp .ia-finance-feature .ia-finance-open{border-color:color-mix(in srgb,var(--finance-secondary) 45%,white)!important}
+
+/* Fee reminder workflow inherits the institution's own identity. */
+#iaApp .ia-fee-reminder-dialog{width:min(980px,96vw)}
+#iaApp .ia-fee-reminder-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;margin:14px 0;background:var(--ia-theme-panel,#f4f7fa);border:1px solid var(--ia-theme-border,#dce5ed);border-radius:10px;color:var(--ia-theme-text,#173650)}
+#iaApp .ia-fee-reminder-toolbar label{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700}
+#iaApp .ia-fee-reminder-list{max-height:42vh;overflow:auto;border:1px solid var(--ia-theme-border,#dce5ed);border-radius:10px}
+#iaApp .ia-fee-reminder-list table{min-width:650px}
+#iaApp .ia-fee-reminder-list td,#iaApp .ia-fee-reminder-list th{padding:10px;font-size:12px}
+#iaApp .ia-fee-reminder-list input{accent-color:var(--cn-institution-secondary,#0d9488)}
+#iaApp .ia-fee-reminder-dialog footer{position:sticky;bottom:0;padding-top:12px;background:var(--ia-theme-panel-strong,#fff)}
