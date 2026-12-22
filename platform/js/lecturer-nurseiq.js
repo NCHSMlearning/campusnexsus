@@ -118,7 +118,17 @@
     if ($('niqLecApproved')) $('niqLecApproved').textContent = approved;
     if ($('niqLecRejected')) $('niqLecRejected').textContent = rejected;
   }
+  function ensureExamTrackField() {
+    const form = $('niqLecForm');
+    if (!form || $('niqLecExamTrack')) return;
+    const field = document.createElement('label');
+    field.className = 'niq-lec-field';
+    field.innerHTML = '<span>Exam preparation pathway (optional)</span><select id="niqLecExamTrack"><option value="">General NurseIQ practice</option><option value="nck">NCK licensing preparation</option><option value="nclex">NCLEX-RN preparation</option><option value="fqe">Foreign Qualification Examination (FQE)</option></select><small>Choose a pathway to make an approved question available in the matching revision bank.</small>';
+    const topic = $('niqLecTopic');
+    (topic?.closest('label') || topic?.parentElement || form).insertAdjacentElement('beforebegin', field);
+  }
   function renderUnitOptions() {
+    ensureExamTrackField();
     const select = $('niqLecUnit');
     if (!select) return;
     select.innerHTML = '<option value="">Choose one of your assigned units</option>' + state.units.map((unit, index) =>
@@ -196,6 +206,7 @@
       unit_name: unit.catalogUnit.unit_name,
       unit_code: unit.catalogUnit.unit_code,
       topic: $('niqLecTopic')?.value.trim() || null,
+      exam_track: $('niqLecExamTrack')?.value || null,
       question_text: question,
       question_type: 'mcq',
       option_a: options[0], option_b: options[1], option_c: options[2], option_d: options[3],
