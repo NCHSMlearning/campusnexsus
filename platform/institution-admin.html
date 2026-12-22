@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#082f49"><title>Institution Admin | Campus Nexus</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-<link rel="stylesheet" href="/platform/css/institution-admin.css?v=20261222-institution-branded-finance-v44">
+<link rel="stylesheet" href="/platform/css/institution-admin.css?v=20261222-fee-reminder-ui-v45">
 <link rel="stylesheet" href="/css/campus-nexus-uiverse-system.css?v=20261212-uiverse-v1">
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" async></script>
@@ -18,7 +18,7 @@
 <script src="/platform/js/institution-admin-reports.js?v=20261217-intake-year-label-v11" defer></script>
 <script src="/platform/js/institution-admin-attendance.js?v=20261219-export-tdz-fix-v2" defer></script>
 <script src="/platform/js/institution-admin-activity.js?v=20261122-activity-v1" defer></script>
-<script src="/platform/js/institution-admin-finance.js?v=20261221-exam-card-setting-editable-v1" defer></script>
+<script src="/platform/js/institution-admin-finance.js?v=20261222-fee-reminders-v2" defer></script>
 <script src="/platform/js/institution-admin-settings.js?v=20261122-settings-v2" defer></script>
 <style id="ia-users-document-preview-styles">
 .ia-users-document-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:14px 0}
@@ -491,7 +491,7 @@
  <div class="ia-finance-legend"><span><i class="collected"></i>Collected <b id="iaDashFeesPaid">KES —</b></span><span><i class="assessed"></i>Assessed <b id="iaDashFeesDue">KES —</b></span></div>
  <div class="ia-finance-programs"><div class="ia-finance-subhead"><span>Programme</span><span>Owing</span><span>Collected</span></div><div id="iaFinanceProgrammeRows"><div class="ia-finance-loading">Loading programme balances…</div></div></div>
  <div class="ia-finance-latest"><div class="ia-finance-subhead"><span>Latest payments</span><span></span><span></span></div><div id="iaFinanceLatestPayments"><div class="ia-finance-loading">Loading recent payments…</div></div></div>
- <div class="ia-finance-actions"><button type="button" data-open-view="fee-governance">Open finance</button><button type="button" data-open-view="fee-governance">View who owes</button></div>
+ <div class="ia-finance-actions"><button type="button" data-open-view="fee-governance">Open finance</button><button type="button" data-open-view="fee-governance">View who owes</button><button type="button" data-open-fee-reminders="true"><i class="fa-solid fa-envelope"></i> Send fee reminders</button></div>
  <p class="ia-data-footnote" id="iaFinanceSnapshotStatus">Finance data has not yet loaded.</p>
 </section>
  <section class="ia-command-centre" aria-label="Institutional command centre">
