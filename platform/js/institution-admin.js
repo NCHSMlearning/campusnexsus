@@ -1606,7 +1606,7 @@ function parseTimetableCSV(source){
  return rows.filter(r=>r.some(v=>String(v??"").trim()!==""));
 }
 async function uploadInstitutionTimetableExcel(file){
- const status=$("iaTimetableBulkStatus");if(!file)return;
+ const status=$("iaTimetableBulkStatus");if(!file)return;iaPendingTimetableFileName=file.name;
  try{const ExcelJS=await ensureTimetableExcelJS();if(!iaTimetableLookups.programmes.length)await loadTimetableLookups();const wb=new ExcelJS.Workbook();let ws;if(/\.csv$/i.test(file.name)){const rows=parseTimetableCSV(await file.text());if(!rows.length)throw new Error("CSV file is empty.");ws=wb.addWorksheet("Timetable");rows.forEach(row=>ws.addRow(row));}else{await wb.xlsx.load(await file.arrayBuffer());ws=wb.getWorksheet("Timetable")||wb.worksheets[0];}if(!ws||ws.rowCount<2)throw new Error("Workbook contains no timetable rows.");
  const headers=(ws.getRow(1).values||[]).slice(1).map(v=>iaTimetableNorm(v)),expected=["activity title","programme","intake year","year of study","block / semester","unit / course","lecturer","session type","date (yyyy-mm-dd)","start time (hh:mm)","end time (hh:mm)","venue"],ix=expected.map(x=>headers.indexOf(x));if(ix.some(x=>x<0))throw new Error("Column headings do not match. Download the official template.");
  const errors=[],payloads=[];
@@ -1628,7 +1628,7 @@ async function uploadInstitutionTimetableExcel(file){
  }catch(e){if(status)status.textContent=e.message;message("Bulk timetable upload failed: "+e.message,true);}finally{if($("iaTimetableBulkFile"))$("iaTimetableBulkFile").value="";}
 }
 
-let iaPendingTimetableImport=null,iaActiveTimetableImportId=null;
+let iaPendingTimetableImport=null,iaActiveTimetableImportId=null,iaPendingTimetableFileName="";
 function renderTimetableImportPreview(rows){
  const host=$("iaTimetableImportPreview");if(!host)return;
  const actions=$("iaTimetableImportActions");if(actions)actions.hidden=!rows?.length;
@@ -1642,7 +1642,7 @@ function renderTimetableImportPreview(rows){
 }
 async function saveTimetableImportDraft(){
  const rows=iaPendingTimetableImport, status=$("iaTimetableBulkStatus");if(!rows?.length)return;
- const result=await state.db.from("institution_timetable_imports").insert({institution_id:state.institutionId,title:$("iaTimetableImportTitle")?.value?.trim()||"Imported timetable draft",source_filename:$("iaTimetableBulkFile")?.files?.[0]?.name||null,status:"draft",entries:rows,created_by:state.user?.id}).select("id").single();
+ const result=await state.db.from("institution_timetable_imports").insert({institution_id:state.institutionId,title:$("iaTimetableImportTitle")?.value?.trim()||"Imported timetable draft",source_filename:iaPendingTimetableFileName||null,status:"draft",entries:rows,created_by:state.user?.id}).select("id").single();
  if(result.error){if(status)status.textContent="Draft save failed: "+result.error.message;message("Draft save failed: "+result.error.message,true);return;}
  iaActiveTimetableImportId=result.data.id; if(status)status.textContent="Draft saved privately. It is not visible to students or lecturers.";
  if($("iaTimetableImportPublish"))$("iaTimetableImportPublish").disabled=false;
