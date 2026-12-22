@@ -124,6 +124,32 @@
   $("cnTimetableUnpublish").addEventListener("click",unpublishDraft);
  }
  function feedback(msg,bad=false){const el=$("cnTimetableFeedback");if(el){el.textContent=msg;el.style.color=bad?"#b91c1c":"#52677d";}}
+
+ async function parsePdfTimetable(file){
+  if(!window.pdfjsLib)throw new Error("PDF reader is not loaded. Upload an Excel/CSV copy or enable the approved PDF.js library in the admin shell.");
+  const pdf=await window.pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise,rows=[];
+  const days=["MON","TUE","WED","THU","FRI","SAT","SUN"],times=[["08:00:00","10:30:00"],["11:00:00","13:00:00"],["14:00:00","17:00:00"]];
+  const months={jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
+  for(let p=1;p<=pdf.numPages;p++){
+   const page=await pdf.getPage(p),tc=await page.getTextContent(),items=tc.items.map(x=>({s:norm(x.str),x:Number(x.transform?.[4]||0),y:Number(x.transform?.[5]||0)})).filter(x=>x.s),all=items.map(x=>x.s).join(" ");
+   const w=all.match(/WEEK\s*(\d+)\s*[·•-]\s*(\d{1,2})\s+([A-Za-z]{3,9})\s*[–-]\s*(\d{1,2})\s+([A-Za-z]{3,9})\s+(\d{4})/i);if(!w)continue;
+   const base=new Date(Number(w[6]),months[w[3].slice(0,3).toLowerCase()],Number(w[2]));if(Number.isNaN(base.getTime()))continue;
+   const anchors=items.filter(x=>x.x<100&&days.includes(x.s.toUpperCase())).map(x=>({day:days.indexOf(x.s.toUpperCase()),y:x.y}));
+   for(const a of anchors)for(let n=0;n<3;n++){
+    const cell=items.filter(x=>x.x>=[82,420,740][n]&&x.x<[360,680,1018][n]&&Math.abs(x.y-a.y)<58).sort((x,y)=>y.y-x.y),parts=cell.map(x=>x.s),joined=parts.join(" ");
+    if(!joined||/^(BREAK|LUNCH)$/i.test(joined.trim()))continue;
+    const holiday=/PUBLIC\s*HOLIDAY/i.test(joined),self=/SELF\s*STUDY/i.test(joined),exam=/EXAMINATION|PAPER\s*\d+/i.test(joined);
+    const lecturer=joined.match(/(?:Mr\.?|Ms\.?|Mrs\.?|Md\.?|Dr\.?|Prof\.?|All\s+Trainers)[^⚲]*?(?=Lecture Hall|Hall\b|$)/i),venue=joined.match(/(?:Lecture\s+Hall\s*\d+|Hall\s*\d*)/i);
+    const titleBits=parts.filter(s=>!/(?:Mr\.?|Ms\.?|Mrs\.?|Md\.?|Dr\.?|Prof\.?|All\s+Trainers|Lecture\s+Hall|\bHall\b|♟|⚲)/i.test(s));
+    let title=holiday?"Public Holiday":self?"Self Study":exam?"Examination":titleBits.slice(0,2).join(" ").trim();if(!title)continue;
+    const paper=joined.match(/PAPER\s*(\d+)/i);if(paper)title+=" — Paper "+paper[1];
+    const date=new Date(base);date.setDate(date.getDate()+a.day);
+    rows.push({session_title:title,unit_code:"",program:"",block:"",session_date:date.toISOString().slice(0,10),start_time:times[n][0],end_time:times[n][1],lecturer_name:lecturer?lecturer[0].trim():"",lecturer_id:"",venue:venue?venue[0]:"",session_type:holiday?"holiday":self?"self_study":exam?"examination":"lecture"});
+   }
+  }
+  if(!rows.length)throw new Error("PDF text was readable, but the weekly grid could not be mapped confidently. No records were guessed. Upload a structured Excel/CSV version or use manual entry.");
+  return rows;
+ }
  async function parseFile(){
   const file=$("cnTimetableFile")?.files?.[0];if(!file){feedback("Choose a PDF, Excel or CSV file first.",true);return;}
   sourceName=file.name;feedback("Reading "+file.name+"…");
@@ -133,12 +159,8 @@
    else if(/\.xlsx?$/i.test(file.name)){
     if(!window.XLSX)throw new Error("Excel reader is not loaded on this page. Save the sheet as CSV and upload it, or enable the approved XLSX library.");
     const wb=window.XLSX.read(await file.arrayBuffer(),{type:"array",cellDates:true});const ws=wb.Sheets[wb.SheetNames[0]];raw=window.XLSX.utils.sheet_to_json(ws,{defval:""});
-   }else if(/\.pdf$/i.test(file.name)){
-    if(!window.pdfjsLib)throw new Error("PDF text extraction is not available in this browser session. Export the timetable to Excel/CSV for an accurate import; PDF uploads are not silently guessed.");
-    const pdf=await window.pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;let textLines=[];
-    for(let p=1;p<=pdf.numPages;p++){const page=await pdf.getPage(p);const content=await page.getTextContent();textLines.push(content.items.map(x=>x.str).join(" "));}
-    const extracted=textLines.join("\n");raw=parseCsv(extracted);
-    if(!raw.length||!Object.keys(raw[0]||{}).some(k=>/date|session|unit|time/.test(k)))throw new Error("PDF text was extracted, but its visual timetable grid could not be mapped safely. Use Excel/CSV or the manual editor so no lecturer, date or room is assigned to the wrong slot.");
+   }else if(/\\.pdf$/i.test(file.name)){
+    raw=await parsePdfTimetable(file);
    }else throw new Error("Unsupported file. Upload PDF, Excel or CSV.");
    entries=raw.map(normalizeEntry).filter(e=>Object.values(e).some(v=>v!==""));
    draftId=null;renderPreview();feedback("Extracted "+entries.length+" rows. Review every field and resolve validation issues before saving or publishing.");
