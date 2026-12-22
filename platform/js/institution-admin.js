@@ -150,6 +150,26 @@ function applyIdentity(){
  root.style.setProperty("--cn-institution-primary",primary);
  root.style.setProperty("--cn-institution-secondary",secondary);
  root.style.setProperty("--cn-institution-gold",gold);
+ // Mirror the verified tenant palette onto the application root so local
+ // component defaults cannot shadow inherited document-level brand tokens.
+ const app=$("iaApp");
+ if(app){
+  ["--cn-institution-primary","--cn-institution-secondary","--cn-institution-gold"].forEach((key,index)=>app.style.setProperty(key,[primary,secondary,gold][index]));
+  accentColors.forEach((color,index)=>app.style.setProperty("--cn-institution-color-"+(index+1),color));
+  ["--ia-brand-primary","--ia-brand-secondary","--ia-brand-accent-1","--ia-brand-accent-2","--ia-brand-accent-3","--ia-brand-accent-4"].forEach((key,index)=>app.style.setProperty(key,[primary,secondary,gold,accentColors[3],accentColors[4],accentColors[5]][index]));
+  // Core brand surfaces are applied inline to resist late-loaded module CSS.
+  const sidebar=$("iaSidebar"),welcome=app.querySelector(".ia-welcome");
+  if(sidebar)sidebar.style.setProperty("background","linear-gradient(155deg,"+primary+" 0%,"+primary+" 58%,"+secondary+" 125%)","important");
+  if(welcome){welcome.style.setProperty("background","linear-gradient(112deg,"+primary+" 0%,"+secondary+" 100%)","important");welcome.style.setProperty("border-color",gold,"important");}
+  app.querySelectorAll(".ia-stat-icon").forEach((el,index)=>{
+   const color=accentColors[index%6];
+   el.style.setProperty("background","color-mix(in srgb,"+color+" 15%,#fff)","important");
+   el.style.setProperty("color",color,"important");
+  });
+  app.querySelectorAll(".ia-stat-card,.ia-panel,.ia-content-card,.ia-table-panel,.ia-chart-card,.ia-section-card").forEach(el=>{
+   el.style.setProperty("border-color","color-mix(in srgb,"+primary+" 20%,#e2eaf0)","important");
+  });
+ }
  window.CURRENT_INSTITUTION=i;
  window.CURRENT_INSTITUTION_ID=String(i.id||"");
  window.CURRENT_INSTITUTION_CODE=code;
@@ -214,6 +234,8 @@ function applyIdentity(){
   "#iaApp .ia-eyebrow,#iaApp .ia-text-btn{color:"+secondary+"!important}",
   "#iaApp .ia-panel,#iaApp .ia-stat-card,#iaApp .ia-content-card,#iaApp .ia-table-panel{background:#fff!important;border-color:var(--ia-brand-border)!important}",
   "#iaApp .ia-stat-icon.blue{background:color-mix(in srgb,"+accentColors[3]+" 12%,#fff)!important;color:"+accentColors[3]+"!important}",
+  "#iaApp .ia-stat-icon.green{background:color-mix(in srgb,"+secondary+" 15%,#fff)!important;color:"+secondary+"!important}",
+  "#iaApp .ia-stat-icon.rose{background:color-mix(in srgb,"+accentColors[5]+" 12%,#fff)!important;color:"+accentColors[5]+"!important}",
   "#iaApp .ia-stat-icon.teal{background:color-mix(in srgb,"+secondary+" 12%,#fff)!important;color:"+secondary+"!important}",
   "#iaApp .ia-stat-icon.violet{background:color-mix(in srgb,"+accentColors[4]+" 12%,#fff)!important;color:"+accentColors[4]+"!important}",
   "#iaApp .ia-stat-icon.amber{background:color-mix(in srgb,"+gold+" 15%,#fff)!important;color:"+primary+"!important}",
