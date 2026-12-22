@@ -1184,6 +1184,21 @@ fields.style.display = checkbox.checked ? 'block' : 'none';
 
 },
 
+// Audio is uploaded in its original browser-selected format. Do not transcode
+// on the lecturer's device: M4A decoding/re-encoding can block iPhones for minutes.
+async uploadAudioDirect(supabase, file, path) {
+    const MAX_AUDIO_BYTES = 50 * 1024 * 1024;
+    if (!file) throw new Error('No audio file was selected.');
+    if (file.size > MAX_AUDIO_BYTES) {
+        throw new Error('Audio exceeds the 50 MB upload limit. Please choose a smaller recording.');
+    }
+    return supabase.storage.from('resources').upload(path, file, {
+        upsert: false,
+        contentType: file.type || undefined,
+        cacheControl: '3600'
+    });
+},
+
 // ==========================================
 
 // UPLOAD RESOURCE - UNIFIED
@@ -1299,9 +1314,8 @@ const fileUrl = urlData?.publicUrl || '';
             const podcastName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${podcastExt}`;
             const podcastPath = `podcasts/${program}/${intake}/${String(block).toLowerCase().replace(/\s+/g,'-')}/${podcastName}`;
 
-            const { error: podcastUploadError } = await supabase.storage
-                .from('resources')
-                .upload(podcastPath, podcastFile);
+            // Upload the original audio directly; no browser-side compression/transcoding.
+            const { error: podcastUploadError } = await this.uploadAudioDirect(supabase, podcastFile, podcastPath);
 
             if (!podcastUploadError) uploadedPodcastPath = podcastPath;
             if (podcastUploadError) throw new Error('Failed to upload podcast: ' + podcastUploadError.message);
@@ -1803,9 +1817,8 @@ async saveEdit() {
             const podcastName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${ext}`;
             newPodcastPath = `podcasts/${program}/${intake}/${String(block).toLowerCase().replace(/\s+/g, '-')}/${podcastName}`;
 
-            const { error: podcastUploadError } = await supabase.storage
-                .from('resources')
-                .upload(newPodcastPath, newPodcast, { upsert: false });
+            // Keep edit uploads fast on iPhone: send the selected original file unchanged.
+            const { error: podcastUploadError } = await this.uploadAudioDirect(supabase, newPodcast, newPodcastPath);
 
             if (podcastUploadError) {
                 throw new Error('Failed to upload replacement podcast: ' + podcastUploadError.message);
