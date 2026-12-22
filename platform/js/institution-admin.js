@@ -1766,8 +1766,8 @@ async function loadInstitutionTimetable(){
  body.innerHTML='<tr><td colspan="7" class="ia-empty">Loading timetable…</td></tr>';
  try{
   await loadTimetableLookups();
-  const {data,error}=await state.db.from("institution_timetable_entries").select("*").eq("institution_id",state.institutionId).order("session_date",{ascending:true}).order("start_time",{ascending:true}).limit(1000);
-  if(error)throw error;iaTimetableEntries=data||[];
+  const data=[];for(let offset=0;offset<50000;offset+=1000){const page=await state.db.from("institution_timetable_entries").select("*").eq("institution_id",state.institutionId).order("session_date",{ascending:true}).order("start_time",{ascending:true}).range(offset,offset+999);if(page.error)throw page.error;data.push(...(page.data||[]));if(!page.data||page.data.length<1000)break;}
+  iaTimetableEntries=data;
   const programs=[...new Set(iaTimetableEntries.map(x=>x.programme).filter(Boolean))].sort((a,b)=>iaTimetableProgramLabel(a).localeCompare(iaTimetableProgramLabel(b)));
   const pf=$("iaTimetableProgrammeFilter"),old=pf.value;pf.innerHTML='<option value="">All programmes</option>'+programs.map(x=>'<option value="'+iaTimetableEsc(x)+'">'+iaTimetableEsc(iaTimetableProgramLabel(x))+'</option>').join("");pf.value=programs.includes(old)?old:"";
   const blocks=[...new Set(iaTimetableEntries.map(x=>x.block).filter(Boolean))].sort();const bf=$("iaTimetableBlockFilter"),oldb=bf.value;bf.innerHTML='<option value="">All periods</option>'+blocks.map(x=>'<option>'+iaTimetableEsc(x)+'</option>').join("");bf.value=blocks.includes(oldb)?oldb:"";
