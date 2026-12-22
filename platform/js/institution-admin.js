@@ -2212,16 +2212,19 @@ function bind(){
    return -1;
   };
   const eligible=searchable.filter(item=>!entitlementHidden.get(item));
-  let winner=null;
-  if(terms.length){winner=eligible.map(item=>({item,score:scoreItem(item)})).filter(x=>x.score>=0).sort((a,b)=>b.score-a.score||a.item.textContent.localeCompare(b.item.textContent))[0]?.item||null;}
+  const matches=new Set(terms.length?eligible.filter(item=>scoreItem(item)>=0):eligible);
   let count=0;
-  searchable.forEach(item=>{const show=!terms.length?!entitlementHidden.get(item):item===winner&&!entitlementHidden.get(item);item.hidden=!show;if(show)count++;});
+  searchable.forEach(item=>{
+   const show=matches.has(item)&&!entitlementHidden.get(item);
+   item.hidden=!show;
+   if(show)count++;
+  });
   document.querySelectorAll("#iaNav .ia-nav-group").forEach(group=>{
    const visible=[...group.querySelectorAll("[data-view]")].some(item=>!item.hidden);
-   group.hidden=!!terms.length&&!visible;
+   group.hidden=!visible;
    if(terms.length&&visible)group.classList.add("open");
    if(!terms.length){const shouldOpen=group.dataset.userCollapsed==="true"?false:group.dataset.userOpened==="true"?true:group.dataset.defaultOpen==="true";group.classList.toggle("open",shouldOpen);}
-   const toggle=group.querySelector(".ia-nav-group-toggle");toggle?.setAttribute("aria-expanded",String(group.classList.contains("open")));
+   group.querySelector(".ia-nav-group-toggle")?.setAttribute("aria-expanded",String(group.classList.contains("open")));
   });
   if(empty){empty.classList.toggle("show",!!terms.length&&count===0);empty.hidden=!(!!terms.length&&count===0);}
   if(menuSearch)menuSearch.setAttribute("aria-label",count+" menu item"+(count===1?"":"s")+" match");
@@ -2238,7 +2241,7 @@ function bind(){
  menuSearch?.addEventListener("input",runMenuSearch);
  document.querySelectorAll("[data-view]").forEach(el=>el.addEventListener("click",()=>{activate(el.dataset.view);closeMenu();loadView(el.dataset.view);}));
  window.addEventListener("popstate",()=>{const candidate=decodeURIComponent(location.hash.replace(/^#/, ""));if(candidate&&$("view-"+candidate)){activate(candidate);loadView(candidate);}});
- nav?.addEventListener("click",event=>{const el=event.target.closest(".ia-nav-item[data-view]");if(!el||!["finance","fee-governance"].includes(el.dataset.view))return;activate(el.dataset.view);closeMenu();if(el.dataset.view==="finance")loadView("finance");});
+ 
  document.querySelectorAll("[data-open-view]").forEach(el=>el.addEventListener("click",()=>{const v=el.dataset.openView;if(v==="finance"){document.querySelector("#iaNav [data-view=\"finance\"]")?.click();return;}activate(v);closeMenu();loadView(v);}));
  document.querySelectorAll(".ia-stat-card-clickable[data-open-view]").forEach(el=>el.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();el.click();}}));
  document.querySelectorAll("[data-action-module]").forEach(el=>{el.hidden=!state.modules.has(el.dataset.actionModule);});
