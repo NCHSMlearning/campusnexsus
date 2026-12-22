@@ -302,10 +302,9 @@ async function loadOverviewCommandCentre(){
     const page=r.data||[];rows.push(...page);if(page.length<pageSize)break;
    }
    const totals=rows.reduce((o,x)=>{const due=Number(x.total_fees_due)>0?Number(x.total_fees_due):Number(x.total_due)||0,paid=Number(x.total_paid)||0,stored=Number(x.balance??x.outstanding),balance=Number.isFinite(stored)&&stored>0?stored:Math.max(due-paid,0);o.due+=due;o.paid+=paid;o.balance+=balance;if(balance>0)o.accounts++;return o;},{due:0,paid:0,balance:0,accounts:0});
-   financeCount=totals.accounts;setText("iaDashFeesDue",dashMoney(totals.due));setText("iaDashFeesPaid",dashMoney(totals.paid));setText("iaDashFeesBalance",dashMoney(totals.balance));setText("iaDashFeesAccounts",totals.accounts.toLocaleString("en-KE"));
-   setText("iaFinanceSnapshotStatus",rows.length+" finance accounts · updated "+dashboardTimestamp());
+   financeCount=totals.accounts;const collectionRate=totals.due>0?(totals.paid/totals.due)*100:null;setText("iaDashFeesDue",dashMoney(totals.due));setText("iaDashFeesPaid",dashMoney(totals.paid));setText("iaDashFeesBalance",dashMoney(totals.balance));setText("iaDashFeesAccounts",totals.accounts.toLocaleString("en-KE"));setText("iaDashFeeCollectionKpi",collectionRate===null?"—":collectionRate.toFixed(1)+"%");setText("iaDashFeesPaidKpi",dashMoney(totals.paid));setText("iaFinanceSnapshotStatus",rows.length+" finance accounts · updated "+dashboardTimestamp());
   }catch(e){console.warn("[Dashboard finance snapshot]",e);setText("iaFinanceSnapshotStatus","Finance summary unavailable: "+e.message);}
- }else{const finance=$("iaFinanceSnapshot");if(finance)finance.hidden=true;}
+ }else{const finance=$("iaFinanceSnapshot");if(finance)finance.hidden=true;setText("iaDashFeeCollectionKpi","Unavailable");setText("iaDashFeesPaidKpi","Finance module inactive");}
  setMetric("iaActionFinanceCount",financeCount);
  const [marksTotalResult,publishedResult,examResult]=await Promise.all([
   state.db.from("student_marks").select("id",{count:"exact",head:true}).eq("institution_id",state.institutionId),
@@ -317,7 +316,11 @@ async function loadOverviewCommandCentre(){
  setMetric("iaActionMarksCount",pendingMarks);setMetric("iaDashMarksTotal",marksTotal);setMetric("iaDashMarksPublished",published);setMetric("iaDashMarksPending",pendingMarks);setMetric("iaDashMarksTotalKpi",marksTotal);setMetric("iaDashMarksPublishedKpi",published);setMetric("iaDashMarksPendingKpi",pendingMarks);setMetric("iaDashExamTotal",examTotal);
  const academicErrors=[marksTotalResult.error,publishedResult.error,examResult.error,pendingMarksResult.error].filter(Boolean);
  setText("iaAcademicPulseStatus",academicErrors.length?"Some academic metrics are unavailable: "+academicErrors.map(e=>e.message).join(" · "):"Live institutional assessment and examination records · updated "+dashboardTimestamp());
+ const studentsText=$("statStudents")?.textContent||"—",staffText=$("statStaff")?.textContent||"—",feeText=$("iaDashFeeCollectionKpi")?.textContent||"—",publishedText=$("iaDashMarksPublishedKpi")?.textContent||"—";setText("iaHeroSummary",studentsText+" students · "+staffText+" staff · "+feeText+" fees collected · "+publishedText+" marks published.");
  if(actionUpdated)actionUpdated.textContent="Updated "+dashboardTimestamp();
+ let missingAttendance=null,openTickets=null;
+ if(state.modules.has("timetable")&&state.modules.has("attendance")){try{const now=new Date(),since=new Date(now);since.setDate(since.getDate()-30);const sessions=await state.db.from("scheduled_sessions").select("id").eq("institution_id",state.institutionId).gte("session_date",since.toISOString()).lte("session_date",now.toISOString()).not("status","ilike","%cancel%").limit(500);if(sessions.error)throw sessions.error;const ids=(sessions.data||[]).map(x=>x.id).filter(Boolean);if(!ids.length)missingAttendance=0;else{const logs=await state.db.from("geo_attendance_logs").select("session_id").eq("institution_id",state.institutionId).in("session_id",ids);if(logs.error)throw logs.error;const attended=new Set((logs.data||[]).map(x=>x.session_id));missingAttendance=ids.filter(x=>!attended.has(x)).length;}}catch(e){console.warn("[Dashboard missing attendance]",e.message);missingAttendance=null;}}
+ if(state.modules.has("helpdesk")){try{const r=await state.db.from("support_tickets").select("id",{count:"exact",head:true}).eq("institution_id",state.institutionId).in("status",["open","pending","in_progress","assigned","new"]);if(r.error)throw r.error;openTickets=r.count||0;}catch(e){console.warn("[Dashboard helpdesk]",e.message);openTickets=null;}}
  const alertList=$("iaAlertList");if(alertList){
   alertList.replaceChildren();let n=0;
   const addAlert=(count,title,detail,view,tone)=>{if(count===null||count<=0)return;dashLinkRow(alertList,"fa-circle-exclamation",title,detail,count,view,tone);n++;};
@@ -325,8 +328,10 @@ async function loadOverviewCommandCentre(){
   addAlert(financeCount,"Student accounts have outstanding balances","Review unpaid student fee accounts","fee-governance","amber");
   addAlert(pendingStudents,"Student accounts need approval","Review pending student registrations","user-management","blue");
   addAlert(pendingAdmissions,"Admissions need review","Review submitted admission applications","admissions","violet");
+  addAlert(missingAttendance,"Sessions have no attendance","Review recent completed sessions without attendance records","attendance","amber");
+  addAlert(openTickets,"Helpdesk tickets need action","Review unresolved student support tickets","helpdesk","blue");
 
-  const alertSources=[pendingStudents,pendingMarks,pendingAdmissions,...(state.modules.has("finance")?[financeCount]:[])];
+  const alertSources=[pendingStudents,pendingMarks,pendingAdmissions,...(state.modules.has("finance")?[financeCount]:[]),...(state.modules.has("timetable")&&state.modules.has("attendance")?[missingAttendance]:[]),...(state.modules.has("helpdesk")?[openTickets]:[])];
   const unavailable=alertSources.filter(value=>value===null).length;
   if(!n&&unavailable)alertList.append(dashNode("div","ia-empty","Some workflow sources are unavailable. No-alert status cannot be confirmed until those records load."));
   else if(!n)alertList.append(dashNode("div","ia-empty","No outstanding alerts were identified in the available workflow data."));
@@ -340,16 +345,16 @@ async function loadOverviewUpcoming(){
  try{
   const r=await state.db.from("exams").select("id,title,exam_name,course_name,target_program,program_type,block,exam_date,approval_status,status,is_published").eq("institution_id",state.institutionId).not("exam_date","is",null).order("exam_date",{ascending:true}).limit(100);
   if(r.error)throw r.error;
-  (r.data||[]).forEach(x=>{const d=new Date(x.exam_date);if(!Number.isNaN(d.getTime())&&d>=today)items.push({date:d,title:x.title||x.exam_name||x.course_name||"Examination",detail:[x.target_program||x.program_type,x.block,x.status||x.approval_status].filter(Boolean).join(" · "),view:"exams",kind:"Examination"});});
+  (r.data||[]).forEach(x=>{const d=new Date(x.exam_date);if(!Number.isNaN(d.getTime())&&d>=today)items.push({date:d,start:"",venue:"",title:x.title||x.exam_name||x.course_name||"Examination",detail:[x.target_program||x.program_type,x.block,x.status||x.approval_status].filter(Boolean).join(" · "),view:"exams",kind:"Examination"});});
  }catch(e){console.warn("[Dashboard upcoming exams]",e.message);}
  if(state.modules.has("timetable")){
   try{
    const r=await state.db.from("institution_timetable_entries").select("id,session_title,session_date,start_time,end_time,programme,block,course_name,lecturer_name,venue").eq("institution_id",state.institutionId).eq("publication_status","published").gte("session_date",today.toISOString().slice(0,10)).order("session_date",{ascending:true}).order("start_time",{ascending:true}).limit(500);
    if(r.error)throw r.error;
-   (r.data||[]).forEach(x=>{const raw=x.session_date;if(!raw)return;const d=new Date(raw);if(Number.isNaN(d.getTime())||d<today)return;items.push({date:d,title:x.course_name||x.session_title||"Timetable class",detail:[x.programme,x.block,(x.start_time||"").slice(0,5),x.venue].filter(Boolean).join(" · "),view:"timetable",kind:"Upcoming class"});});
+   (r.data||[]).forEach(x=>{const raw=x.session_date;if(!raw)return;const d=new Date(raw);if(Number.isNaN(d.getTime())||d<today)return;items.push({date:d,start:(x.start_time||"").slice(0,5),venue:x.venue||"",title:x.course_name||x.session_title||"Timetable class",detail:[x.programme,x.block,(x.start_time||"").slice(0,5),x.venue].filter(Boolean).join(" · "),view:"timetable",kind:"Upcoming class"});});
   }catch(e){console.warn("[Dashboard upcoming timetable]",e.message);}
  }
- const uniqueItems=[...new Map(items.map(item=>[item.date.toISOString().slice(0,10)+"|"+item.title.toLowerCase().trim()+"|"+String(item.detail||"").toLowerCase().trim(),item])).values()];
+ const uniqueItems=[...new Map(items.map(item=>[item.date.toISOString().slice(0,10)+"|"+String(item.start||"").slice(0,5)+"|"+item.title.toLowerCase().trim()+"|"+String(item.venue||"").toLowerCase().trim()+"|"+item.kind.toLowerCase(),item])).values()];
  uniqueItems.sort((a,b)=>a.date-b.date);
  uniqueItems.slice(0,6).forEach(item=>{const row=dashNode("button","ia-upcoming-row");row.type="button";row.dataset.openView=item.view;const date=dashNode("span","ia-upcoming-date");date.append(dashNode("b","",item.date.toLocaleDateString("en-KE",{day:"2-digit"})),dashNode("small","",item.date.toLocaleDateString("en-KE",{month:"short"})));const copy=dashNode("span");copy.append(dashNode("b","",item.title),dashNode("small","",item.detail||item.kind));row.append(date,copy,dashNode("em","",item.kind));list.append(row);});
  if(!uniqueItems.length)list.append(dashNode("div","ia-empty","No future examinations or timetable sessions were found in the available schedule records."));
