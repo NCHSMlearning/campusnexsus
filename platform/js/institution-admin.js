@@ -347,10 +347,11 @@ async function loadOverviewCommandCentre(){
  const alertList=$("iaAlertList");if(alertList){
   alertList.replaceChildren();let n=0;
   const addAlert=(count,title,detail,view,tone)=>{if(count===null||count<=0)return;dashLinkRow(alertList,"fa-circle-exclamation",title,detail,count,view,tone);n++;};
-  addAlert(pendingStudents,"Student accounts need approval","Review pending student registrations","user-management","amber");
-  addAlert(pendingMarks,"Marks awaiting publication","Review and publish completed marking","marks-approval","blue");
+  addAlert(pendingMarks,"Marks awaiting approval","Review marks submitted for approval","marks-approval","amber");
+  addAlert(financeCount,"Student accounts have outstanding balances","Review unpaid student fee accounts","fee-governance","amber");
+  addAlert(pendingStudents,"Student accounts need approval","Review pending student registrations","user-management","blue");
   addAlert(pendingAdmissions,"Admissions need review","Review submitted admission applications","admissions","violet");
-  if(state.modules.has("finance"))addAlert(financeCount,"Student accounts have outstanding balances","Open finance to review balances and payment status","finance","teal");
+  if(state.modules.has("finance"))addAlert(financeCount,"Student accounts have outstanding balances","Open finance to review balances and payment status","fee-governance","teal");
   const alertSources=[pendingStudents,pendingMarks,pendingAdmissions,...(state.modules.has("finance")?[financeCount]:[])];
   const unavailable=alertSources.filter(value=>value===null).length;
   if(!n&&unavailable)alertList.append(dashNode("div","ia-empty","Some workflow sources are unavailable. No-alert status cannot be confirmed until those records load."));
@@ -2242,7 +2243,7 @@ function bind(){
  document.querySelectorAll("[data-view]").forEach(el=>el.addEventListener("click",()=>{activate(el.dataset.view);closeMenu();loadView(el.dataset.view);}));
  window.addEventListener("popstate",()=>{const candidate=decodeURIComponent(location.hash.replace(/^#/, ""));if(candidate&&$("view-"+candidate)){activate(candidate);loadView(candidate);}});
  
- document.querySelectorAll("[data-open-view]").forEach(el=>el.addEventListener("click",()=>{const v=el.dataset.openView;if(v==="finance"){document.querySelector("#iaNav [data-view=\"finance\"]")?.click();return;}activate(v);closeMenu();loadView(v);}));
+ document.querySelectorAll("[data-open-view]").forEach(el=>el.addEventListener("click",()=>{const v=el.dataset.openView;if(v==="finance"){activate("fee-governance");closeMenu();loadView("fee-governance");return;}activate(v);closeMenu();loadView(v);}));
  document.querySelectorAll(".ia-stat-card-clickable[data-open-view]").forEach(el=>el.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();el.click();}}));
  document.querySelectorAll("[data-action-module]").forEach(el=>{el.hidden=!state.modules.has(el.dataset.actionModule);});
 $("iaStaffSearch")?.addEventListener("input",renderStaff);
