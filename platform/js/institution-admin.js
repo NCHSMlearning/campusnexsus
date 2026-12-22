@@ -778,11 +778,11 @@ async function loadLearning(){
   const result=await state.db.from("resources").select("*").eq("institution_id",state.institutionId).order("created_at",{ascending:false}).limit(1000);
   if(result.error)throw result.error;
   const all=result.data||[];state.rows.resources=all;
-  const [activityResult,studentsResult]=await Promise.all([
+  const [activityResult,studentsResult,lecturersResult]=await Promise.all([
    state.db.from("student_resource_activity").select("id,resource_id,student_user_id,student_name,admission_number,event_type,progress_seconds,duration_seconds,created_at").eq("institution_id",state.institutionId).order("created_at",{ascending:false}).limit(1500),
-   state.db.from("consolidated_user_profiles_table").select("id,user_id,full_name,admission_number,program,program_type,intake_year,intake_month,year_of_study,current_block,current_semester,semester,current_term,term,role,institution_id").eq("institution_id",state.institutionId).eq("role","student").limit(5000),
+   state.db.from("consolidated_user_profiles_table").select("id,user_id,full_name,admission_number,student_id,program,program_type,intake_year,intake_month,year_of_study,current_block,current_semester,semester,current_term,term,role,institution_id").eq("institution_id",state.institutionId).eq("role","student").limit(5000),
    state.db.from("consolidated_user_profiles_table").select("user_id,full_name,role,institution_id").eq("institution_id",state.institutionId).eq("role","lecturer").limit(2000)
-  ]);
+  ]));
   const activity=activityResult.error?[]:(activityResult.data||[]);
   const students=studentsResult.error?[]:(studentsResult.data||[]);
   const lecturers=lecturersResult.error?[]:(lecturersResult.data||[]);
