@@ -385,6 +385,19 @@
  window.openUnitColumnSettings=openUnitColumnSettings;window.openMarksStudentManager=openMarksStudentManager;window.closeMarksStudentManager=closeMarksStudentManager;window.addSelectedStudentsToUnit=addSelectedStudentsToUnit;window.removeStudentFromMarksUnit=removeStudentFromMarksUnit;window.clearAllStudentsFromMarksUnit=clearAllStudentsFromMarksUnit;window.loadUnitColumnSettings=loadUnitColumnSettings;window.renderUnitColumns=renderUnitColumns;window.applyColumnVisibility=applyColumnVisibility;window.resetUnitColumns=resetUnitColumns;
 
  function bind(){
+  // Hero actions use delegated JavaScript listeners rather than inline onclick.
+  // This keeps them working under the site's Content Security Policy.
+  const runHeroAction=async(action,label)=>{
+   try{await action();}
+   catch(error){console.error("[Institution marks entry] "+label,error);say(label+" failed: "+(error?.message||error),true);}
+  };
+  $("iaMEHeroSubmit")?.addEventListener("click",()=>runHeroAction(saveMarks,"Submit for approval"));
+  $("iaMEHeroStudents")?.addEventListener("click",()=>runHeroAction(openMarksStudentManager,"Select students"));
+  $("iaMEHeroRefresh")?.addEventListener("click",()=>runHeroAction(async()=>{
+   const program=$("iaMEProgramSelect")?.value,block=$("iaMEBlockSelect")?.value,unit=$("iaMEUnitSelect")?.value,year=$("iaMEYearSelect")?.value;
+   if(program&&block&&unit&&year)await loadStudents();else await loadPrograms();
+  },"Refresh"));
+  $("iaMEHeroExport")?.addEventListener("click",()=>runHeroAction(exportCaptureCsv,"Export current unit"));
   $("iaMELoadStudents")?.addEventListener("click",loadStudents);
   $("iaMESaveCapture")?.addEventListener("click",saveMarks);$("iaMEExportCapture")?.addEventListener("click",exportCaptureCsv);$("iaMECaptureSearch")?.addEventListener("input",()=>{page=1;renderRows();});$("iaMEPrevPage")?.addEventListener("click",()=>{page=Math.max(1,page-1);renderRows();});$("iaMENextPage")?.addEventListener("click",()=>{page++;renderRows();});
   $("iaMEAssessmentType")?.addEventListener("change",()=>rows.forEach((r,i)=>updatePreview(i)));
