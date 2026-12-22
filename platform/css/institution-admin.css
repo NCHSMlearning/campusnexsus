@@ -3676,3 +3676,39 @@ body>#iaExamEditDialog .ia-module-form-head p{margin:5px 0 0;color:#64748b;font-
  #iaApp #iaSidebar .ia-nav-item{min-height:46px!important;font-size:14.5px!important}
  #iaApp #iaSidebar .ia-nav-label,#iaApp #iaSidebar .ia-nav-group-toggle{font-size:12px!important}
 }
+
+
+/* Institution admin visual refinement — retain the restored information architecture. */
+#iaApp .ia-topbar{min-height:68px;height:auto;padding:10px clamp(16px,2.4vw,30px);background:#fff;border-bottom:1px solid #dce6ee;box-shadow:0 3px 14px rgba(8,47,73,.055)}
+#iaApp .ia-top-title{min-width:0;color:#12344d;font-size:13px}
+#iaApp .ia-top-title>span{display:block;color:#12344d!important;font-weight:800}
+#iaApp .ia-top-title small{color:#60788c!important;font-size:10px}
+#iaApp .ia-top-actions{gap:10px}
+#iaApp .ia-icon-btn,#iaApp .ia-account-trigger{min-height:40px;border:1px solid #d8e3eb;background:#f8fbfd;color:#173b55}
+#iaApp .ia-account-copy b{color:#173b55!important}
+#iaApp .ia-account-copy small{color:#647b8e!important}
+#iaApp .ia-content{padding:clamp(18px,2.4vw,30px)}
+#iaApp #view-overview .ia-welcome{min-height:150px;margin-bottom:18px;padding:22px 26px;border-radius:18px}
+#iaApp #view-overview .ia-welcome h1{font-size:clamp(23px,2.3vw,30px);line-height:1.2}
+#iaApp #view-overview .ia-stat-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:0 0 18px}
+#iaApp #view-overview .ia-stat-card{min-width:0;min-height:132px;padding:15px 16px;border:1px solid #e0e8ef;border-top:3px solid #0f8b83;border-radius:14px;background:#fff;box-shadow:0 4px 14px rgba(13,47,70,.055)}
+#iaApp #view-overview .ia-stat-card>strong{font-size:clamp(22px,2vw,28px);color:#123b55}
+#iaApp #view-overview .ia-stat-card>small{color:#526c80}
+#iaApp #view-overview .ia-stat-card>em{color:#71869a}
+#iaApp #view-overview .ia-overview-grid{gap:15px;margin-top:16px}
+#iaApp .ia-panel{border-color:#e0e8ef;border-radius:15px;box-shadow:0 4px 16px rgba(13,47,70,.05)}
+#iaApp .ia-panel-head{margin-bottom:13px}
+#iaApp .ia-panel-head h2{color:#153a54}
+#iaApp .ia-panel-head p{color:#647b8e}
+#iaApp[data-theme="light"] .ia-topbar{background:#fff!important;border-color:#d5e1ea!important;color:#12344d!important}
+#iaApp[data-theme="light"] .ia-topbar :is(.ia-top-title,.ia-top-title span,.ia-top-title small,.ia-account-copy b,.ia-account-copy small,.ia-account-chevron){opacity:1!important;visibility:visible!important;-webkit-text-fill-color:currentColor}
+#iaApp[data-theme="light"] .ia-topbar .ia-top-title span{color:#12344d!important}
+#iaApp[data-theme="light"] .ia-topbar .ia-top-title small,#iaApp[data-theme="light"] .ia-topbar .ia-account-copy small{color:#526b80!important}
+#iaApp[data-theme="light"] .ia-topbar .ia-icon-btn,#iaApp[data-theme="light"] .ia-topbar .ia-account-trigger{background:#f7fafc!important;color:#173b55!important;border:1px solid #d5e1ea!important}
+#iaApp[data-theme="dark"] .ia-topbar{background:#0b263d!important;border-color:#25465f!important;color:#eff7ff!important}
+#iaApp[data-theme="dark"] .ia-topbar :is(.ia-top-title span,.ia-account-copy b){color:#eff7ff!important}
+#iaApp[data-theme="dark"] .ia-topbar :is(.ia-top-title small,.ia-account-copy small){color:#b8ccdc!important}
+#iaApp[data-theme="dark"] .ia-topbar .ia-icon-btn,#iaApp[data-theme="dark"] .ia-topbar .ia-account-trigger{background:#153650!important;color:#eff7ff!important;border-color:#36556c!important}
+@media(max-width:1100px){#iaApp #view-overview .ia-stat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){#iaApp .ia-topbar{min-height:60px;padding:8px 12px}#iaApp .ia-content{padding:16px 13px}#iaApp #view-overview .ia-welcome{padding:18px;margin-bottom:14px}#iaApp #view-overview .ia-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#iaApp #view-overview .ia-stat-card{min-height:118px;padding:12px}#iaApp #view-overview .ia-overview-grid{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){#iaApp *,#iaApp *::before,#iaApp *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
