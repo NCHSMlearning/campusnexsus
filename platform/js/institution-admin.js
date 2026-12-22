@@ -1567,7 +1567,7 @@ function updateTimetableEntryPreview(){
  $("iaTimetableEntryPreviewText").textContent=[v("iaTimetableTitle")||"Class",v("iaTimetableProgramme"),v("iaTimetableBlock"),v("iaTimetableCourse"),v("iaTimetableLecturer"),d,(v("iaTimetableStart")+"–"+v("iaTimetableEnd")),v("iaTimetableVenue")].filter(Boolean).join(" · ");
 }
 function exportInstitutionTimetable(){
- const start=iaTimetableWeekStart($("iaTimetableWeek")?.value),endDate=new Date(start+"T12:00:00");endDate.setDate(endDate.getDate()+27);const end=endDate.toISOString().slice(0,10);
+ const start=iaTimetableWeekStart($("iaTimetableWeek")?.value),duration=Math.max(1,Math.min(14,Number($("iaTimetableDuration")?.value)||4)),endDate=new Date(start+"T12:00:00");endDate.setDate(endDate.getDate()+duration*7-1);const end=endDate.toISOString().slice(0,10);
  const program=$("iaTimetableProgrammeFilter")?.value||"",intake=$("iaTimetableIntakeFilter")?.value||"",year=$("iaTimetableYearFilter")?.value||"",block=$("iaTimetableBlockFilter")?.value||"";
  const entries=iaTimetableEntries.filter(x=>(!program||x.programme===program)&&(!intake||String(x.intake_year||"")===intake)&&(!year||String(x.year_of_study||"")===year)&&(!block||x.block===block)&&iaTimetableDateValue(x.session_date)>=start&&iaTimetableDateValue(x.session_date)<=end);
  if(!entries.length){message("There are no timetable entries for the selected class and four-week period.",true);return;}
@@ -1581,7 +1581,7 @@ function exportInstitutionTimetable(){
  const lecturers=[...new Set(entries.map(x=>x.lecturer_name||"Unassigned"))].sort();
  const legend=lecturers.map(person=>'<span class="key"><i style="background:'+timetableLecturerColour(person)+'"></i>'+esc(person)+'</span>').join("");
  const days=["MON","TUE","WED","THU","FRI"];
- const weeks=Array.from({length:4},(_,wi)=>{
+ const weeks=Array.from({length:duration},(_,wi)=>{
   const ws=new Date(first+"T12:00:00");ws.setDate(ws.getDate()+wi*7);
   const daysHtml=Array.from({length:5},(_,di)=>{
    const d=new Date(ws);d.setDate(d.getDate()+di);const key=d.toISOString().slice(0,10);
@@ -1772,19 +1772,20 @@ function timetableSlotFor(entry){
 }
 function renderInstitutionTimetable(){
  const start=iaTimetableWeekStart($("iaTimetableWeek")?.value),program=$("iaTimetableProgrammeFilter")?.value||"",block=$("iaTimetableBlockFilter")?.value||"";
- const endDate=new Date(start+"T12:00:00");endDate.setDate(endDate.getDate()+27);const end=endDate.toISOString().slice(0,10);
+ const duration=Math.max(1,Math.min(14,Number($("iaTimetableDuration")?.value)||4));
+ const endDate=new Date(start+"T12:00:00");endDate.setDate(endDate.getDate()+duration*7-1);const end=endDate.toISOString().slice(0,10);
  const intake=$("iaTimetableIntakeFilter")?.value||"",year=$("iaTimetableYearFilter")?.value||"";
  const filtered=iaTimetableEntries.filter(x=>(!program||x.programme===program)&&(!intake||String(x.intake_year||"")===intake)&&(!year||String(x.year_of_study||"")===year)&&(!block||x.block===block)&&iaTimetableDateValue(x.session_date)>=start&&iaTimetableDateValue(x.session_date)<=end);
  const body=$("iaTimetableRows");body.replaceChildren();
  const first=new Date(start+"T12:00:00"),last=new Date(end+"T12:00:00");
- $("iaTimetableWeekLabel").textContent="Four-week timetable · "+first.toLocaleDateString("en-KE",{day:"numeric",month:"short"})+" – "+last.toLocaleDateString("en-KE",{day:"numeric",month:"long",year:"numeric"});
+ $("iaTimetableWeekLabel").textContent=duration+"-week timetable · "+first.toLocaleDateString("en-KE",{day:"numeric",month:"short"})+" – "+last.toLocaleDateString("en-KE",{day:"numeric",month:"long",year:"numeric"});
  const grid=$("iaTimetableCalendarGrid");grid.replaceChildren();
  const lecturers=[...new Set(filtered.map(x=>x.lecturer_name||"Unassigned"))].sort();
  const legend=document.createElement("div");legend.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px;grid-column:1/-1";
  lecturers.forEach(name=>{const item=document.createElement("span");item.style.cssText="display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border:1px solid #dbe3ee;border-radius:7px;background:"+timetableLecturerColour(name)+";font-size:11px;color:#17324d;font-weight:700";item.textContent=name;legend.append(item);});
  grid.style.cssText="display:grid;grid-template-columns:minmax(0,1fr);gap:18px;overflow:visible";
  if(legend.childNodes.length)grid.append(legend);
- for(let w=0;w<4;w++){
+ for(let w=0;w<duration;w++){
   const ws=new Date(first);ws.setDate(ws.getDate()+w*7);const we=new Date(ws);we.setDate(we.getDate()+4);
   const section=document.createElement("section");section.style.cssText="min-width:0;border:1px solid var(--ia-border,#dbe3ee);border-radius:12px;overflow:hidden;background:var(--ia-card,#fff)";
   const banner=document.createElement("div");banner.style.cssText="padding:10px 14px;background:#234477;color:#fff;font-weight:800;font-size:12px;letter-spacing:.04em";banner.textContent="WEEK "+(w+1)+" · "+ws.toLocaleDateString("en-KE",{day:"numeric",month:"short"})+" – "+we.toLocaleDateString("en-KE",{day:"numeric",month:"short",year:"numeric"});section.append(banner);
@@ -1814,7 +1815,7 @@ function renderInstitutionTimetable(){
   }
   table.append(tb);const wrap=document.createElement("div");wrap.style.cssText="width:100%;overflow-x:auto";wrap.append(table);section.append(wrap);grid.append(section);
  }
- if(!filtered.length){const note=document.createElement("p");note.textContent="No entries found in this four-week period. Upload an Excel/CSV timetable or add entries manually.";note.style.cssText="padding:16px;color:var(--ia-muted,#64748b)";grid.append(note);}
+ if(!filtered.length){const note=document.createElement("p");note.textContent="No entries found in this "+duration+"-week period. Change the display duration or date range, upload an Excel/CSV timetable, or add entries manually.";note.style.cssText="padding:16px;color:var(--ia-muted,#64748b)";grid.append(note);}
  const list=filtered.slice().sort((a,b)=>String(a.session_date).localeCompare(String(b.session_date))||String(a.start_time).localeCompare(String(b.start_time)));
  list.forEach(x=>{const tr=document.createElement("tr");const day=new Date(x.session_date+"T12:00:00").toLocaleDateString("en-KE",{weekday:"short",day:"2-digit",month:"short"});[day,(String(x.start_time||"").slice(0,5)+" – "+String(x.end_time||"").slice(0,5)),x.course_name||x.session_title,(iaTimetableProgramLabel(x.programme)||"—")+(x.block?" / "+x.block:""),x.lecturer_name||"—",x.venue||"—"].forEach(v=>{const td=document.createElement("td");td.textContent=v||"—";tr.append(td);});const td=document.createElement("td");td.innerHTML='<button type="button" class="ia-secondary-btn" data-timetable-edit="'+iaTimetableEsc(x.id)+'">Edit</button> <button type="button" class="ia-secondary-btn" data-timetable-delete="'+iaTimetableEsc(x.id)+'">Delete</button>';tr.append(td);body.append(tr);});
  const todayKey=new Date().toISOString().slice(0,10),weekStart=iaTimetableWeekStart(todayKey),weekEndDate=new Date(weekStart+"T12:00:00");weekEndDate.setDate(weekEndDate.getDate()+6);const weekEnd=weekEndDate.toISOString().slice(0,10);const weekEntries=iaTimetableEntries.filter(x=>(!program||x.programme===program)&&(!block||x.block===block)&&iaTimetableDateValue(x.session_date)>=weekStart&&iaTimetableDateValue(x.session_date)<=weekEnd);const attention=filtered.filter(x=>!String(x.lecturer_name||"").trim()||/^(select lecturer|lecturer tba|unassigned)$/i.test(String(x.lecturer_name||"").trim())||!String(x.venue||"").trim()).length;$("iaTimetableEntryCount").textContent=iaTimetableEntries.length.toLocaleString("en-KE");$("iaTimetableWeekCount").textContent=weekEntries.length.toLocaleString("en-KE");$("iaTimetableProgrammeCount").textContent=new Set(filtered.map(x=>iaTimetableProgramLabel(x.programme)).filter(Boolean)).size.toLocaleString("en-KE");$("iaTimetableDayCount").textContent=new Set(filtered.map(x=>iaTimetableDateValue(x.session_date)).filter(Boolean)).size.toLocaleString("en-KE");$("iaTimetableAttentionCount").textContent=attention.toLocaleString("en-KE");
@@ -2017,9 +2018,10 @@ function bind(){
  $("iaAddTimetableEntry")?.addEventListener("click",()=>openTimetableEntry(null));
  $("iaTimetableDialogClose")?.addEventListener("click",()=>$("iaTimetableEntryDialog").close());
  $("iaTimetableCancel")?.addEventListener("click",()=>$("iaTimetableEntryDialog").close());
+ $("iaTimetableDuration")?.addEventListener("change",renderInstitutionTimetable);
  $("iaTimetableRefresh")?.addEventListener("click",loadInstitutionTimetable);
  $("iaTimetablePrev")?.addEventListener("click",()=>{const d=new Date($("iaTimetableWeek").value+"T12:00:00");d.setDate(d.getDate()-28);$("iaTimetableWeek").value=d.toISOString().slice(0,10);renderInstitutionTimetable();});
- $("iaTimetableNext")?.addEventListener("click",()=>{const d=new Date($("iaTimetableWeek").value+"T12:00:00");d.setDate(d.getDate()+28);$("iaTimetableWeek").value=d.toISOString().slice(0,10);renderInstitutionTimetable();});
+ $("iaTimetableNext")?.addEventListener("click",()=>{const d=new Date($("iaTimetableWeek").value+"T12:00:00");d.setDate(d.getDate()+7*(Number($("iaTimetableDuration")?.value)||4));$("iaTimetableWeek").value=d.toISOString().slice(0,10);renderInstitutionTimetable();});
  $("iaTimetableExport")?.addEventListener("click",exportInstitutionTimetable);
  ["iaTimetableTitle","iaTimetableProgramme","iaTimetableIntake","iaTimetableYear","iaTimetableBlock","iaTimetableCourse","iaTimetableLecturer","iaTimetableDate","iaTimetableStart","iaTimetableEnd","iaTimetableVenue"].forEach(id=>$(id)?.addEventListener("input",updateTimetableEntryPreview));
 
