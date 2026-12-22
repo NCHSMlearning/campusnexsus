@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="/css/campus-nexus-uiverse-system.css?v=20261212-uiverse-v1">
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" async></script>
-<script src="/platform/js/institution-admin.js?v=20261222-boot-cdn-resilience-v14" defer></script><script src="/platform/js/institution-admin-timetable.js?v=20261218-sessions-filter-separation-v1" defer></script><script src="/platform/js/academic-structure.js?v=20261220-semesters-reset-v3" defer></script>
+<script src="/platform/js/institution-admin.js?v=20261222-boot-cdn-resilience-v15" defer onerror="window.__cnInstitutionAdminBootScriptFailed=true;var m=document.getElementById('iaBootMessage');if(m)m.textContent='Dashboard startup script failed to load. Check your connection and reload.';var s=document.querySelector('#iaBoot .ia-spinner');if(s)s.hidden=true;"></script><script src="/platform/js/institution-admin-timetable.js?v=20261218-sessions-filter-separation-v1" defer></script><script src="/platform/js/academic-structure.js?v=20261220-semesters-reset-v3" defer></script>
 
 <script src="/platform/js/institution-admin-programs.js?v=20261220-clinical-dropdown-load-v2" defer></script>
 <script src="/platform/js/institution-admin-curriculum.js?v=20261221-unit-finance-clearance-v1" defer></script>
@@ -4045,4 +4045,25 @@
 @media(max-width:640px){#iaGradForecastIntake{width:100%;max-width:100%;}}
 </style>
 <script src="/platform/js/campus-nexus-dashboard-utility.js?v=20261218-institution-header-v5" defer></script>
+<script>
+(function(){
+  var startedAt=Date.now();
+  window.addEventListener("error",function(event){
+    if(event&&event.filename&&event.filename.indexOf("/platform/js/institution-admin.js")!==-1){
+      var message=document.getElementById("iaBootMessage");
+      if(message)message.textContent="Dashboard startup encountered a JavaScript error. Reload the page; if it persists, contact support.";
+      var spinner=document.querySelector("#iaBoot .ia-spinner");if(spinner)spinner.hidden=true;
+    }
+  });
+  window.setTimeout(function(){
+    var app=document.getElementById("iaApp"),boot=document.getElementById("iaBoot");
+    if(app&&!app.hidden)return;
+    if(boot&&!boot.hidden&&Date.now()-startedAt>=22000){
+      var message=document.getElementById("iaBootMessage");
+      if(message)message.textContent="Dashboard startup is taking too long. Reload this page. If it happens again, share a screenshot with support.";
+      var spinner=document.querySelector("#iaBoot .ia-spinner");if(spinner)spinner.hidden=true;
+    }
+  },22000);
+})();
+</script>
 </body></html>
