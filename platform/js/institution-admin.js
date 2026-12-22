@@ -767,7 +767,7 @@ function iaResourceMatchesStudent(resource,student){
  if(rm&&sm&&rm!==sm)return false;
  const ry=iaResourceNorm(resource.year_of_study),sy=iaResourceNorm(student.year_of_study);
  if(ry&&sy&&ry!==sy)return false;
- const rb=iaResourceNorm(resource.block||resource.block_term),sb=iaResourceNorm(student.current_block);
+ const rb=iaResourceNorm(resource.block||resource.block_term),sb=iaResourceNorm(student.current_block||student.current_semester||student.semester||student.current_term||student.term);
  if(rb&&sb&&rb!==sb)return false;
  return true;
 }
@@ -780,7 +780,7 @@ async function loadLearning(){
   const all=result.data||[];state.rows.resources=all;
   const [activityResult,studentsResult]=await Promise.all([
    state.db.from("student_resource_activity").select("id,resource_id,student_user_id,student_name,admission_number,event_type,progress_seconds,duration_seconds,created_at").eq("institution_id",state.institutionId).order("created_at",{ascending:false}).limit(1500),
-   state.db.from("consolidated_user_profiles_table").select("id,user_id,full_name,admission_number,program,program_type,intake_year,intake_month,year_of_study,current_block,role,institution_id").eq("institution_id",state.institutionId).eq("role","student").limit(5000),
+   state.db.from("consolidated_user_profiles_table").select("id,user_id,full_name,admission_number,program,program_type,intake_year,intake_month,year_of_study,current_block,current_semester,semester,current_term,term,role,institution_id").eq("institution_id",state.institutionId).eq("role","student").limit(5000),
    state.db.from("consolidated_user_profiles_table").select("user_id,full_name,role,institution_id").eq("institution_id",state.institutionId).eq("role","lecturer").limit(2000)
   ]);
   const activity=activityResult.error?[]:(activityResult.data||[]);
