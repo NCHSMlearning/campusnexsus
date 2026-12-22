@@ -2884,8 +2884,10 @@
 @media(max-width:680px){#view-learning #iaResourceForm{grid-template-columns:1fr!important;padding:16px!important;gap:13px!important}#view-learning #iaResourceForm>label,#view-learning #iaResourceForm>div{grid-column:1/-1!important}#view-learning .ia-resource-editor>.ia-panel-head{padding:16px}#view-learning #iaResourceForm .ia-resource-actions{align-items:stretch}#view-learning #iaResourceForm .ia-resource-actions button{flex:1}}
 </style>
 <section class="ia-view" id="view-learning">
- <div class="ia-page-heading"><div><span class="ia-eyebrow">DIGITAL LEARNING</span><h1>Learning resources</h1><p>Upload, organise, publish and manage materials for your institution.</p></div><div class="ia-page-actions"><button type="button" class="ia-secondary-btn" id="iaResourceRefresh">Refresh</button><button type="button" class="ia-primary-btn" id="iaResourceExport">Export CSV</button></div></div>
+ <div class="ia-page-heading"><div><span class="ia-eyebrow">DIGITAL LEARNING</span><h1>Learning resources</h1><p>Upload, organise, publish and manage materials for your institution.</p></div><div class="ia-page-actions"><button type="button" class="ia-primary-btn" id="iaResourceAdd"><i class="fa-solid fa-plus"></i> Add resource</button><button type="button" class="ia-secondary-btn" id="iaResourceRefresh">Refresh</button><button type="button" class="ia-primary-btn" id="iaResourceExport">Export CSV</button></div></div>
  <div class="ia-stat-grid" style="margin-bottom:18px"><article class="ia-stat-card"><small>Total resources</small><strong id="iaResourceTotal">—</strong></article><article class="ia-stat-card"><small>Published</small><strong id="iaResourceApproved">—</strong></article><article class="ia-stat-card"><small>Pending / other</small><strong id="iaResourcePending">—</strong></article><article class="ia-stat-card"><small>Past papers</small><strong id="iaResourcePapers">—</strong></article></div>
+ <dialog id="iaResourceDialog" class="ia-resource-dialog" aria-labelledby="iaResourceDialogHeading">
+  <div class="ia-resource-dialog-head"><div><span class="ia-eyebrow">RESOURCE MANAGEMENT</span><h2 id="iaResourceDialogHeading">Add learning resource</h2><p>Complete the details below, then publish to the selected student cohort.</p></div><button type="button" class="ia-icon-btn" id="iaResourceDialogClose" aria-label="Close resource form"><i class="fa-solid fa-xmark"></i></button></div>
  <div class="ia-panel ia-resource-editor" style="margin-bottom:18px;overflow:hidden">
   <div class="ia-panel-head"><div><h2 id="iaResourceFormTitle"><i class="fa-solid fa-cloud-arrow-up"></i> Upload learning resource</h2><p>One unified form for adding and editing resources, following the Super Admin Resource Center workflow.</p></div><span class="ia-count">Institution-scoped</span></div>
   <form id="iaResourceForm" style="padding:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:13px">
@@ -2917,7 +2919,9 @@
    </div>
    <p id="iaResourceNotice" hidden style="grid-column:1/-1;margin:0" role="status" aria-live="polite"></p>
   </form>
- </div>
+ </div
+ </dialog>
+>
  <div class="ia-panel ia-table-panel"><div class="ia-panel-head"><div><h2>Resource library</h2><p>Manage learning materials and past examination papers.</p></div><span id="iaResourceResultCount" class="ia-count">Loading…</span></div>
  <div style="display:flex;gap:9px;flex-wrap:wrap;padding:0 18px 12px">
   <button type="button" id="iaResourceTypeAll" class="ia-secondary-btn" aria-pressed="true">All resources</button>
