@@ -2165,7 +2165,31 @@ async function saveClinicalSite(event){
  finally{button.disabled=false;}
 }
 
-async function loadView(view){try{if(view==="staff"&&!state.rows.staff)await loadStaff();if(view==="placements")await loadClinicalSites();if(view==="academic")await loadAcademic();if(view==="proctoring")await loadCNSEBInstitutionMonitor();/* Timetable planning and operational sessions use separate tables and views. */if(view==="timetable"){await Promise.all([loadInstitutionTimetable(),loadInstitutionVenueDirectory()]);}if(view==="sessions")await loadOperationalSessions();if(view==="learning")await loadLearning();}catch(e){message("Unable to load "+view+": "+e.message,true);}}
+async function loadView(view){
+ const run=async(label,job)=>{try{await job();}catch(error){console.error("[Institution Admin] "+label+" failed:",error);message("Unable to load "+label+": "+(error?.message||"Please refresh and try again."),true);}};
+ const external=async(name,job)=>{if(typeof job==="function")await run(name,job);};
+ try{
+  switch(view){
+   case "staff":if(!state.rows.staff)await loadStaff();break;
+   case "placements":await loadClinicalSites();break;
+   case "academic":await loadAcademic();break;
+   case "exams":await loadExams();break;
+   case "proctoring":await loadCNSEBInstitutionMonitor();break;
+   case "timetable":await Promise.all([loadInstitutionTimetable(),loadInstitutionVenueDirectory()]);break;
+   case "sessions":await loadOperationalSessions();break;
+   case "learning":await loadLearning();break;
+   case "attendance":await external("attendance records",()=>window.InstitutionAdminAttendance?.refresh?.());break;
+   case "marks-entry":case "marks-approval":case "published-marks":case "entry-control":
+    await external("marks workflow",()=>window.InstitutionAdminResults?.load?.(view));break;
+   case "reports":await external("institution reports",()=>window.loadAnalyticsData?.());break;
+   case "programs":await external("programmes",()=>window.loadAllPrograms?.());break;
+   case "fee-governance":await external("fee structures",()=>window.InstitutionFeeGovernance?.load?.());break;
+   case "finance":await external("finance",()=>window.InstitutionFinance?.refresh?.());break;
+   case "activity":await external("institution activity",()=>window.InstitutionAdminActivity?.refresh?.());break;
+   default:break;
+  }
+ }catch(error){console.error("[Institution Admin] View load failed:",view,error);message("Unable to load "+view+": "+(error?.message||"Please refresh and try again."),true);}
+}
 function bind(){
  $("iaClinicalSiteForm")?.addEventListener("submit",saveClinicalSite);
  $("iaClinicalSiteProgram")?.addEventListener("change",event=>loadClinicalIntakes(event.target.value));
