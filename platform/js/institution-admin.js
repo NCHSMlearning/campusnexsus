@@ -2025,7 +2025,7 @@ $("iaStaffSearch")?.addEventListener("input",renderStaff);
  $("iaResourceTypeAll")?.addEventListener("click",()=>{iaResourceUpdateTypeButtons("all");loadLearning();});
  $("iaResourceTypeMaterial")?.addEventListener("click",()=>{iaResourceUpdateTypeButtons("material");loadLearning();});
  $("iaResourceTypePastPaper")?.addEventListener("click",()=>{iaResourceUpdateTypeButtons("pastpaper");loadLearning();});
- $("iaResourceCancel")?.addEventListener("click",iaResourceResetForm);
+ $("iaResourceCancel")?.addEventListener("click",()=>{iaResourceResetForm();$("iaResourceDialog")?.close?.();});
 
  $("iaResourceRefresh")?.addEventListener("click",loadLearning);$("iaResourceExport")?.addEventListener("click",exportInstitutionResources);
  ["iaResourceSearch","iaResourceTypeFilter","iaResourceProgramFilter","iaResourceIntakeFilter","iaResourcePeriodFilter","iaResourceStatusFilter"].forEach(id=>$(id)?.addEventListener(id==="iaResourceSearch"||id==="iaResourcePeriodFilter"?"input":"change",loadLearning));
