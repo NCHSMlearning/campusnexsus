@@ -367,7 +367,7 @@ async function loadOverviewUpcoming(){
  }catch(e){console.warn("[Dashboard upcoming exams]",e.message);}
  if(state.modules.has("timetable")){
   try{
-   const r=await state.db.from("institution_timetable_entries").select("id,session_title,session_date,start_time,end_time,programme,block,course_name,lecturer_name,venue").eq("institution_id",state.institutionId).gte("session_date",today.toISOString().slice(0,10)).order("session_date",{ascending:true}).order("start_time",{ascending:true}).limit(500);
+   const r=await state.db.from("institution_timetable_entries").select("id,session_title,session_date,start_time,end_time,programme,block,course_name,lecturer_name,venue").eq("institution_id",state.institutionId).eq("publication_status","published").gte("session_date",today.toISOString().slice(0,10)).order("session_date",{ascending:true}).order("start_time",{ascending:true}).limit(500);
    if(r.error)throw r.error;
    (r.data||[]).forEach(x=>{const raw=x.session_date;if(!raw)return;const d=new Date(raw);if(Number.isNaN(d.getTime())||d<today)return;items.push({date:d,title:x.course_name||x.session_title||"Timetable class",detail:[x.programme,x.block,(x.start_time||"").slice(0,5),x.venue].filter(Boolean).join(" · "),view:"timetable",kind:"Upcoming class"});});
   }catch(e){console.warn("[Dashboard upcoming timetable]",e.message);}
@@ -1479,9 +1479,16 @@ function fill(id,rows,placeholder,labelFn){
 }
 let iaTimetableEntries=[];
 async function syncInstitutionTimetablePortalRows(rows){
- const payloads=(rows||[]).filter(x=>x?.institution_timetable_entry_id);
+ const requested=(rows||[]).filter(x=>x?.institution_timetable_entry_id);
+ if(!requested.length)return;
+ const ids=requested.map(x=>x.institution_timetable_entry_id);
+ const canonical=await state.db.from("institution_timetable_entries").select("id,publication_status").eq("institution_id",state.institutionId).in("id",ids);
+ if(canonical.error)throw canonical.error;
+ const published=new Set((canonical.data||[]).filter(x=>x.publication_status==="published").map(x=>String(x.id)));
+ const hiddenIds=ids.filter(id=>!published.has(String(id)));
+ if(hiddenIds.length){const removed=await state.db.from("timetables").delete().eq("institution_id",state.institutionId).in("institution_timetable_entry_id",hiddenIds);if(removed.error)throw removed.error;}
+ const payloads=requested.filter(x=>published.has(String(x.institution_timetable_entry_id)));
  if(!payloads.length)return;
- const ids=payloads.map(x=>x.institution_timetable_entry_id);
  const found=await state.db.from("timetables").select("id,institution_timetable_entry_id").eq("institution_id",state.institutionId).in("institution_timetable_entry_id",ids);
  if(found.error)throw found.error;
  const existing=new Map((found.data||[]).map(x=>[String(x.institution_timetable_entry_id),x.id]));
@@ -1712,6 +1719,39 @@ function renderTimetableImportPreview(rows){
  ["Date","Time","Activity","Programme","Intake","Year","Block","Unit","Lecturer","Venue"].forEach(label=>{const th=document.createElement("th");th.textContent=label;th.style.cssText="padding:9px;background:#234477;color:#fff;text-align:left";hr.append(th);});head.append(hr);table.append(head);
  const body=document.createElement("tbody");rows.forEach((r,i)=>{const tr=document.createElement("tr");[r.session_date,r.start_time+" – "+r.end_time,r.session_title,r.programme,r.intake_year,r.year_of_study,r.block,r.course_name,r.lecturer_name,r.venue].forEach(v=>{const td=document.createElement("td");td.textContent=v||"—";td.style.cssText="padding:8px;border-top:1px solid var(--ia-border,#e5edf4)";tr.append(td);});body.append(tr);});table.append(body);box.append(table);host.append(box);
 }
+async function loadTimetableImportDrafts(){
+ const host=$("iaTimetableDraftList");if(!host)return;host.textContent="Loading saved drafts…";
+ const result=await state.db.from("institution_timetable_imports").select("id,title,source_filename,status,created_at,updated_at,entries").eq("institution_id",state.institutionId).order("updated_at",{ascending:false}).limit(50);
+ if(result.error){host.textContent="Could not load drafts: "+result.error.message;return;}
+ host.replaceChildren();
+ if(!result.data?.length){host.textContent="No saved timetable imports yet.";return;}
+ result.data.forEach(draft=>{const row=document.createElement("div");row.style.cssText="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:9px 0;border-top:1px solid var(--ia-border,#e5edf4)";
+ const info=document.createElement("div"),title=document.createElement("strong"),meta=document.createElement("small");title.textContent=draft.title||"Untitled timetable";meta.textContent=" · "+(draft.status||"draft")+" · "+(Array.isArray(draft.entries)?draft.entries.length:0)+" rows · "+(draft.source_filename||"Manual");info.append(title,meta);
+ const actions=document.createElement("div"),open=document.createElement("button");open.type="button";open.className="ia-secondary-btn";open.textContent=draft.status==="draft"?"Reopen draft":"View import";open.addEventListener("click",()=>openSavedTimetableDraft(draft.id));actions.append(open);
+ if(draft.status==="draft"){const reconcile=document.createElement("button");reconcile.type="button";reconcile.className="ia-secondary-btn";reconcile.textContent="Check publish status";reconcile.addEventListener("click",()=>reconcileTimetableImport(draft.id).catch(e=>message("Reconciliation failed: "+e.message,true)));actions.append(reconcile);}
+ row.append(info,actions);host.append(row);});
+}
+async function openSavedTimetableDraft(id){
+ const result=await state.db.from("institution_timetable_imports").select("id,title,source_filename,status,entries").eq("id",id).eq("institution_id",state.institutionId).single();if(result.error)throw result.error;
+ const draft=result.data;iaActiveTimetableImportId=draft.id;iaPendingTimetableImport=Array.isArray(draft.entries)?draft.entries:[];
+ $("iaTimetableImportTitle").value=draft.title||"";iaPendingTimetableFileName=draft.source_filename||"";
+ renderTimetableImportPreview(iaPendingTimetableImport);
+ const actions=$("iaTimetableImportActions");if(actions)actions.hidden=!iaPendingTimetableImport.length;
+ const published=draft.status==="published";
+ if($("iaTimetableImportPublish"))$("iaTimetableImportPublish").disabled=published||draft.status!=="draft";
+ if($("iaTimetableImportUnpublish"))$("iaTimetableImportUnpublish").hidden=!published;
+ $("iaTimetableBulkStatus").textContent="Loaded "+(draft.title||"saved timetable")+" · "+draft.status+".";
+}
+async function reconcileTimetableImport(id){
+ const draft=await state.db.from("institution_timetable_imports").select("id,status").eq("id",id).eq("institution_id",state.institutionId).single();if(draft.error)throw draft.error;
+ const found=await state.db.from("institution_timetable_entries").select("id,session_date,start_time,end_time,session_title,course_name,lecturer_name,venue,programme,block").eq("institution_id",state.institutionId).eq("import_id",id);if(found.error)throw found.error;
+ if(!found.data?.length){message("No published timetable entries were found for this draft. It remains available to edit and publish.");return;}
+ const ids=found.data.map(x=>x.id);
+ const portal=found.data.map(r=>{const d=new Date(r.session_date+"T12:00:00"),week=Math.ceil((((d-new Date(d.getFullYear(),0,1))/86400000)+new Date(d.getFullYear(),0,1).getDay()+1)/7);return {institution_timetable_entry_id:r.id,institution_id:state.institutionId,day_of_week:d.toLocaleDateString("en-US",{weekday:"long"}),week_number:week,start_time:r.start_time,end_time:r.end_time,session_name:r.session_title,course_name:r.course_name,lecturer_name:r.lecturer_name,venue:r.venue,program:r.programme,block:r.block,academic_year:r.session_date.slice(0,4),semester:r.block,class_date:r.session_date};});
+ await syncInstitutionTimetablePortalRows(portal);
+ const update=await state.db.from("institution_timetable_imports").update({status:"published",published_session_ids:ids,published_by:state.user?.id,published_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",id).eq("institution_id",state.institutionId);if(update.error)throw update.error;
+ await loadTimetableImportDrafts();message("Recovered publication state and synchronized "+ids.length+" timetable entries.");
+}
 async function saveTimetableImportDraft(){
  const rows=iaPendingTimetableImport, status=$("iaTimetableBulkStatus");if(!rows?.length)return;
  const result=await state.db.from("institution_timetable_imports").insert({institution_id:state.institutionId,title:$("iaTimetableImportTitle")?.value?.trim()||"Imported timetable draft",source_filename:iaPendingTimetableFileName||null,status:"draft",entries:rows,created_by:state.user?.id}).select("id").single();
@@ -1736,7 +1776,8 @@ async function publishTimetableImportDraft(){
  const ids=(inserted.data||[]).map(x=>x.id),updated=await state.db.from("institution_timetable_imports").update({status:"published",published_session_ids:ids,published_by:state.user?.id,published_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",iaActiveTimetableImportId).eq("institution_id",state.institutionId);
  if(updated.error)throw updated.error;
  if(status)status.textContent="Published "+ids.length+" timetable entries and synchronized the student timetable.";
- await loadInstitutionTimetable();message("Published "+ids.length+" timetable entries.");
+ await loadInstitutionTimetable();
+  await loadTimetableImportDrafts();message("Published "+ids.length+" timetable entries.");
  if($("iaTimetableImportUnpublish"))$("iaTimetableImportUnpublish").hidden=false;
 }
 async function unpublishTimetableImportDraft(){
@@ -1787,7 +1828,7 @@ function timetableSlotFor(entry){
  if(s>="07:00"&&s<"10:45")return 0;
  if(s>="10:45"&&s<"13:15")return 1;
  if(s>="13:15"&&s<="18:00")return 2;
- return s<"11:00"?0:s<"14:00"?1:2;
+ return -1;
 }
 function renderInstitutionTimetable(){
  const start=iaTimetableWeekStart($("iaTimetableWeek")?.value),program=$("iaTimetableProgrammeFilter")?.value||"",block=$("iaTimetableBlockFilter")?.value||"";
@@ -1834,6 +1875,8 @@ function renderInstitutionTimetable(){
   }
   table.append(tb);const wrap=document.createElement("div");wrap.style.cssText="width:100%;overflow-x:auto";wrap.append(table);section.append(wrap);grid.append(section);
  }
+ const additional=filtered.filter(x=>timetableSlotFor(x)<0||[0,6].includes(new Date(iaTimetableDateValue(x.session_date)+"T12:00:00").getDay()));
+ if(additional.length){const panel=document.createElement("section");panel.style.cssText="padding:14px;border:1px solid var(--ia-border,#dbe3ee);border-radius:12px;background:var(--ia-card,#fff)";const heading=document.createElement("h3");heading.textContent="Additional sessions · outside standard weekday periods";heading.style.cssText="margin:0 0 10px;font-size:13px";panel.append(heading);additional.forEach(x=>{const item=document.createElement("p");item.style.cssText="margin:6px 0;padding:8px;border-radius:8px;background:"+timetableLecturerColour(x.lecturer_name);item.textContent=iaTimetableDateValue(x.session_date)+" · "+String(x.start_time||"").slice(0,5)+"–"+String(x.end_time||"").slice(0,5)+" · "+(x.course_name||x.session_title||"Session")+" · "+(x.lecturer_name||"Lecturer TBA")+" · "+(x.venue||"Venue TBA");panel.append(item);});grid.append(panel);}
  if(!filtered.length){const note=document.createElement("p");note.textContent="No entries found in this "+duration+"-week period. Change the display duration or date range, upload an Excel/CSV timetable, or add entries manually.";note.style.cssText="padding:16px;color:var(--ia-muted,#64748b)";grid.append(note);}
  const list=filtered.slice().sort((a,b)=>String(a.session_date).localeCompare(String(b.session_date))||String(a.start_time).localeCompare(String(b.start_time)));
  list.forEach(x=>{const tr=document.createElement("tr");const day=new Date(x.session_date+"T12:00:00").toLocaleDateString("en-KE",{weekday:"short",day:"2-digit",month:"short"});[day,(String(x.start_time||"").slice(0,5)+" – "+String(x.end_time||"").slice(0,5)),x.course_name||x.session_title,(iaTimetableProgramLabel(x.programme)||"—")+(x.block?" / "+x.block:""),x.lecturer_name||"—",x.venue||"—"].forEach(v=>{const td=document.createElement("td");td.textContent=v||"—";tr.append(td);});const td=document.createElement("td");td.innerHTML='<button type="button" class="ia-secondary-btn" data-timetable-edit="'+iaTimetableEsc(x.id)+'">Edit</button> <button type="button" class="ia-secondary-btn" data-timetable-delete="'+iaTimetableEsc(x.id)+'">Delete</button>';tr.append(td);body.append(tr);});
@@ -1857,9 +1900,10 @@ async function saveInstitutionTimetableEntry(event){
  if(id){
   result=await state.db.from("institution_timetable_entries").update(payload).eq("id",id).eq("institution_id",state.institutionId).select("id");
   if(result.error)throw result.error;if(!result.data?.length)throw new Error("No timetable entry was updated. Check your permissions.");
+  const current=await state.db.from("institution_timetable_entries").select("publication_status").eq("id",id).eq("institution_id",state.institutionId).single();if(current.error)throw current.error;
   const d=new Date(payload.session_date+"T12:00:00"),week=Math.ceil((((d-new Date(d.getFullYear(),0,1))/86400000)+new Date(d.getFullYear(),0,1).getDay()+1)/7);
   const portalRow={institution_timetable_entry_id:id,institution_id:state.institutionId,day_of_week:d.toLocaleDateString("en-US",{weekday:"long"}),week_number:week,start_time:start,end_time:end,session_name:payload.session_title,course_name:payload.course_name,lecturer_name:payload.lecturer_name,venue:payload.venue,program:payload.programme,block:payload.block,academic_year:payload.session_date.slice(0,4),semester:payload.block,class_date:payload.session_date};
-  const synced=await state.db.from("timetables").upsert(portalRow,{onConflict:"institution_timetable_entry_id"});if(synced.error)throw new Error("Timetable saved, but Student Portal sync failed: "+synced.error.message);
+  if(current.data.publication_status==="published"){const synced=await state.db.from("timetables").upsert(portalRow,{onConflict:"institution_timetable_entry_id"});if(synced.error)throw new Error("Timetable saved, but Student Portal sync failed: "+synced.error.message);}else{const removed=await state.db.from("timetables").delete().eq("institution_id",state.institutionId).eq("institution_timetable_entry_id",id);if(removed.error)throw new Error("Entry saved as unpublished, but portal mirror cleanup failed: "+removed.error.message);}
  }else{
   const weeks=$("iaTimetableRepeat").value==="weekly"?Math.max(2,Math.min(20,Number($("iaTimetableRepeatWeeks").value)||4)):1;
   const entries=Array.from({length:weeks},(_,i)=>{const d=new Date(payload.session_date+"T12:00:00");d.setDate(d.getDate()+i*7);return {...payload,session_date:d.toISOString().slice(0,10),created_by:state.user?.id};});
@@ -2033,6 +2077,7 @@ function bind(){
  $("iaTimetableBulkFile")?.addEventListener("change",event=>uploadInstitutionTimetableExcel(event.target.files?.[0]));
  $("iaTimetableImportSave")?.addEventListener("click",()=>saveTimetableImportDraft().catch(e=>message("Draft save failed: "+e.message,true)));
  $("iaTimetableImportPublish")?.addEventListener("click",()=>publishTimetableImportDraft().catch(e=>message("Publish failed: "+e.message,true)));
+ $("iaTimetableDraftRefresh")?.addEventListener("click",()=>loadTimetableImportDrafts());
  $("iaTimetableImportUnpublish")?.addEventListener("click",()=>unpublishTimetableImportDraft().catch(e=>message("Unpublish failed: "+e.message,true)));
  $("iaTimetableRepeat")?.addEventListener("change",()=>{$("iaTimetableRepeatWeeks").disabled=$("iaTimetableRepeat").value!=="weekly";});
  $("iaAddTimetableEntry")?.addEventListener("click",()=>openTimetableEntry(null));
