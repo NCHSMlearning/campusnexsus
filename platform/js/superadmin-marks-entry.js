@@ -351,20 +351,12 @@ function isUserAdmin() {
             } catch (e) {}
         }
         
-        const urlParams = new URLSearchParams(window.location.search);
-        const roleParam = urlParams.get('role');
-        if (roleParam === 'superadmin' || roleParam === 'admin') {
-            return true;
-        }
-        
-        if (window.location.pathname.includes('superadmin') || window.location.pathname.includes('admin')) {
-            return true;
-        }
-        
-        return true;
+        // Never grant privileges from URL parameters or page paths.
+        // Only an authenticated user/session role may authorize admin-only UI.
+        return false;
         
     } catch (e) {
-        return true;
+        return false;
     }
 }
 
@@ -5401,6 +5393,11 @@ function updateStudentPublishStats() {
 window.updateStudentPublishStats = updateStudentPublishStats;
 
 async function publishSelectedStudents() {
+    const db = getSupabase();
+    if (!db || typeof db.from !== 'function') {
+        showNotification('Database connection is unavailable. Nothing was published.', 'error');
+        return;
+    }
     const selectedAdmissions = Array.from(sp_selected);
     
     if (selectedAdmissions.length === 0) {
@@ -5441,7 +5438,7 @@ async function publishSelectedStudents() {
         
         for (const admission of selectedAdmissions) {
             try {
-                const { data: updatedRows, error } = await sb
+                const { data: updatedRows, error } = await db
                     .from('student_marks')
                     .update({
                         published: true,
