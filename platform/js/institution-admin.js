@@ -1695,7 +1695,7 @@ async function uploadInstitutionTimetableExcel(file){
  const p=iaTimetableLookups.programmes.find(x=>norm(x.program_name||x.program_code)===norm(programName));
  const u=p?iaTimetableUnitsFor(p,txt(block)).find(x=>[x.course_name,x.name,x.unit_code,x.code].some(v=>norm(v)===norm(unit))):null;
  const l=iaTimetableLookups.lecturers.find(x=>norm(x.full_name||x.name||x.staff_name||x.email)===norm(lecturer)),d=timetableExcelDate(date),s=timetableExcelTime(start),e=timetableExcelTime(end),missing=[];
- if(!txt(title))missing.push("Activity Title");if(!p)missing.push("Programme");if(!["lecture","tutorial","practical","clinical","exam","other"].includes(norm(type)||"lecture"))missing.push("Session Type");if(!txt(intake))missing.push("Intake Year");if(!txt(year))missing.push("Year of Study");if(!txt(block))missing.push("Block / Semester");if(!u)missing.push("Unit / Course");if(!l)missing.push("Lecturer");if(!d)missing.push("Date");if(!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(s)||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(e)||e<=s)missing.push("Start/End Time (valid 24-hour HH:MM)");if(!txt(venue))missing.push("Venue");
+ if(!txt(title))missing.push("Activity Title");if(!p)missing.push("Programme");if(!["lecture","tutorial","practical","clinical","exam","other"].includes(norm(type)||"lecture"))missing.push("Session Type");if(!txt(intake))missing.push("Intake Year");if(!txt(year))missing.push("Year of Study");if(!txt(block))missing.push("Block / Semester");if(!u)missing.push("Unit / Course");if(!l)missing.push("Lecturer");if(!d)missing.push("Date");if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(s)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(e)||e<=s)missing.push("Start/End Time (valid 24-hour HH:MM)");if(!txt(venue))missing.push("Venue");
  if(missing.length){errors.push("Row "+n+": "+missing.join(", "));continue;}
  if(!iaTimetableLookups.intakes.some(x=>String(x.program_id)===String(p.id)&&String(x.intake_year)===txt(intake))){errors.push("Row "+n+": Intake is not configured for "+(p.program_name||p.program_code));continue;}
  payloads.push({institution_id:state.institutionId,session_title:txt(title),programme:p.program_name||p.program_code,intake_year:txt(intake),year_of_study:txt(year),block:txt(block),course_name:u.course_name||u.name||u.unit_code||u.code,lecturer_name:l.full_name||l.name||l.staff_name||l.email,session_type:norm(type)||"lecture",session_date:d,start_time:s,end_time:e,venue:txt(venue),created_by:state.user?.id,updated_at:new Date().toISOString()});
@@ -2081,7 +2081,7 @@ function bind(){
  $("iaTimetableDraftRefresh")?.addEventListener("click",()=>loadTimetableImportDrafts());
  loadTimetableImportDrafts().catch(e=>console.warn("[Timetable drafts]",e.message));
  $("iaTimetableImportPublish")?.addEventListener("click",()=>publishTimetableImportDraft().catch(e=>message("Publish failed: "+e.message,true)));
- $("iaTimetableDraftRefresh")?.addEventListener("click",()=>loadTimetableImportDrafts());
+ 
  $("iaTimetableImportUnpublish")?.addEventListener("click",()=>unpublishTimetableImportDraft().catch(e=>message("Unpublish failed: "+e.message,true)));
  $("iaTimetableRepeat")?.addEventListener("change",()=>{$("iaTimetableRepeatWeeks").disabled=$("iaTimetableRepeat").value!=="weekly";});
  $("iaAddTimetableEntry")?.addEventListener("click",()=>openTimetableEntry(null));
