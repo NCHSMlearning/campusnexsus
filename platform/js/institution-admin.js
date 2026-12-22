@@ -85,17 +85,19 @@ async function verifyAccess(){
  else {const mods=await withTimeout(state.db.from("institution_modules").select("module_key").eq("institution_id",state.institutionId).eq("enabled",true),"Institution modules lookup");if(mods.error)throw mods.error;state.modules=new Set((mods.data||[]).map(x=>String(x.module_key).toLowerCase()));}
 }
 function applyIdentity(){
- const i=state.institution||{},p=state.profile||{},name=i.name||"Your Institution",code=i.school_code||i.short_code||"";
+ const i=state.institution||{},p=state.profile||{},meta=state.user?.user_metadata||{},name=i.name||"Your Institution",code=i.school_code||i.short_code||"";
+ const adminName=String(p.full_name||p.name||meta.full_name||meta.name||meta.display_name||state.user?.email||"Administrator").split("@")[0].replace(/[._-]+/g," ").trim();
+ const adminRole=String(p.role||"institution_admin").replace(/_/g," ").replace(/\\b\\w/g,x=>x.toUpperCase());
  document.title=name+" | Institution Admin";
  setText("iaTenantName",name);setText("iaSchoolCode",code?"School code "+code:"Institution workspace");
  setText("iaTopInstitution",name);setText("iaTopCode",code?"School code "+code:"");
  setText("iaTopInstitutionName",name);setText("iaDropdownInstitutionName",name);
- setText("iaDropdownAdminName",p.full_name||p.email||"Administrator");
- setText("iaTopInstitutionRole",p.full_name||p.email||"Institution administrator");
- setText("iaMyProfileName",p.full_name||"Administrator");setText("iaMyProfileEmail",p.email||state.user?.email||"—");
+ setText("iaDropdownAdminName",adminName);
+ setText("iaTopInstitutionRole",adminRole);
+ setText("iaMyProfileName",adminName);setText("iaMyProfileEmail",p.email||state.user?.email||"—");
  setText("iaMyProfileRole",String(p.role||"institution_admin").replace(/_/g," ").replace(/\b\w/g,x=>x.toUpperCase()));
  setText("iaMyProfileStatus",statusLabel(p.status));setText("iaMyProfileInstitution",name);
- setText("iaMyProfileAvatar",initials(p.full_name||p.email));
+ setText("iaMyProfileAvatar",initials(adminName));
  setText("iaWelcomeName",(p.full_name||"Administrator").split(/\s+/)[0]);
  const updateWelcomeDaypart=()=>{
   const hour=Number(new Intl.DateTimeFormat("en-KE",{timeZone:"Africa/Nairobi",hour:"2-digit",hourCycle:"h23"}).format(new Date()));
