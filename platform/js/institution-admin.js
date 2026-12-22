@@ -418,7 +418,7 @@ function renderHealthPulseTab(id,items,emptyText){
 }
 async function loadHealthSchoolPulse(){
  const stamp=$("iaHealthPulseUpdated");
- const safeCount=async(table,filters={})=>{let q=state.db.from(table).select("id",{count:"exact",head:true}).eq("institution_id",state.institutionId);Object.entries(filters).forEach(([k,v])=>q=q.eq(k,v));const r=await q;if(r.error)throw r.error;return r.count||0;};
+ const safeCount=async(table,filters={})=>{let q=state.db.from(table).select("id",{count:"exact",head:true}).eq("institution_id",state.institutionId);Object.entries(filters).forEach(([k,v])=>{q=v===null?q.is(k,null):Array.isArray(v)?q.in(k,v):q.eq(k,v);});const r=await q;if(r.error)throw r.error;return r.count||0;};
  const jobs=await Promise.allSettled([
   safeCount("institution_clinical_placements"),
   safeCount("clinical_hours_logs",{verified:true,deleted_at:null}),
