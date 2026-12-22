@@ -1952,6 +1952,9 @@ function bind(){
 
  $("iaTimetableTemplate")?.addEventListener("click",downloadTimetableExcelTemplate);
  $("iaTimetableBulkFile")?.addEventListener("change",event=>uploadInstitutionTimetableExcel(event.target.files?.[0]));
+ $("iaTimetableImportSave")?.addEventListener("click",()=>saveTimetableImportDraft().catch(e=>message("Draft save failed: "+e.message,true)));
+ $("iaTimetableImportPublish")?.addEventListener("click",()=>publishTimetableImportDraft().catch(e=>message("Publish failed: "+e.message,true)));
+ $("iaTimetableImportUnpublish")?.addEventListener("click",()=>unpublishTimetableImportDraft().catch(e=>message("Unpublish failed: "+e.message,true)));
  $("iaTimetableRepeat")?.addEventListener("change",()=>{$("iaTimetableRepeatWeeks").disabled=$("iaTimetableRepeat").value!=="weekly";});
  $("iaAddTimetableEntry")?.addEventListener("click",()=>openTimetableEntry(null));
  $("iaTimetableDialogClose")?.addEventListener("click",()=>$("iaTimetableEntryDialog").close());
