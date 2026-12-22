@@ -1493,7 +1493,7 @@ if (dbError) throw new Error('Failed to save resource: ' + dbError.message);
 
 // Show success
 
-window.showNotification?.('✅ Resource published successfully!', 'success') ||
+window.showNotification?.('✅ Resource submitted successfully. It is now awaiting Institutional Admin approval.', 'success') ||
 
 alert('✅ Resource published successfully!');
 
