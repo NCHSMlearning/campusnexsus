@@ -1746,6 +1746,7 @@ async function openSavedTimetableDraft(id){
 }
 async function reconcileTimetableImport(id){
  const draft=await state.db.from("institution_timetable_imports").select("id,status").eq("id",id).eq("institution_id",state.institutionId).single();if(draft.error)throw draft.error;
+ const restore=await state.db.from("institution_timetable_entries").update({publication_status:"published",updated_at:new Date().toISOString()}).eq("institution_id",state.institutionId).eq("import_id",id);if(restore.error)throw restore.error;
  const found=await state.db.from("institution_timetable_entries").select("id,session_date,start_time,end_time,session_title,course_name,lecturer_name,venue,programme,block").eq("institution_id",state.institutionId).eq("import_id",id);if(found.error)throw found.error;
  if(!found.data?.length){message("No published timetable entries were found for this draft. It remains available to edit and publish.");return;}
  const ids=found.data.map(x=>x.id);
