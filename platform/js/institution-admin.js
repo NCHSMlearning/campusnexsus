@@ -426,13 +426,15 @@ async function loadHealthSchoolPulse(){
   safeCount("clinical_supervision",{follow_up_required:true}),
   safeCount("student_marks",{published:false,approval_status:"approved"}),
   safeCount("student_marks",{published:true}),
-  safeCount("institution_welfare_cases",{status:"open"})
+  safeCount("institution_welfare_cases",{status:"open"}),
+  safeCount("geo_attendance_logs",{session_type:"clinical"})
  ]);
  const val=i=>jobs[i].status==="fulfilled"?jobs[i].value:null;
  const clinical=[];
  if(state.modules.has("clinical_placements")){
   clinical.push({label:"Clinical placement records",value:val(0),detail:"Placement allocations on file",icon:"fa-hospital",tone:"teal",view:"placements"});
   clinical.push({label:"Verified clinical hour logs",value:val(1),detail:"Verified clinical learning records",icon:"fa-clock",tone:"blue",view:"placements"});
+  clinical.push({label:"Clinical attendance check-ins",value:val(7),detail:"Clinical session attendance records",icon:"fa-calendar-check",tone:"green",view:"attendance"});
  }
  renderHealthPulseTab("iaPulseClinicalGrid",clinical,"Clinical placement module is not enabled or no placement data source is available.");
  const supervision=[];
