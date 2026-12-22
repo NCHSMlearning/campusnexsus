@@ -468,6 +468,16 @@
 
 
 </div>
+<section class="ia-command-centre" aria-label="Institutional command centre">
+ <div class="ia-command-heading"><div><span class="ia-eyebrow">INSTITUTIONAL OPERATIONS</span><h2>Action centre</h2><p>Items requiring review or follow-up across your institution.</p></div><span class="ia-count" id="iaActionUpdated">Checking workflows…</span></div>
+ <div class="ia-action-grid" id="iaActionGrid">
+  <button class="ia-action-item" data-action-module="student_management" data-open-view="user-management"><span class="ia-action-icon amber"><i class="fa-solid fa-user-clock"></i></span><span><b>Student approvals</b><small id="iaActionStudents">Loading…</small></span><strong id="iaActionStudentsCount">—</strong></button>
+  <button class="ia-action-item" data-action-module="marks_approval" data-open-view="marks-approval"><span class="ia-action-icon blue"><i class="fa-solid fa-clipboard-check"></i></span><span><b>Marks awaiting publication</b><small>Unpublished marks records</small></span><strong id="iaActionMarksCount">—</strong></button>
+  <button class="ia-action-item" data-action-module="admissions" data-open-view="admissions"><span class="ia-action-icon violet"><i class="fa-solid fa-file-circle-question"></i></span><span><b>Admissions to review</b><small id="iaActionAdmissions">Loading…</small></span><strong id="iaActionAdmissionsCount">—</strong></button>
+  
+ </div>
+</section>
+
 <section class="ia-module-activity" aria-label="Additional enabled module activity">
  <div class="ia-panel-head"><div><h2>Other enabled module activity</h2><p>Live record counts and workflow status across your enabled campus services</p></div><span class="ia-count" id="iaWorkspaceStatsUpdated">Loading module statistics…</span></div>
  <div class="ia-stat-grid ia-module-activity-grid">
@@ -547,15 +557,7 @@
 <article class="ia-panel ia-chart-card"><div class="ia-panel-head"><div><h3>Students by intake year</h3><p>Distribution by recorded intake year</p></div></div><div class="ia-chart-wrap"><canvas id="iaStudentIntake" role="img" aria-label="Bar chart of students by intake year"></canvas></div></article>
 </div></section>
 
-<section class="ia-command-centre" aria-label="Institutional command centre">
- <div class="ia-command-heading"><div><span class="ia-eyebrow">INSTITUTIONAL OPERATIONS</span><h2>Action centre</h2><p>Items requiring review or follow-up across your institution.</p></div><span class="ia-count" id="iaActionUpdated">Checking workflows…</span></div>
- <div class="ia-action-grid" id="iaActionGrid">
-  <button class="ia-action-item" data-action-module="student_management" data-open-view="user-management"><span class="ia-action-icon amber"><i class="fa-solid fa-user-clock"></i></span><span><b>Student approvals</b><small id="iaActionStudents">Loading…</small></span><strong id="iaActionStudentsCount">—</strong></button>
-  <button class="ia-action-item" data-action-module="marks_approval" data-open-view="marks-approval"><span class="ia-action-icon blue"><i class="fa-solid fa-clipboard-check"></i></span><span><b>Marks awaiting publication</b><small>Unpublished marks records</small></span><strong id="iaActionMarksCount">—</strong></button>
-  <button class="ia-action-item" data-action-module="admissions" data-open-view="admissions"><span class="ia-action-icon violet"><i class="fa-solid fa-file-circle-question"></i></span><span><b>Admissions to review</b><small id="iaActionAdmissions">Loading…</small></span><strong id="iaActionAdmissionsCount">—</strong></button>
-  
- </div>
-</section>
+
 <section class="ia-finance-snapshot" id="iaFinanceSnapshot" aria-label="Financial snapshot" hidden>
  <div class="ia-command-heading"><div><span class="ia-eyebrow">FINANCE OVERVIEW</span><h2>Financial snapshot</h2><p>Institution-wide fee position from student finance accounts.</p></div><button class="ia-text-btn" data-open-view="fee-governance">Open finance <i class="fa-solid fa-arrow-right"></i></button></div>
  <div class="ia-finance-kpis"><button type="button" class="ia-kpi-link" data-open-view="fee-governance" data-action-module="finance"><small>Fees assessed</small><strong id="iaDashFeesDue">KES —</strong><span>View finance <i class="fa-solid fa-arrow-right"></i></span></button><button type="button" class="ia-kpi-link" data-open-view="fee-governance" data-action-module="finance"><small>Fees collected</small><strong id="iaDashFeesPaid">KES —</strong><span>View finance <i class="fa-solid fa-arrow-right"></i></span></button><button type="button" class="ia-kpi-link" data-open-view="fee-governance" data-action-module="finance"><small>Outstanding balance</small><strong id="iaDashFeesBalance">KES —</strong><span>View finance <i class="fa-solid fa-arrow-right"></i></span></button><button type="button" class="ia-kpi-link" data-open-view="fee-governance" data-action-module="finance"><small>Accounts with balances</small><strong id="iaDashFeesAccounts">—</strong><span>View finance <i class="fa-solid fa-arrow-right"></i></span></button></div><p class="ia-data-footnote" id="iaFinanceSnapshotStatus">Finance data has not yet loaded.</p>
