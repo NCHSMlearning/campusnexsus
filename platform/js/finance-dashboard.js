@@ -38,11 +38,66 @@ function applyBrand(){
  $("finTenantName").textContent=name;$("finTenantMeta").textContent=code?"School code "+code+" · Verified finance access":"Verified finance access";
  const logo=i.logo_url&&/^https:\/\//i.test(i.logo_url)?i.logo_url:"";
  if(logo){["finLogo","finTenantLogo"].forEach(id=>{const el=$(id);el.src=logo;el.hidden=false;});$("finLogoMark").hidden=true;}
- const valid=(v,f)=>typeof v==="string"&&/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(v)?v:f;
- const palette=Array.isArray(i.brand_colors)?i.brand_colors:[];
- document.documentElement.style.setProperty("--fin-primary",valid(i.primary_color,"#0c1445"));
- document.documentElement.style.setProperty("--fin-secondary",valid(i.secondary_color,"#0f766e"));
- document.documentElement.style.setProperty("--fin-accent",valid(palette[2],"#f59e0b"));
+ const valid=(v,f)=>{if(typeof v!=="string")return f;const x=v.trim();if(/^#[0-9a-f]{3}$/i.test(x))return "#"+x.slice(1).split("").map(c=>c+c).join("");return /^#[0-9a-f]{6}$/i.test(x)?x:f;};
+ const raw=i.brand_colors, named=raw&&!Array.isArray(raw)&&typeof raw==="object"?raw:{};
+ const palette=Array.isArray(raw)?raw:[named.primary,named.secondary,named.accent1||named.accent||named.gold||named.tertiary,named.accent2,named.accent3,named.accent4];
+ const colors=[
+  valid(i.primary_color||palette[0],"#0c1445"),
+  valid(i.secondary_color||palette[1],"#0f766e"),
+  valid(palette[2]||i.accent_color,"#f59e0b"),
+  valid(palette[3],"#2563eb"),
+  valid(palette[4],"#7c3aed"),
+  valid(palette[5],"#db2777")
+ ];
+ const root=document.documentElement;
+ const vars={"--fin-primary":colors[0],"--fin-secondary":colors[1],"--fin-accent":colors[2],
+  "--fin-accent-1":colors[2],"--fin-accent-2":colors[3],"--fin-accent-3":colors[4],"--fin-accent-4":colors[5],
+  "--fin-page-bg":"color-mix(in srgb,"+colors[0]+" 3%,#f4f7fb)",
+  "--fin-border":"color-mix(in srgb,"+colors[0]+" 16%,#e6ebf2)",
+  "--fin-soft":"color-mix(in srgb,"+colors[1]+" 8%,#fff)"};
+ Object.entries(vars).forEach(([key,value])=>root.style.setProperty(key,value));
+ colors.forEach((value,index)=>root.style.setProperty("--cn-institution-color-"+(index+1),value));
+ root.dataset.institutionId=String(i.id||"");
+ root.dataset.institutionName=name;
+ root.dataset.institutionCode=code;
+ const theme=document.getElementById("finInstitutionTheme")||document.createElement("style");
+ theme.id="finInstitutionTheme";
+ theme.textContent=[
+  "#finApp{--fin-brand-primary:"+colors[0]+";--fin-brand-secondary:"+colors[1]+";--fin-brand-accent:"+colors[2]+";--fin-brand-accent-2:"+colors[3]+";--fin-brand-accent-3:"+colors[4]+";--fin-brand-accent-4:"+colors[5]+"}",
+  "#finApp .fin-sidebar{background:linear-gradient(160deg,"+colors[0]+" 0%,"+colors[0]+" 58%,"+colors[1]+" 125%)!important;border-right:1px solid color-mix(in srgb,"+colors[2]+" 35%,transparent)!important}",
+  "#finApp .fin-brand{border-bottom-color:color-mix(in srgb,"+colors[2]+" 40%,transparent)!important}",
+  "#finApp .fin-brand-mark{color:"+colors[0]+"!important;border:2px solid "+colors[2]+"!important}",
+  "#finApp .fin-nav a{border:1px solid transparent!important;color:#ffffffd9!important}",
+  "#finApp .fin-nav a:hover{background:color-mix(in srgb,"+colors[1]+" 45%,transparent)!important;border-color:color-mix(in srgb,"+colors[2]+" 35%,transparent)!important}",
+  "#finApp .fin-nav a.active{background:linear-gradient(105deg,"+colors[1]+","+colors[0]+")!important;border:1px solid color-mix(in srgb,"+colors[2]+" 70%,transparent)!important;border-left:4px solid "+colors[2]+"!important;color:#fff!important}",
+  "#finApp .fin-side-foot{border-top-color:color-mix(in srgb,"+colors[2]+" 40%,transparent)!important}",
+  "#finApp .fin-heading small{color:"+colors[1]+"!important}",
+  "#finApp .fin-heading h1,#finApp .fin-panel h2{color:"+colors[0]+"!important}",
+  "#finApp .fin-top{border-bottom:3px solid color-mix(in srgb,"+colors[0]+" 15%,#fff)!important;padding-bottom:16px}",
+  "#finApp .fin-tenant{border-color:var(--fin-border)!important;border-left:4px solid "+colors[2]+"!important;background:linear-gradient(100deg,color-mix(in srgb,"+colors[0]+" 4%,#fff),#fff)!important}",
+  "#finApp .fin-card,#finApp .fin-panel{border-color:var(--fin-border)!important}",
+  "#finApp .fin-card:after{background:color-mix(in srgb,"+colors[1]+" 12%,transparent)!important}",
+  "#finApp .fin-card strong,#finApp .fin-progress strong{color:"+colors[0]+"!important}",
+  "#finApp .fin-card:nth-child(4n+1){border-top:3px solid "+colors[2]+"!important}",
+  "#finApp .fin-card:nth-child(4n+2){border-top:3px solid "+colors[3]+"!important}",
+  "#finApp .fin-card:nth-child(4n+3){border-top:3px solid "+colors[4]+"!important}",
+  "#finApp .fin-card:nth-child(4n){border-top:3px solid "+colors[5]+"!important}",
+  "#finApp .fin-btn.primary{background:"+colors[0]+"!important;border-color:"+colors[0]+"!important;color:#fff!important}",
+  "#finApp .fin-btn.primary:hover{background:"+colors[1]+"!important;border-color:"+colors[1]+"!important}",
+  "#finApp .fin-row-action{background:color-mix(in srgb,"+colors[3]+" 11%,#fff)!important;color:"+colors[0]+"!important}",
+  "#finApp .fin-search:focus,#finApp .fin-select:focus,#finApp .fin-entry-grid input:focus,#finApp .fin-entry-grid select:focus,#finApp .fin-entry-grid textarea:focus{border-color:"+colors[1]+"!important;box-shadow:0 0 0 3px color-mix(in srgb,"+colors[1]+" 17%,transparent)!important}",
+  "#finApp .fin-table th{background:color-mix(in srgb,"+colors[0]+" 8%,#fff)!important;color:"+colors[0]+"!important}",
+  "#finApp .fin-table td,#finApp .fin-table th{border-color:var(--fin-border)!important}",
+  "#finApp .fin-progress-track{background:color-mix(in srgb,"+colors[0]+" 9%,#fff)!important}",
+  "#finApp .fin-progress-track i{background:linear-gradient(90deg,"+colors[0]+","+colors[1]+")!important}",
+  "#finApp .fin-dialog-head small{color:"+colors[1]+"!important}",
+  "#finApp .fin-dialog-summary article{border-color:var(--fin-border)!important;background:color-mix(in srgb,"+colors[0]+" 4%,#fff)!important}",
+  "#finApp .fin-icon-btn{background:color-mix(in srgb,"+colors[0]+" 7%,#fff)!important;color:"+colors[0]+"!important}",
+  "#finApp .fin-settings-grid select,#finApp .fin-entry-grid input,#finApp .fin-entry-grid select,#finApp .fin-entry-grid textarea{accent-color:"+colors[1]+"}",
+  "#finApp input[type=checkbox],#finApp input[type=radio]{accent-color:"+colors[1]+"}",
+  "@media(max-width:760px){#finApp .fin-sidebar{border-bottom:3px solid "+colors[2]+"!important}#finApp .fin-nav a.active{border-left:1px solid "+colors[2]+"!important;border-bottom:3px solid "+colors[2]+"!important}}"
+ ].join("\\n");
+ if(!theme.parentNode)document.head.append(theme);
 }
 async function loadPagedAccounts(){
  const all=[];for(let from=0;;from+=1000){const r=await state.db.from("finance_student_accounts").select("id,institution_id,student_id,student_name,student_email,program,intake_year,current_block,total_fees_due,total_paid,balance,outstanding,last_payment_date,payment_status,updated_at,display_id,program_type,program_level,current_period,current_period_index,total_periods,academic_year,account_status,intake,total_due,created_at").eq("institution_id",state.institutionId).order("student_name").range(from,from+999);if(r.error)throw r.error;all.push(...(r.data||[]));if((r.data||[]).length<1000)break;}return all;
