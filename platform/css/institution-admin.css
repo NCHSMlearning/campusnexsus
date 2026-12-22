@@ -3690,7 +3690,7 @@ body>#iaExamEditDialog .ia-module-form-head p{margin:5px 0 0;color:#64748b;font-
 #iaApp .ia-content{padding:clamp(18px,2.4vw,30px)}
 #iaApp #view-overview .ia-welcome{min-height:150px;margin-bottom:18px;padding:22px 26px;border-radius:18px}
 #iaApp #view-overview .ia-welcome h1{font-size:clamp(23px,2.3vw,30px);line-height:1.2}
-#iaApp #view-overview .ia-stat-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:0 0 18px}
+#iaApp #view-overview .ia-stat-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:0 0 18px}
 #iaApp #view-overview .ia-stat-card{min-width:0;min-height:132px;padding:15px 16px;border:1px solid #e0e8ef;border-top:3px solid #0f8b83;border-radius:14px;background:#fff;box-shadow:0 4px 14px rgba(13,47,70,.055)}
 #iaApp #view-overview .ia-stat-card>strong{font-size:clamp(22px,2vw,28px);color:#123b55}
 #iaApp #view-overview .ia-stat-card>small{color:#526c80}
