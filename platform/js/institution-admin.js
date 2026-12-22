@@ -421,7 +421,7 @@ async function loadHealthSchoolPulse(){
  const safeCount=async(table,filters={})=>{let q=state.db.from(table).select("id",{count:"exact",head:true}).eq("institution_id",state.institutionId);Object.entries(filters).forEach(([k,v])=>q=q.eq(k,v));const r=await q;if(r.error)throw r.error;return r.count||0;};
  const jobs=await Promise.allSettled([
   safeCount("institution_clinical_placements"),
-  safeCount("clinical_hours_logs",{verified:true}),
+  safeCount("clinical_hours_logs",{verified:true,deleted_at:null}),
   safeCount("clinical_supervision"),
   safeCount("clinical_supervision",{follow_up_required:true}),
   safeCount("student_marks",{published:false,approval_status:"approved"}),
@@ -433,10 +433,6 @@ async function loadHealthSchoolPulse(){
  if(state.modules.has("clinical_placements")){
   clinical.push({label:"Clinical placement records",value:val(0),detail:"Placement allocations on file",icon:"fa-hospital",tone:"teal",view:"placements"});
   clinical.push({label:"Verified clinical hour logs",value:val(1),detail:"Verified clinical learning records",icon:"fa-clock",tone:"blue",view:"placements"});
- }
- if(state.modules.has("clinical_placements")){
-  clinical.push({label:"Clinical supervision records",value:val(2),detail:"Supervisor observations recorded",icon:"fa-user-doctor",tone:"violet",view:"placements"});
-  clinical.push({label:"Supervision follow-ups",value:val(3),detail:"Records flagged for follow-up",icon:"fa-clipboard-check",tone:"amber",view:"placements"});
  }
  renderHealthPulseTab("iaPulseClinicalGrid",clinical,"Clinical placement module is not enabled or no placement data source is available.");
  const supervision=[];
