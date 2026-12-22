@@ -86,18 +86,17 @@ async function verifyAccess(){
 }
 function applyIdentity(){
  const i=state.institution||{},p=state.profile||{},name=i.name||"Your Institution",code=i.school_code||i.short_code||"";
- const authMeta=state.user?.user_metadata||{},rawAdminName=p.full_name||p.name||p.display_name||authMeta.full_name||authMeta.name||authMeta.display_name||state.user?.email?.split("@")[0]||"Administrator";const adminName=String(rawAdminName).replace(/[._-]+/g," ").trim().replace(/\s+/g," ");const adminRole=String(p.role||"institution_admin").replace(/_/g," ").replace(/\b\w/g,x=>x.toUpperCase());
  document.title=name+" | Institution Admin";
  setText("iaTenantName",name);setText("iaSchoolCode",code?"School code "+code:"Institution workspace");
  setText("iaTopInstitution",name);setText("iaTopCode",code?"School code "+code:"");
  setText("iaTopInstitutionName",name);setText("iaDropdownInstitutionName",name);
- setText("iaDropdownAdminName",adminName);
- setText("iaTopInstitutionRole",adminRole);
- setText("iaMyProfileName",adminName);setText("iaMyProfileEmail",p.email||state.user?.email||"—");
+ setText("iaDropdownAdminName",p.full_name||p.email||"Administrator");
+ setText("iaTopInstitutionRole",p.full_name||p.email||"Institution administrator");
+ setText("iaMyProfileName",p.full_name||"Administrator");setText("iaMyProfileEmail",p.email||state.user?.email||"—");
  setText("iaMyProfileRole",String(p.role||"institution_admin").replace(/_/g," ").replace(/\b\w/g,x=>x.toUpperCase()));
  setText("iaMyProfileStatus",statusLabel(p.status));setText("iaMyProfileInstitution",name);
- setText("iaMyProfileAvatar",initials(adminName));
- setText("iaWelcomeName",adminName.split(/\s+/)[0]);setText("iaSidebarAdminName",adminName);setText("iaSidebarAdminRole",adminRole);setText("iaSidebarAdminAvatar",initials(adminName));
+ setText("iaMyProfileAvatar",initials(p.full_name||p.email));
+ setText("iaWelcomeName",(p.full_name||"Administrator").split(/\s+/)[0]);
  const updateWelcomeDaypart=()=>{
   const hour=Number(new Intl.DateTimeFormat("en-KE",{timeZone:"Africa/Nairobi",hour:"2-digit",hourCycle:"h23"}).format(new Date()));
   const greeting=hour>=5&&hour<12?"Good morning":hour>=12&&hour<17?"Good afternoon":hour>=17&&hour<21?"Good evening":"Good night";
@@ -111,7 +110,7 @@ function applyIdentity(){
  }
  // The old iaAvatar selector was removed when the account menu was redesigned.
  // Keep this optional so a missing legacy avatar can never stop the entire portal boot.
- setText("iaAvatar",initials(adminName));
+ setText("iaAvatar",initials(p.full_name||p.email));
  setText("iaToday",new Intl.DateTimeFormat("en-KE",{weekday:"short",day:"numeric",month:"short",year:"numeric"}).format(new Date()));
  setText("iaProfileName",name);setText("iaProfileType",i.institution_type||"Institution");setText("iaProfileEmail",i.contact_email||i.admin_email||"");
  setText("iaProfileCode",code||"—");setText("iaProfileStatus",statusLabel(i.status));setText("iaProfileModules",state.modules.size+" enabled");
@@ -244,23 +243,49 @@ async function loadStudentAnalytics(){
  }catch(error){console.warn("Student analytics unavailable",error);["iaStudentsByProgramme","iaStudentTrend","iaStudentStatus","iaStudentIntake"].forEach(id=>chartEmpty(id,"Student analytics could not be loaded: "+error.message));if(stamp)stamp.textContent="Analytics unavailable";}
 }
 async function loadWorkspaceDashboardStats(){
- const stamp=$("iaWorkspaceStatsUpdated"),list=$("iaCommandModuleList");if(list)list.replaceChildren();
+ const stamp=$("iaWorkspaceStatsUpdated");
  const keys=["proctoring","transcripts_certificates","quality_assurance","library","hostel_management","transport_management","career_services","events","inventory","asset_management","document_management","communication","helpdesk"];
- const labels={proctoring:"Exam proctoring",transcripts_certificates:"Transcripts & certificates",quality_assurance:"Quality assurance",library:"Library",hostel_management:"Hostel & accommodation",transport_management:"Transport",career_services:"Careers & alumni",events:"Events & calendar",inventory:"Inventory & procurement",asset_management:"Asset management",document_management:"Document management",communication:"Communications",helpdesk:"Helpdesk"};
- const destinations={proctoring:"proctoring",transcripts_certificates:"transcripts-certificates",quality_assurance:"quality-assurance",library:"library",hostel_management:"hostel-management",transport_management:"transport-management",career_services:"career-services",events:"events",inventory:"inventory",asset_management:"asset-management",document_management:"document-management",communication:"communication",helpdesk:"helpdesk"};
+ document.querySelectorAll("[data-workspace-stat]").forEach(card=>{card.hidden=!state.modules.has(card.dataset.workspaceStat);});
  const visible=keys.filter(k=>state.modules.has(k));
- if(!visible.length){if(stamp)stamp.textContent="No additional modules enabled";if(list)list.append(dashNode("div","ia-empty","No additional modules are enabled."));return;}
+ if(!visible.length){if(stamp)stamp.textContent="No additional modules enabled";return;}
  try{
-  const results=await Promise.all(visible.map(async key=>{
-   if(key==="helpdesk"){const r=await state.db.from("support_tickets").select("id",{count:"exact",head:true}).eq("institution_id",state.institutionId);if(r.error)throw r.error;return {key,count:r.count||0};}
-   const r=await state.db.from("institution_workspace_records").select("id",{count:"exact",head:true}).eq("institution_id",state.institutionId).eq("module_key",key);if(r.error)throw r.error;return {key,count:r.count||0};
-  }));
-  const active=results.filter(x=>x.count>0),inactive=results.filter(x=>x.count===0);
- if(list&&!list.dataset.navigationBound){list.addEventListener("click",event=>{const link=event.target.closest("[data-open-view]");if(!link)return;event.preventDefault();const view=link.dataset.openView;activate(view);closeMenu();loadView(view);});list.dataset.navigationBound="true";}
-  const makeRow=item=>{const a=dashNode("a","ia-command-module-row");a.href="#"+destinations[item.key];a.dataset.openView=destinations[item.key];a.append(dashNode("span","",labels[item.key]),dashNode("strong","",item.count.toLocaleString("en-KE")+" records"));return a;};
-  if(list){active.forEach(item=>list.append(makeRow(item)));if(inactive.length){const details=dashNode("details","ia-inactive-modules"),summary=dashNode("summary","",inactive.length+" enabled modules with no records");details.append(summary);inactive.forEach(item=>details.append(makeRow(item)));list.append(details);}}
-  if(stamp)stamp.textContent=visible.length+" enabled · "+active.length+" with activity";
- }catch(error){console.warn("Additional module statistics unavailable",error);if(list)list.append(dashNode("div","ia-empty","Module activity is temporarily unavailable."));if(stamp)stamp.textContent="Module statistics unavailable";}
+  const [rowsResult,totalResults]=await Promise.all([
+   state.db.from("institution_workspace_records").select("module_key,status").eq("institution_id",state.institutionId).in("module_key",visible).limit(10000),
+   Promise.all(visible.map(async key=>{
+    const r=await state.db.from("institution_workspace_records").select("id",{count:"exact",head:true}).eq("institution_id",state.institutionId).eq("module_key",key);
+    return {key,count:r.count,error:r.error};
+   }))
+  ]);
+  if(rowsResult.error)throw rowsResult.error;
+  const grouped=new Map(visible.map(k=>[k,{active:0,done:0,attention:0}]));
+  (rowsResult.data||[]).forEach(row=>{
+   const item=grouped.get(String(row.module_key||"").toLowerCase());if(!item)return;
+   const status=String(row.status||"").toLowerCase().replace(/[ -]+/g,"_");
+   if(["completed","resolved","closed","approved","issued","delivered"].includes(status))item.done++;
+   else if(["rejected","overdue","urgent","high_priority","revision_required","needs_attention","escalated"].includes(status))item.attention++;
+   else if(["active","open","in_progress","pending","planned","allocated","under_review","submitted","referred"].includes(status))item.active++;
+  });
+  totalResults.forEach(({key,count,error})=>{
+   const total=$("wsDash-"+key),detail=$("wsDash-"+key+"-detail"),status=grouped.get(key);
+   if(total)total.textContent=error?"—":Number(count||0).toLocaleString("en-KE");
+   if(detail)detail.textContent=error?"Statistics unavailable":status.active+" active · "+status.done+" completed · "+status.attention+" attention";
+  });
+  // Helpdesk metrics must reflect real student support tickets, not generic workspace placeholders.
+  if(visible.includes("helpdesk")){
+   const ticketResult=await state.db.from("support_tickets").select("id,status,priority").eq("institution_id",state.institutionId).limit(10000);
+   if(ticketResult.error)throw ticketResult.error;
+   const tickets=ticketResult.data||[],open=tickets.filter(t=>!["resolved","closed"].includes(String(t.status||"open").toLowerCase())).length;
+   const done=tickets.length-open,attention=tickets.filter(t=>["urgent","high"].includes(String(t.priority||"").toLowerCase())&&!["resolved","closed"].includes(String(t.status||"open").toLowerCase())).length;
+   const total=$("wsDash-helpdesk"),detail=$("wsDash-helpdesk-detail");
+   if(total)total.textContent=tickets.length.toLocaleString("en-KE");
+   if(detail)detail.textContent=open+" open · "+done+" resolved/closed · "+attention+" priority";
+  }
+  if(stamp)stamp.textContent="Updated just now · "+visible.length+" enabled modules";
+ }catch(error){
+  console.warn("Additional module statistics unavailable",error);
+  visible.forEach(k=>{const total=$("wsDash-"+k),detail=$("wsDash-"+k+"-detail");if(total)total.textContent="—";if(detail)detail.textContent="Statistics unavailable";});
+  if(stamp)stamp.textContent="Module statistics unavailable";
+ }
 }
 async function countIn(table,column,values,filters={}){let q=state.db.from(table).select("id",{count:"exact",head:true}).eq("institution_id",state.institutionId).in(column,values);Object.entries(filters).forEach(([k,v])=>q=q.eq(k,v));const r=await q;if(r.error)throw r.error;return r.count||0;}
 
@@ -303,9 +328,10 @@ async function loadOverviewCommandCentre(){
     const page=r.data||[];rows.push(...page);if(page.length<pageSize)break;
    }
    const totals=rows.reduce((o,x)=>{const due=Number(x.total_fees_due)>0?Number(x.total_fees_due):Number(x.total_due)||0,paid=Number(x.total_paid)||0,stored=Number(x.balance??x.outstanding),balance=Number.isFinite(stored)&&stored>0?stored:Math.max(due-paid,0);o.due+=due;o.paid+=paid;o.balance+=balance;if(balance>0)o.accounts++;return o;},{due:0,paid:0,balance:0,accounts:0});
-   financeCount=totals.accounts;const collectionRate=totals.due>0?(totals.paid/totals.due)*100:null;setText("iaDashFeesDue",dashMoney(totals.due));setText("iaDashFeesPaid",dashMoney(totals.paid));setText("iaDashFeesBalance",dashMoney(totals.balance));setText("iaDashFeesAccounts",totals.accounts.toLocaleString("en-KE"));setText("iaDashFeeCollectionKpi",collectionRate===null?"—":collectionRate.toFixed(1)+"%");setText("iaDashFeesPaidKpi",dashMoney(totals.paid));setText("iaFinanceSnapshotStatus",rows.length+" finance accounts · updated "+dashboardTimestamp());
+   financeCount=totals.accounts;setText("iaDashFeesDue",dashMoney(totals.due));setText("iaDashFeesPaid",dashMoney(totals.paid));setText("iaDashFeesBalance",dashMoney(totals.balance));setText("iaDashFeesAccounts",totals.accounts.toLocaleString("en-KE"));
+   setText("iaFinanceSnapshotStatus",rows.length+" finance accounts · updated "+dashboardTimestamp());
   }catch(e){console.warn("[Dashboard finance snapshot]",e);setText("iaFinanceSnapshotStatus","Finance summary unavailable: "+e.message);}
- }else{const finance=$("iaFinanceSnapshot");if(finance)finance.hidden=true;setText("iaDashFeeCollectionKpi","Unavailable");setText("iaDashFeesPaidKpi","Finance module inactive");}
+ }else{const finance=$("iaFinanceSnapshot");if(finance)finance.hidden=true;}
  setMetric("iaActionFinanceCount",financeCount);
  const [marksTotalResult,publishedResult,examResult]=await Promise.all([
   state.db.from("student_marks").select("id",{count:"exact",head:true}).eq("institution_id",state.institutionId),
@@ -314,24 +340,18 @@ async function loadOverviewCommandCentre(){
  ]);
  const marksTotal=marksTotalResult.error?null:(marksTotalResult.count||0),published=publishedResult.error?null:(publishedResult.count||0),examTotal=examResult.error?null:(examResult.count||0);
  const pendingMarksResult=await state.db.from("student_marks").select("id",{count:"exact",head:true}).eq("institution_id",state.institutionId).in("approval_status",["pending","submitted","awaiting_review","under_review"]);const pendingMarks=pendingMarksResult.error?null:(pendingMarksResult.count||0);
- setMetric("iaActionMarksCount",pendingMarks);setMetric("iaDashMarksTotal",marksTotal);setMetric("iaDashMarksPublished",published);setMetric("iaDashMarksPending",pendingMarks);setMetric("iaDashMarksTotalKpi",marksTotal);setMetric("iaDashMarksPublishedKpi",published);setMetric("iaDashMarksPendingKpi",pendingMarks);setMetric("iaDashExamTotal",examTotal);
+ setMetric("iaActionMarksCount",pendingMarks);setMetric("iaDashMarksTotal",marksTotal);setMetric("iaDashMarksPublished",published);setMetric("iaDashMarksPending",pendingMarks);setMetric("iaDashExamTotal",examTotal);
  const academicErrors=[marksTotalResult.error,publishedResult.error,examResult.error,pendingMarksResult.error].filter(Boolean);
  setText("iaAcademicPulseStatus",academicErrors.length?"Some academic metrics are unavailable: "+academicErrors.map(e=>e.message).join(" · "):"Live institutional assessment and examination records · updated "+dashboardTimestamp());
  if(actionUpdated)actionUpdated.textContent="Updated "+dashboardTimestamp();
- let missingAttendance=null,openTickets=null;
- if(state.modules.has("timetable")&&state.modules.has("attendance")){try{const now=new Date(),since=new Date(now);since.setDate(since.getDate()-30);const sessions=await state.db.from("scheduled_sessions").select("id").eq("institution_id",state.institutionId).gte("session_date",since.toISOString()).lte("session_date",now.toISOString()).not("status","ilike","%cancel%").limit(500);if(sessions.error)throw sessions.error;const ids=(sessions.data||[]).map(x=>x.id).filter(Boolean);if(!ids.length)missingAttendance=0;else{const logs=await state.db.from("geo_attendance_logs").select("session_id").eq("institution_id",state.institutionId).in("session_id",ids);if(logs.error)throw logs.error;const attended=new Set((logs.data||[]).map(x=>x.session_id));missingAttendance=ids.filter(x=>!attended.has(x)).length;}}catch(e){console.warn("[Dashboard missing attendance]",e.message);missingAttendance=null;}}
- if(state.modules.has("helpdesk")){try{const r=await state.db.from("support_tickets").select("id",{count:"exact",head:true}).eq("institution_id",state.institutionId).in("status",["open","pending","in_progress","assigned","new"]);if(r.error)throw r.error;openTickets=r.count||0;}catch(e){console.warn("[Dashboard helpdesk]",e.message);openTickets=null;}}
  const alertList=$("iaAlertList");if(alertList){
   alertList.replaceChildren();let n=0;
   const addAlert=(count,title,detail,view,tone)=>{if(count===null||count<=0)return;dashLinkRow(alertList,"fa-circle-exclamation",title,detail,count,view,tone);n++;};
-  addAlert(pendingMarks,"Marks awaiting approval","Review marks submitted for approval","marks-approval","amber");
-  addAlert(financeCount,"Student accounts have outstanding balances","Review unpaid student fee accounts","fee-governance","amber");
-  addAlert(pendingStudents,"Student accounts need approval","Review pending student registrations","user-management","blue");
+  addAlert(pendingStudents,"Student accounts need approval","Review pending student registrations","user-management","amber");
+  addAlert(pendingMarks,"Marks awaiting publication","Review and publish completed marking","marks-approval","blue");
   addAlert(pendingAdmissions,"Admissions need review","Review submitted admission applications","admissions","violet");
-  addAlert(missingAttendance,"Sessions have no attendance","Review recent completed sessions without attendance records","attendance","amber");
-  addAlert(openTickets,"Helpdesk tickets need action","Review unresolved student support tickets","helpdesk","blue");
-
-  const alertSources=[pendingStudents,pendingMarks,pendingAdmissions,...(state.modules.has("finance")?[financeCount]:[]),...(state.modules.has("timetable")&&state.modules.has("attendance")?[missingAttendance]:[]),...(state.modules.has("helpdesk")?[openTickets]:[])];
+  if(state.modules.has("finance"))addAlert(financeCount,"Student accounts have outstanding balances","Open finance to review balances and payment status","finance","teal");
+  const alertSources=[pendingStudents,pendingMarks,pendingAdmissions,...(state.modules.has("finance")?[financeCount]:[])];
   const unavailable=alertSources.filter(value=>value===null).length;
   if(!n&&unavailable)alertList.append(dashNode("div","ia-empty","Some workflow sources are unavailable. No-alert status cannot be confirmed until those records load."));
   else if(!n)alertList.append(dashNode("div","ia-empty","No outstanding alerts were identified in the available workflow data."));
@@ -345,27 +365,26 @@ async function loadOverviewUpcoming(){
  try{
   const r=await state.db.from("exams").select("id,title,exam_name,course_name,target_program,program_type,block,exam_date,approval_status,status,is_published").eq("institution_id",state.institutionId).not("exam_date","is",null).order("exam_date",{ascending:true}).limit(100);
   if(r.error)throw r.error;
-  (r.data||[]).forEach(x=>{const d=new Date(x.exam_date);if(!Number.isNaN(d.getTime())&&d>=today)items.push({date:d,start:"",venue:"",title:x.title||x.exam_name||x.course_name||"Examination",detail:[x.target_program||x.program_type,x.block,x.status||x.approval_status].filter(Boolean).join(" · "),view:"exams",kind:"Examination"});});
+  (r.data||[]).forEach(x=>{const d=new Date(x.exam_date);if(!Number.isNaN(d.getTime())&&d>=today)items.push({date:d,title:x.title||x.exam_name||x.course_name||"Examination",detail:[x.target_program||x.program_type,x.block,x.status||x.approval_status].filter(Boolean).join(" · "),view:"exams",kind:"Examination"});});
  }catch(e){console.warn("[Dashboard upcoming exams]",e.message);}
  if(state.modules.has("timetable")){
   try{
    const r=await state.db.from("institution_timetable_entries").select("id,session_title,session_date,start_time,end_time,programme,block,course_name,lecturer_name,venue").eq("institution_id",state.institutionId).eq("publication_status","published").gte("session_date",today.toISOString().slice(0,10)).order("session_date",{ascending:true}).order("start_time",{ascending:true}).limit(500);
    if(r.error)throw r.error;
-   (r.data||[]).forEach(x=>{const raw=x.session_date;if(!raw)return;const d=new Date(raw);if(Number.isNaN(d.getTime())||d<today)return;items.push({date:d,start:(x.start_time||"").slice(0,5),venue:x.venue||"",title:x.course_name||x.session_title||"Timetable class",detail:[x.programme,x.block,(x.start_time||"").slice(0,5),x.venue].filter(Boolean).join(" · "),view:"timetable",kind:"Upcoming class"});});
+   (r.data||[]).forEach(x=>{const raw=x.session_date;if(!raw)return;const d=new Date(raw);if(Number.isNaN(d.getTime())||d<today)return;items.push({date:d,title:x.course_name||x.session_title||"Timetable class",detail:[x.programme,x.block,(x.start_time||"").slice(0,5),x.venue].filter(Boolean).join(" · "),view:"timetable",kind:"Upcoming class"});});
   }catch(e){console.warn("[Dashboard upcoming timetable]",e.message);}
  }
- const uniqueItems=[...new Map(items.map(item=>[item.date.toISOString().slice(0,10)+"|"+String(item.start||"").slice(0,5)+"|"+item.title.toLowerCase().trim()+"|"+String(item.venue||"").toLowerCase().trim()+"|"+item.kind.toLowerCase(),item])).values()];
- uniqueItems.sort((a,b)=>a.date-b.date);
- uniqueItems.slice(0,6).forEach(item=>{const row=dashNode("button","ia-upcoming-row");row.type="button";row.dataset.openView=item.view;const date=dashNode("span","ia-upcoming-date");date.append(dashNode("b","",item.date.toLocaleDateString("en-KE",{day:"2-digit"})),dashNode("small","",item.date.toLocaleDateString("en-KE",{month:"short"})));const copy=dashNode("span");copy.append(dashNode("b","",item.title),dashNode("small","",item.detail||item.kind));row.append(date,copy,dashNode("em","",item.kind));list.append(row);});
- if(!uniqueItems.length)list.append(dashNode("div","ia-empty","No future examinations or timetable sessions were found in the available schedule records."));
- setText("iaUpcomingUpdated",uniqueItems.length+" unique scheduled items");
+ items.sort((a,b)=>a.date-b.date);
+ items.slice(0,6).forEach(item=>{const row=dashNode("button","ia-upcoming-row");row.type="button";row.dataset.openView=item.view;const date=dashNode("span","ia-upcoming-date");date.append(dashNode("b","",item.date.toLocaleDateString("en-KE",{day:"2-digit"})),dashNode("small","",item.date.toLocaleDateString("en-KE",{month:"short"})));const copy=dashNode("span");copy.append(dashNode("b","",item.title),dashNode("small","",item.detail||item.kind));row.append(date,copy,dashNode("em","",item.kind));list.append(row);});
+ if(!items.length)list.append(dashNode("div","ia-empty","No future examinations or timetable sessions were found in the available schedule records."));
+ setText("iaUpcomingUpdated",items.length+" scheduled items");
 }
 async function loadOverviewRecentActivity(){
  const list=$("iaDashRecentActivity");if(!list)return;list.replaceChildren();
  try{
   const r=await state.db.from("platform_audit_logs").select("id,action,entity_type,entity_id,details,created_at").eq("institution_id",state.institutionId).order("created_at",{ascending:false}).limit(6);
   if(r.error)throw r.error;
-  (r.data||[]).forEach(x=>{const row=dashNode("div","ia-recent-activity-row"),icon=dashNode("span","ia-activity-dot");icon.append(dashNode("i","fa-solid fa-clock-rotate-left"));const copy=dashNode("span");copy.append(dashNode("b","",String(x.action||"Institutional action").replace(/[_-]+/g," ")),dashNode("small","",String(x.details?.summary||x.details?.description||x.entity_type||"Institutional update").replace(/[_-]+/g," ").slice(0,120)));const time=dashNode("time","",x.created_at?new Date(x.created_at).toLocaleString("en-KE",{dateStyle:"medium",timeStyle:"short"}):"");row.append(icon,copy,time);list.append(row);});
+  (r.data||[]).forEach(x=>{const row=dashNode("div","ia-recent-activity-row"),icon=dashNode("span","ia-activity-dot");icon.append(dashNode("i","fa-solid fa-clock-rotate-left"));const copy=dashNode("span");copy.append(dashNode("b","",String(x.action||"Institutional action").replace(/_/g," ")),dashNode("small","",[x.entity_type,x.entity_id?"Record "+String(x.entity_id).slice(0,8):""].filter(Boolean).join(" · ")));const time=dashNode("time","",x.created_at?new Date(x.created_at).toLocaleString("en-KE",{dateStyle:"medium",timeStyle:"short"}):"");row.append(icon,copy,time);list.append(row);});
   if(!(r.data||[]).length)list.append(dashNode("div","ia-empty","No institutional audit activity has been recorded yet."));
  }catch(e){console.warn("[Dashboard recent activity]",e.message);list.append(dashNode("div","ia-empty","Recent activity is unavailable. Open Institution Activity to inspect the audit log."));}
 }
@@ -421,7 +440,6 @@ async function loadDashboard(){
  // Secondary panels hydrate in the background and never delay dashboard completion.
  void Promise.allSettled(secondaryJobs);
  await Promise.allSettled([...metricJobs,recentExamsJob]);
-  void Promise.allSettled([...metricJobs,recentExamsJob,...secondaryJobs]).then(()=>{const studentsText=$("statStudents")?.textContent||"—",staffText=$("statStaff")?.textContent||"—",feeText=$("iaDashFeeCollectionKpi")?.textContent||"—",publishedText=$("iaDashMarksPublishedKpi")?.textContent||"—";setText("iaHeroSummary",studentsText+" students · "+staffText+" staff · "+feeText+" fees collected · "+publishedText+" marks published.");});
 }
 // Student directory is owned by User Management > Students; no duplicate loader here.
 async function loadStaff(){
@@ -2224,7 +2242,7 @@ function bind(){
  document.querySelectorAll("[data-view]").forEach(el=>el.addEventListener("click",()=>{activate(el.dataset.view);closeMenu();loadView(el.dataset.view);}));
  window.addEventListener("popstate",()=>{const candidate=decodeURIComponent(location.hash.replace(/^#/, ""));if(candidate&&$("view-"+candidate)){activate(candidate);loadView(candidate);}});
  
- document.querySelectorAll("[data-open-view]").forEach(el=>el.addEventListener("click",()=>{const v=el.dataset.openView;if(v==="finance"){activate("fee-governance");closeMenu();loadView("fee-governance");return;}activate(v);closeMenu();loadView(v);}));
+ document.querySelectorAll("[data-open-view]").forEach(el=>el.addEventListener("click",()=>{const v=el.dataset.openView;if(v==="finance"){document.querySelector("#iaNav [data-view=\"finance\"]")?.click();return;}activate(v);closeMenu();loadView(v);}));
  document.querySelectorAll(".ia-stat-card-clickable[data-open-view]").forEach(el=>el.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();el.click();}}));
  document.querySelectorAll("[data-action-module]").forEach(el=>{el.hidden=!state.modules.has(el.dataset.actionModule);});
 $("iaStaffSearch")?.addEventListener("input",renderStaff);
@@ -2274,7 +2292,6 @@ $("iaStaffSearch")?.addEventListener("input",renderStaff);
  profileDialog?.addEventListener("click",event=>{if(event.target===profileDialog)profileDialog.close();});
  $("iaOpenInstitutionProfile")?.addEventListener("click",()=>{closeAccountMenu();activate("settings");loadView("settings");});
  accountDropdown?.addEventListener("click",event=>{if(event.target.closest("[data-open-view]"))closeAccountMenu();});
- $("iaOverviewRefresh")?.addEventListener("click",()=>refresh());
  const signOut=async()=>{closeAccountMenu();await state.db.auth.signOut();localStorage.removeItem("userProfile");location.replace("/platform/login?redirect=%2Fplatform%2Finstitution-admin");};
  $("iaLogout")?.addEventListener("click",signOut);$("iaTopLogout")?.addEventListener("click",signOut);
  document.addEventListener("keydown",event=>{if(event.key==="Escape")closeAccountMenu();});
