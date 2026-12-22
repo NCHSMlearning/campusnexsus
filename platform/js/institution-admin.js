@@ -522,7 +522,8 @@ async function loadDashboard(){
  // Secondary panels hydrate in the background and never delay dashboard completion.
  const secondaryReady=Promise.allSettled(secondaryJobs);
  await Promise.allSettled([...metricJobs,recentExamsJob]);
- renderHealthSchoolPulse(dashboardPulseValues);
+ // Health Sciences Pulse renders its own tenant-scoped panels in loadHealthSchoolPulse().
+ // Do not call the removed renderHealthSchoolPulse() controller here.
  void secondaryReady.then(()=>renderInstitutionBriefing());
 }
 // Student directory is owned by User Management > Students; no duplicate loader here.
