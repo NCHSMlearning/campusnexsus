@@ -3937,3 +3937,11 @@ body>#iaExamEditDialog .ia-module-form-head p{margin:5px 0 0;color:#64748b;font-
 #iaApp .ia-view:not(.active){display:none!important}
 #iaApp .ia-view.active:not(#view-overview){display:block!important}
 #iaApp #view-overview.ia-view.active{display:grid!important}
+
+
+/* Subtle ECG identity for the Health Sciences Pulse heading. */
+#iaApp .ia-health-pulse-brand{display:inline-flex;align-items:center;gap:9px;min-height:28px}
+#iaApp .ia-ecg-mark{display:block;width:76px;height:22px;overflow:visible;flex:0 0 auto}
+#iaApp .ia-ecg-track{fill:none;stroke:#e34b5b;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:190;stroke-dashoffset:190;filter:drop-shadow(0 0 3px rgba(227,75,91,.28));animation:iaEcgBeat 3.2s linear infinite}
+@keyframes iaEcgBeat{0%{stroke-dashoffset:190;opacity:.45}12%{opacity:1}72%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:-190;opacity:.45}}
+@media(prefers-reduced-motion:reduce){#iaApp .ia-ecg-track{animation:none;stroke-dasharray:none;stroke-dashoffset:0;opacity:1}}
