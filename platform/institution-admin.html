@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="/css/campus-nexus-uiverse-system.css?v=20261212-uiverse-v1">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
-<script src="/platform/js/institution-admin.js?v=20261222-resource-unit-tracking-v9" defer></script><script src="/platform/js/institution-admin-timetable.js?v=20261218-sessions-filter-separation-v1" defer></script><script src="/platform/js/academic-structure.js?v=20261220-semesters-reset-v3" defer></script>
+<script src="/platform/js/institution-admin.js?v=20261222-resource-analytics-v10" defer></script><script src="/platform/js/institution-admin-timetable.js?v=20261218-sessions-filter-separation-v1" defer></script><script src="/platform/js/academic-structure.js?v=20261220-semesters-reset-v3" defer></script>
 
 <script src="/platform/js/institution-admin-programs.js?v=20261220-clinical-dropdown-load-v2" defer></script>
 <script src="/platform/js/institution-admin-curriculum.js?v=20261221-unit-finance-clearance-v1" defer></script>
@@ -2925,7 +2925,15 @@
   <button type="button" id="iaResourceTypePastPaper" class="ia-secondary-btn" aria-pressed="false">Past papers</button>
  </div>
  <div style="padding:0 18px 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px"><input id="iaResourceSearch" type="search" placeholder="Search resources"><select id="iaResourceTypeFilter"><option value="all">All types</option><option value="material">Learning materials</option><option value="pastpaper">Past papers</option></select><select id="iaResourceProgramFilter"><option value="all">All programmes</option></select><select id="iaResourceIntakeFilter"><option value="all">All intakes</option></select><input id="iaResourcePeriodFilter" placeholder="Block / term filter"><select id="iaResourceStatusFilter"><option value="all">All statuses</option><option value="approved">Published</option><option value="pending">Pending</option><option value="rejected">Rejected</option></select></div>
- <div class="ia-table-scroll"><table><thead><tr><th>Resource</th><th>Type</th><th>Programme</th><th>Intake</th><th>Academic period</th><th>Assigned unit</th><th>Status</th><th>Submitted by</th><th>Date</th><th>Actions</th></tr></thead><tbody id="iaResources"><tr><td colspan="10" class="ia-empty">Loading institution resources…</td></tr></tbody></table></div></div>
+ <div class="ia-table-scroll"><table><thead><tr><th>Resource</th><th>Type</th><th>Programme</th><th>Intake</th><th>Academic period</th><th>Assigned unit</th><th>Assigned students</th><th>Accessed</th><th>Status</th><th>Submitted by</th><th>Date</th><th>Actions</th></tr></thead><tbody id="iaResources"><tr><td colspan="12" class="ia-empty">Loading institution resources…</td></tr></tbody></table></div></div>
+ <div class="ia-panel" style="margin-top:18px;overflow:hidden">
+  <div class="ia-panel-head"><div><h2>Student resource activity</h2><p>Live recorded views and audio listening activity for this institution.</p></div><span class="ia-count" id="iaResourceActivityCount">0 activity events</span></div>
+  <div class="ia-table-scroll"><table><thead><tr><th>Student</th><th>Admission no.</th><th>Resource</th><th>Unit</th><th>Activity</th><th>Listening progress</th><th>Last activity</th></tr></thead><tbody id="iaResourceActivity"><tr><td colspan="7" class="ia-empty">Refresh resources to load activity.</td></tr></tbody></table></div>
+ </div>
+ <div class="ia-panel" style="margin-top:18px;overflow:hidden">
+  <div class="ia-panel-head"><div><h2>Lecturer resource submissions</h2><p>Submission totals grouped by lecturer and assigned teaching unit.</p></div><span class="ia-count" id="iaLecturerSubmissionCount">0 lecturers</span></div>
+  <div class="ia-table-scroll"><table><thead><tr><th>Lecturer</th><th>Assigned unit</th><th>Programme</th><th>Total submitted</th><th>Published</th><th>Pending / other</th><th>Last submission</th></tr></thead><tbody id="iaLecturerSubmissions"><tr><td colspan="7" class="ia-empty">Refresh resources to load lecturer submissions.</td></tr></tbody></table></div>
+ </div>
 </section>
 <section id="view-reports" class="tab-content ia-view">
     <!-- ============================================ -->
