@@ -1649,11 +1649,27 @@ async editResource(resourceId) {
     setValue('edit_lecturer_exam_type', resource.exam_type || '');
     setValue('edit_lecturer_course_name', resource.unit_name || resource.course_name || '');
 
+    const formatAttachmentSize = bytes => {
+        const size = Number(bytes || 0);
+        if (!size) return '';
+        const units = ['B', 'KB', 'MB', 'GB'];
+        const index = Math.min(Math.floor(Math.log(size) / Math.log(1024)), units.length - 1);
+        return (size / Math.pow(1024, index)).toFixed(index ? 1 : 0) + ' ' + units[index];
+    };
+    const fileInfo = document.getElementById('edit_lecturer_file_info');
+    if (fileInfo) {
+        const fileName = resource.file_name || (resource.file_path ? resource.file_path.split('/').pop() : '');
+        fileInfo.textContent = fileName
+            ? 'Current: ' + fileName + (resource.file_size ? ' · ' + formatAttachmentSize(resource.file_size) : '') + ' · retained'
+            : 'No document currently attached';
+    }
+
     const editPodcastInfo = document.getElementById('edit_lecturer_podcast_info');
     if (editPodcastInfo) {
-        editPodcastInfo.innerHTML = resource.podcast_url
-            ? '<i class="fas fa-check-circle" style="color:#059669;"></i> Podcast attached. Select a new audio file below to replace it.'
-            : '<i class="fas fa-info-circle"></i> No podcast attached. Select an audio file to add one.';
+        const audioName = resource.podcast_name || resource.podcast_file_name || (resource.podcast_path ? resource.podcast_path.split('/').pop() : '');
+        editPodcastInfo.textContent = resource.podcast_url
+            ? 'Current: ' + (audioName || 'Audio recording attached') + (resource.podcast_size ? ' · ' + formatAttachmentSize(resource.podcast_size) : '') + ' · retained'
+            : 'No audio currently attached';
     }
 
     const editFile = document.getElementById('edit_lecturer_resource_file');
