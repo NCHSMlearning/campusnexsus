@@ -386,6 +386,9 @@ await this.fetchAssignedPrograms(profile.user_id);
 
 await this.resolveLecturerAssignmentId(profile);
 
+// Load the exact teaching units assigned to this authenticated lecturer.
+await this.loadAssignedUnitAssignments();
+
 // Update UI with department info
 
 this.updateDepartmentDisplay();
@@ -433,6 +436,48 @@ async resolveLecturerAssignmentId(profile) {
         this.resolvedLecturerId = null;
         this.lecturerIdIsValid = false;
         return null;
+    }
+},
+
+async loadAssignedUnitAssignments() {
+    const supabase = window.lecturerDB?.supabase;
+    const institutionId = String(this.lecturerProfile?.institution_id || window.CURRENT_INSTITUTION_ID || window.currentInstitutionId || '').trim();
+    const lecturerId = String(this.lecturerAssignmentId || '').trim();
+    const blockSelect = document.getElementById('lecturer_block');
+    if (!supabase || !institutionId || !lecturerId || !blockSelect) return;
+    const host = blockSelect.closest('div')?.parentElement || blockSelect.parentElement;
+    if (!host) return;
+    let field = document.getElementById('lecturer_assigned_unit');
+    if (!field) {
+        const wrapper = document.createElement('div');
+        wrapper.style.cssText = 'margin:0 0 12px 0;max-width:100%;';
+        wrapper.innerHTML = '<label for="lecturer_assigned_unit" style="display:block;font-weight:600;font-size:13px;color:#475569;margin-bottom:5px;">Assigned teaching unit *</label><select id="lecturer_assigned_unit" required style="width:100%;padding:10px 14px;border:1px solid #e2e8f0;border-radius:8px;font-size:14px;background:#fff;"><option value="">Loading your assigned units…</option></select><small id="lecturer_assigned_unit_hint" style="display:block;color:#64748b;font-size:11px;margin-top:4px;">Select a unit assigned to you. Submissions are tracked against this assignment.</small>';
+        host.insertAdjacentElement('afterend', wrapper);
+        field = wrapper.querySelector('select');
+    }
+    field.disabled = true;
+    field.innerHTML = '<option value="">Loading your assigned units…</option>';
+    const { data, error } = await supabase.from('lecturer_subject_assignments')
+        .select('id,lecturer_id,lecturer_name,program,block,subject_name,subject_code,academic_year,institution_id')
+        .eq('institution_id', institutionId)
+        .eq('lecturer_id', lecturerId)
+        .order('subject_name', { ascending: true })
+        .limit(250);
+    if (error) throw error;
+    this.assignedUnitAssignments = (data || []).filter(x =>
+        String(x.institution_id) === institutionId &&
+        String(x.lecturer_id) === lecturerId &&
+        x.id && x.subject_name
+    );
+    field.replaceChildren(new Option(this.assignedUnitAssignments.length ? 'Select an assigned unit' : 'No units assigned — contact your administrator', ''));
+    this.assignedUnitAssignments.forEach(unit => {
+        const label = [unit.subject_code, unit.subject_name, unit.program, unit.block].filter(Boolean).join(' · ');
+        field.add(new Option(label, String(unit.id)));
+    });
+    field.disabled = !this.assignedUnitAssignments.length;
+    if (!this.assignedUnitAssignments.length) {
+        const hint = document.getElementById('lecturer_assigned_unit_hint');
+        if (hint) hint.textContent = 'Uploads are disabled until the institution assigns you a teaching unit.';
     }
 },
 
@@ -1249,13 +1294,15 @@ const description = document.getElementById('lecturer_resource_description')?.va
 const fileInput = document.getElementById('lecturer_resource_file');
 
 const isPastPaper = document.getElementById('lecturer_is_pastpaper')?.checked || false;
+const assignedUnitId = document.getElementById('lecturer_assigned_unit')?.value || '';
+const assignedUnit = (this.assignedUnitAssignments || []).find(x => String(x.id) === String(assignedUnitId));
 
 // Validate
 
 const yearSelect = document.getElementById('lecturer_year_of_study');
-if (!program || !intake || (yearSelect && !yearSelect.disabled && !yearOfStudy) || !block || !title || !fileInput?.files?.length) {
+if (!assignedUnit || !program || !intake || (yearSelect && !yearSelect.disabled && !yearOfStudy) || !block || !title || !fileInput?.files?.length) {
 
-window.showNotification?.('Please select the configured intake, year of study and academic period, then complete the required resource details.', 'error') ||
+window.showNotification?.('Select one of your assigned teaching units, then complete the configured intake, year of study, academic period and resource details.', 'error') ||
 
 alert('Please fill all required fields.');
 
@@ -1335,6 +1382,11 @@ const fileUrl = urlData?.publicUrl || '';
 const resourceData = {
 
 institution_id: institutionId,
+lecturer_subject_assignment_id: assignedUnit.id,
+unit_name: assignedUnit.subject_name,
+unit_code: assignedUnit.subject_code || null,
+course_name: assignedUnit.subject_name,
+course_id: null,
 
 title: title,
 
