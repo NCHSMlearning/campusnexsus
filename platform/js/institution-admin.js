@@ -319,7 +319,6 @@ async function loadOverviewCommandCentre(){
  setMetric("iaActionStudentsCount",pendingStudents);setMetric("iaActionAdmissionsCount",pendingAdmissions);
  setText("iaActionStudents",pendingStudents===null?"Approval count unavailable":pendingStudents+" accounts awaiting approval");
  setText("iaActionAdmissions",pendingAdmissions===null?"Review count unavailable":pendingAdmissions+" applications awaiting review");
- let financeCount=null;
  if(state.modules.has("finance")){
   const finance=$("iaFinanceSnapshot");if(finance)finance.hidden=false;
   try{
@@ -330,36 +329,20 @@ async function loadOverviewCommandCentre(){
     const page=r.data||[];rows.push(...page);if(page.length<pageSize)break;
    }
    const totals=rows.reduce((o,x)=>{const due=Number(x.total_fees_due)>0?Number(x.total_fees_due):Number(x.total_due)||0,paid=Number(x.total_paid)||0,stored=Number(x.balance??x.outstanding),balance=Number.isFinite(stored)&&stored>0?stored:Math.max(due-paid,0);o.due+=due;o.paid+=paid;o.balance+=balance;if(balance>0)o.accounts++;return o;},{due:0,paid:0,balance:0,accounts:0});
-   financeCount=totals.accounts;setText("iaDashFeesDue",dashMoney(totals.due));setText("iaDashFeesPaid",dashMoney(totals.paid));setText("iaDashFeesBalance",dashMoney(totals.balance));setText("iaDashFeesAccounts",totals.accounts.toLocaleString("en-KE"));
+   setText("iaDashFeesDue",dashMoney(totals.due));setText("iaDashFeesPaid",dashMoney(totals.paid));setText("iaDashFeesBalance",dashMoney(totals.balance));setText("iaDashFeesAccounts",totals.accounts.toLocaleString("en-KE"));
    setText("iaFinanceSnapshotStatus",rows.length+" finance accounts · updated "+dashboardTimestamp());
   }catch(e){console.warn("[Dashboard finance snapshot]",e);setText("iaFinanceSnapshotStatus","Finance summary unavailable: "+e.message);}
  }else{const finance=$("iaFinanceSnapshot");if(finance)finance.hidden=true;}
- setMetric("iaActionFinanceCount",financeCount);
- const [marksTotalResult,publishedResult,examResult]=await Promise.all([
+ const [marksTotalResult,publishedResult]=await Promise.all([
   state.db.from("student_marks").select("id",{count:"exact",head:true}).eq("institution_id",state.institutionId),
-  state.db.from("student_marks").select("id",{count:"exact",head:true}).eq("institution_id",state.institutionId).eq("published",true),
-  state.db.from("exams").select("id",{count:"exact",head:true}).eq("institution_id",state.institutionId)
+  state.db.from("student_marks").select("id",{count:"exact",head:true}).eq("institution_id",state.institutionId).eq("published",true)
  ]);
- const marksTotal=marksTotalResult.error?null:(marksTotalResult.count||0),published=publishedResult.error?null:(publishedResult.count||0),examTotal=examResult.error?null:(examResult.count||0);
+ const marksTotal=marksTotalResult.error?null:(marksTotalResult.count||0),published=publishedResult.error?null:(publishedResult.count||0);
  const pendingMarksResult=await state.db.from("student_marks").select("id",{count:"exact",head:true}).eq("institution_id",state.institutionId).eq("published",false);const pendingMarks=pendingMarksResult.error?null:(pendingMarksResult.count||0);
- setMetric("iaActionMarksCount",pendingMarks);setMetric("iaDashMarksTotal",marksTotal);setMetric("iaDashMarksPublished",published);setMetric("iaDashMarksPending",pendingMarks);setMetric("iaDashExamTotal",examTotal);
- const academicErrors=[marksTotalResult.error,publishedResult.error,examResult.error,pendingMarksResult.error].filter(Boolean);
+ setMetric("iaActionMarksCount",pendingMarks);setMetric("iaDashMarksTotal",marksTotal);setMetric("iaDashMarksPublished",published);setMetric("iaDashMarksPending",pendingMarks);
+ const academicErrors=[marksTotalResult.error,publishedResult.error,pendingMarksResult.error].filter(Boolean);
  setText("iaAcademicPulseStatus",academicErrors.length?"Some academic metrics are unavailable: "+academicErrors.map(e=>e.message).join(" · "):"Live institutional assessment and examination records · updated "+dashboardTimestamp());
  if(actionUpdated)actionUpdated.textContent="Updated "+dashboardTimestamp();
- const alertList=$("iaAlertList");if(alertList){
-  alertList.replaceChildren();let n=0;
-  const addAlert=(count,title,detail,view,tone)=>{if(count===null||count<=0)return;dashLinkRow(alertList,"fa-circle-exclamation",title,detail,count,view,tone);n++;};
-  addAlert(pendingStudents,"Student accounts need approval","Review pending student registrations","user-management","amber");
-  addAlert(pendingMarks,"Marks awaiting publication","Review and publish completed marking","marks-approval","blue");
-  addAlert(pendingAdmissions,"Admissions need review","Review submitted admission applications","admissions","violet");
-  if(state.modules.has("finance"))addAlert(financeCount,"Student accounts have outstanding balances","Open finance to review balances and payment status","finance","teal");
-  const alertSources=[pendingStudents,pendingMarks,pendingAdmissions,...(state.modules.has("finance")?[financeCount]:[])];
-  const unavailable=alertSources.filter(value=>value===null).length;
-  if(!n&&unavailable)alertList.append(dashNode("div","ia-empty","Some workflow sources are unavailable. No-alert status cannot be confirmed until those records load."));
-  else if(!n)alertList.append(dashNode("div","ia-empty","No outstanding alerts were identified in the available workflow data."));
-  else if(unavailable)alertList.append(dashNode("div","ia-data-footnote",unavailable+" workflow source(s) could not be checked."));
-  setText("iaAlertsCount",n+" active alerts"+(unavailable?" · "+unavailable+" unavailable":""));
- }
 }
 async function loadOverviewUpcoming(){
  const list=$("iaUpcomingList");if(!list)return;list.replaceChildren();
