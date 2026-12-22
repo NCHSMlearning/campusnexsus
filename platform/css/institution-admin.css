@@ -3985,3 +3985,11 @@ body>#iaExamEditDialog .ia-module-form-head p{margin:5px 0 0;color:#64748b;font-
 #iaApp #view-user-management .ia-users-table td{color:#24384b!important}
 @media(max-width:900px){#iaApp #view-user-management .ia-users-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){#iaApp #view-user-management .ia-users-stats{grid-template-columns:1fr}#iaApp #view-user-management>.ia-page-heading{align-items:flex-start;flex-direction:column}}
+
+
+/* Critical: the overview uses display:grid!important; override it when hidden.
+   Otherwise the dashboard grid remains as a blank layer above every selected module. */
+#iaApp #view-overview.ia-view[hidden]{display:none!important}
+#iaApp .ia-view[hidden]:not(#view-overview){display:none!important}
+#iaApp .ia-view.active:not([hidden]){display:block}
+#iaApp #view-overview.ia-view.active:not([hidden]){display:grid!important}
