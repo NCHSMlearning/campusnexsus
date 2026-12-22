@@ -835,29 +835,10 @@ async function iaNotifyResourceAudience(resource,action){
  }catch(error){console.error("[Institution Admin] Resource notification failed",error);return {eligible:0,sent:0,failed:0,error:String(error?.message||error)};}
 }
 async function iaCompressAudioIfUseful(file){
- if(!file||file.size<=10*1024*1024)return file;
- const AudioContextClass=window.AudioContext||window.webkitAudioContext;
- if(!AudioContextClass||typeof MediaRecorder==="undefined")return file;
- let context;
- try{
-  context=new AudioContextClass();
-  const decoded=await context.decodeAudioData(await file.arrayBuffer());
-  const rate=decoded.sampleRate>32000?32000:decoded.sampleRate;
-  const offline=new OfflineAudioContext(1,Math.ceil(decoded.duration*rate),rate);
-  const source=offline.createBufferSource();source.buffer=decoded;
-  source.connect(offline.destination);source.start(0);
-  const rendered=await offline.startRendering();
-  const live=context.createMediaStreamDestination(),play=context.createBufferSource();play.buffer=rendered;play.connect(live);
-  const types=["audio/webm;codecs=opus","audio/ogg;codecs=opus","audio/mp4"].filter(t=>MediaRecorder.isTypeSupported?.(t));
-  if(!types.length)return file;
-  const mime=types[0],recorder=new MediaRecorder(live.stream,{mimeType:mime,audioBitsPerSecond:96000}),chunks=[];
-  const finished=new Promise((resolve,reject)=>{recorder.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data);};recorder.onerror=()=>reject(new Error("Audio compression failed."));recorder.onstop=()=>resolve(new Blob(chunks,{type:mime.split(";")[0]}));});
-  recorder.start(250);play.start(0);await new Promise(resolve=>{play.onended=resolve;});recorder.stop();
-  const blob=await finished;if(!blob.size||blob.size>=file.size)return file;
-  const ext=mime.includes("webm")?"webm":mime.includes("ogg")?"ogg":"m4a";
-  return new File([blob],file.name.replace(/\.[^.]+$/,"")+".compressed."+ext,{type:blob.type||mime.split(";")[0],lastModified:Date.now()});
- }catch(error){console.warn("[Institution Admin] Audio compression skipped; original retained.",error);return file;}
- finally{try{await context?.close();}catch{}}
+ // Intentionally disabled on client devices. Decoding and re-encoding long M4A
+ // recordings blocks the Institutional Admin workflow on iPhone Safari.
+ // Preserve the original file and let Supabase Storage receive it directly.
+ return file;
 }
 async function saveInstitutionResource(event){
  event?.preventDefault?.();const button=$("iaResourceSubmit"),editId=$("iaResourceEditId").value||null,old=(state.rows.resources||[]).find(x=>String(x.id)===String(editId));
@@ -866,7 +847,9 @@ async function saveInstitutionResource(event){
  const maxBytes=50*1024*1024;
  if([file,audioSelected].filter(Boolean).some(f=>f.size>maxBytes)){iaResourceNotice("Each document or audio file must be 50 MB or smaller.",true);return;}
  let audio=audioSelected;
- if(audio&&audio.size>10*1024*1024){iaResourceNotice("Optimizing audio for faster upload…");audio=await iaCompressAudioIfUseful(audio);if(audio!==audioSelected)iaResourceNotice("Audio optimized: "+(audioSelected.size/1048576).toFixed(1)+" MB → "+(audio.size/1048576).toFixed(1)+" MB.");else iaResourceNotice("This browser could not safely re-encode the audio; uploading the original file.");}
+ if(audio&&audio.size>10*1024*1024){
+  iaResourceNotice("Uploading original audio directly ("+(audio.size/1048576).toFixed(1)+" MB). No device-side conversion required.");
+ }
  const audioMimeByExt={mp3:"audio/mpeg",mpeg:"audio/mpeg",mpga:"audio/mpeg",m4a:"audio/mp4",mp4:"audio/mp4",aac:"audio/aac",wav:"audio/wav",wave:"audio/wav",ogg:"audio/ogg",oga:"audio/ogg",opus:"audio/ogg",webm:"audio/webm",flac:"audio/flac"};
  const detectedAudioType=f=>{const ext=String(f?.name||"").split(".").pop().toLowerCase(),reported=String(f?.type||"").toLowerCase();if(ext==="m4a"||reported==="audio/x-m4a"||reported==="audio/m4a")return "audio/mp4";if(ext==="mp3"&&reported==="audio/x-mp3")return "audio/mpeg";return (reported.startsWith("audio/")?reported:(audioMimeByExt[ext]||""));};
  if(audio&&!detectedAudioType(audio)){iaResourceNotice("Unsupported audio format. Use MP3, M4A, AAC, WAV, OGG, OPUS, WEBM or FLAC.",true);return;}
