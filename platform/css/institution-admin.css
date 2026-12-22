@@ -4247,3 +4247,58 @@ body>#iaExamEditDialog .ia-module-form-head p{margin:5px 0 0;color:#64748b;font-
 #iaApp #view-overview>.ia-finance-feature .ia-finance-actions button{background:#fff!important;color:#17324d!important;border:1px solid #cbd7e2!important}
 #iaApp #view-overview>.ia-finance-feature .ia-finance-actions button:first-child{background:#173f63!important;color:#fff!important;border-color:#173f63!important}
 #iaApp #view-overview>.ia-finance-feature .ia-finance-open{background:#fff!important;color:#17324d!important;border:1px solid #cbd7e2!important}
+
+
+/* Institution admin sidebar palette parity: neutralize legacy hard-coded blue rail */
+#iaApp aside#iaSidebar{
+ background:linear-gradient(160deg,var(--cn-institution-primary,#0c1445) 0%,var(--cn-institution-primary,#0c1445) 58%,var(--cn-institution-secondary,#0f766e) 125%)!important;
+ background-color:var(--cn-institution-primary,#0c1445)!important;
+ border-right:1px solid color-mix(in srgb,var(--cn-institution-gold,#d4a017) 35%,transparent)!important;
+}
+#iaApp aside#iaSidebar nav#iaNav{
+ background:transparent!important;
+ background-color:transparent!important;
+ background-image:none!important;
+ color:#fff!important;
+}
+#iaApp aside#iaSidebar nav#iaNav .ia-nav-label,
+#iaApp aside#iaSidebar nav#iaNav .ia-nav-group-toggle{
+ background:transparent!important;
+ color:color-mix(in srgb,var(--cn-institution-gold,#d4a017) 72%,#fff)!important;
+}
+#iaApp aside#iaSidebar nav#iaNav .ia-nav-item{
+ background:transparent!important;
+ background-image:none!important;
+ color:#ffffffdf!important;
+ border-color:transparent!important;
+}
+#iaApp aside#iaSidebar nav#iaNav .ia-nav-item>i,
+#iaApp aside#iaSidebar nav#iaNav .ia-nav-group-toggle>i{
+ color:var(--cn-institution-gold,#d4a017)!important;
+}
+#iaApp aside#iaSidebar nav#iaNav .ia-nav-item:hover:not(.active){
+ background:color-mix(in srgb,var(--cn-institution-secondary,#0f766e) 42%,transparent)!important;
+ border-color:color-mix(in srgb,var(--cn-institution-gold,#d4a017) 34%,transparent)!important;
+}
+#iaApp aside#iaSidebar nav#iaNav .ia-nav-item.active{
+ background:linear-gradient(105deg,var(--cn-institution-secondary,#0f766e),var(--cn-institution-primary,#0c1445))!important;
+ background-image:linear-gradient(105deg,var(--cn-institution-secondary,#0f766e),var(--cn-institution-primary,#0c1445))!important;
+ border:1px solid color-mix(in srgb,var(--cn-institution-gold,#d4a017) 70%,transparent)!important;
+ border-left:4px solid var(--cn-institution-gold,#d4a017)!important;
+ color:#fff!important;
+ box-shadow:0 7px 18px color-mix(in srgb,var(--cn-institution-primary,#0c1445) 25%,transparent)!important;
+}
+#iaApp aside#iaSidebar nav#iaNav .ia-nav-item.active>i{color:#fff!important}
+#iaApp aside#iaSidebar .ia-sidebar-bottom{
+ background:linear-gradient(180deg,transparent 0%,color-mix(in srgb,var(--cn-institution-primary,#0c1445) 92%,#071629) 22%)!important;
+ border-top:1px solid color-mix(in srgb,var(--cn-institution-gold,#d4a017) 35%,transparent)!important;
+}
+#iaApp aside#iaSidebar .ia-support{
+ background:color-mix(in srgb,var(--cn-institution-secondary,#0f766e) 20%,transparent)!important;
+ border-color:color-mix(in srgb,var(--cn-institution-gold,#d4a017) 40%,transparent)!important;
+}
+#iaApp aside#iaSidebar .ia-logout{
+ background:color-mix(in srgb,var(--cn-institution-primary,#0c1445) 28%,transparent)!important;
+ border-color:color-mix(in srgb,var(--cn-institution-gold,#d4a017) 45%,transparent)!important;
+ color:#fff!important;
+}
