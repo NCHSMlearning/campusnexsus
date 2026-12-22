@@ -4111,3 +4111,51 @@ body>#iaExamEditDialog .ia-module-form-head p{margin:5px 0 0;color:#64748b;font-
 #iaApp .ia-fee-reminder-list td,#iaApp .ia-fee-reminder-list th{padding:10px;font-size:12px}
 #iaApp .ia-fee-reminder-list input{accent-color:var(--cn-institution-secondary,#0d9488)}
 #iaApp .ia-fee-reminder-dialog footer{position:sticky;bottom:0;padding-top:12px;background:var(--ia-theme-panel-strong,#fff)}
+
+
+/* Institutional finance snapshot — clean professional light surface in every theme. */
+#iaApp .ia-finance-feature{
+ background:#fff!important;
+ color:#17324d!important;
+ border:1px solid #dce5ee!important;
+ border-radius:16px!important;
+ box-shadow:0 5px 18px rgba(15,38,62,.06)!important;
+ padding:22px!important;
+ -webkit-backdrop-filter:none!important;
+ backdrop-filter:none!important;
+}
+#iaApp .ia-finance-feature .ia-finance-feature-head h2{color:#17324d!important;font-size:19px!important}
+#iaApp .ia-finance-feature .ia-finance-feature-head p,
+#iaApp .ia-finance-feature .ia-finance-feature-total small{color:#64788c!important}
+#iaApp .ia-finance-feature .ia-eyebrow{color:#0f8b8d!important}
+#iaApp .ia-finance-feature .ia-finance-open{background:#fff!important;color:#17324d!important;border:1px solid #cbd7e2!important}
+#iaApp .ia-finance-feature .ia-finance-feature-total{margin:20px 0 14px}
+#iaApp .ia-finance-feature .ia-finance-feature-total strong{color:#17324d!important;font-size:clamp(25px,2.4vw,34px)!important}
+#iaApp .ia-finance-feature .ia-finance-gauge{background:conic-gradient(#0f8b8d var(--collection),#e8eef3 0)!important}
+#iaApp .ia-finance-feature .ia-finance-gauge:before{background:#fff!important}
+#iaApp .ia-finance-feature .ia-finance-gauge span{color:#17324d!important}
+#iaApp .ia-finance-feature .ia-finance-gauge small{color:#64788c!important}
+#iaApp .ia-finance-feature .ia-finance-progress{background:#e9eef3!important}
+#iaApp .ia-finance-feature .ia-finance-progress span{background:#0f8b8d!important}
+#iaApp .ia-finance-feature .ia-finance-legend{color:#64788c!important}
+#iaApp .ia-finance-feature .ia-finance-legend b{color:#17324d!important}
+#iaApp .ia-finance-feature .ia-finance-legend i.assessed{background:#aebdca!important}
+#iaApp .ia-finance-feature .ia-finance-subhead{color:#718397!important;border-color:#e5ebf0!important}
+#iaApp .ia-finance-feature .ia-finance-program-row{border-color:#edf1f5!important}
+#iaApp .ia-finance-feature .ia-finance-program-row b,
+#iaApp .ia-finance-feature .ia-finance-program-row strong{color:#17324d!important}
+#iaApp .ia-finance-feature .ia-finance-program-row i{background:#0f8b8d!important}
+#iaApp .ia-finance-feature .ia-finance-payment-row{background:#f7f9fb!important;border:1px solid #edf1f5!important}
+#iaApp .ia-finance-feature .ia-finance-payment-icon{background:#e7f5f3!important;color:#0f8b8d!important}
+#iaApp .ia-finance-feature .ia-finance-payment-row b{color:#17324d!important}
+#iaApp .ia-finance-feature .ia-finance-payment-row small{color:#718397!important}
+#iaApp .ia-finance-feature .ia-finance-payment-row strong{color:#0b8279!important}
+#iaApp .ia-finance-feature .ia-finance-actions{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+#iaApp .ia-finance-feature .ia-finance-actions button{background:#fff!important;color:#17324d!important;border:1px solid #cbd7e2!important;border-radius:9px!important}
+#iaApp .ia-finance-feature .ia-finance-actions button:first-child{background:#173f63!important;color:#fff!important;border-color:#173f63!important}
+#iaApp .ia-finance-feature .ia-finance-actions button:hover,
+#iaApp .ia-finance-feature .ia-finance-open:hover{border-color:#0f8b8d!important;background:#f4faf9!important;color:#17324d!important}
+#iaApp .ia-finance-feature .ia-finance-actions button:first-child:hover{background:#102f4c!important;color:#fff!important}
+#iaApp .ia-finance-feature .ia-data-footnote,
+#iaApp .ia-finance-feature .ia-finance-loading{color:#718397!important}
+@media(max-width:700px){#iaApp .ia-finance-feature .ia-finance-actions{grid-template-columns:1fr!important}}
