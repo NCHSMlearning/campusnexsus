@@ -55,16 +55,8 @@ function isUserAdmin() {
             } catch (e) {}
         }
         
-        const urlParams = new URLSearchParams(window.location.search);
-        const roleParam = urlParams.get('role');
-        if (roleParam === 'superadmin' || roleParam === 'admin') {
-            return true;
-        }
-        
-        if (window.location.pathname.includes('superadmin') || window.location.pathname.includes('admin')) {
-            return true;
-        }
-        
+        // Never grant privileges from URL parameters or page paths.
+        // Only an authenticated user/session role may authorize admin-only UI.
         return false;
         
     } catch (e) {
