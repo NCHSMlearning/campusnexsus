@@ -275,7 +275,7 @@ function renderFeeReminderRows(){
 function openFeeReminderDialog(){
  reminderEligible=accounts.map(account=>({account,amount:accountAmounts(account),email:reminderEmailFor(account),percent:reminderPercentages(account)})).filter(x=>x.amount.balance>0&&x.email);
  const skipped=accounts.filter(account=>accountAmounts(account).balance>0&&!reminderEmailFor(account)).length;
- reminderSelectedIds=new Set(reminderEligible.map(x=>String(x.account.student_id)));
+ reminderSelectedIds=new Set();
  const intakeSelect=$("iaFeeReminderIntake"),years=[...new Set(reminderEligible.map(x=>reminderIntake(x.account)))].sort((a,b)=>b.localeCompare(a,undefined,{numeric:true}));
  intakeSelect.innerHTML='<option value="">All intake years</option>'+years.map(y=>'<option value="'+escape(y)+'">'+escape(y)+'</option>').join("");
  $("iaFeeReminderSearch").value="";$("iaFeeReminderPaidBand").value="";$("iaFeeReminderBalanceBand").value="";
