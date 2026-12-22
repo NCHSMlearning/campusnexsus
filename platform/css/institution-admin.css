@@ -3951,3 +3951,37 @@ body>#iaExamEditDialog .ia-module-form-head p{margin:5px 0 0;color:#64748b;font-
 #iaApp .ia-view[hidden],
 #iaApp .ia-view:not(.active){display:none!important;visibility:hidden!important;pointer-events:none!important}
 #iaApp .ia-view.active:not([hidden]){visibility:visible!important;pointer-events:auto!important}
+
+
+/* Restore the Institution Admin user-management workspace after shared theme overrides. */
+#iaApp #view-user-management{display:block;min-width:0;width:100%;color:#17324a!important}
+#iaApp #view-user-management>.ia-page-heading,
+#iaApp #view-user-management>.ia-users-stats,
+#iaApp #view-user-management>.ia-users-workspace{visibility:visible!important;opacity:1!important}
+#iaApp #view-user-management>.ia-page-heading{display:flex!important;align-items:flex-end;justify-content:space-between;gap:16px;margin:0 0 22px;padding:0;background:transparent!important}
+#iaApp #view-user-management .ia-page-heading h1,
+#iaApp #view-user-management .ia-page-heading p,
+#iaApp #view-user-management .ia-page-heading .ia-eyebrow{display:block!important;visibility:visible!important;opacity:1!important;color:#17324a!important}
+#iaApp #view-user-management .ia-users-stats{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:0 0 20px}
+#iaApp #view-user-management .ia-users-stat{display:flex!important;align-items:center;gap:13px;min-height:104px;padding:18px!important;border:1px solid #e1e9f0!important;border-radius:15px;background:#fff!important;box-shadow:0 3px 14px rgba(15,23,42,.05)}
+#iaApp #view-user-management .ia-users-stat>div{display:block!important;min-width:0;visibility:visible!important;opacity:1!important}
+#iaApp #view-user-management .ia-users-stat small,
+#iaApp #view-user-management .ia-users-stat strong,
+#iaApp #view-user-management .ia-users-stat em{display:block!important;visibility:visible!important;opacity:1!important}
+#iaApp #view-user-management .ia-users-stat small,
+#iaApp #view-user-management .ia-users-stat em{color:#64748b!important}
+#iaApp #view-user-management .ia-users-stat strong{color:#102a43!important}
+#iaApp #view-user-management .ia-users-workspace{display:block!important;min-width:0;border:1px solid #e1e9f0!important;border-radius:16px;background:#fff!important;color:#17324a!important;box-shadow:0 8px 28px rgba(15,23,42,.05)}
+#iaApp #view-user-management .ia-users-tabs,
+#iaApp #view-user-management .ia-users-toolbar,
+#iaApp #view-user-management .ia-users-table-head,
+#iaApp #view-user-management .ia-users-table-wrap,
+#iaApp #view-user-management .ia-users-footer{visibility:visible!important;opacity:1!important}
+#iaApp #view-user-management .ia-users-table-head h2,
+#iaApp #view-user-management .ia-users-table-head p,
+#iaApp #view-user-management .ia-users-table-head span{color:#17324a!important}
+#iaApp #view-user-management .ia-users-table{color:#24384b!important}
+#iaApp #view-user-management .ia-users-table th{color:#526174!important;background:#f5f8fc!important}
+#iaApp #view-user-management .ia-users-table td{color:#24384b!important}
+@media(max-width:900px){#iaApp #view-user-management .ia-users-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){#iaApp #view-user-management .ia-users-stats{grid-template-columns:1fr}#iaApp #view-user-management>.ia-page-heading{align-items:flex-start;flex-direction:column}}
