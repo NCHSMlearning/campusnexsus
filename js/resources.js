@@ -1423,9 +1423,18 @@ class ResourcesModule {
                 }
             });
 
-            audio.addEventListener('timeupdate', updateProgress);
+            audio.addEventListener('timeupdate', () => {
+                updateProgress();
+                const second = Math.floor(audio.currentTime || 0);
+                if (second - lastTrackedAudioSecond >= 30) {
+                    lastTrackedAudioSecond = second;
+                    void this.trackResourceActivity(resource, 'audio_progress', second, audio.duration);
+                }
+            });
 
+            let lastTrackedAudioSecond = -30;
             audio.addEventListener('play', () => {
+                void this.trackResourceActivity(resource, 'audio_play', audio.currentTime, audio.duration);
                 this.isPlaying = true;
                 this.isAudioPaused = false;
                 this.updateAudioUI('playing');
@@ -1450,6 +1459,7 @@ class ResourcesModule {
             });
 
             audio.addEventListener('ended', () => {
+                void this.trackResourceActivity(resource, 'audio_complete', audio.duration, audio.duration);
                 this.isPlaying = false;
                 this.isAudioPaused = false;
                 this.updateAudioUI('stopped');
@@ -1634,6 +1644,37 @@ class ResourcesModule {
     // 📄 OPEN RESOURCE
     // ============================================================
     
+    async trackResourceActivity(resource, eventType, progressSeconds = null, durationSeconds = null) {
+        try {
+            if (!resource || !['view','reader_open','audio_play','audio_progress','audio_complete'].includes(eventType)) return;
+            const supabase = this.getSupabaseClient();
+            if (!supabase) return;
+            if (!this.activityUserId) {
+                const { data, error } = await supabase.auth.getUser();
+                if (error || !data?.user?.id) return;
+                this.activityUserId = data.user.id;
+            }
+            const profile = this.userProfile || window.currentUserProfile || {};
+            const institutionId = String(window.CURRENT_INSTITUTION_ID || profile.institution_id || window.currentInstitutionId || '').trim();
+            if (!institutionId || String(resource.institution_id || '') !== institutionId) return;
+            const payload = {
+                institution_id: institutionId,
+                resource_id: Number(resource.id),
+                student_user_id: this.activityUserId,
+                student_profile_id: profile.id || null,
+                student_name: profile.full_name || profile.name || null,
+                admission_number: profile.admission_number || profile.student_id || null,
+                event_type: eventType,
+                progress_seconds: Number.isFinite(Number(progressSeconds)) ? Math.max(0, Math.floor(Number(progressSeconds))) : null,
+                duration_seconds: Number.isFinite(Number(durationSeconds)) ? Math.max(0, Math.floor(Number(durationSeconds))) : null
+            };
+            const { error } = await supabase.from('student_resource_activity').insert(payload);
+            if (error) console.warn('[Student Resources] Activity event was not recorded:', error.message);
+        } catch (error) {
+            console.warn('[Student Resources] Activity tracking unavailable:', error);
+        }
+    },
+
     async openResource(resourceId) {
         const resource = this.allResources.find(r => r.id == resourceId);
         if (!resource) {
@@ -1642,6 +1683,7 @@ class ResourcesModule {
         }
         
         this.currentResource = resource;
+        void this.trackResourceActivity(resource, 'view');
         const fileType = this.getFileType(resource.file_path || resource.file_name || resource.file_url || resource.file_type);
         
         if (window.innerWidth < 768) {
