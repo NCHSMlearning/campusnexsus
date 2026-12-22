@@ -67,7 +67,10 @@
       } while(batch.length===1000);
       // Resolve student identity and programme from the same institution's
       // canonical profiles, matching the Superadmin published-marks loader.
-      const admissionKeys=[...new Set(all.map(r=>String(r.admission_number||"").trim()).filter(Boolean))];
+      // Resolve every mark identity through the institution's canonical profile.
+      // Older marks rows may store an admission number in student_id, while newer
+      // rows may store the profile UUID there. Query both profile identifiers.
+      const admissionKeys=[...new Set(all.flatMap(r=>[r.admission_number,r.student_id]).map(v=>String(v||"").trim()).filter(v=>v&&!v.includes("-")))];
       const uuidKeys=[...new Set(all.map(r=>String(r.student_id||"").trim()).filter(v=>v&&v.includes("-")))];
       const aliasesByKey=new Map();
       const profileBatches=async(values,column)=>{
@@ -78,17 +81,19 @@
             .eq("institution_id",tenant()).in(column,batch);
           if(error){console.warn("[Institution results] Profile enrichment unavailable:",error.message);continue;}
           (data||[]).forEach(p=>{
-            const details={name:p.full_name||"",admission:p.admission_number||"",program:p.program||""};
+            const details={name:p.full_name||"",admission:p.admission_number||p.student_id||"",program:p.program||""};
             [p.user_id,p.student_id,p.admission_number].forEach(k=>{if(k!==null&&k!==undefined&&String(k).trim())aliasesByKey.set(String(k).trim(),details);});
           });
         }
       };
       await profileBatches(admissionKeys,"admission_number");
+      await profileBatches(admissionKeys,"student_id");
       await profileBatches(uuidKeys,"user_id");
       await profileBatches(uuidKeys,"student_id");
       all=all.map(r=>{
         const p=aliasesByKey.get(String(r.admission_number||"").trim())||aliasesByKey.get(String(r.student_id||"").trim())||{};
-        return {...r,student_name:r.student_name||p.name||"Student profile not found",admission_number:r.admission_number||p.admission||"",program:r.program||p.program||""};
+        const admission=String(r.admission_number||p.admission||(!String(r.student_id||"").includes("-")?r.student_id:"")||"").trim();
+        return {...r,student_name:r.student_name||p.name||"Student profile not found",admission_number:admission,program:r.program||p.program||""};
       });
       records=all;
       retakeMap=new Map();
@@ -231,16 +236,31 @@
     if(attempts.length){const latest=attempts[attempts.length-1],score=Number(latest.exam_score);if(latest.exam_score!==null&&latest.exam_score!==undefined&&latest.exam_score!==""&&Number.isFinite(score))return score;}
     return Number(row.final_score);
   }
+  function studentPublishKey(row) {
+    const admission=String(row.admission_number||"").trim();
+    if(admission)return admission;
+    const uuid=String(row.student_id||"").trim();
+    return uuid;
+  }
   function renderStudentPublishQueue(rows) {
     const body=$("iaPublishByStudentRows");if(!body)return;
     const grouped=new Map();
-    rows.forEach(r=>{const key=String(r.admission_number||r.student_id||"");if(key){if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(r);}});
+    rows.forEach(r=>{const key=studentPublishKey(r);if(key){if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(r);}});
     if(!grouped.size){empty("iaPublishByStudentRows",8,"No approved unpublished student results are ready.");return;}
     body.replaceChildren();
-    grouped.forEach((items,key)=>{const first=items[0],tr=document.createElement("tr");
-      const selectCell=document.createElement("td"),check=document.createElement("input");check.type="checkbox";check.checked=selectedPublishStudents.has(key);check.dataset.selectPublishStudent=key;selectCell.append(check);tr.append(selectCell);
-      [first.student_name,key,first.program,first.block,first.academic_year,items.length].forEach(v=>cell(tr,v));
-      const td=document.createElement("td"),button=document.createElement("button");button.type="button";button.className="ia-primary-btn";button.textContent="Publish student results";button.dataset.publishStudent=key;td.append(button);tr.append(td);body.append(tr);
+    grouped.forEach((items,key)=>{
+      const first=items[0],tr=document.createElement("tr");
+      const units=[...new Set(items.map(r=>String(r.subject_name||"").trim()).filter(Boolean))];
+      const scores=items.map(effectiveScore).filter(Number.isFinite);
+      const average=scores.length?(scores.reduce((sum,n)=>sum+n,0)/scores.length).toFixed(1)+"%":"—";
+      const selectCell=document.createElement("td"),check=document.createElement("input");
+      check.type="checkbox";check.checked=selectedPublishStudents.has(key);check.dataset.selectPublishStudent=key;
+      check.setAttribute("aria-label","Select "+(first.student_name||key)+" for publication");
+      selectCell.append(check);tr.append(selectCell);
+      [first.student_name,key,first.program,first.block,first.academic_year,items.length,units.join(", ")||"—",average].forEach(v=>cell(tr,v));
+      const td=document.createElement("td"),button=document.createElement("button");
+      button.type="button";button.className="ia-primary-btn";button.textContent="Publish student results";
+      button.dataset.publishStudent=key;td.append(button);tr.append(td);
     });
   }
   function renderPublished(rows) {
@@ -378,10 +398,10 @@
     finally{busy=false;}
   }
   async function bulkPublishFiltered(){await publishRows(currentPublishRows(),"the current institution filters");}
-  async function publishStudent(key){await publishRows(currentPublishRows().filter(r=>String(r.admission_number||r.student_id||"")===String(key)),"student "+key);}
+  async function publishStudent(key){await publishRows(currentPublishRows().filter(r=>studentPublishKey(r)===String(key)),"student "+key);}
   async function publishSelectedStudents(){
     const keys=new Set(selectedPublishStudents);if(!keys.size){notify("Select at least one student to publish.",true);return;}
-    await publishRows(currentPublishRows().filter(r=>keys.has(String(r.admission_number||r.student_id||""))),keys.size+" selected students");
+    await publishRows(currentPublishRows().filter(r=>keys.has(studentPublishKey(r))),keys.size+" selected students");
     selectedPublishStudents.clear();paint();
   }
   async function unpublishRows(rows,label) {
