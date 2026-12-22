@@ -3916,3 +3916,18 @@ body>#iaExamEditDialog .ia-module-form-head p{margin:5px 0 0;color:#64748b;font-
 #iaApp[data-theme="dark"] #view-overview .ia-health-tab{color:#bfd8e9}
 #iaApp[data-theme="dark"] #view-overview .ia-health-tab.active{background:rgba(35,91,132,.58);color:#fff}
 @media(max-width:560px){#iaApp #view-overview .ia-health-pulse-grid{grid-template-columns:1fr}#iaApp #view-overview .ia-health-tab{flex:1;padding:9px 7px;font-size:11px}}
+
+/* 2026-12-22 health pulse and finance side-by-side dashboard layout */
+#iaApp #view-overview>.ia-health-pulse,
+#iaApp #view-overview>.ia-finance-snapshot{grid-column:span 6!important;align-self:stretch;min-width:0;width:100%;box-sizing:border-box;margin:0!important}
+#iaApp #view-overview>.ia-health-pulse{grid-column:span 6!important}
+#iaApp #view-overview>.ia-finance-snapshot{grid-column:span 6!important}
+#iaApp #view-overview>.ia-health-pulse .ia-health-pulse-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#iaApp #view-overview>.ia-health-pulse .ia-health-tab{white-space:normal}
+@media(max-width:900px){
+ #iaApp #view-overview>.ia-health-pulse,
+ #iaApp #view-overview>.ia-finance-snapshot{grid-column:1/-1!important}
+}
+@media(max-width:560px){
+ #iaApp #view-overview>.ia-health-pulse .ia-health-pulse-grid{grid-template-columns:1fr}
+}
