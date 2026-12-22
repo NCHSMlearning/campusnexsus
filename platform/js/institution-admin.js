@@ -379,7 +379,7 @@ function renderInstitutionBriefing(){
  const host=$("iaAdminBriefingList");if(!host)return;
  host.replaceChildren();
  const read=id=>{const el=$(id);return el?String(el.textContent||"").trim():"";};
- const known=value=>value&&value!=="—"&&value!=="Unavailable"&&!/unavailable|loading/i.test(value);
+ const known=value=>value&&value!=="—"&&!value.includes("—")&&value!=="Unavailable"&&!/unavailable|loading/i.test(value);
  const add=(tone,icon,title,detail,view,label)=>{
   const item=dashNode("article","ia-briefing-item "+tone);
   const mark=dashNode("span","ia-briefing-icon");mark.append(dashNode("i","fa-solid "+icon));
@@ -446,7 +446,6 @@ async function loadDashboard(){
  })();
  const secondaryJobs=[
   ["student analytics",()=>loadStudentAnalytics()],
-  ["workspace statistics",()=>loadWorkspaceDashboardStats()],
   ["overview command centre",()=>loadOverviewCommandCentre()],
   ["upcoming schedule",()=>loadOverviewUpcoming()],
   ["recent activity",()=>loadOverviewRecentActivity()]
