@@ -780,10 +780,14 @@ async function loadLearning(){
   const all=result.data||[];state.rows.resources=all;
   const [activityResult,studentsResult]=await Promise.all([
    state.db.from("student_resource_activity").select("id,resource_id,student_user_id,student_name,admission_number,event_type,progress_seconds,duration_seconds,created_at").eq("institution_id",state.institutionId).order("created_at",{ascending:false}).limit(1500),
-   state.db.from("consolidated_user_profiles_table").select("id,user_id,full_name,admission_number,program,program_type,intake_year,intake_month,year_of_study,current_block,role,institution_id").eq("institution_id",state.institutionId).eq("role","student").limit(5000)
+   state.db.from("consolidated_user_profiles_table").select("id,user_id,full_name,admission_number,program,program_type,intake_year,intake_month,year_of_study,current_block,role,institution_id").eq("institution_id",state.institutionId).eq("role","student").limit(5000),
+   state.db.from("consolidated_user_profiles_table").select("user_id,full_name,role,institution_id").eq("institution_id",state.institutionId).eq("role","lecturer").limit(2000)
   ]);
   const activity=activityResult.error?[]:(activityResult.data||[]);
   const students=studentsResult.error?[]:(studentsResult.data||[]);
+  const lecturers=lecturersResult.error?[]:(lecturersResult.data||[]);
+  if(lecturersResult.error)console.warn("[Institution Admin] Lecturer profiles unavailable:",lecturersResult.error.message);
+  const lecturerIds=new Set(lecturers.map(p=>String(p.user_id)));
   if(activityResult.error)console.warn("[Institution Admin] Student resource activity unavailable:",activityResult.error.message);
   if(studentsResult.error)console.warn("[Institution Admin] Student audience counts unavailable:",studentsResult.error.message);
   const accessedByResource=new Map();
@@ -807,7 +811,7 @@ async function loadLearning(){
    cell(tr,a.created_at?new Date(a.created_at).toLocaleString("en-KE"):"—");
   },"No student activity has been recorded yet.");
   const lecturerGroups=new Map();
-  all.filter(x=>x.uploaded_by).forEach(x=>{
+  all.filter(x=>x.uploaded_by&&lecturerIds.has(String(x.uploaded_by))).forEach(x=>{
    const key=String(x.uploaded_by)+"|"+String(x.lecturer_subject_assignment_id||x.unit_name||x.course_name||"unassigned");
    const g=lecturerGroups.get(key)||{name:x.uploaded_by_name||"Lecturer",unit:[x.unit_code,x.unit_name||x.course_name].filter(Boolean).join(" · ")||"Not linked to a unit",program:x.target_program||x.program_type||"—",total:0,published:0,pending:0,last:null};
    g.total++;if(["approved","published"].includes(String(x.approval_status||"").toLowerCase()))g.published++;else g.pending++;
@@ -815,7 +819,7 @@ async function loadLearning(){
    lecturerGroups.set(key,g);
   });
   const grouped=[...lecturerGroups.values()].sort((a,b)=>b.total-a.total);
-  setText("iaLecturerSubmissionCount",new Set(all.filter(x=>x.uploaded_by).map(x=>String(x.uploaded_by))).size.toLocaleString("en-KE")+" lecturers");
+  setText("iaLecturerSubmissionCount",lecturerIds.size.toLocaleString("en-KE")+" lecturers");
   rows("iaLecturerSubmissions",grouped,7,(tr,g)=>{cell(tr,g.name,true);cell(tr,g.unit);cell(tr,g.program);cell(tr,g.total);cell(tr,g.published);cell(tr,g.pending);cell(tr,g.last?new Date(g.last).toLocaleDateString("en-KE"):"—");},"No lecturer submissions recorded yet.");
  }catch(e){console.error("[Institution Admin Resources]",e);empty("iaResources",12,"Unable to load resources: "+String(e.message||"Database request failed"));}
 }
