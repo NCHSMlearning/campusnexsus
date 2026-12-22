@@ -756,21 +756,68 @@ function exportStaffCsv(){
 }
 async function loadAcademic(){const [p,c]=await Promise.all([loadRows("programs","id,program_name,program_code,category,duration_months,status",500),loadRows("courses","id,course_name,name,code,unit_code,target_program,block,status",500)]);rows("iaPrograms",p,5,(tr,x)=>{cell(tr,x.program_name,true);cell(tr,x.program_code);cell(tr,x.category||"—");cell(tr,x.duration_months?x.duration_months+" months":"—");cell(tr,statusLabel(x.status));});rows("iaCourses",c,5,(tr,x)=>{cell(tr,x.course_name||x.name,true);cell(tr,x.unit_code||x.code);cell(tr,x.target_program);cell(tr,x.block);cell(tr,statusLabel(x.status));});}
 async function loadExams(){const d=await loadRows("exams","id,title,exam_name,course_name,target_program,program_type,block,exam_date,approval_status,is_published,status",500);rows("iaExams",d,6,(tr,x)=>{cell(tr,x.title||x.exam_name||x.course_name,true);cell(tr,x.target_program||x.program_type);cell(tr,x.block);cell(tr,x.exam_date);cell(tr,statusLabel(x.approval_status||x.status));cell(tr,x.is_published?"Published":"Not published");});}
+function iaResourceNorm(v){return String(v??"").trim().toLowerCase().replace(/[_-]+/g," ").replace(/\\s+/g," ");}
+function iaResourceEsc(v){return String(v??"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function iaResourceMatchesStudent(resource,student){
+ const rp=iaResourceNorm(resource.target_program||resource.program_type),sp=iaResourceNorm(student.program||student.program_type);
+ if(rp&&sp&&rp!==sp)return false;
+ const ri=String(resource.intake_year??resource.intake??"").trim(),si=String(student.intake_year??"").trim();
+ if(ri&&si&&ri!==si)return false;
+ const rm=iaResourceNorm(resource.intake_month),sm=iaResourceNorm(student.intake_month);
+ if(rm&&sm&&rm!==sm)return false;
+ const ry=iaResourceNorm(resource.year_of_study),sy=iaResourceNorm(student.year_of_study);
+ if(ry&&sy&&ry!==sy)return false;
+ const rb=iaResourceNorm(resource.block||resource.block_term),sb=iaResourceNorm(student.current_block);
+ if(rb&&sb&&rb!==sb)return false;
+ return true;
+}
 async function loadLearning(){
  const body=$("iaResources");if(!body)return;
- body.innerHTML='<tr><td colspan="10" class="ia-empty">Loading institution resources…</td></tr>';
+ body.innerHTML='<tr><td colspan="12" class="ia-empty">Loading institution resources…</td></tr>';
  try{
   const result=await state.db.from("resources").select("*").eq("institution_id",state.institutionId).order("created_at",{ascending:false}).limit(1000);
   if(result.error)throw result.error;
   const all=result.data||[];state.rows.resources=all;
+  const [activityResult,studentsResult]=await Promise.all([
+   state.db.from("student_resource_activity").select("id,resource_id,student_user_id,student_name,admission_number,event_type,progress_seconds,duration_seconds,created_at").eq("institution_id",state.institutionId).order("created_at",{ascending:false}).limit(1500),
+   state.db.from("consolidated_user_profiles_table").select("id,user_id,full_name,admission_number,program,program_type,intake_year,intake_month,year_of_study,current_block,role,institution_id").eq("institution_id",state.institutionId).eq("role","student").limit(5000)
+  ]);
+  const activity=activityResult.error?[]:(activityResult.data||[]);
+  const students=studentsResult.error?[]:(studentsResult.data||[]);
+  if(activityResult.error)console.warn("[Institution Admin] Student resource activity unavailable:",activityResult.error.message);
+  if(studentsResult.error)console.warn("[Institution Admin] Student audience counts unavailable:",studentsResult.error.message);
+  const accessedByResource=new Map();
+  activity.filter(a=>["view","reader_open","audio_play","audio_progress","audio_complete"].includes(a.event_type)).forEach(a=>{const key=String(a.resource_id);if(!accessedByResource.has(key))accessedByResource.set(key,new Set());accessedByResource.get(key).add(a.student_user_id);});
   setText("iaResourceTotal",all.length.toLocaleString("en-KE"));setText("iaResourceApproved",all.filter(x=>["approved","published"].includes(String(x.approval_status||"").toLowerCase())).length.toLocaleString("en-KE"));setText("iaResourcePending",all.filter(x=>!["approved","published"].includes(String(x.approval_status||"").toLowerCase())).length.toLocaleString("en-KE"));setText("iaResourcePapers",all.filter(x=>x.resource_type==="pastpaper").length.toLocaleString("en-KE"));
   const search=String($("iaResourceSearch")?.value||"").toLowerCase(),type=$("iaResourceTypeFilter")?.value||"all",program=$("iaResourceProgramFilter")?.value||"all",intake=$("iaResourceIntakeFilter")?.value||"all",period=String($("iaResourcePeriodFilter")?.value||"").toLowerCase(),status=$("iaResourceStatusFilter")?.value||"all";
   const data=all.filter(x=>(!search||String(x.title||"").toLowerCase().includes(search)||String(x.description||"").toLowerCase().includes(search))&&(type==="all"||String(x.resource_type||"material")===type)&&(program==="all"||String(x.target_program||x.program_type||"")===program)&&(intake==="all"||String(x.intake??x.intake_year??"")===intake)&&(!period||String(x.block||x.block_term||x.semester||"").toLowerCase().includes(period))&&(status==="all"||String(x.approval_status||"pending").toLowerCase()===status));
   setText("iaResourceResultCount",data.length+" of "+all.length+" resources");
-  if(!data.length){empty("iaResources",10,all.length?"No resources match these filters.":"No resources have been uploaded for this institution.");return;}
-  const esc=v=>String(v??"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  body.innerHTML=data.map(x=>'<tr><td><strong>'+esc(x.title||x.file_name||"Untitled")+'</strong><small style="display:block;color:var(--ia-muted,#64748b)">'+esc(x.file_name||"")+'</small></td><td>'+esc(x.resource_type==="pastpaper"?"Past paper":(x.category||"Learning material"))+'</td><td>'+esc(x.target_program||x.program_type||"All programmes")+'</td><td>'+esc(x.intake??x.intake_year??"All")+'</td><td>'+esc(x.block||x.block_term||x.semester||"—")+'</td><td>'+esc([x.unit_code,x.unit_name||x.course_name].filter(Boolean).join(" · ")||"Not linked to a unit")+'</td><td>'+esc(x.approval_status||"pending")+'</td><td>'+esc(x.uploaded_by_name||"—")+'</td><td>'+esc(x.created_at?new Date(x.created_at).toLocaleDateString("en-KE"):"—")+'</td><td><div style="display:flex;gap:5px;flex-wrap:wrap">'+(x.file_url?'<a class="ia-secondary-btn" href="'+esc(x.file_url)+'" target="_blank" rel="noopener noreferrer">Open</a>':'')+(x.podcast_url?'<a class="ia-secondary-btn" href="'+esc(x.podcast_url)+'" target="_blank" rel="noopener noreferrer">Audio</a>':'')+'<button type="button" class="ia-secondary-btn" data-resource-edit="'+esc(x.id)+'">Edit</button><button type="button" class="ia-secondary-btn" data-resource-delete="'+esc(x.id)+'">Delete</button></div></td></tr>').join("");
- }catch(e){console.error("[Institution Admin Resources]",e);empty("iaResources",9,"Unable to load resources: "+String(e.message||"Database request failed"));}
+  if(!data.length)empty("iaResources",12,all.length?"No resources match these filters.":"No resources have been uploaded for this institution.");
+  else body.innerHTML=data.map(x=>{
+   const assigned=students.filter(s=>iaResourceMatchesStudent(x,s)).length,accessed=accessedByResource.get(String(x.id))?.size||0;
+   return '<tr><td><strong>'+iaResourceEsc(x.title||x.file_name||"Untitled")+'</strong><small style="display:block;color:var(--ia-muted,#64748b)">'+iaResourceEsc(x.file_name||"")+'</small></td><td>'+iaResourceEsc(x.resource_type==="pastpaper"?"Past paper":(x.category||"Learning material"))+'</td><td>'+iaResourceEsc(x.target_program||x.program_type||"All programmes")+'</td><td>'+iaResourceEsc(x.intake??x.intake_year??"All")+'</td><td>'+iaResourceEsc(x.block||x.block_term||x.semester||"—")+'</td><td>'+iaResourceEsc([x.unit_code,x.unit_name||x.course_name].filter(Boolean).join(" · ")||"Not linked to a unit")+'</td><td>'+assigned.toLocaleString("en-KE")+'</td><td>'+accessed.toLocaleString("en-KE")+'</td><td>'+iaResourceEsc(x.approval_status||"pending")+'</td><td>'+iaResourceEsc(x.uploaded_by_name||"—")+'</td><td>'+iaResourceEsc(x.created_at?new Date(x.created_at).toLocaleDateString("en-KE"):"—")+'</td><td><div style="display:flex;gap:5px;flex-wrap:wrap">'+(x.file_url?'<a class="ia-secondary-btn" href="'+iaResourceEsc(x.file_url)+'" target="_blank" rel="noopener noreferrer">Open</a>':'')+(x.podcast_url?'<a class="ia-secondary-btn" href="'+iaResourceEsc(x.podcast_url)+'" target="_blank" rel="noopener noreferrer">Audio</a>':'')+'<button type="button" class="ia-secondary-btn" data-resource-edit="'+iaResourceEsc(x.id)+'">Edit</button><button type="button" class="ia-secondary-btn" data-resource-delete="'+iaResourceEsc(x.id)+'">Delete</button></div></td></tr>';
+  }).join("");
+  setText("iaResourceActivityCount",activity.length.toLocaleString("en-KE")+" activity events");
+  const resourceById=new Map(all.map(x=>[String(x.id),x]));
+  rows("iaResourceActivity",activity,7,(tr,a)=>{
+   const r=resourceById.get(String(a.resource_id));
+   cell(tr,a.student_name||"Student");cell(tr,a.admission_number||"—");cell(tr,r?.title||"Resource unavailable",true);cell(tr,[r?.unit_code,r?.unit_name||r?.course_name].filter(Boolean).join(" · ")||"—");
+   cell(tr,({view:"Opened resource",reader_open:"Opened reader",audio_play:"Played audio",audio_progress:"Listening",audio_complete:"Completed audio"})[a.event_type]||a.event_type);
+   cell(tr,a.event_type.startsWith("audio")&&a.duration_seconds?Math.floor((a.progress_seconds||0)/60)+" / "+Math.floor(a.duration_seconds/60)+" min":"—");
+   cell(tr,a.created_at?new Date(a.created_at).toLocaleString("en-KE"):"—");
+  },"No student activity has been recorded yet.");
+  const lecturerGroups=new Map();
+  all.filter(x=>x.uploaded_by).forEach(x=>{
+   const key=String(x.uploaded_by)+"|"+String(x.lecturer_subject_assignment_id||x.unit_name||x.course_name||"unassigned");
+   const g=lecturerGroups.get(key)||{name:x.uploaded_by_name||"Lecturer",unit:[x.unit_code,x.unit_name||x.course_name].filter(Boolean).join(" · ")||"Not linked to a unit",program:x.target_program||x.program_type||"—",total:0,published:0,pending:0,last:null};
+   g.total++;if(["approved","published"].includes(String(x.approval_status||"").toLowerCase()))g.published++;else g.pending++;
+   if(!g.last||new Date(x.created_at)>new Date(g.last))g.last=x.created_at;
+   lecturerGroups.set(key,g);
+  });
+  const grouped=[...lecturerGroups.values()].sort((a,b)=>b.total-a.total);
+  setText("iaLecturerSubmissionCount",new Set(all.filter(x=>x.uploaded_by).map(x=>String(x.uploaded_by))).size.toLocaleString("en-KE")+" lecturers");
+  rows("iaLecturerSubmissions",grouped,7,(tr,g)=>{cell(tr,g.name,true);cell(tr,g.unit);cell(tr,g.program);cell(tr,g.total);cell(tr,g.published);cell(tr,g.pending);cell(tr,g.last?new Date(g.last).toLocaleDateString("en-KE"):"—");},"No lecturer submissions recorded yet.");
+ }catch(e){console.error("[Institution Admin Resources]",e);empty("iaResources",12,"Unable to load resources: "+String(e.message||"Database request failed"));}
 }
 function iaResourceNotice(text,error=false){const e=$("iaResourceNotice");if(e){e.hidden=false;e.textContent=text;e.style.color=error?"#b91c1c":"#047857";}}
 function iaResourceSetType(type){const past=type==="pastpaper";$("iaResourceType").value=past?"pastpaper":"material";$("iaResourcePastPaperToggle").checked=past;$("iaResourcePastPaperFields").hidden=!past;$("iaResourcePastYear").required=past;$("iaResourceExamType").required=past;$("iaResourceCourse").required=past;}
