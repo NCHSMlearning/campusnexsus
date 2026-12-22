@@ -316,7 +316,6 @@ async function loadOverviewCommandCentre(){
  setMetric("iaActionMarksCount",pendingMarks);setMetric("iaDashMarksTotal",marksTotal);setMetric("iaDashMarksPublished",published);setMetric("iaDashMarksPending",pendingMarks);setMetric("iaDashMarksTotalKpi",marksTotal);setMetric("iaDashMarksPublishedKpi",published);setMetric("iaDashMarksPendingKpi",pendingMarks);setMetric("iaDashExamTotal",examTotal);
  const academicErrors=[marksTotalResult.error,publishedResult.error,examResult.error,pendingMarksResult.error].filter(Boolean);
  setText("iaAcademicPulseStatus",academicErrors.length?"Some academic metrics are unavailable: "+academicErrors.map(e=>e.message).join(" · "):"Live institutional assessment and examination records · updated "+dashboardTimestamp());
- const studentsText=$("statStudents")?.textContent||"—",staffText=$("statStaff")?.textContent||"—",feeText=$("iaDashFeeCollectionKpi")?.textContent||"—",publishedText=$("iaDashMarksPublishedKpi")?.textContent||"—";setText("iaHeroSummary",studentsText+" students · "+staffText+" staff · "+feeText+" fees collected · "+publishedText+" marks published.");
  if(actionUpdated)actionUpdated.textContent="Updated "+dashboardTimestamp();
  let missingAttendance=null,openTickets=null;
  if(state.modules.has("timetable")&&state.modules.has("attendance")){try{const now=new Date(),since=new Date(now);since.setDate(since.getDate()-30);const sessions=await state.db.from("scheduled_sessions").select("id").eq("institution_id",state.institutionId).gte("session_date",since.toISOString()).lte("session_date",now.toISOString()).not("status","ilike","%cancel%").limit(500);if(sessions.error)throw sessions.error;const ids=(sessions.data||[]).map(x=>x.id).filter(Boolean);if(!ids.length)missingAttendance=0;else{const logs=await state.db.from("geo_attendance_logs").select("session_id").eq("institution_id",state.institutionId).in("session_id",ids);if(logs.error)throw logs.error;const attended=new Set((logs.data||[]).map(x=>x.session_id));missingAttendance=ids.filter(x=>!attended.has(x)).length;}}catch(e){console.warn("[Dashboard missing attendance]",e.message);missingAttendance=null;}}
@@ -421,6 +420,7 @@ async function loadDashboard(){
  // Secondary panels hydrate in the background and never delay dashboard completion.
  void Promise.allSettled(secondaryJobs);
  await Promise.allSettled([...metricJobs,recentExamsJob]);
+  void Promise.allSettled([...metricJobs,recentExamsJob,...secondaryJobs]).then(()=>{const studentsText=$("statStudents")?.textContent||"—",staffText=$("statStaff")?.textContent||"—",feeText=$("iaDashFeeCollectionKpi")?.textContent||"—",publishedText=$("iaDashMarksPublishedKpi")?.textContent||"—";setText("iaHeroSummary",studentsText+" students · "+staffText+" staff · "+feeText+" fees collected · "+publishedText+" marks published.");});
 }
 // Student directory is owned by User Management > Students; no duplicate loader here.
 async function loadStaff(){
