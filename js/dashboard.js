@@ -1592,16 +1592,21 @@ class DashboardModule {
         if (!this.userId || !this.sb) return;
         
         try {
-            const { data: logs, error } = await this.sb
-                .from('geo_attendance_logs')
-                .select('is_verified')
-                .eq('student_id', this.userId)
-                .eq('institution_id', this.userProfile?.institution_id);
-            
-            if (error) throw error;
-            
-            const total = logs?.length || 0;
-            const verified = logs?.filter(l => l.is_verified === true).length || 0;
+            const [totalResult, verifiedResult] = await Promise.all([
+                this.sb.from('geo_attendance_logs')
+                    .select('id', { count: 'exact', head: true })
+                    .eq('student_id', this.userId)
+                    .eq('institution_id', this.userProfile?.institution_id),
+                this.sb.from('geo_attendance_logs')
+                    .select('id', { count: 'exact', head: true })
+                    .eq('student_id', this.userId)
+                    .eq('institution_id', this.userProfile?.institution_id)
+                    .eq('is_verified', true)
+            ]);
+            if (totalResult.error) throw totalResult.error;
+            if (verifiedResult.error) throw verifiedResult.error;
+            const total = Number(totalResult.count || 0);
+            const verified = Number(verifiedResult.count || 0);
             const rate = total > 0 ? Math.round((verified / total) * 100) : 0;
             
             this.metrics.attendance = { rate, verified, total, pending: total - verified, points: verified * 10 };
@@ -2235,7 +2240,7 @@ class DashboardModule {
             
             if (this.elements.announcementText) {
                 if (announcements && announcements.length > 0) {
-                    this.elements.announcementText.innerHTML = announcements[0].message || announcements[0].content || 'No new announcements';
+                    this.elements.announcementText.textContent = announcements[0].message || announcements[0].content || 'No new announcements';
                 } else {
                     this.elements.announcementText.textContent = 'No new announcements at this time.';
                 }
@@ -2565,7 +2570,9 @@ class DashboardModule {
             const studentBlock=profile.current_block||profile.block||profile.current_semester||profile.semester||'';
             const studentProgram=profile.program||profile.program_type||profile.department||'';
             const intake=String(profile.intake_year||profile.admission_year||'').trim();
-            const ym=String(profile.year_of_study||'').match(/\d+/), year=ym?Number(ym[0]):null;
+            const yearValue = profile.year_of_study ?? profile.current_year ?? profile.study_year ?? '';
+            const ym = String(yearValue).match(/\d+/);
+            const year = ym ? Number(ym[0]) : null;
             const canonical=await Promise.race([
                 this.sb.from('institution_timetable_entries').select('*').eq('institution_id',institutionId).eq('publication_status','published')
                     .gte('session_date',today).order('session_date',{ascending:true}).order('start_time',{ascending:true}).limit(200),
@@ -2583,7 +2590,11 @@ class DashboardModule {
                 if(intake&&r.intake_year&&String(r.intake_year).trim()!==intake)return false;
                 const block=r.block||r.block_term||r.target_block||r.semester;
                 if(studentBlock&&block&&norm(block)!==norm(studentBlock))return false;
-                if(year&&r.year_of_study&&Number(r.year_of_study)!==year)return false;
+                if (year && r.year_of_study) {
+                    const rowYearMatch = String(r.year_of_study).match(/\d+/);
+                    const rowYear = rowYearMatch ? Number(rowYearMatch[0]) : null;
+                    if (rowYear !== null && rowYear !== year) return false;
+                }
                 const p=programs.get(r.programme), candidate=p?(p.program_code||p.program_name):r.programme;
                 if(studentProgram&&candidate&&norm(candidate)!==norm(studentProgram)&&!norm(p?.program_name).includes(norm(studentProgram))&&!norm(studentProgram).includes(norm(p?.program_code||'')))return false;
                 return true;
