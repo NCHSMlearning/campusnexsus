@@ -2567,7 +2567,7 @@ class DashboardModule {
             const intake=String(profile.intake_year||profile.admission_year||'').trim();
             const ym=String(profile.year_of_study||'').match(/\d+/), year=ym?Number(ym[0]):null;
             const canonical=await Promise.race([
-                this.sb.from('institution_timetable_entries').select('*').eq('institution_id',institutionId)
+                this.sb.from('institution_timetable_entries').select('*').eq('institution_id',institutionId).eq('publication_status','published')
                     .gte('session_date',today).order('session_date',{ascending:true}).order('start_time',{ascending:true}).limit(200),
                 new Promise((_,reject)=>setTimeout(()=>reject(new Error('Timetable request timed out after 12 seconds')),12000))
             ]);
