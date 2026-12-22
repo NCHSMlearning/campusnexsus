@@ -5,11 +5,11 @@
 <meta name="theme-color" content="#082f49"><title>Institution Admin | Campus Nexus</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-<link rel="stylesheet" href="/platform/css/institution-admin.css?v=20261222-refine-v45">
+<link rel="stylesheet" href="/platform/css/institution-admin.css?v=20261222-sidebar-readable-v29">
 <link rel="stylesheet" href="/css/campus-nexus-uiverse-system.css?v=20261212-uiverse-v1">
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" async></script>
-<script src="/platform/js/institution-admin.js?v=20261222-refine-v45" defer onerror="window.__cnInstitutionAdminBootScriptFailed=true;var m=document.getElementById('iaBootMessage');if(m)m.textContent='Dashboard startup script failed to load. Check your connection and reload.';var s=document.querySelector('#iaBoot .ia-spinner');if(s)s.hidden=true;"></script><script src="/platform/js/institution-admin-timetable.js?v=20261218-sessions-filter-separation-v1" defer></script><script src="/platform/js/academic-structure.js?v=20261220-semesters-reset-v3" defer></script>
+<script src="/platform/js/institution-admin.js?v=20261222-sidebar-search-v38" defer onerror="window.__cnInstitutionAdminBootScriptFailed=true;var m=document.getElementById('iaBootMessage');if(m)m.textContent='Dashboard startup script failed to load. Check your connection and reload.';var s=document.querySelector('#iaBoot .ia-spinner');if(s)s.hidden=true;"></script><script src="/platform/js/institution-admin-timetable.js?v=20261218-sessions-filter-separation-v1" defer></script><script src="/platform/js/academic-structure.js?v=20261220-semesters-reset-v3" defer></script>
 
 <script src="/platform/js/institution-admin-programs.js?v=20261220-clinical-dropdown-load-v2" defer></script>
 <script src="/platform/js/institution-admin-curriculum.js?v=20261221-unit-finance-clearance-v1" defer></script>
@@ -452,8 +452,14 @@
 <div id="iaNotice" class="ia-notice" role="status" hidden></div>
 <section class="ia-view active" id="view-overview"><div class="ia-welcome"><div><span class="ia-eyebrow">INSTITUTION CONTROL CENTRE</span><h1><span id="iaWelcomeDaypart">Good morning</span>, <span id="iaWelcomeName">Administrator</span> <span aria-hidden="true">👋</span></h1><p>Here is an overview of your institution's activity and academic operations.</p></div><div class="ia-overview-actions"><div class="ia-date-chip"><i class="fa-regular fa-calendar"></i><span id="iaToday"></span></div><button type="button" class="ia-secondary-btn" id="iaDashboardExport"><i class="fa-solid fa-file-csv"></i> Export dashboard</button></div></div>
 <div class="ia-stat-grid">
+<article class="ia-stat-card ia-stat-card-clickable" role="button" tabindex="0" data-open-view="students" data-action-module=""><span class="ia-stat-icon blue"><i class="fa-solid fa-user-graduate"></i></span><small>Students</small><strong id="statStudents">—</strong><em>Institution records</em></article>
+<article class="ia-stat-card ia-stat-card-clickable" role="button" tabindex="0" data-open-view="students" data-action-module=""><span class="ia-stat-icon green"><i class="fa-solid fa-user-check"></i></span><small>Active students</small><strong id="statActiveStudents">—</strong><em>Approved and active student accounts</em></article>
 
 
+<article class="ia-stat-card ia-stat-card-clickable" role="button" tabindex="0" data-open-view="staff" data-action-module=""><span class="ia-stat-icon teal"><i class="fa-solid fa-chalkboard-user"></i></span><small>Staff & lecturers</small><strong id="statStaff">—</strong><em>Institution records</em></article>
+<article class="ia-stat-card ia-stat-card-clickable" role="button" tabindex="0" data-open-view="programs" data-action-module=""><span class="ia-stat-icon violet"><i class="fa-solid fa-book-open"></i></span><small>Programmes</small><strong id="statPrograms">—</strong><em>Academic catalogue</em></article>
+<article class="ia-stat-card ia-stat-card-clickable" role="button" tabindex="0" data-open-view="exams" data-action-module=""><span class="ia-stat-icon amber"><i class="fa-solid fa-file-circle-check"></i></span><small>Examinations</small><strong id="statExams">—</strong><em>Assessment records</em></article>
+<article class="ia-stat-card ia-stat-card-clickable" role="button" tabindex="0" data-open-view="attendance" data-action-module=""><span class="ia-stat-icon green"><i class="fa-solid fa-calendar-check"></i></span><small>Attendance records</small><strong id="statAttendance">—</strong><em>Recorded sessions</em></article>
 
 
 
