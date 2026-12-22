@@ -58,6 +58,23 @@ async function verifyAccess(){
  bootStage("Loading your institution code…");
  const i=await withTimeout(state.db.from("institutions").select("id,name,school_code,short_code,institution_type,logo_url,primary_color,secondary_color,brand_colors,status,admin_email,contact_email,contact_phone,website_url").eq("id",state.institutionId).single(),"Institution details lookup");
  if(i.error)throw i.error;state.institution=i.data;
+ // Apply tenant identity to the boot card as soon as institution details arrive.
+ // Do not wait for module-entitlement lookup to finish before showing the institution logo.
+ const bootTitle=$("iaBootTitle"),bootLogo=$("iaBootLogo");
+ if(bootTitle)bootTitle.textContent=i.data.name||"Your Institution";
+ if(bootLogo){
+  const bootLogoUrl=i.data.logo_url&&/^https:\/\//i.test(i.data.logo_url)?i.data.logo_url:"";
+  if(bootLogoUrl){
+   const image=document.createElement("img");
+   image.src=bootLogoUrl;image.alt=(i.data.name||"Institution")+" logo";
+   image.loading="eager";image.decoding="async";image.referrerPolicy="no-referrer";
+   image.style.cssText="display:block;width:100%;height:100%;object-fit:contain;border-radius:inherit";
+   image.onerror=()=>{bootLogo.textContent=initials(i.data.name);};
+   bootLogo.replaceChildren(image);
+  }else bootLogo.textContent=initials(i.data.name);
+ }
+ const bootCode=i.data.school_code||i.data.short_code||"";
+ if(bootCode){const codeEl=$("iaBootInstitutionCode");if(codeEl){codeEl.textContent="Institution code: "+bootCode;codeEl.hidden=false;}}
  const institutionCode=i.data.school_code||i.data.short_code||"";
  if(institutionCode){const codeEl=$("iaBootInstitutionCode");if(codeEl){codeEl.textContent="Institution code: "+institutionCode;codeEl.hidden=false;}}
  bootStage("Loading your enabled academic modules…");
