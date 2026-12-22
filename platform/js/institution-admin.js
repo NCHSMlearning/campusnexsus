@@ -1584,31 +1584,29 @@ async function ensureTimetableExcelJS(){
  if(!window.ExcelJS)throw new Error("Excel library unavailable.");return window.ExcelJS;
 }
 async function downloadTimetableExcelTemplate(){
- const status=$("iaTimetableBulkStatus");try{const ExcelJS=await ensureTimetableExcelJS(),wb=new ExcelJS.Workbook(),ws=wb.addWorksheet("Timetable");
- ws.columns=[["Activity Title",32],["Programme",34],["Intake Year",14],["Year of Study",15],["Block / Semester",20],["Unit / Course",34],["Lecturer",28],["Session Type",16],["Date (YYYY-MM-DD)",20],["Start Time (HH:MM)",20],["End Time (HH:MM)",20],["Venue",24]].map(([header,width])=>({header,width}));
- ws.getRow(1).font={bold:true,color:{argb:"FFFFFFFF"}};ws.getRow(1).fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF164E78"}};ws.views=[{state:"frozen",ySplit:1}];ws.autoFilter={from:"A1",to:"L1"};
- const guide=wb.addWorksheet("Instructions");["CAMPUS NEXUS — BULK TIMETABLE TEMPLATE","Enter one teaching session per row on the Timetable sheet.","Use exact Programme, Unit, Lecturer and Block names from Institution Admin dropdowns.","Date: YYYY-MM-DD. Time: 24-hour HH:MM (08:00, 10:00).","Session Type: lecture, tutorial, practical, clinical, exam or other.","Intake Year must be configured for the selected programme.","The Timetable sheet is intentionally blank for your real entries.","See the Example sheet for a demonstration only. Do NOT copy demo rows into Timetable.","Do not change the Timetable column headings. All rows are validated before saving."].forEach(x=>guide.addRow([x]));guide.getColumn(1).width=110;guide.getColumn(1).alignment={wrapText:true};guide.getColumn(1).eachCell(c=>{c.alignment={vertical:"middle",wrapText:true};});guide.getRow(1).font={bold:true,size:14,color:{argb:"FF164E78"}};guide.getRow(1).height=28;
- const example=wb.addWorksheet("Example");example.columns=ws.columns.map(c=>({...c}));example.addRow(["Medical-Surgical Nursing","KRCHN","2025","2","Semester 2","Medical-Surgical Nursing II","Example Lecturer","lecture","2027-02-08","08:00","10:00","Lecture Hall"]);example.getRow(1).font={bold:true,color:{argb:"FFFFFFFF"}};example.getRow(1).fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF164E78"}};example.getRow(2).font={italic:true,color:{argb:"FF64748B"}};example.views=[{state:"frozen",ySplit:1}];example.addRow(["DEMO ONLY — do not upload this row. Replace with your institution's actual data."]);example.mergeCells("A3:L3");example.getCell("A3").font={bold:true,color:{argb:"FFB45309"}};example.getCell("A3").alignment={wrapText:true};
- // Populate institution-specific dropdown sources from the authenticated institution's existing timetable lookups.
- if(!iaTimetableLookups.programmes.length)await loadTimetableLookups();
- const lists=wb.addWorksheet("Lists");
- const listDefs=[
-  ["Programmes",iaTimetableLookups.programmes.map(x=>x.program_name||x.program_code).filter(Boolean)],
-  ["IntakeYears",[...new Set(iaTimetableLookups.intakes.map(x=>String(x.intake_year)).filter(Boolean))]],
-  ["StudyYears",Array.from({length:Math.max(1,...iaTimetableLookups.configs.map(x=>Number(x.total_years)||0))},(_,i)=>"Year "+(i+1))],
-  ["Blocks",[...new Set(iaTimetableLookups.blocks.map(x=>x.block_name).filter(Boolean))]],
-  ["Units",[...new Set(iaTimetableLookups.courses.map(x=>x.course_name||x.name||x.unit_code||x.code).filter(Boolean))]],
-  ["Lecturers",iaTimetableLookups.lecturers.map(x=>x.full_name||x.name||x.staff_name||x.email).filter(Boolean)],
-  ["SessionTypes",["lecture","tutorial","practical","clinical","exam","other"]],
-  ["Venues",iaTimetableLookups.venues.length?iaTimetableLookups.venues:["Lecture Hall","Skills Laboratory","Computer Laboratory","Clinical Facility","Flexible / Remote"]]
- ];
- listDefs.forEach(([name,values],col)=>{lists.getCell(1,col+1).value=name;lists.getCell(1,col+1).font={bold:true};const unique=[...new Set(values.map(v=>String(v).trim()).filter(Boolean))];if(!unique.length)unique.push("Not configured");unique.forEach((v,i)=>lists.getCell(i+2,col+1).value=v);const letter=String.fromCharCode(65+col);wb.definedNames.add("'Lists'!$"+letter+"$2:$"+letter+"$"+(unique.length+1),name);});
- lists.state="hidden";
- const validationCols={B:"Programmes",C:"IntakeYears",D:"StudyYears",E:"Blocks",F:"Units",G:"Lecturers",H:"SessionTypes",L:"Venues"};
- Object.entries(validationCols).forEach(([col,name])=>{for(let row=2;row<=501;row++)ws.getCell(col+row).dataValidation={type:"list",allowBlank:true,formulae:["="+name],showErrorMessage:true,errorTitle:"Choose a listed value",error:"Select a value from the dropdown list."};});
- for(let row=2;row<=501;row++){ws.getCell("I"+row).numFmt="yyyy-mm-dd";ws.getCell("J"+row).numFmt="hh:mm";ws.getCell("K"+row).numFmt="hh:mm";}
- ws.autoFilter={from:"A1",to:"L1"};ws.getColumn(1).width=32;
- const blob=new Blob([await wb.xlsx.writeBuffer()],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="Campus_Nexus_Bulk_Timetable_Template.xlsx";a.click();URL.revokeObjectURL(url);if(status)status.textContent="Excel template downloaded.";
+ const status=$("iaTimetableBulkStatus");try{
+  if(!iaTimetableLookups.programmes.length||!iaTimetableLookups.courses.length)await loadTimetableLookups();
+  const ExcelJS=await ensureTimetableExcelJS(),wb=new ExcelJS.Workbook(),ws=wb.addWorksheet("Timetable");
+  ws.columns=[["Activity Title",32],["Programme",34],["Intake Year",14],["Year of Study",15],["Block / Semester",20],["Unit / Course",34],["Lecturer",28],["Session Type",16],["Date (YYYY-MM-DD)",20],["Start Time (HH:MM)",20],["End Time (HH:MM)",20],["Venue",24]].map(([header,width])=>({header,width}));
+  ws.getRow(1).font={bold:true,color:{argb:"FFFFFFFF"}};ws.getRow(1).fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF164E78"}};ws.views=[{state:"frozen",ySplit:1}];ws.autoFilter={from:"A1",to:"L1"};
+  const clean=values=>[...new Set(values.map(v=>String(v??"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+  const programNames=clean(iaTimetableLookups.programmes.map(x=>x.program_name||x.program_code));
+  const intakes=clean(iaTimetableLookups.intakes.map(x=>x.intake_year));
+  const years=["Year 1","Year 2","Year 3","Year 4","Year 5","Year 6"];
+  const blocks=clean(iaTimetableLookups.blocks.map(x=>x.block_name));
+  const units=clean(iaTimetableLookups.courses.map(x=>x.course_name||x.name||x.unit_code||x.code));
+  const lecturers=clean(iaTimetableLookups.lecturers.map(x=>x.full_name||x.name||x.staff_name||x.email));
+  const types=["lecture","tutorial","practical","clinical","exam","other"];
+  const venues=clean([...iaTimetableLookups.venues,"Flexible / Remote"]);
+  const lists=wb.addWorksheet("Lists");lists.state="hidden";
+  const listData=[["Programmes",programNames],["Intakes",intakes],["StudyYears",years],["Blocks",blocks],["Units",units],["Lecturers",lecturers],["SessionTypes",types],["Venues",venues]];
+  listData.forEach(([name,values],idx)=>{const col=idx+1;lists.getCell(1,col).value=name;values.forEach((v,i)=>lists.getCell(i+2,col).value=v);if(values.length)wb.definedNames.add("'Lists'!$"+String.fromCharCode(65+idx)+"$2:$"+String.fromCharCode(65+idx)+"$"+(values.length+1),"CN_"+name);});
+  const validation=[["B","CN_Programmes"],["C","CN_Intakes"],["D","CN_StudyYears"],["E","CN_Blocks"],["F","CN_Units"],["G","CN_Lecturers"],["H","CN_SessionTypes"],["L","CN_Venues"]];
+  validation.forEach(([col,name])=>{const values=listData.find(x=>"CN_"+x[0]===name)?.[1]||[];if(values.length)for(let row=2;row<=501;row++)ws.getCell(col+row).dataValidation={type:"list",allowBlank:true,formulae:[name],showErrorMessage:true,errorTitle:"Choose a listed value",error:"Select a value from the dropdown list on this sheet."};});
+  for(let row=2;row<=501;row++){ws.getCell("I"+row).numFmt="yyyy-mm-dd";ws.getCell("J"+row).numFmt="hh:mm";ws.getCell("K"+row).numFmt="hh:mm";}
+  const guide=wb.addWorksheet("Instructions");["CAMPUS NEXUS — SMART BULK TIMETABLE TEMPLATE","Use the Timetable sheet for your actual entries; one session per row.","Blue dropdown columns contain values configured for this institution.","Choose exact Programme, Intake, Year, Block, Unit, Lecturer, Session Type and Venue values.","The dropdown lists are institution-specific and are loaded when you download the template.","Unit dropdown contains all institution units; choose a unit belonging to the selected programme and block.","Date: YYYY-MM-DD. Time: 24-hour HH:MM (08:00, 10:00).","The Example sheet is for guidance only. Do NOT copy demo rows into Timetable.","Do not rename or change the Timetable column headings. All rows are validated before saving."].forEach(x=>guide.addRow([x]));guide.getColumn(1).width=110;guide.getColumn(1).eachCell(cell=>cell.alignment={vertical:"middle",wrapText:true});guide.getRow(1).font={bold:true,size:14,color:{argb:"FF164E78"}};guide.getRow(1).height=28;
+  const example=wb.addWorksheet("Example");example.columns=ws.columns.map(col=>({...col}));example.addRow(["Medical-Surgical Nursing",programNames[0]||"Example Programme",intakes[0]||"2025","Year 2",blocks[0]||"Semester 2",units[0]||"Example Unit",lecturers[0]||"Example Lecturer","lecture","2027-02-08","08:00","10:00",venues[0]||"Lecture Hall"]);example.getRow(1).font={bold:true,color:{argb:"FFFFFFFF"}};example.getRow(1).fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF164E78"}};example.getRow(2).font={italic:true,color:{argb:"FF64748B"}};example.views=[{state:"frozen",ySplit:1}];example.addRow(["DEMO ONLY — do not upload this row. Replace with your institution's actual data."]);example.mergeCells("A3:L3");example.getCell("A3").font={bold:true,color:{argb:"FFB45309"}};example.getCell("A3").alignment={wrapText:true};
+  const blob=new Blob([await wb.xlsx.writeBuffer()],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="Campus_Nexus_Smart_Timetable_Template.xlsx";a.click();URL.revokeObjectURL(url);if(status)status.textContent="Smart Excel template downloaded with institution dropdown lists.";
  }catch(e){if(status)status.textContent=e.message;message("Template download failed: "+e.message,true);}
 }
 function timetableExcelDate(v){if(v instanceof Date)return v.toISOString().slice(0,10);if(typeof v==="number")return new Date(Date.UTC(1899,11,30)+v*86400000).toISOString().slice(0,10);const s=String(v??"").trim();if(/^\d{4}-\d{2}-\d{2}$/.test(s))return s;const d=new Date(s);return Number.isNaN(d.getTime())?"":d.toISOString().slice(0,10);}
