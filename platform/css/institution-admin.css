@@ -4221,3 +4221,29 @@ body>#iaExamEditDialog .ia-module-form-head p{margin:5px 0 0;color:#64748b;font-
 #iaApp[data-theme="light"] .ia-finance-feature .ia-finance-open,
 #iaApp[data-theme="dark"] .ia-finance-feature .ia-finance-open,
 #iaApp .ia-finance-feature .ia-finance-open{background:#fff!important;color:#17324d!important;border:1px solid #cbd7e2!important}
+
+
+/* Final specificity correction: supersede the original dashboard burgundy feature rule. */
+#iaApp #view-overview>.ia-finance-feature{
+ background:#fff!important;background-image:none!important;color:#17324d!important;
+ border:1px solid #dce5ee!important;box-shadow:0 5px 18px rgba(15,38,62,.06)!important;
+}
+#iaApp #view-overview>.ia-finance-feature .ia-eyebrow{color:#0b9b9a!important}
+#iaApp #view-overview>.ia-finance-feature .ia-finance-feature-head h2,
+#iaApp #view-overview>.ia-finance-feature .ia-finance-feature-total strong,
+#iaApp #view-overview>.ia-finance-feature .ia-finance-program-row,
+#iaApp #view-overview>.ia-finance-feature .ia-finance-program-row b,
+#iaApp #view-overview>.ia-finance-feature .ia-finance-program-row strong{color:#17324d!important;-webkit-text-fill-color:#17324d!important}
+#iaApp #view-overview>.ia-finance-feature .ia-finance-feature-head p,
+#iaApp #view-overview>.ia-finance-feature .ia-finance-feature-total small,
+#iaApp #view-overview>.ia-finance-feature .ia-finance-legend,
+#iaApp #view-overview>.ia-finance-feature .ia-data-footnote,
+#iaApp #view-overview>.ia-finance-feature .ia-finance-subhead{color:#64788c!important;-webkit-text-fill-color:#64788c!important;border-color:#e5ebf0!important}
+#iaApp #view-overview>.ia-finance-feature .ia-finance-payment-row{background:#f7f9fb!important;border:1px solid #edf1f5!important}
+#iaApp #view-overview>.ia-finance-feature .ia-finance-payment-row b,
+#iaApp #view-overview>.ia-finance-feature .ia-finance-payment-row span{color:#17324d!important;-webkit-text-fill-color:#17324d!important}
+#iaApp #view-overview>.ia-finance-feature .ia-finance-payment-row small{color:#718397!important;-webkit-text-fill-color:#718397!important}
+#iaApp #view-overview>.ia-finance-feature .ia-finance-payment-row strong{color:#0b8279!important;-webkit-text-fill-color:#0b8279!important}
+#iaApp #view-overview>.ia-finance-feature .ia-finance-actions button{background:#fff!important;color:#17324d!important;border:1px solid #cbd7e2!important}
+#iaApp #view-overview>.ia-finance-feature .ia-finance-actions button:first-child{background:#173f63!important;color:#fff!important;border-color:#173f63!important}
+#iaApp #view-overview>.ia-finance-feature .ia-finance-open{background:#fff!important;color:#17324d!important;border:1px solid #cbd7e2!important}
