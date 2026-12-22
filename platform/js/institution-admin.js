@@ -1570,7 +1570,7 @@ function exportInstitutionTimetable(){
  const start=iaTimetableWeekStart($("iaTimetableWeek")?.value),duration=Math.max(1,Math.min(14,Number($("iaTimetableDuration")?.value)||4)),endDate=new Date(start+"T12:00:00");endDate.setDate(endDate.getDate()+duration*7-1);const end=endDate.toISOString().slice(0,10);
  const program=$("iaTimetableProgrammeFilter")?.value||"",intake=$("iaTimetableIntakeFilter")?.value||"",year=$("iaTimetableYearFilter")?.value||"",block=$("iaTimetableBlockFilter")?.value||"";
  const entries=iaTimetableEntries.filter(x=>(!program||x.programme===program)&&(!intake||String(x.intake_year||"")===intake)&&(!year||String(x.year_of_study||"")===year)&&(!block||x.block===block)&&iaTimetableDateValue(x.session_date)>=start&&iaTimetableDateValue(x.session_date)<=end);
- if(!entries.length){message("There are no timetable entries for the selected class and four-week period.",true);return;}
+ if(!entries.length){message("There are no timetable entries for the selected class and "+duration+"-week period.",true);return;}
  const w=window.open("","_blank");if(!w){message("Allow pop-ups to export the timetable.",true);return;}
  const esc=iaTimetableEsc,inst=state.institution||{},name=inst.name||"Institutional Academic Timetable";
  const logo=inst.logo_url&&/^https:\/\//i.test(inst.logo_url)?'<img class="brand-logo" src="'+esc(inst.logo_url)+'" alt="Institution logo">':"";
@@ -2020,7 +2020,7 @@ function bind(){
  $("iaTimetableCancel")?.addEventListener("click",()=>$("iaTimetableEntryDialog").close());
  $("iaTimetableDuration")?.addEventListener("change",renderInstitutionTimetable);
  $("iaTimetableRefresh")?.addEventListener("click",loadInstitutionTimetable);
- $("iaTimetablePrev")?.addEventListener("click",()=>{const d=new Date($("iaTimetableWeek").value+"T12:00:00");d.setDate(d.getDate()-28);$("iaTimetableWeek").value=d.toISOString().slice(0,10);renderInstitutionTimetable();});
+ $("iaTimetablePrev")?.addEventListener("click",()=>{const d=new Date($("iaTimetableWeek").value+"T12:00:00");d.setDate(d.getDate()-7*(Number($("iaTimetableDuration")?.value)||4));$("iaTimetableWeek").value=d.toISOString().slice(0,10);renderInstitutionTimetable();});
  $("iaTimetableNext")?.addEventListener("click",()=>{const d=new Date($("iaTimetableWeek").value+"T12:00:00");d.setDate(d.getDate()+7*(Number($("iaTimetableDuration")?.value)||4));$("iaTimetableWeek").value=d.toISOString().slice(0,10);renderInstitutionTimetable();});
  $("iaTimetableExport")?.addEventListener("click",exportInstitutionTimetable);
  ["iaTimetableTitle","iaTimetableProgramme","iaTimetableIntake","iaTimetableYear","iaTimetableBlock","iaTimetableCourse","iaTimetableLecturer","iaTimetableDate","iaTimetableStart","iaTimetableEnd","iaTimetableVenue"].forEach(id=>$(id)?.addEventListener("input",updateTimetableEntryPreview));
