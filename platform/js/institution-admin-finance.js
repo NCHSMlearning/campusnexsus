@@ -229,7 +229,7 @@ function bindAccountManager(){
 
 function reminderEmailFor(account){
  const candidates=[account.student_email,account.email,studentProfiles.find(p=>[p.user_id,p.id,p.student_uuid,p.student_id].filter(Boolean).some(id=>String(id)===String(account.student_id)))?.email];
- return candidates.map(x=>String(x||"").trim()).find(x=>/^[^\\s@<>]+@[^\\s@<>]+\\.[^\\s@<>]+$/.test(x))||"";
+ return candidates.map(x=>String(x||"").trim()).find(x=>/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(x))||"";
 }
 function openFeeReminderDialog(){
  const body=$("iaFeeReminderRows");body.replaceChildren();
