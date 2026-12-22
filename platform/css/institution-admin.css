@@ -4027,3 +4027,5 @@ body>#iaExamEditDialog .ia-module-form-head p{margin:5px 0 0;color:#64748b;font-
  #iaApp #view-overview>.ia-academic-pulse,
  #iaApp #view-overview>.ia-upcoming-panel{padding:15px!important}
 }
+
+#iaApp #view-overview>#iaHealthPulse:has(+ #iaFinanceSnapshot[hidden]){grid-column:1/-1!important}
