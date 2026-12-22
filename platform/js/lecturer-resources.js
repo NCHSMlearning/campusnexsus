@@ -1296,13 +1296,15 @@ const fileInput = document.getElementById('lecturer_resource_file');
 const isPastPaper = document.getElementById('lecturer_is_pastpaper')?.checked || false;
 const assignedUnitId = document.getElementById('lecturer_assigned_unit')?.value || '';
 const assignedUnit = (this.assignedUnitAssignments || []).find(x => String(x.id) === String(assignedUnitId));
+const normalizeUnitScope = value => String(value ?? '').trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\\s+/g, ' ');
+const assignedUnitMatchesScope = !!assignedUnit && this.normalizeProgram(assignedUnit.program) === program && normalizeUnitScope(assignedUnit.block) === normalizeUnitScope(block);
 
 // Validate
 
 const yearSelect = document.getElementById('lecturer_year_of_study');
-if (!assignedUnit || !program || !intake || (yearSelect && !yearSelect.disabled && !yearOfStudy) || !block || !title || !fileInput?.files?.length) {
+if (!assignedUnitMatchesScope || !program || !intake || (yearSelect && !yearSelect.disabled && !yearOfStudy) || !block || !title || !fileInput?.files?.length) {
 
-window.showNotification?.('Select one of your assigned teaching units, then complete the configured intake, year of study, academic period and resource details.', 'error') ||
+window.showNotification?.('Select a teaching unit assigned to the selected programme and block, then complete the configured intake, year of study, academic period and resource details.', 'error') ||
 
 alert('Please fill all required fields.');
 
