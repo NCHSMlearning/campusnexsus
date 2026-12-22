@@ -256,7 +256,19 @@ function bind(){
  $("finEntryType").addEventListener("change",setEntryControls);$("finAccountForm").addEventListener("submit",saveEntry);
  ["finDialogClose","finDialogCancel"].forEach(id=>$(id).addEventListener("click",()=>$("finAccountDialog").close()));
  $("finSaveSettings").addEventListener("click",saveSettings);$("finExportAccounts").addEventListener("click",exportAccounts);$("finExportPayments").addEventListener("click",exportPayments);$("finExportAll").addEventListener("click",exportAll);
- document.querySelectorAll(".fin-nav a").forEach(a=>a.addEventListener("click",()=>{document.querySelectorAll(".fin-nav a").forEach(x=>x.classList.remove("active"));a.classList.add("active");}));
+ const nav=document.querySelector(".fin-nav");
+ if(nav)nav.addEventListener("click",e=>{const a=e.target.closest("a[href^='#']");if(!a)return;e.preventDefault();activateFinanceSection(a.getAttribute("href").slice(1));});
+ window.CampusNexusFinanceNavigate=activateFinanceSection;
+}
+function activateFinanceSection(id){
+ const sections=[...document.querySelectorAll(".fin-main > section[id]")];
+ const target=sections.find(s=>s.id===id);
+ if(!target)return;
+ sections.forEach(s=>{s.hidden=s!==target;s.classList.toggle("fin-view-active",s===target);});
+ document.querySelectorAll(".fin-nav a").forEach(a=>a.classList.toggle("active",a.getAttribute("href")==="#"+id));
+ if(history.replaceState)history.replaceState(null,"","#"+id);
+ window.scrollTo({top:0,behavior:"instant"});
+}
 }
 async function start(){
  try{
@@ -264,7 +276,7 @@ async function start(){
   state.db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
   await verifyAccess();applyBrand();bind();setEntryControls();await Promise.all([loadAll(),loadSettings()]);
   $("finBoot").hidden=true;$("finApp").hidden=false;setupRealtime();
-  if(location.hash){requestAnimationFrame(()=>{const target=document.getElementById(decodeURIComponent(location.hash.slice(1)));if(target)target.scrollIntoView({block:"start",behavior:"instant"});});}window.CampusNexusFinance={db:state.db,user:state.user,profile:state.profile,institutionId:state.institutionId,institution:state.institution};window.dispatchEvent(new CustomEvent("campusnexus:finance-ready"));
+  requestAnimationFrame(()=>activateFinanceSection(location.hash?decodeURIComponent(location.hash.slice(1)):"overview"));window.CampusNexusFinance={db:state.db,user:state.user,profile:state.profile,institutionId:state.institutionId,institution:state.institution};window.dispatchEvent(new CustomEvent("campusnexus:finance-ready"));
  }catch(e){console.error("[Finance Dashboard]",e);fail(e.message||"Unable to open finance dashboard.");}
 }
 window.addEventListener("beforeunload",()=>{if(state.channel)state.db.removeChannel(state.channel);});
