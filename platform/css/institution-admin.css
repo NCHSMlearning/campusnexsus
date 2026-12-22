@@ -3613,3 +3613,13 @@ body>#iaExamEditDialog .ia-module-form-head p{margin:5px 0 0;color:#64748b;font-
  #iaApp #view-marks-approval .ia-approval-filters{grid-template-columns:minmax(0,1fr)}
  #iaApp #view-marks-approval .ia-approval-stat{min-height:124px}
 }
+
+
+/* Accessible, readable institution-admin boot state */
+.ia-boot{min-height:100svh;box-sizing:border-box}
+.ia-boot-card{width:min(420px,calc(100vw - 36px));box-sizing:border-box;padding:clamp(26px,6vw,38px);border:1px solid #e5edf2}
+.ia-boot h1{color:#123047!important;font-weight:800;letter-spacing:-.025em}
+.ia-boot p{color:#526779!important;font-size:14px!important;line-height:1.55;font-weight:500}
+.ia-boot .ia-spinner{width:34px;height:34px;border-width:3px;margin-top:22px}
+.ia-boot .ia-error{margin:14px 0 0;padding:11px 13px;border:1px solid #fecaca;border-radius:10px;background:#fff1f2;color:#991b1b!important;font-size:13px!important;font-weight:700}
+@media(max-width:480px){.ia-boot-card{padding:28px 22px;border-radius:20px}.ia-boot h1{font-size:21px}.ia-boot p{font-size:13px!important}}
