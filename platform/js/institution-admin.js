@@ -339,9 +339,9 @@ async function loadOverviewCommandCentre(){
   state.db.from("exams").select("id",{count:"exact",head:true}).eq("institution_id",state.institutionId)
  ]);
  const marksTotal=marksTotalResult.error?null:(marksTotalResult.count||0),published=publishedResult.error?null:(publishedResult.count||0),examTotal=examResult.error?null:(examResult.count||0);
- const pendingMarks=marksTotal===null||published===null?null:Math.max(marksTotal-published,0);
+ const pendingMarksResult=await state.db.from("student_marks").select("id",{count:"exact",head:true}).eq("institution_id",state.institutionId).in("approval_status",["pending","submitted","awaiting_review","under_review"]);const pendingMarks=pendingMarksResult.error?null:(pendingMarksResult.count||0);
  setMetric("iaActionMarksCount",pendingMarks);setMetric("iaDashMarksTotal",marksTotal);setMetric("iaDashMarksPublished",published);setMetric("iaDashMarksPending",pendingMarks);setMetric("iaDashExamTotal",examTotal);
- const academicErrors=[marksTotalResult.error,publishedResult.error,examResult.error].filter(Boolean);
+ const academicErrors=[marksTotalResult.error,publishedResult.error,examResult.error,pendingMarksResult.error].filter(Boolean);
  setText("iaAcademicPulseStatus",academicErrors.length?"Some academic metrics are unavailable: "+academicErrors.map(e=>e.message).join(" · "):"Live institutional assessment and examination records · updated "+dashboardTimestamp());
  if(actionUpdated)actionUpdated.textContent="Updated "+dashboardTimestamp();
  const alertList=$("iaAlertList");if(alertList){
@@ -396,7 +396,7 @@ async function loadDashboard(){
   ["students",()=>count("students")],["activeStudents",()=>countIn("students","status",["active","approved"])],
   ["pendingStudents",()=>count("consolidated_user_profiles_table",{role:"student",status:"pending"})],
   ["graduatedStudents",()=>count("students",{status:"graduated"})],["staff",()=>count("lecturers")],
-  ["programs",()=>count("programs")],["exams",()=>count("exams")],["attendance",()=>count("attendance")],
+  ["programs",()=>count("programs")],["exams",()=>count("exams")],["attendance",async()=>{const [legacy,geo]=await Promise.all([count("attendance"),count("geo_attendance_logs")]);return legacy+geo;}],
   ["results",()=>count("student_marks",{published:true})],["admissions",()=>count("institution_admissions")],
   ["hr",()=>count("institution_hr_records")],["timetable",()=>count("institution_timetable_entries")],
   ["placements",()=>count("institution_clinical_placements")],["research",()=>count("institution_research_projects")],
