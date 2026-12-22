@@ -3945,3 +3945,9 @@ body>#iaExamEditDialog .ia-module-form-head p{margin:5px 0 0;color:#64748b;font-
 #iaApp .ia-ecg-track{fill:none;stroke:#e34b5b;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:190;stroke-dashoffset:190;filter:drop-shadow(0 0 3px rgba(227,75,91,.28));animation:iaEcgBeat 3.2s linear infinite}
 @keyframes iaEcgBeat{0%{stroke-dashoffset:190;opacity:.45}12%{opacity:1}72%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:-190;opacity:.45}}
 @media(prefers-reduced-motion:reduce){#iaApp .ia-ecg-track{animation:none;stroke-dasharray:none;stroke-dashoffset:0;opacity:1}}
+
+
+/* Hard isolation: inactive workspaces must never occupy layout space. */
+#iaApp .ia-view[hidden],
+#iaApp .ia-view:not(.active){display:none!important;visibility:hidden!important;pointer-events:none!important}
+#iaApp .ia-view.active:not([hidden]){visibility:visible!important;pointer-events:auto!important}
