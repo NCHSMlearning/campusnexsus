@@ -86,6 +86,7 @@ async function verifyAccess(){
 }
 function applyIdentity(){
  const i=state.institution||{},p=state.profile||{},name=i.name||"Your Institution",code=i.school_code||i.short_code||"";
+ const authMeta=state.user?.user_metadata||{},rawAdminName=p.full_name||p.name||p.display_name||authMeta.full_name||authMeta.name||authMeta.display_name||state.user?.email?.split("@")[0]||"Administrator";const adminName=String(rawAdminName).replace(/[._-]+/g," ").trim().replace(/\s+/g," ");const adminRole=String(p.role||"institution_admin").replace(/_/g," ").replace(/\b\w/g,x=>x.toUpperCase());
  document.title=name+" | Institution Admin";
  setText("iaTenantName",name);setText("iaSchoolCode",code?"School code "+code:"Institution workspace");
  setText("iaTopInstitution",name);setText("iaTopCode",code?"School code "+code:"");
@@ -96,7 +97,7 @@ function applyIdentity(){
  setText("iaMyProfileRole",String(p.role||"institution_admin").replace(/_/g," ").replace(/\b\w/g,x=>x.toUpperCase()));
  setText("iaMyProfileStatus",statusLabel(p.status));setText("iaMyProfileInstitution",name);
  setText("iaMyProfileAvatar",initials(adminName));
- const authMeta=state.user?.user_metadata||{},rawAdminName=p.full_name||p.name||p.display_name||authMeta.full_name||authMeta.name||authMeta.display_name||state.user?.email?.split("@")[0]||"Administrator";const adminName=String(rawAdminName).replace(/[._-]+/g," ").trim().replace(/\s+/g," ");const adminRole=String(p.role||"institution_admin").replace(/_/g," ").replace(/\b\w/g,x=>x.toUpperCase());setText("iaWelcomeName",adminName.split(/\s+/)[0]);setText("iaSidebarAdminName",adminName);setText("iaSidebarAdminRole",adminRole);setText("iaSidebarAdminAvatar",initials(adminName));
+ setText("iaWelcomeName",adminName.split(/\s+/)[0]);setText("iaSidebarAdminName",adminName);setText("iaSidebarAdminRole",adminRole);setText("iaSidebarAdminAvatar",initials(adminName));
  const updateWelcomeDaypart=()=>{
   const hour=Number(new Intl.DateTimeFormat("en-KE",{timeZone:"Africa/Nairobi",hour:"2-digit",hourCycle:"h23"}).format(new Date()));
   const greeting=hour>=5&&hour<12?"Good morning":hour>=12&&hour<17?"Good afternoon":hour>=17&&hour<21?"Good evening":"Good night";
