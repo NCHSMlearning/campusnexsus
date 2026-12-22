@@ -438,7 +438,14 @@ async function loadHealthSchoolPulse(){
   clinical.push({label:"Clinical supervision records",value:val(2),detail:"Supervisor observations recorded",icon:"fa-user-doctor",tone:"violet",view:"placements"});
   clinical.push({label:"Supervision follow-ups",value:val(3),detail:"Records flagged for follow-up",icon:"fa-clipboard-check",tone:"amber",view:"placements"});
  }
- renderHealthPulseTab("iaPulseClinicalGrid",clinical,"Clinical placement and supervision module is not enabled.");
+ renderHealthPulseTab("iaPulseClinicalGrid",clinical,"Clinical placement module is not enabled or no placement data source is available.");
+ const supervision=[];
+ if(state.modules.has("clinical_placements")){
+  supervision.push({label:"Clinical supervision records",value:val(2),detail:"Supervisor observations recorded",icon:"fa-user-doctor",tone:"violet",view:"placements"});
+  supervision.push({label:"Supervision follow-ups",value:val(3),detail:"Records flagged for follow-up",icon:"fa-clipboard-check",tone:"amber",view:"placements"});
+ }
+ renderHealthPulseTab("iaPulseSupervisionGrid",supervision,"Clinical supervision module is not enabled.");
+ const skills=$("iaPulseSkillsGrid");if(skills){skills.replaceChildren();skills.append(dashNode("div","ia-empty","No institution-scoped practical skills or competency assessment register is connected yet. This tab is reserved for OSCE, clinical skills checklists and competency sign-offs; no figures are fabricated."));}
  const academic=[];
  if(state.modules.has("marks_approval")||state.modules.has("published_marks")){
   academic.push({label:"Approved marks awaiting publication",value:val(4),detail:"Approved records not yet published",icon:"fa-hourglass-half",tone:"amber",view:"marks-approval"});
