@@ -403,6 +403,34 @@ function renderInstitutionBriefing(){
  const stamp=$("iaBriefingUpdated");if(stamp)stamp.textContent="Updated "+dashboardTimestamp();
 }
 
+
+function renderHealthSchoolPulse(values){
+ const grid=$("iaHealthPulseGrid");if(!grid)return;
+ grid.replaceChildren();
+ const items=[
+  {key:"placements",module:"clinical_placements",label:"Clinical placements",desc:"Placement records on file",icon:"fa-hospital",view:"placements",tone:"teal"},
+  {key:"attendance",module:"attendance",label:"Attendance activity",desc:"Attendance records on file",icon:"fa-calendar-check",view:"attendance",tone:"blue"},
+  {key:"timetable",module:"timetable",label:"Teaching schedule",desc:"Timetable records on file",icon:"fa-calendar-days",view:"timetable",tone:"violet"},
+  {key:"exams",module:"admin_exams",label:"Examinations",desc:"Examination records on file",icon:"fa-file-circle-check",view:"exams",tone:"amber"},
+  {key:"research",module:"research_management",label:"Research projects",desc:"Projects recorded",icon:"fa-flask",view:"research",tone:"green"},
+  {key:"welfare",module:"student_welfare",label:"Student welfare",desc:"Welfare cases recorded",icon:"fa-hand-holding-heart",view:"welfare",tone:"rose"}
+ ];
+ let shown=0;
+ items.forEach(item=>{
+  if(!state.modules.has(item.module))return;
+  shown++;
+  const card=dashNode("button","ia-health-pulse-card "+item.tone);card.type="button";card.dataset.openView=item.view;
+  const icon=dashNode("span","ia-health-pulse-icon");icon.append(dashNode("i","fa-solid "+item.icon));
+  const body=dashNode("span","ia-health-pulse-copy");
+  const val=values[item.key],formatted=val===undefined||val===null?"—":Number(val).toLocaleString("en-KE");
+  body.append(dashNode("small","",item.label),dashNode("strong","",formatted),dashNode("em","",val===undefined||val===null?"Data unavailable":item.desc));
+  const arrow=dashNode("span","ia-health-pulse-arrow");arrow.append(dashNode("i","fa-solid fa-arrow-up-right-from-square"));
+  card.append(icon,body,arrow);grid.append(card);
+ });
+ if(!shown)grid.append(dashNode("div","ia-empty","No clinical, teaching or student-support modules are enabled for this institution."));
+ const stamp=$("iaHealthPulseUpdated");if(stamp)stamp.textContent="Updated "+dashboardTimestamp();
+}
+
 async function loadDashboard(){
  // Render each core metric as soon as its own tenant-scoped query resolves.
  // Secondary analytics must never hold the primary dashboard cards hostage.
@@ -418,9 +446,11 @@ async function loadDashboard(){
  ];
  const ids={students:"statStudents",activeStudents:"statActiveStudents",pendingStudents:"statPendingStudents",graduatedStudents:"statGraduatedStudents",staff:"statStaff",programs:"statPrograms",exams:"statExams",attendance:"statAttendance",results:"statResults",admissions:"statAdmissions",hr:"statHR",timetable:"statTimetable",placements:"statPlacements",research:"statResearch",welfare:"statWelfare"};
  const reportIds={students:"repStudents",activeStudents:null,pendingStudents:null,graduatedStudents:null,staff:"repStaff",programs:"repPrograms",exams:"repExams",attendance:"repAttendance",results:"repResults",admissions:"repAdmissions",hr:"repHR",timetable:"repTimetable",placements:"repPlacements",research:"repResearch",welfare:"repWelfare"};
+ const dashboardPulseValues={};
  const metricJobs=tasks.map(async([key,query])=>{
   let value=null;
   try{value=await query();}catch(error){console.warn("[Institution dashboard] Metric unavailable:",key,error.message);}
+  dashboardPulseValues[key]=value;
   const formatted=value===null?"—":Number(value).toLocaleString("en-KE");
   if($(ids[key]))$(ids[key]).textContent=formatted;
   if(reportIds[key]&&$(reportIds[key]))$(reportIds[key]).textContent=formatted;
@@ -453,6 +483,7 @@ async function loadDashboard(){
  // Secondary panels hydrate in the background and never delay dashboard completion.
  const secondaryReady=Promise.allSettled(secondaryJobs);
  await Promise.allSettled([...metricJobs,recentExamsJob]);
+ renderHealthSchoolPulse(dashboardPulseValues);
  void secondaryReady.then(()=>renderInstitutionBriefing());
 }
 // Student directory is owned by User Management > Students; no duplicate loader here.
