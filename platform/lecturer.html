@@ -7345,103 +7345,88 @@ Marks: 5" style="width:100%; min-height:520px; box-sizing:border-box; resize:ver
 <!-- ============================================ -->
 <!-- EDIT RESOURCE MODAL -->
 <!-- ============================================ -->
-<div id="lecturer-edit-modal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); z-index: 9999; justify-content: center; align-items: center; padding: 20px;">
-    <div style="background: white; border-radius: 16px; max-width: 700px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 30px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); animation: fadeIn 0.3s ease;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-            <h3 style="margin: 0; color: #1e3a5f;"><i class="fas fa-edit"></i> Edit Resource</h3>
-            <button onclick="LecturerResources.closeEditModal()" style="background: none; border: none; font-size: 28px; cursor: pointer; color: #94a3b8; line-height: 1;">&times;</button>
+<style id="campus-resource-edit-form-v2">
+#lecturer-edit-modal{padding:clamp(10px,3vw,28px)!important;background:rgba(9,18,38,.68)!important;backdrop-filter:blur(9px)}
+#lecturer-edit-modal .cn-resource-dialog{width:min(760px,100%);max-height:min(92dvh,900px);overflow:auto;background:var(--card-bg,#fff);color:var(--text-color,#172033);border:1px solid rgba(148,163,184,.22);border-radius:22px;padding:0;box-shadow:0 28px 90px rgba(2,8,23,.32)}
+#lecturer-edit-modal .cn-resource-head{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px 24px;background:var(--card-bg,#fff);border-bottom:1px solid #e8edf4}
+#lecturer-edit-modal .cn-resource-head h3{margin:0;color:var(--text-color,#172033);font-size:19px;font-weight:750}
+#lecturer-edit-modal .cn-resource-sub{margin:5px 0 0;color:#718096;font-size:12px}
+#lecturer-edit-modal .cn-resource-close{width:38px;height:38px;border:0;border-radius:11px;background:#f1f5f9;color:#475569;font-size:23px;cursor:pointer}
+#lecturer-edit-modal .cn-resource-body{padding:22px 24px 24px}
+#lecturer-edit-modal .cn-form-section{margin:0 0 20px;padding:0 0 19px;border-bottom:1px solid #edf1f6}
+#lecturer-edit-modal .cn-section-title{display:flex;align-items:center;gap:9px;margin:0 0 14px;color:#26354b;font-size:13px;font-weight:800;letter-spacing:.02em}
+#lecturer-edit-modal .cn-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#lecturer-edit-modal .cn-field{min-width:0}
+#lecturer-edit-modal .cn-field label{display:block;margin:0 0 7px;color:#475569;font-size:12px;font-weight:700}
+#lecturer-edit-modal .cn-field input:not([type=file]),#lecturer-edit-modal .cn-field select,#lecturer-edit-modal .cn-field textarea{display:block;width:100%;min-height:44px;box-sizing:border-box;padding:11px 13px;border:1px solid #dbe3ed;border-radius:11px;background:#fbfcfe;color:#172033;font:inherit;font-size:14px;outline:none;transition:border-color .18s,box-shadow .18s}
+#lecturer-edit-modal .cn-field textarea{min-height:92px;resize:vertical}
+#lecturer-edit-modal .cn-field input:focus,#lecturer-edit-modal .cn-field select:focus,#lecturer-edit-modal .cn-field textarea:focus{border-color:#647de8;box-shadow:0 0 0 3px rgba(99,119,232,.13)}
+#lecturer-edit-modal .cn-field small{display:block;margin-top:6px;color:#8491a3;font-size:11px;line-height:1.45}
+#lecturer-edit-modal .cn-attachment-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+#lecturer-edit-modal .cn-attachment{min-width:0;padding:15px;border:1px solid #e1e8f0;border-radius:14px;background:#f8fafc}
+#lecturer-edit-modal .cn-attachment-top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+#lecturer-edit-modal .cn-attachment-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:#e9efff;color:#4c1d95;font-size:17px;flex:none}
+#lecturer-edit-modal .cn-attachment-name{min-width:0;overflow-wrap:anywhere;color:#26354b;font-size:12px;font-weight:700}
+#lecturer-edit-modal .cn-file-input{display:block;width:100%;box-sizing:border-box;padding:9px;border:1px dashed #b9c6d6;border-radius:10px;background:#fff;color:#526174;font-size:11px}
+#lecturer-edit-modal .cn-form-actions{position:sticky;bottom:-1px;display:flex;gap:10px;padding-top:16px;background:var(--card-bg,#fff)}
+#lecturer-edit-modal .cn-form-actions button{min-height:46px;border:0;border-radius:12px;padding:0 18px;font-size:13px;font-weight:750;cursor:pointer}
+#lecturer-edit-modal .cn-save{flex:1;background:linear-gradient(135deg,#4c1d95,#315edb);color:#fff;box-shadow:0 7px 18px rgba(76,29,149,.2)}
+#lecturer-edit-modal .cn-cancel{min-width:112px;background:#edf1f6;color:#334155}
+@media(max-width:620px){#lecturer-edit-modal .cn-resource-dialog{max-height:94dvh;border-radius:17px}#lecturer-edit-modal .cn-resource-head{padding:16px}#lecturer-edit-modal .cn-resource-body{padding:17px 16px 18px}#lecturer-edit-modal .cn-form-grid,#lecturer-edit-modal .cn-attachment-grid{grid-template-columns:1fr;gap:12px}#lecturer-edit-modal .cn-form-actions{padding-top:12px}#lecturer-edit-modal .cn-cancel{min-width:92px}}
+</style>
+<div id="lecturer-edit-modal" role="dialog" aria-modal="true" aria-labelledby="cn-edit-resource-title" style="display:none;position:fixed;inset:0;z-index:9999;justify-content:center;align-items:center;">
+  <div class="cn-resource-dialog">
+    <header class="cn-resource-head">
+      <div><h3 id="cn-edit-resource-title"><i class="fas fa-edit" style="color:#5b55c7"></i> Edit learning resource</h3><p class="cn-resource-sub">Update resource details and manage its attachments.</p></div>
+      <button type="button" class="cn-resource-close" aria-label="Close edit form" onclick="LecturerResources.closeEditModal()">&times;</button>
+    </header>
+    <form id="lecturer-edit-form" class="cn-resource-body" onsubmit="event.preventDefault(); LecturerResources.saveEdit();">
+      <input type="hidden" id="edit_resource_id">
+      <section class="cn-form-section">
+        <h4 class="cn-section-title"><i class="fas fa-book-open"></i> Resource information</h4>
+        <div class="cn-form-grid">
+          <div class="cn-field"><label for="edit_lecturer_program">Programme *</label><select id="edit_lecturer_program" data-program-field="canonical" required><option value="">Loading programmes…</option></select><small>Programme assignment is controlled by your lecturer profile.</small></div>
+          <div class="cn-field"><label for="edit_lecturer_intake">Intake year *</label><select id="edit_lecturer_intake" required><option value="">Select configured intake</option></select></div>
+          <div class="cn-field"><label for="edit_lecturer_year_of_study">Year of study *</label><select id="edit_lecturer_year_of_study" required><option value="">Select year</option></select></div>
+          <div class="cn-field"><label for="edit_lecturer_block">Academic period *</label><select id="edit_lecturer_block" required><option value="">Select academic period</option></select></div>
         </div>
-        
-        <form id="lecturer-edit-form" onsubmit="event.preventDefault(); LecturerResources.saveEdit();">
-            <input type="hidden" id="edit_resource_id">
-            
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
-                <div>
-                    <label style="font-weight: 600; font-size: 13px; color: #475569;">Program</label>
-                    <select id="edit_lecturer_program" data-program-field="canonical" required style="width: 100%; padding: 10px 14px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 14px; background: #f8fafc;">
-                        <option value="">Loading...</option>
-                    </select>
-                    <small style="color: #6b7280; font-size: 11px;">
-                        Program assignment is managed by your lecturer profile. Nursing is stored as KRCHN.
-                    </small>
-                </div>
-                <div>
-                    <label style="font-weight: 600; font-size: 13px; color: #475569;">Intake Year</label>
-                    <select id="edit_lecturer_intake" required style="width: 100%; padding: 10px 14px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 14px;">
-                        <option value="">Select Intake</option>
-                    </select>
-                </div>
-            </div>
-            
-            <div style="margin-top: 12px;">
-                <label style="font-weight: 600; font-size: 13px; color: #475569;">Block/Term</label>
-                <select id="edit_lecturer_block" required style="width: 100%; padding: 10px 14px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 14px;">
-                    <option value="">Select Block</option>
-                </select>
-            </div>
-            
-            <div style="margin-top: 12px;">
-                <label style="font-weight: 600; font-size: 13px; color: #475569;">Resource Title</label>
-                <input type="text" id="edit_lecturer_title" required style="width: 100%; padding: 10px 14px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 14px;">
-            </div>
-            
-            <div style="margin-top: 12px;">
-                <label style="font-weight: 600; font-size: 13px; color: #475569;">Description</label>
-                <textarea id="edit_lecturer_description" rows="2" style="width: 100%; padding: 10px 14px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 14px; resize: vertical;"></textarea>
-            </div>
-
-            <div style="margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:12px;">
-                <div style="padding:13px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;">
-                    <label style="font-weight:600;font-size:13px;color:#475569;display:block;margin-bottom:6px;">Replace Resource File <span style="font-weight:400;color:#94a3b8;">(Optional)</span></label>
-                    <input type="file" id="edit_lecturer_resource_file" accept=".pdf,.doc,.docx,.ppt,.pptx,.jpg,.jpeg,.png,.gif,.mp4" style="width:100%;font-size:12px;">
-                    <small style="color:#94a3b8;">Leave empty to keep the current file.</small>
-                </div>
-                <div style="padding:13px;background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;">
-                    <label style="font-weight:600;font-size:13px;color:#475569;display:block;margin-bottom:6px;"><i class="fas fa-podcast" style="color:#4C1D95;"></i> Replace Podcast <span style="font-weight:400;color:#94a3b8;">(Optional)</span></label>
-                    <input type="file" id="edit_lecturer_podcast_file" accept=".mp3,.m4a,.wav,.ogg,.webm,audio/mpeg,audio/mp4,audio/wav,audio/ogg,audio/webm" style="width:100%;font-size:12px;">
-                    <small id="edit_lecturer_podcast_info" style="color:#94a3b8;">Leave empty to keep the current podcast.</small>
-                </div>
-            </div>
-            
-            <!-- Past Paper Edit Fields -->
-            <div style="margin-top: 12px; border-top: 2px dashed #e2e8f0; padding-top: 15px;">
-                <h4 style="margin: 0 0 12px 0; color: #4C1D95; font-size: 15px;"><i class="fas fa-history"></i> Past Paper Information</h4>
-                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;">
-                    <div>
-                        <label style="font-weight: 600; font-size: 13px; color: #475569;">Exam Year</label>
-                        <select id="edit_lecturer_pastpaper_year" style="width: 100%; padding: 10px 14px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 14px;">
-                            <option value="">N/A</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label style="font-weight: 600; font-size: 13px; color: #475569;">Exam Type</label>
-                        <select id="edit_lecturer_exam_type" style="width: 100%; padding: 10px 14px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 14px;">
-                            <option value="">N/A</option>
-                            <option value="CAT 1">CAT 1</option>
-                            <option value="CAT 2">CAT 2</option>
-                            <option value="End of Term">End of Term</option>
-                            <option value="Final Exam">Final Exam</option>
-                            <option value="Supplementary">Supplementary</option>
-                            <option value="Special Exam">Special Exam</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label style="font-weight: 600; font-size: 13px; color: #475569;">Course/Unit</label>
-                        <input type="text" id="edit_lecturer_course_name" placeholder="Course name" style="width: 100%; padding: 10px 14px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 14px;">
-                    </div>
-                </div>
-            </div>
-            
-            <div style="display: flex; gap: 12px; margin-top: 20px;">
-                <button type="submit" style="flex: 1; padding: 12px; background: #4C1D95; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 14px;">
-                    <i class="fas fa-save"></i> Save Changes
-                </button>
-                <button type="button" onclick="LecturerResources.closeEditModal()" style="flex: 1; padding: 12px; background: #e5e7eb; color: #374151; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 14px;">
-                    Cancel
-                </button>
-            </div>
-        </form>
-    </div>
+      </section>
+      <section class="cn-form-section">
+        <h4 class="cn-section-title"><i class="fas fa-align-left"></i> Content details</h4>
+        <div class="cn-field" style="margin-bottom:14px"><label for="edit_lecturer_title">Resource title *</label><input type="text" id="edit_lecturer_title" required maxlength="200" placeholder="Enter a clear resource title"></div>
+        <div class="cn-field"><label for="edit_lecturer_description">Description</label><textarea id="edit_lecturer_description" rows="3" placeholder="Describe what students will learn from this resource…"></textarea></div>
+      </section>
+      <section class="cn-form-section">
+        <h4 class="cn-section-title"><i class="fas fa-paperclip"></i> Attachments</h4>
+        <div class="cn-attachment-grid">
+          <div class="cn-attachment">
+            <div class="cn-attachment-top"><span class="cn-attachment-icon"><i class="fas fa-file-alt"></i></span><div><div class="cn-attachment-name">Learning document</div><small id="edit_lecturer_file_info">Checking current attachment…</small></div></div>
+            <label for="edit_lecturer_resource_file" style="display:block;margin-bottom:7px;color:#475569;font-size:11px;font-weight:700">Choose replacement document (optional)</label>
+            <input class="cn-file-input" type="file" id="edit_lecturer_resource_file" accept=".pdf,.doc,.docx,.ppt,.pptx,.jpg,.jpeg,.png,.gif,.mp4">
+            <small>Leave empty to retain the existing document.</small>
+          </div>
+          <div class="cn-attachment">
+            <div class="cn-attachment-top"><span class="cn-attachment-icon" style="background:#f1eaff;color:#7541bd"><i class="fas fa-headphones"></i></span><div><div class="cn-attachment-name">Audio recording</div><small id="edit_lecturer_podcast_info">Checking current audio…</small></div></div>
+            <label for="edit_lecturer_podcast_file" style="display:block;margin-bottom:7px;color:#475569;font-size:11px;font-weight:700">Choose replacement audio (optional)</label>
+            <input class="cn-file-input" type="file" id="edit_lecturer_podcast_file" accept=".mp3,.m4a,.wav,.ogg,.webm,audio/mpeg,audio/mp4,audio/wav,audio/ogg,audio/webm">
+            <small>Large audio is optimized where the browser supports it. Leave empty to retain current audio.</small>
+          </div>
+        </div>
+      </section>
+      <section class="cn-form-section" style="margin-bottom:0">
+        <h4 class="cn-section-title"><i class="fas fa-history"></i> Past paper information <span style="font-size:10px;color:#94a3b8;font-weight:500">(if applicable)</span></h4>
+        <div class="cn-form-grid">
+          <div class="cn-field"><label for="edit_lecturer_pastpaper_year">Exam year</label><select id="edit_lecturer_pastpaper_year"><option value="">N/A</option></select></div>
+          <div class="cn-field"><label for="edit_lecturer_exam_type">Exam type</label><select id="edit_lecturer_exam_type"><option value="">N/A</option><option value="CAT 1">CAT 1</option><option value="CAT 2">CAT 2</option><option value="End of Term">End of Term</option><option value="Final Exam">Final Exam</option><option value="Supplementary">Supplementary</option><option value="Special Exam">Special Exam</option></select></div>
+          <div class="cn-field"><label for="edit_lecturer_course_name">Course / Unit</label><input type="text" id="edit_lecturer_course_name" placeholder="Course or unit name"></div>
+        </div>
+      </section>
+      <div class="cn-form-actions">
+        <button type="button" class="cn-cancel" onclick="LecturerResources.closeEditModal()">Cancel</button>
+        <button type="submit" class="cn-save"><i class="fas fa-save"></i> Save changes</button>
+      </div>
+    </form>
+  </div>
 </div>
 
 <!-- ============================================ -->
