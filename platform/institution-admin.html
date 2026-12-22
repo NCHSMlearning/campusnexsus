@@ -5,11 +5,11 @@
 <meta name="theme-color" content="#082f49"><title>Institution Admin | Campus Nexus</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-<link rel="stylesheet" href="/platform/css/institution-admin.css?v=20261222-health-pulse-v33">
+<link rel="stylesheet" href="/platform/css/institution-admin.css?v=20261222-health-pulse-tabs-v34">
 <link rel="stylesheet" href="/css/campus-nexus-uiverse-system.css?v=20261212-uiverse-v1">
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" async></script>
-<script src="/platform/js/institution-admin.js?v=20261222-health-pulse-v40" defer onerror="window.__cnInstitutionAdminBootScriptFailed=true;var m=document.getElementById('iaBootMessage');if(m)m.textContent='Dashboard startup script failed to load. Check your connection and reload.';var s=document.querySelector('#iaBoot .ia-spinner');if(s)s.hidden=true;"></script><script src="/platform/js/institution-admin-timetable.js?v=20261218-sessions-filter-separation-v1" defer></script><script src="/platform/js/academic-structure.js?v=20261220-semesters-reset-v3" defer></script>
+<script src="/platform/js/institution-admin.js?v=20261222-health-pulse-tabs-v41" defer onerror="window.__cnInstitutionAdminBootScriptFailed=true;var m=document.getElementById('iaBootMessage');if(m)m.textContent='Dashboard startup script failed to load. Check your connection and reload.';var s=document.querySelector('#iaBoot .ia-spinner');if(s)s.hidden=true;"></script><script src="/platform/js/institution-admin-timetable.js?v=20261218-sessions-filter-separation-v1" defer></script><script src="/platform/js/academic-structure.js?v=20261220-semesters-reset-v3" defer></script>
 
 <script src="/platform/js/institution-admin-programs.js?v=20261220-clinical-dropdown-load-v2" defer></script>
 <script src="/platform/js/institution-admin-curriculum.js?v=20261221-unit-finance-clearance-v1" defer></script>
@@ -469,15 +469,21 @@
 
 </div>
 <section class="ia-health-pulse" id="iaHealthPulse" aria-label="Health sciences institutional pulse">
-  <div class="ia-panel-head"><div><span class="ia-eyebrow">HEALTH SCIENCES PULSE</span><h2>Clinical & academic operations</h2><p>A live view of clinical learning, attendance, teaching and student support records.</p></div><span class="ia-count" id="iaHealthPulseUpdated">Loading pulse…</span></div>
-  <div class="ia-health-pulse-grid" id="iaHealthPulseGrid"><div class="ia-empty">Loading health sciences indicators…</div></div>
-  <p class="ia-health-pulse-note">Counts show records currently on file. They are not clinical competency, attendance-rate or compliance scores.</p>
- </section>
+ <div class="ia-panel-head"><div><span class="ia-eyebrow">HEALTH SCIENCES PULSE</span><h2>Clinical & academic operations</h2><p>Switch between clinical delivery, academic risk and student support indicators.</p></div><span class="ia-count" id="iaHealthPulseUpdated">Loading pulse…</span></div>
+ <div class="ia-health-tabs" role="tablist" aria-label="Health sciences pulse tabs">
+  <button type="button" class="ia-health-tab active" role="tab" aria-selected="true" aria-controls="iaPulseClinical" data-pulse-tab="clinical">Clinical operations</button>
+  <button type="button" class="ia-health-tab" role="tab" aria-selected="false" aria-controls="iaPulseAcademic" data-pulse-tab="academic">Academic risk</button>
+  <button type="button" class="ia-health-tab" role="tab" aria-selected="false" aria-controls="iaPulseSupport" data-pulse-tab="support">Student support</button>
+ </div>
+ <div class="ia-health-tab-panel active" id="iaPulseClinical" role="tabpanel" data-pulse-panel="clinical"><div class="ia-health-pulse-grid" id="iaPulseClinicalGrid"><div class="ia-empty">Loading clinical indicators…</div></div></div>
+ <div class="ia-health-tab-panel" id="iaPulseAcademic" role="tabpanel" data-pulse-panel="academic" hidden><div class="ia-health-pulse-grid" id="iaPulseAcademicGrid"><div class="ia-empty">Loading academic indicators…</div></div></div>
+ <div class="ia-health-tab-panel" id="iaPulseSupport" role="tabpanel" data-pulse-panel="support" hidden><div class="ia-health-pulse-grid" id="iaPulseSupportGrid"><div class="ia-empty">Loading student support indicators…</div></div></div>
+ <p class="ia-health-pulse-note">Figures are live institution-scoped record counts. Clinical competency scores and attendance risk rates are shown only when verified source records are available.</p>
+</section>
  <section class="ia-command-centre" aria-label="Institutional command centre">
  <div class="ia-command-heading"><div><span class="ia-eyebrow">INSTITUTIONAL OPERATIONS</span><h2>Action centre</h2><p>Items requiring review or follow-up across your institution.</p></div><span class="ia-count" id="iaActionUpdated">Checking workflows…</span></div>
  <div class="ia-action-grid" id="iaActionGrid">
   <button class="ia-action-item" data-action-module="student_management" data-open-view="user-management"><span class="ia-action-icon amber"><i class="fa-solid fa-user-clock"></i></span><span><b>Student approvals</b><small id="iaActionStudents">Loading…</small></span><strong id="iaActionStudentsCount">—</strong></button>
-  <button class="ia-action-item" data-action-module="marks_approval" data-open-view="marks-approval"><span class="ia-action-icon blue"><i class="fa-solid fa-clipboard-check"></i></span><span><b>Marks awaiting publication</b><small>Unpublished marks records</small></span><strong id="iaActionMarksCount">—</strong></button>
   <button class="ia-action-item" data-action-module="admissions" data-open-view="admissions"><span class="ia-action-icon violet"><i class="fa-solid fa-file-circle-question"></i></span><span><b>Admissions to review</b><small id="iaActionAdmissions">Loading…</small></span><strong id="iaActionAdmissionsCount">—</strong></button>
   
  </div>
