@@ -90,13 +90,13 @@ function applyIdentity(){
  setText("iaTenantName",name);setText("iaSchoolCode",code?"School code "+code:"Institution workspace");
  setText("iaTopInstitution",name);setText("iaTopCode",code?"School code "+code:"");
  setText("iaTopInstitutionName",name);setText("iaDropdownInstitutionName",name);
- setText("iaDropdownAdminName",p.full_name||p.email||"Administrator");
- setText("iaTopInstitutionRole",p.full_name||p.email||"Institution administrator");
- setText("iaMyProfileName",p.full_name||"Administrator");setText("iaMyProfileEmail",p.email||state.user?.email||"—");
+ setText("iaDropdownAdminName",adminName);
+ setText("iaTopInstitutionRole",adminRole);
+ setText("iaMyProfileName",adminName);setText("iaMyProfileEmail",p.email||state.user?.email||"—");
  setText("iaMyProfileRole",String(p.role||"institution_admin").replace(/_/g," ").replace(/\b\w/g,x=>x.toUpperCase()));
  setText("iaMyProfileStatus",statusLabel(p.status));setText("iaMyProfileInstitution",name);
- setText("iaMyProfileAvatar",initials(p.full_name||p.email));
- setText("iaWelcomeName",(p.full_name||"Administrator").split(/\s+/)[0]);
+ setText("iaMyProfileAvatar",initials(adminName));
+ const authMeta=state.user?.user_metadata||{},rawAdminName=p.full_name||p.name||p.display_name||authMeta.full_name||authMeta.name||authMeta.display_name||state.user?.email?.split("@")[0]||"Administrator";const adminName=String(rawAdminName).replace(/[._-]+/g," ").trim().replace(/\s+/g," ");const adminRole=String(p.role||"institution_admin").replace(/_/g," ").replace(/\b\w/g,x=>x.toUpperCase());setText("iaWelcomeName",adminName.split(/\s+/)[0]);setText("iaSidebarAdminName",adminName);setText("iaSidebarAdminRole",adminRole);setText("iaSidebarAdminAvatar",initials(adminName));
  const updateWelcomeDaypart=()=>{
   const hour=Number(new Intl.DateTimeFormat("en-KE",{timeZone:"Africa/Nairobi",hour:"2-digit",hourCycle:"h23"}).format(new Date()));
   const greeting=hour>=5&&hour<12?"Good morning":hour>=12&&hour<17?"Good afternoon":hour>=17&&hour<21?"Good evening":"Good night";
@@ -110,7 +110,7 @@ function applyIdentity(){
  }
  // The old iaAvatar selector was removed when the account menu was redesigned.
  // Keep this optional so a missing legacy avatar can never stop the entire portal boot.
- setText("iaAvatar",initials(p.full_name||p.email));
+ setText("iaAvatar",initials(adminName));
  setText("iaToday",new Intl.DateTimeFormat("en-KE",{weekday:"short",day:"numeric",month:"short",year:"numeric"}).format(new Date()));
  setText("iaProfileName",name);setText("iaProfileType",i.institution_type||"Institution");setText("iaProfileEmail",i.contact_email||i.admin_email||"");
  setText("iaProfileCode",code||"—");setText("iaProfileStatus",statusLabel(i.status));setText("iaProfileModules",state.modules.size+" enabled");
