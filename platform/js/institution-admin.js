@@ -882,7 +882,7 @@ function iaResourceUpdateTypeButtons(active="all"){const map={all:"iaResourceTyp
 function iaResourceResetForm(){if($("iaResourceDialogHeading"))$("iaResourceDialogHeading").textContent="Add learning resource";if($("iaResourceAudiencePreview"))$("iaResourceAudiencePreview").textContent="Select a programme and intake year to preview the student email audience."; $("iaResourceForm")?.reset();$("iaResourceEditId").value="";$("iaResourceFormTitle").innerHTML="<i class='fa-solid fa-cloud-arrow-up'></i> Upload learning resource";$("iaResourceSubmit").innerHTML="<i class='fa-solid fa-cloud-arrow-up'></i> Publish resource";$("iaResourceCancel").hidden=true;$("iaResourceCurrentFile").textContent="Required for a new resource. Leave empty during edit to keep the current file.";$("iaResourceCurrentAudio").textContent="No audio attached. Leave empty during edit to keep the current audio.";iaResourceSetType("material");}
 function iaResourceSetEdit(r){if(!r)return;$("iaResourceFile").value="";$("iaResourcePodcast").value="";$("iaResourceEditId").value=r.id;$("iaResourceTitle").value=r.title||"";$("iaResourceDescription").value=r.description||"";$("iaResourceCategory").value=r.category||"General";$("iaResourceProgram").value=r.target_program||r.program_type||"";iaResourceUpdateAcademicDropdowns($("iaResourceProgram").value,{intake:String(r.intake_year??r.intake??"")+"::"+String(r.intake_month||""),period:r.block||r.block_term||"",course:r.course_name||r.unit_name||""});$("iaResourceYearOfStudy").value=r.year_of_study||"";$("iaResourcePastYear").value=r.pastpaper_year||"";$("iaResourceExamType").value=r.exam_type||"";iaResourceSetType(r.resource_type||"material");$("iaResourceFormTitle").innerHTML="<i class='fa-solid fa-pen-to-square'></i> Edit learning resource";$("iaResourceSubmit").innerHTML="<i class='fa-solid fa-floppy-disk'></i> Save changes";$("iaResourceCancel").hidden=false;$("iaResourceCurrentFile").textContent=r.file_name?"Current document: "+r.file_name:"No document attached. Leave empty to keep the current file.";$("iaResourceCurrentAudio").textContent=r.podcast_path?"Current audio: "+String(r.podcast_path).split("/").pop():"No audio attached. Leave empty to keep the current audio.";iaPreviewResourceAudience();$("iaResourceDialogHeading").textContent="Edit learning resource";$("iaResourceDialog")?.showModal?.();}
 function iaResourceNormalizeScope(value){return String(value??"").trim().toLowerCase().replace(/[_-]+/g," ").replace(/\s+/g," ");}
-let iaResourceAudiencePreviewToken=0;
+function iaResourceMonthMatches(actual,selected){const months=["january","february","march","april","may","june","july","august","september","october","november","december"];const normMonth=value=>{const raw=iaResourceNormalizeScope(value);const n=Number(raw);if(/^\\d{1,2}$/.test(raw)&&n>=1&&n<=12)return months[n-1];const short={jan:"january",feb:"february",mar:"march",apr:"april",jun:"june",jul:"july",aug:"august",sep:"september",sept:"september",oct:"october",nov:"november",dec:"december"};return short[raw]||raw;};return normMonth(actual)===normMonth(selected);}\nlet iaResourceAudiencePreviewToken=0;
 async function iaPreviewResourceAudience(){
  const token=++iaResourceAudiencePreviewToken,el=$("iaResourceAudiencePreview");
  if(!el)return;
@@ -897,43 +897,18 @@ async function iaPreviewResourceAudience(){
   const matched=(result.data||[]).filter(student=>{
    if(!aliases.includes(norm(student.program)))return false;
    if(String(student.intake_year??"")!==String(intake))return false;
-   if(intakeMonth&&norm(student.intake_month)!==norm(intakeMonth))return false;
+   if(intakeMonth&&!iaResourceMonthMatches(student.intake_month,intakeMonth))return false;
    if(yearOfStudy&&iaResourceNormalizeScope(student.year_of_study)!==iaResourceNormalizeScope(yearOfStudy))return false;
    if(period&&norm(student.current_block||student.current_semester||student.current_term||student.block||student.semester||student.term)!==norm(period))return false;
    return true;
   });
-  const valid=matched.filter(s=>/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(String(s.email||"")));
+  const valid=matched.filter(s=>/^[^\\s@<>]+@[^\\s@<>]+\\.[^\\s@<>]+$/.test(String(s.email||"")));
   const missing=matched.length-valid.length;
+  const baseCohort=(result.data||[]).filter(student=>aliases.includes(norm(student.program))&&String(student.intake_year??"")===String(intake)&&(!intakeMonth||iaResourceMonthMatches(student.intake_month,intakeMonth))&&(!period||norm(student.current_block||student.current_semester||student.semester||student.current_term||student.term)===norm(period)));
+  const unclassifiedYear=yearOfStudy?baseCohort.filter(student=>!String(student.year_of_study||"").trim()).length:0;
   if(token!==iaResourceAudiencePreviewToken)return;
-  el.innerHTML='<strong>Notification audience preview</strong><span style="display:flex;gap:14px;flex-wrap:wrap;margin-top:5px"><span>Matching students: <b>'+matched.length+'</b></span><span>Will receive email: <b>'+valid.length+'</b></span><span>Missing/invalid email: <b>'+missing+'</b></span></span><small style="display:block;margin-top:5px">Based on approved/active students in this institution, programme, intake year'+(intakeMonth?' and '+intakeMonth+' intake':'')+(yearOfStudy?' and Year of Study '+yearOfStudy:'')+(period?' and academic period':'')+'. Final delivery counts are shown after publishing.</small>';
- }catch(error){if(token===iaResourceAudiencePreviewToken)el.textContent="Unable to calculate email audience: "+String(error.message||error);}
-}
-async function iaNotifyResourceAudience(resource,action){
- try{
-  const program=resource.target_program||resource.program_type||"",intake=resource.intake??resource.intake_year??"",intakeMonth=resource.intake_month||"",period=resource.block||resource.block_term||resource.semester||"",yearOfStudy=resource.year_of_study||"";
-  const result=await state.db.from("consolidated_user_profiles_table").select("user_id,email,full_name,program,block,current_block,current_semester,semester,current_term,term,intake_year,intake_month,year_of_study").eq("institution_id",state.institutionId).eq("role","student").in("status",["approved","active"]).limit(5000);
-  if(result.error)return {eligible:0,sent:0,failed:0,error:"Recipient lookup failed: "+result.error.message};
-  const norm=iaResourceNormalizeScope,programme=iaResourceAcademic.programmes.find(x=>norm(x.program_code||"")===norm(program)||norm(x.program_name||"")===norm(program)),programAliases=[program,programme?.program_code,programme?.program_name].filter(Boolean).map(norm);
-  const audience=(result.data||[]).filter(student=>{
-   if(program&& !programAliases.includes(norm(student.program)))return false;
-   if(intake&&String(student.intake_year??"")!==String(intake))return false;
-   if(intakeMonth&&norm(student.intake_month)!==norm(intakeMonth))return false;
-   if(yearOfStudy&&iaResourceNormalizeScope(student.year_of_study)!==iaResourceNormalizeScope(yearOfStudy))return false;
-   if(period&&norm(student.current_block||student.current_semester||student.current_term||student.block||student.semester||student.term)!==norm(period))return false;
-   return /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(String(student.email||""));
-  });
-  const institution=state.institution?.name||"Your institution",title=String(resource.title||"Learning resource");
-  const esc=value=>String(value??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-  let sent=0,failed=0;
-  for(const student of audience){
-   const subject=action==="published"?"New learning resource: "+title:action==="updated"?"Learning resource updated: "+title:"Learning resource removed: "+title;
-   const message=action==="published"?"A new learning resource is now available in your student portal.":action==="updated"?"A learning resource in your programme has been updated.":"A learning resource has been removed from your programme library.";
-   const html='<div style="font-family:Arial,sans-serif;max-width:620px;margin:auto;padding:24px;color:#17324d"><div style="background:#102b46;color:#fff;padding:22px;border-radius:12px"><strong>Campus Nexus · Learning Resources</strong><h2 style="margin-bottom:0">'+esc(subject)+'</h2></div><p>Hello '+esc(student.full_name||"Student")+',</p><p>'+message+'</p><p><strong>'+esc(title)+'</strong></p><p>Programme: '+esc(program||"—")+'<br>Intake: '+esc(intake||"All")+'<br>Academic period: '+esc(period||"All")+'</p><p>Sign in to your institution student portal to view the resource library.</p><small>'+esc(institution)+' · Campus Nexus</small></div>';
-   try{
-    const response=await state.db.functions.invoke("send-email",{body:{to:student.email,subject,html,from:"Campus Nexus <noreply@nchsm.co.ke>"}});
-    if(response.error||!response.data?.success)throw response.error||new Error(response.data?.error||"Email provider did not confirm acceptance.");
-    sent++;
-   }catch(error){failed++;console.warn("[Institution Admin] Resource email failed for recipient",student.user_id,error);}
+  el.innerHTML='<strong>Notification audience preview</strong><div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:8px"><span>Confirmed matches: <b>'+matched.length+'</b></span><span>Email recipients: <b>'+valid.length+'</b></span><span>Invalid email: <b>'+missing+'</b></span></div>'+(unclassifiedYear?'<div style="margin-top:10px;padding:10px 12px;border-radius:9px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412"><b>'+unclassifiedYear+' additional cohort students have no Year of Study recorded.</b> They are excluded until their academic records are corrected.</div>':'')+'<small style="display:block;margin-top:8px">Intake months such as 09 and September are treated as the same month.</small>';
+  }catch(error){failed++;console.warn("[Institution Admin] Resource email failed for recipient",student.user_id,error);}
   }
   return {eligible:audience.length,sent,failed};
  }catch(error){console.error("[Institution Admin] Resource notification failed",error);return {eligible:0,sent:0,failed:0,error:String(error?.message||error)};}
