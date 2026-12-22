@@ -286,7 +286,6 @@ function activateFinanceSection(id){
  if(history.replaceState)history.replaceState(null,"","#"+id);
  window.scrollTo({top:0,behavior:"instant"});
 }
-}
 async function start(){
  try{
   if(!window.supabase?.createClient)throw new Error("Campus Nexus authentication library did not load.");
