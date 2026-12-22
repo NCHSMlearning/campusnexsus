@@ -1776,6 +1776,7 @@ async function submitTimetableImportForReview(){
  if(result.error)throw result.error;
  if($("iaTimetableBulkStatus"))$("iaTimetableBulkStatus").textContent="Submitted to the Institutional Administrator for review.";
  if($("iaTimetableImportSubmit"))$("iaTimetableImportSubmit").disabled=true;
+ if($("iaTimetableImportSave"))$("iaTimetableImportSave").disabled=true;
  await loadTimetableImportDrafts();message("Timetable submitted for institutional approval.");
 }
 async function approveAndPublishTimetable(id){
@@ -1785,13 +1786,13 @@ async function approveAndPublishTimetable(id){
 }
 async function publishTimetableImportDraft(){
  const status=$("iaTimetableBulkStatus");if(!iaActiveTimetableImportId){if(status)status.textContent="Save this preview as a draft first.";return;}
- const draft=await state.db.from("institution_timetable_imports").select("entries,status").eq("id",iaActiveTimetableImportId).eq("institution_id",state.institutionId).single();
+ const draft=await state.db.from("institution_timetable_imports").select("entries,status,department").eq("id",iaActiveTimetableImportId).eq("institution_id",state.institutionId).single();
  if(draft.error)throw draft.error;if(!["draft","approved"].includes(draft.data.status))throw new Error("Only a saved draft approved for publication can be published.");
  const rows=Array.isArray(draft.data.entries)?draft.data.entries:[];if(!rows.length)throw new Error("Draft contains no timetable entries.");
  const clashes=await iaTimetableValidateConflicts(rows);if(clashes.length)throw new Error("Publishing blocked. Resolve timetable clashes first:\n"+iaTimetableFormatConflicts(clashes));
  const already=await state.db.from("institution_timetable_entries").select("id").eq("institution_id",state.institutionId).eq("import_id",iaActiveTimetableImportId).limit(1);if(already.error)throw already.error;if(already.data?.length)throw new Error("This draft has already created timetable entries. Refresh instead of publishing it again.");
  if(!confirm("Publish "+rows.length+" timetable entries to the student timetable?"))return;
- const payloads=rows.map(r=>({...r,institution_id:state.institutionId,import_id:iaActiveTimetableImportId,publication_status:"published",created_by:state.user?.id,updated_at:new Date().toISOString()}));
+ const payloads=rows.map(r=>({...r,institution_id:state.institutionId,import_id:iaActiveTimetableImportId,publication_status:"published",department:draft.data.department||null,created_by:state.user?.id,updated_at:new Date().toISOString()}));
  const inserted=await state.db.from("institution_timetable_entries").insert(payloads).select("id,session_date,start_time,end_time,session_title,course_name,lecturer_name,venue,programme,block");
  if(inserted.error)throw inserted.error;
  const portal=(inserted.data||[]).map(r=>{const d=new Date(r.session_date+"T12:00:00"),week=Math.ceil((((d-new Date(d.getFullYear(),0,1))/86400000)+new Date(d.getFullYear(),0,1).getDay()+1)/7);return {institution_timetable_entry_id:r.id,institution_id:state.institutionId,day_of_week:d.toLocaleDateString("en-US",{weekday:"long"}),week_number:week,start_time:r.start_time,end_time:r.end_time,session_name:r.session_title,course_name:r.course_name,lecturer_name:r.lecturer_name,venue:r.venue,program:r.programme,block:r.block,academic_year:r.session_date.slice(0,4),semester:r.block,class_date:r.session_date};});
@@ -1829,7 +1830,7 @@ async function loadInstitutionTimetable(){
  body.innerHTML='<tr><td colspan="7" class="ia-empty">Loading timetable…</td></tr>';
  try{
   await loadTimetableLookups();
-  const data=[];for(let offset=0;offset<50000;offset+=1000){const page=await state.db.from("institution_timetable_entries").select("*").eq("institution_id",state.institutionId).order("session_date",{ascending:true}).order("start_time",{ascending:true}).range(offset,offset+999);if(page.error)throw page.error;data.push(...(page.data||[]));if(!page.data||page.data.length<1000)break;}
+  const data=[];for(let offset=0;offset<50000;offset+=1000){let pageQuery=state.db.from("institution_timetable_entries").select("*").eq("institution_id",state.institutionId);if(state.isHod)pageQuery=pageQuery.eq("department",state.department);const page=await pageQuery.order("session_date",{ascending:true}).order("start_time",{ascending:true}).range(offset,offset+999);if(page.error)throw page.error;data.push(...(page.data||[]));if(!page.data||page.data.length<1000)break;}
   iaTimetableEntries=data;
   const programs=[...new Set(iaTimetableEntries.map(x=>x.programme).filter(Boolean))].sort((a,b)=>iaTimetableProgramLabel(a).localeCompare(iaTimetableProgramLabel(b)));
   const pf=$("iaTimetableProgrammeFilter"),old=pf.value;pf.innerHTML='<option value="">All programmes</option>'+programs.map(x=>'<option value="'+iaTimetableEsc(x)+'">'+iaTimetableEsc(iaTimetableProgramLabel(x))+'</option>').join("");pf.value=programs.includes(old)?old:"";
