@@ -4029,3 +4029,49 @@ body>#iaExamEditDialog .ia-module-form-head p{margin:5px 0 0;color:#64748b;font-
 }
 
 #iaApp #view-overview>#iaHealthPulse:has(+ #iaFinanceSnapshot[hidden]){grid-column:1/-1!important}
+
+
+/* Finance collection card inspired by the supplied reference; values remain live tenant data. */
+#iaApp #view-overview>.ia-finance-feature{padding:20px!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:20px!important;background:linear-gradient(145deg,#321722 0%,#1b0c18 58%,#260f1d 100%)!important;color:#fff!important;box-shadow:0 16px 36px rgba(35,9,22,.2)!important}
+#iaApp .ia-finance-feature .ia-finance-feature-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+#iaApp .ia-finance-feature .ia-finance-feature-head h2{margin:4px 0;color:#fff!important;font-size:18px;font-weight:850}
+#iaApp .ia-finance-feature .ia-finance-feature-head p{margin:3px 0;color:#d7c5ce!important;font-size:11px}
+#iaApp .ia-finance-feature .ia-eyebrow{color:#f8c84d!important}
+#iaApp .ia-finance-feature .ia-finance-open{border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:9px 12px;background:rgba(255,255,255,.08);color:#fff;font-weight:750;font-size:11px;cursor:pointer}
+#iaApp .ia-finance-feature-total{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:22px 0 14px}
+#iaApp .ia-finance-feature-total>div:first-child{display:grid;gap:3px}
+#iaApp .ia-finance-feature-total small{color:#d7c5ce;font-size:10px}
+#iaApp .ia-finance-feature-total strong{font-size:clamp(23px,2.3vw,32px);line-height:1.1;color:#fff;font-weight:900;font-variant-numeric:tabular-nums}
+#iaApp .ia-finance-gauge{width:76px;height:76px;flex:0 0 76px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:conic-gradient(#f5bd3e var(--collection),rgba(255,255,255,.14) 0);position:relative}
+#iaApp .ia-finance-gauge:before{content:"";position:absolute;inset:6px;border-radius:50%;background:#28121f}
+#iaApp .ia-finance-gauge span,#iaApp .ia-finance-gauge small{position:relative;z-index:1}
+#iaApp .ia-finance-gauge span{font-size:15px;font-weight:900;color:#f8cf62}
+#iaApp .ia-finance-gauge small{font-size:8px;color:#d7c5ce}
+#iaApp .ia-finance-progress{height:8px;border-radius:20px;background:rgba(255,255,255,.15);overflow:hidden}
+#iaApp .ia-finance-progress span{display:block;width:0;height:100%;border-radius:20px;background:linear-gradient(90deg,#23c6a8,#f3c34b);transition:width .4s ease}
+#iaApp .ia-finance-legend{display:flex;flex-wrap:wrap;gap:8px 14px;margin:10px 0 17px;color:#d7c5ce;font-size:9px}
+#iaApp .ia-finance-legend span{display:inline-flex;align-items:center;gap:5px}
+#iaApp .ia-finance-legend i{width:7px;height:7px;border-radius:2px;background:#27c6ac}
+#iaApp .ia-finance-legend i.assessed{background:#a58b98}
+#iaApp .ia-finance-legend b{color:#fff;font-weight:800}
+#iaApp .ia-finance-subhead,.ia-finance-program-row{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(65px,.7fr);align-items:center;gap:8px}
+#iaApp .ia-finance-subhead{padding:0 0 7px;border-bottom:1px solid rgba(255,255,255,.14);color:#cbb6c0;text-transform:uppercase;font-size:8px;font-weight:850;letter-spacing:.07em}
+#iaApp .ia-finance-program-row{padding:9px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:9px}
+#iaApp .ia-finance-program-row b{color:#fff;overflow-wrap:anywhere}
+#iaApp .ia-finance-program-row strong{color:#fff;text-align:right;font-variant-numeric:tabular-nums}
+#iaApp .ia-finance-program-row>span{display:flex;align-items:center;gap:5px;min-width:0}
+#iaApp .ia-finance-program-row i{height:4px;min-width:2px;max-width:48px;border-radius:9px;background:#24c6ac}
+#iaApp .ia-finance-program-row small{color:#d7c5ce;font-size:8px}
+#iaApp .ia-finance-latest{margin-top:16px}
+#iaApp .ia-finance-payment-row{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:9px;margin-top:6px;padding:8px;border-radius:10px;background:rgba(255,255,255,.07)}
+#iaApp .ia-finance-payment-icon{width:27px;height:27px;display:grid;place-items:center;border-radius:8px;background:rgba(39,198,172,.16);color:#46d8c0}
+#iaApp .ia-finance-payment-row>span:nth-child(2){display:grid;gap:3px;min-width:0}
+#iaApp .ia-finance-payment-row b{color:#fff;font-size:9px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#iaApp .ia-finance-payment-row small{color:#cbb6c0;font-size:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#iaApp .ia-finance-payment-row strong{color:#49d7bc;font-size:10px;white-space:nowrap}
+#iaApp .ia-finance-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+#iaApp .ia-finance-actions button{min-width:0;padding:10px 8px;border:1px solid rgba(255,255,255,.22);border-radius:10px;background:transparent;color:#fff;font-size:10px;font-weight:800;cursor:pointer}
+#iaApp .ia-finance-actions button:first-child{background:#f3bd3e;color:#321722;border-color:#f3bd3e}
+#iaApp .ia-finance-feature .ia-data-footnote{color:#cbb6c0;font-size:8px}
+#iaApp .ia-finance-loading{padding:10px 0;color:#d7c5ce;font-size:9px}
+@media(max-width:560px){#iaApp .ia-finance-feature{padding:15px!important}#iaApp .ia-finance-feature-total strong{font-size:22px}#iaApp .ia-finance-gauge{width:66px;height:66px;flex-basis:66px}}
