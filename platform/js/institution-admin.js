@@ -2179,13 +2179,11 @@ async function loadView(view){
    case "sessions":await loadOperationalSessions();break;
    case "learning":await loadLearning();break;
    case "attendance":await external("attendance records",()=>window.InstitutionAdminAttendance?.refresh?.());break;
-   case "marks-entry":case "marks-approval":case "published-marks":case "entry-control":
-    await external("marks workflow",()=>window.InstitutionAdminResults?.load?.(view));break;
+   case "marks-entry":case "marks-approval":case "published-marks":
+    await external("marks workflow",()=>window.InstitutionAdminResults?.refresh?.());break;
+   case "entry-control":break;
    case "reports":await external("institution reports",()=>window.loadAnalyticsData?.());break;
    case "programs":await external("programmes",()=>window.loadAllPrograms?.());break;
-   case "fee-governance":await external("fee structures",()=>window.InstitutionFeeGovernance?.load?.());break;
-   case "finance":await external("finance",()=>window.InstitutionFinance?.refresh?.());break;
-   case "activity":await external("institution activity",()=>window.InstitutionAdminActivity?.refresh?.());break;
    default:break;
   }
  }catch(error){console.error("[Institution Admin] View load failed:",view,error);message("Unable to load "+view+": "+(error?.message||"Please refresh and try again."),true);}
