@@ -826,7 +826,26 @@ async function loadLearning(){
   if(studentsResult.error)console.warn("[Institution Admin] Student audience counts unavailable:",studentsResult.error.message);
   const accessedByResource=new Map();
   activity.filter(a=>["view","reader_open","audio_play","audio_progress","audio_complete"].includes(a.event_type)).forEach(a=>{const key=String(a.resource_id);if(!accessedByResource.has(key))accessedByResource.set(key,new Set());accessedByResource.get(key).add(a.student_user_id);});
-  setText("iaResourceTotal",all.length.toLocaleString("en-KE"));setText("iaResourceApproved",all.filter(x=>["approved","published"].includes(String(x.approval_status||"").toLowerCase())).length.toLocaleString("en-KE"));setText("iaResourcePending",all.filter(x=>!["approved","published"].includes(String(x.approval_status||"").toLowerCase())).length.toLocaleString("en-KE"));setText("iaResourcePapers",all.filter(x=>x.resource_type==="pastpaper").length.toLocaleString("en-KE"));
+  const publishedCount=all.filter(x=>["approved","published"].includes(String(x.approval_status||"").toLowerCase())).length;
+  const pendingCount=all.filter(x=>String(x.approval_status||"").toLowerCase()==="pending").length;
+  const otherCount=all.filter(x=>!["approved","published","pending"].includes(String(x.approval_status||"").toLowerCase())).length;
+  const paperCount=all.filter(x=>String(x.resource_type||"").toLowerCase()==="pastpaper").length;
+  setText("iaResourceTotal",all.length.toLocaleString("en-KE"));
+  setText("iaResourceApproved",publishedCount.toLocaleString("en-KE"));
+  setText("iaResourcePending",pendingCount.toLocaleString("en-KE"));
+  setText("iaResourceOther",otherCount.toLocaleString("en-KE"));
+  setText("iaResourcePapers",paperCount.toLocaleString("en-KE"));
+  setText("iaResourcePublishRate",all.length?Math.round(publishedCount/all.length*100)+"% of resources":"No resources yet");
+  if(activityResult.error){
+   ["iaResourceStudentsReached","iaResourceOpens","iaResourceAudioCompleted"].forEach(id=>setText(id,"Unavailable"));
+  }else{
+   const uniqueReached=new Set(activity.filter(a=>a.student_user_id&&["view","reader_open","audio_play","audio_progress","audio_complete"].includes(a.event_type)).map(a=>String(a.student_user_id)));
+   const opens=activity.filter(a=>["view","reader_open"].includes(a.event_type)).length;
+   const completed=activity.filter(a=>a.event_type==="audio_complete").length;
+   setText("iaResourceStudentsReached",uniqueReached.size.toLocaleString("en-KE"));
+   setText("iaResourceOpens",opens.toLocaleString("en-KE"));
+   setText("iaResourceAudioCompleted",completed.toLocaleString("en-KE"));
+  }
   const search=String($("iaResourceSearch")?.value||"").toLowerCase(),type=$("iaResourceTypeFilter")?.value||"all",program=$("iaResourceProgramFilter")?.value||"all",intake=$("iaResourceIntakeFilter")?.value||"all",period=String($("iaResourcePeriodFilter")?.value||"").toLowerCase(),status=$("iaResourceStatusFilter")?.value||"all";
   const data=all.filter(x=>(!search||String(x.title||"").toLowerCase().includes(search)||String(x.description||"").toLowerCase().includes(search))&&(type==="all"||String(x.resource_type||"material")===type)&&(program==="all"||String(x.target_program||x.program_type||"")===program)&&(intake==="all"||String(x.intake??x.intake_year??"")===intake)&&(!period||String(x.block||x.block_term||x.semester||"").toLowerCase().includes(period))&&(status==="all"||String(x.approval_status||"pending").toLowerCase()===status));
   setText("iaResourceResultCount",data.length+" of "+all.length+" resources");
