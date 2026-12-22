@@ -61,3 +61,15 @@ body{height:auto}
  .fin-nav a{flex:0 0 auto}
  .fin-main{min-height:calc(100vh - 130px);overflow:visible}
 }
+
+/* Institution-wide finance theme tokens; values are set after verified tenant resolution. */
+:root{--fin-accent-1:var(--fin-accent);--fin-accent-2:#2563eb;--fin-accent-3:#7c3aed;--fin-accent-4:#db2777}
+#finApp{color:var(--fin-ink)}
+#finApp .fin-sidebar{isolation:isolate}
+#finApp .fin-nav a{transition:background .18s ease,border-color .18s ease,color .18s ease}
+#finApp .fin-card,#finApp .fin-panel{transition:border-color .18s ease,box-shadow .18s ease}
+#finApp .fin-card:hover,#finApp .fin-panel:hover{border-color:color-mix(in srgb,var(--fin-primary) 28%,var(--fin-line))}
+#finApp .fin-section{scroll-margin-top:20px}
+#finApp .fin-table-wrap{border-color:var(--fin-line)}
+#finApp .fin-dialog{border:1px solid var(--fin-line)}
+@media(prefers-reduced-motion:reduce){#finApp *{scroll-behavior:auto!important;transition:none!important}}
