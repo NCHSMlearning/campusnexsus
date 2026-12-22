@@ -3721,3 +3721,70 @@ body>#iaExamEditDialog .ia-module-form-head p{margin:5px 0 0;color:#64748b;font-
 #iaApp .ia-command-attention #iaAlertList .ia-action-item strong{justify-self:end;font-size:17px;white-space:nowrap}
 @media(max-width:767px){#iaApp .ia-command-attention #iaAlertList{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:380px){#iaApp .ia-command-attention #iaAlertList .ia-action-item{grid-template-columns:32px minmax(0,1fr) auto;padding:10px}}
+
+
+/* Light-mode visibility and dashboard composition correction. */
+#iaApp[data-theme="light"] .ia-topbar{
+ position:sticky!important;top:0!important;z-index:60!important;
+ min-height:72px!important;height:auto!important;
+ display:flex!important;align-items:center!important;
+ background:#ffffff!important;color:#17344f!important;
+ border-bottom:1px solid #cbd9e5!important;
+ box-shadow:0 5px 18px rgba(15,45,70,.10)!important;
+ opacity:1!important;visibility:visible!important;
+}
+#iaApp[data-theme="light"] .ia-topbar *{visibility:visible}
+#iaApp[data-theme="light"] .ia-topbar .ia-top-title,
+#iaApp[data-theme="light"] .ia-topbar .ia-top-title span,
+#iaApp[data-theme="light"] .ia-topbar .ia-top-title small,
+#iaApp[data-theme="light"] .ia-topbar .ia-account-copy b,
+#iaApp[data-theme="light"] .ia-topbar .ia-account-copy small{color:#17344f!important;-webkit-text-fill-color:#17344f!important;opacity:1!important}
+#iaApp[data-theme="light"] .ia-topbar .ia-icon-btn,
+#iaApp[data-theme="light"] .ia-topbar .ia-account-trigger{
+ background:#f8fbfd!important;color:#17344f!important;
+ border:1px solid #cbd9e5!important;box-shadow:0 2px 7px rgba(15,45,70,.06)!important;
+}
+#iaApp[data-theme="light"] .ia-topbar .ia-account-logo{background:#fff!important;border:1px solid #d7e2eb!important}
+#iaApp[data-theme="light"] .ia-topbar .ia-account-chevron{color:#35536c!important}
+#iaApp[data-theme="light"] .ia-topbar .ia-theme-toggle{background:#eef5fa!important;color:#24445e!important;border-color:#cbd9e5!important}
+#iaApp[data-theme="light"] .ia-main-wrap{background:#edf3f8!important}
+#iaApp[data-theme="light"] .ia-content{padding:22px clamp(16px,2.2vw,32px)!important}
+#iaApp #view-overview .ia-command-hero{min-height:132px!important;padding:22px 26px!important;border-radius:18px!important;margin-bottom:12px!important}
+#iaApp #view-overview .ia-command-hero h1{font-size:clamp(22px,2vw,29px)!important;line-height:1.18!important}
+#iaApp #view-overview .ia-quick-actions{margin-bottom:8px!important;padding-bottom:8px!important}
+#iaApp #view-overview .ia-command-kpis{
+ background:transparent!important;border:0!important;box-shadow:none!important;
+ padding:0!important;backdrop-filter:none!important;
+}
+#iaApp #view-overview .ia-command-kpis>.ia-panel-head{
+ margin:0 0 10px!important;padding:0 2px 8px!important;
+ border-bottom:1px solid #d8e3ec!important;
+}
+#iaApp #view-overview .ia-command-kpis>.ia-panel-head h2{font-size:15px!important}
+#iaApp #view-overview .ia-kpi-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:12px!important}
+#iaApp #view-overview .ia-kpi-card{
+ min-height:132px!important;padding:14px 15px!important;
+ display:flex!important;flex-direction:column!important;align-items:flex-start!important;
+ justify-content:flex-start!important;gap:3px!important;
+ border:1px solid #d8e3ec!important;border-radius:15px!important;
+ background:linear-gradient(150deg,#fff 0%,#f8fbfd 100%)!important;
+ box-shadow:0 5px 16px rgba(22,54,82,.055)!important;
+}
+#iaApp #view-overview .ia-kpi-card:hover{transform:translateY(-2px);box-shadow:0 9px 22px rgba(22,54,82,.09)!important}
+#iaApp #view-overview .ia-kpi-card small{font-size:11px!important;color:#526b80!important}
+#iaApp #view-overview .ia-kpi-card strong{font-size:26px!important;line-height:1.15!important;color:#17344f!important;margin:3px 0!important}
+#iaApp #view-overview .ia-kpi-card em{font-size:10px!important;line-height:1.4!important;color:#60778b!important}
+#iaApp #view-overview .ia-command-grid{gap:14px!important}
+#iaApp #view-overview .ia-command-grid>.ia-panel:not(.ia-command-kpis){padding:17px!important;border-radius:16px!important}
+#iaApp #view-overview .ia-command-attention #iaAlertList{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+#iaApp #view-overview .ia-command-attention #iaAlertList .ia-action-item{min-height:66px!important}
+@media(max-width:1199px){
+ #iaApp #view-overview .ia-command-grid{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"attention" "kpis" "schedule" "finance" "marks" "students" "modules" "activity" "exams"!important}
+}
+@media(max-width:900px){#iaApp #view-overview .ia-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:680px){
+ #iaApp[data-theme="light"] .ia-topbar{min-height:60px!important;padding:8px 12px!important}
+ #iaApp #view-overview .ia-command-hero{padding:18px!important}
+ #iaApp #view-overview .ia-command-attention #iaAlertList{grid-template-columns:minmax(0,1fr)!important}
+ #iaApp #view-overview .ia-kpi-card{min-height:116px!important;padding:12px!important}
+}
