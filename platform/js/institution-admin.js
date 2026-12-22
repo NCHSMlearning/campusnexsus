@@ -1776,8 +1776,7 @@ async function publishTimetableImportDraft(){
  const ids=(inserted.data||[]).map(x=>x.id),updated=await state.db.from("institution_timetable_imports").update({status:"published",published_session_ids:ids,published_by:state.user?.id,published_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",iaActiveTimetableImportId).eq("institution_id",state.institutionId);
  if(updated.error)throw updated.error;
  if(status)status.textContent="Published "+ids.length+" timetable entries and synchronized the student timetable.";
- await loadInstitutionTimetable();
-  await loadTimetableImportDrafts();message("Published "+ids.length+" timetable entries.");
+ await loadInstitutionTimetable();message("Published "+ids.length+" timetable entries.");
  if($("iaTimetableImportUnpublish"))$("iaTimetableImportUnpublish").hidden=false;
 }
 async function unpublishTimetableImportDraft(){
@@ -2076,6 +2075,8 @@ function bind(){
  $("iaTimetableTemplate")?.addEventListener("click",downloadTimetableExcelTemplate);
  $("iaTimetableBulkFile")?.addEventListener("change",event=>uploadInstitutionTimetableExcel(event.target.files?.[0]));
  $("iaTimetableImportSave")?.addEventListener("click",()=>saveTimetableImportDraft().catch(e=>message("Draft save failed: "+e.message,true)));
+ $("iaTimetableDraftRefresh")?.addEventListener("click",()=>loadTimetableImportDrafts());
+ loadTimetableImportDrafts().catch(e=>console.warn("[Timetable drafts]",e.message));
  $("iaTimetableImportPublish")?.addEventListener("click",()=>publishTimetableImportDraft().catch(e=>message("Publish failed: "+e.message,true)));
  $("iaTimetableDraftRefresh")?.addEventListener("click",()=>loadTimetableImportDrafts());
  $("iaTimetableImportUnpublish")?.addEventListener("click",()=>unpublishTimetableImportDraft().catch(e=>message("Unpublish failed: "+e.message,true)));
