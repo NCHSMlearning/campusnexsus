@@ -3712,3 +3712,87 @@ body>#iaExamEditDialog .ia-module-form-head p{margin:5px 0 0;color:#64748b;font-
 @media(max-width:1100px){#iaApp #view-overview .ia-stat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:760px){#iaApp .ia-topbar{min-height:60px;padding:8px 12px}#iaApp .ia-content{padding:16px 13px}#iaApp #view-overview .ia-welcome{padding:18px;margin-bottom:14px}#iaApp #view-overview .ia-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#iaApp #view-overview .ia-stat-card{min-height:118px;padding:12px}#iaApp #view-overview .ia-overview-grid{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){#iaApp *,#iaApp *::before,#iaApp *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+
+/* 2026-12-22 overview dashboard side-by-side layout v1 */
+#iaApp #view-overview{
+  display:grid!important;
+  grid-template-columns:repeat(12,minmax(0,1fr));
+  align-items:start;
+  column-gap:18px;
+  row-gap:16px;
+}
+#iaApp #view-overview>.ia-welcome,
+#iaApp #view-overview>.ia-stat-grid,
+#iaApp #view-overview>.ia-student-analytics,
+#iaApp #view-overview>.ia-recent-activity-panel{
+  grid-column:1/-1;
+  width:100%;
+  min-width:0;
+}
+#iaApp #view-overview>.ia-command-centre{grid-column:span 5;min-width:0;margin:0!important;height:100%}
+#iaApp #view-overview>.ia-module-activity{grid-column:span 7;min-width:0;margin:0!important;height:100%}
+#iaApp #view-overview>.ia-finance-snapshot,
+#iaApp #view-overview>.ia-academic-pulse,
+#iaApp #view-overview>.ia-upcoming-panel,
+#iaApp #view-overview>.ia-alert-panel{grid-column:span 6;min-width:0;margin:0!important}
+#iaApp #view-overview>.ia-student-analytics{margin:0!important;min-width:0}
+#iaApp #view-overview .ia-stat-grid:not(.ia-module-activity-grid){grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+#iaApp #view-overview .ia-stat-card{height:100%;min-width:0}
+#iaApp #view-overview .ia-command-centre,
+#iaApp #view-overview .ia-module-activity,
+#iaApp #view-overview .ia-finance-snapshot,
+#iaApp #view-overview .ia-academic-pulse,
+#iaApp #view-overview .ia-upcoming-panel,
+#iaApp #view-overview .ia-alert-panel,
+#iaApp #view-overview .ia-recent-activity-panel{
+  box-sizing:border-box;
+  padding:clamp(16px,1.5vw,22px);
+  border-radius:18px;
+  min-width:0;
+}
+#iaApp #view-overview .ia-action-grid{grid-template-columns:minmax(0,1fr);gap:9px}
+#iaApp #view-overview .ia-action-item{min-width:0;min-height:68px}
+#iaApp #view-overview .ia-module-activity-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#iaApp #view-overview .ia-module-activity-grid .ia-stat-card{min-height:104px;padding:13px}
+#iaApp #view-overview .ia-chart-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#iaApp #view-overview .ia-chart-grid>.ia-chart-card{min-width:0}
+#iaApp #view-overview .ia-command-heading{gap:10px;flex-wrap:wrap}
+#iaApp #view-overview .ia-command-heading h2{font-size:15px}
+#iaApp #view-overview .ia-command-heading p{line-height:1.5}
+#iaApp #view-overview [hidden]{display:none!important}
+@media(min-width:1450px){
+ #iaApp #view-overview>.ia-stat-grid:not(.ia-module-activity-grid){grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+@media(max-width:1100px){
+ #iaApp #view-overview{column-gap:12px;row-gap:13px}
+ #iaApp #view-overview>.ia-command-centre{grid-column:span 5}
+ #iaApp #view-overview>.ia-module-activity{grid-column:span 7}
+ #iaApp #view-overview .ia-stat-grid:not(.ia-module-activity-grid){grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:820px){
+ #iaApp #view-overview>.ia-command-centre,
+ #iaApp #view-overview>.ia-module-activity,
+ #iaApp #view-overview>.ia-finance-snapshot,
+ #iaApp #view-overview>.ia-academic-pulse,
+ #iaApp #view-overview>.ia-upcoming-panel,
+ #iaApp #view-overview>.ia-alert-panel{grid-column:1/-1}
+ #iaApp #view-overview .ia-action-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #iaApp #view-overview .ia-module-activity-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:620px){
+ #iaApp #view-overview{display:grid!important;grid-template-columns:minmax(0,1fr);gap:12px}
+ #iaApp #view-overview>*{grid-column:1/-1!important}
+ #iaApp #view-overview .ia-stat-grid:not(.ia-module-activity-grid){grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ #iaApp #view-overview .ia-module-activity-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ #iaApp #view-overview .ia-action-grid{grid-template-columns:minmax(0,1fr)}
+ #iaApp #view-overview .ia-chart-grid{grid-template-columns:minmax(0,1fr)}
+ #iaApp #view-overview .ia-welcome{margin:0!important}
+ #iaApp #view-overview>.ia-command-centre,
+ #iaApp #view-overview>.ia-module-activity,
+ #iaApp #view-overview>.ia-finance-snapshot,
+ #iaApp #view-overview>.ia-academic-pulse,
+ #iaApp #view-overview>.ia-upcoming-panel,
+ #iaApp #view-overview>.ia-alert-panel,
+ #iaApp #view-overview>.ia-recent-activity-panel{padding:15px}
+}
