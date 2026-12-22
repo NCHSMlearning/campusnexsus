@@ -253,13 +253,28 @@ function updateReminderSelection(){
 }
 function reminderInstitution(){
  const i=window.CURRENT_INSTITUTION||api?.institution||{};
- return {name:i.name||i.institution_name||document.documentElement.dataset.institutionName||"Your institution",logo:i.logo_url||i.logo||""};
+ const validColor=(value,fallback)=>typeof value==="string"&&/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(value)?value:fallback;
+ const palette=Array.isArray(i.brand_colors)?i.brand_colors:[];
+ const logo=typeof i.logo_url==="string"&&/^https:\/\//i.test(i.logo_url)?i.logo_url:"";
+ return {
+  name:i.name||i.institution_name||document.documentElement.dataset.institutionName||"Your institution",
+  logo,code:i.school_code||i.short_code||"",
+  primary:validColor(i.primary_color||palette[0],"#123b5d"),
+  secondary:validColor(i.secondary_color||palette[1],"#0f766e"),
+  gold:validColor(palette[2]||i.accent_color,"#d5a52b"),
+  email:i.contact_email||i.admin_email||"",
+  phone:i.contact_phone||"",
+  website:i.website_url||""
+ };
 }
 function feeReminderHtml(account,amount){
- const brand=reminderInstitution(),logo=brand.logo?'<img src="'+escape(brand.logo)+'" alt="" style="max-height:64px;max-width:180px;object-fit:contain;margin-bottom:12px">':"";
+ const brand=reminderInstitution();
+ const logo=brand.logo?'<img src="'+escape(brand.logo)+'" alt="'+escape(brand.name)+' logo" style="display:block;max-height:68px;max-width:190px;object-fit:contain;margin:0 0 14px;background:#fff;padding:7px;border-radius:8px">':"";
  const name=escape(account.student_name||"Student"),school=escape(brand.name),balance=escape(money(amount.balance)),programme=escape(account.program||"");
- const primary=getComputedStyle(document.documentElement).getPropertyValue("--cn-institution-primary").trim()||"#123b5d";
- return '<div style="font-family:Arial,sans-serif;color:#20354a;max-width:620px;margin:auto;border:1px solid #dce5ed;border-radius:14px;overflow:hidden"><div style="padding:22px;background:'+escape(primary)+';color:#fff">'+logo+'<div style="font-size:18px;font-weight:700">'+school+'</div><div style="font-size:12px;opacity:.85">Student fee account reminder</div></div><div style="padding:24px"><p>Dear '+name+',</p><p>This is a courteous reminder that your student fee account currently has an outstanding balance.</p><div style="padding:16px;background:#f2f6fa;border-radius:10px"><div style="font-size:12px;color:#60758a">Outstanding balance</div><strong style="font-size:24px;color:'+escape(primary)+'">'+balance+'</strong>'+(programme?'<div style="font-size:12px;color:#60758a;margin-top:6px">Programme: '+programme+'</div>':"")+'</div><p>Please contact the institution’s Finance Office if you have recently made a payment that is not yet reflected, or if you need clarification on your account.</p><p>Regards,<br><strong>'+school+' Finance Office</strong></p></div></div>';
+ const contact=[brand.email,brand.phone].filter(Boolean).map(escape).join(" · ");
+ const website=brand.website&&/^https:\/\//i.test(brand.website)?'<a href="'+escape(brand.website)+'" style="color:'+brand.secondary+'">'+escape(brand.website)+'</a>':"";
+ const code=brand.code?'<span style="display:inline-block;margin-top:5px">Institution code: '+escape(brand.code)+'</span>':"";
+ return '<div style="margin:0;background:#f3f6f9;padding:24px 12px;font-family:Arial,Helvetica,sans-serif;color:#20354a"><div style="max-width:620px;margin:0 auto;background:#fff;border:1px solid #dce5ed;border-radius:12px;overflow:hidden"><div style="height:6px;background:'+brand.gold+'"></div><div style="padding:25px 28px 20px;border-bottom:1px solid #e7edf2">'+logo+'<div style="font-size:19px;line-height:1.35;font-weight:700;color:'+brand.primary+'">'+school+'</div><div style="font-size:12px;color:#65788b;margin-top:5px">OFFICIAL STUDENT FINANCE COMMUNICATION</div></div><div style="padding:28px"><p style="margin:0 0 18px">Dear '+name+',</p><p style="line-height:1.65;margin:0 0 18px">This is a courteous reminder from the Finance Office that your student fee account has an outstanding balance.</p><div style="padding:18px 20px;background:#f5f8fb;border:1px solid #e1e9f0;border-left:4px solid '+brand.secondary+';border-radius:8px;margin:20px 0"><div style="font-size:12px;color:#65788b;margin-bottom:7px">OUTSTANDING BALANCE</div><strong style="font-size:27px;color:'+brand.primary+'">'+balance+'</strong>'+(programme?'<div style="font-size:13px;color:#52677b;margin-top:9px">Programme: '+programme+'</div>':"")+'</div><p style="line-height:1.65;margin:0 0 18px">If you have recently made a payment that is not yet reflected, kindly allow time for reconciliation or contact the Finance Office with your payment reference. Please contact us if you need clarification or assistance with your account.</p><p style="margin:0;line-height:1.6">Regards,<br><strong style="color:'+brand.primary+'">'+school+' Finance Office</strong></p></div><div style="padding:17px 28px;background:#f8fafc;border-top:1px solid #e7edf2;font-size:11px;line-height:1.6;color:#65788b">'+(contact?escape(contact)+"<br>":"")+(website?website+"<br>":"")+code+'<div style="margin-top:8px">This is an official communication from '+school+'. If you have already cleared your fees, please disregard this reminder after confirming your account statement.</div></div><div style="height:4px;background:'+brand.secondary+'"></div></div></div>';
 }
 async function sendSelectedFeeReminders(){
  const checks=[...document.querySelectorAll("#iaFeeReminderRows [data-reminder-select]:checked")];
