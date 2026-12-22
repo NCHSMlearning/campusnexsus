@@ -3708,3 +3708,16 @@ body>#iaExamEditDialog .ia-module-form-head p{margin:5px 0 0;color:#64748b;font-
 @media(max-width:1023px){#iaApp .ia-sidebar{position:fixed;z-index:1000;top:0;bottom:0;left:0;width:min(310px,88vw);max-width:88vw;transform:translateX(-105%);visibility:hidden;transition:transform .22s ease,visibility .22s ease}#iaApp .ia-sidebar.open{transform:translateX(0);visibility:visible}#iaApp .ia-sidebar-admin{padding-bottom:max(12px,env(safe-area-inset-bottom))}}
 @media(min-width:1024px){#iaApp .ia-sidebar{position:sticky;top:0;height:100vh;min-height:100vh;width:272px;flex:0 0 272px;transform:none;visibility:visible}}
 @media(max-width:640px){.ia-command-grid{grid-template-areas:"attention" "kpis" "schedule" "finance" "marks" "students" "modules" "activity" "exams"}}
+
+/* Dashboard density correction: compact four-up KPI row and full-width attention actions. */
+@media(min-width:1200px){
+ #iaApp .ia-kpi-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+ #iaApp .ia-kpi-card{padding:14px 13px;min-height:148px}
+}
+#iaApp .ia-command-attention #iaAlertList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#iaApp .ia-command-attention #iaAlertList .ia-action-item{width:100%;min-width:0;max-width:none;display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:10px;padding:12px 13px;border:1px solid var(--line,#dce5eb);border-radius:12px;background:#fff;text-align:left}
+#iaApp .ia-command-attention #iaAlertList .ia-action-item>span:nth-child(2){min-width:0}
+#iaApp .ia-command-attention #iaAlertList .ia-action-item b,#iaApp .ia-command-attention #iaAlertList .ia-action-item small{display:block;overflow-wrap:anywhere}
+#iaApp .ia-command-attention #iaAlertList .ia-action-item strong{justify-self:end;font-size:17px;white-space:nowrap}
+@media(max-width:767px){#iaApp .ia-command-attention #iaAlertList{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:380px){#iaApp .ia-command-attention #iaAlertList .ia-action-item{grid-template-columns:32px minmax(0,1fr) auto;padding:10px}}
