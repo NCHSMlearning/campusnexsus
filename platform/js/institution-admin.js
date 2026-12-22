@@ -374,6 +374,35 @@ async function loadOverviewRecentActivity(){
  }catch(e){console.warn("[Dashboard recent activity]",e.message);list.append(dashNode("div","ia-empty","Recent activity is unavailable. Open Institution Activity to inspect the audit log."));}
 }
 
+
+function renderInstitutionBriefing(){
+ const host=$("iaAdminBriefingList");if(!host)return;
+ host.replaceChildren();
+ const read=id=>{const el=$(id);return el?String(el.textContent||"").trim():"";};
+ const known=value=>value&&value!=="—"&&value!=="Unavailable"&&!/unavailable|loading/i.test(value);
+ const add=(tone,icon,title,detail,view,label)=>{
+  const item=dashNode("article","ia-briefing-item "+tone);
+  const mark=dashNode("span","ia-briefing-icon");mark.append(dashNode("i","fa-solid "+icon));
+  const copy=dashNode("div","ia-briefing-copy");copy.append(dashNode("b","",title),dashNode("p","",detail));
+  const action=dashNode("button","ia-briefing-link",label||"Open");action.type="button";action.dataset.openView=view;
+  item.append(mark,copy,action);host.append(item);
+ };
+ let generated=0;
+ const approvals=read("iaActionStudentsCount");
+ if(known(approvals)){const n=Number(approvals.replace(/,/g,""));add(n>0?"warning":"positive","fa-user-clock",n>0?n.toLocaleString("en-KE")+" student approvals pending":"Student approvals up to date",n>0?"Student accounts are waiting for institutional review.":"No pending student approvals are currently reported.","user-management","Review students");generated++;}
+ const admissions=read("iaActionAdmissionsCount");
+ if(known(admissions)){const n=Number(admissions.replace(/,/g,""));add(n>0?"warning":"positive","fa-file-circle-question",n>0?n.toLocaleString("en-KE")+" admissions to review":"Admissions queue clear",n>0?"Applications are awaiting an admissions decision.":"No applications are currently awaiting review.","admissions","Open admissions");generated++;}
+ const marks=read("iaDashMarksPending");
+ if(known(marks)){const n=Number(marks.replace(/,/g,""));add(n>0?"warning":"positive","fa-clipboard-check",n>0?n.toLocaleString("en-KE")+" marks awaiting publication":"Marks publication up to date",n>0?"Unpublished marks records may be holding back student results.":"No unpublished marks are currently reported.","marks-approval","Review marks");generated++;}
+ const balance=read("iaDashFeesBalance"),accounts=read("iaDashFeesAccounts");
+ if(known(balance)&&known(accounts)){const amount=Number(balance.replace(/[^d.-]/g,""))||0,n=Number(accounts.replace(/,/g,""))||0;add(amount>0?"warning":"positive","fa-wallet",amount>0?"Outstanding fees: "+balance:"Fee balances clear",amount>0?n.toLocaleString("en-KE")+" student accounts have outstanding balances.":"No outstanding student account balances are currently reported.","fee-governance","Open finance");generated++;}
+ const upcoming=$("iaUpcomingList");
+ const firstUpcoming=upcoming?.querySelector(".ia-upcoming-row");
+ if(firstUpcoming){const title=firstUpcoming.querySelector("b")?.textContent||"Upcoming scheduled activity",detail=firstUpcoming.querySelector("small")?.textContent||"See the institutional schedule";add("info","fa-calendar-check","Next on the schedule: "+title,detail,"timetable","View schedule");generated++;}
+ if(!generated)host.append(dashNode("div","ia-empty","Institutional insights are not available yet. Check the dashboard data connection and refresh."));
+ const stamp=$("iaBriefingUpdated");if(stamp)stamp.textContent="Updated "+dashboardTimestamp();
+}
+
 async function loadDashboard(){
  // Render each core metric as soon as its own tenant-scoped query resolves.
  // Secondary analytics must never hold the primary dashboard cards hostage.
@@ -423,8 +452,8 @@ async function loadDashboard(){
   ["recent activity",()=>loadOverviewRecentActivity()]
  ].map(async([label,job])=>{try{await job();}catch(error){console.warn("[Institution dashboard] "+label+" delayed:",error.message);}});
  // Secondary panels hydrate in the background and never delay dashboard completion.
- void Promise.allSettled(secondaryJobs);
- await Promise.allSettled([...metricJobs,recentExamsJob]);
+ const secondaryReady=Promise.allSettled(secondaryJobs);
+ await Promise.allSettled([...metricJobs,recentExamsJob]);\n void secondaryReady.then(()=>renderInstitutionBriefing());
 }
 // Student directory is owned by User Management > Students; no duplicate loader here.
 async function loadStaff(){
