@@ -74,7 +74,6 @@ async function loadAll(){
   ]);
   if(roster.error)throw roster.error;state.profiles=roster.data||[];state.accounts=accounts;
   const profileIds=state.profiles.map(p=>p.id).filter(Boolean);
-  const profileIds=state.profiles.map(p=>p.id).filter(Boolean);
   const [payments,adjustments,feeResult,invoices]=await Promise.all([
    loadPagedRows(()=>state.db.from("finance_payments").select("id,student_id,student_name,student_email,program,amount,payment_method,reference_number,payment_date,period,status,notes,recorded_by,recorded_by_name,created_at,program_type,checkout_request_id,merchant_request_id,phone_number,receipt_number,metadata,institution_id").eq("institution_id",state.institutionId).order("created_at",{ascending:false})),
    loadPagedRows(()=>state.db.from("finance_account_adjustments").select("id,institution_id,account_id,student_id,adjustment_type,amount,signed_amount,period,reason,reference_number,created_by,created_by_name,created_at").eq("institution_id",state.institutionId).order("created_at",{ascending:false})),
@@ -292,9 +291,21 @@ async function start(){
  try{
   if(!window.supabase?.createClient)throw new Error("Campus Nexus authentication library did not load.");
   state.db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-  await verifyAccess();applyBrand();bind();setEntryControls();await Promise.all([loadAll(),loadSettings()]);
-  $("finBoot").hidden=true;$("finApp").hidden=false;setupRealtime();
-  requestAnimationFrame(()=>activateFinanceSection(location.hash?decodeURIComponent(location.hash.slice(1)):"overview"));window.CampusNexusFinance={db:state.db,user:state.user,profile:state.profile,institutionId:state.institutionId,institution:state.institution};window.dispatchEvent(new CustomEvent("campusnexus:finance-ready"));
+  await verifyAccess();
+  applyBrand();bind();setEntryControls();
+  // Reveal the verified workspace before loading large finance datasets. This avoids
+  // keeping mobile browsers on the boot screen while paginated queries complete.
+  $("finBoot").hidden=true;$("finApp").hidden=false;
+  requestAnimationFrame(()=>activateFinanceSection(location.hash?decodeURIComponent(location.hash.slice(1)):"overview"));
+  window.CampusNexusFinance={db:state.db,user:state.user,profile:state.profile,institutionId:state.institutionId,institution:state.institution};
+  window.dispatchEvent(new CustomEvent("campusnexus:finance-ready"));
+  setupRealtime();
+  const initialLoads=await Promise.allSettled([
+   withTimeout(loadAll(),"Finance data loading",45000),
+   withTimeout(loadSettings(),"Finance settings loading",20000)
+  ]);
+  const failed=initialLoads.filter(x=>x.status==="rejected");
+  if(failed.length)notice("Your secure finance workspace is open, but some data could not finish loading. Use Refresh to try again. "+failed.map(x=>x.reason?.message||"").filter(Boolean).join(" "),true);
  }catch(e){console.error("[Finance Dashboard]",e);fail(e.message||"Unable to open finance dashboard.");}
 }
 window.addEventListener("beforeunload",()=>{if(state.channel)state.db.removeChannel(state.channel);});
