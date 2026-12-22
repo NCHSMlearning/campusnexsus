@@ -341,7 +341,7 @@ async function loadOverviewCommandCentre(){
   state.db.from("exams").select("id",{count:"exact",head:true}).eq("institution_id",state.institutionId)
  ]);
  const marksTotal=marksTotalResult.error?null:(marksTotalResult.count||0),published=publishedResult.error?null:(publishedResult.count||0),examTotal=examResult.error?null:(examResult.count||0);
- const pendingMarksResult=await state.db.from("student_marks").select("id",{count:"exact",head:true}).eq("institution_id",state.institutionId).in("approval_status",["pending","submitted","awaiting_review","under_review"]);const pendingMarks=pendingMarksResult.error?null:(pendingMarksResult.count||0);
+ const pendingMarksResult=await state.db.from("student_marks").select("id",{count:"exact",head:true}).eq("institution_id",state.institutionId).eq("published",false);const pendingMarks=pendingMarksResult.error?null:(pendingMarksResult.count||0);
  setMetric("iaActionMarksCount",pendingMarks);setMetric("iaDashMarksTotal",marksTotal);setMetric("iaDashMarksPublished",published);setMetric("iaDashMarksPending",pendingMarks);setMetric("iaDashExamTotal",examTotal);
  const academicErrors=[marksTotalResult.error,publishedResult.error,examResult.error,pendingMarksResult.error].filter(Boolean);
  setText("iaAcademicPulseStatus",academicErrors.length?"Some academic metrics are unavailable: "+academicErrors.map(e=>e.message).join(" · "):"Live institutional assessment and examination records · updated "+dashboardTimestamp());
