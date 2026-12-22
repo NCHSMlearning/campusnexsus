@@ -1495,6 +1495,22 @@ async function syncInstitutionTimetablePortalRows(rows){
  if(inserts.length){const inserted=await state.db.from("timetables").insert(inserts);if(inserted.error)throw inserted.error;}
 }
 function iaTimetableDateValue(d){return String(d||"").slice(0,10);}
+function iaTimetableMinutes(value){const p=String(value||"").slice(0,5).split(":").map(Number);return p.length===2&&p.every(Number.isFinite)?p[0]*60+p[1]:NaN;}
+function iaTimetableFindConflicts(candidates,existing=[],excludeIds=[]){
+ const all=[...(existing||[]).filter(x=>!excludeIds.includes(String(x.id))),...(candidates||[]).map((x,i)=>({...x,__candidateIndex:i}))],out=[];
+ const same=(a,b)=>String(a||"").trim().toLowerCase()===String(b||"").trim().toLowerCase();
+ for(let i=0;i<all.length;i++){const a=all[i],as=iaTimetableMinutes(a.start_time),ae=iaTimetableMinutes(a.end_time);if(!Number.isFinite(as)||!Number.isFinite(ae)||ae<=as)continue;
+  for(let j=i+1;j<all.length;j++){const b=all[j];if(iaTimetableDateValue(a.session_date)!==iaTimetableDateValue(b.session_date))continue;const bs=iaTimetableMinutes(b.start_time),be=iaTimetableMinutes(b.end_time);if(!Number.isFinite(bs)||!Number.isFinite(be)||Math.max(as,bs)>=Math.min(ae,be))continue;
+   const reasons=[];if(a.lecturer_name&&b.lecturer_name&&same(a.lecturer_name,b.lecturer_name))reasons.push("lecturer");if(a.venue&&b.venue&&!/^flexible \/ remote$/i.test(a.venue)&&same(a.venue,b.venue))reasons.push("venue");if(a.programme&&same(a.programme,b.programme)&&same(a.intake_year,b.intake_year)&&same(a.year_of_study,b.year_of_study))reasons.push("same class");if(reasons.length)out.push({a,b,reasons});
+  }
+ }
+ return out;
+}
+async function iaTimetableValidateConflicts(rows,excludeIds=[]){
+ const dates=[...new Set((rows||[]).map(x=>iaTimetableDateValue(x.session_date)).filter(Boolean))];if(!dates.length)return [];
+ const r=await state.db.from("institution_timetable_entries").select("id,session_date,start_time,end_time,lecturer_name,venue,programme,intake_year,year_of_study,session_title,course_name").eq("institution_id",state.institutionId).in("session_date",dates);if(r.error)throw r.error;return iaTimetableFindConflicts(rows,r.data||[],excludeIds);
+}
+function iaTimetableFormatConflicts(items){return items.slice(0,12).map(c=>c.a.session_date+" "+String(c.a.start_time).slice(0,5)+"–"+String(c.a.end_time).slice(0,5)+": "+c.reasons.join(", ")+" clash ("+(c.a.session_title||c.a.course_name||"Session")+" / "+(c.b.session_title||c.b.course_name||"Session")+")").join("\n")+(items.length>12?"\n…and "+(items.length-12)+" more.":"");}
 function iaTimetableWeekStart(value){const d=new Date((value||new Date().toISOString().slice(0,10))+"T12:00:00");const day=(d.getDay()+6)%7;d.setDate(d.getDate()-day);return d.toISOString().slice(0,10);}
 function iaTimetableEsc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 
@@ -1582,7 +1598,7 @@ function exportInstitutionTimetable(){
  const legend=lecturers.map(person=>'<span class="key"><i style="background:'+timetableLecturerColour(person)+'"></i>'+esc(person)+'</span>').join("");
  const days=["MON","TUE","WED","THU","FRI"];
  const weeks=Array.from({length:duration},(_,wi)=>{
-  const ws=new Date(first+"T12:00:00");ws.setDate(ws.getDate()+wi*7);
+  const ws=new Date(start+"T12:00:00");ws.setDate(ws.getDate()+wi*7);
   const daysHtml=Array.from({length:5},(_,di)=>{
    const d=new Date(ws);d.setDate(d.getDate()+di);const key=d.toISOString().slice(0,10);
    const cells=[0,1,2].map(slot=>{
@@ -1676,6 +1692,7 @@ async function uploadInstitutionTimetableExcel(file){
  payloads.push({institution_id:state.institutionId,session_title:txt(title),programme:p.program_name||p.program_code,intake_year:txt(intake),year_of_study:txt(year),block:txt(block),course_name:u.course_name||u.name||u.unit_code||u.code,lecturer_name:l.full_name||l.name||l.staff_name||l.email,session_type:norm(type)||"lecture",session_date:d,start_time:s,end_time:e,venue:txt(venue),created_by:state.user?.id,updated_at:new Date().toISOString()});
  }
  if(errors.length)throw new Error("No rows uploaded. Correct these errors first:\n"+errors.slice(0,15).join("\n")+(errors.length>15?"\n…and "+(errors.length-15)+" more.":""));if(!payloads.length)throw new Error("No populated rows found.");
+ const clashes=await iaTimetableValidateConflicts(payloads);if(clashes.length)throw new Error("Resolve timetable clashes before saving:\n"+iaTimetableFormatConflicts(clashes));
  iaPendingTimetableImport=payloads;
  renderTimetableImportPreview(payloads);
  if(status)status.textContent="Preview ready: "+payloads.length+" entries extracted. Nothing has been saved or published yet. Review the rows, then save a draft.";
@@ -1708,6 +1725,8 @@ async function publishTimetableImportDraft(){
  const draft=await state.db.from("institution_timetable_imports").select("entries,status").eq("id",iaActiveTimetableImportId).eq("institution_id",state.institutionId).single();
  if(draft.error)throw draft.error;if(draft.data.status!=="draft")throw new Error("Only a saved draft can be published.");
  const rows=Array.isArray(draft.data.entries)?draft.data.entries:[];if(!rows.length)throw new Error("Draft contains no timetable entries.");
+ const clashes=await iaTimetableValidateConflicts(rows);if(clashes.length)throw new Error("Publishing blocked. Resolve timetable clashes first:\n"+iaTimetableFormatConflicts(clashes));
+ const already=await state.db.from("institution_timetable_entries").select("id").eq("institution_id",state.institutionId).eq("import_id",iaActiveTimetableImportId).limit(1);if(already.error)throw already.error;if(already.data?.length)throw new Error("This draft has already created timetable entries. Refresh instead of publishing it again.");
  if(!confirm("Publish "+rows.length+" timetable entries to the student timetable?"))return;
  const payloads=rows.map(r=>({...r,institution_id:state.institutionId,import_id:iaActiveTimetableImportId,publication_status:"published",created_by:state.user?.id,updated_at:new Date().toISOString()}));
  const inserted=await state.db.from("institution_timetable_entries").insert(payloads).select("id,session_date,start_time,end_time,session_title,course_name,lecturer_name,venue,programme,block");
@@ -1833,6 +1852,7 @@ async function saveInstitutionTimetableEntry(event){
  const payload={institution_id:state.institutionId,session_title:$("iaTimetableTitle").value.trim(),programme:$("iaTimetableProgramme").value.trim(),intake_year:$("iaTimetableIntake").value||null,year_of_study:$("iaTimetableYear").value||null,block:$("iaTimetableBlock").value.trim()||null,course_name:$("iaTimetableCourse").selectedOptions?.[0]?.textContent||$("iaTimetableCourse").value.trim()||null,lecturer_name:$("iaTimetableLecturer").selectedOptions?.[0]?.textContent||$("iaTimetableLecturer").value.trim()||null,session_type:$("iaTimetableType").value,session_date:$("iaTimetableDate").value,start_time:start,end_time:end,venue:$("iaTimetableVenue").value.trim()||null,updated_at:new Date().toISOString()};
  const btn=$("iaTimetableSave");btn.disabled=true;$("iaTimetableFormStatus").textContent="Saving…";
  try{
+ const clashes=await iaTimetableValidateConflicts([payload],id?[id]:[]);if(clashes.length)throw new Error("Cannot save because this session conflicts with another entry:\n"+iaTimetableFormatConflicts(clashes));
  let result,created=[];
  if(id){
   result=await state.db.from("institution_timetable_entries").update(payload).eq("id",id).eq("institution_id",state.institutionId).select("id");
