@@ -3993,3 +3993,37 @@ body>#iaExamEditDialog .ia-module-form-head p{margin:5px 0 0;color:#64748b;font-
 #iaApp .ia-view[hidden]:not(#view-overview){display:none!important}
 #iaApp .ia-view.active:not([hidden]){display:block}
 #iaApp #view-overview.ia-view.active:not([hidden]){display:grid!important}
+
+
+/* Dashboard layout: keep related workspaces in deliberate two-column rows. */
+#iaApp #view-overview>.ia-health-pulse,
+#iaApp #view-overview>.ia-finance-snapshot{grid-column:span 6!important;align-self:stretch;min-width:0;width:100%;margin:0!important}
+#iaApp #view-overview>.ia-health-pulse{min-height:100%}
+#iaApp #view-overview>.ia-finance-snapshot{min-height:100%}
+#iaApp #view-overview>.ia-health-pulse[hidden]+.ia-finance-snapshot{grid-column:1/-1!important}
+#iaApp #view-overview>.ia-command-centre,
+#iaApp #view-overview>.ia-admin-briefing{grid-column:span 6!important;align-self:stretch;min-width:0;width:100%;margin:0!important}
+#iaApp #view-overview>.ia-academic-pulse,
+#iaApp #view-overview>.ia-upcoming-panel{grid-column:span 6!important;align-self:stretch;min-width:0;width:100%;margin:0!important}
+#iaApp #view-overview>.ia-student-analytics,
+#iaApp #view-overview>.ia-recent-activity-panel{grid-column:1/-1!important;width:100%;min-width:0}
+#iaApp #view-overview>.ia-overview-grid{grid-column:1/-1!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;min-width:0}
+#iaApp #view-overview>.ia-overview-grid>.ia-panel{min-width:0;width:100%;margin:0!important;box-sizing:border-box}
+@media(max-width:820px){
+ #iaApp #view-overview>.ia-health-pulse,
+ #iaApp #view-overview>.ia-finance-snapshot,
+ #iaApp #view-overview>.ia-command-centre,
+ #iaApp #view-overview>.ia-admin-briefing,
+ #iaApp #view-overview>.ia-academic-pulse,
+ #iaApp #view-overview>.ia-upcoming-panel,
+ #iaApp #view-overview>.ia-overview-grid{grid-column:1/-1!important}
+ #iaApp #view-overview>.ia-overview-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:560px){
+ #iaApp #view-overview>.ia-health-pulse,
+ #iaApp #view-overview>.ia-finance-snapshot,
+ #iaApp #view-overview>.ia-command-centre,
+ #iaApp #view-overview>.ia-admin-briefing,
+ #iaApp #view-overview>.ia-academic-pulse,
+ #iaApp #view-overview>.ia-upcoming-panel{padding:15px!important}
+}
