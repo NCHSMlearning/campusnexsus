@@ -1296,7 +1296,7 @@ const fileInput = document.getElementById('lecturer_resource_file');
 const isPastPaper = document.getElementById('lecturer_is_pastpaper')?.checked || false;
 const assignedUnitId = document.getElementById('lecturer_assigned_unit')?.value || '';
 const assignedUnit = (this.assignedUnitAssignments || []).find(x => String(x.id) === String(assignedUnitId));
-const normalizeUnitScope = value => String(value ?? '').trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\\s+/g, ' ');
+const normalizeUnitScope = value => String(value ?? '').trim().toLowerCase().replace(/[_-]+/g, ' ').split(/\s+/).join(' ');
 const assignedUnitMatchesScope = !!assignedUnit && this.normalizeProgram(assignedUnit.program) === program && normalizeUnitScope(assignedUnit.block) === normalizeUnitScope(block);
 
 // Validate
