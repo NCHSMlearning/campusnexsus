@@ -74,7 +74,16 @@ console.log('   🎯 CCA is TVET when CCA is the selected programme; no selectio
 // ============================================================
 // STATE
 // ============================================================
-const getSupabase = () => window.sb || window.supabase || null;
+const getSupabase = () => {
+    const candidates = [
+        window.sb,
+        window.db?.supabase,
+        window.supabaseClient,
+        window.NCHSMLogin?.supabase,
+        window.supabase
+    ];
+    return candidates.find(client => client && typeof client.from === 'function') || null;
+};
 let me_currentMarks = [];
 let me_currentBlock = '';
 let me_currentUnit = '';
@@ -842,7 +851,7 @@ function calculateGrade(score, program) {
 
 async function loadRetakeData(block, unit, year) {
     try {
-        const { data, error } = await sb
+        const { data, error } = await getSupabase()
             .from('student_retakes')
             .select('*')
             .eq('block', block)
@@ -910,14 +919,14 @@ async function recordRetakeExam(admission, studentName, unit, block, program, ye
     
     try {
         // Insert retake record
-        const { error } = await sb
+        const { error } = await getSupabase()
             .from('student_retakes')
             .insert(retakeData);
         
         if (error) throw error;
         
         // ✅ STEP 1: Check if marks were published
-        const { data: existingMark, error: fetchError } = await sb
+        const { data: existingMark, error: fetchError } = await getSupabase()
             .from('student_marks')
             .select('published, approval_status')
             .eq('admission_number', admission)
@@ -959,7 +968,7 @@ async function recordRetakeExam(admission, studentName, unit, block, program, ye
         }
         
         // ✅ STEP 4: Update student_marks
-        const { error: updateError } = await sb
+        const { error: updateError } = await getSupabase()
             .from('student_marks')
             .update(updateData)
             .eq('admission_number', admission)
@@ -993,7 +1002,7 @@ async function recordRetakeExam(admission, studentName, unit, block, program, ye
                 logData.reason = `Retake recorded (attempt #${attemptNumber})`;
             }
             
-            await sb
+            await getSupabase()
                 .from('mark_approval_logs')
                 .insert(logData);
         } catch (logError) {
@@ -1157,7 +1166,7 @@ async function saveRetakeExam() {
         // ✅ Check if marks were published before recording retake
         let wasPublished = false;
         try {
-            const { data: existingMark } = await sb
+            const { data: existingMark } = await getSupabase()
                 .from('student_marks')
                 .select('published')
                 .eq('admission_number', admission)
@@ -1347,7 +1356,7 @@ async function loadMEBlocks() {
     blockSelect.innerHTML = '<option value="">Loading blocks...</option>';
     
     try {
-        const { data, error } = await sb
+        const { data, error } = await getSupabase()
             .from('units_catalog')
             .select('block')
             .eq('program', program)
@@ -1402,7 +1411,7 @@ async function loadMEUnits() {
     unitSelect.innerHTML = '<option value="">Loading units...</option>';
     
     try {
-        const { data, error } = await sb
+        const { data, error } = await getSupabase()
             .from('units_catalog')
             .select('unit_code, unit_name, assessment_type')
             .eq('program', program)
@@ -1497,7 +1506,7 @@ async function loadMarksEntry() {
         if (!isCurrentRequest()) return;
 
         // Re-read once so any newly reconciled students appear in the same render.
-        const { data: marks, error: marksError } = await sb.from('student_marks').select('id, student_id, admission_number, student_name, program, block, subject_name, academic_year, cat1_score, cat2_score, exam_score, final_score, grade, graded_by, assessment_type, approval_status, published')
+        const { data: marks, error: marksError } = await getSupabase().from('student_marks').select('id, student_id, admission_number, student_name, program, block, subject_name, academic_year, cat1_score, cat2_score, exam_score, final_score, grade, graded_by, assessment_type, approval_status, published')
             .eq('program', program).eq('block', block)
             .eq('subject_name', unit).eq('academic_year', parseInt(year, 10));
         if (marksError) throw marksError;
@@ -1520,13 +1529,13 @@ async function loadMarksEntry() {
         // Keep request sizes bounded; large .in() lists can exceed URL limits.
         for (let i = 0; i < admissions.length; i += 150) {
             const batch = admissions.slice(i, i + 150);
-            profileRequests.push(sb.from('consolidated_user_profiles_table').select(profileSelect)
+            profileRequests.push(getSupabase().from('consolidated_user_profiles_table').select(profileSelect)
                 .or('student_id.in.(' + batch.join(',') + '),admission_number.in.(' + batch.join(',') + ')'));
         }
         for (let i = 0; i < studentUuids.length; i += 150) {
             const batch = studentUuids.slice(i, i + 150);
-            profileRequests.push(sb.from('consolidated_user_profiles_table').select(profileSelect).in('user_id', batch));
-            profileRequests.push(sb.from('consolidated_user_profiles_table').select(profileSelect).in('student_id', batch));
+            profileRequests.push(getSupabase().from('consolidated_user_profiles_table').select(profileSelect).in('user_id', batch));
+            profileRequests.push(getSupabase().from('consolidated_user_profiles_table').select(profileSelect).in('student_id', batch));
         }
 
         const profileResults = await Promise.all(profileRequests);
@@ -1617,12 +1626,12 @@ async function loadFromApprovedRegistrations(program, block, unit, year, unitCod
         const registrationColumns = 'student_id, unit_code, unit_name, block, program, academic_year, reg_type, status';
         const approvedQueries = [];
         if (targetUnitCode) approvedQueries.push(
-            sb.from('student_unit_registrations').select(registrationColumns)
+            getSupabase().from('student_unit_registrations').select(registrationColumns)
                 .eq('program', program).eq('block', block).eq('academic_year', numericYear)
                 .eq('status', 'approved').eq('unit_code', targetUnitCode)
         );
         approvedQueries.push(
-            sb.from('student_unit_registrations').select(registrationColumns)
+            getSupabase().from('student_unit_registrations').select(registrationColumns)
                 .eq('program', program).eq('block', block).eq('academic_year', numericYear)
                 .eq('status', 'approved').eq('unit_name', unit)
         );
@@ -1641,12 +1650,12 @@ async function loadFromApprovedRegistrations(program, block, unit, year, unitCod
             if (mergeOnly) return;
             const pendingQueries = [];
             if (targetUnitCode) pendingQueries.push(
-                sb.from('student_unit_registrations').select('student_id')
+                getSupabase().from('student_unit_registrations').select('student_id')
                     .eq('program', program).eq('block', block).eq('academic_year', numericYear)
                     .eq('status', 'pending').eq('unit_code', targetUnitCode)
             );
             pendingQueries.push(
-                sb.from('student_unit_registrations').select('student_id')
+                getSupabase().from('student_unit_registrations').select('student_id')
                     .eq('program', program).eq('block', block).eq('academic_year', numericYear)
                     .eq('status', 'pending').eq('unit_name', unit)
             );
@@ -1675,7 +1684,7 @@ async function loadFromApprovedRegistrations(program, block, unit, year, unitCod
         const userIds = [...new Set(matchingRegs.map(reg => reg.student_id).filter(Boolean).map(String))];
         const studentResults = [];
         for (let i = 0; i < userIds.length; i += 150) {
-            studentResults.push(sb.from('consolidated_user_profiles_table')
+            studentResults.push(getSupabase().from('consolidated_user_profiles_table')
                 .select('user_id, student_id, admission_number, full_name')
                 .in('user_id', userIds.slice(i, i + 150)));
         }
@@ -1736,7 +1745,7 @@ async function loadFromApprovedRegistrations(program, block, unit, year, unitCod
         const admissions = candidates.map(record => record.admission_number);
         const existingQueries = [];
         for (let i = 0; i < admissions.length; i += 150) {
-            existingQueries.push(sb.from('student_marks').select('admission_number')
+            existingQueries.push(getSupabase().from('student_marks').select('admission_number')
                 .eq('block', block).eq('subject_name', unit)
                 .eq('academic_year', numericYear).in('admission_number', admissions.slice(i, i + 150)));
         }
@@ -1750,7 +1759,7 @@ async function loadFromApprovedRegistrations(program, block, unit, year, unitCod
             // Bulk insert keeps the request count low. If another admin creates the same
             // row concurrently, treat the unique-key race as harmless and let the caller
             // reload the authoritative rows; do not overwrite any existing marks.
-            const { error: insertError } = await sb.from('student_marks').insert(missingRecords);
+            const { error: insertError } = await getSupabase().from('student_marks').insert(missingRecords);
             if (insertError && insertError.code !== '23505') throw insertError;
             if (insertError?.code === '23505') console.info('Concurrent marks creation detected; existing records were preserved.');
         }
@@ -1783,7 +1792,7 @@ async function approveRegistrationsForUnit(program, block, unit, year) {
         const unitCode = selectedOption?.dataset?.code || '';
         
         // Get all pending registrations for this unit
-        const { data: pending, error: fetchError } = await sb
+        const { data: pending, error: fetchError } = await getSupabase()
             .from('student_unit_registrations')
             .select('id, student_id, unit_code, unit_name')
             .eq('program', program)
@@ -1809,7 +1818,7 @@ async function approveRegistrationsForUnit(program, block, unit, year) {
         
         // Update all in one query by IDs
         const ids = matching.map(r => r.id);
-        const { error: updateError } = await sb
+        const { error: updateError } = await getSupabase()
             .from('student_unit_registrations')
             .update({ 
                 status: 'approved',
@@ -2595,7 +2604,7 @@ async function loadUnitColumnSettings() {
     }
     
     try {
-        const { data, error } = await sb
+        const { data, error } = await getSupabase()
             .from('column_settings')
             .select('*')
             .eq('block', block)
@@ -2714,7 +2723,7 @@ async function saveUnitColumnSetting(columnId, visible) {
             columns.push({ id: columnId, visible: visible });
         }
         
-        const { data: existing } = await sb
+        const { data: existing } = await getSupabase()
             .from('column_settings')
             .select('id')
             .eq('block', block)
@@ -2724,13 +2733,13 @@ async function saveUnitColumnSetting(columnId, visible) {
         
         let error;
         if (existing) {
-            const { error: updateError } = await sb
+            const { error: updateError } = await getSupabase()
                 .from('column_settings')
                 .update({ columns, updated_at: new Date().toISOString() })
                 .eq('id', existing.id);
             error = updateError;
         } else {
-            const { error: insertError } = await sb
+            const { error: insertError } = await getSupabase()
                 .from('column_settings')
                 .insert({ block, subject: unit, year, columns, updated_at: new Date().toISOString() });
             error = insertError;
@@ -2858,7 +2867,7 @@ async function resetUnitColumns() {
     if (!confirm(`Reset columns for "${unit}" to default settings?`)) return;
     
     try {
-        const { error } = await sb
+        const { error } = await getSupabase()
             .from('column_settings')
             .delete()
             .eq('block', block)
@@ -2910,7 +2919,7 @@ async function loadLecturerAssignments() {
     }
     
     try {
-        const { data: lecturers, error: lecturerError } = await sb
+        const { data: lecturers, error: lecturerError } = await getSupabase()
             .from('staff_records')
             .select('*')
             .eq('program', program)
@@ -2919,7 +2928,7 @@ async function loadLecturerAssignments() {
         
         if (lecturerError) throw lecturerError;
         
-        const { data: assignments, error: assignError } = await sb
+        const { data: assignments, error: assignError } = await getSupabase()
             .from('lecturer_subject_assignments')
             .select('*')
             .eq('block', block)
@@ -3004,7 +3013,7 @@ async function assignLecturerToUnit(lecturerId, lecturerName, unit, block) {
     }
     
     try {
-        const { error } = await sb
+        const { error } = await getSupabase()
             .from('lecturer_subject_assignments')
             .insert({
                 lecturer_id: lecturerId,
@@ -3047,7 +3056,7 @@ async function removeLecturerAssignment(lecturerId, unit, block) {
     
     let lecturerName = 'this lecturer';
     try {
-        const { data: lecturer } = await sb
+        const { data: lecturer } = await getSupabase()
             .from('staff_records')
             .select('first_name, other_names')
             .eq('id', lecturerId)
@@ -3064,7 +3073,7 @@ async function removeLecturerAssignment(lecturerId, unit, block) {
     if (typeof showLoading === 'function') showLoading('Removing assignment...');
     
     try {
-        const { error } = await sb
+        const { error } = await getSupabase()
             .from('lecturer_subject_assignments')
             .delete()
             .eq('lecturer_id', lecturerId)
@@ -3132,7 +3141,7 @@ async function showLecturerAssignmentModal() {
         
         try {
             // ✅ SUPER ADMIN: Show ALL lecturers
-            let { data: lecturers, error } = await sb
+            let { data: lecturers, error } = await getSupabase()
                 .from('staff_records')
                 .select('*')
                 .in('status', ['active', 'approved'])
@@ -3179,7 +3188,7 @@ async function showLecturerAssignmentModal() {
     if (assignUnitSelect) {
         assignUnitSelect.innerHTML = '<option value="">Loading units...</option>';
         try {
-            const { data: units, error } = await sb
+            const { data: units, error } = await getSupabase()
                 .from('units_catalog')
                 .select('unit_name, unit_code')
                 .eq('program', program)
@@ -3320,7 +3329,7 @@ async function loadAssignmentHistory() {
     }
     
     try {
-        const { data: assignments, error } = await sb
+        const { data: assignments, error } = await getSupabase()
             .from('lecturer_subject_assignments')
             .select('*')
             .eq('block', block)
@@ -3361,7 +3370,7 @@ async function loadAssignmentHistory() {
             const a = assignments[i];
             const fullName = a.lecturer_name || 'Unknown';
             
-            const { data: lecturer } = await sb
+            const { data: lecturer } = await getSupabase()
                 .from('staff_records')
                 .select('*')
                 .eq('id', a.lecturer_id)
@@ -3451,7 +3460,7 @@ async function clearAllAssignments() {
     if (typeof showLoading === 'function') showLoading('Removing all assignments...');
     
     try {
-        const { error } = await sb
+        const { error } = await getSupabase()
             .from('lecturer_subject_assignments')
             .delete()
             .eq('block', block)
@@ -3513,7 +3522,7 @@ async function openMarksStudentManager() {
     try {
         // ✅ Use sb directly (or window.sb)
         if (!window.sb) throw new Error('Database not available');
-        const { data: allStudents, error: studentError } = await window.sb
+        const { data: allStudents, error: studentError } = await window.getSupabase()
     .from('consolidated_user_profiles_table')
     .select('student_id, full_name, block, intake_year, program, status')
     .eq('role', 'student')
@@ -3524,7 +3533,7 @@ async function openMarksStudentManager() {
         if (studentError) throw studentError;
         
         // Get already enrolled students
-        const { data: enrolled, error: enrolledError } = await window.sb
+        const { data: enrolled, error: enrolledError } = await window.getSupabase()
             .from('student_marks')
             .select('admission_number')
             .eq('block', block)
@@ -3654,21 +3663,21 @@ async function addSelectedStudentsToUnit() {
         const profileQueries = [];
 
         if (selectedAdmissions.length) {
-            profileQueries.push(window.sb.from('consolidated_user_profiles_table')
+            profileQueries.push(window.getSupabase().from('consolidated_user_profiles_table')
                 .select('id, user_id, student_uuid, student_id, admission_number, full_name')
                 .in('admission_number', selectedAdmissions));
-            profileQueries.push(window.sb.from('consolidated_user_profiles_table')
+            profileQueries.push(window.getSupabase().from('consolidated_user_profiles_table')
                 .select('id, user_id, student_uuid, student_id, admission_number, full_name')
                 .in('student_id', selectedAdmissions));
         }
         if (selectedUUIDs.length) {
-            profileQueries.push(window.sb.from('consolidated_user_profiles_table')
+            profileQueries.push(window.getSupabase().from('consolidated_user_profiles_table')
                 .select('id, user_id, student_uuid, student_id, admission_number, full_name')
                 .in('user_id', selectedUUIDs));
-            profileQueries.push(window.sb.from('consolidated_user_profiles_table')
+            profileQueries.push(window.getSupabase().from('consolidated_user_profiles_table')
                 .select('id, user_id, student_uuid, student_id, admission_number, full_name')
                 .in('student_uuid', selectedUUIDs));
-            profileQueries.push(window.sb.from('consolidated_user_profiles_table')
+            profileQueries.push(window.getSupabase().from('consolidated_user_profiles_table')
                 .select('id, user_id, student_uuid, admission_number, full_name')
                 .in('id', selectedUUIDs));
         }
@@ -3718,7 +3727,7 @@ async function addSelectedStudentsToUnit() {
             const realStudentUUID = profile.student_uuid;
             
             // Check if already enrolled
-            const { data: existing, error: checkError } = await window.sb
+            const { data: existing, error: checkError } = await window.getSupabase()
                 .from('student_marks')
                 .select('id')
                 .eq('admission_number', realAdmission)
@@ -3736,7 +3745,7 @@ async function addSelectedStudentsToUnit() {
                 continue;
             }
             
-            const { error: insertError } = await window.sb
+            const { error: insertError } = await window.getSupabase()
                 .from('student_marks')
                 .insert({
                     admission_number: realAdmission,
@@ -4081,7 +4090,7 @@ async function dropSelectedEnrolledStudents() {
         updateLoadingProgress(30, 1, 'Removing records...');
         
         for (const admission of selected) {
-            const { error } = await window.sb
+            const { error } = await window.getSupabase()
                 .from('student_marks')
                 .delete()
                 .eq('admission_number', admission)
@@ -4129,7 +4138,7 @@ async function dropSingleEnrolledStudent(admission) {
     // Get student name
     let studentName = 'this student';
     try {
-        const { data: student } = await window.sb
+        const { data: student } = await window.getSupabase()
             .from('consolidated_user_profiles_table')
             .select('full_name')
             .eq('student_id', admission)
@@ -4147,7 +4156,7 @@ async function dropSingleEnrolledStudent(admission) {
     try {
         if (!window.sb) throw new Error('Database not available');
         
-        const { error } = await window.sb
+        const { error } = await window.getSupabase()
             .from('student_marks')
             .delete()
             .eq('admission_number', admission)
@@ -4191,7 +4200,7 @@ async function clearAllEnrolledStudents() {
     try {
         if (!window.sb) throw new Error('Database not available');
         
-        const { error } = await window.sb
+        const { error } = await window.getSupabase()
             .from('student_marks')
             .delete()
             .eq('block', block)
@@ -4345,7 +4354,7 @@ async function loadMarksStudentManagerData(block, unit, program, year) {
     console.log('📊 Loading student manager data...');
     
     try {
-        const { data: enrolledStudents, error: enrolledError } = await sb
+        const { data: enrolledStudents, error: enrolledError } = await getSupabase()
             .from('student_marks')
             .select('*')
             .eq('block', block)
@@ -4361,7 +4370,7 @@ async function loadMarksStudentManagerData(block, unit, program, year) {
             }
         });
         
-        let query = sb
+        let query = getSupabase()
             .from('consolidated_user_profiles_table')
             .select('student_id, full_name, email, program, block, admission_number, status')
             .eq('role', 'student');
@@ -4372,7 +4381,7 @@ async function loadMarksStudentManagerData(block, unit, program, year) {
         const { data: profileStudents, error: profileError } = await query;
         if (profileError) throw profileError;
         
-        const { data: allMarksStudents, error: marksError } = await sb
+        const { data: allMarksStudents, error: marksError } = await getSupabase()
             .from('student_marks')
             .select('admission_number, student_name')
             .eq('block', block)
@@ -4680,7 +4689,7 @@ async function addStudentToMarksUnit() {
             updated_at: new Date().toISOString()
         };
         
-        const { error } = await sb
+        const { error } = await getSupabase()
             .from('student_marks')
             .insert(markData);
         
@@ -4730,7 +4739,7 @@ async function addAllAvailableStudentsToMarksUnit() {
             updated_at: new Date().toISOString()
         }));
         
-        const { error } = await sb
+        const { error } = await getSupabase()
             .from('student_marks')
             .insert(inserts);
         
@@ -4826,7 +4835,7 @@ async function dropSelectedStudents() {
         let errors = 0;
         
         for (const admission of selected) {
-            const { error } = await sb
+            const { error } = await getSupabase()
                 .from('student_marks')
                 .delete()
                 .eq('admission_number', admission)
@@ -4876,7 +4885,7 @@ async function removeStudentFromMarksUnit(admission) {
     
     let studentName = 'this student';
     try {
-        const { data: student } = await sb
+        const { data: student } = await getSupabase()
             .from('consolidated_user_profiles_table')
             .select('full_name')
             .eq('student_id', admission)
@@ -4889,7 +4898,7 @@ async function removeStudentFromMarksUnit(admission) {
     if (typeof showLoading === 'function') showLoading('Removing student...');
     
     try {
-        const { error } = await sb
+        const { error } = await getSupabase()
             .from('student_marks')
             .delete()
             .eq('admission_number', admission)
@@ -4930,7 +4939,7 @@ async function clearAllStudentsFromMarksUnit() {
     if (typeof showLoading === 'function') showLoading('Removing all students...');
     
     try {
-        const { error } = await sb
+        const { error } = await getSupabase()
             .from('student_marks')
             .delete()
             .eq('block', block)
@@ -5057,7 +5066,7 @@ async function publishCurrentUnitMarks() {
     }
     
     try {
-        let query = sb
+        let query = getSupabase()
             .from('student_marks')
             .update({
                 published: true,
