@@ -452,7 +452,8 @@ async function loadDashboard(){
  ].map(async([label,job])=>{try{await job();}catch(error){console.warn("[Institution dashboard] "+label+" delayed:",error.message);}});
  // Secondary panels hydrate in the background and never delay dashboard completion.
  const secondaryReady=Promise.allSettled(secondaryJobs);
- await Promise.allSettled([...metricJobs,recentExamsJob]);\n void secondaryReady.then(()=>renderInstitutionBriefing());
+ await Promise.allSettled([...metricJobs,recentExamsJob]);
+ void secondaryReady.then(()=>renderInstitutionBriefing());
 }
 // Student directory is owned by User Management > Students; no duplicate loader here.
 async function loadStaff(){
