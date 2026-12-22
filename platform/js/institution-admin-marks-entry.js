@@ -299,7 +299,7 @@
   html+='</tbody></table></div><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap"><span id="meMarksPageInfo" style="font-size:12px;color:#64748b"></span><div><button id="meMarksPrevPage" type="button" style="padding:7px 12px;border:1px solid #cbd5e1;border-radius:6px;background:#fff">Previous</button> <button id="meMarksNextPage" type="button" style="padding:7px 12px;border:1px solid #cbd5e1;border-radius:6px;background:#fff">Next</button></div></div><div style="margin-top:10px;color:#64748b;font-size:12px">Green = pass · Yellow = below pass mark · Published marks are locked. Saving submits changes for approval; it does not publish results.</div>';
   host.innerHTML=html;
   host.querySelectorAll("[data-score]").forEach(input=>input.addEventListener("input",()=>updatePreview(Number(input.closest("tr").dataset.index))));
-  if(save)save.disabled=!rows.some(r=>!r.published&&!r.historical);
+  if(save)save.disabled=!rows.some(r=>!r.published&&!r.historical&&r.registration_status==="approved"&&r.dirty===true);
   const compat=$("iaMEEditorRows")?.closest(".ia-parity-tenant-controls");if(compat)compat.hidden=true;
  }
  async function initiateInstitutionRetake(index){
@@ -329,7 +329,7 @@
   const vals={};let invalid=null;tr.querySelectorAll("[data-score]").forEach(input=>{const value=input.value.trim()===""?0:Number(input.value),max=Number(input.max)||100;vals[input.dataset.score]=value;if(!Number.isFinite(value)||value<0||value>max)invalid="Enter a score between 0 and "+max+" for "+input.dataset.score.replace("_score","").toUpperCase()+".";});
   if(invalid){const status=$("meMarksStatus");if(status){status.textContent=invalid;status.style.color="#b91c1c";}return;}
   const type=currentAssessmentType();let total;try{total=assessmentTotal(vals.cat1_score??row.cat1_score,vals.cat2_score??row.cat2_score,vals.exam_score??row.exam_score,type,row.program);}catch(e){const status=$("meMarksStatus");if(status){status.textContent=e.message;status.style.color="#b91c1c";}return;}
-  row.cat1_score=vals.cat1_score??row.cat1_score;row.cat2_score=vals.cat2_score??row.cat2_score;row.exam_score=vals.exam_score??row.exam_score;row.assessment_type=type;row.final_score=total;row.grade=gradeFor(total,row.program);
+  row.cat1_score=vals.cat1_score??row.cat1_score;row.cat2_score=vals.cat2_score??row.cat2_score;row.exam_score=vals.exam_score??row.exam_score;row.assessment_type=type;row.final_score=total;row.grade=gradeFor(total,row.program);row.dirty=true;
   const grade=row.grade,points=grade==="A"?4:grade==="B"?3:grade==="C"?2:0,nursing=!isTVET(row.program),passed=total>=passThreshold(row.program)&&total>0;
   const rating=grade==="A"?(nursing?"DISTINCTION":"MASTERY"):grade==="B"?(nursing?"CREDIT":"PROFICIENT"):grade==="C"?(nursing?"PASS":"COMPETENT"):(nursing?"FAIL":"NOT YET COMPETENT");
   tr.querySelector("[data-final]").textContent=total>0?total.toFixed(1):"—";tr.querySelector("[data-grade]").textContent=total>0?grade:"—";tr.querySelector("[data-points]").textContent=total>0?points.toFixed(1):"—";tr.querySelector("[data-rating]").textContent=total>0?rating:"PENDING";
@@ -337,7 +337,7 @@
  }
  function exportCaptureCsv(){if(!rows.length){say("Load students before exporting marks.",true);return;}const cols=["student_name","admission_number","program","block","subject_name","academic_year","assessment_type","cat1_score","cat2_score","exam_score","final_score","grade","retake_status","retake_score","final_grade","final_status","approval_status","published"];const csv=[cols.join(","),...rows.map(r=>cols.map(k=>'"'+String(r[k]??"").replace(/"/g,'""')+'"').join(","))].join("\n");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="Institution_Marks_Capture.csv";a.click();URL.revokeObjectURL(url);}
  async function saveMarks(){
-  if(saving)return;const editable=rows.filter(r=>!r.published&&!r.historical&&r.registration_status==="approved");if(!editable.length){say("There are no editable marks to save.",true);return;}
+  if(saving)return;const editable=rows.filter(r=>!r.published&&!r.historical&&r.registration_status==="approved"&&r.dirty===true);if(!editable.length){say("No changed marks to save. Enter or change a score first.",true);return;}
   if(!confirm("Save "+editable.length+" marks and submit them for approval? They will remain unpublished."))return;
   saving=true;const button=$("iaMESaveCapture");const originalButtonHtml=button?.innerHTML;if(button)button.disabled=true;const type=currentAssessmentType();const now=new Date().toISOString();
   $("iaMEAssessmentType")?.value||"full";let saved=0,errors=[];
@@ -352,16 +352,15 @@
       let result;
       if(r.id)result=await db().from("student_marks").update(patch).eq("id",r.id).eq("institution_id",tenant()).eq("published",false).select("id").maybeSingle();
       else result=await db().from("student_marks").insert({...patch,student_id:r.student_id,admission_number:r.admission_number,institution_id:tenant(),created_at:now}).select("id").single();
-      if(result.error)throw result.error;if(!result.data?.id)throw new Error("The mark row was not updated.");r.id=result.data.id;r.final_score=total;r.grade=grade;r.approval_status="pending";return true;
+      if(result.error)throw result.error;if(!result.data?.id)throw new Error("The mark row was not updated.");r.id=result.data.id;r.final_score=total;r.grade=grade;r.approval_status="pending";r.dirty=false;return true;
      }catch(e){errors.push(r.admission_number+": "+e.message);return false;}
     }));
     saved+=outcomes.filter(Boolean).length;
    }
    try{await db().rpc("log_marks_security_event",{p_action:"institution_admin_marks_entry_saved",p_target_table:"student_marks",p_target_id:null,p_description:"Institution administrator saved marks for approval",p_status:errors.length?"partial":"success",p_details:{institution_id:tenant(),program:$("iaMEProgramSelect")?.value,block:$("iaMEBlockSelect")?.value,unit:$("iaMEUnitSelect")?.value,academic_year:$("iaMEYearSelect")?.value,saved,failed:errors.length}});}catch(e){console.warn("[Institution marks capture] Audit failed:",e.message);}
    say(errors.length?"Saved "+saved+" marks; "+errors.length+" failed. First error: "+errors[0]:"Successfully saved "+saved+" marks. They are pending approval and remain unpublished.",!!errors.length);
-   if(window.InstitutionAdminResults?.refresh)await window.InstitutionAdminResults.refresh();
-   await loadStudents();
-  }finally{saving=false;if(button){button.disabled=!rows.some(r=>!r.published&&!r.historical&&r.registration_status==="approved");button.innerHTML='<i class="fa-solid fa-floppy-disk"></i> Save marks & submit for approval';}}
+   if(errors.length){renderRows();}else{if(window.InstitutionAdminResults?.refresh)await window.InstitutionAdminResults.refresh();await loadStudents();}
+  }finally{saving=false;if(button){button.disabled=!rows.some(r=>!r.published&&!r.historical&&r.registration_status==="approved"&&r.dirty===true);button.innerHTML='<i class="fa-solid fa-floppy-disk"></i> Save marks & submit for approval';}}
  }
 
  const ME_COLUMNS=[
