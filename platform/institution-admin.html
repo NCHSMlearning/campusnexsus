@@ -33,7 +33,7 @@
 <script src="/platform/js/institution-admin-users.js?v=20261201-simple-delete-confirm-v16" defer></script>
 <script src="/platform/js/institution-admin-parity-bridge.js?v=20261128-filter-wiring-v4" defer></script>
 <script src="/platform/js/institution-admin-student-management.js?v=20261129-session-actions-email-v12" defer></script>
-<script src="/platform/js/institution-admin-marks-entry.js?v=20261218-marks-period-catalogue-independent-v24" defer></script>
+<script src="/platform/js/institution-admin-marks-entry.js?v=20261223-marks-actions-wired-v25" defer></script>
 <script src="/platform/js/institution-admin-exams.js?v=20261208-exam-workflow-v9" defer></script>
 <script src="/code-protection.js?v=20261121-global-v4" defer></script>
 <style id="ia-canonical-program-styles">
@@ -2220,29 +2220,16 @@
 <!-- Examination list is provided above by the dedicated tenant-scoped examination workspace. -->
 </section>
 <section id="view-marks-entry" class="tab-content ia-view">
-    <!-- Header -->
-    <div style="background: linear-gradient(135deg, #059669, #10b981); border-radius: 16px; padding: 25px 30px; margin-bottom: 25px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; box-shadow: 0 4px 20px rgba(5,150,105,0.3);">
+    <div class="ia-marks-entry-header" style="background:linear-gradient(115deg,var(--cn-institution-primary,#0f766e),var(--cn-institution-secondary,#14b8a6));border:1px solid var(--cn-institution-gold,#d4af37);border-radius:16px;padding:22px 26px;margin-bottom:25px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:15px;box-shadow:0 8px 24px color-mix(in srgb,var(--cn-institution-primary,#0f766e) 18%,transparent)">
         <div>
-            <h2 style="color: white; margin: 0; font-weight: 700;">
-                <i class="fas fa-pen-alt"></i> Marks Entry System
-            </h2>
-            <p style="color: rgba(255,255,255,0.9); margin: 4px 0 0 0; font-size: 14px;">
-                <i class="fas fa-graduation-cap"></i> KRCHN Nursing &nbsp;|&nbsp; <i class="fas fa-tools"></i> TVET Programs
-            </p>
+            <h2 style="color:#fff;margin:0;font-weight:800"><i class="fas fa-pen-alt"></i> Marks Entry System</h2>
+            <p style="color:rgba(255,255,255,.92);margin:5px 0 0;font-size:13px">Institution-scoped marks capture, submission and export</p>
         </div>
-        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-            <button onclick="publishCurrentUnitMarks()" class="btn-action" style="background: #FDB913; color: #0A3D62; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: 600; border: none; box-shadow: 0 2px 8px rgba(253,185,19,0.3);">
-                <i class="fas fa-share-alt"></i> 📤 Publish All
-            </button>
-            <button onclick="openStudentPublishModal()" class="btn-action" style="background: #8b5cf6; color: white; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: 600; border: none; box-shadow: 0 2px 8px rgba(139,92,246,0.3);">
-                <i class="fas fa-user-check"></i> 👥 Select Students
-            </button>
-            <button onclick="refreshMarksData()" class="btn-action" style="background: rgba(255,255,255,0.2); color: white; border: 1px solid rgba(255,255,255,0.3); padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: 600;">
-                <i class="fas fa-sync-alt"></i> Refresh Data
-            </button>
-            <button onclick="exportAllMarksData()" class="btn-action" style="background: white; color: #059669; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: 600; border: none;">
-                <i class="fas fa-download"></i> Export All
-            </button>
+        <div class="ia-marks-entry-actions" style="display:flex;gap:9px;flex-wrap:wrap;align-items:center">
+            <button type="button" onclick="window.InstitutionAdminMarksEntry?.save?.()" class="ia-marks-action" title="Save editable marks and submit them for approval" style="background:linear-gradient(110deg,var(--cn-institution-primary,#0f766e),var(--cn-institution-secondary,#14b8a6));color:#fff;border:1px solid var(--cn-institution-gold,#d4af37);padding:10px 15px;border-radius:9px;cursor:pointer;font-weight:700"><i class="fas fa-paper-plane"></i> Submit for approval</button>
+            <button type="button" onclick="openMarksStudentManager()" class="ia-marks-action" title="Manage learners enrolled in the selected unit" style="background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.65);padding:10px 15px;border-radius:9px;cursor:pointer;font-weight:700"><i class="fas fa-users"></i> Select students</button>
+            <button type="button" onclick="window.InstitutionAdminMarksEntry?.refresh?.()" class="ia-marks-action" title="Reload marks for the selected institution, programme, period and unit" style="background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.65);padding:10px 15px;border-radius:9px;cursor:pointer;font-weight:700"><i class="fas fa-rotate"></i> Refresh</button>
+            <button type="button" onclick="window.InstitutionAdminMarksEntry?.export?.()" class="ia-marks-action" title="Export the currently loaded unit marks as CSV" style="background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.65);padding:10px 15px;border-radius:9px;cursor:pointer;font-weight:700"><i class="fas fa-file-csv"></i> Export current unit</button>
         </div>
     </div>
 
