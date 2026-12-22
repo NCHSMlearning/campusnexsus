@@ -4075,3 +4075,29 @@ body>#iaExamEditDialog .ia-module-form-head p{margin:5px 0 0;color:#64748b;font-
 #iaApp .ia-finance-feature .ia-data-footnote{color:#cbb6c0;font-size:8px}
 #iaApp .ia-finance-loading{padding:10px 0;color:#d7c5ce;font-size:9px}
 @media(max-width:560px){#iaApp .ia-finance-feature{padding:15px!important}#iaApp .ia-finance-feature-total strong{font-size:22px}#iaApp .ia-finance-gauge{width:66px;height:66px;flex-basis:66px}}
+
+
+/* Finance card must inherit the active institution identity, never a fixed demo palette. */
+#iaApp .ia-finance-feature{
+ --finance-primary:var(--cn-institution-primary,#123b5d);
+ --finance-secondary:var(--cn-institution-secondary,#0d9488);
+ --finance-accent:var(--cn-institution-gold,var(--cn-institution-secondary,#0d9488));
+}
+#iaApp[data-theme="light"] .ia-finance-feature{
+ background:linear-gradient(145deg,color-mix(in srgb,var(--finance-primary) 96%,#10243a),color-mix(in srgb,var(--finance-primary) 78%,var(--finance-secondary)))!important;
+ border-color:color-mix(in srgb,var(--finance-primary) 30%,white)!important;
+ color:#fff!important;
+}
+#iaApp[data-theme="dark"] .ia-finance-feature{
+ background:linear-gradient(145deg,color-mix(in srgb,var(--finance-primary) 88%,#071526),color-mix(in srgb,var(--finance-primary) 70%,var(--finance-secondary)))!important;
+ border-color:color-mix(in srgb,var(--finance-secondary) 45%,transparent)!important;
+ color:#fff!important;
+}
+#iaApp .ia-finance-feature .ia-eyebrow{color:var(--finance-accent)!important}
+#iaApp .ia-finance-feature .ia-finance-gauge{background:conic-gradient(var(--finance-accent) var(--collection),rgba(255,255,255,.18) 0)!important}
+#iaApp .ia-finance-feature .ia-finance-gauge:before{background:color-mix(in srgb,var(--finance-primary) 82%,#101827)!important}
+#iaApp .ia-finance-feature .ia-finance-progress span{background:linear-gradient(90deg,var(--finance-secondary),var(--finance-accent))!important}
+#iaApp .ia-finance-feature .ia-finance-legend i.collected,
+#iaApp .ia-finance-feature .ia-finance-program-row i{background:var(--finance-secondary)!important}
+#iaApp .ia-finance-feature .ia-finance-actions button:first-child{background:var(--finance-accent)!important;border-color:var(--finance-accent)!important;color:#10243a!important}
+#iaApp .ia-finance-feature .ia-finance-open{border-color:color-mix(in srgb,var(--finance-secondary) 45%,white)!important}
