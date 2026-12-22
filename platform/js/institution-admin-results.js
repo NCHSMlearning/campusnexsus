@@ -258,9 +258,25 @@
       check.setAttribute("aria-label","Select "+(first.student_name||key)+" for publication");
       selectCell.append(check);tr.append(selectCell);
       [first.student_name,key,first.program,first.block,first.academic_year,items.length,units.join(", ")||"—",average].forEach(v=>cell(tr,v));
+      const unitsCell=tr.children[7];
+      const unitDetails=document.createElement("details");
+      unitDetails.className="ia-publish-unit-details";
+      const summary=document.createElement("summary");
+      summary.textContent="View "+units.length+" unit result(s)";
+      const unitList=document.createElement("ul");
+      unitList.className="ia-publish-unit-list";
+      items.forEach(item=>{
+        const li=document.createElement("li");
+        const score=effectiveScore(item);
+        li.textContent=String(item.subject_name||"Unit")+" — "+(Number.isFinite(score)?score+"%":"No score");
+        unitList.append(li);
+      });
+      unitDetails.append(summary,unitList);
+      unitsCell.replaceChildren(unitDetails);
       const td=document.createElement("td"),button=document.createElement("button");
       button.type="button";button.className="ia-primary-btn";button.textContent="Publish student results";
       button.dataset.publishStudent=key;td.append(button);tr.append(td);
+      body.append(tr);
     });
   }
   function renderPublished(rows) {
