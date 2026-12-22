@@ -3066,9 +3066,9 @@ executeLogin: async function(identifier, password) {
             student: '/platform/student.html#dashboard',
             lecturer: '/platform/lecturer.html',
             finance_officer: '/platform/finance/',
-            hod: 'admin.html',
-            nursing_hod: 'admin.html',
-            tvet_hod: 'admin.html'
+            hod: '/platform/institution-admin',
+            nursing_hod: '/platform/institution-admin',
+            tvet_hod: '/platform/institution-admin'
         };
         let redirectFile = roleRedirects[role] || 'index.html';
 
