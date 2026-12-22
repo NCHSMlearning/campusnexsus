@@ -201,17 +201,24 @@
    const registrationResult=await db().from("student_unit_registrations").select("*").eq("institution_id",tenant()).eq("program",program).eq("block",block).eq("academic_year",Number(year)).eq("status","approved").limit(5000);
    // If the academic-management entitlement hides registrations, retain a safe
    // marks-only fallback so existing institution marks can still be reviewed.
-   if(registrationResult.error)console.warn("[Institution marks capture] Registration lookup unavailable; using saved institution marks:",registrationResult.error.message);
-   const registrations=registrationResult.error?[]:(registrationResult.data||[]);
+   if(registrationResult.error)throw new Error("Approved registrations could not be retrieved. Check the institution's Academic Management access and registration permissions. "+registrationResult.error.message);
+   const registrations=registrationResult.data||[];
+   if(registrations.length===5000)throw new Error("The registration result reached the 5,000-row safety limit. Narrow the selection by programme, period or intake before loading marks.");
    const selectedUnit=units.find(u=>u.unit_name===unit)||{};
    const targetCode=String(selectedUnit.unit_code||"").trim();
-   const matching=registrations.filter(r=>{const registrationCode=String(r.unit_code||"").trim(),registrationName=String(r.unit_name||"").trim();return targetCode?registrationCode===targetCode||(!registrationCode&&registrationName===unit):registrationName===unit;});
+   const normalizeUnit=value=>String(value||"").normalize("NFKC").trim().replace(/\\s+/g," ").toLocaleLowerCase();
+   const normalizedCode=value=>String(value||"").normalize("NFKC").trim().replace(/\\s+/g," ").toUpperCase();
+   const matching=registrations.filter(r=>{
+    const registrationCode=normalizedCode(r.unit_code),registrationName=normalizeUnit(r.unit_name);
+    return targetCode?(registrationCode===normalizedCode(targetCode)||(!registrationCode&&registrationName===normalizeUnit(unit))):registrationName===normalizeUnit(unit);
+   });
    const studentIds=[...new Set(matching.map(r=>r.student_id).filter(Boolean).map(String))];
    let profiles=[];
    for(let i=0;i<studentIds.length;i+=150){
     const batch=studentIds.slice(i,i+150);
     const p=await db().from("consolidated_user_profiles_table").select("user_id,student_id,admission_number,full_name,program,institution_id,intake_year,intake_month").eq("institution_id",tenant()).in("user_id",batch).limit(1000);
-    if(p.error)console.warn("[Institution marks capture] Student profile lookup unavailable:",p.error.message);else profiles.push(...(p.data||[]));
+    if(p.error)throw new Error("Student profile lookup failed for approved registrations. No marks were loaded to avoid silently omitting learners. "+p.error.message);
+    profiles.push(...(p.data||[]));
    }
    if(requestId!==marksLoadRequest)return;
    const intakeChoice=$("iaMEIntakeSelect")?.value||"all";
@@ -219,6 +226,7 @@
     const intakeStudentIds=new Set(profiles.filter(intakeMatches).flatMap(p=>[p.user_id,p.student_id,p.admission_number].filter(Boolean).map(String)));
     const filteredMatching=matching.filter(reg=>intakeChoice==="all"||intakeStudentIds.has(String(reg.student_id)));
     const byKey=profileIndex(profiles);
+   const missingProfileCount=filteredMatching.filter(reg=>!byKey.has(String(reg.student_id))).length;
    const missingIdentityCount=filteredMatching.filter(reg=>{const p=byKey.get(String(reg.student_id))||{};return !String(reg.admission_number||p.admission_number||p.student_id||"").trim();}).length;
    const {data:marks,error:markError}=await db().from("student_marks").select("id,student_id,admission_number,student_name,program,block,subject_name,academic_year,assessment_type,cat1_score,cat2_score,exam_score,final_score,grade,final_grade,approval_status,published,retake_status,retake_score,created_at").eq("institution_id",tenant()).eq("program",program).eq("block",block).eq("subject_name",unit).eq("academic_year",Number(year)).order("created_at",{ascending:true}).limit(5000);
    if(markError)throw markError;
@@ -232,15 +240,23 @@
     const admission=String(reg.admission_number||p.admission_number||p.student_id||"").trim();
     if(!admission)return null;
     const existing=byMarkKey.get(admission)||byMarkKey.get(String(reg.student_id))||null;
-    return {id:existing?.id||null,student_id:existing?.student_id||reg.student_id,admission_number:existing?.admission_number||admission,student_name:existing?.student_name||p.full_name||"Student",program,block,subject_name:unit,academic_year:Number(year),assessment_type:existing?.assessment_type||$("iaMEAssessmentType")?.value||"full",cat1_score:existing?.cat1_score??0,cat2_score:existing?.cat2_score??0,exam_score:existing?.exam_score??0,final_score:existing?.final_score??0,grade:existing?.grade||"",retake_status:existing?.retake_status||"",retake_score:existing?.retake_score??null,retake_count:existing?.retake_count??0,retake_date:existing?.retake_date||null,final_grade:existing?.final_grade||"",final_status:existing?.final_status||"",approval_status:existing?.approval_status||"draft",published:existing?.published===true};
+    return {id:existing?.id||null,student_id:existing?.student_id||reg.student_id,admission_number:existing?.admission_number||admission,student_name:existing?.student_name||p.full_name||reg.student_name||"Student",program,block,subject_name:unit,academic_year:Number(year),registration_status:"approved",historical:false,profile_missing:!byKey.has(String(reg.student_id)),assessment_type:existing?.assessment_type||$("iaMEAssessmentType")?.value||"full",cat1_score:existing?.cat1_score??0,cat2_score:existing?.cat2_score??0,exam_score:existing?.exam_score??0,final_score:existing?.final_score??0,grade:existing?.grade||"",retake_status:existing?.retake_status||"",retake_score:existing?.retake_score??null,retake_count:existing?.retake_count??0,retake_date:existing?.retake_date||null,final_grade:existing?.final_grade||"",final_status:existing?.final_status||"",approval_status:existing?.approval_status||"draft",published:existing?.published===true};
    }).filter(Boolean);
    rows=built;
    const present=new Set(rows.flatMap(r=>[r.student_id,r.admission_number].filter(Boolean).map(String)));
-   (marks||[]).forEach(m=>{const keys=[m.student_id,m.admission_number].filter(Boolean).map(String);if(!keys.some(k=>present.has(k))){rows.push({...m,student_name:m.student_name||"Student"});keys.forEach(k=>present.add(k));}});
+   // Preserve legacy marks for review, but never mix unregistered records into
+   // the editable approved-registration cohort.
+   (marks||[]).forEach(m=>{
+    const keys=[m.student_id,m.admission_number].filter(Boolean).map(String);
+    if(!keys.some(k=>present.has(k))){
+     rows.push({...m,student_name:m.student_name||"Student",registration_status:"historical",historical:true,profile_missing:false});
+     keys.forEach(k=>present.add(k));
+    }
+   });
    if(requestId!==marksLoadRequest)return;
    renderRows();
    refreshAssignmentHistory().catch(e=>console.warn("[Institution lecturer assignments]",e.message));
-   say(rows.length+" students loaded from this institution's approved registrations. "+rows.filter(r=>r.published).length+" already published (locked)."+(missingIdentityCount?" "+missingIdentityCount+" registration(s) skipped because admission/profile details are missing.":""));
+   say(filteredMatching.length+" approved registration(s) matched this unit; "+rows.filter(r=>r.historical).length+" historical mark row(s) shown read-only. "+rows.filter(r=>r.published).length+" published row(s) locked."+(missingProfileCount?" "+missingProfileCount+" profile(s) could not be matched; registration identity was retained.":"")+(missingIdentityCount?" "+missingIdentityCount+" registration(s) have no usable admission identity and were excluded.":""));
   }catch(e){if(requestId!==marksLoadRequest)return;console.error("[Institution marks capture]",e);say("Marks could not be loaded: "+e.message,true);const host=$("me_marks_container");if(host)host.innerHTML='<div style="padding:32px;text-align:center;color:#991b1b"><i class="fas fa-triangle-exclamation" style="font-size:30px"></i><h3>Unable to load marks</h3><p>'+esc(e.message)+'</p><button type="button" onclick="loadMarksEntry()" style="padding:9px 16px;background:#4C1D95;color:#fff;border:0;border-radius:7px">Retry</button></div>';const dynamic=$("marksEntryDynamicContent");if(dynamic)dynamic.style.display="block";const placeholder=$("marksEntryPlaceholder");if(placeholder)placeholder.style.display="none";}
   finally{if(requestId===marksLoadRequest)marksLoading=false;}
  }
@@ -272,18 +288,18 @@
   html+='<th style="padding:10px">Total %</th><th style="padding:10px">Grade</th><th style="padding:10px">Points</th><th style="padding:10px">Result</th><th style="padding:10px">Retake</th><th style="padding:10px">Workflow</th></tr></thead><tbody>';
   filtered.slice((page-1)*pageSize,page*pageSize).forEach(({r,index},i)=>{
    const score=Number(r.final_score)||0,passed=score>=passThreshold(program)&&score>0,status=score<=0?"pending":passed?"pass":"fail",grade=gradeFor(score,program),points=grade==="A"?4:grade==="B"?3:grade==="C"?2:0,rating=grade==="A"?(nursing?"Distinction":"Mastery"):grade==="B"?(nursing?"Credit":"Proficient"):grade==="C"?(nursing?"Pass":"Competent"):(nursing?"Fail":"Not yet competent");
-   const lock=!!r.published,cell='padding:8px;text-align:center;border-bottom:1px solid #e5e7eb';
+   const lock=!!r.published||!!r.historical,cell='padding:8px;text-align:center;border-bottom:1px solid #e5e7eb';
    html+='<tr data-index="'+index+'" data-result-status="'+status+'" style="background:'+(status==="pass"?"#dcfce7":status==="fail"?"#fef9c3":"#fff")+'"><td style="'+cell+'">'+(i+1+(page-1)*pageSize)+'</td><td style="'+cell+';text-align:left">'+esc(r.admission_number)+'</td><td style="'+cell+';text-align:left">'+esc(r.student_name)+'</td>';
    const input=(key,max)=>'<input type="number" min="0" max="'+max+'" step="0.5" data-score="'+key+'" value="'+esc(r[key]??0)+'" '+(lock?"disabled":"")+' style="width:68px;padding:6px;border:1px solid #cbd5e1;border-radius:6px;text-align:center" />';
    if(showCat1)html+='<td style="'+cell+'">'+input("cat1_score",cat1Max)+'</td>';if(showCat2)html+='<td style="'+cell+'">'+input("cat2_score",cat2Max)+'</td>';if(showExam)html+='<td style="'+cell+'">'+input("exam_score",examMax)+'</td>';
    const attempts=retakesByAdmission.get(String(r.admission_number||""))||[];
    const latestRetake=attempts[attempts.length-1],retakePassed=latestRetake&&String(latestRetake.status||"").toUpperCase()==="PASS";const retakeCell=retakePassed?esc("Retake passed · "+Number(latestRetake.total_score||0).toFixed(1)+"%"):(status==="fail"?'<button type="button" data-init-retake="'+index+'" style="padding:6px 10px;border:0;border-radius:7px;background:#b45309;color:#fff;font-weight:700;cursor:pointer">'+(attempts.length?"Retake again":"Retake")+"</button>":(attempts.length?esc("Attempt "+attempts.length+" · "+(latestRetake.status||"Recorded")):"—"));
-   html+='<td data-final style="'+cell+';font-weight:700">'+(score>0?score.toFixed(1):"—")+'</td><td data-grade style="'+cell+';font-weight:700">'+(score>0?grade:"—")+'</td><td data-points style="'+cell+'">'+(score>0?points.toFixed(1):"—")+'</td><td data-rating style="'+cell+'">'+(score>0?rating.toUpperCase():"PENDING")+'</td><td style="'+cell+'">'+retakeCell+'</td><td style="'+cell+'">'+(lock?'<span style="color:#047857;font-weight:700">Published · locked</span>':esc(r.approval_status||"Draft"))+'</td></tr>';
+   html+='<td data-final style="'+cell+';font-weight:700">'+(score>0?score.toFixed(1):"—")+'</td><td data-grade style="'+cell+';font-weight:700">'+(score>0?grade:"—")+'</td><td data-points style="'+cell+'">'+(score>0?points.toFixed(1):"—")+'</td><td data-rating style="'+cell+'">'+(score>0?rating.toUpperCase():"PENDING")+'</td><td style="'+cell+'">'+retakeCell+'</td><td style="'+cell+'">'+(r.published?'<span style="color:#047857;font-weight:700">Published · locked</span>':r.historical?'<span style="color:#92400e;font-weight:700">Historical · read only</span>':esc(r.approval_status||"Draft"))+'</td></tr>';
   });
   html+='</tbody></table></div><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap"><span id="meMarksPageInfo" style="font-size:12px;color:#64748b"></span><div><button id="meMarksPrevPage" type="button" style="padding:7px 12px;border:1px solid #cbd5e1;border-radius:6px;background:#fff">Previous</button> <button id="meMarksNextPage" type="button" style="padding:7px 12px;border:1px solid #cbd5e1;border-radius:6px;background:#fff">Next</button></div></div><div style="margin-top:10px;color:#64748b;font-size:12px">Green = pass · Yellow = below pass mark · Published marks are locked. Saving submits changes for approval; it does not publish results.</div>';
   host.innerHTML=html;
   host.querySelectorAll("[data-score]").forEach(input=>input.addEventListener("input",()=>updatePreview(Number(input.closest("tr").dataset.index))));
-  if(save)save.disabled=!rows.some(r=>!r.published);
+  if(save)save.disabled=!rows.some(r=>!r.published&&!r.historical);
   const compat=$("iaMEEditorRows")?.closest(".ia-parity-tenant-controls");if(compat)compat.hidden=true;
  }
  async function initiateInstitutionRetake(index){
@@ -321,7 +337,7 @@
  }
  function exportCaptureCsv(){if(!rows.length){say("Load students before exporting marks.",true);return;}const cols=["student_name","admission_number","program","block","subject_name","academic_year","assessment_type","cat1_score","cat2_score","exam_score","final_score","grade","retake_status","retake_score","final_grade","final_status","approval_status","published"];const csv=[cols.join(","),...rows.map(r=>cols.map(k=>'"'+String(r[k]??"").replace(/"/g,'""')+'"').join(","))].join("\n");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="Institution_Marks_Capture.csv";a.click();URL.revokeObjectURL(url);}
  async function saveMarks(){
-  if(saving)return;const editable=rows.filter(r=>!r.published);if(!editable.length){say("There are no editable marks to save.",true);return;}
+  if(saving)return;const editable=rows.filter(r=>!r.published&&!r.historical&&r.registration_status==="approved");if(!editable.length){say("There are no editable marks to save.",true);return;}
   if(!confirm("Save "+editable.length+" marks and submit them for approval? They will remain unpublished."))return;
   saving=true;const button=$("iaMESaveCapture");const originalButtonHtml=button?.innerHTML;if(button)button.disabled=true;const type=currentAssessmentType();const now=new Date().toISOString();
   $("iaMEAssessmentType")?.value||"full";let saved=0,errors=[];
@@ -345,7 +361,7 @@
    say(errors.length?"Saved "+saved+" marks; "+errors.length+" failed. First error: "+errors[0]:"Successfully saved "+saved+" marks. They are pending approval and remain unpublished.",!!errors.length);
    if(window.InstitutionAdminResults?.refresh)await window.InstitutionAdminResults.refresh();
    await loadStudents();
-  }finally{saving=false;if(button){button.disabled=!rows.some(r=>!r.published);button.innerHTML='<i class="fa-solid fa-floppy-disk"></i> Save marks & submit for approval';}}
+  }finally{saving=false;if(button){button.disabled=!rows.some(r=>!r.published&&!r.historical&&r.registration_status==="approved");button.innerHTML='<i class="fa-solid fa-floppy-disk"></i> Save marks & submit for approval';}}
  }
 
  const ME_COLUMNS=[
