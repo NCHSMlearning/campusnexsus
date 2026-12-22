@@ -96,7 +96,7 @@ function applyBrand(){
   "#finApp .fin-settings-grid select,#finApp .fin-entry-grid input,#finApp .fin-entry-grid select,#finApp .fin-entry-grid textarea{accent-color:"+colors[1]+"}",
   "#finApp input[type=checkbox],#finApp input[type=radio]{accent-color:"+colors[1]+"}",
   "@media(max-width:760px){#finApp .fin-sidebar{border-bottom:3px solid "+colors[2]+"!important}#finApp .fin-nav a.active{border-left:1px solid "+colors[2]+"!important;border-bottom:3px solid "+colors[2]+"!important}}"
- ].join("\\n");
+ ].join("\n");
  if(!theme.parentNode)document.head.append(theme);
 }
 async function loadPagedAccounts(){
