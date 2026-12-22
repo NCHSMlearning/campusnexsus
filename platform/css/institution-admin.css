@@ -3931,3 +3931,9 @@ body>#iaExamEditDialog .ia-module-form-head p{margin:5px 0 0;color:#64748b;font-
 @media(max-width:560px){
  #iaApp #view-overview>.ia-health-pulse .ia-health-pulse-grid{grid-template-columns:1fr}
 }
+
+
+/* Keep inactive workspaces hidden even when the overview uses a high-specificity grid layout. */
+#iaApp .ia-view:not(.active){display:none!important}
+#iaApp .ia-view.active:not(#view-overview){display:block!important}
+#iaApp #view-overview.ia-view.active{display:grid!important}
