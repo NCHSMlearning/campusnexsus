@@ -2864,6 +2864,25 @@
     </div>
 <div class="ia-page-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><button id="iaAttendanceRefresh" type="button" class="ia-secondary-btn">Refresh attendance</button><button id="iaAttendanceExport" type="button" class="ia-primary-btn">Export Excel</button><button id="iaAttendancePrint" type="button" class="ia-secondary-btn">Print</button><button id="iaAttendanceReset" type="button" class="ia-secondary-btn">Reset filters</button></div><div hidden><span id="iaAttendanceNotice"></span><span id="iaAttendanceVerified"></span><span id="iaAttendancePending"></span></div>
 </section>
+<style id="ia-resource-form-polish-v2">
+#view-learning .ia-resource-editor{border:1px solid var(--ia-border,#dbe4ee);border-radius:18px;box-shadow:0 12px 34px rgba(15,23,42,.06)}
+#view-learning .ia-resource-editor>.ia-panel-head{padding:20px 22px;background:linear-gradient(135deg,rgba(37,99,235,.07),rgba(124,58,237,.06));border-bottom:1px solid var(--ia-border,#dbe4ee)}
+#view-learning #iaResourceForm{padding:22px!important;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:16px!important;align-items:start}
+#view-learning #iaResourceForm>label{display:flex;flex-direction:column;gap:6px;min-width:0;color:var(--ia-text,#26364a);font-size:12px;font-weight:750;line-height:1.4}
+#view-learning #iaResourceForm>label input:not([type=checkbox]):not([type=file]),#view-learning #iaResourceForm>label select,#view-learning #iaResourceForm>label textarea{box-sizing:border-box;width:100%;min-height:45px;margin:0!important;padding:11px 13px;border:1px solid var(--ia-border,#d5deea);border-radius:11px;background:var(--ia-card,#fff);color:var(--ia-text,#1e293b);font:inherit;font-size:14px;font-weight:500;outline:none}
+#view-learning #iaResourceForm>label textarea{min-height:96px;resize:vertical}
+#view-learning #iaResourceForm>label input:focus,#view-learning #iaResourceForm>label select:focus,#view-learning #iaResourceForm>label textarea:focus{border-color:#647de8;box-shadow:0 0 0 3px rgba(99,119,232,.13)}
+#view-learning #iaResourceForm>label input[type=file]{width:100%;box-sizing:border-box;padding:10px;border:1px dashed #aebdd0;border-radius:11px;background:var(--ia-surface,#f8fafc);font-size:12px}
+#view-learning #iaResourceForm>label small{font-size:11px;font-weight:500;line-height:1.5;color:var(--ia-muted,#64748b)}
+#view-learning #iaResourceForm #iaResourcePastPaperToggle{width:18px;height:18px}
+#view-learning #iaResourceForm #iaResourceAudiencePreview{border-radius:12px!important;line-height:1.55}
+#view-learning #iaResourceForm .ia-resource-attachment{display:flex;flex-direction:column;gap:8px;min-width:0;padding:15px;border:1px solid var(--ia-border,#dbe4ee);border-radius:13px;background:var(--ia-surface,#f8fafc)}
+#view-learning #iaResourceForm .ia-resource-attachment>strong{font-size:12px;color:var(--ia-text,#26364a)}
+#view-learning #iaResourceForm .ia-resource-attachment small{font-size:11px;line-height:1.5;color:var(--ia-muted,#64748b);overflow-wrap:anywhere}
+#view-learning #iaResourceForm .ia-resource-actions{position:sticky;bottom:0;z-index:2;grid-column:1/-1;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 0 2px;background:var(--ia-card,#fff);border-top:1px solid var(--ia-border,#e2e8f0)}
+#view-learning #iaResourceForm .ia-resource-actions button{min-height:44px;border-radius:11px;padding:0 18px;font-weight:750}
+@media(max-width:680px){#view-learning #iaResourceForm{grid-template-columns:1fr!important;padding:16px!important;gap:13px!important}#view-learning #iaResourceForm>label,#view-learning #iaResourceForm>div{grid-column:1/-1!important}#view-learning .ia-resource-editor>.ia-panel-head{padding:16px}#view-learning #iaResourceForm .ia-resource-actions{align-items:stretch}#view-learning #iaResourceForm .ia-resource-actions button{flex:1}}
+</style>
 <section class="ia-view" id="view-learning">
  <div class="ia-page-heading"><div><span class="ia-eyebrow">DIGITAL LEARNING</span><h1>Learning resources</h1><p>Upload, organise, publish and manage materials for your institution.</p></div><div class="ia-page-actions"><button type="button" class="ia-secondary-btn" id="iaResourceRefresh">Refresh</button><button type="button" class="ia-primary-btn" id="iaResourceExport">Export CSV</button></div></div>
  <div class="ia-stat-grid" style="margin-bottom:18px"><article class="ia-stat-card"><small>Total resources</small><strong id="iaResourceTotal">—</strong></article><article class="ia-stat-card"><small>Published</small><strong id="iaResourceApproved">—</strong></article><article class="ia-stat-card"><small>Pending / other</small><strong id="iaResourcePending">—</strong></article><article class="ia-stat-card"><small>Past papers</small><strong id="iaResourcePapers">—</strong></article></div>
@@ -2889,9 +2908,9 @@
     </div>
    </div>
    <label style="grid-column:1/-1">Description<textarea id="iaResourceDescription" rows="2" placeholder="Add a short description…" style="display:block;width:100%;margin-top:5px"></textarea></label>
-   <label>Document / file<input id="iaResourceFile" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.jpg,.jpeg,.png,.mp4" style="display:block;width:100%;margin-top:5px"><small id="iaResourceCurrentFile" style="display:block;margin-top:6px;color:var(--ia-muted,#64748b)">Required for a new resource. Leave empty during edit to keep the current file.</small></label>
-   <label>Podcast / audio<input id="iaResourcePodcast" type="file" accept=".mp3,.m4a,.aac,.wav,.ogg,.oga,.opus,.webm,.flac,audio/*" style="display:block;width:100%;margin-top:5px"><small style="display:block;margin-top:6px;color:var(--ia-muted,#64748b)">Optional audio companion: MP3, M4A, AAC, WAV, OGG, OPUS, WEBM or FLAC. Maximum 50 MB. Leave empty during edit to keep existing audio.</small></label>
-   <div style="grid-column:1/-1;display:flex;gap:9px;align-items:center;flex-wrap:wrap;padding-top:6px;border-top:1px solid var(--ia-border,#e2e8f0)">
+   <div class="ia-resource-attachment"><strong><i class="fa-regular fa-file-lines"></i> Document / file</strong><input id="iaResourceFile" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.jpg,.jpeg,.png,.mp4"><small id="iaResourceCurrentFile">Required for a new resource. Leave empty during edit to keep the current file.</small><small>Choose a replacement document only when you want to change the existing one.</small></div>
+   <div class="ia-resource-attachment"><strong><i class="fa-solid fa-headphones"></i> Podcast / audio</strong><input id="iaResourcePodcast" type="file" accept=".mp3,.m4a,.aac,.wav,.ogg,.oga,.opus,.webm,.flac,audio/*"><small id="iaResourceCurrentAudio">No audio attached. Leave empty during edit to keep the current audio.</small><small>MP3, M4A, AAC, WAV, OGG, OPUS, WEBM or FLAC · Maximum 50 MB.</small></div>
+   <div class="ia-resource-actions">
     <button id="iaResourceSubmit" type="submit" class="ia-primary-btn"><i class="fa-solid fa-cloud-arrow-up"></i> Publish resource</button>
     <button id="iaResourceCancel" type="button" class="ia-secondary-btn" hidden>Cancel edit</button>
     <small>Maximum 50 MB per file. Documents and audio are stored in the institution's resource scope.</small>
