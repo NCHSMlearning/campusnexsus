@@ -1427,7 +1427,9 @@ uploaded_by: this.lecturerAssignmentId || this.lecturerProfile?.user_id,
 
 uploaded_by_name: this.lecturerProfile?.full_name || 'Lecturer',
 
-approval_status: 'approved',
+approval_status: 'pending',
+
+allow_download: false,
 
 created_at: new Date().toISOString()
 
@@ -1485,7 +1487,7 @@ const { data, error: dbError } = await supabase
 
 if (dbError) throw new Error('Failed to save resource: ' + dbError.message);
 
-        if (data?.[0] && resourceType === 'material') {
+        if (data?.[0] && resourceType === 'material' && data[0].approval_status === 'approved') {
             await this.notifyStudentsAboutNewResource(data[0]);
         }
 
