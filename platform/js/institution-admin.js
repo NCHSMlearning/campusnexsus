@@ -799,7 +799,7 @@ async function loadLearning(){
    state.db.from("student_resource_activity").select("id,resource_id,student_user_id,student_name,admission_number,event_type,progress_seconds,duration_seconds,created_at").eq("institution_id",state.institutionId).order("created_at",{ascending:false}).limit(1500),
    state.db.from("consolidated_user_profiles_table").select("id,user_id,full_name,admission_number,student_id,program,program_type,intake_year,intake_month,year_of_study,current_block,current_semester,semester,current_term,term,role,institution_id").eq("institution_id",state.institutionId).eq("role","student").limit(5000),
    state.db.from("consolidated_user_profiles_table").select("user_id,full_name,role,institution_id").eq("institution_id",state.institutionId).eq("role","lecturer").limit(2000)
-  ]));
+  ]);
   const activity=activityResult.error?[]:(activityResult.data||[]);
   const students=studentsResult.error?[]:(studentsResult.data||[]);
   const lecturers=lecturersResult.error?[]:(lecturersResult.data||[]);
