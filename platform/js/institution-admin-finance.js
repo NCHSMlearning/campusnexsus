@@ -28,6 +28,8 @@ function build(){
  feeItem.addEventListener("click",()=>window.open("/platform/finance/#fee-governance","_blank","noopener"));
  $("iaFinanceRefresh")?.addEventListener("click",load);
  $("iaFinanceReminders")?.addEventListener("click",openFeeReminderDialog);
+ document.addEventListener("click",async e=>{const trigger=e.target.closest("[data-open-fee-reminders]");if(!trigger)return;e.preventDefault();activate();await load();openFeeReminderDialog();});
+
  $("iaFeeReminderClose")?.addEventListener("click",()=>$("iaFeeReminderDialog").close());
  $("iaFeeReminderCancel")?.addEventListener("click",()=>$("iaFeeReminderDialog").close());
  $("iaFeeReminderSelectAll")?.addEventListener("change",e=>{document.querySelectorAll("#iaFeeReminderRows [data-reminder-select]").forEach(x=>x.checked=e.target.checked);updateReminderSelection();});
