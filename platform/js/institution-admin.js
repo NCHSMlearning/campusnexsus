@@ -8,6 +8,23 @@ function message(text,error=false){const el=$("iaNotice");if(!el)return;el.hidde
 function setText(id,value){const el=$(id);if(el)el.textContent=value==null?"":String(value);return el;}
 function bootStage(text){setText("iaBootMessage",text);}
 function withTimeout(promise,label,ms=12000){let timer;return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(label+" timed out. Check your internet connection and sign in again.")),ms);})]).finally(()=>clearTimeout(timer));}
+function loadSupabaseSdk(){
+ if(window.supabase?.createClient)return Promise.resolve();
+ const urls=["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2","https://unpkg.com/@supabase/supabase-js@2"];
+ return new Promise((resolve,reject)=>{
+  let index=0,active=null,finished=false;
+  const attempt=()=>{
+   if(window.supabase?.createClient){finished=true;resolve();return;}
+   if(index>=urls.length){finished=true;reject(new Error("Secure database service could not be loaded from either approved CDN. Check your connection and retry."));return;}
+   const script=document.createElement("script");active=script;script.src=urls[index++];script.async=true;
+   const timer=setTimeout(()=>{if(finished)return;script.remove();attempt();},6500);
+   script.onload=()=>{clearTimeout(timer);if(window.supabase?.createClient){finished=true;resolve();}else attempt();};
+   script.onerror=()=>{clearTimeout(timer);script.remove();attempt();};
+   document.head.append(script);
+  };
+  attempt();
+ });
+}
 function fail(text){const boot=$("iaBoot");if(!boot)return;setText("iaBootMessage",text);const spinner=boot.querySelector(".ia-spinner");if(spinner)spinner.hidden=true;const card=boot.querySelector(".ia-boot-card");if(card){const old=card.querySelector(".ia-error");if(old)old.remove();const p=document.createElement("p");p.className="ia-error";p.setAttribute("role","alert");p.textContent=text;card.append(p);}}
 function initials(v){return String(v||"IA").trim().split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase()||"IA";}
 function cell(tr,value,bold=false){const td=document.createElement("td");if(bold){const b=document.createElement("strong");b.textContent=value??"—";td.append(b);}else td.textContent=value??"—";tr.append(td);}
@@ -2029,7 +2046,7 @@ $("iaStaffSearch")?.addEventListener("input",renderStaff);
  document.addEventListener("keydown",event=>{if(event.key==="Escape")closeAccountMenu();});
 }
 async function refresh(){message("");try{state.rows={};await loadDashboard();const active=document.querySelector(".ia-view.active")?.id?.replace("view-","");if(active&&active!=="overview")await loadView(active);message("Institution data refreshed.");}catch(e){message(e.message,true);}}
-async function start(){try{bootStage("Connecting securely to Campus Nexus…");if(!window.supabase?.createClient)throw new Error("Secure database client could not load. Refresh the page.");state.db=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});await verifyAccess();window.CampusInstitutionAdmin={db:state.db,user:state.user,profile:state.profile,institution:state.institution,institutionId:state.institutionId,modules:state.modules,refresh};window.dispatchEvent(new CustomEvent("campus:institution-context-ready",{detail:{institutionId:state.institutionId}}));bootStage("Opening your institution workspace…");applyIdentity();bind();
+async function start(){try{bootStage("Preparing secure connection…");await withTimeout(loadSupabaseSdk(),"Secure database client startup",14500);bootStage("Connecting securely to Campus Nexus…");state.db=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});await verifyAccess();window.CampusInstitutionAdmin={db:state.db,user:state.user,profile:state.profile,institution:state.institution,institutionId:state.institutionId,modules:state.modules,refresh};window.dispatchEvent(new CustomEvent("campus:institution-context-ready",{detail:{institutionId:state.institutionId}}));bootStage("Opening your institution workspace…");applyIdentity();bind();
 
  // Authentication and tenant verification are the only prerequisites for showing
  // the workspace. Dashboard analytics and optional module metrics must never hold
