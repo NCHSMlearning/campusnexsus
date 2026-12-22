@@ -47,6 +47,24 @@ function applyBrand(){
 async function loadPagedAccounts(){
  const all=[];for(let from=0;;from+=1000){const r=await state.db.from("finance_student_accounts").select("id,institution_id,student_id,student_name,student_email,program,intake_year,current_block,total_fees_due,total_paid,balance,outstanding,last_payment_date,payment_status,updated_at,display_id,program_type,program_level,current_period,current_period_index,total_periods,academic_year,account_status,intake,total_due,created_at").eq("institution_id",state.institutionId).order("student_name").range(from,from+999);if(r.error)throw r.error;all.push(...(r.data||[]));if((r.data||[]).length<1000)break;}return all;
 }
+async function loadPagedRows(buildQuery,pageSize=500){
+ const all=[];
+ for(let from=0;;from+=pageSize){
+  const r=await buildQuery().range(from,from+pageSize-1);
+  if(r.error)throw r.error;
+  const batch=r.data||[];all.push(...batch);
+  if(batch.length<pageSize)break;
+ }
+ return all;
+}
+async function loadPagedInvoices(profileIds){
+ const all=[];
+ for(let i=0;i<profileIds.length;i+=200){
+  const ids=profileIds.slice(i,i+200);
+  all.push(...await loadPagedRows(()=>state.db.from("finance_invoices").select("id,invoice_number,student_id,student_name,student_email,program,intake_year,invoice_date,due_date,period,total_amount,amount_paid,balance,status,items,notes,created_at,updated_at").in("student_id",ids).order("created_at",{ascending:false})));
+ }
+ return all;
+}
 async function loadAll(){
  if(state.refreshing){state.refreshQueued=true;return;}state.refreshing=true;
  try{
@@ -56,14 +74,15 @@ async function loadAll(){
   ]);
   if(roster.error)throw roster.error;state.profiles=roster.data||[];state.accounts=accounts;
   const profileIds=state.profiles.map(p=>p.id).filter(Boolean);
-  const [p,a,f,inv]=await Promise.all([
-   state.db.from("finance_payments").select("id,student_id,student_name,student_email,program,amount,payment_method,reference_number,payment_date,period,status,notes,recorded_by,recorded_by_name,created_at,program_type,checkout_request_id,merchant_request_id,phone_number,receipt_number,metadata,institution_id").eq("institution_id",state.institutionId).order("created_at",{ascending:false}).limit(1000),
-   state.db.from("finance_account_adjustments").select("id,institution_id,account_id,student_id,adjustment_type,amount,signed_amount,period,reason,reference_number,created_by,created_by_name,created_at").eq("institution_id",state.institutionId).order("created_at",{ascending:false}).limit(500),
+  const profileIds=state.profiles.map(p=>p.id).filter(Boolean);
+  const [payments,adjustments,feeResult,invoices]=await Promise.all([
+   loadPagedRows(()=>state.db.from("finance_payments").select("id,student_id,student_name,student_email,program,amount,payment_method,reference_number,payment_date,period,status,notes,recorded_by,recorded_by_name,created_at,program_type,checkout_request_id,merchant_request_id,phone_number,receipt_number,metadata,institution_id").eq("institution_id",state.institutionId).order("created_at",{ascending:false})),
+   loadPagedRows(()=>state.db.from("finance_account_adjustments").select("id,institution_id,account_id,student_id,adjustment_type,amount,signed_amount,period,reason,reference_number,created_by,created_by_name,created_at").eq("institution_id",state.institutionId).order("created_at",{ascending:false})),
    state.db.from("finance_fee_structure").select("id,program,program_code,block_term,intake_year,amount,total,description,level,duration,mode,approval_status,is_active,effective_from,effective_to,version_number,period_type,currency_code,published_at").eq("institution_id",state.institutionId).eq("is_active",true).in("approval_status",["approved","published"]).order("created_at",{ascending:false}).limit(500),
-   state.profiles.some(p=>p.id)?state.db.from("finance_invoices").select("id,invoice_number,student_id,student_name,student_email,program,intake_year,invoice_date,due_date,period,total_amount,amount_paid,balance,status,items,notes,created_at,updated_at").in("student_id",state.profiles.map(p=>p.id).filter(Boolean)).order("created_at",{ascending:false}).limit(1000):Promise.resolve({data:[],error:null})
+   profileIds.length?loadPagedInvoices(profileIds):Promise.resolve([])
   ]);
-  if(p.error)throw p.error;if(a.error)throw a.error;if(f.error)throw f.error;if(inv.error)throw inv.error;
-  state.payments=p.data||[];state.adjustments=a.data||[];state.feeStructures=f.data||[];state.invoices=inv.data||[];
+  if(feeResult.error)throw feeResult.error;
+  state.payments=payments;state.adjustments=adjustments;state.feeStructures=feeResult.data||[];state.invoices=invoices;
   render();$("finLastUpdated").textContent="Updated "+new Date().toLocaleString("en-KE");notice("");
  }finally{state.refreshing=false;if(state.refreshQueued){state.refreshQueued=false;queueRefresh();}}
 }
@@ -78,7 +97,6 @@ function setupRealtime(){
   .on("postgres_changes",{event:"*",schema:"public",table:"consolidated_user_profiles_table",filter},queueRefresh)
   .on("postgres_changes",{event:"*",schema:"public",table:"institution_finance_clearance_settings",filter},loadSettings)
   .on("postgres_changes",{event:"*",schema:"public",table:"finance_fee_structure",filter},queueRefresh)
-  .on("postgres_changes",{event:"*",schema:"public",table:"finance_invoices"},queueRefresh)
   .subscribe(status=>{
    const el=$("finLiveState");el.classList.toggle("offline",status!=="SUBSCRIBED");
    el.innerHTML=status==="SUBSCRIBED"?"<i></i> Live updates connected":"<i></i> "+(status==="CHANNEL_ERROR"?"Live connection error":"Connecting live updates");
@@ -117,7 +135,7 @@ function renderAccounts(){
 function renderPayments(){
  const q=norm($("finPaymentSearch").value),status=$("finPaymentStatus").value;
  const rows=state.payments.filter(p=>(!status||norm(p.status)===status)&&(!q||[p.student_name,p.receipt_number,p.reference_number,p.payment_method,p.phone_number,p.checkout_request_id].join(" ").toLowerCase().includes(q)));
- $("finPaymentRows").innerHTML=rows.length?rows.map(p=>{const s=norm(p.status)||"pending";return '<tr><td>'+esc(p.payment_date||p.created_at||"—")+'</td><td><strong>'+esc(p.student_name||"—")+'</strong></td><td>'+money(p.amount)+'</td><td>'+esc(p.payment_method||"—")+'</td><td>'+esc(p.phone_number||"—")+'</td><td>'+esc(p.receipt_number||p.reference_number||p.checkout_request_id||"—")+'</td><td><span class="fin-pill '+esc(s)+'">'+esc(s.replace(/_/g," ")) +'</span></td><td><button class="fin-row-action" data-print-payment="'+esc(p.id)+'">Print</button></td></tr>';}).join(""):'<tr><td colspan="8" class="fin-empty">No payment records match this filter.</td></tr>';
+ $("finPaymentRows").innerHTML=rows.length?rows.map(p=>{const s=norm(p.status)||"pending";return '<tr><td>'+esc(p.payment_date||p.created_at||"—")+'</td><td><strong>'+esc(p.student_name||"—")+'</strong></td><td>'+money(p.amount)+'</td><td>'+esc(p.payment_method||"—")+'</td><td>'+esc(p.phone_number||"—")+'</td><td>'+esc(p.receipt_number||p.reference_number||p.checkout_request_id||"—")+'</td><td><span class="fin-pill '+esc(s)+'">'+esc(s.replace(/_/g," ")) +'</span></td><td><button class="fin-row-action" data-print-payment="'+esc(p.id)+'" '+(["completed","success","successful","paid"].includes(s)?"":"disabled title=\"Receipt available after payment confirmation\"")+'>'+(["completed","success","successful","paid"].includes(s)?"Receipt":"Not settled")+'</button></td></tr>';}).join(""):'<tr><td colspan="8" class="fin-empty">No payment records match this filter.</td></tr>';
 }
 function renderAdjustments(){
  const names=new Map(state.accounts.map(a=>[String(a.student_id),a.student_name||"Student"]));
@@ -142,7 +160,7 @@ function renderInvoices(){
  $("finInvoiceRows").innerHTML=rows.length?rows.map(i=>{const s=invoiceStatus(i);return '<tr><td><strong>'+esc(i.invoice_number||"—")+'</strong></td><td>'+esc(i.student_name||"Student")+'</td><td>'+esc(i.program||"—")+'</td><td>'+esc(i.invoice_date||"—")+'</td><td>'+esc(i.due_date||"—")+'</td><td>'+money(i.total_amount)+'</td><td>'+money(i.amount_paid)+'</td><td><strong>'+money(i.balance)+'</strong></td><td><span class="fin-pill '+s+'">'+esc(s.replace(/_/g," "))+'</span></td><td><button class="fin-row-action" data-print-invoice="'+esc(i.id)+'">Print</button></td></tr>';}).join(""):'<tr><td colspan="10" class="fin-empty">No invoices match this filter.</td></tr>';
 }
 function printPayment(id){
- const p=state.payments.find(x=>String(x.id)===String(id));if(!p)return;
+ const p=state.payments.find(x=>String(x.id)===String(id));if(!p)return;if(!["completed","success","successful","paid"].includes(norm(p.status))){notice("A receipt can only be printed after the payment is confirmed.",true);return;}
  const w=window.open("","_blank","width=850,height=700");if(!w){notice("Allow pop-ups to print receipts.",true);return;}
  const i=state.institution||{};
  w.document.write('<!doctype html><html><head><title>Payment receipt '+esc(p.receipt_number||p.reference_number||"")+'</title><style>body{font:14px Arial,sans-serif;color:#17233b;padding:42px;max-width:820px;margin:auto}.head{display:flex;justify-content:space-between;border-bottom:2px solid #0f766e;padding-bottom:20px}.brand{font-size:22px;font-weight:bold}.muted{color:#64748b;font-size:12px}.box{margin:24px 0;padding:16px;background:#f8fafc;border-radius:10px}table{width:100%;border-collapse:collapse;margin-top:20px}td{padding:12px;border-bottom:1px solid #e2e8f0}.amount{font-size:24px;font-weight:bold;color:#08784d}.foot{margin-top:45px;text-align:center;color:#64748b;font-size:11px}</style></head><body><div class="head"><div><div class="brand">'+esc(i.name||"Campus Nexus Institution")+'</div><div class="muted">Official payment receipt</div></div><div><h1>RECEIPT</h1><strong>'+esc(p.receipt_number||p.reference_number||"Pending reference")+'</strong><div class="muted">'+esc(p.payment_date||p.created_at||"")+'</div></div></div><div class="box"><strong>Received from</strong><p>'+esc(p.student_name||"Student")+'<br>'+esc(p.student_email||"")+'<br>'+esc(p.program||"")+'</p></div><table><tr><td>Amount received</td><td class="amount">'+money(p.amount)+'</td></tr><tr><td>Payment method</td><td>'+esc(p.payment_method||"—")+'</td></tr><tr><td>Reference</td><td>'+esc(p.reference_number||"—")+'</td></tr><tr><td>Receipt number</td><td>'+esc(p.receipt_number||"—")+'</td></tr><tr><td>Period</td><td>'+esc(p.period||"—")+'</td></tr><tr><td>Status</td><td>'+esc(p.status||"—")+'</td></tr></table><div class="foot">Generated by Campus Nexus Finance · This receipt reflects the recorded transaction status.</div></body></html>');
