@@ -159,14 +159,24 @@ function applyIdentity(){
   ["--ia-brand-primary","--ia-brand-secondary","--ia-brand-accent-1","--ia-brand-accent-2","--ia-brand-accent-3","--ia-brand-accent-4"].forEach((key,index)=>app.style.setProperty(key,[primary,secondary,gold,accentColors[3],accentColors[4],accentColors[5]][index]));
   // Core brand surfaces are applied inline to resist late-loaded module CSS.
   const sidebar=$("iaSidebar"),welcome=app.querySelector(".ia-welcome");
-  if(sidebar)sidebar.style.setProperty("background","linear-gradient(155deg,"+primary+" 0%,"+primary+" 58%,"+secondary+" 125%)","important");
+  if(sidebar){
+   sidebar.style.setProperty("background","linear-gradient(155deg,#071629 0%,color-mix(in srgb,"+primary+" 76%,#071629) 58%,"+primary+" 100%)","important");
+   sidebar.style.setProperty("border-right","1px solid color-mix(in srgb,"+gold+" 42%,#071629)","important");
+  }
   if(welcome){welcome.style.setProperty("background","linear-gradient(112deg,"+primary+" 0%,"+secondary+" 100%)","important");welcome.style.setProperty("border-color",gold,"important");}
   app.querySelectorAll(".ia-stat-icon").forEach((el,index)=>{
    const color=accentColors[index%6];
-   el.style.setProperty("background","color-mix(in srgb,"+color+" 15%,#fff)","important");
+   el.style.setProperty("background","color-mix(in srgb,"+color+" 24%,#fff)","important");
    el.style.setProperty("color",color,"important");
+   el.style.setProperty("border","1px solid color-mix(in srgb,"+color+" 38%,#fff)","important");
+   el.style.setProperty("box-shadow","0 5px 14px color-mix(in srgb,"+color+" 16%,transparent)","important");
   });
-  app.querySelectorAll(".ia-stat-card,.ia-panel,.ia-content-card,.ia-table-panel,.ia-chart-card,.ia-section-card").forEach(el=>{
+  app.querySelectorAll(".ia-stat-card").forEach((el,index)=>{
+   const color=accentColors[index%6];
+   el.style.setProperty("border-color","color-mix(in srgb,"+color+" 34%,#e2eaf0)","important");
+   el.style.setProperty("border-top","3px solid "+color,"important");
+  });
+  app.querySelectorAll(".ia-panel,.ia-content-card,.ia-table-panel,.ia-chart-card,.ia-section-card").forEach(el=>{
    el.style.setProperty("border-color","color-mix(in srgb,"+primary+" 20%,#e2eaf0)","important");
   });
  }
