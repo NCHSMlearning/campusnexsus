@@ -1631,7 +1631,19 @@ async function downloadTimetableExcelTemplate(){
   for(let row=2;row<=501;row++){ws.getCell("I"+row).numFmt="yyyy-mm-dd";ws.getCell("J"+row).numFmt="hh:mm";ws.getCell("K"+row).numFmt="hh:mm";}
   const guide=wb.addWorksheet("Instructions");["CAMPUS NEXUS — SMART BULK TIMETABLE TEMPLATE","Use the Timetable sheet for your actual entries; one session per row.","Blue dropdown columns contain values configured for this institution.","Choose exact Programme, Intake, Year, Block, Unit, Lecturer, Session Type and Venue values.","The dropdown lists are institution-specific and are loaded when you download the template.","Unit dropdown contains all institution units; choose a unit belonging to the selected programme and block.","Date: YYYY-MM-DD. Time: 24-hour HH:MM (08:00, 10:00).","The Example sheet is for guidance only. Do NOT copy demo rows into Timetable.","Do not rename or change the Timetable column headings. All rows are validated before saving."].forEach(x=>guide.addRow([x]));guide.getColumn(1).width=110;guide.getColumn(1).eachCell(cell=>cell.alignment={vertical:"middle",wrapText:true});guide.getRow(1).font={bold:true,size:14,color:{argb:"FF164E78"}};guide.getRow(1).height=28;
   const example=wb.addWorksheet("Example");example.columns=ws.columns.map(col=>({...col}));example.addRow(["Medical-Surgical Nursing",programNames[0]||"Example Programme",intakes[0]||"2025","Year 2",blocks[0]||"Semester 2",units[0]||"Example Unit",lecturers[0]||"Example Lecturer","lecture","2027-02-08","08:00","10:00",venues[0]||"Lecture Hall"]);example.getRow(1).font={bold:true,color:{argb:"FFFFFFFF"}};example.getRow(1).fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF164E78"}};example.getRow(2).font={italic:true,color:{argb:"FF64748B"}};example.views=[{state:"frozen",ySplit:1}];example.addRow(["DEMO ONLY — do not upload this row. Replace with your institution's actual data."]);example.mergeCells("A3:L3");example.getCell("A3").font={bold:true,color:{argb:"FFB45309"}};example.getCell("A3").alignment={wrapText:true};
-  const blob=new Blob([await wb.xlsx.writeBuffer()],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="Campus_Nexus_Smart_Timetable_Template.xlsx";a.click();URL.revokeObjectURL(url);if(status)status.textContent="Smart Excel template downloaded with institution dropdown lists.";
+  const blob=new Blob([await wb.xlsx.writeBuffer()],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+  const filename="Campus_Nexus_Smart_Timetable_Template.xlsx";
+  const URLApi=window.URL||window.webkitURL;
+  const triggerDownload=(href)=>{const a=document.createElement("a");a.href=href;a.download=filename;a.rel="noopener";a.style.display="none";document.body.appendChild(a);a.click();a.remove();};
+  if(URLApi&&typeof URLApi.createObjectURL==="function"){
+   const objectUrl=URLApi.createObjectURL(blob);triggerDownload(objectUrl);
+   setTimeout(()=>{if(typeof URLApi.revokeObjectURL==="function")URLApi.revokeObjectURL(objectUrl);},1500);
+  }else{
+   const reader=new FileReader();
+   const dataUrl=await new Promise((resolve,reject)=>{reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error||new Error("Could not prepare the Excel file for download."));reader.readAsDataURL(blob);});
+   triggerDownload(dataUrl);
+  }
+  if(status)status.textContent="Smart Excel template is ready. If iPhone opens a preview, use Share > Save to Files.";
  }catch(e){if(status)status.textContent=e.message;message("Template download failed: "+e.message,true);}
 }
 function timetableExcelDate(v){if(v instanceof Date)return v.toISOString().slice(0,10);if(typeof v==="number")return new Date(Date.UTC(1899,11,30)+v*86400000).toISOString().slice(0,10);const s=String(v??"").trim();if(/^\d{4}-\d{2}-\d{2}$/.test(s))return s;const d=new Date(s);return Number.isNaN(d.getTime())?"":d.toISOString().slice(0,10);}
