@@ -338,8 +338,8 @@ async function loadOverviewCommandCentre(){
   state.db.from("student_marks").select("id",{count:"exact",head:true}).eq("institution_id",state.institutionId).eq("published",true)
  ]);
  const marksTotal=marksTotalResult.error?null:(marksTotalResult.count||0),published=publishedResult.error?null:(publishedResult.count||0);
- const pendingMarksResult=await state.db.from("student_marks").select("id",{count:"exact",head:true}).eq("institution_id",state.institutionId).eq("published",false);const pendingMarks=pendingMarksResult.error?null:(pendingMarksResult.count||0);
- setMetric("iaActionMarksCount",pendingMarks);setMetric("iaDashMarksTotal",marksTotal);setMetric("iaDashMarksPublished",published);setMetric("iaDashMarksPending",pendingMarks);
+ const pendingMarksResult=await state.db.from("student_marks").select("id",{count:"exact",head:true}).eq("institution_id",state.institutionId).eq("published",false).eq("approval_status","approved").not("submitted_at","is",null);const pendingMarks=pendingMarksResult.error?null:(pendingMarksResult.count||0);
+ setMetric("iaDashMarksTotal",marksTotal);setMetric("iaDashMarksPublished",published);setMetric("iaDashMarksPending",pendingMarks);
  const academicErrors=[marksTotalResult.error,publishedResult.error,pendingMarksResult.error].filter(Boolean);
  setText("iaAcademicPulseStatus",academicErrors.length?"Some academic metrics are unavailable: "+academicErrors.map(e=>e.message).join(" · "):"Live institutional assessment and examination records · updated "+dashboardTimestamp());
  if(actionUpdated)actionUpdated.textContent="Updated "+dashboardTimestamp();
@@ -404,31 +404,63 @@ function renderInstitutionBriefing(){
 }
 
 
-function renderHealthSchoolPulse(values){
- const grid=$("iaHealthPulseGrid");if(!grid)return;
- grid.replaceChildren();
- const items=[
-  {key:"placements",module:"clinical_placements",label:"Clinical placements",desc:"Placement records on file",icon:"fa-hospital",view:"placements",tone:"teal"},
-  {key:"attendance",module:"attendance",label:"Attendance activity",desc:"Attendance records on file",icon:"fa-calendar-check",view:"attendance",tone:"blue"},
-  {key:"timetable",module:"timetable",label:"Teaching schedule",desc:"Timetable records on file",icon:"fa-calendar-days",view:"timetable",tone:"violet"},
-  {key:"exams",module:"admin_exams",label:"Examinations",desc:"Examination records on file",icon:"fa-file-circle-check",view:"exams",tone:"amber"},
-  {key:"research",module:"research_management",label:"Research projects",desc:"Projects recorded",icon:"fa-flask",view:"research",tone:"green"},
-  {key:"welfare",module:"student_welfare",label:"Student welfare",desc:"Welfare cases recorded",icon:"fa-hand-holding-heart",view:"welfare",tone:"rose"}
- ];
- let shown=0;
- items.forEach(item=>{
-  if(!state.modules.has(item.module))return;
-  shown++;
-  const card=dashNode("button","ia-health-pulse-card "+item.tone);card.type="button";card.dataset.openView=item.view;
-  const icon=dashNode("span","ia-health-pulse-icon");icon.append(dashNode("i","fa-solid "+item.icon));
-  const body=dashNode("span","ia-health-pulse-copy");
-  const val=values[item.key],formatted=val===undefined||val===null?"—":Number(val).toLocaleString("en-KE");
-  body.append(dashNode("small","",item.label),dashNode("strong","",formatted),dashNode("em","",val===undefined||val===null?"Data unavailable":item.desc));
-  const arrow=dashNode("span","ia-health-pulse-arrow");arrow.append(dashNode("i","fa-solid fa-arrow-up-right-from-square"));
-  card.append(icon,body,arrow);grid.append(card);
+function pulseCard(label,value,detail,icon,tone,view){
+ const card=dashNode("button","ia-health-pulse-card "+tone);card.type="button";card.dataset.openView=view;
+ const mark=dashNode("span","ia-health-pulse-icon");mark.append(dashNode("i","fa-solid "+icon));
+ const copy=dashNode("span","ia-health-pulse-copy");copy.append(dashNode("small","",label),dashNode("strong","",value===null||value===undefined?"—":Number(value).toLocaleString("en-KE")),dashNode("em","",detail));
+ const arrow=dashNode("span","ia-health-pulse-arrow");arrow.append(dashNode("i","fa-solid fa-arrow-up-right-from-square"));
+ card.append(mark,copy,arrow);return card;
+}
+function renderHealthPulseTab(id,items,emptyText){
+ const grid=$(id);if(!grid)return;grid.replaceChildren();
+ if(!items.length){grid.append(dashNode("div","ia-empty",emptyText));return;}
+ items.forEach(item=>grid.append(pulseCard(item.label,item.value,item.detail,item.icon,item.tone,item.view)));
+}
+async function loadHealthSchoolPulse(){
+ const stamp=$("iaHealthPulseUpdated");
+ const safeCount=async(table,filters={})=>{let q=state.db.from(table).select("id",{count:"exact",head:true}).eq("institution_id",state.institutionId);Object.entries(filters).forEach(([k,v])=>q=q.eq(k,v));const r=await q;if(r.error)throw r.error;return r.count||0;};
+ const jobs=await Promise.allSettled([
+  safeCount("institution_clinical_placements"),
+  safeCount("clinical_hours_logs",{verified:true}),
+  safeCount("clinical_supervision"),
+  safeCount("clinical_supervision",{follow_up_required:true}),
+  safeCount("student_marks",{published:false,approval_status:"approved"}),
+  safeCount("student_marks",{published:true}),
+  safeCount("institution_welfare_cases",{status:"open"})
+ ]);
+ const val=i=>jobs[i].status==="fulfilled"?jobs[i].value:null;
+ const clinical=[];
+ if(state.modules.has("clinical_placements")){
+  clinical.push({label:"Clinical placement records",value:val(0),detail:"Placement allocations on file",icon:"fa-hospital",tone:"teal",view:"placements"});
+  clinical.push({label:"Verified clinical hour logs",value:val(1),detail:"Verified clinical learning records",icon:"fa-clock",tone:"blue",view:"placements"});
+ }
+ if(state.modules.has("clinical_placements")){
+  clinical.push({label:"Clinical supervision records",value:val(2),detail:"Supervisor observations recorded",icon:"fa-user-doctor",tone:"violet",view:"placements"});
+  clinical.push({label:"Supervision follow-ups",value:val(3),detail:"Records flagged for follow-up",icon:"fa-clipboard-check",tone:"amber",view:"placements"});
+ }
+ renderHealthPulseTab("iaPulseClinicalGrid",clinical,"Clinical placement and supervision module is not enabled.");
+ const academic=[];
+ if(state.modules.has("marks_approval")||state.modules.has("published_marks")){
+  academic.push({label:"Approved marks awaiting publication",value:val(4),detail:"Approved records not yet published",icon:"fa-hourglass-half",tone:"amber",view:"marks-approval"});
+  academic.push({label:"Published marks records",value:val(5),detail:"Results already published",icon:"fa-check-circle",tone:"green",view:"published-marks"});
+ }
+ renderHealthPulseTab("iaPulseAcademicGrid",academic,"Marks workflow modules are not enabled.");
+ const support=[];
+ if(state.modules.has("student_welfare"))support.push({label:"Open student welfare cases",value:val(6),detail:"Cases with open status",icon:"fa-heart-pulse",tone:"rose",view:"welfare"});
+ if(state.modules.has("attendance"))support.push({label:"Attendance records",value:$("statAttendance")?.textContent==="—"?null:Number(($("statAttendance")?.textContent||"").replace(/,/g,"")),detail:"Attendance activity records; not a risk rate",icon:"fa-calendar-check",tone:"blue",view:"attendance"});
+ renderHealthPulseTab("iaPulseSupportGrid",support,"Student support and attendance modules are not enabled.");
+ const failures=jobs.filter(x=>x.status==="rejected").length;
+ if(stamp)stamp.textContent="Updated "+dashboardTimestamp()+(failures?" · "+failures+" data sources unavailable":"");
+}
+function bindHealthPulseTabs(){
+ document.querySelectorAll("[data-pulse-tab]").forEach(button=>{
+  if(button.dataset.bound==="true")return;button.dataset.bound="true";
+  button.addEventListener("click",()=>{
+   const target=button.dataset.pulseTab;
+   document.querySelectorAll("[data-pulse-tab]").forEach(b=>{const active=b===button;b.classList.toggle("active",active);b.setAttribute("aria-selected",String(active));});
+   document.querySelectorAll("[data-pulse-panel]").forEach(panel=>{const active=panel.dataset.pulsePanel===target;panel.hidden=!active;panel.classList.toggle("active",active);});
+  });
  });
- if(!shown)grid.append(dashNode("div","ia-empty","No clinical, teaching or student-support modules are enabled for this institution."));
- const stamp=$("iaHealthPulseUpdated");if(stamp)stamp.textContent="Updated "+dashboardTimestamp();
 }
 
 async function loadDashboard(){
@@ -476,10 +508,12 @@ async function loadDashboard(){
  })();
  const secondaryJobs=[
   ["student analytics",()=>loadStudentAnalytics()],
+  ["health sciences pulse",()=>loadHealthSchoolPulse()],
   ["overview command centre",()=>loadOverviewCommandCentre()],
   ["upcoming schedule",()=>loadOverviewUpcoming()],
   ["recent activity",()=>loadOverviewRecentActivity()]
  ].map(async([label,job])=>{try{await job();}catch(error){console.warn("[Institution dashboard] "+label+" delayed:",error.message);}});
+ bindHealthPulseTabs();
  // Secondary panels hydrate in the background and never delay dashboard completion.
  const secondaryReady=Promise.allSettled(secondaryJobs);
  await Promise.allSettled([...metricJobs,recentExamsJob]);
