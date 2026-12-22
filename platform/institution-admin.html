@@ -4051,9 +4051,19 @@
   window.addEventListener("error",function(event){
     if(event&&event.filename&&event.filename.indexOf("/platform/js/institution-admin.js")!==-1){
       var message=document.getElementById("iaBootMessage");
-      if(message)message.textContent="Dashboard startup encountered a JavaScript error. Reload the page; if it persists, contact support.";
-      var spinner=document.querySelector("#iaBoot .ia-spinner");if(spinner)spinner.hidden=true;
+      var detail=String(event.message||"Unknown JavaScript error");
+      var line=event.lineno?(" (line "+event.lineno+(event.colno?":"+event.colno:"")+")"):"";
+      if(message)message.textContent="Dashboard script error: "+detail+line;
+      var spinner=document.querySelector("#iaBoot .ia-spinner");if(spinner){spinner.hidden=true;spinner.style.display="none";}
     }
+  });
+  window.addEventListener("unhandledrejection",function(event){
+    var app=document.getElementById("iaApp"),boot=document.getElementById("iaBoot");
+    if(app&&!app.hidden)return;
+    var reason=event&&event.reason,detail=String(reason&&reason.message||reason||"Unknown startup rejection");
+    var message=document.getElementById("iaBootMessage");
+    if(message)message.textContent="Dashboard startup failed: "+detail;
+    var spinner=document.querySelector("#iaBoot .ia-spinner");if(spinner){spinner.hidden=true;spinner.style.display="none";}
   });
   window.setTimeout(function(){
     var app=document.getElementById("iaApp"),boot=document.getElementById("iaBoot");
