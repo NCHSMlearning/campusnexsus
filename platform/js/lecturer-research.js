@@ -316,7 +316,7 @@ window.LecturerResearch = (() => {
             researchState.profiles = new Map();
             if (ids.length) {
                 const { data, error } = await db.from('research_submissions')
-                    .select('id,student_id,research_group_id,version_number,title,submission_type,supervisor_name,abstract,status,document_name,document_path,feedback,reviewed_by,reviewed_at,submitted_at,created_at,updated_at')
+                    .select('id,institution_id,student_id,research_group_id,version_number,title,submission_type,supervisor_name,abstract,status,document_name,document_path,feedback,reviewed_by,reviewed_at,submitted_at,created_at,updated_at')
                     .eq('institution_id', institutionId)
                     .in('student_id', ids)
                     .order('created_at', { ascending: false });
@@ -779,7 +779,7 @@ window.LecturerResearch = (() => {
         if(!comment||!comment.trim())return;
         await resolveUser();
         const db=client();if(!db||!state.userId)return notify('Your account could not be verified.','error');
-        const payload={research_submission_id:s.id,institution_id:s.institution_id||state.profile?.institution_id||state.profile?.institutionId||window.currentInstitutionId,user_id:state.userId,author_name:lecturerResearchName(),selected_text:sel.text,comment_text:comment.trim(),start_offset:offsets.start,end_offset:offsets.end,status:'open'};
+        const payload={research_submission_id:s.id,institution_id:s.institution_id,user_id:state.userId,author_name:lecturerResearchName(),selected_text:sel.text,comment_text:comment.trim(),start_offset:offsets.start,end_offset:offsets.end,status:'open'};
         const saved=await db.from('research_document_comments').insert(payload).select('id,created_at').single();
         if(saved.error)return notify('Comment could not be saved: '+saved.error.message,'error');
         const item={id:saved.data.id,text:sel.text,comment:comment.trim(),start:offsets.start,end:offsets.end,status:'open',author_name:lecturerResearchName(),created_at:saved.data.created_at};
