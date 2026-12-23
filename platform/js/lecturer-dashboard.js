@@ -907,17 +907,22 @@ const LecturerDashboard = {
             if (!supabase) throw new Error('Supabase client is unavailable.');
 
             const lecturerId = String(this.lecturerAssignmentId || '').trim();
-            if (!lecturerId) {
+            const profile = window.lecturerDB?.getCurrentUserProfile?.() || {};
+            const institutionId = String(profile.institution_id || window.CURRENT_INSTITUTION_ID || window.currentInstitutionId || '').trim();
+            if (!lecturerId || !institutionId) {
                 this.assignedUnits = [];
+                this._assignedUnitsLoaded = false;
                 this.assignedStudents = [];
                 this.loadQuickStats();
+                if (!institutionId) console.error('[Lecturer Dashboard] Refusing to load teaching assignments without a verified institution_id.');
                 return [];
             }
 
             const { data: assignments, error } = await supabase
                 .from('lecturer_subject_assignments')
-                .select('id, subject_name, subject_code, block, program, academic_year, lecturer_id')
-                .eq('lecturer_id', lecturerId);
+                .select('id, subject_name, subject_code, block, program, academic_year, lecturer_id, institution_id')
+                .eq('lecturer_id', lecturerId)
+                .eq('institution_id', institutionId);
 
             if (error) throw error;
 
