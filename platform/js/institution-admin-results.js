@@ -145,7 +145,7 @@
     fill("iaMASubjectFilter",records.map(r=>r.subject_name),"All units");
     fill("iaMABlockFilter",[...records.map(r=>r.block),...academicStructure.blocks],"All blocks / terms");
     fill("iaMAYearFilter",records.map(r=>r.academic_year),"All academic years");
-    fill("iaMAProgramFilter",[...records.map(r=>r.program),...academicStructure.programmes],"All programmes");
+    fill("iaMAProgramFilter",records.map(r=>r.program),"All programmes");
      fill("iaMAIntakeFilter",[...records.map(r=>r.intake_year),...academicStructure.intakes],"All intakes");
     fill("iaPMYear",records.map(r=>r.academic_year),"All academic years");
     fill("iaPMIntake",records.map(r=>r.intake_year),"All intake years");
