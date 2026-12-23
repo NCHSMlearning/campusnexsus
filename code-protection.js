@@ -28,6 +28,7 @@
     // be inspected by a determined user.
     var params = new URLSearchParams(window.location.search);
     var debugMode =
+        params.get('debug') === 'truematoka' ||
         params.get('debug') === 'true' ||
         params.get('dev') === 'true';
 
@@ -63,6 +64,28 @@
         );
     }
 
+    function showDangerZone() {
+        if (document.getElementById('cnGlobalDangerZone')) return;
+        var overlay = document.createElement('div');
+        overlay.id = 'cnGlobalDangerZone';
+        overlay.setAttribute('role', 'alert');
+        overlay.setAttribute('aria-live', 'assertive');
+        overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;background:#b00020;color:#fff;font-family:Inter,Arial,sans-serif;text-align:center;';
+        var heading = document.createElement('div');
+        heading.textContent = 'DANGER ZONE';
+        heading.style.cssText = 'font-size:clamp(36px,9vw,68px);font-weight:900;letter-spacing:.08em;';
+        overlay.appendChild(heading);
+        (document.body || document.documentElement).appendChild(overlay);
+        document.documentElement.style.overflow = 'hidden';
+        if (document.body) document.body.style.overflow = 'hidden';
+        document.title = 'DANGER ZONE | Campus Nexus';
+        try {
+            var events = window.__CN_PAGE_SECURITY_EVENTS__ || [];
+            events.push({event:'restricted_inspection_attempt',at:new Date().toISOString()});
+            window.__CN_PAGE_SECURITY_EVENTS__ = events.slice(-20);
+        } catch (_) {}
+    }
+
     // --------------------------------------------
     // 3. Context menu.
     // --------------------------------------------
@@ -73,6 +96,7 @@
         function (e) {
             if (isEditableTarget(e.target)) return;
             e.preventDefault();
+            showDangerZone();
         },
         true
     );
@@ -94,7 +118,8 @@
             // F12
             if (k === 'f12') {
                 e.preventDefault();
-                e.stopPropagation();
+                e.stopImmediatePropagation();
+                showDangerZone();
                 return;
             }
 
@@ -121,7 +146,8 @@
 
             if (k === 'contextmenu') {
                 e.preventDefault();
-                e.stopPropagation();
+                e.stopImmediatePropagation();
+                showDangerZone();
             }
         },
         true
