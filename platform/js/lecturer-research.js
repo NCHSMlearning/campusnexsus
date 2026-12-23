@@ -295,19 +295,38 @@ window.LecturerResearch = (() => {
         if (table) table.style.display = 'none';
 
         try {
-            const { data, error } = await db.from('research_submissions')
-                .select('id,student_id,research_group_id,version_number,title,submission_type,supervisor_name,abstract,status,document_name,document_path,feedback,reviewed_by,reviewed_at,submitted_at,created_at,updated_at')
-                .order('created_at', { ascending: false });
-            if (error) throw error;
-            researchState.submissions = data || [];
+            await resolveUser();
+            const authResult = await db.auth.getUser();
+            const authUserId = authResult.data?.user?.id || state.userId;
+            if (!authUserId) throw new Error('Lecturer session could not be verified.');
+            const institutionId = state.profile?.institution_id || state.profile?.institutionId
+                || window.currentInstitutionId || window.institutionId
+                || window.lecturerDB?.institutionId;
+            if (!institutionId) throw new Error('Your institution could not be resolved. Research access has been stopped to protect tenant data.');
 
-            const ids = [...new Set(researchState.submissions.map(x => x.student_id).filter(Boolean))];
+            // A lecturer sees only students with an active, institution-scoped supervision assignment.
+            const assigned = await db.from('research_supervision_assignments')
+                .select('student_id')
+                .eq('institution_id', institutionId)
+                .eq('lecturer_id', authUserId)
+                .eq('status', 'active');
+            if (assigned.error) throw assigned.error;
+            const ids = [...new Set((assigned.data || []).map(x => x.student_id).filter(Boolean))];
+            researchState.submissions = [];
             researchState.profiles = new Map();
             if (ids.length) {
+                const { data, error } = await db.from('research_submissions')
+                    .select('id,student_id,research_group_id,version_number,title,submission_type,supervisor_name,abstract,status,document_name,document_path,feedback,reviewed_by,reviewed_at,submitted_at,created_at,updated_at')
+                    .eq('institution_id', institutionId)
+                    .in('student_id', ids)
+                    .order('created_at', { ascending: false });
+                if (error) throw error;
+                researchState.submissions = data || [];
                 const r = await db.from('consolidated_user_profiles_table')
                     .select('user_id,full_name,student_id,admission_number,email,program,intake_year,current_block,block')
+                    .eq('institution_id', institutionId)
                     .in('user_id', ids);
-                if (r.error) console.warn('Research profile lookup:', r.error.message);
+                if (r.error) throw r.error;
                 (r.data || []).forEach(p => researchState.profiles.set(p.user_id, p));
             }
             renderResearch();
@@ -760,7 +779,7 @@ window.LecturerResearch = (() => {
         if(!comment||!comment.trim())return;
         await resolveUser();
         const db=client();if(!db||!state.userId)return notify('Your account could not be verified.','error');
-        const payload={research_submission_id:s.id,user_id:state.userId,author_name:lecturerResearchName(),selected_text:sel.text,comment_text:comment.trim(),start_offset:offsets.start,end_offset:offsets.end,status:'open'};
+        const payload={research_submission_id:s.id,institution_id:s.institution_id||state.profile?.institution_id||state.profile?.institutionId||window.currentInstitutionId,user_id:state.userId,author_name:lecturerResearchName(),selected_text:sel.text,comment_text:comment.trim(),start_offset:offsets.start,end_offset:offsets.end,status:'open'};
         const saved=await db.from('research_document_comments').insert(payload).select('id,created_at').single();
         if(saved.error)return notify('Comment could not be saved: '+saved.error.message,'error');
         const item={id:saved.data.id,text:sel.text,comment:comment.trim(),start:offsets.start,end:offsets.end,status:'open',author_name:lecturerResearchName(),created_at:saved.data.created_at};
@@ -789,7 +808,7 @@ window.LecturerResearch = (() => {
         await resolveUser();const db=client();
         if(!db||!state.userId)return notify('Your account could not be verified.','error');
         const saved=await db.from('research_document_suggestions').insert({
-            research_submission_id:s.id,user_id:state.userId,author_name:lecturerResearchName(),
+            research_submission_id:s.id,institution_id:s.institution_id||state.profile?.institution_id||state.profile?.institutionId||window.currentInstitutionId,user_id:state.userId,author_name:lecturerResearchName(),
             old_text:sel.text,new_text:String(replacement),start_offset:offsets.start,end_offset:offsets.end,status:'pending'
         }).select('id,created_at').single();
         if(saved.error)return notify('Suggestion could not be saved: '+saved.error.message,'error');
