@@ -398,3 +398,16 @@ test('native desktop exam keeps Exit app visible but disabled during an attempt 
   assert.match(exam, /if \(!nativeDesktopExam\) \{/);
   assert.match(exam, /Secure Exam Browser is closing/);
 });
+
+
+test('desktop exam blocks OS and browser tab switching without blocking ordinary answer typing', () => {
+  const main = read('secure-exam-browser/src/main.js');
+  const handler = main.slice(main.indexOf("mainWindow.webContents.on('before-input-event'"), main.indexOf("mainWindow.webContents.on('render-process-gone'"));
+  assert.match(handler, /input\.meta && windowsCombos\.has\(key\)/);
+  assert.match(handler, /ctrlOrMeta && \(blockedCtrlKeys\.includes\(key\) \|\| key === 'tab'\)/);
+  assert.match(handler, /input\.alt && \['left','right','f4','f','tab','space','escape'\]/);
+  assert.match(handler, /verified exam window/);
+  assert.match(handler, /ordinary answer-field typing/);
+  // No unmodified letter/number/space key is included in the blocked predicate.
+  assert.doesNotMatch(handler, /!isKeyUp && !ctrlOrMeta &&/);
+});
