@@ -170,36 +170,52 @@ sessionStatus.title = 'App-level kiosk presentation only. Institution-managed Wi
     updateStatus.style.cssText = 'color:#b8d7e5;font-size:10px;padding:5px 6px;max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
     statusGroup.append(sessionStatus, versionStatus, updateStatus);
 
-    function makeButton(label, background) {
+    const toolbarIcons = {
+      back: '<path d="m15 18-6-6 6-6"/><path d="M9 12h12"/>',
+      forward: '<path d="m9 18 6-6-6-6"/><path d="M3 12h12"/>',
+      home: '<path d="m3 10 9-7 9 7"/><path d="M5 9v12h14V9"/><path d="M9 21v-7h6v7"/>',
+      refresh: '<path d="M20 7v5h-5"/><path d="M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.4-3"/>',
+      updates: '<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>',
+      install: '<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/>',
+      logout: '<path d="M10 17l5-5-5-5"/><path d="M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/>',
+      exit: '<path d="M10 17l5-5-5-5"/><path d="M15 12H3"/><path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/>'
+    };
+    function makeButton(label, background, iconName) {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'cnseb-toolbar-button';
-      button.textContent = label;
+      button.setAttribute('aria-label', label);
+      button.innerHTML = '<svg class="cnseb-toolbar-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + toolbarIcons[iconName] + '</svg><span class="cnseb-toolbar-label"></span>';
+      button.querySelector('.cnseb-toolbar-label').textContent = label;
+      button.title = label;
       Object.assign(button.style, {
-        minHeight: '34px', padding: '7px 12px', border: '1px solid #6c879b',
+        minHeight: '42px', padding: '0 16px', border: '1px solid rgba(190,225,241,.36)',
         borderRadius: '999px', background, color: '#fff',
-        font: '700 11px Segoe UI,Arial,sans-serif', cursor: 'pointer',
-        whiteSpace: 'nowrap'
+        font: '750 11px Segoe UI,Arial,sans-serif', cursor: 'pointer',
+        whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px'
       });
       return button;
     }
-    const check = makeButton('Check updates', '#14506a');
-    const update = makeButton('Update and restart', '#087f64');
+    const iconStyle = document.createElement('style');
+    iconStyle.textContent = '#cnseb-app-header .cnseb-toolbar-icon{width:17px;height:17px;flex:0 0 17px;display:block}#cnseb-app-header .cnseb-toolbar-label{display:inline-block}#cnseb-app-header .cnseb-toolbar-button{min-width:48px}';
+    document.head.appendChild(iconStyle);
+    const check = makeButton('Check updates', '#14506a', 'updates');
+    const update = makeButton('Update and restart', '#087f64', 'install');
     update.style.display = 'none';
-    const logout = makeButton('Log out', '#8b5319');
-    const exit = makeButton('Exit app', '#8f3030');
+    const logout = makeButton('Log out', '#8b5319', 'logout');
+    const exit = makeButton('Exit app', '#8f3030', 'exit');
     // Keep the application controls visible in kiosk mode as well. Actions
     // that could interrupt an active attempt are guarded below and in main.js.
-    const back = makeButton('Back', '#14506a');
+    const back = makeButton('Back', '#14506a', 'back');
     back.id = 'cnseb-back';
     back.title = 'Go to the previous Campus Nexus page';
-    const forward = makeButton('Forward', '#14506a');
+    const forward = makeButton('Forward', '#14506a', 'forward');
     forward.id = 'cnseb-forward';
     forward.title = 'Go to the next Campus Nexus page';
-    const home = makeButton('Welcome', '#14506a');
+    const home = makeButton('Welcome', '#14506a', 'home');
     home.id = 'cnseb-home';
     home.title = 'Return to the Secure Exam Browser welcome screen';
-    const refresh = makeButton('Refresh', '#176b85');
+    const refresh = makeButton('Refresh', '#176b85', 'refresh');
     refresh.id = 'cnseb-refresh';
     refresh.title = 'Reload the current page when no examination is in progress';
     back.addEventListener('click', async () => {
