@@ -23,7 +23,7 @@ html[data-cn-lecturer-ready="true"] #mainContent{visibility:visible!important}
     <title>Lecturer Portal | Campus Nexus</title>
     
     <!-- External Stylesheets -->
-    <link rel="stylesheet" href="style.css?v=20261120-campus-migration-v1">
+    <link rel="stylesheet" href="style.css?v=20261223-4">
     <link rel="stylesheet" href="/css/campus-nexus-uiverse-system.css?v=20261212-uiverse-v1">
     <link rel="stylesheet" href="lecturer-profile-upgrade.css?v=20261120-campus-migration-v1">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -317,8 +317,8 @@ html[data-cn-lecturer-ready="true"] #mainContent{visibility:visible!important}
 <link rel="stylesheet" href="/css/campus-nexus-light-mode-system.css?v=20261218-light-system-v1">
 
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="lecturer-theme.css?v=20261222-2">
-<script src="lecturer-theme.js?v=20261222-1" defer></script>
+<link rel="stylesheet" href="lecturer-theme.css?v=20261223-3">
+<script src="lecturer-theme.js?v=20261223-4" defer></script>
 </head>
 <body>
     <!-- Mobile Navigation Toggle -->
@@ -7984,52 +7984,7 @@ window.hideLoading = function() {
 // SIDEBAR SCROLL FIX
 // ============================================================
 function fixSidebarOnLoad() {
-    const sidebar = document.getElementById('sidebar');
-    if (!sidebar) return;
-    sidebar.style.height = '100dvh';
-    sidebar.style.maxHeight = '100dvh';
-    sidebar.style.minHeight = '0';
-    sidebar.style.overflow = 'hidden';
-    sidebar.style.overflowY = 'hidden';
-    sidebar.style.overflowX = 'hidden';
-    sidebar.style.display = 'flex';
-    sidebar.style.flexDirection = 'column';
-    sidebar.style.webkitOverflowScrolling = 'touch';
-    sidebar.style.position = 'fixed';
-    sidebar.style.top = '0';
-    sidebar.style.left = '0';
-    sidebar.style.width = '280px';
-    sidebar.style.background = 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
-    sidebar.style.zIndex = '999';
-    sidebar.style.padding = '24px 16px';
-    sidebar.style.boxShadow = '4px 0 20px rgba(0,0,0,0.1)';
-    const nav = sidebar.querySelector('ul');
-    if (nav) {
-        nav.style.flex = '1 1 auto';
-        nav.style.minHeight = '0';
-        nav.style.overflowY = 'auto';
-        nav.style.overflowX = 'hidden';
-        nav.style.paddingBottom = '30px';
-        nav.style.margin = '0';
-        nav.style.listStyle = 'none';
-        nav.style.webkitOverflowScrolling = 'touch';
-        nav.style.maxHeight = 'none';
-        nav.style.height = 'auto';
-        nav.style.touchAction = 'pan-y';
-        nav.style.overscrollBehavior = 'contain';
-    }
-    let logoutSection = sidebar.querySelector('.logout-section') || sidebar.querySelector('div:last-child');
-    if (logoutSection) {
-        logoutSection.style.flexShrink = '0';
-        logoutSection.style.marginTop = 'auto';
-        logoutSection.style.position = 'sticky';
-        logoutSection.style.bottom = '0';
-        logoutSection.style.background = 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
-        logoutSection.style.zIndex = '10';
-        logoutSection.style.borderTop = '1px solid rgba(255,255,255,0.2)';
-        logoutSection.style.paddingTop = '16px';
-        logoutSection.style.width = '100%';
-    }
+    // Layout and colours live in lecturer-theme.css.
 }
 
 document.addEventListener('DOMContentLoaded', function() {
@@ -9040,7 +8995,7 @@ h1:has(#welcomeHeader){display:none!important}
 }
 </style>
 
-<script src="/platform/js/institution-portal-branding.js?v=20261222-theme1" defer></script>
+<script src="/platform/js/institution-portal-branding.js?v=20261223-4" defer></script>
 <script src="/js/campus-nexus-code-guard.js?v=20261124-global-guard-v1" defer></script>
 <script id="cnseb-lecturer-dashboard-shortcut">
 document.addEventListener('DOMContentLoaded',function(){
