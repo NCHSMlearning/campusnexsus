@@ -1199,7 +1199,7 @@
 
         const gradeHtml = Object.entries(s.gradeDistribution)
             .map(([grade, count]) =>
-                `<span style="display:inline-flex;align-items:center;gap:5px;background:#f1f5f9;padding:5px 9px;border-radius:15px;margin:3px;font-size:11px;">
+                `<span style="display:inline-flex;align-items:center;gap:5px;background:#f1f5f9;padding:5px 9px;border-radius:15px;margin:3px;font-size:13.5px;">
                     <strong>${esc(grade)}</strong> ${count}
                 </span>`
             ).join('');
@@ -1224,16 +1224,16 @@
                     <h2 style="margin:0;color:#0A3D62;font-size:21px;">
                         ${esc(report.title)}
                     </h2>
-                    <div style="margin-top:6px;font-size:12px;color:#64748b;">
+                    <div style="margin-top:6px;font-size:14.5px;color:#64748b;">
                         ${esc(report.program)}
                         • ${esc(report.block)}
                         • Academic Year ${esc(report.academicYear)}
                     </div>
-                    <div style="margin-top:4px;font-size:12px;color:#64748b;">
+                    <div style="margin-top:4px;font-size:14.5px;color:#64748b;">
                         Unit: <strong>${esc(report.unit)}</strong>
                         • Period: ${esc(report.period)}
                     </div>
-                    <div style="margin-top:4px;font-size:11px;color:#94a3b8;">
+                    <div style="margin-top:4px;font-size:13.5px;color:#94a3b8;">
                         Generated ${new Date(report.generatedAt).toLocaleString()}
                     </div>
                 </div>
@@ -1250,11 +1250,11 @@
                 </div>
 
                 <div style="padding:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px;margin-bottom:15px;">
-                    <strong style="font-size:12px;">Grade Distribution</strong>
+                    <strong style="font-size:14.5px;">Grade Distribution</strong>
                     <div style="margin-top:6px;">${gradeHtml || '<span style="color:#94a3b8;">No graded records</span>'}</div>
                 </div>
 
-                <div style="padding:10px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px;margin-bottom:15px;font-size:11px;">
+                <div style="padding:10px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px;margin-bottom:15px;font-size:13.5px;">
                     <strong>Grading:</strong>
                     ${esc(report.grading.system)}
                     • Passing threshold:
@@ -1262,7 +1262,7 @@
                 </div>
 
                 <div style="overflow:auto;border:1px solid #e2e8f0;border-radius:8px;">
-                    <table style="width:100%;border-collapse:collapse;font-size:10px;">
+                    <table style="width:100%;border-collapse:collapse;font-size:13px;">
                         <thead style="background:#f8fafc;">
                             <tr>${tableHead}</tr>
                         </thead>
@@ -1278,7 +1278,7 @@
     function metricBox(label, value) {
         return `
             <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:9px;text-align:center;">
-                <div style="font-size:9px;color:#94a3b8;text-transform:uppercase;font-weight:700;">${label}</div>
+                <div style="font-size:12.5px;color:#94a3b8;text-transform:uppercase;font-weight:700;">${label}</div>
                 <strong style="display:block;font-size:16px;color:#0A3D62;margin-top:2px;">${value}</strong>
             </div>
         `;
@@ -1551,14 +1551,14 @@
             <tr style="border-bottom:1px solid #f1f5f9;">
                 <td style="padding:11px 15px;">
                     <strong style="color:#334155;">${esc(r.title)}</strong>
-                    <div style="font-size:10px;color:#94a3b8;">
+                    <div style="font-size:13px;color:#94a3b8;">
                         ${esc(r.program || '')}
                     </div>
                 </td>
                 <td style="padding:11px 15px;color:#475569;">${esc(r.unit)}</td>
                 <td style="padding:11px 15px;color:#475569;">${esc(r.block)}</td>
                 <td style="padding:11px 15px;">
-                    <span style="background:#ede9fe;color:#5b21b6;padding:4px 7px;border-radius:10px;font-size:10px;">
+                    <span style="background:#ede9fe;color:#5b21b6;padding:4px 7px;border-radius:10px;font-size:13px;">
                         ${esc(reportTitle(r.type))}
                     </span>
                 </td>
@@ -1844,7 +1844,7 @@
                 <style>
                     body { font-family:Arial,sans-serif;padding:20px; }
                     table { width:100%;border-collapse:collapse; }
-                    th,td { border:1px solid #ddd;padding:8px;font-size:11px; }
+                    th,td { border:1px solid #ddd;padding:8px;font-size:13.5px; }
                     th { background:#f3f4f6; }
                 </style>
             </head>
@@ -2853,7 +2853,7 @@
 
         const [label, bg, color] = map[status] || [status || 'Unknown', '#f1f5f9', '#475569'];
 
-        return `<span style="display:inline-flex;padding:5px 8px;border-radius:999px;background:${bg};color:${color};font-size:10px;font-weight:800;">${esc(label)}</span>`;
+        return `<span style="display:inline-flex;padding:5px 8px;border-radius:999px;background:${bg};color:${color};font-size:13px;font-weight:800;">${esc(label)}</span>`;
     }
 
     LecturerReports.applySubmittedReportFilters = function () {
@@ -2983,12 +2983,12 @@
                 <tr>
                     <td>
                         <strong>${esc(title)}</strong>
-                        <div style="font-size:10px;color:#64748b;">${esc(documentLabel)}</div>
+                        <div style="font-size:13px;color:#64748b;">${esc(documentLabel)}</div>
                     </td>
                     <td>${esc(r.report_type || '—')}</td>
                     <td>
                         ${esc(r.unit_name || '—')}
-                        <div style="font-size:10px;color:#94a3b8;">${esc(block)} · ${esc(r.program || '')}</div>
+                        <div style="font-size:13px;color:#94a3b8;">${esc(block)} · ${esc(r.program || '')}</div>
                     </td>
                     <td>${esc(r.period_start || '—')} → ${esc(r.period_end || '—')}</td>
                     <td>${esc(r.recipient_role || '—')}</td>
@@ -3053,7 +3053,7 @@
             modal.innerHTML = `<div style="width:min(1100px,98vw);height:min(92vh,950px);background:white;border-radius:14px;overflow:hidden;display:flex;flex-direction:column;">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;background:#0A3D62;color:white;">
                     <strong id="lecturerSubmittedPreviewTitle">Document Preview</strong>
-                    <div style="display:flex;gap:8px;align-items:center;"><a id="lecturerSubmittedPreviewOpen" href="#" target="_blank" rel="noopener noreferrer" style="background:white;color:#0A3D62;padding:8px 10px;border-radius:7px;text-decoration:none;font-size:12px;font-weight:700;">Open / Download</a><button type="button" id="lecturerSubmittedPreviewClose" style="border:0;border-radius:7px;background:rgba(255,255,255,.16);color:white;padding:7px 11px;font-size:18px;">×</button></div>
+                    <div style="display:flex;gap:8px;align-items:center;"><a id="lecturerSubmittedPreviewOpen" href="#" target="_blank" rel="noopener noreferrer" style="background:white;color:#0A3D62;padding:8px 10px;border-radius:7px;text-decoration:none;font-size:14.5px;font-weight:700;">Open / Download</a><button type="button" id="lecturerSubmittedPreviewClose" style="border:0;border-radius:7px;background:rgba(255,255,255,.16);color:white;padding:7px 11px;font-size:18px;">×</button></div>
                 </div><div id="lecturerSubmittedPreviewBody" style="flex:1;min-height:0;overflow:auto;display:flex;align-items:center;justify-content:center;background:#f1f5f9;"></div></div>`;
             document.body.appendChild(modal);
             modal.addEventListener('click', event => { if (event.target === modal || event.target.id === 'lecturerSubmittedPreviewClose') { modal.style.display='none'; document.getElementById('lecturerSubmittedPreviewBody').innerHTML=''; } });
