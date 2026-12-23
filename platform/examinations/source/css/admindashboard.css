@@ -164,7 +164,7 @@ body {
 }
 .sidebar-brand .brand-text small {
     color: rgba(255, 255, 255, 0.35);
-    font-size: 0.5rem;
+    font-size: 12px;
     font-weight: 500;
     letter-spacing: 0.6px;
     text-transform: uppercase;
@@ -179,7 +179,7 @@ body {
 
 .sidebar-menu .menu-label {
     color: rgba(255, 255, 255, 0.2);
-    font-size: 0.5rem;
+    font-size: 12px;
     text-transform: uppercase;
     letter-spacing: 1px;
     padding: 10px 12px 4px;
@@ -241,7 +241,7 @@ body {
     color: #FCA5A5;
     padding: 1px 8px;
     border-radius: 20px;
-    font-size: 0.5rem;
+    font-size: 12px;
     font-weight: 600;
     border: 1px solid rgba(239, 68, 68, 0.08);
     flex-shrink: 0;
@@ -288,18 +288,18 @@ body {
     justify-content: center;
     font-weight: 700;
     color: #0A3D62;
-    font-size: 0.7rem;
+    font-size: 13.5px;
     flex-shrink: 0;
 }
 
 .user-card .info .name {
     color: white;
-    font-size: 0.75rem;
+    font-size: 14.5px;
     font-weight: 600;
 }
 .user-card .info .role {
     color: rgba(255, 255, 255, 0.3);
-    font-size: 0.55rem;
+    font-size: 12.5px;
 }
 
 .logout-btn-sidebar {
@@ -313,7 +313,7 @@ body {
     border-radius: var(--radius-xs);
     color: rgba(255, 255, 255, 0.35);
     font-family: 'Inter', sans-serif;
-    font-size: 0.7rem;
+    font-size: 13.5px;
     font-weight: 500;
     cursor: pointer;
     transition: var(--transition);
@@ -377,7 +377,7 @@ body {
     margin-right: 6px;
 }
 .page-title p {
-    font-size: 0.7rem;
+    font-size: 13.5px;
     color: #94A3B8;
     margin-top: 2px;
 }
@@ -423,15 +423,15 @@ body {
     align-items: center;
     justify-content: center;
     font-weight: 700;
-    font-size: 0.75rem;
+    font-size: 14.5px;
 }
 .admin-profile .admin-name {
-    font-size: 0.7rem;
+    font-size: 13.5px;
     font-weight: 600;
     color: #1a1a2e;
 }
 .admin-profile .admin-email {
-    font-size: 0.6rem;
+    font-size: 13px;
     color: #94A3B8;
 }
 
@@ -454,7 +454,7 @@ body {
     background: #F1F5F9;
 }
 .notification-bell i {
-    font-size: 0.95rem;
+    font-size: 16.5px;
     color: #64748B;
 }
 .notification-count {
@@ -466,7 +466,7 @@ body {
     border-radius: 50%;
     width: 16px;
     height: 16px;
-    font-size: 0.45rem;
+    font-size: 11.5px;
     font-weight: 700;
     display: flex;
     align-items: center;
@@ -520,19 +520,19 @@ body {
 }
 .notification-title {
     font-weight: 700;
-    font-size: 0.75rem;
+    font-size: 14.5px;
 }
 .notification-detail {
-    font-size: 0.65rem;
+    font-size: 13.5px;
     color: #64748B;
 }
 .notification-time {
-    font-size: 0.55rem;
+    font-size: 12.5px;
     color: #94A3B8;
     margin-top: 2px;
 }
 .mark-read-btn {
-    font-size: 0.6rem;
+    font-size: 13px;
     background: none;
     border: none;
     color: #3B82F6;
@@ -601,7 +601,7 @@ body {
     line-height: 1.2;
 }
 .stat-card .info .label {
-    font-size: 0.65rem;
+    font-size: 13.5px;
     color: #94A3B8;
     font-weight: 500;
 }
@@ -631,7 +631,7 @@ body {
     font-weight: 600;
     margin-bottom: 4px;
     color: #475569;
-    font-size: 0.7rem;
+    font-size: 13.5px;
 }
 .filter-group select,
 .filter-group input {
@@ -640,7 +640,7 @@ body {
     border-radius: 8px;
     font-family: inherit;
     transition: all 0.2s;
-    font-size: 0.8rem;
+    font-size: 15px;
 }
 .filter-group select:focus,
 .filter-group input:focus {
@@ -666,7 +666,7 @@ body {
     align-items: center;
     gap: 4px;
     transition: var(--transition);
-    font-size: 0.75rem;
+    font-size: 14.5px;
     font-family: 'Inter', sans-serif;
 }
 .btn-primary { background: var(--primary-gradient); color: white; }
@@ -685,7 +685,7 @@ body {
 .btn-secondary:hover { background: #E2E8F0; }
 .btn-reset-student { background: var(--danger); color: white; }
 .btn-reset-student:hover { background: #DC2626; transform: translateY(-1px); }
-.btn-sm { padding: 3px 8px; font-size: 0.6rem; border-radius: 6px; }
+.btn-sm { padding: 3px 8px; font-size: 13px; border-radius: 6px; }
 
 /* ============================================================
    TABLES - FAST
@@ -729,7 +729,7 @@ body {
 .table-wrap table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 0.75rem;
+    font-size: 14.5px;
 }
 .table-wrap th {
     background: #F8FAFC;
@@ -738,7 +738,7 @@ body {
     font-weight: 600;
     color: #475569;
     border-bottom: 1.5px solid #E2E8F0;
-    font-size: 0.6rem;
+    font-size: 13px;
     text-transform: uppercase;
     letter-spacing: 0.3px;
     white-space: nowrap;
@@ -758,7 +758,7 @@ body {
     display: inline-block;
     padding: 2px 8px;
     border-radius: 20px;
-    font-size: 0.55rem;
+    font-size: 12.5px;
     font-weight: 600;
 }
 .status-badge.active { background: #D1FAE5; color: #064E3B; }
@@ -768,16 +768,16 @@ body {
 .status-badge.failed { background: #FEE2E2; color: #991B1B; }
 .status-badge.critical { background: #FEE2E2; color: #991B1B; animation: pulseRed 1.5s infinite; }
 
-.status-pass { background: #D1FAE5; color: #065F46; padding: 2px 8px; border-radius: 20px; display: inline-block; font-size: 0.6rem; font-weight: 600; }
-.status-fail { background: #FEE2E2; color: #7F1D1D; padding: 2px 8px; border-radius: 20px; display: inline-block; font-size: 0.6rem; font-weight: 600; }
-.status-pending { background: #DBEAFE; color: #1E40AF; padding: 2px 8px; border-radius: 20px; display: inline-block; font-size: 0.6rem; font-weight: 600; }
+.status-pass { background: #D1FAE5; color: #065F46; padding: 2px 8px; border-radius: 20px; display: inline-block; font-size: 13px; font-weight: 600; }
+.status-fail { background: #FEE2E2; color: #7F1D1D; padding: 2px 8px; border-radius: 20px; display: inline-block; font-size: 13px; font-weight: 600; }
+.status-pending { background: #DBEAFE; color: #1E40AF; padding: 2px 8px; border-radius: 20px; display: inline-block; font-size: 13px; font-weight: 600; }
 
 .student-id-badge {
     font-family: monospace;
     background: #F1F5F9;
     padding: 2px 6px;
     border-radius: 4px;
-    font-size: 0.65rem;
+    font-size: 13.5px;
     color: #475569;
 }
 
@@ -786,7 +786,7 @@ body {
     padding: 3px 8px;
     border-radius: 4px;
     border: none;
-    font-size: 0.6rem;
+    font-size: 13px;
     font-weight: 600;
     cursor: pointer;
     margin: 1px;
@@ -808,7 +808,7 @@ body {
     display: inline-block;
     padding: 1px 8px;
     border-radius: 20px;
-    font-size: 0.55rem;
+    font-size: 12.5px;
     font-weight: 600;
 }
 .badge-cat { background: #FEF3C7; color: #92400E; }
@@ -829,7 +829,7 @@ body {
     border-radius: 30px;
     cursor: pointer;
     font-weight: 600;
-    font-size: 0.65rem;
+    font-size: 13.5px;
     transition: all 0.2s;
 }
 .status-toggle-btn.active {
@@ -852,7 +852,7 @@ body {
     border-radius: 30px;
     cursor: pointer;
     font-weight: 600;
-    font-size: 0.65rem;
+    font-size: 13.5px;
     transition: all 0.2s;
     color: #64748B;
 }
@@ -932,7 +932,7 @@ body {
     border-radius: var(--radius-xs);
     background: transparent;
     color: #475569;
-    font-size: 0.65rem;
+    font-size: 13.5px;
     font-weight: 500;
     cursor: pointer;
     transition: var(--transition);
@@ -992,7 +992,7 @@ body {
     font-weight: 600;
     margin-bottom: 4px;
     color: #475569;
-    font-size: 0.8rem;
+    font-size: 15px;
 }
 .form-group input,
 .form-group select,
@@ -1003,7 +1003,7 @@ body {
     border-radius: 8px;
     font-family: inherit;
     transition: all 0.2s;
-    font-size: 0.8rem;
+    font-size: 15px;
 }
 .form-group input:focus,
 .form-group select:focus,
@@ -1041,7 +1041,7 @@ body {
     padding: 30px;
     color: #94A3B8;
     gap: 8px;
-    font-size: 0.8rem;
+    font-size: 15px;
 }
 .loading i {
     font-size: 1rem;
@@ -1064,7 +1064,7 @@ body {
     font-size: 0.9rem;
 }
 .empty-state p {
-    font-size: 0.8rem;
+    font-size: 15px;
 }
 
 /* ============================================================
@@ -1103,7 +1103,7 @@ body {
     flex-direction: column;
 }
 .attendance-stat-card .stat-label {
-    font-size: 0.6rem;
+    font-size: 13px;
     color: #94A3B8;
     font-weight: 500;
 }
@@ -1132,7 +1132,7 @@ body {
     padding: 6px 10px;
     border: 2px solid #E2E8F0;
     border-radius: 6px;
-    font-size: 0.75rem;
+    font-size: 14.5px;
     background: white;
     min-width: 120px;
 }
@@ -1142,7 +1142,7 @@ body {
     border-color: #0A3D62;
 }
 .attendance-filters label {
-    font-size: 0.75rem;
+    font-size: 14.5px;
     font-weight: 600;
     color: #475569;
 }
@@ -1160,7 +1160,7 @@ body {
     display: flex;
     align-items: center;
     gap: 3px;
-    font-size: 0.75rem;
+    font-size: 14.5px;
     font-weight: 500;
     color: #475569;
 }
@@ -1195,7 +1195,7 @@ body {
 .attendance-table-wrap table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 0.75rem;
+    font-size: 14.5px;
 }
 .attendance-table-wrap th {
     background: #F8FAFC;
@@ -1233,7 +1233,7 @@ body {
     display: inline-block;
     padding: 2px 8px;
     border-radius: 20px;
-    font-size: 0.6rem;
+    font-size: 13px;
     font-weight: 600;
 }
 .status-badge-attendance.present { background: #D1FAE5; color: #064E3B; }
@@ -1267,7 +1267,7 @@ body {
     color: #4ADE80;
     padding: 2px 6px;
     border-radius: 3px;
-    font-size: 0.5rem;
+    font-size: 12px;
     display: flex;
     align-items: center;
     gap: 3px;
@@ -1299,7 +1299,7 @@ body {
     color: white;
     border: none;
     border-radius: 3px;
-    font-size: 0.5rem;
+    font-size: 12px;
     cursor: pointer;
 }
 .video-controls button:hover {
@@ -1323,7 +1323,7 @@ body {
     color: #94A3B8;
 }
 .video-placeholder span {
-    font-size: 0.55rem;
+    font-size: 12.5px;
     color: #94A3B8;
 }
 
@@ -1371,16 +1371,16 @@ body {
     align-items: center;
     justify-content: center;
     font-weight: 700;
-    font-size: 0.65rem;
+    font-size: 13.5px;
     flex-shrink: 0;
 }
 .live-feed-card .student-info .name {
     font-weight: 600;
-    font-size: 0.8rem;
+    font-size: 15px;
     color: #0A3D62;
 }
 .live-feed-card .student-info .details {
-    font-size: 0.6rem;
+    font-size: 13px;
     color: #94A3B8;
 }
 
@@ -1409,7 +1409,7 @@ body {
     opacity: 0.5;
 }
 .live-feed-card .no-camera p {
-    font-size: 0.8rem;
+    font-size: 15px;
     opacity: 0.7;
 }
 
@@ -1431,7 +1431,7 @@ body {
 .live-feed-card .progress-label {
     display: flex;
     justify-content: space-between;
-    font-size: 0.6rem;
+    font-size: 13px;
     color: #94A3B8;
     margin-top: 2px;
 }
@@ -1446,7 +1446,7 @@ body {
     gap: 6px;
 }
 .live-feed-card .card-footer .info-item {
-    font-size: 0.65rem;
+    font-size: 13.5px;
     color: #64748B;
 }
 .live-feed-card .card-footer .info-item i {
@@ -1462,7 +1462,7 @@ body {
     color: white;
     border: none;
     border-radius: 4px;
-    font-size: 0.6rem;
+    font-size: 13px;
     cursor: pointer;
     transition: var(--transition);
 }
@@ -1475,7 +1475,7 @@ body {
     color: #DC2626;
     border: 1px solid rgba(220, 38, 38, 0.2);
     border-radius: 4px;
-    font-size: 0.7rem;
+    font-size: 13.5px;
     cursor: pointer;
 }
 
@@ -1485,7 +1485,7 @@ body {
     right: 6px;
     padding: 2px 8px;
     border-radius: 20px;
-    font-size: 0.55rem;
+    font-size: 12.5px;
     font-weight: 600;
     background: rgba(0, 0, 0, 0.7);
     color: white;
@@ -1611,7 +1611,7 @@ body {
     }
     .attendance-summary-bar {
         gap: 6px;
-        font-size: 0.65rem;
+        font-size: 13.5px;
     }
     .live-feed-card .card-body img {
         height: 130px;
@@ -1632,7 +1632,7 @@ body {
     .stat-card .icon {
         width: 32px;
         height: 32px;
-        font-size: 0.8rem;
+        font-size: 15px;
     }
     .page-title h1 {
         font-size: 0.9rem;
@@ -1641,7 +1641,7 @@ body {
         padding: 2px 8px 2px 2px;
     }
     .admin-profile .admin-name {
-        font-size: 0.6rem;
+        font-size: 13px;
     }
     .attendance-stats-grid {
         grid-template-columns: 1fr 1fr;
@@ -1664,7 +1664,7 @@ body {
     width: 100%;
     border-collapse: separate;
     border-spacing: 0 6px;
-    font-size: 0.82rem;
+    font-size: 15px;
 }
 
 /* Modern Table Headers */
@@ -1672,7 +1672,7 @@ body {
     padding: 14px 18px;
     text-align: left;
     font-weight: 700;
-    font-size: 0.65rem;
+    font-size: 13.5px;
     text-transform: uppercase;
     letter-spacing: 0.5px;
     color: #64748B;
@@ -1746,7 +1746,7 @@ body {
     color: #064E3B;
     padding: 4px 14px;
     border-radius: 50px;
-    font-size: 0.65rem;
+    font-size: 13.5px;
     font-weight: 600;
     display: inline-block;
     border: 1px solid rgba(16, 185, 129, 0.15);
@@ -1757,7 +1757,7 @@ body {
     color: #991B1B;
     padding: 4px 14px;
     border-radius: 50px;
-    font-size: 0.65rem;
+    font-size: 13.5px;
     font-weight: 600;
     display: inline-block;
     border: 1px solid rgba(239, 68, 68, 0.15);
@@ -1768,7 +1768,7 @@ body {
     color: #92400E;
     padding: 4px 14px;
     border-radius: 50px;
-    font-size: 0.65rem;
+    font-size: 13.5px;
     font-weight: 600;
     display: inline-block;
     border: 1px solid rgba(245, 158, 11, 0.15);
@@ -1779,7 +1779,7 @@ body {
 .main-content table .student-id-badge {
     font-family: 'Courier New', monospace;
     font-weight: 600;
-    font-size: 0.7rem;
+    font-size: 13.5px;
     background: rgba(10, 61, 98, 0.04);
     padding: 2px 10px;
     border-radius: 6px;
@@ -1813,7 +1813,7 @@ body {
     padding: 5px 12px;
     border: none;
     border-radius: 8px;
-    font-size: 0.6rem;
+    font-size: 13px;
     font-weight: 600;
     cursor: pointer;
     transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
@@ -1876,7 +1876,7 @@ body {
 .main-content table .exam-type-badge {
     padding: 2px 12px;
     border-radius: 50px;
-    font-size: 0.6rem;
+    font-size: 13px;
     font-weight: 600;
     display: inline-block;
 }
@@ -1895,7 +1895,7 @@ body {
 .main-content table .exam-timer-cell {
     font-family: 'Courier New', monospace;
     font-weight: 700;
-    font-size: 0.75rem;
+    font-size: 14.5px;
     padding: 4px 12px;
     border-radius: 8px;
     display: inline-block;
@@ -1909,7 +1909,7 @@ body {
     color: #064E3B;
     padding: 4px 14px;
     border-radius: 50px;
-    font-size: 0.65rem;
+    font-size: 13.5px;
     font-weight: 600;
     display: inline-block;
     border: 1px solid rgba(16, 185, 129, 0.15);
@@ -1920,7 +1920,7 @@ body {
     color: #1E40AF;
     padding: 4px 14px;
     border-radius: 50px;
-    font-size: 0.65rem;
+    font-size: 13.5px;
     font-weight: 600;
     display: inline-block;
     border: 1px solid rgba(59, 130, 246, 0.15);
@@ -1931,7 +1931,7 @@ body {
     color: #991B1B;
     padding: 4px 14px;
     border-radius: 50px;
-    font-size: 0.65rem;
+    font-size: 13.5px;
     font-weight: 600;
     display: inline-block;
     border: 1px solid rgba(239, 68, 68, 0.15);
@@ -1969,7 +1969,7 @@ body {
     width: 100%;
     border-collapse: separate;
     border-spacing: 0 8px;
-    font-size: 0.82rem;
+    font-size: 15px;
 }
 
 /* --- MODERN HEADERS --- */
@@ -1978,7 +1978,7 @@ body {
     padding: 14px 18px;
     text-align: left;
     font-weight: 700;
-    font-size: 0.65rem;
+    font-size: 13.5px;
     text-transform: uppercase;
     letter-spacing: 0.6px;
     color: #64748B;
@@ -2053,7 +2053,7 @@ body {
     color: #064E3B !important;
     padding: 4px 16px !important;
     border-radius: 50px !important;
-    font-size: 0.7rem !important;
+    font-size: 13.5px !important;
     font-weight: 600 !important;
     display: inline-block !important;
     border: 1px solid rgba(16, 185, 129, 0.15) !important;
@@ -2066,7 +2066,7 @@ body {
     color: #991B1B !important;
     padding: 4px 16px !important;
     border-radius: 50px !important;
-    font-size: 0.7rem !important;
+    font-size: 13.5px !important;
     font-weight: 600 !important;
     display: inline-block !important;
     border: 1px solid rgba(239, 68, 68, 0.15) !important;
@@ -2079,7 +2079,7 @@ body {
     color: #92400E !important;
     padding: 4px 16px !important;
     border-radius: 50px !important;
-    font-size: 0.7rem !important;
+    font-size: 13.5px !important;
     font-weight: 600 !important;
     display: inline-block !important;
     border: 1px solid rgba(245, 158, 11, 0.15) !important;
@@ -2090,7 +2090,7 @@ body {
 .main-content table .student-id-badge {
     font-family: 'Courier New', monospace !important;
     font-weight: 600 !important;
-    font-size: 0.7rem !important;
+    font-size: 13.5px !important;
     background: rgba(10, 61, 98, 0.04) !important;
     padding: 4px 12px !important;
     border-radius: 8px !important;
@@ -2127,7 +2127,7 @@ body {
     padding: 5px 14px !important;
     border: none !important;
     border-radius: 10px !important;
-    font-size: 0.6rem !important;
+    font-size: 13px !important;
     font-weight: 600 !important;
     cursor: pointer !important;
     transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
@@ -2198,7 +2198,7 @@ body {
 .main-content table .exam-type-badge {
     padding: 2px 14px !important;
     border-radius: 50px !important;
-    font-size: 0.6rem !important;
+    font-size: 13px !important;
     font-weight: 600 !important;
     display: inline-block !important;
     margin-left: 4px !important;
@@ -2218,7 +2218,7 @@ body {
 .main-content table .exam-timer-cell {
     font-family: 'Courier New', monospace !important;
     font-weight: 700 !important;
-    font-size: 0.7rem !important;
+    font-size: 13.5px !important;
     padding: 4px 14px !important;
     border-radius: 10px !important;
     display: inline-block !important;
@@ -2247,7 +2247,7 @@ body {
 @media (max-width: 768px) {
     .main-content .table-container table,
     .main-content table {
-        font-size: 0.7rem;
+        font-size: 13.5px;
     }
     
     .main-content .table-container table tbody td,
@@ -2267,7 +2267,7 @@ body {
     
     .main-content table .action-btn {
         padding: 3px 10px !important;
-        font-size: 0.55rem !important;
+        font-size: 12.5px !important;
     }
 }
 
