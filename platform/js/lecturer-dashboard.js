@@ -1028,7 +1028,7 @@ const LecturerDashboard = {
             if (!this._assignedUnitsLoaded) throw new Error('Assigned units have not finished loading.');
             if (!units.length) {
                 this.assignedStudents = []; this.assignedEnrollmentKeys = new Set(); this.totalAssignedEnrollments = 0;
-                this._assignedStudentsLoaded = true; this.metrics.totalStudents = 0; this.updateMetricCards(); return;
+                this._assignedStudentsLoaded = true; this.metrics.totalStudents = 0; this.syncAssignedStudentCounts(); this.updateMetricCards(); this.loadQuickStats(); return;
             }
             // PostgREST defaults to 1,000 rows. Paginate registrations to avoid silently undercounting.
             const fetchAll = async build => {
@@ -1069,7 +1069,7 @@ const LecturerDashboard = {
             const studentIds = [...new Set(enrollments.map(row => String(row.student_id).trim()).filter(Boolean))];
             this.assignedEnrollmentKeys = new Set();
             if (!studentIds.length) {
-                this.assignedStudents = []; this._assignedStudentsLoaded = true; this.metrics.totalStudents = 0; this.updateMetricCards(); return;
+                this.assignedStudents = []; this._assignedStudentsLoaded = true; this.metrics.totalStudents = 0; this.syncAssignedStudentCounts(); this.updateMetricCards(); this.loadQuickStats(); return;
             }
             const profiles = await fetchAll(() => supabase.from('consolidated_user_profiles_table')
                 .select('user_id, student_id, admission_number, full_name, program, block, intake_year, email, phone, gender, status')
@@ -1097,7 +1097,9 @@ const LecturerDashboard = {
             console.error('[Lecturer Dashboard] Assigned student roster failed; previous count retained:', error);
             this._assignedStudentsLoaded = false;
             if (!this.assignedStudents.length) this.metrics.totalStudents = null;
+            this.syncAssignedStudentCounts();
             this.updateMetricCards();
+            this.loadQuickStats();
         }
     },
 
