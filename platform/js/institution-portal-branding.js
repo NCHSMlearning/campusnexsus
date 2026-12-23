@@ -103,6 +103,24 @@
     const primary = colors[0];
     const secondary = colors[1];
     const accent = colors[2];
+    /* Navigation colour is a per-institution display preference shared by all
+       authenticated dashboards on this browser. Official brand colours remain
+       sourced from the verified institution record. */
+    const menuPreferenceKey = "cn:institution-menu-colour:" + String(institution.id);
+    const menuChoiceColours = {
+      navy: "#092b45", primary: colors[0], secondary: colors[1],
+      accent1: colors[2], accent2: colors[3], accent3: colors[4], accent4: colors[5]
+    };
+    let menuChoice = "navy";
+    try {
+      const storedChoice = window.localStorage.getItem(menuPreferenceKey);
+      if (storedChoice && Object.prototype.hasOwnProperty.call(menuChoiceColours, storedChoice)) {
+        menuChoice = storedChoice;
+      }
+    } catch (error) {
+      console.warn("[Campus Nexus] Menu colour preference storage unavailable:", error && error.message || error);
+    }
+    const menuColour = menuChoiceColours[menuChoice];
     const logoUrl = String(institution.logo_url || "").trim();
     const logo = /^(https:\/\/|\/)/i.test(logoUrl) ? logoUrl :
       fallbackLogo(name, primary, secondary);
@@ -118,6 +136,7 @@
       ["--cn-institution-primary", primary],
       ["--cn-institution-secondary", secondary],
       ["--cn-institution-gold", accent],
+      ["--cn-sidebar-menu-colour", menuColour],
       ["--nchsm-navy", primary],
       ["--nchsm-teal", secondary],
       ["--nchsm-gold", accent],
@@ -292,7 +311,7 @@
       ";--cn-institution-color-5:"+colors[4]+";--cn-institution-color-6:"+colors[5]+
       ";--cn-page-bg:color-mix(in srgb,"+primary+" 3%,white);--cn-surface:#fff;--cn-text:#172b43;--cn-muted:#64748b}"+
       "body{color:var(--cn-text)}"+
-      ".ia-sidebar,#iaApp #iaSidebar,.exam-sidebar,.sidebar,#sidebar{background:linear-gradient(180deg,"+primary+" 0%,"+primary+" 65%,"+secondary+" 115%)!important}"+
+      ".ia-sidebar,#iaApp #iaSidebar,.exam-sidebar,.sidebar,#sidebar{background:linear-gradient(180deg,"+menuColour+" 0%,"+menuColour+" 65%,color-mix(in srgb,"+menuColour+" 82%,"+secondary+") 115%)!important}"+
       ".ia-nav-item.active,.ia-nav-item:hover,.exam-nav a.active,.sidebar-menu a.active,.sidebar-menu .active>a{background:"+accent+"!important;color:"+primary+"!important}"+
       ".ia-nav-item.active i,.ia-nav-item:hover i,.exam-nav a.active i,.sidebar-menu a.active i{color:"+primary+"!important}"+
       ".ia-logo,.ia-institution-logo,.ia-profile-logo{border-color:"+accent+"!important;background:#fff!important;color:"+primary+"!important}"+
