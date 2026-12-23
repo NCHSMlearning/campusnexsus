@@ -1,0 +1,113 @@
+/* ==========================================================================
+   Campus Nexus portal theme: the lecturer portal look for every other portal.
+   Loaded last on each page. Layout and behaviour stay with each portal.
+   ========================================================================== */
+:root {
+  --lt-brand: #1d4f91;
+  --lt-deep: color-mix(in srgb, var(--lt-brand) 62%, #120c18);
+  --lt-tint: color-mix(in srgb, var(--lt-brand) 9%, #fff);
+  --lt-page: color-mix(in srgb, var(--lt-brand) 3%, #f8f9fb);
+  --lt-line: color-mix(in srgb, var(--lt-brand) 11%, #e4e7ee);
+  --lt-ink: #1c2233;
+  --lt-muted: #566076;
+  --lt-font: Figtree, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+html:root { --cn-btn-primary: var(--lt-brand); --cn-btn-secondary: var(--lt-deep); }
+
+/* ---------- Type and page ---------- */
+html:not(#_#_#_) body, html:not(#_#_#_) body :is(input, select, textarea, button, table) { font-family: var(--lt-font) !important; }
+html:not(#_#_#_) body { font-size: 16px; line-height: 1.55; }
+html:not(#_#_#_) body:not(.dark-mode) { background: var(--lt-page) !important; }
+html:not(#_#_#_) body:not(.dark-mode) :is(main.main, .main-content, .ia-main-wrap, .fin-main) { background: var(--lt-page) !important; }
+html:not(#_#_#_) body :is(a, button, input, select, textarea):focus-visible { outline: 3px solid color-mix(in srgb, var(--lt-brand) 55%, #fff) !important; outline-offset: 2px; }
+
+/* ---------- Sidebar: light, blends with the page ---------- */
+html:not(#_#_#_) body :is(#sidebar#sidebar, .ia-sidebar.ia-sidebar, .fin-sidebar.fin-sidebar) {
+  background: #fff !important; color: var(--lt-ink) !important;
+  border-right: 1px solid var(--lt-line) !important; box-shadow: none !important;
+}
+/* Everything inside inherits dark text; old coloured panels are cleared. */
+html:not(#_#_#_) body :is(#sidebar#sidebar, .ia-sidebar.ia-sidebar, .fin-sidebar.fin-sidebar) :is(div, span, p, small, strong, b, h1, h2, h3, h4, ul, li, nav, i, svg) {
+  color: inherit !important; text-shadow: none !important;
+}
+html:not(#_#_#_) body :is(#sidebar#sidebar, .ia-sidebar.ia-sidebar, .fin-sidebar.fin-sidebar) :is(div, ul, li, nav, h1, h2, h3, p):not(.xp-progress-fill, .xp-progress-glow, .sidebar-search-results, .dropdown-menu) {
+  background: transparent !important; box-shadow: none !important;
+}
+html:not(#_#_#_) body :is(.sidebar-header, .sidebar-header-premium, .ia-brand, .fin-brand) { border-bottom: 1px solid var(--lt-line) !important; }
+html:not(#_#_#_) body :is(#sidebar#sidebar, .ia-sidebar.ia-sidebar, .fin-sidebar.fin-sidebar) :is(h2, strong, .brand-text b) { font-weight: 800; }
+html:not(#_#_#_) body :is(#sidebar#sidebar, .ia-sidebar.ia-sidebar) img { background: #fff; }
+
+/* Menu items */
+html:not(#_#_#_) body :is(#sidebar#sidebar ul a, #sidebar#sidebar nav a, .ia-sidebar.ia-sidebar .ia-nav-item, .fin-sidebar.fin-sidebar .fin-nav a) {
+  min-height: 44px; border: 0 !important; border-radius: 10px !important; background: transparent !important; box-shadow: none !important;
+  color: var(--lt-muted) !important; font-size: 15px !important; font-weight: 600 !important; line-height: 1.3; text-decoration: none;
+  transition: background .2s, color .2s;
+}
+html:not(#_#_#_) body :is(#sidebar#sidebar ul a, #sidebar#sidebar nav a, .ia-sidebar.ia-sidebar .ia-nav-item, .fin-sidebar.fin-sidebar .fin-nav a):hover { background: var(--lt-tint) !important; color: var(--lt-deep) !important; }
+html:not(#_#_#_) body :is(#sidebar#sidebar ul a.active, #sidebar#sidebar nav a.active, .ia-sidebar.ia-sidebar .ia-nav-item.active, .fin-sidebar.fin-sidebar .fin-nav a.active) { background: var(--lt-brand) !important; color: #fff !important; }
+html:not(#_#_#_) body :is(#sidebar#sidebar, .ia-sidebar.ia-sidebar) a.active :is(span, i, svg) { color: #fff !important; }
+html:not(#_#_#_) body #sidebar#sidebar :is(.nav-icon-wrapper, .nav-icon-bg) { background: transparent !important; box-shadow: none !important; }
+html:not(#_#_#_) body .ia-sidebar.ia-sidebar .ia-nav-label { background: transparent !important; color: var(--lt-muted) !important; font-size: 12.5px !important; font-weight: 800; }
+html:not(#_#_#_) body :is(.nav-section, .nav-section-label, .menu-label) { color: var(--lt-muted) !important; font-size: 12.5px !important; }
+html:not(#_#_#_) body :is(#sidebar#sidebar, .ia-sidebar.ia-sidebar) :is(.badge, .badge-success, .badge-sidebar, .nav-badge-premium) { background: var(--lt-tint) !important; color: var(--lt-deep) !important; border: 0 !important; font-size: 12px !important; font-weight: 800; }
+
+/* Search boxes and footer buttons inside the sidebar */
+html:not(#_#_#_) body :is(#sidebar#sidebar, .ia-sidebar.ia-sidebar) input { background: var(--lt-page) !important; color: var(--lt-ink) !important; border: 1px solid var(--lt-line) !important; font-size: 14px !important; }
+html:not(#_#_#_) body #sidebar#sidebar .sidebar-search-results { background: #fff !important; border: 1px solid var(--lt-line) !important; }
+html:not(#_#_#_) body #sidebar#sidebar :is(button.footer-btn, #sidebarSearchClear, .sidebar-search-results button) { background: #fff !important; color: var(--lt-ink) !important; }
+/* The colour is now taken from the institution, so the manual picker is retired. */
+html:not(#_#_#_) body #sidebarThemePicker { display: none !important; }
+
+/* ---------- Power button (sign out) ---------- */
+html:not(#_#_#_) body .lt-power-row { display: flex !important; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px !important; border-top: 1px solid var(--lt-line) !important; background: transparent !important; color: var(--lt-muted) !important; font-size: 14px; font-weight: 600; }
+html:not(#_#_#_) body .lt-power.lt-power.lt-power {
+  display: inline-grid !important; place-items: center; flex: 0 0 46px; width: 46px !important; height: 46px !important; min-width: 0 !important; min-height: 0 !important;
+  margin: 0 !important; padding: 0 !important; border-radius: 50% !important; border: 1px solid #f1c4c4 !important;
+  background: #fdf0f0 !important; color: #b42318 !important; font-size: 18px !important; cursor: pointer; text-decoration: none; transition: background .2s, box-shadow .2s;
+}
+html:not(#_#_#_) body .lt-power.lt-power.lt-power i { color: inherit !important; margin: 0; }
+html:not(#_#_#_) body .lt-power.lt-power.lt-power:hover { background: #b42318 !important; color: #fff !important; box-shadow: 0 0 0 5px rgb(180 35 24 / .14) !important; }
+
+/* ---------- Page headers: one brand-coloured block ---------- */
+html:not(#_#_#_) body :is(.welcome-banner, .welcome-hero, .hero-banner, .dashboard-hero, .ia-hero) { background: linear-gradient(115deg, var(--lt-deep), var(--lt-brand)) !important; color: #fff !important; border-radius: 20px !important; }
+html:not(#_#_#_) body :is(.welcome-banner, .welcome-hero, .hero-banner, .dashboard-hero, .ia-hero) :is(h1, h2, h3, p) { color: #fff !important; }
+
+/* ---------- Controls, cards and tables ---------- */
+html:not(#_#_#_) body :is(.btn-primary, .primary-button, .primary-btn, .fin-btn.primary) { background: var(--lt-brand) !important; border-color: var(--lt-brand) !important; color: #fff !important; }
+html:not(#_#_#_) body :is(.btn-secondary, .btn-outline, .secondary-button) { background: #fff !important; color: var(--lt-ink) !important; border: 1px solid #c3c9d6 !important; }
+html:not(#_#_#_) body :is(.card, .stat-card, .dashboard-card, .ia-card, .fin-card) { border-radius: 14px !important; border-color: var(--lt-line) !important; }
+html:not(#_#_#_) body table :is(th, td) { font-size: 14.5px !important; }
+html:not(#_#_#_) body table thead th { background: var(--lt-tint) !important; color: var(--lt-deep) !important; font-size: 13px !important; }
+html:not(#_#_#_) body table thead th i { color: inherit !important; }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+
+/* ---------- Top bars ---------- */
+html:not(#_#_#_) body .ia-topbar { background: #fff !important; color: var(--lt-ink) !important; border: 1px solid var(--lt-line) !important; box-shadow: none !important; }
+html:not(#_#_#_) body .ia-topbar .ia-top-title :is(span, small) { color: var(--lt-ink) !important; }
+html:not(#_#_#_) body .ia-topbar :is(.ia-icon-btn, .ia-menu-toggle) { background: var(--lt-tint) !important; color: var(--lt-deep) !important; border-color: var(--lt-line) !important; }
+html:not(#_#_#_) body .ia-settings-data:has(#iaSidebarColourChoice) { display: none !important; }
+html:not(#_#_#_) body .fin-brand img[hidden] { display: none !important; }
+html:not(#_#_#_) body .lt-power.lt-power svg { width: 20px; height: 20px; color: inherit !important; }
+
+/* Exam and institution headers follow the lecturer look: white top bar, brand-coloured banner. */
+html:not(#_#_#_) body .command-topbar { background: #fff !important; color: var(--lt-ink) !important; border: 1px solid var(--lt-line) !important; box-shadow: none !important; }
+html:not(#_#_#_) body .command-topbar :is(h1, h2, h3, p, span, small, strong, b) { color: var(--lt-ink) !important; -webkit-text-fill-color: currentColor; opacity: 1 !important; }
+html:not(#_#_#_) body .command-topbar button { background: var(--lt-tint) !important; color: var(--lt-deep) !important; }
+html:not(#_#_#_) body .command-topbar [class*="badge"] { color: #fff !important; }
+html:not(#_#_#_) body :is(.ia-welcome, .ia-command-centre, .cn-lecturer-welcome, .results-command-banner, .exam-management-hero, .ai-hero, .cnseb-hero, .lecturer-marking-hero, .lx-profile-hero) { background: linear-gradient(115deg, var(--lt-deep), var(--lt-brand)) !important; color: #fff !important; }
+html:not(#_#_#_) body :is(.ia-welcome, .ia-command-centre, .cn-lecturer-welcome, .results-command-banner, .exam-management-hero, .ai-hero, .cnseb-hero, .lecturer-marking-hero, .lx-profile-hero) :is(h1, h2, h3, p) { color: #fff !important; }
+
+/* Sidebar sub-menus, search text and footer links */
+html:not(#_#_#_) body #sidebar#sidebar :is(.dropdown-menu, .dropdown-menu li) { background: transparent !important; box-shadow: none !important; }
+html:not(#_#_#_) body #sidebar#sidebar .dropdown-menu { border: 0 !important; border-left: 2px solid var(--lt-line) !important; border-radius: 0 !important; margin-left: 18px !important; padding-left: 6px !important; }
+html:not(#_#_#_) body :is(#sidebar#sidebar, .ia-sidebar.ia-sidebar) input { text-shadow: none !important; }
+html:not(#_#_#_) body :is(#sidebar#sidebar, .ia-sidebar.ia-sidebar) input::placeholder { color: var(--lt-muted) !important; opacity: 1; }
+html:not(#_#_#_) body #sidebar#sidebar :is([class*="footer"], [class*="profile"]) :is(a, button):not(.lt-power) { color: var(--lt-ink) !important; background: var(--lt-page) !important; border-color: var(--lt-line) !important; opacity: 1; }
+html:not(#_#_#_) body #sidebar#sidebar :is([class*="footer"], [class*="profile"]) :is(a, button):not(.lt-power) * { color: inherit !important; }
+@media (min-width: 1025px) {
+  html:not(#_#_#_) body #sidebar.sidebar-premium { height: calc(100dvh - 60px) !important; max-height: calc(100dvh - 60px) !important; min-height: 0 !important; }
+}
+html:not(#_#_#_) body .command-topbar :not(i):not(svg):not([class*="badge"]):not([class*="avatar"]):not([class*="count"]) { color: var(--lt-ink) !important; -webkit-text-fill-color: currentColor !important; }
+html:not(#_#_#_) body [class*="command-center"] :is(h2, h3), html:not(#_#_#_) body [class*="command-centre"] :is(h2, h3), html:not(#_#_#_) body [class*="cmd-title"] { color: #fff !important; -webkit-text-fill-color: #fff !important; }
+html:not(#_#_#_) body h3[style*="color: white"] { color: #fff !important; -webkit-text-fill-color: #fff !important; }
