@@ -64,7 +64,7 @@
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <!-- Secure exam access uses its isolated campus-nexus-exam-auth client below. Do not load the legacy global config/session probe here. -->
-<script src="/js/exam-supabase.js?v=20261126-cnseb-auto-launch-v4"></script>
+<script src="/js/exam-supabase.js?v=20261223-cnseb-auth-refresh-v5"></script>
 <script>
 (async function(){
  'use strict';
@@ -183,7 +183,7 @@
 <script>
 (function(){
  'use strict';
- var PAGE_BUILD_ID='20261223-cnseb-auth-isolation-v4',banner=document.getElementById('cnAccessVersion'),message=document.getElementById('cnAccessVersionMessage'),button=document.getElementById('cnAccessReload'),found=false;
+ var PAGE_BUILD_ID='20261223-cnseb-auth-refresh-v5',banner=document.getElementById('cnAccessVersion'),message=document.getElementById('cnAccessVersionMessage'),button=document.getElementById('cnAccessReload'),found=false;
  if(!banner||!message||!button)return;
  function show(){found=true;banner.classList.add('show');message.textContent='A newer examination access page is available. Reload to continue with the latest version.';}
  async function check(){try{var r=await fetch('/version.json?check='+Date.now(),{cache:'no-store',credentials:'same-origin'});if(!r.ok)return;var v=await r.json();if(v&&v.build&&v.build!==PAGE_BUILD_ID)show();}catch(e){console.warn('[Campus Nexus] Access version check unavailable:',e);}}
