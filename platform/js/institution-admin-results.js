@@ -8,6 +8,7 @@
   const $ = id => document.getElementById(id) || document.getElementById(aliases[id] || "");
   let api = null, records = [], control = null, busy = false, retakeMap = new Map();
   const selectedPublishStudents = new Set();
+  const selectedPublishMarks = new Set();
   const escText = value => String(value ?? "—");
   const statusOf = row => String(row.approval_status || (row.published ? "published" : "draft")).toLowerCase();
   // Keep the official Super Admin grading thresholds: KRCHN passes at 60%;
@@ -218,7 +219,12 @@
     if(!rows.length){empty("iaReadyToPublishRows",9,"No approved unpublished results are ready for release.");return;}
     body.replaceChildren();
     rows.forEach(r=>{const tr=document.createElement("tr");
-      [r.student_name,r.admission_number,r.program,r.block,r.subject_name,r.academic_year,r.final_score,r.final_grade||r.grade].forEach(v=>cell(tr,v));
+      const selectCell=document.createElement("td"),check=document.createElement("input");
+      check.type="checkbox";check.dataset.selectPublishMark=String(r.id);
+      check.checked=selectedPublishMarks.has(String(r.id));
+      check.setAttribute("aria-label","Select result for "+(r.student_name||r.admission_number||"student"));
+      selectCell.append(check);tr.append(selectCell);
+      [r.student_name,r.admission_number,r.program,r.block,r.subject_name,r.academic_year,effectiveScore(r),r.final_grade||r.grade].forEach(v=>cell(tr,v));
       const td=document.createElement("td"),button=document.createElement("button");
       button.type="button";button.className="ia-primary-btn";button.textContent="Publish";button.dataset.markAction="publish";button.dataset.id=r.id;td.append(button);tr.append(td);body.append(tr);
     });
@@ -435,6 +441,12 @@
     }catch(e){notify("Publication failed: "+e.message,true);}
     finally{busy=false;}
   }
+  async function bulkPublishSelectedMarks(){
+    const ids=new Set(selectedPublishMarks);
+    if(!ids.size){notify("Select at least one ready result first.",true);return;}
+    await publishRows(currentPublishRows().filter(r=>ids.has(String(r.id))),ids.size+" selected results");
+    selectedPublishMarks.clear();paint();
+  }
   async function bulkPublishFiltered(){await publishRows(currentPublishRows(),"the current institution filters");}
   async function publishStudent(key){await publishRows(currentPublishRows().filter(r=>studentPublishKey(r)===String(key)),"student "+key);}
   async function publishSelectedStudents(){
@@ -498,6 +510,8 @@
     $("iaPMExport")?.addEventListener("click",exportPublishedCsv);
     $("iaPMPrint")?.addEventListener("click",()=>window.print());
     $("iaPMPublishFiltered")?.addEventListener("click",bulkPublishFiltered);
+    $("iaPMPublishSelectAll")?.addEventListener("change",e=>{currentPublishRows().forEach(r=>{if(e.target.checked)selectedPublishMarks.add(String(r.id));else selectedPublishMarks.delete(String(r.id));});paint();});
+    $("iaPMPublishSelectedMarks")?.addEventListener("click",bulkPublishSelectedMarks);
     $("iaPMPublishSelectedStudents")?.addEventListener("click",publishSelectedStudents);
     $("iaPMUnpublishFiltered")?.addEventListener("click",unpublishFiltered);
     $("iaApproveAllPending")?.addEventListener("click",()=>bulkApproval("approve"));
@@ -510,6 +524,8 @@
       if(action)updateMark(action.dataset.id,action.dataset.markAction);
       const publishStudentButton=e.target.closest("[data-publish-student]");
       if(publishStudentButton)publishStudent(publishStudentButton.dataset.publishStudent);
+      const selectMark=e.target.closest("[data-select-publish-mark]");
+      if(selectMark){if(selectMark.checked)selectedPublishMarks.add(selectMark.dataset.selectPublishMark);else selectedPublishMarks.delete(selectMark.dataset.selectPublishMark);}
       const selectStudent=e.target.closest("[data-select-publish-student]");
       if(selectStudent){if(selectStudent.checked)selectedPublishStudents.add(selectStudent.dataset.selectPublishStudent);else selectedPublishStudents.delete(selectStudent.dataset.selectPublishStudent);}
       const unpublishButton=e.target.closest("[data-unpublish-mark]");
