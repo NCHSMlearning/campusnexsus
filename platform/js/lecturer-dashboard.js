@@ -672,6 +672,8 @@ const LecturerDashboard = {
                 const start = nextClass.session_time || nextClass.start_time || nextClass.class_time || nextClass.start;
                 const end = nextClass.session_end_time || nextClass.end_time || nextClass.end;
                 const classDate = atNairobi(date, '00:00');
+                const classStartAt = atNairobi(date, start || '00:00');
+                this._nextClassStartAt = classStartAt.getTime();
                 const sameDay = date === today;
                 setText('nrdNextClassTime', displayTime(start, date) + (end ? ' – ' + displayTime(end, date) : ''));
                 setText('nrdNextClassDuration', sameDay ? 'TODAY' : this.formatKenyaDate(classDate));
@@ -746,6 +748,7 @@ const LecturerDashboard = {
                 const examTime = exam.exam_start_time || exam.start_time || 'TBA';
                 const examEnd = exam.exam_end_time || exam.end_time || '';
                 const startAt = atNairobi(examDateText, examTime);
+                this._nextExamStartAt = startAt.getTime();
                 const msLeft = Math.max(0, startAt.getTime() - now.getTime());
                 const totalMinutes = Math.floor(msLeft / 60000);
                 const daysLeft = Math.floor(totalMinutes / 1440);
@@ -789,6 +792,28 @@ const LecturerDashboard = {
         }
     },
 
+    updateLiveCountdowns() {
+        const render = (target, prefix) => {
+            const el = document.getElementById(target);
+            if (!el) return;
+            const timestamp = this[prefix];
+            if (!Number.isFinite(timestamp)) { el.textContent = 'Countdown unavailable'; return; }
+            const diff = timestamp - Date.now();
+            if (diff <= 0) { el.textContent = 'Starting now'; return; }
+            const total = Math.floor(diff / 1000);
+            const days = Math.floor(total / 86400);
+            const hours = Math.floor((total % 86400) / 3600);
+            const minutes = Math.floor((total % 3600) / 60);
+            const seconds = total % 60;
+            el.textContent = (days ? days + 'd ' : '') +
+                String(hours).padStart(2,'0') + ':' +
+                String(minutes).padStart(2,'0') + ':' +
+                String(seconds).padStart(2,'0');
+        };
+        render('nrdNextClassCountdown', '_nextClassStartAt');
+        render('lecExamSecondsCountdown', '_nextExamStartAt');
+    },
+
     // ─── INIT ───
     async init() {
         if (this._initialized || this._initializing) return;
@@ -798,6 +823,10 @@ const LecturerDashboard = {
 
         try {
             this.updateTimeGreeting();
+            if (!this._countdownInterval) {
+                this.updateLiveCountdowns();
+                this._countdownInterval = window.setInterval(() => this.updateLiveCountdowns(), 1000);
+            }
 
             // Resolve the authenticated identity first so the cache is keyed to
             // the correct lecturer even when the profile module hydrates late.
