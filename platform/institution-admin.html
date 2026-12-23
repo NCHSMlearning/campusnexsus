@@ -2543,6 +2543,9 @@
     <input type="search" id="marksApprovalSearch" placeholder="🔎 Search student or subject…" autocomplete="off">
     <select id="marksApprovalSubjectFilter"><option value="all">All Subjects</option></select>
     <select id="marksApprovalBlockFilter"><option value="all">All Blocks</option></select>
+    <select id="iaMAYearFilter" aria-label="Filter marks approval by academic year"><option value="all">All academic years</option></select>
+    <select id="iaMAProgramFilter" aria-label="Filter marks approval by programme"><option value="all">All programmes</option></select>
+    <select id="iaMAIntakeFilter" aria-label="Filter marks approval by intake year"><option value="all">All intakes</option></select>
     <span class="ia-approval-pending-count"><i class="fas fa-info-circle"></i> <b id="iaMAPendingInline">—</b> pending</span>
   </div>
   <div class="ia-approval-table-card">
@@ -2553,7 +2556,7 @@
       </table>
     </div>
   </div>
-  <div hidden><select id="iaMAYearFilter"><option value="all">All years</option></select><select id="iaMAProgramFilter"><option value="all">All programmes</option></select></div>
+  
 </section>
 <section class="ia-view" id="view-entry-control">
  <div class="ia-page-heading"><div><span class="ia-eyebrow">ACADEMIC ACCESS CONTROL</span><h1>Mark entry control</h1><p>Manage the institution's mark-entry window. Platform-wide controls remain with Superadmin.</p></div><button class="ia-secondary-btn" data-marks-refresh="control"><i class="fa-solid fa-rotate"></i> Refresh</button></div>
