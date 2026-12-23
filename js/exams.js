@@ -2073,7 +2073,7 @@ window.launchExamAfterAttendance = async function(examId, sessionId, examLink, u
         // The handoff page creates a one-time, exam-scoped activation code and
         // launches CN-SEB; it also exposes browser fallback only when policy permits.
         const target = new URL(String(examLink), window.location.origin);
-        const targetHost = target.hostname.toLowerCase().replace(/^www\\./, '');
+        const targetHost = target.hostname.toLowerCase().replace(/^www\./, '');
         if (target.protocol !== 'https:' || targetHost !== 'campusnexus.co.ke' ||
             !['/exam.html', '/exam', '/exam/'].includes(target.pathname.toLowerCase())) {
             throw new Error('This examination link is not a trusted Campus Nexus exam address. Contact your institution administrator.');
