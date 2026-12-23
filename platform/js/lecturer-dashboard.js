@@ -460,174 +460,191 @@ const LecturerDashboard = {
 
     async loadNextClassAndExam() {
         const supabase = this.getSupabaseClient();
-        if (!supabase) return;
+        const setText = (id, value) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = value == null || value === '' ? '—' : String(value);
+        };
+        const setHidden = (id, hidden) => {
+            const el = document.getElementById(id);
+            if (el) el.hidden = !!hidden;
+        };
+        if (!supabase) {
+            setText('nrdNextClassName', 'Timetable unavailable');
+            setText('nrdNextClassUnit', 'The database connection is not ready. Refresh to retry.');
+            setText('nrdNextExamName', 'Examination data unavailable');
+            setText('nrdNextExamMeta', 'The database connection is not ready. Refresh to retry.');
+            return;
+        }
 
         const profile = window.lecturerDB?.getCurrentUserProfile?.() || {};
         const lecturerName = profile.full_name || profile.name || '';
-        const lecturerId = String(this.lecturerUuid || this.lecturerAssignmentId || '').trim();
-        const program = this.getCurrentProgram();
-        const normalizeProgram = value => String(value || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, ' ').replace(/\\s+/g, ' ').trim();
-        const programKey = normalizeProgram(program);
+        const lecturerId = String(this.lecturerAssignmentId || '').trim();
+        const authId = String(this.lecturerUuid || '').trim();
+        const institutionId = String(profile.institution_id || window.CURRENT_INSTITUTION_ID || window.currentInstitutionId || '').trim();
+        const program = String(this.getCurrentProgram() || profile.program || profile.department || '').trim();
+        const assignedUnits = Array.isArray(this.assignedUnits) ? this.assignedUnits : [];
+        const now = this.getKenyaNow();
+        const normalize = value => String(value || '').trim().toLowerCase().replace(/\s+/g, ' ');
+        const normalizeProgram = value => normalize(value).replace(/[^a-z0-9]+/g, ' ').trim();
+        const programAliases = new Set(['krchn', 'nursing', 'nursing program', 'nursing programme', 'krchn nursing', 'kenya registered community health nursing']);
         const programMatches = value => {
             const candidate = normalizeProgram(value);
-            if (!candidate || !programKey || candidate === programKey || candidate.includes(programKey) || programKey.includes(candidate)) return true;
-            const aliases = new Set(['krchn','nursing','nursing program','nursing programme','krchn nursing','kenya registered community health nursing']);
-            return programKey === 'krchn' && aliases.has(candidate);
+            const expected = normalizeProgram(program);
+            if (!candidate || !expected) return true;
+            return candidate === expected || candidate.includes(expected) || expected.includes(candidate) ||
+                (expected === 'krchn' && programAliases.has(candidate));
         };
-        const now = this.getKenyaNow();
-        const assignedUnits = Array.isArray(this.assignedUnits) ? this.assignedUnits : [];
-        const norm = value => String(value || '').trim().toLowerCase().replace(/\\s+/g, ' ');
-        const unitMatch = row => assignedUnits.some(unit => {
-            const rowBlock = norm(row.block || row.block_term || row.class_block);
-            const unitBlock = norm(unit.block);
-            if (rowBlock && unitBlock && rowBlock !== unitBlock) return false;
-            const rowCode = norm(row.subject_code || row.unit_code || row.course_code);
-            const unitCode = norm(unit.subject_code);
-            if (rowCode && unitCode && rowCode === unitCode) return true;
-            const rowNames = [row.unit_name, row.subject_name, row.course_name, row.session_name, row.session_title, row.title].filter(Boolean);
-            return rowNames.some(name => this.unitNamesMatch(unit.subject_name, name));
-        });
-
-        // ------------------------------------------------------------
-        // NEXT CLASS — only sessions belonging to this lecturer's
-        // verified unit/block assignments are eligible for display.
-        // ------------------------------------------------------------
-        try {
-            const todayDate = new Intl.DateTimeFormat('en-CA', {
-                timeZone: 'Africa/Nairobi', year: 'numeric', month: '2-digit', day: '2-digit'
-            }).format(now);
-
-            if (!assignedUnits.length) {
-                throw new Error('No teaching units are currently assigned to this lecturer.');
-            }
-
-            const { data: timetableRows, error } = await supabase
-                .from('timetables')
-                .select('*')
-                .gte('class_date', todayDate)
-                .order('class_date', { ascending: true })
-                .order('start_time', { ascending: true });
-
-            if (error) throw error;
-
-            const lecturerClasses = (timetableRows || []).filter(row => {
-                if (row.is_holiday || row.is_self_study || row.is_exam || !unitMatch(row)) return false;
-                if (row.program && !programMatches(row.program)) return false;
-                const rowLecturerId = String(row.lecturer_id || row.lecturer_staff_id || row.staff_id || '').trim();
-                if (rowLecturerId && lecturerId && rowLecturerId !== lecturerId) return false;
-                const rowLecturerName = String(row.lecturer_name || row.lecturer || '').trim();
-                if (!rowLecturerId && rowLecturerName && lecturerName &&
-                    !this.lecturerNameMatches(rowLecturerName, lecturerName)) return false;
-                return true;
+        const unitMatches = row => {
+            if (!assignedUnits.length) return false;
+            const rowBlock = normalize(row.block || row.block_term || row.target_block || row.class_block);
+            const rowCodes = [row.subject_code, row.unit_code, row.course_code].map(normalize).filter(Boolean);
+            const rowNames = [row.unit_name, row.subject_name, row.course_name, row.session_name, row.session_title, row.title, row.exam_name].map(normalize).filter(Boolean);
+            return assignedUnits.some(unit => {
+                const unitBlock = normalize(unit.block);
+                if (rowBlock && unitBlock && rowBlock !== unitBlock) return false;
+                const unitCode = normalize(unit.subject_code);
+                if (unitCode && rowCodes.includes(unitCode)) return true;
+                const unitName = normalize(unit.subject_name);
+                return !!unitName && rowNames.some(name => name === unitName || name.includes(unitName) || unitName.includes(name));
             });
+        };
+        const isOwnSession = row => {
+            const rowIds = [row.lecturer_id, row.lecturer_staff_id, row.staff_id, row.created_by].map(v => String(v || '').trim()).filter(Boolean);
+            if (rowIds.length && (rowIds.includes(authId) || rowIds.includes(lecturerId))) return true;
+            const rowName = row.lecturer_name || row.lecturer || row.instructor_name || '';
+            if (rowName && lecturerName) return this.lecturerNameMatches(rowName, lecturerName);
+            // Institution-owned timetable rows can omit a lecturer ID. In that
+            // case the authenticated lecturer's exact assigned unit/block is the
+            // ownership boundary, combined with the tenant filter on the query.
+            return rowIds.length === 0 && unitMatches(row);
+        };
+        const datePart = value => String(value || '').slice(0, 10);
+        const timePart = value => {
+            const raw = String(value || '').trim();
+            const match = raw.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+            if (!match) return '';
+            return String(match[1]).padStart(2, '0') + ':' + match[2] + ':' + (match[3] || '00');
+        };
+        const atNairobi = (date, time) => new Date(date + 'T' + (timePart(time) || '00:00:00') + '+03:00');
+        const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Nairobi', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 
-            let nextClass = null;
-            for (const cls of lecturerClasses) {
-                if (!cls.class_date || !cls.start_time) continue;
-                const classDateTime = new Date(`${cls.class_date}T${String(cls.start_time).slice(0, 8)}+03:00`);
-                const endDateTime = cls.end_time
-                    ? new Date(`${cls.class_date}T${String(cls.end_time).slice(0, 8)}+03:00`)
-                    : null;
-                if (endDateTime ? endDateTime > now : classDateTime > now) {
-                    nextClass = cls;
-                    break;
+        // NEXT CLASS: the current timetable source is scheduled_sessions.
+        // The institution timetable table and legacy timetables table remain
+        // read fallbacks for existing institutions during migration.
+        try {
+            if (!institutionId) throw new Error('The signed-in lecturer profile has no institution_id. Refusing to query cross-institution timetable data.');
+            if (!assignedUnits.length) throw new Error('No teaching units are currently assigned to this lecturer.');
+
+            const candidates = [];
+            const sourceErrors = [];
+            const loadRows = async (table, dateColumn) => {
+                try {
+                    let query = supabase.from(table).select('*').eq('institution_id', institutionId).gte(dateColumn, today).order(dateColumn, { ascending: true }).limit(250);
+                    const result = await query;
+                    if (result.error) throw result.error;
+                    (result.data || []).forEach(row => candidates.push({ ...row, __source: table }));
+                } catch (error) {
+                    sourceErrors.push(table + ': ' + (error.message || String(error)));
                 }
-            }
+            };
+            await loadRows('scheduled_sessions', 'session_date');
+            await loadRows('institution_timetable_entries', 'session_date');
+            await loadRows('timetables', 'class_date');
 
-            const timeEl = document.getElementById('nrdNextClassTime');
-            const durationEl = document.getElementById('nrdNextClassDuration');
-            const nameEl = document.getElementById('nrdNextClassName');
-            const unitEl = document.getElementById('nrdNextClassUnit');
-            const venueEl = document.getElementById('nrdNextClassVenue');
-            const lecturerEl = document.getElementById('nrdNextClassLecturer');
-
+            const sessions = candidates.filter(row => {
+                if (row.is_cancelled === true || row.is_holiday === true || row.is_self_study === true || row.is_exam === true) return false;
+                const status = normalize(row.approval_status || row.publication_status || row.status);
+                if (status && ['rejected', 'cancelled', 'draft', 'pending', 'unpublished'].includes(status)) return false;
+                const rowProgram = row.target_program || row.programme || row.program || row.course_program;
+                if (!programMatches(rowProgram)) return false;
+                if (!unitMatches(row)) return false;
+                if (!isOwnSession(row)) return false;
+                const date = datePart(row.session_date || row.class_date || row.scheduled_date || row.date);
+                const time = row.session_time || row.start_time || row.class_time || row.start;
+                if (!date || !time) return false;
+                const startAt = atNairobi(date, time);
+                const endAt = atNairobi(date, row.session_end_time || row.end_time || row.end);
+                return endAt > now || startAt > now;
+            }).sort((a, b) => {
+                const dateA = datePart(a.session_date || a.class_date || a.scheduled_date || a.date);
+                const dateB = datePart(b.session_date || b.class_date || b.scheduled_date || b.date);
+                const timeA = a.session_time || a.start_time || a.class_time || a.start;
+                const timeB = b.session_time || b.start_time || b.class_time || b.start;
+                return atNairobi(dateA, timeA) - atNairobi(dateB, timeB);
+            });
+            const nextClass = sessions[0] || null;
             if (!nextClass) {
-                if (timeEl) timeEl.innerHTML = '--:--';
-                if (durationEl) durationEl.textContent = 'No upcoming assigned class';
-                if (nameEl) nameEl.textContent = 'No Upcoming Class';
-                if (unitEl) unitEl.textContent = 'No future session was found for your assigned units.';
-                if (venueEl) venueEl.textContent = '—';
-                if (lecturerEl) lecturerEl.textContent = lecturerName || '—';
+                setText('nrdNextClassTime', '--:--');
+                setText('nrdNextClassDuration', 'No upcoming assigned class');
+                setText('nrdNextClassName', 'No Upcoming Class');
+                setText('nrdNextClassUnit', sourceErrors.length === 3
+                    ? 'Timetable sources could not be read. Check lecturer timetable permissions and database policies.'
+                    : 'No future published session matches your assigned units and institution.');
+                setText('nrdNextClassVenue', '—');
+                setText('nrdNextClassLecturer', lecturerName || '—');
+                console.info('[Lecturer Dashboard] Next class lookup:', { institutionId, lecturerId, authId, program, assignedUnits: assignedUnits.length, records: candidates.length, sourceErrors });
             } else {
-                const classDate = new Date(`${nextClass.class_date}T00:00:00+03:00`);
-                const isToday = classDate.toDateString() === now.toDateString();
-                const startTime = String(nextClass.start_time || '').substring(0, 5) || 'TBA';
-                const endTime = String(nextClass.end_time || '').substring(0, 5) || 'TBA';
-                const dateLabel = isToday ? 'TODAY' : this.formatKenyaDate(classDate);
-
-                if (timeEl) timeEl.innerHTML = `${startTime}<span class="nrd-next-class-end-time">${endTime}</span>`;
-                if (durationEl) durationEl.textContent = dateLabel;
-                if (nameEl) nameEl.textContent = nextClass.session_name || nextClass.course_name || nextClass.subject_name || 'Scheduled Class';
-                if (unitEl) unitEl.textContent = nextClass.course_name || nextClass.subject_name || nextClass.session_name || nextClass.block || 'Scheduled teaching session';
-                if (venueEl) venueEl.textContent = nextClass.venue || nextClass.room || 'Venue TBA';
-                if (lecturerEl) lecturerEl.textContent = nextClass.lecturer_name || lecturerName || 'TBA';
+                const date = datePart(nextClass.session_date || nextClass.class_date || nextClass.scheduled_date || nextClass.date);
+                const start = nextClass.session_time || nextClass.start_time || nextClass.class_time || nextClass.start;
+                const end = nextClass.session_end_time || nextClass.end_time || nextClass.end;
+                const classDate = atNairobi(date, '00:00');
+                const sameDay = date === today;
+                setText('nrdNextClassTime', String(start).slice(0, 5) + (end ? ' – ' + String(end).slice(0, 5) : ''));
+                setText('nrdNextClassDuration', sameDay ? 'TODAY' : this.formatKenyaDate(classDate));
+                setText('nrdNextClassName', nextClass.session_title || nextClass.session_name || nextClass.title || nextClass.course_name || nextClass.subject_name || 'Scheduled Class');
+                setText('nrdNextClassUnit', nextClass.course_name || nextClass.unit_name || nextClass.subject_name || nextClass.session_title || nextClass.block || 'Teaching session');
+                setText('nrdNextClassVenue', nextClass.venue || nextClass.location_name || nextClass.room || nextClass.classroom || 'Venue TBA');
+                setText('nrdNextClassLecturer', nextClass.lecturer_name || nextClass.lecturer || lecturerName || 'TBA');
             }
         } catch (error) {
-            console.error('❌ Next class query failed:', error);
-            const nameEl = document.getElementById('nrdNextClassName');
-            const unitEl = document.getElementById('nrdNextClassUnit');
-            if (nameEl) nameEl.textContent = 'No assigned class found';
-            if (unitEl) unitEl.textContent = 'Your timetable will appear when a session matches your assigned units.';
+            console.error('[Lecturer Dashboard] Next class database lookup failed:', error);
+            setText('nrdNextClassTime', '--:--');
+            setText('nrdNextClassDuration', 'Timetable not verified');
+            setText('nrdNextClassName', 'Unable to load next class');
+            setText('nrdNextClassUnit', error.message || 'Check timetable access and assigned teaching units.');
         }
 
-        // ------------------------------------------------------------
-        // NEXT EXAM — use the real `exams` table and scope it to the
-        // lecturer's assigned units/classes. No cats_exams dependency.
-        // ------------------------------------------------------------
+        // NEXT EXAM: fetch only this tenant's exams, then match programme,
+        // assigned unit code/name and block in JavaScript to handle legacy values.
         try {
-            const assignedUnits = Array.isArray(this.assignedUnits) ? this.assignedUnits : [];
-            const assignedNames = assignedUnits.map(u => u.subject_name).filter(Boolean);
-            const assignedBlocks = new Set(
-                assignedUnits.map(u => String(u.block || '').trim().toLowerCase()).filter(Boolean)
-            );
-
-            const { data: exams, error } = await supabase
-                .from('exams')
+            if (!institutionId) throw new Error('The signed-in lecturer profile has no institution_id. Refusing to query cross-institution exam data.');
+            if (!assignedUnits.length) throw new Error('No teaching units are currently assigned to this lecturer.');
+            const { data: examRows, error } = await supabase.from('exams')
                 .select('*')
-                .eq('target_program', program)
-                .eq('is_active', true)
-                .in('status', ['Scheduled', 'scheduled', 'Upcoming', 'upcoming', 'Published', 'published'])
+                .eq('institution_id', institutionId)
+                .gte('exam_date', today)
                 .order('exam_date', { ascending: true })
-                .order('exam_start_time', { ascending: true });
-
+                .limit(300);
             if (error) throw error;
 
-            const futureExams = (exams || []).filter(exam => {
-                if (!exam.exam_date) return false;
-
-                const block = String(exam.block || exam.block_term || '').trim().toLowerCase();
-                if (assignedBlocks.size && block && !assignedBlocks.has(block)) return false;
-
-                // Prefer unit-name matching. This accommodates exams where
-                // course_id is populated as well as legacy rows using names/codes.
-                const examText = [exam.exam_name, exam.title, exam.course_code].filter(Boolean).join(' ');
-                const unitMatch = assignedNames.some(name => this.unitNamesMatch(name, examText));
-                if (!unitMatch) return false;
-
-                const time = exam.exam_start_time || (exam.start_time ? new Date(exam.start_time).toTimeString().slice(0, 8) : '00:00:00');
-                const examDateTime = new Date(`${exam.exam_date}T${time}`);
-                return examDateTime > now;
-            }).sort((a, b) => {
-                const timeA = a.exam_start_time || (a.start_time ? new Date(a.start_time).toTimeString().slice(0, 8) : '00:00:00');
-                const timeB = b.exam_start_time || (b.start_time ? new Date(b.start_time).toTimeString().slice(0, 8) : '00:00:00');
-                return new Date(`${a.exam_date}T${timeA}`) - new Date(`${b.exam_date}T${timeB}`);
-            });
+            const futureExams = (examRows || []).filter(exam => {
+                if (!exam.exam_date || exam.is_active === false || exam.is_published === false) return false;
+                if (!programMatches(exam.target_program || exam.program || exam.programme)) return false;
+                if (!unitMatches(exam)) return false;
+                const status = normalize(exam.status);
+                const approval = normalize(exam.approval_status);
+                if (['cancelled', 'rejected', 'draft', 'archived'].includes(status)) return false;
+                if (approval && ['pending', 'rejected'].includes(approval)) return false;
+                const published = exam.is_published === true || ['published', 'scheduled', 'upcoming', 'approved'].includes(status) || approval === 'approved';
+                if (!published) return false;
+                const date = datePart(exam.exam_date);
+                const time = exam.exam_start_time || exam.start_time || '00:00';
+                return atNairobi(date, time) > now;
+            }).sort((a, b) => atNairobi(datePart(a.exam_date), a.exam_start_time || a.start_time || '00:00') -
+                              atNairobi(datePart(b.exam_date), b.exam_start_time || b.start_time || '00:00'));
 
             const exam = futureExams[0] || null;
-            const setText = (id, value) => {
-                const el = document.getElementById(id);
-                if (el) el.textContent = value == null || value === '' ? '—' : String(value);
-            };
+            const dateBox = document.querySelector('#next-exam-details .lec-exam-date');
             const meta = document.getElementById('lecExamMeta');
             const countdown = document.getElementById('lecExamCountdown');
             const empty = document.getElementById('lecExamEmpty');
-            const dateBox = document.querySelector('#next-exam-details .lec-exam-date');
             const status = document.getElementById('dashboard-exam-status');
             if (!exam) {
                 setText('nrdNextExamName', 'No upcoming exams');
-                setText('nrdNextExamMeta', assignedNames.length
-                    ? 'Your assigned units have no upcoming scheduled assessments.'
-                    : 'No teaching units are currently assigned to your account.');
+                setText('nrdNextExamMeta', 'No published upcoming assessment matches your assigned units in this institution.');
+                setHidden('lecExamMeta', true);
+                setHidden('lecExamCountdown', true);
+                setHidden('lecExamEmpty', false);
                 if (dateBox) dateBox.hidden = true;
                 if (meta) meta.hidden = true;
                 if (countdown) countdown.hidden = true;
@@ -635,53 +652,51 @@ const LecturerDashboard = {
                 if (status) status.textContent = 'No Exams';
                 this.metrics.nextExam = null;
             } else {
-                const examTime = exam.exam_start_time || (exam.start_time ? new Date(exam.start_time).toTimeString().slice(0, 5) : 'TBA');
+                const examDateText = datePart(exam.exam_date);
+                const examDate = atNairobi(examDateText, '00:00');
+                const examTime = exam.exam_start_time || exam.start_time || 'TBA';
                 const examEnd = exam.exam_end_time || exam.end_time || '';
-                const examDate = new Date(`${exam.exam_date}T00:00:00+03:00`);
-                const timeParts = String(examTime).match(/^(\\d{1,2}):(\\d{2})/);
-                const startAt = new Date(examDate);
-                if (timeParts) startAt.setHours(Number(timeParts[1]), Number(timeParts[2]), 0, 0);
-                const type = exam.exam_type || 'EXAM';
-                const title = exam.exam_name || exam.title || exam.course_code || 'Scheduled Exam';
-                const code = exam.course_code || exam.unit_code || exam.subject_code || exam.exam_code || 'ASSESSMENT';
-                const block = exam.block || exam.block_term || '';
-                const venue = exam.venue || exam.exam_venue || exam.room || 'Venue TBA';
-                const nowTime = this.getKenyaNow();
-                const msLeft = Math.max(0, startAt.getTime() - nowTime.getTime());
+                const startAt = atNairobi(examDateText, examTime);
+                const msLeft = Math.max(0, startAt.getTime() - now.getTime());
                 const totalMinutes = Math.floor(msLeft / 60000);
                 const daysLeft = Math.floor(totalMinutes / 1440);
                 const hoursLeft = Math.floor((totalMinutes % 1440) / 60);
                 const minutesLeft = totalMinutes % 60;
-                const sameDay = examDate.toDateString() === nowTime.toDateString();
-                const dayLabel = sameDay ? (msLeft ? 'Today' : 'Today') : this.formatKenyaDate(examDate);
-                const dateStatus = msLeft <= 0 ? 'In progress / started' : daysLeft === 0 ? 'Today' : daysLeft === 1 ? 'Tomorrow' : `In ${daysLeft} days`;
+                const title = exam.exam_name || exam.title || exam.course_name || exam.course_code || 'Scheduled Assessment';
+                const code = exam.course_code || exam.unit_code || exam.subject_code || exam.exam_code || 'ASSESSMENT';
+                const type = exam.exam_type || 'EXAM';
+                const block = exam.block || exam.block_term || exam.target_block || '';
+                const venue = exam.venue || exam.exam_venue || exam.room || 'Venue TBA';
+                const dayLabel = examDateText === today ? 'Today' : this.formatKenyaDate(examDate);
 
                 setText('nrdNextExamName', title);
-                setText('nrdNextExamMeta', `${type} • ${dayLabel}${block ? ` • ${block}` : ''}`);
+                setText('nrdNextExamMeta', String(type).toUpperCase() + ' • ' + dayLabel + (block ? ' • ' + block : ''));
                 setText('lecExamMonth', examDate.toLocaleDateString('en-GB', { month: 'short', timeZone: 'Africa/Nairobi' }).toUpperCase());
                 setText('lecExamDay', examDate.toLocaleDateString('en-GB', { day: 'numeric', timeZone: 'Africa/Nairobi' }));
                 setText('lecExamWeekday', examDate.toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'Africa/Nairobi' }));
                 setText('lecExamCode', code);
                 setText('lecExamType', type);
-                setText('lecExamTime', `${String(examTime).slice(0, 5)}${examEnd ? `–${String(examEnd).slice(0, 5)}` : ''}`);
+                setText('lecExamTime', String(examTime).slice(0, 5) + (examEnd ? '–' + String(examEnd).slice(0, 5) : ''));
                 setText('lecExamVenue', venue);
                 setText('lecExamBlock', block || 'All blocks');
                 setText('lecExamDays', daysLeft);
                 setText('lecExamHours', hoursLeft);
                 setText('lecExamMinutes', minutesLeft);
+                setHidden('lecExamMeta', false);
+                setHidden('lecExamCountdown', msLeft <= 0);
+                setHidden('lecExamEmpty', true);
                 if (dateBox) dateBox.hidden = false;
                 if (meta) meta.hidden = false;
                 if (countdown) countdown.hidden = msLeft <= 0;
                 if (empty) empty.hidden = true;
-                if (status) status.textContent = dateStatus;
+                if (status) status.textContent = msLeft <= 0 ? 'In progress' : daysLeft === 0 ? 'Today' : daysLeft === 1 ? 'Tomorrow' : 'In ' + daysLeft + ' days';
                 this.metrics.nextExam = exam;
             }
         } catch (error) {
-            console.error('❌ Next exam query failed:', error);
-            const nameEl = document.getElementById('nrdNextExamName');
-            const metaEl = document.getElementById('nrdNextExamMeta');
-            if (nameEl) nameEl.textContent = 'Unable to load exam';
-            if (metaEl) metaEl.textContent = 'Open Exams / CATS for the latest schedule.';
+            console.error('[Lecturer Dashboard] Next exam database lookup failed:', error);
+            setText('nrdNextExamName', 'Unable to load exam');
+            setText('nrdNextExamMeta', error.message || 'Check examination access and institution settings.');
+            setText('dashboard-exam-status', 'Data unavailable');
         }
     },
 
