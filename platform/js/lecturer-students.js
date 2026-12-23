@@ -188,7 +188,7 @@ const LecturerStudents = {
             if (!studentIds.length) { this.assignedEnrollmentKeys = new Set(); renderEmpty(); return; }
             const profiles = await fetchAll(() => supabase.from('consolidated_user_profiles_table')
                 .select('user_id, student_id, admission_number, full_name, email, phone, gender, program, block, intake_year, status')
-                .eq('role', 'student').in('user_id', studentIds));
+                .eq('role', 'student').eq('institution_id', institutionId).in('user_id', studentIds));
             const profileMap = new Map((profiles || []).map(row => [String(row.user_id), row]));
             const roster = new Map(); this.assignedEnrollmentKeys = new Set();
             rosterRows.forEach(reg => {
