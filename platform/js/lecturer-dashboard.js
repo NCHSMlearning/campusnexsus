@@ -484,6 +484,30 @@ const LecturerDashboard = {
         const program = String(this.getCurrentProgram() || profile.program || profile.department || '').trim();
         const assignedUnits = Array.isArray(this.assignedUnits) ? this.assignedUnits : [];
         const now = this.getKenyaNow();
+        // Resolve assignment rows to the institution's catalogue IDs. The exam
+        // creation workflow stores units_catalog.id in exams.unit_catalog_id;
+        // matching only course_name/course_code misses valid catalogue-linked exams.
+        const assignedUnitCatalogIds = new Set();
+        if (institutionId && assignedUnits.length) {
+            for (const unit of assignedUnits) {
+                try {
+                    let unitQuery = supabase.from('units_catalog')
+                        .select('id,unit_code,unit_name,program,block')
+                        .eq('institution_id', institutionId)
+                        .eq('status', 'active')
+                        .eq('unit_code', unit.subject_code)
+                        .eq('block', unit.block);
+                    const unitResult = await unitQuery;
+                    if (unitResult.error) throw unitResult.error;
+                    (unitResult.data || []).filter(row =>
+                        normalizeProgram(row.program) === normalizeProgram(unit.program) &&
+                        normalize(row.unit_name) === normalize(unit.subject_name)
+                    ).forEach(row => assignedUnitCatalogIds.add(String(row.id)));
+                } catch (catalogError) {
+                    console.warn('[Lecturer Dashboard] Could not resolve assigned unit catalogue ID:', unit.subject_code, catalogError.message || catalogError);
+                }
+            }
+        }
         const normalize = value => String(value || '').trim().toLowerCase().replace(/\s+/g, ' ');
         const normalizeProgram = value => normalize(value).replace(/[^a-z0-9]+/g, ' ').trim();
         const programAliases = new Set(['krchn', 'nursing', 'nursing program', 'nursing programme', 'krchn nursing', 'kenya registered community health nursing']);
@@ -535,9 +559,12 @@ const LecturerDashboard = {
             const rowBlock = normalize(row.block || row.block_term || row.target_block || row.class_block);
             const rowCodes = [row.subject_code, row.unit_code, row.course_code].map(normalize).filter(Boolean);
             const rowNames = [row.unit_name, row.subject_name, row.course_name, row.session_name, row.session_title, row.title, row.exam_name].map(normalize).filter(Boolean);
+            const catalogueId = row.unit_catalog_id == null ? '' : String(row.unit_catalog_id);
             return assignedUnits.some(unit => {
                 const unitBlock = normalize(unit.block);
                 if (rowBlock && unitBlock && rowBlock !== unitBlock) return false;
+                // Prefer the exact catalogue relationship whenever the exam has one.
+                if (catalogueId) return assignedUnitCatalogIds.has(catalogueId);
                 const unitCode = normalize(unit.subject_code);
                 if (unitCode && rowCodes.includes(unitCode)) return true;
                 const unitName = normalize(unit.subject_name);
@@ -666,7 +693,7 @@ const LecturerDashboard = {
             if (!institutionId) throw new Error('The signed-in lecturer profile has no institution_id. Refusing to query cross-institution exam data.');
             if (!assignedUnits.length) throw new Error('No teaching units are currently assigned to this lecturer.');
             const { data: examRows, error } = await supabase.from('exams')
-                .select('*')
+                .select('id,title,exam_name,exam_type,exam_date,exam_start_time,start_time,end_time,course_id,unit_catalog_id,course_code,course_name,target_program,program_type,program,programme,block,block_term,target_block,status,approval_status,is_published,is_active,venue,exam_venue,room')
                 .eq('institution_id', institutionId)
                 .gte('exam_date', today)
                 .order('exam_date', { ascending: true })
