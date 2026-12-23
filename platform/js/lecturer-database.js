@@ -208,6 +208,29 @@ class LecturerDatabase {
         if (!data || !['lecturer', 'admin', 'superadmin'].includes(String(data.role || '').toLowerCase())) return '';
         this.currentUserProfile = { ...(this.currentUserProfile || {}), ...data };
         institutionId = String(data.institution_id || '').trim();
+
+        // Fallback through the institution's human-readable school code (e.g. 102).
+        // Resolve it server-side; never use the numeric code as a UUID filter.
+        if (!institutionId) {
+            const schoolCode = String(
+                data.school_code || data.institution_code ||
+                window.CURRENT_INSTITUTION_CODE ||
+                new URLSearchParams(window.location.search).get('school_code') ||
+                sessionStorage.getItem('campus_nexus_school_code') || ''
+            ).trim();
+            if (schoolCode) {
+                const { data: context, error: contextError } = await this.supabase.rpc(
+                    'resolve_institution_registration_context',
+                    { p_code: schoolCode, p_host: null }
+                );
+                if (contextError) throw contextError;
+                institutionId = String(context?.institution_id || '').trim();
+                if (institutionId) {
+                    this.currentUserProfile = { ...this.currentUserProfile, institution_id: institutionId, institution_code: schoolCode, school_code: schoolCode };
+                    window.CURRENT_INSTITUTION_CODE = schoolCode;
+                }
+            }
+        }
         if (institutionId) {
             window.CURRENT_INSTITUTION_ID = institutionId;
             window.currentInstitutionId = institutionId;
