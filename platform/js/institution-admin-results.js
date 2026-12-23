@@ -247,7 +247,7 @@
     const body=$("iaPublishByStudentRows");if(!body)return;
     const grouped=new Map();
     rows.forEach(r=>{const key=studentPublishKey(r);if(key){if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(r);}});
-    if(!grouped.size){empty("iaPublishByStudentRows",11,"No approved unpublished student results match these filters.");return;}
+    if(!grouped.size){empty("iaPublishByStudentRows",13,"No approved unpublished student results match these filters.");return;}
     body.replaceChildren();
     const ordered=[...grouped.entries()].sort((a,b)=>String(a[1][0].student_name||a[0]).localeCompare(String(b[1][0].student_name||b[0])));
     ordered.forEach(([key,items])=>{
@@ -370,8 +370,8 @@
     finally{busy=false;}
   }
   function currentPublishRows() {
-    const year=$("iaPMYear")?.value||"all",program=$("iaPMProgram")?.value||"all",block=$("iaPMBlock")?.value||"all",subject=$("iaPMSubject")?.value||"all";
-    return records.filter(r=>statusOf(r)==="approved"&&!r.published&&matches(r,"iaPMSearch")&&(year==="all"||String(r.academic_year||"")===year)&&(block==="all"||String(r.block||"")===block)&&(subject==="all"||String(r.subject_name||"")===subject)&&(program==="all"||String(r.program||"").toLowerCase()===program.toLowerCase()||(program==="TVET"&&String(r.program||"").trim().toUpperCase()!=="KRCHN")));
+    const year=$("iaPMYear")?.value||"all",intake=$("iaPMIntake")?.value||"all",program=$("iaPMProgram")?.value||"all",block=$("iaPMBlock")?.value||"all",subject=$("iaPMSubject")?.value||"all";
+    return records.filter(r=>statusOf(r)==="approved"&&!r.published&&matches(r,"iaPMSearch")&&(year==="all"||String(r.academic_year||"")===year)&&(intake==="all"||String(r.intake_year||"")===intake)&&(block==="all"||String(r.block||"")===block)&&(subject==="all"||String(r.subject_name||"")===subject)&&(program==="all"||String(r.program||"").toLowerCase()===program.toLowerCase()||(program==="TVET"&&String(r.program||"").trim().toUpperCase()!=="KRCHN")));
   }
   async function resolveStudentEmail(key) {
     for(const column of ["admission_number","student_id"]) {
