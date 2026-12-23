@@ -124,18 +124,23 @@
   }
   async function loadAcademicStructure() {
     const institutionId=tenant();
-    const [programResult,intakeResult,blockResult]=await Promise.all([
-      db().from("programs").select("program_code,program_name").eq("institution_id",institutionId),
-      db().from("program_intakes").select("intake_year,intake_name,program_id").eq("institution_id",institutionId),
-      db().from("program_blocks").select("block_name,block_sequence,program_id").eq("institution_id",institutionId)
-    ]);
-    const errors=[programResult.error,intakeResult.error,blockResult.error].filter(Boolean);
-    if(errors.length)throw errors[0];
-    academicStructure={
-      programmes:(programResult.data||[]).map(p=>p.program_code||p.program_name).filter(Boolean),
-      intakes:(intakeResult.data||[]).map(i=>i.intake_year).filter(v=>v!==null&&v!==undefined),
-      blocks:(blockResult.data||[]).map(b=>b.block_name).filter(Boolean)
-    };
+    try {
+      const [programResult,intakeResult,blockResult]=await Promise.all([
+        db().from("programs").select("program_code,program_name").eq("institution_id",institutionId),
+        db().from("program_intakes").select("intake_year,intake_name,program_id").eq("institution_id",institutionId),
+        db().from("program_blocks").select("block_name,block_sequence,program_id").eq("institution_id",institutionId)
+      ]);
+      const errors=[programResult.error,intakeResult.error,blockResult.error].filter(Boolean);
+      if(errors.length)throw errors[0];
+      academicStructure={
+        programmes:(programResult.data||[]).map(p=>p.program_code||p.program_name).filter(Boolean),
+        intakes:(intakeResult.data||[]).map(i=>i.intake_year).filter(v=>v!==null&&v!==undefined),
+        blocks:(blockResult.data||[]).map(b=>b.block_name).filter(Boolean)
+      };
+    } catch(error) {
+      academicStructure={programmes:[],intakes:[],blocks:[]};
+      console.warn("[Institution results] Academic structure filters will use available marks data:",error.message);
+    }
   }
   function populateFilters() {
     const fill=(id,values,label)=>{const el=$(id);if(!el)return;const old=el.value;const opts=[...new Set(values.map(v=>String(v||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));el.innerHTML='<option value="all">'+label+'</option>'+opts.map(v=>'<option value="'+v.replace(/&/g,"&amp;").replace(/"/g,"&quot;")+'">'+v.replace(/&/g,"&amp;").replace(/</g,"&lt;")+'</option>').join("");if(opts.includes(old))el.value=old;};
