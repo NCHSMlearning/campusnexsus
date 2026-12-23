@@ -167,7 +167,7 @@ test('desktop app automatically checks, downloads and presents a one-click updat
   const pkg = JSON.parse(read('secure-exam-browser/package.json'));
   const main = read('secure-exam-browser/src/main.js');
   const preload = read('secure-exam-browser/src/preload.js');
-  assert.match(pkg.version, /^1\.4\.6$/);
+  assert.match(pkg.version, /^1\.4\.7$/);
   assert.match(main, /autoUpdater\.autoDownload = true/);
   assert.match(main, /checkForUpdates\(\);/);
   assert.match(main, /autoUpdater\.on\('update-downloaded'/);
@@ -449,4 +449,13 @@ test('desktop toolbar uses rounded modern responsive controls', () => {
   assert.match(preload, /border-radius: 999px/);
   assert.match(preload, /:focus-visible/);
   assert.match(preload, /@media \(max-width: 1100px\)/);
+});
+
+
+test('desktop toolbar buttons render accessible inline SVG icons', () => {
+  const preload = read('secure-exam-browser/src/preload.js');
+  assert.match(preload, /const toolbarIcons =/);
+  assert.match(preload, /cnseb-toolbar-icon/);
+  assert.match(preload, /aria-label/);
+  for (const icon of ['back','forward','home','refresh','updates','install','logout','exit']) assert.match(preload, new RegExp(icon + ':'));
 });
