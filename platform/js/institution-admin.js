@@ -520,7 +520,7 @@ async function loadOverviewCommandCentre(){
  ]);
  const marksTotal=marksTotalResult.error?null:(marksTotalResult.count||0),published=publishedResult.error?null:(publishedResult.count||0);
  const awaitingApproval=approvalResult.error?null:(approvalResult.count||0),pendingMarks=pendingMarksResult.error?null:(pendingMarksResult.count||0),incompleteMarks=incompleteResult.error?null:(incompleteResult.count||0);
- setMetric("iaDashMarksTotal",marksTotal);setMetric("iaDashMarksPublished",published);setMetric("iaDashMarksAwaitingApproval",awaitingApproval);setMetric("iaDashMarksPending",pendingMarks);
+ setMetric("iaDashMarksTotal",marksTotal);setMetric("iaDashMarksPublished",published);setMetric("iaDashMarksAwaitingApproval",awaitingApproval);setMetric("iaDashMarksPending",pendingMarks);setMetric("iaDashMarksIncomplete",incompleteMarks);
  const notPublished=marksTotal===null||published===null?null:Math.max(0,marksTotal-published);
  const pct=marksTotal>0&&published!==null?Math.min(100,Math.max(0,published/marksTotal*100)):0;
  setText("iaDashPublicationPercent",marksTotal===null||published===null?"—":pct.toFixed(1)+"%");
