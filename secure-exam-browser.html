@@ -150,7 +150,7 @@
   if(!isWindows||openButton.disabled||openButton.dataset.launching==='true')return;
   openButton.dataset.launching='true';openButton.disabled=true;feedback.textContent='Preparing your secure examination session…';
   try{
-   const examId=new URL(examUrl).searchParams.get('exam_id');
+   const desktopExamUrlObject=new URL(examUrl); desktopExamUrlObject.searchParams.set('cnseb_mode','desktop'); const desktopExamUrl=desktopExamUrlObject.href; const examId=desktopExamUrlObject.searchParams.get('exam_id');
    if(!examId)throw new Error('The examination ID is missing. Return to your student portal and reopen the exam.');
    let code=params.get('activation_key')||'';
    if(!code){
