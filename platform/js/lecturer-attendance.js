@@ -489,10 +489,10 @@ const LecturerAttendance = {
             wrapper.style.cssText = 'background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px 14px;margin-bottom:15px;';
             const heading = document.createElement('div');
             heading.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:7px;';
-            heading.innerHTML = '<strong style=\"color:#0A3D62;font-size:13px;\"><i class=\"fas fa-calendar-check\" style=\"color:#4C1D95;margin-right:6px;\"></i>Attendance Session</strong><span id=\"attendanceSessionHint\" style=\"font-size:11px;color:#64748b;\"></span>';
+            heading.innerHTML = '<strong style=\"color:#0A3D62;font-size:15px;\"><i class=\"fas fa-calendar-check\" style=\"color:#4C1D95;margin-right:6px;\"></i>Attendance Session</strong><span id=\"attendanceSessionHint\" style=\"font-size:13.5px;color:#64748b;\"></span>';
             const select = document.createElement('select');
             select.id = 'attendanceSessionSelector';
-            select.style.cssText = 'width:100%;padding:10px 12px;border:2px solid #e2e8f0;border-radius:8px;background:white;font-size:13px;';
+            select.style.cssText = 'width:100%;padding:10px 12px;border:2px solid #e2e8f0;border-radius:8px;background:white;font-size:15px;';
             wrapper.appendChild(heading);
             wrapper.appendChild(select);
             filters.insertBefore(wrapper, filters.firstElementChild?.nextElementSibling || filters.firstChild);
@@ -803,30 +803,30 @@ const LecturerAttendance = {
             return `
                 <tr style="border-bottom:1px solid #f1f5f9; ${isVerified ? 'background:#f0fdf4;' : ''} ${isLecturerCheckin ? 'background:#f0fdf4;' : ''}">
                     <td style="padding:10px;text-align:center;">${!isLecturerCheckin && log.id && !isVerified ? `<input type="checkbox" aria-label="Select attendance for ${this.escapeHtml(studentName)}" data-attendance-select-id="${this.escapeHtml(String(log.id))}" style="width:16px;height:16px;cursor:pointer;">` : ''} </td>
-                    <td style="padding:10px 14px;color:#475569;font-size:12px;white-space:nowrap;">${this.escapeHtml(this.formatAttendanceDate(log.check_in_time || log.created_at))}</td>
+                    <td style="padding:10px 14px;color:#475569;font-size:14.5px;white-space:nowrap;">${this.escapeHtml(this.formatAttendanceDate(log.check_in_time || log.created_at))}</td>
                     <td style="padding:10px 14px;min-width:220px;">
-                        <div style="font-weight:700;color:#1e293b;font-size:13px;line-height:1.35;">${this.escapeHtml(studentName)} ${isLecturerCheckin ? '<span style="font-size:10px;background:#10b981;color:white;padding:1px 7px;border-radius:10px;">👨‍🏫</span>' : ''}</div>
-                        <div style="font-size:11px;color:#4C1D95;font-weight:600;margin-top:3px;">${studentMeta}</div>
-                        ${isVerified && !isLecturerCheckin ? '<span style="font-size:9px;background:#10b981;color:white;padding:1px 7px;border-radius:10px;display:inline-block;margin-top:4px;">✓ Verified</span>' : ''}
-                        ${isTVET && !isLecturerCheckin ? '<span style="font-size:9px;color:#8b5cf6;margin-left:4px;">TVET</span>' : ''}
+                        <div style="font-weight:700;color:#1e293b;font-size:15px;line-height:1.35;">${this.escapeHtml(studentName)} ${isLecturerCheckin ? '<span style="font-size:13px;background:#10b981;color:white;padding:1px 7px;border-radius:10px;">👨‍🏫</span>' : ''}</div>
+                        <div style="font-size:13.5px;color:#4C1D95;font-weight:600;margin-top:3px;">${studentMeta}</div>
+                        ${isVerified && !isLecturerCheckin ? '<span style="font-size:12.5px;background:#10b981;color:white;padding:1px 7px;border-radius:10px;display:inline-block;margin-top:4px;">✓ Verified</span>' : ''}
+                        ${isTVET && !isLecturerCheckin ? '<span style="font-size:12.5px;color:#8b5cf6;margin-left:4px;">TVET</span>' : ''}
                     </td>
-                    <td style="padding:10px 14px;color:#475569;font-size:13px;">${this.escapeHtml(blockDisplay)}</td>
-                    <td style="padding:10px 14px;color:#475569;font-size:13px;max-width:220px;">${this.escapeHtml(unitDisplay)}</td>
-                    <td style="padding:10px 14px;"><span style="background:${isLecturerCheckin ? '#d1fae5' : '#dbeafe'};color:${isLecturerCheckin ? '#065f46' : '#1e40af'};padding:2px 10px;border-radius:12px;font-size:11px;white-space:nowrap;">${this.escapeHtml(log.session_type || 'Class')}</span></td>
-                    <td style="padding:10px 14px;color:#475569;font-size:13px;white-space:nowrap;">${isAutomaticAbsence ? 'No check-in' : this.escapeHtml(this.formatAttendanceTime(log.check_in_time || log.created_at))}</td>
-                    <td style="padding:10px 14px;color:#475569;font-size:12px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${this.escapeHtml(locationDisplay)}</td>
+                    <td style="padding:10px 14px;color:#475569;font-size:15px;">${this.escapeHtml(blockDisplay)}</td>
+                    <td style="padding:10px 14px;color:#475569;font-size:15px;max-width:220px;">${this.escapeHtml(unitDisplay)}</td>
+                    <td style="padding:10px 14px;"><span style="background:${isLecturerCheckin ? '#d1fae5' : '#dbeafe'};color:${isLecturerCheckin ? '#065f46' : '#1e40af'};padding:2px 10px;border-radius:12px;font-size:13.5px;white-space:nowrap;">${this.escapeHtml(log.session_type || 'Class')}</span></td>
+                    <td style="padding:10px 14px;color:#475569;font-size:15px;white-space:nowrap;">${isAutomaticAbsence ? 'No check-in' : this.escapeHtml(this.formatAttendanceTime(log.check_in_time || log.created_at))}</td>
+                    <td style="padding:10px 14px;color:#475569;font-size:14.5px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${this.escapeHtml(locationDisplay)}</td>
                     <td style="padding:10px 14px;text-align:center;">
-                        <span style="background:${isVerified ? '#10b98120' : statusColor + '20'};color:${isVerified ? '#10b981' : statusColor};padding:3px 12px;border-radius:12px;font-size:11px;font-weight:600;display:inline-block;">${isVerified ? '✅ Verified' : this.escapeHtml(displayStatus)}</span>
-                        ${verifiedByDisplay ? `<span style="font-size:9px;color:#64748b;display:block;margin-top:2px;">${this.escapeHtml(verifiedByDisplay)}</span>` : ''}
-                        ${isAutomaticAbsence ? '<span style="font-size:9px;color:#64748b;display:block;margin-top:2px;">Automatic finalization</span>' : ''}
+                        <span style="background:${isVerified ? '#10b98120' : statusColor + '20'};color:${isVerified ? '#10b981' : statusColor};padding:3px 12px;border-radius:12px;font-size:13.5px;font-weight:600;display:inline-block;">${isVerified ? '✅ Verified' : this.escapeHtml(displayStatus)}</span>
+                        ${verifiedByDisplay ? `<span style="font-size:12.5px;color:#64748b;display:block;margin-top:2px;">${this.escapeHtml(verifiedByDisplay)}</span>` : ''}
+                        ${isAutomaticAbsence ? '<span style="font-size:12.5px;color:#64748b;display:block;margin-top:2px;">Automatic finalization</span>' : ''}
                     </td>
                     <td style="padding:10px 14px;text-align:center;">
                         <div style="display:flex;gap:4px;justify-content:center;flex-wrap:wrap;">
-                            ${!isLecturerCheckin && log.id ? `<button onclick="LecturerAttendance.setAttendanceStatus('${String(log.id).replace(/'/g, "\'")}', 'Present')" data-attendance-action-id="${this.escapeHtml(String(log.id || ''))}" title="Mark Present" style="background:${String(displayStatus).toLowerCase().includes('present') || isVerified ? '#059669' : '#10b981'};color:white;border:none;padding:4px 8px;border-radius:4px;cursor:pointer;font-size:10px;font-weight:600;"><i class="fas fa-check"></i> Present</button>
-                            <button onclick="LecturerAttendance.setAttendanceStatus('${String(log.id).replace(/'/g, "\'")}', 'Absent')" data-attendance-action-id="${this.escapeHtml(String(log.id || ''))}" title="Mark Absent" style="background:${String(displayStatus).toLowerCase() === 'absent' ? '#b91c1c' : '#ef4444'};color:white;border:none;padding:4px 8px;border-radius:4px;cursor:pointer;font-size:10px;font-weight:600;"><i class="fas fa-user-slash"></i> Absent</button>` : (!isLecturerCheckin ? '<span style="color:#94a3b8;font-size:10px;">Awaiting check-in</span>' : '')}
-                            ${hasLocation && !isLecturerCheckin ? `<button onclick="LecturerAttendance.viewAttendanceMap(${Number(log.latitude)},${Number(log.longitude)},'${actionName}')" title="View location" style="background:#4C1D95;color:white;border:none;padding:4px 8px;border-radius:4px;cursor:pointer;font-size:11px;"><i class="fas fa-map-marker-alt"></i></button>` : `<span style="color:#94a3b8;font-size:11px;">${isLecturerCheckin ? '✓' : 'No location'}</span>`}
-                            ${canVerify ? `<button onclick="LecturerAttendance.verifyAttendance('${String(log.id).replace(/'/g, "\\'")}')" data-verify-id="${this.escapeHtml(String(log.id || ''))}" title="Verify" style="background:#8b5cf6;color:white;border:none;padding:4px 10px;border-radius:4px;cursor:pointer;font-size:10px;"><i class="fas fa-check-double"></i> Verify</button>` : ''}
-                            ${!isLecturerCheckin && log.id ? `<button onclick="LecturerAttendance.deleteAttendanceRecord('${String(log.id).replace(/'/g, "\\'")}')" data-delete-id="${this.escapeHtml(String(log.id || ''))}" title="Delete attendance record" style="background:#dc2626;color:white;border:none;padding:4px 8px;border-radius:4px;cursor:pointer;font-size:10px;font-weight:600;"><i class="fas fa-trash-alt"></i> Delete</button>` : ''}
+                            ${!isLecturerCheckin && log.id ? `<button onclick="LecturerAttendance.setAttendanceStatus('${String(log.id).replace(/'/g, "\'")}', 'Present')" data-attendance-action-id="${this.escapeHtml(String(log.id || ''))}" title="Mark Present" style="background:${String(displayStatus).toLowerCase().includes('present') || isVerified ? '#059669' : '#10b981'};color:white;border:none;padding:4px 8px;border-radius:4px;cursor:pointer;font-size:13px;font-weight:600;"><i class="fas fa-check"></i> Present</button>
+                            <button onclick="LecturerAttendance.setAttendanceStatus('${String(log.id).replace(/'/g, "\'")}', 'Absent')" data-attendance-action-id="${this.escapeHtml(String(log.id || ''))}" title="Mark Absent" style="background:${String(displayStatus).toLowerCase() === 'absent' ? '#b91c1c' : '#ef4444'};color:white;border:none;padding:4px 8px;border-radius:4px;cursor:pointer;font-size:13px;font-weight:600;"><i class="fas fa-user-slash"></i> Absent</button>` : (!isLecturerCheckin ? '<span style="color:#94a3b8;font-size:13px;">Awaiting check-in</span>' : '')}
+                            ${hasLocation && !isLecturerCheckin ? `<button onclick="LecturerAttendance.viewAttendanceMap(${Number(log.latitude)},${Number(log.longitude)},'${actionName}')" title="View location" style="background:#4C1D95;color:white;border:none;padding:4px 8px;border-radius:4px;cursor:pointer;font-size:13.5px;"><i class="fas fa-map-marker-alt"></i></button>` : `<span style="color:#94a3b8;font-size:13.5px;">${isLecturerCheckin ? '✓' : 'No location'}</span>`}
+                            ${canVerify ? `<button onclick="LecturerAttendance.verifyAttendance('${String(log.id).replace(/'/g, "\\'")}')" data-verify-id="${this.escapeHtml(String(log.id || ''))}" title="Verify" style="background:#8b5cf6;color:white;border:none;padding:4px 10px;border-radius:4px;cursor:pointer;font-size:13px;"><i class="fas fa-check-double"></i> Verify</button>` : ''}
+                            ${!isLecturerCheckin && log.id ? `<button onclick="LecturerAttendance.deleteAttendanceRecord('${String(log.id).replace(/'/g, "\\'")}')" data-delete-id="${this.escapeHtml(String(log.id || ''))}" title="Delete attendance record" style="background:#dc2626;color:white;border:none;padding:4px 8px;border-radius:4px;cursor:pointer;font-size:13px;font-weight:600;"><i class="fas fa-trash-alt"></i> Delete</button>` : ''}
                         </div>
                     </td>
                 </tr>`;
@@ -1033,28 +1033,28 @@ const LecturerAttendance = {
 
             return `
                 <tr style="border-bottom: 1px solid #f1f5f9; ${isVerified || isLecturerCheckin ? 'background: #f0fdf4;' : ''}">
-                    <td style="padding: 10px 14px; color: #475569; font-size: 12px;">${date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</td>
-                    <td style="padding: 10px 14px; font-weight: 500; color: #1e293b; font-size: 13px;">
+                    <td style="padding: 10px 14px; color: #475569; font-size: 14.5px;">${date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</td>
+                    <td style="padding: 10px 14px; font-weight: 500; color: #1e293b; font-size: 15px;">
                         ${this.escapeHtml(studentName)}
-                        ${isVerified && !isLecturerCheckin ? ' <span style="font-size:10px;background:#10b981;color:white;padding:1px 8px;border-radius:10px;">✓</span>' : ''}
-                        ${isTVET && !isLecturerCheckin ? ' <span style="font-size:9px;color:#8b5cf6;padding:1px 6px;border-radius:8px;">TVET</span>' : ''}
+                        ${isVerified && !isLecturerCheckin ? ' <span style="font-size:13px;background:#10b981;color:white;padding:1px 8px;border-radius:10px;">✓</span>' : ''}
+                        ${isTVET && !isLecturerCheckin ? ' <span style="font-size:12.5px;color:#8b5cf6;padding:1px 6px;border-radius:8px;">TVET</span>' : ''}
                     </td>
-                    <td style="padding: 10px 14px; font-weight: 600; color: #4C1D95; font-size: 12px;">${this.escapeHtml(displayReg)}</td>
-                    <td style="padding: 10px 14px; color: #475569; font-size: 13px;">${this.escapeHtml(blockDisplay)}</td>
-                    <td style="padding: 10px 14px; color: #475569; font-size: 13px;">${this.escapeHtml(log.unit_name || log.target_name || 'General')}</td>
-                    <td style="padding: 10px 14px;"><span style="background: ${isLecturerCheckin ? '#d1fae5' : '#dbeafe'}; color: ${isLecturerCheckin ? '#065f46' : '#1e40af'}; padding: 2px 10px; border-radius: 12px; font-size: 11px;">${this.escapeHtml(log.session_type || 'Class')}</span></td>
-                    <td style="padding: 10px 14px; color: #475569; font-size: 13px;">${date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</td>
-                    <td style="padding: 10px 14px; color: #475569; font-size: 12px; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${this.escapeHtml(locationDisplay)}</td>
+                    <td style="padding: 10px 14px; font-weight: 600; color: #4C1D95; font-size: 14.5px;">${this.escapeHtml(displayReg)}</td>
+                    <td style="padding: 10px 14px; color: #475569; font-size: 15px;">${this.escapeHtml(blockDisplay)}</td>
+                    <td style="padding: 10px 14px; color: #475569; font-size: 15px;">${this.escapeHtml(log.unit_name || log.target_name || 'General')}</td>
+                    <td style="padding: 10px 14px;"><span style="background: ${isLecturerCheckin ? '#d1fae5' : '#dbeafe'}; color: ${isLecturerCheckin ? '#065f46' : '#1e40af'}; padding: 2px 10px; border-radius: 12px; font-size: 13.5px;">${this.escapeHtml(log.session_type || 'Class')}</span></td>
+                    <td style="padding: 10px 14px; color: #475569; font-size: 15px;">${date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</td>
+                    <td style="padding: 10px 14px; color: #475569; font-size: 14.5px; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${this.escapeHtml(locationDisplay)}</td>
                     <td style="padding: 10px 14px; text-align: center;">
-                        <span style="background: ${isVerified ? '#10b98120' : statusColor + '20'}; color: ${isVerified ? '#10b981' : statusColor}; padding: 3px 12px; border-radius: 12px; font-size: 11px; font-weight: 600; display: inline-block;">${isVerified ? '✅ Verified' : displayStatus}</span>
-                        ${isVerified && verifiedByDisplay ? `<span style="font-size: 9px; color: #64748b; display: block; margin-top: 2px;">${verifiedByDisplay}</span>` : ''}
+                        <span style="background: ${isVerified ? '#10b98120' : statusColor + '20'}; color: ${isVerified ? '#10b981' : statusColor}; padding: 3px 12px; border-radius: 12px; font-size: 13.5px; font-weight: 600; display: inline-block;">${isVerified ? '✅ Verified' : displayStatus}</span>
+                        ${isVerified && verifiedByDisplay ? `<span style="font-size: 12.5px; color: #64748b; display: block; margin-top: 2px;">${verifiedByDisplay}</span>` : ''}
                     </td>
                     <td style="padding: 10px 14px; text-align: center;">
                         <div style="display: flex; gap: 4px; justify-content: center; flex-wrap: wrap;">
-                            ${!isLecturerCheckin ? `<button onclick="LecturerAttendance.setAttendanceStatus('${String(log.id).replace(/'/g, "\'")}', 'Present')" data-attendance-action-id="${this.escapeHtml(String(log.id || ''))}" title="Mark Present" style="background:${String(displayStatus).toLowerCase().includes('present') || isVerified ? '#059669' : '#10b981'};color:white;border:none;padding:4px 8px;border-radius:4px;cursor:pointer;font-size:10px;font-weight:600;"><i class="fas fa-check"></i> Present</button>
-                            <button onclick="LecturerAttendance.setAttendanceStatus('${String(log.id).replace(/'/g, "\'")}', 'Absent')" data-attendance-action-id="${this.escapeHtml(String(log.id || ''))}" title="Mark Absent" style="background:${String(displayStatus).toLowerCase() === 'absent' ? '#b91c1c' : '#ef4444'};color:white;border:none;padding:4px 8px;border-radius:4px;cursor:pointer;font-size:10px;font-weight:600;"><i class="fas fa-user-slash"></i> Absent</button>` : ''}
-                            ${hasLocation && !isLecturerCheckin ? `<button onclick="LecturerAttendance.viewAttendanceMap(${Number(log.latitude)}, ${Number(log.longitude)}, '${this.escapeHtml(studentName)}')" style="background: #4C1D95; color: white; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 11px;"><i class="fas fa-map-marker-alt" style="font-size:10px;"></i></button>` : `<span style="color: #94a3b8; font-size: 11px;">${isLecturerCheckin ? '✓' : 'No location'}</span>`}
-                            ${canVerify ? `<button onclick="LecturerAttendance.verifyAttendance('${String(log.id).replace(/'/g, "\'")}')" data-verify-id="${this.escapeHtml(String(log.id || ''))}" style="background: #8b5cf6; color: white; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 10px;"><i class="fas fa-check-double" style="font-size:10px;"></i> Verify</button>` : ''}
+                            ${!isLecturerCheckin ? `<button onclick="LecturerAttendance.setAttendanceStatus('${String(log.id).replace(/'/g, "\'")}', 'Present')" data-attendance-action-id="${this.escapeHtml(String(log.id || ''))}" title="Mark Present" style="background:${String(displayStatus).toLowerCase().includes('present') || isVerified ? '#059669' : '#10b981'};color:white;border:none;padding:4px 8px;border-radius:4px;cursor:pointer;font-size:13px;font-weight:600;"><i class="fas fa-check"></i> Present</button>
+                            <button onclick="LecturerAttendance.setAttendanceStatus('${String(log.id).replace(/'/g, "\'")}', 'Absent')" data-attendance-action-id="${this.escapeHtml(String(log.id || ''))}" title="Mark Absent" style="background:${String(displayStatus).toLowerCase() === 'absent' ? '#b91c1c' : '#ef4444'};color:white;border:none;padding:4px 8px;border-radius:4px;cursor:pointer;font-size:13px;font-weight:600;"><i class="fas fa-user-slash"></i> Absent</button>` : ''}
+                            ${hasLocation && !isLecturerCheckin ? `<button onclick="LecturerAttendance.viewAttendanceMap(${Number(log.latitude)}, ${Number(log.longitude)}, '${this.escapeHtml(studentName)}')" style="background: #4C1D95; color: white; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 13.5px;"><i class="fas fa-map-marker-alt" style="font-size:13px;"></i></button>` : `<span style="color: #94a3b8; font-size: 13.5px;">${isLecturerCheckin ? '✓' : 'No location'}</span>`}
+                            ${canVerify ? `<button onclick="LecturerAttendance.verifyAttendance('${String(log.id).replace(/'/g, "\'")}')" data-verify-id="${this.escapeHtml(String(log.id || ''))}" style="background: #8b5cf6; color: white; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 13px;"><i class="fas fa-check-double" style="font-size:13px;"></i> Verify</button>` : ''}
                         </div>
                     </td>
                 </tr>`;
@@ -1477,13 +1477,13 @@ const LecturerAttendance = {
             const th = document.createElement('th');
             th.setAttribute('data-attendance-select-header', '1');
             th.textContent = 'Select';
-            th.style.cssText = 'padding:10px;text-align:center;color:#475569;font-size:12px;';
+            th.style.cssText = 'padding:10px;text-align:center;color:#475569;font-size:14.5px;';
             headerRow.insertBefore(th, headerRow.firstElementChild);
         }
         const toolbar = document.createElement('div');
         toolbar.id = toolbarId;
         toolbar.style.cssText = 'display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;margin:0 0 12px;';
-        toolbar.innerHTML = `<label style="display:flex;gap:7px;align-items:center;font-weight:600;color:#334155;"><input type="checkbox" id="attendanceSelectAllVisible_${key}"> Select all visible</label><span id="attendanceSelectedCount_${key}" style="color:#64748b;font-size:13px;">0 selected</span><button type="button" id="attendanceVerifySelected_${key}" style="background:#7c3aed;color:#fff;border:0;border-radius:7px;padding:8px 12px;font-weight:600;cursor:pointer;">Verify selected</button>`;
+        toolbar.innerHTML = `<label style="display:flex;gap:7px;align-items:center;font-weight:600;color:#334155;"><input type="checkbox" id="attendanceSelectAllVisible_${key}"> Select all visible</label><span id="attendanceSelectedCount_${key}" style="color:#64748b;font-size:15px;">0 selected</span><button type="button" id="attendanceVerifySelected_${key}" style="background:#7c3aed;color:#fff;border:0;border-radius:7px;padding:8px 12px;font-weight:600;cursor:pointer;">Verify selected</button>`;
         table.parentElement.insertBefore(toolbar, table);
         toolbar.querySelector(`#attendanceSelectAllVisible_${key}`).addEventListener('change', e => {
             tbody.querySelectorAll('input[data-attendance-select-id]').forEach(cb => cb.checked = e.target.checked);
