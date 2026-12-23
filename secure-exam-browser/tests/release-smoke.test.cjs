@@ -124,11 +124,12 @@ test('Windows Meta shell-switch shortcuts are blocked when delivered to the Elec
 test('CN-SEB exit waits for the exam page to acknowledge the submission request and remains retryable', () => {
   const preload = read('secure-exam-browser/src/preload.js');
   const exam = read('exam.js');
-  assert.match(preload, /cnseb:submission-request-accepted/);
-  assert.match(preload, /did not respond to the submission request/);
-  assert.match(preload, /Your exam remains open and your saved answers are preserved/);
+  assert.match(preload, /cnseb:request-submit-exam/);
+  assert.match(preload, /The app will close only after successful submission/);
+  assert.match(preload, /Submission in progress/);
   assert.match(exam, /cnseb:submission-request-accepted/);
   assert.match(exam, /cnseb:exam-submission-failed/);
+  assert.match(exam, /Your exam remains open and your saved answers are preserved/);
 });
 
 
@@ -154,16 +155,15 @@ test('Exit examination closes CN-SEB after confirmed submission', () => {
 });
 
 
-test('Exit examination preserves the close-app action through confirmation and submission', () => {
+test('native exam shell does not expose an application exit path during an active examination', () => {
   const preload = read('secure-exam-browser/src/preload.js');
   const main = read('secure-exam-browser/src/main.js');
-  const exitClick = preload.slice(preload.indexOf('function requestSafeExit()'), preload.indexOf("document.addEventListener('cnseb:exam-submission-complete'", preload.indexOf('function requestSafeExit()')));
-  const confirmFlow = preload.slice(preload.indexOf("confirm.addEventListener('click'"));
-  assert.match(exitClick, /pendingExitAction = 'exit-app'/);
-  assert.match(confirmFlow, /pendingExitAction = 'exit-app'/);
-  assert.doesNotMatch(confirmFlow, /pendingExitAction = mode ===/);
-  assert.match(main, /if \(exitAction === 'exit-app'\)[\s\S]*?app\.exit\(0\)/);
-  assert.match(main, /The student's explicit "Exit examination" action means close the/);
+  assert.match(preload, /const appActions = \[back, forward, home, check, update, refresh, logout, exit\]/);
+  assert.match(preload, /button\.style\.display = examShell \? 'none' : 'inline-flex'/);
+  assert.match(preload, /if \(info\.kioskRuntime \|\| examIsActive\(\)\) return/);
+  assert.doesNotMatch(preload, /cnseb-app-exit/);
+  assert.match(preload, /cnseb:request-submit-exam/);
+  assert.match(main, /if \(examMode\) return \{ ok: false, reason: 'exam-active'/);
 });
 
 
@@ -265,17 +265,16 @@ test('CN-SEB does not block every Ctrl+Alt combination, preserving AltGr charact
 });
 
 
-test('CN-SEB exit toolbar always uses the exam-aware close handshake', () => {
+test('CN-SEB submission is initiated by the exam page, not a duplicate app toolbar', () => {
   const preload = read('secure-exam-browser/src/preload.js');
   const exam = read('exam.js');
-  const exitClick = preload.slice(preload.indexOf('function requestSafeExit()'), preload.indexOf('exitExamButton.addEventListener', preload.indexOf('function requestSafeExit()')));
-  assert.match(exitClick, /openConfirm\('submit-close-app'\)/);
-  assert.doesNotMatch(exitClick, /openConfirm\(examIsActive\(\) \?/);
+  assert.match(preload, /document\.dispatchEvent\(new Event\('cnseb:request-submit-exam'\)\)/);
+  assert.doesNotMatch(preload, /cnseb-exam-exit|cnseb-app-exit/);
   const handler = exam.slice(exam.indexOf("document.addEventListener('cnseb:request-submit-exam'"), exam.indexOf('// Review & Flagging'));
   assert.match(handler, /cnseb:submission-request-accepted/);
   assert.match(handler, /if \(AppState\.isSubmitting\) return/);
-  assert.match(handler, /if \(!AppState\.isExamActive\)[\s\S]*?cnseb:exam-submission-complete/);
   assert.match(handler, /submitExam\(true\)/);
+  assert.match(handler, /cnseb:exam-submission-complete/);
 });
 
 test('CN-SEB same-device session resume relies on Electron single-instance protection', () => {
@@ -376,6 +375,8 @@ test('CN-SEB navigation stays in one trusted app window and blocks navigation du
   assert.match(preload, /makeButton\('Back'/);
   assert.match(preload, /makeButton\('Forward'/);
   assert.match(preload, /makeButton\('Welcome'/);
-  assert.match(preload, /const navigationLocked = active \|\| info\.kioskRuntime/);
-  assert.match(preload, /\[back, forward, home, refresh, logout, update\]\.forEach/);
+  assert.match(preload, /const appActions = \[back, forward, home, check, update, refresh, logout, exit\]/);
+  assert.match(preload, /button\.style\.display = examShell \? 'none' : 'inline-flex'/);
+  assert.match(preload, /button\.disabled = examShell/);
+  assert.doesNotMatch(preload, /cnseb-app-exit/);
 });
