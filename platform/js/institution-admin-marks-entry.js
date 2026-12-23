@@ -294,9 +294,10 @@
   // A persisted mark row or a locally edited row is a scored attempt; a new untouched
   // registration has no result yet. This preserves genuine zero scores.
   const scored=cohort.filter(r=>r.has_score===true||r.dirty===true);
-  const average=scored.length?scored.reduce((a,r)=>a+Number(r.final_score||0),0)/scored.length:null;
-  const passed=scored.filter(r=>Number(r.final_score)>=passThreshold(program)).length;
-  const stats={"me_total_students":cohort.length,"me_total_subjects":units.length,"me_pass_rate":scored.length?Math.round(passed/scored.length*100)+"%":"—","me_class_avg":average===null?"—":average.toFixed(1)+"%","me_at_risk":scored.filter(r=>Number(r.final_score)<passThreshold(program)).length,"me_published_count":published};
+  const effectiveScore=r=>{const attempts=retakesByAdmission.get(String(r.admission_number||""))||[];const latest=attempts[attempts.length-1];if(latest&&Number.isFinite(Number(latest.total_score)))return Number(latest.total_score);return Number(r.final_score);};
+  const average=scored.length?scored.reduce((a,r)=>a+effectiveScore(r),0)/scored.length:null;
+  const passed=scored.filter(r=>effectiveScore(r)>=passThreshold(program)).length;
+  const stats={"me_total_students":cohort.length,"me_total_subjects":units.length,"me_pass_rate":scored.length?Math.round(passed/scored.length*100)+"%":"—","me_class_avg":average===null?"—":average.toFixed(1)+"%","me_at_risk":scored.filter(r=>effectiveScore(r)<passThreshold(program)).length,"me_published_count":published};
   Object.entries(stats).forEach(([id,value])=>{const el=$(id);if(el)el.textContent=String(value);});
   const selected=$("selectedProgramName");if(selected)selected.textContent=program||"None selected";
   const typeLabel=$("selectedProgramType");if(typeLabel)typeLabel.textContent=program?(nursing?"Nursing programme":"TVET programme"):"None selected";
@@ -308,13 +309,12 @@
   if(showCat1)html+='<th style="padding:10px">CAT 1 (0–'+cat1Max+' )</th>';if(showCat2)html+='<th style="padding:10px">CAT 2 (0–'+cat2Max+' )</th>';if(showExam)html+='<th style="padding:10px">Exam (0–'+examMax+')</th>';
   html+='<th style="padding:10px">Total %</th><th style="padding:10px">Grade</th><th style="padding:10px">Points</th><th style="padding:10px">Result</th><th style="padding:10px">Retake</th><th style="padding:10px">Workflow</th></tr></thead><tbody>';
   filtered.slice((page-1)*pageSize,page*pageSize).forEach(({r,index},i)=>{
-   const score=Number(r.final_score)||0,passed=score>=passThreshold(program)&&score>0,status=score<=0?"pending":passed?"pass":"fail",grade=gradeFor(score,program),points=grade==="A"?4:grade==="B"?3:grade==="C"?2:0,rating=grade==="A"?(nursing?"Distinction":"Mastery"):grade==="B"?(nursing?"Credit":"Proficient"):grade==="C"?(nursing?"Pass":"Competent"):(nursing?"Fail":"Not yet competent");
+   const attempts=retakesByAdmission.get(String(r.admission_number||""))||[],latestRetake=attempts[attempts.length-1],score=latestRetake&&Number.isFinite(Number(latestRetake.total_score))?Number(latestRetake.total_score):(Number(r.final_score)||0),passed=score>=passThreshold(program)&&score>0,status=score<=0?"pending":passed?"pass":"fail",grade=gradeFor(score,program),points=grade==="A"?4:grade==="B"?3:grade==="C"?2:0,rating=grade==="A"?(nursing?"Distinction":"Mastery"):grade==="B"?(nursing?"Credit":"Proficient"):grade==="C"?(nursing?"Pass":"Competent"):(nursing?"Fail":"Not yet competent");
    const lock=!!r.published||!!r.historical,cell='padding:8px;text-align:center;border-bottom:1px solid #e5e7eb';
    html+='<tr data-index="'+index+'" data-result-status="'+status+'" style="background:'+(status==="pass"?"#dcfce7":status==="fail"?"#fef9c3":"#fff")+'"><td style="'+cell+'">'+(i+1+(page-1)*pageSize)+'</td><td style="'+cell+';text-align:left">'+esc(r.admission_number)+'</td><td style="'+cell+';text-align:left">'+esc(r.student_name)+'</td>';
    const input=(key,max)=>'<input type="number" min="0" max="'+max+'" step="0.5" data-score="'+key+'" value="'+esc(r[key]??0)+'" '+(lock?"disabled":"")+' style="width:68px;padding:6px;border:1px solid #cbd5e1;border-radius:6px;text-align:center" />';
    if(showCat1)html+='<td style="'+cell+'">'+input("cat1_score",cat1Max)+'</td>';if(showCat2)html+='<td style="'+cell+'">'+input("cat2_score",cat2Max)+'</td>';if(showExam)html+='<td style="'+cell+'">'+input("exam_score",examMax)+'</td>';
-   const attempts=retakesByAdmission.get(String(r.admission_number||""))||[];
-   const latestRetake=attempts[attempts.length-1],retakePassed=latestRetake&&String(latestRetake.status||"").toUpperCase()==="PASS";const retakeCell=retakePassed?esc("Retake passed · "+Number(latestRetake.total_score||0).toFixed(1)+"%"):(status==="fail"?'<button type="button" data-init-retake="'+index+'" style="padding:6px 10px;border:0;border-radius:7px;background:#b45309;color:#fff;font-weight:700;cursor:pointer">'+(attempts.length?"Retake again":"Retake")+"</button>":(attempts.length?esc("Attempt "+attempts.length+" · "+(latestRetake.status||"Recorded")):"—"));
+   const retakePassed=latestRetake&&String(latestRetake.status||"").toUpperCase()==="PASS";const retakeCell=latestRetake?esc("Attempt "+attempts.length+" · "+String(latestRetake.status||"Recorded")+" · "+Number(latestRetake.total_score||0).toFixed(1)+"%"):(status==="fail"?'<button type="button" data-init-retake="'+index+'" style="padding:6px 10px;border:0;border-radius:7px;background:#b45309;color:#fff;font-weight:700;cursor:pointer">'+(attempts.length?"Retake again":"Retake")+"</button>":(attempts.length?esc("Attempt "+attempts.length+" · "+(latestRetake.status||"Recorded")):"—"));
    html+='<td data-final style="'+cell+';font-weight:700">'+(score>0?score.toFixed(1):"—")+'</td><td data-grade style="'+cell+';font-weight:700">'+(score>0?grade:"—")+'</td><td data-points style="'+cell+'">'+(score>0?points.toFixed(1):"—")+'</td><td data-rating style="'+cell+'">'+(score>0?rating.toUpperCase():"PENDING")+'</td><td style="'+cell+'">'+retakeCell+'</td><td style="'+cell+'">'+(r.published?'<span style="color:#047857;font-weight:700">Published · locked</span>':r.historical?'<span style="color:#92400e;font-weight:700">Historical · read only</span>':esc(r.approval_status||"Draft"))+'</td></tr>';
   });
   html+='</tbody></table></div><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap"><span id="meMarksPageInfo" style="font-size:12px;color:#64748b"></span><div><button id="meMarksPrevPage" type="button" style="padding:7px 12px;border:1px solid #cbd5e1;border-radius:6px;background:#fff">Previous</button> <button id="meMarksNextPage" type="button" style="padding:7px 12px;border:1px solid #cbd5e1;border-radius:6px;background:#fff">Next</button></div></div><div style="margin-top:10px;color:#64748b;font-size:12px">Green = pass · Yellow = below pass mark · Published marks are locked. Saving submits changes for approval; it does not publish results.</div>';
@@ -326,8 +326,9 @@
  async function initiateInstitutionRetake(index){
   const r=rows[index];if(!r)return;
   const score=Number(r.final_score)||0;
+  const prior=retakesByAdmission.get(String(r.admission_number||""))||[];const latest=prior[prior.length-1];
+  if(latest&&String(latest.status||"").toUpperCase()==="PASS"){say("This learner has already passed the latest retake. A further attempt is not available.",true);return;}
   if(score<=0||score>=passThreshold(r.program)){say("Retakes are available only for students with a recorded failing result.",true);return;}
-  const prior=retakesByAdmission.get(String(r.admission_number||""))||[];
   const attemptNumber=prior.length+1;
   const raw=prompt("Enter retake examination score (0–100) for "+r.student_name+". Attempt #"+attemptNumber+":");
   if(raw===null)return;
