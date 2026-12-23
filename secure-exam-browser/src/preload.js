@@ -218,11 +218,15 @@ sessionStatus.title = 'App-level kiosk presentation only. Institution-managed Wi
     function syncExamControls() {
       const examShell = !!info.kioskRuntime;
       const active = examIsActive();
-      const appActions = [back, forward, home, check, update, refresh, logout, exit];
+      const appActions = [back, forward, home, check, update, refresh, logout];
       appActions.forEach(button => {
         button.style.display = examShell ? 'none' : 'inline-flex';
         button.disabled = examShell;
       });
+      // Keep a controlled Exit app action available in the packaged desktop
+      // client before an attempt starts; the main process blocks it once active.
+      exit.style.display = examShell && !active ? 'inline-flex' : (examShell ? 'none' : 'inline-flex');
+      exit.disabled = examShell && active;
       versionStatus.style.display = examShell ? 'none' : 'inline';
       updateStatus.style.display = examShell ? 'none' : 'inline';
       if (examShell) {
@@ -236,10 +240,11 @@ sessionStatus.title = 'App-level kiosk presentation only. Institution-managed Wi
       }
     }
     syncExamControls();
-    document.addEventListener('cnseb:exam-started', syncExamControls);
-    document.addEventListener('cnseb:exam-submission-complete', syncExamControls);
-    document.addEventListener('cnseb:exam-submission-failed', syncExamControls);
-    if (info.kioskRuntime) window.setInterval(syncExamControls, 500);
+    const publishExamState = () => { const active = examIsActive(); ipcRenderer.send('cnseb:exam-state', { active }); syncExamControls(); };
+    document.addEventListener('cnseb:exam-started', publishExamState);
+    document.addEventListener('cnseb:exam-submission-complete', publishExamState);
+    document.addEventListener('cnseb:exam-submission-failed', publishExamState);
+    if (info.kioskRuntime) window.setInterval(publishExamState, 500);
 
     const shade = document.createElement('div');
     Object.assign(shade.style, {
@@ -296,7 +301,10 @@ sessionStatus.title = 'App-level kiosk presentation only. Institution-managed Wi
       openConfirm('logout');
     });
     exit.addEventListener('click', () => {
-      if (info.kioskRuntime || examIsActive()) return;
+      if (examIsActive()) {
+        updateStatus.textContent = 'Submit the examination before closing the Secure Exam Browser.';
+        return;
+      }
       openConfirm('exit');
     });
     refresh.addEventListener('click', () => {
