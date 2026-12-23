@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#082f49"><title>Institution Admin | Campus Nexus</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-<link rel="stylesheet" href="/platform/css/institution-admin.css?v=20261223-sidebar-contrast-mobile-v7">
+<link rel="stylesheet" href="/platform/css/institution-admin.css?v=20261223-sidebar-colour-choice-v8">
 <link rel="stylesheet" href="/css/campus-nexus-uiverse-system.css?v=20261212-uiverse-v1">
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" async></script>
@@ -3748,7 +3748,8 @@
     <div class="ia-settings-data ia-settings-wide"><small>Logo URL</small><b id="iaLogoUrl">—</b></div>
    </div>
    <div class="ia-brand-preview-strip" aria-label="Institution colour preview" style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:16px"><span style="height:34px;border-radius:8px;background:var(--cn-institution-color-1)"></span><span style="height:34px;border-radius:8px;background:var(--cn-institution-color-2)"></span><span style="height:34px;border-radius:8px;background:var(--cn-institution-color-3)"></span><span style="height:34px;border-radius:8px;background:var(--cn-institution-color-4)"></span><span style="height:34px;border-radius:8px;background:var(--cn-institution-color-5)"></span><span style="height:34px;border-radius:8px;background:var(--cn-institution-color-6)"></span></div>
-   <p class="ia-settings-footnote">Branding is displayed here for reference. Official brand changes are controlled by the Platform Super Admin.</p>
+   <div class="ia-settings-data" style="margin-top:16px"><label for="iaSidebarColourChoice"><b>Navigation menu colour</b></label><select id="iaSidebarColourChoice" aria-describedby="iaSidebarColourHelp" style="width:100%;min-height:46px;margin-top:8px"><option value="navy">Campus Nexus navy</option><option value="primary">Institution primary</option><option value="secondary">Institution secondary</option><option value="accent1">Institution accent 1</option><option value="accent2">Institution accent 2</option><option value="accent3">Institution accent 3</option><option value="accent4">Institution accent 4</option></select><small id="iaSidebarColourHelp">Choose which official institution colour anchors the navigation menu. This changes the menu appearance only, not the institution's official branding.</small></div>
+   <p class="ia-settings-footnote">Official brand colours are controlled by the Platform Super Admin. Menu appearance is an institution-admin display preference.</p>
   </article>
  </div>
  <div class="ia-settings-section" id="iaSettingsSection-access" role="tabpanel" hidden>
