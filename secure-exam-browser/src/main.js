@@ -309,9 +309,10 @@ function createWindow() {
   });
   mainWindow.webContents.on('will-attach-webview', event => event.preventDefault());
   mainWindow.webContents.on('before-input-event', (event, input) => {
-    // Keep the normal login/admin window usable. Apply restrictions only in
-    // the verified exam window. Handle key-down and key-up so delivered
-    // Windows/Meta events are suppressed at the Electron main-process layer.
+    // Keep the normal login/admin window usable. During a verified exam, block
+    // OS/app switching (Windows+Tab, Alt+Tab) and browser-style tab switching
+    // (Ctrl+Tab / Ctrl+Shift+Tab), while leaving ordinary answer-field typing,
+    // Tab navigation between form controls and unmodified text keys available.
     if (!examMode || !['keyDown', 'keyUp'].includes(input.type)) return;
     const key = String(input.key || '').toLowerCase();
     const code = String(input.code || '').toLowerCase();
@@ -331,7 +332,7 @@ function createWindow() {
     const blocked =
       windowsKey ||
       (!!input.meta && windowsCombos.has(key)) ||
-      (!isKeyUp && ctrlOrMeta && blockedCtrlKeys.includes(key)) ||
+      (!isKeyUp && ctrlOrMeta && (blockedCtrlKeys.includes(key) || key === 'tab')) ||
       (!isKeyUp && ctrlOrMeta && input.shift && ['i','j','c','k','n','escape','tab'].includes(key)) ||
       (!isKeyUp && input.alt && ['left','right','f4','f','tab','space','escape'].includes(key)) ||
       (!isKeyUp && input.control && input.shift && key === 'escape') ||
