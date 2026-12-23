@@ -266,7 +266,11 @@ function examAttemptState(exam){
  const resetAuthorized=summary.result_status==='RESET_FOR_RETAKE'&&summary.allow_retake===true&&summary.retake_unlocked===true;
  if(resetAuthorized)return 'retake_authorized';
  const submitted=!!attempt?.submitted_at||['submitted','completed','graded','released','pending_review'].includes(norm(attempt?.status));
- if(!submitted)return examState(exam);
+ if(!submitted){
+  const rawStatus=norm(exam.status),start=startsAt(exam),duration=Number(exam.duration_minutes)||40;
+  if(!['cancelled','canceled','draft','rejected'].includes(rawStatus)&&start&&Date.now()>start.getTime()+duration*60000)return 'missed';
+  return examState(exam);
+ }
  const released=summary.is_released===true||summary.released===true||summary.published===true||['released','published'].includes(norm(summary.result_status));
  return released?'released':'pending_release';
 }
@@ -326,8 +330,8 @@ function showStudentExamResult(examId){
 window.showStudentExamResult=showStudentExamResult;
 function dashboardExamCard(exam,status){
  const title=val(exam.title,exam.exam_name,exam.name,'Examination'),unit=val(exam.course_name,exam.unit_name,exam.subject_name,exam.course?.course_name,'General assessment'),link=onlineHref(exam),start=startsAt(exam),isOnline=!!link;
- const badge=status==='open'?'open':status==='upcoming'?'upcoming':'completed',label=status==='retake_authorized'?'Admin-authorized retake':status==='pending_release'?'Completed · Pending admin release':status==='released'?'Result released':status==='open'?'Available now':status==='upcoming'?'Upcoming':'Closed';
- const action=status==='retake_authorized'?'<a class="dashboard-exam-action online-action" href="'+esc(link)+'" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-rotate-right"></i> Start authorized retake</a>':status==='pending_release'?'<div class="dashboard-exam-closed"><i class="fa-solid fa-hourglass-half"></i><span><b>Exam submitted</b><small>Pending admin release. Your score is not yet available.</small></span></div>':status==='released'?'<button type="button" class="dashboard-exam-action online-action" onclick="showStudentExamResult('+Number(exam.id)+')"><i class="fa-solid fa-square-poll-vertical"></i> View score &amp; answers</button>':isOnline&&status==='open'?'<a class="dashboard-exam-action online-action" href="'+esc(link)+'" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-circle-play"></i> Enter Online Exam</a>':isOnline&&status==='upcoming'?'<button class="dashboard-exam-action locked-action" disabled><i class="fa-solid fa-lock"></i> Opens at '+esc(start?start.toLocaleTimeString('en-KE',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Nairobi'}):'scheduled time')+'</button>':status==='closed'?'<div class="dashboard-exam-closed"><i class="fa-solid fa-circle-check"></i><span><b>Examination closed</b><small>This examination is no longer available.</small></span></div>':'';
+ const badge=status==='missed'?'missed':status==='open'?'open':status==='upcoming'?'upcoming':'completed',label=status==='missed'?'Missed examination':status==='retake_authorized'?'Admin-authorized retake':status==='pending_release'?'Completed · Pending admin release':status==='released'?'Result released':status==='open'?'Available now':status==='upcoming'?'Upcoming':'Closed';
+ const action=status==='retake_authorized'?'<a class="dashboard-exam-action online-action" href="'+esc(link)+'" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-rotate-right"></i> Start authorized retake</a>':status==='pending_release'?'<div class="dashboard-exam-closed"><i class="fa-solid fa-hourglass-half"></i><span><b>Exam submitted</b><small>Pending admin release. Your score is not yet available.</small></span></div>':status==='missed'?'<div class="dashboard-exam-closed missed-exam-notice"><i class="fa-solid fa-triangle-exclamation"></i><span><b>You missed this examination</b><small>The scheduled exam window ended without a recorded submission. Contact your institution if you had an approved reason.</small></span></div>':status==='released'?'<button type="button" class="dashboard-exam-action online-action" onclick="showStudentExamResult('+Number(exam.id)+')"><i class="fa-solid fa-square-poll-vertical"></i> View score &amp; answers</button>':isOnline&&status==='open'?'<a class="dashboard-exam-action online-action" href="'+esc(link)+'" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-circle-play"></i> Enter Online Exam</a>':isOnline&&status==='upcoming'?'<button class="dashboard-exam-action locked-action" disabled><i class="fa-solid fa-lock"></i> Opens at '+esc(start?start.toLocaleTimeString('en-KE',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Nairobi'}):'scheduled time')+'</button>':status==='closed'?'<div class="dashboard-exam-closed"><i class="fa-solid fa-circle-check"></i><span><b>Examination closed</b><small>This examination is no longer available.</small></span></div>':'';
  const countdown=status==='upcoming'&&start?'<div class="dashboard-countdown"><span>Starts in:</span><div class="countdown-units"><b class="exam-countdown" data-start="'+start.getTime()+'">'+countdownText(start.getTime())+'</b></div></div>':'';
  const mode=isOnline?'<span class="exam-type-chip chip-online"><i class="fa-solid fa-shield-halved"></i> Online Exam</span>':'<span class="exam-type-chip chip-physical"><i class="fa-solid fa-clipboard-check"></i> Physical Exam</span>';
  return '<article class="dashboard-exam-card '+(isOnline?'online-card':'physical-card')+' '+(status==='upcoming'?'is-upcoming':'')+'"><div class="dashboard-exam-illustration"><i class="'+(isOnline?'fa-solid fa-laptop':'fa-solid fa-building-columns')+'"></i></div><div class="dashboard-exam-main"><div class="dashboard-exam-heading"><h3>'+esc(title)+'</h3>'+mode+'<span class="status '+badge+'">'+label+'</span></div><p class="dashboard-exam-unit">'+esc(unit)+'</p><div class="dashboard-exam-meta"><span><i class="fa-regular fa-calendar"></i>'+esc(dateLabel(exam))+'</span><span><i class="fa-regular fa-clock"></i>'+esc(start?start.toLocaleTimeString('en-KE',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Nairobi'}):'Time TBA')+' Kenya time (UTC+3)</span><span><i class="fa-regular fa-hourglass-half"></i> '+esc((Number(exam.duration_minutes)||40)+' minutes')+'</span><span><i class="fa-solid fa-layer-group"></i> '+esc(val(exam.block_term,exam.block,exam.term,'All '+(state.academicStructure?.pluralLower||'blocks')))+'</span></div>'+countdown+action+'</div></article>';
@@ -348,15 +352,15 @@ function renderDashboardCalendar(){
  host.innerHTML=cells+'</div>';
 }
 function renderDashboard(){
- const counts={upcoming:0,open:0,closed:0,pending_release:0,released:0,retake_authorized:0};state.exams.forEach(e=>{const s=examAttemptState(e);if(counts[s]!==undefined)counts[s]++;else if(s==='closed')counts.closed++;});
+ const counts={upcoming:0,open:0,closed:0,missed:0,pending_release:0,released:0,retake_authorized:0};state.exams.forEach(e=>{const s=examAttemptState(e);if(counts[s]!==undefined)counts[s]++;else if(s==='closed')counts.closed++;});
  const stats=state.dashboardStats||{},completed=state.history.filter(a=>!!a.submitted_at||['submitted','completed','graded','released'].includes(norm(a.status))).length,totalCount=Math.max(Number(stats.total||0),state.exams.length);
  const upcoming=counts.upcoming,open=counts.open,closed=counts.closed+counts.pending_release+counts.released+counts.retake_authorized;
  $('stat-total').textContent=totalCount;$('stat-upcoming').textContent=upcoming;$('stat-open').textContent=open;$('stat-completed').textContent=completed;
- $('tab-upcoming-count').textContent=counts.upcoming;$('tab-open-count').textContent=counts.open;$('tab-closed-count').textContent=counts.closed+counts.pending_release+counts.released+counts.retake_authorized;$('tab-all-count').textContent=state.exams.length;
+ $('tab-upcoming-count').textContent=counts.upcoming;$('tab-open-count').textContent=counts.open;$('tab-closed-count').textContent=counts.closed+counts.pending_release+counts.released+counts.retake_authorized;$('tab-missed-count').textContent=counts.missed;$('tab-all-count').textContent=state.exams.length;
  document.querySelectorAll('[data-exam-filter]').forEach(b=>b.classList.toggle('active',b.dataset.examFilter===dashboardExamFilter));
  const filtered=state.exams.map(exam=>({exam,status:examAttemptState(exam)})).filter(x=>dashboardExamFilter==='all'||(dashboardExamFilter==='closed'?['closed','pending_release','released','retake_authorized'].includes(x.status):x.status===dashboardExamFilter)).sort((a,b)=>(startsAt(a.exam)?.getTime()||0)-(startsAt(b.exam)?.getTime()||0));
  $('dashboard-exams').innerHTML=filtered.length?filtered.map(x=>dashboardExamCard(x.exam,x.status)).join(''):'<div class="dashboard-empty"><i class="fa-regular fa-calendar-xmark"></i><b>No examinations in this category</b><span>Try another examination tab or check back later.</span></div>';
- const total=Math.max(totalCount,1),done=closed,percent=Math.round(done/total*100);
+ const missed=counts.missed;const total=Math.max(totalCount,1),done=closed+missed,percent=Math.round(done/total*100);
  $('status-chart').innerHTML='<div class="progress-donut" style="--progress:'+percent+'%"><div><b>'+percent+'%</b><small>Completed</small></div></div><div class="progress-legend"><span><i class="legend-dot done"></i>Completed <b>'+done+' ('+Math.round(done/total*100)+'%)</b></span><span><i class="legend-dot waiting"></i>Upcoming <b>'+upcoming+' ('+Math.round(upcoming/total*100)+'%)</b></span><span><i class="legend-dot ready"></i>Available Now <b>'+open+' ('+Math.round(open/total*100)+'%)</b></span></div>';
  const activity=[...state.history].sort((a,b)=>new Date(b.submitted_at||b.started_at||0)-new Date(a.submitted_at||a.started_at||0)).slice(0,4);
  $('activity-chart').innerHTML=activity.length?'<div class="dashboard-activity-list">'+activity.map(a=>{const submitted=!!a.submitted_at,exam=state.exams.find(x=>String(x.id)===String(a.exam_id)),title=val(a.exam_title,a.title,exam?.title,exam?.exam_name,'Examination'),when=a.submitted_at||a.started_at;return '<div class="dashboard-activity-row"><span class="activity-icon '+(submitted?'submitted':'scheduled')+'"><i class="'+(submitted?'fa-solid fa-check':'fa-regular fa-calendar-check')+'"></i></span><span class="activity-copy"><b>'+esc(title)+(submitted?' – Attempt submitted':' – Attempt started')+'</b><small>'+esc(when?new Date(when).toLocaleString('en-KE',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Africa/Nairobi'}):'Recent activity')+' Kenya time (UTC+3)</small></span></div>';}).join('')+'</div>':'<div class="dashboard-empty compact"><i class="fa-solid fa-clock-rotate-left"></i><b>No recent activity yet</b><span>Your submitted examination attempts will appear here.</span></div>';
@@ -379,6 +383,37 @@ function render(){
   return '<article class="exam-card '+(status==='upcoming'?'is-upcoming':'')+'"><div class="exam-card-top"><div class="exam-title-wrap"><div class="exam-card-kicker">ASSESSMENT</div><h3>'+esc(title)+'</h3><div class="exam-unit">'+esc(unit)+'</div></div><span class="status '+badge+'">'+label+'</span></div><div class="exam-mode-row">'+mode+'</div><div class="exam-meta"><span><i class="fa-regular fa-calendar"></i>'+esc(dateLabel(exam))+'</span><span><i class="fa-solid fa-layer-group"></i>'+esc(val(exam.exam_type,'Examination'))+'</span><span><i class="fa-regular fa-hourglass-half"></i>'+esc((Number(exam.duration_minutes)||40)+' minutes')+'</span></div>'+countdown+'<div class="exam-actions"><span class="exam-date">'+esc(val(exam.block_term,exam.block,exam.term,'All '+(state.academicStructure?.pluralLower||'blocks')))+' · '+esc(val(exam.intake_year,'All intakes'))+'</span>'+action+'</div></article>';
  }).join('')+'</div>';
  startExamCountdownTicker();
+}
+async function loadNextClass(){
+ const host=$('cn-next-class-content');if(!host)return;
+ const p=state.profile||{},institutionId=p.institution_id;
+ const dateKey=d=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Nairobi'}).format(d);
+ const at=(date,time)=>new Date(String(date).slice(0,10)+'T'+String(time||'00:00:00').slice(0,8)+'+03:00');
+ const hm=d=>d.toLocaleTimeString('en-KE',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Nairobi'});
+ try{
+  if(!institutionId)throw new Error('Institution not available');
+  const today=dateKey(new Date());
+  const result=await withTimeout(()=>state.client.from('institution_timetable_entries').select('*').eq('institution_id',institutionId).eq('publication_status','published').gte('session_date',today).order('session_date',{ascending:true}).order('start_time',{ascending:true}).limit(200),12000,'Timetable request timed out');
+  if(result.error)throw result.error;
+  let rows=result.data||[];
+  const program=norm(val(p.program,p.program_name,p.program_type,'')),block=norm(val(p.current_block,p.block,p.current_semester,p.semester,p.term,'')),intake=String(val(p.intake_year,p.admission_year,''));
+  const ids=[...new Set(rows.map(r=>r.programme).filter(v=>/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(String(v||''))))],programs=new Map();
+  if(ids.length){const pr=await state.client.from('programs').select('id,program_code,program_name').in('id',ids);if(!pr.error)(pr.data||[]).forEach(x=>programs.set(x.id,x));}
+  rows=rows.filter(r=>{
+   if(intake&&r.intake_year&&String(r.intake_year)!==intake)return false;
+   const rb=norm(val(r.block,r.block_term,r.target_block,r.semester,''));if(block&&rb&&rb!==block)return false;
+   const pr=programs.get(r.programme),candidate=norm(pr?.program_code||pr?.program_name||r.programme||'');
+   return !program||!candidate||candidate===program||norm(pr?.program_name).includes(program)||program.includes(norm(pr?.program_code||''));
+  }).map(r=>({...r,startAt:at(r.session_date||r.class_date||r.date,r.start_time),endAt:at(r.session_date||r.class_date||r.date,r.end_time||r.start_time)}))
+   .filter(r=>!Number.isNaN(r.startAt.getTime())&&!Number.isNaN(r.endAt.getTime())&&r.endAt>r.startAt).sort((a,b)=>a.startAt-b.startAt);
+  const now=new Date(),active=rows.find(r=>r.startAt<=now&&r.endAt>now),next=active||rows.find(r=>r.startAt>now);
+  if(!next){host.innerHTML='<div class="cn-next-empty"><b>No upcoming classes found</b><span>No further matching classes are published in your timetable.</span></div>';return;}
+  const title=val(next.session_title,next.course_name,next.unit_name,next.subject_name,next.session_name,'Scheduled class'),unit=val(next.unit_code,next.course_code,next.subject_code,'CLASS');
+  const venue=val(next.venue,next.location_name,next.room,next.classroom,'To be confirmed'),lecturer=val(next.lecturer_name,next.lecturer,next.instructor_name,next.supervisor_name,'To be confirmed');
+  const live=!!active,day=dateKey(next.startAt)===today?'Today':new Intl.DateTimeFormat('en-KE',{timeZone:'Africa/Nairobi',weekday:'short',day:'numeric',month:'short'}).format(next.startAt);
+  const mins=Math.ceil(Math.max(0,next.startAt-now)/60000),countdown=Math.floor(mins/60)+'h '+String(mins%60).padStart(2,'0')+'m';
+  host.innerHTML='<div class="cn-next-main"><div class="cn-next-time"><b>'+hm(next.startAt)+'</b><span>to '+hm(next.endAt)+'</span></div><div class="cn-next-detail"><span class="cn-next-badges"><b>'+esc(unit)+'</b><i>'+esc(val(next.session_type,next.class_type,next.activity_type,'Lecture'))+'</i></span><h3>'+esc(title)+'</h3><p><i class="fa-solid fa-location-dot"></i> '+esc(venue)+' · <i class="fa-solid fa-user"></i> '+esc(lecturer)+'</p></div></div><div class="cn-next-foot"><span>'+day+' · '+(live?'In progress':'Starts in '+countdown)+'</span><a href="#timetable">Open timetable</a></div>';
+ }catch(error){console.warn('[Student Exam Dashboard] Next class unavailable:',error);host.innerHTML='<div class="cn-next-empty"><b>Timetable temporarily unavailable</b><span>Open the Timetable section to check your published classes.</span></div>';}
 }
 async function loadDashboardStats(){
  const {data,error}=await state.client.rpc('get_student_exam_dashboard_stats');
@@ -413,6 +448,7 @@ async function loadExams(){
    Object.keys(latestSummaries).forEach(k=>{if(!state.examResults[k])state.examResults[k]={attempt:null,summary:latestSummaries[k]};});
   }else{state.history=[];}
   render();
+  loadNextClass();
  } finally { $('refresh-btn').disabled=false; }
 }
 
