@@ -782,14 +782,14 @@ const LecturerDashboard = {
         if (gradingInfo) {
             if (this.isTVET) {
                 gradingInfo.innerHTML = `
-                    <span style="background: #8b5cf6; color: white; padding: 4px 14px; border-radius: 20px; font-size: 11px; font-weight: 600;">
+                    <span style="background: #8b5cf6; color: white; padding: 4px 14px; border-radius: 20px; font-size: 13.5px; font-weight: 600;">
                         🔧 TVET Grading: A(80%) B(65%) C(50%) E(0%)
                     </span>
                 `;
                 gradingInfo.style.display = 'inline-block';
             } else {
                 gradingInfo.innerHTML = `
-                    <span style="background: #4C1D95; color: white; padding: 4px 14px; border-radius: 20px; font-size: 11px; font-weight: 600;">
+                    <span style="background: #4C1D95; color: white; padding: 4px 14px; border-radius: 20px; font-size: 13.5px; font-weight: 600;">
                         🎓 Nursing Grading: A(75%) B(65%) C(60%) D(0%)
                     </span>
                 `;
@@ -1305,27 +1305,27 @@ const LecturerDashboard = {
         container.innerHTML = `
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;background:#f8fafc;border-radius:12px;padding:15px 20px;border:1px solid #e5e7eb;">
                 <div style="text-align:center;">
-                    <div style="font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px;">Program</div>
+                    <div style="font-size:13.5px;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px;">Program</div>
                     <div style="font-size:20px;font-weight:700;color:${this.isTVET ? '#7c3aed' : '#4C1D95'};">${emoji} ${typeLabel}</div>
                 </div>
                 <div style="text-align:center;">
-                    <div style="font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px;">Avg. Enrolments / Unit</div>
+                    <div style="font-size:13.5px;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px;">Avg. Enrolments / Unit</div>
                     <div style="font-size:20px;font-weight:700;color:#0A3D62;">${avgStudentsPerUnit}</div>
                 </div>
                 <div style="text-align:center;">
-                    <div style="font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px;">Actual Unit Enrolments</div>
+                    <div style="font-size:13.5px;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px;">Actual Unit Enrolments</div>
                     <div style="font-size:20px;font-weight:700;color:#0A3D62;">${totalEnrollments}</div>
                 </div>
                 <div style="text-align:center;">
-                    <div style="font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px;">Unique Students</div>
+                    <div style="font-size:13.5px;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px;">Unique Students</div>
                     <div style="font-size:20px;font-weight:700;color:#0A3D62;">${totalStudents}</div>
                 </div>
                 <div style="text-align:center;">
-                    <div style="font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px;">Assigned Units</div>
+                    <div style="font-size:13.5px;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px;">Assigned Units</div>
                     <div style="font-size:20px;font-weight:700;color:#0A3D62;">${totalUnits}</div>
                 </div>
                 <div style="text-align:center;">
-                    <div style="font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px;">Passing</div>
+                    <div style="font-size:13.5px;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px;">Passing</div>
                     <div style="font-size:20px;font-weight:700;color:${this.isTVET ? '#8b5cf6' : '#10b981'};">≥${this.getPassingThreshold()}%</div>
                 </div>
             </div>
@@ -1604,10 +1604,10 @@ const LecturerDashboard = {
 
             return `
                 <div style="display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: ${c.bg}; border-radius: 8px; margin-bottom: 6px; border-left: 3px solid ${c.border};">
-                    <span style="font-weight: 600; color: ${c.text}; font-size: 11px;">${c.label}</span>
-                    <span style="flex: 1; font-size: 13px; color: #1e293b; font-weight: 500;">${s.name}</span>
-                    <span style="font-size: 12px; color: #64748b;">${s.absences} absences</span>
-                    <span style="font-size: 11px; font-weight: 600; color: ${s.hasMarks ? (s.isPassing ? '#10b981' : '#ef4444') : '#64748b'};">${s.hasMarks ? s.avgScore + '% ' + passingEmoji : 'No published marks'}</span>
+                    <span style="font-weight: 600; color: ${c.text}; font-size: 13.5px;">${c.label}</span>
+                    <span style="flex: 1; font-size: 15px; color: #1e293b; font-weight: 500;">${s.name}</span>
+                    <span style="font-size: 14.5px; color: #64748b;">${s.absences} absences</span>
+                    <span style="font-size: 13.5px; font-weight: 600; color: ${s.hasMarks ? (s.isPassing ? '#10b981' : '#ef4444') : '#64748b'};">${s.hasMarks ? s.avgScore + '% ' + passingEmoji : 'No published marks'}</span>
                 </div>
             `;
         }).join('');
@@ -1727,7 +1727,7 @@ const LecturerDashboard = {
             container.innerHTML=rows.map(p=>{
                 const color=p.avg===null?'#94a3b8':p.avg>=threshold?'#16a34a':'#d97706';
                 const status=p.avg===null?'Pending':p.avg>=threshold?'On track':'Needs review';
-                return '<div class="nrd-course-progress-row" style="margin-bottom:10px;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px"><div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;margin-bottom:6px"><strong>'+String(p.unit).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'</strong><b style="color:'+color+'">'+(p.avg===null?'No published marks':p.avg+'% · '+status)+'</b></div><div style="height:7px;background:#e5e7eb;border-radius:8px;overflow:hidden"><div style="height:100%;width:'+p.completion+'%;background:'+color+'"></div></div><div style="display:flex;justify-content:space-between;font-size:9px;color:#64748b;margin-top:5px"><span>'+p.marked+'/'+p.students+' marked</span><span>'+(p.passRate===null?'—':p.passRate+'% passing')+'</span></div></div>';
+                return '<div class="nrd-course-progress-row" style="margin-bottom:10px;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px"><div style="display:flex;justify-content:space-between;gap:8px;font-size:14.5px;margin-bottom:6px"><strong>'+String(p.unit).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'</strong><b style="color:'+color+'">'+(p.avg===null?'No published marks':p.avg+'% · '+status)+'</b></div><div style="height:7px;background:#e5e7eb;border-radius:8px;overflow:hidden"><div style="height:100%;width:'+p.completion+'%;background:'+color+'"></div></div><div style="display:flex;justify-content:space-between;font-size:12.5px;color:#64748b;margin-top:5px"><span>'+p.marked+'/'+p.students+' marked</span><span>'+(p.passRate===null?'—':p.passRate+'% passing')+'</span></div></div>';
             }).join('');
         }catch(error){console.error('[Lecturer Dashboard] Unit progress query failed:',error);container.innerHTML='<p class="nrd-empty">Unable to load unit performance.</p>';}
     },
@@ -1753,7 +1753,7 @@ const LecturerDashboard = {
             const aggregate=new Map();
             latest.forEach(m=>{const id=String(m.admission_number||m.student_id||'').trim(),matchedStudent=students.find(s=>String(s.user_id)===id||String(s.student_id||'').trim()===id||String(s.admission_number||'').trim()===id),entry=aggregate.get(id)||{name:m.student_name||matchedStudent?.full_name||'Student',scores:[]};entry.scores.push(Number(m.final_score));aggregate.set(id,entry);});
             const top=[...aggregate.values()].map(x=>({...x,avg:x.scores.reduce((a,b)=>a+b,0)/x.scores.length,units:x.scores.length})).sort((a,b)=>b.avg-a.avg).slice(0,5);
-            container.innerHTML=top.length?top.map((x,i)=>'<div style="display:flex;align-items:center;gap:9px;padding:7px 0;border-bottom:1px solid #eef1f5"><b style="width:20px">'+(['🥇','🥈','🥉'][i]||String(i+1))+'</b><div style="flex:1;min-width:0"><strong style="font-size:10px">'+x.name+'</strong><div style="font-size:8px;color:#667085">'+x.units+' assigned units with published results</div></div><b style="font-size:13px;color:#15803d">'+Math.round(x.avg)+'%</b></div>').join(''):'<div class="nrd-empty">No approved and published marks yet.</div>';
+            container.innerHTML=top.length?top.map((x,i)=>'<div style="display:flex;align-items:center;gap:9px;padding:7px 0;border-bottom:1px solid #eef1f5"><b style="width:20px">'+(['🥇','🥈','🥉'][i]||String(i+1))+'</b><div style="flex:1;min-width:0"><strong style="font-size:13px">'+x.name+'</strong><div style="font-size:12px;color:#667085">'+x.units+' assigned units with published results</div></div><b style="font-size:15px;color:#15803d">'+Math.round(x.avg)+'%</b></div>').join(''):'<div class="nrd-empty">No approved and published marks yet.</div>';
         }catch(error){console.error('[Lecturer Dashboard] Top students failed:',error);container.innerHTML='<div class="nrd-empty">Unable to load top performers.</div>';}
     },
 
@@ -1783,7 +1783,7 @@ const LecturerDashboard = {
                 current.count++;counts.set(id,current);
             });
             const alerts=[...counts.entries()].filter(([,x])=>x.count>2).sort((a,b)=>b[1].count-a[1].count).slice(0,5);
-            container.innerHTML=alerts.length?alerts.map(([,x])=>'<div style="display:flex;align-items:center;gap:8px;padding:7px 9px;background:#fff1f1;border-radius:8px;margin-bottom:6px"><strong style="flex:1;font-size:10px">'+String(x.name).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))+'</strong><b style="font-size:9px;color:#b42318">'+x.count+' absences / 7 days</b></div>').join(''):'<div class="nrd-empty">No repeated absences in assigned units this week.</div>';
+            container.innerHTML=alerts.length?alerts.map(([,x])=>'<div style="display:flex;align-items:center;gap:8px;padding:7px 9px;background:#fff1f1;border-radius:8px;margin-bottom:6px"><strong style="flex:1;font-size:13px">'+String(x.name).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))+'</strong><b style="font-size:12.5px;color:#b42318">'+x.count+' absences / 7 days</b></div>').join(''):'<div class="nrd-empty">No repeated absences in assigned units this week.</div>';
         }catch(error){console.error('[Lecturer Dashboard] Attendance alerts failed:',error);container.innerHTML='<div class="nrd-empty">Attendance alerts unavailable.</div>';}
     },
 
@@ -1858,7 +1858,7 @@ const LecturerDashboard = {
                 return `
                     <div class="alert-modern ${classes[a.type] || 'alert-info'}" style="padding: 10px 14px; border-radius: 10px; margin-bottom: 6px; display: flex; align-items: center; gap: 12px; border-left: 4px solid transparent;">
                         <span style="font-size: 18px;">${a.icon}</span>
-                        <span style="font-size: 13px; color: #1e293b;">${a.message}</span>
+                        <span style="font-size: 15px; color: #1e293b;">${a.message}</span>
                     </div>
                 `;
             }).join('');
@@ -1895,7 +1895,7 @@ const LecturerDashboard = {
             if(!sessions.error)(sessions.data||[]).filter(x=>keys.has(norm(x.unit_name||x.course_name)+'|'+norm(x.block))).forEach(x=>activities.push({icon:'fa-calendar-plus',color:'#f59e0b',message:'Teaching session scheduled · '+(x.session_title||x.title||x.unit_name),time:x.created_at}));
             if(!assignments.error)(assignments.data||[]).forEach(x=>activities.push({icon:'fa-file-lines',color:'#0875ee',message:'Assignment created · '+x.title,time:x.created_at}));
             activities.sort((a,b)=>new Date(b.time||0)-new Date(a.time||0));
-            container.innerHTML=activities.length?activities.slice(0,6).map(x=>'<div style="display:flex;align-items:center;gap:9px;padding:7px 0;border-bottom:1px solid #eef1f5"><span style="width:27px;height:27px;display:grid;place-items:center;border-radius:8px;background:'+x.color+'18;color:'+x.color+'"><i class="fas '+x.icon+'"></i></span><div style="flex:1;min-width:0"><div style="font-size:9px;color:#344054">'+x.message+'</div><small style="font-size:8px;color:#98a2b3">'+(x.time?this.timeAgo(new Date(x.time)):'')+'</small></div></div>').join(''):'<div class="nrd-empty">No recent activity in your assigned units.</div>';
+            container.innerHTML=activities.length?activities.slice(0,6).map(x=>'<div style="display:flex;align-items:center;gap:9px;padding:7px 0;border-bottom:1px solid #eef1f5"><span style="width:27px;height:27px;display:grid;place-items:center;border-radius:8px;background:'+x.color+'18;color:'+x.color+'"><i class="fas '+x.icon+'"></i></span><div style="flex:1;min-width:0"><div style="font-size:12.5px;color:#344054">'+x.message+'</div><small style="font-size:12px;color:#98a2b3">'+(x.time?this.timeAgo(new Date(x.time)):'')+'</small></div></div>').join(''):'<div class="nrd-empty">No recent activity in your assigned units.</div>';
         }catch(error){console.error('[Lecturer Dashboard] Scoped recent activity failed:',error);container.innerHTML='<div class="nrd-empty">Activity feed unavailable.</div>';}
     },
 
