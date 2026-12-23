@@ -1673,7 +1673,7 @@ class ResourcesModule {
         } catch (error) {
             console.warn('[Student Resources] Activity tracking unavailable:', error);
         }
-    },
+    }
 
     async openResource(resourceId) {
         const resource = this.allResources.find(r => r.id == resourceId);
