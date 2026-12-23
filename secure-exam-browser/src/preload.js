@@ -212,77 +212,34 @@ sessionStatus.title = 'App-level kiosk presentation only. Institution-managed Wi
           document.documentElement.classList.contains('cn-exam-in-progress');
       } catch (_) { return document.documentElement.classList.contains('cn-exam-in-progress'); }
     }
-    if (info.kioskRuntime) {
-      const exitExamButton = makeButton('Exit examination', '#9b3b32');
-      exitExamButton.id = 'cnseb-exam-exit';
-      exitExamButton.setAttribute('aria-label', 'Submit examination and return to secure browser');
-      const exitAppButton = makeButton('Exit app', '#742b2b');
-      exitAppButton.id = 'cnseb-app-exit';
-      exitAppButton.setAttribute('aria-label', 'Submit examination and close Secure Exam Browser');
-      [exitExamButton, exitAppButton].forEach(button => {
-        button.style.display = 'none';
-        Object.assign(button.style, {
-          position: 'fixed', bottom: '14px', zIndex: '2147483646',
-          minHeight: '38px', padding: '8px 14px', borderRadius: '10px',
-          boxShadow: '0 4px 18px rgba(0,0,0,.28)', opacity: '.96'
-        });
-        document.body.appendChild(button);
+    // In the native exam window, remove browser/app navigation and exit actions.
+    // Students use the exam page's own Submit examination workflow; the app shell
+    // must not expose a second exit path or floating duplicate submit buttons.
+    function syncExamControls() {
+      const examShell = !!info.kioskRuntime;
+      const active = examIsActive();
+      const appActions = [back, forward, home, check, update, refresh, logout, exit];
+      appActions.forEach(button => {
+        button.style.display = examShell ? 'none' : 'inline-flex';
+        button.disabled = examShell;
       });
-      exitExamButton.style.right = '160px';
-      exitAppButton.style.right = '18px';
-      let pendingExitAction = 'exit-app';
-      function syncExamControls() {
-        const active = examIsActive();
-        exitExamButton.style.display = active ? 'inline-flex' : 'none';
-        exitAppButton.style.display = active ? 'inline-flex' : 'none';
-        const navigationLocked = active || info.kioskRuntime;
-        [back, forward, home, refresh, logout, update].forEach(button => {
-          button.disabled = navigationLocked;
-          button.style.opacity = navigationLocked ? '.48' : '1';
-        });
-        refresh.title = navigationLocked ? 'Navigation and refresh are locked while the secure exam is open' : 'Refresh this page';
-        exit.textContent = active ? 'Submit & exit' : 'Exit app';
+      versionStatus.style.display = examShell ? 'none' : 'inline';
+      updateStatus.style.display = examShell ? 'none' : 'inline';
+      if (examShell) {
+        sessionStatus.textContent = active ? 'EXAM ACTIVE · SECURE MODE' : 'SECURE EXAM MODE';
+        sessionStatus.style.cssText = 'color:#b9f7d0;font-size:11px;font-weight:700;padding:5px 10px;border:1px solid #287b58;border-radius:999px;background:#103b2d;white-space:nowrap';
+        bar.style.minHeight = '42px';
+        bar.style.padding = '6px 12px';
+      } else {
+        bar.style.minHeight = '64px';
+        bar.style.padding = '10px 14px';
       }
-      document.addEventListener('cnseb:exam-started', syncExamControls);
-      document.addEventListener('cnseb:exam-submission-complete', syncExamControls);
-      document.addEventListener('cnseb:exam-submission-failed', syncExamControls);
-      window.setInterval(syncExamControls, 500);
-      syncExamControls();
-      function requestSafeExit() {
-        // This toolbar exists only in the trusted native exam window. Always
-        // use the exam-aware handshake; the main process rejects ordinary
-        // request-exit while examMode is true, even if isolated-world state
-        // cannot see the page's AppState.
-        pendingExitAction = 'exit-app';
-        openConfirm('submit-close-app');
-      }
-      exitExamButton.addEventListener('click', requestSafeExit);
-      exitAppButton.addEventListener('click', requestSafeExit);
-      document.addEventListener('cnseb:exam-submission-complete', async () => {
-        [exitExamButton, exitAppButton].forEach(button => {
-          button.textContent = 'Submission saved · Finishing…';
-          button.disabled = true;
-        });
-        try {
-          const result = await ipcRenderer.invoke('cnseb:exam-submission-complete', pendingExitAction);
-          if (!result || !result.ok) throw new Error('The app could not complete the selected exit action.');
-        } catch (error) {
-          console.error('[CN-SEB] Could not finish after submission:', error);
-          document.dispatchEvent(new Event('cnseb:exam-submission-failed'));
-        }
-      });
-      document.addEventListener('cnseb:exam-submission-failed', () => {
-        busy = false;
-        [exitExamButton, exitAppButton].forEach((button, index) => {
-          button.disabled = false;
-          button.textContent = index === 0 ? 'Exit examination' : 'Exit app';
-        });
-        message.textContent = 'Submission was not confirmed by the server. Your exam remains open and your saved answers are preserved. Check the connection, then retry. The app will not close until submission is confirmed.';
-        confirm.disabled = false;
-        cancel.disabled = false;
-        confirm.textContent = 'Retry submission';
-      });
     }
+    syncExamControls();
+    document.addEventListener('cnseb:exam-started', syncExamControls);
+    document.addEventListener('cnseb:exam-submission-complete', syncExamControls);
+    document.addEventListener('cnseb:exam-submission-failed', syncExamControls);
+    if (info.kioskRuntime) window.setInterval(syncExamControls, 500);
 
     const shade = document.createElement('div');
     Object.assign(shade.style, {
@@ -339,8 +296,8 @@ sessionStatus.title = 'App-level kiosk presentation only. Institution-managed Wi
       openConfirm('logout');
     });
     exit.addEventListener('click', () => {
-      const active = examIsActive();
-      openConfirm(active ? 'submit-close-app' : 'exit');
+      if (info.kioskRuntime || examIsActive()) return;
+      openConfirm('exit');
     });
     refresh.addEventListener('click', () => {
       const active = typeof examIsActive === 'function' && examIsActive();
