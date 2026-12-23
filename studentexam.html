@@ -137,7 +137,7 @@
 <script>
 (()=> {
  'use strict';
- const BUILD='20261202-fast-exam-submit-v1';
+ const BUILD='20261223-cnseb-auth-refresh-v6';
  const banner=document.getElementById('cnStudentExamUpdate');
  const message=document.getElementById('cnStudentExamUpdateMessage');
  const button=document.getElementById('cnStudentExamReload');
@@ -157,7 +157,10 @@
  button.addEventListener('click',()=>{
   if(!updateAvailable)return;
   button.disabled=true;button.textContent='Reloading…';
-  window.location.reload();
+  const target=new URL(window.location.href);
+  target.searchParams.set('cn_student_exam_build','20261223-cnseb-auth-refresh-v6');
+  target.searchParams.set('cn_cache_bust',String(Date.now()));
+  window.location.replace(target.toString());
  });
  check();window.setInterval(check,30000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)check();});
