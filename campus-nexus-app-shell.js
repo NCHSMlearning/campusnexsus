@@ -550,6 +550,9 @@
         'body.cn-native-app .main-content,body.cn-native-app #main-content{padding-bottom:18px!important}'
       ].join('');
     }
+    // Student Portal owns its dedicated mobile navigation. Do not create a second
+    // generic app tab bar here; keep updater and pull-to-refresh setup above intact.
+    if (isStudent) return;
     var home = findLink([/dashboard/i,/^home$/i]) || (isStudent ? null : null);
     var learning = findLink([/my units/i,/courses/i,/learning/i,/lms/i]);
     var exams = findLink([/exam|cat|assess/i]);
