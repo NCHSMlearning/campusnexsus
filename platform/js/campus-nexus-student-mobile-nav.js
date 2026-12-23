@@ -330,6 +330,20 @@
     ].join('');
     document.head.appendChild(style);
 
+    style.textContent += '@media(max-width:1023px){' + [
+      '#cn-student-bottom-nav{left:10px!important;right:10px!important;bottom:calc(8px + env(safe-area-inset-bottom))!important;height:72px!important;padding:7px 8px!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;align-items:end!important;gap:2px!important;border:1px solid rgba(180,204,230,.2)!important;border-radius:24px!important;background:rgba(10,29,54,.94)!important;box-shadow:0 12px 34px rgba(2,13,29,.32),inset 0 1px rgba(255,255,255,.08)!important;backdrop-filter:blur(22px)!important;-webkit-backdrop-filter:blur(22px)!important}',
+      '#cn-student-bottom-nav .cn-student-nav-item{height:56px!important;min-height:56px!important;padding:5px 1px 3px!important;gap:5px!important;border-radius:16px!important;color:#a9bad0!important;font:600 10px Inter,Arial,sans-serif!important}',
+      '#cn-student-bottom-nav .cn-student-nav-item svg{width:23px!important;height:23px!important}',
+      '#cn-student-bottom-nav .cn-student-nav-item.is-active:not(.cn-student-nav-primary){background:rgba(255,255,255,.09)!important;color:#fff!important}',
+      '#cn-student-bottom-nav .cn-student-nav-item.is-active:not(.cn-student-nav-primary):before{content:""!important;position:absolute!important;top:0!important;width:25px!important;height:3px!important;border-radius:9px!important;background:var(--cn-institution-color-3,#27c985)!important}',
+      '#cn-student-bottom-nav .cn-student-nav-primary{height:70px!important;min-height:70px!important;justify-content:flex-end!important;gap:3px!important;color:#fff!important;transform:translateY(-8px)!important;font-size:10px!important}',
+      '#cn-student-bottom-nav .cn-student-nav-primary svg{width:58px!important;height:58px!important;box-sizing:border-box!important;padding:13px!important;border:4px solid #102746!important;border-radius:50%!important;background:linear-gradient(145deg,var(--cn-institution-secondary,#168b91),var(--cn-institution-primary,#082f55))!important;box-shadow:0 7px 22px rgba(0,0,0,.3),0 0 0 1px rgba(255,255,255,.16)!important;color:#fff!important}',
+      '#cn-student-bottom-nav .cn-student-nav-primary.is-active svg{background:linear-gradient(145deg,var(--cn-institution-color-3,#35d68b),var(--cn-institution-secondary,#168b91))!important;color:var(--cn-institution-primary,#082f55)!important}',
+      '#cn-student-quick-actions{left:0!important;right:0!important;bottom:0!important;max-height:min(82dvh,760px)!important;overflow-y:auto!important;padding:22px 18px calc(22px + env(safe-area-inset-bottom))!important;border:1px solid rgba(180,204,230,.16)!important;border-bottom:0!important;border-radius:30px 30px 0 0!important;background:#14233e!important;color:#f5f8ff!important;box-shadow:0 -18px 55px rgba(0,0,0,.3)!important}',
+      '#cn-student-quick-actions h3{color:#f5f8ff!important;font-size:17px!important}',
+      '#cn-student-quick-actions button{min-height:48px!important;background:rgba(255,255,255,.08)!important;color:#f5f8ff!important;border:1px solid rgba(255,255,255,.1)!important}',
+      '#cn-student-quick-actions .cn-quick-all-menu{grid-column:1/-1!important;background:linear-gradient(145deg,var(--cn-institution-secondary,#168b91),var(--cn-institution-primary,#082f55))!important}',
+      '}';
     // Clear legacy glow effects directly on the live drawer nodes as well as
     // through CSS; the original dashboard stylesheet applies shadows to icons.
     function enforceCrispDrawerContent() {
@@ -534,16 +548,17 @@
       nav.appendChild(b);
       return b;
     }
-    var homeButton = makeButton('Home', icon.home, '', function () { activate('dashboard'); closeMenu(); });
-    var learningButton = makeButton('Learning', icon.learning, '', function () { activate('hub-courses'); closeMenu(); });
-    var quickButton = makeButton('Fees', '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M7 15h4"/></svg>', '', function () { activate('finance'); closeMenu(); });
-    var examsButton = makeButton('Exams', '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>', '', function () { activate('cats'); closeMenu(); });
-    var menuButton = makeButton('Menu', icon.menu, '', function (event) {
+    var homeButton = makeButton('Home', icon.home, '', function () { activate('dashboard'); closeMenu(); closeQuickActions(); });
+    var learningButton = makeButton('Learning', icon.learning, '', function () { activate('hub-courses'); closeMenu(); closeQuickActions(); });
+    var examsButton = makeButton('Exams', '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>', 'cn-student-nav-primary', function () { activate('cats'); closeMenu(); closeQuickActions(); });
+    var quickButton = makeButton('Fees', '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M7 15h4"/></svg>', '', function () { activate('finance'); closeMenu(); closeQuickActions(); });
+    var menuButton = makeButton('More', icon.menu, '', function (event) {
       if (event) { event.preventDefault(); event.stopPropagation(); }
-      if (sidebar.classList.contains('active') || sidebar.classList.contains('cn-app-open')) closeMenu();
-      else openMenu();
+      closeMenu();
+      if (quickPanel.classList.contains('show')) closeQuickActions();
+      else { quickPanel.classList.add('show'); menuButton.setAttribute('aria-expanded', 'true'); }
     });
-    menuButton.setAttribute('aria-controls', 'sidebar');
+    menuButton.setAttribute('aria-controls', 'cn-student-quick-actions');
     menuButton.setAttribute('aria-expanded', 'false');
 
     var quickPanel = document.createElement('section');
@@ -563,12 +578,18 @@
       quickGrid.appendChild(button);
     });
     document.body.appendChild(quickPanel);
-    function closeQuickActions() { quickPanel.classList.remove('show'); quickButton.setAttribute('aria-expanded', 'false'); }
+    var allMenuButton = document.createElement('button');
+    allMenuButton.type = 'button';
+    allMenuButton.className = 'cn-quick-all-menu';
+    allMenuButton.textContent = 'View all services';
+    allMenuButton.addEventListener('click', function () { closeQuickActions(); openMenu(); });
+    quickPanel.appendChild(allMenuButton);
+    function closeQuickActions() { quickPanel.classList.remove('show'); menuButton.setAttribute('aria-expanded', 'false'); }
     document.addEventListener('keydown', function (event) {
       if (event.key === 'Escape') { closeMenu(); closeQuickActions(); }
     });
     document.addEventListener('click', function (event) {
-      if (quickPanel.classList.contains('show') && !quickPanel.contains(event.target) && !quickButton.contains(event.target)) closeQuickActions();
+      if (quickPanel.classList.contains('show') && !quickPanel.contains(event.target) && !menuButton.contains(event.target)) closeQuickActions();
     });
 
     // The app shell may already have injected its older native tab bar; replace it
@@ -583,6 +604,7 @@
       homeButton.classList.toggle('is-active', !tab || tab === 'dashboard');
       learningButton.classList.toggle('is-active', tab === 'hub-courses' || tab === 'hub-online-learning' || tab === 'hub-lecture-card');
       quickButton.classList.toggle('is-active', tab === 'finance');
+      examsButton.classList.toggle('is-active', tab === 'cats' || tab === 'student-exams');
     }
     var observer = new MutationObserver(syncActive);
     observer.observe(sidebar, {subtree:true, attributes:true, attributeFilter:['class','hidden','aria-hidden','data-cn-entitlement-hidden']});
