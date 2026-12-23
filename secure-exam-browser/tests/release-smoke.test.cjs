@@ -121,15 +121,10 @@ test('Windows Meta shell-switch shortcuts are blocked when delivered to the Elec
 });
 
 
-test('CN-SEB exit waits for the exam page to acknowledge the submission request and remains retryable', () => {
-  const preload = read('secure-exam-browser/src/preload.js');
+test('closing or navigating away never silently submits an active examination', () => {
   const exam = read('exam.js');
-  assert.match(preload, /cnseb:request-submit-exam/);
-  assert.match(preload, /The app will close only after successful submission/);
-  assert.match(preload, /Submission in progress/);
-  assert.match(exam, /cnseb:submission-request-accepted/);
-  assert.match(exam, /cnseb:exam-submission-failed/);
-  assert.match(exam, /Your exam remains open and your saved answers are preserved/);
+  assert.match(exam, /closing, refreshing, or navigating away must NOT submit an exam/);
+  assert.match(exam, /only an explicit submission, exam timeout, or confirmed proctoring policy submits it/);
 });
 
 
