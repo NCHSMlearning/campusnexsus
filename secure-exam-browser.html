@@ -105,12 +105,13 @@
  const webCard=document.querySelector('.web-option');
  const note=document.querySelector('.simple-note span');
  const isWindows=/Windows/i.test(navigator.userAgent);
- // Show the examination methods immediately. The previous page-level Supabase
- // preflight could hang on mobile auth storage/session locks and leave students
- // permanently on "Verifying your examination". Authentication, exam ownership,
- // and institution permissions are enforced by the exam page and secure handoff.
- if(allowSecure!==false) secureCard.hidden=false;
- if(allowWeb!==false) webCard.hidden=false;
+ // Secure desktop launch is the default. Browser fallback is opt-in only:
+ // another trusted integration may set this flag after checking institution policy.
+ const launchPolicy=window.CNSEB_LAUNCH_POLICY||{};
+ const allowSecure=launchPolicy.allowSecure!==false;
+ const allowWeb=launchPolicy.allowWeb===true;
+ secureCard.hidden=!allowSecure;
+ webCard.hidden=!allowWeb;
  if(browserButton) browserButton.href=examUrl;
  if(note) note.textContent='Choose an examination method. Your student sign-in and exam permissions will be verified when the examination opens.';
  options.hidden=false;
