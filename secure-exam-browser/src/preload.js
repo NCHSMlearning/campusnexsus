@@ -218,7 +218,9 @@ sessionStatus.title = 'App-level kiosk presentation only. Institution-managed Wi
     function syncExamControls() {
       const examShell = !!info.kioskRuntime;
       const active = examIsActive();
-      const appActions = [back, forward, home, check, update, refresh, logout];
+      const appActions = [back, forward, home, check, refresh, logout];
+      update.style.display = updateReady && !active ? 'inline-flex' : 'none';
+      update.disabled = active;
       appActions.forEach(button => {
         button.style.display = examShell ? 'none' : 'inline-flex';
         button.disabled = examShell;
@@ -417,7 +419,7 @@ sessionStatus.title = 'App-level kiosk presentation only. Institution-managed Wi
       if (payload.state === 'checking') updateStatus.textContent = 'Checking for updates… · Last successful check: ' + checked;
       else if (payload.state === 'downloading') {
         updateStatus.textContent = 'New version ' + (latest || '') + ' found · Downloading…';
-        if (!info.kioskRuntime) {
+        if (!examIsActive()) {
           updateOverlay.style.display = 'flex';
           updateHeading.textContent = 'A new version is available';
           updateDescription.textContent = 'Campus Nexus Secure Exam Browser v' + (latest || '') + ' is downloading automatically. You can install it as soon as the download finishes.';
@@ -427,18 +429,18 @@ sessionStatus.title = 'App-level kiosk presentation only. Institution-managed Wi
       } else if (payload.state === 'progress') {
         const percent = Math.max(0, Math.min(100, Number(payload.percent) || 0));
         updateStatus.textContent = 'Downloading update · ' + percent + '%';
-        if (!info.kioskRuntime) {
+        if (!examIsActive()) {
           updateOverlay.style.display = 'flex';
           updateProgressFill.style.width = percent + '%';
           updateProgressLabel.textContent = 'Downloading update · ' + percent + '%';
         }
       } else if (payload.state === 'ready') {
         updateStatus.textContent = 'Update v' + (latest || '') + ' ready to install';
-        if (!info.kioskRuntime) {
+        if (!examIsActive()) {
           updateReady = true;
           updateOverlay.style.display = 'flex';
           updateHeading.textContent = 'Update ready to install';
-          updateDescription.textContent = 'Campus Nexus Secure Exam Browser v' + (latest || '') + ' has been downloaded. Select Update app and restart to install it automatically.';
+          updateDescription.textContent = 'Campus Nexus Secure Exam Browser v' + (latest || '') + ' has been downloaded. Select Update app and restart to install it automatically. You can install now before starting your examination.';
           updateProgressFill.style.width = '100%';
           updateProgressLabel.textContent = 'Download complete · Ready to install';
           updateInstall.style.display = 'block';
