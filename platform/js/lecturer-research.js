@@ -295,7 +295,7 @@ window.LecturerResearch = (() => {
         if (table) table.style.display = 'none';
 
         try {
-            const { data: assignments, error: assignmentError } = await db.from('research_supervision_assignments').select('student_id').eq('institution_id', state.institutionId).eq('lecturer_id', state.userId).eq('status', 'active');
+            const { data: assignments, error: assignmentError } = await db.from('research_supervision_assignments').select('student_id').eq('institution_id', state.profile?.institution_id).eq('lecturer_id', state.userId).eq('status', 'active');
             if (assignmentError) throw assignmentError;
             const assignedIds = [...new Set((assignments || []).map(x => x.student_id).filter(Boolean))];
             if (!assignedIds.length) { researchState.submissions=[]; researchState.profiles=new Map(); renderResearch(); return; }
