@@ -220,6 +220,14 @@
  var detail=document.getElementById('cnInspectionDetail');
  var acknowledge=document.getElementById('cnInspectionAcknowledge');
  if(!warning||!detail||!acknowledge)return;
+ var params=new URLSearchParams(window.location.search);
+ // Owner convenience bypass for this access page only. This is not an authentication control.
+ var ownerDebug=params.get('debug')==='truematoka';
+ if(ownerDebug){
+  window.__CN_PAGE_DEBUG_MODE__=true;
+  console.info('[Campus Nexus] Owner debug mode enabled for this page view.');
+  return;
+ }
  var lastNotice=0,noticeCount=0;
  function alertInspection(reason){
   var now=Date.now();
