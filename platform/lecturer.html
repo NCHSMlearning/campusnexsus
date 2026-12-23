@@ -319,6 +319,11 @@ html[data-cn-lecturer-ready="true"] #mainContent{visibility:visible!important}
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="lecturer-theme.css?v=20261223-3">
 <script src="lecturer-theme.js?v=20261223-4" defer></script>
+<style id="nrd-live-countdown-styles">
+.nrd-live-countdown{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0;padding:10px 12px;border:1px solid rgba(190,24,93,.18);border-radius:12px;background:rgba(190,24,93,.055);color:#64748b;font-size:13px}
+.nrd-live-countdown>i{color:#be185d}.nrd-live-countdown strong{font-variant-numeric:tabular-nums;letter-spacing:.5px;color:#be185d;font-size:16px;font-weight:850}
+@media(max-width:640px){.nrd-live-countdown{margin:8px 0;padding:9px 10px;font-size:12px}.nrd-live-countdown strong{font-size:15px}}
+</style>
 </head>
 <body>
     <!-- Mobile Navigation Toggle -->
@@ -517,6 +522,7 @@ html[data-cn-lecturer-ready="true"] #mainContent{visibility:visible!important}
                     <strong id="nrdNextClassName">Loading...</strong>
                     <span id="nrdNextClassUnit">--</span>
                 </div>
+                <div class="nrd-live-countdown" aria-live="off"><i class="fas fa-hourglass-half" aria-hidden="true"></i><span>Starts in</span><strong id="nrdNextClassCountdown">Calculating…</strong></div>
                 <div class="next-class-details">
                     <span><i class="fas fa-user-tie"></i> <b>Lecturer:</b> <span id="nrdNextClassLecturer">--</span></span>
                     <span><i class="fas fa-map-marker-alt"></i> <b>Venue:</b> <span id="nrdNextClassVenue">--</span></span>
@@ -549,6 +555,7 @@ html[data-cn-lecturer-ready="true"] #mainContent{visibility:visible!important}
                 <div><small>Venue</small><b id="lecExamVenue">—</b></div>
                 <div><small>Block</small><b id="lecExamBlock">—</b></div>
             </div>
+            <div class="nrd-live-countdown nrd-exam-live-countdown" aria-live="off"><i class="fas fa-hourglass-half" aria-hidden="true"></i><span>Exam starts in</span><strong id="lecExamSecondsCountdown">Calculating…</strong></div>
             <div class="lec-exam-countdown" id="lecExamCountdown" hidden>
                 <div><b id="lecExamDays">—</b><span>days</span></div>
                 <div><b id="lecExamHours">—</b><span>hours</span></div>
@@ -8150,7 +8157,7 @@ console.log('✅ showTab updated with NCK protection and Question Bank');
 
 <!-- Lecturer Modules -->
 <script src="js/lecturer-ui.js?v=20261222-theme1"></script>
-<script src="js/lecturer-dashboard.js?v=20261224-exam-creator-match-v8"></script>
+<script src="js/lecturer-dashboard.js?v=20261224-live-countdown-v9"></script>
 <script src="js/lecturer-profile.js?v=20261222-theme1"></script>
 <script src="js/lecturer-courses.js?v=20261224-institution-scope-v3"></script>
 <script src="js/lecturer-students.js?v=20261224-rls-scope-v3"></script>
