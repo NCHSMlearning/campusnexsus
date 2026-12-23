@@ -583,7 +583,7 @@
     allMenuButton.className = 'cn-quick-all-menu';
     allMenuButton.textContent = 'View all services';
     allMenuButton.addEventListener('click', function () { closeQuickActions(); openMenu(); });
-    quickPanel.appendChild(allMenuButton);
+    quickGrid.appendChild(allMenuButton);
     function closeQuickActions() { quickPanel.classList.remove('show'); menuButton.setAttribute('aria-expanded', 'false'); }
     document.addEventListener('keydown', function (event) {
       if (event.key === 'Escape') { closeMenu(); closeQuickActions(); }
