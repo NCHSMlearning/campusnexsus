@@ -790,7 +790,7 @@ window.LecturerResearch = (() => {
     async function lecturerResolveComment(s,id,editor){
         const db=client();
         if(db){
-            const result=await db.from('research_document_comments').update({status:'resolved',updated_at:new Date().toISOString()}).eq('id',id);
+            const result=await db.from('research_document_comments').update({status:'resolved',updated_at:new Date().toISOString()}).eq('id',id).eq('research_submission_id',s.id).eq('institution_id',s.institution_id);
             if(result.error)return notify('Comment could not be resolved: '+result.error.message,'error');
         }
         const list=lecturerStoredArray(lecturerResearchCommentsKey(s));
@@ -1329,6 +1329,7 @@ ${safeFeedback?`<div class="feedback"><h3>💬 Lecturer Feedback</h3><p>${safeFe
             if(upload.error)throw upload.error;
             const now=new Date().toISOString();
             const payload={
+                institution_id:s.institution_id,
                 student_id:s.student_id,
                 research_group_id:group,
                 version_number:next,
@@ -1841,18 +1842,21 @@ ${safeFeedback?`<div class="feedback"><h3>💬 Lecturer Feedback</h3><p>${safeFe
         if (!state.userId) return notify('Lecturer user ID could not be resolved.', 'error');
 
         const status = $('rsReviewStatus').value;
-        const feedback = $('rsFeedback').value.trim() || null;
-        const payload = {
-            status,
-            feedback,
-            reviewed_by: state.userId,
-            reviewed_at: new Date().toISOString(),
-            updated_at: new Date().toISOString()
-        };
-        const { error } = await db.from('research_submissions').update(payload).eq('id', s.id);
-        if (error) {
+        const feedback = $('rsFeedback').value.trim();
+        const allowedStatuses = ['submitted','under_review','revision_required','approved','rejected'];
+        if (!allowedStatuses.includes(status)) return notify('Select a valid research review status.', 'warning');
+        if (['revision_required','rejected'].includes(status) && !feedback) {
+            return notify('Feedback is required when returning or rejecting a research submission.', 'warning');
+        }
+        if (!s.institution_id) return notify('The submission institution could not be verified. Refresh the list and try again.', 'error');
+        const now = new Date().toISOString();
+        const payload = { status, feedback: feedback || null, reviewed_by: state.userId, reviewed_at: now, updated_at: now };
+        const { data: updated, error } = await db.from('research_submissions').update(payload)
+            .eq('id', s.id).eq('institution_id', s.institution_id).eq('student_id', s.student_id)
+            .select('id').maybeSingle();
+        if (error || !updated) {
             console.error('Research review update:', error);
-            return notify('Could not save Research review: ' + error.message, 'error');
+            return notify(error ? 'Could not save Research review: ' + error.message : 'Review was not saved. Your active supervisor assignment may have changed; refresh and verify access.', 'error');
         }
         const previousStatus=s.status;
         Object.assign(s, payload);
