@@ -148,6 +148,8 @@ const LecturerStudents = {
     async loadStudents() {
         try {
             const supabase = window.lecturerDB?.supabase;
+            const institutionId = await window.lecturerDB?.ensureCurrentInstitutionContext?.();
+            if (!institutionId) throw new Error('Lecturer institution context is unavailable.');
             if (!supabase) throw new Error('Supabase client is unavailable.');
             if (!this.lecturerAssignmentId) await this.resolveLecturerId();
             const norm = value => String(value || '').trim().toLowerCase().replace(/\s+/g, ' ');
@@ -170,7 +172,7 @@ const LecturerStudents = {
             };
             const registrations = await fetchAll(() => supabase.from('student_unit_registrations')
                 .select('student_id, admission_number, unit_code, unit_name, block, program, status')
-                .ilike('program', program).in('status', ['approved', 'completed']));
+                .eq('institution_id', institutionId).eq('program', program).in('status', ['approved', 'completed']));
             const matched = registrations.filter(row => row.student_id && units.some(unit => {
                 if (norm(unit.block) !== norm(row.block)) return false;
                 const codeMatch = norm(unit.subject_code) && norm(row.unit_code) && norm(unit.subject_code) === norm(row.unit_code);
