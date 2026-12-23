@@ -4370,3 +4370,30 @@ body>#iaExamEditDialog .ia-module-form-head p{margin:5px 0 0;color:#64748b;font-
  #iaApp aside#iaSidebar .ia-support{padding:12px!important}
  #iaApp aside#iaSidebar .ia-logout{min-height:48px!important}
 }
+
+/* Academic performance command centre refresh */
+#iaApp .ia-academic-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+#iaApp .ia-publication-progress{margin-top:16px;padding:16px;border:1px solid var(--ia-theme-border,rgba(143,220,255,.2));border-radius:15px;background:var(--ia-theme-panel-strong,rgba(13,48,78,.55))}
+#iaApp .ia-publication-progress-head,#iaApp .ia-assessment-queue-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#iaApp .ia-publication-progress-head b,#iaApp .ia-assessment-queue-head b{display:block;font-size:12px;color:var(--ia-theme-text,#edf8ff)}
+#iaApp .ia-publication-progress-head small,#iaApp .ia-assessment-queue-head small{display:block;margin-top:4px;font-size:10px;color:var(--ia-theme-muted,#b8d0e2)}
+#iaApp .ia-publication-progress-head>strong{font-size:22px;font-weight:900;color:var(--cn-institution-secondary,#2dd4bf);font-variant-numeric:tabular-nums}
+#iaApp .ia-publication-track{height:11px;margin:13px 0 10px;border-radius:99px;background:rgba(148,163,184,.22);overflow:hidden}
+#iaApp .ia-publication-track>span{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#0f9f86,#35c59c);transition:width .35s ease}
+#iaApp .ia-publication-legend{display:flex;gap:18px;flex-wrap:wrap}
+#iaApp .ia-publication-legend>span{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--ia-theme-muted,#b8d0e2)}
+#iaApp .ia-publication-legend i{width:8px;height:8px;border-radius:50%;background:#10b981}
+#iaApp .ia-publication-legend i.waiting{background:#e5a93d}
+#iaApp .ia-assessment-queue{margin-top:15px;padding:15px;border:1px solid var(--ia-theme-border,rgba(143,220,255,.2));border-radius:15px;background:var(--ia-theme-panel,rgba(20,64,99,.35))}
+#iaApp .ia-assessment-rows{margin-top:8px}
+#iaApp .ia-assessment-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--ia-theme-border,rgba(143,220,255,.15))}
+#iaApp .ia-assessment-copy{flex:1;min-width:0}
+#iaApp .ia-assessment-copy b,#iaApp .ia-assessment-copy small{display:block;overflow-wrap:anywhere}
+#iaApp .ia-assessment-copy b{font-size:11px;color:var(--ia-theme-text,#edf8ff)}
+#iaApp .ia-assessment-copy small{margin-top:4px;font-size:9px;color:var(--ia-theme-muted,#b8d0e2)}
+#iaApp .ia-assessment-count{min-width:28px;text-align:center;font-size:15px;color:var(--ia-theme-text,#edf8ff);font-variant-numeric:tabular-nums}
+#iaApp .ia-assessment-review{padding:8px 12px;border:1px solid var(--ia-theme-border,rgba(143,220,255,.25));border-radius:9px;background:transparent;color:var(--cn-institution-secondary,#2dd4bf);font:700 10px Inter,system-ui,sans-serif;cursor:pointer}
+#iaApp[data-theme="light"] .ia-publication-progress,#iaApp[data-theme="light"] .ia-assessment-queue{background:#f8fbfe!important;border-color:#dce6ef!important}
+#iaApp[data-theme="light"] :is(.ia-publication-progress,.ia-assessment-queue) :is(b,strong){color:#17344f!important}
+#iaApp[data-theme="light"] :is(.ia-publication-progress,.ia-assessment-queue) small,#iaApp[data-theme="light"] .ia-publication-legend>span{color:#637b90!important}
+@media(max-width:620px){#iaApp .ia-academic-actions{width:100%;gap:10px}#iaApp .ia-publication-progress,#iaApp .ia-assessment-queue{padding:12px}#iaApp .ia-assessment-row{gap:8px}#iaApp .ia-assessment-review{padding:8px 9px;white-space:nowrap}}
