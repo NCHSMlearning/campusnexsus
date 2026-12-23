@@ -288,10 +288,15 @@
   const totalPages=Math.max(1,Math.ceil(filtered.length/pageSize));page=Math.min(page,totalPages);
   const info=$( "meMarksPageInfo");if(info)info.textContent="Page "+page+" of "+totalPages+" · "+filtered.length+" students";
   const prev=$( "meMarksPrevPage"),next=$( "meMarksNextPage");if(prev)prev.disabled=page<=1;if(next)next.disabled=page>=totalPages;
-  const published=rows.filter(r=>r.published).length,scored=rows.filter(r=>Number(r.final_score)>0);
-  const average=scored.length?scored.reduce((a,r)=>a+Number(r.final_score||0),0)/scored.length:0;
+  // Roster metrics describe the selected unit cohort, not only learners who already have marks.
+  const cohort=rows.filter(r=>!r.historical&&r.registration_status==="approved");
+  const published=cohort.filter(r=>r.published).length;
+  // A persisted mark row or a locally edited row is a scored attempt; a new untouched
+  // registration has no result yet. This preserves genuine zero scores.
+  const scored=cohort.filter(r=>r.id||r.dirty===true);
+  const average=scored.length?scored.reduce((a,r)=>a+Number(r.final_score||0),0)/scored.length:null;
   const passed=scored.filter(r=>Number(r.final_score)>=passThreshold(program)).length;
-  const stats={"me_total_students":scored.length,"me_total_subjects":units.length,"me_pass_rate":scored.length?Math.round(passed/scored.length*100)+"%":"0%","me_class_avg":average.toFixed(1)+"%","me_at_risk":scored.length-passed,"me_published_count":published};
+  const stats={"me_total_students":cohort.length,"me_total_subjects":units.length,"me_pass_rate":scored.length?Math.round(passed/scored.length*100)+"%":"—","me_class_avg":average===null?"—":average.toFixed(1)+"%","me_at_risk":scored.filter(r=>Number(r.final_score)<passThreshold(program)).length,"me_published_count":published};
   Object.entries(stats).forEach(([id,value])=>{const el=$(id);if(el)el.textContent=String(value);});
   const selected=$("selectedProgramName");if(selected)selected.textContent=program||"None selected";
   const typeLabel=$("selectedProgramType");if(typeLabel)typeLabel.textContent=program?(nursing?"Nursing programme":"TVET programme"):"None selected";
