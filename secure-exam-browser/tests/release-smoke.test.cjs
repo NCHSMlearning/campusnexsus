@@ -167,7 +167,7 @@ test('desktop app automatically checks, downloads and presents a one-click updat
   const pkg = JSON.parse(read('secure-exam-browser/package.json'));
   const main = read('secure-exam-browser/src/main.js');
   const preload = read('secure-exam-browser/src/preload.js');
-  assert.match(pkg.version, /^1\.4\.3$/);
+  assert.match(pkg.version, /^1\.4\.4$/);
   assert.match(main, /autoUpdater\.autoDownload = true/);
   assert.match(main, /checkForUpdates\(\);/);
   assert.match(main, /autoUpdater\.on\('update-downloaded'/);
@@ -410,4 +410,24 @@ test('desktop exam blocks OS and browser tab switching without blocking ordinary
   assert.match(handler, /ordinary answer-field typing/);
   // No unmodified letter/number/space key is included in the blocked predicate.
   assert.doesNotMatch(handler, /!isKeyUp && !ctrlOrMeta &&/);
+});
+
+
+test('BYOD exam shell blocks additional Windows escape shortcuts and app downloads', () => {
+  const main = read('secure-exam-browser/src/main.js');
+  const handler = main.slice(main.indexOf("mainWindow.webContents.on('before-input-event'"), main.indexOf("mainWindow.webContents.on('render-process-gone'"));
+  assert.match(handler, /ctrlEscape/);
+  assert.match(handler, /ctrlShiftEscape/);
+  assert.match(main, /will-download/);
+  assert.match(main, /download_blocked/);
+  assert.match(main, /devtools-opened/);
+});
+
+test('focus return reasserts fullscreen kiosk presentation without claiming OS lockdown', () => {
+  const main = read('secure-exam-browser/src/main.js');
+  assert.match(main, /application_focus_returned/);
+  assert.match(main, /if \(STRICT && examMode\) setImmediate\(enforceKioskDisplay\)/);
+  const architecture = read('secure-exam-browser/SECURITY-ARCHITECTURE.md');
+  assert.match(architecture, /client-reported/);
+  assert.match(architecture, /Ctrl\+Alt\+Delete suppression \| No/);
 });
