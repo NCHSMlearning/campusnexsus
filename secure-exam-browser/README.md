@@ -48,6 +48,12 @@ npm run dist:all
 
 The generated files are placed in `secure-exam-browser/dist/`.
 
+## BYOD SEB-style baseline (v1.4.4)
+
+The desktop client now applies additional in-app safeguards during a packaged exam session: it blocks more delivered Windows shell shortcuts (including Ctrl+Esc and Ctrl+Shift+Esc), closes DevTools if opened, rejects file downloads from the active exam session, disables page zoom, and reasserts the fullscreen kiosk presentation when the exam window regains focus. Focus changes and blocked download/shortcut attempts are forwarded as security events. Ordinary unmodified typing and normal form-field Tab navigation remain available.
+
+This is a **best-effort BYOD baseline**, not full Safe Exam Browser OS lockdown. Windows may consume reserved shortcuts before Electron receives them; Ctrl+Alt+Delete, Task Manager from the secure attention screen, external OS switching paths and force-closing the process cannot be reliably disabled by this unprivileged app. The app does not kill processes, change registry policies, replace the Windows shell, or disable security/accessibility software. Do not represent client telemetry as proof that a student could not leave the exam.
+
 ## Security boundary
 
 The secure client now blocks a broad set of keyboard shortcuts at both the Electron input layer and the exam-page capture layer. Ordinary typing in answer fields remains enabled. A normal Windows desktop app still cannot reliably suppress OS-reserved combinations such as Ctrl+Alt+Delete, the Windows security screen, or every Windows-key/Alt+Tab path. Those controls belong to Windows device-management policy.
