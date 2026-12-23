@@ -256,7 +256,7 @@
     const admission=String(reg.admission_number||p.admission_number||p.student_id||"").trim();
     if(!admission)return null;
     const existing=byMarkKey.get(admission)||byMarkKey.get(String(reg.student_id))||null;
-    return {id:existing?.id||null,student_id:existing?.student_id||reg.student_id,admission_number:existing?.admission_number||admission,student_name:existing?.student_name||p.full_name||reg.student_name||"Student",program,block,subject_name:unit,academic_year:Number(year),registration_status:"approved",historical:false,profile_missing:!byKey.has(String(reg.student_id)),assessment_type:existing?.assessment_type||$("iaMEAssessmentType")?.value||"full",cat1_score:existing?.cat1_score??0,cat2_score:existing?.cat2_score??0,exam_score:existing?.exam_score??0,final_score:existing?.final_score??0,grade:existing?.grade||"",retake_status:existing?.retake_status||"",retake_score:existing?.retake_score??null,retake_count:existing?.retake_count??0,retake_date:existing?.retake_date||null,final_grade:existing?.final_grade||"",final_status:existing?.final_status||"",approval_status:existing?.approval_status||"draft",published:existing?.published===true};
+    return {id:existing?.id||null,student_id:existing?.student_id||reg.student_id,admission_number:existing?.admission_number||admission,student_name:existing?.student_name||p.full_name||reg.student_name||"Student",program,block,subject_name:unit,academic_year:Number(year),registration_status:"approved",historical:false,profile_missing:!byKey.has(String(reg.student_id)),assessment_type:existing?.assessment_type||$("iaMEAssessmentType")?.value||"full",cat1_score:existing?.cat1_score??0,cat2_score:existing?.cat2_score??0,exam_score:existing?.exam_score??0,final_score:existing?.final_score??0,has_score:!!existing&&existing.final_score!==null&&existing.final_score!==undefined&&existing.final_score!=="",grade:existing?.grade||"",retake_status:existing?.retake_status||"",retake_score:existing?.retake_score??null,retake_count:existing?.retake_count??0,retake_date:existing?.retake_date||null,final_grade:existing?.final_grade||"",final_status:existing?.final_status||"",approval_status:existing?.approval_status||"draft",published:existing?.published===true};
    }).filter(Boolean);
    rows=built;
    const present=new Set(rows.flatMap(r=>[r.student_id,r.admission_number].filter(Boolean).map(String)));
@@ -293,7 +293,7 @@
   const published=cohort.filter(r=>r.published).length;
   // A persisted mark row or a locally edited row is a scored attempt; a new untouched
   // registration has no result yet. This preserves genuine zero scores.
-  const scored=cohort.filter(r=>r.id||r.dirty===true);
+  const scored=cohort.filter(r=>r.has_score===true||r.dirty===true);
   const average=scored.length?scored.reduce((a,r)=>a+Number(r.final_score||0),0)/scored.length:null;
   const passed=scored.filter(r=>Number(r.final_score)>=passThreshold(program)).length;
   const stats={"me_total_students":cohort.length,"me_total_subjects":units.length,"me_pass_rate":scored.length?Math.round(passed/scored.length*100)+"%":"—","me_class_avg":average===null?"—":average.toFixed(1)+"%","me_at_risk":scored.filter(r=>Number(r.final_score)<passThreshold(program)).length,"me_published_count":published};
@@ -373,7 +373,7 @@
       let result;
       if(r.id)result=await db().from("student_marks").update(patch).eq("id",r.id).eq("institution_id",tenant()).eq("published",false).select("id").maybeSingle();
       else result=await db().from("student_marks").insert({...patch,student_id:r.student_id,admission_number:r.admission_number,institution_id:tenant(),created_at:now}).select("id").single();
-      if(result.error)throw result.error;if(!result.data?.id)throw new Error("The mark row was not updated.");r.id=result.data.id;r.final_score=total;r.grade=grade;r.approval_status="pending";r.dirty=false;return true;
+      if(result.error)throw result.error;if(!result.data?.id)throw new Error("The mark row was not updated.");r.id=result.data.id;r.final_score=total;r.has_score=true;r.grade=grade;r.approval_status="pending";r.dirty=false;return true;
      }catch(e){errors.push(r.admission_number+": "+e.message);return false;}
     }));
     saved+=outcomes.filter(Boolean).length;
