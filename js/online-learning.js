@@ -1297,7 +1297,7 @@ function researchEnsureUI(){
 }
 
 async function loadResearch(){
-  var db=researchClient(),id=researchUserId(),institutionId=window.CURRENT_INSTITUTION_ID||window.currentUserProfile?.institution_id;
+  var db=researchClient(),id=researchUserId(),profile=(window.db&&window.db.currentUserProfile)||window.currentUserProfile||window.userProfile||{},institutionId=window.CURRENT_INSTITUTION_ID||profile.institution_id;
   if(!db||!id||!institutionId)return;
   researchEnsureUI();
   var results=await Promise.all([
@@ -1315,8 +1315,9 @@ function researchStatusPill(s){return '<span class="ol-research-pill '+researchS
 function renderResearch(){
   researchEnsureUI();var content=document.getElementById('ol-content');if(!content)return;
   var all=state.research||[],topics=state.researchTopics||[],rows=all.slice();
-  var search=(document.getElementById('ol-research-search')?.value||'').toLowerCase().trim();
+  var search=(document.getElementById('ol-research-search')?.value||'').toLowerCase().trim(),statusFilter=state.researchStatus||'';
   if(search)rows=rows.filter(function(r){return [r.title,researchTypeLabel(r.submission_type),r.supervisor_name,r.status,r.document_name].join(' ').toLowerCase().includes(search)});
+  if(statusFilter)rows=rows.filter(function(r){return String(r.status||'').toLowerCase()===statusFilter});
   var counts={total:all.length,review:all.filter(r=>r.status==='under_review').length,revision:all.filter(r=>r.status==='revision_required').length,approved:all.filter(r=>r.status==='approved').length};
   content.innerHTML=`
     <div class="ol-research-wrap">
@@ -1517,18 +1518,27 @@ async function submitResearch(e){
   if(!['application/pdf','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document'].includes(f.type)&&!/\.(pdf|doc|docx)$/i.test(f.name)){alert('Please upload a PDF, DOC or DOCX document.');return}
   var btn=e.target.querySelector('button[type="submit"]');if(btn){btn.disabled=true;btn.textContent='Submitting to Lecturer...'}
   try{
-  var institutionId=window.CURRENT_INSTITUTION_ID||((window.db&&window.db.currentUserProfile)||window.currentUserProfile||{}).institution_id;
+  var studentProfile=(window.db&&window.db.currentUserProfile)||window.currentUserProfile||window.userProfile||{};
+  var institutionId=window.CURRENT_INSTITUTION_ID||studentProfile.institution_id;
   if(!institutionId){alert('Your institution could not be verified. Please sign in again.');return}
   if(!existing){
+    if(type!=='proposal'){alert('The first research document must be a Research Proposal.');return}
     var topicResult=await db.from('research_topic_vault').select('id,title,status,supervisor_name,supervisor_user_id').eq('student_id',id).eq('institution_id',institutionId).eq('status','approved').order('approved_at',{ascending:false}).limit(1);
     if(topicResult.error)throw topicResult.error;
     if(!topicResult.data||!topicResult.data.length){alert('Your research topic must be approved by the institution before you can submit a research document.');return}
-    supervisor=topicResult.data[0].supervisor_name||null;
+    var approvedTopic=topicResult.data[0];
+    var assignmentResult=await db.from('research_supervision_assignments').select('lecturer_id').eq('student_id',id).eq('institution_id',institutionId).eq('status','active').limit(2);
+    if(assignmentResult.error)throw assignmentResult.error;
+    if(!assignmentResult.data||assignmentResult.data.length!==1){alert('Your institution must allocate exactly one active research supervisor before document submission. Please contact the Research Office.');return}
+    var supervisorResult=await db.from('consolidated_user_profiles_table').select('full_name').eq('user_id',assignmentResult.data[0].lecturer_id).eq('institution_id',institutionId).maybeSingle();
+    if(supervisorResult.error)throw supervisorResult.error;
+    supervisor=supervisorResult.data?.full_name||approvedTopic.supervisor_name||null;
+    if(!supervisor){alert('Your assigned supervisor profile could not be verified. Please contact the Research Office.');return}
   }
 
     var path=id+'/'+Date.now()+'-'+f.name.replace(/[^a-zA-Z0-9._-]/g,'_');var up=await db.storage.from('research-papers').upload(path,f,{upsert:false,contentType:f.type||undefined});if(up.error)throw up.error;
     var row={student_id:id,version_number:existing?version:1,title:title,submission_type:type,supervisor_name:supervisor,abstract:abstractText,status:'submitted',document_name:f.name,document_path:up.data.path,submitted_at:new Date().toISOString(),updated_at:new Date().toISOString(),created_at:new Date().toISOString()};if(existing){row.research_group_id=existing.research_group_id||existing.id;}
-    var ins=await db.from('research_submissions').insert({ ...row, institution_id: window.CURRENT_INSTITUTION_ID || window.currentUserProfile?.institution_id }).select().single();if(ins.error){await db.storage.from('research-papers').remove([up.data.path]);throw ins.error}
+    var ins=await db.from('research_submissions').insert({ ...row, institution_id: institutionId }).select().single();if(ins.error){await db.storage.from('research-papers').remove([up.data.path]);throw ins.error}
     closeResearchModal();await loadResearch();state.tab='research';document.querySelectorAll('#hub-online-learning [data-ol-tab]').forEach(function(x){x.classList.toggle('active',x.dataset.olTab==='research')});renderResearch();alert(existing?'Your corrected research has been submitted to the lecturer for review.':'Your research paper has been submitted successfully.');
   }catch(e2){console.error('Research submission failed:',e2);alert('Research submission failed: '+(e2.message||e2))}
   finally{if(btn){btn.disabled=false;btn.innerHTML='<i class="fas fa-paper-plane"></i> Submit to Lecturer'}}
