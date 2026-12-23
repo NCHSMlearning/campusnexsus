@@ -18,13 +18,13 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
 
     <!-- CSS -->
-    <link rel="stylesheet" href="/platform/examinations/source/css/admindashboard.css?v=20261122-admin-layout-v3" />
-    <link rel="stylesheet" href="/platform/examinations/source/css/admin-exams-modern.css?v=20261202-assessment-editor-v2" />
+    <link rel="stylesheet" href="/platform/examinations/source/css/admindashboard.css?v=20261223-4" />
+    <link rel="stylesheet" href="/platform/examinations/source/css/admin-exams-modern.css?v=20261223-4" />
 
 
 <style>
-.attempt-number-badge{display:inline-flex;align-items:center;justify-content:center;min-width:34px;padding:4px 8px;border-radius:999px;background:#e0f2fe;color:#075985;font-weight:800;font-size:11px}
-.attempt-retake-label,.attempt-original-label{display:block;margin-top:3px;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.attempt-number-badge{display:inline-flex;align-items:center;justify-content:center;min-width:34px;padding:4px 8px;border-radius:999px;background:#e0f2fe;color:#075985;font-weight:800;font-size:13.5px}
+.attempt-retake-label,.attempt-original-label{display:block;margin-top:3px;font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
 .attempt-retake-label{color:#7c3aed}.attempt-original-label{color:#64748b}
 </style>
 <style>
@@ -67,7 +67,7 @@
 .exam-attempt-history-btn { white-space:nowrap; }
 .result-actions { display:flex; gap:4px; flex-wrap:wrap; justify-content:center; }
 @media (max-width: 900px) {
-    #studentsResultsMeta { font-size:11px; }
+    #studentsResultsMeta { font-size:13.5px; }
 }
 </style>
 
@@ -112,7 +112,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
 .sidebar-header{padding:22px 18px 18px}
 .sidebar-brand .brand-icon{box-shadow:0 6px 16px rgba(15,23,42,.15)}
 .menu-section{margin:10px 12px 18px;padding:0 0 12px;border-bottom:1px solid rgba(148,163,184,.15)}
-.menu-label{padding:0 12px;margin:0 0 8px;font-size:10px;letter-spacing:.13em;font-weight:800;color:#91a5bb;text-transform:uppercase}
+.menu-label{padding:0 12px;margin:0 0 8px;font-size:13px;letter-spacing:.13em;font-weight:800;color:#91a5bb;text-transform:uppercase}
 .sidebar-menu{gap:4px}
 .sidebar-menu a{min-height:42px;margin:2px 0;border-radius:10px;padding:10px 12px;transition:background .18s ease,color .18s ease,transform .18s ease}
 .sidebar-menu a:hover{transform:translateX(2px);background:rgba(148,163,184,.12)}
@@ -130,7 +130,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
 .tab-content>h2,.tab-content>h3{letter-spacing:-.025em;color:var(--exam-ink)}
 .tab-content>div[style*="background: white"],.tab-content>div[style*="background:#fff"],.tab-content>div[style*="background: #fff"]{border:1px solid var(--exam-line);box-shadow:0 5px 18px rgba(15,23,42,.035);border-radius:14px}
 .tab-content table{border-collapse:separate;border-spacing:0}
-.tab-content table thead th{font-size:11px;letter-spacing:.045em;text-transform:uppercase;color:#53677d;background:#f7f9fc}
+.tab-content table thead th{font-size:13.5px;letter-spacing:.045em;text-transform:uppercase;color:#53677d;background:#f7f9fc}
 .tab-content table tbody td{border-bottom:1px solid #edf1f6}
 .tab-content table tbody tr:last-child td{border-bottom:0}
 .tab-content button,.tab-content .btn{transition:filter .15s ease,transform .15s ease,box-shadow .15s ease}
@@ -152,7 +152,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
 }
 @media(max-width:560px){
  .page-title h1{font-size:18px}
- .page-title p{font-size:12px}
+ .page-title p{font-size:14.5px}
  .header-actions{gap:8px}
  .tab-content{padding:12px 9px 24px}
  .tab-content>div[style*="linear-gradient"]{padding:16px!important}
@@ -165,13 +165,13 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
 <script src="/code-protection.js?v=20261121-global-v4" defer></script>
 <style id="cnseb-admin-workspace">
 .cnseb-hero{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;padding:26px;border-radius:18px;background:linear-gradient(125deg,#092e50,#0b6480);color:#fff;margin-bottom:20px}
-.cnseb-kicker{font-size:10px;font-weight:800;letter-spacing:1.5px;color:#9ce8dc}.cnseb-hero h2{font-size:clamp(22px,3vw,30px);margin:8px 0;color:#fff}.cnseb-hero p{max-width:720px;margin:0;color:#d5e8f1;line-height:1.6;font-size:13px}
-.cnseb-status{white-space:nowrap;border:1px solid #ffffff40;border-radius:99px;padding:9px 13px;font-size:11px;color:#d9fff2}.cnseb-status i{font-size:8px;color:#4ade80;margin-right:6px}
-.cnseb-metric-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}.cnseb-metric,.cnseb-panel{background:#fff;border:1px solid #dce6ef;border-radius:14px;padding:19px;box-shadow:0 5px 18px rgba(15,23,42,.035)}.cnseb-metric span{display:block;color:#64748b;font-size:11px;font-weight:700}.cnseb-metric strong{display:block;color:#102f4b;font-size:30px;margin:10px 0 4px}.cnseb-metric small{color:#8191a2;font-size:10px}
-.cnseb-panel{margin:14px 0}.cnseb-panel h3{margin:0 0 12px;color:#173b57;font-size:15px}.cnseb-panel p{color:#64748b;font-size:12px;line-height:1.7;margin:0}.cnseb-readiness{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.cnseb-readiness span{font-size:12px;color:#476174}.cnseb-readiness i{color:#0d9488;margin-right:7px}
-.cnseb-section-heading{margin:4px 0 18px}.cnseb-section-heading h2{margin:0 0 6px;color:#102f4b}.cnseb-section-heading p{margin:0;color:#718096;font-size:12px}.cnseb-empty{min-height:220px;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;gap:10px;padding:25px}.cnseb-empty>i{font-size:30px;color:#0b7894}.cnseb-empty strong{color:#183c58;font-size:14px}.cnseb-empty span{max-width:600px;color:#718096;font-size:12px;line-height:1.65}
+.cnseb-kicker{font-size:13px;font-weight:800;letter-spacing:1.5px;color:#9ce8dc}.cnseb-hero h2{font-size:clamp(22px,3vw,30px);margin:8px 0;color:#fff}.cnseb-hero p{max-width:720px;margin:0;color:#d5e8f1;line-height:1.6;font-size:15px}
+.cnseb-status{white-space:nowrap;border:1px solid #ffffff40;border-radius:99px;padding:9px 13px;font-size:13.5px;color:#d9fff2}.cnseb-status i{font-size:12px;color:#4ade80;margin-right:6px}
+.cnseb-metric-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}.cnseb-metric,.cnseb-panel{background:#fff;border:1px solid #dce6ef;border-radius:14px;padding:19px;box-shadow:0 5px 18px rgba(15,23,42,.035)}.cnseb-metric span{display:block;color:#64748b;font-size:13.5px;font-weight:700}.cnseb-metric strong{display:block;color:#102f4b;font-size:30px;margin:10px 0 4px}.cnseb-metric small{color:#8191a2;font-size:13px}
+.cnseb-panel{margin:14px 0}.cnseb-panel h3{margin:0 0 12px;color:#173b57;font-size:16.5px}.cnseb-panel p{color:#64748b;font-size:14.5px;line-height:1.7;margin:0}.cnseb-readiness{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.cnseb-readiness span{font-size:14.5px;color:#476174}.cnseb-readiness i{color:#0d9488;margin-right:7px}
+.cnseb-section-heading{margin:4px 0 18px}.cnseb-section-heading h2{margin:0 0 6px;color:#102f4b}.cnseb-section-heading p{margin:0;color:#718096;font-size:14.5px}.cnseb-empty{min-height:220px;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;gap:10px;padding:25px}.cnseb-empty>i{font-size:30px;color:#0b7894}.cnseb-empty strong{color:#183c58;font-size:16px}.cnseb-empty span{max-width:600px;color:#718096;font-size:14.5px;line-height:1.65}
 @media(max-width:900px){.cnseb-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.cnseb-readiness{grid-template-columns:1fr}}
-@media(max-width:520px){.cnseb-hero{padding:18px}.cnseb-metric-grid{gap:9px}.cnseb-metric{padding:13px}.cnseb-metric strong{font-size:24px}.cnseb-metric small{font-size:9px}}
+@media(max-width:520px){.cnseb-hero{padding:18px}.cnseb-metric-grid{gap:9px}.cnseb-metric{padding:13px}.cnseb-metric strong{font-size:24px}.cnseb-metric small{font-size:12.5px}}
 </style>
 
 <style id="cn-admin-assessment-editor-v2">
@@ -182,15 +182,15 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
 #examModal #examModalTitle{font-family:Manrope,Inter,sans-serif;font-size:23px;font-weight:800;letter-spacing:-.5px;color:#173b63}
 #examModal .modal-content>div:first-child h3{display:flex;align-items:center;gap:9px}
 #examModal .modal-content>div:first-child h3 i{color:#1676a8}
-#examModal .modal-content>div:first-child p{font-size:12px!important;color:#71849a!important;margin-top:5px!important}
+#examModal .modal-content>div:first-child p{font-size:14.5px!important;color:#71849a!important;margin-top:5px!important}
 #examModal .modal-content>div:first-child button{width:38px;height:38px;display:grid;place-items:center;border-radius:10px!important;background:#f1f5f9!important;font-size:25px!important;line-height:1;color:#52677d!important}
 #examModal #examForm{padding:22px 28px 26px!important}
 #examModal #examForm>div:not(:last-of-type){padding:22px!important;margin-bottom:17px!important;border:1px solid #dce7f0!important;border-radius:16px!important;background:#fff!important;box-shadow:0 5px 18px rgba(15,45,75,.045)!important}
 #examModal #examForm>div:first-child{background:linear-gradient(180deg,#f8fbfe,#fff)!important}
-#examModal #examForm h4{display:flex;align-items:center;gap:9px;margin:0 0 18px!important;padding-bottom:13px;border-bottom:1px solid #e8eef4;font-family:Manrope,Inter,sans-serif;font-size:15px!important;font-weight:800;letter-spacing:-.15px;color:#173f66!important}
+#examModal #examForm h4{display:flex;align-items:center;gap:9px;margin:0 0 18px!important;padding-bottom:13px;border-bottom:1px solid #e8eef4;font-family:Manrope,Inter,sans-serif;font-size:16.5px!important;font-weight:800;letter-spacing:-.15px;color:#173f66!important}
 #examModal #examForm h4 i{width:30px;height:30px;display:grid;place-items:center;border-radius:9px;background:#e8f3fb;color:#1477a7}
 #examModal #examForm>div:first-child>div{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:15px 18px!important}
-#examModal #examForm label{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:7px!important;min-width:0!important;color:#344e68!important;font-size:12px!important;font-weight:750!important;line-height:1.35!important}
+#examModal #examForm label{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:7px!important;min-width:0!important;color:#344e68!important;font-size:14.5px!important;font-weight:750!important;line-height:1.35!important}
 #examModal #examForm input:not([type=hidden]),#examModal #examForm select,#examModal #examForm textarea{display:block!important;width:100%!important;min-width:0!important;min-height:44px!important;padding:10px 12px!important;border:1px solid #cfdbe7!important;border-radius:9px!important;background:#fff!important;color:#193650!important;font:500 13px Inter,system-ui,sans-serif!important;box-shadow:0 1px 2px rgba(15,45,75,.025)!important}
 #examModal #examForm input::placeholder{color:#9aabba}
 #examModal #examForm input:focus,#examModal #examForm select:focus,#examModal #examForm textarea:focus{outline:none!important;border-color:#1782b4!important;box-shadow:0 0 0 3px rgba(23,130,180,.12)!important}
@@ -200,9 +200,9 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
 #examModal #examForm>div:nth-of-type(2)>div{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px 18px!important}
 #examModal #examForm #adminExamLocationStatus{padding:9px 11px;border-radius:8px;background:rgba(255,255,255,.75)}
 #examModal #adminExamVenueList>div{padding:12px 14px;border:1px solid #d8e5ef;border-radius:10px;background:#fff}
-#examModal #examForm small{font-size:11px!important;line-height:1.6;color:#60758a!important}
+#examModal #examForm small{font-size:13.5px!important;line-height:1.6;color:#60758a!important}
 #examModal #examForm>div:last-of-type{position:sticky;bottom:0;z-index:15;display:flex!important;justify-content:flex-end!important;gap:10px!important;margin:0 -28px -26px!important;padding:16px 28px!important;border-top:1px solid #e3ebf2!important;background:rgba(255,255,255,.97)!important;backdrop-filter:blur(12px)}
-#examModal #examForm>div:last-of-type button{min-height:43px!important;padding:10px 19px!important;border-radius:10px!important;font-size:12px!important;font-weight:800!important}
+#examModal #examForm>div:last-of-type button{min-height:43px!important;padding:10px 19px!important;border-radius:10px!important;font-size:14.5px!important;font-weight:800!important}
 #examModal #examForm>div:last-of-type .btn-primary{background:linear-gradient(120deg,#126b9a,#0b4777)!important;box-shadow:0 5px 13px rgba(11,71,119,.18)}
 #examModal #examForm>div:last-of-type .btn-danger{background:#eef2f6!important;color:#475569!important}
 @media(max-width:700px){
@@ -220,6 +220,9 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
 <link rel="stylesheet" href="/css/campus-nexus-buttons.css?v=20261204-global-buttons-v1">
 <link rel="stylesheet" href="/css/campus-nexus-light-mode-system.css?v=20261218-light-system-v1">
 <link rel="stylesheet" href="/platform/examinations/source/css/exam-dashboard-parity.css?v=20261220-responsive-parity-v1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="/platform/portal-theme.css?v=20261223-1">
+<script src="/platform/portal-theme.js?v=20261223-5" defer></script>
 </head>
 <body>
 
@@ -370,7 +373,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
 
             <div id="statsContainer" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 12px; margin-bottom: 14px;"></div>
 
-            <div id="studentsResultsMeta" style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin:0 0 12px 0; padding:9px 14px; background:linear-gradient(135deg,#f8fafc,#ffffff); border:1px solid #e2e8f0; border-radius:10px; color:#64748b; font-size:12px;">
+            <div id="studentsResultsMeta" style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin:0 0 12px 0; padding:9px 14px; background:linear-gradient(135deg,#f8fafc,#ffffff); border:1px solid #e2e8f0; border-radius:10px; color:#64748b; font-size:14.5px;">
                 <span><i class="fas fa-database" style="color:#0A3D62;"></i> Showing latest attempt per student/exam</span>
                 <span id="studentsLastUpdated"><i class="fas fa-clock"></i> Last synced: --</span>
             </div>
@@ -382,7 +385,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
 
             <div style="background: white; border-radius: 12px; border: 1px solid #e5e7eb; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
                 <div class="student-results-table-scroll" role="region" aria-label="Student results table. Swipe horizontally to view all columns." tabindex="0" style="display:block;width:100%;max-width:100%;overflow-x:auto;overflow-y:visible;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;">
-                    <table id="studentsTable" style="width: 100%; border-collapse: collapse; font-size: 13px; display:none;">
+                    <table id="studentsTable" style="width: 100%; border-collapse: collapse; font-size: 15px; display:none;">
                         <thead>
                             <tr style="background: #f8fafc; border-bottom: 2px solid #e5e7eb;">
                                 <th style="padding: 10px 14px; text-align: left; font-weight: 600; color: #475569; min-width: 290px;">Student</th>
@@ -412,7 +415,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
                     <h2 style="color: white; margin: 0; font-weight: 700; display: flex; align-items: center; gap: 12px;">
                         <i class="fas fa-users" style="color: #FDB913;"></i> All Students
                     </h2>
-                    <p style="color: rgba(255,255,255,0.85); margin: 4px 0 0 0; font-size: 14px;">
+                    <p style="color: rgba(255,255,255,0.85); margin: 4px 0 0 0; font-size: 16px;">
                         <i class="fas fa-database"></i> View and manage all registered students
                     </p>
                 </div>
@@ -428,7 +431,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
 
             <div style="background: white; border-radius: 12px; border: 1px solid #e5e7eb; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
                 <div class="all-students-table-scroll" role="region" aria-label="All students table" tabindex="0" style="overflow-x:auto; -webkit-overflow-scrolling:touch;">
-                    <table id="allStudentsTable" style="width: 100%; border-collapse: collapse; font-size: 13px; display:none;">
+                    <table id="allStudentsTable" style="width: 100%; border-collapse: collapse; font-size: 15px; display:none;">
                         <thead>
                             <tr style="background: #f8fafc; border-bottom: 2px solid #e5e7eb;">
                                 <th style="padding: 10px 14px; text-align: left; font-weight: 600; color: #475569;">Student ID</th>
@@ -457,7 +460,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
                     <h2 style="color: white; margin: 0; font-weight: 700; display: flex; align-items: center; gap: 12px;">
                         <i class="fas fa-eye" style="color: #4ADE80;"></i> 🟢 Live Students
                     </h2>
-                    <p style="color: rgba(255,255,255,0.85); margin: 4px 0 0 0; font-size: 14px;">
+                    <p style="color: rgba(255,255,255,0.85); margin: 4px 0 0 0; font-size: 16px;">
                         <i class="fas fa-clock"></i> Students currently taking exams
                     </p>
                 </div>
@@ -473,25 +476,25 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
 
             <div id="liveStudentsStats" style="display:none; background:#F0FDF4; padding:12px 20px; border-radius:8px; margin-bottom:12px; border:1px solid #D1FAE5;">
                 <strong><span id="liveCountDisplay">0</span> active exam records</strong>
-                <span id="liveStudentsFilteredCount" style="margin-left:12px;color:#475569;font-size:12px;"></span>
+                <span id="liveStudentsFilteredCount" style="margin-left:12px;color:#475569;font-size:14.5px;"></span>
             </div>
             <div id="liveStudentsFilters" style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:14px;margin-bottom:14px;">
                 <div style="flex:1 1 260px;min-width:220px;">
-                    <label for="liveStudentSearch" style="display:block;font-size:12px;font-weight:700;color:#475569;margin-bottom:5px;">Search student</label>
+                    <label for="liveStudentSearch" style="display:block;font-size:14.5px;font-weight:700;color:#475569;margin-bottom:5px;">Search student</label>
                     <input id="liveStudentSearch" type="search" placeholder="Name, admission number, email..." autocomplete="off" style="width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;">
                 </div>
                 <div style="flex:1 1 220px;min-width:190px;">
-                    <label for="liveStudentExamFilter" style="display:block;font-size:12px;font-weight:700;color:#475569;margin-bottom:5px;">Filter by examination</label>
+                    <label for="liveStudentExamFilter" style="display:block;font-size:14.5px;font-weight:700;color:#475569;margin-bottom:5px;">Filter by examination</label>
                     <select id="liveStudentExamFilter" style="width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;"><option value="">All examinations</option></select>
                 </div>
                 <div style="flex:0 1 160px;min-width:140px;">
-                    <label for="liveStudentStatusFilter" style="display:block;font-size:12px;font-weight:700;color:#475569;margin-bottom:5px;">Activity</label>
+                    <label for="liveStudentStatusFilter" style="display:block;font-size:14.5px;font-weight:700;color:#475569;margin-bottom:5px;">Activity</label>
                     <select id="liveStudentStatusFilter" style="width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;">
                         <option value="">All activity</option><option value="active">Active (last 5 min)</option><option value="inactive">No recent activity</option>
                     </select>
                 </div>
                 <div style="flex:0 1 120px;min-width:110px;">
-                    <label for="liveStudentsPageSize" style="display:block;font-size:12px;font-weight:700;color:#475569;margin-bottom:5px;">Rows per page</label>
+                    <label for="liveStudentsPageSize" style="display:block;font-size:14.5px;font-weight:700;color:#475569;margin-bottom:5px;">Rows per page</label>
                     <select id="liveStudentsPageSize" style="width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;">
                         <option value="15">15</option><option value="30">30</option><option value="50">50</option><option value="100">100</option><option value="all">All</option>
                     </select>
@@ -501,7 +504,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
 
             <div style="background: white; border-radius: 12px; border: 1px solid #e5e7eb; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
                 <div style="overflow-x: auto;">
-                    <table id="liveStudentsTable" style="width: 100%; border-collapse: collapse; font-size: 13px; display:none;">
+                    <table id="liveStudentsTable" style="width: 100%; border-collapse: collapse; font-size: 15px; display:none;">
                         <thead>
                             <tr style="background: #f8fafc; border-bottom: 2px solid #e5e7eb;">
                                 <th style="padding: 10px 14px; text-align: center; font-weight: 600; color: #475569;">🟢 Status</th>
@@ -532,16 +535,16 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
                     <h2 style="color: white; margin: 0; font-weight: 700; display: flex; align-items: center; gap: 12px;">
                         <i class="fas fa-video" style="color: #FDB913;"></i> 🎥 Live Exam Monitoring
                     </h2>
-                    <p style="color: rgba(255,255,255,0.85); margin: 4px 0 0 0; font-size: 14px;">
+                    <p style="color: rgba(255,255,255,0.85); margin: 4px 0 0 0; font-size: 16px;">
                         <i class="fas fa-broadcast"></i> Active exam sessions, on-demand WebRTC camera video and current proctoring alerts. Saved snapshots are in Past.
                     </p>
                 </div>
                 <div style="display: flex; gap: 10px; flex-wrap: wrap;">
                     <div class="view-toggle" style="display: flex; gap: 4px; background: rgba(255,255,255,0.15); padding: 4px; border-radius: 8px;">
-                        <button class="view-toggle-btn active" onclick="setLiveFeedView('live')" id="liveViewBtn" style="padding: 6px 14px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 12px; background: #FDB913; color: #0A3D62;">
+                        <button class="view-toggle-btn active" onclick="setLiveFeedView('live')" id="liveViewBtn" style="padding: 6px 14px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 14.5px; background: #FDB913; color: #0A3D62;">
                             <i class="fas fa-broadcast"></i> Live
                         </button>
-                        <button class="view-toggle-btn" onclick="setLiveFeedView('past')" id="pastViewBtn" style="padding: 6px 14px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 12px; background: transparent; color: rgba(255,255,255,0.7);">
+                        <button class="view-toggle-btn" onclick="setLiveFeedView('past')" id="pastViewBtn" style="padding: 6px 14px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 14.5px; background: transparent; color: rgba(255,255,255,0.7);">
                             <i class="fas fa-history"></i> Past
                         </button>
                     </div>
@@ -558,20 +561,20 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
                 <div style="flex: 1; min-width: 160px; position: relative;">
                     <i class="fas fa-search" style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: #94a3b8;"></i>
                     <input type="text" id="liveFeedSearch" placeholder="Search by name or reg number..." 
-                           style="width: 100%; padding: 8px 12px 8px 34px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 13px; background: #f8fafc;"
+                           style="width: 100%; padding: 8px 12px 8px 34px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 15px; background: #f8fafc;"
                            oninput="filterLiveFeed()">
                 </div>
-                <select id="liveFeedExamFilter" onchange="filterLiveFeed()" style="padding: 8px 12px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 13px; background: #f8fafc; min-width: 150px;">
+                <select id="liveFeedExamFilter" onchange="filterLiveFeed()" style="padding: 8px 12px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 15px; background: #f8fafc; min-width: 150px;">
                     <option value="">All Exams</option>
                 </select>
-                <select id="liveFeedStatusFilter" onchange="filterLiveFeed()" style="padding: 8px 12px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 13px; background: #f8fafc; min-width: 140px;">
+                <select id="liveFeedStatusFilter" onchange="filterLiveFeed()" style="padding: 8px 12px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 15px; background: #f8fafc; min-width: 140px;">
                     <option value="">All Status</option>
                     <option value="active">🟢 Active</option>
                     <option value="violation">🚨 Violation</option>
                     <option value="warning">⚠️ Warning</option>
                     <option value="no-camera">📷 No Camera</option>
                 </select>
-                <button onclick="clearLiveFeedFilters()" style="background: #e5e7eb; color: #475569; padding: 8px 14px; border: none; border-radius: 6px; cursor: pointer; font-weight: 500; font-size: 13px;">
+                <button onclick="clearLiveFeedFilters()" style="background: #e5e7eb; color: #475569; padding: 8px 14px; border: none; border-radius: 6px; cursor: pointer; font-weight: 500; font-size: 15px;">
                     <i class="fas fa-times"></i> Clear
                 </button>
             </div>
@@ -583,7 +586,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
                 <span>🟢 <strong id="liveFeedWithCamera">0</strong> with recent snapshot</span>
                 <span>🔴 <strong id="liveFeedNoCamera">0</strong> no snapshot</span>
                 <span>🚨 <strong id="liveFeedViolations">0</strong> violations</span>
-                <span style="margin-left:auto; font-size:0.8rem; color:#64748B;">
+                <span style="margin-left:auto; font-size:15px; color:#64748B;">
                     <i class="fas fa-sync"></i> Auto-refresh: <span id="liveFeedRefreshStatus">active</span>
                 </span>
             </div>
@@ -601,15 +604,15 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
                     <h2 style="color: white; margin: 0; font-weight: 700; display: flex; align-items: center; gap: 12px;">
                         <i class="fas fa-file-alt" style="color: #FDB913;"></i> Exam Management
                     </h2>
-                    <p style="color: rgba(255,255,255,0.85); margin: 4px 0 0 0; font-size: 14px;">
+                    <p style="color: rgba(255,255,255,0.85); margin: 4px 0 0 0; font-size: 16px;">
                         <i class="fas fa-list"></i> Create and manage all exams
                     </p>
                 </div>
                 <div style="display: flex; gap: 10px; flex-wrap: wrap;">
                     <div class="exam-status-toggle" style="display: flex; gap: 4px; background: rgba(255,255,255,0.15); padding: 4px; border-radius: 8px;">
-                        <button class="status-toggle-btn active" onclick="filterExamsByStatus('all', this)" style="padding: 6px 14px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 12px; background: #FDB913; color: #0A3D62;">All</button>
-                        <button class="status-toggle-btn" onclick="filterExamsByStatus('active', this)" style="padding: 6px 14px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 12px; background: transparent; color: rgba(255,255,255,0.7);">Active</button>
-                        <button class="status-toggle-btn" onclick="filterExamsByStatus('completed', this)" style="padding: 6px 14px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 12px; background: transparent; color: rgba(255,255,255,0.7);">Completed</button>
+                        <button class="status-toggle-btn active" onclick="filterExamsByStatus('all', this)" style="padding: 6px 14px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 14.5px; background: #FDB913; color: #0A3D62;">All</button>
+                        <button class="status-toggle-btn" onclick="filterExamsByStatus('active', this)" style="padding: 6px 14px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 14.5px; background: transparent; color: rgba(255,255,255,0.7);">Active</button>
+                        <button class="status-toggle-btn" onclick="filterExamsByStatus('completed', this)" style="padding: 6px 14px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 14.5px; background: transparent; color: rgba(255,255,255,0.7);">Completed</button>
                     </div>
                     <button onclick="openCreateExamModal()" style="background: #FDB913; color: #0A3D62; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: 600; border: none;">
                         <i class="fas fa-plus-circle"></i> Create Exam
@@ -619,7 +622,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
 
             <div style="background: white; border-radius: 12px; border: 1px solid #e5e7eb; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
                 <div style="overflow-x: auto;">
-                    <table id="examsTable" style="width: 100%; border-collapse: collapse; font-size: 13px; display:none;">
+                    <table id="examsTable" style="width: 100%; border-collapse: collapse; font-size: 15px; display:none;">
                         <thead>
                             <tr style="background: #f8fafc; border-bottom: 2px solid #e5e7eb;">
                                 <th style="padding: 10px 14px; text-align: left; font-weight: 600; color: #475569;">Exam Name</th>
@@ -645,46 +648,46 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
         <!-- CATs & Exams Approval Queue -->
         <section id="aiMarking" class="tab-content">
 <style id="cn-ai-marking-centre-style">
-#aiMarkingCentre{color:#172554}.ai-hero{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:24px 26px;margin-bottom:17px;border-radius:18px;background:linear-gradient(112deg,#171d45,#34358f 56%,#08788c);color:#fff;box-shadow:0 12px 28px #283a8d25}.ai-hero h2{margin:6px 0;color:#fff;font-size:23px;font-weight:850}.ai-hero p{margin:0;color:#dce7ff;font-size:12px;max-width:650px;line-height:1.6}.ai-mark{display:grid;place-items:center;width:58px;height:58px;border:1px solid #ffffff45;border-radius:17px;background:#ffffff19;color:#a8f0f3;font-size:25px;flex:0 0 58px}.ai-policy{display:flex;gap:10px;align-items:flex-start;padding:13px 15px;margin-bottom:17px;border:1px solid #bfdbfe;border-radius:13px;background:#eff6ff;color:#1e3a8a;font-size:11px;line-height:1.55}.ai-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 16px}.ai-toolbar h3{margin:0;color:#172554;font-size:16px;font-weight:850}.ai-toolbar p{margin:4px 0 0;color:#718096;font-size:11px}.ai-refresh{border:1px solid #d7def0;border-radius:10px;padding:9px 13px;background:#fff;color:#34446e;font-size:11px;font-weight:750;cursor:pointer}.ai-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}.ai-candidate,.ai-review-card{min-width:0;padding:17px;border:1px solid #e2e8f0;border-radius:15px;background:#fff;box-shadow:0 5px 18px #17255408}.ai-card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.ai-card-top h4{margin:7px 0 3px;color:#1e2a50;font-size:14px;font-weight:850}.ai-card-top p{margin:0;color:#75839b;font-size:10px}.ai-type{font-size:9px;letter-spacing:.1em;font-weight:850;color:#5145bd}.ai-max,.ai-score{padding:7px 9px;border-radius:9px;background:#f0f4ff;color:#4b45a8;font-size:10px;font-weight:800;white-space:nowrap}.ai-score{text-align:right}.ai-score strong{display:block;font-size:14px}.ai-score small{font-size:9px;color:#718096}.ai-question{margin:13px 0 8px;color:#34415e;font-size:12px;font-weight:750;line-height:1.5}.ai-answer{max-height:150px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;padding:11px;border-radius:10px;background:#f8fafc;border:1px solid #e8edf4;color:#334155;font-size:11px;line-height:1.6}.ai-primary,.ai-approve,.ai-reject{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:0;border-radius:10px;padding:10px 13px;font-size:11px;font-weight:800;cursor:pointer}.ai-primary{width:100%;margin-top:12px;background:#4338ca;color:#fff}.ai-approve{background:#087a58;color:#fff}.ai-reject{border:1px solid #fecaca;background:#fff;color:#b91c1c}.ai-primary:disabled,.ai-approve:disabled,.ai-reject:disabled{opacity:.55;cursor:wait}.ai-state{display:inline-flex;padding:5px 8px;border-radius:999px;background:#eef2ff;color:#4338ca;font-size:9px;font-weight:850}.ai-state.attention{background:#fff7ed;color:#c2410c}.ai-state.approved{background:#ecfdf5;color:#047857}.ai-metrics{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;color:#64748b;font-size:10px}.ai-flags{padding:10px 11px;margin:10px 0;border:1px solid #fed7aa;border-radius:10px;background:#fff7ed;color:#9a3412;font-size:10px}.ai-flags p{margin:4px 0 0}.ai-criteria{display:grid;gap:6px;margin-top:10px}.ai-criterion{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:8px 10px;border:1px solid #edf0f6;border-radius:9px;color:#475569;font-size:10px}.ai-criterion strong{color:#334155}.ai-criterion small{grid-column:1/-1;color:#7c879a}.ai-rationale{margin-top:11px;padding:10px 11px;border-radius:10px;background:#f8faff;color:#475569;font-size:10px;line-height:1.5}.ai-rationale p{margin:4px 0 9px}.ai-edit-grid{display:grid;grid-template-columns:120px 1fr;gap:10px;margin-top:13px}.ai-edit-grid label{display:block;color:#53627b;font-size:10px;font-weight:800}.ai-edit-grid input,.ai-edit-grid textarea{box-sizing:border-box;width:100%;margin-top:6px;padding:9px;border:1px solid #cbd5e1;border-radius:9px;color:#1e293b;font:500 12px Inter,system-ui}.ai-edit-grid textarea{resize:vertical}.ai-review-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:11px}.ai-final-status{margin-top:12px;padding:10px;border-radius:9px;background:#f1f5f9;color:#475569;font-size:10px;font-weight:750}.ai-empty{grid-column:1/-1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;min-height:130px;padding:24px;border:1px dashed #cbd5e1;border-radius:14px;background:#fff;color:#718096;text-align:center;font-size:11px}.ai-empty i{font-size:23px;color:#7c83ce}.ai-empty strong{color:#334155;font-size:12px}.ai-error{color:#b91c1c}.ai-section{margin-bottom:22px}.ai-statusline{margin:0 0 14px;color:#64748b;font-size:10px;min-height:16px}@media(max-width:900px){.ai-grid{grid-template-columns:1fr}}@media(max-width:600px){.ai-hero{padding:18px}.ai-hero h2{font-size:19px}.ai-mark{width:44px;height:44px;flex-basis:44px;font-size:19px}.ai-edit-grid{grid-template-columns:1fr}.ai-review-actions>*{flex:1 1 100%}.ai-candidate,.ai-review-card{padding:13px}}
+#aiMarkingCentre{color:#172554}.ai-hero{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:24px 26px;margin-bottom:17px;border-radius:18px;background:linear-gradient(112deg,#171d45,#34358f 56%,#08788c);color:#fff;box-shadow:0 12px 28px #283a8d25}.ai-hero h2{margin:6px 0;color:#fff;font-size:23px;font-weight:850}.ai-hero p{margin:0;color:#dce7ff;font-size:14.5px;max-width:650px;line-height:1.6}.ai-mark{display:grid;place-items:center;width:58px;height:58px;border:1px solid #ffffff45;border-radius:17px;background:#ffffff19;color:#a8f0f3;font-size:25px;flex:0 0 58px}.ai-policy{display:flex;gap:10px;align-items:flex-start;padding:13px 15px;margin-bottom:17px;border:1px solid #bfdbfe;border-radius:13px;background:#eff6ff;color:#1e3a8a;font-size:13.5px;line-height:1.55}.ai-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 16px}.ai-toolbar h3{margin:0;color:#172554;font-size:16px;font-weight:850}.ai-toolbar p{margin:4px 0 0;color:#718096;font-size:13.5px}.ai-refresh{border:1px solid #d7def0;border-radius:10px;padding:9px 13px;background:#fff;color:#34446e;font-size:13.5px;font-weight:750;cursor:pointer}.ai-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}.ai-candidate,.ai-review-card{min-width:0;padding:17px;border:1px solid #e2e8f0;border-radius:15px;background:#fff;box-shadow:0 5px 18px #17255408}.ai-card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.ai-card-top h4{margin:7px 0 3px;color:#1e2a50;font-size:16px;font-weight:850}.ai-card-top p{margin:0;color:#75839b;font-size:13px}.ai-type{font-size:12.5px;letter-spacing:.1em;font-weight:850;color:#5145bd}.ai-max,.ai-score{padding:7px 9px;border-radius:9px;background:#f0f4ff;color:#4b45a8;font-size:13px;font-weight:800;white-space:nowrap}.ai-score{text-align:right}.ai-score strong{display:block;font-size:16px}.ai-score small{font-size:12.5px;color:#718096}.ai-question{margin:13px 0 8px;color:#34415e;font-size:14.5px;font-weight:750;line-height:1.5}.ai-answer{max-height:150px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;padding:11px;border-radius:10px;background:#f8fafc;border:1px solid #e8edf4;color:#334155;font-size:13.5px;line-height:1.6}.ai-primary,.ai-approve,.ai-reject{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:0;border-radius:10px;padding:10px 13px;font-size:13.5px;font-weight:800;cursor:pointer}.ai-primary{width:100%;margin-top:12px;background:#4338ca;color:#fff}.ai-approve{background:#087a58;color:#fff}.ai-reject{border:1px solid #fecaca;background:#fff;color:#b91c1c}.ai-primary:disabled,.ai-approve:disabled,.ai-reject:disabled{opacity:.55;cursor:wait}.ai-state{display:inline-flex;padding:5px 8px;border-radius:999px;background:#eef2ff;color:#4338ca;font-size:12.5px;font-weight:850}.ai-state.attention{background:#fff7ed;color:#c2410c}.ai-state.approved{background:#ecfdf5;color:#047857}.ai-metrics{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;color:#64748b;font-size:13px}.ai-flags{padding:10px 11px;margin:10px 0;border:1px solid #fed7aa;border-radius:10px;background:#fff7ed;color:#9a3412;font-size:13px}.ai-flags p{margin:4px 0 0}.ai-criteria{display:grid;gap:6px;margin-top:10px}.ai-criterion{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:8px 10px;border:1px solid #edf0f6;border-radius:9px;color:#475569;font-size:13px}.ai-criterion strong{color:#334155}.ai-criterion small{grid-column:1/-1;color:#7c879a}.ai-rationale{margin-top:11px;padding:10px 11px;border-radius:10px;background:#f8faff;color:#475569;font-size:13px;line-height:1.5}.ai-rationale p{margin:4px 0 9px}.ai-edit-grid{display:grid;grid-template-columns:120px 1fr;gap:10px;margin-top:13px}.ai-edit-grid label{display:block;color:#53627b;font-size:13px;font-weight:800}.ai-edit-grid input,.ai-edit-grid textarea{box-sizing:border-box;width:100%;margin-top:6px;padding:9px;border:1px solid #cbd5e1;border-radius:9px;color:#1e293b;font:500 12px Inter,system-ui}.ai-edit-grid textarea{resize:vertical}.ai-review-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:11px}.ai-final-status{margin-top:12px;padding:10px;border-radius:9px;background:#f1f5f9;color:#475569;font-size:13px;font-weight:750}.ai-empty{grid-column:1/-1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;min-height:130px;padding:24px;border:1px dashed #cbd5e1;border-radius:14px;background:#fff;color:#718096;text-align:center;font-size:13.5px}.ai-empty i{font-size:23px;color:#7c83ce}.ai-empty strong{color:#334155;font-size:14.5px}.ai-error{color:#b91c1c}.ai-section{margin-bottom:22px}.ai-statusline{margin:0 0 14px;color:#64748b;font-size:13px;min-height:16px}@media(max-width:900px){.ai-grid{grid-template-columns:1fr}}@media(max-width:600px){.ai-hero{padding:18px}.ai-hero h2{font-size:19px}.ai-mark{width:44px;height:44px;flex-basis:44px;font-size:19px}.ai-edit-grid{grid-template-columns:1fr}.ai-review-actions>*{flex:1 1 100%}.ai-candidate,.ai-review-card{padding:13px}}
 
 #aiMarkingCentre{max-width:1240px;margin:0 auto;padding-bottom:24px}
 #aiMarkingCentre .ai-hero{position:relative;overflow:hidden;min-height:164px;padding:28px 30px;border-radius:22px;background:radial-gradient(circle at 85% 20%,#42d4d044,transparent 28%),linear-gradient(118deg,#111b43 0%,#33368d 55%,#087d8d 100%);box-shadow:0 18px 42px #18245a24}
 #aiMarkingCentre .ai-hero:after{content:"";position:absolute;width:220px;height:220px;border:1px solid #ffffff20;border-radius:50%;right:42px;top:-95px;box-shadow:0 0 0 25px #ffffff08,0 0 0 52px #ffffff06;pointer-events:none}
 #aiMarkingCentre .ai-hero h2{font-size:clamp(22px,3vw,30px);letter-spacing:-.7px}
-#aiMarkingCentre .ai-hero p{font-size:13px;max-width:690px}
+#aiMarkingCentre .ai-hero p{font-size:15px;max-width:690px}
 #aiMarkingCentre .ai-command-strip{display:flex;justify-content:space-between;align-items:center;gap:16px;margin:18px 0 12px;padding:15px 18px;border:1px solid #e1e8f2;border-radius:16px;background:linear-gradient(110deg,#fff,#f7faff)}
 #aiMarkingCentre .ai-command-copy{display:grid;gap:3px}
-#aiMarkingCentre .ai-command-copy span{font-size:9px;font-weight:900;letter-spacing:1.2px;color:#6366b4}
-#aiMarkingCentre .ai-command-copy strong{font-size:15px;color:#172554}
-#aiMarkingCentre .ai-command-copy small{font-size:11px;color:#718096}
+#aiMarkingCentre .ai-command-copy span{font-size:12.5px;font-weight:900;letter-spacing:1.2px;color:#6366b4}
+#aiMarkingCentre .ai-command-copy strong{font-size:16.5px;color:#172554}
+#aiMarkingCentre .ai-command-copy small{font-size:13.5px;color:#718096}
 #aiMarkingCentre .ai-command-actions{display:flex;gap:8px;flex-wrap:wrap}
 #aiMarkingCentre .ai-kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
 #aiMarkingCentre .ai-kpi{padding:15px;border:1px solid #e3e9f2;border-radius:15px;background:#fff;box-shadow:0 5px 18px #1e2a5009}
-#aiMarkingCentre .ai-kpi span{display:flex;align-items:center;gap:8px;color:#66758d;font-size:10px;font-weight:800}
+#aiMarkingCentre .ai-kpi span{display:flex;align-items:center;gap:8px;color:#66758d;font-size:13px;font-weight:800}
 #aiMarkingCentre .ai-kpi span i{display:grid;place-items:center;width:27px;height:27px;border-radius:9px;background:#eef2ff;color:#5145bd}
 #aiMarkingCentre .ai-kpi strong{display:block;margin:9px 0 2px;color:#172554;font-size:27px;font-weight:900;letter-spacing:-1px}
-#aiMarkingCentre .ai-kpi small{color:#8994a7;font-size:9px}
+#aiMarkingCentre .ai-kpi small{color:#8994a7;font-size:12.5px}
 #aiMarkingCentre .ai-filter-bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0 16px;padding:15px;border:1px solid #dfe7f2;border-radius:17px;background:#f8faff}
-#aiMarkingCentre .ai-filter-bar label{display:grid;gap:6px;color:#425273;font-size:10px;font-weight:850}
+#aiMarkingCentre .ai-filter-bar label{display:grid;gap:6px;color:#425273;font-size:13px;font-weight:850}
 #aiMarkingCentre .ai-filter-bar select,#aiMarkingCentre .ai-filter-bar input{box-sizing:border-box;width:100%;min-width:0;min-height:43px;padding:9px 11px;border:1px solid #d4deeb;border-radius:10px;background:#fff;color:#263653;font:600 11px Inter,system-ui;outline:none}
 #aiMarkingCentre .ai-filter-bar select:focus,#aiMarkingCentre .ai-filter-bar input:focus{border-color:#6366c7;box-shadow:0 0 0 3px #6366c71a}
 #aiMarkingCentre .ai-search-label{grid-column:span 2}
-#aiMarkingCentre .ai-clear-filters{align-self:end;min-height:43px;border:1px solid #d8deec;border-radius:10px;background:#fff;color:#52617b;font-size:11px;font-weight:800;cursor:pointer}
+#aiMarkingCentre .ai-clear-filters{align-self:end;min-height:43px;border:1px solid #d8deec;border-radius:10px;background:#fff;color:#52617b;font-size:13.5px;font-weight:800;cursor:pointer}
 #aiMarkingCentre .ai-toolbar{padding:13px 0;border-bottom:1px solid #e8edf5}
 #aiMarkingCentre .ai-toolbar h3{font-size:17px;letter-spacing:-.25px}
 #aiMarkingCentre .ai-candidate,#aiMarkingCentre .ai-review-card{border-radius:17px;box-shadow:0 8px 24px #1725540a;transition:transform .18s ease,box-shadow .18s ease}
 #aiMarkingCentre .ai-candidate:hover,#aiMarkingCentre .ai-review-card:hover{transform:translateY(-2px);box-shadow:0 14px 30px #17255413}
-#aiMarkingCentre .ai-candidate-status{margin-top:10px;color:#66758d;font-size:10px;font-weight:800}
+#aiMarkingCentre .ai-candidate-status{margin-top:10px;color:#66758d;font-size:13px;font-weight:800}
 #aiMarkingCentre .ai-statusline{padding:9px 12px;border-radius:10px;background:#f6f8fc}
 #aiMarkingCentre .ai-empty{min-height:145px}
 #aiMarkingCentre .ai-refresh{min-height:40px}
 @media(max-width:900px){#aiMarkingCentre .ai-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#aiMarkingCentre .ai-filter-bar{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.ai-re-mark-note{display:block;margin-top:8px;color:#64748b;font-size:10px;line-height:1.45}
-#aiMarkingCentre .ai-student-batch,#aiMarkingCentre .ai-review-student{background:linear-gradient(145deg,#fff,#f7f9ff);border:1px solid #dbe4f2;border-radius:20px;padding:18px;margin:0 0 15px;box-shadow:0 10px 28px rgba(31,48,90,.07)}#aiMarkingCentre .ai-student-head,#aiMarkingCentre .ai-review-student>header{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}#aiMarkingCentre .ai-student-avatar{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;background:linear-gradient(135deg,#4338ca,#0891b2);color:#fff;font-size:19px}#aiMarkingCentre .ai-student-identity{flex:1;min-width:170px}#aiMarkingCentre .ai-student-identity h4,#aiMarkingCentre .ai-review-student>header h3{margin:0;color:#172554;font-size:17px;font-weight:850}#aiMarkingCentre .ai-student-identity p,#aiMarkingCentre .ai-review-student>header p{margin:4px 0;color:#64748b;font-size:12px}#aiMarkingCentre .ai-student-identity small{color:#94a3b8;font-size:11px}#aiMarkingCentre .ai-batch-state{font-size:10px;font-weight:800;color:#3730a3;background:#eef2ff;border-radius:30px;padding:7px 10px}#aiMarkingCentre .ai-student-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:17px 0 12px}#aiMarkingCentre .ai-student-stats div{background:#f1f5f9;border-radius:12px;padding:10px 6px;text-align:center}#aiMarkingCentre .ai-student-stats strong{display:block;color:#172554;font-size:20px;font-weight:850}#aiMarkingCentre .ai-student-stats span{display:block;color:#64748b;font-size:10px;margin-top:3px}#aiMarkingCentre .ai-batch-progress{height:6px;border-radius:20px;background:#e2e8f0;overflow:hidden}#aiMarkingCentre .ai-batch-progress span{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#4f46e5,#0891b2)}#aiMarkingCentre .ai-batch-actions{margin-top:14px}#aiMarkingCentre .ai-batch-actions button{width:100%;min-height:48px;border-radius:13px}#aiMarkingCentre .ai-student-details{margin-top:13px;border-top:1px solid #e2e8f0;padding-top:11px}#aiMarkingCentre .ai-student-details summary{cursor:pointer;color:#475569;font-weight:750;font-size:12px}#aiMarkingCentre .ai-student-question-list{margin-top:9px}#aiMarkingCentre .ai-student-q{display:flex;justify-content:space-between;gap:10px;padding:8px 2px;border-bottom:1px solid #edf1f6;font-size:11px;color:#64748b}#aiMarkingCentre .ai-student-q strong{color:#334155;text-align:right}#aiMarkingCentre .ai-review-student{padding:14px}#aiMarkingCentre .ai-review-student .ai-review-card{margin-top:12px}#aiMarkingCentre .ai-student-finalise{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:14px;padding:14px;border-radius:14px;background:#eef2ff}#aiMarkingCentre .ai-student-finalise strong,#aiMarkingCentre .ai-student-finalise small{display:block}#aiMarkingCentre .ai-student-finalise strong{font-size:13px;color:#1e293b}#aiMarkingCentre .ai-student-finalise small{font-size:11px;color:#64748b;margin-top:4px}#aiMarkingCentre .ai-student-finalise button{min-height:44px;border-radius:12px}@media(max-width:560px){#aiMarkingCentre .ai-student-batch{padding:13px}#aiMarkingCentre .ai-student-stats{gap:5px}#aiMarkingCentre .ai-student-stats strong{font-size:17px}#aiMarkingCentre .ai-student-stats span{font-size:9px}#aiMarkingCentre .ai-student-finalise button{width:100%}}
-@media(max-width:560px){#aiMarkingCentre .ai-hero{padding:21px 18px;min-height:0}#aiMarkingCentre .ai-hero p{font-size:12px}#aiMarkingCentre .ai-command-strip{align-items:flex-start;flex-direction:column}#aiMarkingCentre .ai-kpi-grid{gap:8px}#aiMarkingCentre .ai-kpi{padding:12px}#aiMarkingCentre .ai-kpi strong{font-size:23px}#aiMarkingCentre .ai-filter-bar{grid-template-columns:1fr 1fr;padding:11px}#aiMarkingCentre .ai-search-label{grid-column:1/-1}#aiMarkingCentre .ai-clear-filters{grid-column:1/-1}}
+.ai-re-mark-note{display:block;margin-top:8px;color:#64748b;font-size:13px;line-height:1.45}
+#aiMarkingCentre .ai-student-batch,#aiMarkingCentre .ai-review-student{background:linear-gradient(145deg,#fff,#f7f9ff);border:1px solid #dbe4f2;border-radius:20px;padding:18px;margin:0 0 15px;box-shadow:0 10px 28px rgba(31,48,90,.07)}#aiMarkingCentre .ai-student-head,#aiMarkingCentre .ai-review-student>header{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}#aiMarkingCentre .ai-student-avatar{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;background:linear-gradient(135deg,#4338ca,#0891b2);color:#fff;font-size:19px}#aiMarkingCentre .ai-student-identity{flex:1;min-width:170px}#aiMarkingCentre .ai-student-identity h4,#aiMarkingCentre .ai-review-student>header h3{margin:0;color:#172554;font-size:17px;font-weight:850}#aiMarkingCentre .ai-student-identity p,#aiMarkingCentre .ai-review-student>header p{margin:4px 0;color:#64748b;font-size:14.5px}#aiMarkingCentre .ai-student-identity small{color:#94a3b8;font-size:13.5px}#aiMarkingCentre .ai-batch-state{font-size:13px;font-weight:800;color:#3730a3;background:#eef2ff;border-radius:30px;padding:7px 10px}#aiMarkingCentre .ai-student-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:17px 0 12px}#aiMarkingCentre .ai-student-stats div{background:#f1f5f9;border-radius:12px;padding:10px 6px;text-align:center}#aiMarkingCentre .ai-student-stats strong{display:block;color:#172554;font-size:20px;font-weight:850}#aiMarkingCentre .ai-student-stats span{display:block;color:#64748b;font-size:13px;margin-top:3px}#aiMarkingCentre .ai-batch-progress{height:6px;border-radius:20px;background:#e2e8f0;overflow:hidden}#aiMarkingCentre .ai-batch-progress span{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#4f46e5,#0891b2)}#aiMarkingCentre .ai-batch-actions{margin-top:14px}#aiMarkingCentre .ai-batch-actions button{width:100%;min-height:48px;border-radius:13px}#aiMarkingCentre .ai-student-details{margin-top:13px;border-top:1px solid #e2e8f0;padding-top:11px}#aiMarkingCentre .ai-student-details summary{cursor:pointer;color:#475569;font-weight:750;font-size:14.5px}#aiMarkingCentre .ai-student-question-list{margin-top:9px}#aiMarkingCentre .ai-student-q{display:flex;justify-content:space-between;gap:10px;padding:8px 2px;border-bottom:1px solid #edf1f6;font-size:13.5px;color:#64748b}#aiMarkingCentre .ai-student-q strong{color:#334155;text-align:right}#aiMarkingCentre .ai-review-student{padding:14px}#aiMarkingCentre .ai-review-student .ai-review-card{margin-top:12px}#aiMarkingCentre .ai-student-finalise{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:14px;padding:14px;border-radius:14px;background:#eef2ff}#aiMarkingCentre .ai-student-finalise strong,#aiMarkingCentre .ai-student-finalise small{display:block}#aiMarkingCentre .ai-student-finalise strong{font-size:15px;color:#1e293b}#aiMarkingCentre .ai-student-finalise small{font-size:13.5px;color:#64748b;margin-top:4px}#aiMarkingCentre .ai-student-finalise button{min-height:44px;border-radius:12px}@media(max-width:560px){#aiMarkingCentre .ai-student-batch{padding:13px}#aiMarkingCentre .ai-student-stats{gap:5px}#aiMarkingCentre .ai-student-stats strong{font-size:17px}#aiMarkingCentre .ai-student-stats span{font-size:12.5px}#aiMarkingCentre .ai-student-finalise button{width:100%}}
+@media(max-width:560px){#aiMarkingCentre .ai-hero{padding:21px 18px;min-height:0}#aiMarkingCentre .ai-hero p{font-size:14.5px}#aiMarkingCentre .ai-command-strip{align-items:flex-start;flex-direction:column}#aiMarkingCentre .ai-kpi-grid{gap:8px}#aiMarkingCentre .ai-kpi{padding:12px}#aiMarkingCentre .ai-kpi strong{font-size:23px}#aiMarkingCentre .ai-filter-bar{grid-template-columns:1fr 1fr;padding:11px}#aiMarkingCentre .ai-search-label{grid-column:1/-1}#aiMarkingCentre .ai-clear-filters{grid-column:1/-1}}
 </style>
 <div id="aiMarkingCentre">
- <div class="ai-hero"><div><span style="font-size:9px;font-weight:850;letter-spacing:1.6px;color:#c7d2fe">INTELLIGENT ASSESSMENT WORKSPACE</span><h2><i class="fas fa-wand-magic-sparkles"></i> AI Marking Centre</h2><p>Gemini assists with SAQ and LAQ assessment against lecturer guidance. You retain full control over every mark, feedback and final approval.</p></div><div class="ai-mark"><i class="fas fa-brain"></i></div></div>
+ <div class="ai-hero"><div><span style="font-size:12.5px;font-weight:850;letter-spacing:1.6px;color:#c7d2fe">INTELLIGENT ASSESSMENT WORKSPACE</span><h2><i class="fas fa-wand-magic-sparkles"></i> AI Marking Centre</h2><p>Gemini assists with SAQ and LAQ assessment against lecturer guidance. You retain full control over every mark, feedback and final approval.</p></div><div class="ai-mark"><i class="fas fa-brain"></i></div></div>
  <div class="ai-command-strip">
   <div class="ai-command-copy"><span>YOUR MARKING OVERVIEW</span><strong>Stay on top of every submission</strong><small>Track pending work, review AI suggestions and revisit approved grades.</small></div>
   <div class="ai-command-actions"><button type="button" class="ai-refresh" id="aiMarkingRefreshOverview"><i class="fas fa-arrows-rotate"></i> Update overview</button><button type="button" class="ai-refresh ai-export" id="aiMarkingExport"><i class="fas fa-file-csv"></i> Export list</button></div>
@@ -716,23 +719,23 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
         <section id="assessmentApprovals" class="tab-content" style="display:none;">
             <div style="background:linear-gradient(135deg,#0A3D62,#174f75);border-radius:16px;padding:20px 24px;margin-bottom:18px;color:#fff;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;">
                 <div><h2 style="margin:0;font-weight:800;"><i class="fas fa-clipboard-check" style="color:#FDB913;"></i> CATs &amp; Exams Approval</h2>
-                <p style="margin:5px 0 0;color:#dbeafe;font-size:13px;">Review lecturer-submitted assessments. Approval and publication are separate actions.</p></div>
+                <p style="margin:5px 0 0;color:#dbeafe;font-size:15px;">Review lecturer-submitted assessments. Approval and publication are separate actions.</p></div>
                 <button type="button" onclick="loadAssessmentApprovals()" style="background:#FDB913;color:#0A3D62;border:0;border-radius:8px;padding:10px 16px;font-weight:800;cursor:pointer;"><i class="fas fa-sync-alt"></i> Refresh</button>
             </div>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px;">
-                <div style="background:#fff;border:1px solid #e2e8f0;border-left:4px solid #f59e0b;border-radius:12px;padding:15px;"><div id="assessmentPendingCount" style="font-size:25px;font-weight:800;color:#0A3D62;">—</div><div style="font-size:12px;color:#64748b;">Awaiting review</div></div>
-                <div style="background:#fff;border:1px solid #e2e8f0;border-left:4px solid #10b981;border-radius:12px;padding:15px;"><div id="assessmentApprovedCount" style="font-size:25px;font-weight:800;color:#0A3D62;">—</div><div style="font-size:12px;color:#64748b;">Approved, not published</div></div>
-                <div style="background:#fff;border:1px solid #e2e8f0;border-left:4px solid #ef4444;border-radius:12px;padding:15px;"><div id="assessmentRejectedCount" style="font-size:25px;font-weight:800;color:#0A3D62;">—</div><div style="font-size:12px;color:#64748b;">Rejected</div></div>
+                <div style="background:#fff;border:1px solid #e2e8f0;border-left:4px solid #f59e0b;border-radius:12px;padding:15px;"><div id="assessmentPendingCount" style="font-size:25px;font-weight:800;color:#0A3D62;">—</div><div style="font-size:14.5px;color:#64748b;">Awaiting review</div></div>
+                <div style="background:#fff;border:1px solid #e2e8f0;border-left:4px solid #10b981;border-radius:12px;padding:15px;"><div id="assessmentApprovedCount" style="font-size:25px;font-weight:800;color:#0A3D62;">—</div><div style="font-size:14.5px;color:#64748b;">Approved, not published</div></div>
+                <div style="background:#fff;border:1px solid #e2e8f0;border-left:4px solid #ef4444;border-radius:12px;padding:15px;"><div id="assessmentRejectedCount" style="font-size:25px;font-weight:800;color:#0A3D62;">—</div><div style="font-size:14.5px;color:#64748b;">Rejected</div></div>
             </div>
             <div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:14px;margin-bottom:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
                 <button type="button" class="btn btn-primary" onclick="setAssessmentApprovalFilter('pending')" id="assessmentFilterPending">Pending</button>
                 <button type="button" class="btn" onclick="setAssessmentApprovalFilter('approved')" id="assessmentFilterApproved">Approved — Unpublished</button>
                 <button type="button" class="btn" onclick="setAssessmentApprovalFilter('rejected')" id="assessmentFilterRejected">Rejected</button>
-                <span style="margin-left:auto;color:#64748b;font-size:12px;">Administrator access required for decisions.</span>
+                <span style="margin-left:auto;color:#64748b;font-size:14.5px;">Administrator access required for decisions.</span>
             </div>
-            <div id="assessmentApprovalMessage" role="status" style="display:none;padding:12px 14px;border-radius:9px;margin-bottom:12px;font-size:13px;"></div>
+            <div id="assessmentApprovalMessage" role="status" style="display:none;padding:12px 14px;border-radius:9px;margin-bottom:12px;font-size:15px;"></div>
             <div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;"><div style="overflow-x:auto;">
-                <table style="width:100%;border-collapse:collapse;min-width:900px;font-size:13px;">
+                <table style="width:100%;border-collapse:collapse;min-width:900px;font-size:15px;">
                     <thead><tr style="background:#f8fafc;color:#475569;text-align:left;"><th style="padding:12px;">Assessment</th><th style="padding:12px;">Type</th><th style="padding:12px;">Course / Unit</th><th style="padding:12px;">Programme / Block</th><th style="padding:12px;">Submitted</th><th style="padding:12px;">Decision</th><th style="padding:12px;text-align:center;">Actions</th></tr></thead>
                     <tbody id="assessmentApprovalsBody"><tr><td colspan="7" style="padding:28px;text-align:center;color:#64748b;">Loading assessment submissions…</td></tr></tbody>
                 </table>
@@ -748,7 +751,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
                     <h2 style="color: white; margin: 0; font-weight: 700; display: flex; align-items: center; gap: 12px;">
                         <i class="fas fa-exclamation-triangle" style="color: #FDB913;"></i> Proctoring Alerts
                     </h2>
-                    <p style="color: rgba(255,255,255,0.85); margin: 4px 0 0 0; font-size: 14px;">
+                    <p style="color: rgba(255,255,255,0.85); margin: 4px 0 0 0; font-size: 16px;">
                         <i class="fas fa-bell"></i> Real-time monitoring alerts
                     </p>
                 </div>
@@ -764,7 +767,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
 
             <div style="background: white; border-radius: 12px; border: 1px solid #e5e7eb; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
                 <div style="overflow-x: auto;">
-                    <table id="proctoringTable" style="width: 100%; border-collapse: collapse; font-size: 13px; display:none;">
+                    <table id="proctoringTable" style="width: 100%; border-collapse: collapse; font-size: 15px; display:none;">
                         <thead>
                             <tr style="background: #f8fafc; border-bottom: 2px solid #e5e7eb;">
                                 <th style="padding: 10px 14px; text-align: left; font-weight: 600; color: #475569;">Time</th>
@@ -794,7 +797,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
                     <h2 style="color: white; margin: 0; font-weight: 700; display: flex; align-items: center; gap: 12px;">
                         <i class="fas fa-clipboard-check" style="color: #FDB913;"></i> 📋 Exam Attendance Sheet
                     </h2>
-                    <p style="color: rgba(255,255,255,0.85); margin: 4px 0 0 0; font-size: 14px;">
+                    <p style="color: rgba(255,255,255,0.85); margin: 4px 0 0 0; font-size: 16px;">
                         <i class="fas fa-users"></i> Track student attendance and live status
                     </p>
                 </div>
@@ -882,7 +885,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
                     </select>
                 </div>
                 <div style="display: flex; gap: 8px; align-items: center; margin-left: auto;">
-                    <label style="display:flex; align-items:center; gap:4px; cursor:pointer; font-size:0.8rem;">
+                    <label style="display:flex; align-items:center; gap:4px; cursor:pointer; font-size:15px;">
                         <input type="checkbox" id="showOnlyLive" onchange="loadAttendanceSheet()">
                         <i class="fas fa-video" style="color:#3B82F6;"></i> Live Only
                     </label>
@@ -950,7 +953,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
             <h2 style="color: white; margin: 0; font-weight: 700; display: flex; align-items: center; gap: 12px;">
                 <i class="fas fa-question-circle" style="color: #FDB913;"></i> Question Bank
             </h2>
-            <p style="color: rgba(255,255,255,0.85); margin: 4px 0 0 0; font-size: 14px;">
+            <p style="color: rgba(255,255,255,0.85); margin: 4px 0 0 0; font-size: 16px;">
                 <i class="fas fa-tasks"></i> Create and manage exam questions
             </p>
         </div>
@@ -970,7 +973,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
         <select id="questionExamSelect" onchange="loadQuestionsForExam()" style="flex: 1; min-width: 200px; padding: 10px 16px; border: 2px solid #e2e8f0; border-radius: 10px; font-size: 0.9rem; font-family: 'Inter', sans-serif; background: white; cursor: pointer;">
             <option value="">-- Select an exam --</option>
         </select>
-        <div style="display: flex; gap: 10px; flex-wrap: wrap; font-size: 0.8rem; color: #64748b;">
+        <div style="display: flex; gap: 10px; flex-wrap: wrap; font-size: 15px; color: #64748b;">
             <span style="display: flex; align-items: center; gap: 4px; background: #f8fafc; padding: 4px 12px; border-radius: 20px; border: 1px solid #e2e8f0;">
                 <i class="fas fa-question-circle"></i> <span id="questionCountDisplay">0</span> questions
             </span>
@@ -986,7 +989,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
     <!-- Question List -->
     <div style="background: white; border-radius: 12px; border: 1px solid #e5e7eb; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
         <div style="overflow-x: auto;">
-            <table id="questionsTable" style="width: 100%; border-collapse: collapse; font-size: 13px; display:none;">
+            <table id="questionsTable" style="width: 100%; border-collapse: collapse; font-size: 15px; display:none;">
                 <thead>
                     <tr style="background: #f8fafc; border-bottom: 2px solid #e5e7eb;">
                         <th style="padding: 10px 14px; text-align: center; font-weight: 600; color: #475569; width: 50px;">#</th>
@@ -1012,7 +1015,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
                     <h2 style="color: white; margin: 0; font-weight: 700; display: flex; align-items: center; gap: 12px;">
                         <i class="fas fa-user-plus" style="color: #FDB913;"></i> Enrollments
                     </h2>
-                    <p style="color: rgba(255,255,255,0.85); margin: 4px 0 0 0; font-size: 14px;">
+                    <p style="color: rgba(255,255,255,0.85); margin: 4px 0 0 0; font-size: 16px;">
                         <i class="fas fa-graduation-cap"></i> Manage student enrollments
                     </p>
                 </div>
@@ -1038,7 +1041,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
                     <h2 style="color: white; margin: 0; font-weight: 700; display: flex; align-items: center; gap: 12px;">
                         <i class="fas fa-plus-circle" style="color: #FDB913;"></i> Create New Exam
                     </h2>
-                    <p style="color: rgba(255,255,255,0.85); margin: 4px 0 0 0; font-size: 14px;">
+                    <p style="color: rgba(255,255,255,0.85); margin: 4px 0 0 0; font-size: 16px;">
                         <i class="fas fa-tasks"></i> Set up a new exam with questions and settings
                     </p>
                 </div>
@@ -1065,7 +1068,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
             <h2 style="color: white; margin: 0; font-weight: 700; display: flex; align-items: center; gap: 12px;">
                 <i class="fas fa-cog" style="color: #FDB913;"></i> System Settings
             </h2>
-            <p style="color: rgba(255,255,255,0.85); margin: 4px 0 0 0; font-size: 14px;">
+            <p style="color: rgba(255,255,255,0.85); margin: 4px 0 0 0; font-size: 16px;">
                 <i class="fas fa-sliders-h"></i> Configure system preferences and exam settings
             </p>
         </div>
@@ -1081,7 +1084,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
             </h3>
             
             <div style="margin-bottom: 16px;">
-                <label style="font-weight: 600; font-size: 0.8rem; color: #475569; display: block; margin-bottom: 4px;">
+                <label style="font-weight: 600; font-size: 15px; color: #475569; display: block; margin-bottom: 4px;">
                     <i class="fas fa-globe"></i> System Name
                 </label>
                 <input type="text" value="NCHSM Exam Proctoring System" 
@@ -1089,7 +1092,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
             </div>
             
             <div style="margin-bottom: 16px;">
-                <label style="font-weight: 600; font-size: 0.8rem; color: #475569; display: block; margin-bottom: 4px;">
+                <label style="font-weight: 600; font-size: 15px; color: #475569; display: block; margin-bottom: 4px;">
                     <i class="fas fa-envelope"></i> System Email
                 </label>
                 <input type="email" value="admin@nchsm.ac.ke" 
@@ -1097,7 +1100,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
             </div>
             
             <div>
-                <label style="font-weight: 600; font-size: 0.8rem; color: #475569; display: block; margin-bottom: 4px;">
+                <label style="font-weight: 600; font-size: 15px; color: #475569; display: block; margin-bottom: 4px;">
                     <i class="fas fa-timezone"></i> Timezone
                 </label>
                 <select style="width: 100%; padding: 8px 12px; border: 2px solid #E2E8F0; border-radius: 8px; font-size: 0.85rem;">
@@ -1116,7 +1119,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
             </h3>
             
             <div style="margin-bottom: 16px;">
-                <label style="font-weight: 600; font-size: 0.8rem; color: #475569; display: block; margin-bottom: 4px;">
+                <label style="font-weight: 600; font-size: 15px; color: #475569; display: block; margin-bottom: 4px;">
                     <i class="fas fa-clock"></i> Default Exam Duration (minutes)
                 </label>
                 <input type="number" value="60" min="10" max="180" 
@@ -1124,7 +1127,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
             </div>
             
             <div style="margin-bottom: 16px;">
-                <label style="font-weight: 600; font-size: 0.8rem; color: #475569; display: block; margin-bottom: 4px;">
+                <label style="font-weight: 600; font-size: 15px; color: #475569; display: block; margin-bottom: 4px;">
                     <i class="fas fa-percent"></i> Default Pass Mark (%)
                 </label>
                 <input type="number" value="60" min="40" max="80" 
@@ -1132,14 +1135,14 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
             </div>
             
             <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 8px;">
-                <label style="font-weight: 600; font-size: 0.8rem; color: #475569; display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                <label style="font-weight: 600; font-size: 15px; color: #475569; display: flex; align-items: center; gap: 8px; cursor: pointer;">
                     <input type="checkbox" checked style="width: 18px; height: 18px;">
                     <span><i class="fas fa-shield-alt"></i> Enable Proctoring</span>
                 </label>
             </div>
             
             <div style="display: flex; align-items: center; gap: 12px;">
-                <label style="font-weight: 600; font-size: 0.8rem; color: #475569; display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                <label style="font-weight: 600; font-size: 15px; color: #475569; display: flex; align-items: center; gap: 8px; cursor: pointer;">
                     <input type="checkbox" checked style="width: 18px; height: 18px;">
                     <span><i class="fas fa-camera"></i> Enable Camera Monitoring</span>
                 </label>
@@ -1153,27 +1156,27 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
             </h3>
             
             <div style="margin-bottom: 12px;">
-                <label style="font-weight: 600; font-size: 0.8rem; color: #475569; display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                <label style="font-weight: 600; font-size: 15px; color: #475569; display: flex; align-items: center; gap: 8px; cursor: pointer;">
                     <input type="checkbox" checked style="width: 18px; height: 18px;">
                     <span><i class="fas fa-envelope"></i> Email Notifications</span>
                 </label>
-                <div style="margin-left: 32px; font-size: 0.75rem; color: #94A3B8;">Send email alerts for exam completions</div>
+                <div style="margin-left: 32px; font-size: 14.5px; color: #94A3B8;">Send email alerts for exam completions</div>
             </div>
             
             <div style="margin-bottom: 12px;">
-                <label style="font-weight: 600; font-size: 0.8rem; color: #475569; display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                <label style="font-weight: 600; font-size: 15px; color: #475569; display: flex; align-items: center; gap: 8px; cursor: pointer;">
                     <input type="checkbox" checked style="width: 18px; height: 18px;">
                     <span><i class="fas fa-bell"></i> Proctoring Alerts</span>
                 </label>
-                <div style="margin-left: 32px; font-size: 0.75rem; color: #94A3B8;">Receive real-time proctoring violation alerts</div>
+                <div style="margin-left: 32px; font-size: 14.5px; color: #94A3B8;">Receive real-time proctoring violation alerts</div>
             </div>
             
             <div>
-                <label style="font-weight: 600; font-size: 0.8rem; color: #475569; display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                <label style="font-weight: 600; font-size: 15px; color: #475569; display: flex; align-items: center; gap: 8px; cursor: pointer;">
                     <input type="checkbox" style="width: 18px; height: 18px;">
                     <span><i class="fas fa-chart-bar"></i> Daily Reports</span>
                 </label>
-                <div style="margin-left: 32px; font-size: 0.75rem; color: #94A3B8;">Send daily exam summary reports</div>
+                <div style="margin-left: 32px; font-size: 14.5px; color: #94A3B8;">Send daily exam summary reports</div>
             </div>
         </div>
 
@@ -1184,14 +1187,14 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
             </h3>
             
             <div style="margin-bottom: 12px;">
-                <label style="font-weight: 600; font-size: 0.8rem; color: #475569; display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                <label style="font-weight: 600; font-size: 15px; color: #475569; display: flex; align-items: center; gap: 8px; cursor: pointer;">
                     <input type="checkbox" checked style="width: 18px; height: 18px;">
                     <span><i class="fas fa-lock"></i> Require 2FA for Admins</span>
                 </label>
             </div>
             
             <div style="margin-bottom: 12px;">
-                <label style="font-weight: 600; font-size: 0.8rem; color: #475569; display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                <label style="font-weight: 600; font-size: 15px; color: #475569; display: flex; align-items: center; gap: 8px; cursor: pointer;">
                     <input type="checkbox" checked style="width: 18px; height: 18px;">
                     <span><i class="fas fa-clock"></i> Session Timeout (minutes)</span>
                 </label>
@@ -1200,7 +1203,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
             </div>
             
             <div>
-                <label style="font-weight: 600; font-size: 0.8rem; color: #475569; display: block; margin-bottom: 4px;">
+                <label style="font-weight: 600; font-size: 15px; color: #475569; display: block; margin-bottom: 4px;">
                     <i class="fas fa-history"></i> Log Retention (days)
                 </label>
                 <select style="width: 100%; padding: 8px 12px; border: 2px solid #E2E8F0; border-radius: 8px; font-size: 0.85rem;">
@@ -1221,27 +1224,27 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
             
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
                 <div style="background: #F0FDF4; padding: 12px; border-radius: 10px; text-align: center;">
-                    <div style="font-size: 0.6rem; color: #94A3B8; text-transform: uppercase;">Database</div>
+                    <div style="font-size: 13px; color: #94A3B8; text-transform: uppercase;">Database</div>
                     <div style="color: #059669; font-weight: 700;">✅ Connected</div>
                 </div>
                 <div style="background: #F0FDF4; padding: 12px; border-radius: 10px; text-align: center;">
-                    <div style="font-size: 0.6rem; color: #94A3B8; text-transform: uppercase;">Storage</div>
+                    <div style="font-size: 13px; color: #94A3B8; text-transform: uppercase;">Storage</div>
                     <div style="color: #059669; font-weight: 700;">✅ Active</div>
                 </div>
                 <div style="background: #FEF3C7; padding: 12px; border-radius: 10px; text-align: center;">
-                    <div style="font-size: 0.6rem; color: #94A3B8; text-transform: uppercase;">API</div>
+                    <div style="font-size: 13px; color: #94A3B8; text-transform: uppercase;">API</div>
                     <div style="color: #D97706; font-weight: 700;">⚠️ Degraded</div>
                 </div>
                 <div style="background: #F0FDF4; padding: 12px; border-radius: 10px; text-align: center;">
-                    <div style="font-size: 0.6rem; color: #94A3B8; text-transform: uppercase;">Email</div>
+                    <div style="font-size: 13px; color: #94A3B8; text-transform: uppercase;">Email</div>
                     <div style="color: #059669; font-weight: 700;">✅ Working</div>
                 </div>
             </div>
             
-            <div style="margin-top: 12px; padding: 12px; background: #F8FAFC; border-radius: 10px; font-size: 0.75rem; color: #64748B; text-align: center;">
+            <div style="margin-top: 12px; padding: 12px; background: #F8FAFC; border-radius: 10px; font-size: 14.5px; color: #64748B; text-align: center;">
                 <i class="fas fa-info-circle"></i> Last checked: <span id="systemStatusTime">Just now</span>
                 <button onclick="document.getElementById('systemStatusTime').textContent = new Date().toLocaleString()" 
-                        style="margin-left: 8px; background: none; border: none; color: #3B82F6; cursor: pointer; font-size: 0.7rem;">
+                        style="margin-left: 8px; background: none; border: none; color: #3B82F6; cursor: pointer; font-size: 13.5px;">
                     <i class="fas fa-sync"></i> Check
                 </button>
             </div>
@@ -1252,7 +1255,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
             <h3 style="color: #0A3D62; margin: 0; font-size: 1rem;">
                 <i class="fas fa-save" style="color: #FDB913;"></i> Save Changes
             </h3>
-            <p style="color: #94A3B8; font-size: 0.8rem; margin: 0; text-align: center;">
+            <p style="color: #94A3B8; font-size: 15px; margin: 0; text-align: center;">
                 Review your settings before saving
             </p>
             <button onclick="saveSettings()" 
@@ -1262,7 +1265,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
                 <i class="fas fa-save"></i> Save All Settings
             </button>
             <button onclick="resetSettings()" 
-                    style="width: 100%; padding: 10px 20px; background: transparent; color: #DC2626; border: 1px solid #DC2626; border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 0.8rem; transition: all 0.3s;"
+                    style="width: 100%; padding: 10px 20px; background: transparent; color: #DC2626; border: 1px solid #DC2626; border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 15px; transition: all 0.3s;"
                     onmouseover="this.style.background='#FEE2E2'"
                     onmouseout="this.style.background='transparent'">
                 <i class="fas fa-undo"></i> Reset to Defaults
@@ -1293,7 +1296,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
             <h2 style="color: white; margin: 0; font-weight: 700; display: flex; align-items: center; gap: 12px;">
                 <i class="fas fa-user-circle" style="color: #FDB913;"></i> Profile
             </h2>
-            <p style="color: rgba(255,255,255,0.85); margin: 4px 0 0 0; font-size: 14px;">
+            <p style="color: rgba(255,255,255,0.85); margin: 4px 0 0 0; font-size: 16px;">
                 <i class="fas fa-id-card"></i> Manage your profile information
             </p>
         </div>
@@ -1311,7 +1314,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
                     <i class="fas fa-envelope" style="margin-right: 6px;"></i> admin@nchsm.ac.ke
                 </p>
                 <p style="margin: 2px 0 0 0; color: #64748B; font-size: 0.85rem;">
-                    <span style="background: #D1FAE5; color: #064E3B; padding: 2px 12px; border-radius: 20px; font-size: 0.7rem; font-weight: 600;">
+                    <span style="background: #D1FAE5; color: #064E3B; padding: 2px 12px; border-radius: 20px; font-size: 13.5px; font-weight: 600;">
                         <i class="fas fa-check-circle"></i> Verified Account
                     </span>
                 </p>
@@ -1321,28 +1324,28 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
         <!-- Profile Form -->
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 24px;">
             <div>
-                <label style="font-weight: 600; font-size: 0.8rem; color: #475569; display: block; margin-bottom: 4px;">
+                <label style="font-weight: 600; font-size: 15px; color: #475569; display: block; margin-bottom: 4px;">
                     <i class="fas fa-user"></i> Full Name
                 </label>
                 <input type="text" value="Super Administrator" 
                        style="width: 100%; padding: 10px 14px; border: 2px solid #E2E8F0; border-radius: 8px; font-size: 0.9rem; transition: border-color 0.3s;">
             </div>
             <div>
-                <label style="font-weight: 600; font-size: 0.8rem; color: #475569; display: block; margin-bottom: 4px;">
+                <label style="font-weight: 600; font-size: 15px; color: #475569; display: block; margin-bottom: 4px;">
                     <i class="fas fa-envelope"></i> Email Address
                 </label>
                 <input type="email" value="admin@nchsm.ac.ke" 
                        style="width: 100%; padding: 10px 14px; border: 2px solid #E2E8F0; border-radius: 8px; font-size: 0.9rem; transition: border-color 0.3s;">
             </div>
             <div>
-                <label style="font-weight: 600; font-size: 0.8rem; color: #475569; display: block; margin-bottom: 4px;">
+                <label style="font-weight: 600; font-size: 15px; color: #475569; display: block; margin-bottom: 4px;">
                     <i class="fas fa-phone"></i> Phone Number
                 </label>
                 <input type="tel" value="+254 700 000 000" 
                        style="width: 100%; padding: 10px 14px; border: 2px solid #E2E8F0; border-radius: 8px; font-size: 0.9rem; transition: border-color 0.3s;">
             </div>
             <div>
-                <label style="font-weight: 600; font-size: 0.8rem; color: #475569; display: block; margin-bottom: 4px;">
+                <label style="font-weight: 600; font-size: 15px; color: #475569; display: block; margin-bottom: 4px;">
                     <i class="fas fa-user-tag"></i> Role
                 </label>
                 <input type="text" value="Super Administrator" disabled 
@@ -1377,7 +1380,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
             <h2 style="color: white; margin: 0; font-weight: 700; display: flex; align-items: center; gap: 12px;">
                 <i class="fas fa-shield-alt" style="color: #FDB913;"></i> Security
             </h2>
-            <p style="color: rgba(255,255,255,0.85); margin: 4px 0 0 0; font-size: 14px;">
+            <p style="color: rgba(255,255,255,0.85); margin: 4px 0 0 0; font-size: 16px;">
                 <i class="fas fa-lock"></i> Security settings and access control
             </p>
         </div>
@@ -1393,7 +1396,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
             </h3>
             
             <div style="margin-bottom: 14px;">
-                <label style="font-weight: 600; font-size: 0.8rem; color: #475569; display: block; margin-bottom: 4px;">
+                <label style="font-weight: 600; font-size: 15px; color: #475569; display: block; margin-bottom: 4px;">
                     <i class="fas fa-lock"></i> Current Password
                 </label>
                 <input type="password" placeholder="Enter current password" 
@@ -1401,18 +1404,18 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
             </div>
             
             <div style="margin-bottom: 14px;">
-                <label style="font-weight: 600; font-size: 0.8rem; color: #475569; display: block; margin-bottom: 4px;">
+                <label style="font-weight: 600; font-size: 15px; color: #475569; display: block; margin-bottom: 4px;">
                     <i class="fas fa-key"></i> New Password
                 </label>
                 <input type="password" placeholder="Enter new password" 
                        style="width: 100%; padding: 10px 14px; border: 2px solid #E2E8F0; border-radius: 8px; font-size: 0.9rem; transition: border-color 0.3s;">
-                <div style="margin-top: 4px; font-size: 0.7rem; color: #94A3B8;">
+                <div style="margin-top: 4px; font-size: 13.5px; color: #94A3B8;">
                     <i class="fas fa-info-circle"></i> Minimum 8 characters with uppercase, lowercase and number
                 </div>
             </div>
             
             <div style="margin-bottom: 16px;">
-                <label style="font-weight: 600; font-size: 0.8rem; color: #475569; display: block; margin-bottom: 4px;">
+                <label style="font-weight: 600; font-size: 15px; color: #475569; display: block; margin-bottom: 4px;">
                     <i class="fas fa-check-circle"></i> Confirm New Password
                 </label>
                 <input type="password" placeholder="Confirm new password" 
@@ -1439,18 +1442,18 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
                         <div style="font-weight: 600; color: #0A3D62;">
                             <i class="fas fa-shield-alt" style="color:#10B981;"></i> 2FA Status
                         </div>
-                        <div style="font-size: 0.8rem; color: #059669;">
+                        <div style="font-size: 15px; color: #059669;">
                             <i class="fas fa-check-circle"></i> Enabled
                         </div>
                     </div>
                     <button onclick="if(confirm('Disable Two-Factor Authentication?')) { showToast('📱 2FA disabled', 'info'); }" 
-                            style="padding: 4px 16px; background: #DC2626; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 0.7rem; font-weight: 600;">
+                            style="padding: 4px 16px; background: #DC2626; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 13.5px; font-weight: 600;">
                         <i class="fas fa-times"></i> Disable
                     </button>
                 </div>
             </div>
             
-            <p style="color: #64748B; font-size: 0.8rem; margin: 0 0 12px 0;">
+            <p style="color: #64748B; font-size: 15px; margin: 0 0 12px 0;">
                 <i class="fas fa-info-circle"></i> Two-factor authentication adds an extra layer of security to your account.
             </p>
             
@@ -1474,12 +1477,12 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
                         <div style="font-weight: 600; font-size: 0.85rem; color: #0A3D62;">
                             <i class="fas fa-laptop" style="color: #10B981;"></i> Current Session
                         </div>
-                        <div style="font-size: 0.7rem; color: #94A3B8;">Chrome · Windows 11</div>
-                        <div style="font-size: 0.65rem; color: #94A3B8;">
+                        <div style="font-size: 13.5px; color: #94A3B8;">Chrome · Windows 11</div>
+                        <div style="font-size: 13.5px; color: #94A3B8;">
                             <i class="fas fa-map-marker-alt"></i> Nairobi, Kenya
                         </div>
                     </div>
-                    <span style="font-size: 0.6rem; background: #10B981; color: white; padding: 2px 10px; border-radius: 20px;">
+                    <span style="font-size: 13px; background: #10B981; color: white; padding: 2px 10px; border-radius: 20px;">
                         <i class="fas fa-circle" style="font-size: 0.3rem;"></i> Active Now
                     </span>
                 </div>
@@ -1491,23 +1494,23 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
                         <div style="font-weight: 600; font-size: 0.85rem; color: #64748B;">
                             <i class="fas fa-mobile-alt"></i> Mobile Session
                         </div>
-                        <div style="font-size: 0.7rem; color: #94A3B8;">Chrome · Android</div>
-                        <div style="font-size: 0.65rem; color: #94A3B8;">
+                        <div style="font-size: 13.5px; color: #94A3B8;">Chrome · Android</div>
+                        <div style="font-size: 13.5px; color: #94A3B8;">
                             <i class="fas fa-map-marker-alt"></i> Nakuru, Kenya
                         </div>
                     </div>
-                    <span style="font-size: 0.6rem; background: #FEF3C7; color: #92400E; padding: 2px 10px; border-radius: 20px;">
+                    <span style="font-size: 13px; background: #FEF3C7; color: #92400E; padding: 2px 10px; border-radius: 20px;">
                         <i class="fas fa-clock"></i> 2 hours ago
                     </span>
                     <button onclick="if(confirm('Terminate this session?')) { showToast('🔒 Session terminated', 'info'); }" 
-                            style="background: none; border: none; color: #DC2626; cursor: pointer; font-size: 0.7rem; font-weight: 600;">
+                            style="background: none; border: none; color: #DC2626; cursor: pointer; font-size: 13.5px; font-weight: 600;">
                         <i class="fas fa-times-circle"></i> Terminate
                     </button>
                 </div>
             </div>
             
             <button onclick="if(confirm('Logout all other devices?')) { showToast('🔒 All other sessions terminated', 'success'); }" 
-                    style="width: 100%; margin-top: 10px; padding: 8px 16px; background: #FEE2E2; color: #DC2626; border: 1px solid #DC2626; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.8rem; transition: all 0.3s;"
+                    style="width: 100%; margin-top: 10px; padding: 8px 16px; background: #FEE2E2; color: #DC2626; border: 1px solid #DC2626; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 15px; transition: all 0.3s;"
                     onmouseover="this.style.background='#FECACA'"
                     onmouseout="this.style.background='#FEE2E2'">
                 <i class="fas fa-sign-out-alt"></i> Logout All Other Devices
@@ -1524,9 +1527,9 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
                 <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: #F8FAFC; border-radius: 8px; border-left: 3px solid #10B981;">
                     <div>
                         <div style="font-weight: 600; font-size: 0.85rem; color: #0A3D62;">Today, 08:30 AM</div>
-                        <div style="font-size: 0.7rem; color: #94A3B8;">Chrome · Windows 11 · Nairobi</div>
+                        <div style="font-size: 13.5px; color: #94A3B8;">Chrome · Windows 11 · Nairobi</div>
                     </div>
-                    <span style="color: #10B981; font-size: 0.7rem; font-weight: 600;">
+                    <span style="color: #10B981; font-size: 13.5px; font-weight: 600;">
                         <i class="fas fa-check-circle"></i> Success
                     </span>
                 </div>
@@ -1534,9 +1537,9 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
                 <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: #F8FAFC; border-radius: 8px; border-left: 3px solid #10B981;">
                     <div>
                         <div style="font-weight: 600; font-size: 0.85rem; color: #0A3D62;">Yesterday, 07:15 PM</div>
-                        <div style="font-size: 0.7rem; color: #94A3B8;">Chrome · Windows 11 · Nairobi</div>
+                        <div style="font-size: 13.5px; color: #94A3B8;">Chrome · Windows 11 · Nairobi</div>
                     </div>
-                    <span style="color: #10B981; font-size: 0.7rem; font-weight: 600;">
+                    <span style="color: #10B981; font-size: 13.5px; font-weight: 600;">
                         <i class="fas fa-check-circle"></i> Success
                     </span>
                 </div>
@@ -1544,16 +1547,16 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
                 <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: #FEF2F2; border-radius: 8px; border-left: 3px solid #DC2626;">
                     <div>
                         <div style="font-weight: 600; font-size: 0.85rem; color: #0A3D62;">2 days ago, 09:45 AM</div>
-                        <div style="font-size: 0.7rem; color: #94A3B8;">Firefox · MacOS · Nakuru</div>
+                        <div style="font-size: 13.5px; color: #94A3B8;">Firefox · MacOS · Nakuru</div>
                     </div>
-                    <span style="color: #DC2626; font-size: 0.7rem; font-weight: 600;">
+                    <span style="color: #DC2626; font-size: 13.5px; font-weight: 600;">
                         <i class="fas fa-exclamation-circle"></i> Failed
                     </span>
                 </div>
             </div>
             
             <button onclick="showToast('📋 Login history exported', 'success')" 
-                    style="width: 100%; margin-top: 14px; padding: 8px 16px; background: #F1F5F9; color: #475569; border: 1px solid #E2E8F0; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.8rem; transition: all 0.3s;"
+                    style="width: 100%; margin-top: 14px; padding: 8px 16px; background: #F1F5F9; color: #475569; border: 1px solid #E2E8F0; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 15px; transition: all 0.3s;"
                     onmouseover="this.style.background='#E2E8F0'"
                     onmouseout="this.style.background='#F1F5F9'">
                 <i class="fas fa-download"></i> View Full Login History
@@ -1568,35 +1571,35 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
             
             <div style="display: grid; gap: 10px;">
                 <button onclick="showToast('📧 Verification email sent to admin@nchsm.ac.ke', 'success')" 
-                        style="padding: 10px 16px; background: #F0FDF4; color: #059669; border: 1px solid #D1FAE5; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.8rem; text-align: left; transition: all 0.3s; display: flex; align-items: center; gap: 10px;"
+                        style="padding: 10px 16px; background: #F0FDF4; color: #059669; border: 1px solid #D1FAE5; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 15px; text-align: left; transition: all 0.3s; display: flex; align-items: center; gap: 10px;"
                         onmouseover="this.style.background='#D1FAE5'"
                         onmouseout="this.style.background='#F0FDF4'">
                     <i class="fas fa-envelope" style="font-size: 1rem;"></i>
                     <div>
                         <div>Verify Email Address</div>
-                        <div style="font-size: 0.65rem; color: #94A3B8; font-weight: 400;">Resend verification email</div>
+                        <div style="font-size: 13.5px; color: #94A3B8; font-weight: 400;">Resend verification email</div>
                     </div>
                 </button>
                 
                 <button onclick="if(confirm('⚠️ Are you sure you want to deactivate your account?\n\nYou can reactivate it later.')) { showToast('Account deactivated', 'info'); }" 
-                        style="padding: 10px 16px; background: #FEF2F2; color: #DC2626; border: 1px solid #FEE2E2; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.8rem; text-align: left; transition: all 0.3s; display: flex; align-items: center; gap: 10px;"
+                        style="padding: 10px 16px; background: #FEF2F2; color: #DC2626; border: 1px solid #FEE2E2; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 15px; text-align: left; transition: all 0.3s; display: flex; align-items: center; gap: 10px;"
                         onmouseover="this.style.background='#FEE2E2'"
                         onmouseout="this.style.background='#FEF2F2'">
                     <i class="fas fa-user-slash" style="font-size: 1rem;"></i>
                     <div>
                         <div>Deactivate Account</div>
-                        <div style="font-size: 0.65rem; color: #94A3B8; font-weight: 400;">Temporarily disable your account</div>
+                        <div style="font-size: 13.5px; color: #94A3B8; font-weight: 400;">Temporarily disable your account</div>
                     </div>
                 </button>
                 
                 <button onclick="if(confirm('⚠️ ⚠️ WARNING: This action cannot be undone!\n\nAre you sure you want to permanently delete your account?\n\nAll your data will be removed.')) { showToast('Account deleted', 'info'); }" 
-                        style="padding: 10px 16px; background: #FEE2E2; color: #991B1B; border: 1px solid #FECACA; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.8rem; text-align: left; transition: all 0.3s; display: flex; align-items: center; gap: 10px;"
+                        style="padding: 10px 16px; background: #FEE2E2; color: #991B1B; border: 1px solid #FECACA; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 15px; text-align: left; transition: all 0.3s; display: flex; align-items: center; gap: 10px;"
                         onmouseover="this.style.background='#FECACA'"
                         onmouseout="this.style.background='#FEE2E2'">
                     <i class="fas fa-trash-alt" style="font-size: 1rem;"></i>
                     <div>
                         <div>Delete Account</div>
-                        <div style="font-size: 0.65rem; color: #94A3B8; font-weight: 400;">Permanently delete your account</div>
+                        <div style="font-size: 13.5px; color: #94A3B8; font-weight: 400;">Permanently delete your account</div>
                     </div>
                 </button>
             </div>
@@ -1613,7 +1616,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
             <h2 style="color: white; margin: 0; font-weight: 700; display: flex; align-items: center; gap: 12px;">
                 <i class="fas fa-user-tie" style="color: #FDB913;"></i> Lecturer Questions
             </h2>
-            <p style="color: rgba(255,255,255,0.85); margin: 4px 0 0 0; font-size: 14px;">
+            <p style="color: rgba(255,255,255,0.85); margin: 4px 0 0 0; font-size: 16px;">
                 <i class="fas fa-check-double"></i> Review and approve questions submitted by lecturers
             </p>
         </div>
@@ -1633,7 +1636,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
                 </div>
                 <div>
                     <div style="font-size: 22px; font-weight: 800; color: #0A3D62;" id="pendingCount">0</div>
-                    <div style="font-size: 12px; color: #6b7280;">Pending</div>
+                    <div style="font-size: 14.5px; color: #6b7280;">Pending</div>
                 </div>
             </div>
         </div>
@@ -1644,7 +1647,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
                 </div>
                 <div>
                     <div style="font-size: 22px; font-weight: 800; color: #0A3D62;" id="lecturerCount">0</div>
-                    <div style="font-size: 12px; color: #6b7280;">Lecturers</div>
+                    <div style="font-size: 14.5px; color: #6b7280;">Lecturers</div>
                 </div>
             </div>
         </div>
@@ -1655,7 +1658,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
                 </div>
                 <div>
                     <div style="font-size: 22px; font-weight: 800; color: #0A3D62;" id="approvedCount">0</div>
-                    <div style="font-size: 12px; color: #6b7280;">Approved</div>
+                    <div style="font-size: 14.5px; color: #6b7280;">Approved</div>
                 </div>
             </div>
         </div>
@@ -1666,7 +1669,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
                 </div>
                 <div>
                     <div style="font-size: 22px; font-weight: 800; color: #0A3D62;" id="rejectedCount">0</div>
-                    <div style="font-size: 12px; color: #6b7280;">Rejected</div>
+                    <div style="font-size: 14.5px; color: #6b7280;">Rejected</div>
                 </div>
             </div>
         </div>
@@ -1676,14 +1679,14 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
     <div style="background: white; border-radius: 12px; padding: 18px 20px; margin-bottom: 20px; border: 1px solid #e5e7eb;">
         <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center;">
             <div style="flex: 1; min-width: 180px;">
-                <label style="font-weight: 600; font-size: 12px; color: #475569;">Exam</label>
-                <select id="pendingExamFilter" onchange="loadPendingQuestions()" style="width: 100%; padding: 8px 12px; border: 2px solid #e2e8f0; border-radius: 8px; font-size: 13px; background: white;">
+                <label style="font-weight: 600; font-size: 14.5px; color: #475569;">Exam</label>
+                <select id="pendingExamFilter" onchange="loadPendingQuestions()" style="width: 100%; padding: 8px 12px; border: 2px solid #e2e8f0; border-radius: 8px; font-size: 15px; background: white;">
                     <option value="">All Exams</option>
                 </select>
             </div>
             <div style="flex: 1; min-width: 150px;">
-                <label style="font-weight: 600; font-size: 12px; color: #475569;">Status</label>
-                <select id="pendingStatusFilter" onchange="loadPendingQuestions()" style="width: 100%; padding: 8px 12px; border: 2px solid #e2e8f0; border-radius: 8px; font-size: 13px; background: white;">
+                <label style="font-weight: 600; font-size: 14.5px; color: #475569;">Status</label>
+                <select id="pendingStatusFilter" onchange="loadPendingQuestions()" style="width: 100%; padding: 8px 12px; border: 2px solid #e2e8f0; border-radius: 8px; font-size: 15px; background: white;">
                     <option value="">All Status</option>
                     <option value="pending">⏳ Pending</option>
                     <option value="approved">✅ Approved</option>
@@ -1691,8 +1694,8 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
                 </select>
             </div>
             <div style="flex: 2; min-width: 200px;">
-                <label style="font-weight: 600; font-size: 12px; color: #475569;">Search</label>
-                <input type="text" id="pendingSearch" placeholder="Search by lecturer name..." style="width: 100%; padding: 8px 12px; border: 2px solid #e2e8f0; border-radius: 8px; font-size: 13px;" onkeyup="loadPendingQuestions()">
+                <label style="font-weight: 600; font-size: 14.5px; color: #475569;">Search</label>
+                <input type="text" id="pendingSearch" placeholder="Search by lecturer name..." style="width: 100%; padding: 8px 12px; border: 2px solid #e2e8f0; border-radius: 8px; font-size: 15px;" onkeyup="loadPendingQuestions()">
             </div>
             <button onclick="loadPendingQuestions()" style="padding: 8px 20px; background: #4C1D95; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; margin-top: 18px;">
                 <i class="fas fa-search"></i> Filter
@@ -1726,24 +1729,24 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
           <div class="cnseb-hero"><div><span class="cnseb-kicker">INSTITUTION EXAMINATION POLICY</span><h2>Examination Access Policy</h2><p>Choose which examination methods students at this institution are permitted to use. Disabled methods will not appear on the student exam access page.</p></div><span class="cnseb-status"><i class="fas fa-building"></i> Institution-scoped settings</span></div>
           <div class="cnseb-panel" style="max-width:900px;margin-top:18px">
             <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px">
-              <div><h3 style="margin:0 0 6px;color:#123754"><i class="fas fa-shield-alt"></i> Allowed examination methods</h3><p style="margin:0;color:#64748b;font-size:13px;line-height:1.6">At least one method must remain enabled. Changes apply to new exam launches after the student access page refreshes.</p></div>
+              <div><h3 style="margin:0 0 6px;color:#123754"><i class="fas fa-shield-alt"></i> Allowed examination methods</h3><p style="margin:0;color:#64748b;font-size:15px;line-height:1.6">At least one method must remain enabled. Changes apply to new exam launches after the student access page refreshes.</p></div>
               <button id="examAccessPolicyRefresh" type="button" class="cnseb-action"><i class="fas fa-rotate"></i> Refresh policy</button>
             </div>
             <label for="examPolicySecureBrowser" style="display:flex;align-items:center;gap:14px;padding:18px;border:1px solid #dbe7f0;border-radius:13px;margin-bottom:12px;cursor:pointer">
               <input id="examPolicySecureBrowser" type="checkbox" checked style="width:20px;height:20px;accent-color:#087fba">
-              <span style="flex:1"><strong style="display:block;color:#163b59;font-size:14px">Campus Nexus Secure Exam Browser</strong><small style="display:block;color:#647b8f;margin-top:5px">Allow students to launch the Windows desktop secure examination application.</small><small id="examPolicySecureState" style="display:block;color:#087fba;font-weight:700;margin-top:7px">Loading…</small></span>
+              <span style="flex:1"><strong style="display:block;color:#163b59;font-size:16px">Campus Nexus Secure Exam Browser</strong><small style="display:block;color:#647b8f;margin-top:5px">Allow students to launch the Windows desktop secure examination application.</small><small id="examPolicySecureState" style="display:block;color:#087fba;font-weight:700;margin-top:7px">Loading…</small></span>
               <i class="fas fa-laptop" style="font-size:23px;color:#087fba"></i>
             </label>
             <label for="examPolicyWebBrowser" style="display:flex;align-items:center;gap:14px;padding:18px;border:1px solid #dbe7f0;border-radius:13px;margin-bottom:18px;cursor:pointer">
               <input id="examPolicyWebBrowser" type="checkbox" checked style="width:20px;height:20px;accent-color:#087fba">
-              <span style="flex:1"><strong style="display:block;color:#163b59;font-size:14px">Continue examination in website browser</strong><small style="display:block;color:#647b8f;margin-top:5px">Allow students to take the exam directly in Chrome, Edge, Firefox or another supported web browser.</small><small id="examPolicyWebState" style="display:block;color:#087fba;font-weight:700;margin-top:7px">Loading…</small></span>
+              <span style="flex:1"><strong style="display:block;color:#163b59;font-size:16px">Continue examination in website browser</strong><small style="display:block;color:#647b8f;margin-top:5px">Allow students to take the exam directly in Chrome, Edge, Firefox or another supported web browser.</small><small id="examPolicyWebState" style="display:block;color:#087fba;font-weight:700;margin-top:7px">Loading…</small></span>
               <i class="fas fa-globe" style="font-size:23px;color:#16815f"></i>
             </label>
             <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
               <button id="examPolicySave" type="button" class="cnseb-action" style="padding:11px 17px"><i class="fas fa-save"></i> Save examination policy</button>
-              <span id="examPolicyUpdated" style="font-size:11px;color:#64748b">Loading saved policy…</span>
+              <span id="examPolicyUpdated" style="font-size:13.5px;color:#64748b">Loading saved policy…</span>
             </div>
-            <p id="examAccessPolicyMessage" role="status" aria-live="polite" style="margin:16px 0 0;padding:12px 14px;border-radius:10px;background:#f1f7fb;color:#34566e;font-size:12px;line-height:1.6">Loading institution examination policy…</p>
+            <p id="examAccessPolicyMessage" role="status" aria-live="polite" style="margin:16px 0 0;padding:12px 14px;border-radius:10px;background:#f1f7fb;color:#34566e;font-size:14.5px;line-height:1.6">Loading institution examination policy…</p>
           </div>
           <div class="cnseb-panel" style="max-width:900px;margin-top:14px"><h3><i class="fas fa-circle-info"></i> Important</h3><p>These settings govern the method-selection screen. Disabling the website option removes the browser choice; disabling the desktop option removes the CN-SEB launch and installer choice. This does not replace Windows kiosk management on institution-owned computers.</p></div>
         </section>
@@ -1779,7 +1782,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
                     <h3 style="margin: 0; color: #4C1D95;">
                         <i class="fas fa-user-graduate"></i> Student Details
                     </h3>
-                    <p style="margin: 2px 0 0 0; font-size: 12px; color: #94a3b8;">
+                    <p style="margin: 2px 0 0 0; font-size: 14.5px; color: #94a3b8;">
                         <span id="modalTitle">Student Information</span>
                     </p>
                 </div>
@@ -1799,7 +1802,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
                 <h3 style="margin: 0; color: #4C1D95;">
                     <i class="fas fa-plus-circle"></i> <span id="questionModalTitle">Add New Question</span>
                 </h3>
-                <p style="margin: 2px 0 0 0; font-size: 12px; color: #94a3b8;">
+                <p style="margin: 2px 0 0 0; font-size: 14.5px; color: #94a3b8;">
                     <i class="fas fa-tasks"></i> Create a question for the selected exam
                 </p>
             </div>
@@ -1813,48 +1816,48 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
             
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
                 <div>
-                    <label style="font-weight: 600; font-size: 12px; color: #475569; display: block; margin-bottom: 4px;">Question Type *</label>
-                    <select id="questionType" onchange="toggleQuestionType()" required style="width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 13px;">
+                    <label style="font-weight: 600; font-size: 14.5px; color: #475569; display: block; margin-bottom: 4px;">Question Type *</label>
+                    <select id="questionType" onchange="toggleQuestionType()" required style="width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 15px;">
                         <option value="multiple_choice">Multiple Choice</option>
                         <option value="short_answer">Short Answer</option>
                         <option value="essay">Long Answer / Essay</option>
                     </select>
                 </div>
                 <div>
-                    <label style="font-weight: 600; font-size: 12px; color: #475569; display: block; margin-bottom: 4px;">Marks *</label>
-                    <input type="number" id="questionMarks" value="1" min="1" max="100" required style="width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 13px;">
+                    <label style="font-weight: 600; font-size: 14.5px; color: #475569; display: block; margin-bottom: 4px;">Marks *</label>
+                    <input type="number" id="questionMarks" value="1" min="1" max="100" required style="width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 15px;">
                 </div>
             </div>
             
             <div style="margin-top: 12px;">
-                <label style="font-weight: 600; font-size: 12px; color: #475569; display: block; margin-bottom: 4px;">Question Text *</label>
-                <textarea id="questionText" required placeholder="Enter the question here..." style="width: 100%; min-height: 80px; padding: 8px 12px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 13px; font-family: 'Inter', sans-serif; resize: vertical;"></textarea>
+                <label style="font-weight: 600; font-size: 14.5px; color: #475569; display: block; margin-bottom: 4px;">Question Text *</label>
+                <textarea id="questionText" required placeholder="Enter the question here..." style="width: 100%; min-height: 80px; padding: 8px 12px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 15px; font-family: 'Inter', sans-serif; resize: vertical;"></textarea>
             </div>
             
             <!-- Multiple Choice Options -->
             <div id="mcqOptions" style="margin-top: 12px;">
-                <h4 style="color: #0A3D62; margin: 0 0 10px 0; font-size: 13px;"><i class="fas fa-list"></i> Options</h4>
+                <h4 style="color: #0A3D62; margin: 0 0 10px 0; font-size: 15px;"><i class="fas fa-list"></i> Options</h4>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
                     <div>
-                        <label style="font-weight: 600; font-size: 11px; color: #475569; display: block; margin-bottom: 2px;">Option A *</label>
-                        <input type="text" id="optionA" placeholder="Option A" style="width: 100%; padding: 6px 10px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 13px;">
+                        <label style="font-weight: 600; font-size: 13.5px; color: #475569; display: block; margin-bottom: 2px;">Option A *</label>
+                        <input type="text" id="optionA" placeholder="Option A" style="width: 100%; padding: 6px 10px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 15px;">
                     </div>
                     <div>
-                        <label style="font-weight: 600; font-size: 11px; color: #475569; display: block; margin-bottom: 2px;">Option B *</label>
-                        <input type="text" id="optionB" placeholder="Option B" style="width: 100%; padding: 6px 10px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 13px;">
+                        <label style="font-weight: 600; font-size: 13.5px; color: #475569; display: block; margin-bottom: 2px;">Option B *</label>
+                        <input type="text" id="optionB" placeholder="Option B" style="width: 100%; padding: 6px 10px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 15px;">
                     </div>
                     <div>
-                        <label style="font-weight: 600; font-size: 11px; color: #475569; display: block; margin-bottom: 2px;">Option C</label>
-                        <input type="text" id="optionC" placeholder="Option C (optional)" style="width: 100%; padding: 6px 10px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 13px;">
+                        <label style="font-weight: 600; font-size: 13.5px; color: #475569; display: block; margin-bottom: 2px;">Option C</label>
+                        <input type="text" id="optionC" placeholder="Option C (optional)" style="width: 100%; padding: 6px 10px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 15px;">
                     </div>
                     <div>
-                        <label style="font-weight: 600; font-size: 11px; color: #475569; display: block; margin-bottom: 2px;">Option D</label>
-                        <input type="text" id="optionD" placeholder="Option D (optional)" style="width: 100%; padding: 6px 10px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 13px;">
+                        <label style="font-weight: 600; font-size: 13.5px; color: #475569; display: block; margin-bottom: 2px;">Option D</label>
+                        <input type="text" id="optionD" placeholder="Option D (optional)" style="width: 100%; padding: 6px 10px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 15px;">
                     </div>
                 </div>
                 <div style="margin-top: 10px;">
-                    <label style="font-weight: 600; font-size: 11px; color: #475569; display: block; margin-bottom: 2px;">Correct Answer *</label>
-                    <select id="correctAnswer" style="width: 100%; padding: 6px 10px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 13px;">
+                    <label style="font-weight: 600; font-size: 13.5px; color: #475569; display: block; margin-bottom: 2px;">Correct Answer *</label>
+                    <select id="correctAnswer" style="width: 100%; padding: 6px 10px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 15px;">
                         <option value="">-- Select --</option>
                         <option value="A">A</option>
                         <option value="B">B</option>
@@ -1865,10 +1868,10 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
             </div>
             
             <!-- Essay Options -->
-            <div id="essayOptions" style="display:none; margin-top: 12px;"><label style="display:block;font-weight:600;font-size:11px;color:#475569;margin:8px 0 4px">Marking key / model answer *</label><textarea id="questionMarkingKey" placeholder="Use one criterion per line: marks|accepted phrase;alternative phrase. Example: 2|hand hygiene;hand washing" style="width:100%;min-height:100px;padding:8px 10px;border:1px solid #e2e8f0;border-radius:6px"></textarea>
-                <label style="display:block;font-weight:600;font-size:11px;color:#475569;margin:10px 0 4px">Structured rubric (optional, lecturer-defined JSON)</label><textarea id="questionMarkingRubric" placeholder='[{"marks":2,"accepted":["hand hygiene","hand washing"]},{"marks":1,"accepted":["before patient contact"]}]' style="width:100%;min-height:110px;padding:8px 10px;border:1px solid #e2e8f0;border-radius:6px;font-family:monospace;font-size:12px"></textarea><small style="color:#64748b">Define each criterion, its marks and accepted expressions. The total must not exceed the question maximum. Your answer key remains the marking authority.</small>
-                <label style="font-weight: 600; font-size: 11px; color: #475569; display: block; margin-bottom: 2px;">Max Characters</label>
-                <input type="number" id="maxChars" value="5000" min="100" max="50000" style="width: 100%; padding: 6px 10px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 13px;">
+            <div id="essayOptions" style="display:none; margin-top: 12px;"><label style="display:block;font-weight:600;font-size:13.5px;color:#475569;margin:8px 0 4px">Marking key / model answer *</label><textarea id="questionMarkingKey" placeholder="Use one criterion per line: marks|accepted phrase;alternative phrase. Example: 2|hand hygiene;hand washing" style="width:100%;min-height:100px;padding:8px 10px;border:1px solid #e2e8f0;border-radius:6px"></textarea>
+                <label style="display:block;font-weight:600;font-size:13.5px;color:#475569;margin:10px 0 4px">Structured rubric (optional, lecturer-defined JSON)</label><textarea id="questionMarkingRubric" placeholder='[{"marks":2,"accepted":["hand hygiene","hand washing"]},{"marks":1,"accepted":["before patient contact"]}]' style="width:100%;min-height:110px;padding:8px 10px;border:1px solid #e2e8f0;border-radius:6px;font-family:monospace;font-size:14.5px"></textarea><small style="color:#64748b">Define each criterion, its marks and accepted expressions. The total must not exceed the question maximum. Your answer key remains the marking authority.</small>
+                <label style="font-weight: 600; font-size: 13.5px; color: #475569; display: block; margin-bottom: 2px;">Max Characters</label>
+                <input type="number" id="maxChars" value="5000" min="100" max="50000" style="width: 100%; padding: 6px 10px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 15px;">
             </div>
             
             <div style="margin-top: 16px; display: flex; gap: 10px; justify-content: flex-end; border-top: 1px solid #e5e7eb; padding-top: 16px;">
@@ -1890,7 +1893,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
                     <h3 style="margin: 0; color: #4C1D95;">
                         <i class="fas fa-plus-circle"></i> <span id="examModalTitle">Create New Exam</span>
                     </h3>
-                    <p style="margin: 2px 0 0 0; font-size: 12px; color: #94a3b8;">
+                    <p style="margin: 2px 0 0 0; font-size: 14.5px; color: #94a3b8;">
                         <i class="fas fa-tasks"></i> Set up exam details
                     </p>
                 </div>
@@ -1942,7 +1945,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
                             <button type="button" class="btn btn-primary" id="adminAddExamVenue">Add approved venue</button>
                         </div>
                     </div>
-                    <p id="adminExamLocationStatus" role="status" style="font-size:12px;color:#475569;margin:9px 0"></p>
+                    <p id="adminExamLocationStatus" role="status" style="font-size:14.5px;color:#475569;margin:9px 0"></p>
                     <div id="adminExamVenueList" style="display:grid;gap:8px"></div>
                     <small style="display:block;color:#64748b;margin-top:10px">Static attendance requires at least one approved GPS venue. Flexible attendance records the student's GPS position without rejecting them for being outside a fixed geofence.</small>
                 </div>
@@ -1965,7 +1968,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
                     <h3 style="margin: 0; color: #4C1D95;">
                         <i class="fas fa-tasks"></i> Assign Exam to Student
                     </h3>
-                    <p style="margin: 2px 0 0 0; font-size: 12px; color: #94a3b8;">
+                    <p style="margin: 2px 0 0 0; font-size: 14.5px; color: #94a3b8;">
                         <i class="fas fa-user-plus"></i> Assign an exam to a student
                     </p>
                 </div>
@@ -1975,12 +1978,12 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
             
             <div style="display: grid; gap: 16px;">
                 <div>
-                    <label style="font-weight: 600; font-size: 12px; color: #475569; display: block; margin-bottom: 4px;">Select Student *</label>
-                    <select id="assignStudentSelect" style="width:100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 13px;"></select>
+                    <label style="font-weight: 600; font-size: 14.5px; color: #475569; display: block; margin-bottom: 4px;">Select Student *</label>
+                    <select id="assignStudentSelect" style="width:100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 15px;"></select>
                 </div>
                 <div>
-                    <label style="font-weight: 600; font-size: 12px; color: #475569; display: block; margin-bottom: 4px;">Select Exam *</label>
-                    <select id="assignExamSelect" style="width:100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 13px;"></select>
+                    <label style="font-weight: 600; font-size: 14.5px; color: #475569; display: block; margin-bottom: 4px;">Select Exam *</label>
+                    <select id="assignExamSelect" style="width:100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 15px;"></select>
                 </div>
             </div>
             
@@ -2003,7 +2006,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
                     <h3 style="margin: 0; color: #4C1D95;">
                         <i class="fas fa-share-alt"></i> Release Results
                     </h3>
-                    <p style="margin: 2px 0 0 0; font-size: 12px; color: #94a3b8;">
+                    <p style="margin: 2px 0 0 0; font-size: 14.5px; color: #94a3b8;">
                         <i class="fas fa-envelope"></i> Release exam results to students
                     </p>
                 </div>
@@ -2024,8 +2027,8 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
             </div>
 
             <div style="margin-bottom: 16px;">
-                <label style="font-weight: 600; font-size: 12px; color: #475569; display: block; margin-bottom: 4px;">Select Exam:</label>
-                <select id="releaseExamFilter" style="width:100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 13px;" onchange="loadReleasePreview()">
+                <label style="font-weight: 600; font-size: 14.5px; color: #475569; display: block; margin-bottom: 4px;">Select Exam:</label>
+                <select id="releaseExamFilter" style="width:100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 15px;" onchange="loadReleasePreview()">
                     <option value="">-- Select Exam --</option>
                 </select>
             </div>
@@ -2046,7 +2049,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
                 <div id="releaseSummary" style="padding: 8px 0 12px;"></div>
 
                 <div style="max-height: 400px; overflow-y: auto; border: 1px solid #E2E8F0; border-radius: 8px;">
-                    <table style="width:100%; border-collapse: collapse; font-size: 13px;">
+                    <table style="width:100%; border-collapse: collapse; font-size: 15px;">
                         <thead>
                             <tr style="background: #f8fafc; position: sticky; top: 0; z-index: 10; border-bottom: 2px solid #e5e7eb;">
                                 <th style="width:40px; padding: 10px 8px; text-align: center;">Select</th>
@@ -2083,7 +2086,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
                     <h3 style="margin: 0; color: #DC2626;">
                         <i class="fas fa-play-circle"></i> Retake / Continues
                     </h3>
-                    <p style="margin: 2px 0 0 0; font-size: 12px; color: #94a3b8;">
+                    <p style="margin: 2px 0 0 0; font-size: 14.5px; color: #94a3b8;">
                         <i class="fas fa-shield-alt"></i> Authorize fresh attempts without deleting history
                     </p>
                 </div>
@@ -2092,7 +2095,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
             </div>
             
             <div style="background: #FEF2F2; border-radius: 12px; padding: 16px; margin-bottom: 20px; border-left: 4px solid #DC2626;">
-                <p style="margin: 0; color: #991B1B; font-size: 14px;">
+                <p style="margin: 0; color: #991B1B; font-size: 16px;">
                     <i class="fas fa-info-circle"></i> Retake / Continue preserves the student’s saved answers and resumes the same attempt. Reset / Clear deletes saved question answers and the current score, then authorizes a clean restart. Both actions are recorded in the audit log and may be used again when necessary.
                 </p>
             </div>
@@ -2116,7 +2119,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
                     <h3 style="margin: 0; color: #4C1D95;">
                         <i class="fas fa-user-check"></i> Authorize Student Retake
                     </h3>
-                    <p style="margin: 2px 0 0 0; font-size: 12px; color: #94a3b8;">
+                    <p style="margin: 2px 0 0 0; font-size: 14.5px; color: #94a3b8;">
                         <i class="fas fa-shield-alt"></i> Retake / Continue preserves saved progress; Reset / Clear removes saved answers for a fresh restart
                     </p>
                 </div>
@@ -2126,18 +2129,18 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
             
             <div style="display: grid; gap: 16px;">
                 <div>
-                    <label style="font-weight: 600; font-size: 12px; color: #475569; display: block; margin-bottom: 4px;">Student Name or Email Address *</label>
+                    <label style="font-weight: 600; font-size: 14.5px; color: #475569; display: block; margin-bottom: 4px;">Student Name or Email Address *</label>
                     <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                         <input type="text" id="resetEmailInput" placeholder="Search by student name or email" autocomplete="off" autocapitalize="off" spellcheck="false"
                                onkeydown="if(event.key==='Enter'){event.preventDefault();searchStudentByNameOrEmail(this.value)}"
-                               style="flex: 1; min-width: 220px; padding: 8px 12px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 13px;">
+                               style="flex: 1; min-width: 220px; padding: 8px 12px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 15px;">
                         <button type="button" onclick="searchStudentByNameOrEmail(document.getElementById('resetEmailInput').value)" style="padding: 8px 14px; border: 0; border-radius: 6px; background: #4C1D95; color: white; cursor: pointer; font-weight: 600;">Find Student</button>
                     </div>
                     <small style="color: #64748B; display: block; margin-top: 4px;">Enter a registered student's name or email. If several students match, select the correct student from the list.</small>
                 </div>
                 <div>
-                    <label style="font-weight: 600; font-size: 12px; color: #475569; display: block; margin-bottom: 4px;">Select Exam *</label>
-                    <select id="resetExamSelect" style="width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 13px;">
+                    <label style="font-weight: 600; font-size: 14.5px; color: #475569; display: block; margin-bottom: 4px;">Select Exam *</label>
+                    <select id="resetExamSelect" style="width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 15px;">
                         <option value="">-- SELECT AN EXAM --</option>
                     </select>
                     <small style="color: #64748B; display: block; margin-top: 4px;">Select the exam for this student. You can authorize continuation or a clean reset more than once.</small>
@@ -2168,7 +2171,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
                     <h3 style="margin: 0; color: #4C1D95;">
                         <i class="fas fa-video"></i> Live Camera Feed
                     </h3>
-                    <p style="margin: 2px 0 0 0; font-size: 12px; color: #94a3b8;">
+                    <p style="margin: 2px 0 0 0; font-size: 14.5px; color: #94a3b8;">
                         <span id="cameraStudentName">Loading...</span> · <span id="cameraExamName">Loading...</span>
                     </p>
                 </div>
@@ -2215,9 +2218,9 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
                     <h4 style="margin:0; color: #4C1D95;">
                         <i class="fas fa-images"></i> Recent Snapshots 
-                        <span class="snapshot-count" id="snapshotCount" style="background:#E2E8F0; padding:2px 10px; border-radius:20px; font-size:0.75rem; font-weight:600; color:#475569; margin-left:8px;">0</span>
+                        <span class="snapshot-count" id="snapshotCount" style="background:#E2E8F0; padding:2px 10px; border-radius:20px; font-size:14.5px; font-weight:600; color:#475569; margin-left:8px;">0</span>
                     </h4>
-                    <button class="btn btn-danger btn-sm" onclick="clearAllSnapshots()" style="background: #DC2626; color: white; padding: 4px 12px; border: none; border-radius: 6px; cursor: pointer; font-size: 11px;">
+                    <button class="btn btn-danger btn-sm" onclick="clearAllSnapshots()" style="background: #DC2626; color: white; padding: 4px 12px; border: none; border-radius: 6px; cursor: pointer; font-size: 13.5px;">
                         <i class="fas fa-trash"></i> Clear All
                     </button>
                 </div>
@@ -2225,7 +2228,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
                 <div id="snapshotEmpty" style="display:flex; align-items:center; justify-content:center; padding:20px; color:#94A3B8; flex-direction:column; gap:8px;">
                     <i class="fas fa-camera-slash fa-2x"></i>
                     <p style="margin:0;">No snapshots captured yet</p>
-                    <p style="margin:0; font-size:0.8rem;">Click "Capture" to take a snapshot</p>
+                    <p style="margin:0; font-size:15px;">Click "Capture" to take a snapshot</p>
                 </div>
             </div>
 
@@ -2233,7 +2236,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
                 <h4 style="margin-bottom:8px; font-size:0.9rem; color: #4C1D95;">
                     <i class="fas fa-exclamation-triangle"></i> Recent Alerts
                 </h4>
-                <div id="cameraAlertsList" style="font-size:0.8rem;"></div>
+                <div id="cameraAlertsList" style="font-size:15px;"></div>
             </div>
 
             <div style="margin-top:16px; display:flex; gap:10px; justify-content:flex-end; border-top:1px solid #e5e7eb; padding-top:16px;">
@@ -2252,7 +2255,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
                     <h3 style="margin: 0; color: #4C1D95;">
                         <i class="fas fa-clock"></i> Timer Management
                     </h3>
-                    <p style="margin: 2px 0 0 0; font-size: 12px; color: #94a3b8;">
+                    <p style="margin: 2px 0 0 0; font-size: 14.5px; color: #94a3b8;">
                         <i class="fas fa-hourglass-half"></i> Manage student exam timer
                     </p>
                 </div>
@@ -2269,12 +2272,12 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
             </div>
 
             <div style="background: #EFF6FF; padding: 16px; border-radius: 12px; margin-bottom: 16px; border-left: 4px solid #3B82F6;">
-                <h4 style="color: #1E40AF; margin: 0 0 12px 0; font-size: 14px;">
+                <h4 style="color: #1E40AF; margin: 0 0 12px 0; font-size: 16px;">
                     <i class="fas fa-plus-circle"></i> Add Time
                 </h4>
                 <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
                     <input type="number" id="timerMinutesToAdd" value="10" min="1" max="60" 
-                           style="width: 100px; padding: 8px 12px; border: 2px solid #e2e8f0; border-radius: 6px; font-size: 14px; text-align: center;">
+                           style="width: 100px; padding: 8px 12px; border: 2px solid #e2e8f0; border-radius: 6px; font-size: 16px; text-align: center;">
                     <span style="font-weight: 600;">minutes</span>
                     <button class="btn btn-primary" onclick="addTimeToStudent()" style="background: #4C1D95; color: white; padding: 8px 20px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600;">
                         <i class="fas fa-plus"></i> Add Time
@@ -2284,7 +2287,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
             </div>
 
             <div style="background: #FEF2F2; padding: 16px; border-radius: 12px; border-left: 4px solid #DC2626;">
-                <h4 style="color: #DC2626; margin: 0 0 10px 0; font-size: 14px;">
+                <h4 style="color: #DC2626; margin: 0 0 10px 0; font-size: 16px;">
                     <i class="fas fa-trash-alt"></i> Reset Timer
                 </h4>
                 <p style="color: #64748B; font-size: 0.85rem; margin-bottom: 10px;">This will clear all timer records for this student. The student will need to refresh their exam page.</p>
@@ -2311,7 +2314,7 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
 <script src="/platform/js/ai-marking-centre.js?v=20261206-apinex-provider-errors-v17" defer></script>
 
 <script>(function(){function updateCommandClock(){const now=new Date();const d=document.getElementById('commandDate');const t=document.getElementById('commandTime');if(d)d.textContent=new Intl.DateTimeFormat('en-KE',{weekday:'short',day:'2-digit',month:'short',year:'numeric'}).format(now);if(t)t.textContent=new Intl.DateTimeFormat('en-KE',{hour:'numeric',minute:'2-digit',hour12:true,timeZone:'Africa/Nairobi'}).format(now)+' (EAT)';}updateCommandClock();window.setInterval(updateCommandClock,60000);})();</script>
-<script src="/platform/js/institution-portal-branding.js?v=20261223-shared-menu-theme-v2" defer></script>
+<script src="/platform/js/institution-portal-branding.js?v=20261223-4" defer></script>
 <script src="/js/campus-nexus-code-guard.js?v=20261201-global-guard-v3" defer></script>
 <script src="/platform/examinations/source/js/cnseb-admin-workspace.js?v=20261202-device-presence-v1"></script>
 <script src="/platform/examinations/source/js/exam-access-policy.js?v=20261202-institution-method-policy-v1"></script>
