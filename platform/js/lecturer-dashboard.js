@@ -484,30 +484,6 @@ const LecturerDashboard = {
         const program = String(this.getCurrentProgram() || profile.program || profile.department || '').trim();
         const assignedUnits = Array.isArray(this.assignedUnits) ? this.assignedUnits : [];
         const now = this.getKenyaNow();
-        // Resolve assignment rows to the institution's catalogue IDs. The exam
-        // creation workflow stores units_catalog.id in exams.unit_catalog_id;
-        // matching only course_name/course_code misses valid catalogue-linked exams.
-        const assignedUnitCatalogIds = new Set();
-        if (institutionId && assignedUnits.length) {
-            for (const unit of assignedUnits) {
-                try {
-                    let unitQuery = supabase.from('units_catalog')
-                        .select('id,unit_code,unit_name,program,block')
-                        .eq('institution_id', institutionId)
-                        .eq('status', 'active')
-                        .eq('unit_code', unit.subject_code)
-                        .eq('block', unit.block);
-                    const unitResult = await unitQuery;
-                    if (unitResult.error) throw unitResult.error;
-                    (unitResult.data || []).filter(row =>
-                        normalizeProgram(row.program) === normalizeProgram(unit.program) &&
-                        normalize(row.unit_name) === normalize(unit.subject_name)
-                    ).forEach(row => assignedUnitCatalogIds.add(String(row.id)));
-                } catch (catalogError) {
-                    console.warn('[Lecturer Dashboard] Could not resolve assigned unit catalogue ID:', unit.subject_code, catalogError.message || catalogError);
-                }
-            }
-        }
         const normalize = value => String(value || '').trim().toLowerCase().replace(/\s+/g, ' ');
         const normalizeProgram = value => normalize(value).replace(/[^a-z0-9]+/g, ' ').trim();
         const programAliases = new Set(['krchn', 'nursing', 'nursing program', 'nursing programme', 'krchn nursing', 'kenya registered community health nursing']);
@@ -554,6 +530,31 @@ const LecturerDashboard = {
             if (programIdentifiers.has('krchn') && programAliases.has(candidate)) return true;
             return [...programIdentifiers].some(expected => expected && (candidate.includes(expected) || expected.includes(candidate)));
         };
+        // Resolve assignment rows to the institution's catalogue IDs. The exam
+        // creation workflow stores units_catalog.id in exams.unit_catalog_id;
+        // matching only course_name/course_code misses valid catalogue-linked exams.
+        const assignedUnitCatalogIds = new Set();
+        if (institutionId && assignedUnits.length) {
+            for (const unit of assignedUnits) {
+                try {
+                    let unitQuery = supabase.from('units_catalog')
+                        .select('id,unit_code,unit_name,program,block')
+                        .eq('institution_id', institutionId)
+                        .eq('status', 'active')
+                        .eq('unit_code', unit.subject_code)
+                        .eq('block', unit.block);
+                    const unitResult = await unitQuery;
+                    if (unitResult.error) throw unitResult.error;
+                    (unitResult.data || []).filter(row =>
+                        normalizeProgram(row.program) === normalizeProgram(unit.program) &&
+                        normalize(row.unit_name) === normalize(unit.subject_name)
+                    ).forEach(row => assignedUnitCatalogIds.add(String(row.id)));
+                } catch (catalogError) {
+                    console.warn('[Lecturer Dashboard] Could not resolve assigned unit catalogue ID:', unit.subject_code, catalogError.message || catalogError);
+                }
+            }
+        }
+
         const unitMatches = row => {
             if (!assignedUnits.length) return false;
             const rowBlock = normalize(row.block || row.block_term || row.target_block || row.class_block);
