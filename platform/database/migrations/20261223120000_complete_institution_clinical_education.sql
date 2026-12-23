@@ -144,7 +144,7 @@ end $$;
 
 drop policy if exists clinical_placement_student_read_own on public.institution_clinical_placements;
 create policy clinical_placement_student_read_own on public.institution_clinical_placements
- for select to authenticated using (student_id = auth.uid() and private.tenant_row_allowed(institution_id)
+ for select to authenticated using (exists(select 1 from public.students s where s.id=student_id and s.user_id=auth.uid() and s.institution_id=institution_clinical_placements.institution_id) and private.tenant_row_allowed(institution_id)
   and private.module_entitlement_allows(institution_id,'clinical_placements'));
 
 -- Students may read their own clinical plan and logbook rows; submissions are
@@ -156,11 +156,11 @@ create policy clinical_logbook_student_read_own on public.institution_clinical_l
 drop policy if exists clinical_logbook_student_submit_own on public.institution_clinical_logbooks;
 create policy clinical_logbook_student_submit_own on public.institution_clinical_logbooks
  for insert to authenticated with check (
-  student_id = auth.uid()
+  exists(select 1 from public.students s where s.id=student_id and s.user_id=auth.uid() and s.institution_id=institution_clinical_logbooks.institution_id)
   and status in ('draft','submitted')
   and private.tenant_row_allowed(institution_id)
   and exists(select 1 from public.institution_clinical_placements p
-    where p.id=placement_id and p.student_id=auth.uid() and p.institution_id=institution_clinical_logbooks.institution_id)
+    where p.id=placement_id and p.student_id=institution_clinical_logbooks.student_id and p.institution_id=institution_clinical_logbooks.institution_id)
  );
 
 commit;
