@@ -97,13 +97,13 @@ const LecturerProfile = {
         if (gradingEl) {
             gradingEl.innerHTML = `
                 <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center; padding: 10px 16px; background: ${this.isTVET ? '#f5f3ff' : '#f0fdf4'}; border-radius: 8px; border: 1px solid ${this.isTVET ? '#ddd6fe' : '#bbf7d0'}; margin-top: 12px;">
-                    <span style="font-weight: 600; font-size: 12px; color: ${this.isTVET ? '#7c3aed' : '#065f46'};">
+                    <span style="font-weight: 600; font-size: 14.5px; color: ${this.isTVET ? '#7c3aed' : '#065f46'};">
                         ${emoji} ${typeLabel} Grading:
                     </span>
-                    <span style="font-size: 11px; color: #475569;">
+                    <span style="font-size: 13.5px; color: #475569;">
                         ${gradingDisplay}
                     </span>
-                    <span style="font-size: 10px; color: #94a3b8; margin-left: auto;">
+                    <span style="font-size: 13px; color: #94a3b8; margin-left: auto;">
                         Passing: ≥${threshold}%
                     </span>
                 </div>
