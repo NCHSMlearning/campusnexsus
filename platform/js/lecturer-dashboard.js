@@ -694,7 +694,7 @@ const LecturerDashboard = {
             if (!institutionId) throw new Error('The signed-in lecturer profile has no institution_id. Refusing to query cross-institution exam data.');
             if (!assignedUnits.length) throw new Error('No teaching units are currently assigned to this lecturer.');
             const { data: examRows, error } = await supabase.from('exams')
-                .select('id,title,exam_name,exam_type,exam_date,exam_start_time,start_time,end_time,course_id,unit_catalog_id,course_code,course_name,target_program,program_type,program,programme,block,block_term,target_block,status,approval_status,is_published,is_active,venue,exam_venue,room')
+                .select('id,title,exam_name,exam_type,exam_date,exam_start_time,start_time,end_time,course_id,unit_catalog_id,course_code,course_name,target_program,program_type,block,block_term,status,approval_status,is_published,is_active,location_label')
                 .eq('institution_id', institutionId)
                 .gte('exam_date', today)
                 .order('exam_date', { ascending: true })
@@ -703,7 +703,7 @@ const LecturerDashboard = {
 
             const futureExams = (examRows || []).filter(exam => {
                 if (!exam.exam_date || exam.is_active === false || exam.is_published === false) return false;
-                if (!programMatches(exam.target_program || exam.program || exam.programme)) return false;
+                if (!programMatches(exam.target_program || exam.program_type)) return false;
                 if (!unitMatches(exam)) return false;
                 const status = normalize(exam.status);
                 const approval = normalize(exam.approval_status);
