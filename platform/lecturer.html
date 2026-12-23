@@ -324,6 +324,13 @@ html[data-cn-lecturer-ready="true"] #mainContent{visibility:visible!important}
 .nrd-live-countdown>i{color:#be185d}.nrd-live-countdown strong{font-variant-numeric:tabular-nums;letter-spacing:.5px;color:#be185d;font-size:16px;font-weight:850}
 @media(max-width:640px){.nrd-live-countdown{margin:8px 0;padding:9px 10px;font-size:12px}.nrd-live-countdown strong{font-size:15px}}
 </style>
+<style id="lecturer-sidebar-compact-footer-v1">
+/* Keep Sign out comfortably close to Settings without stretching the nav list. */
+#sidebar{display:flex!important;flex-direction:column!important;justify-content:flex-start!important;overflow-y:auto!important;overscroll-behavior:contain;padding-bottom:max(16px,env(safe-area-inset-bottom))!important}
+#sidebar #mainNav{flex:0 0 auto!important;flex-grow:0!important;margin-bottom:0!important}
+#sidebar .side-footer{flex:0 0 auto!important;margin-top:clamp(22px,4vh,38px)!important;padding-top:0!important;padding-bottom:4px!important}
+@media(max-height:700px){#sidebar .side-footer{margin-top:18px!important}}
+</style>
 </head>
 <body>
     <!-- Mobile Navigation Toggle -->
@@ -8153,7 +8160,7 @@ console.log('✅ showTab updated with NCK protection and Question Bank');
 
 <!-- Lecturer Modules -->
 <script src="js/lecturer-ui.js?v=20261222-theme1"></script>
-<script src="js/lecturer-dashboard.js?v=20261224-single-countdown-v10"></script>
+<script src="js/lecturer-dashboard.js?v=20261224-compact-sidebar-v11"></script>
 <script src="js/lecturer-profile.js?v=20261222-theme1"></script>
 <script src="js/lecturer-courses.js?v=20261224-institution-scope-v3"></script>
 <script src="js/lecturer-students.js?v=20261224-rls-scope-v3"></script>
