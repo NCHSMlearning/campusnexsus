@@ -319,3 +319,34 @@ test('active exam immediately submits on the first hidden-tab visibility event',
   assert.doesNotMatch(handler, /setTimeout\(/);
   assert.doesNotMatch(handler, /pendingTabSwitchWarning/);
 });
+
+
+test('student exam launch always passes through the secure desktop handoff with a scoped exam ID', () => {
+  const studentExams = read('js/exams.js');
+  const launch = studentExams.slice(studentExams.indexOf('window.launchExamAfterAttendance = async function'));
+  assert.match(launch, /new URL\('\/secure-exam-browser\.html', window\.location\.origin\)/);
+  assert.match(launch, /handoff\.searchParams\.set\('exam_url', target\.href\)/);
+  assert.match(launch, /target\.searchParams\.set\('exam_id', String\(examId\)\)/);
+  assert.match(launch, /target\.searchParams\.delete\('user_id'\)/);
+  assert.match(launch, /window\.open\('about:blank', '_blank'\)/);
+  assert.match(launch, /launchWindow\.location\.replace\(handoff\.href\)/);
+});
+
+test('secure handoff validates trusted exam URLs and defaults to desktop-only launch', () => {
+  const handoff = read('secure-exam-browser.html');
+  assert.match(handoff, /host!=='campusnexus\.co\.ke'/);
+  assert.match(handoff, /\['\/exam','\/exam\/','\/exam\.html'\]/);
+  assert.match(handoff, /const allowSecure=launchPolicy\.allowSecure!==false/);
+  assert.match(handoff, /const allowWeb=launchPolicy\.allowWeb===true/);
+  assert.match(handoff, /campusnexus-seb:\/\/launch/);
+});
+
+test('desktop protocol handoff accepts only the Campus Nexus exam origin and exam routes', () => {
+  const main = read('secure-exam-browser/src/main.js');
+  const validator = main.slice(main.indexOf('function isValidExamUrl'), main.indexOf('function extractLaunch'));
+  assert.match(validator, /url\.protocol === 'https:'/);
+  assert.match(validator, /url\.hostname === 'campusnexus\.co\.ke'/);
+  assert.match(validator, /\['\/exam\.html', '\/exam', '\/exam\/'\]/);
+  assert.match(main, /app\.requestSingleInstanceLock\(\)/);
+  assert.match(main, /app\.setAsDefaultProtocolClient\('campusnexus-seb'\)/);
+});
