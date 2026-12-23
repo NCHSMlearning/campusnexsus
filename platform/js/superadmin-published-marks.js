@@ -683,7 +683,7 @@ async function loadPublishedRetakeData() {
         const { data, error } = await window.sb
             .from('student_retakes')
             .select('*')
-            .order('attempt_number', { ascending: true });
+            .order('attempt_number', { ascending: true }).order('created_at', { ascending: true });
         
         if (error) throw error;
         
@@ -744,7 +744,7 @@ function getStudentRetakeInfo(admissionNumber, subjectName) {
     var lastRetake = retakes[retakes.length - 1];
     return {
         count: retakes.length,
-        score: lastRetake?.exam_score || null,
+        score: lastRetake?.total_score ?? null,
         status: lastRetake?.status || null,
         grade: lastRetake?.grade || null,
         history: retakes
