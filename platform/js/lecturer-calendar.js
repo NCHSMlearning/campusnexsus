@@ -327,8 +327,8 @@ const LecturerCalendar = {
           </div>
           <div class="lt-filters">
             <div style="display:grid;gap:5px"><label for="lecturer-timetable-block" class="lt-filter-label">Block</label><select id="lecturer-timetable-block" class="lt-select"><option value="all">All blocks</option>${blocks.map(b=>`<option value="${esc(b)}" ${b===filters.block?'selected':''}>${esc(b)}</option>`).join('')}</select></div>
-            <div style="display:grid;gap:5px"><label for="lecturer-timetable-week" style="font-weight:600;font-size:13px">Week</label><select id="lecturer-timetable-week" class="lt-select"><option value="all">All weeks</option>${weeks.map(w=>`<option value="${esc(w)}" ${w===filters.week?'selected':''}>${esc(/^\\d{4}-W\\d{2}$/.test(w)?w.replace('-W',' · Week '):w)}</option>`).join('')}</select></div>
-            <div style="display:grid;gap:5px"><label for="lecturer-timetable-day" style="font-weight:600;font-size:13px">Day</label><select id="lecturer-timetable-day" style="min-width:150px;padding:9px 12px;border:1px solid #cbd5e1;border-radius:8px"><option value="all">All days</option>${days.map(d=>`<option value="${esc(d)}" ${d.toLowerCase()===filters.day.toLowerCase()?'selected':''}>${esc(d)}</option>`).join('')}</select></div>
+            <div style="display:grid;gap:5px"><label for="lecturer-timetable-week" style="font-weight:600;font-size:15px">Week</label><select id="lecturer-timetable-week" class="lt-select"><option value="all">All weeks</option>${weeks.map(w=>`<option value="${esc(w)}" ${w===filters.week?'selected':''}>${esc(/^\\d{4}-W\\d{2}$/.test(w)?w.replace('-W',' · Week '):w)}</option>`).join('')}</select></div>
+            <div style="display:grid;gap:5px"><label for="lecturer-timetable-day" style="font-weight:600;font-size:15px">Day</label><select id="lecturer-timetable-day" style="min-width:150px;padding:9px 12px;border:1px solid #cbd5e1;border-radius:8px"><option value="all">All days</option>${days.map(d=>`<option value="${esc(d)}" ${d.toLowerCase()===filters.day.toLowerCase()?'selected':''}>${esc(d)}</option>`).join('')}</select></div>
             <button type="button" id="lecturer-timetable-clear" class="lt-btn lt-btn-secondary">Clear filters</button>
           </div>
           ${this.timetableError ? `<p role="alert" style="padding:12px;background:#fff7ed;color:#9a3412;border-radius:8px">${esc(this.timetableError)}</p>` : ''}
@@ -346,7 +346,7 @@ const LecturerCalendar = {
             this.timetableValue(r,['lecturer_name','lecturer','teacher_name','instructor'],'—')
           ].map(v=>`<td class="lt-td">${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : `<p class="lt-empty">${this.timetableError ? 'Timetable unavailable until the data service is restored.' : 'No timetable rows match these filters.'}</p>`}
           <div style="font-weight:700;margin:20px 0 8px">Upcoming sessions & exams <span style="font-weight:400;color:#64748b">(${upcoming.length})</span></div>
-          ${upcoming.length ? upcoming.map(e=>`<div class="lt-upcoming-item"><div style="font-size:22px">${e.type==='exam'?'📝':'📚'}</div><div style="flex:1"><strong>${esc(e.title)}</strong><div class="lt-upcoming-meta">${esc(e.date.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'}))} · ${esc(e.time||'Time TBC')} · ${esc(e.location||'Venue TBC')} · ${esc(e.block||'Block not specified')}</div>${e.description?`<div class="lt-upcoming-description">${esc(e.description)}</div>`:''}</div><span style="font-size:12px;font-weight:700;color:${e.type==='exam'?'#047857':'#1d4ed8'}">${e.type==='exam'?'EXAM':'SESSION'}</span></div>`).join('') : '<p class="lt-empty-inline">No upcoming sessions or exams found for this block filter.</p>'}
+          ${upcoming.length ? upcoming.map(e=>`<div class="lt-upcoming-item"><div style="font-size:22px">${e.type==='exam'?'📝':'📚'}</div><div style="flex:1"><strong>${esc(e.title)}</strong><div class="lt-upcoming-meta">${esc(e.date.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'}))} · ${esc(e.time||'Time TBC')} · ${esc(e.location||'Venue TBC')} · ${esc(e.block||'Block not specified')}</div>${e.description?`<div class="lt-upcoming-description">${esc(e.description)}</div>`:''}</div><span style="font-size:14.5px;font-weight:700;color:${e.type==='exam'?'#047857':'#1d4ed8'}">${e.type==='exam'?'EXAM':'SESSION'}</span></div>`).join('') : '<p class="lt-empty-inline">No upcoming sessions or exams found for this block filter.</p>'}
         `;
         const blockSelect = document.getElementById('lecturer-timetable-block');
         const weekSelect = document.getElementById('lecturer-timetable-week');
@@ -440,17 +440,17 @@ const LecturerCalendar = {
                         <span style="font-weight: ${isToday ? '800' : '500'}; color: ${isToday ? '#4C1D95' : '#1e293b'};">
                             ${day}
                         </span>
-                        ${isToday ? '<span style="font-size: 8px; background: #4C1D95; color: white; padding: 1px 6px; border-radius: 10px;">Today</span>' : ''}
+                        ${isToday ? '<span style="font-size: 12px; background: #4C1D95; color: white; padding: 1px 6px; border-radius: 10px;">Today</span>' : ''}
                     </div>
                     ${dayEvents.length > 0 ? `
                         <div style="margin-top: 6px;">
                             ${dayEvents.slice(0, 2).map(e => `
-                                <div style="font-size: 9px; color: #475569; background: rgba(255,255,255,0.8); padding: 1px 4px; border-radius: 3px; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 3px;">
+                                <div style="font-size: 12.5px; color: #475569; background: rgba(255,255,255,0.8); padding: 1px 4px; border-radius: 3px; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 3px;">
                                     <span>${e.icon || '📌'}</span>
                                     <span>${e.title}</span>
                                 </div>
                             `).join('')}
-                            ${dayEvents.length > 2 ? `<div style="font-size: 8px; color: #94a3b8;">+${dayEvents.length - 2} more</div>` : ''}
+                            ${dayEvents.length > 2 ? `<div style="font-size: 12px; color: #94a3b8;">+${dayEvents.length - 2} more</div>` : ''}
                         </div>
                     ` : ''}
                     <div style="position: absolute; bottom: 4px; right: 4px; display: flex; gap: 2px;">
@@ -575,19 +575,19 @@ const LecturerCalendar = {
                  onmouseout="this.style.background='transparent'">
                 <div style="width: 4px; height: 40px; background: ${typeColors[e.type] || '#6b7280'}; border-radius: 2px;"></div>
                 <div style="flex: 1;">
-                    <div style="font-weight: 600; font-size: 14px; color: #1e293b;">
+                    <div style="font-weight: 600; font-size: 16px; color: #1e293b;">
                         ${e.icon || '📌'} ${this.escapeHtml(e.title)}
                     </div>
-                    <div style="font-size: 12px; color: #64748b; display: flex; gap: 12px; flex-wrap: wrap; margin-top: 2px;">
+                    <div style="font-size: 14.5px; color: #64748b; display: flex; gap: 12px; flex-wrap: wrap; margin-top: 2px;">
                         <span>📅 ${e.date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>
                         <span>⏰ ${e.time || 'TBD'}</span>
                         ${e.location ? `<span>📍 ${this.escapeHtml(e.location)}</span>` : ''}
-                        <span style="background: ${typeColors[e.type] || '#6b7280'}20; padding: 0 8px; border-radius: 10px; font-size: 10px; color: ${typeColors[e.type] || '#6b7280'};">
+                        <span style="background: ${typeColors[e.type] || '#6b7280'}20; padding: 0 8px; border-radius: 10px; font-size: 13px; color: ${typeColors[e.type] || '#6b7280'};">
                             ${e.type.charAt(0).toUpperCase() + e.type.slice(1)}
                         </span>
                     </div>
                 </div>
-                <div style="font-size: 12px; color: #94a3b8;">
+                <div style="font-size: 14.5px; color: #94a3b8;">
                     ${this.getDaysUntil(e.date)}
                 </div>
             </div>
