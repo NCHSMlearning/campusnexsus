@@ -40,7 +40,7 @@
             border: 0;
             border-radius: 8px;
             cursor: pointer;
-            font-size: 12px;
+            font-size: 14.5px;
             font-weight: 700;
             display: inline-flex;
             align-items: center;
@@ -61,7 +61,7 @@
             }
             .table-responsive table {
                 min-width: 1080px !important;
-                font-size: 13px !important;
+                font-size: 15px !important;
             }
             .table-responsive thead th:last-child {
                 position: sticky !important;
@@ -81,7 +81,7 @@
                 height: 34px;
                 min-width: 70px;
                 padding: 0 10px;
-                font-size: 11px;
+                font-size: 13.5px;
             }
             .lecturer-resource-delete {
                 width: 36px;
@@ -293,11 +293,11 @@ ensureStudyYearSelect(formPrefix) {
     const label = document.createElement('label');
     label.htmlFor = id;
     label.textContent = 'Year of Study *';
-    label.style.cssText = 'display:block;font-weight:600;font-size:13px;color:#475569;margin-bottom:6px;';
+    label.style.cssText = 'display:block;font-weight:600;font-size:15px;color:#475569;margin-bottom:6px;';
     select = document.createElement('select');
     select.id = id;
     select.required = true;
-    select.style.cssText = 'width:100%;padding:10px 14px;border:1px solid #e2e8f0;border-radius:8px;font-size:14px;background:#fff;';
+    select.style.cssText = 'width:100%;padding:10px 14px;border:1px solid #e2e8f0;border-radius:8px;font-size:16px;background:#fff;';
     select.add(new Option('-- Select year of study --', ''));
     wrapper.append(label, select);
     block.parentElement.insertAdjacentElement('afterend', wrapper);
@@ -386,9 +386,6 @@ await this.fetchAssignedPrograms(profile.user_id);
 
 await this.resolveLecturerAssignmentId(profile);
 
-// Load the exact teaching units assigned to this authenticated lecturer.
-await this.loadAssignedUnitAssignments();
-
 // Update UI with department info
 
 this.updateDepartmentDisplay();
@@ -436,48 +433,6 @@ async resolveLecturerAssignmentId(profile) {
         this.resolvedLecturerId = null;
         this.lecturerIdIsValid = false;
         return null;
-    }
-},
-
-async loadAssignedUnitAssignments() {
-    const supabase = window.lecturerDB?.supabase;
-    const institutionId = String(this.lecturerProfile?.institution_id || window.CURRENT_INSTITUTION_ID || window.currentInstitutionId || '').trim();
-    const lecturerId = String(this.lecturerAssignmentId || '').trim();
-    const blockSelect = document.getElementById('lecturer_block');
-    if (!supabase || !institutionId || !lecturerId || !blockSelect) return;
-    const host = blockSelect.closest('div')?.parentElement || blockSelect.parentElement;
-    if (!host) return;
-    let field = document.getElementById('lecturer_assigned_unit');
-    if (!field) {
-        const wrapper = document.createElement('div');
-        wrapper.style.cssText = 'margin:0 0 12px 0;max-width:100%;';
-        wrapper.innerHTML = '<label for="lecturer_assigned_unit" style="display:block;font-weight:600;font-size:13px;color:#475569;margin-bottom:5px;">Assigned teaching unit *</label><select id="lecturer_assigned_unit" required style="width:100%;padding:10px 14px;border:1px solid #e2e8f0;border-radius:8px;font-size:14px;background:#fff;"><option value="">Loading your assigned units…</option></select><small id="lecturer_assigned_unit_hint" style="display:block;color:#64748b;font-size:11px;margin-top:4px;">Select a unit assigned to you. Submissions are tracked against this assignment.</small>';
-        host.insertAdjacentElement('afterend', wrapper);
-        field = wrapper.querySelector('select');
-    }
-    field.disabled = true;
-    field.innerHTML = '<option value="">Loading your assigned units…</option>';
-    const { data, error } = await supabase.from('lecturer_subject_assignments')
-        .select('id,lecturer_id,lecturer_name,program,block,subject_name,subject_code,academic_year,institution_id')
-        .eq('institution_id', institutionId)
-        .eq('lecturer_id', lecturerId)
-        .order('subject_name', { ascending: true })
-        .limit(250);
-    if (error) throw error;
-    this.assignedUnitAssignments = (data || []).filter(x =>
-        String(x.institution_id) === institutionId &&
-        String(x.lecturer_id) === lecturerId &&
-        x.id && x.subject_name
-    );
-    field.replaceChildren(new Option(this.assignedUnitAssignments.length ? 'Select an assigned unit' : 'No units assigned — contact your administrator', ''));
-    this.assignedUnitAssignments.forEach(unit => {
-        const label = [unit.subject_code, unit.subject_name, unit.program, unit.block].filter(Boolean).join(' · ');
-        field.add(new Option(label, String(unit.id)));
-    });
-    field.disabled = !this.assignedUnitAssignments.length;
-    if (!this.assignedUnitAssignments.length) {
-        const hint = document.getElementById('lecturer_assigned_unit_hint');
-        if (hint) hint.textContent = 'Uploads are disabled until the institution assigns you a teaching unit.';
     }
 },
 
@@ -956,7 +911,7 @@ if (filtered.length === 0) {
             <td colspan="9" style="padding:50px 20px;text-align:center;color:#94a3b8;">
                 <i class="fas fa-file-upload" style="font-size:48px;display:block;margin-bottom:15px;color:#e2e8f0;"></i>
                 <h3 style="color:#475569;margin:0 0 8px 0;">No Resources Found</h3>
-                <p style="margin:0;font-size:14px;">Upload your first resource using the form above.</p>
+                <p style="margin:0;font-size:16px;">Upload your first resource using the form above.</p>
             </td>
         </tr>`;
     return;
@@ -1029,12 +984,12 @@ tbody.innerHTML = filtered.map(r => {
             </td>
 
             <td style="padding:12px 16px;white-space:nowrap;">
-                <span style="background:${this.getTypeColor(r.resource_type)};color:white;padding:5px 12px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap;">
+                <span style="background:${this.getTypeColor(r.resource_type)};color:white;padding:5px 12px;border-radius:999px;font-size:13.5px;font-weight:700;white-space:nowrap;">
                     ${typeLabel}
                 </span>
             </td>
 
-            <td style="padding:12px 16px;font-size:13px;color:#475569;white-space:nowrap;">
+            <td style="padding:12px 16px;font-size:15px;color:#475569;white-space:nowrap;">
                 ${this.escapeHtml(
                     this.getProgramDisplayName(
                         this.normalizeProgram(r.target_program || r.program_type || 'KRCHN') || 'KRCHN'
@@ -1042,24 +997,24 @@ tbody.innerHTML = filtered.map(r => {
                 )}
             </td>
 
-            <td style="padding:12px 16px;font-size:13px;color:#475569;white-space:nowrap;">
+            <td style="padding:12px 16px;font-size:15px;color:#475569;white-space:nowrap;">
                 ${this.escapeHtml([r.year_of_study, r.block || r.block_term].filter(Boolean).join(' / ') || 'N/A')}
             </td>
 
-            <td style="padding:12px 16px;font-size:13px;color:#475569;white-space:nowrap;">
+            <td style="padding:12px 16px;font-size:15px;color:#475569;white-space:nowrap;">
                 ${this.formatDate(r.created_at)}
             </td>
 
             <td style="padding:12px 16px;white-space:nowrap;">
-                <span style="background:#d1fae5;color:#065f46;padding:5px 12px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;">
-                    <i class="fas fa-check-circle" style="font-size:11px;"></i> Published
+                <span style="background:#d1fae5;color:#065f46;padding:5px 12px;border-radius:999px;font-size:14.5px;font-weight:700;white-space:nowrap;">
+                    <i class="fas fa-check-circle" style="font-size:13.5px;"></i> Published
                 </span>
             </td>
 
             <td style="padding:12px 16px;white-space:nowrap;">
                 ${r.podcast_url
-                    ? `<span style="display:inline-flex;align-items:center;gap:5px;background:#f3e8ff;color:#6d28d9;padding:5px 10px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap;"><i class="fas fa-podcast"></i> Audio</span>`
-                    : `<span style="color:#94a3b8;font-size:11px;white-space:nowrap;">No audio</span>`}
+                    ? `<span style="display:inline-flex;align-items:center;gap:5px;background:#f3e8ff;color:#6d28d9;padding:5px 10px;border-radius:999px;font-size:13.5px;font-weight:700;white-space:nowrap;"><i class="fas fa-podcast"></i> Audio</span>`
+                    : `<span style="color:#94a3b8;font-size:13.5px;white-space:nowrap;">No audio</span>`}
             </td>
 
             <!-- IMPORTANT: Actions are now inside a proper TD. -->
@@ -1294,17 +1249,13 @@ const description = document.getElementById('lecturer_resource_description')?.va
 const fileInput = document.getElementById('lecturer_resource_file');
 
 const isPastPaper = document.getElementById('lecturer_is_pastpaper')?.checked || false;
-const assignedUnitId = document.getElementById('lecturer_assigned_unit')?.value || '';
-const assignedUnit = (this.assignedUnitAssignments || []).find(x => String(x.id) === String(assignedUnitId));
-const normalizeUnitScope = value => String(value ?? '').trim().toLowerCase().replace(/[_-]+/g, ' ').split(/\s+/).join(' ');
-const assignedUnitMatchesScope = !!assignedUnit && this.normalizeProgram(assignedUnit.program) === program && normalizeUnitScope(assignedUnit.block) === normalizeUnitScope(block);
 
 // Validate
 
 const yearSelect = document.getElementById('lecturer_year_of_study');
-if (!assignedUnitMatchesScope || !program || !intake || (yearSelect && !yearSelect.disabled && !yearOfStudy) || !block || !title || !fileInput?.files?.length) {
+if (!program || !intake || (yearSelect && !yearSelect.disabled && !yearOfStudy) || !block || !title || !fileInput?.files?.length) {
 
-window.showNotification?.('Select a teaching unit assigned to the selected programme and block, then complete the configured intake, year of study, academic period and resource details.', 'error') ||
+window.showNotification?.('Please select the configured intake, year of study and academic period, then complete the required resource details.', 'error') ||
 
 alert('Please fill all required fields.');
 
@@ -1384,11 +1335,6 @@ const fileUrl = urlData?.publicUrl || '';
 const resourceData = {
 
 institution_id: institutionId,
-lecturer_subject_assignment_id: assignedUnit.id,
-unit_name: assignedUnit.subject_name,
-unit_code: assignedUnit.subject_code || null,
-course_name: assignedUnit.subject_name,
-course_id: null,
 
 title: title,
 
@@ -1427,9 +1373,7 @@ uploaded_by: this.lecturerAssignmentId || this.lecturerProfile?.user_id,
 
 uploaded_by_name: this.lecturerProfile?.full_name || 'Lecturer',
 
-approval_status: 'pending',
-
-allow_download: false,
+approval_status: 'approved',
 
 created_at: new Date().toISOString()
 
@@ -1487,13 +1431,13 @@ const { data, error: dbError } = await supabase
 
 if (dbError) throw new Error('Failed to save resource: ' + dbError.message);
 
-        if (data?.[0] && resourceType === 'material' && data[0].approval_status === 'approved') {
+        if (data?.[0] && resourceType === 'material') {
             await this.notifyStudentsAboutNewResource(data[0]);
         }
 
 // Show success
 
-window.showNotification?.('✅ Resource submitted successfully. It is now awaiting Institutional Admin approval.', 'success') ||
+window.showNotification?.('✅ Resource published successfully!', 'success') ||
 
 alert('✅ Resource published successfully!');
 
@@ -2031,9 +1975,9 @@ body{font-family:Arial,Helvetica,sans-serif;background:#f1f5f9;margin:0;padding:
 .card{max-width:600px;margin:auto;background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 10px 35px rgba(15,23,42,.12)}
 .header{background:linear-gradient(135deg,#4C1D95,#7c3aed);color:#fff;padding:28px;text-align:center}
 .body{padding:28px}.box{background:#f8fafc;border-radius:12px;padding:16px;margin:18px 0}
-.label{color:#64748b;font-size:12px}.value{color:#4C1D95;font-weight:700}
+.label{color:#64748b;font-size:14.5px}.value{color:#4C1D95;font-weight:700}
 .btn{display:inline-block;background:#4C1D95;color:#fff!important;text-decoration:none;padding:14px 24px;border-radius:10px;font-weight:700}
-.footer{background:#f8fafc;border-top:1px solid #e2e8f0;padding:18px;text-align:center;color:#64748b;font-size:12px}
+.footer{background:#f8fafc;border-top:1px solid #e2e8f0;padding:18px;text-align:center;color:#64748b;font-size:14.5px}
 </style></head><body>
 <div class="card"><div class="header"><div style="font-size:30px;">📚</div><h2 style="margin:8px 0 4px;">New Learning Material</h2><div style="opacity:.85;">Nakuru College of Health Sciences and Management</div></div>
 <div class="body"><p style="font-size:16px;"><strong>Dear Student,</strong></p>
@@ -2045,7 +1989,7 @@ body{font-family:Arial,Helvetica,sans-serif;background:#f1f5f9;margin:0;padding:
 <div style="height:10px;"></div><div class="label">DESCRIPTION</div><div style="color:#475569;">${description}</div>
 </div>
 <div style="text-align:center;margin:24px 0;"><a href="${portalUrl}" class="btn" target="_blank" rel="noopener">Open Student Dashboard</a></div>
-<p style="font-size:12px;color:#64748b;text-align:center;">The email contains no direct resource-storage or file URL. Please access the material from your authenticated Student Dashboard.</p>
+<p style="font-size:14.5px;color:#64748b;text-align:center;">The email contains no direct resource-storage or file URL. Please access the material from your authenticated Student Dashboard.</p>
 </div><div class="footer">Nakuru College of Health Sciences and Management<br>© ${new Date().getFullYear()} NCHSM</div>
 </div></body></html>`;
 
