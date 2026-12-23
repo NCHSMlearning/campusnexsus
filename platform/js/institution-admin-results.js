@@ -276,6 +276,12 @@
     return Number.isFinite(score)?score:NaN;
   }
   function hasFinalScore(row){return Number.isFinite(effectiveScore(row));}
+  function isCompleteForApproval(row){
+    return hasFinalScore(row)
+      && !!String(row.grade||row.final_grade||"").trim()
+      && !!String(row.subject_name||"").trim()
+      && !["select course / unit","select unit","select subject"].includes(String(row.subject_name||"").trim().toLowerCase());
+  }
   function renderIncompletePublishQueue(rows){
     const body=$("iaIncompletePublishRows");if(!body)return;
     if(!rows.length){empty("iaIncompletePublishRows",8,"No approved results need score completion.");return;}
@@ -375,6 +381,7 @@
     let patch={};
     if(action==="approve") {
       if(statusOf(row)!=="pending"||row.published)return;
+      if(!isCompleteForApproval(row)){notify("Approval blocked: this record needs a valid final score, grade and selected unit. Complete it in Marks Entry first.",true);return;}
       if(!confirm("Approve marks for "+(row.student_name||row.admission_number||"this student")+" — "+(row.subject_name||"this unit")+"?"))return;
       patch={approval_status:"approved",approved_by:api.user.id,approved_at:new Date().toISOString(),rejection_reason:null};
     } else if(action==="reject") {
@@ -405,12 +412,15 @@
     if(busy)return;
     const pending=filtered("iaMASearch").filter(r=>statusOf(r)==="pending"&&!r.published);
     if(!pending.length){notify("There are no pending marks matching the current search.",true);return;}
-    if(!confirm(action==="approve"?"Approve all "+pending.length+" pending marks for this institution?":"Reject all "+pending.length+" pending marks for this institution?"))return;
+    const incomplete=action==="approve"?pending.filter(r=>!isCompleteForApproval(r)):[];
+    const eligible=action==="approve"?pending.filter(isCompleteForApproval):pending;
+    if(action==="approve"&&!eligible.length){notify("Approval blocked: all "+incomplete.length+" pending record(s) are incomplete. Complete their final scores, grades and unit names first.",true);return;}
+    if(!confirm(action==="approve"?"Approve "+eligible.length+" complete marks? "+incomplete.length+" incomplete record(s) will remain pending.":"Reject all "+pending.length+" pending marks for this institution?"))return;
     let reason="";
     if(action==="reject"){reason=prompt("Enter a reason for rejecting these marks:")||"";if(!reason.trim())return;}
     busy=true;
     try{
-      const ids=pending.map(r=>r.id);
+      const ids=eligible.map(r=>r.id);
       const patch=action==="approve"
         ?{approval_status:"approved",approved_by:api.user.id,approved_at:new Date().toISOString(),rejection_reason:null}
         :{approval_status:"rejected",rejection_reason:reason.trim(),approved_by:api.user.id,approved_at:new Date().toISOString()};
@@ -418,14 +428,14 @@
       if(error)throw error;
       const succeeded=(data||[]).length,failed=ids.length-succeeded;
       if(succeeded)await audit("institution_admin_bulk_"+action+"_marks",null,"Institution administrator bulk "+action+" of "+succeeded+" marks; "+failed+" unchanged.");
-      notify(succeeded+" of "+ids.length+" marks "+(action==="approve"?"approved.":"rejected.")+(failed?" "+failed+" were not changed; review the remaining pending records.":""));
+      notify(succeeded+" of "+ids.length+" marks "+(action==="approve"?"approved.":"rejected.")+(failed?" "+failed+" were not changed; review the remaining pending records.":"")+(incomplete.length?" "+incomplete.length+" incomplete record(s) were left pending.":""));
       await loadRecords();
     }catch(e){notify("Bulk "+action+" failed: "+e.message,true);}
     finally{busy=false;}
   }
   function currentPublishRows() {
     const year=$("iaPMYear")?.value||"all",intake=$("iaPMIntake")?.value||"all",program=$("iaPMProgram")?.value||"all",block=$("iaPMBlock")?.value||"all",subject=$("iaPMSubject")?.value||"all";
-    return records.filter(r=>statusOf(r)==="approved"&&!r.published&&hasFinalScore(r)&&matches(r,"iaPMSearch")&&(year==="all"||String(r.academic_year||"")===year)&&(intake==="all"||String(r.intake_year||"")===intake)&&(block==="all"||String(r.block||"")===block)&&(subject==="all"||String(r.subject_name||"")===subject)&&(program==="all"||String(r.program||"").toLowerCase()===program.toLowerCase()||(program==="TVET"&&String(r.program||"").trim().toUpperCase()!=="KRCHN")));
+    return records.filter(r=>statusOf(r)==="approved"&&!r.published&&isCompleteForApproval(r)&&matches(r,"iaPMSearch")&&(year==="all"||String(r.academic_year||"")===year)&&(intake==="all"||String(r.intake_year||"")===intake)&&(block==="all"||String(r.block||"")===block)&&(subject==="all"||String(r.subject_name||"")===subject)&&(program==="all"||String(r.program||"").toLowerCase()===program.toLowerCase()||(program==="TVET"&&String(r.program||"").trim().toUpperCase()!=="KRCHN")));
   }
   async function resolveStudentEmail(key) {
     for(const column of ["admission_number","student_id"]) {
@@ -446,8 +456,8 @@
   async function publishRows(rows,label) {
     if(busy)return;rows=rows.filter(r=>statusOf(r)==="approved"&&!r.published);
     if(!rows.length){notify("No approved unpublished marks match "+label+".",true);return;}
-    const invalid=rows.filter(r=>!Number.isFinite(effectiveScore(r)));
-    if(invalid.length){notify("Publication blocked: "+invalid.length+" approved mark(s) have no valid final score. Complete them first.",true);return;}
+    const invalid=rows.filter(r=>!isCompleteForApproval(r));
+    if(invalid.length){notify("Publication blocked: "+invalid.length+" approved mark(s) have incomplete scores, grades or unit names. Complete them first.",true);return;}
     const retakeRows=rows.filter(r=>retakesFor(r).length>0);
     const retakeNote=retakeRows.length?"\\n\\nRetake records exist for "+retakeRows.length+" selected unit result(s). The latest retake total score and outcome will be reflected in the displayed result.":"";
     if(!confirm("Publish "+rows.length+" approved result(s) for "+label+"? Students will be able to view them."+retakeNote))return;
