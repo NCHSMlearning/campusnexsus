@@ -384,36 +384,28 @@ function render(){
  }).join('')+'</div>';
  startExamCountdownTicker();
 }
-async function loadNextClass(){
- const host=$('cn-next-class-content');if(!host)return;
- const p=state.profile||{},institutionId=p.institution_id;
- const dateKey=d=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Nairobi'}).format(d);
- const at=(date,time)=>new Date(String(date).slice(0,10)+'T'+String(time||'00:00:00').slice(0,8)+'+03:00');
- const hm=d=>d.toLocaleTimeString('en-KE',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Nairobi'});
- try{
-  if(!institutionId)throw new Error('Institution not available');
-  const today=dateKey(new Date());
-  const result=await withTimeout(()=>state.client.from('institution_timetable_entries').select('*').eq('institution_id',institutionId).eq('publication_status','published').gte('session_date',today).order('session_date',{ascending:true}).order('start_time',{ascending:true}).limit(200),12000,'Timetable request timed out');
-  if(result.error)throw result.error;
-  let rows=result.data||[];
-  const program=norm(val(p.program,p.program_name,p.program_type,'')),block=norm(val(p.current_block,p.block,p.current_semester,p.semester,p.term,'')),intake=String(val(p.intake_year,p.admission_year,''));
-  const ids=[...new Set(rows.map(r=>r.programme).filter(v=>/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(String(v||''))))],programs=new Map();
-  if(ids.length){const pr=await state.client.from('programs').select('id,program_code,program_name').in('id',ids);if(!pr.error)(pr.data||[]).forEach(x=>programs.set(x.id,x));}
-  rows=rows.filter(r=>{
-   if(intake&&r.intake_year&&String(r.intake_year)!==intake)return false;
-   const rb=norm(val(r.block,r.block_term,r.target_block,r.semester,''));if(block&&rb&&rb!==block)return false;
-   const pr=programs.get(r.programme),candidate=norm(pr?.program_code||pr?.program_name||r.programme||'');
-   return !program||!candidate||candidate===program||norm(pr?.program_name).includes(program)||program.includes(norm(pr?.program_code||''));
-  }).map(r=>({...r,startAt:at(r.session_date||r.class_date||r.date,r.start_time),endAt:at(r.session_date||r.class_date||r.date,r.end_time||r.start_time)}))
-   .filter(r=>!Number.isNaN(r.startAt.getTime())&&!Number.isNaN(r.endAt.getTime())&&r.endAt>r.startAt).sort((a,b)=>a.startAt-b.startAt);
-  const now=new Date(),active=rows.find(r=>r.startAt<=now&&r.endAt>now),next=active||rows.find(r=>r.startAt>now);
-  if(!next){host.innerHTML='<div class="cn-next-empty"><b>No upcoming classes found</b><span>No further matching classes are published in your timetable.</span></div>';return;}
-  const title=val(next.session_title,next.course_name,next.unit_name,next.subject_name,next.session_name,'Scheduled class'),unit=val(next.unit_code,next.course_code,next.subject_code,'CLASS');
-  const venue=val(next.venue,next.location_name,next.room,next.classroom,'To be confirmed'),lecturer=val(next.lecturer_name,next.lecturer,next.instructor_name,next.supervisor_name,'To be confirmed');
-  const live=!!active,day=dateKey(next.startAt)===today?'Today':new Intl.DateTimeFormat('en-KE',{timeZone:'Africa/Nairobi',weekday:'short',day:'numeric',month:'short'}).format(next.startAt);
-  const mins=Math.ceil(Math.max(0,next.startAt-now)/60000),countdown=Math.floor(mins/60)+'h '+String(mins%60).padStart(2,'0')+'m';
-  host.innerHTML='<div class="cn-next-main"><div class="cn-next-time"><b>'+hm(next.startAt)+'</b><span>to '+hm(next.endAt)+'</span></div><div class="cn-next-detail"><span class="cn-next-badges"><b>'+esc(unit)+'</b><i>'+esc(val(next.session_type,next.class_type,next.activity_type,'Lecture'))+'</i></span><h3>'+esc(title)+'</h3><p><i class="fa-solid fa-location-dot"></i> '+esc(venue)+' · <i class="fa-solid fa-user"></i> '+esc(lecturer)+'</p></div></div><div class="cn-next-foot"><span>'+day+' · '+(live?'In progress':'Starts in '+countdown)+'</span><a href="#timetable">Open timetable</a></div>';
- }catch(error){console.warn('[Student Exam Dashboard] Next class unavailable:',error);host.innerHTML='<div class="cn-next-empty"><b>Timetable temporarily unavailable</b><span>Open the Timetable section to check your published classes.</span></div>';}
+function renderNextExam(){
+ const host=$('cn-next-exam-content');if(!host)return;
+ const now=Date.now();
+ const candidates=state.exams.map(exam=>({exam,status:examAttemptState(exam),start:startsAt(exam)}))
+  .filter(x=>x.start&&['upcoming','open'].includes(x.status))
+  .sort((a,b)=>a.start.getTime()-b.start.getTime());
+ const next=candidates[0];
+ if(!next){
+  host.innerHTML='<div class="cn-next-empty"><b>No upcoming examination</b><span>Your next approved and published examination will appear here once your institution schedules it.</span></div>';
+  return;
+ }
+ const exam=next.exam,start=next.start,status=next.status;
+ const title=val(exam.title,exam.exam_name,exam.name,'Examination');
+ const unit=val(exam.course_name,exam.unit_name,exam.subject_name,exam.course_code,'Assessment');
+ const duration=Number(exam.duration_minutes)||40;
+ const countdown=status==='open'?'Available now':countdownText(start.getTime());
+ const action=status==='open'&&onlineHref(exam)
+  ?'<a class="dashboard-exam-action online-action" href="'+esc(onlineHref(exam))+'" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-laptop"></i> Enter online exam</a>'
+  :status==='open'?'Your examination is now in progress / available. Check the examination list for instructions.':'';
+ const day=start.toLocaleDateString('en-KE',{timeZone:'Africa/Nairobi',weekday:'long',day:'numeric',month:'long',year:'numeric'});
+ const time=start.toLocaleTimeString('en-KE',{timeZone:'Africa/Nairobi',hour:'2-digit',minute:'2-digit'});
+ host.innerHTML='<div class="cn-next-main"><div class="cn-next-time"><b>'+esc(time)+'</b><span>'+esc(day)+'</span></div><div class="cn-next-detail"><span class="cn-next-badges"><b>'+esc(val(exam.exam_type,'EXAMINATION'))+'</b><i>'+esc(status==='open'?'Available now':'Scheduled')+'</i></span><h3>'+esc(title)+'</h3><p>'+esc(unit)+' · '+esc(duration+' minutes')+'</p></div></div><div class="cn-next-foot"><span>'+(status==='open'?'Available now':'Starts in '+esc(countdown))+' · Kenya time (UTC+3)</span><a href="#examinations">View examination</a></div>'+action;
 }
 async function loadDashboardStats(){
  const {data,error}=await state.client.rpc('get_student_exam_dashboard_stats');
@@ -448,7 +440,7 @@ async function loadExams(){
    Object.keys(latestSummaries).forEach(k=>{if(!state.examResults[k])state.examResults[k]={attempt:null,summary:latestSummaries[k]};});
   }else{state.history=[];}
   render();
-  loadNextClass();
+  renderNextExam();
  } finally { $('refresh-btn').disabled=false; }
 }
 
