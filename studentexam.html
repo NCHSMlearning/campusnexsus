@@ -218,6 +218,38 @@
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateIfNeeded();});
 })();
 </script>
+<script>
+/* Automatically refresh the student examination dashboard after a deployment. */
+(()=> {
+ 'use strict';
+ const PAGE_BUILD='20261223-student-exams-auto-v1';
+ let checking=false;
+ async function updateIfNeeded(){
+  if(checking||document.visibilityState==='hidden')return;
+  checking=true;
+  try{
+   const response=await fetch('/student-exam-version.json?check='+Date.now(),{cache:'no-store',credentials:'same-origin'});
+   if(!response.ok)throw new Error('Version check HTTP '+response.status);
+   const data=await response.json(),latest=String(data.build||'').trim();
+   if(!latest||latest===PAGE_BUILD)return;
+   const key='cn-student-exam-auto-update:'+latest;
+   try{if(sessionStorage.getItem(key)==='1')return;sessionStorage.setItem(key,'1');}catch(_){}
+   if('caches' in window){
+    const names=await caches.keys();
+    await Promise.all(names.filter(name=>/^campusnexus/i.test(name)).map(name=>caches.delete(name)));
+   }
+   const target=new URL(location.href);
+   target.searchParams.set('cn_exam_release',latest);
+   target.searchParams.set('cn_refresh',String(Date.now()));
+   location.replace(target.toString());
+  }catch(error){console.warn('[Student Exams] Automatic update check:',error);}
+  finally{checking=false;}
+ }
+ updateIfNeeded();
+ window.setInterval(updateIfNeeded,60000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateIfNeeded();});
+})();
+</script>
 <script src="/js/campus-nexus-code-guard.js?v=20261201-global-guard-v3" defer></script>
 <script src="/platform/js/institution-portal-branding.js?v=20261223-shared-menu-theme-v2" defer></script>
 
