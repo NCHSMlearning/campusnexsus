@@ -358,3 +358,20 @@ test('a second CN-SEB process never initializes a second application window', ()
   const ready = main.slice(main.indexOf('app.whenReady().then'));
   assert.match(ready, /if \(!hasSingleInstanceLock\) return/);
 });
+
+
+test('CN-SEB navigation stays in one trusted app window and blocks navigation during an exam', () => {
+  const main = read('secure-exam-browser/src/main.js');
+  const preload = read('secure-exam-browser/src/preload.js');
+  assert.match(main, /return new URL\(url\)\.origin === EXAM_ORIGIN/);
+  assert.match(main, /if \(examMode\) return \{ action: 'deny' \}/);
+  assert.match(main, /applyWindowMode\(url\);[\s\S]*?mainWindow\.loadURL\(url\)/);
+  assert.match(main, /if \(examMode && !isValidExamUrl\(url\)\)/);
+  assert.match(main, /cnseb:navigate-back/);
+  assert.match(main, /cnseb:navigate-forward/);
+  assert.match(main, /cnseb:navigate-home/);
+  assert.match(preload, /makeButton\('Back'/);
+  assert.match(preload, /makeButton\('Forward'/);
+  assert.match(preload, /makeButton\('Welcome'/);
+  assert.match(preload, /\[back, forward, home, refresh\]\.forEach/);
+});
