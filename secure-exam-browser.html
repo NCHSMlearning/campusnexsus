@@ -192,4 +192,70 @@
 })();
 </script>
 
+
+<style id="cn-inspection-warning-style">
+#cnInspectionWarning{position:fixed;inset:0;z-index:2147483647;display:none;align-items:center;justify-content:center;padding:22px;background:rgba(3,15,29,.78);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
+#cnInspectionWarning.show{display:flex}
+#cnInspectionWarning .cn-inspection-card{width:min(470px,100%);padding:25px 22px;border:1px solid var(--cn-institution-accent,#77bde7);border-radius:22px;background:var(--cn-institution-surface,#fff);color:var(--cn-institution-text,#123b59);box-shadow:0 25px 80px rgba(0,0,0,.4);text-align:center;font-family:Inter,Arial,sans-serif}
+#cnInspectionWarning .cn-inspection-icon{width:58px;height:58px;margin:0 auto 15px;display:grid;place-items:center;border-radius:18px;background:var(--cn-institution-primary,#0879d1);color:var(--cn-institution-on-primary,#fff);font-size:25px}
+#cnInspectionWarning h2{margin:0 0 9px;font-size:21px;line-height:1.2;color:var(--cn-institution-text,#123b59)}
+#cnInspectionWarning p{margin:0;color:var(--cn-institution-muted,#607b91);font-size:13px;line-height:1.65}
+#cnInspectionWarning .cn-inspection-detail{margin:15px 0;padding:12px;border-radius:12px;background:var(--cn-institution-soft,#eef6fc);font-size:12px;font-weight:700}
+#cnInspectionWarning button{width:100%;margin-top:17px;min-height:48px;border:0;border-radius:12px;background:var(--cn-institution-primary,#0879d1);color:var(--cn-institution-on-primary,#fff);font:800 12px Inter,Arial,sans-serif;cursor:pointer}
+</style>
+<div id="cnInspectionWarning" role="alertdialog" aria-modal="true" aria-labelledby="cnInspectionTitle" aria-describedby="cnInspectionText">
+ <div class="cn-inspection-card">
+  <div class="cn-inspection-icon"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i></div>
+  <h2 id="cnInspectionTitle">Security notice</h2>
+  <p id="cnInspectionText">A restricted inspection action was detected on this secure examination access page. Your interaction with this page may be monitored and reviewed by your institution.</p>
+  <div class="cn-inspection-detail" id="cnInspectionDetail">Restricted browser action detected.</div>
+  <p>Do not attempt to access or interfere with protected examination resources. Continue only if you are an authorised user.</p>
+  <button type="button" id="cnInspectionAcknowledge">I UNDERSTAND</button>
+ </div>
+</div>
+<script id="cn-page-inspection-deterrent">
+(function(){
+ 'use strict';
+ var warning=document.getElementById('cnInspectionWarning');
+ var detail=document.getElementById('cnInspectionDetail');
+ var acknowledge=document.getElementById('cnInspectionAcknowledge');
+ if(!warning||!detail||!acknowledge)return;
+ var lastNotice=0,noticeCount=0;
+ function alertInspection(reason){
+  var now=Date.now();
+  if(now-lastNotice<1200)return;
+  lastNotice=now;noticeCount++;
+  detail.textContent=reason;
+  warning.classList.add('show');
+  acknowledge.focus({preventScroll:true});
+  document.documentElement.style.overflow='hidden';
+  // A lightweight local event record for this page view only; it is not a server audit log.
+  try{
+   var events=window.__CN_PAGE_SECURITY_EVENTS__||[];
+   events.push({event:'restricted_inspection_attempt',reason:reason,at:new Date().toISOString(),count:noticeCount});
+   window.__CN_PAGE_SECURITY_EVENTS__=events.slice(-20);
+  }catch(_){}
+ }
+ function closeNotice(){
+  warning.classList.remove('show');
+  document.documentElement.style.overflow='';
+ }
+ acknowledge.addEventListener('click',closeNotice);
+ warning.addEventListener('click',function(e){if(e.target===warning)closeNotice();});
+ document.addEventListener('contextmenu',function(e){e.preventDefault();alertInspection('Right-click / context menu attempt detected.');},true);
+ document.addEventListener('keydown',function(e){
+  var key=String(e.key||'').toLowerCase();
+  var mod=e.ctrlKey||e.metaKey;
+  var blocked=e.key==='F12'||
+   (mod&&e.shiftKey&&['i','j','c'].includes(key))||
+   (mod&&['u'].includes(key))||
+   (e.metaKey&&e.altKey&&['i','j','c'].includes(key));
+  if(blocked){
+   e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+   alertInspection('Browser inspection or page-source shortcut detected.');
+  }
+ },true);
+})();
+</script>
+
 </body></html>
