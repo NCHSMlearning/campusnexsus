@@ -37,6 +37,7 @@
       const userId = String(profile?.user_id || profile?.id || '').trim();
       const institutionId = String(profile?.institution_id || '').trim();
       const staffId = String(profile?.staff_id || '').trim();
+      const lecturerName = String(profile?.full_name || profile?.name || profile?.display_name || '').trim();
 
       if (!client?.from || !userId || !institutionId) {
         root.querySelector('[data-timetable-state]').innerHTML =
@@ -60,35 +61,75 @@
           return;
         }
 
-        const identity = ['lecturer_id.eq.' + userId];
-        if (staffId) identity.push('lecturer_staff_id.eq.' + staffId.replace(/[(),]/g, ''));
-        const result = await client.from('scheduled_sessions')
-          .select('id,title,session_title,session_date,session_time,session_end_time,unit_name,unit_code,course_name,target_program,target_block,block_term,program_type,lecturer_id,lecturer_staff_id,location_name,session_type,approval_status,status,is_active,institution_id')
-          .eq('institution_id', institutionId)
-          .eq('approval_status', 'approved')
-          .eq('is_active', true)
-          .or(identity.join(','))
-          .order('session_date', { ascending: true });
-        if (result.error) throw result.error;
+        const norm = value => String(value || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+        const ownName = norm(lecturerName);
+        const scheduledIdentity = ['lecturer_id.eq.' + userId];
+        if (staffId) scheduledIdentity.push('lecturer_staff_id.eq.' + staffId.replace(/[(),]/g, ''));
 
-        const norm = value => String(value || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, ' ');
-        this.rows = (Array.isArray(result.data) ? result.data : []).filter(session =>
-          assignments.some(assignment => {
-            const assignedProgram = norm(assignment.program);
-            const sessionProgram = norm(session.target_program || session.program_type);
-            const assignedBlock = norm(assignment.block);
-            const sessionBlock = norm(session.target_block || session.block_term);
-            const assignedCode = norm(assignment.subject_code);
-            const assignedName = norm(assignment.subject_name);
-            const sessionCode = norm(session.unit_code);
-            const sessionName = norm(session.unit_name || session.course_name);
-            const programMatches = assignedProgram && sessionProgram && assignedProgram === sessionProgram;
-            const blockMatches = assignedBlock && sessionBlock && assignedBlock === sessionBlock;
-            const unitMatches = (assignedCode && sessionCode && assignedCode === sessionCode) ||
-              (assignedName && sessionName && assignedName === sessionName);
-            return programMatches && blockMatches && unitMatches;
-          })
-        );
+        // Current scheduling records are stored in scheduled_sessions, while
+        // institution timetable publishing also writes institution_timetable_entries.
+        // Read both tenant-scoped sources and normalise them for one view.
+        const [scheduledResult, institutionResult] = await Promise.all([
+          client.from('scheduled_sessions')
+            .select('id,title,session_title,session_date,session_time,session_end_time,unit_name,unit_code,course_name,target_program,target_block,block_term,program_type,lecturer_id,lecturer_staff_id,location_name,session_type,approval_status,status,is_active,institution_id')
+            .eq('institution_id', institutionId)
+            .eq('approval_status', 'approved')
+            .eq('is_active', true)
+            .or(scheduledIdentity.join(','))
+            .order('session_date', { ascending: true }),
+          client.from('institution_timetable_entries')
+            .select('id,session_title,session_date,start_time,end_time,programme,block,course_name,lecturer_name,venue,session_type,publication_status,institution_id')
+            .eq('institution_id', institutionId)
+            .eq('publication_status', 'published')
+            .order('session_date', { ascending: true })
+        ]);
+        if (scheduledResult.error && institutionResult.error) throw scheduledResult.error;
+        const scheduledRows = scheduledResult.error ? [] : (scheduledResult.data || []);
+        const institutionRows = institutionResult.error ? [] : (institutionResult.data || []);
+
+        const scheduled = scheduledRows.map(row => ({...row, __source:'scheduled_sessions'}));
+        const institutional = institutionRows.map(row => ({
+          ...row,
+          title: row.session_title,
+          session_time: row.start_time,
+          session_end_time: row.end_time,
+          unit_name: row.course_name || row.session_title,
+          target_program: row.programme,
+          target_block: row.block,
+          location_name: row.venue,
+          __source:'institution_timetable_entries'
+        }));
+        const allRows = [...scheduled, ...institutional];
+
+        this.rows = allRows.filter(session => assignments.some(assignment => {
+          const assignedBlock = norm(assignment.block);
+          const sessionBlock = norm(session.target_block || session.block_term || session.block);
+          const assignedCode = norm(assignment.subject_code);
+          const assignedName = norm(assignment.subject_name);
+          const sessionCode = norm(session.unit_code);
+          const sessionName = norm(session.unit_name || session.course_name || session.session_title);
+          const unitMatches = (assignedCode && sessionCode && assignedCode === sessionCode) ||
+            (assignedName && sessionName && (assignedName === sessionName || assignedName.includes(sessionName) || sessionName.includes(assignedName)));
+          const blockMatches = !assignedBlock || !sessionBlock || assignedBlock === sessionBlock;
+          const rawProgram = String(session.target_program || session.program_type || '').trim();
+          const isUuidProgram = /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(rawProgram);
+          const programMatches = !assignment.program || !rawProgram || isUuidProgram ||
+            norm(assignment.program) === norm(rawProgram);
+          const sessionLecturer = norm(session.lecturer_name || '');
+          const lecturerMatches = session.__source === 'scheduled_sessions'
+            ? String(session.lecturer_id || '') === userId ||
+              (!!staffId && String(session.lecturer_staff_id || '') === staffId)
+            : (!!ownName && !!sessionLecturer && ownName === sessionLecturer);
+          return unitMatches && blockMatches && programMatches && lecturerMatches;
+        }));
+        // Avoid duplicate display if a session was copied into both timetable sources.
+        const seen = new Set();
+        this.rows = this.rows.filter(row => {
+          const key = [row.session_date, row.session_time || row.start_time, norm(row.unit_name || row.course_name || row.title), norm(row.target_block || row.block)].join('|');
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
         this.render();
       } catch (error) {
         console.error('[Lecturer Timetable] Could not load published sessions:', error);
