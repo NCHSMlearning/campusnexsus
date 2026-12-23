@@ -144,20 +144,41 @@
 
 <script>
 (()=> {
- const sheet=document.getElementById('cn-more-sheet'),backdrop=document.getElementById('cn-more-backdrop'),more=document.getElementById('cn-more-button');
- const close=()=>{sheet?.classList.remove('is-open');sheet?.setAttribute('aria-hidden','true');if(backdrop)backdrop.hidden=true;more?.setAttribute('aria-expanded','false');};
- const open=()=>{if(!sheet||!backdrop)return;sheet.classList.add('is-open');sheet.setAttribute('aria-hidden','false');backdrop.hidden=false;more?.setAttribute('aria-expanded','true');};
- const go=id=>{const link=document.querySelector('.exam-nav a[data-module="'+id+'"]');close();if(link)link.click();};
+ 'use strict';
+ const sheet=document.getElementById('cn-more-sheet');
+ const backdrop=document.getElementById('cn-more-backdrop');
+ const more=document.getElementById('cn-more-button');
+ if(!sheet||!backdrop||!more)return;
+ sheet.setAttribute('role','dialog');sheet.setAttribute('aria-modal','true');sheet.setAttribute('tabindex','-1');
+ const close=()=>{
+  sheet.classList.remove('is-open');sheet.setAttribute('aria-hidden','true');
+  sheet.style.setProperty('transform','translate3d(0,110%,0)','important');
+  sheet.style.setProperty('visibility','hidden','important');sheet.style.setProperty('pointer-events','none','important');
+  backdrop.hidden=true;backdrop.style.setProperty('display','none','important');
+  more.setAttribute('aria-expanded','false');document.body.style.removeProperty('overflow');
+ };
+ const open=()=>{
+  backdrop.hidden=false;
+  [['position','fixed'],['inset','0'],['z-index','2147483645'],['display','block'],['background','rgba(2,9,20,.58)'],['backdrop-filter','blur(5px)'],['-webkit-backdrop-filter','blur(5px)']].forEach(p=>backdrop.style.setProperty(p[0],p[1],'important'));
+  [['position','fixed'],['z-index','2147483646'],['left','0'],['right','0'],['bottom','0'],['display','block'],['max-height','min(82dvh,760px)'],['overflow-y','auto'],['background','#14233e'],['color','#f5f8ff'],['opacity','1'],['filter','none'],['backdrop-filter','none'],['-webkit-backdrop-filter','none'],['transform','translate3d(0,0,0)'],['visibility','visible'],['pointer-events','auto']].forEach(p=>sheet.style.setProperty(p[0],p[1],'important'));
+  sheet.classList.add('is-open');sheet.setAttribute('aria-hidden','false');more.setAttribute('aria-expanded','true');
+  document.body.style.setProperty('overflow','hidden');
+  const x=sheet.querySelector('[data-cn-close-more]')||sheet; x.focus({preventScroll:true});
+ };
+ const go=id=>{close();const link=document.querySelector('.exam-nav a[data-module="'+id+'"]');if(link)link.click();};
+ more.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();sheet.classList.contains('is-open')?close():open();},true);
+ backdrop.addEventListener('click',close);
+ let x=sheet.querySelector('[data-cn-close-more]');
+ if(!x){x=document.createElement('button');x.type='button';x.dataset.cnCloseMore='true';x.setAttribute('aria-label','Close More menu');x.innerHTML='<i class="fa-solid fa-xmark" aria-hidden="true"></i>';x.style.cssText='position:absolute;right:16px;top:14px;width:40px;height:40px;border:1px solid rgba(255,255,255,.18);border-radius:12px;background:rgba(255,255,255,.1);color:#fff;font-size:18px;display:grid;place-items:center;z-index:2';sheet.insertBefore(x,sheet.firstChild);}
+ x.addEventListener('click',close);
  document.querySelectorAll('[data-cn-tab]').forEach(button=>button.addEventListener('click',()=>go(button.dataset.cnTab)));
  document.querySelectorAll('[data-cn-target]').forEach(button=>button.addEventListener('click',()=>go(button.dataset.cnTarget)));
- more?.addEventListener('click',()=>sheet?.classList.contains('is-open')?close():open());
- backdrop?.addEventListener('click',close);
  document.getElementById('cn-sheet-logout')?.addEventListener('click',()=>document.getElementById('logout-btn')?.click());
- document.addEventListener('keydown',event=>{if(event.key==='Escape')close();});
- const sync=()=>{const active=location.hash.replace('#','')||'dashboard';document.querySelectorAll('[data-cn-tab]').forEach(button=>{const on=button.dataset.cnTab===active;button.classList.toggle('is-active',on);button.setAttribute('aria-current',on?'page':'false');});if(!['dashboard','timetable','examinations','exam-history'].includes(active))more?.classList.add('is-active');else more?.classList.remove('is-active');};
+ document.addEventListener('keydown',event=>{if(event.key==='Escape'&&sheet.classList.contains('is-open'))close();});
+ const sync=()=>{const active=location.hash.replace('#','')||'dashboard';document.querySelectorAll('[data-cn-tab]').forEach(button=>{const on=button.dataset.cnTab===active;button.classList.toggle('is-active',on);button.setAttribute('aria-current',on?'page':'false');});more.classList.toggle('is-active',!['dashboard','timetable','examinations','exam-history'].includes(active));};
  window.addEventListener('hashchange',sync);sync();
- const copyProfile=()=>{const name=document.getElementById('side-name')?.textContent||'Student';const admission=document.getElementById('side-admission')?.textContent||'Campus Nexus';const avatar=document.getElementById('avatar')?.textContent||'ST';const n=document.getElementById('cn-sheet-name'),s=document.getElementById('cn-sheet-school'),a=document.getElementById('cn-sheet-avatar');if(n)n.textContent=name;if(s)s.textContent=admission;if(a)a.textContent=avatar;};
- const observer=new MutationObserver(copyProfile);const profile=document.getElementById('side-name');if(profile)observer.observe(profile,{childList:true,subtree:true,characterData:true});copyProfile();
+ const copyProfile=()=>{const name=document.getElementById('side-name')?.textContent||'Student',school=document.getElementById('side-admission')?.textContent||'Campus Nexus',avatar=document.getElementById('avatar')?.textContent||'ST';const n=document.getElementById('cn-sheet-name'),s=document.getElementById('cn-sheet-school'),a=document.getElementById('cn-sheet-avatar');if(n)n.textContent=name;if(s)s.textContent=school;if(a)a.textContent=avatar;};
+ const profile=document.getElementById('side-name');if(profile)new MutationObserver(copyProfile).observe(profile,{childList:true,subtree:true,characterData:true});copyProfile();
 })();
 </script>
 <script src="/js/campus-nexus-code-guard.js?v=20261201-global-guard-v3" defer></script>
