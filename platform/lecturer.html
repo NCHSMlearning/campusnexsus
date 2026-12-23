@@ -368,7 +368,7 @@ html[data-cn-lecturer-ready="true"] #mainContent{visibility:visible!important}
             <li><a href="#" data-tab="messages"><i class="fas fa-envelope" aria-hidden="true"></i><span>Messages</span><span class="nav-badge" id="messageBadge">0</span></a></li>
             <li><a href="#" data-tab="calendar"><i class="fas fa-calendar" aria-hidden="true"></i><span>Calendar</span></a></li>
             <li><a href="#" data-tab="settings"><i class="fas fa-gear" aria-hidden="true"></i><span>Settings</span></a></li>
-            <li class="nav-external"><a href="/platform/inventory-request/"><i class="fas fa-boxes-stacked" aria-hidden="true"></i><span>Store requisitions</span><i class="fas fa-arrow-up-right-from-square nav-chevron" aria-hidden="true"></i></a></li>
+            <li><a href="#" data-tab="store-requisitions"><i class="fas fa-boxes-stacked" aria-hidden="true"></i><span>Store requisitions</span></a></li>
         </ul>
 
         <div class="side-footer">
@@ -1806,6 +1806,17 @@ html[data-cn-lecturer-ready="true"] #mainContent{visibility:visible!important}
         </div>
     </div>
 </section>
+<!-- ===== STAFF STORE REQUISITIONS — IN-PORTAL TAB ===== -->
+<section id="store-requisitions-content" class="tab-content" style="display:none;animation:fadeIn .3s ease;">
+  <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:4px 0 14px;">
+    <div><h2 style="margin:0;color:var(--lt-text,#172033);font-size:24px;font-weight:850;"><i class="fas fa-boxes-stacked" style="color:var(--lt-brand,#4c1d95)"></i> Store Requisitions</h2><p style="margin:6px 0 0;color:#64748b;">Request institution supplies and track review, approval and issue status without leaving your Lecturer Portal.</p></div>
+    <button type="button" class="btn btn-primary" onclick="document.getElementById('storeRequisitionsFrame')?.contentWindow?.postMessage({type:'cn-store-requisition-refresh'},location.origin)"><i class="fas fa-rotate"></i> Refresh</button>
+  </div>
+  <div style="overflow:hidden;border:1px solid var(--lt-border,#e2e8f0);border-radius:16px;background:var(--lt-card,#fff);box-shadow:0 8px 24px rgba(15,23,42,.06);">
+    <iframe id="storeRequisitionsFrame" title="Staff store requisitions" src="/platform/inventory-request/?embedded=1" loading="lazy" style="display:block;width:100%;height:1500px;min-height:1100px;border:0;background:#f4f7fb;" referrerpolicy="same-origin"></iframe>
+  </div>
+</section>
+
 <!-- ===== LECTURER MY TIMETABLE — READ ONLY ===== -->
 <section id="lecturer-timetable-content" class="tab-content" style="display:none;animation:fadeIn .3s ease;">
   <style>
@@ -7794,10 +7805,24 @@ function checkNCKVisibility() {
     }
 }
 
+window.addEventListener('message', function(event) {
+    if (event.origin !== location.origin || event.data?.type !== 'cn-store-requisition-height') return;
+    const frame = document.getElementById('storeRequisitionsFrame');
+    if (frame && Number.isFinite(Number(event.data.height))) {
+        frame.style.height = Math.max(1100, Math.min(5000, Number(event.data.height))) + 'px';
+    }
+});
+
 // ============================================================
 // GLOBAL SHOWTAB FUNCTION - WITH NCK PROTECTION & QUESTIONS
 // ============================================================
 function showTab(tabId) {
+  if (tabId === 'store-requisitions') {
+        const frame = document.getElementById('storeRequisitionsFrame');
+        if (frame && !frame.dataset.loaded) { frame.dataset.loaded = 'true'; }
+    }
+    
+    
     console.log('🔄 Switching to tab:', tabId);
     
     if (tabId === 'nursing-system') {
