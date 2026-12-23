@@ -192,6 +192,28 @@ class LecturerDatabase {
     getCurrentInstitutionId() {
         return String(this.currentUserProfile?.institution_id || window.CURRENT_INSTITUTION_ID || window.currentInstitutionId || '').trim();
     }
+
+    async ensureCurrentInstitutionContext() {
+        let institutionId = this.getCurrentInstitutionId();
+        if (institutionId) return institutionId;
+        const userId = this.currentUserId || (await this.supabase?.auth?.getUser?.())?.data?.user?.id;
+        if (!userId || !this.supabase) return '';
+        this.currentUserId = userId;
+        const { data, error } = await this.supabase
+            .from('consolidated_user_profiles_table')
+            .select('user_id, full_name, email, role, institution_id, program, department, status')
+            .eq('user_id', userId)
+            .maybeSingle();
+        if (error) throw error;
+        if (!data || !['lecturer', 'admin', 'superadmin'].includes(String(data.role || '').toLowerCase())) return '';
+        this.currentUserProfile = { ...(this.currentUserProfile || {}), ...data };
+        institutionId = String(data.institution_id || '').trim();
+        if (institutionId) {
+            window.CURRENT_INSTITUTION_ID = institutionId;
+            window.currentInstitutionId = institutionId;
+        }
+        return institutionId;
+    }
     
     // ==========================================
     // LECTURER-SPECIFIC DATA OPERATIONS
