@@ -164,7 +164,8 @@
     // results table use only records explicitly released.
     const pmAllApproved=records.filter(r=>statusOf(r)==="approved"&&pmFilter(r));
     const pmBase=pmAllApproved.filter(r=>r.published===true);
-    const readyRows=pmAllApproved.filter(r=>r.published!==true);
+    const readyRows=pmAllApproved.filter(r=>r.published!==true&&hasFinalScore(r));
+    const incompleteRows=pmAllApproved.filter(r=>r.published!==true&&!hasFinalScore(r));
     // Use the same score-state rules as Superadmin: zero/missing is pending,
     // a positive score below the programme threshold is failed.
     const pmPassed=pmAllApproved.filter(r=>{const score=effectiveScore(r);return Number.isFinite(score)&&score>=passThreshold(r);}).length;
@@ -177,12 +178,13 @@
     [["iaMEAverage",meScored.length?meAverage.toFixed(1)+"%":"—"],["iaMEPassRate",meScored.length?(mePassed/meScored.length*100).toFixed(1)+"%":"—"],["iaMEStudents",new Set(meRows.map(r=>r.admission_number||r.student_id).filter(Boolean)).size],["iaMEUnits",meUnits.size],["iaMEAtRisk",meScored.length-mePassed],["iaMECount",meRows.length],["iaMEPending",allPending.length],["iaMEApproved",approvedTotal],["iaMEPublished",published.length],
      ["iaMAPending",allPending.length],["iaMAApproved",approvedToday],["iaMARejected",rejectedTotal],["iaMAUnits",new Set(approvalRows.map(r=>r.subject_name).filter(Boolean)).size],
      ["iaPMCount",pmBase.length],["iaPMStudents",new Set(pmAllApproved.map(r=>r.admission_number||r.student_id).filter(Boolean)).size],["iaPMUnits",new Set(pmAllApproved.map(r=>r.subject_name).filter(Boolean)).size],
-     ["iaPMTotalMarks",pmAllApproved.length],["iaPMPassed",pmPassed],["iaPMFailed",pmFailed],["iaPMUnpublished",readyRows.length],["iaPMRetakes",pmRetakes]
+     ["iaPMTotalMarks",pmAllApproved.length],["iaPMPassed",pmPassed],["iaPMFailed",pmFailed],["iaPMUnpublished",readyRows.length],["iaPMRetakes",pmRetakes],["iaPMIncomplete",incompleteRows.length]
     ].forEach(([id,value])=>{if($(id))$(id).textContent=typeof value==="number"?value.toLocaleString("en-KE"):value;});
     renderRegister(meRows);
     renderApproval(approvalRows);
     renderPublishQueue(readyRows);
     renderStudentPublishQueue(readyRows);
+    renderIncompletePublishQueue(incompleteRows);
     renderPublished(pmBase);
   }
   function matches(row,inputId) {
@@ -235,7 +237,25 @@
   function effectiveScore(row) {
     const attempts=retakesFor(row);
     if(attempts.length){const latest=attempts[attempts.length-1],score=Number(latest.exam_score);if(latest.exam_score!==null&&latest.exam_score!==undefined&&latest.exam_score!==""&&Number.isFinite(score))return score;}
-    return Number(row.final_score);
+    if(row.final_score===null||row.final_score===undefined||String(row.final_score).trim()==="")return NaN;
+    const score=Number(row.final_score);
+    return Number.isFinite(score)?score:NaN;
+  }
+  function hasFinalScore(row){return Number.isFinite(effectiveScore(row));}
+  function renderIncompletePublishQueue(rows){
+    const body=$("iaIncompletePublishRows");if(!body)return;
+    if(!rows.length){empty("iaIncompletePublishRows",8,"No approved results need score completion.");return;}
+    body.replaceChildren();
+    rows.forEach(r=>{
+      const tr=document.createElement("tr");
+      [r.student_name||"Student",r.admission_number||r.student_id||"—",r.program||"—",r.block||"—",r.subject_name||"—",r.academic_year||"—"].forEach(v=>cell(tr,v));
+      const scoreBits=[["CAT 1",r.cat1_score],["CAT 2",r.cat2_score],["Exam",r.exam_score]].filter(([,v])=>v!==null&&v!==undefined&&String(v).trim()!=="").map(([label,v])=>label+" "+v);
+      cell(tr,scoreBits.length?scoreBits.join(" · "):"No component scores");
+      const action=document.createElement("td"),button=document.createElement("button");
+      button.type="button";button.className="ia-secondary-btn";button.textContent="Open Marks Entry";
+      button.addEventListener("click",()=>{const nav=document.querySelector('#iaNav [data-view="marks-entry"]');if(nav)nav.click();else notify("Open Marks Entry from the institution menu to complete this result.",true);});
+      action.append(button);tr.append(action);body.append(tr);
+    });
   }
   function studentPublishKey(row) {
     const admission=String(row.admission_number||"").trim();
