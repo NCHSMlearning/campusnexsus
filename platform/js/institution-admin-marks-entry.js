@@ -214,21 +214,28 @@
    });
    const studentIds=[...new Set(matching.map(r=>r.student_id).filter(Boolean).map(String))];
    let profiles=[];
-   const profileIds=[...new Set([...studentIds,...matching.map(r=>String(r.admission_number||"").trim()).filter(Boolean)])];
-   for(let i=0;i<profileIds.length;i+=150){
-    const batch=profileIds.slice(i,i+150);
-    const lookups=await Promise.all([
+   const profileAdmissions=[...new Set(matching.map(r=>String(r.admission_number||"").trim()).filter(Boolean))];
+   const profileLookups=[];
+   for(let i=0;i<studentIds.length;i+=150){
+    const batch=studentIds.slice(i,i+150);
+    profileLookups.push(
      db().from("consolidated_user_profiles_table").select("user_id,student_id,student_uuid,admission_number,full_name,program,institution_id,intake_year,intake_month").eq("institution_id",tenant()).in("user_id",batch).limit(1000),
      db().from("consolidated_user_profiles_table").select("user_id,student_id,student_uuid,admission_number,full_name,program,institution_id,intake_year,intake_month").eq("institution_id",tenant()).in("student_uuid",batch).limit(1000),
-     db().from("consolidated_user_profiles_table").select("user_id,student_id,student_uuid,admission_number,full_name,program,institution_id,intake_year,intake_month").eq("institution_id",tenant()).in("student_id",batch).limit(1000),
-     db().from("consolidated_user_profiles_table").select("user_id,student_id,student_uuid,admission_number,full_name,program,institution_id,intake_year,intake_month").eq("institution_id",tenant()).in("admission_number",batch).limit(1000)
-    ]);
-    const failed=lookups.find(result=>result.error);
-    if(failed)throw new Error("Student profile lookup failed for approved registrations. No marks were loaded to avoid silently omitting learners. "+failed.error.message);
-    const unique=new Map();
-    lookups.flatMap(result=>result.data||[]).forEach(profile=>unique.set(profile.user_id||profile.student_uuid||profile.student_id||profile.admission_number,profile));
-    profiles.push(...unique.values());
+     db().from("consolidated_user_profiles_table").select("user_id,student_id,student_uuid,admission_number,full_name,program,institution_id,intake_year,intake_month").eq("institution_id",tenant()).in("student_id",batch).limit(1000)
+    );
    }
+   for(let i=0;i<profileAdmissions.length;i+=150){
+    const batch=profileAdmissions.slice(i,i+150);
+    profileLookups.push(
+     db().from("consolidated_user_profiles_table").select("user_id,student_id,student_uuid,admission_number,full_name,program,institution_id,intake_year,intake_month").eq("institution_id",tenant()).in("admission_number",batch).limit(1000)
+    );
+   }
+   const lookupResults=await Promise.all(profileLookups);
+   const failed=lookupResults.find(result=>result.error);
+   if(failed)throw new Error("Student profile lookup failed for approved registrations. No marks were loaded to avoid silently omitting learners. "+failed.error.message);
+   const uniqueProfiles=new Map();
+   lookupResults.flatMap(result=>result.data||[]).forEach(profile=>uniqueProfiles.set(profile.user_id||profile.student_uuid||profile.student_id||profile.admission_number,profile));
+   profiles=[...uniqueProfiles.values()];
    if(requestId!==marksLoadRequest)return;
    const intakeChoice=$("iaMEIntakeSelect")?.value||"all";
     const intakeMatches=p=>{if(intakeChoice==="all")return true;const [wantedYear,wantedMonth]=intakeChoice.split("-");const y=String(p?.intake_year||"").match(/(?:19|20)\\d{2}/)?.[0]||String(p?.intake_year||"");if(y!==wantedYear)return false;if(wantedMonth==="00")return true;const raw=String(p?.intake_month||"").trim().toLowerCase();const aliases={jan:"01",january:"01",feb:"02",february:"02",mar:"03",march:"03",apr:"04",april:"04",may:"05",jun:"06",june:"06",jul:"07",july:"07",aug:"08",august:"08",sep:"09",sept:"09",september:"09",oct:"10",october:"10",nov:"11",november:"11",dec:"12",december:"12"};const month=aliases[raw]||(/^\\d{1,2}$/.test(raw)?raw.padStart(2,"0"):"");return month===wantedMonth;};
