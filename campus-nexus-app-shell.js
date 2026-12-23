@@ -225,7 +225,7 @@
       nativeStyle.textContent = [
         'html.cn-native-exam-app,body.cn-native-exam-app{min-height:100%;overscroll-behavior-y:contain;background:#f2f6fb;-webkit-tap-highlight-color:transparent}',
         'body.cn-native-exam-app{padding:0!important;margin:0!important}',
-        'body.cn-native-exam-app .exam-main-wrap{margin-left:0!important;min-height:100dvh;padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}',
+        'body.cn-native-exam-app .exam-main-wrap{margin-left:0!important;min-height:100dvh;padding-bottom:calc(176px + env(safe-area-inset-bottom))!important}',
         'body.cn-native-exam-app .exam-sidebar{z-index:1201!important;top:env(safe-area-inset-top)!important;bottom:0!important;height:auto!important;width:min(86vw,320px)!important;padding-top:20px!important;transform:translateX(-110%)!important;visibility:hidden;transition:transform .24s ease,visibility .24s ease;box-shadow:16px 0 42px rgba(3,24,44,.28)!important}',
         'body.cn-native-exam-app .exam-sidebar.show{transform:translateX(0)!important;visibility:visible}',
         'body.cn-native-exam-app .mobile-scrim{z-index:1200!important}',
@@ -238,7 +238,7 @@
         'body.cn-native-exam-app .secure-top{display:grid!important;place-items:center;width:38px;height:38px;padding:0!important;font-size:0!important;border:1px solid #dcefe8!important;background:#f0faf5!important}',
         'body.cn-native-exam-app .secure-top i{font-size:14px!important;margin:0!important}',
         'body.cn-native-exam-app .header-avatar{display:none!important}',
-        'body.cn-native-exam-app .exam-main{width:100%!important;max-width:none!important;margin:0!important;padding:17px 14px calc(42px + env(safe-area-inset-bottom))!important}',
+        'body.cn-native-exam-app .exam-main{width:100%!important;max-width:none!important;margin:0!important;padding:17px 14px 24px!important}',
         'body.cn-native-exam-app .module-view{scroll-margin-top:78px}',
         'body.cn-native-exam-app .dashboard-welcome{border-radius:23px!important;box-shadow:0 13px 32px rgba(18,49,78,.13)!important}',
         'body.cn-native-exam-app .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;margin:13px 0 22px!important}',
