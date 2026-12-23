@@ -808,7 +808,7 @@ window.LecturerResearch = (() => {
         await resolveUser();const db=client();
         if(!db||!state.userId)return notify('Your account could not be verified.','error');
         const saved=await db.from('research_document_suggestions').insert({
-            research_submission_id:s.id,institution_id:s.institution_id||state.profile?.institution_id||state.profile?.institutionId||window.currentInstitutionId,user_id:state.userId,author_name:lecturerResearchName(),
+            research_submission_id:s.id,institution_id:s.institution_id,user_id:state.userId,author_name:lecturerResearchName(),
             old_text:sel.text,new_text:String(replacement),start_offset:offsets.start,end_offset:offsets.end,status:'pending'
         }).select('id,created_at').single();
         if(saved.error)return notify('Suggestion could not be saved: '+saved.error.message,'error');
@@ -1427,7 +1427,7 @@ ${safeFeedback?`<div class="feedback"><h3>💬 Lecturer Feedback</h3><p>${safeFe
     async function lecturerSaveResearchDraft(s,editor,options){
         options=options||{};
         const db=client();
-        if(!s||!editor||!db)throw new Error('Research editor is not ready.');
+        if(!s||!editor||!db||!s.institution_id)throw new Error('Research editor or institution context is not ready.');
         if(!editor.isContentEditable)throw new Error('This document is view-only.');
         await resolveUser();
         if(!state.userId)throw new Error('Your signed-in user could not be resolved.');
@@ -1514,14 +1514,14 @@ ${safeFeedback?`<div class="feedback"><h3>💬 Lecturer Feedback</h3><p>${safeFe
         if(!db){panel.textContent='Version history is unavailable.';return}
         const drafts=await db.from('research_document_drafts')
             .select('id')
-            .eq('research_submission_id',s.id)
+            .eq('research_submission_id',s.id).eq('institution_id',s.institution_id)
             .order('updated_at',{ascending:false});
         if(drafts.error)throw drafts.error;
         const ids=(drafts.data||[]).map(x=>x.id);
         if(!ids.length){panel.innerHTML='<div class="rs-empty">No saved versions yet. Use Save Version to create a checkpoint.</div>';return}
         const result=await db.from('research_document_draft_versions')
             .select('id,draft_id,version_number,word_count,label,created_at,user_id')
-            .eq('research_submission_id',s.id)
+            .eq('research_submission_id',s.id).eq('institution_id',s.institution_id)
             .order('created_at',{ascending:false})
             .limit(40);
         if(result.error)throw result.error;
@@ -1533,7 +1533,7 @@ ${safeFeedback?`<div class="feedback"><h3>💬 Lecturer Feedback</h3><p>${safeFe
             if(!confirm('Restore Version '+row.version_number+'? Your current text will first be saved as a new checkpoint.'))return;
             try{
                 await lecturerSaveResearchDraft(s,editor,{version:true,label:'Before restore'});
-                const full=await db.from('research_document_draft_versions').select('content_html').eq('id',row.id).single();
+                const full=await db.from('research_document_draft_versions').select('content_html').eq('id',row.id).eq('research_submission_id',s.id).eq('institution_id',s.institution_id).single();
                 if(full.error)throw full.error;
                 editor.innerHTML=lecturerSanitizeResearchHtml(full.data.content_html||'<p></p>');
                 editor.dataset.dirty='1';
