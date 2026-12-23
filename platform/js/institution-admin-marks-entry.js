@@ -186,7 +186,7 @@
   }catch(e){say("Units could not be loaded: "+e.message,true);}
  }
  function syncAssessmentType(){const unit=units.find(u=>u.unit_name===($("iaMEUnitSelect")?.value||""));const el=$("iaMEAssessmentType");if(!el)return;if(unit?.assessment_type&&[...el.options].some(o=>o.value===unit.assessment_type)){el.value=unit.assessment_type;el.disabled=true;}else el.disabled=false;}
- function profileIndex(profiles){const m=new Map();profiles.forEach(p=>[p.user_id,p.student_id,p.admission_number].filter(Boolean).forEach(k=>m.set(String(k),p)));return m;}
+ function profileIndex(profiles){const m=new Map();profiles.forEach(p=>[p.user_id,p.student_uuid,p.student_id,p.admission_number].filter(Boolean).forEach(k=>m.set(String(k),p)));return m;}
  async function loadStudents(){
   await loadAssessmentConfig();
   const requestId=++marksLoadRequest;
