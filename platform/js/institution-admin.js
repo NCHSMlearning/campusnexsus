@@ -161,7 +161,7 @@ function applyIdentity(){
   if(app){
    app.style.setProperty("--cn-sidebar-menu-colour",colour);
    const menu=$("iaSidebar");
-   if(menu)menu.style.setProperty("background","linear-gradient(160deg,"+colour+" 0%,"+colour+" 72%,color-mix(in srgb,"+colour+" 82%,"+secondary+") 125%)","important");
+   /* The menu keeps the light Campus Nexus portal look. */
   }
   const picker=$("iaSidebarColourChoice");if(picker&&picker.value!==key)picker.value=key;
  };
@@ -180,8 +180,7 @@ function applyIdentity(){
   // Core brand surfaces are applied inline to resist late-loaded module CSS.
   const sidebar=$("iaSidebar"),welcome=app.querySelector(".ia-welcome");
   if(sidebar){
-   sidebar.style.setProperty("background","linear-gradient(160deg,"+primary+" 0%,"+primary+" 58%,"+secondary+" 125%)","important");
-   sidebar.style.setProperty("border-right","1px solid color-mix(in srgb,"+gold+" 42%,#071629)","important");
+   /* Sidebar colours come from portal-theme.css. */
   }
   if(welcome){welcome.style.setProperty("background","linear-gradient(112deg,"+primary+" 0%,"+secondary+" 100%)","important");welcome.style.setProperty("border-color",gold,"important");}
   app.querySelectorAll(".ia-stat-icon").forEach((el,index)=>{
@@ -2655,9 +2654,9 @@ $("iaStaffSearch")?.addEventListener("input",renderStaff);
   const next=theme==="light"?"light":"dark";
   themeRoot?.setAttribute("data-theme",next);
   if(themeToggle){const light=next==="light";themeToggle.innerHTML='<i class="fa-solid '+(light?'fa-moon':'fa-sun')+'" aria-hidden="true"></i>';themeToggle.title=light?"Switch to dark mode":"Switch to light mode";themeToggle.setAttribute("aria-label",themeToggle.title);themeToggle.setAttribute("aria-pressed",String(!light));}
-  try{localStorage.setItem("cn-institution-admin-theme",next);}catch(error){console.warn("[Institution Admin] Theme preference could not be saved.",error);}
+  try{localStorage.setItem("cn-institution-admin-theme-v2",next);}catch(error){console.warn("[Institution Admin] Theme preference could not be saved.",error);}
  };
- let savedTheme="dark";try{savedTheme=localStorage.getItem("cn-institution-admin-theme")||"dark";}catch(error){}
+ let savedTheme="dark";try{savedTheme=localStorage.getItem("cn-institution-admin-theme-v2")||"light";}catch(error){}
  applyTheme(savedTheme);
  themeToggle?.addEventListener("click",()=>applyTheme(themeRoot?.getAttribute("data-theme")==="dark"?"light":"dark"));
  const accountTrigger=$("iaAccountTrigger"),accountDropdown=$("iaAccountDropdown"),profileDialog=$("iaMyProfileDialog");
