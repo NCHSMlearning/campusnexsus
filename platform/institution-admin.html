@@ -2546,7 +2546,9 @@
     <select id="iaMAYearFilter" aria-label="Filter marks approval by academic year"><option value="all">All academic years</option></select>
     <select id="iaMAProgramFilter" aria-label="Filter marks approval by programme"><option value="all">All programmes</option></select>
     <select id="iaMAIntakeFilter" aria-label="Filter marks approval by intake year"><option value="all">All intakes</option></select>
-    <span class="ia-approval-pending-count"><i class="fas fa-info-circle"></i> <b id="iaMAPendingInline">—</b> pending</span>
+    <button type="button" class="ia-approval-action" id="iaMAClearFilters" disabled><i class="fas fa-rotate-left"></i> Clear filters</button>
+    <span class="ia-approval-pending-count"><i class="fas fa-filter"></i> <b id="iaMAPendingInline">—</b> pending</span>
+    <span id="iaMAFilterSummary" class="ia-approval-pending-count" aria-live="polite">Showing pending results</span>
   </div>
   <div class="ia-approval-table-card">
     <div class="ia-approval-table-scroll">
