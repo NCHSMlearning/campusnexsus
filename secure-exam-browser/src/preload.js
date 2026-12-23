@@ -235,16 +235,12 @@ sessionStatus.title = 'App-level kiosk presentation only. Institution-managed Wi
         const active = examIsActive();
         exitExamButton.style.display = active ? 'inline-flex' : 'none';
         exitAppButton.style.display = active ? 'inline-flex' : 'none';
-        [back, forward, home, refresh].forEach(button => {
-          button.disabled = active;
-          button.style.opacity = active ? '.48' : '1';
+        const navigationLocked = active || info.kioskRuntime;
+        [back, forward, home, refresh, logout, update].forEach(button => {
+          button.disabled = navigationLocked;
+          button.style.opacity = navigationLocked ? '.48' : '1';
         });
-        refresh.style.opacity = active ? '.48' : '1';
-        refresh.title = active ? 'Refresh is disabled during an active examination to protect unsaved answers' : 'Refresh this page';
-        logout.disabled = active;
-        logout.style.opacity = active ? '.48' : '1';
-        update.disabled = active;
-        update.style.opacity = active ? '.48' : '1';
+        refresh.title = navigationLocked ? 'Navigation and refresh are locked while the secure exam is open' : 'Refresh this page';
         exit.textContent = active ? 'Submit & exit' : 'Exit app';
       }
       document.addEventListener('cnseb:exam-started', syncExamControls);
