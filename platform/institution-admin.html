@@ -13,7 +13,7 @@
 
 <script src="/platform/js/institution-admin-programs.js?v=20261220-clinical-dropdown-load-v2" defer></script>
 <script src="/platform/js/institution-admin-curriculum.js?v=20261221-unit-finance-clearance-v1" defer></script>
-<script src="/platform/js/institution-admin-modules.js?v=20261223-research-supervision-v2" defer></script>
+<script src="/platform/js/institution-admin-modules.js?v=20261223-research-submissions-v3" defer></script>
 <script src="/platform/js/institution-admin-results.js?v=20261223-academic-structure-filters-v15" defer></script>
 <script src="/platform/js/institution-admin-reports.js?v=20261217-intake-year-label-v11" defer></script>
 <script src="/platform/js/institution-admin-attendance.js?v=20261219-export-tdz-fix-v2" defer></script>
@@ -434,7 +434,7 @@
 </style>
 <link rel="stylesheet" href="/css/campus-nexus-dashboard-utility.css?v=20261218-shared-utility-v3">
 <link rel="stylesheet" href="/css/campus-nexus-light-mode-system.css?v=20261218-light-system-v1">
-</head>
+<style id="ia-research-vault-review-styles">.ia-rv-filterbar{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}.ia-rv-filterbar input{flex:1 1 260px;min-width:0;padding:10px 12px;border:1px solid var(--ia-border,#d9e2ec);border-radius:10px}.ia-rv-filterbar select{flex:0 1 210px;min-width:0;padding:10px 12px;border:1px solid var(--ia-border,#d9e2ec);border-radius:10px;background:var(--ia-surface,#fff)}#iaResearchTopicDialog{width:min(760px,94vw);max-height:88vh;overflow:auto;border:0;border-radius:18px;padding:0;box-shadow:0 24px 80px #07132155}#iaResearchTopicDialog::backdrop{background:#07132199;backdrop-filter:blur(3px)}.ia-research-topic-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:14px 0}.ia-research-topic-detail-grid section{padding:12px;border:1px solid var(--ia-border,#d9e2ec);border-radius:11px;background:var(--ia-soft,#f7fafc);min-width:0}.ia-research-topic-detail-grid section:first-child,.ia-research-topic-detail-grid section:nth-child(3),.ia-research-topic-detail-grid section:nth-child(4),.ia-research-topic-detail-grid section:nth-child(5),.ia-research-topic-detail-grid section:nth-child(9){grid-column:1/-1}.ia-research-topic-detail-grid strong{display:block;color:var(--ia-primary,var(--cn-institution-primary,#12324a));font-size:11px;margin-bottom:5px}.ia-research-topic-detail-grid p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ia-text,#24364b);font-size:13px;line-height:1.55}@media(max-width:600px){.ia-research-topic-detail-grid{grid-template-columns:1fr}.ia-research-topic-detail-grid section{grid-column:1/-1}}</style></head>
 <body>
 <div id="iaBoot" class="ia-boot"><div class="ia-boot-card"><div class="ia-brand-mark" id="iaBootLogo"><img src="/images/campus-nexus-original-logo.webp?v=20261222" alt="Campus Nexus logo" decoding="async" fetchpriority="high"></div><h1 id="iaBootTitle">Your Institution</h1><p id="iaBootMessage">Verifying your institution administrator access…</p>
 <p id="iaBootInstitutionCode" class="ia-boot-code" hidden></p><span class="ia-spinner"></span></div></div>
@@ -3940,11 +3940,11 @@
   </section>
   <section class="ia-rv-pane" data-rv-pane="topics" hidden>
    <div class="ia-panel-head" style="margin-top:14px"><div><h3 style="margin:0">Research topic proposals</h3><p>Review titles, objectives, rationale, supervisor allocation and similarity notes.</p></div><span class="ia-eyebrow">TOPIC APPROVAL</span></div>
-   <div class="ia-table-scroll"><table><thead><tr><th>Topic / objectives</th><th>Student</th><th>Programme / intake</th><th>Supervisor</th><th>Similarity / review note</th><th>Status</th><th>Actions</th></tr></thead><tbody id="iaRvTopicRows"><tr><td colspan="7" class="ia-empty">Loading topic vault…</td></tr></tbody></table></div>
+   <div class="ia-rv-filterbar"><input id="iaRvTopicSearch" type="search" placeholder="Search student, admission number, title or objective…"><select id="iaRvTopicStatus"><option value="">All topic statuses</option><option value="pending">Pending review</option><option value="approved">Approved</option><option value="revision_required">Revision required</option><option value="rejected">Rejected</option></select></div><div class="ia-table-scroll"><table><thead><tr><th>Student / admission</th><th>Proposed research title</th><th>Programme / intake</th><th>Supervisor</th><th>Objectives</th><th>Status</th><th>Submitted</th><th>Actions</th></tr></thead><tbody id="iaRvTopicRows"><tr><td colspan="8" class="ia-empty">Loading topic vault…</td></tr></tbody></table></div>
   </section>
   <section class="ia-rv-pane" data-rv-pane="submissions" hidden>
    <div class="ia-panel-head" style="margin-top:14px"><div><h3 style="margin:0">Research document submissions</h3><p>Open private documents, track versions and record supervisor feedback.</p></div><span class="ia-eyebrow">DOCUMENT REVIEW</span></div>
-   <div class="ia-table-scroll"><table><thead><tr><th>Student / admission</th><th>Research title</th><th>Document type</th><th>Version</th><th>Submitted</th><th>Status</th><th>Actions</th></tr></thead><tbody id="iaRvSubmissionRows"><tr><td colspan="7" class="ia-empty">Loading submissions…</td></tr></tbody></table></div>
+   <div class="ia-rv-filterbar"><input id="iaRvSubmissionSearch" type="search" placeholder="Search student, title, document or supervisor…"><select id="iaRvSubmissionStatus"><option value="">All document statuses</option><option value="submitted">Submitted</option><option value="under_review">Under review</option><option value="revision_required">Revision required</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></div><div class="ia-table-scroll"><table><thead><tr><th>Student / admission</th><th>Research title</th><th>Document type</th><th>File</th><th>Supervisor</th><th>Version</th><th>Submitted</th><th>Status</th><th>Actions</th></tr></thead><tbody id="iaRvSubmissionRows"><tr><td colspan="9" class="ia-empty">Loading submissions…</td></tr></tbody></table></div>
   </section>
   <p id="iaResearchVaultStatus" role="status" aria-live="polite" style="font-size:12px;color:#64748b;margin:12px 0 0">Research records are scoped to the active institution.</p>
  </div>
