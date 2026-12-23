@@ -176,8 +176,7 @@ function extractExamUrl(args) { return extractLaunch(args)?.url || null; }
 
 function isTrusted(url) {
   try {
-    const parsed = new URL(url);
-    return parsed.protocol === 'https:' && parsed.hostname === 'campusnexus.co.ke';
+    return new URL(url).origin === EXAM_ORIGIN;
   } catch { return false; }
 }
 
@@ -275,16 +274,26 @@ function createWindow() {
   // Dashboard cards may use target="_blank". Keep trusted Campus Nexus
   // navigation inside the protected app instead of silently denying clicks.
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    const examTarget = extractExamUrl([url]);
-    if (examTarget) setImmediate(() => loadExam(examTarget));
-    else if (isTrusted(url)) setImmediate(() => loadExam(url));
+    // Never allow a new tab/window to escape an active examination.
+    if (examMode) return { action: 'deny' };
+    if (isTrusted(url)) {
+      setImmediate(() => {
+        if (!mainWindow || mainWindow.isDestroyed() || examMode) return;
+        applyWindowMode(url);
+        mainWindow.loadURL(url).catch(error => console.error('[CN-SEB] Internal navigation failed:', error.message));
+      });
+    }
+    // External origins are deliberately denied; trusted Campus Nexus links
+    // stay in this single application window instead of opening a browser.
     return { action: 'deny' };
   });
   mainWindow.webContents.on('will-navigate', (event, url) => {
-    const examTarget = extractExamUrl([url]);
-    if (examTarget) { event.preventDefault(); loadExam(examTarget); return; }
-    if (!isTrusted(url)) event.preventDefault();
-    else applyWindowMode(url);
+    if (!isTrusted(url)) { event.preventDefault(); return; }
+    if (examMode && !isValidExamUrl(url)) {
+      event.preventDefault();
+      return;
+    }
+    applyWindowMode(url);
   });
   mainWindow.webContents.on('will-attach-webview', event => event.preventDefault());
   mainWindow.webContents.on('before-input-event', (event, input) => {
@@ -488,6 +497,30 @@ app.whenReady().then(() => {
       console.error('[CN-SEB] Activation failed:', error.message);
       return { ok: false, error: 'Could not verify the activation key. Check the internet connection and try again.' };
     }
+  });
+  const isTrustedNavigationSender = event => {
+    const frameUrl = event.senderFrame?.url || '';
+    if (isTrusted(frameUrl)) return true;
+    try { return new URL(frameUrl).href === pathToFileURL(path.join(__dirname, 'splash.html')).href; }
+    catch { return false; }
+  };
+  ipcMain.handle('cnseb:navigate-back', event => {
+    if (!isTrustedNavigationSender(event) || examMode || !mainWindow?.webContents.canGoBack()) return { ok: false };
+    mainWindow.webContents.goBack();
+    return { ok: true };
+  });
+  ipcMain.handle('cnseb:navigate-forward', event => {
+    if (!isTrustedNavigationSender(event) || examMode || !mainWindow?.webContents.canGoForward()) return { ok: false };
+    mainWindow.webContents.goForward();
+    return { ok: true };
+  });
+  ipcMain.handle('cnseb:navigate-home', event => {
+    if (!isTrustedNavigationSender(event) || examMode) return { ok: false };
+    pendingExamUrl = null;
+    pendingHandoffCode = null;
+    pendingRedeemedHandoff = null;
+    showWelcome();
+    return { ok: true };
   });
   ipcMain.handle('cnseb:return-to-welcome', (event) => {
     const frameUrl = event.senderFrame?.url || '';
