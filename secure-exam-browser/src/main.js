@@ -694,6 +694,13 @@ app.whenReady().then(() => {
     autoUpdater.autoDownload = true;
     autoUpdater.autoInstallOnAppQuit = true;
     autoUpdater.allowPrerelease = false;
+    // Use the stable, explicitly published release feed. GitHub's default
+    // latest-release resolver can select an older semver release when the
+    // stable channel is maintained under the cnseb-latest tag.
+    autoUpdater.setFeedURL({
+      provider: 'generic',
+      url: 'https://github.com/NCHSMlearning/campusnexsus/releases/download/cnseb-latest/'
+    });
     const publishUpdateState = payload => {
       updateState = { ...updateState, ...payload, installedVersion: app.getVersion() };
       if (mainWindow && !mainWindow.isDestroyed()) {
