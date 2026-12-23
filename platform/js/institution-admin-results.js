@@ -154,7 +154,7 @@
   function paint() {
     const meRows=filtered("iaMESearch");
     const approvalRows=filtered("iaMASearch").filter(r=>statusOf(r)==="pending"&&!r.published);
-    const allPending=records.filter(r=>statusOf(r)==="pending"&&!r.published);
+    const allPending=approvalRows;
     const allApproved=records.filter(r=>statusOf(r)==="approved"&&!r.published);
     const published=records.filter(r=>r.published===true&&statusOf(r)==="approved");
     const meScored=meRows.map(r=>({row:r,score:Number(r.final_score)})).filter(x=>Number.isFinite(x.score));
@@ -177,8 +177,8 @@
     const pmRetakes=pmAllApproved.filter(isRetake).length;
     const approvedTotal=records.filter(r=>statusOf(r)==="approved").length;
     const today=new Date().toISOString().slice(0,10);
-    const approvedToday=records.filter(r=>statusOf(r)==="approved"&&String(r.approved_at||"").slice(0,10)===today).length;
-    const rejectedTotal=records.filter(r=>statusOf(r)==="rejected").length;
+    const approvedToday=filtered("iaMASearch").filter(r=>statusOf(r)==="approved"&&String(r.approved_at||"").slice(0,10)===today).length;
+    const rejectedTotal=filtered("iaMASearch").filter(r=>statusOf(r)==="rejected").length;
     [["iaMEAverage",meScored.length?meAverage.toFixed(1)+"%":"—"],["iaMEPassRate",meScored.length?(mePassed/meScored.length*100).toFixed(1)+"%":"—"],["iaMEStudents",new Set(meRows.map(r=>r.admission_number||r.student_id).filter(Boolean)).size],["iaMEUnits",meUnits.size],["iaMEAtRisk",meScored.length-mePassed],["iaMECount",meRows.length],["iaMEPending",allPending.length],["iaMEApproved",approvedTotal],["iaMEPublished",published.length],
      ["iaMAPending",allPending.length],["iaMAApproved",approvedToday],["iaMARejected",rejectedTotal],["iaMAUnits",new Set(approvalRows.map(r=>r.subject_name).filter(Boolean)).size],
      ["iaPMCount",pmBase.length],["iaPMStudents",new Set(pmAllApproved.map(r=>r.admission_number||r.student_id).filter(Boolean)).size],["iaPMUnits",new Set(pmAllApproved.map(r=>r.subject_name).filter(Boolean)).size],
@@ -209,9 +209,9 @@
     if(!rows.length){empty("iaMarksApprovalRows",8,"There are no marks awaiting approval.");return;}
     body.replaceChildren();
     rows.forEach(r=>{const tr=document.createElement("tr");
-      [r.student_name,r.admission_number,r.program,r.block,r.subject_name,r.final_score,dateLabel(r.submitted_at)].forEach(v=>cell(tr,v));
+      [r.student_name,r.admission_number,r.program,r.block,r.subject_name,effectiveScore(r),dateLabel(r.submitted_at)].forEach(v=>cell(tr,v));
       const td=document.createElement("td");td.className="ia-mark-approval-actions";
-      const review=document.createElement("button");review.type="button";review.className="ia-secondary-btn";review.textContent="Review marks";review.dataset.markReview=r.id;
+      const review=document.createElement("button");review.type="button";review.className="ia-secondary-btn";review.textContent=retakesFor(r).length?"Review marks · Retake":"Review marks";review.dataset.markReview=r.id;
       const approve=document.createElement("button");approve.type="button";approve.className="ia-primary-btn";approve.textContent="Approve";approve.dataset.markAction="approve";approve.dataset.id=r.id;
       const reject=document.createElement("button");reject.type="button";reject.className="ia-danger-btn";reject.textContent="Reject";reject.dataset.markAction="reject";reject.dataset.id=r.id;
       td.append(review,approve,reject);tr.append(td);body.append(tr);
