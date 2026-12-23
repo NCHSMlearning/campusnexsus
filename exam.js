@@ -3970,6 +3970,11 @@ async function calculateAndSaveGrade() {
 // COMPLETION SCREEN
 // ============================================================
 function showCompletionCertificate() {
+    const nativeDesktopExam = !!(
+        window.CNSEB &&
+        typeof window.CNSEB.isKiosk === 'function' &&
+        window.CNSEB.isKiosk()
+    );
     const totalQuestions = AppState.questions.length;
     const answered = Object.keys(AppState.answers || {}).length;
     const skipped = Math.max(0, totalQuestions - answered);
@@ -4041,28 +4046,42 @@ function showCompletionCertificate() {
         `;
     }
 
+    // Native desktop exams must remain inside the secure app until the
+    // confirmed-submission event closes the application. Never redirect the
+    // Electron exam window to the student dashboard.
+    if (nativeDesktopExam && DOM.examContainer) {
+        DOM.examContainer.querySelector('#countdown-number')?.parentElement?.remove();
+        DOM.examContainer.querySelector('a[href="' + CONFIG.STUDENT_DASHBOARD_URL + '"]')?.remove();
+        const closeNotice = document.createElement('p');
+        closeNotice.textContent = 'Your submission is confirmed. Campus Nexus Secure Exam Browser is closing…';
+        closeNotice.style.cssText = 'margin:16px auto 0;max-width:500px;color:#0f766e;font-weight:700;text-align:center;';
+        DOM.examContainer.appendChild(closeNotice);
+    }
+
     const navButtons = document.querySelector('.nav-buttons');
     const progress = document.querySelector('.progress-container');
     if (navButtons) navButtons.style.display = 'none';
     if (progress) progress.style.display = 'none';
     if (DOM.examTimer) DOM.examTimer.style.display = 'none';
 
-    const dashboardLink = DOM.examContainer?.querySelector('a[href="' + CONFIG.STUDENT_DASHBOARD_URL + '"]');
-    let countdown = 5;
-    const redirectInterval = setInterval(() => {
-        countdown--;
-        const el = document.getElementById('countdown-number');
-        if (el) el.textContent = countdown;
-        if (countdown <= 0) {
+    if (!nativeDesktopExam) {
+        const dashboardLink = DOM.examContainer?.querySelector('a[href="' + CONFIG.STUDENT_DASHBOARD_URL + '"]');
+        let countdown = 5;
+        const redirectInterval = setInterval(() => {
+            countdown--;
+            const el = document.getElementById('countdown-number');
+            if (el) el.textContent = countdown;
+            if (countdown <= 0) {
+                clearInterval(redirectInterval);
+                window.location.replace(CONFIG.STUDENT_DASHBOARD_URL);
+            }
+        }, 1000);
+        dashboardLink?.addEventListener('click', event => {
+            event.preventDefault();
             clearInterval(redirectInterval);
             window.location.replace(CONFIG.STUDENT_DASHBOARD_URL);
-        }
-    }, 1000);
-    dashboardLink?.addEventListener('click', event => {
-        event.preventDefault();
-        clearInterval(redirectInterval);
-        window.location.replace(CONFIG.STUDENT_DASHBOARD_URL);
-    }, { once: true });
+        }, { once: true });
+    }
 }
 
 // ============================================================
