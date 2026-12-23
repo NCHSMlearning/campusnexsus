@@ -401,6 +401,24 @@ document.addEventListener('DOMContentLoaded', async function() {
                 if (selectedSchoolCode && selectedSchoolCode.toLowerCase() !== String(institution.school_code).toLowerCase()) {
                     throw new Error('This lecturer account does not belong to the selected institution.');
                 }
+
+                // Publish the verified tenant context before any dashboard module
+                // starts querying. Institution code (e.g. 102) is not the UUID.
+                profile.institution_id = institutionId;
+                profile.institution_code = String(institution.school_code).trim();
+                profile.school_code = String(institution.school_code).trim();
+                window.CURRENT_INSTITUTION_ID = institutionId;
+                window.currentInstitutionId = institutionId;
+                window.CURRENT_INSTITUTION_CODE = String(institution.school_code).trim();
+                if (window.lecturerDB) {
+                    window.lecturerDB.currentUserProfile = {
+                        ...(window.lecturerDB.currentUserProfile || {}),
+                        ...profile,
+                        institution_id: institutionId,
+                        institution_code: String(institution.school_code).trim(),
+                        school_code: String(institution.school_code).trim()
+                    };
+                }
                 const { data: lmsAccess, error: lmsAccessError } = await lecturerSupabase.rpc(
                     'check_institution_portal_login',
                     { p_school_code: institution.school_code, p_product: 'lms' }
