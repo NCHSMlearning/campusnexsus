@@ -28,14 +28,27 @@ window.LecturerResearch = (() => {
     }
 
     async function resolveUser(){
-        const p = window.lecturerDB?.getCurrentUserProfile?.()
-            || JSON.parse(localStorage.getItem('userProfile') || 'null')
-            || JSON.parse(localStorage.getItem('lecturerData') || 'null')
-            || {};
-        state.profile = p;
-        state.userId = p.user_id || p.auth_user_id || p.id
-            || JSON.parse(localStorage.getItem('staffSession') || 'null')?.user_id;
-        state.userEmail = p.email || '';
+        const db = client();
+        let authUserId = null;
+        if (db?.auth?.getUser) {
+            const auth = await db.auth.getUser();
+            if (auth.error) throw auth.error;
+            authUserId = auth.data?.user?.id || null;
+        }
+        let p = {};
+        try {
+            const candidate = await Promise.resolve(window.lecturerDB?.getCurrentUserProfile?.());
+            if (candidate && typeof candidate === 'object') p = candidate;
+        } catch (error) {
+            console.warn('[Research] Lecturer profile lookup failed; using safe session profile fallback.', error);
+        }
+        const readStored = key => { try { return JSON.parse(localStorage.getItem(key) || 'null') || {}; } catch (_) { return {}; } };
+        const stored = readStored('userProfile');
+        const lecturer = readStored('lecturerData');
+        const session = readStored('staffSession');
+        state.profile = Object.keys(p).length ? p : (Object.keys(stored).length ? stored : lecturer);
+        state.userId = authUserId || state.profile.user_id || state.profile.auth_user_id || state.profile.id || session.user_id || null;
+        state.userEmail = state.profile.email || '';
         return state.userId;
     }
 
