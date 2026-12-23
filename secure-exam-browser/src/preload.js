@@ -61,6 +61,31 @@ window.addEventListener('DOMContentLoaded', async () => {
       font: '600 11px/1.25 Segoe UI,Arial,sans-serif'
     });
 
+    const toolbarStyle = document.createElement('style');
+    toolbarStyle.textContent = `
+      #cnseb-app-header { gap: 14px !important; padding: 10px 22px !important; }
+      #cnseb-app-header .cnseb-toolbar-button {
+        min-height: 42px !important; padding: 0 17px !important;
+        border-radius: 999px !important; border: 1px solid rgba(174,220,239,.34) !important;
+        box-shadow: 0 5px 16px rgba(0,0,0,.16), inset 0 1px 0 rgba(255,255,255,.12) !important;
+        font: 750 11px/1 Segoe UI,Arial,sans-serif !important; letter-spacing: .12px;
+        transition: transform .16s ease, box-shadow .16s ease, filter .16s ease, background .16s ease;
+      }
+      #cnseb-app-header .cnseb-toolbar-button:hover:not(:disabled) {
+        transform: translateY(-2px); filter: brightness(1.13);
+        box-shadow: 0 9px 22px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.16) !important;
+      }
+      #cnseb-app-header .cnseb-toolbar-button:active:not(:disabled) { transform: translateY(0) scale(.97); }
+      #cnseb-app-header .cnseb-toolbar-button:focus-visible { outline: 3px solid #67e8f9; outline-offset: 3px; }
+      #cnseb-app-header .cnseb-toolbar-button:disabled { opacity: .48; cursor: not-allowed; box-shadow: none !important; }
+      #cnseb-app-header button { flex: 0 0 auto; }
+      @media (max-width: 1100px) {
+        #cnseb-app-header { height: auto !important; max-height: none !important; flex-wrap: wrap !important; }
+        #cnseb-app-header > div:last-child { flex-wrap: wrap !important; justify-content: flex-start !important; overflow: visible !important; }
+      }
+    `;
+    document.head.appendChild(toolbarStyle);
+
     const brand = document.createElement('div');
     Object.assign(brand.style, { display:'flex', alignItems:'center', gap:'9px', minWidth:'0', flex:'0 0 auto', padding:'2px 4px' });
     const brandLogo = document.createElement('img');
@@ -148,10 +173,11 @@ sessionStatus.title = 'App-level kiosk presentation only. Institution-managed Wi
     function makeButton(label, background) {
       const button = document.createElement('button');
       button.type = 'button';
+      button.className = 'cnseb-toolbar-button';
       button.textContent = label;
       Object.assign(button.style, {
         minHeight: '34px', padding: '7px 12px', border: '1px solid #6c879b',
-        borderRadius: '8px', background, color: '#fff',
+        borderRadius: '999px', background, color: '#fff',
         font: '700 11px Segoe UI,Arial,sans-serif', cursor: 'pointer',
         whiteSpace: 'nowrap'
       });
