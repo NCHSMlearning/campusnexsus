@@ -545,7 +545,7 @@ async function loadOverviewCommandCentre(){
     const row=dashNode("div","ia-assessment-row"),copy=dashNode("div","ia-assessment-copy");
     copy.append(dashNode("b","",item.name),dashNode("small","",item.approval+" awaiting approval · "+item.ready+" approved and awaiting publication"));
     const count=dashNode("strong","ia-assessment-count",String(item.total));
-    const action=dashNode("button","ia-assessment-review","Review");action.type="button";action.dataset.openView="marks-approval";
+    const action=dashNode("button","ia-assessment-review","Review");action.type="button";action.dataset.openView="marks-approval";action.dataset.assessmentName=item.name;action.setAttribute("aria-label","Review marks for "+item.name);
     row.append(copy,count,action);queue.append(row);
    });
   }
@@ -2600,7 +2600,20 @@ function bind(){
  document.querySelectorAll("[data-view]").forEach(el=>el.addEventListener("click",()=>{activate(el.dataset.view);closeMenu();loadView(el.dataset.view);}));
  window.addEventListener("popstate",()=>{const candidate=decodeURIComponent(location.hash.replace(/^#/, ""));if(candidate&&$("view-"+candidate)){activate(candidate);loadView(candidate);}});
  
- document.querySelectorAll("[data-open-view]").forEach(el=>el.addEventListener("click",()=>{const v=el.dataset.openView;if(v==="finance"){document.querySelector("#iaNav [data-view=\"finance\"]")?.click();return;}activate(v);closeMenu();loadView(v);}));
+  // Delegate navigation clicks so buttons rendered later (e.g. live assessment queue rows) work too.
+  document.addEventListener("click",event=>{
+   const trigger=event.target.closest("[data-open-view]");
+   if(!trigger||trigger.disabled||trigger.hidden)return;
+   const view=trigger.dataset.openView;
+   if(!view)return;
+   if(view==="finance"){document.querySelector('#iaNav [data-view="finance"]')?.click();return;}
+   if(view==="marks-approval"&&trigger.dataset.assessmentName){
+    const search=$("iaMASearch");
+    if(search)search.value=trigger.dataset.assessmentName;
+    ["iaMASubjectFilter","iaMABlockFilter","iaMAYearFilter","iaMAProgramFilter","iaMAIntakeFilter"].forEach(id=>{const field=$(id);if(field)field.value="all";});
+   }
+   activate(view);closeMenu();loadView(view);
+  });
  document.querySelectorAll(".ia-stat-card-clickable[data-open-view]").forEach(el=>el.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();el.click();}}));
  document.querySelectorAll("[data-action-module]").forEach(el=>{el.hidden=!state.modules.has(el.dataset.actionModule);});
 $("iaStaffSearch")?.addEventListener("input",renderStaff);
