@@ -25,6 +25,7 @@ let pendingRedeemedHandoff = null;
 let updateState = { state: 'checking', installedVersion: app.getVersion(), latestVersion: null, lastCheckedAt: null };
 let exitInProgress = false;
 let examMode = false;
+let examAttemptActive = false;
 let deviceInstallId = null;
 let deviceRegistration = null;
 let deviceHeartbeatTimer = null;
@@ -191,6 +192,7 @@ function isTrusted(url) {
 }
 
 function applyWindowMode(url) {
+  if (!isValidExamUrl(url)) examAttemptActive = false;
   if (!mainWindow || mainWindow.isDestroyed()) return;
   const nextExamMode = STRICT && isValidExamUrl(url);
   examMode = nextExamMode;
@@ -458,10 +460,10 @@ app.whenReady().then(() => {
   app.setAsDefaultProtocolClient('campusnexus-seb');
   const examSession = session.fromPartition('persist:cnseb-exam');
   examSession.setPermissionRequestHandler((webContents, permission, callback) => {
-    callback(['media','camera','microphone'].includes(permission) && isTrusted(webContents.getURL()));
+    callback(['media','camera','microphone','geolocation'].includes(permission) && isTrusted(webContents.getURL()));
   });
   examSession.setPermissionCheckHandler((webContents, permission, requestingOrigin) => (
-    ['media','camera','microphone'].includes(permission) &&
+    ['media','camera','microphone','geolocation'].includes(permission) &&
     isTrusted(requestingOrigin || webContents.getURL())
   ));
   ipcMain.handle('cnseb:brand-logo-url', () => 'https://campusnexus.co.ke/images/campus-nexus-original-logo.webp');
@@ -613,8 +615,12 @@ app.whenReady().then(() => {
     setTimeout(() => app.exit(0), 350);
     return { ok: true, action: 'exit-app' };
   });
+  ipcMain.on('cnseb:exam-state', (event, payload = {}) => {
+    if (!isValidExamUrl(event.senderFrame?.url || '')) return;
+    examAttemptActive = payload.active === true;
+  });
   ipcMain.handle('cnseb:request-exit', async () => {
-    if (examMode) return { ok: false, reason: 'exam-active', message: 'Submit or complete the examination before exiting the secure browser.' };
+    if (examMode && examAttemptActive) return { ok: false, reason: 'exam-active', message: 'Submit the examination before exiting the secure browser.' };
     if (quitting) return { ok: true };
     exitInProgress = true;
     quitting = true;
