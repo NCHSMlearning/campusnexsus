@@ -182,6 +182,12 @@ function onlineHref(exam){
   return url.href;
  }catch(_){return ''}
 }
+function secureHandoffHref(exam){
+ const target=onlineHref(exam);if(!target)return '';
+ const handoff=new URL('/secure-exam-browser.html',location.origin);
+ handoff.searchParams.set('exam_url',target);
+ return handoff.href;
+}
 function dateLabel(exam){const d=startsAt(exam);return d?d.toLocaleString('en-KE',{timeZone:'Africa/Nairobi',dateStyle:'medium',timeStyle:'short'})+' Kenya time (UTC+3)':'Schedule to be confirmed'}
 let examCountdownTicker=null;
 function countdownText(target){
@@ -329,7 +335,7 @@ function showStudentExamResult(examId){
 
 window.showStudentExamResult=showStudentExamResult;
 function dashboardExamCard(exam,status){
- const title=val(exam.title,exam.exam_name,exam.name,'Examination'),unit=val(exam.course_name,exam.unit_name,exam.subject_name,exam.course?.course_name,'General assessment'),link=onlineHref(exam),start=startsAt(exam),isOnline=!!link;
+ const title=val(exam.title,exam.exam_name,exam.name,'Examination'),unit=val(exam.course_name,exam.unit_name,exam.subject_name,exam.course?.course_name,'General assessment'),link=secureHandoffHref(exam),start=startsAt(exam),isOnline=!!link;
  const badge=status==='missed'?'missed':status==='open'?'open':status==='upcoming'?'upcoming':'completed',label=status==='missed'?'Missed examination':status==='retake_authorized'?'Admin-authorized retake':status==='pending_release'?'Completed · Pending admin release':status==='released'?'Result released':status==='open'?'Available now':status==='upcoming'?'Upcoming':'Closed';
  const action=status==='missed'?'<div class="exam-missed-note"><i class="fa-solid fa-triangle-exclamation"></i><span><b>Missed examination</b><small>The scheduled examination window ended without a recorded submission. Contact your institution if you had an approved reason.</small></span></div>':status==='retake_authorized'?'<a class="dashboard-exam-action online-action" href="'+esc(link)+'" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-rotate-right"></i> Start authorized retake</a>':status==='pending_release'?'<div class="dashboard-exam-closed"><i class="fa-solid fa-hourglass-half"></i><span><b>Exam submitted</b><small>Pending admin release. Your score is not yet available.</small></span></div>':status==='missed'?'<div class="dashboard-exam-closed missed-exam-notice"><i class="fa-solid fa-triangle-exclamation"></i><span><b>You missed this examination</b><small>The scheduled exam window ended without a recorded submission. Contact your institution if you had an approved reason.</small></span></div>':status==='released'?'<button type="button" class="dashboard-exam-action online-action" onclick="showStudentExamResult('+Number(exam.id)+')"><i class="fa-solid fa-square-poll-vertical"></i> View score &amp; answers</button>':isOnline&&status==='open'?'<a class="dashboard-exam-action online-action" href="'+esc(link)+'" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-circle-play"></i> Enter Online Exam</a>':isOnline&&status==='upcoming'?'<button class="dashboard-exam-action locked-action" disabled><i class="fa-solid fa-lock"></i> Opens at '+esc(start?start.toLocaleTimeString('en-KE',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Nairobi'}):'scheduled time')+'</button>':status==='closed'?'<div class="dashboard-exam-closed"><i class="fa-solid fa-circle-check"></i><span><b>Examination closed</b><small>This examination is no longer available.</small></span></div>':'';
  const countdown=status==='upcoming'&&start?'<div class="dashboard-countdown"><span>Starts in:</span><div class="countdown-units"><b class="exam-countdown" data-start="'+start.getTime()+'">'+countdownText(start.getTime())+'</b></div></div>':'';
@@ -374,7 +380,7 @@ function render(){
  $('exam-panel').innerHTML='<div class="exam-grid">'+rows.map(({exam,status})=>{
   const title=val(exam.title,exam.exam_name,exam.name,'Examination');
   const unit=val(exam.course_name,exam.unit_name,exam.subject_name,exam.course?.course_name,'General assessment');
-  const link=onlineHref(exam),start=startsAt(exam),isOnline=!!link;
+  const link=secureHandoffHref(exam),start=startsAt(exam),isOnline=!!link;
   const badge=status==='missed'?'missed':status==='open'?'open':status==='upcoming'?'upcoming':'completed';
   const label=status==='missed'?'Missed examination':status==='retake_authorized'?'Admin-authorized retake':status==='pending_release'?'Completed · Pending admin release':status==='released'?'Result released':status==='open'?'Available now':status==='upcoming'?'Upcoming':'Closed';
   const countdown=status==='upcoming'&&start?'<div class="exam-countdown-panel"><span class="countdown-label"><i class="fa-regular fa-clock"></i> Starts in</span><strong class="exam-countdown" data-start="'+start.getTime()+'">'+countdownText(start.getTime())+'</strong></div>':'';
@@ -400,8 +406,8 @@ function renderNextExam(){
  const unit=val(exam.course_name,exam.unit_name,exam.subject_name,exam.course_code,'Assessment');
  const duration=Number(exam.duration_minutes)||40;
  const countdown=status==='open'?'Available now':countdownText(start.getTime());
- const action=status==='open'&&onlineHref(exam)
-  ?'<a class="dashboard-exam-action online-action" href="'+esc(onlineHref(exam))+'" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-laptop"></i> Enter online exam</a>'
+ const action=status==='open'&&secureHandoffHref(exam)
+  ?'<a class="dashboard-exam-action online-action" href="'+esc(secureHandoffHref(exam))+'" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-laptop"></i> Enter online exam</a>'
   :status==='open'?'Your examination is now in progress / available. Check the examination list for instructions.':'';
  const day=start.toLocaleDateString('en-KE',{timeZone:'Africa/Nairobi',weekday:'long',day:'numeric',month:'long',year:'numeric'});
  const time=start.toLocaleTimeString('en-KE',{timeZone:'Africa/Nairobi',hour:'2-digit',minute:'2-digit'});
