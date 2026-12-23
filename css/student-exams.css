@@ -691,3 +691,9 @@ html[data-institution-portal="true"] #dashboard .dashboard-exam-tabs button.acti
   background:var(--cn-institution-color-3,var(--cn-institution-gold,#f5bd3d))!important;
  }
 }
+
+
+/* Mobile uses the institutional More sheet as its only secondary navigation entry point. */
+@media(max-width:680px){
+ .exam-header .mobile-toggle{display:none!important}
+}
