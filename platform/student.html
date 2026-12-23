@@ -13583,6 +13583,122 @@ html[data-institution-portal="true"] body.dark-mode .tab-content:not(#hub-online
 html[data-institution-portal="true"] body.dark-mode .tab-content:not(#hub-online-learning) textarea{
  background:#102033!important;color:#e7eef7!important;border-color:#34495f!important
 }
+
+/* Explicit module selectors: these are the actual student-section components. */
+html[data-institution-portal="true"] body .calendar-hero,
+html[data-institution-portal="true"] body .assess-hero,
+html[data-institution-portal="true"] body .nchsm-reg-hero,
+html[data-institution-portal="true"] body .student-docs-hero,
+html[data-institution-portal="true"] body .enr-hero,
+html[data-institution-portal="true"] body .enh-hero,
+html[data-institution-portal="true"] body .cp-hero{
+ background:linear-gradient(112deg,var(--cn-institution-color-1),var(--cn-institution-color-2))!important;
+ border:1px solid var(--cn-institution-color-3)!important;color:#fff!important
+}
+html[data-institution-portal="true"] body .calendar-hero *,
+html[data-institution-portal="true"] body .assess-hero *,
+html[data-institution-portal="true"] body .nchsm-reg-hero *,
+html[data-institution-portal="true"] body .student-docs-hero *,
+html[data-institution-portal="true"] body .enr-hero *,
+html[data-institution-portal="true"] body .enh-hero *,
+html[data-institution-portal="true"] body .cp-hero *{color:inherit}
+html[data-institution-portal="true"] body .calendar-hero .calendar-eyebrow,
+html[data-institution-portal="true"] body .assess-hero .hero-program,
+html[data-institution-portal="true"] body .nchsm-reg-hero .nchsm-reg-kicker,
+html[data-institution-portal="true"] body .student-docs-hero .student-docs-eyebrow,
+html[data-institution-portal="true"] body .enr-hero .enr-eyebrow,
+html[data-institution-portal="true"] body .enh-hero .enh-eyebrow,
+html[data-institution-portal="true"] body .cp-hero .cp-eyebrow{color:var(--cn-institution-color-3)!important}
+html[data-institution-portal="true"] body .calendar-btn.primary,
+html[data-institution-portal="true"] body .nchsm-reg-hero .nchsm-reg-action,
+html[data-institution-portal="true"] body .student-docs-refresh,
+html[data-institution-portal="true"] body .enr-btn:not(.enr-btn-light),
+html[data-institution-portal="true"] body .enh-primary,
+html[data-institution-portal="true"] body .cp-refresh,
+html[data-institution-portal="true"] body .assess-hero button,
+html[data-institution-portal="true"] body #finance .finance-primary-action,
+html[data-institution-portal="true"] body #nurseiq .nurseiq-primary-action{
+ background:var(--cn-institution-color-1)!important;border-color:var(--cn-institution-color-1)!important;color:#fff!important
+}
+html[data-institution-portal="true"] body .calendar-btn.secondary,
+html[data-institution-portal="true"] body .enr-btn-light,
+html[data-institution-portal="true"] body .enh-secondary{
+ background:color-mix(in srgb,var(--cn-institution-color-2) 12%,white)!important;
+ border-color:color-mix(in srgb,var(--cn-institution-color-2) 32%,white)!important;
+ color:var(--cn-institution-color-2)!important
+}
+html[data-institution-portal="true"] body #calendar .calendar-stat-icon,
+html[data-institution-portal="true"] body #hub-register .nchsm-stat-icon,
+html[data-institution-portal="true"] body #enrollment .enr-stat-icon,
+html[data-institution-portal="true"] body #graduation-documents .student-docs-status-card i,
+html[data-institution-portal="true"] body #clinical-portfolio .enh-card-head i,
+html[data-institution-portal="true"] body #help-centre .help-search-wrap i{
+ background:color-mix(in srgb,var(--cn-institution-color-2) 12%,white)!important;
+ color:var(--cn-institution-color-2)!important
+}
+html[data-institution-portal="true"] body #calendar .calendar-stat,
+html[data-institution-portal="true"] body #hub-register .nchsm-reg-stat,
+html[data-institution-portal="true"] body #enrollment .enr-stat-card,
+html[data-institution-portal="true"] body #graduation-documents .student-docs-status-card,
+html[data-institution-portal="true"] body #clinical-portfolio .enh-card,
+html[data-institution-portal="true"] body #clinical-placements .cp-notice,
+html[data-institution-portal="true"] body #help-centre .help-grid>*,
+html[data-institution-portal="true"] body #important-dates .dates-list>*{
+ border-color:var(--cn-institution-color-1)!important
+}
+html[data-institution-portal="true"] body #academic-reports .report-tab.active,
+html[data-institution-portal="true"] body #resources .type-tab.active,
+html[data-institution-portal="true"] body #messages .filter-btn.active,
+html[data-institution-portal="true"] body #reviews .cat-filter.active,
+html[data-institution-portal="true"] body #cats .assessment-nav .active{
+ background:var(--cn-institution-color-1)!important;border-color:var(--cn-institution-color-1)!important;color:#fff!important
+}
+html[data-institution-portal="true"] body #academic-reports .ar-live-badge,
+html[data-institution-portal="true"] body #academic-reports .ar-status-icon,
+html[data-institution-portal="true"] body #profile .student-profile-academic-stats i,
+html[data-institution-portal="true"] body #calendar .calendar-hero-icon,
+html[data-institution-portal="true"] body #enrollment .enr-hero-icon{
+ color:var(--cn-institution-color-2)!important
+}
+html[data-institution-portal="true"] body #hub-courses .course-card,
+html[data-institution-portal="true"] body #hub-courses .card,
+html[data-institution-portal="true"] body #newsletter .card,
+html[data-institution-portal="true"] body #messages .card,
+html[data-institution-portal="true"] body #support-tickets .card,
+html[data-institution-portal="true"] body #reviews .card{
+ border-color:color-mix(in srgb,var(--cn-institution-color-1) 20%,#dce6ef)!important
+}
+html[data-institution-portal="true"] body #hub-courses .course-card h4,
+html[data-institution-portal="true"] body #hub-courses .course-card .unit-code,
+html[data-institution-portal="true"] body #academic-reports .report-panel-title,
+html[data-institution-portal="true"] body #resources .resource-section-title{
+ color:var(--cn-institution-color-1)!important
+}
+html[data-institution-portal="true"] body #hub-courses button,
+html[data-institution-portal="true"] body #hub-exam-card button,
+html[data-institution-portal="true"] body #hub-lecture-card button,
+html[data-institution-portal="true"] body #attendance button,
+html[data-institution-portal="true"] body #resources button,
+html[data-institution-portal="true"] body #finance button,
+html[data-institution-portal="true"] body #messages button,
+html[data-institution-portal="true"] body #support-tickets button,
+html[data-institution-portal="true"] body #reviews button{
+ border-color:color-mix(in srgb,var(--cn-institution-color-1) 28%,#dce6ef)
+}
+html[data-institution-portal="true"] body .tab-content:not(#hub-online-learning) button:focus-visible,
+html[data-institution-portal="true"] body .tab-content:not(#hub-online-learning) a:focus-visible{
+ outline:3px solid color-mix(in srgb,var(--cn-institution-color-3) 65%,white)!important;outline-offset:2px
+}
+html[data-institution-portal="true"] body.dark-mode .calendar-stat,
+html[data-institution-portal="true"] body.dark-mode .enr-stat-card,
+html[data-institution-portal="true"] body.dark-mode .student-docs-status-card,
+html[data-institution-portal="true"] body.dark-mode #hub-courses .course-card,
+html[data-institution-portal="true"] body.dark-mode #newsletter .card,
+html[data-institution-portal="true"] body.dark-mode #messages .card,
+html[data-institution-portal="true"] body.dark-mode #support-tickets .card,
+html[data-institution-portal="true"] body.dark-mode #reviews .card{
+ background:#142337!important;color:#e7eef7!important;border-color:color-mix(in srgb,var(--cn-institution-color-1) 35%,#334155)!important
+}
 </style>
 </body>
 <style id="nchsm-final-reference-lock">
