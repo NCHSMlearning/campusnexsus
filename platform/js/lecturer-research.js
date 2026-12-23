@@ -295,9 +295,11 @@ window.LecturerResearch = (() => {
         if (table) table.style.display = 'none';
 
         try {
-            const { data, error } = await db.from('research_submissions')
-                .select('id,student_id,research_group_id,version_number,title,submission_type,supervisor_name,abstract,status,document_name,document_path,feedback,reviewed_by,reviewed_at,submitted_at,created_at,updated_at')
-                .order('created_at', { ascending: false });
+            const { data: assignments, error: assignmentError } = await db.from('research_supervision_assignments').select('student_id').eq('institution_id', state.institutionId).eq('lecturer_id', state.userId).eq('status', 'active');
+            if (assignmentError) throw assignmentError;
+            const assignedIds = [...new Set((assignments || []).map(x => x.student_id).filter(Boolean))];
+            if (!assignedIds.length) { researchState.submissions=[]; researchState.profiles=new Map(); renderResearch(); return; }
+            const { data, error } = await db.from('research_submissions').select('id,student_id,research_group_id,version_number,title,submission_type,supervisor_name,abstract,status,document_name,document_path,feedback,reviewed_by,reviewed_at,submitted_at,created_at,updated_at').in('student_id', assignedIds).order('created_at', { ascending: false });
             if (error) throw error;
             researchState.submissions = data || [];
 
