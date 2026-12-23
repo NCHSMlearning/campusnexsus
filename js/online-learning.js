@@ -1280,6 +1280,7 @@ function ensureResearchStyles(){
     @media(max-width:700px){#hub-online-learning .ol-research-stats{grid-template-columns:repeat(2,1fr)}#hub-online-learning .ol-research-grid{grid-template-columns:1fr}#hub-online-learning .ol-research-head{align-items:flex-start;flex-direction:column}}
   `;
 
+  st.textContent += `
     /* Research Centre — modern responsive workspace */
     #hub-online-learning .ol-research-wrap{padding:clamp(8px,1.4vw,18px);color:#14263f}
     #hub-online-learning .ol-research-hero{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(190px,.65fr);gap:18px;align-items:center;padding:clamp(20px,3vw,34px);border-radius:20px;background:radial-gradient(circle at 85% 12%,rgba(42,196,255,.22),transparent 34%),linear-gradient(125deg,#071a32 0%,#0c3156 58%,#075b79 100%);color:#fff;box-shadow:0 18px 38px rgba(8,38,68,.16);margin-bottom:14px}
@@ -1331,6 +1332,7 @@ function ensureResearchStyles(){
     body.dark-mode #hub-online-learning .ol-research-topic-card p{color:#b4c4d5!important}
     @media(max-width:760px){#hub-online-learning .ol-research-hero{grid-template-columns:1fr;padding:20px;border-radius:15px}#hub-online-learning .ol-research-hero-art{display:none}#hub-online-learning .ol-research-stats{grid-template-columns:repeat(2,minmax(0,1fr))}#hub-online-learning .ol-research-list{grid-template-columns:1fr}#hub-online-learning .ol-research-topic-form{grid-template-columns:1fr;padding:13px}#hub-online-learning .ol-research-topic-form .ol-research-field{grid-column:1/-1}#hub-online-learning .ol-research-section-head{padding:13px;flex-direction:column}#hub-online-learning .ol-research-topic-list{padding:0 13px 13px}}
     @media(max-width:420px){#hub-online-learning .ol-research-stats{gap:7px}#hub-online-learning .ol-research-stat{padding:11px}#hub-online-learning .ol-research-stat strong{font-size:21px}#hub-online-learning .ol-research-hero-actions .ol-research-btn{width:100%;justify-content:center}}
+`;
   document.head.appendChild(st);
 }
 
