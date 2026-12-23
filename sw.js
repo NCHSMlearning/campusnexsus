@@ -62,7 +62,8 @@ self.addEventListener('fetch', event => {
     // Never allow an old cached manifest or checker script to decide eligibility.
     url.pathname === '/site-version.json' ||
     url.pathname === '/js/global-version-check.js' ||
-    url.pathname === '/version.json' ||\n    url.pathname === '/student-exam-version.json';
+    url.pathname === '/version.json' ||
+    url.pathname === '/student-exam-version.json';
   if (isStudentExamRequest) {
     event.respondWith(fetch(new Request(request, { cache: 'no-store' })));
     return;
