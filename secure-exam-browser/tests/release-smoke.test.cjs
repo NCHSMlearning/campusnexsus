@@ -383,3 +383,18 @@ test('CN-SEB navigation stays in one trusted app window and blocks navigation du
   assert.match(preload, /exit\.disabled = examShell && active/);
   assert.doesNotMatch(preload, /cnseb-app-exit/);
 });
+
+test('native desktop exam keeps Exit app visible but disabled during an attempt and closes only after confirmed submission', () => {
+  const preload = read('secure-exam-browser/src/preload.js');
+  const exam = read('exam.js');
+  const main = read('secure-exam-browser/src/main.js');
+  assert.match(preload, /exit\.style\.display = 'inline-flex'/);
+  assert.match(preload, /exit\.disabled = examShell && active/);
+  assert.match(preload, /cnseb:exam-submission-complete', \(\) =>/);
+  assert.match(preload, /ipcRenderer\.invoke\('cnseb:exam-submission-complete', 'exit-app'\)/);
+  assert.match(main, /if \(!isValidExamUrl\(frameUrl\) \|\| !examMode \|\| quitting\) return \{ ok: false \}/);
+  assert.match(main, /setTimeout\(\(\) => app\.exit\(0\), 350\)/);
+  assert.match(exam, /const nativeDesktopExam = !!\(/);
+  assert.match(exam, /if \(!nativeDesktopExam\) \{/);
+  assert.match(exam, /Secure Exam Browser is closing/);
+});
