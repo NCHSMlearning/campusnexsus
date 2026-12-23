@@ -88,17 +88,17 @@ window.LecturerResearch = (() => {
           #nchsmResearchModule{padding:20px;max-width:100%;box-sizing:border-box}
           .rs-head{background:linear-gradient(135deg,#0A3D62,#1a5a7a);color:#fff;border-radius:16px;padding:22px 24px;margin-bottom:18px;box-shadow:0 4px 20px rgba(10,61,98,.18)}
           .rs-head h2{margin:0;font-size:21px;display:flex;align-items:center;gap:10px}
-          .rs-head p{margin:7px 0 0;opacity:.9;font-size:13px}
+          .rs-head p{margin:7px 0 0;opacity:.9;font-size:15px}
           .rs-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:15px}
           .rs-stat{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:15px;box-shadow:0 2px 8px rgba(15,23,42,.04)}
-          .rs-stat b{display:block;font-size:24px;color:#0A3D62}.rs-stat span{font-size:11px;color:#64748b}
+          .rs-stat b{display:block;font-size:24px;color:#0A3D62}.rs-stat span{font-size:13.5px;color:#64748b}
           .rs-toolbar{display:flex;gap:8px;flex-wrap:wrap;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin-bottom:12px}
           .rs-toolbar input,.rs-toolbar select{min-height:38px;border:1px solid #dbe3ec;border-radius:8px;padding:7px 10px;box-sizing:border-box}
           .rs-toolbar input{flex:1;min-width:220px}
           .rs-card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden}
-          .rs-table{width:100%;border-collapse:collapse;font-size:12px}.rs-table th{background:#f8fafc;color:#475569;text-align:left;font-size:11px;padding:11px;border-bottom:1px solid #e2e8f0}.rs-table td{padding:11px;border-bottom:1px solid #eef2f7;vertical-align:top}
-          .rs-badge{display:inline-flex;padding:5px 8px;border-radius:999px;font-size:9px;font-weight:800;text-transform:uppercase;background:#eef2f7;color:#475569}.rs-badge.approved{background:#dcfce7;color:#166534}.rs-badge.revision{background:#fef3c7;color:#92400e}.rs-badge.review{background:#dbeafe;color:#1d4ed8}.rs-badge.rejected{background:#fee2e2;color:#991b1b}.rs-badge.submitted{background:#e0f2fe;color:#0369a1}
-          .rs-btn{border:0;border-radius:8px;padding:8px 10px;cursor:pointer;font-size:11px;font-weight:700}.rs-primary{background:#0A3D62;color:#fff}.rs-secondary{background:#eef2f7;color:#334155}.rs-success{background:#166534;color:#fff}.rs-warning{background:#b45309;color:#fff}.rs-danger{background:#991b1b;color:#fff}
+          .rs-table{width:100%;border-collapse:collapse;font-size:14.5px}.rs-table th{background:#f8fafc;color:#475569;text-align:left;font-size:13.5px;padding:11px;border-bottom:1px solid #e2e8f0}.rs-table td{padding:11px;border-bottom:1px solid #eef2f7;vertical-align:top}
+          .rs-badge{display:inline-flex;padding:5px 8px;border-radius:999px;font-size:12.5px;font-weight:800;text-transform:uppercase;background:#eef2f7;color:#475569}.rs-badge.approved{background:#dcfce7;color:#166534}.rs-badge.revision{background:#fef3c7;color:#92400e}.rs-badge.review{background:#dbeafe;color:#1d4ed8}.rs-badge.rejected{background:#fee2e2;color:#991b1b}.rs-badge.submitted{background:#e0f2fe;color:#0369a1}
+          .rs-btn{border:0;border-radius:8px;padding:8px 10px;cursor:pointer;font-size:13.5px;font-weight:700}.rs-primary{background:#0A3D62;color:#fff}.rs-secondary{background:#eef2f7;color:#334155}.rs-success{background:#166534;color:#fff}.rs-warning{background:#b45309;color:#fff}.rs-danger{background:#991b1b;color:#fff}
           .rs-empty{padding:35px;text-align:center;color:#64748b}
           .rs-modal{position:fixed;inset:0;background:rgba(15,23,42,.76);z-index:100020;display:none;align-items:center;justify-content:center;padding:10px;box-sizing:border-box;overflow:hidden}
           .rs-dialog{background:#fff;width:min(1500px,100%);height:min(95vh,980px);max-height:95vh;border-radius:16px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 25px 80px rgba(0,0,0,.35)}
@@ -109,17 +109,17 @@ window.LecturerResearch = (() => {
           .rs-side{min-width:0;min-height:0;border-left:1px solid #e2e8f0;padding:14px;overflow:auto;background:#fff}
           .rs-frame{width:100%;height:100%;min-height:600px;border:0;background:#fff}
           .rs-docx{background:#fff;max-width:850px;margin:14px auto;padding:40px 50px;min-height:90%;line-height:1.65;box-shadow:0 1px 7px rgba(0,0,0,.08)}
-          .rs-side label{display:block;font-size:11px;font-weight:700;color:#475569;margin:12px 0 5px}.rs-side select,.rs-side textarea{width:100%;box-sizing:border-box;border:1px solid #dbe3ec;border-radius:8px;padding:9px}.rs-side textarea{min-height:150px;resize:vertical}
-          .rs-meta{font-size:12px;color:#64748b;line-height:1.6}.rs-title{font-size:17px;font-weight:800;color:#18304d;margin-bottom:5px}
+          .rs-side label{display:block;font-size:13.5px;font-weight:700;color:#475569;margin:12px 0 5px}.rs-side select,.rs-side textarea{width:100%;box-sizing:border-box;border:1px solid #dbe3ec;border-radius:8px;padding:9px}.rs-side textarea{min-height:150px;resize:vertical}
+          .rs-meta{font-size:14.5px;color:#64748b;line-height:1.6}.rs-title{font-size:17px;font-weight:800;color:#18304d;margin-bottom:5px}
 
           .rs-review-toolbar{flex:0 0 auto;display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding:6px 8px;background:#fff;border-bottom:1px solid #dbe3ec}
-          .rs-review-toolbar button{min-width:29px;height:28px;border:0;border-radius:5px;background:#fff;color:#40566f;cursor:pointer;font-size:11px}
+          .rs-review-toolbar button{min-width:29px;height:28px;border:0;border-radius:5px;background:#fff;color:#40566f;cursor:pointer;font-size:13.5px}
           .rs-review-toolbar button:hover{background:#edf3f9}\n           .rs-review-toolbar .rs-color-btn{display:inline-flex;align-items:center;justify-content:center;gap:3px;padding:0 5px!important}.rs-review-toolbar .rs-highlight-btn{min-width:34px!important}.rs-review-toolbar .rs-color-indicator{flex:0 0 auto}
           .rs-review-toolbar button.active{background:#dbeafe;color:#087bf0}
-          .rs-review-toolbar .rs-color-btn{min-width:31px;height:28px;border:1px solid #d7e0e8;border-radius:5px;background:#fff;color:#40566f;cursor:pointer;font-size:11px;font-weight:700}.rs-color-btn .rs-color-indicator{display:inline-block;width:16px;height:3px;vertical-align:middle;margin-left:3px;border-radius:2px}.rs-highlight-btn .rs-color-indicator{height:8px}.rs-color-popover{position:absolute;z-index:100060;background:#fff;border:1px solid #d7e0e8;border-radius:8px;padding:7px;box-shadow:0 10px 30px rgba(0,0,0,.18);display:grid;grid-template-columns:repeat(8,22px);gap:5px}.rs-color-swatch{width:22px;height:22px;border:1px solid #cbd5e1;border-radius:4px;cursor:pointer;padding:0}.rs-color-swatch:hover{outline:2px solid #2563eb;outline-offset:1px}.rs-review-toolbar select{height:28px;border:1px solid #d7e0e8;border-radius:5px;background:#fff;color:#40566f;font-size:9px;padding:0 7px}
-          .rs-review-status{margin-left:auto;font-size:8px;color:#71859c;white-space:nowrap}
+          .rs-review-toolbar .rs-color-btn{min-width:31px;height:28px;border:1px solid #d7e0e8;border-radius:5px;background:#fff;color:#40566f;cursor:pointer;font-size:13.5px;font-weight:700}.rs-color-btn .rs-color-indicator{display:inline-block;width:16px;height:3px;vertical-align:middle;margin-left:3px;border-radius:2px}.rs-highlight-btn .rs-color-indicator{height:8px}.rs-color-popover{position:absolute;z-index:100060;background:#fff;border:1px solid #d7e0e8;border-radius:8px;padding:7px;box-shadow:0 10px 30px rgba(0,0,0,.18);display:grid;grid-template-columns:repeat(8,22px);gap:5px}.rs-color-swatch{width:22px;height:22px;border:1px solid #cbd5e1;border-radius:4px;cursor:pointer;padding:0}.rs-color-swatch:hover{outline:2px solid #2563eb;outline-offset:1px}.rs-review-toolbar select{height:28px;border:1px solid #d7e0e8;border-radius:5px;background:#fff;color:#40566f;font-size:12.5px;padding:0 7px}
+          .rs-review-status{margin-left:auto;font-size:12px;color:#71859c;white-space:nowrap}
           .rs-editor-wrap{flex:1;min-height:0;overflow:auto;padding:26px 18px 40px;background:#f1f3f4;-webkit-overflow-scrolling:touch;position:relative;z-index:1;user-select:text;-webkit-user-select:text}
-          .rs-editor-page{width:min(850px,100%);min-height:1050px;margin:0 auto;padding:70px 72px;box-sizing:border-box;background:#fff;color:#202b38;outline:0;line-height:1.7;font-size:13px;box-shadow:0 1px 6px rgba(20,40,60,.16);position:relative;z-index:2;pointer-events:auto!important;user-select:text!important;-webkit-user-select:text!important;cursor:text;caret-color:#111827;-webkit-touch-callout:default;touch-action:manipulation}
+          .rs-editor-page{width:min(850px,100%);min-height:1050px;margin:0 auto;padding:70px 72px;box-sizing:border-box;background:#fff;color:#202b38;outline:0;line-height:1.7;font-size:15px;box-shadow:0 1px 6px rgba(20,40,60,.16);position:relative;z-index:2;pointer-events:auto!important;user-select:text!important;-webkit-user-select:text!important;cursor:text;caret-color:#111827;-webkit-touch-callout:default;touch-action:manipulation}
           .rs-editor-page:focus{box-shadow:0 1px 6px rgba(20,40,60,.16),0 0 0 2px rgba(66,133,244,.12)}
           .rs-editor-page *{user-select:text!important;-webkit-user-select:text!important;cursor:text}
           .rs-editor-page img,.rs-editor-page table,.rs-editor-page td,.rs-editor-page th{user-select:text!important;-webkit-user-select:text!important}
@@ -128,12 +128,12 @@ window.LecturerResearch = (() => {
           .rs-review-main{flex:1;min-height:0;display:flex;flex-direction:column}
           .rs-comments-panel{border-top:1px solid #e2e8f0;max-height:34vh;overflow:auto;padding:8px;background:#fff}
           .rs-comment-tabs{display:flex;border-bottom:1px solid #e2e8f0;margin:-8px -8px 8px}
-          .rs-comment-tabs button{flex:1;border:0;background:#fff;padding:8px;font-size:9px;font-weight:800;color:#71859c;cursor:pointer}
+          .rs-comment-tabs button{flex:1;border:0;background:#fff;padding:8px;font-size:12.5px;font-weight:800;color:#71859c;cursor:pointer}
           .rs-comment-tabs button.active{color:#087bf0;border-bottom:2px solid #087bf0}
-          .rs-comment-card{border:1px solid #dbe6ef;border-radius:8px;padding:8px;margin-bottom:6px;background:#fbfdff;font-size:9px;color:#526b86}
-          .rs-comment-card strong{display:block;color:#18304d}.rs-comment-card small{display:block;color:#94a3b8;font-size:7px;margin-top:2px}
+          .rs-comment-card{border:1px solid #dbe6ef;border-radius:8px;padding:8px;margin-bottom:6px;background:#fbfdff;font-size:12.5px;color:#526b86}
+          .rs-comment-card strong{display:block;color:#18304d}.rs-comment-card small{display:block;color:#94a3b8;font-size:11.5px;margin-top:2px}
           .rs-comment-selection{margin:6px 0;padding:5px;border-left:3px solid #f5c542;background:#fffaf0}
-          .rs-comment-action{border:1px solid #dbe6ef;background:#fff;border-radius:5px;padding:4px 7px;font-size:8px;color:#526b86;cursor:pointer;margin-top:6px}
+          .rs-comment-action{border:1px solid #dbe6ef;background:#fff;border-radius:5px;padding:4px 7px;font-size:12px;color:#526b86;cursor:pointer;margin-top:6px}
           .rs-comment-mark{background:#fff1a8;border-bottom:2px solid #e3ad00}
           .rs-suggestion del{background:#ffe1e1;color:#a61b1b}.rs-suggestion ins{background:#dcfce7;color:#146c3a;text-decoration:none}
           .rs-bottom-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
@@ -142,7 +142,7 @@ window.LecturerResearch = (() => {
             .rs-stats{grid-template-columns:repeat(2,1fr)}
             .rs-dialog-body{grid-template-columns:1fr}
             .rs-side{border-left:0;border-top:1px solid #e2e8f0;max-height:36vh}
-            .rs-editor-page{padding:35px 25px;font-size:12px;min-height:850px}
+            .rs-editor-page{padding:35px 25px;font-size:14.5px;min-height:850px}
             .rs-editor-wrap{padding:14px 8px 28px}
           }
           @media(max-width:520px){
@@ -154,26 +154,26 @@ window.LecturerResearch = (() => {
 
         st.textContent += `
           .rs-doc-topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 14px;background:#fff;border-bottom:1px solid #e2e8f0}
-          .rs-doc-title{font-size:13px;font-weight:800;color:#1e293b;min-width:0;overflow-wrap:anywhere}
+          .rs-doc-title{font-size:15px;font-weight:800;color:#1e293b;min-width:0;overflow-wrap:anywhere}
           .rs-doc-top-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-          .rs-doc-top-actions .rs-btn{font-size:10px}
-          #rsSaveState{font-size:10px;color:#64748b;white-space:nowrap}
+          .rs-doc-top-actions .rs-btn{font-size:13px}
+          #rsSaveState{font-size:13px;color:#64748b;white-space:nowrap}
           #rsSaveState[data-state="saving"]{color:#b45309}#rsSaveState[data-state="dirty"],#rsSaveState[data-state="error"]{color:#b91c1c}
           .rs-review-toolbar{position:sticky;top:0;z-index:8;gap:5px;padding:7px 9px}
           .rs-review-toolbar button{min-width:31px;height:31px;border:1px solid transparent}
           .rs-review-toolbar button:hover{border-color:#cbd5e1;background:#f8fafc}
-          .rs-review-toolbar select{height:31px;font-size:10px;max-width:140px}
+          .rs-review-toolbar select{height:31px;font-size:13px;max-width:140px}
           .rs-review-toolbar .rs-tool-separator{height:23px;width:1px;background:#e2e8f0;margin:0 3px}
           .rs-editor-wrap{padding:28px 18px 50px}
-          .rs-editor-page{width:min(816px,100%);min-height:1056px;padding:76px 78px;line-height:1.7;font-size:14px;box-shadow:0 2px 12px rgba(15,23,42,.14)}
+          .rs-editor-page{width:min(816px,100%);min-height:1056px;padding:76px 78px;line-height:1.7;font-size:16px;box-shadow:0 2px 12px rgba(15,23,42,.14)}
           .rs-editor-page p{margin:0 0 10px}.rs-editor-page h1{font-size:25px}.rs-editor-page h2{font-size:20px}.rs-editor-page h3{font-size:16px}
           .rs-editor-page table{width:100%;border-collapse:collapse;margin:12px 0}.rs-editor-page td,.rs-editor-page th{border:1px solid #94a3b8;padding:7px;min-width:40px}
           .rs-editor-page blockquote{border-left:3px solid #7c3aed;margin:12px 0;padding:8px 14px;background:#f8fafc;color:#475569}
           .rs-version-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px;border:1px solid #e2e8f0;border-radius:9px;margin:7px 0;background:#fff}
-          .rs-version-row small{display:block;color:#64748b;font-size:9px;margin-top:3px}
+          .rs-version-row small{display:block;color:#64748b;font-size:12.5px;margin-top:3px}
           .rs-version-row button{flex:0 0 auto}
-          @media(max-width:900px){.rs-doc-topbar{padding:8px}.rs-doc-top-actions{width:100%}.rs-doc-top-actions .rs-btn{flex:1}.rs-editor-page{padding:38px 28px;min-height:850px;font-size:13px}}
-          @media(max-width:520px){.rs-review-toolbar{position:relative;max-height:none}.rs-review-toolbar select{max-width:112px}.rs-editor-page{width:100%;padding:28px 20px;min-height:720px;font-size:12px}.rs-doc-title{font-size:11px}}
+          @media(max-width:900px){.rs-doc-topbar{padding:8px}.rs-doc-top-actions{width:100%}.rs-doc-top-actions .rs-btn{flex:1}.rs-editor-page{padding:38px 28px;min-height:850px;font-size:15px}}
+          @media(max-width:520px){.rs-review-toolbar{position:relative;max-height:none}.rs-review-toolbar select{max-width:112px}.rs-editor-page{width:100%;padding:28px 20px;min-height:720px;font-size:14.5px}.rs-doc-title{font-size:13.5px}}
         `;
         document.head.appendChild(st);
     }
@@ -295,11 +295,9 @@ window.LecturerResearch = (() => {
         if (table) table.style.display = 'none';
 
         try {
-            const { data: assignments, error: assignmentError } = await db.from('research_supervision_assignments').select('student_id').eq('institution_id', state.profile?.institution_id).eq('lecturer_id', state.userId).eq('status', 'active');
-            if (assignmentError) throw assignmentError;
-            const assignedIds = [...new Set((assignments || []).map(x => x.student_id).filter(Boolean))];
-            if (!assignedIds.length) { researchState.submissions=[]; researchState.profiles=new Map(); renderResearch(); return; }
-            const { data, error } = await db.from('research_submissions').select('id,student_id,research_group_id,version_number,title,submission_type,supervisor_name,abstract,status,document_name,document_path,feedback,reviewed_by,reviewed_at,submitted_at,created_at,updated_at').in('student_id', assignedIds).order('created_at', { ascending: false });
+            const { data, error } = await db.from('research_submissions')
+                .select('id,student_id,research_group_id,version_number,title,submission_type,supervisor_name,abstract,status,document_name,document_path,feedback,reviewed_by,reviewed_at,submitted_at,created_at,updated_at')
+                .order('created_at', { ascending: false });
             if (error) throw error;
             researchState.submissions = data || [];
 
@@ -353,8 +351,8 @@ window.LecturerResearch = (() => {
         body.innerHTML = rows.map(s => {
             const p = researchState.profiles.get(s.student_id) || {};
             return `<tr>
-              <td><b>${esc(p.full_name || 'Student')}</b><div style="font-size:10px;color:#64748b">${esc(p.admission_number || p.student_id || s.student_id || '')}</div></td>
-              <td><b>${esc(s.title || 'Untitled Research')}</b><div style="font-size:10px;color:#64748b">${esc(s.document_name || 'No document')}</div></td>
+              <td><b>${esc(p.full_name || 'Student')}</b><div style="font-size:13px;color:#64748b">${esc(p.admission_number || p.student_id || s.student_id || '')}</div></td>
+              <td><b>${esc(s.title || 'Untitled Research')}</b><div style="font-size:13px;color:#64748b">${esc(s.document_name || 'No document')}</div></td>
               <td>${esc(String(s.submission_type || 'research').replace(/_/g,' '))}</td>
               <td>V${esc(s.version_number || 1)}</td>
               <td>${fmtDate(s.submitted_at || s.created_at)}</td>
@@ -752,7 +750,7 @@ window.LecturerResearch = (() => {
         const comments=lecturerStoredArray(lecturerResearchCommentsKey(s));
         panel.innerHTML=comments.length?comments.map(function(c){
             return '<div class="rs-comment-card"><strong>'+esc(c.author_name||'Lecturer')+'</strong><small>'+esc(c.created_at?new Date(c.created_at).toLocaleString():'')+' · '+esc(c.status||'open')+'</small><div class="rs-comment-selection">“'+esc(c.text||'')+'”</div><div>'+esc(c.comment||'')+'</div>'+(c.status==='resolved'?'':'<button type="button" class="rs-comment-action" data-rs-comment-resolve="'+esc(c.id)+'">Resolve</button>')+'</div>';
-        }).join(''):'<div class="rs-empty" style="padding:16px;font-size:9px">No comments. Select text and click Comment.</div>';
+        }).join(''):'<div class="rs-empty" style="padding:16px;font-size:12.5px">No comments. Select text and click Comment.</div>';
     }
 
     async function lecturerAddComment(s,editor){
@@ -809,7 +807,7 @@ window.LecturerResearch = (() => {
         const list=lecturerStoredArray(lecturerResearchSuggestionsKey(s)).filter(function(x){return x.status==='pending'});
         panel.innerHTML=list.length?list.map(function(x){
             return '<div class="rs-comment-card"><strong>'+esc(x.author_name||'Lecturer')+'</strong><small>Suggestion</small><div><del>'+esc(x.old_text)+'</del> → <ins>'+esc(x.new_text)+'</ins></div><div style="display:flex;gap:5px"><button type="button" class="rs-comment-action" data-rs-suggestion-accept="'+esc(x.id)+'">Accept</button><button type="button" class="rs-comment-action" data-rs-suggestion-reject="'+esc(x.id)+'">Reject</button></div></div>';
-        }).join(''):'<div class="rs-empty" style="padding:16px;font-size:9px">No pending suggestions.</div>';
+        }).join(''):'<div class="rs-empty" style="padding:16px;font-size:12.5px">No pending suggestions.</div>';
     }
 
     async function lecturerApplySuggestion(s,id,accept,editor){
@@ -1236,7 +1234,7 @@ window.LecturerResearch = (() => {
 <title>Research Corrections Required</title>
 <style>
 body{font-family:'Segoe UI',Tahoma,sans-serif;margin:0;padding:0;background:#f0f4f8;color:#243447}.container{max-width:580px;margin:0 auto;padding:20px}.card{background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.1)}
-.header{background:linear-gradient(135deg,#0A3D62,#1a5276);padding:30px 35px;text-align:center;color:#fff}.header img{width:70px;height:70px;border-radius:50%;background:#fff;padding:5px;margin-bottom:10px}.header h1{margin:0;font-size:24px}.header p{margin:4px 0 0;opacity:.82}.body{padding:30px 35px}.notice{background:#FFF7ED;border:2px solid #F59E0B;border-radius:16px;padding:22px;text-align:center;margin:18px 0}.notice .icon{font-size:2.6rem;display:block;margin-bottom:8px}.notice .message{font-size:1.08rem;color:#92400E;font-weight:700}.notice .sub{color:#7C5A2B;font-size:.94rem;margin-top:5px}.info{background:#f8fafc;border-radius:14px;padding:20px 24px;margin:18px 0;border-left:4px solid #0A3D62}.info p{margin:7px 0;font-size:14px}.label{color:#64748b;font-weight:500}.value{color:#0A3D62;font-weight:650}.feedback{background:#EFF6FF;border:1px solid #BFDBFE;border-radius:12px;padding:16px;margin:18px 0}.feedback h3{margin:0 0 8px;color:#1E40AF;font-size:14px}.feedback p{margin:0;white-space:pre-wrap;line-height:1.6;font-size:14px;color:#334155}.btn{display:inline-block;background:linear-gradient(135deg,#0A3D62,#1a5276);color:#fff!important;padding:14px 32px;border-radius:12px;text-decoration:none;font-weight:600;margin:8px 0}.footer{background:#f8fafc;padding:22px 35px;text-align:center;border-top:1px solid #eef2f7}.footer p{font-size:12px;color:#8a9aa8;margin:4px 0}@media(max-width:480px){.header{padding:22px 18px}.body{padding:22px 18px}.footer{padding:18px}}
+.header{background:linear-gradient(135deg,#0A3D62,#1a5276);padding:30px 35px;text-align:center;color:#fff}.header img{width:70px;height:70px;border-radius:50%;background:#fff;padding:5px;margin-bottom:10px}.header h1{margin:0;font-size:24px}.header p{margin:4px 0 0;opacity:.82}.body{padding:30px 35px}.notice{background:#FFF7ED;border:2px solid #F59E0B;border-radius:16px;padding:22px;text-align:center;margin:18px 0}.notice .icon{font-size:2.6rem;display:block;margin-bottom:8px}.notice .message{font-size:1.08rem;color:#92400E;font-weight:700}.notice .sub{color:#7C5A2B;font-size:16.5px;margin-top:5px}.info{background:#f8fafc;border-radius:14px;padding:20px 24px;margin:18px 0;border-left:4px solid #0A3D62}.info p{margin:7px 0;font-size:16px}.label{color:#64748b;font-weight:500}.value{color:#0A3D62;font-weight:650}.feedback{background:#EFF6FF;border:1px solid #BFDBFE;border-radius:12px;padding:16px;margin:18px 0}.feedback h3{margin:0 0 8px;color:#1E40AF;font-size:16px}.feedback p{margin:0;white-space:pre-wrap;line-height:1.6;font-size:16px;color:#334155}.btn{display:inline-block;background:linear-gradient(135deg,#0A3D62,#1a5276);color:#fff!important;padding:14px 32px;border-radius:12px;text-decoration:none;font-weight:600;margin:8px 0}.footer{background:#f8fafc;padding:22px 35px;text-align:center;border-top:1px solid #eef2f7}.footer p{font-size:14.5px;color:#8a9aa8;margin:4px 0}@media(max-width:480px){.header{padding:22px 18px}.body{padding:22px 18px}.footer{padding:18px}}
 </style></head><body><div class="container"><div class="card">
 <div class="header"><img src="https://raw.githubusercontent.com/NCHSMlearning/e-learning/main/images/Logo_NCHSM.png" alt="NCHSM Logo"><h1>📝 Research Corrections Required</h1><p>Nakuru College of Health Sciences and Management</p></div>
 <div class="body"><p>Dear <strong>${name}</strong>,</p><p>Your lecturer has reviewed your research submission and has provided <strong>corrections that require your attention</strong>.</p>
@@ -1244,7 +1242,7 @@ body{font-family:'Segoe UI',Tahoma,sans-serif;margin:0;padding:0;background:#f0f
 <div class="info"><p><span class="label">📚 Research Title</span><br><span class="value">${title}</span></p><p><span class="label">📄 Submission Type</span><br><span class="value">${type}</span></p><p><span class="label">🔢 Version</span><br><span class="value">V${version}</span></p>${student.program?`<p><span class="label">🎓 Program</span><br><span class="value">${esc(student.program)}</span></p>`:''}</div>
 ${safeFeedback?`<div class="feedback"><h3>💬 Lecturer Feedback</h3><p>${safeFeedback}</p></div>`:''}
 <div style="text-align:center;margin:25px 0 10px"><a class="btn" href="${portalUrl}">🔑 Open Student Portal</a></div>
-<p style="font-size:12px;color:#64748b;text-align:center">Please review every correction provided by your lecturer, make the required changes, and submit the corrected version through the Research Papers section of the Online Learning portal.</p>
+<p style="font-size:14.5px;color:#64748b;text-align:center">Please review every correction provided by your lecturer, make the required changes, and submit the corrected version through the Research Papers section of the Online Learning portal.</p>
 </div><div class="footer"><p><strong>Nakuru College of Health Sciences and Management</strong></p><p>📞 +254 790 969 743 &nbsp;|&nbsp; 📧 admin@nchsm.co.ke</p><p>This is an automated notification. Please do not reply to this email.</p></div>
 </div></div></body></html>`;
 
@@ -1609,7 +1607,7 @@ ${safeFeedback?`<div class="feedback"><h3>💬 Lecturer Feedback</h3><p>${safeFe
         $('rsPreview').innerHTML = `
           <div class="rs-review-main">
             <div class="rs-doc-topbar">
-              <div><div class="rs-doc-title" id="rsWorkspaceDocTitle">Research document</div><div id="rsSaveState" data-state="saved">Loading document…</div><small id="rsWordCount" style="font-size:9px;color:#64748b">0 words</small></div>
+              <div><div class="rs-doc-title" id="rsWorkspaceDocTitle">Research document</div><div id="rsSaveState" data-state="saved">Loading document…</div><small id="rsWordCount" style="font-size:12.5px;color:#64748b">0 words</small></div>
               <div class="rs-doc-top-actions">
                 <button class="rs-btn rs-secondary" type="button" data-rs-save-draft><i class="fas fa-cloud-arrow-up"></i> Save Draft</button>
                 <button class="rs-btn rs-secondary" type="button" data-rs-save-version><i class="fas fa-clock-rotate-left"></i> Save Version</button>
