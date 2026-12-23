@@ -331,7 +331,7 @@ const LecturerStudents = {
                     <td colspan="9" style="padding: 50px 20px; text-align: center; color: #94a3b8;">
                         <i class="fas fa-users" style="font-size: 48px; display: block; margin-bottom: 15px; color: #e2e8f0;"></i>
                         <h3 style="color: #475569; margin: 0 0 8px 0;">No Students Found</h3>
-                        <p style="margin: 0; font-size: 14px;">${this.students.length === 0 ? `No students in your ${typeLabel} program.` : 'Try adjusting your filters.'}</p>
+                        <p style="margin: 0; font-size: 16px;">${this.students.length === 0 ? `No students in your ${typeLabel} program.` : 'Try adjusting your filters.'}</p>
                     </td>
                 </tr>
             `;
@@ -361,33 +361,33 @@ const LecturerStudents = {
                     onmouseout="this.style.background='${riskLevel === 'high' ? '#fef2f2' : riskLevel === 'medium' ? '#fffbeb' : 'transparent'}'">
                     <td style="padding: 12px 16px;">
                         <div style="display: flex; align-items: center; gap: 10px;">
-                            <div style="width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, #4F46E5, #7C3AED); display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 14px; flex-shrink: 0;">
+                            <div style="width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, #4F46E5, #7C3AED); display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 16px; flex-shrink: 0;">
                                 ${initials}
                             </div>
                             <div>
                                 <div style="font-weight: 600; color: #0F172A;">${this.escapeHtml(student.full_name || 'N/A')}</div>
-                                ${!isRegistered ? '<span style="font-size: 10px; color: #94a3b8;">⚠️ Not registered</span>' : ''}
-                                ${this.isTVET ? '<span style="font-size: 9px; color: #8b5cf6; margin-left: 4px;">🔧 TVET</span>' : ''}
+                                ${!isRegistered ? '<span style="font-size: 13px; color: #94a3b8;">⚠️ Not registered</span>' : ''}
+                                ${this.isTVET ? '<span style="font-size: 12.5px; color: #8b5cf6; margin-left: 4px;">🔧 TVET</span>' : ''}
                             </div>
                         </div>
                     </td>
-                    <td style="padding: 12px 16px; font-weight: 600; color: #4F46E5; font-size: 13px;">
+                    <td style="padding: 12px 16px; font-weight: 600; color: #4F46E5; font-size: 15px;">
                         ${this.escapeHtml(regNo)}
                     </td>
-                    <td style="padding: 12px 16px; color: #475569; font-size: 13px;">
+                    <td style="padding: 12px 16px; color: #475569; font-size: 15px;">
                         ${this.escapeHtml(student.email || 'N/A')}
                     </td>
                     <td style="padding: 12px 16px;">
-                        <span style="background: ${this.isTVET ? '#EDE9FE' : '#DBEAFE'}; color: ${this.isTVET ? '#7C3AED' : '#1E40AF'}; padding: 2px 10px; border-radius: 12px; font-size: 11px; font-weight: 600;">
+                        <span style="background: ${this.isTVET ? '#EDE9FE' : '#DBEAFE'}; color: ${this.isTVET ? '#7C3AED' : '#1E40AF'}; padding: 2px 10px; border-radius: 12px; font-size: 13.5px; font-weight: 600;">
                             ${this.escapeHtml(student.program || 'N/A')}
                         </span>
                     </td>
-                    <td style="padding: 12px 16px; color: #475569; font-size: 13px;">
+                    <td style="padding: 12px 16px; color: #475569; font-size: 15px;">
                         ${this.escapeHtml(student.intake_year || 'N/A')}
                     </td>
-                    <td style="padding: 12px 16px; font-size: 13px;">
+                    <td style="padding: 12px 16px; font-size: 15px;">
                         ${this.escapeHtml(blockDisplay)}
-                        ${this.isTVET ? `<div style="font-size: 9px; color: #8b5cf6;">TVET Term</div>` : ''}
+                        ${this.isTVET ? `<div style="font-size: 12.5px; color: #8b5cf6;">TVET Term</div>` : ''}
                     </td>
                     <td style="padding: 12px 16px;">
                         <span class="status-badge status-${statusClass}">
@@ -572,7 +572,7 @@ const LecturerStudents = {
         const unitsEl = document.getElementById('modalUnits');
         if (student.enrolledUnits && student.enrolledUnits.length > 0) {
             unitsEl.innerHTML = student.enrolledUnits.map(u => 
-                `<span style="background: ${this.isTVET ? '#EDE9FE' : '#EEF2FF'}; padding: 2px 10px; border-radius: 12px; font-size: 12px; color: ${this.isTVET ? '#7C3AED' : '#4F46E5'}; margin: 2px; display: inline-block;">${this.escapeHtml(u)}</span>`
+                `<span style="background: ${this.isTVET ? '#EDE9FE' : '#EEF2FF'}; padding: 2px 10px; border-radius: 12px; font-size: 14.5px; color: ${this.isTVET ? '#7C3AED' : '#4F46E5'}; margin: 2px; display: inline-block;">${this.escapeHtml(u)}</span>`
             ).join('');
         } else {
             unitsEl.textContent = 'No units enrolled';
@@ -617,7 +617,7 @@ const LecturerStudents = {
         if (!container) return;
         
         if (!uploads || uploads.length === 0) {
-            container.innerHTML = '<p style="color: #94A3B8; font-size: 13px;">No documents found for this student.</p>';
+            container.innerHTML = '<p style="color: #94A3B8; font-size: 15px;">No documents found for this student.</p>';
             return;
         }
         
