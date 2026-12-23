@@ -130,8 +130,8 @@ const AcademicPortfolio = {
                 <i class="fas fa-exclamation-triangle" style="font-size: 40px; color: #f59e0b;"></i>
                 <h3 style="color: #1e293b; margin-top: 15px;">Please Log In</h3>
                 <p style="color: #94a3b8;">You need to be logged in to view your Academic Portfolio.</p>
-                <p style="color: #94a3b8; font-size: 13px; margin-top: 8px;">If you are already logged in, please refresh the page.</p>
-                <button onclick="window.location.reload()" style="margin-top: 20px; background: #4C1D95; color: white; border: none; padding: 10px 30px; border-radius: 8px; cursor: pointer; font-size: 14px;">
+                <p style="color: #94a3b8; font-size: 15px; margin-top: 8px;">If you are already logged in, please refresh the page.</p>
+                <button onclick="window.location.reload()" style="margin-top: 20px; background: #4C1D95; color: white; border: none; padding: 10px 30px; border-radius: 8px; cursor: pointer; font-size: 16px;">
                     <i class="fas fa-sync-alt"></i> Refresh Page
                 </button>
             </div>
@@ -268,13 +268,13 @@ const AcademicPortfolio = {
             </div>
           </section>
           <style>
-            .ap-group-heading{margin:2px 0 18px}.ap-group-heading h2{margin:0;color:#14213d;font-size:22px;font-weight:850}.ap-group-heading p{margin:6px 0 0;color:#64748b;font-size:13px}
+            .ap-group-heading{margin:2px 0 18px}.ap-group-heading h2{margin:0;color:#14213d;font-size:22px;font-weight:850}.ap-group-heading p{margin:6px 0 0;color:#64748b;font-size:15px}
             .ap-group-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
             .ap-group-card{display:flex;align-items:center;gap:13px;min-width:0;text-align:left;padding:17px;border:1px solid #e1e7f0;border-radius:14px;background:#fff;cursor:pointer;box-shadow:0 3px 12px rgba(15,23,42,.035);transition:transform .16s,border-color .16s,box-shadow .16s}
             .ap-group-card:hover{transform:translateY(-2px);border-color:#b9a9ed;box-shadow:0 9px 22px rgba(51,35,105,.08)}
             .ap-group-icon{width:44px;height:44px;flex:0 0 44px;display:grid;place-items:center;border-radius:12px;background:#f0ebff;color:#5b35b1;font-size:18px}
-            .ap-group-copy{display:flex;flex-direction:column;gap:4px;min-width:0}.ap-group-copy strong{color:#17213e;font-size:13px}.ap-group-copy small{color:#64748b;font-size:11px;line-height:1.45}
-            .ap-group-arrow{margin-left:auto;color:#94a3b8;font-size:12px}
+            .ap-group-copy{display:flex;flex-direction:column;gap:4px;min-width:0}.ap-group-copy strong{color:#17213e;font-size:15px}.ap-group-copy small{color:#64748b;font-size:13.5px;line-height:1.45}
+            .ap-group-arrow{margin-left:auto;color:#94a3b8;font-size:14.5px}
             @media(max-width:620px){.ap-group-grid{grid-template-columns:1fr}.ap-group-card{padding:14px}}
           </style>`;
     },
@@ -361,7 +361,7 @@ const AcademicPortfolio = {
         h.style.cssText = 'margin:0;font-size:20px;color:#17213e;font-weight:800;';
         const sub = document.createElement('p');
         sub.textContent = 'Academic Portfolio · ' + this.getCurrentAcademicYear();
-        sub.style.cssText = 'margin:5px 0 0;color:#64748b;font-size:12px;';
+        sub.style.cssText = 'margin:5px 0 0;color:#64748b;font-size:14.5px;';
         copy.append(h, sub);
         const back = document.createElement('button');
         back.type = 'button';
@@ -386,7 +386,7 @@ const AcademicPortfolio = {
           .ap-module-body #cats-content input,.ap-module-body #cats-content select,.ap-module-body #cats-content textarea,.ap-module-body #marks-management-content input,.ap-module-body #marks-management-content select,.ap-module-body #marks-management-content textarea{max-width:100%;min-height:42px;border-radius:10px!important;border:1px solid #d8e1ec!important;padding:9px 11px!important;font:inherit;box-sizing:border-box}
           .ap-module-body #cats-content input:focus,.ap-module-body #cats-content select:focus,.ap-module-body #cats-content textarea:focus,.ap-module-body #marks-management-content input:focus,.ap-module-body #marks-management-content select:focus,.ap-module-body #marks-management-content textarea:focus{outline:none;border-color:#7653c7!important;box-shadow:0 0 0 3px rgba(118,83,199,.12)!important}
           .ap-module-body #cats-content table,.ap-module-body #marks-management-content table,.ap-module-body #reports-content table{border-collapse:separate;border-spacing:0;width:100%;max-width:100%}
-          .ap-module-body #cats-content th,.ap-module-body #marks-management-content th,.ap-module-body #reports-content th{position:sticky;top:0;z-index:1;background:#f5f7fb!important;color:#475569!important;font-size:11px;letter-spacing:.035em;text-transform:uppercase}
+          .ap-module-body #cats-content th,.ap-module-body #marks-management-content th,.ap-module-body #reports-content th{position:sticky;top:0;z-index:1;background:#f5f7fb!important;color:#475569!important;font-size:13.5px;letter-spacing:.035em;text-transform:uppercase}
           .ap-module-body #cats-content td,.ap-module-body #cats-content th,.ap-module-body #marks-management-content td,.ap-module-body #marks-management-content th,.ap-module-body #reports-content td,.ap-module-body #reports-content th{padding:11px 12px}
           .ap-module-body #cats-content tr:hover td,.ap-module-body #marks-management-content tr:hover td,.ap-module-body #reports-content tr:hover td{background:#fafbff}
           .ap-module-body #marks-management-content .marks-system-header{padding:20px;border:1px solid #e5eaf2;border-radius:16px;background:linear-gradient(135deg,#fff,#f7f8ff);margin-bottom:16px}
@@ -443,7 +443,7 @@ const AcademicPortfolio = {
             .ap-module-error h3{color:#17213e}.ap-module-error button{background:#4f25ad;color:white;border:0;border-radius:9px;padding:10px 16px;font-weight:700}
             .ap-module-workspace{max-width:1500px;margin:0 auto;color:#17213e}
             .ap-module-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:16px 18px;margin-bottom:14px;background:linear-gradient(120deg,#f6f4ff,#fff 65%);border:1px solid #e3def6;border-radius:14px}
-            .ap-module-heading h2{margin:0;font-size:20px;color:#17213e;font-weight:800}.ap-module-heading p{margin:5px 0 0;color:#64748b;font-size:12px}
+            .ap-module-heading h2{margin:0;font-size:20px;color:#17213e;font-weight:800}.ap-module-heading p{margin:5px 0 0;color:#64748b;font-size:14.5px}
             .ap-module-back{border:1px solid #d9d2f5;background:#fff;color:#4f25ad;border-radius:9px;padding:9px 13px;font-weight:800;cursor:pointer}
             .ap-module-body{min-width:0;background:#fff;border:1px solid #e2e8f0;border-radius:15px;padding:clamp(12px,2vw,22px);box-shadow:0 3px 14px rgba(15,23,42,.035);overflow-x:auto}
             @media(max-width:600px){.ap-module-heading{padding:13px}.ap-module-heading h2{font-size:18px}.ap-module-body{padding:10px}}
@@ -662,28 +662,28 @@ const AcademicPortfolio = {
           .ap-modern-title{display:flex;align-items:center;gap:14px;min-width:0}
           .ap-modern-folder{width:58px;height:58px;display:grid;place-items:center;border-radius:16px;background:#eef2ff;color:#273c91;font-size:28px;flex:0 0 auto}
           .ap-modern-head h2{font-size:clamp(21px,2.3vw,30px);line-height:1.15;margin:0;color:#101b3b;font-weight:800;letter-spacing:-.6px}
-          .ap-modern-head p{margin:6px 0 0;color:#64748b;font-size:13px}
+          .ap-modern-head p{margin:6px 0 0;color:#64748b;font-size:15px}
           .ap-modern-context{display:flex;gap:9px;flex-wrap:wrap}
-          .ap-modern-chip{border:1px solid #dbe3f2;border-radius:11px;background:#fff;padding:10px 13px;color:#172554;font-size:12px;font-weight:700}
+          .ap-modern-chip{border:1px solid #dbe3f2;border-radius:11px;background:#fff;padding:10px 13px;color:#172554;font-size:14.5px;font-weight:700}
           .ap-modern-tabs{display:flex;align-items:center;overflow-x:auto;gap:3px;padding:5px;margin-bottom:20px;background:#fff;border:1px solid #dce3f0;border-radius:13px;scrollbar-width:thin}
-          .ap-modern-tab{flex:1 0 auto;display:flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:10px 14px;border:0;border-radius:9px;background:transparent;color:#17213e;font-weight:700;font-size:12px;cursor:pointer;white-space:nowrap}
+          .ap-modern-tab{flex:1 0 auto;display:flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:10px 14px;border:0;border-radius:9px;background:transparent;color:#17213e;font-weight:700;font-size:14.5px;cursor:pointer;white-space:nowrap}
           .ap-modern-tab:hover{background:#f1f5ff;color:#4338ca}
           .ap-modern-tab.active{background:#4f25ad;color:#fff}.ap-modern-tab[aria-current="page"]{background:#4f25ad;color:#fff}
           .ap-modern-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-bottom:18px}
           .ap-modern-stat{display:flex;align-items:center;gap:13px;min-width:0;padding:18px;border:1px solid #e0e7f3;border-radius:14px;background:#fff;box-shadow:0 3px 14px rgba(15,23,42,.045)}
           .ap-modern-stat-icon{width:54px;height:54px;flex:0 0 54px;border-radius:50%;display:grid;place-items:center;font-size:22px}
           .ap-modern-stat strong{display:block;font-size:27px;line-height:1.05;color:#101b3b}
-          .ap-modern-stat span{display:block;margin-top:5px;color:#475569;font-size:12px}
+          .ap-modern-stat span{display:block;margin-top:5px;color:#475569;font-size:14.5px}
           .ap-modern-lower{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px}
           .ap-modern-card{min-width:0;background:#fff;border:1px solid #dfe6f2;border-radius:15px;padding:19px;box-shadow:0 3px 14px rgba(15,23,42,.04)}
           .ap-modern-card h3{display:flex;align-items:center;gap:10px;margin:0 0 17px;color:#101b3b;font-size:17px;font-weight:800}
           .ap-modern-card h3 i{color:#6d35d5}
           .ap-modern-progress{height:13px;background:#e5e9f1;border-radius:30px;overflow:hidden;margin:18px 0 12px}
           .ap-modern-progress span{display:block;height:100%;width:${completionPercent}%;background:linear-gradient(90deg,#16b85d,#0b9b52);border-radius:30px}
-          .ap-modern-progress-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#475569;font-size:12px}
+          .ap-modern-progress-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#475569;font-size:14.5px}
           .ap-modern-link{border:1px solid #d8d2fb;background:#f7f5ff;color:#4321a0;border-radius:10px;padding:9px 14px;font-weight:800;cursor:pointer}
           .ap-modern-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}.ap-document-submit-actions .ap-modern-action{min-height:94px;cursor:pointer}
-          .ap-modern-action{min-height:105px;border:1px solid #e4ddfb;border-radius:13px;background:#f7f3ff;color:#4c1d95;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px 7px;text-align:center;font-size:12px;font-weight:800;cursor:pointer}
+          .ap-modern-action{min-height:105px;border:1px solid #e4ddfb;border-radius:13px;background:#f7f3ff;color:#4c1d95;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px 7px;text-align:center;font-size:14.5px;font-weight:800;cursor:pointer}
           .ap-modern-action i{font-size:23px}
           .ap-modern-action:nth-child(2){background:#eff6ff;border-color:#cfe0ff;color:#2563eb}
           .ap-modern-action:nth-child(3){background:#effbf5;border-color:#d2f2e0;color:#059669}
@@ -692,12 +692,12 @@ const AcademicPortfolio = {
           .ap-modern-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #e8edf5}
           .ap-modern-row:last-child{border-bottom:0}
           .ap-modern-row-icon{width:42px;height:42px;flex:0 0 42px;border-radius:12px;background:#eef2ff;color:#4f46e5;display:grid;place-items:center}
-          .ap-modern-row strong{display:block;color:#17213e;font-size:12px}
-          .ap-modern-row small{display:block;margin-top:4px;color:#64748b;font-size:11px}
-          .ap-modern-empty{padding:24px 10px;text-align:center;color:#94a3b8;font-size:12px}
+          .ap-modern-row strong{display:block;color:#17213e;font-size:14.5px}
+          .ap-modern-row small{display:block;margin-top:4px;color:#64748b;font-size:13.5px}
+          .ap-modern-empty{padding:24px 10px;text-align:center;color:#94a3b8;font-size:14.5px}
           .ap-modern-empty i{display:block;font-size:23px;margin-bottom:8px}
           @media(max-width:900px){.ap-modern-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ap-modern-lower,.ap-modern-lists{grid-template-columns:1fr}}
-          @media(max-width:560px){.ap-modern{padding-bottom:20px}.ap-modern-head{align-items:flex-start}.ap-modern-folder{width:46px;height:46px;font-size:22px}.ap-modern-context{width:100%}.ap-modern-chip{flex:1}.ap-modern-grid{gap:9px}.ap-modern-stat{padding:13px;gap:9px}.ap-modern-stat-icon{width:42px;height:42px;flex-basis:42px;font-size:18px}.ap-modern-stat strong{font-size:22px}.ap-modern-stat span{font-size:11px}.ap-modern-card{padding:15px}.ap-modern-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.ap-modern-action{min-height:88px}}
+          @media(max-width:560px){.ap-modern{padding-bottom:20px}.ap-modern-head{align-items:flex-start}.ap-modern-folder{width:46px;height:46px;font-size:22px}.ap-modern-context{width:100%}.ap-modern-chip{flex:1}.ap-modern-grid{gap:9px}.ap-modern-stat{padding:13px;gap:9px}.ap-modern-stat-icon{width:42px;height:42px;flex-basis:42px;font-size:18px}.ap-modern-stat strong{font-size:22px}.ap-modern-stat span{font-size:13.5px}.ap-modern-card{padding:15px}.ap-modern-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.ap-modern-action{min-height:88px}}
         </style>
         <div class="ap-modern">
           <header class="ap-modern-head">
@@ -720,7 +720,7 @@ const AcademicPortfolio = {
           </div>
           <section class="ap-modern-card" style="margin-bottom:18px">
             <h3><i class="fas fa-cloud-arrow-up"></i> Submit Academic Documents</h3>
-            <p style="margin:-7px 0 15px;color:#64748b;font-size:13px">Choose a category. The same secure form handles all 37 document types and sends submissions to the HOD for review.</p>
+            <p style="margin:-7px 0 15px;color:#64748b;font-size:15px">Choose a category. The same secure form handles all 37 document types and sends submissions to the HOD for review.</p>
             <div class="ap-modern-actions ap-document-submit-actions">
               <button type="button" class="ap-modern-action" onclick="TeachingDocumentsSubmission.openCategory('teaching_preparation')"><i class="fas fa-calendar-check"></i><span>Teaching Preparation</span></button>
               <button type="button" class="ap-modern-action" onclick="TeachingDocumentsSubmission.openCategory('teaching_delivery')"><i class="fas fa-chalkboard-user"></i><span>Teaching Delivery</span></button>
@@ -790,17 +790,17 @@ const AcademicPortfolio = {
                             ${assignments.map(assignment => `
                                 <div style="background: white; border-radius: 12px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border: 1px solid #e5e7eb;">
                                     <h4 style="margin: 0 0 4px 0; color: #0A3D62;">${assignment.subject_name}</h4>
-                                    <p style="margin: 0; color: #64748b; font-size: 14px;">${assignment.subject_code || 'No code'}</p>
+                                    <p style="margin: 0; color: #64748b; font-size: 16px;">${assignment.subject_code || 'No code'}</p>
                                     <div style="margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap;">
-                                        <span style="background: #dbeafe; padding: 2px 12px; border-radius: 12px; font-size: 12px; color: #1e40af;">${assignment.program}</span>
-                                        <span style="background: #d1fae5; padding: 2px 12px; border-radius: 12px; font-size: 12px; color: #065f46;">${assignment.block}</span>
-                                        <span style="background: #fef3c7; padding: 2px 12px; border-radius: 12px; font-size: 12px; color: #92400e;">${assignment.academic_year || '2025'}</span>
+                                        <span style="background: #dbeafe; padding: 2px 12px; border-radius: 12px; font-size: 14.5px; color: #1e40af;">${assignment.program}</span>
+                                        <span style="background: #d1fae5; padding: 2px 12px; border-radius: 12px; font-size: 14.5px; color: #065f46;">${assignment.block}</span>
+                                        <span style="background: #fef3c7; padding: 2px 12px; border-radius: 12px; font-size: 14.5px; color: #92400e;">${assignment.academic_year || '2025'}</span>
                                     </div>
                                     <div style="margin-top: 12px; display: flex; gap: 8px;">
-                                        <button onclick="AcademicPortfolio.switchTab('scheme-of-work')" style="background: #10b981; color: white; border: none; padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 12px;">
+                                        <button onclick="AcademicPortfolio.switchTab('scheme-of-work')" style="background: #10b981; color: white; border: none; padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 14.5px;">
                                             <i class="fas fa-file-alt"></i> Scheme
                                         </button>
-                                        <button onclick="AcademicPortfolio.switchTab('lesson-plans')" style="background: #3b82f6; color: white; border: none; padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 12px;">
+                                        <button onclick="AcademicPortfolio.switchTab('lesson-plans')" style="background: #3b82f6; color: white; border: none; padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 14.5px;">
                                             <i class="fas fa-chalkboard"></i> Lesson Plans
                                         </button>
                                     </div>
@@ -881,19 +881,19 @@ const AcademicPortfolio = {
                             ${schemes.map(scheme => `
                                 <div style="background: white; border-radius: 12px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border: 1px solid #e5e7eb; border-left: 4px solid ${scheme.hod_approved ? '#10b981' : scheme.status === 'rejected' ? '#ef4444' : '#f59e0b'};">
                                     <h4 style="margin: 0 0 4px 0; color: #0A3D62;">${scheme.title}</h4>
-                                    <p style="margin: 0; color: #64748b; font-size: 13px;">${scheme.description || 'No description'}</p>
+                                    <p style="margin: 0; color: #64748b; font-size: 15px;">${scheme.description || 'No description'}</p>
                                     <div style="margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap;">
-                                        <span style="background: ${scheme.hod_approved ? '#d1fae5' : scheme.status === 'rejected' ? '#fee2e2' : '#fef3c7'}; padding: 2px 12px; border-radius: 12px; font-size: 12px; color: ${scheme.hod_approved ? '#065f46' : scheme.status === 'rejected' ? '#991b1b' : '#92400e'};">
+                                        <span style="background: ${scheme.hod_approved ? '#d1fae5' : scheme.status === 'rejected' ? '#fee2e2' : '#fef3c7'}; padding: 2px 12px; border-radius: 12px; font-size: 14.5px; color: ${scheme.hod_approved ? '#065f46' : scheme.status === 'rejected' ? '#991b1b' : '#92400e'};">
                                             ${scheme.hod_approved ? '✅ Approved' : scheme.status === 'rejected' ? '❌ Rejected' : '⏳ Pending'}
                                         </span>
-                                        <span style="background: #dbeafe; padding: 2px 12px; border-radius: 12px; font-size: 12px; color: #1e40af;">${scheme.total_weeks || 14} weeks</span>
-                                        <span style="background: #ede9fe; padding: 2px 12px; border-radius: 12px; font-size: 12px; color: #5b21b6;">${scheme.academic_year || '2025'}</span>
+                                        <span style="background: #dbeafe; padding: 2px 12px; border-radius: 12px; font-size: 14.5px; color: #1e40af;">${scheme.total_weeks || 14} weeks</span>
+                                        <span style="background: #ede9fe; padding: 2px 12px; border-radius: 12px; font-size: 14.5px; color: #5b21b6;">${scheme.academic_year || '2025'}</span>
                                     </div>
                                     <div style="margin-top: 12px; display: flex; gap: 8px;">
-                                        <button onclick="AcademicPortfolio.viewScheme('${scheme.id}')" style="background: #4C1D95; color: white; border: none; padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 12px;">
+                                        <button onclick="AcademicPortfolio.viewScheme('${scheme.id}')" style="background: #4C1D95; color: white; border: none; padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 14.5px;">
                                             <i class="fas fa-eye"></i> View
                                         </button>
-                                        <button onclick="AcademicPortfolio.editScheme('${scheme.id}')" style="background: #f59e0b; color: white; border: none; padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 12px;">
+                                        <button onclick="AcademicPortfolio.editScheme('${scheme.id}')" style="background: #f59e0b; color: white; border: none; padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 14.5px;">
                                             <i class="fas fa-edit"></i> Edit
                                         </button>
                                     </div>
@@ -942,7 +942,7 @@ const AcademicPortfolio = {
                 <h3 style="color: #1e293b; margin-top: 15px;">Lesson Plans</h3>
                 <p style="color: #94a3b8;">Create and manage your lesson plans for each course.</p>
                 <div style="margin-top: 20px; padding: 20px; background: #f8fafc; border-radius: 12px; border: 1px dashed #e2e8f0;">
-                    <p style="color: #64748b; font-size: 14px;">📌 Phase 1: Lesson plan management coming soon.</p>
+                    <p style="color: #64748b; font-size: 16px;">📌 Phase 1: Lesson plan management coming soon.</p>
                     <button onclick="AcademicPortfolio.switchTab('dashboard')" style="margin-top: 10px; background: #10b981; color: white; border: none; padding: 8px 20px; border-radius: 8px; cursor: pointer;">
                         <i class="fas fa-arrow-left"></i> Back to Dashboard
                     </button>
@@ -961,7 +961,7 @@ const AcademicPortfolio = {
                 <h3 style="color: #1e293b; margin-top: 15px;">Teaching Log</h3>
                 <p style="color: #94a3b8;">Log your daily teaching activities and reflections.</p>
                 <div style="margin-top: 20px; padding: 20px; background: #f8fafc; border-radius: 12px; border: 1px dashed #e2e8f0;">
-                    <p style="color: #64748b; font-size: 14px;">📌 Phase 2: Teaching log coming soon.</p>
+                    <p style="color: #64748b; font-size: 16px;">📌 Phase 2: Teaching log coming soon.</p>
                     <button onclick="AcademicPortfolio.switchTab('dashboard')" style="margin-top: 10px; background: #10b981; color: white; border: none; padding: 8px 20px; border-radius: 8px; cursor: pointer;">
                         <i class="fas fa-arrow-left"></i> Back to Dashboard
                     </button>
@@ -980,7 +980,7 @@ const AcademicPortfolio = {
                 <h3 style="color: #1e293b; margin-top: 15px;">Teaching Materials</h3>
                 <p style="color: #94a3b8;">Upload and manage your teaching resources and materials.</p>
                 <div style="margin-top: 20px; padding: 20px; background: #f8fafc; border-radius: 12px; border: 1px dashed #e2e8f0;">
-                    <p style="color: #64748b; font-size: 14px;">📌 Phase 2: Materials management coming soon.</p>
+                    <p style="color: #64748b; font-size: 16px;">📌 Phase 2: Materials management coming soon.</p>
                     <button onclick="AcademicPortfolio.switchTab('dashboard')" style="margin-top: 10px; background: #10b981; color: white; border: none; padding: 8px 20px; border-radius: 8px; cursor: pointer;">
                         <i class="fas fa-arrow-left"></i> Back to Dashboard
                     </button>
@@ -999,7 +999,7 @@ const AcademicPortfolio = {
                 <h3 style="color: #1e293b; margin-top: 15px;">Assessments</h3>
                 <p style="color: #94a3b8;">Manage student assessments and evaluations.</p>
                 <div style="margin-top: 20px; padding: 20px; background: #f8fafc; border-radius: 12px; border: 1px dashed #e2e8f0;">
-                    <p style="color: #64748b; font-size: 14px;">📌 Phase 3: Assessment management coming soon.</p>
+                    <p style="color: #64748b; font-size: 16px;">📌 Phase 3: Assessment management coming soon.</p>
                     <button onclick="AcademicPortfolio.switchTab('dashboard')" style="margin-top: 10px; background: #10b981; color: white; border: none; padding: 8px 20px; border-radius: 8px; cursor: pointer;">
                         <i class="fas fa-arrow-left"></i> Back to Dashboard
                     </button>
@@ -1018,7 +1018,7 @@ const AcademicPortfolio = {
                 <h3 style="color: #1e293b; margin-top: 15px;">Exams</h3>
                 <p style="color: #94a3b8;">Manage your exam blueprints and schedules.</p>
                 <div style="margin-top: 20px; padding: 20px; background: #f8fafc; border-radius: 12px; border: 1px dashed #e2e8f0;">
-                    <p style="color: #64748b; font-size: 14px;">📌 Phase 3: Exam management coming soon.</p>
+                    <p style="color: #64748b; font-size: 16px;">📌 Phase 3: Exam management coming soon.</p>
                     <button onclick="AcademicPortfolio.switchTab('dashboard')" style="margin-top: 10px; background: #10b981; color: white; border: none; padding: 8px 20px; border-radius: 8px; cursor: pointer;">
                         <i class="fas fa-arrow-left"></i> Back to Dashboard
                     </button>
@@ -1039,14 +1039,14 @@ const AcademicPortfolio = {
                     .ap-analysis-hub .ap-analysis-card{display:flex;flex-direction:column;gap:10px;min-height:190px;padding:22px;border:1px solid #dbe5f2;border-radius:18px;background:linear-gradient(145deg,#fff,#f7faff);box-shadow:0 5px 18px rgba(15,23,42,.045)}
                     .ap-analysis-hub .ap-analysis-icon{display:grid;place-items:center;width:46px;height:46px;border-radius:13px;background:#e8f1ff;color:#2563eb;font-size:20px}
                     .ap-analysis-hub .ap-analysis-card h4{margin:3px 0 0;color:#17213e;font-size:17px}
-                    .ap-analysis-hub .ap-analysis-card p{margin:0;color:#64748b;font-size:13px;line-height:1.6}
+                    .ap-analysis-hub .ap-analysis-card p{margin:0;color:#64748b;font-size:15px;line-height:1.6}
                     .ap-analysis-hub .ap-analysis-action{align-self:flex-start;margin-top:auto;border:0;border-radius:10px;background:#1769d2;color:#fff;padding:10px 15px;font-weight:700;cursor:pointer}
                     @media(max-width:620px){.ap-analysis-hub .ap-analysis-grid{grid-template-columns:1fr!important}.ap-analysis-hub .ap-analysis-card{min-height:0}}
                 </style>
                 <header style="margin-bottom:20px;">
-                    <div style="font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#64748b;">Academic Portfolio</div>
+                    <div style="font-size:13.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#64748b;">Academic Portfolio</div>
                     <h2 style="margin:6px 0;color:#17213e;font-size:clamp(22px,3vw,29px);">Performance Analysis</h2>
-                    <p style="margin:0;max-width:680px;color:#64748b;font-size:14px;line-height:1.65;">Review student and unit performance using the lecturer report generator. Generate, preview, print and export the available academic reports.</p>
+                    <p style="margin:0;max-width:680px;color:#64748b;font-size:16px;line-height:1.65;">Review student and unit performance using the lecturer report generator. Generate, preview, print and export the available academic reports.</p>
                 </header>
                 <div class="ap-analysis-grid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;">
                     <article class="ap-analysis-card">
@@ -1062,7 +1062,7 @@ const AcademicPortfolio = {
                         <button class="ap-analysis-action" type="button" style="background:#059669;" onclick="AcademicPortfolio.switchTab('records-submissions')">Open Records <i class="fas fa-arrow-right"></i></button>
                     </article>
                 </div>
-                <p style="margin:16px 2px 0;padding:12px 14px;border:1px solid #dbeafe;border-radius:12px;background:#f5f9ff;color:#52647d;font-size:12px;line-height:1.6;"><i class="fas fa-circle-info" style="color:#2563eb;"></i> Analysis and export tools are accessed through the Report Generator. This replaces the retired “Phase 3: Results analysis coming soon” screen.</p>
+                <p style="margin:16px 2px 0;padding:12px 14px;border:1px solid #dbeafe;border-radius:12px;background:#f5f9ff;color:#52647d;font-size:14.5px;line-height:1.6;"><i class="fas fa-circle-info" style="color:#2563eb;"></i> Analysis and export tools are accessed through the Report Generator. This replaces the retired “Phase 3: Results analysis coming soon” screen.</p>
             </section>
         `;
     },
@@ -1077,7 +1077,7 @@ const AcademicPortfolio = {
                 <h3 style="color: #1e293b; margin-top: 15px;">Clinical Supervision</h3>
                 <p style="color: #94a3b8;">Manage clinical supervision and practicum records.</p>
                 <div style="margin-top: 20px; padding: 20px; background: #f8fafc; border-radius: 12px; border: 1px dashed #e2e8f0;">
-                    <p style="color: #64748b; font-size: 14px;">📌 Phase 4: Clinical supervision coming soon.</p>
+                    <p style="color: #64748b; font-size: 16px;">📌 Phase 4: Clinical supervision coming soon.</p>
                     <button onclick="AcademicPortfolio.switchTab('dashboard')" style="margin-top: 10px; background: #10b981; color: white; border: none; padding: 8px 20px; border-radius: 8px; cursor: pointer;">
                         <i class="fas fa-arrow-left"></i> Back to Dashboard
                     </button>
@@ -1096,7 +1096,7 @@ const AcademicPortfolio = {
                 <h3 style="color: #1e293b; margin-top: 15px;">Student Evaluations</h3>
                 <p style="color: #94a3b8;">View and manage student evaluations and feedback.</p>
                 <div style="margin-top: 20px; padding: 20px; background: #f8fafc; border-radius: 12px; border: 1px dashed #e2e8f0;">
-                    <p style="color: #64748b; font-size: 14px;">📌 Phase 4: Student evaluations coming soon.</p>
+                    <p style="color: #64748b; font-size: 16px;">📌 Phase 4: Student evaluations coming soon.</p>
                     <button onclick="AcademicPortfolio.switchTab('dashboard')" style="margin-top: 10px; background: #10b981; color: white; border: none; padding: 8px 20px; border-radius: 8px; cursor: pointer;">
                         <i class="fas fa-arrow-left"></i> Back to Dashboard
                     </button>
@@ -1115,7 +1115,7 @@ const AcademicPortfolio = {
                 <h3 style="color: #1e293b; margin-top: 15px;">Reflections</h3>
                 <p style="color: #94a3b8;">Document your teaching reflections and self-assessments.</p>
                 <div style="margin-top: 20px; padding: 20px; background: #f8fafc; border-radius: 12px; border: 1px dashed #e2e8f0;">
-                    <p style="color: #64748b; font-size: 14px;">📌 Phase 4: Reflections coming soon.</p>
+                    <p style="color: #64748b; font-size: 16px;">📌 Phase 4: Reflections coming soon.</p>
                     <button onclick="AcademicPortfolio.switchTab('dashboard')" style="margin-top: 10px; background: #10b981; color: white; border: none; padding: 8px 20px; border-radius: 8px; cursor: pointer;">
                         <i class="fas fa-arrow-left"></i> Back to Dashboard
                     </button>
@@ -1130,26 +1130,26 @@ const AcademicPortfolio = {
         container.innerHTML = `
             <div style="max-width:1050px;margin:0 auto;padding:8px 2px 24px;">
                 <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:18px;">
-                    <div><div style="font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#64748b;">Academic Portfolio</div>
+                    <div><div style="font-size:13.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#64748b;">Academic Portfolio</div>
                     <h3 style="margin:5px 0;color:#172033;font-size:21px;">Reports &amp; Records</h3>
-                    <p style="margin:0;color:#64748b;font-size:13px;line-height:1.6;">One workspace for academic document submissions and a separate workspace for generating and exporting performance reports.</p></div>
+                    <p style="margin:0;color:#64748b;font-size:15px;line-height:1.6;">One workspace for academic document submissions and a separate workspace for generating and exporting performance reports.</p></div>
                     <button onclick="AcademicPortfolio.switchTab('dashboard')" style="border:1px solid #dbe3ed;background:#fff;color:#334155;padding:9px 13px;border-radius:9px;font-weight:700;cursor:pointer;"><i class="fas fa-arrow-left"></i> Portfolio</button>
                 </div>
                 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:14px;">
                     <button type="button" onclick="AcademicPortfolio.switchTab('records-submissions')" style="text-align:left;border:1px solid #dbeafe;background:linear-gradient(135deg,#f8fbff,#fff);padding:19px;border-radius:14px;cursor:pointer;color:#172033;">
                         <span style="display:flex;width:38px;height:38px;align-items:center;justify-content:center;border-radius:10px;background:#dbeafe;color:#1d4ed8;"><i class="fas fa-folder-open"></i></span>
-                        <strong style="display:block;margin:13px 0 5px;font-size:15px;">Academic Records</strong>
-                        <span style="display:block;color:#64748b;font-size:12px;line-height:1.55;">Upload schemes, lesson plans, assessment records, examination documents and clinical records. Submit once and track review decisions.</span>
-                        <span style="display:block;margin-top:13px;color:#1d4ed8;font-size:12px;font-weight:800;">Open Records <i class="fas fa-arrow-right"></i></span>
+                        <strong style="display:block;margin:13px 0 5px;font-size:16.5px;">Academic Records</strong>
+                        <span style="display:block;color:#64748b;font-size:14.5px;line-height:1.55;">Upload schemes, lesson plans, assessment records, examination documents and clinical records. Submit once and track review decisions.</span>
+                        <span style="display:block;margin-top:13px;color:#1d4ed8;font-size:14.5px;font-weight:800;">Open Records <i class="fas fa-arrow-right"></i></span>
                     </button>
                     <button type="button" onclick="AcademicPortfolio.openModule('report-generator')" style="text-align:left;border:1px solid #d1fae5;background:linear-gradient(135deg,#f3fcf8,#fff);padding:19px;border-radius:14px;cursor:pointer;color:#172033;">
                         <span style="display:flex;width:38px;height:38px;align-items:center;justify-content:center;border-radius:10px;background:#d1fae5;color:#047857;"><i class="fas fa-chart-column"></i></span>
-                        <strong style="display:block;margin:13px 0 5px;font-size:15px;">Report Generator</strong>
-                        <span style="display:block;color:#64748b;font-size:12px;line-height:1.55;">Generate, analyse, preview, print and export grade books, unit performance, attendance, at-risk student and clinical reports.</span>
-                        <span style="display:block;margin-top:13px;color:#047857;font-size:12px;font-weight:800;">Open Report Generator <i class="fas fa-arrow-right"></i></span>
+                        <strong style="display:block;margin:13px 0 5px;font-size:16.5px;">Report Generator</strong>
+                        <span style="display:block;color:#64748b;font-size:14.5px;line-height:1.55;">Generate, analyse, preview, print and export grade books, unit performance, attendance, at-risk student and clinical reports.</span>
+                        <span style="display:block;margin-top:13px;color:#047857;font-size:14.5px;font-weight:800;">Open Report Generator <i class="fas fa-arrow-right"></i></span>
                     </button>
                 </div>
-                <div style="margin-top:15px;padding:12px 14px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;color:#64748b;font-size:12px;line-height:1.55;"><i class="fas fa-circle-info"></i> Document approval and submission tracking are handled in Academic Records. The Report Generator remains focused on analytics and exports, preventing duplicate submission workflows.</div>
+                <div style="margin-top:15px;padding:12px 14px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;color:#64748b;font-size:14.5px;line-height:1.55;"><i class="fas fa-circle-info"></i> Document approval and submission tracking are handled in Academic Records. The Report Generator remains focused on analytics and exports, preventing duplicate submission workflows.</div>
             </div>`;
     },
         // ============================================================
