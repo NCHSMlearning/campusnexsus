@@ -834,7 +834,7 @@ window.LecturerResearch = (() => {
         const item=list.find(x=>String(x.id)===String(id));if(!item)return;
         const status=accept?'accepted':'rejected',db=client();
         if(db){
-            const result=await db.from('research_document_suggestions').update({status:status,updated_at:new Date().toISOString()}).eq('id',id);
+            const result=await db.from('research_document_suggestions').update({status:status,updated_at:new Date().toISOString()}).eq('id',id).eq('research_submission_id',s.id).eq('institution_id',s.institution_id);
             if(result.error)return notify('Suggestion update failed: '+result.error.message,'error');
         }
         item.status=status;lecturerSaveArray(lecturerResearchSuggestionsKey(s),list);
@@ -1403,7 +1403,7 @@ ${safeFeedback?`<div class="feedback"><h3>💬 Lecturer Feedback</h3><p>${safeFe
         if(!db||!state.userId)return false;
         const result=await db.from('research_document_drafts')
             .select('id,user_id,content_html,updated_at')
-            .eq('research_submission_id',s.id)
+            .eq('research_submission_id',s.id).eq('user_id',state.userId).eq('institution_id',s.institution_id)
             .order('updated_at',{ascending:false})
             .limit(1)
             .maybeSingle();
@@ -1443,6 +1443,7 @@ ${safeFeedback?`<div class="feedback"><h3>💬 Lecturer Feedback</h3><p>${safeFe
             const now=new Date().toISOString();
             const payload={
                 research_submission_id:s.id,
+                institution_id:s.institution_id,
                 user_id:state.userId,
                 content_html:html,
                 updated_at:now
@@ -1459,7 +1460,7 @@ ${safeFeedback?`<div class="feedback"><h3>💬 Lecturer Feedback</h3><p>${safeFe
             if(options.version){
                 const last=await db.from('research_document_draft_versions')
                     .select('version_number')
-                    .eq('draft_id',saved.data.id)
+                     .eq('draft_id',saved.data.id).eq('research_submission_id',s.id).eq('institution_id',s.institution_id)
                     .order('version_number',{ascending:false})
                     .limit(1)
                     .maybeSingle();
@@ -1468,6 +1469,7 @@ ${safeFeedback?`<div class="feedback"><h3>💬 Lecturer Feedback</h3><p>${safeFe
                 const snapshot=await db.from('research_document_draft_versions').insert({
                     draft_id:saved.data.id,
                     research_submission_id:s.id,
+                    institution_id:s.institution_id,
                     user_id:state.userId,
                     version_number:versionNumber,
                     content_html:html,
@@ -1545,8 +1547,8 @@ ${safeFeedback?`<div class="feedback"><h3>💬 Lecturer Feedback</h3><p>${safeFe
         const db=client();
         if(!db)return;
         const [comments,suggestions]=await Promise.all([
-            db.from('research_document_comments').select('id,user_id,author_name,selected_text,comment_text,start_offset,end_offset,status,created_at').eq('research_submission_id',s.id).order('created_at',{ascending:true}),
-            db.from('research_document_suggestions').select('id,user_id,author_name,old_text,new_text,start_offset,end_offset,status,created_at').eq('research_submission_id',s.id).order('created_at',{ascending:true})
+            db.from('research_document_comments').select('id,user_id,author_name,selected_text,comment_text,start_offset,end_offset,status,created_at').eq('research_submission_id',s.id).eq('institution_id',s.institution_id).order('created_at',{ascending:true}),
+            db.from('research_document_suggestions').select('id,user_id,author_name,old_text,new_text,start_offset,end_offset,status,created_at').eq('research_submission_id',s.id).eq('institution_id',s.institution_id).order('created_at',{ascending:true})
         ]);
         if(!comments.error){
             const list=(comments.data||[]).map(c=>({id:c.id,text:c.selected_text,comment:c.comment_text,start:c.start_offset,end:c.end_offset,status:c.status,author_name:c.author_name,created_at:c.created_at}));
