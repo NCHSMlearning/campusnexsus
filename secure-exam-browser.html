@@ -62,9 +62,31 @@
  window.__CNSEB_CLEAR_LAUNCH_WATCHDOG__=function(){window.clearTimeout(timer);};
 })();
 </script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<!-- Secure exam access uses its isolated campus-nexus-exam-auth client below. Do not load the legacy global config/session probe here. -->
-<script src="/js/exam-supabase.js?v=20261223-cnseb-auth-refresh-v5"></script>
+<!-- Load Supabase without blocking page rendering; fail visibly if the CDN is unavailable. -->
+<script>
+window.__CN_EXAM_AUTH_READY__ = new Promise(function(resolve,reject){
+ var finished=false;
+ var timeout=window.setTimeout(function(){if(!finished){finished=true;reject(new Error('The examination service could not load. Check your connection and try again.'));}},8000);
+ var library=document.createElement('script');
+ library.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+ library.async=true;
+ library.onload=function(){
+  if(finished)return;
+  var auth=document.createElement('script');
+  auth.src='/js/exam-supabase.js?v=20261223-cnseb-auth-refresh-v6';
+  auth.onload=function(){
+   if(finished)return;
+   finished=true;window.clearTimeout(timeout);
+   if(window.examSupabase)resolve(true);
+   else reject(new Error(window.__EXAM_CONFIG_ERROR__||'The examination sign-in service could not initialise.'));
+  };
+  auth.onerror=function(){if(!finished){finished=true;window.clearTimeout(timeout);reject(new Error('The examination authentication service could not be downloaded.'));}};
+  document.head.appendChild(auth);
+ };
+ library.onerror=function(){if(!finished){finished=true;window.clearTimeout(timeout);reject(new Error('The secure examination library could not be downloaded. Please check your connection.'));}};
+ document.head.appendChild(library);
+});
+</script>
 <script>
 (async function(){
  'use strict';
@@ -81,6 +103,7 @@
    new Promise((_,reject)=>{timer=window.setTimeout(()=>reject(new Error(label+' timed out. Check your internet connection and try again.')),ms);})
   ]).finally(()=>window.clearTimeout(timer));
  }
+ await withTimeout(()=>window.__CN_EXAM_AUTH_READY__,'Examination service initialisation',9000);
  const params=new URLSearchParams(location.search);
  const raw=params.get('exam_url')||'';
  function resolveExamUrl(value){
@@ -183,11 +206,11 @@
 <script>
 (function(){
  'use strict';
- var PAGE_BUILD_ID='20261223-cnseb-auth-refresh-v5',banner=document.getElementById('cnAccessVersion'),message=document.getElementById('cnAccessVersionMessage'),button=document.getElementById('cnAccessReload'),found=false;
+ var PAGE_BUILD_ID='20261223-cnseb-auth-refresh-v6',banner=document.getElementById('cnAccessVersion'),message=document.getElementById('cnAccessVersionMessage'),button=document.getElementById('cnAccessReload'),found=false;
  if(!banner||!message||!button)return;
  function show(){found=true;banner.classList.add('show');message.textContent='A newer examination access page is available. Reload to continue with the latest version.';}
  async function check(){try{var r=await fetch('/version.json?check='+Date.now(),{cache:'no-store',credentials:'same-origin'});if(!r.ok)return;var v=await r.json();if(v&&v.build&&v.build!==PAGE_BUILD_ID)show();}catch(e){console.warn('[Campus Nexus] Access version check unavailable:',e);}}
- button.addEventListener('click',function(){if(found){button.disabled=true;button.textContent='Reloading…';var target=new URL(window.location.href);target.searchParams.set('cn_force_update','20261223-cnseb-auth-refresh-v5');target.searchParams.set('cn_cache_bust',String(Date.now()));window.location.replace(target.toString());}});
+ button.addEventListener('click',function(){if(found){button.disabled=true;button.textContent='Reloading…';var target=new URL(window.location.href);target.searchParams.set('cn_force_update','20261223-cnseb-auth-refresh-v6');target.searchParams.set('cn_cache_bust',String(Date.now()));window.location.replace(target.toString());}});
  check();window.setInterval(check,30000);document.addEventListener('visibilitychange',function(){if(!document.hidden)check();});
 })();
 </script>
