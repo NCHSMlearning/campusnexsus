@@ -509,15 +509,49 @@ async function loadOverviewCommandCentre(){
    setText("iaFinanceSnapshotStatus","Live institution-scoped finance records · updated "+dashboardTimestamp());
   }catch(e){console.warn("[Dashboard finance snapshot]",e);setText("iaFinanceSnapshotStatus","Finance summary unavailable: "+e.message);}
  }else{const finance=$("iaFinanceSnapshot");if(finance)finance.hidden=true;}
- const [marksTotalResult,publishedResult]=await Promise.all([
-  state.db.from("student_marks").select("id",{count:"exact",head:true}).eq("institution_id",state.institutionId),
-  state.db.from("student_marks").select("id",{count:"exact",head:true}).eq("institution_id",state.institutionId).eq("published",true)
+ const marksBase=()=>state.db.from("student_marks").select("id",{count:"exact",head:true}).eq("institution_id",state.institutionId);
+ const [marksTotalResult,publishedResult,approvalResult,pendingMarksResult,queueResult]=await Promise.all([
+  marksBase(),
+  marksBase().eq("published",true),
+  marksBase().eq("published",false).in("approval_status",["pending","submitted","awaiting_approval"]),
+  marksBase().eq("published",false).eq("approval_status","approved"),
+  state.db.from("student_marks").select("subject_name,assessment_type,approval_status,published,program,academic_year").eq("institution_id",state.institutionId).eq("published",false).order("created_at",{ascending:false}).limit(600)
  ]);
  const marksTotal=marksTotalResult.error?null:(marksTotalResult.count||0),published=publishedResult.error?null:(publishedResult.count||0);
- const pendingMarksResult=await state.db.from("student_marks").select("id",{count:"exact",head:true}).eq("institution_id",state.institutionId).eq("published",false).eq("approval_status","approved").not("submitted_at","is",null);const pendingMarks=pendingMarksResult.error?null:(pendingMarksResult.count||0);
- setMetric("iaDashMarksTotal",marksTotal);setMetric("iaDashMarksPublished",published);setMetric("iaDashMarksPending",pendingMarks);
- const academicErrors=[marksTotalResult.error,publishedResult.error,pendingMarksResult.error].filter(Boolean);
- setText("iaAcademicPulseStatus",academicErrors.length?"Some academic metrics are unavailable: "+academicErrors.map(e=>e.message).join(" · "):"Live institutional assessment and examination records · updated "+dashboardTimestamp());
+ const awaitingApproval=approvalResult.error?null:(approvalResult.count||0),pendingMarks=pendingMarksResult.error?null:(pendingMarksResult.count||0);
+ setMetric("iaDashMarksTotal",marksTotal);setMetric("iaDashMarksPublished",published);setMetric("iaDashMarksAwaitingApproval",awaitingApproval);setMetric("iaDashMarksPending",pendingMarks);
+ const notPublished=marksTotal===null||published===null?null:Math.max(0,marksTotal-published);
+ const pct=marksTotal>0&&published!==null?Math.min(100,Math.max(0,published/marksTotal*100)):0;
+ setText("iaDashPublicationPercent",marksTotal===null||published===null?"—":pct.toFixed(1)+"%");
+ setText("iaDashPublicationCaption",marksTotal===null||published===null?"Publication data is unavailable":published+" of "+marksTotal+" marks records published");
+ setText("iaDashPublicationPublished",published===null?"—":published.toLocaleString("en-KE"));
+ setText("iaDashPublicationWaiting",notPublished===null?"—":notPublished.toLocaleString("en-KE"));
+ const bar=$("iaDashPublicationBar"),track=$("iaDashPublicationTrack");if(bar)bar.style.width=pct+"%";if(track)track.setAttribute("aria-valuenow",String(Math.round(pct)));
+ const queue=$("iaDashAssessmentRows");
+ if(queue){
+  queue.replaceChildren();
+  if(queueResult.error){queue.append(dashNode("div","ia-empty","Assessment breakdown is unavailable: "+queueResult.error.message));}
+  else{
+   const groups=new Map();
+   (queueResult.data||[]).forEach(row=>{
+    const name=String(row.subject_name||row.assessment_type||"Unspecified assessment").trim()||"Unspecified assessment";
+    const item=groups.get(name)||{name,total:0,approval:0,ready:0};
+    item.total++;if(String(row.approval_status||"").toLowerCase()==="approved")item.ready++;else item.approval++;
+    groups.set(name,item);
+   });
+   const ranked=[...groups.values()].sort((x,y)=>(y.approval+y.ready)-(x.approval+x.ready)).slice(0,5);
+   if(!ranked.length)queue.append(dashNode("div","ia-empty","No unpublished assessment marks are currently recorded."));
+   ranked.forEach(item=>{
+    const row=dashNode("div","ia-assessment-row"),copy=dashNode("div","ia-assessment-copy");
+    copy.append(dashNode("b","",item.name),dashNode("small","",item.approval+" awaiting approval · "+item.ready+" approved and awaiting publication"));
+    const count=dashNode("strong","ia-assessment-count",String(item.total));
+    const action=dashNode("button","ia-assessment-review","Review");action.type="button";action.dataset.openView="marks-approval";
+    row.append(copy,count,action);queue.append(row);
+   });
+  }
+ }
+ const academicErrors=[marksTotalResult.error,publishedResult.error,approvalResult.error,pendingMarksResult.error].filter(Boolean);
+ setText("iaAcademicPulseStatus",academicErrors.length?"Some academic metrics are unavailable: "+academicErrors.map(e=>e.message).join(" · "):"Live institution-scoped marks and publication records · updated "+dashboardTimestamp());
  if(actionUpdated)actionUpdated.textContent="Updated "+dashboardTimestamp();
 }
 async function loadOverviewUpcoming(){
