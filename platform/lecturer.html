@@ -1828,6 +1828,32 @@ html[data-cn-lecturer-ready="true"] #mainContent{visibility:visible!important}
     #lecturer-timetable-content .lt-table td strong{display:block;color:var(--lt-text,#172033)}
     #lecturer-timetable-content .lt-table td small{display:block;margin-top:4px;color:#64748b}
     #lecturer-timetable-content .lt-empty,#lecturer-timetable-content .lt-loading{padding:42px 18px;text-align:center;border:1px dashed #cbd5e1;border-radius:13px;color:#64748b;background:var(--lt-card,#fff)}
+    #lecturer-timetable-content .lt-calendar-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0}
+    #lecturer-timetable-content .lt-calendar-nav button,#lecturer-timetable-content [data-lt-view]{border:1px solid var(--lt-border,#dbe3ec);background:var(--lt-card,#fff);color:var(--lt-text,#172033);border-radius:9px;padding:9px 12px;font-weight:700;cursor:pointer}
+    #lecturer-timetable-content .lt-calendar-nav button:hover,#lecturer-timetable-content [data-lt-view].active{background:var(--lt-brand,#4c1d95);color:#fff;border-color:var(--lt-brand,#4c1d95)}
+    #lecturer-timetable-content .lt-calendar-title{font-size:17px;font-weight:800;color:var(--lt-text,#172033);margin-right:auto}
+    #lecturer-timetable-content .lt-view-switch{display:flex;gap:5px}
+    #lecturer-timetable-content .lt-week-grid{position:relative;display:grid;grid-template-columns:58px repeat(var(--lt-days),minmax(0,1fr));grid-template-rows:42px repeat(14,64px);min-width:620px;border:1px solid var(--lt-border,#e2e8f0);border-radius:13px;overflow:hidden;background:var(--lt-card,#fff)}
+    #lecturer-timetable-content .lt-time-head,#lecturer-timetable-content .lt-day-head{position:sticky;top:0;z-index:2;background:var(--lt-soft,#f8fafc);border-bottom:1px solid var(--lt-border,#e2e8f0)}
+    #lecturer-timetable-content .lt-day-head{display:flex;align-items:center;justify-content:center;gap:6px;border-left:1px solid var(--lt-border,#e2e8f0);color:#64748b;font-size:12px}
+    #lecturer-timetable-content .lt-day-head strong{font-size:15px;color:var(--lt-text,#172033)}
+    #lecturer-timetable-content .lt-day-head.today strong{background:var(--lt-brand,#4c1d95);color:#fff;border-radius:50%;padding:5px 8px}
+    #lecturer-timetable-content .lt-hour{grid-column:1;border-top:1px solid var(--lt-border,#e2e8f0);font-size:10px;color:#64748b;text-align:center;padding-top:4px}
+    #lecturer-timetable-content .lt-hour-cell{border-left:1px solid var(--lt-border,#e2e8f0);border-top:1px solid var(--lt-border,#e2e8f0);background:linear-gradient(to bottom,transparent 63px,var(--lt-border,#e2e8f0) 64px)}
+    #lecturer-timetable-content .lt-week-event{position:absolute;z-index:1;overflow:hidden;border-left:3px solid var(--lt-brand,#4c1d95);border-radius:7px;background:color-mix(in srgb,var(--lt-brand,#4c1d95) 10%,var(--lt-card,#fff));padding:4px 6px;color:var(--lt-text,#172033);font-size:10px}
+    #lecturer-timetable-content .lt-event strong,#lecturer-timetable-content .lt-event b,#lecturer-timetable-content .lt-event span,#lecturer-timetable-content .lt-event small{display:block;line-height:1.3;overflow-wrap:anywhere}
+    #lecturer-timetable-content .lt-event strong{color:var(--lt-brand,#4c1d95);font-size:10px}
+    #lecturer-timetable-content .lt-event b{font-size:11px;margin:2px 0}
+    #lecturer-timetable-content .lt-event span,#lecturer-timetable-content .lt-event small{font-size:9px;color:#64748b}
+    #lecturer-timetable-content .lt-month-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border:1px solid var(--lt-border,#e2e8f0);border-radius:12px;overflow:hidden;background:var(--lt-card,#fff)}
+    #lecturer-timetable-content .lt-weekday{padding:9px 3px;text-align:center;background:var(--lt-soft,#f8fafc);font-size:11px;font-weight:800;color:#64748b}
+    #lecturer-timetable-content .lt-month-day{min-height:92px;padding:4px;border-top:1px solid var(--lt-border,#e2e8f0);border-right:1px solid var(--lt-border,#e2e8f0);overflow:hidden}
+    #lecturer-timetable-content .lt-month-day.muted{opacity:.4}
+    #lecturer-timetable-content .lt-month-date{font-size:11px;font-weight:800;margin-bottom:4px}
+    #lecturer-timetable-content .lt-month-day.today .lt-month-date{color:var(--lt-brand,#4c1d95)}
+    #lecturer-timetable-content .lt-month-day .lt-event{padding:3px 4px;margin:2px 0;border-radius:4px;background:color-mix(in srgb,var(--lt-brand,#4c1d95) 10%,var(--lt-card,#fff));border-left:2px solid var(--lt-brand,#4c1d95)}
+    @media(max-width:600px){#lecturer-timetable-content .lt-calendar-title{width:100%;font-size:15px}#lecturer-timetable-content .lt-week-grid{min-width:600px}#lecturer-timetable-content .lt-month-day{min-height:76px}#lecturer-timetable-content .lt-month-day .lt-event span,#lecturer-timetable-content .lt-month-day .lt-event small{display:none}}
+
     #lecturer-timetable-content .lt-empty i{display:block;font-size:28px;margin-bottom:10px;color:var(--lt-brand,#4c1d95)}
     #lecturer-timetable-content .lt-empty strong{display:block;color:var(--lt-text,#172033);font-size:16px}
     #lecturer-timetable-content .lt-empty p{margin:7px 0 0}
@@ -1842,9 +1868,19 @@ html[data-cn-lecturer-ready="true"] #mainContent{visibility:visible!important}
     <div class="lt-stat"><strong id="ltTimetableUpcoming">0</strong><span>UPCOMING SESSIONS</span></div>
     <div class="lt-stat"><strong id="ltTimetableCount">0</strong><span>SESSIONS DISPLAYED</span></div>
   </div>
+  <div class="lt-calendar-nav">
+    <button type="button" id="ltCalendarToday">Today</button>
+    <button type="button" id="ltCalendarPrev" aria-label="Previous period"><i class="fas fa-chevron-left"></i></button>
+    <button type="button" id="ltCalendarNext" aria-label="Next period"><i class="fas fa-chevron-right"></i></button>
+    <strong class="lt-calendar-title" id="ltCalendarTitle">This week</strong>
+    <div class="lt-view-switch" role="group" aria-label="Calendar view">
+      <button type="button" data-lt-view="day">Day</button>
+      <button type="button" data-lt-view="week" class="active" aria-pressed="true">Week</button>
+      <button type="button" data-lt-view="month">Month</button>
+    </div>
+  </div>
   <div class="lt-toolbar">
     <input id="ltTimetableSearch" type="search" placeholder="Search unit, class, venue or session…" aria-label="Search timetable">
-    <select id="ltTimetableRange" aria-label="Timetable date range"><option value="all">All sessions</option><option value="upcoming">Upcoming only</option><option value="week">Next 7 days</option></select>
   </div>
   <div data-timetable-state aria-live="polite"><div class="lt-loading"><i class="fas fa-spinner fa-spin"></i> Preparing your timetable…</div></div>
   <p style="margin:12px 2px 0;color:#64748b;font-size:12px"><i class="fas fa-lock"></i> Read-only view. Changes and publication are managed by your Institution Admin.</p>
