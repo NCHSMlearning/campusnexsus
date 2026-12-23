@@ -2063,12 +2063,28 @@ window.launchExamAfterAttendance = async function(examId, sessionId, examLink, u
                 if (!result?.success) throw new Error('GPS attendance could not be confirmed.');
             }
         }
-        sessionStorage.setItem('returningFromExam','true');
-        sessionStorage.setItem('examUserId',String(userId));
-        const params = new URLSearchParams({user_id:String(userId),exam_id:String(examId)});
-        if (isRetake) params.set('retake','true');
-        const target = String(examLink).split('?')[0] + '?' + params.toString();
-        window.open(target,'_blank','noopener');
+        // Route every student exam launch through the secure desktop-app handoff.
+        // The handoff page creates a one-time, exam-scoped activation code and
+        // launches CN-SEB; it also exposes browser fallback only when policy permits.
+        const target = new URL(String(examLink), window.location.origin);
+        const targetHost = target.hostname.toLowerCase().replace(/^www\\./, '');
+        if (target.protocol !== 'https:' || targetHost !== 'campusnexus.co.ke' ||
+            !['/exam.html', '/exam', '/exam/'].includes(target.pathname.toLowerCase())) {
+            throw new Error('This examination link is not a trusted Campus Nexus exam address. Contact your institution administrator.');
+        }
+        target.searchParams.set('exam_id', String(examId));
+        target.searchParams.delete('user_id'); // Identity is verified from the authenticated session, never the URL.
+        if (isRetake) target.searchParams.set('retake', 'true');
+        else target.searchParams.delete('retake');
+
+        const handoff = new URL('/secure-exam-browser.html', window.location.origin);
+        handoff.searchParams.set('exam_url', target.href);
+        // Keep the student portal open while the handoff page starts the desktop client.
+        const launchWindow = window.open(handoff.href, '_blank');
+        if (!launchWindow) {
+            // Popup blockers may prevent a new tab; navigate in the current tab as a safe fallback.
+            window.location.assign(handoff.href);
+        }
     } catch (error) {
         console.error('[Exam attendance gate]',error);
         alert(error?.message || 'Unable to verify exam attendance. Please retry.');
