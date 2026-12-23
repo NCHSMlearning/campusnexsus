@@ -351,6 +351,8 @@ const LecturerMessages = {
     async loadStudentsForForm() {
         try {
             const supabase = window.lecturerDB?.supabase;
+            const institutionId = await window.lecturerDB?.ensureCurrentInstitutionContext?.();
+            if (!institutionId) throw new Error('Lecturer institution context is unavailable.');
             if (!supabase || !this.currentProgram) return;
             if (!this.lecturerAssignmentId) await this.resolveLecturerId();
             if (!this.assignedUnits.length) await this.loadAssignedUnits();
