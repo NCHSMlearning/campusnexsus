@@ -46,7 +46,7 @@ window.LecturerOnlineLearning = (() => {
         const q=($('olSearch')?.value||'').toLowerCase(), f=$('olStatusFilter')?.value||'';
         const rows=state.assignments.filter(a=>(!f||(f==='published'?a.published:!a.published)) && (!q||`${a.title} ${a.unit_code} ${a.unit_name}`.toLowerCase().includes(q)));
         if(!rows.length){body.innerHTML='<tr><td colspan="8" class="ol-empty">No assignments found. Click <b>Create Assignment</b> to create the first one.</td></tr>';return;}
-        body.innerHTML=rows.map(a=>`<tr><td><b>${esc(a.title)}</b><div style="font-size:11px;color:#94a3b8">${esc(a.assignment_type||'assignment')}</div></td><td>${esc(a.unit_code)}<div style="font-size:11px;color:#64748b">${esc(a.unit_name||'')}</div></td><td>${esc(a.program||'Any')}<div style="font-size:11px;color:#64748b">Intake ${esc(a.intake||a.intake_year||'Any')} · ${esc(a.block||'Any block')}</div></td><td>${fmtDate(a.due_at)}</td><td><span id="olqcount-${a.id}">—</span></td><td>${esc(a.grading_mode==='marking_key'?'Marking Key':'Manual')}</td><td>${statusBadge(a)}</td><td><div style="display:flex;gap:5px;flex-wrap:wrap"><button class="ol-btn ol-muted" onclick="LecturerOnlineLearning.editAssignment('${a.id}')">Edit</button>${a.published?`<button class="ol-btn ol-warning" onclick="LecturerOnlineLearning.togglePublish('${a.id}',false)">Unpublish</button>`:`<button class="ol-btn ol-success" onclick="LecturerOnlineLearning.togglePublish('${a.id}',true)">Publish</button>`}<button class="ol-btn ol-danger" onclick="LecturerOnlineLearning.deleteAssignment('${a.id}')">Delete</button></div></td></tr>`).join('');
+        body.innerHTML=rows.map(a=>`<tr><td><b>${esc(a.title)}</b><div style="font-size:13.5px;color:#94a3b8">${esc(a.assignment_type||'assignment')}</div></td><td>${esc(a.unit_code)}<div style="font-size:13.5px;color:#64748b">${esc(a.unit_name||'')}</div></td><td>${esc(a.program||'Any')}<div style="font-size:13.5px;color:#64748b">Intake ${esc(a.intake||a.intake_year||'Any')} · ${esc(a.block||'Any block')}</div></td><td>${fmtDate(a.due_at)}</td><td><span id="olqcount-${a.id}">—</span></td><td>${esc(a.grading_mode==='marking_key'?'Marking Key':'Manual')}</td><td>${statusBadge(a)}</td><td><div style="display:flex;gap:5px;flex-wrap:wrap"><button class="ol-btn ol-muted" onclick="LecturerOnlineLearning.editAssignment('${a.id}')">Edit</button>${a.published?`<button class="ol-btn ol-warning" onclick="LecturerOnlineLearning.togglePublish('${a.id}',false)">Unpublish</button>`:`<button class="ol-btn ol-success" onclick="LecturerOnlineLearning.togglePublish('${a.id}',true)">Publish</button>`}<button class="ol-btn ol-danger" onclick="LecturerOnlineLearning.deleteAssignment('${a.id}')">Delete</button></div></td></tr>`).join('');
         rows.forEach(a=>loadQuestionCount(a.id));
     }
     async function loadQuestionCount(id){ const db=client(); const {count}=await db.from('online_assignment_questions').select('*',{count:'exact',head:true}).eq('assignment_id',id); const el=$(`olqcount-${id}`); if(el)el.textContent=count??0; }
@@ -122,7 +122,7 @@ window.LecturerOnlineLearning = (() => {
             const automaticPct=hasAutomatic?formatPercentage(automaticMark,maxMarks):'—';
             const finalDisplay=hasFinal?`${finalMark}/${maxMarks||'?'}`:'—';
             const finalPct=hasFinal?formatPercentage(finalMark,maxMarks):'—';
-            return `<tr><td><b>${esc(p.full_name||'Student')}</b><div style="font-size:11px;color:#64748b">${esc(p.admission_number||p.student_id||s.student_id||'')}</div></td><td>${esc(s.online_assignments?.title||assignment.title||s.assignment_id)}</td><td>${fmtDate(s.submitted_at)}</td><td>${esc(s.attempt_number||1)}</td><td><b>${automaticDisplay}</b><div style="font-size:11px;color:#64748b;margin-top:2px">${automaticPct}</div></td><td><b>${finalDisplay}</b><div style="font-size:11px;color:#64748b;margin-top:2px">${finalPct}</div></td><td><span class="ol-badge ${s.result_released?'ol-returned':s.review_required?'ol-review':'ol-draft'}">${s.result_released?'RELEASED':s.review_required?'REVIEW':'SUBMITTED'}</span></td><td><button class="ol-btn ol-primary" onclick="LecturerOnlineLearning.reviewSubmission('${s.id}')">Review</button></td></tr>`;
+            return `<tr><td><b>${esc(p.full_name||'Student')}</b><div style="font-size:13.5px;color:#64748b">${esc(p.admission_number||p.student_id||s.student_id||'')}</div></td><td>${esc(s.online_assignments?.title||assignment.title||s.assignment_id)}</td><td>${fmtDate(s.submitted_at)}</td><td>${esc(s.attempt_number||1)}</td><td><b>${automaticDisplay}</b><div style="font-size:13.5px;color:#64748b;margin-top:2px">${automaticPct}</div></td><td><b>${finalDisplay}</b><div style="font-size:13.5px;color:#64748b;margin-top:2px">${finalPct}</div></td><td><span class="ol-badge ${s.result_released?'ol-returned':s.review_required?'ol-review':'ol-draft'}">${s.result_released?'RELEASED':s.review_required?'REVIEW':'SUBMITTED'}</span></td><td><button class="ol-btn ol-primary" onclick="LecturerOnlineLearning.reviewSubmission('${s.id}')">Review</button></td></tr>`;
         }).join('');updateStats();
     }
     function resetQuestionEditors(questions=[]){const c=$('olQuestions');if(!c)return;c.innerHTML='';(questions.length?questions:[{}]).forEach(q=>addQuestionEditor(q));}
@@ -593,8 +593,8 @@ window.LecturerOnlineLearning = (() => {
             const complete=finalMark!==null && finalMark!==undefined;
             const max=Number(c.max_marks)||0;
             return `<button type="button" class="ol-rubric-item ${i===gradingState.selectedCriterionIndex?'active':''}" data-rubric-index="${i}" style="display:block;width:100%;text-align:left;border:0;border-radius:9px;padding:10px;margin-bottom:5px;background:${i===gradingState.selectedCriterionIndex?'#f1f5ff':'transparent'};cursor:pointer">
-                <div style="display:flex;justify-content:space-between;gap:8px"><strong>${esc(c.criterion||`Criterion ${i+1}`)}</strong><span style="font-size:10px;color:${complete?'#059669':'#94a3b8'}">${complete?'✓ ':''}${finalMark??'—'}/${max}</span></div>
-                <div style="font-size:10px;color:#64748b;margin-top:3px">${esc(c.description||'')}</div>
+                <div style="display:flex;justify-content:space-between;gap:8px"><strong>${esc(c.criterion||`Criterion ${i+1}`)}</strong><span style="font-size:13px;color:${complete?'#059669':'#94a3b8'}">${complete?'✓ ':''}${finalMark??'—'}/${max}</span></div>
+                <div style="font-size:13px;color:#64748b;margin-top:3px">${esc(c.description||'')}</div>
             </button>`;
         }).join(''):'<div class="ol-empty" style="padding:35px 10px">No criteria found in this marking key.</div>';
         panel.querySelectorAll('[data-rubric-index]').forEach(btn=>btn.addEventListener('click',()=>{
@@ -625,7 +625,7 @@ window.LecturerOnlineLearning = (() => {
         if(parent && !parent.querySelector('[data-ol-criterion-max-hint]')){
             const hint=document.createElement('div');
             hint.setAttribute('data-ol-criterion-max-hint','1');
-            hint.style.cssText='margin-top:6px;font-size:11px;font-weight:800;color:#64748b;display:flex;align-items:center;justify-content:space-between;gap:8px';
+            hint.style.cssText='margin-top:6px;font-size:13.5px;font-weight:800;color:#64748b;display:flex;align-items:center;justify-content:space-between;gap:8px';
             hint.innerHTML='<span>Maximum for this criterion</span><strong id="olCriterionMaxHint" style="color:#4c1d95">—</strong>';
             parent.appendChild(hint);
         }
@@ -719,7 +719,7 @@ window.LecturerOnlineLearning = (() => {
                 const score=Math.round(Number(r.score||0)*100);
                 const marks=Math.round(Number(r.allocated_marks||0)*Number(r.score||0)*100)/100;
                 const state=score>=85?'FULL':score>0?'PARTIAL':'NOT DEMONSTRATED';
-                return `<div class="ol-evidence-item"><i class="fas ${state==='FULL'?'fa-circle-check':state==='PARTIAL'?'fa-circle-half-stroke':'fa-circle-xmark'}"></i><b>${esc(r.description||r.id)}</b><div style="font-size:10px;color:#64748b;margin-top:3px">${esc(state)} · ${esc(marks)}/${esc(r.allocated_marks||0)}</div>${r.matched?.length?`<div style="font-size:10px;color:#475569;margin-top:3px">Matched: ${esc(r.matched.join(', '))}</div>`:''}${r.evidence_excerpt?`<div style="margin-top:5px;padding:6px;background:#fff;border-radius:6px;font-size:10px;color:#475569">${esc(r.evidence_excerpt)}</div>`:''}</div>`;
+                return `<div class="ol-evidence-item"><i class="fas ${state==='FULL'?'fa-circle-check':state==='PARTIAL'?'fa-circle-half-stroke':'fa-circle-xmark'}"></i><b>${esc(r.description||r.id)}</b><div style="font-size:13px;color:#64748b;margin-top:3px">${esc(state)} · ${esc(marks)}/${esc(r.allocated_marks||0)}</div>${r.matched?.length?`<div style="font-size:13px;color:#475569;margin-top:3px">Matched: ${esc(r.matched.join(', '))}</div>`:''}${r.evidence_excerpt?`<div style="margin-top:5px;padding:6px;background:#fff;border-radius:6px;font-size:13px;color:#475569">${esc(r.evidence_excerpt)}</div>`:''}</div>`;
             }).join(''):'<div class="ol-empty" style="padding:25px 10px">No evidence report yet. Run Auto Grade.</div>';
         }
         if($('olCriterionComment')) $('olCriterionComment').value=g.comment||'';
@@ -785,22 +785,22 @@ window.LecturerOnlineLearning = (() => {
         host.innerHTML=`
           <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
             <div>
-              <div style="font-size:11px;color:#64748b;font-weight:700;text-transform:uppercase;letter-spacing:.04em">
+              <div style="font-size:13.5px;color:#64748b;font-weight:700;text-transform:uppercase;letter-spacing:.04em">
                 <i class="fas ${stageIcon}"></i> Last grading state
               </div>
-              <div style="font-size:14px;font-weight:800;color:#17324d;margin-top:3px">${esc(stage)}</div>
+              <div style="font-size:16px;font-weight:800;color:#17324d;margin-top:3px">${esc(stage)}</div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <span style="background:#f1f5f9;border-radius:10px;padding:7px 10px;font-size:11px">
+              <span style="background:#f1f5f9;border-radius:10px;padding:7px 10px;font-size:13.5px">
                 <b>Final:</b> ${esc(markText)}
               </span>
-              <span style="background:#f1f5f9;border-radius:10px;padding:7px 10px;font-size:11px">
+              <span style="background:#f1f5f9;border-radius:10px;padding:7px 10px;font-size:13.5px">
                 <b>Automatic:</b> ${esc(autoText)}
               </span>
-              ${savedCriteria?`<span style="background:#f1f5f9;border-radius:10px;padding:7px 10px;font-size:11px"><b>Criteria saved:</b> ${savedCriteria}/${criteria.length}</span>`:''}
+              ${savedCriteria?`<span style="background:#f1f5f9;border-radius:10px;padding:7px 10px;font-size:13.5px"><b>Criteria saved:</b> ${savedCriteria}/${criteria.length}</span>`:''}
             </div>
           </div>
-          <div style="font-size:11px;color:#64748b;margin-top:7px">
+          <div style="font-size:13.5px;color:#64748b;margin-top:7px">
             ${timestamp?`Last grading update: <b>${esc(fmtDate(timestamp))}</b>`:'Last grading update: <b>Not recorded</b>'}
           </div>`;
     }
@@ -873,14 +873,14 @@ window.LecturerOnlineLearning = (() => {
         if(!panel)return;
         const comments=assignmentStoredComments(s);
         panel.innerHTML=comments.length ? comments.map(c=>`
-          <div style="border:1px solid #dbe6ef;border-radius:9px;padding:9px;margin-bottom:7px;background:#fbfdff;font-size:11px">
+          <div style="border:1px solid #dbe6ef;border-radius:9px;padding:9px;margin-bottom:7px;background:#fbfdff;font-size:13.5px">
             <strong style="display:block;color:#18304d">${esc(c.author_name||'Lecturer')}</strong>
             <small style="display:block;color:#94a3b8;margin:2px 0 6px">${esc(c.created_at?new Date(c.created_at).toLocaleString():'')}</small>
             <div style="background:#fffaf0;border-left:3px solid #f5c542;padding:6px;margin-bottom:6px">“${esc(c.text||'')}”</div>
             <div style="color:#475569;line-height:1.5">${esc(c.comment||'')}</div>
-            <button type="button" class="ol-btn ol-muted" style="margin-top:7px;font-size:10px" data-ol-resolve-comment="${esc(c.id)}">Resolve</button>
+            <button type="button" class="ol-btn ol-muted" style="margin-top:7px;font-size:13px" data-ol-resolve-comment="${esc(c.id)}">Resolve</button>
           </div>`).join('') :
-          '<div class="ol-empty" style="padding:15px 8px;font-size:11px">No comments yet. Select text in the document and click <b>Comment</b>.</div>';
+          '<div class="ol-empty" style="padding:15px 8px;font-size:13.5px">No comments yet. Select text in the document and click <b>Comment</b>.</div>';
 
         panel.querySelectorAll('[data-ol-resolve-comment]').forEach(btn=>{
             btn.onclick=()=>{
@@ -940,7 +940,7 @@ window.LecturerOnlineLearning = (() => {
             }
             if(ext==='pdf'){
                 box.innerHTML=`<div style="border-bottom:1px solid #e2e8f0;padding:8px;background:#fff">
-                    <span style="font-size:11px;color:#64748b"><i class="fas fa-info-circle"></i> PDF preview is available here. Text comments are currently enabled for DOC/DOCX and text-based submissions.</span>
+                    <span style="font-size:13.5px;color:#64748b"><i class="fas fa-info-circle"></i> PDF preview is available here. Text comments are currently enabled for DOC/DOCX and text-based submissions.</span>
                   </div>
                   <iframe class="ol-document-frame" style="width:100%;height:620px;border:0" src="${esc(url)}" title="Student submission"></iframe>`;
             }else if(ext==='docx'||ext==='doc'){
@@ -951,7 +951,7 @@ window.LecturerOnlineLearning = (() => {
                     <div style="flex:1 1 680px;min-width:0">
                       <div style="position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid #e2e8f0;padding:8px;display:flex;gap:7px;align-items:center;flex-wrap:wrap">
                         <button type="button" class="ol-btn ol-warning" id="olAssignmentCommentBtn"><i class="fas fa-comment-dots"></i> Comment</button>
-                        <span style="font-size:11px;color:#64748b">Select text in the document, then click Comment.</span>
+                        <span style="font-size:13.5px;color:#64748b">Select text in the document, then click Comment.</span>
                       </div>
                       <article class="ol-docx ol-assignment-editor" contenteditable="true" spellcheck="false" style="max-width:850px;margin:0 auto;padding:38px 48px;line-height:1.65;background:#fff;min-height:100%">${out.value||'<p>No readable text found.</p>'}</article>
                     </div>
@@ -971,7 +971,7 @@ window.LecturerOnlineLearning = (() => {
                   <div style="flex:1 1 680px;min-width:0">
                     <div style="position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid #e2e8f0;padding:8px">
                       <button type="button" class="ol-btn ol-warning" id="olAssignmentCommentBtn"><i class="fas fa-comment-dots"></i> Comment</button>
-                      <span style="font-size:11px;color:#64748b;margin-left:6px">Select text, then comment.</span>
+                      <span style="font-size:13.5px;color:#64748b;margin-left:6px">Select text, then comment.</span>
                     </div>
                     <article class="ol-assignment-editor" contenteditable="true" style="white-space:pre-wrap;background:#fff;padding:25px;max-width:900px;margin:0 auto;min-height:100%;line-height:1.6">${esc(text)}</article>
                   </div>
@@ -1175,14 +1175,14 @@ window.LecturerOnlineLearning = (() => {
 <title>Assignment Graded</title>
 <style>
 body{font-family:'Segoe UI',Tahoma,sans-serif;margin:0;padding:0;background:#f0f4f8;color:#243447}.container{max-width:580px;margin:0 auto;padding:20px}.card{background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.1)}
-.header{background:linear-gradient(135deg,#0A3D62,#1a5276);padding:30px 35px;text-align:center;color:#fff}.header h1{margin:0;font-size:24px}.header p{margin:4px 0 0;opacity:.82}.body{padding:30px 35px}.notice{background:#ECFDF5;border:2px solid #10B981;border-radius:16px;padding:22px;text-align:center;margin:18px 0}.notice .icon{font-size:2.6rem;display:block;margin-bottom:8px}.notice .message{font-size:1.08rem;color:#065F46;font-weight:700}.info{background:#f8fafc;border-radius:14px;padding:20px 24px;margin:18px 0;border-left:4px solid #0A3D62}.info p{margin:7px 0;font-size:14px}.label{color:#64748b;font-weight:500}.value{color:#0A3D62;font-weight:650}.btn{display:inline-block;background:linear-gradient(135deg,#0A3D62,#1a5276);color:#fff!important;padding:14px 32px;border-radius:12px;text-decoration:none;font-weight:600;margin:8px 0}.footer{background:#f8fafc;padding:22px 35px;text-align:center;border-top:1px solid #eef2f7}.footer p{font-size:12px;color:#8a9aa8;margin:4px 0}@media(max-width:480px){.header{padding:22px 18px}.body{padding:22px 18px}.footer{padding:18px}}
+.header{background:linear-gradient(135deg,#0A3D62,#1a5276);padding:30px 35px;text-align:center;color:#fff}.header h1{margin:0;font-size:24px}.header p{margin:4px 0 0;opacity:.82}.body{padding:30px 35px}.notice{background:#ECFDF5;border:2px solid #10B981;border-radius:16px;padding:22px;text-align:center;margin:18px 0}.notice .icon{font-size:2.6rem;display:block;margin-bottom:8px}.notice .message{font-size:1.08rem;color:#065F46;font-weight:700}.info{background:#f8fafc;border-radius:14px;padding:20px 24px;margin:18px 0;border-left:4px solid #0A3D62}.info p{margin:7px 0;font-size:16px}.label{color:#64748b;font-weight:500}.value{color:#0A3D62;font-weight:650}.btn{display:inline-block;background:linear-gradient(135deg,#0A3D62,#1a5276);color:#fff!important;padding:14px 32px;border-radius:12px;text-decoration:none;font-weight:600;margin:8px 0}.footer{background:#f8fafc;padding:22px 35px;text-align:center;border-top:1px solid #eef2f7}.footer p{font-size:14.5px;color:#8a9aa8;margin:4px 0}@media(max-width:480px){.header{padding:22px 18px}.body{padding:22px 18px}.footer{padding:18px}}
 </style></head><body><div class="container"><div class="card">
 <div class="header"><h1>📝 Assignment Graded</h1><p>Nakuru College of Health Sciences and Management</p></div>
 <div class="body"><p>Dear <strong>${name}</strong>,</p>
-<div class="notice"><span class="icon">✅</span><div class="message">Your assignment has been graded</div><div style="color:#065F46;font-size:.94rem;margin-top:6px">Your lecturer has completed the assessment and the result is now available in your student portal.</div></div>
+<div class="notice"><span class="icon">✅</span><div class="message">Your assignment has been graded</div><div style="color:#065F46;font-size:16.5px;margin-top:6px">Your lecturer has completed the assessment and the result is now available in your student portal.</div></div>
 <div class="info"><p><span class="label">📚 Assignment</span><br><span class="value">${title}</span></p>${unit?`<p><span class="label">📖 Unit</span><br><span class="value">${unit}</span></p>`:''}</div>
 <div style="text-align:center;margin:25px 0 10px"><a class="btn" href="https://nchsm.co.ke">🔑 Open Student Portal</a></div>
-<p style="font-size:12px;color:#64748b;text-align:center">Please log in to your student portal to view the released result and any lecturer feedback.</p>
+<p style="font-size:14.5px;color:#64748b;text-align:center">Please log in to your student portal to view the released result and any lecturer feedback.</p>
 </div><div class="footer"><p><strong>Nakuru College of Health Sciences and Management</strong></p><p>📞 +254 790 969 743 &nbsp;|&nbsp; 📧 admin@nchsm.co.ke</p><p>This is an automated notification. Please do not reply to this email.</p></div>
 </div></div></body></html>`;
 
@@ -1227,9 +1227,9 @@ body{font-family:'Segoe UI',Tahoma,sans-serif;margin:0;padding:0;background:#f0f
             const safeFeedback=feedback?esc(feedback):'';
 
             const html=`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>Assignment Corrections Required</title>
-<style>body{font-family:'Segoe UI',Tahoma,sans-serif;margin:0;padding:0;background:#f0f4f8;color:#243447}.container{max-width:580px;margin:0 auto;padding:20px}.card{background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.1)}.header{background:linear-gradient(135deg,#0A3D62,#1a5276);padding:30px 35px;text-align:center;color:#fff}.header h1{margin:0;font-size:24px}.body{padding:30px 35px}.notice{background:#FFF7ED;border:2px solid #F59E0B;border-radius:16px;padding:22px;text-align:center;margin:18px 0}.notice .icon{font-size:2.6rem;display:block}.notice .message{font-size:1.08rem;color:#92400E;font-weight:700}.info{background:#f8fafc;border-radius:14px;padding:20px 24px;margin:18px 0;border-left:4px solid #0A3D62}.info p{margin:7px 0;font-size:14px}.value{color:#0A3D62;font-weight:650}.feedback{background:#EFF6FF;border:1px solid #BFDBFE;border-radius:12px;padding:16px;margin:18px 0}.feedback h3{margin:0 0 8px;color:#1E40AF;font-size:14px}.feedback p{margin:0;white-space:pre-wrap;line-height:1.6;font-size:14px}.btn{display:inline-block;background:linear-gradient(135deg,#0A3D62,#1a5276);color:#fff!important;padding:14px 32px;border-radius:12px;text-decoration:none;font-weight:600}.footer{background:#f8fafc;padding:22px 35px;text-align:center;border-top:1px solid #eef2f7}.footer p{font-size:12px;color:#8a9aa8;margin:4px 0}</style></head><body><div class="container"><div class="card">
+<style>body{font-family:'Segoe UI',Tahoma,sans-serif;margin:0;padding:0;background:#f0f4f8;color:#243447}.container{max-width:580px;margin:0 auto;padding:20px}.card{background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.1)}.header{background:linear-gradient(135deg,#0A3D62,#1a5276);padding:30px 35px;text-align:center;color:#fff}.header h1{margin:0;font-size:24px}.body{padding:30px 35px}.notice{background:#FFF7ED;border:2px solid #F59E0B;border-radius:16px;padding:22px;text-align:center;margin:18px 0}.notice .icon{font-size:2.6rem;display:block}.notice .message{font-size:1.08rem;color:#92400E;font-weight:700}.info{background:#f8fafc;border-radius:14px;padding:20px 24px;margin:18px 0;border-left:4px solid #0A3D62}.info p{margin:7px 0;font-size:16px}.value{color:#0A3D62;font-weight:650}.feedback{background:#EFF6FF;border:1px solid #BFDBFE;border-radius:12px;padding:16px;margin:18px 0}.feedback h3{margin:0 0 8px;color:#1E40AF;font-size:16px}.feedback p{margin:0;white-space:pre-wrap;line-height:1.6;font-size:16px}.btn{display:inline-block;background:linear-gradient(135deg,#0A3D62,#1a5276);color:#fff!important;padding:14px 32px;border-radius:12px;text-decoration:none;font-weight:600}.footer{background:#f8fafc;padding:22px 35px;text-align:center;border-top:1px solid #eef2f7}.footer p{font-size:14.5px;color:#8a9aa8;margin:4px 0}</style></head><body><div class="container"><div class="card">
 <div class="header"><h1>📝 Assignment Corrections Required</h1><p>Nakuru College of Health Sciences and Management</p></div><div class="body"><p>Dear <strong>${name}</strong>,</p>
-<div class="notice"><span class="icon">📝</span><div class="message">Corrections are required</div><div style="color:#7C5A2B;font-size:.94rem;margin-top:6px">Your lecturer has reviewed your assignment and returned it for correction. Please log in to your student portal to review the feedback and make the required changes.</div></div>
+<div class="notice"><span class="icon">📝</span><div class="message">Corrections are required</div><div style="color:#7C5A2B;font-size:16.5px;margin-top:6px">Your lecturer has reviewed your assignment and returned it for correction. Please log in to your student portal to review the feedback and make the required changes.</div></div>
 <div class="info"><p>📚 <strong>Assignment</strong><br><span class="value">${title}</span></p></div>
 ${safeFeedback?`<div class="feedback"><h3>💬 Lecturer Feedback</h3><p>${safeFeedback}</p></div>`:''}
 <div style="text-align:center;margin:25px 0"><a class="btn" href="https://nchsm.co.ke">🔑 Open Student Portal</a></div>
@@ -1361,10 +1361,10 @@ ${safeFeedback?`<div class="feedback"><h3>💬 Lecturer Feedback</h3><p>${safeFe
             const verified=String(k.validation_status||'').toLowerCase()==='verified';
             return `<button type="button" data-key-id="${esc(k.id)}" style="display:block;width:100%;text-align:left;border:1px solid ${active?'#a5b4fc':'#e5e7eb'};background:${active?'#f5f3ff':'#fff'};border-radius:10px;padding:11px;margin-bottom:7px;cursor:pointer">
                 <div style="display:flex;justify-content:space-between;gap:8px;align-items:center">
-                    <strong style="font-size:12px;color:#0f172a">${esc(k.title||'Untitled Key')}</strong>
+                    <strong style="font-size:14.5px;color:#0f172a">${esc(k.title||'Untitled Key')}</strong>
                     <span class="ol-badge ${verified?'ol-published':'ol-review'}">${esc(k.validation_status||'UNVERIFIED')}</span>
                 </div>
-                <div style="font-size:10px;color:#64748b;margin-top:4px">v${esc(k.version||'1')} · ${esc(k.max_marks||0)} marks</div>
+                <div style="font-size:13px;color:#64748b;margin-top:4px">v${esc(k.version||'1')} · ${esc(k.max_marks||0)} marks</div>
             </button>`;
         }).join('');
         list.querySelectorAll('[data-key-id]').forEach(b=>b.addEventListener('click',()=>{
@@ -1399,8 +1399,8 @@ ${safeFeedback?`<div class="feedback"><h3>💬 Lecturer Feedback</h3><p>${safeFe
                 const reqs=c.requirements||[];
                 return `<div style="border:1px solid #e5e7eb;border-radius:10px;padding:12px;margin-bottom:9px;background:#fff">
                     <div style="display:flex;justify-content:space-between;gap:10px"><strong>${i+1}. ${esc(c.criterion)}</strong><strong>${esc(c.max_marks)} marks</strong></div>
-                    ${c.description?`<div style="font-size:11px;color:#64748b;margin-top:4px">${esc(c.description)}</div>`:''}
-                    ${reqs.length?`<div style="margin-top:8px">${reqs.map(r=>`<div style="padding:6px 8px;border-left:3px solid #c7d2fe;margin:4px 0;background:#f8fafc;font-size:11px"><b>${esc(r.description)}</b><span style="float:right">${esc(r.max_marks??r.weight??'—')}</span>${r.evidence_terms?.length?`<div style="color:#64748b;margin-top:2px">${esc(r.evidence_terms.join(' · '))}</div>`:''}</div>`).join('')}</div>`:'<div style="font-size:11px;color:#94a3b8;margin-top:7px">No sub-requirements configured.</div>'}
+                    ${c.description?`<div style="font-size:13.5px;color:#64748b;margin-top:4px">${esc(c.description)}</div>`:''}
+                    ${reqs.length?`<div style="margin-top:8px">${reqs.map(r=>`<div style="padding:6px 8px;border-left:3px solid #c7d2fe;margin:4px 0;background:#f8fafc;font-size:13.5px"><b>${esc(r.description)}</b><span style="float:right">${esc(r.max_marks??r.weight??'—')}</span>${r.evidence_terms?.length?`<div style="color:#64748b;margin-top:2px">${esc(r.evidence_terms.join(' · '))}</div>`:''}</div>`).join('')}</div>`:'<div style="font-size:13.5px;color:#94a3b8;margin-top:7px">No sub-requirements configured.</div>'}
                 </div>`;
             }).join('')||'<div class="ol-empty">No structured criteria.</div>';
         }
