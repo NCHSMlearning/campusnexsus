@@ -98,3 +98,6 @@ While a verified exam URL is active, the Electron main process refuses app-exit,
 Installed Windows (NSIS) builds check the GitHub Releases feed immediately on every startup, again every hour while running, and when the student selects **Check updates**. Updates download in the background and are installed only when the student chooses **Update and restart** or closes the application; the app does not force a restart during an active examination. The release workflow publishes `latest.yml`, the versioned NSIS installer referenced by that manifest, and its blockmap files. The stable-name installer is provided for first-time installation.
 
 The portable executable is provided as a convenience build; automatic installation/update behavior is intended for the installed NSIS version. The in-app Campus Nexus control header is part of the normal page layout, not a floating overlay.
+
+
+Release pipeline trigger: CN-SEB 1.4.6 updater regression verification.
