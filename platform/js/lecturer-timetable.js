@@ -28,6 +28,9 @@
   const Timetable = {
     rows: [],
     loading: false,
+    view: 'week',
+    anchorDate: new Date(),
+
     async load() {
       const root = document.getElementById(ROOT_ID);
       if (!root || this.loading) return;
@@ -142,54 +145,86 @@
     render() {
       const root = document.getElementById(ROOT_ID);
       if (!root) return;
-      const today = new Date();
-      today.setHours(0,0,0,0);
-      const weekEnd = new Date(today);
-      weekEnd.setDate(weekEnd.getDate() + 7);
       const mode = root.querySelector('#ltTimetableRange')?.value || 'all';
       const search = String(root.querySelector('#ltTimetableSearch')?.value || '').trim().toLowerCase();
       const filtered = this.rows.filter(row => {
-        const d = dateValue(row.session_date);
-        if (mode === 'week' && (!d || d < today || d >= weekEnd)) return false;
-        if (mode === 'upcoming' && (!d || d < today)) return false;
         const haystack = [row.title,row.session_title,row.unit_name,row.unit_code,row.course_name,row.target_program,row.target_block,row.block_term,row.location_name,row.session_type].join(' ').toLowerCase();
         return !search || haystack.includes(search);
       });
-      const upcoming = this.rows.filter(row => {
-        const d = dateValue(row.session_date);
-        return d && d >= today;
-      }).length;
-      const todayCount = this.rows.filter(row => {
-        const d = dateValue(row.session_date);
-        return d && d.toDateString() === today.toDateString();
-      }).length;
+      const today = new Date();
+      const localDay = d => new Date(d.getFullYear(),d.getMonth(),d.getDate());
+      const startOfWeek = d => { const x=localDay(d); x.setDate(x.getDate()-((x.getDay()+6)%7)); return x; };
+      const dayKey = d => [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+      const parseDay = value => { const m=String(value||'').match(/^(\\d{4})-(\\d{2})-(\\d{2})/); return m ? new Date(+m[1],+m[2]-1,+m[3]) : null; };
+      const toMinutes = value => { const m=String(value||'').match(/(\\d{1,2}):(\\d{2})/); return m ? (+m[1]*60 + +m[2]) : 8*60; };
+      const title = row => row.unit_name || row.course_name || row.session_title || row.title || 'Teaching session';
+      const weekStart = startOfWeek(this.anchorDate);
+      const monthStart = new Date(this.anchorDate.getFullYear(),this.anchorDate.getMonth(),1);
+      const monthGridStart = startOfWeek(monthStart);
+      const todayCount = this.rows.filter(row => {const d=parseDay(row.session_date);return d&&dayKey(d)===dayKey(today);}).length;
+      const upcomingCount = this.rows.filter(row => {const d=parseDay(row.session_date);return d&&dayKey(d)>=dayKey(today);}).length;
       const count = root.querySelector('#ltTimetableCount');
       const todayEl = root.querySelector('#ltTimetableToday');
       const upcomingEl = root.querySelector('#ltTimetableUpcoming');
       if (count) count.textContent = String(filtered.length);
       if (todayEl) todayEl.textContent = String(todayCount);
-      if (upcomingEl) upcomingEl.textContent = String(upcoming);
-
+      if (upcomingEl) upcomingEl.textContent = String(upcomingCount);
       const state = root.querySelector('[data-timetable-state]');
       if (!state) return;
       if (!filtered.length) {
         state.innerHTML = '<div class="lt-empty"><i class="fas fa-calendar-check"></i><strong>No published sessions found</strong><p>Your approved timetable sessions will appear here once your institution publishes them.</p></div>';
         return;
       }
-      const sorted = filtered.slice().sort((a,b) => {
-        const ad = String(a.session_date || '');
-        const bd = String(b.session_date || '');
-        return ad.localeCompare(bd) || String(a.session_time || '').localeCompare(String(b.session_time || ''));
-      });
-      state.innerHTML = '<div class="lt-table-wrap"><table class="lt-table"><thead><tr><th>Date</th><th>Time</th><th>Unit / Session</th><th>Class</th><th>Venue</th><th>Type</th></tr></thead><tbody>' +
-        sorted.map(row => {
-          const unit = row.unit_name || row.course_name || row.session_title || row.title || 'Teaching session';
-          const klass = [row.target_program || row.program_type, row.target_block || row.block_term].filter(Boolean).join(' · ') || 'Class not specified';
-          const time = [formatTime(row.session_time), row.session_end_time ? formatTime(String(row.session_end_time).includes('T') ? new Date(row.session_end_time).toLocaleTimeString('en-GB',{hour12:false}) : row.session_end_time) : ''].filter(Boolean).join(' – ');
-          return '<tr><td><strong>' + esc(formatDate(row.session_date)) + '</strong></td><td>' + esc(time) + '</td><td><strong>' + esc(unit) + '</strong><small>' + esc(row.unit_code || row.session_title || '') + '</small></td><td>' + esc(klass) + '</td><td>' + esc(row.location_name || 'To be confirmed') + '</td><td>' + esc(row.session_type || 'Class') + '</td></tr>';
-        }).join('') + '</tbody></table></div>';
+      const dateLabel = d => d.toLocaleDateString('en-KE',{weekday:'short',day:'numeric',month:'short'});
+      const eventsFor = d => filtered.filter(row => {const x=parseDay(row.session_date);return x&&dayKey(x)===dayKey(d);});
+      const eventHtml = row => {
+        const start=row.session_time||row.start_time||'08:00';
+        const end=row.session_end_time||row.end_time||'';
+        const block=[row.target_program||row.programme||row.program_type,row.target_block||row.block_term||row.block].filter(Boolean).join(' · ');
+        return '<div class="lt-event" title="'+esc(title(row))+'"><strong>'+esc(formatTime(start))+'</strong><b>'+esc(title(row))+'</b><span>'+esc([row.unit_code,block].filter(Boolean).join(' · '))+'</span><small><i class="fas fa-location-dot"></i> '+esc(row.location_name||row.venue||'Venue TBA')+'</small></div>';
+      };
+      const toolbarTitle = root.querySelector('#ltCalendarTitle');
+      if (toolbarTitle) toolbarTitle.textContent = this.view==='month'
+        ? this.anchorDate.toLocaleDateString('en-KE',{month:'long',year:'numeric'})
+        : this.view==='day'
+          ? this.anchorDate.toLocaleDateString('en-KE',{weekday:'long',day:'numeric',month:'long',year:'numeric'})
+          : dateLabel(weekStart)+' – '+dateLabel(new Date(weekStart.getFullYear(),weekStart.getMonth(),weekStart.getDate()+6));
+      const activeButtons = root.querySelectorAll('[data-lt-view]');
+      activeButtons.forEach(btn => {btn.classList.toggle('active',btn.dataset.ltView===this.view);btn.setAttribute('aria-pressed',String(btn.dataset.ltView===this.view));});
+      if (this.view==='month') {
+        const cells=[];
+        for(let i=0;i<42;i++){
+          const d=new Date(monthGridStart);d.setDate(d.getDate()+i);
+          const inMonth=d.getMonth()===this.anchorDate.getMonth();
+          cells.push('<div class="lt-month-day'+(inMonth?'':' muted')+(dayKey(d)===dayKey(today)?' today':'')+'"><div class="lt-month-date">'+d.getDate()+'</div>'+eventsFor(d).map(eventHtml).join('')+'</div>');
+        }
+        state.innerHTML='<div class="lt-month-grid"><div class="lt-weekday">Mon</div><div class="lt-weekday">Tue</div><div class="lt-weekday">Wed</div><div class="lt-weekday">Thu</div><div class="lt-weekday">Fri</div><div class="lt-weekday">Sat</div><div class="lt-weekday">Sun</div>'+cells.join('')+'</div>';
+      } else {
+        const days=this.view==='day'?[localDay(this.anchorDate)]:Array.from({length:7},(_,i)=>{const d=new Date(weekStart);d.setDate(d.getDate()+i);return d;});
+        const hours=Array.from({length:14},(_,i)=>i+7);
+        state.innerHTML='<div class="lt-week-grid" style="--lt-days:'+days.length+'"><div class="lt-time-head"></div>'+days.map(d=>'<div class="lt-day-head'+(dayKey(d)===dayKey(today)?' today':'')+'"><b>'+d.toLocaleDateString('en-KE',{weekday:'short'})+'</b><strong>'+d.getDate()+'</strong></div>').join('')+
+          hours.map(hour=>'<div class="lt-hour">'+String(hour).padStart(2,'0')+':00</div>'+days.map(d=>'<div class="lt-hour-cell"></div>').join('')).join('')+'</div>';
+        const grid=state.querySelector('.lt-week-grid');
+        days.forEach((d,index)=>{
+          eventsFor(d).forEach(row=>{
+            const start=toMinutes(row.session_time||row.start_time);
+            const end=row.session_end_time||row.end_time;
+            const duration=end?Math.max(30,toMinutes(end)-start):60;
+            const top=((start-7*60)/60)*64+42;
+            const height=Math.max(38,(duration/60)*64-4);
+            const card=document.createElement('div');
+            card.className='lt-week-event';
+            card.style.top=Math.max(42,top)+'px';
+            card.style.height=height+'px';
+            card.style.left='calc(58px + (100% - 58px) / '+days.length+' * '+index+')';
+            card.style.width='calc((100% - 58px) / '+days.length+' - 4px)';
+            card.innerHTML=eventHtml(row);
+            grid.appendChild(card);
+          });
+        });
+      }
+      if(mode==='week' && this.view==='week'){} // Keep range selector compatible with existing links.
     },
-
     init() {
       const root = document.getElementById(ROOT_ID);
       if (!root || root.dataset.initialized === 'true') return;
@@ -197,6 +232,10 @@
       root.querySelector('#ltTimetableRefresh')?.addEventListener('click', () => this.load());
       root.querySelector('#ltTimetableRange')?.addEventListener('change', () => this.render());
       root.querySelector('#ltTimetableSearch')?.addEventListener('input', () => this.render());
+      root.querySelectorAll('[data-lt-view]').forEach(btn => btn.addEventListener('click', () => { this.view=btn.dataset.ltView; this.render(); }));
+      root.querySelector('#ltCalendarPrev')?.addEventListener('click', () => { const step=this.view==='month'?'month':this.view==='day'?'day':'week'; this.anchorDate=new Date(this.anchorDate); this.anchorDate.setDate(this.anchorDate.getDate()+(step==='month'?-30:step==='day'?-1:-7)); this.render(); });
+      root.querySelector('#ltCalendarNext')?.addEventListener('click', () => { const step=this.view==='month'?'month':this.view==='day'?'day':'week'; this.anchorDate=new Date(this.anchorDate); this.anchorDate.setDate(this.anchorDate.getDate()+(step==='month'?30:step==='day'?1:7)); this.render(); });
+      root.querySelector('#ltCalendarToday')?.addEventListener('click', () => { this.anchorDate=new Date(); this.render(); });
       document.querySelectorAll('#mainNav a[data-tab="lecturer-timetable"]').forEach(link => {
         link.addEventListener('click', () => this.load());
       });
