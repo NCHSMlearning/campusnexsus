@@ -4397,3 +4397,53 @@ body>#iaExamEditDialog .ia-module-form-head p{margin:5px 0 0;color:#64748b;font-
 #iaApp[data-theme="light"] :is(.ia-publication-progress,.ia-assessment-queue) :is(b,strong){color:#17344f!important}
 #iaApp[data-theme="light"] :is(.ia-publication-progress,.ia-assessment-queue) small,#iaApp[data-theme="light"] .ia-publication-legend>span{color:#637b90!important}
 @media(max-width:620px){#iaApp .ia-academic-actions{width:100%;gap:10px}#iaApp .ia-publication-progress,#iaApp .ia-assessment-queue{padding:12px}#iaApp .ia-assessment-row{gap:8px}#iaApp .ia-assessment-review{padding:8px 9px;white-space:nowrap}}
+
+/* Final responsive refinement: academic performance and publication queue */
+#iaApp .ia-academic-pulse{min-width:0;overflow:hidden}
+#iaApp .ia-academic-pulse .ia-command-heading{align-items:flex-start}
+#iaApp .ia-academic-pulse .ia-command-heading>div:first-child{min-width:0}
+#iaApp .ia-academic-pulse .ia-academic-actions{flex:0 0 auto}
+#iaApp .ia-academic-pulse .ia-kpi-link>span{color:#087f73!important}
+#iaApp .ia-publication-progress{display:block;min-width:0}
+#iaApp .ia-publication-progress-head{display:flex;align-items:center;justify-content:space-between;gap:16px;min-width:0}
+#iaApp .ia-publication-progress-head>div{display:flex;flex:1 1 auto;flex-direction:column;gap:5px;min-width:0}
+#iaApp .ia-publication-progress-head>div>b{display:block!important;margin:0;font-size:13px;line-height:1.35}
+#iaApp .ia-publication-progress-head>div>small{display:block!important;margin:0;line-height:1.45;white-space:normal;overflow-wrap:anywhere}
+#iaApp .ia-publication-progress-head>strong{display:block;flex:0 0 auto;white-space:nowrap;font-size:22px;line-height:1.2}
+#iaApp .ia-publication-track{display:block;width:100%;height:10px;margin:14px 0 12px}
+#iaApp .ia-publication-track>span{display:block;height:100%}
+#iaApp .ia-publication-legend{display:flex;justify-content:space-between;gap:12px}
+#iaApp .ia-publication-legend>span{display:flex;align-items:center;flex-wrap:wrap;gap:6px;line-height:1.4}
+#iaApp .ia-publication-legend b{color:var(--ia-theme-text,#edf8ff);font-variant-numeric:tabular-nums}
+#iaApp .ia-assessment-queue{display:block;min-width:0}
+#iaApp .ia-assessment-queue-head{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
+#iaApp .ia-assessment-queue-head>div{flex:1;min-width:0}
+#iaApp .ia-assessment-queue-head>button{flex:0 0 auto}
+#iaApp .ia-assessment-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px;min-width:0}
+#iaApp .ia-assessment-copy{min-width:0}
+#iaApp .ia-assessment-copy b{font-size:12px;line-height:1.35}
+#iaApp .ia-assessment-copy small{font-size:10px;line-height:1.4}
+#iaApp .ia-assessment-count{min-width:30px}
+#iaApp .ia-assessment-review{min-height:36px}
+#iaApp[data-theme="light"] .ia-publication-legend b{color:#17344f!important}
+@media(max-width:620px){
+ #iaApp .ia-academic-pulse .ia-command-heading{display:flex;flex-direction:column;gap:12px}
+ #iaApp .ia-academic-pulse .ia-academic-actions{width:100%;display:flex;flex-wrap:wrap;gap:8px}
+ #iaApp .ia-academic-pulse .ia-academic-actions button{min-height:40px;padding:9px 12px;font-size:11px}
+ #iaApp .ia-academic-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ #iaApp .ia-kpi-link{min-height:132px;padding:13px;gap:8px}
+ #iaApp .ia-kpi-link small{font-size:11px;line-height:1.35}
+ #iaApp .ia-kpi-link strong{font-size:25px}
+ #iaApp .ia-kpi-link>span{font-size:10px;line-height:1.35}
+ #iaApp .ia-publication-progress{margin-top:13px;padding:13px}
+ #iaApp .ia-publication-progress-head{align-items:flex-start;gap:10px}
+ #iaApp .ia-publication-progress-head>strong{font-size:20px}
+ #iaApp .ia-publication-legend{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ #iaApp .ia-publication-legend>span{font-size:10px}
+ #iaApp .ia-assessment-queue{margin-top:12px;padding:13px}
+ #iaApp .ia-assessment-queue-head{align-items:flex-start;flex-direction:column;gap:8px}
+ #iaApp .ia-assessment-queue-head>button{align-self:flex-start}
+ #iaApp .ia-assessment-row{grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:12px 0}
+ #iaApp .ia-assessment-count{grid-column:2;grid-row:1;font-size:16px}
+ #iaApp .ia-assessment-review{grid-column:1 / -1;justify-self:start;min-height:34px;padding:7px 12px}
+}
