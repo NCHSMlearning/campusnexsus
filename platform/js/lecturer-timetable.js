@@ -1,0 +1,143 @@
+/* Campus Nexus — Lecturer My Timetable
+ * Read-only view of the institution's approved scheduled_sessions.
+ * Tenant + authenticated lecturer identity are mandatory.
+ */
+(function () {
+  'use strict';
+
+  const ROOT_ID = 'lecturer-timetable-content';
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[ch]));
+  const dateValue = value => value ? new Date(value) : null;
+  const formatDate = value => {
+    const d = dateValue(value);
+    return d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString('en-KE', {
+      timeZone:'Africa/Nairobi',weekday:'short',day:'numeric',month:'short',year:'numeric'
+    }) : 'Date to be confirmed';
+  };
+  const formatTime = value => {
+    if (!value) return 'Time to be confirmed';
+    const parts = String(value).split(':');
+    if (parts.length < 2) return esc(value);
+    const d = new Date();
+    d.setHours(Number(parts[0]), Number(parts[1]), 0, 0);
+    return d.toLocaleTimeString('en-KE',{hour:'2-digit',minute:'2-digit',hour12:true,timeZone:'Africa/Nairobi'});
+  };
+
+  const Timetable = {
+    rows: [],
+    loading: false,
+    async load() {
+      const root = document.getElementById(ROOT_ID);
+      if (!root || this.loading) return;
+      const db = window.lecturerDB;
+      const profile = db?.getCurrentUserProfile?.();
+      const client = db?.supabase;
+      const userId = String(profile?.user_id || profile?.id || '').trim();
+      const institutionId = String(profile?.institution_id || '').trim();
+      const staffId = String(profile?.staff_id || '').trim();
+
+      if (!client?.from || !userId || !institutionId) {
+        root.querySelector('[data-timetable-state]').innerHTML =
+          '<div class="lt-empty"><strong>Timetable unavailable</strong><p>Your authenticated lecturer identity or institution could not be verified. Please sign in again or contact your institution administrator.</p></div>';
+        return;
+      }
+
+      this.loading = true;
+      const state = root.querySelector('[data-timetable-state]');
+      if (state) state.innerHTML = '<div class="lt-loading"><i class="fas fa-spinner fa-spin"></i> Loading your published timetable…</div>';
+      try {
+        const identity = ['lecturer_id.eq.' + userId];
+        if (staffId) identity.push('lecturer_staff_id.eq.' + staffId.replace(/[(),]/g, ''));
+        let query = client.from('scheduled_sessions')
+          .select('id,title,session_title,session_date,session_time,session_end_time,unit_name,unit_code,course_name,target_program,target_block,block_term,program_type,lecturer_id,lecturer_staff_id,location_name,session_type,approval_status,status,is_active,institution_id')
+          .eq('institution_id', institutionId)
+          .eq('approval_status', 'approved')
+          .eq('is_active', true)
+          .or(identity.join(','))
+          .order('session_date', { ascending: true });
+        const result = await query;
+        if (result.error) throw result.error;
+        this.rows = Array.isArray(result.data) ? result.data : [];
+        this.render();
+      } catch (error) {
+        console.error('[Lecturer Timetable] Could not load published sessions:', error);
+        if (state) state.innerHTML = '<div class="lt-empty"><strong>Could not load your timetable</strong><p>Please refresh. If the problem continues, ask your administrator to check timetable access.</p></div>';
+      } finally {
+        this.loading = false;
+      }
+    },
+
+    render() {
+      const root = document.getElementById(ROOT_ID);
+      if (!root) return;
+      const today = new Date();
+      today.setHours(0,0,0,0);
+      const weekEnd = new Date(today);
+      weekEnd.setDate(weekEnd.getDate() + 7);
+      const mode = root.querySelector('#ltTimetableRange')?.value || 'all';
+      const search = String(root.querySelector('#ltTimetableSearch')?.value || '').trim().toLowerCase();
+      const filtered = this.rows.filter(row => {
+        const d = dateValue(row.session_date);
+        if (mode === 'week' && (!d || d < today || d >= weekEnd)) return false;
+        if (mode === 'upcoming' && (!d || d < today)) return false;
+        const haystack = [row.title,row.session_title,row.unit_name,row.unit_code,row.course_name,row.target_program,row.target_block,row.block_term,row.location_name,row.session_type].join(' ').toLowerCase();
+        return !search || haystack.includes(search);
+      });
+      const upcoming = this.rows.filter(row => {
+        const d = dateValue(row.session_date);
+        return d && d >= today;
+      }).length;
+      const todayCount = this.rows.filter(row => {
+        const d = dateValue(row.session_date);
+        return d && d.toDateString() === today.toDateString();
+      }).length;
+      const count = root.querySelector('#ltTimetableCount');
+      const todayEl = root.querySelector('#ltTimetableToday');
+      const upcomingEl = root.querySelector('#ltTimetableUpcoming');
+      if (count) count.textContent = String(filtered.length);
+      if (todayEl) todayEl.textContent = String(todayCount);
+      if (upcomingEl) upcomingEl.textContent = String(upcoming);
+
+      const state = root.querySelector('[data-timetable-state]');
+      if (!state) return;
+      if (!filtered.length) {
+        state.innerHTML = '<div class="lt-empty"><i class="fas fa-calendar-check"></i><strong>No published sessions found</strong><p>Your approved timetable sessions will appear here once your institution publishes them.</p></div>';
+        return;
+      }
+      const sorted = filtered.slice().sort((a,b) => {
+        const ad = String(a.session_date || '');
+        const bd = String(b.session_date || '');
+        return ad.localeCompare(bd) || String(a.session_time || '').localeCompare(String(b.session_time || ''));
+      });
+      state.innerHTML = '<div class="lt-table-wrap"><table class="lt-table"><thead><tr><th>Date</th><th>Time</th><th>Unit / Session</th><th>Class</th><th>Venue</th><th>Type</th></tr></thead><tbody>' +
+        sorted.map(row => {
+          const unit = row.unit_name || row.course_name || row.session_title || row.title || 'Teaching session';
+          const klass = [row.target_program || row.program_type, row.target_block || row.block_term].filter(Boolean).join(' · ') || 'Class not specified';
+          const time = [formatTime(row.session_time), row.session_end_time ? formatTime(String(row.session_end_time).includes('T') ? new Date(row.session_end_time).toLocaleTimeString('en-GB',{hour12:false}) : row.session_end_time) : ''].filter(Boolean).join(' – ');
+          return '<tr><td><strong>' + esc(formatDate(row.session_date)) + '</strong></td><td>' + esc(time) + '</td><td><strong>' + esc(unit) + '</strong><small>' + esc(row.unit_code || row.session_title || '') + '</small></td><td>' + esc(klass) + '</td><td>' + esc(row.location_name || 'To be confirmed') + '</td><td>' + esc(row.session_type || 'Class') + '</td></tr>';
+        }).join('') + '</tbody></table></div>';
+    },
+
+    init() {
+      const root = document.getElementById(ROOT_ID);
+      if (!root || root.dataset.initialized === 'true') return;
+      root.dataset.initialized = 'true';
+      root.querySelector('#ltTimetableRefresh')?.addEventListener('click', () => this.load());
+      root.querySelector('#ltTimetableRange')?.addEventListener('change', () => this.render());
+      root.querySelector('#ltTimetableSearch')?.addEventListener('input', () => this.render());
+      document.querySelectorAll('#mainNav a[data-tab="lecturer-timetable"]').forEach(link => {
+        link.addEventListener('click', () => this.load());
+      });
+      this.load();
+    }
+  };
+
+  window.LecturerTimetable = Timetable;
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => Timetable.init(), { once: true });
+  } else {
+    Timetable.init();
+  }
+})();
