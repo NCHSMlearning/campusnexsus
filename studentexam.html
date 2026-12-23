@@ -182,7 +182,43 @@
  const copyProfile=()=>{const name=document.getElementById('side-name')?.textContent||'Student',school=document.getElementById('side-admission')?.textContent||'Campus Nexus',avatar=document.getElementById('avatar')?.textContent||'ST';const n=document.getElementById('cn-sheet-name'),s=document.getElementById('cn-sheet-school'),a=document.getElementById('cn-sheet-avatar');if(n)n.textContent=name;if(s)s.textContent=school;if(a)a.textContent=avatar;};
  const profile=document.getElementById('side-name');if(profile)new MutationObserver(copyProfile).observe(profile,{childList:true,subtree:true,characterData:true});copyProfile();
 })();
-</script><script src="/js/campus-nexus-code-guard.js?v=20261201-global-guard-v3" defer></script>
+</script><script>
+/* Student examination dashboard: update itself after a deployment, without a reload banner. */
+(()=> {
+ 'use strict';
+ const PAGE_BUILD='20261223-student-exams-auto-v1';
+ const MANIFEST='/student-exam-version.json';
+ let checking=false;
+ async function updateIfNeeded(){
+  if(checking||document.visibilityState==='hidden')return;
+  checking=true;
+  try{
+   const response=await fetch(MANIFEST+'?check='+Date.now(),{cache:'no-store',credentials:'same-origin'});
+   if(!response.ok)throw new Error('Student exam version check failed: '+response.status);
+   const data=await response.json();
+   const latest=String(data.build||'').trim();
+   if(!latest||latest===PAGE_BUILD)return;
+   const key='cn-student-exam-auto-update:'+latest;
+   try{if(sessionStorage.getItem(key)==='1')return;sessionStorage.setItem(key,'1');}catch(_){}
+   // This is the examination dashboard, not an active exam-taking page. Clear
+   // old app caches then reload once to receive the deployed HTML and scripts.
+   if('caches' in window){
+    const names=await caches.keys();
+    await Promise.all(names.filter(name=>/^campusnexus/i.test(name)).map(name=>caches.delete(name)));
+   }
+   const url=new URL(location.href);
+   url.searchParams.set('cn_exam_release',latest);
+   url.searchParams.set('cn_refresh',String(Date.now()));
+   location.replace(url.toString());
+  }catch(error){console.warn('[Student Exams] Automatic update check:',error);}
+  finally{checking=false;}
+ }
+ updateIfNeeded();
+ window.setInterval(updateIfNeeded,60000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateIfNeeded();});
+})();
+</script>
+<script src="/js/campus-nexus-code-guard.js?v=20261201-global-guard-v3" defer></script>
 <script src="/platform/js/institution-portal-branding.js?v=20261223-shared-menu-theme-v2" defer></script>
 
 <script src="/js/campus-nexus-scroll-repair.js?v=20261128-unified-scroll-v2" defer></script>
