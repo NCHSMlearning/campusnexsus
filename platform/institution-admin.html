@@ -532,9 +532,24 @@
 
 
 
-<section class="ia-academic-pulse" aria-label="Academic performance overview">
- <div class="ia-command-heading"><div><span class="ia-eyebrow">ACADEMIC OPERATIONS</span><h2>Academic performance overview</h2><p>Assessment publication and examination workflow across the institution.</p></div><button class="ia-text-btn" data-open-view="reports">Open Marks Analytics <i class="fa-solid fa-arrow-right"></i></button></div>
- <div class="ia-academic-kpis"><button type="button" class="ia-kpi-link" data-open-view="reports" data-action-module="analytics_reports"><small>Total marks records</small><strong id="iaDashMarksTotal">—</strong><span>Open section <i class="fa-solid fa-arrow-right"></i></span></button><button type="button" class="ia-kpi-link" data-open-view="published-marks" data-action-module="published_marks"><small>Published marks</small><strong id="iaDashMarksPublished">—</strong><span>Open section <i class="fa-solid fa-arrow-right"></i></span></button><button type="button" class="ia-kpi-link" data-open-view="marks-approval" data-action-module="marks_approval"><small>Approved · not yet published</small><strong id="iaDashMarksPending">—</strong><span>Open section <i class="fa-solid fa-arrow-right"></i></span></button></div><p class="ia-data-footnote" id="iaAcademicPulseStatus">Academic data has not yet loaded.</p>
+<section class="ia-academic-pulse" aria-label="Academic performance and results command centre">
+ <div class="ia-command-heading"><div><span class="ia-eyebrow">ACADEMIC OPERATIONS</span><h2>Academic performance overview</h2><p>Institution-wide assessment, approval and results publication monitoring.</p></div><div class="ia-academic-actions"><button type="button" class="ia-text-btn" data-open-view="reports" data-action-module="analytics_reports">Marks Analytics <i class="fa-solid fa-arrow-right"></i></button><button type="button" class="ia-text-btn" data-open-view="exams" data-action-module="admin_exams">All examinations <i class="fa-solid fa-arrow-right"></i></button></div></div>
+ <div class="ia-academic-kpis">
+  <button type="button" class="ia-kpi-link" data-open-view="reports" data-action-module="analytics_reports"><small>Total marks records</small><strong id="iaDashMarksTotal">—</strong><span>All recorded marks <i class="fa-solid fa-arrow-right"></i></span></button>
+  <button type="button" class="ia-kpi-link" data-open-view="published-marks" data-action-module="published_marks"><small>Published results</small><strong id="iaDashMarksPublished">—</strong><span>Released to students <i class="fa-solid fa-arrow-right"></i></span></button>
+  <button type="button" class="ia-kpi-link" data-open-view="marks-approval" data-action-module="marks_approval"><small>Awaiting approval</small><strong id="iaDashMarksAwaitingApproval">—</strong><span>Review queue <i class="fa-solid fa-arrow-right"></i></span></button>
+  <button type="button" class="ia-kpi-link" data-open-view="marks-approval" data-action-module="marks_approval"><small>Approved · awaiting publication</small><strong id="iaDashMarksPending">—</strong><span>Ready for publication <i class="fa-solid fa-arrow-right"></i></span></button>
+ </div>
+ <div class="ia-publication-progress" data-action-module="published_marks">
+  <div class="ia-publication-progress-head"><div><b>Results publication progress</b><small id="iaDashPublicationCaption">Calculating institution-wide publication status…</small></div><strong id="iaDashPublicationPercent">—</strong></div>
+  <div class="ia-publication-track" role="progressbar" aria-label="Percentage of marks published" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="iaDashPublicationTrack"><span id="iaDashPublicationBar"></span></div>
+  <div class="ia-publication-legend"><span><i class="published"></i> Published <b id="iaDashPublicationPublished">—</b></span><span><i class="waiting"></i> Not yet published <b id="iaDashPublicationWaiting">—</b></span></div>
+ </div>
+ <div class="ia-assessment-queue" data-action-module="marks_approval">
+  <div class="ia-assessment-queue-head"><div><b>Assessment publication queue</b><small>Assessments with marks awaiting approval or publication</small></div><button type="button" class="ia-text-btn" data-open-view="marks-approval">Open review queue <i class="fa-solid fa-arrow-right"></i></button></div>
+  <div id="iaDashAssessmentRows" class="ia-assessment-rows"><div class="ia-empty">Loading assessment activity…</div></div>
+ </div>
+ <p class="ia-data-footnote" id="iaAcademicPulseStatus">Academic data has not yet loaded.</p>
 </section>
 <section class="ia-upcoming-panel" aria-label="Upcoming activities">
  <div class="ia-command-heading"><div><span class="ia-eyebrow">WHAT'S NEXT</span><h2>Upcoming activities</h2><p>Scheduled examinations and timetable sessions.</p></div><span class="ia-count" id="iaUpcomingUpdated">Loading schedule…</span></div><div class="ia-upcoming-list" id="iaUpcomingList"><div class="ia-empty">Loading upcoming activities…</div></div>
