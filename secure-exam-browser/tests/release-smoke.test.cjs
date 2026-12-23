@@ -437,7 +437,9 @@ test('desktop updater resolves the stable CN-SEB GitHub release', () => {
   const main = read('secure-exam-browser/src/main.js');
   assert.match(main, /autoUpdater\.setFeedURL\(\{/);
   assert.match(main, /provider: 'github'/);
-  assert.match(main, /owner: 'NCHSMlearning'/);\n  assert.match(main, /repo: 'campusnexsus'/);\n  assert.match(main, /releaseType: 'release'/);
+  assert.match(main, /owner: 'NCHSMlearning'/);
+  assert.match(main, /repo: 'campusnexsus'/);
+  assert.match(main, /releaseType: 'release'/);
   assert.match(main, /autoUpdater\.checkForUpdates\(\)/);
 });
 
