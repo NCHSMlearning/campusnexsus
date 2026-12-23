@@ -100,8 +100,8 @@
       retakeMap=new Map();
       try {
         const {data:retakes,error:retakeError}=await db().from("student_retakes")
-          .select("admission_number,subject_name,attempt_number,exam_score,status")
-          .eq("institution_id",tenant()).order("attempt_number",{ascending:true});
+          .select("admission_number,subject_name,attempt_number,exam_score,total_score,status,grade,created_at")
+          .eq("institution_id",tenant()).order("attempt_number",{ascending:true}).order("created_at",{ascending:true});
         if(retakeError)throw retakeError;
         (retakes||[]).forEach(r=>{const key=String(r.admission_number||"")+"::"+String(r.subject_name||"");if(!retakeMap.has(key))retakeMap.set(key,[]);retakeMap.get(key).push(r);});
       } catch(retakeError) { console.warn("[Institution results] Retake history unavailable:",retakeError.message); }
@@ -242,7 +242,7 @@
   }
   function effectiveScore(row) {
     const attempts=retakesFor(row);
-    if(attempts.length){const latest=attempts[attempts.length-1],score=Number(latest.exam_score);if(latest.exam_score!==null&&latest.exam_score!==undefined&&latest.exam_score!==""&&Number.isFinite(score))return score;}
+    if(attempts.length){const latest=attempts[attempts.length-1],score=Number(latest.total_score);if(latest.total_score!==null&&latest.total_score!==undefined&&latest.total_score!==""&&Number.isFinite(score))return score;}
     if(row.final_score===null||row.final_score===undefined||String(row.final_score).trim()==="")return NaN;
     const score=Number(row.final_score);
     return Number.isFinite(score)?score:NaN;
@@ -337,7 +337,7 @@
     const missing=scoreKeys.slice(0,3).filter(([,v])=>v===null||v===undefined||v==="").map(([k])=>k);
     noteBox.textContent=missing.length?"Review note: "+missing.join(", ")+" score(s) are blank. Confirm the assessment structure before approval. Scores are shown as stored; this review does not recalculate or modify them.":"Assessment components are populated. Scores are shown as stored; this review does not recalculate or modify them.";
     card.append(noteBox);
-    if(attempts.length){const h=document.createElement("h3");h.textContent="Retake history";card.append(h);const rt=document.createElement("table"),rb=document.createElement("tbody");attempts.forEach(a=>{const tr=document.createElement("tr");[a.attempt_number,a.exam_score,a.status].forEach(v=>cell(tr,v));rb.append(tr);});rt.append(rb);card.append(rt);}
+    if(attempts.length){const h=document.createElement("h3");h.textContent="Retake history";card.append(h);const rt=document.createElement("table"),rb=document.createElement("tbody");attempts.forEach(a=>{const tr=document.createElement("tr");[a.attempt_number,a.exam_score,a.total_score,a.status].forEach(v=>cell(tr,v));rb.append(tr);});rt.append(rb);card.append(rt);}
     panel.append(card);panel.addEventListener("click",e=>{if(e.target===panel)panel.remove();});document.addEventListener("keydown",function esc(e){if(e.key==="Escape"&&panel.isConnected){panel.remove();document.removeEventListener("keydown",esc);}});
     document.body.append(panel);close.focus();
   }
@@ -418,10 +418,10 @@
   async function publishRows(rows,label) {
     if(busy)return;rows=rows.filter(r=>statusOf(r)==="approved"&&!r.published);
     if(!rows.length){notify("No approved unpublished marks match "+label+".",true);return;}
-    const invalid=rows.filter(r=>r.final_score===null||r.final_score===undefined||String(r.final_score).trim()===""||!Number.isFinite(Number(r.final_score)));
+    const invalid=rows.filter(r=>!Number.isFinite(effectiveScore(r)));
     if(invalid.length){notify("Publication blocked: "+invalid.length+" approved mark(s) have no valid final score. Complete them first.",true);return;}
     const retakeRows=rows.filter(r=>retakesFor(r).length>0);
-    const retakeNote=retakeRows.length?"\\n\\nRetake records exist for "+retakeRows.length+" selected unit result(s). The latest retake score will be reflected in the displayed result.":"";
+    const retakeNote=retakeRows.length?"\\n\\nRetake records exist for "+retakeRows.length+" selected unit result(s). The latest retake total score and outcome will be reflected in the displayed result.":"";
     if(!confirm("Publish "+rows.length+" approved result(s) for "+label+"? Students will be able to view them."+retakeNote))return;
     busy=true;
     try {
