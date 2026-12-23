@@ -37,7 +37,7 @@
 
   const routeModule = (path) => {
     const p = String(path || "").toLowerCase();
-    if (/\/platform\/student\.html$/.test(p)) return "student_portal";
+    if (/\/platform\/student(?:\.html)?\/?$/.test(p)) return "student_portal";
     if (/\/platform\/lecturer\.html$/.test(p)) return "lecturer_portal";
     if (/\/platform\/admin\.html$/.test(p)) return "administrator_portal";
     if (/admin.?exams|exam.?dashboard|examinations\/source\/admin/.test(p)) return "admin_exams";
