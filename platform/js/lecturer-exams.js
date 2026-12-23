@@ -155,7 +155,7 @@ const FROM_ADDRESS =
             icon.style.cssText =
                 'flex:0 0 17px;width:17px;height:17px;border-radius:50%;' +
                 'display:inline-flex;align-items:center;justify-content:center;' +
-                'font-weight:800;font-size:11px;background:' + p.color + ';color:#fff;margin-top:1px;';
+                'font-weight:800;font-size:13.5px;background:' + p.color + ';color:#fff;margin-top:1px;';
             const message = document.createElement('span');
             message.textContent = String(msg || 'Operation completed.');
             message.style.cssText = 'flex:1;overflow-wrap:anywhere;';
@@ -898,7 +898,7 @@ const FROM_ADDRESS =
 
             if (!courses.length) {
                 list.innerHTML =
-                    '<div style="padding:12px;text-align:center;color:#94a3b8;font-size:13px;">' +
+                    '<div style="padding:12px;text-align:center;color:#94a3b8;font-size:15px;">' +
                     '<i class="fas fa-search"></i> No matching units found' +
                     '</div>';
 
@@ -914,7 +914,7 @@ const FROM_ADDRESS =
                 return (
                     '<div class="dropdown-item" ' +
                     'data-course-id="' + this.esc(c.id) + '" ' +
-                    'style="padding:9px 14px;cursor:pointer;border-bottom:1px solid #f1f5f9;font-size:13px;">' +
+                    'style="padding:9px 14px;cursor:pointer;border-bottom:1px solid #f1f5f9;font-size:15px;">' +
 
                     '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
                     '<strong style="color:#334155;">' +
@@ -922,7 +922,7 @@ const FROM_ADDRESS =
                     '</strong>' +
 
                     (code
-                        ? '<span style="font-size:11px;color:#94a3b8;">' +
+                        ? '<span style="font-size:13.5px;color:#94a3b8;">' +
                           this.esc(code) +
                           '</span>'
                         : '') +
@@ -931,13 +931,13 @@ const FROM_ADDRESS =
                     '<div style="display:flex;gap:6px;margin-top:4px;flex-wrap:wrap;">' +
 
                     (c.program
-                        ? '<span style="font-size:10px;background:#ede9fe;color:#5b21b6;padding:2px 7px;border-radius:10px;">' +
+                        ? '<span style="font-size:13px;background:#ede9fe;color:#5b21b6;padding:2px 7px;border-radius:10px;">' +
                           this.esc(c.program) +
                           '</span>'
                         : '') +
 
                     (blk
-                        ? '<span style="font-size:10px;background:#e0f2fe;color:#075985;padding:2px 7px;border-radius:10px;">' +
+                        ? '<span style="font-size:13px;background:#e0f2fe;color:#075985;padding:2px 7px;border-radius:10px;">' +
                           this.esc(blk) +
                           '</span>'
                         : '') +
@@ -1020,7 +1020,7 @@ const FROM_ADDRESS =
 
             this.classes = [{ id: block || '', name: label }];
             selector.innerHTML =
-                '<label style="display:flex;align-items:center;gap:7px;padding:8px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;font-size:12px;cursor:pointer;">' +
+                '<label style="display:flex;align-items:center;gap:7px;padding:8px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;font-size:14.5px;cursor:pointer;">' +
                 '<input type="checkbox" class="exam-class-checkbox" value="' + this.esc(block || '') + '" data-class-name="' + this.esc(block || label) + '" style="accent-color:#4C1D95;" checked>' +
                 '<span>' + this.esc(label) + '</span>' +
                 '</label>';
@@ -1079,7 +1079,7 @@ const FROM_ADDRESS =
                     return '<div data-student-id="' + this.esc(id) + '" style="padding:8px 10px;border-bottom:1px solid #f1f5f9;cursor:pointer;' +
                         (already ? 'background:#ecfdf5;' : '') + '">' +
                         '<strong>' + this.esc(student.full_name || 'Student') + '</strong>' +
-                        '<span style="font-size:11px;color:#94a3b8;margin-left:8px;">' +
+                        '<span style="font-size:13.5px;color:#94a3b8;margin-left:8px;">' +
                         this.esc(student.admission_number || student.student_id || student.email || '') +
                         '</span>' + (already ? '<span style="float:right;color:#059669;">✓ Selected</span>' : '') +
                         '</div>';
@@ -1131,14 +1131,14 @@ const FROM_ADDRESS =
 
             if (!this.selectedStudents.length) {
                 container.innerHTML =
-                    '<span style="font-size:12px;color:#94a3b8;">' +
+                    '<span style="font-size:14.5px;color:#94a3b8;">' +
                     '<i class="fas fa-info-circle"></i> No students selected' +
                     '</span>';
                 return;
             }
 
             container.innerHTML = this.selectedStudents.map(s =>
-                '<span style="display:inline-flex;align-items:center;gap:5px;background:#ede9fe;color:#5b21b6;padding:4px 8px;border-radius:14px;font-size:11px;">' +
+                '<span style="display:inline-flex;align-items:center;gap:5px;background:#ede9fe;color:#5b21b6;padding:4px 8px;border-radius:14px;font-size:13.5px;">' +
                 this.esc(s.full_name) +
                 '<button type="button" data-remove-student="' +
                 this.esc(s.user_id) +
@@ -1364,7 +1364,7 @@ const FROM_ADDRESS =
             return (
                 '<span style="display:inline-flex;align-items:center;gap:5px;' +
                 'background:' + c.bg + ';color:' + c.color + ';' +
-                'padding:4px 10px;border-radius:14px;font-size:11px;font-weight:600;">' +
+                'padding:4px 10px;border-radius:14px;font-size:13.5px;font-weight:600;">' +
                 c.icon + ' ' +
                 this.esc(st) +
                 '</span>'
@@ -1386,11 +1386,11 @@ const FROM_ADDRESS =
         approvalBadge(status) {
             const map = {
                 pending:
-                    '<span style="background:#fef3c7;color:#92400e;padding:2px 7px;border-radius:10px;font-size:9px;">Pending Approval</span>',
+                    '<span style="background:#fef3c7;color:#92400e;padding:2px 7px;border-radius:10px;font-size:12.5px;">Pending Approval</span>',
                 approved:
-                    '<span style="background:#d1fae5;color:#065f46;padding:2px 7px;border-radius:10px;font-size:9px;">Approved</span>',
+                    '<span style="background:#d1fae5;color:#065f46;padding:2px 7px;border-radius:10px;font-size:12.5px;">Approved</span>',
                 rejected:
-                    '<span style="background:#fee2e2;color:#991b1b;padding:2px 7px;border-radius:10px;font-size:9px;">Rejected</span>'
+                    '<span style="background:#fee2e2;color:#991b1b;padding:2px 7px;border-radius:10px;font-size:12.5px;">Rejected</span>'
             };
 
             return map[String(status || '').toLowerCase()] || '';
@@ -1411,7 +1411,7 @@ const FROM_ADDRESS =
                     '<tr><td colspan="12" style="padding:50px;text-align:center;color:#94a3b8;">' +
                     '<i class="fas fa-file-alt" style="font-size:44px;display:block;margin-bottom:12px;color:#e2e8f0;"></i>' +
                     '<h3 style="color:#475569;margin:0 0 7px;">No Assessments Found</h3>' +
-                    '<p style="margin:0;font-size:13px;">Create an exam or CAT using the form above.</p>' +
+                    '<p style="margin:0;font-size:15px;">Create an exam or CAT using the form above.</p>' +
                     '</td></tr>';
 
                 this.updateCountDisplay(0);
@@ -1488,7 +1488,7 @@ const FROM_ADDRESS =
                         'onclick="LecturerExams.edit(\'' +
                         this.esc(ex.id) +
                         '\')" ' +
-                        'style="background:#ede9fe;color:#6d28d9;border:0;padding:6px 10px;border-radius:6px;cursor:pointer;font-size:11px;margin-right:4px;" ' +
+                        'style="background:#ede9fe;color:#6d28d9;border:0;padding:6px 10px;border-radius:6px;cursor:pointer;font-size:13.5px;margin-right:4px;" ' +
                         'title="Edit">' +
                         '<i class="fas fa-edit"></i>' +
                         '</button>' +
@@ -1497,30 +1497,30 @@ const FROM_ADDRESS =
                               'onclick="LecturerExams.del(\'' +
                               this.esc(ex.id) +
                               '\')" ' +
-                              'style="background:#fee2e2;color:#dc2626;border:0;padding:6px 10px;border-radius:6px;cursor:pointer;font-size:11px;margin-left:4px;" ' +
+                              'style="background:#fee2e2;color:#dc2626;border:0;padding:6px 10px;border-radius:6px;cursor:pointer;font-size:13.5px;margin-left:4px;" ' +
                               'title="Delete unpublished, unapproved assessment">' +
                               '<i class="fas fa-trash"></i>' +
                               '</button>'
                             : '');
                 } else {
                     actions =
-                        '<span style="color:#94a3b8;font-size:10px;">Other</span>';
+                        '<span style="color:#94a3b8;font-size:13px;">Other</span>';
                 }
 
                 return (
                     '<tr style="border-bottom:1px solid #f1f5f9;">' +
 
                     '<td style="padding:12px 14px;">' +
-                    '<span style="background:#ede9fe;color:#5b21b6;padding:4px 9px;border-radius:12px;font-size:10px;font-weight:600;">' +
+                    '<span style="background:#ede9fe;color:#5b21b6;padding:4px 9px;border-radius:12px;font-size:13px;font-weight:600;">' +
                     this.esc(this.typeLabel(ex.exam_type)) +
                     '</span>' +
                     '</td>' +
 
-                    '<td style="padding:12px 14px;color:#475569;font-size:12px;">' +
+                    '<td style="padding:12px 14px;color:#475569;font-size:14.5px;">' +
                     this.esc(program) +
                     '</td>' +
 
-                    '<td style="padding:12px 14px;color:#475569;font-size:12px;">' +
+                    '<td style="padding:12px 14px;color:#475569;font-size:14.5px;">' +
                     this.esc(unit) +
                     '</td>' +
 
@@ -2114,8 +2114,8 @@ const FROM_ADDRESS =
                     #lecturerAssessmentEditModal .la-edit-dialog{width:min(980px,100%);max-height:calc(100dvh - 40px);margin:0 auto;display:flex;flex-direction:column;background:var(--card-bg,#fff);color:var(--text-color,#172033);border-radius:18px;box-shadow:0 24px 80px rgba(0,0,0,.35);overflow:hidden;min-height:0;flex-shrink:0}
                     #lecturerAssessmentEditModal .la-edit-header{flex-shrink:0;display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:20px 24px;border-bottom:1px solid #e2e8f0;background:linear-gradient(135deg,#0a3d62,#164e75);color:#fff}
                     #lecturerAssessmentEditModal .la-edit-header h2{margin:4px 0;font-size:21px;font-weight:800}
-                    #lecturerAssessmentEditModal .la-edit-header p{margin:0;font-size:13px;opacity:.85}
-                    #lecturerAssessmentEditModal .la-edit-kicker{font-size:10px;letter-spacing:1.5px;font-weight:800;opacity:.8}
+                    #lecturerAssessmentEditModal .la-edit-header p{margin:0;font-size:15px;opacity:.85}
+                    #lecturerAssessmentEditModal .la-edit-kicker{font-size:13px;letter-spacing:1.5px;font-weight:800;opacity:.8}
                     #lecturerAssessmentEditModal .la-edit-close{border:0;background:rgba(255,255,255,.16);color:#fff;width:36px;height:36px;border-radius:10px;font-size:25px;cursor:pointer}
                     #lecturerAssessmentEditModal .la-edit-body{padding:20px 24px;overflow-y:auto;overflow-x:hidden;min-height:0;overscroll-behavior:contain;scrollbar-gutter:stable}
                     #lecturerAssessmentEditModal #addExamForm{margin:0!important;width:100%}
@@ -2853,7 +2853,7 @@ const FROM_ADDRESS =
                 '<h1 style="margin:6px 0;font-size:22px;">New ' +
                 this.esc(type) +
                 ' Posted</h1>' +
-                '<p style="margin:6px 0;opacity:.85;font-size:13px;">Campus Nexus · Institution Assessment Notification</p>' +
+                '<p style="margin:6px 0;opacity:.85;font-size:15px;">Campus Nexus · Institution Assessment Notification</p>' +
                 '</div>' +
 
                 '<div style="padding:28px 32px;">' +
@@ -2862,7 +2862,7 @@ const FROM_ADDRESS =
 
                 '<p>A new assessment has been submitted for your programme and is awaiting institutional approval. You will be able to access it through the student portal once it is approved and published.</p>' +
 
-                '<table style="width:100%;border-collapse:collapse;font-size:14px;background:#f8fafc;">' +
+                '<table style="width:100%;border-collapse:collapse;font-size:16px;background:#f8fafc;">' +
 
                 '<tr><td style="padding:8px 14px;color:#64748B;">Title</td>' +
                 '<td style="padding:8px 14px;font-weight:600;color:#0A3D62;">' +
@@ -2905,7 +2905,7 @@ const FROM_ADDRESS =
                 '<a href="https://campusnexus.co.ke/student" style="background:#0A3D62;color:#fff;padding:12px 28px;border-radius:10px;text-decoration:none;font-weight:600;">Access Student Portal</a>' +
                 '</p>' +
 
-                '<p style="color:#94a3b8;font-size:12px;margin-top:20px;">This is an automated Campus Nexus notification.</p>' +
+                '<p style="color:#94a3b8;font-size:14.5px;margin-top:20px;">This is an automated Campus Nexus notification.</p>' +
 
                 '</div></div></body></html>'
             );
@@ -2935,7 +2935,7 @@ const FROM_ADDRESS =
 
                 '<div style="background:linear-gradient(135deg,#4C1D95,#6d28d9);padding:26px;color:#fff;">' +
                 '<h1 style="margin:0;font-size:20px;">✅ Assessment Submitted</h1>' +
-                '<p style="margin:6px 0 0;opacity:.9;font-size:13px;">Awaiting admin approval.</p>' +
+                '<p style="margin:6px 0 0;opacity:.9;font-size:15px;">Awaiting admin approval.</p>' +
                 '</div>' +
 
                 '<div style="padding:24px 28px;">' +
@@ -2946,7 +2946,7 @@ const FROM_ADDRESS =
 
                 '<p>Your assessment has been created and submitted for approval.</p>' +
 
-                '<table style="width:100%;border-collapse:collapse;font-size:14px;background:#f8fafc;">' +
+                '<table style="width:100%;border-collapse:collapse;font-size:16px;background:#f8fafc;">' +
 
                 '<tr><td style="padding:8px 14px;color:#64748B;">Title</td>' +
                 '<td style="padding:8px 14px;font-weight:600;">' +
@@ -2973,7 +2973,7 @@ const FROM_ADDRESS =
 
                 '</table>' +
 
-                '<p style="color:#94a3b8;font-size:12px;margin-top:18px;">You will be notified when the assessment is approved or rejected.</p>' +
+                '<p style="color:#94a3b8;font-size:14.5px;margin-top:18px;">You will be notified when the assessment is approved or rejected.</p>' +
 
                 '</div></div></body></html>'
             );
