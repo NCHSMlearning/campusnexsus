@@ -280,8 +280,13 @@ function createWindow() {
   screen.on('display-metrics-changed', (_event, display, changedMetrics) => sendDeviceEvent('display_metrics_changed', {
     displayId: display.id, changedMetrics
   }));
-  mainWindow.on('blur', () => sendDeviceEvent('application_focus_lost'));
-  mainWindow.on('focus', () => sendDeviceEvent('application_focus_returned'));
+  mainWindow.on('blur', () => {
+    sendDeviceEvent('application_focus_lost');
+  });
+  mainWindow.on('focus', () => {
+    sendDeviceEvent('application_focus_returned');
+    if (STRICT && examMode) setImmediate(enforceKioskDisplay);
+  });
 
   // Dashboard cards may use target="_blank". Keep trusted Campus Nexus
   // navigation inside the protected app instead of silently denying clicks.
@@ -308,6 +313,16 @@ function createWindow() {
     applyWindowMode(url);
   });
   mainWindow.webContents.on('will-attach-webview', event => event.preventDefault());
+  mainWindow.webContents.on('devtools-opened', () => {
+    if (STRICT || app.isPackaged) mainWindow.webContents.closeDevTools();
+  });
+  mainWindow.webContents.on('will-download', (event, item) => {
+    if (examMode) {
+      sendDeviceEvent('download_blocked', { filename: item.getFilename() });
+      event.preventDefault();
+    }
+  });
+  mainWindow.webContents.setVisualZoomLevelLimits(1, 1).catch(() => {});
   mainWindow.webContents.on('before-input-event', (event, input) => {
     // Keep the normal login/admin window usable. During a verified exam, block
     // OS/app switching (Windows+Tab, Alt+Tab) and browser-style tab switching
@@ -329,15 +344,18 @@ function createWindow() {
       '+','=','-','0','insert','delete','home','end','pageup','pagedown'
     ];
     const isKeyUp = input.type === 'keyUp';
+    const ctrlEscape = input.control && ['escape','esc'].includes(key);
+    const ctrlShiftEscape = input.control && input.shift && ['escape','esc'].includes(key);
     const blocked =
       windowsKey ||
       (!!input.meta && windowsCombos.has(key)) ||
       (!isKeyUp && ctrlOrMeta && (blockedCtrlKeys.includes(key) || key === 'tab')) ||
-      (!isKeyUp && ctrlOrMeta && input.shift && ['i','j','c','k','n','escape','tab'].includes(key)) ||
-      (!isKeyUp && input.alt && ['left','right','f4','f','tab','space','escape'].includes(key)) ||
-      (!isKeyUp && input.control && input.shift && key === 'escape') ||
+      (!isKeyUp && ctrlOrMeta && input.shift && ['i','j','c','k','n','escape','esc','tab'].includes(key)) ||
+      (!isKeyUp && input.alt && ['left','right','f4','f','tab','space','escape','esc'].includes(key)) ||
+      (!isKeyUp && ctrlEscape) ||
+      (!isKeyUp && ctrlShiftEscape) ||
       (!isKeyUp && ['f1','f3','f5','f6','f10','f11','f12','printscreen'].includes(key)) ||
-      (!isKeyUp && input.alt && input.control && ['delete','tab','escape'].includes(key));
+      (!isKeyUp && input.alt && input.control && ['delete','tab','escape','esc'].includes(key));
     if (!blocked) return;
     event.preventDefault();
     if (isKeyUp) return;
