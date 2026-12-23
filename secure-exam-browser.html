@@ -175,8 +175,8 @@
 </script>
 
 <style id="cn-access-version-style">
-#cnAccessVersion{position:fixed;z-index:2147483000;top:14px;left:50%;transform:translateX(-50%);width:min(620px,calc(100% - 24px));display:none;align-items:center;gap:12px;padding:13px 15px;border:1px solid #9bc9e8;border-radius:14px;background:#eff8ff;color:#123b59;box-shadow:0 12px 35px rgba(0,25,50,.24);font:600 13px/1.45 Inter,Arial,sans-serif}
-#cnAccessVersion.show{display:flex}#cnAccessVersion .copy{flex:1;min-width:0}#cnAccessVersion strong{display:block;font-size:13px}#cnAccessVersion small{display:block;font-size:11px;font-weight:500;margin-top:2px}#cnAccessReload{border:0;border-radius:9px;padding:10px 13px;background:#0879d1;color:#fff;font-weight:800;white-space:nowrap;cursor:pointer}
+#cnAccessVersion{position:fixed;z-index:2147483000;top:14px;left:50%;transform:translateX(-50%);width:min(620px,calc(100% - 24px));display:none;align-items:center;gap:12px;padding:13px 15px;border:1px solid #9bc9e8;border-radius:14px;background:var(--cn-institution-surface,#eff8ff);color:var(--cn-institution-text,#123b59);border-color:var(--cn-institution-accent,#9bc9e8);box-shadow:0 12px 35px rgba(0,25,50,.24);font:600 13px/1.45 Inter,Arial,sans-serif}
+#cnAccessVersion.show{display:flex}#cnAccessVersion .copy{flex:1;min-width:0}#cnAccessVersion strong{display:block;font-size:13px}#cnAccessVersion small{display:block;font-size:11px;font-weight:500;margin-top:2px}#cnAccessReload{border:0;border-radius:9px;padding:10px 13px;background:var(--cn-institution-primary,#0879d1);color:var(--cn-institution-on-primary,#fff);font-weight:800;white-space:nowrap;cursor:pointer}
 @media(max-width:520px){#cnAccessVersion{align-items:flex-start;flex-wrap:wrap}#cnAccessReload{width:100%}}
 </style>
 <div id="cnAccessVersion" role="alert" aria-live="assertive"><div class="copy"><strong>New examination version available</strong><small id="cnAccessVersionMessage">Reload this page before continuing to your examination.</small></div><button id="cnAccessReload" type="button">Reload page</button></div>
@@ -187,7 +187,7 @@
  if(!banner||!message||!button)return;
  function show(){found=true;banner.classList.add('show');message.textContent='A newer examination access page is available. Reload to continue with the latest version.';}
  async function check(){try{var r=await fetch('/version.json?check='+Date.now(),{cache:'no-store',credentials:'same-origin'});if(!r.ok)return;var v=await r.json();if(v&&v.build&&v.build!==PAGE_BUILD_ID)show();}catch(e){console.warn('[Campus Nexus] Access version check unavailable:',e);}}
- button.addEventListener('click',function(){if(found){button.disabled=true;button.textContent='Reloading…';var target=new URL(window.location.href);target.searchParams.set('cn_force_update','20261223-cnseb-auth-isolation-v4');window.location.replace(target.toString());}});
+ button.addEventListener('click',function(){if(found){button.disabled=true;button.textContent='Reloading…';var target=new URL(window.location.href);target.searchParams.set('cn_force_update','20261223-cnseb-auth-refresh-v5');target.searchParams.set('cn_cache_bust',String(Date.now()));window.location.replace(target.toString());}});
  check();window.setInterval(check,30000);document.addEventListener('visibilitychange',function(){if(!document.hidden)check();});
 })();
 </script>
