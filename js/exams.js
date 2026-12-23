@@ -2030,6 +2030,9 @@ window.launchExamAfterAttendance = async function(examId, sessionId, examLink, u
         alert('The examination service is unavailable. Please refresh and try again.');
         return;
     }
+    // Reserve the tab directly inside the user's click gesture so browsers do
+    // not block the later redirect after the asynchronous attendance checks.
+    let launchWindow = window.open('about:blank', '_blank');
     try {
         if (sessionId) {
             const { data: session, error: sessionError } = await supabase
@@ -2080,12 +2083,14 @@ window.launchExamAfterAttendance = async function(examId, sessionId, examLink, u
         const handoff = new URL('/secure-exam-browser.html', window.location.origin);
         handoff.searchParams.set('exam_url', target.href);
         // Keep the student portal open while the handoff page starts the desktop client.
-        const launchWindow = window.open(handoff.href, '_blank');
-        if (!launchWindow) {
-            // Popup blockers may prevent a new tab; navigate in the current tab as a safe fallback.
+        if (launchWindow && !launchWindow.closed) {
+            launchWindow.location.replace(handoff.href);
+        } else {
+            // If popups are blocked, continue in the current tab rather than failing silently.
             window.location.assign(handoff.href);
         }
     } catch (error) {
+        if (launchWindow && !launchWindow.closed) launchWindow.close();
         console.error('[Exam attendance gate]',error);
         alert(error?.message || 'Unable to verify exam attendance. Please retry.');
     }
