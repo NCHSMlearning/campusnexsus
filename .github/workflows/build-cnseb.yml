@@ -17,11 +17,11 @@ on:
 permissions:
   contents: write
 
-# Serialize Secure Exam Browser builds without cancelling an active build.
-# GitHub may keep the newest pending run for this concurrency group, but a
-# running Windows installer build is allowed to finish and publish its assets.
+# Every CN-SEB push gets its own run. Do not let a later commit cancel
+# an earlier Windows build while it is installing, testing or packaging.
+# A run-id group avoids GitHub's one-pending-run replacement behaviour.
 concurrency:
-  group: cnseb-build-${{ github.ref }}
+  group: cnseb-build-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:
