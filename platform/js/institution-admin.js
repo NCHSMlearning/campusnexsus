@@ -153,6 +153,26 @@ function applyIdentity(){
  // Mirror the verified tenant palette onto the application root so local
  // component defaults cannot shadow inherited document-level brand tokens.
  const app=$("iaApp");
+ const menuColours={navy:"#092b45",primary,secondary,accent1:gold,accent2:accentColors[3],accent3:accentColors[4],accent4:accentColors[5]};
+ const menuPreferenceKey="cn:institution-menu-colour:"+String(i.id||"");
+ const applyMenuColour=(choice)=>{
+  const key=Object.prototype.hasOwnProperty.call(menuColours,choice)?choice:"navy";
+  const colour=menuColours[key];
+  if(app){
+   app.style.setProperty("--cn-sidebar-menu-colour",colour);
+   const menu=$("iaSidebar");
+   if(menu)menu.style.setProperty("background","linear-gradient(160deg,"+colour+" 0%,"+colour+" 72%,color-mix(in srgb,"+colour+" 82%,"+secondary+") 125%)","important");
+  }
+  const picker=$("iaSidebarColourChoice");if(picker&&picker.value!==key)picker.value=key;
+ };
+ let savedMenuColour="navy";try{savedMenuColour=localStorage.getItem(menuPreferenceKey)||"navy";}catch(_){}
+ applyMenuColour(savedMenuColour);
+ const menuPicker=$("iaSidebarColourChoice");
+ if(menuPicker&&!menuPicker.dataset.bound){
+  menuPicker.dataset.bound="true";
+  menuPicker.value=Object.prototype.hasOwnProperty.call(menuColours,savedMenuColour)?savedMenuColour:"navy";
+  menuPicker.addEventListener("change",()=>{const choice=menuPicker.value;applyMenuColour(choice);try{localStorage.setItem(menuPreferenceKey,choice);}catch(error){console.warn("[Institution Admin] Menu colour preference could not be saved.",error);}});
+ }
  if(app){
   ["--cn-institution-primary","--cn-institution-secondary","--cn-institution-gold"].forEach((key,index)=>app.style.setProperty(key,[primary,secondary,gold][index]));
   accentColors.forEach((color,index)=>app.style.setProperty("--cn-institution-color-"+(index+1),color));
