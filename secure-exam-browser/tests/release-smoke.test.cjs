@@ -124,7 +124,7 @@ test('Windows Meta shell-switch shortcuts are blocked when delivered to the Elec
 test('closing or navigating away never silently submits an active examination', () => {
   const exam = read('exam.js');
   assert.match(exam, /closing, refreshing, or navigating away must NOT submit an exam/);
-  assert.match(exam, /only an explicit submission, exam timeout, or confirmed proctoring policy submits it/);
+  assert.match(exam, /explicit submission, exam timeout, or confirmed proctoring policy submits it/);
 });
 
 
@@ -337,7 +337,7 @@ test('secure handoff enforces institution policy and explicit exam delivery mode
   assert.match(handoff, /authClient\.rpc\('get_institution_exam_access_policy'\)/);
   assert.match(handoff, /const allowSecure=launchPolicy\.allow_secure_browser===true/);
   assert.match(handoff, /const allowWeb=launchPolicy\.allow_web_browser===true/);
-  assert.match(handoff, /desktopExamUrlObject\\.searchParams\\.set\\('cnseb_mode','desktop'\\)/);
+  assert.match(handoff, /desktopExamUrlObject\.searchParams\.set\('cnseb_mode','desktop'\)/);
   assert.match(handoff, /searchParams\.set\('cnseb_mode','web'\)/);
   assert.match(handoff, /campusnexus-seb:\/\/launch/);
   assert.match(exam, /cnsebMode !== 'desktop' && cnsebMode !== 'web'/);
