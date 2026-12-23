@@ -1,5 +1,5 @@
 // CampusNexus service worker — network-first navigation and versioned assets.
-const CACHE_NAME = 'campusnexus-v40';
+const CACHE_NAME = 'campusnexus-v41';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -124,6 +124,21 @@ self.addEventListener('fetch', event => {
     url.pathname === '/platform/js/institution-admin.js' ||
     url.pathname === '/platform/js/academic-structure.js' ||
     url.pathname === '/platform/js/institution-admin-programs.js';
+  // Lecturer portal is an authenticated, tenant-sensitive workspace.
+  // Always fetch the page and its core modules fresh after a deployment.
+  const isLecturerPortalRequest =
+    url.pathname === '/platform/lecturer.html' ||
+    url.pathname === '/platform/lecturer' ||
+    url.pathname === '/platform/lecturer/' ||
+    url.pathname === '/platform/js/lecturer-dashboard.js' ||
+    url.pathname === '/platform/js/lecturer-database.js' ||
+    url.pathname === '/platform/js/lecturer-main.js' ||
+    url.pathname === '/platform/js/lecturer-timetable.js';
+  if (isLecturerPortalRequest) {
+    event.respondWith(fetch(new Request(request, { cache: 'no-store' })));
+    return;
+  }
+
   if (isInstitutionAdminRequest || isInstitutionAdminCoreAsset) {
     event.respondWith(fetch(new Request(request, { cache: 'no-store' })));
     return;
