@@ -343,6 +343,11 @@
       '#cn-student-quick-actions h3{color:#f5f8ff!important;font-size:17px!important}',
       '#cn-student-quick-actions button{min-height:48px!important;background:rgba(255,255,255,.08)!important;color:#f5f8ff!important;border:1px solid rgba(255,255,255,.1)!important}',
       '#cn-student-quick-actions .cn-quick-all-menu{grid-column:1/-1!important;background:linear-gradient(145deg,var(--cn-institution-secondary,#168b91),var(--cn-institution-primary,#082f55))!important}',
+      '#cn-student-quick-actions .cn-quick-action{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:12px!important;min-height:68px!important;padding:12px 14px!important;text-align:left!important;font-size:13px!important;font-weight:800!important}',
+      '#cn-student-quick-actions .cn-quick-action svg{width:26px!important;height:26px!important;flex:0 0 26px!important;fill:none!important;stroke:var(--cn-institution-color-3,#48d6b0)!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important}',
+      '#cn-student-quick-actions .cn-quick-action span{display:block!important;min-width:0!important}',
+      '#cn-student-quick-actions .cn-quick-all-menu{min-height:48px!important;justify-content:center!important;text-align:center!important}',
+      '#cn-student-bottom-nav .cn-student-nav-primary{margin-top:-22px!important}',
       '}';
     // Clear legacy glow effects directly on the live drawer nodes as well as
     // through CSS; the original dashboard stylesheet applies shadows to icons.
@@ -563,7 +568,7 @@
     var quickPanel = document.createElement('section');
     quickPanel.id = 'cn-student-quick-actions';
     quickPanel.setAttribute('aria-label', 'Quick actions');
-    quickPanel.innerHTML = '<h3>Quick actions</h3><div class="cn-quick-grid"></div>';
+    quickPanel.innerHTML = '<h3>More services</h3><div class="cn-quick-grid"></div>';
     var quickGrid = quickPanel.querySelector('.cn-quick-grid');
     [
       {label:'Resources',tab:'resources',icon:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21zM4 5.5v13A2.5 2.5 0 0 1 6.5 16H20"/></svg>'},
