@@ -167,7 +167,7 @@ test('desktop app automatically checks, downloads and presents a one-click updat
   const pkg = JSON.parse(read('secure-exam-browser/package.json'));
   const main = read('secure-exam-browser/src/main.js');
   const preload = read('secure-exam-browser/src/preload.js');
-  assert.match(pkg.version, /^1\.4\.4$/);
+  assert.match(pkg.version, /^1\.4\.5$/);
   assert.match(main, /autoUpdater\.autoDownload = true/);
   assert.match(main, /checkForUpdates\(\);/);
   assert.match(main, /autoUpdater\.on\('update-downloaded'/);
@@ -430,4 +430,21 @@ test('focus return reasserts fullscreen kiosk presentation without claiming OS l
   const architecture = read('secure-exam-browser/SECURITY-ARCHITECTURE.md');
   assert.match(architecture, /client-reported/);
   assert.match(architecture, /Ctrl\+Alt\+Delete suppression \| No/);
+});
+
+
+test('desktop updater uses the stable CN-SEB generic release feed', () => {
+  const main = read('secure-exam-browser/src/main.js');
+  assert.match(main, /autoUpdater\.setFeedURL\(\{/);
+  assert.match(main, /provider: 'generic'/);
+  assert.match(main, /releases\/download\/cnseb-latest\//);
+  assert.match(main, /autoUpdater\.checkForUpdates\(\)/);
+});
+
+test('desktop toolbar uses rounded modern responsive controls', () => {
+  const preload = read('secure-exam-browser/src/preload.js');
+  assert.match(preload, /cnseb-toolbar-button/);
+  assert.match(preload, /border-radius: 999px/);
+  assert.match(preload, /:focus-visible/);
+  assert.match(preload, /@media \(max-width: 1100px\)/);
 });
