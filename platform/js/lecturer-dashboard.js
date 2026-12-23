@@ -509,14 +509,14 @@ const LecturerDashboard = {
             });
         };
         const isOwnSession = row => {
-            const rowIds = [row.lecturer_id, row.lecturer_staff_id, row.staff_id, row.created_by].map(v => String(v || '').trim()).filter(Boolean);
-            if (rowIds.length && (rowIds.includes(authId) || rowIds.includes(lecturerId))) return true;
+            const rowIds = [row.lecturer_id, row.lecturer_staff_id, row.staff_id].map(v => String(v || '').trim()).filter(Boolean);
+            if (rowIds.length) return rowIds.includes(authId) || rowIds.includes(lecturerId);
             const rowName = row.lecturer_name || row.lecturer || row.instructor_name || '';
             if (rowName && lecturerName) return this.lecturerNameMatches(rowName, lecturerName);
-            // Institution-owned timetable rows can omit a lecturer ID. In that
-            // case the authenticated lecturer's exact assigned unit/block is the
-            // ownership boundary, combined with the tenant filter on the query.
-            return rowIds.length === 0 && unitMatches(row);
+            // Institution administrators may create a scheduled session on a
+            // lecturer's behalf. created_by identifies the author, not teacher;
+            // the authenticated tenant plus exact assigned unit/block is used.
+            return unitMatches(row);
         };
         const datePart = value => String(value || '').slice(0, 10);
         const timePart = value => {
