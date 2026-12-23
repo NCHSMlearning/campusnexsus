@@ -438,8 +438,8 @@
   }
   async function unpublishMark(id){const row=records.find(r=>String(r.id)===String(id));if(row)await unpublishRows([row],"the selected student and unit");}
   async function unpublishFiltered() {
-    const year=$("iaPMYear")?.value||"all",program=$("iaPMProgram")?.value||"all",block=$("iaPMBlock")?.value||"all",subject=$("iaPMSubject")?.value||"all";
-    const rows=records.filter(r=>r.published===true&&statusOf(r)==="approved"&&matches(r,"iaPMSearch")&&(year==="all"||String(r.academic_year||"")===year)&&(block==="all"||String(r.block||"")===block)&&(subject==="all"||String(r.subject_name||"")===subject)&&(program==="all"||String(r.program||"").toLowerCase()===program.toLowerCase()||(program==="TVET"&&String(r.program||"").trim().toUpperCase()!=="KRCHN")));
+    const year=$("iaPMYear")?.value||"all",intake=$("iaPMIntake")?.value||"all",program=$("iaPMProgram")?.value||"all",block=$("iaPMBlock")?.value||"all",subject=$("iaPMSubject")?.value||"all";
+    const rows=records.filter(r=>r.published===true&&statusOf(r)==="approved"&&matches(r,"iaPMSearch")&&(year==="all"||String(r.academic_year||"")===year)&&(intake==="all"||String(r.intake_year||"")===intake)&&(block==="all"||String(r.block||"")===block)&&(subject==="all"||String(r.subject_name||"")===subject)&&(program==="all"||String(r.program||"").toLowerCase()===program.toLowerCase()||(program==="TVET"&&String(r.program||"").trim().toUpperCase()!=="KRCHN")));
     await unpublishRows(rows,"the current institution filters");
   }
   async function loadControl() {
