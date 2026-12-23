@@ -9,6 +9,9 @@ contextBridge.exposeInMainWorld('CNSEB', Object.freeze({
   redeemAuthHandoff: () => ipcRenderer.invoke('cnseb:redeem-auth-handoff'),
   activateWithKey: code => ipcRenderer.invoke('cnseb:activate-with-key', code),
   returnToWelcome: () => ipcRenderer.invoke('cnseb:return-to-welcome'),
+  navigateBack: () => ipcRenderer.invoke('cnseb:navigate-back'),
+  navigateForward: () => ipcRenderer.invoke('cnseb:navigate-forward'),
+  navigateHome: () => ipcRenderer.invoke('cnseb:navigate-home'),
   onWelcomeMessage: callback => {
     if (typeof callback !== 'function') return () => {};
     const listener = (_event, message) => callback(message);
@@ -161,10 +164,34 @@ sessionStatus.title = 'App-level kiosk presentation only. Institution-managed Wi
     const exit = makeButton('Exit app', '#8f3030');
     // Keep the application controls visible in kiosk mode as well. Actions
     // that could interrupt an active attempt are guarded below and in main.js.
+    const back = makeButton('Back', '#14506a');
+    back.id = 'cnseb-back';
+    back.title = 'Go to the previous Campus Nexus page';
+    const forward = makeButton('Forward', '#14506a');
+    forward.id = 'cnseb-forward';
+    forward.title = 'Go to the next Campus Nexus page';
+    const home = makeButton('Welcome', '#14506a');
+    home.id = 'cnseb-home';
+    home.title = 'Return to the Secure Exam Browser welcome screen';
     const refresh = makeButton('Refresh', '#176b85');
     refresh.id = 'cnseb-refresh';
     refresh.title = 'Reload the current page when no examination is in progress';
-    statusGroup.append(check, update, refresh, logout, exit);
+    back.addEventListener('click', async () => {
+      back.disabled = true;
+      try { await ipcRenderer.invoke('cnseb:navigate-back'); }
+      finally { back.disabled = false; }
+    });
+    forward.addEventListener('click', async () => {
+      forward.disabled = true;
+      try { await ipcRenderer.invoke('cnseb:navigate-forward'); }
+      finally { forward.disabled = false; }
+    });
+    home.addEventListener('click', async () => {
+      home.disabled = true;
+      try { await ipcRenderer.invoke('cnseb:navigate-home'); }
+      finally { home.disabled = false; }
+    });
+    statusGroup.append(back, forward, home, check, update, refresh, logout, exit);
     bar.append(brand, statusGroup);
 
     // Insert a normal-flow application header. It is part of the page layout,
@@ -208,7 +235,10 @@ sessionStatus.title = 'App-level kiosk presentation only. Institution-managed Wi
         const active = examIsActive();
         exitExamButton.style.display = active ? 'inline-flex' : 'none';
         exitAppButton.style.display = active ? 'inline-flex' : 'none';
-        refresh.disabled = active;
+        [back, forward, home, refresh].forEach(button => {
+          button.disabled = active;
+          button.style.opacity = active ? '.48' : '1';
+        });
         refresh.style.opacity = active ? '.48' : '1';
         refresh.title = active ? 'Refresh is disabled during an active examination to protect unsaved answers' : 'Refresh this page';
         logout.disabled = active;
