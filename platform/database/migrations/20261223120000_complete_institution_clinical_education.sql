@@ -142,6 +142,11 @@ begin
  end loop;
 end $$;
 
+drop policy if exists clinical_placement_student_read_own on public.institution_clinical_placements;
+create policy clinical_placement_student_read_own on public.institution_clinical_placements
+ for select to authenticated using (student_id = auth.uid() and private.tenant_row_allowed(institution_id)
+  and private.module_entitlement_allows(institution_id,'clinical_placements'));
+
 -- Students may read their own clinical plan and logbook rows; submissions are
 -- tied to the same institution and placement. Supervisors/admins review via
 -- tenant-scoped policies in the follow-up role policy migration.
@@ -155,7 +160,7 @@ create policy clinical_logbook_student_submit_own on public.institution_clinical
   and status in ('draft','submitted')
   and private.tenant_row_allowed(institution_id)
   and exists(select 1 from public.institution_clinical_placements p
-    where p.id=placement_id and p.student_id=auth.uid() and p.institution_id=institution_id)
+    where p.id=placement_id and p.student_id=auth.uid() and p.institution_id=institution_clinical_logbooks.institution_id)
  );
 
 commit;
