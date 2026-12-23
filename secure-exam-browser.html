@@ -28,7 +28,7 @@
 <div class="shell">
  <header class="topbar"><div class="brand"><span class="brand-mark"><i class="fa-solid fa-shield-halved"></i></span><span>CAMPUS NEXUS<small>SECURE EXAMINATION ACCESS</small></span></div><div class="secure-pill"><i class="fa-solid fa-lock"></i> Protected exam launch</div></header>
  <main class="card">
-  <section class="hero"><div class="hero-copy"><span class="eyebrow"><i class="fa-solid fa-circle-check"></i> Secure assessment portal</span><h1>Your examination is ready.</h1><p class="lead">You’re one step away from your assessment. Launch it in Campus Nexus Secure Exam Browser for a focused examination experience with supported proctoring.</p></div>
+  <section class="hero"><div class="hero-copy"><span class="eyebrow"><i class="fa-solid fa-circle-check"></i> Secure assessment portal</span><h1>Connecting to examination service…</h1><p class="lead">Please wait while Campus Nexus verifies your student sign-in and checks which examination methods your institution allows. Your examination has not started.</p></div>
    <div class="hero-art" aria-hidden="true"><div class="orb"></div><div class="visual-chip chip-one"><i class="fa-solid fa-check-circle"></i> Secure session</div><div class="security-visual"><div class="shield"><i class="fa-solid fa-shield-halved"></i></div><strong>EXAM MODE</strong><span>Focused · Protected · Ready</span></div><div class="visual-chip chip-two"><i class="fa-solid fa-lock"></i> Protected launch</div></div>
   </section>
   <section class="content">
@@ -47,8 +47,8 @@
 (function(){
  var timer=window.setTimeout(function(){
   var title=document.querySelector('h1'),lead=document.querySelector('.lead'),options=document.querySelector('.exam-options');
-  if(title&&/ready|verifying/i.test(title.textContent))title.textContent='Secure exam service is taking too long';
-  if(lead&&/ready|please wait|verifying/i.test(lead.textContent))lead.textContent='Campus Nexus has not finished connecting to the examination service. Check your internet connection, then reload this page. Your examination will not be started or submitted by this page.';
+  if(title&&/ready|verifying|connecting|checking/i.test(title.textContent))title.textContent='Secure exam service is taking too long';
+  if(lead&&/ready|please wait|verifying|connecting|checking/i.test(lead.textContent))lead.textContent='Campus Nexus could not finish verifying your student session and institution exam settings. Check your connection, then return to your student portal and reopen the exam. No examination has been started.';
   if(options)options.hidden=true;
   var note=document.querySelector('.simple-note span');
   if(note)note.textContent='If this continues, return to your student portal and reopen the exam. Do not open multiple exam tabs.';
@@ -58,7 +58,7 @@
    retry.addEventListener('click',function(){location.reload();});
    var content=document.querySelector('.content');if(content)content.appendChild(retry);
   }
- },25000);
+ },15000);
  window.__CNSEB_CLEAR_LAUNCH_WATCHDOG__=function(){window.clearTimeout(timer);};
 })();
 </script>
@@ -218,7 +218,7 @@ window.__CN_EXAM_AUTH_READY__ = new Promise(function(resolve,reject){
 <script>
 (function(){
  'use strict';
- var PAGE_BUILD_ID='20261223-cnseb-loading-state-v7',banner=document.getElementById('cnAccessVersion'),message=document.getElementById('cnAccessVersionMessage'),button=document.getElementById('cnAccessReload'),found=false;
+ var PAGE_BUILD_ID='20261223-cnseb-loading-state-v8',banner=document.getElementById('cnAccessVersion'),message=document.getElementById('cnAccessVersionMessage'),button=document.getElementById('cnAccessReload'),found=false;
  if(!banner||!message||!button)return;
  function show(){found=true;banner.classList.add('show');message.textContent='A newer examination access page is available. Reload to continue with the latest version.';}
  async function check(){try{var r=await fetch('/version.json?check='+Date.now(),{cache:'no-store',credentials:'same-origin'});if(!r.ok)return;var v=await r.json();if(v&&v.build&&v.build!==PAGE_BUILD_ID)show();}catch(e){console.warn('[Campus Nexus] Access version check unavailable:',e);}}
