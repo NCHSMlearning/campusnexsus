@@ -5961,6 +5961,16 @@ document.addEventListener('DOMContentLoaded', async function() {
     console.log('✅ exam.js loaded with Retake/Continuation support');
     
     const params = new URLSearchParams(window.location.search);
+    // Every ordinary exam URL must pass through the institution-controlled method chooser.
+    // Only the chooser can mark a launch as desktop or approved web delivery.
+    const cnsebMode = params.get('cnseb_mode');
+    if (cnsebMode !== 'desktop' && cnsebMode !== 'web') {
+        const selectedExamUrl = new URL(window.location.href);
+        const accessUrl = new URL('/secure-exam-browser.html', window.location.origin);
+        accessUrl.searchParams.set('exam_url', selectedExamUrl.href);
+        window.location.replace(accessUrl.href);
+        return;
+    }
     // If this exam was opened from the signed-in student browser, redeem its
     // one-time handoff inside the trusted Electron main process, then establish
     // the Supabase session in this isolated app partition. No browser tokens
@@ -6044,7 +6054,9 @@ document.addEventListener('DOMContentLoaded', async function() {
         const storedExamId = sessionStorage.getItem('examId');
         const storedStudentId = sessionStorage.getItem('studentId');
         if (storedExamId && storedStudentId) {
-            window.location.href = `/exam?exam_id=${encodeURIComponent(storedExamId)}`;
+            const resumeUrl = new URL(window.location.href);
+            resumeUrl.searchParams.set('exam_id', storedExamId);
+            window.location.replace(resumeUrl.href);
             return;
         }
     }
