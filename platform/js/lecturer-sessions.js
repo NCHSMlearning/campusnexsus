@@ -385,7 +385,7 @@ const LecturerSessions = {
                     <td colspan="8" style="padding: 50px 20px; text-align: center; color: #94a3b8;">
                         <i class="fas fa-calendar-plus" style="font-size: 48px; display: block; margin-bottom: 15px; color: #e2e8f0;"></i>
                         <h3 style="color: #475569; margin: 0 0 8px 0;">No Sessions Scheduled</h3>
-                        <p style="margin: 0; font-size: 14px;">Schedule your first session using the form above. (${typeLabel})</p>
+                        <p style="margin: 0; font-size: 16px;">Schedule your first session using the form above. (${typeLabel})</p>
                     </td>
                 </tr>
             `;
@@ -423,13 +423,13 @@ const LecturerSessions = {
         today.setHours(0, 0, 0, 0);
 
         const statusBadges = {
-            'pending': '<span style="background: #fef3c7; color: #92400e; padding: 4px 12px; border-radius: 12px; font-size: 11px; font-weight: 500;">⏳ Pending</span>',
-            'approved': '<span style="background: #d1fae5; color: #065f46; padding: 4px 12px; border-radius: 12px; font-size: 11px; font-weight: 500;">✅ Approved</span>',
-            'rejected': '<span style="background: #fee2e2; color: #991b1b; padding: 4px 12px; border-radius: 12px; font-size: 11px; font-weight: 500;">❌ Rejected</span>',
-            'completed': '<span style="background: #dbeafe; color: #1e40af; padding: 4px 12px; border-radius: 12px; font-size: 11px; font-weight: 500;">📌 Completed</span>',
-            'active': '<span style="background: #10b981; color: #065f46; padding: 4px 12px; border-radius: 12px; font-size: 11px; font-weight: 500;">🟢 Active</span>',
-            'closed': '<span style="background: #6b7280; color: #1e293b; padding: 4px 12px; border-radius: 12px; font-size: 11px; font-weight: 500;">🔒 Closed</span>',
-            'scheduled': '<span style="background: #dbeafe; color: #1e40af; padding: 4px 12px; border-radius: 12px; font-size: 11px; font-weight: 500;">📅 Scheduled</span>'
+            'pending': '<span style="background: #fef3c7; color: #92400e; padding: 4px 12px; border-radius: 12px; font-size: 13.5px; font-weight: 500;">⏳ Pending</span>',
+            'approved': '<span style="background: #d1fae5; color: #065f46; padding: 4px 12px; border-radius: 12px; font-size: 13.5px; font-weight: 500;">✅ Approved</span>',
+            'rejected': '<span style="background: #fee2e2; color: #991b1b; padding: 4px 12px; border-radius: 12px; font-size: 13.5px; font-weight: 500;">❌ Rejected</span>',
+            'completed': '<span style="background: #dbeafe; color: #1e40af; padding: 4px 12px; border-radius: 12px; font-size: 13.5px; font-weight: 500;">📌 Completed</span>',
+            'active': '<span style="background: #10b981; color: #065f46; padding: 4px 12px; border-radius: 12px; font-size: 13.5px; font-weight: 500;">🟢 Active</span>',
+            'closed': '<span style="background: #6b7280; color: #1e293b; padding: 4px 12px; border-radius: 12px; font-size: 13.5px; font-weight: 500;">🔒 Closed</span>',
+            'scheduled': '<span style="background: #dbeafe; color: #1e40af; padding: 4px 12px; border-radius: 12px; font-size: 13.5px; font-weight: 500;">📅 Scheduled</span>'
         };
 
         const sessionTypeLabels = {
@@ -465,19 +465,19 @@ const LecturerSessions = {
             // ✅ NEW: geo badge — shows whether session has target coordinates
             const hasGeo = session.target_latitude && session.target_longitude && session.target_radius;
             const geoBadge = hasGeo
-                ? `<span title="Geo-target: ${Number(session.target_latitude).toFixed(5)}, ${Number(session.target_longitude).toFixed(5)} (±${session.target_radius}m)" style="font-size:9px;background:#d1fae5;color:#065f46;padding:1px 6px;border-radius:8px;margin-left:6px;">📍 geo</span>`
-                : `<span title="No target coordinates — will fall back to campus center" style="font-size:9px;background:#fef3c7;color:#92400e;padding:1px 6px;border-radius:8px;margin-left:6px;">⚠ no geo</span>`;
+                ? `<span title="Geo-target: ${Number(session.target_latitude).toFixed(5)}, ${Number(session.target_longitude).toFixed(5)} (±${session.target_radius}m)" style="font-size:12.5px;background:#d1fae5;color:#065f46;padding:1px 6px;border-radius:8px;margin-left:6px;">📍 geo</span>`
+                : `<span title="No target coordinates — will fall back to campus center" style="font-size:12.5px;background:#fef3c7;color:#92400e;padding:1px 6px;border-radius:8px;margin-left:6px;">⚠ no geo</span>`;
 
             const attendeeCount = attendeeCounts[session.id] || 0;
             const attendeeBadge = attendeeCount === 0
-                ? `<span style="background:#f1f5f9;color:#64748b;padding:4px 12px;border-radius:12px;font-size:11px;font-weight:500;">0 checked in</span>`
-                : `<span style="background:#d1fae5;color:#065f46;padding:4px 12px;border-radius:12px;font-size:11px;font-weight:600;"><i class="fas fa-users"></i> ${attendeeCount} checked in</span>`;
+                ? `<span style="background:#f1f5f9;color:#64748b;padding:4px 12px;border-radius:12px;font-size:13.5px;font-weight:500;">0 checked in</span>`
+                : `<span style="background:#d1fae5;color:#065f46;padding:4px 12px;border-radius:12px;font-size:13.5px;font-weight:600;"><i class="fas fa-users"></i> ${attendeeCount} checked in</span>`;
 
             let sessionControls = '';
             if (isActive) {
                 sessionControls += `
                     <button onclick="LecturerSessions.closeSession('${session.id}')" 
-                            style="background: #ef4444; color: white; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 11px; display: inline-flex; align-items: center; gap: 3px;"
+                            style="background: #ef4444; color: white; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 13.5px; display: inline-flex; align-items: center; gap: 3px;"
                             onmouseover="this.style.background='#dc2626'" onmouseout="this.style.background='#ef4444'">
                         <i class="fas fa-stop"></i> Close
                     </button>
@@ -485,7 +485,7 @@ const LecturerSessions = {
             } else if (sessionDate && sessionDate.toDateString() === today.toDateString()) {
                 sessionControls += `
                     <button onclick="LecturerSessions.openSession('${session.id}')" 
-                            style="background: #10b981; color: white; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 11px; display: inline-flex; align-items: center; gap: 3px;"
+                            style="background: #10b981; color: white; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 13.5px; display: inline-flex; align-items: center; gap: 3px;"
                             onmouseover="this.style.background='#059669'" onmouseout="this.style.background='#10b981'">
                         <i class="fas fa-play"></i> Open
                     </button>
@@ -501,10 +501,10 @@ const LecturerSessions = {
                     onmouseout="this.style.background='${isActive ? '#d1fae5' : (isToday ? '#dbeafe' : 'transparent')}'">
                     <td style="padding: 14px 18px; font-weight: 600; color: #1e293b;">
                         ${this.escapeHtml(titleDisplay)}
-                        ${isTVET ? ' <span style="font-size: 9px; background: #8b5cf6; color: white; padding: 2px 8px; border-radius: 10px;">TVET</span>' : ''}
-                        ${isActive ? '<span style="font-size: 10px; background: #10b981; color: white; padding: 2px 8px; border-radius: 10px; margin-left: 8px;">🟢 OPEN</span>' : ''}
-                        ${isToday && !isActive ? '<span style="font-size: 10px; background: #4C1D95; color: white; padding: 2px 8px; border-radius: 10px; margin-left: 8px;">TODAY</span>' : ''}
-                        ${isPast && !isActive ? '<span style="font-size: 10px; color: #94a3b8; margin-left: 8px;">(Past)</span>' : ''}
+                        ${isTVET ? ' <span style="font-size: 12.5px; background: #8b5cf6; color: white; padding: 2px 8px; border-radius: 10px;">TVET</span>' : ''}
+                        ${isActive ? '<span style="font-size: 13px; background: #10b981; color: white; padding: 2px 8px; border-radius: 10px; margin-left: 8px;">🟢 OPEN</span>' : ''}
+                        ${isToday && !isActive ? '<span style="font-size: 13px; background: #4C1D95; color: white; padding: 2px 8px; border-radius: 10px; margin-left: 8px;">TODAY</span>' : ''}
+                        ${isPast && !isActive ? '<span style="font-size: 13px; color: #94a3b8; margin-left: 8px;">(Past)</span>' : ''}
                         ${geoBadge}
                         <div style="margin-top: 4px;">${statusBadge}</div>
                     </td>
@@ -516,18 +516,18 @@ const LecturerSessions = {
                     </td>
                     <td style="padding: 14px 18px; color: #475569; font-weight: 500;">
                         ${this.escapeHtml(unitDisplay)}
-                        ${session.block_term ? `<div style="font-size: 10px; color: #94a3b8;">${blockDisplay}</div>` : ''}
+                        ${session.block_term ? `<div style="font-size: 13px; color: #94a3b8;">${blockDisplay}</div>` : ''}
                     </td>
                     <td style="padding: 14px 18px; color: #475569;">
                         ${this.escapeHtml(session.target_program || 'N/A')}
-                        <div style="font-size: 10px; color: #94a3b8;">${blockDisplay} • Intake ${session.intake_year || 'N/A'}</div>
+                        <div style="font-size: 13px; color: #94a3b8;">${blockDisplay} • Intake ${session.intake_year || 'N/A'}</div>
                     </td>
                     <td style="padding: 14px 18px; text-align: center;">
                         ${attendeeBadge}
                     </td>
                     <td style="padding: 14px 18px; text-align: center;">
                         <button onclick="LecturerSessions.viewAttendees('${session.id}')" 
-                                style="background: #4C1D95; color: white; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 11px; display: inline-flex; align-items: center; gap: 3px;"
+                                style="background: #4C1D95; color: white; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 13.5px; display: inline-flex; align-items: center; gap: 3px;"
                                 onmouseover="this.style.background='#5b21b6'" onmouseout="this.style.background='#4C1D95'">
                             <i class="fas fa-users"></i> View
                         </button>
@@ -535,19 +535,19 @@ const LecturerSessions = {
                     <td style="padding: 14px 18px; text-align: center;">
                         <div style="display: flex; gap: 4px; justify-content: center; flex-wrap: wrap;">
                             <button onclick="LecturerSessions.editSession('${session.id}')" 
-                                    style="background: #6366f1; color: white; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 11px; display: inline-flex; align-items: center; gap: 3px;"
+                                    style="background: #6366f1; color: white; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 13.5px; display: inline-flex; align-items: center; gap: 3px;"
                                     onmouseover="this.style.background='#4f46e5'" onmouseout="this.style.background='#6366f1'"
                                     title="Edit date / time / location">
                                 <i class="fas fa-edit"></i> Edit
                             </button>
                             <button onclick="LecturerSessions.generateAttendanceLink('${session.id}')" 
-                                    style="background: #2563eb; color: white; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 11px; display: inline-flex; align-items: center; gap: 3px;"
+                                    style="background: #2563eb; color: white; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 13.5px; display: inline-flex; align-items: center; gap: 3px;"
                                     onmouseover="this.style.background='#1d4ed8'" onmouseout="this.style.background='#2563eb'">
                                 <i class="fas fa-link"></i> Link
                             </button>
                             ${(status === 'pending' || status === 'scheduled') ? `
                                 <button onclick="LecturerSessions.cancelSession('${session.id}')" 
-                                        style="background: #fee2e2; color: #dc2626; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 11px; display: inline-flex; align-items: center; gap: 3px;"
+                                        style="background: #fee2e2; color: #dc2626; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 13.5px; display: inline-flex; align-items: center; gap: 3px;"
                                         onmouseover="this.style.background='#fecaca'" onmouseout="this.style.background='#fee2e2'">
                                     <i class="fas fa-times"></i>
                                 </button>
@@ -620,12 +620,12 @@ const LecturerSessions = {
                             <div style="flex:1;min-width:0;">
                                 <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
                                     <i class="fas fa-edit" style="font-size:16px;opacity:0.9;"></i>
-                                    <span style="font-size:11px;text-transform:uppercase;letter-spacing:0.5px;opacity:0.85;font-weight:600;">Edit Session</span>
+                                    <span style="font-size:13.5px;text-transform:uppercase;letter-spacing:0.5px;opacity:0.85;font-weight:600;">Edit Session</span>
                                 </div>
                                 <h2 style="margin:0;font-size:18px;font-weight:700;line-height:1.3;word-break:break-word;">${this.escapeHtml(title)}</h2>
-                                ${unit ? `<div style="font-size:12px;opacity:0.85;margin-top:4px;word-break:break-word;">${this.escapeHtml(unit)}${blockDisplay ? ' · ' + this.escapeHtml(blockDisplay) : ''}</div>` : ''}
+                                ${unit ? `<div style="font-size:14.5px;opacity:0.85;margin-top:4px;word-break:break-word;">${this.escapeHtml(unit)}${blockDisplay ? ' · ' + this.escapeHtml(blockDisplay) : ''}</div>` : ''}
                             </div>
-                            <button type="button" onclick="window._closeEditSessionModal()" style="background:rgba(255,255,255,0.2);border:none;color:#fff;width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0;" aria-label="Close">
+                            <button type="button" onclick="window._closeEditSessionModal()" style="background:rgba(255,255,255,0.2);border:none;color:#fff;width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;flex-shrink:0;" aria-label="Close">
                                 <i class="fas fa-times"></i>
                             </button>
                         </div>
@@ -634,51 +634,51 @@ const LecturerSessions = {
                     <div style="padding:22px 24px;overflow-y:auto;flex:1;">
 
                         <div style="display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap;">
-                            <span style="background:#eef2ff;color:#4f46e5;padding:4px 12px;border-radius:12px;font-size:11px;font-weight:600;">${this.escapeHtml(sessionType)}</span>
-                            ${blockDisplay ? `<span style="background:#f3e8ff;color:#7c3aed;padding:4px 12px;border-radius:12px;font-size:11px;font-weight:600;">${this.escapeHtml(blockDisplay)}</span>` : ''}
-                            ${session.intake_year ? `<span style="background:#ecfdf5;color:#059669;padding:4px 12px;border-radius:12px;font-size:11px;font-weight:600;">Intake ${this.escapeHtml(String(session.intake_year))}</span>` : ''}
+                            <span style="background:#eef2ff;color:#4f46e5;padding:4px 12px;border-radius:12px;font-size:13.5px;font-weight:600;">${this.escapeHtml(sessionType)}</span>
+                            ${blockDisplay ? `<span style="background:#f3e8ff;color:#7c3aed;padding:4px 12px;border-radius:12px;font-size:13.5px;font-weight:600;">${this.escapeHtml(blockDisplay)}</span>` : ''}
+                            ${session.intake_year ? `<span style="background:#ecfdf5;color:#059669;padding:4px 12px;border-radius:12px;font-size:13.5px;font-weight:600;">Intake ${this.escapeHtml(String(session.intake_year))}</span>` : ''}
                         </div>
 
-                        <label style="display:block;font-size:12px;font-weight:600;color:#475569;margin-bottom:6px;">
+                        <label style="display:block;font-size:14.5px;font-weight:600;color:#475569;margin-bottom:6px;">
                             <i class="fas fa-calendar-day" style="color:#4f46e5;margin-right:6px;"></i>Session Date <span style="color:#ef4444;">*</span>
                         </label>
                         <input id="editSessionDate" type="date" value="${currentDate}" required
-                               style="width:100%;padding:12px 14px;border:2px solid #e2e8f0;border-radius:10px;font-size:14px;color:#0f172a;outline:none;transition:border 0.2s;margin-bottom:16px;box-sizing:border-box;font-family:inherit;"
+                               style="width:100%;padding:12px 14px;border:2px solid #e2e8f0;border-radius:10px;font-size:16px;color:#0f172a;outline:none;transition:border 0.2s;margin-bottom:16px;box-sizing:border-box;font-family:inherit;"
                                onfocus="this.style.borderColor='#4f46e5'" onblur="this.style.borderColor='#e2e8f0'" />
 
-                        <label style="display:block;font-size:12px;font-weight:600;color:#475569;margin-bottom:6px;">
+                        <label style="display:block;font-size:14.5px;font-weight:600;color:#475569;margin-bottom:6px;">
                             <i class="fas fa-clock" style="color:#4f46e5;margin-right:6px;"></i>Session Time <span style="color:#ef4444;">*</span>
                         </label>
                         <input id="editSessionTime" type="time" value="${currentTime}" required
-                               style="width:100%;padding:12px 14px;border:2px solid #e2e8f0;border-radius:10px;font-size:14px;color:#0f172a;outline:none;transition:border 0.2s;margin-bottom:16px;box-sizing:border-box;font-family:inherit;"
+                               style="width:100%;padding:12px 14px;border:2px solid #e2e8f0;border-radius:10px;font-size:16px;color:#0f172a;outline:none;transition:border 0.2s;margin-bottom:16px;box-sizing:border-box;font-family:inherit;"
                                onfocus="this.style.borderColor='#4f46e5'" onblur="this.style.borderColor='#e2e8f0'" />
 
-                        <label style="display:block;font-size:12px;font-weight:600;color:#475569;margin-bottom:6px;">
+                        <label style="display:block;font-size:14.5px;font-weight:600;color:#475569;margin-bottom:6px;">
                             <i class="fas fa-map-marker-alt" style="color:#4f46e5;margin-right:6px;"></i>Location <span style="color:#94a3b8;font-weight:400;">(optional)</span>
                         </label>
                         <input id="editSessionLocation" type="text" value="${this.escapeHtml(currentLocation)}" placeholder="e.g. Lecture Hall 6, Skills Lab"
-                               style="width:100%;padding:12px 14px;border:2px solid #e2e8f0;border-radius:10px;font-size:14px;color:#0f172a;outline:none;transition:border 0.2s;box-sizing:border-box;font-family:inherit;"
+                               style="width:100%;padding:12px 14px;border:2px solid #e2e8f0;border-radius:10px;font-size:16px;color:#0f172a;outline:none;transition:border 0.2s;box-sizing:border-box;font-family:inherit;"
                                onfocus="this.style.borderColor='#4f46e5'" onblur="this.style.borderColor='#e2e8f0'" />
 
                         <div style="display:flex;gap:8px;align-items:flex-start;background:#eff6ff;border-radius:10px;padding:10px 12px;margin-top:16px;">
-                            <i class="fas fa-info-circle" style="color:#3b82f6;font-size:13px;margin-top:2px;"></i>
-                            <div style="font-size:12px;color:#1e40af;line-height:1.5;">
+                            <i class="fas fa-info-circle" style="color:#3b82f6;font-size:15px;margin-top:2px;"></i>
+                            <div style="font-size:14.5px;color:#1e40af;line-height:1.5;">
                                 You may change the date and time at any point. Changing the date reschedules this same session (the session ID remains unchanged), so it can be opened on the new date. Changing the location updates the geo-target coordinates automatically.
                             </div>
                         </div>
 
-                        <div id="editSessionError" style="display:none;background:#fee2e2;color:#991b1b;padding:10px 12px;border-radius:10px;font-size:12px;margin-top:12px;"></div>
+                        <div id="editSessionError" style="display:none;background:#fee2e2;color:#991b1b;padding:10px 12px;border-radius:10px;font-size:14.5px;margin-top:12px;"></div>
 
                     </div>
 
                     <div style="padding:16px 24px;border-top:1px solid #f1f5f9;display:flex;gap:10px;background:#fafafa;">
                         <button type="button" onclick="window._closeEditSessionModal()"
-                                style="flex:1;padding:12px 18px;border:2px solid #e2e8f0;background:#fff;color:#64748b;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;transition:all 0.15s;font-family:inherit;"
+                                style="flex:1;padding:12px 18px;border:2px solid #e2e8f0;background:#fff;color:#64748b;border-radius:10px;font-size:16px;font-weight:600;cursor:pointer;transition:all 0.15s;font-family:inherit;"
                                 onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background='#fff'">
                             Cancel
                         </button>
                         <button type="button" id="editSessionSaveBtn"
-                                style="flex:2;padding:12px 18px;border:none;background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;transition:all 0.15s;display:flex;align-items:center;justify-content:center;gap:8px;font-family:inherit;box-shadow:0 4px 12px rgba(79,70,229,0.3);"
+                                style="flex:2;padding:12px 18px;border:none;background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;border-radius:10px;font-size:16px;font-weight:600;cursor:pointer;transition:all 0.15s;display:flex;align-items:center;justify-content:center;gap:8px;font-family:inherit;box-shadow:0 4px 12px rgba(79,70,229,0.3);"
                                 onmouseover="this.style.transform='translateY(-1px)';this.style.boxShadow='0 6px 16px rgba(79,70,229,0.4)'"
                                 onmouseout="this.style.transform='none';this.style.boxShadow='0 4px 12px rgba(79,70,229,0.3)'">
                             <i class="fas fa-save"></i> Save Changes
@@ -1106,20 +1106,20 @@ const LecturerSessions = {
                 <div data-attendees-backdrop style="position:fixed;inset:0;z-index:1000000;background:rgba(15,23,42,.68);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:18px;">
                   <section role="dialog" aria-modal="true" aria-labelledby="sessionAttendeesTitle" style="background:#fff;width:min(960px,100%);max-height:92vh;border-radius:20px;box-shadow:0 24px 80px rgba(0,0,0,.28);display:flex;flex-direction:column;overflow:hidden;">
                     <header style="padding:22px 26px;background:linear-gradient(120deg,#102a43,#145b68);color:white;display:flex;justify-content:space-between;gap:16px;align-items:flex-start;">
-                      <div><div style="font-size:11px;letter-spacing:1.4px;text-transform:uppercase;opacity:.78;font-weight:700;">Session attendance</div><h2 id="sessionAttendeesTitle" style="font-size:22px;margin:6px 0 4px;">${esc(session.session_title||session.unit_name||session.title||'Class session')}</h2><div style="font-size:13px;opacity:.88;">${esc(session.unit_name||'')} · ${esc(session.target_program||session.program||'')} · ${esc(session.target_block||session.block||'')} · ${dateLabel}</div></div>
+                      <div><div style="font-size:13.5px;letter-spacing:1.4px;text-transform:uppercase;opacity:.78;font-weight:700;">Session attendance</div><h2 id="sessionAttendeesTitle" style="font-size:22px;margin:6px 0 4px;">${esc(session.session_title||session.unit_name||session.title||'Class session')}</h2><div style="font-size:15px;opacity:.88;">${esc(session.unit_name||'')} · ${esc(session.target_program||session.program||'')} · ${esc(session.target_block||session.block||'')} · ${dateLabel}</div></div>
                       <button type="button" data-close-attendees aria-label="Close" style="border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.13);color:#fff;width:36px;height:36px;border-radius:11px;font-size:20px;cursor:pointer;">&times;</button>
                     </header>
                     <div style="padding:18px 24px 12px;overflow:auto;">
                       <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:18px;">
-                        <div style="padding:14px;border:1px solid #e2e8f0;border-radius:13px;background:#f8fafc;"><div style="font-size:11px;color:#64748b;">Total roster</div><strong style="font-size:25px;">${Number(summary.total||rows.length)}</strong></div>
-                        <div style="padding:14px;border:1px solid #bbf7d0;border-radius:13px;background:#f0fdf4;"><div style="font-size:11px;color:#166534;">Present</div><strong style="font-size:25px;color:#166534;">${Number(summary.present||0)}</strong></div>
-                        <div style="padding:14px;border:1px solid #fecaca;border-radius:13px;background:#fef2f2;"><div style="font-size:11px;color:#991b1b;">Absent</div><strong style="font-size:25px;color:#991b1b;">${Number(summary.absent||0)}</strong></div>
-                        <div style="padding:14px;border:1px solid #fde68a;border-radius:13px;background:#fffbeb;"><div style="font-size:11px;color:#92400e;">Pending review</div><strong style="font-size:25px;color:#92400e;">${Number(summary.pending||0)}</strong></div>
+                        <div style="padding:14px;border:1px solid #e2e8f0;border-radius:13px;background:#f8fafc;"><div style="font-size:13.5px;color:#64748b;">Total roster</div><strong style="font-size:25px;">${Number(summary.total||rows.length)}</strong></div>
+                        <div style="padding:14px;border:1px solid #bbf7d0;border-radius:13px;background:#f0fdf4;"><div style="font-size:13.5px;color:#166534;">Present</div><strong style="font-size:25px;color:#166534;">${Number(summary.present||0)}</strong></div>
+                        <div style="padding:14px;border:1px solid #fecaca;border-radius:13px;background:#fef2f2;"><div style="font-size:13.5px;color:#991b1b;">Absent</div><strong style="font-size:25px;color:#991b1b;">${Number(summary.absent||0)}</strong></div>
+                        <div style="padding:14px;border:1px solid #fde68a;border-radius:13px;background:#fffbeb;"><div style="font-size:13.5px;color:#92400e;">Pending review</div><strong style="font-size:25px;color:#92400e;">${Number(summary.pending||0)}</strong></div>
                       </div>
-                      <div style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px;"><strong style="font-size:14px;">Student register <span style="font-size:12px;font-weight:500;color:#64748b;">(${rows.length} students)</span></strong><input id="sessionAttendeesSearch" type="search" placeholder="Search name or admission number…" style="width:min(320px,100%);padding:10px 13px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;"></div>
-                      <div style="overflow:auto;border:1px solid #e2e8f0;border-radius:12px;"><table style="width:100%;border-collapse:collapse;min-width:620px;font-size:13px;"><thead style="background:#f8fafc;"><tr><th style="padding:12px;text-align:left;"># / Student</th><th style="padding:12px;text-align:left;">Admission No.</th><th style="padding:12px;text-align:left;">Check-in</th><th style="padding:12px;text-align:left;">Distance</th><th style="padding:12px;text-align:left;">Status</th></tr></thead><tbody>${rows.map((row,index)=>{const student=row.student||{},log=row.log||{},name=student.name||log.student_name||'Unknown student',reg=student.registration_number||student.student_id||log.registration_number||log.student_id||'—',time=log.check_in_time?new Date(log.check_in_time).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Nairobi'}):'—',distance=log.distance_meters!==null&&log.distance_meters!==undefined?Math.round(Number(log.distance_meters))+' m':'—',status=row.status||'Not Checked In';return `<tr data-attendee-row data-search="${esc(name+' '+reg).toLowerCase()}" style="border-top:1px solid #eef2f7;"><td style="padding:12px;"><strong>${index+1}. ${esc(name)}</strong></td><td style="padding:12px;color:#64748b;">${esc(reg)}</td><td style="padding:12px;">${time}</td><td style="padding:12px;">${esc(distance)}</td><td style="padding:12px;"><span style="display:inline-flex;padding:5px 9px;border-radius:999px;font-size:11px;font-weight:700;${statusStyle(status)};">${esc(status)}</span>${log.is_verified===false&&String(status).toLowerCase()==='present'?'<div style="font-size:10px;color:#a16207;margin-top:4px;">GPS verification pending</div>':''}</td></tr>`;}).join('')}</tbody></table></div>
+                      <div style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px;"><strong style="font-size:16px;">Student register <span style="font-size:14.5px;font-weight:500;color:#64748b;">(${rows.length} students)</span></strong><input id="sessionAttendeesSearch" type="search" placeholder="Search name or admission number…" style="width:min(320px,100%);padding:10px 13px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;"></div>
+                      <div style="overflow:auto;border:1px solid #e2e8f0;border-radius:12px;"><table style="width:100%;border-collapse:collapse;min-width:620px;font-size:15px;"><thead style="background:#f8fafc;"><tr><th style="padding:12px;text-align:left;"># / Student</th><th style="padding:12px;text-align:left;">Admission No.</th><th style="padding:12px;text-align:left;">Check-in</th><th style="padding:12px;text-align:left;">Distance</th><th style="padding:12px;text-align:left;">Status</th></tr></thead><tbody>${rows.map((row,index)=>{const student=row.student||{},log=row.log||{},name=student.name||log.student_name||'Unknown student',reg=student.registration_number||student.student_id||log.registration_number||log.student_id||'—',time=log.check_in_time?new Date(log.check_in_time).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Nairobi'}):'—',distance=log.distance_meters!==null&&log.distance_meters!==undefined?Math.round(Number(log.distance_meters))+' m':'—',status=row.status||'Not Checked In';return `<tr data-attendee-row data-search="${esc(name+' '+reg).toLowerCase()}" style="border-top:1px solid #eef2f7;"><td style="padding:12px;"><strong>${index+1}. ${esc(name)}</strong></td><td style="padding:12px;color:#64748b;">${esc(reg)}</td><td style="padding:12px;">${time}</td><td style="padding:12px;">${esc(distance)}</td><td style="padding:12px;"><span style="display:inline-flex;padding:5px 9px;border-radius:999px;font-size:13.5px;font-weight:700;${statusStyle(status)};">${esc(status)}</span>${log.is_verified===false&&String(status).toLowerCase()==='present'?'<div style="font-size:13px;color:#a16207;margin-top:4px;">GPS verification pending</div>':''}</td></tr>`;}).join('')}</tbody></table></div>
                     </div>
-                    <footer style="padding:14px 24px;border-top:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;gap:12px;background:#f8fafc;"><span style="font-size:11px;color:#64748b;">Read-only attendance overview.</span><button type="button" data-close-attendees style="padding:10px 18px;background:#123b50;color:#fff;border:0;border-radius:10px;font-weight:700;cursor:pointer;">Close</button></footer>
+                    <footer style="padding:14px 24px;border-top:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;gap:12px;background:#f8fafc;"><span style="font-size:13.5px;color:#64748b;">Read-only attendance overview.</span><button type="button" data-close-attendees style="padding:10px 18px;background:#123b50;color:#fff;border:0;border-radius:10px;font-weight:700;cursor:pointer;">Close</button></footer>
                   </section>
                 </div>`;
             document.body.appendChild(modal);
