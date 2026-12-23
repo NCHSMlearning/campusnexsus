@@ -57,7 +57,7 @@
 }
 
 .stats-row .label {
-    font-size: 11px;
+    font-size: 13.5px;
     font-weight: 600;
     color: #475569;
     background: #f1f5f9;
@@ -95,13 +95,13 @@
 
 .announcement .announcement-title {
     font-weight: 700;
-    font-size: 11px;
+    font-size: 13.5px;
     color: #1e40af;
     margin-bottom: 4px;
 }
 
 .announcement .announcement-text {
-    font-size: 13px;
+    font-size: 15px;
     color: #1f2937;
     margin: 0;
 }
@@ -149,7 +149,7 @@
 
 .attendance-label {
     color: #78350f;
-    font-size: 11px;
+    font-size: 13.5px;
     font-weight: 700;
 }
 
@@ -158,7 +158,7 @@
     color: #fef3c7;
     padding: 3px 12px;
     border-radius: 50px;
-    font-size: 10px;
+    font-size: 13px;
     font-weight: 700;
     border: 2px solid #451a03;
     box-shadow: 0 2px 10px rgba(120,53,15,0.2);
@@ -172,7 +172,7 @@
     padding-top: 6px;
     margin-top: 6px;
     color: #451a03;
-    font-size: 11px;
+    font-size: 13.5px;
     font-weight: 600;
     display: flex;
     gap: 12px;
@@ -181,7 +181,7 @@
 
 .vp-row strong {
     color: #451a03;
-    font-size: 13px;
+    font-size: 15px;
     font-weight: 800;
 }
 
@@ -216,7 +216,7 @@
 }
 
 .mini-label {
-    font-size: 10px;
+    font-size: 13px;
     font-weight: 600;
     color: #64748b;
     margin-bottom: 4px;
@@ -230,7 +230,7 @@
 }
 
 .mini-sub {
-    font-size: 9px;
+    font-size: 12.5px;
     color: #94a3b8;
 }
 
@@ -254,7 +254,7 @@
     background: #f8fafc;
     border-radius: 30px;
     padding: 6px 12px;
-    font-size: 11px;
+    font-size: 13.5px;
     display: flex;
     align-items: center;
     gap: 6px;
@@ -269,7 +269,7 @@
 }
 
 .achieve-slim i {
-    font-size: 11px;
+    font-size: 13.5px;
     width: 16px;
 }
 
@@ -287,7 +287,7 @@
     background: #fef9c3;
     padding: 2px 6px;
     border-radius: 20px;
-    font-size: 9px;
+    font-size: 12.5px;
     font-weight: 700;
     color: #854d0e;
 }
@@ -307,7 +307,7 @@
     gap: 12px;
     padding: 10px 0;
     border-bottom: 1px solid #f0f2f5;
-    font-size: 13px;
+    font-size: 15px;
 }
 
 .leader-slim:last-child {
@@ -330,7 +330,7 @@
     background: #fef9c3;
     padding: 2px 10px;
     border-radius: 20px;
-    font-size: 11px;
+    font-size: 13.5px;
     font-weight: 700;
     color: #854d0e;
 }
@@ -339,7 +339,7 @@
     text-align: center;
     padding: 20px;
     color: #6b7280;
-    font-size: 12px;
+    font-size: 14.5px;
 }
 
 /* Leaderboard Tabs */
@@ -352,7 +352,7 @@
     cursor: pointer;
     padding: 4px 10px;
     border-radius: 20px;
-    font-size: 11px;
+    font-size: 13.5px;
     font-weight: 500;
     transition: all 0.2s;
     color: #6b7280;
@@ -380,7 +380,7 @@
     border: none;
     padding: 6px 14px;
     border-radius: 30px;
-    font-size: 12px;
+    font-size: 14.5px;
     font-weight: 500;
     cursor: pointer;
     transition: all 0.2s;
@@ -406,7 +406,7 @@
     display: flex;
     justify-content: space-between;
     padding: 10px 0;
-    font-size: 12px;
+    font-size: 14.5px;
     border-bottom: 1px solid #f0f2f5;
 }
 
@@ -427,7 +427,7 @@
 
 .class-room {
     color: #6b7280;
-    font-size: 11px;
+    font-size: 13.5px;
 }
 
 /* ========== ACTION CARDS ========== */
@@ -453,12 +453,12 @@
 }
 
 .action-content strong {
-    font-size: 13px;
+    font-size: 15px;
     color: #1f2937;
 }
 
 .action-content p {
-    font-size: 11px;
+    font-size: 13.5px;
     color: #6b7280;
     margin: 2px 0 0;
 }
@@ -468,7 +468,7 @@
     border: none;
     padding: 6px 14px;
     border-radius: 30px;
-    font-size: 11px;
+    font-size: 13.5px;
     font-weight: 600;
     cursor: pointer;
     transition: all 0.2s;
@@ -537,7 +537,7 @@
     }
     
     .welcome p {
-        font-size: 11px;
+        font-size: 13.5px;
     }
     
     .attendance-percent {
@@ -545,7 +545,7 @@
     }
     
     .vp-row {
-        font-size: 10px;
+        font-size: 13px;
         gap: 8px;
     }
 }
@@ -560,27 +560,27 @@
     }
     
     .attendance-label {
-        font-size: 13px;
+        font-size: 15px;
     }
     
     .warning-badge {
         padding: 4px 16px;
-        font-size: 11px;
+        font-size: 13.5px;
     }
     
     .vp-row {
-        font-size: 12px;
+        font-size: 14.5px;
         gap: 20px;
     }
     
     .vp-row strong {
-        font-size: 14px;
+        font-size: 16px;
     }
 }
 
 /* ========== UTILITIES ========== */
 .view-all {
-    font-size: 11px;
+    font-size: 13.5px;
     color: #FDB913;
     cursor: pointer;
     font-weight: 600;
@@ -625,7 +625,7 @@
 /* Footer */
 .footer-meta {
     text-align: center;
-    font-size: 10px;
+    font-size: 13px;
     color: #94a3b8;
     margin-top: 20px;
     padding-top: 12px;
@@ -676,7 +676,7 @@
 }
 
 .next-class-time-icon i {
-    font-size: 14px;
+    font-size: 16px;
     color: #4C1D95;
 }
 
@@ -685,14 +685,14 @@
 }
 
 .next-class-time-label {
-    font-size: 9px;
+    font-size: 12.5px;
     text-transform: uppercase;
     letter-spacing: 1px;
     color: rgba(255,255,255,0.7);
 }
 
 .next-class-time-value {
-    font-size: 13px;
+    font-size: 15px;
     font-weight: 700;
     color: #FFD700;
 }
@@ -703,7 +703,7 @@
 }
 
 .next-class-course {
-    font-size: 13px;
+    font-size: 15px;
     font-weight: 600;
     color: white;
     margin-bottom: 4px;
@@ -715,7 +715,7 @@
 .next-class-meta {
     display: flex;
     gap: 12px;
-    font-size: 10px;
+    font-size: 13px;
     color: rgba(255,255,255,0.7);
 }
 
@@ -726,7 +726,7 @@
 }
 
 .next-class-meta-item i {
-    font-size: 9px;
+    font-size: 12.5px;
     color: #FFD700;
 }
 
@@ -734,7 +734,7 @@
     background: rgba(255,255,255,0.12);
     padding: 5px 12px;
     border-radius: 40px;
-    font-size: 11px;
+    font-size: 13.5px;
     font-weight: 500;
     color: white;
     white-space: nowrap;
@@ -798,7 +798,7 @@
 }
 
 .streak-label {
-    font-size: 9px;
+    font-size: 12.5px;
     font-weight: 700;
     color: #fbbf24;
     text-transform: uppercase;
@@ -827,7 +827,7 @@
 }
 
 .streak-unit {
-    font-size: 7px;
+    font-size: 11.5px;
     color: #94a3b8;
     font-weight: 500;
 }
@@ -892,7 +892,7 @@
 }
 
 .streak-light {
-    font-size: 11px;
+    font-size: 13.5px;
     opacity: 0.1;
     transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
     filter: grayscale(1) brightness(0.3);
@@ -916,7 +916,7 @@
 }
 
 #streak-status-text {
-    font-size: 9px;
+    font-size: 12.5px;
     font-weight: 500;
     color: #e2e8f0;
     letter-spacing: 0.2px;
@@ -932,7 +932,7 @@
     color: white;
     border: none;
     border-radius: 16px;
-    font-size: 9px;
+    font-size: 12.5px;
     font-weight: 600;
     cursor: pointer;
     box-shadow: 0 2px 10px rgba(245,158,11,0.2);
@@ -956,7 +956,7 @@
 .streak-mini .mini-label {
     color: #92400e;
     font-weight: 700;
-    font-size: 8px;
+    font-size: 12px;
 }
 
 .streak-mini .mini-card-value {
@@ -968,7 +968,7 @@
 .streak-mini .mini-sub {
     color: #78350f;
     font-weight: 600;
-    font-size: 7px;
+    font-size: 11.5px;
 }
 
 @media (max-width: 640px) {
@@ -979,14 +979,14 @@
         font-size: 16px;
     }
     .streak-emoji {
-        font-size: 14px;
+        font-size: 16px;
     }
     .streak-label {
-        font-size: 8px;
+        font-size: 12px;
         padding: 1px 6px;
     }
     .streak-light {
-        font-size: 10px;
+        font-size: 13px;
     }
     .streak-lights {
         gap: 3px;
@@ -996,7 +996,7 @@
         padding: 1px 3px;
     }
     #streak-status-text {
-        font-size: 8px;
+        font-size: 12px;
     }
     .streak-mini .mini-card-value {
         font-size: 16px;
@@ -1013,10 +1013,10 @@
         text-align: center;
     }
     .streak-number {
-        font-size: 14px;
+        font-size: 16px;
     }
     .streak-restore-btn {
-        font-size: 8px;
+        font-size: 12px;
         padding: 2px 10px;
     }
 }
@@ -1032,19 +1032,19 @@
         font-size: 20px;
     }
     .streak-label {
-        font-size: 10px;
+        font-size: 13px;
     }
     #streak-status-text {
-        font-size: 10px;
+        font-size: 13px;
     }
     .streak-light {
-        font-size: 13px;
+        font-size: 15px;
     }
     .streak-lights {
         gap: 5px;
     }
     .milestone {
-        font-size: 7px;
+        font-size: 11.5px;
     }
 }
 
@@ -1105,7 +1105,7 @@
     background: none;
     border: none;
     cursor: pointer;
-    font-size: 12px;
+    font-size: 14.5px;
     color: #4C1D95;
     padding: 4px 8px;
     border-radius: 6px;
@@ -1154,19 +1154,19 @@
 
 .notification-item .notif-title {
     font-weight: 600;
-    font-size: 13px;
+    font-size: 15px;
     color: #1e293b;
 }
 
 .notification-item .notif-message {
-    font-size: 13px;
+    font-size: 15px;
     color: #475569;
     margin-top: 2px;
     word-wrap: break-word;
 }
 
 .notification-item .notif-time {
-    font-size: 11px;
+    font-size: 13.5px;
     color: #94a3b8;
     margin-top: 4px;
 }
@@ -1247,7 +1247,7 @@
 .theme-btn[data-theme="gold"] { background: #92400e; }
 
 .theme-label {
-    font-size: 10px;
+    font-size: 13px;
     color: #94a3b8;
     font-weight: 600;
     text-transform: uppercase;
@@ -1288,18 +1288,18 @@
 }
 
 .reviews-preview .stars {
-    font-size: 14px;
+    font-size: 16px;
     color: #f59e0b;
 }
 
 .reviews-preview .review-count {
-    font-size: 12px;
+    font-size: 14.5px;
     color: #64748b;
     font-weight: 500;
 }
 
 .reviews-preview .review-pending {
-    font-size: 10px;
+    font-size: 13px;
     background: #fef3c7;
     color: #d97706;
     padding: 2px 8px;
@@ -1313,7 +1313,7 @@
     gap: 8px;
     padding: 6px 12px;
     border-radius: 20px;
-    font-size: 11px;
+    font-size: 13.5px;
     font-weight: 600;
 }
 
@@ -1355,7 +1355,7 @@
     display: inline-block;
     padding: 2px 10px;
     border-radius: 20px;
-    font-size: 10px;
+    font-size: 13px;
     font-weight: 600;
 }
 
@@ -1381,7 +1381,7 @@
     color: white;
     border-radius: 50%;
     padding: 0 6px;
-    font-size: 9px;
+    font-size: 12.5px;
     font-weight: 700;
     min-width: 18px;
     text-align: center;
@@ -1395,7 +1395,7 @@
 }
 
 .streak-days {
-    font-size: 12px;
+    font-size: 14.5px;
     color: #94a3b8;
     margin-top: 2px;
 }
@@ -1427,7 +1427,7 @@
     color: #4C1D95;
     padding: 4px 12px;
     border-radius: 20px;
-    font-size: 11px;
+    font-size: 13.5px;
     font-weight: 600;
     display: inline-flex;
     align-items: center;
@@ -1439,7 +1439,7 @@
     color: #92400e;
     padding: 4px 12px;
     border-radius: 20px;
-    font-size: 11px;
+    font-size: 13.5px;
     font-weight: 600;
     display: inline-flex;
     align-items: center;
@@ -1456,7 +1456,7 @@
         margin-left: 0;
     }
     .newsletter-status {
-        font-size: 10px;
+        font-size: 13px;
         padding: 4px 10px;
     }
 }
@@ -1560,7 +1560,7 @@
 }
 
 .brand-subtitle {
-    font-size: 10px;
+    font-size: 13px;
     color: rgba(255, 255, 255, 0.3);
     text-transform: uppercase;
     letter-spacing: 1.5px;
@@ -1617,7 +1617,7 @@
 
 .user-name {
     display: block;
-    font-size: 14px;
+    font-size: 16px;
     font-weight: 600;
     color: #ffffff;
     line-height: 1.3;
@@ -1625,7 +1625,7 @@
 
 .user-program {
     display: block;
-    font-size: 11px;
+    font-size: 13.5px;
     color: rgba(255, 255, 255, 0.4);
 }
 
@@ -1654,7 +1654,7 @@
     background: rgba(26, 82, 118, 0.15);
     border-radius: 8px;
     color: #85c1e9;
-    font-size: 12px;
+    font-size: 14.5px;
     flex-shrink: 0;
 }
 
@@ -1667,7 +1667,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 9px;
+    font-size: 12.5px;
     font-weight: 600;
     color: rgba(255, 255, 255, 0.3);
     text-transform: uppercase;
@@ -1676,7 +1676,7 @@
 
 .last-login-time {
     display: block;
-    font-size: 12px;
+    font-size: 14.5px;
     font-weight: 600;
     color: rgba(255, 255, 255, 0.8);
     margin: 1px 0;
@@ -1684,7 +1684,7 @@
 
 .last-login-device {
     display: block;
-    font-size: 9px;
+    font-size: 12.5px;
     color: rgba(255, 255, 255, 0.25);
 }
 
@@ -1704,7 +1704,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 11px;
+    font-size: 13.5px;
     color: rgba(255, 255, 255, 0.5);
 }
 
@@ -1717,7 +1717,7 @@
 }
 
 .xp-next-level {
-    font-size: 10px;
+    font-size: 13px;
     color: rgba(255, 255, 255, 0.25);
 }
 
@@ -1781,7 +1781,7 @@
     padding: 9px 14px;
     color: rgba(255, 255, 255, 0.5);
     text-decoration: none;
-    font-size: 13px;
+    font-size: 15px;
     font-weight: 500;
     border-radius: 10px;
     transition: all 0.3s ease;
@@ -1812,7 +1812,7 @@
 }
 
 .nav-premium a .nav-icon-wrapper i {
-    font-size: 15px;
+    font-size: 16.5px;
     position: relative;
     z-index: 1;
 }
@@ -1839,7 +1839,7 @@
 }
 
 .nav-badge-premium {
-    font-size: 9px;
+    font-size: 12.5px;
     padding: 2px 8px;
     border-radius: 20px;
     background: rgba(255, 255, 255, 0.1);
@@ -1856,7 +1856,7 @@
     background: #ef4444;
     color: white;
     animation: pulse-badge 1.5s infinite;
-    font-size: 9px;
+    font-size: 12.5px;
     padding: 1px 7px;
 }
 
@@ -1874,7 +1874,7 @@
 }
 
 .dropdown-arrow-premium {
-    font-size: 11px;
+    font-size: 13.5px;
     transition: transform 0.3s ease;
     margin-left: auto;
     color: rgba(255, 255, 255, 0.2);
@@ -1892,7 +1892,7 @@
 
 .dropdown-submenu-premium li a {
     padding: 6px 14px;
-    font-size: 12px;
+    font-size: 14.5px;
     color: rgba(255, 255, 255, 0.4);
     border-left: 2px solid transparent;
 }
@@ -1913,7 +1913,7 @@
 
 .dropdown-submenu-premium li a i {
     width: 18px;
-    font-size: 12px;
+    font-size: 14.5px;
     color: rgba(255, 255, 255, 0.2);
 }
 
@@ -1938,7 +1938,7 @@
     color: rgba(255, 255, 255, 0.3);
     cursor: pointer;
     transition: all 0.3s ease;
-    font-size: 13px;
+    font-size: 15px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1953,7 +1953,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 10px;
+    font-size: 13px;
     color: rgba(255, 255, 255, 0.2);
 }
 
@@ -2385,7 +2385,7 @@ body.sidebar-open .main {
     .assessments-table-container table,
     .courses-table-container table {
         min-width: 500px;
-        font-size: 12px;
+        font-size: 14.5px;
     }
 }
 
@@ -2502,7 +2502,7 @@ main.main {
 .sidebar-premium .nav-premium a {
     color: #ffffff;
     font-weight: 600;
-    font-size: 14px;
+    font-size: 16px;
     letter-spacing: 0.3px;
     text-shadow: 0 1px 4px rgba(0,0,0,0.6);
     opacity: 1;
@@ -2548,7 +2548,7 @@ main.main {
 .sidebar-premium .user-program {
     color: #FCD34D;
     font-weight: 600;
-    font-size: 12px;
+    font-size: 14.5px;
     text-shadow: 0 1px 4px rgba(0,0,0,0.6);
     letter-spacing: 0.5px;
 }
@@ -2567,7 +2567,7 @@ main.main {
 .sidebar-premium .brand-subtitle {
     color: #85c1e9;
     font-weight: 600;
-    font-size: 11px;
+    font-size: 13.5px;
     letter-spacing: 2px;
     text-shadow: 0 1px 4px rgba(0,0,0,0.6);
     -webkit-text-fill-color: #85c1e9;
@@ -2590,7 +2590,7 @@ main.main {
     background: rgba(255,255,255,0.2);
     color: #ffffff;
     font-weight: 700;
-    font-size: 10px;
+    font-size: 13px;
     padding: 2px 10px;
     text-shadow: 0 1px 3px rgba(0,0,0,0.5);
     border: 1px solid rgba(255,255,255,0.1);
@@ -2600,7 +2600,7 @@ main.main {
     background: #ef4444;
     color: #ffffff;
     font-weight: 700;
-    font-size: 10px;
+    font-size: 13px;
     box-shadow: 0 0 15px rgba(239,68,68,0.5);
 }
 
@@ -2781,7 +2781,7 @@ main.main {
         padding-bottom: 1px !important;
     }
     .welcome h1 {
-        font-size: 12px !important;
+        font-size: 14.5px !important;
     }
 }
 
