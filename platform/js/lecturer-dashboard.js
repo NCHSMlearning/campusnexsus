@@ -704,12 +704,12 @@ const LecturerDashboard = {
             const futureExams = (examRows || []).filter(exam => {
                 if (!exam.exam_date || exam.is_active === false || exam.is_published === false) return false;
                 if (!programMatches(exam.target_program || exam.program_type)) return false;
-                // Exams may be created by the lecturer or scheduled by an administrator.
-                // In either case they must belong to one of this lecturer's assigned units.
+                // Include exams matching an assigned teaching unit OR created by this lecturer.
+                // Tenant, programme, publication, approval and date checks still apply below.
                 const createdByLecturer = [exam.created_by, exam.created_by_actor]
                     .some(id => id && String(id).trim() === authId);
                 const matchesAssignedUnit = unitMatches(exam);
-                if (!matchesAssignedUnit) return false;
+                if (!matchesAssignedUnit && !createdByLecturer) return false;
                 const status = normalize(exam.status);
                 const approval = normalize(exam.approval_status);
                 if (['cancelled', 'rejected', 'draft', 'archived'].includes(status)) return false;
