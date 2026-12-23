@@ -297,3 +297,11 @@ html body #reports-content label:has(> input[type="checkbox"]) { display: inline
 html body #reports-content input[type="checkbox"] { width: 18px !important; height: 18px; min-height: 0; flex: 0 0 18px; min-width: 0 !important; margin: 0; padding: 0; }
 #sidebar#sidebar .power-btn { text-decoration: none; }
 @media (max-width: 900px) { #sidebar#sidebar .side-brand { padding-top: 68px; } }
+
+/* ---------- Keep the school name block clean (no old blue panel) ---------- */
+html body #sidebar#sidebar .side-brand > div,
+html body #sidebar#sidebar .side-brand > div * {
+  background: none !important; border: 0 !important; box-shadow: none !important;
+}
+html body #sidebar#sidebar .side-brand > div { position: static !important; flex: 1; width: auto !important; min-width: 0; padding: 0 !important; margin: 0 !important; }
+html body #sidebar#sidebar .side-brand p { opacity: 1 !important; color: var(--lt-muted) !important; }
