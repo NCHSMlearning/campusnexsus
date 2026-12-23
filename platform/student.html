@@ -13457,6 +13457,121 @@ body.dark-mode #hub-online-learning .ol-refresh{background:#172638!important;col
 #hub-online-learning .ol-research-field input:focus,#hub-online-learning .ol-research-field select:focus,#hub-online-learning .ol-research-field textarea:focus,#hub-online-learning #ol-research-search:focus,#hub-online-learning #ol-research-status:focus{border-color:var(--cn-institution-color-1,var(--cn-institution-primary,#102b46))!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--cn-institution-color-1,var(--cn-institution-primary,#102b46)) 13%,transparent)!important}
 body.dark-mode #hub-online-learning .ol-research-hero{background:linear-gradient(118deg,color-mix(in srgb,var(--cn-institution-color-1,var(--cn-institution-primary,#102b46)) 78%,#071321),color-mix(in srgb,var(--cn-institution-color-2,var(--cn-institution-secondary,#075b70)) 78%,#071321))!important}
 </style>
+
+<style id="cn-student-portal-global-tenant-theme-v1">
+/* Tenant theme coverage for student modules outside Online Learning.
+   All brand values are supplied by the authenticated institution resolver. */
+html[data-institution-portal="true"] body{
+ --cn-st-primary:var(--cn-institution-color-1,var(--cn-institution-primary,#12324a));
+ --cn-st-secondary:var(--cn-institution-color-2,var(--cn-institution-secondary,#087b72));
+ --cn-st-accent:var(--cn-institution-color-3,var(--cn-institution-gold,#d4a017));
+ --cn-st-soft:color-mix(in srgb,var(--cn-st-primary) 7%,white);
+ --cn-st-border:color-mix(in srgb,var(--cn-st-primary) 18%,#dce6ef);
+}
+html[data-institution-portal="true"] body .tab-content:not(#hub-online-learning) .enh-hero,
+html[data-institution-portal="true"] body .tab-content:not(#hub-online-learning) .cp-hero,
+html[data-institution-portal="true"] body .tab-content:not(#hub-online-learning) .enrollment-hero,
+html[data-institution-portal="true"] body .tab-content:not(#hub-online-learning) .academic-report-hero,
+html[data-institution-portal="true"] body .tab-content:not(#hub-online-learning) .student-section-hero{
+ background:linear-gradient(112deg,var(--cn-st-primary),var(--cn-st-secondary))!important;
+ border-color:var(--cn-st-accent)!important;color:#fff!important
+}
+html[data-institution-portal="true"] body .tab-content:not(#hub-online-learning) .enh-hero h1,
+html[data-institution-portal="true"] body .tab-content:not(#hub-online-learning) .enh-hero p,
+html[data-institution-portal="true"] body .tab-content:not(#hub-online-learning) .cp-hero h1,
+html[data-institution-portal="true"] body .tab-content:not(#hub-online-learning) .cp-hero p,
+html[data-institution-portal="true"] body .tab-content:not(#hub-online-learning) .student-section-hero h1,
+html[data-institution-portal="true"] body .tab-content:not(#hub-online-learning) .student-section-hero p{color:#fff!important}
+html[data-institution-portal="true"] body .tab-content:not(#hub-online-learning) .enh-eyebrow,
+html[data-institution-portal="true"] body .tab-content:not(#hub-online-learning) .cp-eyebrow{color:var(--cn-st-accent)!important}
+html[data-institution-portal="true"] body .tab-content:not(#hub-online-learning) .enh-primary,
+html[data-institution-portal="true"] body .tab-content:not(#hub-online-learning) .cp-primary,
+html[data-institution-portal="true"] body .tab-content:not(#hub-online-learning) .cp-refresh,
+html[data-institution-portal="true"] body .tab-content:not(#hub-online-learning) .student-primary-action,
+html[data-institution-portal="true"] body .tab-content:not(#hub-online-learning) button.btn-primary,
+html[data-institution-portal="true"] body .tab-content:not(#hub-online-learning) button.primary-button{
+ background:var(--cn-st-primary)!important;border-color:var(--cn-st-primary)!important;color:#fff!important
+}
+html[data-institution-portal="true"] body .tab-content:not(#hub-online-learning) .enh-secondary,
+html[data-institution-portal="true"] body .tab-content:not(#hub-online-learning) .student-secondary-action{
+ background:color-mix(in srgb,var(--cn-st-secondary) 12%,white)!important;border-color:color-mix(in srgb,var(--cn-st-secondary) 30%,white)!important;color:var(--cn-st-secondary)!important
+}
+html[data-institution-portal="true"] body .tab-content:not(#hub-online-learning) .enh-card,
+html[data-institution-portal="true"] body .tab-content:not(#hub-online-learning) .cp-card,
+html[data-institution-portal="true"] body .tab-content:not(#hub-online-learning) .section-card,
+html[data-institution-portal="true"] body .tab-content:not(#hub-online-learning) .student-card,
+html[data-institution-portal="true"] body .tab-content:not(#hub-online-learning) .metric-card,
+html[data-institution-portal="true"] body .tab-content:not(#hub-online-learning) .stat-card{
+ border-color:var(--cn-st-border)!important
+}
+html[data-institution-portal="true"] body .tab-content:not(#hub-online-learning) .enh-stat strong,
+html[data-institution-portal="true"] body .tab-content:not(#hub-online-learning) .cp-stat strong,
+html[data-institution-portal="true"] body .tab-content:not(#hub-online-learning) .student-stat-value{color:var(--cn-st-primary)!important}
+html[data-institution-portal="true"] body .tab-content:not(#hub-online-learning) .enh-card-head i,
+html[data-institution-portal="true"] body .tab-content:not(#hub-online-learning) .section-heading i,
+html[data-institution-portal="true"] body .tab-content:not(#hub-online-learning) .student-section-heading i{color:var(--cn-st-secondary)!important}
+html[data-institution-portal="true"] body .tab-content:not(#hub-online-learning) input:focus,
+html[data-institution-portal="true"] body .tab-content:not(#hub-online-learning) select:focus,
+html[data-institution-portal="true"] body .tab-content:not(#hub-online-learning) textarea:focus{
+ border-color:var(--cn-st-primary)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--cn-st-primary) 13%,transparent)!important;outline:0!important
+}
+html[data-institution-portal="true"] body .tab-content:not(#hub-online-learning) .progress-bar,
+html[data-institution-portal="true"] body .tab-content:not(#hub-online-learning) .progress-fill,
+html[data-institution-portal="true"] body .tab-content:not(#hub-online-learning) .completion-fill{background:var(--cn-st-secondary)!important}
+html[data-institution-portal="true"] body #cats{background:color-mix(in srgb,var(--cn-st-primary) 3%,white)!important}
+html[data-institution-portal="true"] body #cats .cat-card,
+html[data-institution-portal="true"] body #cats .category-card{border-color:var(--cn-st-border)!important}
+html[data-institution-portal="true"] body #cats .cat-card i,
+html[data-institution-portal="true"] body #cats .category-card i{color:var(--cn-st-secondary)!important}
+html[data-institution-portal="true"] body #hub-timetable .active,
+html[data-institution-portal="true"] body #hub-courses .active,
+html[data-institution-portal="true"] body #hub-register .active,
+html[data-institution-portal="true"] body #academic-reports .active{border-color:var(--cn-st-primary)!important}
+html[data-institution-portal="true"] body #hub-timetable button.primary,
+html[data-institution-portal="true"] body #hub-courses button.primary,
+html[data-institution-portal="true"] body #hub-register button.primary,
+html[data-institution-portal="true"] body #academic-reports button.primary,
+html[data-institution-portal="true"] body #attendance button.primary,
+html[data-institution-portal="true"] body #resources button.primary,
+html[data-institution-portal="true"] body #finance button.primary,
+html[data-institution-portal="true"] body #messages button.primary,
+html[data-institution-portal="true"] body #support-tickets button.primary{
+ background:var(--cn-st-primary)!important;border-color:var(--cn-st-primary)!important;color:#fff!important
+}
+html[data-institution-portal="true"] body #hub-timetable thead th,
+html[data-institution-portal="true"] body #hub-courses thead th,
+html[data-institution-portal="true"] body #academic-reports thead th,
+html[data-institution-portal="true"] body #attendance thead th,
+html[data-institution-portal="true"] body #finance thead th{
+ background:color-mix(in srgb,var(--cn-st-primary) 9%,white)!important;color:var(--cn-st-primary)!important
+}
+html[data-institution-portal="true"] body #dashboard .dashboard-metric-grid>div,
+html[data-institution-portal="true"] body #dashboard .nchsm-metric{border-color:var(--cn-st-border)!important}
+html[data-institution-portal="true"] body #dashboard .nchsm-metric-icon,
+html[data-institution-portal="true"] body #dashboard .metric-icon{background:color-mix(in srgb,var(--cn-st-secondary) 13%,white)!important;color:var(--cn-st-secondary)!important}
+html[data-institution-portal="true"] body #dashboard .nchsm-action{border-color:color-mix(in srgb,var(--cn-st-accent) 35%,transparent)!important}
+html[data-institution-portal="true"] body #profile .profile-avatar,
+html[data-institution-portal="true"] body #profile .avatar{border-color:var(--cn-st-accent)!important}
+html[data-institution-portal="true"] body #calendar .fc-button-primary,
+html[data-institution-portal="true"] body #calendar .fc-button-active{background:var(--cn-st-primary)!important;border-color:var(--cn-st-primary)!important}
+html[data-institution-portal="true"] body #calendar .fc-event{background:var(--cn-st-secondary)!important;border-color:var(--cn-st-secondary)!important}
+html[data-institution-portal="true"] body #nurseiq .nurseiq-hero,
+html[data-institution-portal="true"] body #nurseiq .niq-hero{background:linear-gradient(112deg,var(--cn-st-primary),var(--cn-st-secondary))!important;border-color:var(--cn-st-accent)!important}
+html[data-institution-portal="true"] body #nurseiq .nurseiq-primary,
+html[data-institution-portal="true"] body #nurseiq .niq-primary{background:var(--cn-st-primary)!important;color:#fff!important}
+body.dark-mode html[data-institution-portal="true"] body .tab-content:not(#hub-online-learning) .enh-card,
+html[data-institution-portal="true"] body.dark-mode .tab-content:not(#hub-online-learning) .enh-card,
+html[data-institution-portal="true"] body.dark-mode .tab-content:not(#hub-online-learning) .cp-card,
+html[data-institution-portal="true"] body.dark-mode .tab-content:not(#hub-online-learning) .section-card,
+html[data-institution-portal="true"] body.dark-mode .tab-content:not(#hub-online-learning) .student-card{
+ background:#142337!important;border-color:color-mix(in srgb,var(--cn-st-primary) 34%,#334155)!important;color:#e7eef7!important
+}
+html[data-institution-portal="true"] body.dark-mode .tab-content:not(#hub-online-learning) input,
+html[data-institution-portal="true"] body.dark-mode .tab-content:not(#hub-online-learning) select,
+html[data-institution-portal="true"] body.dark-mode .tab-content:not(#hub-online-learning) textarea{
+ background:#102033!important;color:#e7eef7!important;border-color:#34495f!important
+}
+</style>
 </body>
 <style id="nchsm-final-reference-lock">
 /* FINAL VISUAL LOCK — keeps the desktop dashboard close to the supplied reference image. */
