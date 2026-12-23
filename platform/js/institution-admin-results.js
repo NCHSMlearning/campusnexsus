@@ -446,7 +446,6 @@
       const updated=settled.filter(x=>x.status==="fulfilled").map(x=>x.value);
       const failures=settled.filter(x=>x.status==="rejected");
       if(failures.length)throw new Error(updated.length+" of "+ids.length+" results were published. "+failures.length+" failed; refresh and reconcile before retrying. First error: "+failures[0].reason.message);
-      if(error)throw error;const updated=data||[];
       if(updated.length!==ids.length)throw new Error("Only "+updated.length+" of "+ids.length+" records were published. Refresh and review the remaining records.");
       const groups=new Map();updated.forEach(r=>{const key=String(r.admission_number||r.student_id||"");if(key){if(!groups.has(key))groups.set(key,[]);groups.get(key).push(r);}});
       let sent=0,failed=0,missing=0;
