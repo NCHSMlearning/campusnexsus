@@ -407,9 +407,9 @@ const LecturerCourses = {
                     <td colspan="7" style="padding: 50px 20px; text-align: center; color: #94a3b8;">
                         <i class="fas fa-book" style="font-size: 48px; display: block; margin-bottom: 15px; color: #e2e8f0;"></i>
                         <h3 style="color: #475569; margin: 0 0 8px 0;">${hasData ? 'No units match your filters' : 'No Units Assigned'}</h3>
-                        <p style="margin: 0; font-size: 14px;">${hasData ? 'Try adjusting your filters to see more units.' : 'You have not been assigned any units yet.'}</p>
-                        ${!hasData ? '<p style="margin: 5px 0 0 0; font-size: 13px; color: #94a3b8;">Contact the administrator for unit assignments.</p>' : ''}
-                        ${hasData ? `<p style="margin: 5px 0 0 0; font-size: 13px; color: #94a3b8;">Total assigned: ${this.courses.length} units (${typeLabel})</p>` : ''}
+                        <p style="margin: 0; font-size: 16px;">${hasData ? 'Try adjusting your filters to see more units.' : 'You have not been assigned any units yet.'}</p>
+                        ${!hasData ? '<p style="margin: 5px 0 0 0; font-size: 15px; color: #94a3b8;">Contact the administrator for unit assignments.</p>' : ''}
+                        ${hasData ? `<p style="margin: 5px 0 0 0; font-size: 15px; color: #94a3b8;">Total assigned: ${this.courses.length} units (${typeLabel})</p>` : ''}
                     </td>
                 </tr>
             `;
@@ -454,45 +454,45 @@ const LecturerCourses = {
                     onmouseover="this.style.background='#f8fafc'" 
                     onmouseout="this.style.background='transparent'">
                     <td style="padding: 14px 18px;">
-                        <span style="font-weight: 700; color: #4C1D95; font-size: 13px;">${this.escapeHtml(course.unit_code || 'N/A')}</span>
-                        ${course.credits ? `<span style="font-size: 10px; color: #94a3b8; display: block;">${course.credits} Credits</span>` : ''}
-                        ${course.is_tvet ? `<span style="font-size: 9px; color: #8b5cf6; display: block;">🔧 TVET</span>` : ''}
+                        <span style="font-weight: 700; color: #4C1D95; font-size: 15px;">${this.escapeHtml(course.unit_code || 'N/A')}</span>
+                        ${course.credits ? `<span style="font-size: 13px; color: #94a3b8; display: block;">${course.credits} Credits</span>` : ''}
+                        ${course.is_tvet ? `<span style="font-size: 12.5px; color: #8b5cf6; display: block;">🔧 TVET</span>` : ''}
                     </td>
                     <td style="padding: 14px 18px; font-weight: 600; color: #1e293b;">
                         ${this.escapeHtml(course.course_name || 'N/A')}
-                        <div style="font-size: 11px; color: #94a3b8; font-weight: 400; margin-top: 2px;">
+                        <div style="font-size: 13.5px; color: #94a3b8; font-weight: 400; margin-top: 2px;">
                             ${this.escapeHtml(blockDisplay)}
                             ${course.source ? ` | Source: ${this.escapeHtml(course.source)}` : ''}
                         </div>
                     </td>
                     <td style="padding: 14px 18px;">
-                        <span style="background: ${this.isTVET ? '#ede9fe' : '#dbeafe'}; padding: 2px 10px; border-radius: 12px; font-size: 12px; color: ${this.isTVET ? '#7c3aed' : '#1e40af'};">
+                        <span style="background: ${this.isTVET ? '#ede9fe' : '#dbeafe'}; padding: 2px 10px; border-radius: 12px; font-size: 14.5px; color: ${this.isTVET ? '#7c3aed' : '#1e40af'};">
                             ${this.escapeHtml(course.target_program || 'N/A')}
                         </span>
                     </td>
                     <td style="padding: 14px 18px; color: #475569;">
                         ${this.escapeHtml(blockDisplay)}
-                        ${this.isTVET ? `<div style="font-size: 9px; color: #8b5cf6;">TVET Term</div>` : ''}
+                        ${this.isTVET ? `<div style="font-size: 12.5px; color: #8b5cf6;">TVET Term</div>` : ''}
                     </td>
                     <td style="padding: 14px 18px; color: #475569;">
                         ${this.escapeHtml(course.intake_year || 'N/A')}
-                        ${isPast ? ' <span style="font-size: 10px; color: #94a3b8;">(Past)</span>' : ''}
+                        ${isPast ? ' <span style="font-size: 13px; color: #94a3b8;">(Past)</span>' : ''}
                     </td>
                     <td style="padding: 14px 18px; text-align: center;">
                         <span style="font-weight: 600; color: #0A3D62;">${studentCount}</span>
                     </td>
                     <td style="padding: 14px 18px; text-align: center;">
                         <div style="display: flex; gap: 6px; justify-content: center; flex-wrap: wrap;">
-                            <span style="background: ${statusColor}20; color: ${statusColor}; padding: 2px 10px; border-radius: 12px; font-size: 10px; font-weight: 600;">
+                            <span style="background: ${statusColor}20; color: ${statusColor}; padding: 2px 10px; border-radius: 12px; font-size: 13px; font-weight: 600;">
                                 ${statusLabel}
                             </span>
                             <button onclick="LecturerCourses.manageCourse('${courseId}')" 
-                                    style="background: #4C1D95; color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; display: inline-flex; align-items: center; gap: 4px;"
+                                    style="background: #4C1D95; color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 14.5px; display: inline-flex; align-items: center; gap: 4px;"
                                     onmouseover="this.style.background='#5b21b6'" onmouseout="this.style.background='#4C1D95'">
                                 <i class="fas fa-chart-bar"></i> Manage
                             </button>
                             <button onclick="LecturerCourses.viewStudents('${courseId}')" 
-                                    style="background: #10b981; color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; display: inline-flex; align-items: center; gap: 4px;"
+                                    style="background: #10b981; color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 14.5px; display: inline-flex; align-items: center; gap: 4px;"
                                     onmouseover="this.style.background='#059669'" onmouseout="this.style.background='#10b981'">
                                 <i class="fas fa-users"></i>
                             </button>
