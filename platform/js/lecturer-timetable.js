@@ -134,12 +134,23 @@
           return true;
         });
         this.render();
+        this.subscribeLive(client, institutionId, userId);
       } catch (error) {
         console.error('[Lecturer Timetable] Could not load published sessions:', error);
         if (state) state.innerHTML = '<div class="lt-empty"><strong>Could not load your timetable</strong><p>Please refresh. If the problem continues, ask your administrator to check timetable access.</p></div>';
       } finally {
         this.loading = false;
       }
+    },
+
+    liveChannel: null,
+    subscribeLive(client, institutionId, userId) {
+      if (this.liveChannel || !client?.channel) return;
+      this.liveChannel = client.channel('lecturer-timetable-live-' + institutionId + '-' + userId)
+        .on('postgres_changes', {event:'*',schema:'public',table:'scheduled_sessions',filter:'institution_id=eq.'+institutionId}, () => this.load())
+        .on('postgres_changes', {event:'*',schema:'public',table:'institution_timetable_entries',filter:'institution_id=eq.'+institutionId}, () => this.load())
+        .on('postgres_changes', {event:'*',schema:'public',table:'lecturer_subject_assignments',filter:'institution_id=eq.'+institutionId}, () => { client.removeChannel(this.liveChannel); this.liveChannel=null; this.load(); })
+        .subscribe();
     },
 
     render() {
@@ -155,7 +166,14 @@
       const localDay = d => new Date(d.getFullYear(),d.getMonth(),d.getDate());
       const startOfWeek = d => { const x=localDay(d); x.setDate(x.getDate()-((x.getDay()+6)%7)); return x; };
       const dayKey = d => [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
-      const parseDay = value => { const m=String(value||'').match(/^(\\d{4})-(\\d{2})-(\\d{2})/); return m ? new Date(+m[1],+m[2]-1,+m[3]) : null; };
+      const parseDay = value => {
+        if (!value) return null;
+        const raw = String(value).trim();
+        const m = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (m) return new Date(Number(m[1]), Number(m[2])-1, Number(m[3]));
+        const parsed = new Date(raw);
+        return Number.isNaN(parsed.getTime()) ? null : new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+      };
       const toMinutes = value => { const m=String(value||'').match(/(\\d{1,2}):(\\d{2})/); return m ? (+m[1]*60 + +m[2]) : 8*60; };
       const title = row => row.unit_name || row.course_name || row.session_title || row.title || 'Teaching session';
       const weekStart = startOfWeek(this.anchorDate);
@@ -239,7 +257,22 @@
       document.querySelectorAll('#mainNav a[data-tab="lecturer-timetable"]').forEach(link => {
         link.addEventListener('click', () => this.load());
       });
-      this.load();
+      const startWhenReady = () => {
+        const profile = window.lecturerDB?.getCurrentUserProfile?.();
+        if (profile?.user_id && profile?.institution_id) { this.load(); return true; }
+        return false;
+      };
+      if (!startWhenReady()) {
+        let attempts = 0;
+        const retry = window.setInterval(() => {
+          attempts += 1;
+          if (startWhenReady() || attempts >= 30) window.clearInterval(retry);
+        }, 500);
+        window.addEventListener('appReady', startWhenReady, {once:true});
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) startWhenReady(); });
+      }
+      window.addEventListener('focus', () => { if (!document.hidden) this.load(); });
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) this.load(); });
     }
   };
 
