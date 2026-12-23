@@ -214,11 +214,20 @@
    });
    const studentIds=[...new Set(matching.map(r=>r.student_id).filter(Boolean).map(String))];
    let profiles=[];
-   for(let i=0;i<studentIds.length;i+=150){
-    const batch=studentIds.slice(i,i+150);
-    const p=await db().from("consolidated_user_profiles_table").select("user_id,student_id,admission_number,full_name,program,institution_id,intake_year,intake_month").eq("institution_id",tenant()).in("user_id",batch).limit(1000);
-    if(p.error)throw new Error("Student profile lookup failed for approved registrations. No marks were loaded to avoid silently omitting learners. "+p.error.message);
-    profiles.push(...(p.data||[]));
+   const profileIds=[...new Set([...studentIds,...matching.map(r=>String(r.admission_number||"").trim()).filter(Boolean)])];
+   for(let i=0;i<profileIds.length;i+=150){
+    const batch=profileIds.slice(i,i+150);
+    const lookups=await Promise.all([
+     db().from("consolidated_user_profiles_table").select("user_id,student_id,student_uuid,admission_number,full_name,program,institution_id,intake_year,intake_month").eq("institution_id",tenant()).in("user_id",batch).limit(1000),
+     db().from("consolidated_user_profiles_table").select("user_id,student_id,student_uuid,admission_number,full_name,program,institution_id,intake_year,intake_month").eq("institution_id",tenant()).in("student_uuid",batch).limit(1000),
+     db().from("consolidated_user_profiles_table").select("user_id,student_id,student_uuid,admission_number,full_name,program,institution_id,intake_year,intake_month").eq("institution_id",tenant()).in("student_id",batch).limit(1000),
+     db().from("consolidated_user_profiles_table").select("user_id,student_id,student_uuid,admission_number,full_name,program,institution_id,intake_year,intake_month").eq("institution_id",tenant()).in("admission_number",batch).limit(1000)
+    ]);
+    const failed=lookups.find(result=>result.error);
+    if(failed)throw new Error("Student profile lookup failed for approved registrations. No marks were loaded to avoid silently omitting learners. "+failed.error.message);
+    const unique=new Map();
+    lookups.flatMap(result=>result.data||[]).forEach(profile=>unique.set(profile.user_id||profile.student_uuid||profile.student_id||profile.admission_number,profile));
+    profiles.push(...unique.values());
    }
    if(requestId!==marksLoadRequest)return;
    const intakeChoice=$("iaMEIntakeSelect")?.value||"all";
