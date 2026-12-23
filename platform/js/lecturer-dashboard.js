@@ -658,6 +658,7 @@ const LecturerDashboard = {
             });
             const nextClass = sessions[0] || null;
             if (!nextClass) {
+                this._nextClassStartAt = null;
                 setText('nrdNextClassTime', '--:--');
                 setText('nrdNextClassDuration', 'No upcoming assigned class');
                 setText('nrdNextClassName', 'No Upcoming Class');
@@ -731,6 +732,7 @@ const LecturerDashboard = {
             const empty = document.getElementById('lecExamEmpty');
             const status = document.getElementById('dashboard-exam-status');
             if (!exam) {
+                this._nextExamStartAt = null;
                 setText('nrdNextExamName', 'No upcoming exams');
                 setText('nrdNextExamMeta', 'No published upcoming assessment matches your assigned units in this institution.');
                 setHidden('lecExamMeta', true);
