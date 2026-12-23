@@ -435,7 +435,7 @@
   document.addEventListener("input",e=>{if(e.target.id==="iaMarksManagerSearch")renderMarksStudentManager();if(e.target.id==="meMarksSearch"){page=1;renderRows();}});
   document.addEventListener("click",e=>{const retakeButton=e.target.closest("[data-init-retake]");if(retakeButton){initiateInstitutionRetake(Number(retakeButton.dataset.initRetake));return;}if(e.target.closest("#meMarksPrevPage")){page=Math.max(1,page-1);renderRows();}else if(e.target.closest("#meMarksNextPage")){page++;renderRows();}if(e.target.closest('#iaNav [data-view="marks-entry"]')){if(!$("iaMEProgramSelect")?.options?.length||$("iaMEProgramSelect")?.options?.length<=1)loadPrograms();}});
  }
- function wait(){api=window.CampusInstitutionAdmin;if(!api?.db||!api?.institutionId||!api?.user){setTimeout(wait,150);return;}bind();loadPrograms();}
+ function wait(){api=window.CampusInstitutionAdmin;if(!api?.db||!api?.institutionId||!api?.user?.id){setTimeout(wait,250);return;}bind();loadPrograms();}
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",wait,{once:true});else wait();
  window.InstitutionAdminMarksEntry={load:loadStudents,refresh:async()=>{if($("iaMEProgramSelect")?.value&&$("iaMEBlockSelect")?.value&&$("iaMEUnitSelect")?.value)return loadStudents();return loadPrograms();},loadBlocks,loadUnits,save:saveMarks,export:exportCaptureCsv};
  window.loadMEBlocks=loadBlocks;window.loadMEUnits=loadUnits;window.loadMarksEntry=loadStudents;window.saveMarksEntry=saveMarks;window.exportMarksEntry=exportCaptureCsv;
