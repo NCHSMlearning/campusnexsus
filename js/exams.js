@@ -2048,6 +2048,7 @@ window.launchExamAfterAttendance = async function(examId, sessionId, examLink, u
             const authResult = await supabase.auth.getUser();
             const authUser = authResult?.data?.user;
             if (!authUser?.id || String(authUser.id) !== String(userId)) {
+                closePendingLaunch();
                 alert('Your signed-in student account could not be verified. Please sign in again.');
                 return;
             }
