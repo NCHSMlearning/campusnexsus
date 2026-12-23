@@ -309,6 +309,8 @@ const LecturerCourses = {
     // ============================================
     async loadStudentCounts() {
         const supabase = window.lecturerDB?.supabase;
+        const institutionId = await window.lecturerDB?.ensureCurrentInstitutionContext?.();
+        if (!institutionId) { console.warn('[Lecturer Courses] Institution context unavailable; refusing cross-tenant registration query.'); return; }
         if (!supabase) { console.warn('[Lecturer Courses] Supabase unavailable; student counts cannot be refreshed.'); return; }
         const norm = value => String(value || '').trim().toLowerCase().replace(/\s+/g, ' ');
         const programs = [...new Set((this.courses || []).map(course => String(course.target_program || this.currentProgram || '').trim()).filter(Boolean))];
