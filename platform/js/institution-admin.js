@@ -510,15 +510,16 @@ async function loadOverviewCommandCentre(){
   }catch(e){console.warn("[Dashboard finance snapshot]",e);setText("iaFinanceSnapshotStatus","Finance summary unavailable: "+e.message);}
  }else{const finance=$("iaFinanceSnapshot");if(finance)finance.hidden=true;}
  const marksBase=()=>state.db.from("student_marks").select("id",{count:"exact",head:true}).eq("institution_id",state.institutionId);
- const [marksTotalResult,publishedResult,approvalResult,pendingMarksResult,queueResult]=await Promise.all([
+ const [marksTotalResult,publishedResult,approvalResult,pendingMarksResult,incompleteResult,queueResult]=await Promise.all([
   marksBase(),
-  marksBase().eq("published",true),
-  marksBase().eq("published",false).in("approval_status",["pending","submitted","awaiting_approval"]),
-  marksBase().eq("published",false).eq("approval_status","approved"),
-  state.db.from("student_marks").select("subject_name,assessment_type,approval_status,published,program,academic_year").eq("institution_id",state.institutionId).eq("published",false).order("created_at",{ascending:false}).limit(600)
+  marksBase().eq("published",true).ilike("approval_status","approved"),
+  marksBase().eq("published",false).in("approval_status",["pending","submitted","awaiting_approval","Pending"]),
+  marksBase().eq("published",false).ilike("approval_status","approved").not("final_score","is",null).not("grade","is",null).not("subject_name","ilike","Select course / unit"),
+  marksBase().eq("published",false).ilike("approval_status","approved").or("final_score.is.null,grade.is.null,subject_name.ilike.Select course / unit"),
+  state.db.from("student_marks").select("subject_name,assessment_type,approval_status,published,program,academic_year,final_score,grade").eq("institution_id",state.institutionId).eq("published",false).order("created_at",{ascending:false}).limit(5000)
  ]);
  const marksTotal=marksTotalResult.error?null:(marksTotalResult.count||0),published=publishedResult.error?null:(publishedResult.count||0);
- const awaitingApproval=approvalResult.error?null:(approvalResult.count||0),pendingMarks=pendingMarksResult.error?null:(pendingMarksResult.count||0);
+ const awaitingApproval=approvalResult.error?null:(approvalResult.count||0),pendingMarks=pendingMarksResult.error?null:(pendingMarksResult.count||0),incompleteMarks=incompleteResult.error?null:(incompleteResult.count||0);
  setMetric("iaDashMarksTotal",marksTotal);setMetric("iaDashMarksPublished",published);setMetric("iaDashMarksAwaitingApproval",awaitingApproval);setMetric("iaDashMarksPending",pendingMarks);
  const notPublished=marksTotal===null||published===null?null:Math.max(0,marksTotal-published);
  const pct=marksTotal>0&&published!==null?Math.min(100,Math.max(0,published/marksTotal*100)):0;
@@ -535,23 +536,28 @@ async function loadOverviewCommandCentre(){
    const groups=new Map();
    (queueResult.data||[]).forEach(row=>{
     const name=String(row.subject_name||row.assessment_type||"Unspecified assessment").trim()||"Unspecified assessment";
-    const item=groups.get(name)||{name,total:0,approval:0,ready:0};
-    item.total++;if(String(row.approval_status||"").toLowerCase()==="approved")item.ready++;else item.approval++;
+    const item=groups.get(name)||{name,total:0,approval:0,ready:0,incomplete:0};
+    item.total++;
+    const status=String(row.approval_status||"").trim().toLowerCase();
+    const complete=row.final_score!==null&&row.final_score!==undefined&&String(row.grade||"").trim()!==""&&!["select course / unit","select unit","select subject"].includes(name.toLowerCase());
+    if(["pending","submitted","awaiting_approval"].includes(status))item.approval++;
+    else if(status==="approved"&&complete)item.ready++;
+    else item.incomplete++;
     groups.set(name,item);
    });
    const ranked=[...groups.values()].sort((x,y)=>(y.approval+y.ready)-(x.approval+x.ready)).slice(0,5);
    if(!ranked.length)queue.append(dashNode("div","ia-empty","No unpublished assessment marks are currently recorded."));
    ranked.forEach(item=>{
     const row=dashNode("div","ia-assessment-row"),copy=dashNode("div","ia-assessment-copy");
-    copy.append(dashNode("b","",item.name),dashNode("small","",item.approval+" awaiting approval · "+item.ready+" approved and awaiting publication"));
+    copy.append(dashNode("b","",item.name),dashNode("small","",item.approval+" awaiting approval · "+item.ready+" ready for publication · "+item.incomplete+" incomplete / review"));
     const count=dashNode("strong","ia-assessment-count",String(item.total));
     const action=dashNode("button","ia-assessment-review","Review");action.type="button";action.dataset.openView="marks-approval";action.dataset.assessmentName=item.name;action.setAttribute("aria-label","Review marks for "+item.name);
     row.append(copy,count,action);queue.append(row);
    });
   }
  }
- const academicErrors=[marksTotalResult.error,publishedResult.error,approvalResult.error,pendingMarksResult.error].filter(Boolean);
- setText("iaAcademicPulseStatus",academicErrors.length?"Some academic metrics are unavailable: "+academicErrors.map(e=>e.message).join(" · "):"Live institution-scoped marks and publication records · updated "+dashboardTimestamp());
+ const academicErrors=[marksTotalResult.error,publishedResult.error,approvalResult.error,pendingMarksResult.error,incompleteResult.error].filter(Boolean);
+ setText("iaAcademicPulseStatus",academicErrors.length?"Some academic metrics are unavailable: "+academicErrors.map(e=>e.message).join(" · "):"Live institution-scoped marks and publication records · "+(incompleteMarks||0)+" approved record(s) require completion/review · updated "+dashboardTimestamp());
  if(actionUpdated)actionUpdated.textContent="Updated "+dashboardTimestamp();
 }
 async function loadOverviewUpcoming(){
