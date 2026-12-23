@@ -41,12 +41,14 @@
     const program=inputId==="iaMESearch"?$("iaMEProgramFilter")?.value:(inputId==="iaMASearch"?$("iaMAProgramFilter")?.value:"all");
     const block=inputId==="iaMESearch"?$("iaMEBlockFilter")?.value:(inputId==="iaMASearch"?$("iaMABlockFilter")?.value:"all");
     const subject=inputId==="iaMASearch"?$("iaMASubjectFilter")?.value:"all";
+    const intake=inputId==="iaMASearch"?$("iaMAIntakeFilter")?.value:"all";
     return records.filter(r=>
       (!q||[r.student_name,r.admission_number,r.program,r.block,r.subject_name,r.academic_year,r.grade,r.approval_status].some(v=>String(v??"").toLowerCase().includes(q))) &&
       (year==="all"||String(r.academic_year||"")===year) &&
       (program==="all"||String(r.program||"").toLowerCase()===program.toLowerCase()) &&
       (block==="all"||String(r.block||"")===block) &&
-      (subject==="all"||String(r.subject_name||"")===subject)
+      (subject==="all"||String(r.subject_name||"")===subject) &&
+      (intake==="all"||String(r.intake_year??"")===intake)
     );
   };
   async function audit(action,row,description) {
@@ -128,6 +130,7 @@
     fill("iaMABlockFilter",records.filter(r=>statusOf(r)==="pending").map(r=>r.block),"All blocks / terms");
     fill("iaMAYearFilter",records.filter(r=>statusOf(r)==="pending").map(r=>r.academic_year),"All academic years");
     fill("iaMAProgramFilter",records.filter(r=>statusOf(r)==="pending").map(r=>r.program),"All programmes");
+     fill("iaMAIntakeFilter",records.filter(r=>statusOf(r)==="pending").map(r=>r.intake_year),"All intakes");
     fill("iaPMYear",records.map(r=>r.academic_year),"All academic years");
     fill("iaPMIntake",records.map(r=>r.intake_year),"All intake years");
     fill("iaPMProgram",records.map(r=>r.program),"All programmes");
@@ -519,8 +522,8 @@
     catch(e) { console.error("[Institution results]",e);notify("Unable to load "+view+": "+e.message,true); }
   }
   function bind() {
-    ["iaMESearch","iaMASearch","iaPMSearch","iaMEYearFilter","iaMEProgramFilter","iaMEBlockFilter","iaMASubjectFilter","iaMABlockFilter","iaMAYearFilter","iaMAProgramFilter"].forEach(id=>$(id)?.addEventListener("input",paint));
-    ["iaMEYearFilter","iaMEProgramFilter","iaMEBlockFilter","iaMASubjectFilter","iaMABlockFilter","iaMAYearFilter","iaMAProgramFilter"].forEach(id=>$(id)?.addEventListener("change",paint));
+    ["iaMESearch","iaMASearch","iaPMSearch","iaMEYearFilter","iaMEProgramFilter","iaMEBlockFilter","iaMASubjectFilter","iaMABlockFilter","iaMAYearFilter","iaMAProgramFilter","iaMAIntakeFilter"].forEach(id=>$(id)?.addEventListener("input",paint));
+    ["iaMEYearFilter","iaMEProgramFilter","iaMEBlockFilter","iaMASubjectFilter","iaMABlockFilter","iaMAYearFilter","iaMAProgramFilter","iaMAIntakeFilter"].forEach(id=>$(id)?.addEventListener("change",paint));
     $("iaMEExport")?.addEventListener("click",exportRegisterCsv);
     $("iaMAExport")?.addEventListener("click",exportApprovalCsv);
     ["iaPMSearch","iaPMYear","iaPMIntake","iaPMProgram","iaPMBlock","iaPMSubject"].forEach(id=>$(id)?.addEventListener(id==="iaPMSearch"?"input":"change",paint));
