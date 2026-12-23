@@ -1297,11 +1297,16 @@ function researchEnsureUI(){
 }
 
 async function loadResearch(){
-  var db=researchClient(),id=researchUserId();if(!db||!id)return;
+  var db=researchClient(),id=researchUserId(),institutionId=window.CURRENT_INSTITUTION_ID||window.currentUserProfile?.institution_id;
+  if(!db||!id||!institutionId)return;
   researchEnsureUI();
-  var q=await db.from('research_submissions').select('id,student_id,research_group_id,version_number,title,submission_type,supervisor_name,abstract,status,document_name,document_path,feedback,reviewed_by,reviewed_at,submitted_at,created_at,updated_at').eq('student_id',id).eq('institution_id',window.CURRENT_INSTITUTION_ID || window.currentUserProfile?.institution_id).order('created_at',{ascending:false});
-  if(q.error){console.error('Research Papers load error:',q.error);return}
-  state.research=q.data||[];
+  var results=await Promise.all([
+    db.from('research_submissions').select('id,student_id,research_group_id,version_number,title,submission_type,supervisor_name,abstract,status,document_name,document_path,feedback,reviewed_by,reviewed_at,submitted_at,created_at,updated_at').eq('student_id',id).eq('institution_id',institutionId).order('created_at',{ascending:false}).limit(100),
+    db.from('research_topic_vault').select('id,student_id,title,objectives,rationale,program,department,intake_year,academic_year,supervisor_user_id,supervisor_name,status,similarity_note,reviewer_comments,created_at,updated_at').eq('student_id',id).eq('institution_id',institutionId).order('created_at',{ascending:false}).limit(50)
+  ]);
+  if(results[0].error){console.error('Research Papers load error:',results[0].error);throw results[0].error}
+  if(results[1].error){console.error('Research topic load error:',results[1].error);throw results[1].error}
+  state.research=results[0].data||[];state.researchTopics=results[1].data||[];
   if(state.tab==='research')renderResearch();
 }
 
@@ -1309,22 +1314,44 @@ function researchStatusPill(s){return '<span class="ol-research-pill '+researchS
 
 function renderResearch(){
   researchEnsureUI();var content=document.getElementById('ol-content');if(!content)return;
-  var all=state.research||[],rows=all.slice();
+  var all=state.research||[],topics=state.researchTopics||[],rows=all.slice();
   var search=(document.getElementById('ol-research-search')?.value||'').toLowerCase().trim();
   if(search)rows=rows.filter(function(r){return [r.title,researchTypeLabel(r.submission_type),r.supervisor_name,r.status,r.document_name].join(' ').toLowerCase().includes(search)});
   var counts={total:all.length,review:all.filter(r=>r.status==='under_review').length,revision:all.filter(r=>r.status==='revision_required').length,approved:all.filter(r=>r.status==='approved').length};
   content.innerHTML=`
     <div class="ol-research-wrap">
-      <div class="ol-research-head"><div><h3><i class="fas fa-file-signature"></i> Research Papers</h3><p>Submit, receive corrections, edit revisions inline and send them back to your lecturer for review.</p></div><button class="ol-research-btn ol-research-primary" type="button" data-research-new><i class="fas fa-plus"></i> Submit Research</button></div>
-      <div class="ol-research-stats"><div class="ol-research-stat"><strong>${counts.total}</strong><span>Total Submissions</span></div><div class="ol-research-stat"><strong>${counts.review}</strong><span>Under Review</span></div><div class="ol-research-stat"><strong>${counts.revision}</strong><span>Revision Required</span></div><div class="ol-research-stat"><strong>${counts.approved}</strong><span>Approved</span></div></div>
+      <div class="ol-research-head"><div><h3><i class="fas fa-flask"></i> Research Centre</h3><p>Propose your research topic, track its review, and submit your proposal, chapters and final paper through one institutional vault.</p></div><button class="ol-research-btn ol-research-primary" type="button" data-research-new><i class="fas fa-file-arrow-up"></i> Submit Research Document</button></div>
+      <div class="ol-research-notice"><i class="fas fa-circle-info"></i> You choose and propose your own research topic. The institution reviews it and allocates a supervisor through its supervision workflow. You do not need an administrator to assign you a topic.</div>
+      <section class="ol-card" style="padding:14px;margin:12px 0"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><h3 style="margin:0">My Research Topic</h3><p style="font-size:10px;color:#64748b;margin:5px 0">Submit a topic idea for institutional review. Include clear objectives and why the study matters.</p></div><span class="ol-research-pill">${topics.length} topic proposal(s)</span></div>
+      <form id="ol-student-topic-form" style="display:grid;gap:9px;margin-top:12px">
+        <div class="ol-research-field"><label for="ol-topic-title">Proposed research title *</label><input id="ol-topic-title" name="title" required maxlength="240" placeholder="Enter your proposed research title"></div>
+        <div class="ol-research-field"><label for="ol-topic-objectives">Research objectives / questions *</label><textarea id="ol-topic-objectives" name="objectives" required minlength="20" maxlength="5000" rows="3" placeholder="What do you intend to investigate or establish?"></textarea></div>
+        <div class="ol-research-field"><label for="ol-topic-rationale">Background and rationale *</label><textarea id="ol-topic-rationale" name="rationale" required minlength="30" maxlength="8000" rows="4" placeholder="Explain the problem, its context and why the study is important."></textarea></div>
+        <div style="display:flex;justify-content:flex-end"><button class="ol-research-btn ol-research-primary" type="submit"><i class="fas fa-paper-plane"></i> Submit Topic for Review</button></div>
+      </form>
+      <div style="margin-top:12px;display:grid;gap:8px">${topics.length?topics.map(function(t){return '<article class="ol-research-card"><div class="ol-research-card-top"><div><h4>'+researchEscape(t.title)+'</h4><div class="ol-research-meta">'+researchStatusPill(t.status)+'<span class="ol-research-pill">'+researchEscape(t.program||'Programme')+'</span><span class="ol-research-pill">'+researchEscape(fmtDate(t.created_at))+'</span></div></div></div><div style="font-size:10px;color:#526b86;margin-top:8px"><b>Objectives:</b> '+researchEscape(t.objectives||'—')+'</div><div style="font-size:10px;color:#526b86;margin-top:6px"><b>Supervisor:</b> '+researchEscape(t.supervisor_name||'Not yet allocated')+'</div>'+(t.reviewer_comments?'<div class="ol-research-feedback" style="margin-top:8px"><b>Review feedback:</b> '+researchEscape(t.reviewer_comments)+'</div>':'')+'</article>'}).join(''):'<div class="ol-research-empty">You have not submitted a research topic yet. Submit your proposed topic above to start the review process.</div>'}</div></section>
+      <div class="ol-research-stats"><div class="ol-research-stat"><strong>${counts.total}</strong><span>Total Documents</span></div><div class="ol-research-stat"><strong>${counts.review}</strong><span>Under Review</span></div><div class="ol-research-stat"><strong>${counts.revision}</strong><span>Revision Required</span></div><div class="ol-research-stat"><strong>${counts.approved}</strong><span>Approved</span></div></div>
       <div class="ol-research-toolbar"><input id="ol-research-search" type="search" placeholder="Search research title, type or supervisor..." value="${researchEscape(search)}"><select id="ol-research-status"><option value="">All Status</option><option value="submitted">Submitted</option><option value="under_review">Under Review</option><option value="revision_required">Revision Required</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select><button class="ol-research-btn ol-research-muted" type="button" data-research-refresh><i class="fas fa-rotate"></i> Refresh</button></div>
-      <div class="ol-research-list">${rows.length?rows.map(function(r){return `<article class="ol-research-card"><div class="ol-research-card-top"><div><h4>${researchEscape(r.title||'Untitled Research')}</h4><div class="ol-research-meta"><span class="ol-research-pill">${researchEscape(researchTypeLabel(r.submission_type))}</span><span class="ol-research-pill">Version ${researchEscape(r.version_number||1)}</span><span class="ol-research-pill">${researchEscape(fmtDate(r.submitted_at||r.created_at))}</span>${researchStatusPill(r.status)}</div></div><i class="fas fa-file-signature" style="color:#087bf0;font-size:18px"></i></div>${r.supervisor_name?`<div style="margin-top:7px;font-size:9px;color:#71859c"><strong>Supervisor:</strong> ${researchEscape(r.supervisor_name)}</div>`:''}${r.feedback?`<div style="margin-top:8px"><div style="font-size:9px;font-weight:800;color:#526b86;margin-bottom:4px">LATEST FEEDBACK</div><div class="ol-research-feedback">${researchEscape(r.feedback)}</div></div>`:''}<div class="ol-research-actions"><button class="ol-research-btn ol-research-secondary" type="button" data-research-view="${researchEscape(r.id)}"><i class="fas fa-eye"></i> View</button>${String(r.status||'').toLowerCase()==='revision_required'?`<button class="ol-research-btn ol-research-primary" type="button" data-research-edit="${researchEscape(r.id)}"><i class="fas fa-pen-to-square"></i> Correct Inline</button>`:''}</div></article>`}).join(''):'<div class="ol-research-empty"><i class="fas fa-file-signature" style="font-size:25px;display:block;margin-bottom:8px"></i>No research submissions yet.</div>'}</div>
+      <div class="ol-research-list">${rows.length?rows.map(function(r){return `<article class="ol-research-card"><div class="ol-research-card-top"><div><h4>${researchEscape(r.title||'Untitled Research')}</h4><div class="ol-research-meta"><span class="ol-research-pill">${researchEscape(researchTypeLabel(r.submission_type))}</span><span class="ol-research-pill">Version ${researchEscape(r.version_number||1)}</span><span class="ol-research-pill">${researchEscape(fmtDate(r.submitted_at||r.created_at))}</span>${researchStatusPill(r.status)}</div></div><i class="fas fa-file-signature" style="color:#087bf0;font-size:18px"></i></div>${r.supervisor_name?`<div style="margin-top:7px;font-size:9px;color:#71859c"><strong>Supervisor:</strong> ${researchEscape(r.supervisor_name)}</div>`:''}${r.feedback?`<div style="margin-top:8px"><div style="font-size:9px;font-weight:800;color:#526b86;margin-bottom:4px">LATEST FEEDBACK</div><div class="ol-research-feedback">${researchEscape(r.feedback)}</div></div>`:''}<div class="ol-research-actions"><button class="ol-research-btn ol-research-secondary" type="button" data-research-view="${researchEscape(r.id)}"><i class="fas fa-eye"></i> View</button>${String(r.status||'').toLowerCase()==='revision_required'?`<button class="ol-research-btn ol-research-primary" type="button" data-research-edit="${researchEscape(r.id)}"><i class="fas fa-pen-to-square"></i> Correct Inline</button>`:''}</div></article>`}).join(''):'<div class="ol-research-empty">No research documents submitted yet. Use “Submit Research Document” when you are ready to upload your proposal or paper.</div>'}</div>
     </div>`;
   var sf=document.getElementById('ol-research-status');if(sf)sf.value=state.researchStatus||'';
   document.getElementById('ol-research-search')?.addEventListener('input',renderResearch);
   document.getElementById('ol-research-status')?.addEventListener('change',function(){state.researchStatus=this.value;renderResearch()});
+  document.getElementById('ol-student-topic-form')?.addEventListener('submit',submitStudentResearchTopic);
 }
-
+async function submitStudentResearchTopic(e){
+  e.preventDefault();var form=e.currentTarget,db=researchClient(),id=researchUserId(),profile=window.currentUserProfile||window.userProfile||{},institutionId=window.CURRENT_INSTITUTION_ID||profile.institution_id;
+  if(!db||!id||!institutionId){alert('Your student session or institution could not be verified. Sign in again and reload.');return}
+  var title=document.getElementById('ol-topic-title')?.value.trim(),objectives=document.getElementById('ol-topic-objectives')?.value.trim(),rationale=document.getElementById('ol-topic-rationale')?.value.trim();
+  if(!title||!objectives||objectives.length<20||!rationale||rationale.length<30){alert('Complete the title, objectives and rationale before submitting.');return}
+  var button=form.querySelector('button[type="submit"]');if(button){button.disabled=true;button.textContent='Submitting topic…'}
+  try{
+    var row={institution_id:institutionId,student_id:id,title,objectives,rationale,program:profile.program||profile.programme||profile.course||null,department:profile.department||null,intake_year:profile.intake_year==null?null:String(profile.intake_year),academic_year:String(new Date().getFullYear()),status:'pending'};
+    var result=await db.from('research_topic_vault').insert(row).select('id').single();if(result.error)throw result.error;
+    await loadResearch();alert('Your research topic has been submitted to the Research Vault for review.');
+  }catch(error){console.error('Research topic submission failed:',error);alert('Could not submit your topic: '+(error.message||error))}
+  finally{if(button){button.disabled=false;button.innerHTML='<i class="fas fa-paper-plane"></i> Submit Topic for Review'}}
+}
 function openResearchModal(){var m=document.getElementById('ol-research-modal');if(m){m.classList.add('open');m.setAttribute('aria-hidden','false')}}
 function closeResearchModal(){var m=document.getElementById('ol-research-modal');if(m){m.classList.remove('open');m.setAttribute('aria-hidden','true')}state.researchCurrent=null;state.researchFile=null}
 
