@@ -174,6 +174,16 @@ function extractLaunch(args) {
 
 function extractExamUrl(args) { return extractLaunch(args)?.url || null; }
 
+function isSameActiveExamUrl(value) {
+  if (!currentExamUrl || !isValidExamUrl(value)) return false;
+  try {
+    const current = new URL(currentExamUrl);
+    const next = new URL(value);
+    return current.pathname.toLowerCase() === next.pathname.toLowerCase() &&
+      current.searchParams.get('exam_id') === next.searchParams.get('exam_id');
+  } catch { return false; }
+}
+
 function isTrusted(url) {
   try {
     return new URL(url).origin === EXAM_ORIGIN;
@@ -289,7 +299,7 @@ function createWindow() {
   });
   mainWindow.webContents.on('will-navigate', (event, url) => {
     if (!isTrusted(url)) { event.preventDefault(); return; }
-    if (examMode && !isValidExamUrl(url)) {
+    if (examMode && !isSameActiveExamUrl(url)) {
       event.preventDefault();
       return;
     }
@@ -416,18 +426,18 @@ else {
   app.on('second-instance', (_event, commandLine) => {
     const launch = extractLaunch(commandLine);
     const target = launch?.url || null;
-    if (target) { pendingExamUrl = target; pendingHandoffCode = launch.code || null; }
+    if (target && !examMode) { pendingExamUrl = target; pendingHandoffCode = launch.code || null; }
     if (mainWindow) {
       if (mainWindow.isMinimized()) mainWindow.restore();
       mainWindow.focus();
-      if (target) loadExam(target);
+      if (target && !examMode) loadExam(target);
     }
   });
   app.on('open-url', (event, url) => {
     event.preventDefault();
     const launch = extractLaunch([url]);
     const target = launch?.url || null;
-    if (target) {
+    if (target && !examMode) {
       pendingExamUrl = target;
       pendingHandoffCode = launch.code || null;
       if (mainWindow) loadExam(target);
