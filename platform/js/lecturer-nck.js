@@ -339,13 +339,13 @@ function lecturerNCKUpdateUI() {
             <p style="color: #94a3b8; margin: 0 0 5px 0;">
                 <i class="fas fa-user-tie"></i> Lecturer: <strong>${LecturerNCK.lecturerName}</strong>
             </p>
-            <p style="color: #94a3b8; font-size: 13px; margin: 0 0 15px 0;">
+            <p style="color: #94a3b8; font-size: 15px; margin: 0 0 15px 0;">
                 <i class="fas fa-id-card"></i> ID: <strong>${LecturerNCK.lecturerId}</strong>
-                <span style="margin-left: 15px; background: #d1fae5; padding: 2px 12px; border-radius: 12px; color: #065f46; font-size: 11px;">
+                <span style="margin-left: 15px; background: #d1fae5; padding: 2px 12px; border-radius: 12px; color: #065f46; font-size: 13.5px;">
                     🎓 KRCHN Nursing
                 </span>
             </p>
-            <button onclick="window.lecturerNCKLoadData()" style="background: #4C1D95; padding: 10px 30px; border: none; border-radius: 8px; color: white; cursor: pointer; font-weight: 600; font-size: 14px;">
+            <button onclick="window.lecturerNCKLoadData()" style="background: #4C1D95; padding: 10px 30px; border: none; border-radius: 8px; color: white; cursor: pointer; font-weight: 600; font-size: 16px;">
                 <i class="fas fa-sync-alt"></i> Load My Students
             </button>
         `;
@@ -531,7 +531,7 @@ async function lecturerNCKLoadData() {
                 <div style="text-align: center; padding: 40px; color: #dc2626;">
                     <i class="fas fa-exclamation-circle" style="font-size: 32px; display: block; margin-bottom: 10px;"></i>
                     <p style="font-size: 16px; font-weight: 500;">Error loading data</p>
-                    <p style="font-size: 13px; margin: 0;">${error.message}</p>
+                    <p style="font-size: 15px; margin: 0;">${error.message}</p>
                     <button onclick="window.lecturerNCKLoadData()" style="margin-top: 15px; padding: 8px 20px; background: #4C1D95; color: white; border: none; border-radius: 6px; cursor: pointer;">
                         <i class="fas fa-sync-alt"></i> Retry
                     </button>
@@ -563,7 +563,7 @@ function lecturerNCKRenderTable() {
             <div style="text-align:center;padding:40px;color:#94a3b8;">
                 <i class="fas fa-users" style="font-size:32px;display:block;margin-bottom:10px;"></i>
                 <p style="font-size:16px;font-weight:500;">No students found</p>
-                <p style="font-size:13px;margin:0;">No KRCHN students found for ${LecturerNCK.currentIntake} intake</p>
+                <p style="font-size:15px;margin:0;">No KRCHN students found for ${LecturerNCK.currentIntake} intake</p>
                 <button onclick="window.lecturerNCKLoadData()" style="margin-top:15px;padding:8px 20px;background:#4C1D95;color:white;border:none;border-radius:6px;cursor:pointer;">
                     <i class="fas fa-sync-alt"></i> Refresh
                 </button>
@@ -580,11 +580,11 @@ function lecturerNCKRenderTable() {
             <div>
                 <h4 style="margin: 0; color: #1e293b; font-size: 16px;">
                     <i class="fas fa-table"></i> NCK ${sheetLabel}
-                    <span style="font-size: 13px; font-weight: 400; color: #64748b; margin-left: 10px;">
+                    <span style="font-size: 15px; font-weight: 400; color: #64748b; margin-left: 10px;">
                         ${LecturerNCK.currentIntake} Intake
                     </span>
                 </h4>
-                <p style="margin: 4px 0 0 0; color: #64748b; font-size: 12px;">
+                <p style="margin: 4px 0 0 0; color: #64748b; font-size: 14.5px;">
                     <i class="fas fa-users"></i> ${students.length} students &nbsp;|&nbsp;
                     <i class="fas fa-file-medical"></i> ${columns.length} assessment areas &nbsp;|&nbsp;
                     <i class="fas fa-flag-checkered"></i> Pass Mark: 60%
@@ -592,28 +592,28 @@ function lecturerNCKRenderTable() {
                 </p>
             </div>
             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                <button onclick="window.lecturerNCKSaveAll()" style="background: #059669; padding: 6px 14px; border: none; border-radius: 6px; color: white; cursor: pointer; font-size: 12px; font-weight: 600;">
+                <button onclick="window.lecturerNCKSaveAll()" style="background: #059669; padding: 6px 14px; border: none; border-radius: 6px; color: white; cursor: pointer; font-size: 14.5px; font-weight: 600;">
                     <i class="fas fa-save"></i> Save All
                 </button>
                 ${!isAdmin ? `
-                <button onclick="window.lecturerNCKSubmitForApproval()" style="background: #4C1D95; padding: 6px 14px; border: none; border-radius: 6px; color: white; cursor: pointer; font-size: 12px; font-weight: 600;">
+                <button onclick="window.lecturerNCKSubmitForApproval()" style="background: #4C1D95; padding: 6px 14px; border: none; border-radius: 6px; color: white; cursor: pointer; font-size: 14.5px; font-weight: 600;">
                     <i class="fas fa-paper-plane"></i> Submit for Approval
                 </button>
-                <button onclick="window.lecturerNCKWithdrawApproval()" style="background: #d97706; padding: 6px 14px; border: none; border-radius: 6px; color: white; cursor: pointer; font-size: 12px; font-weight: 600;">
+                <button onclick="window.lecturerNCKWithdrawApproval()" style="background: #d97706; padding: 6px 14px; border: none; border-radius: 6px; color: white; cursor: pointer; font-size: 14.5px; font-weight: 600;">
                     <i class="fas fa-undo"></i> Withdraw
                 </button>
                 ` : ''}
-                <button onclick="window.lecturerNCKExportCSV()" style="background: #0A3D62; padding: 6px 14px; border: none; border-radius: 6px; color: white; cursor: pointer; font-size: 12px; font-weight: 600;">
+                <button onclick="window.lecturerNCKExportCSV()" style="background: #0A3D62; padding: 6px 14px; border: none; border-radius: 6px; color: white; cursor: pointer; font-size: 14.5px; font-weight: 600;">
                     <i class="fas fa-download"></i> Export
                 </button>
-                <button onclick="window.lecturerNCKOpenFastEntry()" style="background: #ea580c; padding: 6px 14px; border: none; border-radius: 6px; color: white; cursor: pointer; font-size: 12px; font-weight: 700;">
+                <button onclick="window.lecturerNCKOpenFastEntry()" style="background: #ea580c; padding: 6px 14px; border: none; border-radius: 6px; color: white; cursor: pointer; font-size: 14.5px; font-weight: 700;">
                     <i class="fas fa-bolt"></i> Fast Entry
                 </button>
             </div>
         </div>
         
         <div style="overflow-x: auto;">
-            <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+            <table style="width: 100%; border-collapse: collapse; font-size: 15px;">
                 <thead>
                     <tr style="background: linear-gradient(135deg, #4C1D95, #7c3aed); color: white; position: sticky; top: 0; z-index: 5;">
                         <th style="padding: 10px 8px; text-align: center; min-width: 35px;">#</th>
@@ -622,7 +622,7 @@ function lecturerNCKRenderTable() {
     `;
     
     columns.forEach(function(col) {
-        html += '<th style="padding: 10px 8px; text-align: center; min-width: 60px; font-size: 11px; background: #6d28d9; border: 1px solid rgba(255,255,255,0.1);">' + col.label + '</th>';
+        html += '<th style="padding: 10px 8px; text-align: center; min-width: 60px; font-size: 13.5px; background: #6d28d9; border: 1px solid rgba(255,255,255,0.1);">' + col.label + '</th>';
     });
     
     html += `
@@ -664,17 +664,17 @@ function lecturerNCKRenderTable() {
         var statusIcon = status === 'PASS' ? '✅' : (status === 'FAIL' ? '❌' : '⏳');
         
         var badgeHtml = {
-            'pending': '<span style="background:#fef3c7;color:#92400e;padding:2px 10px;border-radius:12px;font-size:11px;">⏳ Pending</span>',
-            'approved': '<span style="background:#d1fae5;color:#065f46;padding:2px 10px;border-radius:12px;font-size:11px;">✅ Approved</span>',
-            'rejected': '<span style="background:#fee2e2;color:#991b1b;padding:2px 10px;border-radius:12px;font-size:11px;">❌ Rejected</span>',
-            'draft': '<span style="background:#e5e7eb;color:#6b7280;padding:2px 10px;border-radius:12px;font-size:11px;">📝 Draft</span>'
-        }[approvalStatus] || '<span style="background:#e5e7eb;color:#6b7280;padding:2px 10px;border-radius:12px;font-size:11px;">📝 Draft</span>';
+            'pending': '<span style="background:#fef3c7;color:#92400e;padding:2px 10px;border-radius:12px;font-size:13.5px;">⏳ Pending</span>',
+            'approved': '<span style="background:#d1fae5;color:#065f46;padding:2px 10px;border-radius:12px;font-size:13.5px;">✅ Approved</span>',
+            'rejected': '<span style="background:#fee2e2;color:#991b1b;padding:2px 10px;border-radius:12px;font-size:13.5px;">❌ Rejected</span>',
+            'draft': '<span style="background:#e5e7eb;color:#6b7280;padding:2px 10px;border-radius:12px;font-size:13.5px;">📝 Draft</span>'
+        }[approvalStatus] || '<span style="background:#e5e7eb;color:#6b7280;padding:2px 10px;border-radius:12px;font-size:13.5px;">📝 Draft</span>';
         
         html += `
             <tr style="border-bottom: 1px solid #f1f5f9;">
                 <td style="padding: 8px 6px; text-align: center; font-weight: 600; color: #64748b;">${idx + 1}</td>
                 <td style="padding: 8px 6px; font-weight: 500;">${student.full_name || student.student_name || 'Unknown'}</td>
-                <td style="padding: 8px 6px; color: #64748b; font-size: 12px;">${student.admission_number || student.student_id || 'N/A'}</td>
+                <td style="padding: 8px 6px; color: #64748b; font-size: 14.5px;">${student.admission_number || student.student_id || 'N/A'}</td>
         `;
         
         columns.forEach(function(col) {
@@ -692,16 +692,16 @@ function lecturerNCKRenderTable() {
                            min="0" 
                            max="100" 
                            step="0.5" 
-                           style="width: 55px; padding: 4px; border-radius: 6px; text-align: center; background: ${inputBg}; border: 1px solid ${hasValue ? '#d1fae5' : '#fef3c7'}; font-size: 12px;" 
+                           style="width: 55px; padding: 4px; border-radius: 6px; text-align: center; background: ${inputBg}; border: 1px solid ${hasValue ? '#d1fae5' : '#fef3c7'}; font-size: 14.5px;" 
                            onchange="window.lecturerNCKUpdateAverage('${student.admission_number || student.student_id}')">
                 </td>
             `;
         });
         
         html += `
-                <td style="font-weight: bold; text-align: center; background: ${bgColor}; font-size: 14px;" class="nck-avg-cell" id="nck_avg_${rowKey}">${avg.toFixed(1)}</td>
+                <td style="font-weight: bold; text-align: center; background: ${bgColor}; font-size: 16px;" class="nck-avg-cell" id="nck_avg_${rowKey}">${avg.toFixed(1)}</td>
                 <td style="text-align: center;" class="nck-status-cell" id="nck_status_${rowKey}">
-                    <span style="background: ${bgColor}; color: ${textColor}; padding: 4px 12px; border-radius: 12px; font-weight: 600; font-size: 12px;">${statusIcon} ${status}</span>
+                    <span style="background: ${bgColor}; color: ${textColor}; padding: 4px 12px; border-radius: 12px; font-weight: 600; font-size: 14.5px;">${statusIcon} ${status}</span>
                 </td>
                 <td style="text-align: center;">${badgeHtml}</td>
             </tr>
@@ -714,12 +714,12 @@ function lecturerNCKRenderTable() {
         </div>
         
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; margin-top: 20px; padding-top: 15px; border-top: 1px solid #e5e7eb;">
-            <span style="font-size: 13px; color: #64748b;">
+            <span style="font-size: 15px; color: #64748b;">
                 <i class="fas fa-flag"></i> Legend: 
-                <span style="background: #d1fae5; padding: 2px 8px; border-radius: 4px; color: #065f46; font-size: 11px;">PASS</span>
-                <span style="background: #fee2e2; padding: 2px 8px; border-radius: 4px; color: #991b1b; font-size: 11px;">FAIL</span>
-                <span style="background: #fef3c7; padding: 2px 8px; border-radius: 4px; color: #92400e; font-size: 11px;">PENDING</span>
-                <span style="margin-left: 15px; font-size: 11px; color: #4C1D95;">
+                <span style="background: #d1fae5; padding: 2px 8px; border-radius: 4px; color: #065f46; font-size: 13.5px;">PASS</span>
+                <span style="background: #fee2e2; padding: 2px 8px; border-radius: 4px; color: #991b1b; font-size: 13.5px;">FAIL</span>
+                <span style="background: #fef3c7; padding: 2px 8px; border-radius: 4px; color: #92400e; font-size: 13.5px;">PENDING</span>
+                <span style="margin-left: 15px; font-size: 13.5px; color: #4C1D95;">
                     <i class="fas fa-user-tie"></i> Graded By: <strong>${LecturerNCK.lecturerName}</strong>
                 </span>
             </span>
@@ -761,7 +761,7 @@ function lecturerNCKUpdateAverage(studentId) {
     var statusCell = document.getElementById(`nck_status_${studentId}`);
     if (statusCell) {
         statusCell.innerHTML = `
-            <span style="background: ${bgColor}; color: ${textColor}; padding: 4px 12px; border-radius: 12px; font-weight: 600; font-size: 12px;">${statusIcon} ${status}</span>
+            <span style="background: ${bgColor}; color: ${textColor}; padding: 4px 12px; border-radius: 12px; font-weight: 600; font-size: 14.5px;">${statusIcon} ${status}</span>
         `;
     }
 }
@@ -1370,7 +1370,7 @@ function lecturerNCKCheckApprovalStatus() {
         if (statusText) statusText.textContent = pendingCount + ' marks pending Admin Approval';
         if (statusBadge) {
             statusBadge.textContent = '⏳ Pending';
-            statusBadge.style.cssText = 'background: #fef3c7; color: #92400e; padding: 4px 12px; border-radius: 12px; font-size: 12px;';
+            statusBadge.style.cssText = 'background: #fef3c7; color: #92400e; padding: 4px 12px; border-radius: 12px; font-size: 14.5px;';
         }
         if (submitBtn) submitBtn.style.display = 'none';
         if (withdrawBtn) withdrawBtn.style.display = 'inline-block';
@@ -1380,7 +1380,7 @@ function lecturerNCKCheckApprovalStatus() {
         if (statusText) statusText.textContent = '✅ ' + approvedCount + ' marks Approved by Admin';
         if (statusBadge) {
             statusBadge.textContent = '✅ Approved';
-            statusBadge.style.cssText = 'background: #d1fae5; color: #065f46; padding: 4px 12px; border-radius: 12px; font-size: 12px;';
+            statusBadge.style.cssText = 'background: #d1fae5; color: #065f46; padding: 4px 12px; border-radius: 12px; font-size: 14.5px;';
         }
         if (submitBtn) submitBtn.style.display = 'none';
         if (withdrawBtn) withdrawBtn.style.display = 'none';
@@ -1390,7 +1390,7 @@ function lecturerNCKCheckApprovalStatus() {
         if (statusText) statusText.textContent = '❌ ' + rejectedCount + ' marks Rejected by Admin';
         if (statusBadge) {
             statusBadge.textContent = '❌ Rejected';
-            statusBadge.style.cssText = 'background: #fee2e2; color: #991b1b; padding: 4px 12px; border-radius: 12px; font-size: 12px;';
+            statusBadge.style.cssText = 'background: #fee2e2; color: #991b1b; padding: 4px 12px; border-radius: 12px; font-size: 14.5px;';
         }
         if (submitBtn) submitBtn.style.display = 'inline-block';
         if (withdrawBtn) withdrawBtn.style.display = 'none';
@@ -1400,7 +1400,7 @@ function lecturerNCKCheckApprovalStatus() {
         if (statusText) statusText.textContent = '📝 ' + draftCount + ' marks in Draft - Ready to submit';
         if (statusBadge) {
             statusBadge.textContent = '📝 Draft';
-            statusBadge.style.cssText = 'background: #e5e7eb; color: #6b7280; padding: 4px 12px; border-radius: 12px; font-size: 12px;';
+            statusBadge.style.cssText = 'background: #e5e7eb; color: #6b7280; padding: 4px 12px; border-radius: 12px; font-size: 14.5px;';
         }
         if (submitBtn) submitBtn.style.display = 'inline-block';
         if (withdrawBtn) withdrawBtn.style.display = 'none';
@@ -1514,7 +1514,7 @@ function lecturerNCKOpenFastEntry() {
                         display:flex;align-items:center;justify-content:space-between;gap:12px;">
                 <div>
                     <div style="font-size:18px;font-weight:800;">⚡ Fast Marks Entry</div>
-                    <div style="font-size:12px;opacity:.9;margin-top:3px;">
+                    <div style="font-size:14.5px;opacity:.9;margin-top:3px;">
                         ${LecturerNCK.currentIntake} Intake ·
                         ${LECTURER_BLOCK_MAP[LecturerNCK.currentIntake] || 'Block 1'} ·
                         ${LecturerNCK.currentSheet}
@@ -1528,7 +1528,7 @@ function lecturerNCKOpenFastEntry() {
             <div style="padding:18px 20px;overflow:auto;">
                 <div style="display:grid;grid-template-columns:minmax(220px,1fr) minmax(220px,1fr);
                             gap:14px;margin-bottom:16px;">
-                    <label style="font-size:12px;font-weight:700;color:#475569;">
+                    <label style="font-size:14.5px;font-weight:700;color:#475569;">
                         Student
                         <select id="nckFastStudent"
                                 style="display:block;width:100%;margin-top:6px;padding:10px;border:1px solid #cbd5e1;
@@ -1541,7 +1541,7 @@ function lecturerNCKOpenFastEntry() {
                         </select>
                     </label>
 
-                    <label style="font-size:12px;font-weight:700;color:#475569;">
+                    <label style="font-size:14.5px;font-weight:700;color:#475569;">
                         Assessment Area
                         <select id="nckFastColumn"
                                 style="display:block;width:100%;margin-top:6px;padding:10px;border:1px solid #cbd5e1;
@@ -1556,10 +1556,10 @@ function lecturerNCKOpenFastEntry() {
 
                 <div id="nckFastStudentInfo"
                      style="padding:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;
-                            margin-bottom:14px;font-size:12px;color:#475569;"></div>
+                            margin-bottom:14px;font-size:14.5px;color:#475569;"></div>
 
                 <div style="display:flex;align-items:end;gap:12px;flex-wrap:wrap;">
-                    <label style="flex:1;min-width:180px;font-size:12px;font-weight:700;color:#475569;">
+                    <label style="flex:1;min-width:180px;font-size:14.5px;font-weight:700;color:#475569;">
                         Mark (0–100)
                         <input id="nckFastMark" type="number" min="0" max="100" step="0.5"
                                placeholder="Enter mark"
@@ -1574,7 +1574,7 @@ function lecturerNCKOpenFastEntry() {
                 </div>
 
                 <div style="margin-top:16px;padding:12px;border-radius:10px;background:#f1f5f9;
-                            color:#475569;font-size:12px;">
+                            color:#475569;font-size:14.5px;">
                     Enter a mark and press <strong>Save & Next</strong> or <strong>Enter</strong>.
                     The mark is written into the main table immediately. Use <strong>Save All</strong>
                     afterwards to persist all entered marks to Supabase.
