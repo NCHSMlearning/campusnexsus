@@ -518,14 +518,34 @@ const LecturerDashboard = {
             // the authenticated tenant plus exact assigned unit/block is used.
             return unitMatches(row);
         };
-        const datePart = value => String(value || '').slice(0, 10);
+        const datePart = value => {
+            const raw = String(value || '').trim();
+            if (!raw) return '';
+            if (raw.includes('T')) {
+                const parsed = new Date(raw);
+                if (!Number.isNaN(parsed.getTime())) return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Nairobi', year: 'numeric', month: '2-digit', day: '2-digit' }).format(parsed);
+            }
+            return raw.slice(0, 10);
+        };
         const timePart = value => {
             const raw = String(value || '').trim();
             const match = raw.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/);
             if (!match) return '';
             return String(match[1]).padStart(2, '0') + ':' + match[2] + ':' + (match[3] || '00');
         };
-        const atNairobi = (date, time) => new Date(date + 'T' + (timePart(time) || '00:00:00') + '+03:00');
+        const atNairobi = (date, time) => {
+            const raw = String(time || '').trim();
+            if (raw.includes('T')) return new Date(raw);
+            return new Date(date + 'T' + (timePart(raw) || '00:00:00') + '+03:00');
+        };
+        const displayTime = (value, fallbackDate) => {
+            const raw = String(value || '').trim();
+            if (raw.includes('T')) {
+                const parsed = new Date(raw);
+                if (!Number.isNaN(parsed.getTime())) return new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Nairobi', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(parsed);
+            }
+            return timePart(raw).slice(0, 5) || 'TBA';
+        };
         const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Nairobi', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 
         // NEXT CLASS: the current timetable source is scheduled_sessions.
@@ -539,7 +559,7 @@ const LecturerDashboard = {
             const sourceErrors = [];
             const loadRows = async (table, dateColumn) => {
                 try {
-                    let query = supabase.from(table).select('*').eq('institution_id', institutionId).gte(dateColumn, today).order(dateColumn, { ascending: true }).limit(250);
+                    let query = supabase.from(table).select('*').eq('institution_id', institutionId).gte(dateColumn, table === 'scheduled_sessions' ? new Date(now.getTime() - 86400000).toISOString() : today).order(dateColumn, { ascending: true }).limit(250);
                     const result = await query;
                     if (result.error) throw result.error;
                     (result.data || []).forEach(row => candidates.push({ ...row, __source: table }));
@@ -589,7 +609,7 @@ const LecturerDashboard = {
                 const end = nextClass.session_end_time || nextClass.end_time || nextClass.end;
                 const classDate = atNairobi(date, '00:00');
                 const sameDay = date === today;
-                setText('nrdNextClassTime', String(start).slice(0, 5) + (end ? ' – ' + String(end).slice(0, 5) : ''));
+                setText('nrdNextClassTime', displayTime(start, date) + (end ? ' – ' + displayTime(end, date) : ''));
                 setText('nrdNextClassDuration', sameDay ? 'TODAY' : this.formatKenyaDate(classDate));
                 setText('nrdNextClassName', nextClass.session_title || nextClass.session_name || nextClass.title || nextClass.course_name || nextClass.subject_name || 'Scheduled Class');
                 setText('nrdNextClassUnit', nextClass.course_name || nextClass.unit_name || nextClass.subject_name || nextClass.session_title || nextClass.block || 'Teaching session');
@@ -676,7 +696,7 @@ const LecturerDashboard = {
                 setText('lecExamWeekday', examDate.toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'Africa/Nairobi' }));
                 setText('lecExamCode', code);
                 setText('lecExamType', type);
-                setText('lecExamTime', String(examTime).slice(0, 5) + (examEnd ? '–' + String(examEnd).slice(0, 5) : ''));
+                setText('lecExamTime', displayTime(examTime, examDateText) + (examEnd ? '–' + displayTime(examEnd, examDateText) : ''));
                 setText('lecExamVenue', venue);
                 setText('lecExamBlock', block || 'All blocks');
                 setText('lecExamDays', daysLeft);
