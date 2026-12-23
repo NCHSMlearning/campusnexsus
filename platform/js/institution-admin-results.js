@@ -109,7 +109,7 @@
       } catch(retakeError) { console.warn("[Institution results] Retake history unavailable:",retakeError.message); }
       populateFilters();
       paint();
-      const inline=$("iaMAPendingInline");if(inline)inline.textContent=records.filter(r=>statusOf(r)==="pending"&&!r.published).length.toLocaleString("en-KE");
+      
     } catch(error) {
       console.error("[Institution results] Data load failed:",error);
       ["iaPMTotalMarks","iaPMStudents","iaPMPassed","iaPMFailed","iaPMCount","iaPMUnpublished","iaPMRetakes"].forEach(id=>{const el=$(id);if(el)el.textContent="!";});
@@ -153,7 +153,8 @@
   }
   function paint() {
     const meRows=filtered("iaMESearch");
-    const approvalRows=filtered("iaMASearch").filter(r=>statusOf(r)==="pending"&&!r.published);
+    const approvalFiltered=filtered("iaMASearch");
+    const approvalRows=approvalFiltered.filter(r=>statusOf(r)==="pending"&&!r.published);
     const allPending=approvalRows;
     const allApproved=records.filter(r=>statusOf(r)==="approved"&&!r.published);
     const published=records.filter(r=>r.published===true&&statusOf(r)==="approved");
@@ -186,6 +187,9 @@
     ].forEach(([id,value])=>{if($(id))$(id).textContent=typeof value==="number"?value.toLocaleString("en-KE"):value;});
     renderRegister(meRows);
     renderApproval(approvalRows);
+    const inline=$("iaMAPendingInline");if(inline)inline.textContent=approvalRows.length.toLocaleString("en-KE");
+    const summary=$("iaMAFilterSummary");if(summary){const total=records.filter(r=>statusOf(r)==="pending"&&!r.published).length;summary.textContent="Showing "+approvalRows.length.toLocaleString("en-KE")+" of "+total.toLocaleString("en-KE")+" pending results"+(approvalRows.length!==total?" · filters active":"");}
+    const reset=$("iaMAClearFilters");if(reset){const active=["iaMASearch","iaMASubjectFilter","iaMABlockFilter","iaMAYearFilter","iaMAProgramFilter","iaMAIntakeFilter"].some(id=>{const el=$(id);return el&&(id==="iaMASearch"?!!el.value:el.value!=="all");});reset.disabled=!active;}
     renderPublishQueue(readyRows);
     renderStudentPublishQueue(readyRows);
     renderIncompletePublishQueue(incompleteRows);
@@ -535,6 +539,7 @@
     $("iaPMPublishSelectedMarks")?.addEventListener("click",bulkPublishSelectedMarks);
     $("iaPMPublishSelectedStudents")?.addEventListener("click",publishSelectedStudents);
     $("iaPMUnpublishFiltered")?.addEventListener("click",unpublishFiltered);
+    $("iaMAClearFilters")?.addEventListener("click",()=>{["iaMASearch","iaMASubjectFilter","iaMABlockFilter","iaMAYearFilter","iaMAProgramFilter","iaMAIntakeFilter"].forEach(id=>{const el=$(id);if(el)el.value=id==="iaMASearch"?"":"all";});paint();});
     $("iaApproveAllPending")?.addEventListener("click",()=>bulkApproval("approve"));
     $("iaRejectAllPending")?.addEventListener("click",()=>bulkApproval("reject"));
     document.querySelectorAll("[data-marks-refresh]").forEach(b=>b.addEventListener("click",()=>load(b.dataset.marksRefresh==="control"?"entry-control":"marks")));
