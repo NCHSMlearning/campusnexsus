@@ -406,7 +406,7 @@ test('desktop exam blocks OS and browser tab switching without blocking ordinary
   assert.match(handler, /input\.meta && windowsCombos\.has\(key\)/);
   assert.match(handler, /ctrlOrMeta && \(blockedCtrlKeys\.includes\(key\) \|\| key === 'tab'\)/);
   assert.match(handler, /input\.alt && \['left','right','f4','f','tab','space','escape','esc'\]/);
-  assert.match(handler, /verified exam window/);
+  assert.match(handler, /During a verified exam/);
   assert.match(handler, /ordinary answer-field typing/);
   // No unmodified letter/number/space key is included in the blocked predicate.
   assert.doesNotMatch(handler, /!isKeyUp && !ctrlOrMeta &&/);
