@@ -6,7 +6,7 @@
   "use strict";
   const aliases = {"iaMASearch":"marksApprovalSearch","iaMASubjectFilter":"marksApprovalSubjectFilter","iaMABlockFilter":"marksApprovalBlockFilter"};
   const $ = id => document.getElementById(id) || document.getElementById(aliases[id] || "");
-  let api = null, records = [], control = null, busy = false, retakeMap = new Map();
+  let api = null, records = [], control = null, busy = false, retakeMap = new Map(), academicStructure = {programmes:[], intakes:[], blocks:[]};
   const selectedPublishStudents = new Set();
   const selectedPublishMarks = new Set();
   const escText = value => String(value ?? "—");
@@ -99,6 +99,7 @@
         return {...r,student_name:r.student_name||p.name||"Student profile not found",admission_number:admission,program:r.program||p.program||"",intake_year:r.intake_year??p.intake_year??""};
       });
       records=all;
+      await loadAcademicStructure();
       retakeMap=new Map();
       try {
         const {data:retakes,error:retakeError}=await db().from("student_retakes")
@@ -121,16 +122,31 @@
       throw error;
     }
   }
+  async function loadAcademicStructure() {
+    const institutionId=tenant();
+    const [programResult,intakeResult,blockResult]=await Promise.all([
+      db().from("programs").select("program_code,program_name").eq("institution_id",institutionId),
+      db().from("program_intakes").select("intake_year,intake_name,program_id").eq("institution_id",institutionId),
+      db().from("program_blocks").select("block_name,block_sequence,program_id").eq("institution_id",institutionId)
+    ]);
+    const errors=[programResult.error,intakeResult.error,blockResult.error].filter(Boolean);
+    if(errors.length)throw errors[0];
+    academicStructure={
+      programmes:(programResult.data||[]).map(p=>p.program_code||p.program_name).filter(Boolean),
+      intakes:(intakeResult.data||[]).map(i=>i.intake_year).filter(v=>v!==null&&v!==undefined),
+      blocks:(blockResult.data||[]).map(b=>b.block_name).filter(Boolean)
+    };
+  }
   function populateFilters() {
     const fill=(id,values,label)=>{const el=$(id);if(!el)return;const old=el.value;const opts=[...new Set(values.map(v=>String(v||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));el.innerHTML='<option value="all">'+label+'</option>'+opts.map(v=>'<option value="'+v.replace(/&/g,"&amp;").replace(/"/g,"&quot;")+'">'+v.replace(/&/g,"&amp;").replace(/</g,"&lt;")+'</option>').join("");if(opts.includes(old))el.value=old;};
     fill("iaMEYearFilter",records.map(r=>r.academic_year),"All academic years");
     fill("iaMEProgramFilter",records.map(r=>r.program),"All programmes");
     fill("iaMEBlockFilter",records.map(r=>r.block),"All blocks / terms");
-    fill("iaMASubjectFilter",records.filter(r=>statusOf(r)==="pending").map(r=>r.subject_name),"All units");
-    fill("iaMABlockFilter",records.filter(r=>statusOf(r)==="pending").map(r=>r.block),"All blocks / terms");
-    fill("iaMAYearFilter",records.filter(r=>statusOf(r)==="pending").map(r=>r.academic_year),"All academic years");
-    fill("iaMAProgramFilter",records.filter(r=>statusOf(r)==="pending").map(r=>r.program),"All programmes");
-     fill("iaMAIntakeFilter",records.filter(r=>statusOf(r)==="pending").map(r=>r.intake_year),"All intakes");
+    fill("iaMASubjectFilter",records.map(r=>r.subject_name),"All units");
+    fill("iaMABlockFilter",[...records.map(r=>r.block),...academicStructure.blocks],"All blocks / terms");
+    fill("iaMAYearFilter",records.map(r=>r.academic_year),"All academic years");
+    fill("iaMAProgramFilter",[...records.map(r=>r.program),...academicStructure.programmes],"All programmes");
+     fill("iaMAIntakeFilter",[...records.map(r=>r.intake_year),...academicStructure.intakes],"All intakes");
     fill("iaPMYear",records.map(r=>r.academic_year),"All academic years");
     fill("iaPMIntake",records.map(r=>r.intake_year),"All intake years");
     fill("iaPMProgram",records.map(r=>r.program),"All programmes");
