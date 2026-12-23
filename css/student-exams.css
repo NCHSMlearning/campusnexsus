@@ -628,3 +628,66 @@ html[data-institution-portal="true"] #dashboard .dashboard-exam-tabs button.acti
  #cn-more-sheet{position:fixed!important;z-index:2147483646!important;left:0!important;right:0!important;bottom:0!important;max-height:min(82dvh,760px)!important;overflow-y:auto!important;background:#14233e!important;color:#f5f8ff!important;opacity:1!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;isolation:isolate!important;pointer-events:none!important;transform:translate3d(0,110%,0)!important;visibility:hidden!important}
  #cn-more-sheet.is-open{transform:translate3d(0,0,0)!important;visibility:visible!important;pointer-events:auto!important;opacity:1!important}
 }
+
+
+/* Institution-branded More sheet: all surfaces derive from the active tenant palette. */
+@media(max-width:680px){
+ #cn-more-sheet{
+  --cn-more-primary:var(--cn-institution-primary,var(--cn-primary,#082f55));
+  --cn-more-secondary:var(--cn-institution-secondary,var(--cn-secondary,#104b77));
+  --cn-more-accent:var(--cn-institution-color-3,var(--cn-institution-gold,var(--cn-accent,#f5bd3d)));
+  background:linear-gradient(155deg,color-mix(in srgb,var(--cn-more-primary) 96%,#101a2d) 0%,color-mix(in srgb,var(--cn-more-secondary) 82%,#101a2d) 100%)!important;
+  border:1px solid color-mix(in srgb,var(--cn-more-accent) 38%,transparent)!important;
+  color:#fff!important;
+ }
+ #cn-more-sheet .cn-sheet-handle{background:color-mix(in srgb,var(--cn-more-accent) 65%,#fff)!important}
+ #cn-more-sheet .cn-sheet-profile{
+  background:linear-gradient(115deg,color-mix(in srgb,var(--cn-more-primary) 78%,#fff 8%),color-mix(in srgb,var(--cn-more-secondary) 88%,#fff 5%))!important;
+  border:1px solid color-mix(in srgb,var(--cn-more-accent) 34%,transparent)!important;
+ }
+ #cn-more-sheet .cn-sheet-avatar{
+  background:var(--cn-more-accent)!important;
+  color:var(--cn-more-primary)!important;
+  border:2px solid color-mix(in srgb,var(--cn-more-accent) 72%,#fff)!important;
+ }
+ #cn-more-sheet .cn-sheet-profile>i{color:var(--cn-more-accent)!important}
+ #cn-more-sheet .cn-sheet-section-title{color:color-mix(in srgb,var(--cn-more-accent) 62%,#fff)!important}
+ #cn-more-sheet .cn-sheet-grid button{
+  color:#fff!important;background:transparent!important;
+  border:0!important;box-shadow:none!important;
+ }
+ #cn-more-sheet .cn-sheet-grid button>span{
+  width:62px!important;height:62px!important;
+  border:1px solid color-mix(in srgb,var(--cn-more-accent) 46%,transparent)!important;
+  border-radius:19px!important;
+  background:color-mix(in srgb,var(--cn-more-primary) 70%,#fff 8%)!important;
+  color:var(--cn-more-accent)!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.12),0 5px 14px rgba(0,0,0,.14)!important;
+ }
+ #cn-more-sheet .cn-sheet-grid button>span i{
+  color:var(--cn-more-accent)!important;font-size:24px!important;
+  opacity:1!important;-webkit-text-fill-color:var(--cn-more-accent)!important;
+ }
+ #cn-more-sheet .cn-sheet-grid button:active>span{
+  background:color-mix(in srgb,var(--cn-more-secondary) 68%,#fff 14%)!important;
+  border-color:var(--cn-more-accent)!important;
+ }
+ #cn-more-sheet .cn-sheet-logout{
+  border:1px solid color-mix(in srgb,var(--cn-more-accent) 58%,transparent)!important;
+  background:color-mix(in srgb,var(--cn-more-primary) 65%,#fff 8%)!important;
+  color:#fff!important;
+ }
+ #cn-more-sheet .cn-sheet-logout i{color:var(--cn-more-accent)!important}
+ #cn-more-sheet [data-cn-close-more]{
+  background:color-mix(in srgb,var(--cn-more-primary) 60%,#fff 14%)!important;
+  border-color:color-mix(in srgb,var(--cn-more-accent) 55%,transparent)!important;
+  color:#fff!important;
+ }
+ #cn-mobile-tabbar{
+  background:color-mix(in srgb,var(--cn-institution-primary,var(--cn-primary,#082f55)) 94%,#101a2d)!important;
+  border-color:color-mix(in srgb,var(--cn-institution-color-3,var(--cn-institution-gold,#f5bd3d)) 42%,transparent)!important;
+ }
+ #cn-mobile-tabbar button.is-active:not(.cn-tab-primary):before{
+  background:var(--cn-institution-color-3,var(--cn-institution-gold,#f5bd3d))!important;
+ }
+}
