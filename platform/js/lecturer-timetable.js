@@ -48,18 +48,47 @@
       const state = root.querySelector('[data-timetable-state]');
       if (state) state.innerHTML = '<div class="lt-loading"><i class="fas fa-spinner fa-spin"></i> Loading your published timetable…</div>';
       try {
+        const assignmentResult = await client.from('lecturer_subject_assignments')
+          .select('subject_name,subject_code,program,block')
+          .eq('institution_id', institutionId)
+          .eq('lecturer_id', userId);
+        if (assignmentResult.error) throw assignmentResult.error;
+        const assignments = Array.isArray(assignmentResult.data) ? assignmentResult.data : [];
+        if (!assignments.length) {
+          this.rows = [];
+          this.render();
+          return;
+        }
+
         const identity = ['lecturer_id.eq.' + userId];
         if (staffId) identity.push('lecturer_staff_id.eq.' + staffId.replace(/[(),]/g, ''));
-        let query = client.from('scheduled_sessions')
+        const result = await client.from('scheduled_sessions')
           .select('id,title,session_title,session_date,session_time,session_end_time,unit_name,unit_code,course_name,target_program,target_block,block_term,program_type,lecturer_id,lecturer_staff_id,location_name,session_type,approval_status,status,is_active,institution_id')
           .eq('institution_id', institutionId)
           .eq('approval_status', 'approved')
           .eq('is_active', true)
           .or(identity.join(','))
           .order('session_date', { ascending: true });
-        const result = await query;
         if (result.error) throw result.error;
-        this.rows = Array.isArray(result.data) ? result.data : [];
+
+        const norm = value => String(value || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, ' ');
+        this.rows = (Array.isArray(result.data) ? result.data : []).filter(session =>
+          assignments.some(assignment => {
+            const assignedProgram = norm(assignment.program);
+            const sessionProgram = norm(session.target_program || session.program_type);
+            const assignedBlock = norm(assignment.block);
+            const sessionBlock = norm(session.target_block || session.block_term);
+            const assignedCode = norm(assignment.subject_code);
+            const assignedName = norm(assignment.subject_name);
+            const sessionCode = norm(session.unit_code);
+            const sessionName = norm(session.unit_name || session.course_name);
+            const programMatches = assignedProgram && sessionProgram && assignedProgram === sessionProgram;
+            const blockMatches = assignedBlock && sessionBlock && assignedBlock === sessionBlock;
+            const unitMatches = (assignedCode && sessionCode && assignedCode === sessionCode) ||
+              (assignedName && sessionName && assignedName === sessionName);
+            return programMatches && blockMatches && unitMatches;
+          })
+        );
         this.render();
       } catch (error) {
         console.error('[Lecturer Timetable] Could not load published sessions:', error);
