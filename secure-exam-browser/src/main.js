@@ -316,12 +316,6 @@ function createWindow() {
   mainWindow.webContents.on('devtools-opened', () => {
     if (STRICT || app.isPackaged) mainWindow.webContents.closeDevTools();
   });
-  mainWindow.webContents.on('will-download', (event, item) => {
-    if (examMode) {
-      sendDeviceEvent('download_blocked', { filename: item.getFilename() });
-      event.preventDefault();
-    }
-  });
   mainWindow.webContents.setVisualZoomLevelLimits(1, 1).catch(() => {});
   mainWindow.webContents.on('before-input-event', (event, input) => {
     // Keep the normal login/admin window usable. During a verified exam, block
@@ -478,6 +472,14 @@ app.whenReady().then(() => {
   if (process.platform === 'win32') app.setAppUserModelId('co.ke.campusnexus.secureexam');
   app.setAsDefaultProtocolClient('campusnexus-seb');
   const examSession = session.fromPartition('persist:cnseb-exam');
+  examSession.on('will-download', (event, item, webContents) => {
+    if (examMode && webContents === mainWindow?.webContents) {
+      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('cnseb:device-event', {
+        eventType: 'download_blocked', details: { filename: item.getFilename() }, timestamp: new Date().toISOString()
+      });
+      event.preventDefault();
+    }
+  });
   examSession.setPermissionRequestHandler((webContents, permission, callback) => {
     callback(['media','camera','microphone','geolocation'].includes(permission) && isTrusted(webContents.getURL()));
   });
