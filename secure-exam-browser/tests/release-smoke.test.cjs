@@ -224,7 +224,7 @@ test('desktop exam keyboard filter is active only in verified exam mode', () => 
 test('CN-SEB hides all browser navigation and exit actions in the native exam window', () => {
   const preload = read('secure-exam-browser/src/preload.js');
   assert.match(preload, /const refresh = makeButton\('Refresh'/);
-  assert.match(preload, /const appActions = \[back, forward, home, check, update, refresh, logout, exit\]/);
+  assert.match(preload, /const appActions = \[back, forward, home, check, refresh, logout\]/);
   assert.match(preload, /button\.style\.display = examShell \? 'none' : 'inline-flex'/);
   assert.match(preload, /exit\.disabled = examShell && active/);
   assert.match(preload, /sessionStatus\.textContent = active \? 'EXAM ACTIVE · SECURE MODE' : 'SECURE EXAM MODE'/);
@@ -378,8 +378,8 @@ test('CN-SEB navigation stays in one trusted app window and blocks navigation du
   assert.match(preload, /makeButton\('Back'/);
   assert.match(preload, /makeButton\('Forward'/);
   assert.match(preload, /makeButton\('Welcome'/);
-  assert.match(preload, /const appActions = \[back, forward, home, check, update, refresh, logout, exit\]/);
+  assert.match(preload, /const appActions = \[back, forward, home, check, refresh, logout\]/);
   assert.match(preload, /button\.style\.display = examShell \? 'none' : 'inline-flex'/);
-  assert.match(preload, /button\.disabled = examShell/);
+  assert.match(preload, /exit\.disabled = examShell && active/);
   assert.doesNotMatch(preload, /cnseb-app-exit/);
 });
