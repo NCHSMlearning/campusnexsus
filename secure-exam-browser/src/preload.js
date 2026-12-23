@@ -227,8 +227,11 @@ sessionStatus.title = 'App-level kiosk presentation only. Institution-managed Wi
       });
       // Keep a controlled Exit app action available in the packaged desktop
       // client before an attempt starts; the main process blocks it once active.
-      exit.style.display = examShell && !active ? 'inline-flex' : (examShell ? 'none' : 'inline-flex');
+      // Keep Exit app visible in the native exam shell. It is disabled while
+      // an attempt is active; the successful-submission event closes the app.
+      exit.style.display = 'inline-flex';
       exit.disabled = examShell && active;
+      exit.title = active ? 'Available after the examination is submitted' : 'Close Campus Nexus Secure Exam Browser';
       versionStatus.style.display = examShell ? 'none' : 'inline';
       updateStatus.style.display = examShell ? 'none' : 'inline';
       if (examShell) {
@@ -244,7 +247,18 @@ sessionStatus.title = 'App-level kiosk presentation only. Institution-managed Wi
     syncExamControls();
     const publishExamState = () => { const active = examIsActive(); ipcRenderer.send('cnseb:exam-state', { active }); syncExamControls(); };
     document.addEventListener('cnseb:exam-started', publishExamState);
-    document.addEventListener('cnseb:exam-submission-complete', publishExamState);
+    document.addEventListener('cnseb:exam-submission-complete', () => {
+      publishExamState();
+      // Only the exam page's confirmed server-submission event reaches here.
+      // The main process independently validates the trusted exam origin.
+      if (info.kioskRuntime) {
+        ipcRenderer.invoke('cnseb:exam-submission-complete', 'exit-app')
+          .then(result => {
+            if (!result || !result.ok) console.error('[CN-SEB] App close was not accepted after submission:', result);
+          })
+          .catch(error => console.error('[CN-SEB] Could not close app after confirmed submission:', error));
+      }
+    });
     document.addEventListener('cnseb:exam-submission-failed', publishExamState);
     if (info.kioskRuntime) window.setInterval(publishExamState, 500);
 
