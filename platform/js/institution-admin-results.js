@@ -391,7 +391,7 @@
   }
   function currentPublishRows() {
     const year=$("iaPMYear")?.value||"all",intake=$("iaPMIntake")?.value||"all",program=$("iaPMProgram")?.value||"all",block=$("iaPMBlock")?.value||"all",subject=$("iaPMSubject")?.value||"all";
-    return records.filter(r=>statusOf(r)==="approved"&&!r.published&&matches(r,"iaPMSearch")&&(year==="all"||String(r.academic_year||"")===year)&&(intake==="all"||String(r.intake_year||"")===intake)&&(block==="all"||String(r.block||"")===block)&&(subject==="all"||String(r.subject_name||"")===subject)&&(program==="all"||String(r.program||"").toLowerCase()===program.toLowerCase()||(program==="TVET"&&String(r.program||"").trim().toUpperCase()!=="KRCHN")));
+    return records.filter(r=>statusOf(r)==="approved"&&!r.published&&hasFinalScore(r)&&matches(r,"iaPMSearch")&&(year==="all"||String(r.academic_year||"")===year)&&(intake==="all"||String(r.intake_year||"")===intake)&&(block==="all"||String(r.block||"")===block)&&(subject==="all"||String(r.subject_name||"")===subject)&&(program==="all"||String(r.program||"").toLowerCase()===program.toLowerCase()||(program==="TVET"&&String(r.program||"").trim().toUpperCase()!=="KRCHN")));
   }
   async function resolveStudentEmail(key) {
     for(const column of ["admission_number","student_id"]) {
