@@ -3924,6 +3924,19 @@
    <div class="ia-panel-head" style="margin-top:14px"><div><h3 style="margin:0">Student research projects</h3><p>Project stage, supervisor, programme and completion tracking.</p></div><button type="button" class="ia-primary-btn" data-create="research"><i class="fa-solid fa-plus"></i> Register project</button></div>
    <div class="ia-table-scroll"><table><thead><tr><th>Project</th><th>Student</th><th>Programme</th><th>Supervisor</th><th>Stage</th><th>Due date</th><th>Status</th><th>Actions</th></tr></thead><tbody id="iaResearch"><tr><td colspan="8" class="ia-empty">Loading project records…</td></tr></tbody></table></div>
   </section>
+  <section class="ia-rv-pane" data-rv-pane="assignments" hidden>
+   <div class="ia-panel-head" style="margin-top:14px"><div><h3 style="margin:0">Bulk student supervision assignments</h3><p>Filter students, select multiple records and assign one lecturer as supervisor.</p></div></div>
+   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:12px 0">
+    <label>Programme<select id="iaRvProgram"><option value="">All programmes</option></select></label>
+    <label>Intake<select id="iaRvIntake"><option value="">All intakes</option></select></label>
+    <label>Lecturer<select id="iaRvLecturer"><option value="">Choose lecturer</option></select></label>
+    <label>Search students<input id="iaRvStudentSearch" type="search" placeholder="Name or admission number"></label>
+   </div>
+   <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0"><label><input type="checkbox" id="iaRvSelectAll"> Select all filtered students</label><button type="button" class="ia-primary-btn" id="iaRvAssignSelected">Assign selected students</button><span id="iaRvSelectedCount">0 selected</span></div>
+   <div class="ia-table-scroll"><table><thead><tr><th>Select</th><th>Student</th><th>Admission no.</th><th>Programme</th><th>Intake</th><th>Current supervisor</th></tr></thead><tbody id="iaRvAssignmentRows"><tr><td colspan="6" class="ia-empty">Loading students and lecturers…</td></tr></tbody></table></div>
+   <h3 style="margin:18px 0 8px">Current supervision register</h3>
+   <div class="ia-table-scroll"><table><thead><tr><th>Student</th><th>Lecturer</th><th>Assigned</th><th>Action</th></tr></thead><tbody id="iaRvAssignmentRegister"><tr><td colspan="4" class="ia-empty">Loading assignments…</td></tr></tbody></table></div>
+  </section>
   <section class="ia-rv-pane" data-rv-pane="topics" hidden>
    <div class="ia-panel-head" style="margin-top:14px"><div><h3 style="margin:0">Research topic proposals</h3><p>Review titles, objectives, rationale, supervisor allocation and similarity notes.</p></div><span class="ia-eyebrow">TOPIC APPROVAL</span></div>
    <div class="ia-table-scroll"><table><thead><tr><th>Topic / objectives</th><th>Student</th><th>Programme / intake</th><th>Supervisor</th><th>Similarity / review note</th><th>Status</th><th>Actions</th></tr></thead><tbody id="iaRvTopicRows"><tr><td colspan="7" class="ia-empty">Loading topic vault…</td></tr></tbody></table></div>
