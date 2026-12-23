@@ -337,7 +337,7 @@ test('secure handoff enforces institution policy and explicit exam delivery mode
   assert.match(handoff, /authClient\.rpc\('get_institution_exam_access_policy'\)/);
   assert.match(handoff, /const allowSecure=launchPolicy\.allow_secure_browser===true/);
   assert.match(handoff, /const allowWeb=launchPolicy\.allow_web_browser===true/);
-  assert.match(handoff, /searchParams\.set\('cnseb_mode','desktop'\)/);
+  assert.match(handoff, /desktopExamUrlObject\\.searchParams\\.set\\('cnseb_mode','desktop'\\)/);
   assert.match(handoff, /searchParams\.set\('cnseb_mode','web'\)/);
   assert.match(handoff, /campusnexus-seb:\/\/launch/);
   assert.match(exam, /cnsebMode !== 'desktop' && cnsebMode !== 'web'/);
