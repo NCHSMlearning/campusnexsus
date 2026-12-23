@@ -697,3 +697,15 @@ html[data-institution-portal="true"] #dashboard .dashboard-exam-tabs button.acti
 @media(max-width:680px){
  .exam-header .mobile-toggle{display:none!important}
 }
+
+
+/* Reserve enough scroll space for the raised central exam tab on compact iPhones. */
+@media(max-width:680px){
+ body.cn-native-exam-app,
+ body:has(#cn-mobile-tabbar){
+  padding-bottom:calc(190px + env(safe-area-inset-bottom))!important;
+ }
+ .exam-main-wrap{padding-bottom:calc(150px + env(safe-area-inset-bottom))!important}
+ .exam-main{padding-bottom:24px!important}
+ #cn-mobile-tabbar{bottom:calc(8px + env(safe-area-inset-bottom))!important}
+}
