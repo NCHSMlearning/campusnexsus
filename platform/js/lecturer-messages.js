@@ -195,8 +195,8 @@ const LecturerMessages = {
                     <td colspan="5" style="padding: 50px 20px; text-align: center; color: #94a3b8;">
                         <i class="fas fa-envelope" style="font-size: 48px; display: block; margin-bottom: 15px; color: #e2e8f0;"></i>
                         <h3 style="color: #475569; margin: 0 0 8px 0;">No Messages Sent</h3>
-                        <p style="margin: 0; font-size: 14px;">Send your first ${typeLabel} message using the form above.</p>
-                        <p style="margin: 5px 0 0 0; font-size: 13px; color: #94a3b8;">Messages are sent immediately!</p>
+                        <p style="margin: 0; font-size: 16px;">Send your first ${typeLabel} message using the form above.</p>
+                        <p style="margin: 5px 0 0 0; font-size: 15px; color: #94a3b8;">Messages are sent immediately!</p>
                     </td>
                 </tr>
             `;
@@ -249,33 +249,33 @@ const LecturerMessages = {
                 <tr style="border-bottom: 1px solid #f1f5f9; transition: background 0.2s;"
                     onmouseover="this.style.background='#f8fafc'"
                     onmouseout="this.style.background='transparent'">
-                    <td style="padding: 14px 18px; font-size: 13px; color: #475569;">
+                    <td style="padding: 14px 18px; font-size: 15px; color: #475569;">
                         ${this.formatDate(m.created_at || m.inserted_at)}
                     </td>
                     <td style="padding: 14px 18px; font-weight: 600; color: #1e293b;">
                         ${this.escapeHtml(m.topic || m.subject || 'No Subject')}
                         ${m.target_group === 'all-students' || m.target === 'all-students' ?
-                            `<span style="font-size: 10px; background: #dbeafe; color: #1e40af; padding: 2px 8px; border-radius: 10px; margin-left: 8px;">Bulk</span>` : ''}
-                        ${isTVET ? ' <span style="font-size: 9px; background: #8b5cf6; color: white; padding: 2px 8px; border-radius: 10px;">TVET</span>' : ''}
+                            `<span style="font-size: 13px; background: #dbeafe; color: #1e40af; padding: 2px 8px; border-radius: 10px; margin-left: 8px;">Bulk</span>` : ''}
+                        ${isTVET ? ' <span style="font-size: 12.5px; background: #8b5cf6; color: white; padding: 2px 8px; border-radius: 10px;">TVET</span>' : ''}
                     </td>
-                    <td style="padding: 14px 18px; font-size: 13px; color: #475569;">
+                    <td style="padding: 14px 18px; font-size: 15px; color: #475569;">
                         ${this.escapeHtml(targetDisplay)}
-                        ${isTVET ? ` <span style="font-size: 8px; color: #8b5cf6;">(TVET)</span>` : ''}
+                        ${isTVET ? ` <span style="font-size: 12px; color: #8b5cf6;">(TVET)</span>` : ''}
                     </td>
                     <td style="padding: 14px 18px;">
-                        <span style="background: ${statusColor}20; color: ${statusColor}; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 500;">
+                        <span style="background: ${statusColor}20; color: ${statusColor}; padding: 4px 12px; border-radius: 12px; font-size: 14.5px; font-weight: 500;">
                             ${statusIcon} ${statusLabel}
                         </span>
                     </td>
                     <td style="padding: 14px 18px; text-align: center;">
                         <div style="display: flex; gap: 6px; justify-content: center; flex-wrap: wrap;">
                             <button onclick="LecturerMessages.viewMessage('${m.id}')"
-                                    style="background: #4C1D95; color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; display: inline-flex; align-items: center; gap: 4px;">
+                                    style="background: #4C1D95; color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 14.5px; display: inline-flex; align-items: center; gap: 4px;">
                                 <i class="fas fa-eye"></i> View
                             </button>
                             ${status === 'pending' || status === 'sent' ? `
                                 <button onclick="LecturerMessages.deleteMessage('${m.id}')"
-                                        style="background: #fee2e2; color: #dc2626; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; display: inline-flex; align-items: center; gap: 4px;">
+                                        style="background: #fee2e2; color: #dc2626; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 14.5px; display: inline-flex; align-items: center; gap: 4px;">
                                     <i class="fas fa-trash"></i>
                                 </button>
                             ` : ''}
