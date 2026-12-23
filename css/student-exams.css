@@ -709,3 +709,129 @@ html[data-institution-portal="true"] #dashboard .dashboard-exam-tabs button.acti
  .exam-main{padding-bottom:24px!important}
  #cn-mobile-tabbar{bottom:calc(8px + env(safe-area-inset-bottom))!important}
 }
+
+
+/* Accessibility typography pass — readable type throughout the Student Examination Centre.
+   Keep the existing layout, tenant colours and component hierarchy unchanged. */
+#dashboard,
+.module-view:not(#dashboard){
+  font-size:16px;
+}
+#dashboard .dashboard-welcome .dashboard-eyebrow{font-size:12px;letter-spacing:2px}
+#dashboard .dashboard-welcome h1{font-size:clamp(29px,3.2vw,38px);line-height:1.18}
+#dashboard .dashboard-welcome-main>p{font-size:16px;line-height:1.55}
+#dashboard .dashboard-quote span{font-size:15px;line-height:1.5}
+#dashboard .dashboard-quote small{font-size:13px}
+#dashboard .dashboard-live{font-size:12px}
+#dashboard .stat-card{gap:14px}
+#dashboard .stat-card small{font-size:14px;line-height:1.35}
+#dashboard .stat-card strong{font-size:34px;line-height:1.05}
+#dashboard .stat-card span{font-size:13px;line-height:1.4}
+#dashboard .dashboard-exams-head .dashboard-eyebrow{font-size:12px}
+#dashboard .dashboard-exams-head h2{font-size:24px}
+#dashboard .dashboard-exams-head p{font-size:14px;line-height:1.5}
+#dashboard .dashboard-view-all{font-size:14px}
+#dashboard .dashboard-exam-tabs button{font-size:14px;min-height:44px}
+#dashboard .dashboard-exam-card h3,
+#dashboard .dashboard-panel-head h2,
+#dashboard .chart-heading h2{font-size:17px;line-height:1.4}
+#dashboard .dashboard-exam-card p,
+#dashboard .dashboard-panel p,
+#dashboard .chart-heading p,
+#dashboard .chart-footnote{font-size:14px;line-height:1.5}
+#dashboard .dashboard-panel-icon{font-size:17px}
+#dashboard .gpa-heading h2{font-size:21px}
+#dashboard .gpa-heading p{font-size:13px}
+#dashboard .gpa-stat small,
+#dashboard .gpa-stat span{font-size:12px;line-height:1.4}
+#dashboard .gpa-stat strong{font-size:27px}
+#dashboard .chart-bar-row{font-size:13px}
+#dashboard .activity-column b{font-size:12px}
+#dashboard .activity-column small{font-size:11px}
+
+/* Every secondary examination module uses the same readable type scale. */
+.module-view .section-head h2{font-size:19px;line-height:1.35}
+.module-view .section-head p{font-size:14px;line-height:1.5}
+.module-view .refresh-btn{font-size:13px}
+.module-view .exam-card h3{font-size:16px;line-height:1.45}
+.module-view .exam-unit,
+.module-view .exam-meta,
+.module-view .exam-date{font-size:13px;line-height:1.5}
+.module-view .status{font-size:12px}
+.module-view .primary-btn,
+.module-view .secondary-btn{font-size:14px;min-height:42px}
+.module-view .portal-list-copy b{font-size:15px;line-height:1.4}
+.module-view .portal-list-copy small,
+.module-view .portal-list-copy p,
+.module-view .portal-list-date{font-size:13px;line-height:1.5}
+.module-view .support-form label{font-size:14px}
+.module-view .support-form input,
+.module-view .support-form textarea,
+.module-view .support-form select{font-size:15px;min-height:44px}
+.module-view .empty-state,
+.module-view .loading-state{font-size:14px;line-height:1.55}
+.module-view .student-timetable-table th,
+.module-view .student-timetable-table td{font-size:13px;line-height:1.45}
+.exam-footer{font-size:12px;line-height:1.5}
+
+/* Mobile: larger labels and descriptions without forcing cards wider or causing overlap. */
+@media(max-width:680px){
+ #dashboard .dashboard-welcome{padding:20px 18px;min-height:205px}
+ #dashboard .dashboard-welcome .dashboard-eyebrow{font-size:11px;letter-spacing:1.6px}
+ #dashboard .dashboard-welcome h1{font-size:clamp(27px,7vw,32px);line-height:1.2}
+ #dashboard .dashboard-welcome-main>p{font-size:15px;line-height:1.5;max-width:96%}
+ #dashboard .dashboard-quote span{font-size:14px;line-height:1.45}
+ #dashboard .dashboard-quote small{font-size:12px}
+ #dashboard .dashboard-live{font-size:11px}
+ #dashboard .dashboard-stats{gap:10px}
+ #dashboard .stat-card{min-height:126px;padding:14px 13px;display:flex;align-items:flex-start;gap:10px}
+ #dashboard .stat-icon{width:40px;height:40px;flex:0 0 40px;font-size:16px;margin:0}
+ #dashboard .stat-card>div{min-width:0}
+ #dashboard .stat-card small{font-size:13px;line-height:1.35}
+ #dashboard .stat-card strong{font-size:32px;line-height:1.05;margin:5px 0}
+ #dashboard .stat-card span{font-size:12px;line-height:1.35}
+ #dashboard .dashboard-exams-head h2{font-size:21px;line-height:1.3}
+ #dashboard .dashboard-exams-head p{font-size:13px}
+ #dashboard .dashboard-exam-tabs button{font-size:13px;line-height:1.25;padding:11px 9px}
+ #dashboard .dashboard-exam-card h3,
+ #dashboard .dashboard-panel-head h2,
+ #dashboard .chart-heading h2{font-size:16px}
+ #dashboard .dashboard-exam-card p,
+ #dashboard .dashboard-panel p,
+ #dashboard .chart-heading p,
+ #dashboard .chart-footnote{font-size:13px}
+ #dashboard .gpa-heading h2{font-size:19px}
+ #dashboard .gpa-stat small,
+ #dashboard .gpa-stat span{font-size:12px}
+ #dashboard .gpa-stat strong{font-size:25px}
+ .module-view .section-head h2{font-size:18px}
+ .module-view .section-head p{font-size:13px}
+ .module-view .exam-card h3{font-size:15px}
+ .module-view .exam-unit,
+ .module-view .exam-meta,
+ .module-view .exam-date{font-size:12px}
+ .module-view .status{font-size:11px}
+ .module-view .primary-btn,
+ .module-view .secondary-btn{font-size:14px;min-height:44px}
+ .module-view .portal-list-copy b{font-size:14px}
+ .module-view .portal-list-copy small,
+ .module-view .portal-list-copy p,
+ .module-view .portal-list-date{font-size:12px}
+ .module-view .support-form label{font-size:14px}
+ .module-view .support-form input,
+ .module-view .support-form textarea,
+ .module-view .support-form select{font-size:15px;min-height:46px}
+ .module-view .student-timetable-table th,
+ .module-view .student-timetable-table td{font-size:12px}
+ .cn-mobile-tabbar button{font-size:12px!important}
+ .cn-mobile-tabbar button>i{font-size:21px!important}
+ .cn-mobile-tabbar .cn-tab-primary small{font-size:11px!important}
+ .exam-footer{font-size:11px}
+}
+@media(max-width:370px){
+ #dashboard .stat-card{padding:12px 10px;min-height:122px}
+ #dashboard .stat-card small{font-size:12px}
+ #dashboard .stat-card strong{font-size:29px}
+ #dashboard .stat-card span{font-size:11px}
+ #dashboard .dashboard-welcome h1{font-size:26px}
+}
