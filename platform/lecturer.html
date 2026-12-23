@@ -346,6 +346,7 @@ html[data-cn-lecturer-ready="true"] #mainContent{visibility:visible!important}
                 <a href="#" class="dropdown-toggle" aria-haspopup="true" aria-expanded="false"><i class="fas fa-calendar-days" aria-hidden="true"></i><span>Scheduling</span><i class="fas fa-chevron-down nav-chevron" aria-hidden="true"></i></a>
                 <ul class="dropdown-menu">
                     <li><a href="#" data-tab="sessions"><i class="fas fa-calendar-plus" aria-hidden="true"></i><span>Manage Sessions</span></a></li>
+                    <li><a href="#" data-tab="lecturer-timetable"><i class="fas fa-calendar-week" aria-hidden="true"></i><span>My Timetable</span></a></li>
                     <li><a href="#" data-tab="attendance"><i class="fas fa-clipboard-check" aria-hidden="true"></i><span>Attendance</span><span class="nav-badge" id="attendanceBadge">0</span></a></li>
                 </ul>
             </li>
@@ -1805,6 +1806,50 @@ html[data-cn-lecturer-ready="true"] #mainContent{visibility:visible!important}
         </div>
     </div>
 </section>
+<!-- ===== LECTURER MY TIMETABLE — READ ONLY ===== -->
+<section id="lecturer-timetable-content" class="tab-content" style="display:none;animation:fadeIn .3s ease;">
+  <style>
+    #lecturer-timetable-content{padding:4px 2px 28px;color:var(--lt-ink,#172033)}
+    #lecturer-timetable-content .lt-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+    #lecturer-timetable-content .lt-head h2{margin:0;font-size:24px;font-weight:850;color:var(--lt-brand,#4c1d95)}
+    #lecturer-timetable-content .lt-head p{margin:6px 0 0;color:#64748b;font-size:14px}
+    #lecturer-timetable-content .lt-refresh{border:0;border-radius:10px;padding:10px 14px;background:var(--lt-brand,#4c1d95);color:#fff;font-weight:750;cursor:pointer}
+    #lecturer-timetable-content .lt-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+    #lecturer-timetable-content .lt-stat{padding:15px 17px;border:1px solid var(--lt-border,#e2e8f0);border-radius:14px;background:var(--lt-card,#fff);box-shadow:0 4px 16px rgba(15,23,42,.045)}
+    #lecturer-timetable-content .lt-stat strong{display:block;font-size:25px;color:var(--lt-brand,#4c1d95)}
+    #lecturer-timetable-content .lt-stat span{font-size:12px;color:#64748b;font-weight:700}
+    #lecturer-timetable-content .lt-toolbar{display:flex;gap:10px;flex-wrap:wrap;padding:13px;margin-bottom:13px;border:1px solid var(--lt-border,#e2e8f0);border-radius:13px;background:var(--lt-card,#fff)}
+    #lecturer-timetable-content .lt-toolbar input,#lecturer-timetable-content .lt-toolbar select{min-height:40px;padding:8px 11px;border:1px solid #dbe3ec;border-radius:9px;background:var(--lt-card,#fff);color:inherit}
+    #lecturer-timetable-content .lt-toolbar input{flex:1;min-width:200px}
+    #lecturer-timetable-content .lt-table-wrap{overflow:auto;border:1px solid var(--lt-border,#e2e8f0);border-radius:13px;background:var(--lt-card,#fff)}
+    #lecturer-timetable-content .lt-table{width:100%;min-width:820px;border-collapse:collapse}
+    #lecturer-timetable-content .lt-table th{text-align:left;padding:13px 12px;background:var(--lt-soft,#f8fafc);color:#64748b;font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+    #lecturer-timetable-content .lt-table td{padding:13px 12px;border-top:1px solid var(--lt-border,#e2e8f0);font-size:13px;vertical-align:top}
+    #lecturer-timetable-content .lt-table td strong{display:block;color:var(--lt-text,#172033)}
+    #lecturer-timetable-content .lt-table td small{display:block;margin-top:4px;color:#64748b}
+    #lecturer-timetable-content .lt-empty,#lecturer-timetable-content .lt-loading{padding:42px 18px;text-align:center;border:1px dashed #cbd5e1;border-radius:13px;color:#64748b;background:var(--lt-card,#fff)}
+    #lecturer-timetable-content .lt-empty i{display:block;font-size:28px;margin-bottom:10px;color:var(--lt-brand,#4c1d95)}
+    #lecturer-timetable-content .lt-empty strong{display:block;color:var(--lt-text,#172033);font-size:16px}
+    #lecturer-timetable-content .lt-empty p{margin:7px 0 0}
+    @media(max-width:600px){#lecturer-timetable-content .lt-stats{grid-template-columns:1fr 1fr}#lecturer-timetable-content .lt-stat:last-child{grid-column:1/-1}}
+  </style>
+  <div class="lt-head">
+    <div><h2><i class="fas fa-calendar-week"></i> My Timetable</h2><p>Your approved and published teaching sessions, assigned to your lecturer account.</p></div>
+    <button type="button" class="lt-refresh" id="ltTimetableRefresh"><i class="fas fa-rotate"></i> Refresh</button>
+  </div>
+  <div class="lt-stats">
+    <div class="lt-stat"><strong id="ltTimetableToday">0</strong><span>SESSIONS TODAY</span></div>
+    <div class="lt-stat"><strong id="ltTimetableUpcoming">0</strong><span>UPCOMING SESSIONS</span></div>
+    <div class="lt-stat"><strong id="ltTimetableCount">0</strong><span>SESSIONS DISPLAYED</span></div>
+  </div>
+  <div class="lt-toolbar">
+    <input id="ltTimetableSearch" type="search" placeholder="Search unit, class, venue or session…" aria-label="Search timetable">
+    <select id="ltTimetableRange" aria-label="Timetable date range"><option value="all">All sessions</option><option value="upcoming">Upcoming only</option><option value="week">Next 7 days</option></select>
+  </div>
+  <div data-timetable-state aria-live="polite"><div class="lt-loading"><i class="fas fa-spinner fa-spin"></i> Preparing your timetable…</div></div>
+  <p style="margin:12px 2px 0;color:#64748b;font-size:12px"><i class="fas fa-lock"></i> Read-only view. Changes and publication are managed by your Institution Admin.</p>
+</section>
+
 <!-- ===== SESSIONS SECTION - ENHANCED WITH GEO TARGETS ===== -->
 <section id="sessions-content" class="tab-content" style="display: none; animation: fadeIn 0.3s ease;">
     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; margin-bottom: 25px;">
@@ -8133,7 +8178,8 @@ console.log('✅ showTab updated with NCK protection and Question Bank');
 </script>
 
 <!-- Main Entry Point - MUST load last so the user profile is resolved -->
-<script src="js/lecturer-main.js?v=20261222-theme1"></script>
+<script src="js/lecturer-timetable.js?v=20261223-readonly-view-v1"></script>
+<script src="js/lecturer-main.js?v=20261223-timetable-tab-v1"></script>
 
 <!-- ============================================================ -->
 <!-- ⭐ INITIALIZATION ORCHESTRATOR — V3                          -->
@@ -8431,7 +8477,7 @@ console.log('✅ showTab updated with NCK protection and Question Bank');
 (function(){
     'use strict';
 
-    const TAB_IDS = ['dashboard', 'profile', 'my-courses', 'my-students', 'online-learning', 'sessions', 'attendance', 'academic-portfolio', 'cats', 'marks-management', 'lecturer-questions', 'nurseiq-questions', 'nursing-system', 'resources', 'reports', 'messages', 'calendar', 'settings', 'research-papers'];
+    const TAB_IDS = ['dashboard', 'profile', 'my-courses', 'my-students', 'online-learning', 'sessions', 'lecturer-timetable', 'attendance', 'academic-portfolio', 'cats', 'marks-management', 'lecturer-questions', 'nurseiq-questions', 'nursing-system', 'resources', 'reports', 'messages', 'calendar', 'settings', 'research-papers'];
 
     function getSection(tabId){
         return document.getElementById(tabId + '-content') || document.getElementById(tabId);
