@@ -17,14 +17,17 @@
     return toHex(rgb);
   }
 
-  let last = '';
+  /* The school colour is used for Nyanchwa only (school code 102). Every other
+     institution keeps the standard Campus Nexus blue set in the stylesheet. */
+  const isNyanchwa = () => root.dataset.institutionCode === '102' ||
+    /nyanchwa/i.test(root.dataset.institutionName || '');
+
   function paint() {
-    const brand = root.style.getPropertyValue('--cn-institution-primary').trim();
-    if (brand === last || !/^#[0-9a-f]{6}$/i.test(brand)) return;
-    last = brand;
-    root.style.setProperty('--lt-brand', readable(brand));
+    const brand = (root.style.getPropertyValue('--cn-institution-primary')).trim();
+    if (isNyanchwa() && /^#[0-9a-f]{6}$/i.test(brand)) root.style.setProperty('--lt-brand', readable(brand));
+    else if (root.style.getPropertyValue('--lt-brand')) root.style.removeProperty('--lt-brand');
   }
-  new MutationObserver(paint).observe(root, { attributes: true, attributeFilter: ['style'] });
+  new MutationObserver(paint).observe(root, { attributes: true, attributeFilter: ['style', 'data-institution-code', 'data-institution-name'] });
   paint();
 
   document.querySelectorAll('#sidebar .nav-badge').forEach(badge => {
