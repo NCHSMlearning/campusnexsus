@@ -153,12 +153,13 @@ test('Exit examination closes CN-SEB after confirmed submission', () => {
 test('native exam shell does not expose an application exit path during an active examination', () => {
   const preload = read('secure-exam-browser/src/preload.js');
   const main = read('secure-exam-browser/src/main.js');
-  assert.match(preload, /const appActions = \[back, forward, home, check, update, refresh, logout, exit\]/);
+  assert.match(preload, /const appActions = \[back, forward, home, check, refresh, logout\]/);
   assert.match(preload, /button\.style\.display = examShell \? 'none' : 'inline-flex'/);
-  assert.match(preload, /if \(info\.kioskRuntime \|\| examIsActive\(\)\) return/);
+  assert.match(preload, /exit\.style\.display = examShell && !active/);
+  assert.match(preload, /exit\.disabled = examShell && active/);
   assert.doesNotMatch(preload, /cnseb-app-exit/);
   assert.match(preload, /cnseb:request-submit-exam/);
-  assert.match(main, /if \(examMode\) return \{ ok: false, reason: 'exam-active'/);
+  assert.match(main, /if \(examMode && examAttemptActive\) return \{ ok: false, reason: 'exam-active'/);
 });
 
 
@@ -225,9 +226,9 @@ test('CN-SEB hides all browser navigation and exit actions in the native exam wi
   assert.match(preload, /const refresh = makeButton\('Refresh'/);
   assert.match(preload, /const appActions = \[back, forward, home, check, update, refresh, logout, exit\]/);
   assert.match(preload, /button\.style\.display = examShell \? 'none' : 'inline-flex'/);
-  assert.match(preload, /button\.disabled = examShell/);
+  assert.match(preload, /exit\.disabled = examShell && active/);
   assert.match(preload, /sessionStatus\.textContent = active \? 'EXAM ACTIVE · SECURE MODE' : 'SECURE EXAM MODE'/);
-  assert.match(preload, /if \(info\.kioskRuntime \|\| examIsActive\(\)\) return/);
+  assert.match(preload, /exit\.style\.display = examShell && !active/);
   assert.doesNotMatch(preload, /cnseb-exam-exit/);
   assert.doesNotMatch(preload, /cnseb-app-exit/);
 });
@@ -237,7 +238,7 @@ test('CN-SEB exam shell keeps only a compact secure status header and uses exam 
   assert.match(preload, /bar\.style\.minHeight = '42px'/);
   assert.match(preload, /versionStatus\.style\.display = examShell \? 'none' : 'inline'/);
   assert.match(preload, /updateStatus\.style\.display = examShell \? 'none' : 'inline'/);
-  assert.match(preload, /document\.addEventListener\('cnseb:exam-started', syncExamControls\)/);
+  assert.match(preload, /document\.addEventListener\('cnseb:exam-started', publishExamState\)/);
   assert.match(preload, /document\.dispatchEvent\(new Event\('cnseb:request-submit-exam'\)\)/);
 });
 
