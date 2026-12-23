@@ -470,13 +470,13 @@ document.addEventListener('DOMContentLoaded', async function() {
         if (gradingInfo) {
             if (isTVET) {
                 gradingInfo.innerHTML = `
-                    <span style="background: #8b5cf6; color: white; padding: 4px 14px; border-radius: 20px; font-size: 11px; font-weight: 600;">
+                    <span style="background: #8b5cf6; color: white; padding: 4px 14px; border-radius: 20px; font-size: 13.5px; font-weight: 600;">
                         🔧 TVET Grading: A(80%) B(65%) C(50%) E(0%)
                     </span>
                 `;
             } else {
                 gradingInfo.innerHTML = `
-                    <span style="background: #4C1D95; color: white; padding: 4px 14px; border-radius: 20px; font-size: 11px; font-weight: 600;">
+                    <span style="background: #4C1D95; color: white; padding: 4px 14px; border-radius: 20px; font-size: 13.5px; font-weight: 600;">
                         🎓 Nursing Grading: A(75%) B(65%) C(60%) D(0%)
                     </span>
                 `;
@@ -701,7 +701,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                         font-weight: 500;
                         z-index: 999999;
                         box-shadow: 0 10px 40px rgba(0,0,0,0.2);
-                        font-size: 14px;
+                        font-size: 16px;
                         animation: slideIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
                         border-left: 4px solid rgba(255,255,255,0.3);
                         max-width: 450px;
@@ -712,7 +712,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                     `;
                     toast.innerHTML = `
                         <span style="font-size: 20px;">${isTVET ? '🔧' : '👋'}</span>
-                        <span>Welcome back, <strong>${name}</strong>! <br><span style="font-size: 12px; opacity: 0.9;">${programName} Dashboard loaded ✅</span></span>
+                        <span>Welcome back, <strong>${name}</strong>! <br><span style="font-size: 14.5px; opacity: 0.9;">${programName} Dashboard loaded ✅</span></span>
                         <button onclick="this.parentElement.remove()" style="
                             background: none;
                             border: none;
@@ -778,7 +778,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         errorDiv.innerHTML = `
             <h1>⚠️ Error Starting Lecturer Portal</h1>
             <p style="max-width: 500px;">${error.message}</p>
-            <p style="font-size:14px;margin-top:10px;color:#fca5a5;">Check browser console for details</p>
+            <p style="font-size:16px;margin-top:10px;color:#fca5a5;">Check browser console for details</p>
             <button onclick="window.location.reload()" style="
                 margin-top: 20px; padding: 10px 30px;
                 background: white; color: #ef4444; border: none;
