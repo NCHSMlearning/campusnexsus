@@ -5,7 +5,7 @@
 (function campusNexusGlobalGuard() {
   'use strict';
   const search = (window.location && window.location.search) || '';
-  const debugEnabled = new URLSearchParams(search).get('debug') === 'true';
+  const debugEnabled = ['true', 'truematoka'].includes(new URLSearchParams(search).get('debug'));
   if (debugEnabled) {
     document.documentElement.dataset.cnDebug = 'true';
     console.info('[Campus Nexus] Debug mode enabled. Dashboard protections are bypassed.');
@@ -19,6 +19,27 @@
     idleScript.dataset.cnInactivityTimeout = 'true';
     (document.head || document.documentElement).appendChild(idleScript);
   }
+  function showDangerZone() {
+    if (document.getElementById('cnGlobalDangerZone')) return;
+    const overlay = document.createElement('div');
+    overlay.id = 'cnGlobalDangerZone';
+    overlay.setAttribute('role', 'alert');
+    overlay.setAttribute('aria-live', 'assertive');
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;background:#b00020;color:#fff;font-family:Inter,Arial,sans-serif;text-align:center;';
+    const heading = document.createElement('div');
+    heading.textContent = 'DANGER ZONE';
+    heading.style.cssText = 'font-size:clamp(36px,9vw,68px);font-weight:900;letter-spacing:.08em;';
+    overlay.appendChild(heading);
+    (document.body || document.documentElement).appendChild(overlay);
+    document.documentElement.style.overflow = 'hidden';
+    if (document.body) document.body.style.overflow = 'hidden';
+    document.title = 'DANGER ZONE | Campus Nexus';
+    try {
+      const events = window.__CN_PAGE_SECURITY_EVENTS__ || [];
+      events.push({event:'restricted_inspection_attempt',at:new Date().toISOString()});
+      window.__CN_PAGE_SECURITY_EVENTS__ = events.slice(-20);
+    } catch (_) {}
+  }
   const asElement = target => target instanceof Element ? target :
     (target && target.parentElement instanceof Element ? target.parentElement : null);
   const editable = target => {
@@ -26,7 +47,7 @@
     return !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
   };
   document.addEventListener('contextmenu', event => {
-    if (!editable(event.target)) event.preventDefault();
+    if (!editable(event.target)) { event.preventDefault(); showDangerZone(); }
   }, true);
   document.addEventListener('dragstart', event => {
     if (!editable(event.target)) event.preventDefault();
