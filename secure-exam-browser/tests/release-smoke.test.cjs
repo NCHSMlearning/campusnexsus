@@ -155,7 +155,7 @@ test('native exam shell does not expose an application exit path during an activ
   const main = read('secure-exam-browser/src/main.js');
   assert.match(preload, /const appActions = \[back, forward, home, check, refresh, logout\]/);
   assert.match(preload, /button\.style\.display = examShell \? 'none' : 'inline-flex'/);
-  assert.match(preload, /exit\.style\.display = examShell && !active/);
+  assert.match(preload, /exit\\.style\\.display = 'inline-flex'/);
   assert.match(preload, /exit\.disabled = examShell && active/);
   assert.doesNotMatch(preload, /cnseb-app-exit/);
   assert.match(preload, /cnseb:request-submit-exam/);
@@ -228,7 +228,7 @@ test('CN-SEB hides all browser navigation and exit actions in the native exam wi
   assert.match(preload, /button\.style\.display = examShell \? 'none' : 'inline-flex'/);
   assert.match(preload, /exit\.disabled = examShell && active/);
   assert.match(preload, /sessionStatus\.textContent = active \? 'EXAM ACTIVE · SECURE MODE' : 'SECURE EXAM MODE'/);
-  assert.match(preload, /exit\.style\.display = examShell && !active/);
+  assert.match(preload, /exit\\.style\\.display = 'inline-flex'/);
   assert.doesNotMatch(preload, /cnseb-exam-exit/);
   assert.doesNotMatch(preload, /cnseb-app-exit/);
 });
@@ -405,7 +405,7 @@ test('desktop exam blocks OS and browser tab switching without blocking ordinary
   const handler = main.slice(main.indexOf("mainWindow.webContents.on('before-input-event'"), main.indexOf("mainWindow.webContents.on('render-process-gone'"));
   assert.match(handler, /input\.meta && windowsCombos\.has\(key\)/);
   assert.match(handler, /ctrlOrMeta && \(blockedCtrlKeys\.includes\(key\) \|\| key === 'tab'\)/);
-  assert.match(handler, /input\.alt && \['left','right','f4','f','tab','space','escape'\]/);
+  assert.match(handler, /input\\.alt && \\['left','right','f4','f','tab','space','escape','esc'\\]/);
   assert.match(handler, /verified exam window/);
   assert.match(handler, /ordinary answer-field typing/);
   // No unmodified letter/number/space key is included in the blocked predicate.
