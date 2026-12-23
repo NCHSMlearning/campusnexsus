@@ -165,7 +165,7 @@ if (typeof window.showNotification === 'undefined') {
             background: ${colors[type] || '#3b82f6'}; color: white;
             border-radius: 10px; font-weight: 500; z-index: 100000;
             box-shadow: 0 10px 40px rgba(0,0,0,0.2);
-            max-width: 450px; font-size: 14px;
+            max-width: 450px; font-size: 16px;
             animation: slideIn 0.3s ease-out;
             border-left: 4px solid rgba(255,255,255,0.3);
         `;
@@ -231,62 +231,6 @@ if (typeof window.hideLoading === 'undefined') {
         @keyframes spin {
             0% { transform: rotate(0deg); }
             100% { transform: rotate(360deg); }
-        }
-        /* Dropdown styles - Super Admin style */
-        .nav-dropdown {
-            position: relative;
-        }
-        .nav-dropdown .dropdown-menu {
-            display: none !important;
-            list-style: none;
-            padding: 4px 0 4px 20px;
-            margin: 0;
-            background: rgba(255,255,255,0.05);
-            border-left: 2px solid rgba(253,185,19,0.3);
-            border-radius: 0 0 8px 8px;
-            min-width: 200px;
-            position: absolute;
-            top: 100%;
-            left: 0;
-            z-index: 999999;
-        }
-        .nav-dropdown.open .dropdown-menu {
-            display: block !important;
-            animation: dropdownSlide 0.3s ease;
-        }
-        .nav-dropdown.open > a {
-            background: rgba(255,255,255,0.1) !important;
-            border-left: 3px solid #FDB913 !important;
-        }
-        .nav-dropdown.open > a i.fa-chevron-down {
-            transform: rotate(180deg);
-        }
-        .nav-dropdown > a i.fa-chevron-down {
-            transition: transform 0.3s ease;
-        }
-        .nav-dropdown .dropdown-menu li a {
-            display: flex !important;
-            align-items: center !important;
-            gap: 12px;
-            padding: 8px 14px 8px 30px !important;
-            border-radius: 8px;
-            color: rgba(255,255,255,0.85) !important;
-            text-decoration: none;
-            font-size: 13px;
-            transition: all 0.2s;
-        }
-        .nav-dropdown .dropdown-menu li a:hover {
-            background: rgba(255,255,255,0.1) !important;
-            color: #FDB913 !important;
-        }
-        .nav-dropdown .dropdown-menu li a i {
-            width: 18px;
-            text-align: center;
-            font-size: 12px;
-        }
-        @keyframes dropdownSlide {
-            from { opacity: 0; transform: translateY(-10px); }
-            to { opacity: 1; transform: translateY(0); }
         }
     `;
     document.head.appendChild(style);
@@ -1131,7 +1075,7 @@ const LecturerUI = {
             background: ${colors[type] || '#3b82f6'}; color: white;
             border-radius: 10px; font-weight: 500; z-index: 100000;
             box-shadow: 0 10px 40px rgba(0,0,0,0.2);
-            max-width: 450px; font-size: 14px;
+            max-width: 450px; font-size: 16px;
             animation: slideIn 0.3s ease-out;
             border-left: 4px solid rgba(255,255,255,0.3);
         `;
