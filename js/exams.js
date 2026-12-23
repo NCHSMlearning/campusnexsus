@@ -2033,6 +2033,7 @@ window.launchExamAfterAttendance = async function(examId, sessionId, examLink, u
     // Reserve the tab directly inside the user's click gesture so browsers do
     // not block the later redirect after the asynchronous attendance checks.
     let launchWindow = window.open('about:blank', '_blank');
+    const closePendingLaunch = () => { if (launchWindow && !launchWindow.closed) launchWindow.close(); };
     try {
         if (sessionId) {
             const { data: session, error: sessionError } = await supabase
@@ -2040,6 +2041,7 @@ window.launchExamAfterAttendance = async function(examId, sessionId, examLink, u
                 .select('id,status,is_active')
                 .eq('id', sessionId).single();
             if (sessionError || !session || session.is_active !== true || String(session.status).toLowerCase() !== 'active') {
+                closePendingLaunch();
                 alert('Exam attendance is not open yet. Please wait for your lecturer to open attendance.');
                 return;
             }
@@ -2059,6 +2061,7 @@ window.launchExamAfterAttendance = async function(examId, sessionId, examLink, u
             if (attendanceError) throw attendanceError;
             if (!attendance?.length || ['absent','rejected'].includes(String(attendance[0].attendance_status || '').toLowerCase())) {
                 if (typeof window.checkInExamSession !== 'function') {
+                    closePendingLaunch();
                     alert('GPS attendance is still loading. Refresh the dashboard and try again.');
                     return;
                 }
