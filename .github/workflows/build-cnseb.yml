@@ -6,6 +6,8 @@ on:
     paths:
       - "secure-exam-browser/**"
       - "exam.js"
+      - "js/exams.js"
+      - "secure-exam-browser.html"
       - "platform/examinations/source/adminexams.html"
       - "platform/examinations/source/js/cnseb-admin-workspace.js"
       - "supabase/functions/cnseb-auth-handoff/**"
@@ -69,6 +71,7 @@ jobs:
           node --check src/main.js
           node --check src/preload.js
           node --check ../exam.js
+          node --check ../js/exams.js
           node --check ../js/student-exams.js
           node --check ../platform/js/campus-nexus-dashboard-filter.js
           node --check ../platform/examinations/source/js/cnseb-admin-workspace.js
