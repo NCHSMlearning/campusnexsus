@@ -581,10 +581,19 @@ function renderInstitutionBriefing(){
 
 
 function pulseCard(label,value,detail,icon,tone,view){
- const card=dashNode("button","ia-health-pulse-card "+tone);card.type="button";card.dataset.openView=view;
- const mark=dashNode("span","ia-health-pulse-icon");mark.append(dashNode("i","fa-solid "+icon));
+ const card=dashNode("button","ia-health-pulse-card "+tone);card.type="button";
+ card.dataset.openView=view;
+ card.setAttribute("aria-label",label+". "+(value===null||value===undefined?"Data unavailable":Number(value).toLocaleString("en-KE"))+". Open "+String(view||"")+" section");
+ /* These cards are inserted after the dashboard's initial data-open-view
+    listeners are bound, so each generated card needs its own click handler. */
+ card.addEventListener("click",()=>{
+  const target=String(card.dataset.openView||"").trim();
+  if(!target||!$("view-"+target)){console.warn("[Institution dashboard] Pulse destination is unavailable:",target);return;}
+  activate(target);closeMenu();loadView(target);
+ });
+ const mark=dashNode("span","ia-health-pulse-icon");mark.setAttribute("aria-hidden","true");mark.append(dashNode("i","fa-solid "+icon));
  const copy=dashNode("span","ia-health-pulse-copy");copy.append(dashNode("small","",label),dashNode("strong","",value===null||value===undefined?"—":Number(value).toLocaleString("en-KE")),dashNode("em","",detail));
- const arrow=dashNode("span","ia-health-pulse-arrow");arrow.append(dashNode("i","fa-solid fa-arrow-up-right-from-square"));
+ const arrow=dashNode("span","ia-health-pulse-arrow");arrow.setAttribute("aria-hidden","true");arrow.append(dashNode("i","fa-solid fa-arrow-up-right-from-square"));
  card.append(mark,copy,arrow);return card;
 }
 function renderHealthPulseTab(id,items,emptyText){
