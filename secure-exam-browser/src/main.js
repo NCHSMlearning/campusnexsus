@@ -694,12 +694,14 @@ app.whenReady().then(() => {
     autoUpdater.autoDownload = true;
     autoUpdater.autoInstallOnAppQuit = true;
     autoUpdater.allowPrerelease = false;
-    // Use the stable, explicitly published release feed. GitHub's default
-    // latest-release resolver can select an older semver release when the
-    // stable channel is maintained under the cnseb-latest tag.
+    // Resolve the dedicated stable release through GitHub's release API.
+    // This avoids the generic provider's direct latest.yml asset lookup, which
+    // fails on some GitHub redirect/CDN paths even when the asset is published.
     autoUpdater.setFeedURL({
-      provider: 'generic',
-      url: 'https://github.com/NCHSMlearning/campusnexsus/releases/download/cnseb-latest/'
+      provider: 'github',
+      owner: 'NCHSMlearning',
+      repo: 'campusnexsus',
+      releaseType: 'release'
     });
     const publishUpdateState = payload => {
       updateState = { ...updateState, ...payload, installedVersion: app.getVersion() };
@@ -727,7 +729,7 @@ app.whenReady().then(() => {
       console.error('[CN-SEB] Update check failed:', error.message);
       publishUpdateState({
         state: 'error',
-        message: 'Update check failed. Check your internet connection and try again.'
+        message: `Update check failed: ${String(error.message || 'Unknown update error').slice(0, 180)}`
       });
     });
     const checkForUpdates = () => {
