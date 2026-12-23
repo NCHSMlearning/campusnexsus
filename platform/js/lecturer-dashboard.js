@@ -1020,6 +1020,9 @@ const LecturerDashboard = {
             const supabase = this.getSupabaseClient();
             if (!supabase) throw new Error('Supabase client is unavailable.');
             const program = String(this.getCurrentProgram() || '').trim();
+            const profile = window.lecturerDB?.getCurrentUserProfile?.() || {};
+            const institutionId = String(profile.institution_id || window.CURRENT_INSTITUTION_ID || window.currentInstitutionId || '').trim();
+            if (!institutionId) throw new Error('Missing verified institution scope; refusing to load lecturer roster.');
             const norm = value => String(value || '').trim().toLowerCase().replace(/\s+/g, ' ');
             const units = Array.isArray(this.assignedUnits) ? this.assignedUnits : [];
             if (!this._assignedUnitsLoaded) throw new Error('Assigned units have not finished loading.');
@@ -1039,8 +1042,8 @@ const LecturerDashboard = {
                 return rows;
             };
             const registrationRows = await fetchAll(() => supabase.from('student_unit_registrations')
-                .select('student_id, admission_number, unit_code, unit_name, block, status, program')
-                .ilike('program', program).in('status', ['approved', 'completed']));
+                .select('student_id, admission_number, unit_code, unit_name, block, status, program, institution_id')
+                .eq('institution_id', institutionId).ilike('program', program).in('status', ['approved', 'completed']));
             const matchesUnit = row => units.some(unit => {
                 if (norm(unit.block) !== norm(row.block)) return false;
                 const codeMatch = norm(unit.subject_code) && norm(row.unit_code) && norm(unit.subject_code) === norm(row.unit_code);
@@ -1060,7 +1063,7 @@ const LecturerDashboard = {
             }
             const profiles = await fetchAll(() => supabase.from('consolidated_user_profiles_table')
                 .select('user_id, student_id, admission_number, full_name, program, block, intake_year, email, phone, gender, status')
-                .in('user_id', studentIds).eq('role', 'student'));
+                .in('user_id', studentIds).eq('role', 'student').eq('institution_id', institutionId));
             const profileMap = new Map((profiles || []).map(student => [String(student.user_id), student]));
             const roster = new Map();
             enrollments.forEach(reg => {
@@ -1092,6 +1095,9 @@ const LecturerDashboard = {
         const students = Array.isArray(this.assignedStudents) ? this.assignedStudents : [];
         const units = Array.isArray(this.assignedUnits) ? this.assignedUnits : [];
         const program = this.getCurrentProgram();
+        const profile = window.lecturerDB?.getCurrentUserProfile?.() || {};
+        const institutionId = String(profile.institution_id || window.CURRENT_INSTITUTION_ID || window.currentInstitutionId || '').trim();
+        if (!institutionId) { console.error('[Lecturer Dashboard] Metrics blocked: missing institution_id.'); return; }
         const studentIds = [...new Set(students.map(s => String(s.user_id || '').trim()).filter(Boolean))];
         const identifierMap = this.getAssignedStudentIdentifierMap();
         const attendanceIds = [...identifierMap.keys()];
@@ -1122,19 +1128,19 @@ const LecturerDashboard = {
 
         const requests = [
             attendanceIds.length && unitNames.length
-                ? supabase.from('geo_attendance_logs').select('student_id,unit_name,block,attendance_status,status').in('student_id', attendanceIds).in('unit_name', unitNames).eq('program', program)
+                ? supabase.from('geo_attendance_logs').select('student_id,unit_name,target_name,location_name,block,attendance_status,status,institution_id').eq('institution_id', institutionId).in('student_id', attendanceIds).eq('program', program)
                 : Promise.resolve({ data: [], error: null }),
             attendanceIds.length && unitNames.length
-                ? supabase.from('geo_attendance_logs').select('student_id,unit_name,block,attendance_status,status,check_in_time').in('student_id', attendanceIds).in('unit_name', unitNames).eq('program', program).gte('check_in_time', startOfDay).lt('check_in_time', endOfDay)
+                ? supabase.from('geo_attendance_logs').select('student_id,unit_name,target_name,location_name,block,attendance_status,status,check_in_time,institution_id').eq('institution_id', institutionId).in('student_id', attendanceIds).eq('program', program).gte('check_in_time', startOfDay).lt('check_in_time', endOfDay)
                 : Promise.resolve({ data: [], error: null }),
             unitNames.length
-                ? supabase.from('exams').select('id,title,exam_name,course_name,course_code,block,target_program,status,exam_date,is_published').eq('target_program', program).gte('exam_date', localDate)
+                ? supabase.from('exams').select('id,title,exam_name,course_name,course_code,block,target_program,status,exam_date,is_published,institution_id').eq('institution_id', institutionId).eq('target_program', program).gte('exam_date', localDate)
                 : Promise.resolve({ data: [], error: null }),
             unitNames.length
-                ? supabase.from('student_marks').select('student_id,admission_number,subject_name,block,final_score,published,approval_status,program,updated_at,created_at').in('subject_name', unitNames).eq('program', program).eq('published', true).eq('approval_status', 'approved')
+                ? supabase.from('student_marks').select('student_id,admission_number,subject_name,block,final_score,published,approval_status,program,updated_at,created_at,institution_id').eq('institution_id', institutionId).in('subject_name', unitNames).eq('program', program).eq('published', true).eq('approval_status', 'approved')
                 : Promise.resolve({ data: [], error: null }),
             this.lecturerUuid
-                ? supabase.from('messages').select('id').eq('receiver_id', this.lecturerUuid).eq('is_read', false)
+                ? supabase.from('messages').select('id').eq('institution_id', institutionId).eq('receiver_id', this.lecturerUuid).eq('is_read', false)
                 : Promise.resolve({ data: null, error: null })
         ];
 
@@ -1152,7 +1158,7 @@ const LecturerDashboard = {
         if (attendance) {
             const absenceCounts = new Map();
             attendance.forEach(log => {
-                const key = norm(log.unit_name) + '|' + norm(log.block);
+                const key = norm(log.unit_name || log.target_name || log.location_name) + '|' + norm(log.block);
                 const studentKey = String(log.student_id || '').trim() + '|' + key;
                 if (!unitKeys.has(key) || !(this.assignedEnrollmentKeys || new Set()).has(studentKey)) return;
                 if (norm(log.attendance_status || log.status) === 'absent') {
@@ -1167,7 +1173,7 @@ const LecturerDashboard = {
         if (todayAttendance) {
             const pendingIds = new Set();
             todayAttendance.forEach(log => {
-                const key = norm(log.unit_name) + '|' + norm(log.block);
+                const key = norm(log.unit_name || log.target_name || log.location_name) + '|' + norm(log.block);
                 const id = String(log.student_id || '').trim();
                 if (unitKeys.has(key) && (this.assignedEnrollmentKeys || new Set()).has(id + '|' + key) &&
                     norm(log.attendance_status || log.status) === 'pending') {
