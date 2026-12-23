@@ -97,6 +97,8 @@ const LecturerMessages = {
     async resolveLecturerId() {
         try {
             const supabase = window.lecturerDB?.supabase;
+            const institutionId = await window.lecturerDB?.ensureCurrentInstitutionContext?.();
+            if (!institutionId) throw new Error('Lecturer institution context is unavailable.');
             if (!supabase) throw new Error('Supabase client is unavailable.');
             const { data: authData, error: authError } = await supabase.auth.getUser();
             if (authError) throw authError;
@@ -358,7 +360,7 @@ const LecturerMessages = {
             for (let from = 0; ; from += 1000) {
                 const { data, error } = await supabase.from('student_unit_registrations')
                     .select('student_id, unit_code, unit_name, block, program, status')
-                    .ilike('program', this.currentProgram).in('status', ['approved', 'completed'])
+                    .eq('institution_id', institutionId).eq('program', this.currentProgram).in('status', ['approved', 'completed'])
                     .range(from, from + 999);
                 if (error) throw error;
                 registrations.push(...(data || []));
