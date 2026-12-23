@@ -4302,3 +4302,71 @@ body>#iaExamEditDialog .ia-module-form-head p{margin:5px 0 0;color:#64748b;font-
  border-color:color-mix(in srgb,var(--cn-institution-gold,#d4a017) 45%,transparent)!important;
  color:#fff!important;
 }
+
+
+/* Institution admin sidebar: stable Campus Nexus shell with institution colour as an accent.
+   Tenant primary colours must not flood the entire navigation surface. */
+#iaApp aside#iaSidebar{
+ background:linear-gradient(165deg,#092b45 0%,#0b3855 58%,#092b43 100%)!important;
+ background-color:#092b45!important;
+ color:#f5f9ff!important;
+ border-right:1px solid rgba(255,255,255,.12)!important;
+ box-shadow:14px 0 36px rgba(3,18,34,.28)!important;
+}
+#iaApp aside#iaSidebar .ia-platform-brand{border-bottom:1px solid rgba(255,255,255,.14)!important}
+#iaApp aside#iaSidebar .ia-tenant.ia-institution-brand{
+ background:linear-gradient(135deg,rgba(255,255,255,.13),rgba(255,255,255,.055))!important;
+ border:1px solid rgba(255,255,255,.2)!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.08)!important;
+}
+#iaApp aside#iaSidebar .ia-tenant .ia-institution-brand-copy b{color:#fff!important}
+#iaApp aside#iaSidebar .ia-tenant .ia-institution-brand-copy small{color:#f4d98b!important}
+#iaApp aside#iaSidebar .ia-sidebar-search{
+ background:rgba(255,255,255,.09)!important;border:1px solid rgba(255,255,255,.18)!important;
+}
+#iaApp aside#iaSidebar .ia-sidebar-search>i{color:#9bd8ed!important}
+#iaApp aside#iaSidebar .ia-sidebar-search input{color:#fff!important}
+#iaApp aside#iaSidebar .ia-sidebar-search input::placeholder{color:#c4d5e3!important}
+#iaApp aside#iaSidebar nav#iaNav .ia-nav-label,
+#iaApp aside#iaSidebar nav#iaNav .ia-nav-group-toggle{color:#a9c5d9!important}
+#iaApp aside#iaSidebar nav#iaNav .ia-nav-group-toggle>i{color:#b9d6e8!important}
+#iaApp aside#iaSidebar nav#iaNav .ia-nav-item{color:#edf5fb!important}
+#iaApp aside#iaSidebar nav#iaNav .ia-nav-item>i{color:#9fd4e5!important}
+#iaApp aside#iaSidebar nav#iaNav .ia-nav-item:hover:not(.active){
+ background:rgba(255,255,255,.09)!important;border-color:rgba(255,255,255,.12)!important;
+}
+#iaApp aside#iaSidebar nav#iaNav .ia-nav-item.active{
+ background:linear-gradient(105deg,color-mix(in srgb,var(--cn-institution-secondary,#0f766e) 70%,#123b58),#12476a)!important;
+ border:1px solid color-mix(in srgb,var(--cn-institution-gold,#d4a017) 68%,transparent)!important;
+ border-left:4px solid var(--cn-institution-gold,#d4a017)!important;
+ color:#fff!important;box-shadow:0 7px 18px rgba(0,0,0,.2)!important;
+}
+#iaApp aside#iaSidebar .ia-sidebar-bottom{
+ background:linear-gradient(180deg,transparent,#082b43 18%)!important;
+ border-top:1px solid rgba(255,255,255,.13)!important;
+}
+#iaApp aside#iaSidebar .ia-support{
+ background:rgba(255,255,255,.075)!important;border:1px solid rgba(255,255,255,.16)!important;
+}
+#iaApp aside#iaSidebar .ia-support b{color:#fff!important}
+#iaApp aside#iaSidebar .ia-support small{color:#c4d7e5!important}
+#iaApp aside#iaSidebar .ia-logout{
+ background:rgba(255,255,255,.055)!important;border:1px solid rgba(255,255,255,.2)!important;color:#fff!important;
+}
+#iaApp aside#iaSidebar .ia-logout:hover{background:rgba(190,45,62,.22)!important;border-color:rgba(255,150,160,.4)!important}
+@media(max-width:760px){
+ #iaApp aside#iaSidebar{
+  width:min(88vw,340px)!important;max-width:340px!important;
+  padding-top:calc(10px + env(safe-area-inset-top,0px))!important;
+  padding-bottom:env(safe-area-inset-bottom,0px)!important;
+ }
+ #iaApp aside#iaSidebar .ia-nav{
+  min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain!important;
+  -webkit-overflow-scrolling:touch!important;touch-action:pan-y!important;
+ }
+ #iaApp aside#iaSidebar .ia-sidebar-bottom{
+  flex:0 0 auto!important;padding:10px 10px calc(10px + env(safe-area-inset-bottom,0px))!important;
+ }
+ #iaApp aside#iaSidebar .ia-support{padding:12px!important}
+ #iaApp aside#iaSidebar .ia-logout{min-height:48px!important}
+}
