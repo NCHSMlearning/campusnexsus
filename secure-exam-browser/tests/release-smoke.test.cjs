@@ -350,3 +350,11 @@ test('desktop protocol handoff accepts only the Campus Nexus exam origin and exa
   assert.match(main, /app\.requestSingleInstanceLock\(\)/);
   assert.match(main, /app\.setAsDefaultProtocolClient\('campusnexus-seb'\)/);
 });
+
+
+test('a second CN-SEB process never initializes a second application window', () => {
+  const main = read('secure-exam-browser/src/main.js');
+  assert.match(main, /const hasSingleInstanceLock = app\.requestSingleInstanceLock\(\)/);
+  const ready = main.slice(main.indexOf('app.whenReady().then'));
+  assert.match(ready, /if \(!hasSingleInstanceLock\) return/);
+});
