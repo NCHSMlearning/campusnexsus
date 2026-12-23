@@ -398,7 +398,8 @@ function createWindow() {
   });
 }
 
-if (!app.requestSingleInstanceLock()) app.quit();
+const hasSingleInstanceLock = app.requestSingleInstanceLock();
+if (!hasSingleInstanceLock) app.quit();
 else {
   const initialLaunch = extractLaunch(process.argv);
   pendingExamUrl = initialLaunch?.url || null;
@@ -426,6 +427,9 @@ else {
 }
 
 app.whenReady().then(() => {
+  // app.quit() before readiness is not a sufficient guard on every platform.
+  // Never initialize a second process if another CN-SEB instance owns the lock.
+  if (!hasSingleInstanceLock) return;
   loadDeviceIdentity();
   // This is a dedicated examination client, not a browser shell. Remove the
   // default File/Edit/View/Window/Help menu while retaining native window controls.
