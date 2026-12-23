@@ -1041,13 +1041,23 @@ const LecturerDashboard = {
                 }
                 return rows;
             };
+            // Fetch only this institution's approved/completed registrations, then
+            // intersect with the lecturer's exact assigned unit + block. Avoid a
+            // brittle programme text filter: some legacy rows use programme UUIDs.
             const registrationRows = await fetchAll(() => supabase.from('student_unit_registrations')
                 .select('student_id, admission_number, unit_code, unit_name, block, status, program, institution_id')
-                .eq('institution_id', institutionId).ilike('program', program).in('status', ['approved', 'completed']));
+                .eq('institution_id', institutionId)
+                .in('status', ['approved', 'completed']));
             const matchesUnit = row => units.some(unit => {
                 if (norm(unit.block) !== norm(row.block)) return false;
                 const codeMatch = norm(unit.subject_code) && norm(row.unit_code) && norm(unit.subject_code) === norm(row.unit_code);
-                return Boolean(codeMatch || norm(unit.subject_name) === norm(row.unit_name));
+                const nameMatch = norm(unit.subject_name) && norm(row.unit_name) && norm(unit.subject_name) === norm(row.unit_name);
+                const assignedProgram = norm(unit.program);
+                const registrationProgram = norm(row.program);
+                const programMatch = !assignedProgram || !registrationProgram ||
+                    assignedProgram === registrationProgram ||
+                    assignedProgram.includes(registrationProgram) || registrationProgram.includes(assignedProgram);
+                return programMatch && Boolean(codeMatch || nameMatch);
             });
             const deduped = new Map();
             registrationRows.filter(row => row.student_id && matchesUnit(row)).forEach(row => {
@@ -1079,7 +1089,9 @@ const LecturerDashboard = {
                 .sort((a, b) => String(a.full_name || '').localeCompare(String(b.full_name || '')));
             this._assignedStudentsLoaded = true;
             this.metrics.totalStudents = this.assignedStudents.length;
+            this.syncAssignedStudentCounts();
             this.updateMetricCards();
+            this.loadQuickStats();
             console.log('[Lecturer Dashboard] Complete assigned roster loaded:', { students: this.assignedStudents.length, registrations: enrollments.length, units: units.length, program });
         } catch (error) {
             console.error('[Lecturer Dashboard] Assigned student roster failed; previous count retained:', error);
@@ -1087,6 +1099,21 @@ const LecturerDashboard = {
             if (!this.assignedStudents.length) this.metrics.totalStudents = null;
             this.updateMetricCards();
         }
+    },
+
+    // Keep all visible lecturer roster counters in sync with the same
+    // tenant- and assignment-scoped roster used by My Students.
+    syncAssignedStudentCounts() {
+        const count = this._assignedStudentsLoaded ? this.assignedStudents.length : '—';
+        ['totalStudentsCount', 'totalStudentsCount2', 'totalStudentsStat',
+         'lecTotalStudents', 'lecturerNCKTotalStudents', 'studentCountBadge']
+            .forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = String(count);
+            });
+        document.querySelectorAll('[id="studentCountDisplay"]').forEach(el => {
+            el.textContent = String(this._assignedStudentsLoaded ? this.assignedStudents.length : '—') + ' Students';
+        });
     },
 
     // ─── LOAD METRICS ───
