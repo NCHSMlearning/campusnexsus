@@ -694,7 +694,7 @@ const LecturerDashboard = {
             if (!institutionId) throw new Error('The signed-in lecturer profile has no institution_id. Refusing to query cross-institution exam data.');
             if (!assignedUnits.length) throw new Error('No teaching units are currently assigned to this lecturer.');
             const { data: examRows, error } = await supabase.from('exams')
-                .select('id,title,exam_name,exam_type,exam_date,exam_start_time,start_time,end_time,course_id,unit_catalog_id,course_code,course_name,target_program,program_type,block,block_term,status,approval_status,is_published,is_active,location_label')
+                .select('id,title,exam_name,exam_type,exam_date,exam_start_time,start_time,end_time,course_id,unit_catalog_id,course_code,course_name,target_program,program_type,block,block_term,status,approval_status,is_published,is_active,location_label,created_by,created_by_actor')
                 .eq('institution_id', institutionId)
                 .gte('exam_date', today)
                 .order('exam_date', { ascending: true })
@@ -704,7 +704,12 @@ const LecturerDashboard = {
             const futureExams = (examRows || []).filter(exam => {
                 if (!exam.exam_date || exam.is_active === false || exam.is_published === false) return false;
                 if (!programMatches(exam.target_program || exam.program_type)) return false;
-                if (!unitMatches(exam)) return false;
+                // Exams may be created by the lecturer or scheduled by an administrator.
+                // In either case they must belong to one of this lecturer's assigned units.
+                const createdByLecturer = [exam.created_by, exam.created_by_actor]
+                    .some(id => id && String(id).trim() === authId);
+                const matchesAssignedUnit = unitMatches(exam);
+                if (!matchesAssignedUnit) return false;
                 const status = normalize(exam.status);
                 const approval = normalize(exam.approval_status);
                 if (['cancelled', 'rejected', 'draft', 'archived'].includes(status)) return false;
