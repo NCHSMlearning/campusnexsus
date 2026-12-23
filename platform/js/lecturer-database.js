@@ -188,6 +188,10 @@ class LecturerDatabase {
     getCurrentUserProfile() {
         return this.currentUserProfile;
     }
+
+    getCurrentInstitutionId() {
+        return String(this.currentUserProfile?.institution_id || window.CURRENT_INSTITUTION_ID || window.currentInstitutionId || '').trim();
+    }
     
     // ==========================================
     // LECTURER-SPECIFIC DATA OPERATIONS
@@ -207,8 +211,8 @@ class LecturerDatabase {
             const registrations = [];
             for (let from = 0; ; from += 1000) {
                 const { data, error } = await this.supabase.from('student_unit_registrations')
-                    .select('student_id, unit_code, unit_name, block, program, status')
-                    .ilike('program', targetProgram).in('status', ['approved', 'completed'])
+                    .select('student_id, unit_code, unit_name, block, program, status, institution_id')
+                    .eq('institution_id', this.getCurrentInstitutionId()).ilike('program', targetProgram).in('status', ['approved', 'completed'])
                     .range(from, from + 999);
                 if (error) throw error;
                 registrations.push(...(data || []));
@@ -221,7 +225,7 @@ class LecturerDatabase {
             const students = [];
             for (let i = 0; i < ids.length; i += 500) {
                 const { data, error } = await this.supabase.from('consolidated_user_profiles_table')
-                    .select('*').eq('role', 'student').in('user_id', ids.slice(i, i + 500));
+                    .select('*').eq('role', 'student').eq('institution_id', this.getCurrentInstitutionId()).in('user_id', ids.slice(i, i + 500));
                 if (error) throw error;
                 students.push(...(data || []));
             }
@@ -243,6 +247,7 @@ class LecturerDatabase {
                 .from('lecturer_subject_assignments')
                 .select('*')
                 .eq('lecturer_id', resolvedId)
+                .eq('institution_id', this.getCurrentInstitutionId())
                 .order('academic_year', { ascending: false });
             
             if (error) throw error;
@@ -372,6 +377,7 @@ class LecturerDatabase {
             let query = this.supabase
                 .from('scheduled_sessions')
                 .select('*')
+                .eq('institution_id', this.getCurrentInstitutionId())
                 .eq('lecturer_id', lecturerId)
                 .order('session_date', { ascending: true });
             
@@ -407,6 +413,7 @@ class LecturerDatabase {
                         intake_year
                     )
                 `)
+                .eq('institution_id', this.getCurrentInstitutionId())
                 .eq('program', program);
             
             if (date) {
@@ -440,6 +447,7 @@ class LecturerDatabase {
             const { data, error } = await this.supabase
                 .from('resources')
                 .select('*')
+                .eq('institution_id', this.getCurrentInstitutionId())
                 .eq('target_program', program)
                 .eq('status', 'published')
                 .order('created_at', { ascending: false });
@@ -485,6 +493,7 @@ class LecturerDatabase {
             const { data, error } = await this.supabase
                 .from('student_marks')
                 .select('*')
+                .eq('institution_id', this.getCurrentInstitutionId())
                 .eq('block', block)
                 .eq('subject_name', subject);
             
