@@ -149,6 +149,95 @@
     ];
     variables.forEach(([key, value]) => root.style.setProperty(key, value));
     colors.forEach((value, index) => root.style.setProperty("--cn-institution-color-" + (index + 1), value));
+
+    /* Student learning and research surfaces use the verified institution palette.
+       Keep this in the shared branding layer so dynamically rendered tabs/cards
+       receive the same colours as the rest of the portal. */
+    if (path.indexOf("/platform/student") === 0) {
+      let learningBrandStyle = document.getElementById("cn-student-learning-brand-overrides");
+      if (!learningBrandStyle) {
+        learningBrandStyle = document.createElement("style");
+        learningBrandStyle.id = "cn-student-learning-brand-overrides";
+        document.head.appendChild(learningBrandStyle);
+      }
+      learningBrandStyle.textContent = `
+        html[data-institution-portal="true"] #hub-online-learning {
+          --ol-brand-primary: var(--cn-institution-color-1);
+          --ol-brand-secondary: var(--cn-institution-color-2);
+          --ol-brand-accent-1: var(--cn-institution-color-3);
+          --ol-brand-accent-2: var(--cn-institution-color-4);
+          --ol-brand-accent-3: var(--cn-institution-color-5);
+          --ol-brand-accent-4: var(--cn-institution-color-6);
+          --ol-brand-soft: color-mix(in srgb,var(--ol-brand-primary) 7%,white);
+          --ol-brand-border: color-mix(in srgb,var(--ol-brand-primary) 20%,#dbe4ee);
+        }
+        html[data-institution-portal="true"] #hub-online-learning .ol-research-head,
+        html[data-institution-portal="true"] #hub-online-learning .ol-hero,
+        html[data-institution-portal="true"] #hub-online-learning .online-learning-hero {
+          background:linear-gradient(112deg,var(--ol-brand-primary),var(--ol-brand-secondary))!important;
+          border-color:var(--ol-brand-accent-1)!important;
+        }
+        html[data-institution-portal="true"] #hub-online-learning .ol-research-head h3,
+        html[data-institution-portal="true"] #hub-online-learning .ol-research-head i,
+        html[data-institution-portal="true"] #hub-online-learning .ol-hero h2,
+        html[data-institution-portal="true"] #hub-online-learning .online-learning-hero h2 {
+          color:var(--ol-brand-accent-1)!important;
+        }
+        html[data-institution-portal="true"] #hub-online-learning .ol-tab.active,
+        html[data-institution-portal="true"] #hub-online-learning [data-ol-tab].active,
+        html[data-institution-portal="true"] #hub-online-learning .ol-research-primary,
+        html[data-institution-portal="true"] #hub-online-learning .ol-btn-primary,
+        html[data-institution-portal="true"] #hub-online-learning button.primary {
+          background:var(--ol-brand-primary)!important;
+          border-color:var(--ol-brand-primary)!important;
+          color:#fff!important;
+        }
+        html[data-institution-portal="true"] #hub-online-learning .ol-research-secondary,
+        html[data-institution-portal="true"] #hub-online-learning .ol-btn-secondary {
+          background:color-mix(in srgb,var(--ol-brand-secondary) 12%,white)!important;
+          border-color:color-mix(in srgb,var(--ol-brand-secondary) 28%,white)!important;
+          color:var(--ol-brand-secondary)!important;
+        }
+        html[data-institution-portal="true"] #hub-online-learning .ol-research-card,
+        html[data-institution-portal="true"] #hub-online-learning .ol-research-stat,
+        html[data-institution-portal="true"] #hub-online-learning .ol-panel,
+        html[data-institution-portal="true"] #hub-online-learning .ol-card {
+          border-color:var(--ol-brand-border)!important;
+        }
+        html[data-institution-portal="true"] #hub-online-learning .ol-research-stat:nth-child(6n+1) strong,
+        html[data-institution-portal="true"] #hub-online-learning .ol-stat:nth-child(6n+1) i {color:var(--ol-brand-primary)!important}
+        html[data-institution-portal="true"] #hub-online-learning .ol-research-stat:nth-child(6n+2) strong,
+        html[data-institution-portal="true"] #hub-online-learning .ol-stat:nth-child(6n+2) i {color:var(--ol-brand-secondary)!important}
+        html[data-institution-portal="true"] #hub-online-learning .ol-research-stat:nth-child(6n+3) strong,
+        html[data-institution-portal="true"] #hub-online-learning .ol-stat:nth-child(6n+3) i {color:var(--ol-brand-accent-1)!important}
+        html[data-institution-portal="true"] #hub-online-learning .ol-research-stat:nth-child(6n+4) strong,
+        html[data-institution-portal="true"] #hub-online-learning .ol-stat:nth-child(6n+4) i {color:var(--ol-brand-accent-2)!important}
+        html[data-institution-portal="true"] #hub-online-learning .ol-research-stat:nth-child(6n+5) strong,
+        html[data-institution-portal="true"] #hub-online-learning .ol-stat:nth-child(6n+5) i {color:var(--ol-brand-accent-3)!important}
+        html[data-institution-portal="true"] #hub-online-learning .ol-research-stat:nth-child(6n) strong,
+        html[data-institution-portal="true"] #hub-online-learning .ol-stat:nth-child(6n) i {color:var(--ol-brand-accent-4)!important}
+        html[data-institution-portal="true"] #hub-online-learning input:focus,
+        html[data-institution-portal="true"] #hub-online-learning select:focus,
+        html[data-institution-portal="true"] #hub-online-learning textarea:focus {
+          border-color:var(--ol-brand-primary)!important;
+          box-shadow:0 0 0 3px color-mix(in srgb,var(--ol-brand-primary) 13%,transparent)!important;
+          outline:0!important;
+        }
+        html[data-institution-portal="true"] body.dark-mode #hub-online-learning .ol-research-card,
+        html[data-institution-portal="true"] body.dark-mode #hub-online-learning .ol-research-stat,
+        html[data-institution-portal="true"] body.dark-mode #hub-online-learning .ol-research-toolbar,
+        html[data-institution-portal="true"] body.dark-mode #hub-online-learning .ol-research-toolbar input,
+        html[data-institution-portal="true"] body.dark-mode #hub-online-learning .ol-research-toolbar select {
+          background:#172536!important;
+          color:#e7eef7!important;
+          border-color:color-mix(in srgb,var(--ol-brand-primary) 35%,#334155)!important;
+        }
+        html[data-institution-portal="true"] body.dark-mode #hub-online-learning .ol-research-card h4,
+        html[data-institution-portal="true"] body.dark-mode #hub-online-learning .ol-research-stat strong {
+          color:#f1f5f9!important;
+        }
+      `;
+    }
     [
       ["--nchsm-blue", primary],
       ["--nchsm-blue-2", secondary],
