@@ -13328,6 +13328,105 @@ html,body{max-width:100%!important}
 }
 </style>
 
+
+<style id="cn-online-learning-modern-v1">
+/* Online Learning — modern responsive experience using the authenticated tenant palette. */
+#hub-online-learning{padding:clamp(12px,2vw,24px) clamp(10px,2vw,22px) 28px!important}
+#hub-online-learning .ol-wrap{max-width:1500px;margin:0 auto;color:#172b43}
+#hub-online-learning .ol-hero{
+ position:relative;isolation:isolate;overflow:hidden;min-height:150px;box-sizing:border-box;
+ padding:clamp(22px,3vw,34px);border-radius:22px;
+ background:linear-gradient(112deg,var(--cn-institution-color-1,#092b45),var(--cn-institution-color-2,#0f766e))!important;
+ border:1px solid color-mix(in srgb,var(--cn-institution-color-3,#d4a017) 55%,transparent)!important;
+ box-shadow:0 16px 34px color-mix(in srgb,var(--cn-institution-color-1,#092b45) 18%,transparent);
+ margin-bottom:16px
+}
+#hub-online-learning .ol-hero:after{content:"";position:absolute;z-index:-1;width:260px;height:260px;right:5%;top:-145px;border:1px solid rgba(255,255,255,.2);border-radius:50%;box-shadow:0 0 0 28px rgba(255,255,255,.035),0 0 0 58px rgba(255,255,255,.025)}
+#hub-online-learning .ol-hero h2{font-size:clamp(22px,3vw,32px)!important;line-height:1.1;letter-spacing:-.035em;color:var(--cn-institution-color-3,#d4a017)!important}
+#hub-online-learning .ol-hero h2 i{color:var(--cn-institution-color-3,#d4a017)!important}
+#hub-online-learning .ol-hero p{max-width:620px;margin-top:10px!important;font-size:clamp(11px,1.2vw,13px)!important;line-height:1.65;color:rgba(255,255,255,.82)!important}
+#hub-online-learning .ol-hero-badge{padding:10px 13px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.24);backdrop-filter:blur(12px);color:#fff}
+#hub-online-learning .ol-stats{gap:12px;margin-bottom:16px}
+#hub-online-learning .ol-stat{position:relative;min-height:94px;padding:16px;border-radius:16px;border:1px solid color-mix(in srgb,var(--cn-institution-color-1,#092b45) 16%,#e5eaf0);box-shadow:0 7px 20px rgba(18,38,63,.055);transition:transform .18s ease,box-shadow .18s ease}
+#hub-online-learning .ol-stat:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(18,38,63,.09)}
+#hub-online-learning .ol-stat i{width:46px;height:46px;flex:0 0 46px;border-radius:14px;background:color-mix(in srgb,var(--cn-institution-color-2,#0f766e) 12%,white)!important;color:var(--cn-institution-color-2,#0f766e)!important;font-size:18px}
+#hub-online-learning .ol-stat strong{font-size:clamp(21px,2vw,27px);letter-spacing:-.04em}
+#hub-online-learning .ol-stat span{font-size:10px;letter-spacing:.035em;text-transform:uppercase}
+#hub-online-learning .ol-panel{border-radius:19px;border:1px solid color-mix(in srgb,var(--cn-institution-color-1,#092b45) 17%,#e5eaf0);box-shadow:0 12px 30px rgba(18,38,63,.055);overflow:hidden}
+#hub-online-learning .ol-tabs{gap:6px;padding:9px;background:#f7f9fc;border-bottom:1px solid #e8edf3;scrollbar-width:thin}
+#hub-online-learning .ol-tab{padding:12px 15px;border-radius:11px;font-size:11px;transition:background .16s,color .16s,box-shadow .16s}
+#hub-online-learning .ol-tab:hover{background:color-mix(in srgb,var(--cn-institution-color-1,#092b45) 7%,white);color:var(--cn-institution-color-1,#092b45)}
+#hub-online-learning .ol-tab.active{background:var(--cn-institution-color-1,#092b45)!important;color:#fff!important;box-shadow:0 5px 13px color-mix(in srgb,var(--cn-institution-color-1,#092b45) 22%,transparent)}
+#hub-online-learning .ol-toolbar{gap:10px;padding:14px;border-bottom:1px solid #edf1f5;background:#fff}
+#hub-online-learning .ol-search input,#hub-online-learning .ol-select{min-height:44px;border-radius:12px;background:#f8fafc;border-color:#dce5ed;font-size:12px}
+#hub-online-learning .ol-search input{padding-left:38px}
+#hub-online-learning .ol-search i{left:14px;font-size:13px}
+#hub-online-learning .ol-search input:focus,#hub-online-learning .ol-select:focus{border-color:var(--cn-institution-color-1,#092b45);box-shadow:0 0 0 3px color-mix(in srgb,var(--cn-institution-color-1,#092b45) 12%,transparent)}
+#hub-online-learning .ol-refresh{min-height:44px;padding:0 16px;border-radius:12px;border-color:color-mix(in srgb,var(--cn-institution-color-2,#0f766e) 35%,white);color:var(--cn-institution-color-2,#0f766e);background:#fff;transition:.16s}
+#hub-online-learning .ol-refresh:hover{background:color-mix(in srgb,var(--cn-institution-color-2,#0f766e) 8%,white)}
+#hub-online-learning .ol-list{padding:14px;gap:11px}
+#hub-online-learning .ol-card{align-items:flex-start;padding:16px;border-radius:15px;border-color:#e4eaf0;gap:14px;box-shadow:0 3px 12px rgba(18,38,63,.025)}
+#hub-online-learning .ol-card:hover{border-color:color-mix(in srgb,var(--cn-institution-color-1,#092b45) 35%,#e4eaf0);box-shadow:0 10px 24px rgba(18,38,63,.075);transform:translateY(-2px)}
+#hub-online-learning .ol-card-icon{width:48px;height:48px;flex-basis:48px;border-radius:14px;background:color-mix(in srgb,var(--cn-institution-color-1,#092b45) 9%,white)!important;color:var(--cn-institution-color-1,#092b45)!important;font-size:19px}
+#hub-online-learning .ol-card-main h3{font-size:13px;line-height:1.45;font-weight:850}
+#hub-online-learning .ol-card-main p{font-size:10px;line-height:1.5}
+#hub-online-learning .ol-meta{gap:6px;margin-top:10px}
+#hub-online-learning .ol-pill{padding:5px 8px;border:1px solid #e7edf2;font-size:9px}
+#hub-online-learning .ol-btn{min-height:38px;padding:9px 13px;border-radius:10px;font-size:10px;transition:transform .15s,box-shadow .15s}
+#hub-online-learning .ol-btn:hover{transform:translateY(-1px);box-shadow:0 5px 12px rgba(18,38,63,.1)}
+#hub-online-learning .ol-btn-primary{background:var(--cn-institution-color-1,#092b45)!important;color:#fff!important}
+#hub-online-learning .ol-btn-secondary{background:color-mix(in srgb,var(--cn-institution-color-2,#0f766e) 11%,white)!important;color:var(--cn-institution-color-2,#0f766e)!important}
+#hub-online-learning .ol-empty,#hub-online-learning .ol-loading{padding:clamp(38px,6vw,68px) 20px;border:1px dashed #d9e3eb;border-radius:14px;background:#fbfcfe;font-size:12px;line-height:1.6}
+#hub-online-learning .ol-empty i,#hub-online-learning .ol-loading i{color:var(--cn-institution-color-2,#0f766e);font-size:30px}
+#hub-online-learning .ol-submission-row{padding:15px;border-bottom:1px solid #edf1f5;gap:12px}
+#hub-online-learning .ol-submission-row strong{font-size:11px}
+#hub-online-learning .ol-result-card{padding:16px;gap:14px}
+#hub-online-learning .ol-result-score{border-radius:16px;background:color-mix(in srgb,var(--cn-institution-color-2,#0f766e) 12%,white);color:var(--cn-institution-color-2,#0f766e)}
+#hub-online-learning .ol-error{border-radius:12px;font-size:11px}
+body.dark-mode #hub-online-learning .ol-hero{box-shadow:0 16px 34px rgba(0,0,0,.25)}
+body.dark-mode #hub-online-learning .ol-stat,body.dark-mode #hub-online-learning .ol-panel{background:#111f30!important;border-color:color-mix(in srgb,var(--cn-institution-color-1,#092b45) 38%,#334155)!important}
+body.dark-mode #hub-online-learning .ol-tabs,body.dark-mode #hub-online-learning .ol-toolbar{background:#0c1928!important;border-color:#2a3c50!important}
+body.dark-mode #hub-online-learning .ol-tab{color:#b5c4d4}
+body.dark-mode #hub-online-learning .ol-tab.active{color:#fff!important}
+body.dark-mode #hub-online-learning .ol-card,body.dark-mode #hub-online-learning .ol-empty,body.dark-mode #hub-online-learning .ol-loading{background:#172638!important;border-color:#30445a!important}
+body.dark-mode #hub-online-learning .ol-card-main h3,body.dark-mode #hub-online-learning .ol-submission-row strong{color:#f1f5f9!important}
+body.dark-mode #hub-online-learning .ol-search input,body.dark-mode #hub-online-learning .ol-select{background:#142337!important;color:#e7eef7!important;border-color:#34495f!important}
+body.dark-mode #hub-online-learning .ol-refresh{background:#172638!important;color:#d9e8f4!important}
+@media(max-width:800px){
+ #hub-online-learning .ol-hero{min-height:0;align-items:flex-start;padding:20px;border-radius:17px}
+ #hub-online-learning .ol-hero-badge{display:none}
+ #hub-online-learning .ol-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ #hub-online-learning .ol-stat{min-height:78px;padding:11px;gap:9px}
+ #hub-online-learning .ol-stat i{width:40px;height:40px;flex-basis:40px}
+ #hub-online-learning .ol-tabs{display:flex;overflow-x:auto;overscroll-behavior-x:contain}
+ #hub-online-learning .ol-tab{flex:0 0 auto;padding:11px 12px}
+ #hub-online-learning .ol-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto}
+ #hub-online-learning .ol-search{grid-column:1/-1;min-width:0}
+ #hub-online-learning .ol-select{width:100%;min-width:0}
+ #hub-online-learning .ol-refresh{width:100%;justify-content:center}
+ #hub-online-learning .ol-card{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px}
+ #hub-online-learning .ol-card-icon{width:44px;height:44px;flex-basis:44px}
+ #hub-online-learning .ol-card-main{min-width:0}
+ #hub-online-learning .ol-actions{grid-column:1/-1;width:100%;padding:0;margin-top:3px}
+ #hub-online-learning .ol-actions .ol-btn{width:100%;justify-content:center}
+ #hub-online-learning .ol-submission-row{grid-template-columns:1fr 1fr;gap:12px}
+ #hub-online-learning .ol-submission-row>div:first-child{grid-column:1/-1}
+ #hub-online-learning .ol-submission-row .ol-actions{grid-column:1/-1}
+}
+@media(max-width:420px){
+ #hub-online-learning{padding-left:8px!important;padding-right:8px!important}
+ #hub-online-learning .ol-hero{padding:18px}
+ #hub-online-learning .ol-stats{gap:7px}
+ #hub-online-learning .ol-stat{padding:9px;gap:7px}
+ #hub-online-learning .ol-stat i{width:34px;height:34px;flex-basis:34px;font-size:14px}
+ #hub-online-learning .ol-stat strong{font-size:18px}
+ #hub-online-learning .ol-stat span{font-size:8px}
+ #hub-online-learning .ol-list{padding:9px}
+ #hub-online-learning .ol-card{padding:12px}
+ #hub-online-learning .ol-toolbar{padding:10px}
+}
+@media(prefers-reduced-motion:reduce){#hub-online-learning .ol-stat,#hub-online-learning .ol-card,#hub-online-learning .ol-btn{transition:none!important}}
+</style>
 </body>
 <style id="nchsm-final-reference-lock">
 /* FINAL VISUAL LOCK — keeps the desktop dashboard close to the supplied reference image. */
