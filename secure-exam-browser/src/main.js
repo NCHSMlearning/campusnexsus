@@ -660,7 +660,7 @@ app.whenReady().then(() => {
   });
   ipcMain.handle('cnseb:install-update', () => {
     if (!app.isPackaged) return { ok: false, reason: 'not-packaged' };
-    if (examMode) return { ok: false, reason: 'exam-active', message: 'Updates cannot be installed during an active examination. The update will remain ready until the examination is complete.' };
+    if (examMode && examAttemptActive) return { ok: false, reason: 'exam-active', message: 'Updates cannot be installed during an active examination. The update will remain ready until the examination is complete.' };
     autoUpdater.quitAndInstall(true, true);
     return { ok: true };
   });
