@@ -236,6 +236,81 @@
         html[data-institution-portal="true"] body.dark-mode #hub-online-learning .ol-research-stat strong {
           color:#f1f5f9!important;
         }
+
+        /* Research Centre uses a distinct hero/card system; bind its actual
+           selectors to the tenant palette rather than its former navy/blue defaults. */
+        html[data-institution-portal="true"] #hub-online-learning .ol-research-hero {
+          background:linear-gradient(118deg,var(--cn-institution-color-1),var(--cn-institution-color-2))!important;
+          border:1px solid var(--cn-institution-color-3)!important;
+          box-shadow:0 18px 38px color-mix(in srgb,var(--cn-institution-color-1) 18%,transparent)!important;
+        }
+        html[data-institution-portal="true"] #hub-online-learning .ol-research-hero h2,
+        html[data-institution-portal="true"] #hub-online-learning .ol-research-hero p {
+          color:#fff!important;
+        }
+        html[data-institution-portal="true"] #hub-online-learning .ol-research-kicker {
+          border-color:color-mix(in srgb,var(--cn-institution-color-3) 65%,white)!important;
+          color:var(--cn-institution-color-3)!important;
+          background:color-mix(in srgb,var(--cn-institution-color-1) 35%,transparent)!important;
+        }
+        html[data-institution-portal="true"] #hub-online-learning .ol-research-kicker i,
+        html[data-institution-portal="true"] #hub-online-learning .ol-research-hero-art i {
+          color:var(--cn-institution-color-3)!important;
+        }
+        html[data-institution-portal="true"] #hub-online-learning .ol-research-hero-art {
+          border-color:color-mix(in srgb,var(--cn-institution-color-3) 45%,transparent)!important;
+          background:color-mix(in srgb,var(--cn-institution-color-1) 30%,transparent)!important;
+        }
+        html[data-institution-portal="true"] #hub-online-learning .ol-research-hero .ol-research-primary {
+          background:var(--cn-institution-color-3)!important;
+          color:var(--cn-institution-color-1)!important;
+          border:1px solid var(--cn-institution-color-3)!important;
+        }
+        html[data-institution-portal="true"] #hub-online-learning .ol-research-hero [data-research-refresh] {
+          background:color-mix(in srgb,var(--cn-institution-color-2) 65%,transparent)!important;
+          border-color:color-mix(in srgb,var(--cn-institution-color-3) 35%,white)!important;
+          color:#fff!important;
+        }
+        html[data-institution-portal="true"] #hub-online-learning .ol-research-stat:before {
+          background:var(--cn-institution-color-1)!important;
+        }
+        html[data-institution-portal="true"] #hub-online-learning .ol-research-stat:nth-child(6n+2):before {background:var(--cn-institution-color-2)!important}
+        html[data-institution-portal="true"] #hub-online-learning .ol-research-stat:nth-child(6n+3):before {background:var(--cn-institution-color-3)!important}
+        html[data-institution-portal="true"] #hub-online-learning .ol-research-stat:nth-child(6n+4):before {background:var(--cn-institution-color-4)!important}
+        html[data-institution-portal="true"] #hub-online-learning .ol-research-stat:nth-child(6n+5):before {background:var(--cn-institution-color-5)!important}
+        html[data-institution-portal="true"] #hub-online-learning .ol-research-stat:nth-child(6n):before {background:var(--cn-institution-color-6)!important}
+        html[data-institution-portal="true"] #hub-online-learning .ol-research-stat:after {
+          background:color-mix(in srgb,var(--cn-institution-color-2) 8%,transparent)!important;
+        }
+        html[data-institution-portal="true"] #hub-online-learning .ol-research-section-head h3 i,
+        html[data-institution-portal="true"] #hub-online-learning .ol-research-card-top>i {
+          color:var(--cn-institution-color-2)!important;
+        }
+        html[data-institution-portal="true"] #hub-online-learning .ol-research-subtab.active {
+          color:var(--cn-institution-color-1)!important;
+          border-bottom-color:var(--cn-institution-color-1)!important;
+        }
+        html[data-institution-portal="true"] #hub-online-learning .ol-research-primary {
+          background:var(--cn-institution-color-1)!important;
+          border-color:var(--cn-institution-color-1)!important;
+          color:#fff!important;
+        }
+        html[data-institution-portal="true"] #hub-online-learning .ol-research-secondary {
+          background:color-mix(in srgb,var(--cn-institution-color-2) 11%,white)!important;
+          border-color:color-mix(in srgb,var(--cn-institution-color-2) 25%,white)!important;
+          color:var(--cn-institution-color-2)!important;
+        }
+        html[data-institution-portal="true"] #hub-online-learning .ol-research-field input:focus,
+        html[data-institution-portal="true"] #hub-online-learning .ol-research-field select:focus,
+        html[data-institution-portal="true"] #hub-online-learning .ol-research-field textarea:focus,
+        html[data-institution-portal="true"] #hub-online-learning #ol-research-search:focus,
+        html[data-institution-portal="true"] #hub-online-learning #ol-research-status:focus {
+          border-color:var(--cn-institution-color-1)!important;
+          box-shadow:0 0 0 3px color-mix(in srgb,var(--cn-institution-color-1) 13%,transparent)!important;
+        }
+        html[data-institution-portal="true"] body.dark-mode #hub-online-learning .ol-research-hero {
+          background:linear-gradient(118deg,color-mix(in srgb,var(--cn-institution-color-1) 78%,#071321),color-mix(in srgb,var(--cn-institution-color-2) 78%,#071321))!important;
+        }
       `;
     }
     [
