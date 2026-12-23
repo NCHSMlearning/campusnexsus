@@ -334,13 +334,20 @@ test('student exam launch always passes through the secure desktop handoff with 
   assert.match(launch, /launchWindow\.location\.replace\(handoff\.href\)/);
 });
 
-test('secure handoff validates trusted exam URLs and defaults to desktop-only launch', () => {
+test('secure handoff enforces institution policy and explicit exam delivery modes', () => {
   const handoff = read('secure-exam-browser.html');
-  assert.match(handoff, /host!=='campusnexus\.co\.ke'/);
-  assert.match(handoff, /\['\/exam','\/exam\/','\/exam\.html'\]/);
-  assert.match(handoff, /const allowSecure=launchPolicy\.allowSecure!==false/);
-  assert.match(handoff, /const allowWeb=launchPolicy\.allowWeb===true/);
+  const exam = read('exam.js');
+  const studentExams = read('js/exams.js');
+  assert.match(studentExams, /new URL\('\/secure-exam-browser\.html', window\.location\.origin\)/);
+  assert.match(handoff, /authClient\.rpc\('get_institution_exam_access_policy'\)/);
+  assert.match(handoff, /const allowSecure=launchPolicy\.allow_secure_browser===true/);
+  assert.match(handoff, /const allowWeb=launchPolicy\.allow_web_browser===true/);
+  assert.match(handoff, /searchParams\.set\('cnseb_mode','desktop'\)/);
+  assert.match(handoff, /searchParams\.set\('cnseb_mode','web'\)/);
   assert.match(handoff, /campusnexus-seb:\/\/launch/);
+  assert.match(exam, /cnsebMode !== 'desktop' && cnsebMode !== 'web'/);
+  assert.match(exam, /secure-exam-browser\.html/);
+  assert.match(exam, /resumeUrl\.searchParams\.set\('exam_id', storedExamId\)/);
 });
 
 test('desktop protocol handoff accepts only the Campus Nexus exam origin and exam routes', () => {
