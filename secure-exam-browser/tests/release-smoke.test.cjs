@@ -225,22 +225,25 @@ test('desktop exam keyboard filter is active only in verified exam mode', () => 
 });
 
 
-test('CN-SEB application toolbar remains visible in kiosk mode with a safe refresh control', () => {
+test('CN-SEB hides all browser navigation and exit actions in the native exam window', () => {
   const preload = read('secure-exam-browser/src/preload.js');
   assert.match(preload, /const refresh = makeButton\('Refresh'/);
-  assert.match(preload, /statusGroup\.append\(check, update, refresh, logout, exit\)/);
-  assert.doesNotMatch(preload, /bar\.style\.display = 'none'/);
-  assert.match(preload, /refresh\.disabled = active/);
-  assert.match(preload, /Refresh is disabled during an active examination/);
-  assert.match(preload, /openConfirm\(active \? 'submit-close-app' : 'exit'\)/);
+  assert.match(preload, /const appActions = \[back, forward, home, check, update, refresh, logout, exit\]/);
+  assert.match(preload, /button\.style\.display = examShell \? 'none' : 'inline-flex'/);
+  assert.match(preload, /button\.disabled = examShell/);
+  assert.match(preload, /sessionStatus\.textContent = active \? 'EXAM ACTIVE · SECURE MODE' : 'SECURE EXAM MODE'/);
+  assert.match(preload, /if \(info\.kioskRuntime \|\| examIsActive\(\)\) return/);
+  assert.doesNotMatch(preload, /cnseb-exam-exit/);
+  assert.doesNotMatch(preload, /cnseb-app-exit/);
 });
 
-test('CN-SEB exit controls recover visibility from exam state even if the start event was missed', () => {
+test('CN-SEB exam shell keeps only a compact secure status header and uses exam page submission', () => {
   const preload = read('secure-exam-browser/src/preload.js');
-  assert.match(preload, /function syncExamControls\(\)/);
-  assert.match(preload, /window\.setInterval\(syncExamControls, 500\)/);
-  assert.match(preload, /sessionStorage\.getItem\('examInProgress'\)/);
-  assert.match(preload, /exitExamButton\.style\.display = active \? 'inline-flex' : 'none'/);
+  assert.match(preload, /bar\.style\.minHeight = '42px'/);
+  assert.match(preload, /versionStatus\.style\.display = examShell \? 'none' : 'inline'/);
+  assert.match(preload, /updateStatus\.style\.display = examShell \? 'none' : 'inline'/);
+  assert.match(preload, /document\.addEventListener\('cnseb:exam-started', syncExamControls\)/);
+  assert.match(preload, /document\.dispatchEvent\(new Event\('cnseb:request-submit-exam'\)\)/);
 });
 
 test('CN-SEB blocks delivered Windows-key down/up events and expanded Windows shell shortcuts', () => {
