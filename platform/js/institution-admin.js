@@ -2399,7 +2399,9 @@ async function loadView(view){
 }
 function bind(){
  $("iaClinicalSiteForm")?.addEventListener("submit",saveClinicalSite);
- $("iaClinicalPlacementForm")?.addEventListener("submit",saveClinicalPlacement);\n $("iaClinicalBulkCohort")?.addEventListener("change",renderClinicalBulkStudents);\n $("iaClinicalPlacementDepartment")?.addEventListener("change",()=>{const other=$("iaClinicalPlacementDepartment").value==="__other__";$("iaClinicalPlacementOtherDepartmentWrap").hidden=!other;$("iaClinicalPlacementOtherDepartment").required=other;});
+ $("iaClinicalPlacementForm")?.addEventListener("submit",saveClinicalPlacement);
+ $("iaClinicalBulkCohort")?.addEventListener("change",renderClinicalBulkStudents);
+ $("iaClinicalPlacementDepartment")?.addEventListener("change",()=>{const other=$("iaClinicalPlacementDepartment").value==="__other__";$("iaClinicalPlacementOtherDepartmentWrap").hidden=!other;$("iaClinicalPlacementOtherDepartment").required=other;});
  $("iaClinicalPlacementReset")?.addEventListener("click",resetClinicalPlacementForm);
  $("iaClinicalPlacementRefresh")?.addEventListener("click",()=>loadClinicalPlacements().catch(e=>message(e.message,true)));
  $("iaClinicalHoursRefresh")?.addEventListener("click",()=>loadClinicalHours().catch(e=>message(e.message,true)));
