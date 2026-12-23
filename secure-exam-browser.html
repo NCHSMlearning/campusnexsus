@@ -103,7 +103,19 @@ window.__CN_EXAM_AUTH_READY__ = new Promise(function(resolve,reject){
    new Promise((_,reject)=>{timer=window.setTimeout(()=>reject(new Error(label+' timed out. Check your internet connection and try again.')),ms);})
   ]).finally(()=>window.clearTimeout(timer));
  }
- await withTimeout(()=>window.__CN_EXAM_AUTH_READY__,'Examination service initialisation',9000);
+ // Show the real loading state immediately; do not leave the static “ready” hero
+ // visible while the Supabase library and student session are still initialising.
+ showStatus('Connecting to examination service…','Please wait while Campus Nexus loads your secure sign-in and checks your examination access. No examination has started.');
+ try{
+  await withTimeout(()=>window.__CN_EXAM_AUTH_READY__,'Examination service initialisation',9000);
+ }catch(error){
+  console.error('[CN-SEB] Examination service initialisation failed:',error);
+  window.__CNSEB_CLEAR_LAUNCH_WATCHDOG__?.();
+  showStatus('Examination service unavailable',error?.message||'The secure examination service could not be reached. Check your connection and try again.');
+  const failedOptions=document.querySelector('.exam-options');if(failedOptions)failedOptions.hidden=true;
+  const failedNote=document.querySelector('.simple-note span');if(failedNote)failedNote.textContent='Your examination has not been opened. Return to the student portal and retry when the connection is available.';
+  return;
+ }
  const params=new URLSearchParams(location.search);
  const raw=params.get('exam_url')||'';
  function resolveExamUrl(value){
@@ -206,7 +218,7 @@ window.__CN_EXAM_AUTH_READY__ = new Promise(function(resolve,reject){
 <script>
 (function(){
  'use strict';
- var PAGE_BUILD_ID='20261223-cnseb-auth-refresh-v6',banner=document.getElementById('cnAccessVersion'),message=document.getElementById('cnAccessVersionMessage'),button=document.getElementById('cnAccessReload'),found=false;
+ var PAGE_BUILD_ID='20261223-cnseb-loading-state-v7',banner=document.getElementById('cnAccessVersion'),message=document.getElementById('cnAccessVersionMessage'),button=document.getElementById('cnAccessReload'),found=false;
  if(!banner||!message||!button)return;
  function show(){found=true;banner.classList.add('show');message.textContent='A newer examination access page is available. Reload to continue with the latest version.';}
  async function check(){try{var r=await fetch('/version.json?check='+Date.now(),{cache:'no-store',credentials:'same-origin'});if(!r.ok)return;var v=await r.json();if(v&&v.build&&v.build!==PAGE_BUILD_ID)show();}catch(e){console.warn('[Campus Nexus] Access version check unavailable:',e);}}
