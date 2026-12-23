@@ -556,140 +556,6 @@ html[data-cn-lecturer-ready="true"] #mainContent{visibility:visible!important}
                 <div><small>Block</small><b id="lecExamBlock">—</b></div>
             </div>
             <div class="nrd-live-countdown nrd-exam-live-countdown" aria-live="off"><i class="fas fa-hourglass-half" aria-hidden="true"></i><span>Exam starts in</span><strong id="lecExamSecondsCountdown">Calculating…</strong></div>
-            <div class="lec-exam-countdown" id="lecExamCountdown" hidden>
-                <div><b id="lecExamDays">—</b><span>days</span></div>
-                <div><b id="lecExamHours">—</b><span>hours</span></div>
-                <div><b id="lecExamMinutes">—</b><span>mins</span></div>
-            </div>
-            <div class="lec-exam-empty" id="lecExamEmpty" hidden>No upcoming assessment has been scheduled for your assigned units.</div>
-            <div class="lec-exam-actions">
-                <button class="lec-exam-primary" data-tab="cats" type="button"><i class="fas fa-clipboard-list"></i> Manage Exams</button>
-                <button class="lec-exam-secondary" data-tab="sessions" type="button"><i class="fas fa-calendar-plus"></i> View Calendar</button>
-            </div>
-            <div class="lec-exam-status" id="dashboard-exam-status">Loading</div>
-        </article>
-    </section>
-
-    <!-- QUICK ACTIONS -->
-    <article class="nrd-card nrd-quick-actions">
-        <header><div><i class="fas fa-bolt"></i><div><h2>Quick Actions</h2><small>Access your most-used lecturer tools</small></div></div><button data-tab="dashboard" type="button">Overview</button></header>
-        <div class="nrd-actions">
-            <button data-tab="cats" type="button"><i class="fas fa-file-circle-plus"></i><span>Create Exam</span></button>
-            <button data-tab="attendance" type="button"><i class="fas fa-user-check"></i><span>Mark Attendance</span></button>
-            <button data-tab="marks-management" type="button"><i class="fas fa-chart-column"></i><span>Manage Marks</span></button>
-            <button data-tab="my-students" type="button"><i class="fas fa-users"></i><span>View Students</span></button>
-            <button data-tab="online-learning" type="button"><i class="fas fa-laptop-code"></i><span>Online Learning</span></button>
-            <button data-tab="research-papers" type="button"><i class="fas fa-file-signature"></i><span>Research Papers</span></button>
-        </div>
-    </article>
-
-    <!-- WORKLOAD ANALYTICS — positioned directly below Next Class / Next Exam -->
-    <!-- EXTENDED ACADEMIC PERFORMANCE & WORKLOAD -->
-    <section class="nrd-card li-workload" id="lecturerWorkloadInsights">
-      <header><div><i class="fas fa-gauge-high"></i><div><h2>Academic Performance & Workload</h2><small>Live oversight of your assigned teaching responsibilities</small></div></div><span class="li-live">LIVE DATA</span></header>
-      <div class="li-kpi-grid">
-        <article><span>Marks submission</span><b id="liMarksProgress">—</b><small id="liMarksDetail">Loading unit marks...</small></article>
-        <article><span>Exam completion</span><b id="liExamProgress">—</b><small id="liExamDetail">Exam activity</small></article>
-        <article><span>Attendance rate</span><b id="liAttendanceRate">—</b><small id="liAttendanceDetail">Recorded attendance</small></article>
-        <article><span>Online assignments</span><b id="liAssignments">—</b><small id="liAssignmentDetail">Assigned unit tasks</small></article>
-        <article><span>NurseIQ participation</span><b id="liNurseIq">—</b><small id="liNurseIqDetail">Student practice activity</small></article>
-        <article><span>Research supervision</span><b id="liResearch">—</b><small id="liResearchDetail">Student research submissions</small></article>
-        <article><span>Teaching documents</span><b id="liTeachingDocs">—</b><small id="liTeachingDocsDetail">Schemes, lesson plans and reports</small></article>
-        <article><span>Unit performance</span><b id="liUnitAverage">—</b><small>Average score across assigned units</small></article>
-      </div>
-      <div class="li-footnote">Live workload indicators update from your assigned units and available portal records.</div>
-      <div class="li-footnote">Marks progress uses approved and published marks only. Missing source data is shown as unavailable, not as zero.</div>
-    </section>
-
-    <!-- PERFORMANCE SUMMARY + UNIT PERFORMANCE -->
-    <section class="nrd-performance-row" aria-label="Academic performance summary">
-      <article class="nrd-card nrd-performance-card">
-        <header><div><i class="fas fa-chart-pie"></i><div><h2>Student Performance Overview</h2><small>Grade distribution across your assigned students</small></div></div><button data-tab="reports" type="button">View Report</button></header>
-        <div class="nrd-performance-body">
-          <div class="nrd-performance-donut"><canvas id="performanceChart" aria-label="Student grade distribution"></canvas><div class="nrd-donut-center"><strong id="nrdPerformanceAverage">—</strong><span>Average score</span></div></div>
-          <div class="nrd-grade-legend" id="nrdGradeLegend">
-            <div><i class="grade-distinction"></i><span class="nrd-grade-label">Distinction (≥75%)</span><b id="nrdGradeDistinction">—</b></div>
-            <div><i class="grade-credit"></i><span class="nrd-grade-label">Credit (65–74%)</span><b id="nrdGradeCredit">—</b></div>
-            <div><i class="grade-pass"></i><span class="nrd-grade-label">Pass (60–64%)</span><b id="nrdGradePass">—</b></div>
-            <div><i class="grade-fail"></i><span class="nrd-grade-label">Below 60%</span><b id="nrdGradeFail">—</b></div>
-            <small id="nrdGradeTotal">Based on available marks</small>
-          </div>
-        </div>
-      </article>
-      <article class="nrd-card nrd-unit-summary-card">
-        <header><div><i class="fas fa-users-rectangle"></i><div><h2>Unit Performance Summary</h2><small>Results across assigned units</small></div></div><button data-tab="reports" type="button">View All Units →</button></header>
-        <div class="li-table-wrap nrd-unit-table-wrap"><table class="li-unit-table"><thead><tr><th>#</th><th>Unit Name</th><th>Students</th><th>Avg Score</th><th>Pass Rate</th><th>Status</th></tr></thead><tbody id="liUnitPerformanceRows"><tr><td colspan="6">Loading unit performance...</td></tr></tbody></table></div>
-        <div class="li-footnote">Only available results for your assigned units are included.</div>
-      </article>
-    </section>
-
-    <!-- STUDENT SUPPORT + CLINICAL TRACKING -->
-    <section class="nrd-support-grid" aria-label="Student support and lecturer activity">
-      <article class="nrd-card nrd-clinical-card">
-        <header><div><i class="fas fa-stethoscope"></i><div><h2>Clinical Hours Tracking</h2><small>Student practicum progress</small></div></div></header>
-        <div class="nrd-clinical"><div class="nrd-ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40"></circle><circle id="clinicalRing" cx="50" cy="50" r="40"></circle></svg><b id="clinicalHoursPercent">0%</b></div><div><strong><span id="clinicalHoursCompleted">0</span> / <span id="clinicalHoursRequired">0</span> hrs cohort target</strong><span>On Track: <b id="clinicalOnTrack">0</b></span><span>At Risk: <b id="clinicalAtRisk">0</b></span><span>Critical: <b id="clinicalCritical">0</b></span></div></div><div class="nrd-clinical-bar"><span id="clinicalHoursBar"></span></div><button class="nrd-panel-action" data-tab="my-students" type="button">View Student Progress →</button>
-      </article>
-      <article class="nrd-card nrd-intervention-card">
-        <header><div><i class="fas fa-user-shield"></i><div><h2>Students Requiring Intervention</h2><small>Below threshold or low attendance</small></div></div><button data-tab="my-students" type="button">View Students →</button></header>
-        <div class="nrd-intervention-count"><strong id="studentsAtRiskCountPanel">—</strong><span>Students need follow-up</span></div>
-        <div id="riskStudentList"><div class="nrd-empty">Loading intervention list...</div></div>
-      </article>
-      <article class="nrd-card nrd-top-students-card">
-        <header><div><i class="fas fa-trophy"></i><div><h2>Top Performing Students</h2><small>Highest current performance</small></div></div><button data-tab="my-students" type="button">View Full List →</button></header>
-        <div id="topStudentsList"><div class="nrd-empty">Loading students...</div></div>
-      </article>
-      <article class="nrd-card nrd-activity-card">
-        <header><div><i class="fas fa-clock-rotate-left"></i><div><h2>Recent Activity</h2><small>Latest lecturer and student activity</small></div></div><button data-tab="reports" type="button">View All Activity →</button></header>
-        <div id="recentActivityList"><div class="nrd-empty">Loading activity...</div></div>
-      </article>
-    </section>
-
-    <!-- EXISTING SUPPLEMENTARY CHARTS ARE RETAINED FOR SCRIPT COMPATIBILITY -->
-    <section class="nrd-secondary-grid nrd-supplementary-charts" aria-label="Additional analytics">
-        <article class="nrd-card"><header><div><i class="fas fa-chart-line"></i><div><h2>Attendance Trend</h2><small>Last 7 days</small></div></div></header><div class="nrd-chart nrd-small-chart"><canvas id="attendanceTrendChart"></canvas></div></article>
-        <article class="nrd-card"><header><div><i class="fas fa-venus-mars"></i><div><h2>Student Distribution</h2><small>Program demographics</small></div></div></header><div class="nrd-chart nrd-small-chart"><canvas id="studentDistributionChart"></canvas></div></article>
-        <article class="nrd-card nrd-attendance-hidden-card"><header><div><i class="fas fa-calendar-check"></i><div><h2>Attendance Overview</h2><small>Current attendance activity</small></div></div></header><div class="nrd-attendance-summary"><div><b id="supplementaryTodayPresent">0</b><span>Present</span></div><div><b id="supplementaryTodayAbsent">0</b><span>Absent</span></div><div><b id="supplementaryTodayPending">0</b><span>Pending</span></div></div><div class="nrd-attendance-foot"><span>Lecture <b id="lectureAttendance">0</b></span><span>Clinical <b id="clinicalAttendance">0</b></span><span>Lab <b id="labAttendance">0</b></span></div></article>
-        <article class="nrd-card nrd-risk-hidden-card"><header><div><i class="fas fa-shield-halved"></i><div><h2>Risk Level Distribution</h2><small>Early warning system</small></div></div></header><div class="nrd-risk-bars"><div><span>High Risk</span><b id="highRiskCount">0</b><i><em id="nrdHighRiskBar"></em></i></div><div><span>Medium Risk</span><b id="mediumRiskCount">0</b><i><em id="nrdMediumRiskBar"></em></i></div><div><span>Low Risk</span><b id="lowRiskCount">0</b><i><em id="nrdLowRiskBar"></em></i></div></div></article>
-    </section>
-
-
-
-
-    <div class="nrd-hidden-data" hidden>
-        <span id="todayAttendanceTotal">0</span><span id="todayAttendanceTotal2">0</span><span id="weeklyAttendanceTotal">0</span><span id="monthlyAttendanceRate">0%</span><span id="overallAttendanceTotal">0</span><span id="locationBreakdown">🏫 0 · 🏥 0</span><span id="todayDateDisplay"></span><span id="courseProgressList"></span><span id="attendanceAlerts"></span><span id="quickStatsContainer"></span>
-    </div>
-
-    <footer class="nrd-footer"><i class="fas fa-sync-alt"></i> Auto-refresh every 2 min <span>•</span> <span id="lastUpdatedTime">Last updated: Just now</span></footer>
-</div>
-</section>
-<!-- ===== PROFILE SECTION - ENHANCED WITH EDITABLE FIELDS ===== -->
-<section id="profile-content" class="tab-content" style="display: none; animation: fadeIn 0.3s ease;">
-    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; margin-bottom: 25px;">
-        <div>
-            <h2 style="margin: 0;"><i class="fas fa-user" style="color: #FDB913;"></i> My Profile</h2>
-            <p style="color: #64748b; margin: 4px 0 0 0; font-size: 16px;">View and manage your personal information and account settings</p>
-        </div>
-        <div style="display: flex; gap: 10px;">
-            <span style="background: #d1fae5; padding: 4px 12px; border-radius: 20px; font-size: 14.5px; color: #059669; display: flex; align-items: center; gap: 4px;">
-                <i class="fas fa-circle" style="font-size: 12px;"></i> Active
-            </span>
-            <button onclick="LecturerProfile.refresh()" style="background: var(--lt-brand); color: white; border: none; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-size: 15px; display: flex; align-items: center; gap: 6px;" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 12px rgba(76,29,149,0.3)'" onmouseout="this.style.transform='none'; this.style.boxShadow='none'">
-                <i class="fas fa-sync-alt"></i> Refresh
-            </button>
-        </div>
-    </div>
-    
-    <form id="profileForm" style="background: white; border-radius: 16px; padding: 30px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border: 1px solid #e5e7eb;">
-        <!-- Profile Header Card -->
-        <div style="display: flex; align-items: center; gap: 30px; flex-wrap: wrap; padding-bottom: 25px; border-bottom: 2px solid #f1f5f9; margin-bottom: 25px;">
-            <!-- Profile Photo -->
-            <div style="position: relative; flex-shrink: 0;">
-                <img id="profileImg" src="https://ui-avatars.com/api/?name=Lecturer&background=4C1D95&color=fff&size=120" alt="Profile Photo" style="width: 120px; height: 120px; border-radius: 50%; object-fit: cover; border: 4px solid var(--lt-brand); box-shadow: 0 4px 15px rgba(76,29,149,0.2);">
-                <label for="photoUploadInput" style="position: absolute; bottom: 0; right: 0; background: var(--lt-brand); color: white; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; border: 3px solid white; transition: all 0.2s;" onmouseover="this.style.transform='scale(1.1)'" onmouseout="this.style.transform='scale(1)'">
-                    <i class="fas fa-camera" style="font-size: 16px;"></i>
-                </label>
-                <input type="file" id="photoUploadInput" accept="image/*" style="display: none;">
-            </div>
             
             <!-- User Info -->
             <div style="flex: 1;">
@@ -8157,7 +8023,7 @@ console.log('✅ showTab updated with NCK protection and Question Bank');
 
 <!-- Lecturer Modules -->
 <script src="js/lecturer-ui.js?v=20261222-theme1"></script>
-<script src="js/lecturer-dashboard.js?v=20261224-live-countdown-v9"></script>
+<script src="js/lecturer-dashboard.js?v=20261224-single-countdown-v10"></script>
 <script src="js/lecturer-profile.js?v=20261222-theme1"></script>
 <script src="js/lecturer-courses.js?v=20261224-institution-scope-v3"></script>
 <script src="js/lecturer-students.js?v=20261224-rls-scope-v3"></script>
