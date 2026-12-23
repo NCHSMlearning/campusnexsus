@@ -487,12 +487,48 @@ const LecturerDashboard = {
         const normalize = value => String(value || '').trim().toLowerCase().replace(/\s+/g, ' ');
         const normalizeProgram = value => normalize(value).replace(/[^a-z0-9]+/g, ' ').trim();
         const programAliases = new Set(['krchn', 'nursing', 'nursing program', 'nursing programme', 'krchn nursing', 'kenya registered community health nursing']);
+        const isUuid = value => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(value || '').trim());
+        const programIdentifiers = new Set([normalizeProgram(program)]);
+        // The institution timetable stores programme UUIDs, while lecturer
+        // assignments and exams generally store programme codes (e.g. KRCHN).
+        // Resolve the UUID once so both representations refer to the same programme.
+        if (isUuid(program)) {
+            try {
+                const { data: programRow, error: programError } = await supabase
+                    .from('programs')
+                    .select('id, program_code, program_name')
+                    .eq('id', program)
+                    .eq('institution_id', institutionId)
+                    .maybeSingle();
+                if (programError) throw programError;
+                [programRow?.id, programRow?.program_code, programRow?.program_name]
+                    .filter(Boolean).forEach(value => programIdentifiers.add(normalizeProgram(value)));
+            } catch (error) {
+                console.warn('[Lecturer Dashboard] Programme UUID lookup failed; matching using available programme values:', error.message || error);
+            }
+        } else {
+            try {
+                const { data: programRows, error: programError } = await supabase
+                    .from('programs')
+                    .select('id, program_code, program_name')
+                    .eq('institution_id', institutionId);
+                if (programError) throw programError;
+                (programRows || []).forEach(row => {
+                    const values = [row.id, row.program_code, row.program_name].filter(Boolean).map(normalizeProgram);
+                    if (values.includes(normalizeProgram(program)) || values.some(value => value && programAliases.has(value))) {
+                        values.forEach(value => programIdentifiers.add(value));
+                    }
+                });
+            } catch (error) {
+                console.warn('[Lecturer Dashboard] Programme aliases could not be loaded:', error.message || error);
+            }
+        }
         const programMatches = value => {
             const candidate = normalizeProgram(value);
-            const expected = normalizeProgram(program);
-            if (!candidate || !expected) return true;
-            return candidate === expected || candidate.includes(expected) || expected.includes(candidate) ||
-                (expected === 'krchn' && programAliases.has(candidate));
+            if (!candidate) return true;
+            if (programIdentifiers.has(candidate)) return true;
+            if (programIdentifiers.has('krchn') && programAliases.has(candidate)) return true;
+            return [...programIdentifiers].some(expected => expected && (candidate.includes(expected) || expected.includes(candidate)));
         };
         const unitMatches = row => {
             if (!assignedUnits.length) return false;
