@@ -426,7 +426,26 @@
     busy=true;
     try {
       const ids=rows.map(r=>r.id),publishedAt=new Date().toISOString();
-      const {data,error}=await db().from("student_marks").update({published:true,published_at:publishedAt,published_by:api.user.id}).in("id",ids).eq("institution_id",tenant()).eq("approval_status","approved").eq("published",false).select("id,admission_number,student_id,student_name,program,block,academic_year");
+      // Persist the approved effective outcome before release. Keep the complete
+      // attempt-by-attempt history in student_retakes; never replace CAT/exam components.
+      const updates=rows.map(async row=>{
+        const attempts=retakesFor(row),latest=attempts[attempts.length-1],effective=effectiveScore(row);
+        const patch={published:true,published_at:publishedAt,published_by:api.user.id};
+        if(latest){
+          patch.final_score=effective;
+          patch.retake_score=effective;
+          patch.retake_status=String(latest.status||"").toLowerCase();
+          patch.final_grade=latest.grade||row.final_grade||row.grade||null;
+          patch.final_status=String(latest.status||"").toLowerCase();
+        }
+        const {data,error}=await db().from("student_marks").update(patch).eq("id",row.id).eq("institution_id",tenant()).eq("approval_status","approved").eq("published",false).select("id,admission_number,student_id,student_name,program,block,academic_year,final_score").maybeSingle();
+        if(error)throw error;if(!data)throw new Error("A result was not updated; it may have changed or already been published.");
+        return data;
+      });
+      const settled=await Promise.allSettled(updates);
+      const updated=settled.filter(x=>x.status==="fulfilled").map(x=>x.value);
+      const failures=settled.filter(x=>x.status==="rejected");
+      if(failures.length)throw new Error(updated.length+" of "+ids.length+" results were published. "+failures.length+" failed; refresh and reconcile before retrying. First error: "+failures[0].reason.message);
       if(error)throw error;const updated=data||[];
       if(updated.length!==ids.length)throw new Error("Only "+updated.length+" of "+ids.length+" records were published. Refresh and review the remaining records.");
       const groups=new Map();updated.forEach(r=>{const key=String(r.admission_number||r.student_id||"");if(key){if(!groups.has(key))groups.set(key,[]);groups.get(key).push(r);}});
