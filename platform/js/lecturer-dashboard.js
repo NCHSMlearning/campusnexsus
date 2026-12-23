@@ -992,7 +992,7 @@ const LecturerDashboard = {
 
             const lecturerId = String(this.lecturerAssignmentId || '').trim();
             const profile = window.lecturerDB?.getCurrentUserProfile?.() || {};
-            const institutionId = String(profile.institution_id || window.CURRENT_INSTITUTION_ID || window.currentInstitutionId || '').trim();
+            const institutionId = String(await window.lecturerDB?.ensureCurrentInstitutionContext?.() || profile.institution_id || window.CURRENT_INSTITUTION_ID || window.currentInstitutionId || '').trim();
             if (!lecturerId || !institutionId) {
                 this.assignedUnits = [];
                 this._assignedUnitsLoaded = false;
@@ -1153,7 +1153,7 @@ const LecturerDashboard = {
         const units = Array.isArray(this.assignedUnits) ? this.assignedUnits : [];
         const program = this.getCurrentProgram();
         const profile = window.lecturerDB?.getCurrentUserProfile?.() || {};
-        const institutionId = String(profile.institution_id || window.CURRENT_INSTITUTION_ID || window.currentInstitutionId || '').trim();
+        const institutionId = String(await window.lecturerDB?.ensureCurrentInstitutionContext?.() || profile.institution_id || window.CURRENT_INSTITUTION_ID || window.currentInstitutionId || '').trim();
         if (!institutionId) { console.error('[Lecturer Dashboard] Metrics blocked: missing institution_id.'); return; }
         const studentIds = [...new Set(students.map(s => String(s.user_id || '').trim()).filter(Boolean))];
         const identifierMap = this.getAssignedStudentIdentifierMap();
