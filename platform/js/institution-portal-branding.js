@@ -217,7 +217,7 @@
     document.querySelectorAll('meta[name="application-name"],meta[name="apple-mobile-web-app-title"]').forEach(meta => { meta.content = name; });
 
     const lecturerHome = /\/platform\/lecturer(?:\.html)?\/?$/.test(path);
-    if (!lecturerHome) {
+    if (!lecturerHome && !document.querySelector('link[href*="portal-theme.css"]')) {
     const style = document.getElementById("cn-authenticated-institution-theme") ||
       document.createElement("style");
     style.id = "cn-authenticated-institution-theme";
