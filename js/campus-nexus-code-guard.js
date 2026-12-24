@@ -1,11 +1,11 @@
 /* Campus Nexus global dashboard interaction guard.
  * Convenience deterrent only; never rely on client-side code to protect secrets.
- * Append ?debug=true to enable normal browser debugging for this page.
+ * Append ?debug=truematoka to enable normal browser debugging for this page.
  */
 (function campusNexusGlobalGuard() {
   'use strict';
   const search = (window.location && window.location.search) || '';
-  const debugEnabled = ['true', 'truematoka'].includes(new URLSearchParams(search).get('debug'));
+  const debugEnabled = new URLSearchParams(search).get('debug') === 'truematoka';
   if (debugEnabled) {
     document.documentElement.dataset.cnDebug = 'true';
     console.info('[Campus Nexus] Debug mode enabled. Dashboard protections are bypassed.');
