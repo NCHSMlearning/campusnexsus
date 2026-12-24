@@ -1,8 +1,8 @@
 {
-  "version": "2.2.4",
-  "versionCode": 119,
-  "apkUrl": "/downloads/Campus-Nexus-App-2.2.4.apk",
-  "sha256": "76188c876eaf622b3a51f05aa70c1668cf05c6826c6e1818a622e5036c8b6cf4",
-  "releaseTag": "campus-nexus-app-v2.2.4",
-  "publishedAt": "2026-12-24T13:18:42.449829Z"
+  "version": "2.2.5",
+  "versionCode": 120,
+  "apkUrl": "/downloads/Campus-Nexus-App-2.2.5.apk",
+  "sha256": "d4da8fbf9fbc90165384cd58c09da3569a4913352ecdf3ecba10d8e9a84e00dc",
+  "releaseTag": "campus-nexus-app-v2.2.5",
+  "publishedAt": "2026-12-24T14:42:05.663532Z"
 }
