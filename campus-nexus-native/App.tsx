@@ -151,7 +151,7 @@ function App() {
     if (!session || role !== 'student') { setDashboardData(null); return; }
     let active = true;
     setDashboardLoading(true); setDashboardError('');
-    supabase.rpc('get_student_dashboard', { p_user_id: session.user.id })
+    Promise.resolve(supabase.rpc('get_student_dashboard', { p_user_id: session.user.id }))
       .then(({ data, error }) => {
         if (!active) return;
         if (error) throw error;
@@ -189,7 +189,7 @@ function App() {
         <View style={s.hero}><Text style={s.heroKicker}>YOUR CAMPUS, CONNECTED</Text><Text style={s.heroTitle}>Everything you need to move forward.</Text><Text style={s.heroBody}>Your secure native Campus Nexus experience is ready.</Text></View>
         {role === 'student' ? <View style={s.studentPanel}>
           <View style={s.sectionHead}><Text style={s.sectionTitle}>Your student overview</Text><Text style={s.sectionMeta}>Live account data</Text></View>
-          {dashboardLoading ? <View style={s.dataState}><ActivityIndicator color="#42d0e2"/><Text style={s.dataHint}>Loading your academic information…</Text></View> : dashboardError ? <View style={s.dataState}><Text style={s.dataError}>Dashboard data is temporarily unavailable.</Text><Text style={s.dataHint}>{dashboardError}</Text><TouchableOpacity style={s.retry} onPress={() => { setDashboardData(null); setDashboardLoading(true); setDashboardError(''); supabase.rpc('get_student_dashboard',{p_user_id:session?.user.id}).then(({data,error})=>{if(error)throw error;setDashboardData(data||{});}).catch((e:any)=>setDashboardError(e?.message||'Please retry.')).finally(()=>setDashboardLoading(false)); }}><Text style={s.retryText}>Retry</Text></TouchableOpacity></View> : <>
+          {dashboardLoading ? <View style={s.dataState}><ActivityIndicator color="#42d0e2"/><Text style={s.dataHint}>Loading your academic information…</Text></View> : dashboardError ? <View style={s.dataState}><Text style={s.dataError}>Dashboard data is temporarily unavailable.</Text><Text style={s.dataHint}>{dashboardError}</Text><TouchableOpacity style={s.retry} onPress={() => { setDashboardData(null); setDashboardLoading(true); setDashboardError(''); Promise.resolve(supabase.rpc('get_student_dashboard',{p_user_id:session?.user.id})).then(({data,error})=>{if(error)throw error;setDashboardData(data||{});}).catch((e:any)=>setDashboardError(e?.message||'Please retry.')).finally(()=>setDashboardLoading(false)); }}><Text style={s.retryText}>Retry</Text></TouchableOpacity></View> : <>
             <View style={s.metricGrid}>
               <View style={s.metricCard}><Text style={s.metricLabel}>Attendance</Text><Text style={s.metricValue}>{dashboardData?.attendance?.rate == null ? '—' : String(dashboardData.attendance.rate)+'%'}</Text><Text style={s.metricHint}>{dashboardData?.attendance?.verified ?? 0} verified sessions</Text></View>
               <View style={s.metricCard}><Text style={s.metricLabel}>Registered units</Text><Text style={s.metricValue}>{dashboardData?.courses ?? '—'}</Text><Text style={s.metricHint}>From student dashboard</Text></View>
