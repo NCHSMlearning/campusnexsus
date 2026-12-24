@@ -33,7 +33,23 @@ window.LecturerOnlineLearning = (() => {
     function formatPercentage(marks,maxMarks){const m=Number(marks),mx=Number(maxMarks);if(!Number.isFinite(m)||!Number.isFinite(mx)||mx<=0)return '—';return `${Math.round(Math.max(0,Math.min(100,(m/mx)*100))*100)/100}%`;}
     function clampMarks(marks,maxMarks){const m=Number(marks),mx=Number(maxMarks);return Number.isFinite(mx)&&mx>0?Math.max(0,Math.min(Number.isFinite(m)?m:0,mx)):Math.max(0,Number.isFinite(m)?m:0);}
     function statusBadge(a){return a.published?'<span class="ol-badge ol-published">PUBLISHED</span>':'<span class="ol-badge ol-draft">DRAFT</span>';}
-    async function init(){ if(state.initialized && state.assignments.length){ wireAssignmentTargeting(); await load(); return; } state.initialized=true; await resolveUser(); wireAssignmentTargeting(); await load(); }
+    async function init(){
+        if(state.loading)return state.initPromise||false;
+        state.loading=true;
+        state.initPromise=(async()=>{
+            try{
+                await resolveUser();
+                wireAssignmentTargeting();
+                await load();
+                try{await loadMarkingKeys();}catch(keyError){
+                    console.error('[Online Learning] quick marking-key load failed:',keyError);
+                    setQuickMarkingKeyState('Could not load keys — tap Refresh or Manage Keys');
+                }
+                return true;
+            }finally{state.loading=false;}
+        })();
+        return state.initPromise;
+    }
     async function load(){
         const db=client(); if(!db){ notify('Supabase client is not available. Check lecturer-database.js/config.js.','error'); return; }
         await resolveUser();
@@ -553,7 +569,46 @@ window.LecturerOnlineLearning = (() => {
         markingKeyState.keys=r.data||[];
         markingKeyState.loaded=true;
         markingKeyState.institutionId=institutionId;
+        populateQuickMarkingKeySelect();
         return markingKeyState.keys;
+    }
+
+    function setQuickMarkingKeyState(message){
+        const select=$('olQuickMarkingKey');
+        if(select)select.innerHTML='<option value="">'+esc(message)+'</option>';
+        const version=$('olQuickMarkingKeyVersion');
+        if(version)version.innerHTML='<option value="">Select version</option>';
+        const max=$('olQuickKeyMaxMarks');
+        if(max)max.textContent='—';
+    }
+
+    function populateQuickMarkingKeySelect(){
+        const select=$('olQuickMarkingKey');
+        if(!select)return;
+        const previous=select.value;
+        const eligible=markingKeyState.keys.filter(k=>k.is_active===true&&String(k.validation_status||'').toLowerCase()==='verified');
+        select.innerHTML='<option value="">'+(eligible.length?'Select verified marking key':'No verified marking keys yet')+'</option>'+
+            eligible.map(k=>'<option value="'+esc(k.id)+'">'+esc(k.title||'Marking Key')+' · v'+esc(k.version||1)+'</option>').join('');
+        const selected=eligible.find(k=>String(k.id)===String(previous))||eligible[0]||null;
+        select.value=selected?String(selected.id):'';
+        const version=$('olQuickMarkingKeyVersion');
+        if(version){
+            version.innerHTML=selected?'<option value="'+esc(selected.version||1)+'">Version '+esc(selected.version||1)+'</option>':'<option value="">Select version</option>';
+            version.value=selected?String(selected.version||1):'';
+        }
+        const max=$('olQuickKeyMaxMarks');
+        if(max)max.textContent=selected?(String(selected.max_marks??'—')+' marks'):'—';
+        if(!select.dataset.quickKeyBound){
+            select.dataset.quickKeyBound='1';
+            select.addEventListener('change',()=>{
+                const key=markingKeyState.keys.find(k=>String(k.id)===String(select.value));
+                if(version){
+                    version.innerHTML=key?'<option value="'+esc(key.version||1)+'">Version '+esc(key.version||1)+'</option>':'<option value="">Select version</option>';
+                    version.value=key?String(key.version||1):'';
+                }
+                if(max)max.textContent=key?(String(key.max_marks??'—')+' marks'):'—';
+            });
+        }
     }
 
     function markingKeyVersionsFor(id){
@@ -1563,10 +1618,14 @@ ${safeFeedback?`<div class="feedback"><h3>💬 Lecturer Feedback</h3><p>${safeFe
     }
 
     async function previewMarkingKey(id){
-        const key=markingKeyState.keys.find(k=>String(k.id)===String(id));
-        if(!key)return;
+        const keyId=id||$('olQuickMarkingKey')?.value||managerSelectedKeyId;
+        const key=markingKeyState.keys.find(k=>String(k.id)===String(keyId));
+        if(!key)return notify('Select a verified marking key first.','warning');
         managerSelectedKeyId=key.id;
         renderMarkingKeyEditor(key);
+        const modal=$('olMarkingKeyModal');
+        if(modal)modal.style.display='flex';
+        return key;
     }
 
     async function previewAssignmentMarkingKey(){
