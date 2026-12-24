@@ -69,6 +69,8 @@ window.LecturerResearch = (() => {
 
     const researchState = {
         submissions: [],
+        assignments: [],
+        assignedStudents: [],
         profiles: new Map(),
         initialized: false,
         filterStatus: '',
@@ -232,10 +234,23 @@ window.LecturerResearch = (() => {
             <p>Review student research proposals, final papers and corrected submissions. Open documents, provide feedback and update the review status.</p>
           </div>
           <div class="rs-stats">
+            <div class="rs-stat"><b id="rsAssigned">0</b><span>Assigned Students</span></div>
+            <div class="rs-stat"><b id="rsAwaiting">0</b><span>Awaiting First Submission</span></div>
             <div class="rs-stat"><b id="rsTotal">0</b><span>Total Submissions</span></div>
             <div class="rs-stat"><b id="rsReview">0</b><span>Under Review</span></div>
             <div class="rs-stat"><b id="rsRevision">0</b><span>Revision Required</span></div>
             <div class="rs-stat"><b id="rsApproved">0</b><span>Approved</span></div>
+          </div>
+          <div class="rs-card" style="margin-bottom:14px">
+            <div style="padding:14px 16px;border-bottom:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+              <div><strong style="color:#18304d;font-size:15px">My Assigned Students</strong><div style="font-size:13px;color:#64748b;margin-top:3px">Students assigned to you for research supervision, including those who have not submitted yet.</div></div>
+              <span class="rs-badge submitted" id="rsAssignedCount">0 assigned</span>
+            </div>
+            <div id="rsAssignedLoading" class="rs-empty">Loading assigned students…</div>
+            <div style="overflow-x:auto"><table class="rs-table" id="rsAssignedTable" style="display:none">
+              <thead><tr><th>Student</th><th>Admission No.</th><th>Programme</th><th>Assigned</th><th>Research Progress</th></tr></thead>
+              <tbody id="rsAssignedBody"></tbody>
+            </table></div>
           </div>
           <div class="rs-toolbar">
             <input id="rsSearch" placeholder="Search student, admission number or research title…">
@@ -332,15 +347,30 @@ window.LecturerResearch = (() => {
 
             // A lecturer sees only students with an active, institution-scoped supervision assignment.
             const assigned = await db.from('research_supervision_assignments')
-                .select('student_id')
+                .select('id,student_id,assigned_at,status,notes')
                 .eq('institution_id', institutionId)
                 .eq('lecturer_id', authUserId)
-                .eq('status', 'active');
+                .eq('status', 'active')
+                .order('assigned_at', { ascending: false });
             if (assigned.error) throw assigned.error;
-            const ids = [...new Set((assigned.data || []).map(x => x.student_id).filter(Boolean))];
+
+            const assignmentRows = assigned.data || [];
+            const ids = [...new Set(assignmentRows.map(x => x.student_id).filter(Boolean))];
+            researchState.assignments = assignmentRows;
+            researchState.assignedStudents = [];
             researchState.submissions = [];
             researchState.profiles = new Map();
+
             if (ids.length) {
+                // Load the roster independently of submissions. An assigned student must
+                // remain visible even when their first research paper has not been uploaded.
+                const r = await db.from('consolidated_user_profiles_table')
+                    .select('user_id,full_name,student_id,admission_number,email,program,department,intake_year,current_block,block')
+                    .eq('institution_id', institutionId)
+                    .in('user_id', ids);
+                if (r.error) throw r.error;
+                (r.data || []).forEach(p => researchState.profiles.set(p.user_id, p));
+
                 const { data, error } = await db.from('research_submissions')
                     .select('id,institution_id,student_id,research_group_id,version_number,title,submission_type,supervisor_name,abstract,status,document_name,document_path,feedback,reviewed_by,reviewed_at,submitted_at,created_at,updated_at')
                     .eq('institution_id', institutionId)
@@ -348,12 +378,12 @@ window.LecturerResearch = (() => {
                     .order('created_at', { ascending: false });
                 if (error) throw error;
                 researchState.submissions = data || [];
-                const r = await db.from('consolidated_user_profiles_table')
-                    .select('user_id,full_name,student_id,admission_number,email,program,intake_year,current_block,block')
-                    .eq('institution_id', institutionId)
-                    .in('user_id', ids);
-                if (r.error) throw r.error;
-                (r.data || []).forEach(p => researchState.profiles.set(p.user_id, p));
+
+                researchState.assignedStudents = ids.map(studentId => ({
+                    student_id: studentId,
+                    assignment: assignmentRows.find(a => a.student_id === studentId) || null,
+                    profile: researchState.profiles.get(studentId) || {}
+                }));
             }
             renderResearch();
         } catch (e) {
@@ -376,6 +406,40 @@ window.LecturerResearch = (() => {
             const hay = `${p.full_name || ''} ${p.student_id || ''} ${p.admission_number || ''} ${p.email || ''} ${s.title || ''}`.toLowerCase();
             return (!status || s.status === status) && (!q || hay.includes(q));
         });
+
+        const assignedStudents = researchState.assignedStudents || [];
+        const assignedBody = $('rsAssignedBody');
+        const assignedTable = $('rsAssignedTable');
+        const assignedLoading = $('rsAssignedLoading');
+        const visibleAssigned = assignedStudents.filter(item => {
+            const p = item.profile || {};
+            const hay = `${p.full_name || ''} ${p.student_id || ''} ${p.admission_number || ''} ${p.email || ''} ${p.program || ''} ${p.department || ''}`.toLowerCase();
+            return !q || hay.includes(q);
+        });
+        const submittedStudentIds = new Set(all.map(s => s.student_id));
+        const assignedCount = $('rsAssigned'), awaitingCount = $('rsAwaiting'), assignedLabel = $('rsAssignedCount');
+        if (assignedCount) assignedCount.textContent = assignedStudents.length;
+        if (awaitingCount) awaitingCount.textContent = assignedStudents.filter(x => !submittedStudentIds.has(x.student_id)).length;
+        if (assignedLabel) assignedLabel.textContent = `${assignedStudents.length} assigned`;
+        if (assignedLoading) assignedLoading.style.display = visibleAssigned.length ? 'none' : 'block';
+        if (assignedLoading && !visibleAssigned.length) assignedLoading.textContent = assignedStudents.length ? 'No assigned students match your search.' : 'No active research supervision assignments found.';
+        if (assignedTable) assignedTable.style.display = visibleAssigned.length ? 'table' : 'none';
+        if (assignedBody) assignedBody.innerHTML = visibleAssigned.map(item => {
+            const p = item.profile || {};
+            const count = all.filter(s => s.student_id === item.student_id).length;
+            const admission = p.admission_number || p.student_id || item.student_id;
+            const program = p.program || p.department || '—';
+            const progress = count
+                ? `<span class="rs-badge review">${count} submission${count === 1 ? '' : 's'}</span>`
+                : '<span class="rs-badge revision">Awaiting First Submission</span>';
+            return `<tr>
+              <td data-label="Student"><b>${esc(p.full_name || 'Student')}</b><div style="font-size:12px;color:#64748b">${esc(p.email || '')}</div></td>
+              <td data-label="Admission No.">${esc(admission)}</td>
+              <td data-label="Programme">${esc(program)}</td>
+              <td data-label="Assigned">${fmtDate(item.assignment?.assigned_at)}</td>
+              <td data-label="Research Progress">${progress}</td>
+            </tr>`;
+        }).join('');
 
         const total = $('rsTotal'), review = $('rsReview'), revision = $('rsRevision'), approved = $('rsApproved');
         if (total) total.textContent = all.length;
