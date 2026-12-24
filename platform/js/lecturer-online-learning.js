@@ -31,7 +31,9 @@ window.LecturerOnlineLearning = (() => {
     async function load(){
         const db=client(); if(!db){ notify('Supabase client is not available. Check lecturer-database.js/config.js.','error'); return; }
         await resolveUser();
-        const {data,error}=await db.from('online_assignments').select('*').order('created_at',{ascending:false});
+        const institutionId=normalizeTarget(state.profile?.institution_id||window.CURRENT_INSTITUTION_ID||window.currentInstitutionId);
+        if(!institutionId){notify('Institution context is unavailable. Online Learning assignments were not loaded.','error');return;}
+        const {data,error}=await db.from('online_assignments').select('*').eq('institution_id',institutionId).order('created_at',{ascending:false});
         if(error){ console.error(error); notify('Could not load Online Learning assignments: '+error.message,'error'); return; }
         state.assignments=data||[];
         await loadSubmissions(); renderAssignments(); updateStats(); populateAssignmentFilter();
@@ -46,7 +48,7 @@ window.LecturerOnlineLearning = (() => {
         const q=($('olSearch')?.value||'').toLowerCase(), f=$('olStatusFilter')?.value||'';
         const rows=state.assignments.filter(a=>(!f||(f==='published'?a.published:!a.published)) && (!q||`${a.title} ${a.unit_code} ${a.unit_name}`.toLowerCase().includes(q)));
         if(!rows.length){body.innerHTML='<tr><td colspan="8" class="ol-empty">No assignments found. Click <b>Create Assignment</b> to create the first one.</td></tr>';return;}
-        body.innerHTML=rows.map(a=>`<tr><td><b>${esc(a.title)}</b><div style="font-size:13.5px;color:#94a3b8">${esc(a.assignment_type||'assignment')}</div></td><td>${esc(a.unit_code)}<div style="font-size:13.5px;color:#64748b">${esc(a.unit_name||'')}</div></td><td>${esc(a.program||'Any')}<div style="font-size:13.5px;color:#64748b">Intake ${esc(a.intake||a.intake_year||'Any')} · ${esc(a.block||'Any block')}</div></td><td>${fmtDate(a.due_at)}</td><td><span id="olqcount-${a.id}">—</span></td><td>${esc(a.grading_mode==='marking_key'?'Marking Key':'Manual')}</td><td>${statusBadge(a)}</td><td><div style="display:flex;gap:5px;flex-wrap:wrap"><button class="ol-btn ol-muted" onclick="LecturerOnlineLearning.editAssignment('${a.id}')">Edit</button>${a.published?`<button class="ol-btn ol-warning" onclick="LecturerOnlineLearning.togglePublish('${a.id}',false)">Unpublish</button>`:`<button class="ol-btn ol-success" onclick="LecturerOnlineLearning.togglePublish('${a.id}',true)">Publish</button>`}<button class="ol-btn ol-danger" onclick="LecturerOnlineLearning.deleteAssignment('${a.id}')">Delete</button></div></td></tr>`).join('');
+        body.innerHTML=rows.map(a=>`<tr><td><b>${esc(a.title)}</b><div style="font-size:13.5px;color:#94a3b8">${esc(a.assignment_type||'assignment')}</div></td><td>${esc(a.unit_code)}<div style="font-size:13.5px;color:#64748b">${esc(a.unit_name||'')}</div></td><td>${esc(a.program||'Any')}<div style="font-size:13.5px;color:#64748b">Intake ${esc(a.intake||a.intake_year||'Any')} · ${esc(a.block||'All academic periods')}</div></td><td>${fmtDate(a.due_at)}</td><td><span id="olqcount-${a.id}">—</span></td><td>${esc(a.grading_mode==='marking_key'?'Marking Key':'Manual')}</td><td>${statusBadge(a)}</td><td><div style="display:flex;gap:5px;flex-wrap:wrap"><button class="ol-btn ol-muted" onclick="LecturerOnlineLearning.editAssignment('${a.id}')">Edit</button>${a.published?`<button class="ol-btn ol-warning" onclick="LecturerOnlineLearning.togglePublish('${a.id}',false)">Unpublish</button>`:`<button class="ol-btn ol-success" onclick="LecturerOnlineLearning.togglePublish('${a.id}',true)">Publish</button>`}<button class="ol-btn ol-danger" onclick="LecturerOnlineLearning.deleteAssignment('${a.id}')">Delete</button></div></td></tr>`).join('');
         rows.forEach(a=>loadQuestionCount(a.id));
     }
     async function loadQuestionCount(id){ const db=client(); const {count}=await db.from('online_assignment_questions').select('*',{count:'exact',head:true}).eq('assignment_id',id); const el=$(`olqcount-${id}`); if(el)el.textContent=count??0; }
@@ -135,7 +137,7 @@ window.LecturerOnlineLearning = (() => {
     // consolidated_user_profiles_table instead of relying on the
     // lecturer profile. Program, intake and block are cascading.
     // ============================================================
-    const targetingState = { rows: [], programs: [], intakes: [], blocks: [], loaded:false };
+    const targetingState = { programs: [], intakes: [], periods: [], structure: null, institutionId: null, loaded:false, loading:false };
 
     function normalizeTarget(v){ return String(v ?? '').trim(); }
     function uniqueSorted(values){
@@ -144,98 +146,114 @@ window.LecturerOnlineLearning = (() => {
     function populateSelect(id, values, placeholder, selected=''){
         const el=$(id); if(!el) return;
         const current=normalizeTarget(selected || el.value);
-        el.innerHTML=`<option value="">${esc(placeholder)}</option>`+values.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');
-        if(current && values.some(v=>normalizeTarget(v)===current)) el.value=current;
-    }
-    function getStudentTargetRows(){ return Array.isArray(targetingState.rows) ? targetingState.rows : []; }
-    function refreshIntakesForProgram(selectedIntake=''){
-        const program=normalizeTarget($('olProgram')?.value);
-        const rows=getStudentTargetRows().filter(r=>!program || normalizeTarget(r.program)===program);
-        const values=uniqueSorted(rows.map(r=>r.intake_year));
-        targetingState.intakes=values;
-        populateSelect('olIntake',values,values.length?'Select intake':'No intakes found',selectedIntake);
-        refreshBlocksForProgramIntake('');
-    }
-    function refreshBlocksForProgramIntake(selectedBlock=''){
-        const program=normalizeTarget($('olProgram')?.value);
-        const intake=normalizeTarget($('olIntake')?.value);
-        const rows=getStudentTargetRows().filter(r=>(!program || normalizeTarget(r.program)===program)&&(!intake || normalizeTarget(r.intake_year)===intake));
-        const values=uniqueSorted(rows.map(r=>r.block));
-        targetingState.blocks=values;
-        populateSelect('olBlock',values,'All blocks / terms',selectedBlock);
+        el.replaceChildren(new Option(placeholder,''));
+        values.forEach(item=>{
+            const value=typeof item==='object'?normalizeTarget(item.value):normalizeTarget(item);
+            const label=typeof item==='object'?normalizeTarget(item.label||item.value):normalizeTarget(item);
+            if(value)el.add(new Option(label,value));
+        });
+        if(current && [...el.options].some(o=>normalizeTarget(o.value)===current)) el.value=current;
     }
     async function loadAssignmentTargeting(preferred={}){
-        const db=client(); if(!db) return false;
-        const programEl=$('olProgram'), intakeEl=$('olIntake'), blockEl=$('olBlock');
-        if(!programEl || !intakeEl || !blockEl) return false;
-        programEl.disabled=true; intakeEl.disabled=true; blockEl.disabled=true;
-        programEl.innerHTML='<option value="">Loading programs...</option>';
-        intakeEl.innerHTML='<option value="">Loading intakes...</option>';
-        blockEl.innerHTML='<option value="">Loading blocks...</option>';
+        const db=client();
+        const institutionId=normalizeTarget(state.profile?.institution_id||window.CURRENT_INSTITUTION_ID||window.currentInstitutionId);
+        const programEl=$('olProgram'), intakeEl=$('olIntake'), periodEl=$('olBlock');
+        if(!db || !institutionId || !programEl || !intakeEl || !periodEl){
+            notify('Your institution academic context could not be verified. Assignment targeting has been stopped.','error');
+            return false;
+        }
+        if(targetingState.loading)return false;
+        targetingState.loading=true;
+        [programEl,intakeEl,periodEl].forEach(el=>{el.disabled=true;});
         try{
-            // Do not assume a separate students table. This is the same
-            // consolidated profile source used by the Online Learning UI.
-            let result=await db.from('consolidated_user_profiles_table')
-                .select('program,intake_year,block,role,is_active');
-            if(result.error){
-                console.warn('Targeting query with is_active failed; retrying without optional status columns:',result.error.message);
-                result=await db.from('consolidated_user_profiles_table').select('program,intake_year,block,role');
+            const {data:programs,error:programError}=await db.from('programs')
+                .select('id,program_code,program_name,program_type,structure_type,duration_months,status')
+                .eq('institution_id',institutionId).eq('status','active').order('program_code',{ascending:true});
+            if(programError)throw programError;
+            const activePrograms=programs||[];
+            targetingState.programs=activePrograms;
+            targetingState.institutionId=institutionId;
+            const preferredProgram=normalizeTarget(preferred.program||programEl.value||state.profile?.program||state.profile?.program_type);
+            const programOptions=activePrograms.map(p=>({
+                value:p.program_code,
+                label:(p.program_name||p.program_code)+' · '+p.program_code
+            }));
+            populateSelect('olProgram',programOptions,activePrograms.length?'Select institution programme':'No active programmes configured',preferredProgram);
+            const programCode=normalizeTarget(programEl.value);
+            const program=activePrograms.find(p=>p.program_code===programCode);
+            if(!program){
+                intakeEl.replaceChildren(new Option('Select a configured programme first',''));
+                periodEl.replaceChildren(new Option('Select a configured programme first',''));
+                throw new Error('Select an active programme configured by your institution.');
             }
-            if(result.error) throw result.error;
-            let rows=(result.data||[]).map(r=>({
-                program:normalizeTarget(r.program),
-                intake_year:normalizeTarget(r.intake_year),
-                block:normalizeTarget(r.block),
-                role:normalizeTarget(r.role).toLowerCase(),
-                is_active:r.is_active
-            })).filter(r=>r.program || r.intake_year || r.block);
-            // Prefer active student rows when role/status data is available.
-            const studentRows=rows.filter(r=>!r.role || r.role==='student' || r.role==='learner');
-            const activeRows=studentRows.filter(r=>r.is_active===undefined || r.is_active===null || r.is_active===true || String(r.is_active).toLowerCase()==='active');
-            if(activeRows.length) rows=activeRows; else if(studentRows.length) rows=studentRows;
-            targetingState.rows=rows;
+            if(!window.CampusAcademicStructure?.resolve)throw new Error('The institutional academic structure service is unavailable.');
+            const structure=await window.CampusAcademicStructure.resolve(db,institutionId,programCode,{refresh:true});
+            if(!structure?.program || !Array.isArray(structure.periods))throw new Error('The selected programme has no valid institutional academic structure.');
+            targetingState.structure=structure;
+            targetingState.periods=structure.periods||[];
+
+            const {data:intakes,error:intakeError}=await db.from('program_intakes')
+                .select('intake_year,intake_name,intake_month,status')
+                .eq('institution_id',institutionId).eq('program_id',program.id)
+                .order('intake_year',{ascending:false});
+            if(intakeError)throw intakeError;
+            const activeIntakes=(intakes||[]).filter(x=>!['inactive','cancelled'].includes(String(x.status||'').toLowerCase()));
+            targetingState.intakes=activeIntakes;
+            const intakeOptions=[];
+            const seenYears=new Set();
+            activeIntakes.forEach(row=>{
+                const value=normalizeTarget(row.intake_year);
+                if(!value||seenYears.has(value))return;
+                seenYears.add(value);
+                const label=[row.intake_name,value,row.intake_month].filter(Boolean).join(' · ');
+                intakeOptions.push({value,label});
+            });
+            const preferredIntake=normalizeTarget(preferred.intake||intakeEl.value);
+            if(preferredIntake&&!seenYears.has(preferredIntake)){
+                intakeOptions.push({value:preferredIntake,label:'Saved intake '+preferredIntake+' (not currently active)'});
+            }
+            populateSelect('olIntake',intakeOptions,intakeOptions.length?'Select configured intake':'No active intakes configured',preferredIntake);
+
+            const periodOptions=targetingState.periods.map(p=>({value:p.name,label:p.name}));
+            const preferredPeriod=normalizeTarget(preferred.block||periodEl.value);
+            if(preferredPeriod&&!periodOptions.some(p=>p.value===preferredPeriod)){
+                periodOptions.push({value:preferredPeriod,label:'Saved period '+preferredPeriod+' (not currently configured)'});
+            }
+            const periodLabel=structure.singular||program.structure_type||'Academic period';
+            populateSelect('olBlock',periodOptions,'All '+(structure.pluralLower||'academic periods'),preferredPeriod);
+            const labelNode=periodEl.parentElement?.querySelector('label');
+            if(labelNode)labelNode.textContent=periodLabel+' (optional)';
+            intakeEl.disabled=!intakeOptions.length;
+            periodEl.disabled=!periodOptions.length;
+            programEl.disabled=!activePrograms.length;
             targetingState.loaded=true;
-            targetingState.programs=uniqueSorted(rows.map(r=>r.program));
-            const preferredProgram=normalizeTarget(preferred.program);
-            const preferredIntake=normalizeTarget(preferred.intake);
-            const preferredBlock=normalizeTarget(preferred.block);
-            populateSelect('olProgram',targetingState.programs,targetingState.programs.length?'Select program':'No programs found',preferredProgram);
-            if(preferredProgram && targetingState.programs.includes(preferredProgram)) $('olProgram').value=preferredProgram;
-            refreshIntakesForProgram(preferredIntake);
-            if(preferredIntake) $('olIntake').value=preferredIntake;
-            refreshBlocksForProgramIntake(preferredBlock);
-            if(preferredBlock) $('olBlock').value=preferredBlock;
-            programEl.disabled=false; intakeEl.disabled=false; blockEl.disabled=false;
             return true;
         }catch(err){
-            console.error('Assignment targeting load failed:',err);
-            programEl.disabled=false; intakeEl.disabled=false; blockEl.disabled=false;
-            programEl.innerHTML='<option value="">Unable to load programs</option>';
-            intakeEl.innerHTML='<option value="">Unable to load intakes</option>';
-            blockEl.innerHTML='<option value="">All blocks / terms</option>';
-            notify('Could not load Program / Intake / Block from student records: '+(err.message||err),'error');
+            console.error('Institution academic targeting load failed:',err);
+            programEl.disabled=false;
+            intakeEl.replaceChildren(new Option('Academic intake unavailable',''));
+            periodEl.replaceChildren(new Option('Academic structure unavailable',''));
+            intakeEl.disabled=true;periodEl.disabled=true;
+            notify('Could not load the programme, intake and academic period configured by your institution: '+(err.message||err),'error');
             return false;
+        }finally{
+            targetingState.loading=false;
         }
     }
     function wireAssignmentTargeting(){
-        const p=$('olProgram'), i=$('olIntake');
-        if(p && !p.dataset.targetingBound){
-            p.dataset.targetingBound='1';
-            p.addEventListener('change',()=>{ refreshIntakesForProgram(); });
-        }
-        if(i && !i.dataset.targetingBound){
-            i.dataset.targetingBound='1';
-            i.addEventListener('change',()=>{ refreshBlocksForProgramIntake(); });
+        const program=$('olProgram');
+        if(program&&!program.dataset.targetingBound){
+            program.dataset.targetingBound='1';
+            program.addEventListener('change',()=>{
+                const code=normalizeTarget(program.value);
+                loadAssignmentTargeting({program:code,intake:'',block:''});
+            });
         }
     }
     function fillProfileDefaults(){
         const p=state.profile||{};
-        const program=normalizeTarget(p.program||p.program_type||p.department||'');
-        const intake=normalizeTarget(p.intake_year||p.admission_year||'');
-        const block=normalizeTarget(p.block||p.current_block||'');
-        if($('olProgram') && program) $('olProgram').value=program;
-        if($('olIntake') && intake) $('olIntake').value=intake;
-        if($('olBlock') && block) $('olBlock').value=block;
+        const program=normalizeTarget(p.program||p.program_code||p.program_type||'');
+        if($('olProgram')&&program)$('olProgram').value=program;
     }
     async function openAssignmentModal(a=null){
         await resolveUser();
@@ -300,6 +318,7 @@ window.LecturerOnlineLearning = (() => {
             expected_topics:expectedTopics,
             grading_guidance:guidance,
             created_by:state.userId,
+            institution_id:normalizeTarget(state.profile?.institution_id||window.CURRENT_INSTITUTION_ID||window.currentInstitutionId),
             published:!!forcePublish
         };
 
