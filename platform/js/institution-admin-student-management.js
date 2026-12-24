@@ -6,7 +6,7 @@
   "use strict";
   const $ = id => document.getElementById(id);
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  const state = { admissions:[], changes:[], readmissions:[], reports:[], history:[], activeTab:"admissions", loading:false };
+  const state = { admissions:[], changes:[], readmissions:[], reports:[], history:[], activeTab:"admissions", admissionCategory:"all", loading:false };
   const api = () => window.CampusInstitutionAdmin;
   const db = () => api()?.db;
   const tenant = () => api()?.institutionId;
@@ -67,9 +67,66 @@
     Object.entries(vals).forEach(([id,v])=>{if($(id))$(id).textContent=String(v);});
     if($("smSessionReportsBadge"))$("smSessionReportsBadge").textContent=String(pending);
     if($("smAdmissionsBadge"))$("smAdmissionsBadge").textContent=String(state.admissions.length);
+    const admissionCounts={
+      new:state.admissions.filter(r=>admissionKind(r.student_type)==="new").length,
+      continuing:state.admissions.filter(r=>admissionKind(r.student_type)==="continuing").length,
+      all:state.admissions.length,
+      approved:state.admissions.filter(r=>r.status==="approved").length,
+      rejected:state.admissions.filter(r=>r.status==="rejected").length
+    };
+    Object.entries(admissionCounts).forEach(([key,value])=>{const el=$("smAdmissionCount"+key.charAt(0).toUpperCase()+key.slice(1));if(el)el.textContent=String(value);});
     if($("smChangePendingBadge"))$("smChangePendingBadge").textContent=String(vals.smChangeProgramCount);
     if($("smReadmissionBadge"))$("smReadmissionBadge").textContent=String(vals.smReadmissionCount);
   }
+  function admissionKind(value) {
+    const s=String(value||"").toLowerCase().replace(/[\\s-]+/g,"_");
+    if(/continu|return|transfer/.test(s))return "continuing";
+    if(/new|fresh|first/.test(s))return "new";
+    return "unknown";
+  }
+  function renderAdmissions() {
+    const body=$("smAdmissionsBody"); if(!body)return;
+    const q=($("smAdmissionsSearch")?.value||"").trim().toLowerCase();
+    const rawStatus=$("smAdmissionsStatusFilter")?.value||"all";
+    const status=rawStatus==="submitted"?"pending":rawStatus;
+    const program=$("smAdmissionsProgramFilter")?.value||"all";
+    const category=state.admissionCategory||"all";
+    const list=state.admissions.filter(r=>{
+      const kind=admissionKind(r.student_type);
+      return (category==="all"||(category==="new"&&kind==="new")||(category==="continuing"&&kind==="continuing")||(category==="approved"&&r.status==="approved")||(category==="rejected"&&r.status==="rejected"))&&
+        (!q||[r.applicant_name,r.application_number,r.email,r.phone,r.programme].some(v=>String(v||"").toLowerCase().includes(q)))&&
+        (status==="all"||String(r.status).toLowerCase()===status)&&
+        (program==="all"||r.programme===program);
+    });
+    body.innerHTML=list.length?list.map(r=>{
+      const docs=r.documents.map(([label,value])=>label+": "+String(value||"pending")).join(" · ");
+      const complete=r.documents.every(([,value])=>["uploaded","verified"].includes(String(value||"").toLowerCase()));
+      const canReview=["pending","submitted","received","reviewing"].includes(r.status);
+      const actions=canReview
+        ?'<button type="button" data-admission-action="reviewing" data-id="'+esc(r.id)+'">Review</button> <button type="button" data-admission-action="approved" data-id="'+esc(r.id)+'">Approve</button> <button type="button" data-admission-action="rejected" data-id="'+esc(r.id)+'">Reject</button>'
+        :'—';
+      return '<tr><td><input class="sm-checkbox admissions-checkbox" type="checkbox" data-id="'+esc(r.id)+'"></td>'+
+        '<td><strong>'+esc(r.applicant_name)+'</strong><small style="display:block;color:#64748b">'+esc(r.application_number)+'</small><small style="display:block;color:#64748b">'+esc(r.email||"")+'</small></td>'+
+        '<td>'+esc(r.programme||"—")+'</td><td>'+esc(r.student_type)+'</td><td>'+date(r.created_at)+'</td>'+
+        '<td><span style="font-size:12px;color:'+(complete?'#166534':'#92400e')+'">'+esc(docs)+'</span></td>'+
+        '<td>'+statusPill(r.status)+'</td><td style="white-space:nowrap">'+actions+'</td></tr>';
+    }).join(""):'<tr><td colspan="8" style="padding:45px;text-align:center;color:#64748b">'+(state.admissions.length?"No applications match this admissions tab and filters.":"No student applications have been submitted to this institution yet.")+'</td></tr>';
+    document.querySelectorAll("[data-admission-category]").forEach(button=>{
+      const active=button.dataset.admissionCategory===category;
+      button.classList.toggle("active",active);
+      button.setAttribute("aria-pressed",active?"true":"false");
+      button.style.background=active?"#0A3D62":"#f1f5f9";
+      button.style.color=active?"#fff":"#334155";
+    });
+    const countEl=$("smAdmissionsSelectedCount");if(countEl)countEl.textContent="0";
+    const master=$("smSelectAllAdmissions");if(master){master.checked=false;master.indeterminate=false;}
+    updateCounts();
+  }
+  window.showAdmissionsCategory=category=>{
+    if(!["new","continuing","all","approved","rejected"].includes(category))return;
+    state.admissionCategory=category;
+    renderAdmissions();
+  };
   async function loadAdmissions() {
     const body=$("smAdmissionsBody"); if(!body)return;
     body.innerHTML='<tr><td colspan="8" style="padding:36px;text-align:center">Loading this institution\'s applications…</td></tr>';
@@ -93,29 +150,8 @@
         student_type:p.student_type||"—",
         documents:[["KCSE",p.doc_kcse],["ID",p.doc_id]]
       }));
-      const q=($("smAdmissionsSearch")?.value||"").trim().toLowerCase();
-      const rawStatus=$("smAdmissionsStatusFilter")?.value||"all";
-      const status=rawStatus==="submitted"?"pending":rawStatus;
-      const program=$("smAdmissionsProgramFilter")?.value||"all";
-      const list=state.admissions.filter(r=>
-        (!q||[r.applicant_name,r.application_number,r.email,r.phone,r.programme].some(v=>String(v||"").toLowerCase().includes(q)))&&
-        (status==="all"||String(r.status).toLowerCase()===status)&&
-        (program==="all"||r.programme===program)
-      );
-      body.innerHTML=list.length?list.map(r=>{
-        const docs=r.documents.map(([label,value])=>label+": "+String(value||"pending")).join(" · ");
-        const complete=r.documents.every(([,value])=>["uploaded","verified"].includes(String(value||"").toLowerCase()));
-        const canReview=["pending","submitted","received","reviewing"].includes(r.status);
-        const actions=canReview
-          ?'<button type="button" data-admission-action="reviewing" data-id="'+esc(r.id)+'">Review</button> <button type="button" data-admission-action="approved" data-id="'+esc(r.id)+'">Approve</button> <button type="button" data-admission-action="rejected" data-id="'+esc(r.id)+'">Reject</button>'
-          :'—';
-        return '<tr><td><input class="sm-checkbox admissions-checkbox" type="checkbox" data-id="'+esc(r.id)+'"></td>'+
-          '<td><strong>'+esc(r.applicant_name)+'</strong><small style="display:block;color:#64748b">'+esc(r.application_number)+'</small><small style="display:block;color:#64748b">'+esc(r.email||"")+'</small></td>'+
-          '<td>'+esc(r.programme||"—")+'</td><td>'+esc(r.student_type)+'</td><td>'+date(r.created_at)+'</td>'+
-          '<td><span style="font-size:12px;color:'+(complete?'#166534':'#92400e')+'">'+esc(docs)+'</span></td>'+
-          '<td>'+statusPill(r.status)+'</td><td style="white-space:nowrap">'+actions+'</td></tr>';
-      }).join(""):'<tr><td colspan="8" style="padding:45px;text-align:center;color:#64748b">'+(state.admissions.length?"No applications match these filters.":"No student applications have been submitted to this institution yet.")+'</td></tr>';
-      updateCounts();
+      renderAdmissions();
+
     } catch(e) {
       console.error("[Institution Student Management] Admissions:",e);
       body.innerHTML='<tr><td colspan="8" style="padding:35px;text-align:center;color:#b91c1c">Could not load institution admissions: '+esc(e.message)+'</td></tr>';
