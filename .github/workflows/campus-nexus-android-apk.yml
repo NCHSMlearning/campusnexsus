@@ -1,4 +1,4 @@
-name: Campus Nexus Android test APK
+name: Campus Nexus Android App
 on:
   workflow_dispatch:
   push:
@@ -43,23 +43,23 @@ jobs:
         run: ./gradlew assembleDebug --no-daemon
       - name: Stage APK
         run: |
-          mkdir -p ../test-apk
-          cp android/app/build/outputs/apk/debug/app-debug.apk ../test-apk/Campus-Nexus-Android-Test.apk
+          mkdir -p ../app-package
+          cp android/app/build/outputs/apk/debug/app-debug.apk ../app-package/Campus-Nexus-Android-App.apk
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
         with:
-          name: Campus-Nexus-Android-Test-APK
-          path: campus-nexus-native/test-apk/Campus-Nexus-Android-Test.apk
+          name: Campus-Nexus-Android-App
+          path: campus-nexus-native/app-package/Campus-Nexus-Android-App.apk
           if-no-files-found: error
           retention-days: 14
       - name: Publish latest Android APK download
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view android-test-latest >/dev/null 2>&1; then
-            gh release upload android-test-latest test-apk/Campus-Nexus-Android-Test.apk --clobber
+          if gh release view android-app-latest >/dev/null 2>&1; then
+            gh release upload android-app-latest app-package/Campus-Nexus-Android-App.apk --clobber
           else
-            gh release create android-test-latest test-apk/Campus-Nexus-Android-Test.apk \
-              --title "Campus Nexus Android Test Build" \
-              --notes "Latest automatically published Android testing APK."
+            gh release create android-app-latest app-package/Campus-Nexus-Android-App.apk \
+              --title "Campus Nexus Android App" \
+              --notes "Latest automatically published Campus Nexus Android app package."
           fi
