@@ -266,7 +266,7 @@
     const sections=[
       ['Personal information',[['Full name',u.full_name],['Email address',u.email],['Phone',u.phone],['Alternative phone',u.alt_phone],['Gender',u.gender],['Date of birth',u.date_of_birth],['National ID',u.national_id],['Address',u.address],['Profile photo',u.profile_photo_url?'Uploaded':'Not uploaded']]],
       ['Guardian / parent information',[['Guardian name',u.guardian_name],['Guardian phone',u.guardian_phone],['Parent email',u.parent_email],['Parent address',u.parent_address]]],
-      ['Academic & employment information',[['Role',u.role],['Role ID',u.role_id],['Student ID',u.student_id],['Admission number',u.admission_number],['Staff ID',u.staff_id],['Programme',u.program],['Programme type',u.program_type],['Department',u.department],['Intake month',u.intake_month],['Intake year',u.intake_year],['Admission year',u.admission_year],['Admission date',u.admission_date],['Current academic period',academicPeriodOf(u)],['Semester',u.current_semester||u.semester],['Current term',u.current_term||u.term],['Current academic year',u.current_year],['Year of study',u.year_of_study],['Academic period progress',u.block_progress],['Employment date',u.employment_date],['Qualifications',u.qualifications],['Specialization',u.specialization],['Professional bio',u.professional_bio]]],
+      ['Academic & employment information',[['Role',u.role],['Role ID',u.role_id],['Student ID',u.student_id],['Admission number',u.admission_number],['Staff ID',u.staff_id],['Programme',u.program],['Programme type',u.program_type],['Department',u.department],['Intake month',u.intake_month],['Intake year',u.intake_year],['Admission year',u.admission_year],['Admission date',u.admission_date],['Current academic period',academicPeriodOf(u)],['Semester',u.current_semester||u.semester],['Current term',u.current_term||u.term],['Current academic year',u.current_year],['Year of study',u.year_of_study],['Academic period progress',u.block_progress],['Employment date',u.employment_date],['Designation',u.designation],['Employment type',u.employment_type],['Employment status',u.employment_status],['Contract end date',u.contract_end_date],['Qualifications',u.qualifications],['Specialization',u.specialization],['Professional bio',u.professional_bio]]],
       ['Documents',[['KCSE document status',u.doc_kcse],['ID document status',u.doc_id],['Passport / ID document URL',u.passport_url]]],
       ['Account status & access',[['Account status',u.status],['Login access',u.login_enabled===false?'Disabled':'Enabled'],['Username',u.username],['Last login',date(u.last_login)],['Last activity',date(u.last_activity)],['Login count',u.login_count],['Two-factor authentication',u.two_factor_enabled?'Enabled':'Disabled'],['Registered',date(u.created_at)],['Last updated',date(u.updated_at)],['User ID',u.user_id],['Profile ID',u.id],['Institution ID',u.institution_id]]]
     ];
@@ -353,7 +353,7 @@
       ['program','Programme','select',[['DCHN','DCHN'],['KCHN','KCHN'],['TVET','TVET course'],['KRCHN','KRCHN (legacy)']]],
       ['program_type','Programme type','select',[['Nursing','Nursing'],['TVET','TVET'],['Other','Other']]],
       ['department','Department','select',[]],['intake_year','Intake year','select',[]],['intake_month','Intake month','select',[['','Select intake month'],...['January','February','March','April','May','June','July','August','September','October','November','December'].map(x=>[x,x])]],
-      ['block','Block / Term','select',[]],['current_block','Current Block / Term','select',[]],['year_of_study','Year of study','select',[['','Select year of study'],['Year 1','Year 1'],['Year 2','Year 2'],['Year 3','Year 3'],['Year 4','Year 4']]],['admission_date','Admission date','date'],['admission_year','Admission year','select',[]],['employment_date','Employment date','date'],
+      ['block','Block / Term','select',[]],['current_block','Current Block / Term','select',[]],['year_of_study','Year of study','select',[['','Select year of study'],['Year 1','Year 1'],['Year 2','Year 2'],['Year 3','Year 3'],['Year 4','Year 4']]],['admission_date','Admission date','date'],['admission_year','Admission year','select',[]],['employment_date','Employment / appointment date','date'],['designation','Staff designation','select',[['','Select designation'],['Lecturer','Lecturer'],['Senior Lecturer','Senior Lecturer'],['Principal','Principal'],['Deputy Principal','Deputy Principal'],['Head of Department','Head of Department'],['Clinical Instructor','Clinical Instructor'],['Tutor','Tutor'],['Registrar','Registrar'],['Administrator','Administrator'],['Finance Officer','Finance Officer'],['Librarian','Librarian'],['ICT Officer','ICT Officer'],['Support Staff','Support Staff'],['Other','Other']]],['employment_type','Employment type','select',[['','Select employment type'],['Permanent','Permanent'],['Contract','Contract'],['Part-time','Part-time'],['Casual','Casual'],['Internship','Internship'],['Adjunct','Adjunct'],['Visiting','Visiting']]],['employment_status','Employment status','select',[['','Select employment status'],['Active','Active'],['On Leave','On Leave'],['Suspended','Suspended'],['Ended','Ended']]],['contract_end_date','Contract end date','date'],
       ['doc_kcse','KCSE document status','select',[['pending','Pending'],['uploaded','Uploaded'],['verified','Verified'],['rejected','Rejected']]],
       ['doc_id','ID / passport document status','select',[['pending','Pending'],['uploaded','Uploaded'],['verified','Verified'],['rejected','Rejected']]],
       ['profile_photo_url','Profile photo URL','url'],['passport_url','Passport / ID document URL','url'],
@@ -362,8 +362,8 @@
     const groups=[
       ['Personal information',profileFields.slice(0,8)],
       ['Guardian / parent information',profileFields.slice(8,12)],
-      ['Academic & employment information',profileFields.slice(12,26)],
-      ['Documents & professional profile',profileFields.slice(26)]
+      ['Academic & employment information',profileFields.slice(12,30)],
+      ['Documents & professional profile',profileFields.slice(30)]
     ];
     const currentStatus=statusOf(u);
     const statusValue=['approved','active'].includes(currentStatus)?'approved':(['pending','pending_application','submitted','awaiting_approval'].includes(currentStatus)?'pending':(currentStatus==='blocked'?'blocked':'inactive'));
@@ -844,7 +844,7 @@
         staff_id:get('staff_id'),program:get('program'),program_type:get('program_type'),department:get('department'),
         intake_year:get('intake_year'),intake_month:get('intake_month'),block:get('block'),current_block:get('current_block')||get('block'),
         year_of_study:get('year_of_study'),admission_date:get('admission_date')||null,admission_year:get('admission_year'),
-        employment_date:get('employment_date')||null,doc_kcse:get('doc_kcse'),doc_id:get('doc_id'),
+        employment_date:get('employment_date')||null,designation:get('designation'),employment_type:get('employment_type'),employment_status:get('employment_status'),contract_end_date:get('contract_end_date')||null,doc_kcse:get('doc_kcse'),doc_id:get('doc_id'),
         profile_photo_url:get('profile_photo_url')||user.profile_photo_url||null,passport_url:get('passport_url')||user.passport_url||null,qualifications:get('qualifications'),
         specialization:get('specialization'),professional_bio:get('professional_bio'),role:get('role'),status:get('status'),
         login_enabled:get('login_enabled')==='true',updated_at:new Date().toISOString()
@@ -923,7 +923,7 @@
     if(!api?.db||!api?.institutionId){message('Institution administrator session is not ready. Refresh the page.',true);return;}
     state.api=api;state.loading=true;message('Loading your institution user directory…');render();
     try{
-      const columns='id,user_id,email,full_name,phone,alt_phone,date_of_birth,gender,national_id,address,profile_photo_url,role,role_id,student_id,admission_number,staff_id,program,program_type,department,status,created_at,updated_at,current_block,block,block_program_year,block_progress,intake_year,intake_month,semester,current_semester,current_term,term,year_of_study,admission_year,admission_date,employment_date,login_enabled,username,last_login,last_activity,login_count,two_factor_enabled,guardian_name,guardian_phone,parent_email,parent_address,qualifications,specialization,professional_bio,doc_kcse,doc_id,passport_url,institution_id';
+      const columns='id,user_id,email,full_name,phone,alt_phone,date_of_birth,gender,national_id,address,profile_photo_url,role,role_id,student_id,admission_number,staff_id,program,program_type,department,status,created_at,updated_at,current_block,block,block_program_year,block_progress,intake_year,intake_month,semester,current_semester,current_term,term,year_of_study,admission_year,admission_date,employment_date,designation,employment_type,employment_status,contract_end_date,login_enabled,username,last_login,last_activity,login_count,two_factor_enabled,guardian_name,guardian_phone,parent_email,parent_address,qualifications,specialization,professional_bio,doc_kcse,doc_id,passport_url,institution_id';
       const {data,error}=await api.db.from('consolidated_user_profiles_table').select(columns)
         .eq('institution_id',api.institutionId).order('created_at',{ascending:false}).limit(2000);
       if(error)throw error;
