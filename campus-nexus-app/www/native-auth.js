@@ -6,15 +6,18 @@
 
   const cap = window.Capacitor;
   const query = new URLSearchParams(window.location.search);
-  let nativeLaunch = query.get('source') === 'android-app' ||
+  const nativePlatform = cap && typeof cap.getPlatform === 'function' ? cap.getPlatform() : '';
+  let nativeLaunch = ['android-app', 'ios-app'].includes(query.get('source')) ||
     !!(cap && ((typeof cap.isNativePlatform === 'function' && cap.isNativePlatform()) ||
-      (typeof cap.getPlatform === 'function' && cap.getPlatform() === 'android')));
+      (nativePlatform === 'android' || nativePlatform === 'ios')));
   // The institution-code gate and portal redirects can legitimately remove the
-  // original query string. The app shell persists this flag before navigation.
+  // original query string. Preserve the native app marker across navigation.
   try {
     nativeLaunch = nativeLaunch ||
       localStorage.getItem('cn_android_app_mode') === '1' ||
-      document.cookie.split(';').some(value => value.trim() === 'cn_android_app_mode=1');
+      localStorage.getItem('cn_ios_app_mode') === '1' ||
+      document.cookie.split(';').some(value =>
+        ['cn_android_app_mode=1', 'cn_ios_app_mode=1'].includes(value.trim()));
   } catch (_) {}
   if (!nativeLaunch) return;
 
@@ -91,7 +94,7 @@
           const id = 'cn-auth-' + (++sequence) + '-' + Date.now();
           const timer = window.setTimeout(() => {
             pending.delete(id);
-            reject(new Error('The Android secure service did not respond. Reopen Campus Nexus and retry.'));
+            reject(new Error('The Campus Nexus secure service did not respond. Reopen the app and retry.'));
           }, 15000);
           pending.set(id, {resolve, reject, timer});
           window.parent.postMessage({type:'CN_NATIVE_AUTH_REQUEST', id, method, options:requestOptions}, '*');
@@ -114,7 +117,7 @@
       return parentBridge;
     }
 
-    throw new Error('Open this portal from the installed Campus Nexus Android app. The native secure bridge is not available in a normal browser.');
+    throw new Error('Open this portal from the installed Campus Nexus mobile app. The native secure bridge is not available in a normal browser.');
   }
 
   function addControls(plugin) {
@@ -307,7 +310,7 @@
       const capability = await plugin.capability();
       const hasPin = !!capability.hasPin;
       const hasSession = !!capability.hasSession;
-      // Always show the quick-unlock area in the Android app. Before PIN
+      // Always show the quick-unlock area in the Campus Nexus mobile app. Before PIN
       // enrollment, explain that the first password sign-in is required.
       panel.hidden = false;
       $('cn-auth-unlock').hidden = !hasPin;
@@ -318,7 +321,7 @@
       else if (hasPin) status('Your PIN is saved. Sign in once with your password to finish enabling PIN and fingerprint quick unlock.');
       else status('First sign in with your password. We will then ask you to create a device PIN and optionally enable fingerprint.');
     }
-    // Serialize Android Keystore refresh-token writes. Supabase rotates refresh tokens;
+    // Serialize native secure refresh-token writes. Supabase rotates refresh tokens;
     // overlapping auth-state callbacks must never let an older token finish last.
     let secureSessionSaveQueue = Promise.resolve();
     function saveSecureRefreshToken(refreshToken) {
@@ -373,7 +376,7 @@
     if (client && client.auth && client.auth.onAuthStateChange) {
       client.auth.onAuthStateChange((event, session) => {
         if (event === 'SIGNED_OUT') {
-          // A normal portal logout must preserve the encrypted Android refresh token.
+          // A normal portal logout must preserve the encrypted native refresh token.
           // The user explicitly clears device credentials only through account/security reset.
           updateQuickUnlockState().catch(() => {});
         } else if (session && session.refresh_token &&
@@ -396,11 +399,11 @@
         const session = current && current.data && current.data.session;
         savedRefreshToken = session && session.refresh_token || null;
         if (savedRefreshToken) {
-          // Save the refresh token in Android Keystore BEFORE ending the web session.
+          // Save the refresh token in the device secure store BEFORE ending the web session.
           await saveSecureRefreshToken(savedRefreshToken);
         }
       } catch (error) {
-        console.error('Could not preserve Android quick-login session:', error);
+        console.error('Could not preserve native quick-login session:', error);
         throw error;
       }
       // End the in-memory Supabase session locally. The SIGNED_OUT listener only
