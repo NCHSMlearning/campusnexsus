@@ -39,7 +39,7 @@
 </style>
 <script src="/platform/js/institution-admin-users.js?v=20261224-users-edit-async-fix-v5" defer></script>
 <script src="/platform/js/institution-admin-parity-bridge.js?v=20261128-filter-wiring-v4" defer></script>
-<script src="/platform/js/institution-admin-student-management.js?v=20261224-admissions-live-pipeline-v14" defer></script>
+<script src="/platform/js/institution-admin-student-management.js?v=20261224-admissions-categories-v15" defer></script>
 <script src="/platform/js/institution-admin-marks-entry.js?v=20261223-retake-effective-score-v32" defer></script>
 <script src="/platform/js/institution-admin-exams.js?v=20261208-exam-workflow-v9" defer></script>
 <script src="/code-protection.js?v=20261121-global-v4" defer></script>
@@ -706,6 +706,13 @@
     <!-- TAB 1: ADMISSIONS (unchanged) -->
     <div id="smAdmissionsTab" class="sm-tab-content">
         <!-- ... keep existing admissions content ... -->
+        <div id="smAdmissionsCategories" role="tablist" aria-label="Admissions categories" style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:10px;background:#fff;border:1px solid #e5e7eb;border-radius:12px;">
+            <button type="button" role="tab" data-admission-category="new" aria-pressed="false" onclick="showAdmissionsCategory('new')" style="padding:9px 14px;border:0;border-radius:8px;background:#f1f5f9;color:#334155;font-weight:700;cursor:pointer;">New Admissions <span id="smAdmissionCountNew">0</span></button>
+            <button type="button" role="tab" data-admission-category="continuing" aria-pressed="false" onclick="showAdmissionsCategory('continuing')" style="padding:9px 14px;border:0;border-radius:8px;background:#f1f5f9;color:#334155;font-weight:700;cursor:pointer;">Continuing Admissions <span id="smAdmissionCountContinuing">0</span></button>
+            <button type="button" role="tab" data-admission-category="all" aria-pressed="true" onclick="showAdmissionsCategory('all')" style="padding:9px 14px;border:0;border-radius:8px;background:#0A3D62;color:#fff;font-weight:700;cursor:pointer;">All Applications <span id="smAdmissionCountAll">0</span></button>
+            <button type="button" role="tab" data-admission-category="approved" aria-pressed="false" onclick="showAdmissionsCategory('approved')" style="padding:9px 14px;border:0;border-radius:8px;background:#f1f5f9;color:#334155;font-weight:700;cursor:pointer;">Approved <span id="smAdmissionCountApproved">0</span></button>
+            <button type="button" role="tab" data-admission-category="rejected" aria-pressed="false" onclick="showAdmissionsCategory('rejected')" style="padding:9px 14px;border:0;border-radius:8px;background:#f1f5f9;color:#334155;font-weight:700;cursor:pointer;">Rejected <span id="smAdmissionCountRejected">0</span></button>
+        </div>
         <div style="background: white; border-radius: 12px; padding: 14px 18px; margin-bottom: 16px; border: 1px solid #e5e7eb; display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
             <div style="position: relative; flex: 1; min-width: 160px;">
                 <i class="fas fa-search" style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: #94a3b8;"></i>
