@@ -3,7 +3,7 @@
 // Version: 3.0
 // ============================================
 // IMPORTANT:
-// - No URL backdoor.
+// - Developer bypass requires the exact debug=truematoka query value.
 // - Does NOT block text selection globally.
 // - Does NOT block copy/cut/paste globally.
 // - Does NOT override eval() or Function().
@@ -19,7 +19,7 @@
     // --------------------------------------------
     // 1. Developer debug mode
     // --------------------------------------------
-    // ?debug=true enables normal browser debugging:
+    // ?debug=truematoka enables normal browser debugging:
     // right-click, DevTools shortcuts, console and source
     // inspection are NOT blocked in this mode.
     //
@@ -27,14 +27,11 @@
     // boundary. Anything shipped to a browser can ultimately
     // be inspected by a determined user.
     var params = new URLSearchParams(window.location.search);
-    var debugMode =
-        params.get('debug') === 'truematoka' ||
-        params.get('debug') === 'true' ||
-        params.get('dev') === 'true';
+    var debugMode = params.get('debug') === 'truematoka';
 
     if (debugMode) {
         window.NCHSMCodeProtection = {
-            version: '3.1',
+            version: '3.2',
             editorSafe: true,
             debugMode: true,
             backdoor: false,
