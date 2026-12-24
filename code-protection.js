@@ -17,30 +17,11 @@
     'use strict';
 
     // --------------------------------------------
-    // 1. Developer debug mode
+    // 1. Production protection mode
     // --------------------------------------------
-    // ?debug=truematoka enables normal browser debugging:
-    // right-click, DevTools shortcuts, console and source
-    // inspection are NOT blocked in this mode.
-    //
-    // This is a developer convenience switch, NOT a security
-    // boundary. Anything shipped to a browser can ultimately
-    // be inspected by a determined user.
-    var params = new URLSearchParams(window.location.search);
-    var debugMode = params.get('debug') === 'truematoka';
-
-    if (debugMode) {
-        window.NCHSMCodeProtection = {
-            version: '3.2',
-            editorSafe: true,
-            debugMode: true,
-            backdoor: false,
-            frontendOnly: true
-        };
-
-        // Do not install any protection handlers in debug mode.
-        return;
-    }
+    // No query-string or client-side debug bypass is provided.
+    // Frontend deterrents are not a security boundary; private
+    // data and privileged operations must be enforced server-side.
 
     // --------------------------------------------
     // 2. Detect editable/document areas.
@@ -302,7 +283,7 @@
     // 10. Protection status
     // --------------------------------------------
     window.NCHSMCodeProtection = {
-        version: '3.1',
+        version: '3.3',
         editorSafe: true,
         debugMode: false,
         backdoor: false,
