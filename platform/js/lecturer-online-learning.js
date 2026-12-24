@@ -54,7 +54,7 @@ window.LecturerOnlineLearning = (() => {
         const q=($('olSearch')?.value||'').toLowerCase(), f=$('olStatusFilter')?.value||'';
         const rows=state.assignments.filter(a=>(!f||(f==='published'?a.published:!a.published)) && (!q||`${a.title} ${a.unit_code} ${a.unit_name}`.toLowerCase().includes(q)));
         if(!rows.length){body.innerHTML='<tr><td colspan="8" class="ol-empty">No assignments found. Click <b>Create Assignment</b> to create the first one.</td></tr>';return;}
-        body.innerHTML=rows.map(a=>`<tr><td><b>${esc(a.title)}</b><div style="font-size:13.5px;color:#94a3b8">${esc(a.assignment_type||'assignment')}</div></td><td>${esc(a.unit_code)}<div style="font-size:13.5px;color:#64748b">${esc(a.unit_name||'')}</div></td><td>${esc(a.program||'Any')}<div style="font-size:13.5px;color:#64748b">Intake ${esc(a.intake||a.intake_year||'Any')} · ${esc(a.block||'All academic periods')}</div></td><td>${fmtDate(a.due_at)}</td><td><span id="olqcount-${a.id}">—</span></td><td>${esc(a.grading_mode==='marking_key'?'Marking Key':'Manual')}</td><td>${statusBadge(a)}</td><td><div style="display:flex;gap:5px;flex-wrap:wrap"><button class="ol-btn ol-muted" onclick="LecturerOnlineLearning.editAssignment('${a.id}')">Edit</button>${a.published?`<button class="ol-btn ol-warning" onclick="LecturerOnlineLearning.togglePublish('${a.id}',false)">Unpublish</button>`:`<button class="ol-btn ol-success" onclick="LecturerOnlineLearning.togglePublish('${a.id}',true)">Publish</button>`}<button class="ol-btn ol-danger" onclick="LecturerOnlineLearning.deleteAssignment('${a.id}')">Delete</button></div></td></tr>`).join('');
+        body.innerHTML=rows.map(a=>`<tr><td><b>${esc(a.title)}</b><div style="font-size:13.5px;color:#94a3b8">${esc(a.assignment_type||'assignment')}</div></td><td>${esc(a.unit_code)}<div style="font-size:13.5px;color:#64748b">${esc(a.unit_name||'')}</div></td><td>${esc(a.program||'Any')}<div style="font-size:13.5px;color:#64748b">Intake ${esc(a.intake||a.intake_year||'Any')} · ${esc(a.block||'All academic periods')}</div></td><td>${fmtDate(a.due_at)}</td><td><span id="olqcount-${a.id}">—</span></td><td>${esc(a.grading_mode==='marking_key'?'Marking Key':'Manual')}</td><td>${statusBadge(a)}</td><td><div style="display:flex;gap:5px;flex-wrap:wrap"><button type="button" class="ol-btn ol-muted" data-ol-action="editAssignment" data-ol-id="${esc(a.id)}">Edit</button>${a.published?`<button type="button" class="ol-btn ol-warning" data-ol-action="togglePublish" data-ol-id="${esc(a.id)}" data-ol-publish="false">Unpublish</button>`:`<button type="button" class="ol-btn ol-success" data-ol-action="togglePublish" data-ol-id="${esc(a.id)}" data-ol-publish="true">Publish</button>`}<button type="button" class="ol-btn ol-danger" data-ol-action="deleteAssignment" data-ol-id="${esc(a.id)}">Delete</button></div></td></tr>`).join('');
         rows.forEach(a=>loadQuestionCount(a.id));
     }
     async function loadQuestionCount(id){ const db=client(); const institutionId=normalizeTarget(state.profile?.institution_id||window.CURRENT_INSTITUTION_ID||window.currentInstitutionId); const {count}=await db.from('online_assignment_questions').select('*',{count:'exact',head:true}).eq('institution_id',institutionId).eq('assignment_id',id); const el=$(`olqcount-${id}`); if(el)el.textContent=count??0; }
@@ -130,7 +130,7 @@ window.LecturerOnlineLearning = (() => {
             const automaticPct=hasAutomatic?formatPercentage(automaticMark,maxMarks):'—';
             const finalDisplay=hasFinal?`${finalMark}/${maxMarks||'?'}`:'—';
             const finalPct=hasFinal?formatPercentage(finalMark,maxMarks):'—';
-            return `<tr><td><b>${esc(p.full_name||'Student')}</b><div style="font-size:13.5px;color:#64748b">${esc(p.admission_number||p.student_id||s.student_id||'')}</div></td><td>${esc(s.online_assignments?.title||assignment.title||s.assignment_id)}</td><td>${fmtDate(s.submitted_at)}</td><td>${esc(s.attempt_number||1)}</td><td><b>${automaticDisplay}</b><div style="font-size:13.5px;color:#64748b;margin-top:2px">${automaticPct}</div></td><td><b>${finalDisplay}</b><div style="font-size:13.5px;color:#64748b;margin-top:2px">${finalPct}</div></td><td><span class="ol-badge ${s.result_released?'ol-returned':s.review_required?'ol-review':'ol-draft'}">${s.result_released?'RELEASED':s.review_required?'REVIEW':'SUBMITTED'}</span></td><td><button class="ol-btn ol-primary" onclick="LecturerOnlineLearning.reviewSubmission('${s.id}')">Review</button></td></tr>`;
+            return `<tr><td><b>${esc(p.full_name||'Student')}</b><div style="font-size:13.5px;color:#64748b">${esc(p.admission_number||p.student_id||s.student_id||'')}</div></td><td>${esc(s.online_assignments?.title||assignment.title||s.assignment_id)}</td><td>${fmtDate(s.submitted_at)}</td><td>${esc(s.attempt_number||1)}</td><td><b>${automaticDisplay}</b><div style="font-size:13.5px;color:#64748b;margin-top:2px">${automaticPct}</div></td><td><b>${finalDisplay}</b><div style="font-size:13.5px;color:#64748b;margin-top:2px">${finalPct}</div></td><td><span class="ol-badge ${s.result_released?'ol-returned':s.review_required?'ol-review':'ol-draft'}">${s.result_released?'RELEASED':s.review_required?'REVIEW':'SUBMITTED'}</span></td><td><button type="button" class="ol-btn ol-primary" data-ol-action="reviewSubmission" data-ol-id="${esc(s.id)}">Review</button></td></tr>`;
         }).join('');updateStats();
     }
     function resetQuestionEditors(questions=[]){const c=$('olQuestions');if(!c)return;c.innerHTML='';(questions.length?questions:[{}]).forEach(q=>addQuestionEditor(q));}
@@ -300,7 +300,18 @@ window.LecturerOnlineLearning = (() => {
         return false;
       }
     }
-    async function editAssignment(id){const a=state.assignments.find(x=>x.id===id);if(!a)return;const db=client();const institutionId=normalizeTarget(state.profile?.institution_id||window.CURRENT_INSTITUTION_ID||window.currentInstitutionId);const {data}=await db.from('online_assignment_questions').select('*').eq('institution_id',institutionId).eq('assignment_id',id).order('question_order');openAssignmentModal(a);resetQuestionEditors(data||[]);}
+    async function editAssignment(id){
+        try{
+            const a=state.assignments.find(x=>x.id===id);if(!a)throw new Error('Assignment not found.');
+            const db=client();if(!db)throw new Error('Supabase client unavailable.');
+            const institutionId=normalizeTarget(state.profile?.institution_id||window.CURRENT_INSTITUTION_ID||window.currentInstitutionId);
+            const {data,error}=await db.from('online_assignment_questions').select('*')
+                .eq('institution_id',institutionId).eq('assignment_id',id).order('question_order');
+            if(error)throw error;
+            await openAssignmentModal(a);
+            resetQuestionEditors(data||[]);
+        }catch(err){console.error('[Online Learning] edit assignment failed:',err);notify(err?.message||'Could not open assignment for editing.','error');}
+    }
     async function saveAssignment(e,forcePublish=false){
         e?.preventDefault();
         try{
@@ -390,8 +401,28 @@ window.LecturerOnlineLearning = (() => {
         }
     }
     async function saveAndPublish(){return saveAssignment(null,true);}
-    async function togglePublish(id,publish){const db=client();const institutionId=normalizeTarget(state.profile?.institution_id||window.CURRENT_INSTITUTION_ID||window.currentInstitutionId);const {error}=await db.from('online_assignments').update({published:publish}).eq('institution_id',institutionId).eq('id',id);if(error)notify(error.message,'error');else{notify(publish?'Published to eligible students.':'Assignment unpublished.','success');load();}}
-    async function deleteAssignment(id){if(!confirm('Delete this assignment and its questions? This should only be done before student submissions exist.'))return;const db=client();const institutionId=normalizeTarget(state.profile?.institution_id||window.CURRENT_INSTITUTION_ID||window.currentInstitutionId);const {error}=await db.from('online_assignments').delete().eq('institution_id',institutionId).eq('id',id);if(error)notify(error.message,'error');else{notify('Assignment deleted.','success');load();}}
+    async function togglePublish(id,publish){
+        try{
+            const db=client();if(!db)throw new Error('Supabase client unavailable.');
+            const institutionId=normalizeTarget(state.profile?.institution_id||window.CURRENT_INSTITUTION_ID||window.currentInstitutionId);
+            const {error}=await db.from('online_assignments').update({published:publish})
+                .eq('institution_id',institutionId).eq('id',id);
+            if(error)throw error;
+            notify(publish?'Published to eligible students.':'Assignment unpublished.','success');
+            await load();
+        }catch(err){console.error('[Online Learning] publish toggle failed:',err);notify(err?.message||'Could not update assignment publishing status.','error');}
+    }
+    async function deleteAssignment(id){
+        if(!confirm('Delete this assignment and its questions? This should only be done before student submissions exist.'))return;
+        try{
+            const db=client();if(!db)throw new Error('Supabase client unavailable.');
+            const institutionId=normalizeTarget(state.profile?.institution_id||window.CURRENT_INSTITUTION_ID||window.currentInstitutionId);
+            const {error}=await db.from('online_assignments').delete().eq('institution_id',institutionId).eq('id',id);
+            if(error)throw error;
+            notify('Assignment deleted.','success');
+            await load();
+        }catch(err){console.error('[Online Learning] delete assignment failed:',err);notify(err?.message||'Could not delete assignment.','error');}
+    }
     // ============================================================
     // DOCUMENT VIEWER + ACADEMIC INTEGRITY AGENT
     // ============================================================
@@ -1780,7 +1811,10 @@ ${safeFeedback?`<div class="feedback"><h3>💬 Lecturer Feedback</h3><p>${safeFe
             return;
         }
         try{
-            const result=mod[name]();
+            const args=[];
+            if(el?.dataset?.olId)args.push(el.dataset.olId);
+            if(el?.dataset?.olPublish!==undefined)args.push(el.dataset.olPublish==='true');
+            const result=mod[name](...args);
             if(result && typeof result.then==='function'){
                 result.catch(err=>{
                     console.error('[Online Learning] Action failed:',name,err);
