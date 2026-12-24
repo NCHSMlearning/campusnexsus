@@ -462,7 +462,7 @@
     // complete their timetable transition.
     const { data: sessions, error: sessionError } = await client
       .from('scheduled_sessions')
-      .select('id,session_title,title,session_date,session_time,session_end_time,target_program,program_type,block_term,target_block,year_of_study,semester_in_year,semester_number,academic_year,intake_year,unit_name,unit_code,session_type,lecturer_id,location_name,approval_status,status')
+      .select('id,session_title,title,session_date,session_time,session_end_time,target_program,program_type,block_term,target_block,year_of_study,semester_in_year,semester_number,academic_year,intake_year,unit_name,unit_code,session_type,lecturer_id,lecturer_name,location_name,approval_status,status')
       .eq('institution_id', institutionId)
       .or('approval_status.eq.approved,approval_status.is.null')
       .order('session_date', { ascending: true })
@@ -510,7 +510,7 @@
             unit_name: session.unit_name || session.session_title || session.title || 'Teaching session',
             session_type: session.session_type || 'Lecture',
             venue: session.location_name || '',
-            lecturer_name: '',
+            lecturer_name: session.lecturer_name || '',
             week_number: week,
             block: session.block_term || session.target_block || block || '',
             notes: [date.toLocaleDateString('en-KE'), session.academic_year || ''].filter(Boolean).join(' · ')
