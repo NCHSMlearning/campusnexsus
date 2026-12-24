@@ -520,7 +520,7 @@ jobs:
 
       - name: Publish signed Android release
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: campus-nexus-app-v${{ steps.app_version.outputs.version }}
           name: Campus Nexus App ${{ steps.app_version.outputs.version }} (Android Release)
