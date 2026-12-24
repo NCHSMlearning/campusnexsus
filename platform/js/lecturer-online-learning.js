@@ -1626,8 +1626,8 @@ ${safeFeedback?`<div class="feedback"><h3>💬 Lecturer Feedback</h3><p>${safeFe
         if(!key){
             if(title)title.textContent='Select a marking key';
             if(meta)meta.textContent='No key selected.';
-            if(body)body.innerHTML='<div class="ol-empty">Choose a marking key from the left.</div>';
-            if(summary)summary.className='ol-validation warn';
+            if(body)body.innerHTML='<div class="ol-empty">Choose a key or create a new one.</div>';
+            if(summary){summary.className='ol-validation warn';summary.textContent='Select a key to view its validation status.';}
             return;
         }
         if(title)title.textContent=key.title||'Marking Key';
@@ -1639,31 +1639,37 @@ ${safeFeedback?`<div class="feedback"><h3>💬 Lecturer Feedback</h3><p>${safeFe
         if(summary){
             summary.className='ol-validation '+(verified?'ok':'warn');
             summary.innerHTML=verified
-                ? `<i class="fas fa-circle-check"></i><div><b>Verified and active</b> · ${criteria.length} criteria · ${sum} structured marks.</div>`
-                : `<i class="fas fa-circle-info"></i><div><b>${esc(key.validation_status||'Unverified')}</b> · Edit criteria, save the draft, then validate.</div>`;
+                ? `<i class="fas fa-circle-check"></i><div><b>Verified and active</b> · ${criteria.length} criteria · ${sum} structured marks. Create a new version before changing this approved key.</div>`
+                : `<i class="fas fa-circle-info"></i><div><b>${esc(key.validation_status||'Unverified')}</b> · Review the title, criteria and marks, then save and validate.</div>`;
         }
-        if(body){
-            body.innerHTML=`<div class="ol-key-edit-list">${raw.map((c,i)=>`
+        if(!body)return;
+        body.innerHTML=`<div class="ol-key-edit-list">
+            <section style="border:1px solid #dbe3ef;border-radius:12px;padding:12px;margin-bottom:12px;background:#f8fafc">
+                <label>Marking key title</label>
+                <input data-key-title value="${esc(key.title||'')}" placeholder="e.g. Anatomy of the Cardiovascular System" style="width:100%;margin:5px 0 0">
+                <div style="font-size:12px;color:#64748b;margin-top:5px">Institutional rubric title. The total maximum is calculated from the criterion marks.</div>
+            </section>
+            ${raw.map((c,i)=>`
                 <section data-key-criterion-row style="border:1px solid #dbe3ef;border-radius:12px;padding:12px;margin-bottom:10px;background:#fff">
                     <div style="display:flex;gap:9px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:8px">
                         <strong>Criterion ${i+1}</strong>
                         <button type="button" class="ol-btn ol-danger" data-remove-key-criterion style="padding:6px 10px">Remove</button>
                     </div>
                     <label>Criterion title</label>
-                    <input data-key-criterion value="${esc(c.criterion||c.title||c.name||'')}" placeholder="e.g. Assessment and prioritisation" style="width:100%;margin:4px 0 9px">
+                    <input data-key-criterion value="${esc(c.criterion||c.title||c.name||'')}" placeholder="e.g. Anatomy of the heart" style="width:100%;margin:4px 0 9px">
                     <label>Description / marking guidance</label>
                     <textarea data-key-description rows="2" style="width:100%;margin:4px 0 9px">${esc(c.description||'')}</textarea>
                     <label>Allocated marks</label>
                     <input data-key-max type="number" min="0.01" step="0.01" value="${esc(c.max_marks??c.marks??c.allocated_marks??0)}" style="width:100%;margin:4px 0 9px">
                     <label>Sub-requirements (JSON array: description, max_marks, evidence_terms)</label>
                     <textarea data-key-requirements rows="4" spellcheck="false" style="width:100%;font-family:monospace;font-size:12px;margin:4px 0">${esc(JSON.stringify(Array.isArray(c.requirements)?c.requirements:[],null,2))}</textarea>
+                    <div style="font-size:12px;color:#64748b">If sub-requirements are provided, their marks must add up to this criterion's allocated marks.</div>
                 </section>`).join('')}
-                <button type="button" class="ol-btn ol-outline" data-ol-action="addMarkingKeyCriterion"><i class="fas fa-plus"></i> Add criterion</button>
-            </div>`;
-            body.querySelectorAll('[data-remove-key-criterion]').forEach(btn=>btn.addEventListener('click',()=>{
-                btn.closest('[data-key-criterion-row]')?.remove();
-            }));
-        }
+            <button type="button" class="ol-btn ol-outline" data-ol-action="addMarkingKeyCriterion"><i class="fas fa-plus"></i> Add criterion</button>
+        </div>`;
+        body.querySelectorAll('[data-remove-key-criterion]').forEach(btn=>btn.addEventListener('click',()=>{
+            btn.closest('[data-key-criterion-row]')?.remove();
+        }));
     }
 
     function addMarkingKeyCriterion(){
@@ -1688,6 +1694,10 @@ ${safeFeedback?`<div class="feedback"><h3>💬 Lecturer Feedback</h3><p>${safeFe
         const institutionId=normalizeTarget(state.profile?.institution_id||window.CURRENT_INSTITUTION_ID||window.currentInstitutionId);
         if(!institutionId||key.institution_id!==institutionId)throw new Error('Marking key institution scope could not be verified.');
         const rows=[...document.querySelectorAll('#olCriteriaEditorBody [data-key-criterion-row]')];
+        if(String(key.validation_status||'').toLowerCase()==='verified'&&key.is_active===true)
+            throw new Error('This marking key is already verified and active. Select New Version to make changes without altering the approved version.');
+        const title=document.querySelector('#olCriteriaEditorBody [data-key-title]')?.value.trim()||'';
+        if(!title)throw new Error('Enter a title for this marking key.');
         const criteria=rows.map((row,i)=>{
             const criterion=row.querySelector('[data-key-criterion]')?.value.trim()||'';
             const description=row.querySelector('[data-key-description]')?.value.trim()||'';
@@ -1696,13 +1706,23 @@ ${safeFeedback?`<div class="feedback"><h3>💬 Lecturer Feedback</h3><p>${safeFe
             let requirements;
             try{requirements=JSON.parse(rawReq);}catch(_){throw new Error('Criterion '+(i+1)+' has invalid sub-requirements JSON.');}
             if(!Array.isArray(requirements))throw new Error('Criterion '+(i+1)+' sub-requirements must be a JSON array.');
-            return {criterion,description,max_marks,requirements};
+            const normalized=requirements.map((req,n)=>{
+                const desc=String(req?.description||req?.title||req?.name||'').trim();
+                const marks=Number(req?.max_marks??req?.marks??req?.allocated_marks);
+                if(!desc||!Number.isFinite(marks)||marks<=0)throw new Error('Criterion '+(i+1)+', sub-requirement '+(n+1)+' needs a description and positive marks.');
+                return {...req,description:desc,max_marks:marks,evidence_terms:Array.isArray(req.evidence_terms)?req.evidence_terms.map(String):[]};
+            });
+            if(normalized.length){
+                const reqTotal=normalized.reduce((n,req)=>n+req.max_marks,0);
+                if(Math.abs(reqTotal-max_marks)>0.001)throw new Error('Criterion "'+criterion+'" allocates '+max_marks+' marks but its sub-requirements total '+reqTotal+'. Make them equal.');
+            }
+            return {criterion,description,max_marks,requirements:normalized};
         });
         const total=criteria.reduce((n,c)=>n+(Number(c.max_marks)||0),0);
         if(criteria.some(c=>!c.criterion||!Number.isFinite(c.max_marks)||c.max_marks<=0))throw new Error('Every criterion needs a title and positive allocated marks.');
         if(!criteria.length)throw new Error('Add at least one marking criterion.');
         const r=await db.from('online_marking_keys').update({
-            criteria,max_marks:total,allocated_marks:total,
+            title,criteria,max_marks:total,allocated_marks:total,
             validation_status:'unverified',is_active:false,updated_at:new Date().toISOString()
         }).eq('id',key.id).eq('institution_id',institutionId).eq('created_by',state.userId).select().single();
         if(r.error)throw r.error;
@@ -1983,7 +2003,15 @@ ${safeFeedback?`<div class="feedback"><h3>💬 Lecturer Feedback</h3><p>${safeFe
             const max=Number(key.max_marks??0);
             const missing=criteria.filter(c=>!c.criterion||!Number.isFinite(Number(c.max_marks))||Number(c.max_marks)<=0);
             const problems=[];
+            if(!String(key.title||'').trim())problems.push('Marking key title is missing.');
             if(!criteria.length)problems.push('No structured criteria are configured.');
+            criteria.forEach(c=>{
+                if(c.requirements?.length){
+                    const subTotal=c.requirements.reduce((n,r)=>n+Number(r.max_marks||0),0);
+                    if(Math.abs(subTotal-Number(c.max_marks||0))>0.001)
+                        problems.push('Sub-requirements for "'+c.criterion+'" total '+subTotal+' but the criterion allocates '+c.max_marks+'.');
+                }
+            });
             if(max<=0)problems.push('Maximum marks must be greater than zero.');
             if(Math.abs(total-max)>0.001)problems.push(`Structured criteria total ${total}, declared maximum ${max}.`);
             if(declared>0&&Math.abs(total-declared)>0.001)problems.push(`Allocated marks field is ${declared}, while structured criteria total is ${total}.`);
