@@ -85,8 +85,22 @@ async function start(){
   if(byAdmission.error)lastError=byAdmission.error;else matched=byAdmission.data;
  }
  if(!matched){
+  // Repair a missing legacy students row using a server-side RPC that derives
+  // auth.uid() and the institution from the signed-in canonical profile.
+  // No student or institution identifier is accepted from the browser.
+  const repaired=await db.rpc('ensure_my_student_record_for_portal');
+  if(repaired.error)throw repaired.error;
+  const repairedId=typeof repaired.data==='string'?repaired.data:repaired.data?.id;
+  if(repairedId){
+   const byRepair=await db.from('students').select(studentSelect)
+    .eq('id',repairedId).eq('institution_id',institutionId).maybeSingle();
+   if(byRepair.error)throw byRepair.error;
+   matched=byRepair.data;
+  }
+ }
+ if(!matched){
   if(lastError)throw lastError;
-  host.innerHTML='<div class="cnso-empty">Your student record is not linked to this portal account for this institution. Please contact the institution administrator to verify your admission number and student account link.</div>';return;
+  host.innerHTML='<div class="cnso-empty">We could not verify a student record for this portal account. Please contact the institution administrator to confirm your admission details.</div>';return;
  }
  student=matched;window.__CN_STUDENT_OPERATIONS_V1__=true;window.__CN_STUDENT_OPS_STARTED__=true;styles();await load();
 }
