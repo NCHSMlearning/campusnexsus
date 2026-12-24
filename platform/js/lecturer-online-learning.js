@@ -289,6 +289,19 @@ window.LecturerOnlineLearning = (() => {
             targetingState.loading=false;
         }
     }
+    // Compatibility helpers used by the lecturer page's targeting controls.
+    // Keep all programme/intake/period options sourced from institutional settings.
+    async function refreshIntakesForProgram(programCode){
+        const program=normalizeTarget(programCode||$('olProgram')?.value);
+        if(!program)return false;
+        return loadAssignmentTargeting({program,intake:'',block:''});
+    }
+    async function refreshBlocksForProgramIntake(programCode,intakeYear){
+        const program=normalizeTarget(programCode||$('olProgram')?.value);
+        const intake=normalizeTarget(intakeYear||$('olIntake')?.value);
+        if(!program)return false;
+        return loadAssignmentTargeting({program,intake,block:normalizeTarget($('olBlock')?.value)});
+    }
     function wireAssignmentTargeting(){
         const program=$('olProgram');
         if(program&&!program.dataset.targetingBound){
