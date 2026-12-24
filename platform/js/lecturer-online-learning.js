@@ -1774,7 +1774,9 @@ ${safeFeedback?`<div class="feedback"><h3>💬 Lecturer Feedback</h3><p>${safeFe
     function invoke(name,el){
         const mod=getMod();
         if(!mod || typeof mod[name]!=='function'){
-            console.warn('[Online Learning] Action unavailable:',name);
+            console.error('[Online Learning] Action unavailable:',name);
+            if(typeof window.showNotification==='function')
+                window.showNotification('Online Learning is still loading. Refresh the page and try again.','error');
             return;
         }
         try{
