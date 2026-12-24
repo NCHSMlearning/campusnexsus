@@ -44,7 +44,8 @@
     const s=String(value||"pending").toLowerCase();
     const colors={pending:["#fef3c7","#92400e"],submitted:["#dbeafe","#1d4ed8"],received:["#dbeafe","#1d4ed8"],reviewing:["#ede9fe","#6d28d9"],approved:["#dcfce7","#166534"],rejected:["#fee2e2","#991b1b"],active:["#dcfce7","#166534"]};
     const c=colors[s]||["#e2e8f0","#475569"];
-    return '<span style="display:inline-block;padding:4px 9px;border-radius:20px;background:'+c[0]+';color:'+c[1]+';font-size:11px;font-weight:700">'+esc(s.charAt(0).toUpperCase()+s.slice(1))+'</span>';
+    const label=s==="pending"?"Submitted":s.charAt(0).toUpperCase()+s.slice(1);
+    return '<span style="display:inline-block;padding:4px 9px;border-radius:20px;background:'+c[0]+';color:'+c[1]+';font-size:11px;font-weight:700">'+esc(label)+'</span>';
   }
   function selected(type) {
     const suffix=type==="admissions"?"Admissions":type==="change-program"?"Change":type==="readmission"?"Readmission":"SessionReports";
