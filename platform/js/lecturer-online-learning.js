@@ -179,7 +179,7 @@ window.LecturerOnlineLearning = (() => {
     // consolidated_user_profiles_table instead of relying on the
     // lecturer profile. Program, intake and block are cascading.
     // ============================================================
-    const targetingState = { programs: [], intakes: [], periods: [], structure: null, institutionId: null, loaded:false, loading:false };
+    const targetingState = { programs: [], intakes: [], periods: [], units: [], structure: null, institutionId: null, loaded:false, loading:false };
 
     function normalizeTarget(v){ return String(v ?? '').trim(); }
     function uniqueSorted(values){
@@ -195,6 +195,53 @@ window.LecturerOnlineLearning = (() => {
             if(value)el.add(new Option(label,value));
         });
         if(current && [...el.options].some(o=>normalizeTarget(o.value)===current)) el.value=current;
+    }
+    async function loadInstitutionalAcademicUnits(programCode, preferredUnitCode=''){
+        const db=client();
+        const institutionId=normalizeTarget(state.profile?.institution_id||window.CURRENT_INSTITUTION_ID||window.currentInstitutionId);
+        const program=normalizeTarget(programCode);
+        const select=$('olUnitSelect'),codeField=$('olUnitCode'),nameField=$('olUnitName'),hint=$('olUnitSelectHint');
+        if(!select||!codeField||!nameField)return false;
+        select.disabled=true;codeField.value='';nameField.value='';
+        populateSelect('olUnitSelect',[] ,program?'Loading institutional units…':'Select a programme first');
+        if(!db||!institutionId||!program){
+            if(hint)hint.textContent='Select a programme first. Units are loaded from your institution’s academic unit catalogue.';
+            return false;
+        }
+        const {data,error}=await db.from('units_catalog')
+            .select('id,unit_code,unit_name,program,block,term,year,credits,block_order')
+            .eq('institution_id',institutionId)
+            .eq('program',program)
+            .eq('status','active')
+            .order('block_order',{ascending:true})
+            .order('unit_code',{ascending:true});
+        if(error)throw error;
+        const units=(data||[]).filter(u=>u.unit_code&&u.unit_name);
+        targetingState.units=units;
+        const options=units.map(u=>({
+            value:String(u.id),
+            label:[u.unit_code,u.unit_name,u.block||u.term||null].filter(Boolean).join(' · ')
+        }));
+        populateSelect('olUnitSelect',options,units.length?'Select an academic unit':'No active units configured for this programme', '');
+        const preferred=units.find(u=>String(u.unit_code)===normalizeTarget(preferredUnitCode));
+        if(preferred){
+            select.value=String(preferred.id);
+            codeField.value=preferred.unit_code;
+            nameField.value=preferred.unit_name;
+        }
+        select.disabled=!units.length;
+        if(!select.dataset.unitBound){
+            select.dataset.unitBound='1';
+            select.addEventListener('change',()=>{
+                const unit=targetingState.units.find(u=>String(u.id)===String(select.value));
+                codeField.value=unit?.unit_code||'';
+                nameField.value=unit?.unit_name||'';
+            });
+        }
+        if(hint)hint.textContent=units.length
+            ? units.length+' active institutional academic unit(s) loaded for '+program+'. Select the unit this assignment belongs to.'
+            : 'No active academic units were found for '+program+'. Ask your institutional administrator to update the academic unit catalogue.';
+        return units.length>0;
     }
     async function loadAssignmentTargeting(preferred={}){
         const db=client();
@@ -224,6 +271,7 @@ window.LecturerOnlineLearning = (() => {
             const programCode=normalizeTarget(programEl.value);
             const program=activePrograms.find(p=>p.program_code===programCode);
             if(!program){
+                await loadInstitutionalAcademicUnits('', '');
                 intakeEl.replaceChildren(new Option('Select a configured programme first',''));
                 periodEl.replaceChildren(new Option('Select a configured programme first',''));
                 throw new Error('Select an active programme configured by your institution.');
@@ -233,6 +281,7 @@ window.LecturerOnlineLearning = (() => {
             if(!structure?.program || !Array.isArray(structure.periods))throw new Error('The selected programme has no valid institutional academic structure.');
             targetingState.structure=structure;
             targetingState.periods=structure.periods||[];
+            await loadInstitutionalAcademicUnits(programCode,preferred.unitCode||'');
 
             const {data:intakes,error:intakeError}=await db.from('program_intakes')
                 .select('intake_year,intake_name,intake_month,status')
@@ -324,7 +373,8 @@ window.LecturerOnlineLearning = (() => {
         const preferred={
             program:a?.program||state.profile?.program||state.profile?.program_type||state.profile?.department||'',
             intake:a?.intake||a?.intake_year||state.profile?.intake_year||state.profile?.admission_year||'',
-            block:a?.block||state.profile?.block||state.profile?.current_block||''
+            block:a?.block||state.profile?.block||state.profile?.current_block||'',
+            unitCode:a?.unit_code||''
         };
         $('olAssignmentId').value=a?.id||'';
         $('olAssignmentModalTitle').textContent=a?'Edit Assignment':'Create Assignment';
@@ -332,6 +382,7 @@ window.LecturerOnlineLearning = (() => {
         $('olType').value=a?.assignment_type||'assignment';
         $('olUnitCode').value=a?.unit_code||'';
         $('olUnitName').value=a?.unit_name||'';
+        if($('olUnitSelect')){ $('olUnitSelect').value=''; $('olUnitSelect').disabled=true; }
         $('olDueAt').value=a?.due_at?new Date(a.due_at).toISOString().slice(0,16):'';
         $('olMaxMarks').value=a?.max_marks||20;
         $('olMaxAttempts').value=a?.max_attempts||1;
@@ -380,6 +431,8 @@ window.LecturerOnlineLearning = (() => {
         const keywords=parseJsonArray($('olGradingKeywords')?.value||'');
         const expectedTopics=String($('olExpectedTopics')?.value||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
         const guidance=$('olGradingGuidance')?.value.trim()||null;
+
+        if(!$('olUnitCode')?.value.trim()){notify('Select an institutional academic unit for the selected programme.','error');return false;}
 
         const dueValue=$('olDueAt').value;
         const dueDate=dueValue?new Date(dueValue):null;
