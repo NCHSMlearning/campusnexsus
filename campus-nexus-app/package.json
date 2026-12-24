@@ -2,15 +2,18 @@
   "name": "campus-nexus-app",
   "version": "0.0.0",
   "private": true,
-  "description": "Campus Nexus multi-role Android portal application",
+  "description": "Campus Nexus cross-platform mobile application for Android and iOS",
   "scripts": {
     "android:sync": "cap sync android",
     "android:open": "cap open android",
-    "test": "node --test tests/*.test.cjs"
+    "test": "node --test tests/*.test.cjs",
+    "ios:sync": "cap sync ios",
+    "ios:open": "cap open ios"
   },
   "dependencies": {
     "@capacitor/android": "7.4.3",
-    "@capacitor/core": "7.4.3"
+    "@capacitor/core": "7.4.3",
+    "@capacitor/ios": "7.4.3"
   },
   "devDependencies": {
     "@capacitor/assets": "3.0.5",
