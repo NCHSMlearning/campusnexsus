@@ -18,12 +18,22 @@ window.LecturerOnlineLearning = (() => {
     }
     async function resolveUser(){
         const readProfile=(key)=>{try{return JSON.parse(localStorage.getItem(key)||'null')||{};}catch(_){return {};}};
-        let p={};
-        try{p=await Promise.resolve(window.lecturerDB?.getCurrentUserProfile?.())||{};}catch(err){console.warn('[Online Learning] profile resolver fallback:',err);}
-        if(!p||typeof p!=='object'||Array.isArray(p))p={};
         const stored=readProfile('userProfile');
         const lecturer=readProfile('lecturerData');
         const session=readProfile('staffSession');
+        let p={};
+        // The shared lecturer profile resolver can stall while other portal modules
+        // are still booting. Do not let it block Online Learning's first DB reads.
+        try{
+            const resolver=window.lecturerDB?.getCurrentUserProfile?.();
+            if(resolver&&typeof resolver.then==='function'){
+                p=await Promise.race([
+                    resolver,
+                    new Promise(resolve=>setTimeout(()=>resolve(null),2500))
+                ])||{};
+            }else p=resolver||{};
+        }catch(err){console.warn('[Online Learning] profile resolver fallback:',err);}
+        if(!p||typeof p!=='object'||Array.isArray(p))p={};
         state.profile={...lecturer,...stored,...p};
         state.userId=state.profile.user_id||state.profile.auth_user_id||state.profile.id||session.user_id||null;
         return state.userId;
@@ -38,20 +48,24 @@ window.LecturerOnlineLearning = (() => {
         state.loading=true;
         state.initPromise=(async()=>{
             try{
-                await resolveUser();
+                // Start the marking-key path immediately; profile resolution has its
+                // own short timeout and must not leave the static loading option behind.
                 wireAssignmentTargeting();
-                // Load keys independently: a slow submissions request must not leave
-                // the verified-key selector stuck in its initial loading state.
-                const results=await Promise.allSettled([load(),loadMarkingKeys()]);
+                const results=await Promise.allSettled([loadMarkingKeys(),load()]);
                 if(results[0].status==='rejected'){
-                    console.error('[Online Learning] assignment load failed:',results[0].reason);
-                    notify('Assignments could not be loaded. Use Refresh to retry.','error');
+                    console.error('[Online Learning] quick marking-key load failed:',results[0].reason);
+                    setQuickMarkingKeyState('Key loading failed — tap Manage Keys to retry');
                 }
                 if(results[1].status==='rejected'){
-                    console.error('[Online Learning] quick marking-key load failed:',results[1].reason);
-                    setQuickMarkingKeyState('Could not load keys — tap Manage Keys to retry');
+                    console.error('[Online Learning] assignment load failed:',results[1].reason);
+                    notify('Assignments could not be loaded. Use Refresh to retry.','error');
                 }
                 return results.every(r=>r.status==='fulfilled');
+            }catch(err){
+                console.error('[Online Learning] initialization failed:',err);
+                setQuickMarkingKeyState('Online Learning failed to initialise — tap Refresh');
+                notify('Online Learning could not initialise: '+(err?.message||err),'error');
+                return false;
             }finally{state.loading=false;}
         })();
         return state.initPromise;
