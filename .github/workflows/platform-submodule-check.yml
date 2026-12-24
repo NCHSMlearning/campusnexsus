@@ -33,6 +33,7 @@ jobs:
         run: |
           set -euo pipefail
           node --check platform/js/institution-admin-modules.js
+          node --check platform/js/student-operations.js
           echo "Institution Admin operational module script syntax is valid."
 
       - name: Verify source repository and required application entry points
