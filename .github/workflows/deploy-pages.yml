@@ -413,12 +413,58 @@ jobs:
 
           root = Path(".")
           build = os.environ["SITE_BUILD_ID"]
+          import subprocess
+
+          # Build release notes from commits and paths included in this deployment.
+          raw = subprocess.check_output(
+              ["git", "log", "-n", "12", "--pretty=format:%s%x1f%h", "--name-only"],
+              text=True,
+          )
+          changes, seen = [], set()
+          area_labels = [
+              ("platform/lecturer", "Lecturer Portal"),
+              ("platform/student", "Student Portal"),
+              ("platform/institution-admin", "Institutional Admin"),
+              ("platform/superadmin", "Super Admin"),
+              ("platform/finance", "Finance"),
+              ("js/", "Core platform"),
+              ("css/", "Interface and mobile layout"),
+              ("sw.js", "App updates and caching"),
+              (".github/workflows/", "Deployment system"),
+          ]
+          commits, subject, paths = [], None, []
+          for line in raw.splitlines():
+              if "\\x1f" in line:
+                  if subject:
+                      commits.append((subject, paths))
+                  subject, _ = line.split("\\x1f", 1)
+                  paths = []
+              elif line.strip():
+                  paths.append(line.strip())
+          if subject:
+              commits.append((subject, paths))
+          for subject, paths in commits:
+              areas = []
+              for path in paths:
+                  for prefix, label in area_labels:
+                      if (path.startswith(prefix) or path == prefix) and label not in areas:
+                          areas.append(label)
+              summary = (", ".join(areas[:3]) + ": " if areas else "") + subject.strip()
+              summary = summary[:180]
+              if summary and summary.lower() not in seen:
+                  changes.append(summary)
+                  seen.add(summary.lower())
+              if len(changes) >= 8:
+                  break
+          if not changes:
+              changes = ["Platform improvements and maintenance updates."]
           manifest = {
               "build": build,
               "application": "Campus Nexus",
               "updated": datetime.now(timezone.utc).isoformat(),
+              "changes": changes,
           }
-          (root / "site-version.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+          (root / "site-version.json").write_text(json.dumps(manifest, indent=2) + "\\n", encoding="utf-8")
 
           # Give the service worker a unique cache namespace for every deployment.
           # Its activate handler then removes the previous Campus Nexus caches.
