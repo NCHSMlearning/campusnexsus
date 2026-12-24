@@ -195,7 +195,8 @@
     // An institution may intentionally enable zero optional modules while keeping
     // its student, lecturer and administrator portals available. An empty entitlement
     // set therefore hides module navigation but must never block portal login.
-    enabled.delete("library"); // The library service is not yet implemented for tenant accounts.
+    // Respect institution_modules as the source of truth for enabled tenant modules.
+    // The Library workspace is currently a basic register; its circulation workflow is still limited.
     window.CampusNexusModules = {
       ready:true, legacy:false, enabled,
       has:key => enabled.has(String(key || "").toLowerCase()),
