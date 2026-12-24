@@ -1953,6 +1953,33 @@ body .turnstile-wrapper,body .cf-turnstile{max-width:100%!important}
   .left-panel .welcome-section h2 { font-size:23px!important; }
 }
 </style>
+
+<style id="cn-mobile-password-visibility-fix">
+/* Keep the password visibility control visible and tappable on mobile. */
+.container:has(#password-toggle-btn) .input-wrapper { position:relative!important; width:100%!important; min-width:0!important; }
+.container:has(#password-toggle-btn) #password { padding-right:58px!important; }
+.container:has(#password-toggle-btn) #password-toggle-btn.password-toggle {
+  position:absolute!important; display:inline-flex!important; visibility:visible!important; opacity:1!important;
+  z-index:5!important; top:50%!important; right:7px!important; transform:translateY(-50%)!important;
+  align-items:center!important; justify-content:center!important;
+  width:44px!important; min-width:44px!important; height:44px!important; min-height:44px!important;
+  margin:0!important; padding:0!important; border:0!important; border-radius:11px!important;
+  background:transparent!important; color:#536b83!important; cursor:pointer!important;
+  pointer-events:auto!important; touch-action:manipulation!important;
+}
+.container:has(#password-toggle-btn) #password-toggle-btn svg,
+.container:has(#password-toggle-btn) #password-toggle-btn i {
+  display:block!important; visibility:visible!important; opacity:1!important;
+  width:20px!important; height:20px!important; color:inherit!important; pointer-events:none!important;
+}
+@media(max-width:720px) {
+  .container:has(#password-toggle-btn) #password-toggle-btn.password-toggle {
+    display:inline-flex!important; width:46px!important; min-width:46px!important;
+    height:46px!important; min-height:46px!important; right:3px!important;
+  }
+}
+</style>
+
 </head>
 <body>
     <!-- Skip to content -->
