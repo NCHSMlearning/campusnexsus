@@ -72,20 +72,17 @@
         return;
       }
       var button = this;
+      var build = latestBuild || 'latest';
       var message = banner.querySelector('#cn-global-update-message');
+      // One acceptance per deployment, shared by every dashboard/module/tab.
+      // A single click clears the old app caches and reloads the current page.
+      try { localStorage.setItem('cn-update-accepted:' + String(build), '1'); } catch (_) {}
       button.disabled = true;
       button.textContent = 'Updating…';
-      message.textContent = 'Applying the latest Campus Nexus update. Please keep this page open.';
-      // If the browser cannot complete navigation, restore a usable retry control.
-      window.setTimeout(function () {
-        if (document.getElementById(bannerId) && document.visibilityState === 'visible') {
-          button.disabled = false;
-          button.textContent = 'Retry update';
-          message.textContent = 'The update page did not reload. Check your connection and try again.';
-        }
-      }, 15000);
-      forceReload(latestBuild || 'latest', true).catch(function (error) {
+      message.textContent = 'Applying this Campus Nexus update across the platform…';
+      forceReload(build, true).catch(function (error) {
         console.error('[Campus Nexus] Update reload failed:', error);
+        try { localStorage.removeItem('cn-update-accepted:' + String(build)); } catch (_) {}
         button.disabled = false;
         button.textContent = 'Retry update';
         message.textContent = 'The update could not be applied. Check your connection and try again.';
@@ -196,6 +193,13 @@
     var dismissedKey = noticeKeyPrefix + pageBuild + ':' + build;
     if (!isExamPage) {
       try {
+        // Once a user accepts a manual update, do not ask again on every
+        // dashboard or feature page for this same deployment.
+        if (localStorage.getItem('cn-update-accepted:' + build) === '1') {
+          var acceptedBanner = document.getElementById(bannerId);
+          if (acceptedBanner) acceptedBanner.remove();
+          return;
+        }
         if (localStorage.getItem(dismissedKey) === '1') {
           dismissedNoticeKey = dismissedKey;
           return;
