@@ -7,7 +7,7 @@
 <meta name="description" content="CampusNexus designs and develops education platforms, business management systems, POS solutions, websites and custom software for organizations.">
 <meta name="keywords" content="CampusNexus, software development Kenya, education management systems, school management systems, POS systems, business software, web development, custom applications">
 <meta name="author" content="CampusNexus">
-<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large,max-video-preview:-1">
 <link rel="canonical" href="https://campusnexus.co.ke/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="CampusNexus">
@@ -270,15 +270,58 @@ a{text-decoration:none;color:inherit}button,input,select,textarea{font:inherit}.
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
-  "@type": "Organization",
-  "name": "CampusNexus",
-  "url": "https://campusnexus.co.ke/",
-  "email": "info.campusnexus@gmail.com",
-  "telephone": "+254790969743",
-  "description": "CampusNexus designs and develops education platforms, business management systems, websites and custom software.",
-  "founder": [
-    {"@type":"Person","name":"Kevin Matoka","jobTitle":"Founder & Main Engineer"},
-    {"@type":"Person","name":"Peter Onkundi","jobTitle":"Co-Founder"}
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://campusnexus.co.ke/#organization",
+      "name": "CampusNexus",
+      "url": "https://campusnexus.co.ke/",
+      "email": "info.campusnexus@gmail.com",
+      "telephone": "+254790969743",
+      "description": "CampusNexus designs and develops education platforms, business management systems, POS solutions, websites and custom software for organizations.",
+      "founder": [
+        {"@type":"Person","name":"Kevin Matoka","jobTitle":"Founder & Main Engineer"},
+        {"@type":"Person","name":"Peter Onkundi","jobTitle":"Co-Founder"}
+      ],
+      "knowsAbout": [
+        "Education management systems",
+        "Learning management systems",
+        "Digital examinations and assessment",
+        "Business management software",
+        "Point of sale systems",
+        "Inventory management",
+        "Custom web applications",
+        "Website design and development"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://campusnexus.co.ke/#website",
+      "url": "https://campusnexus.co.ke/",
+      "name": "CampusNexus",
+      "publisher": {"@id": "https://campusnexus.co.ke/#organization"},
+      "inLanguage": "en"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://campusnexus.co.ke/#education-platform",
+      "name": "CampusNexus Education Management Platform",
+      "applicationCategory": "EducationalApplication",
+      "operatingSystem": "Web browser",
+      "url": "https://campusnexus.co.ke/education-erp.html",
+      "description": "A web-based education management platform supporting institutional administration, student and lecturer workflows, learning resources, attendance, examinations and academic operations.",
+      "publisher": {"@id": "https://campusnexus.co.ke/#organization"}
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://campusnexus.co.ke/#business-pos",
+      "name": "CampusNexus Business and POS Solutions",
+      "applicationCategory": "BusinessApplication",
+      "operatingSystem": "Web browser",
+      "url": "https://campusnexus.co.ke/campus-pos.html",
+      "description": "Web-based point of sale and business management solutions for sales, inventory and operational workflows.",
+      "publisher": {"@id": "https://campusnexus.co.ke/#organization"}
+    }
   ]
 }
 </script>
