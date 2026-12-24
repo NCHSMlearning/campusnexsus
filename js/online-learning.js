@@ -1451,7 +1451,7 @@ async function submitStudentResearchTopic(e){
   var button=form.querySelector('button[type="submit"]');if(button){button.disabled=true;button.textContent='Screening topic…'}
   try{
     var program=profile.program||profile.programme||profile.course||null;
-    var vault=await db.from('research_topic_vault').select('id,student_id,title,objectives,rationale,program,department,status,academic_year').eq('institution_id',institutionId).in('status',['pending','approved']).limit(2000);
+    var vault=await db.rpc('get_research_topic_screening_candidates',{p_institution_id:institutionId,p_program:program});
     if(vault.error)throw vault.error;
     var norm=v=>String(v||'').trim().toLowerCase().replace(/\\s+/g,' ');
     var sameProgram=row=>!program||!row.program||norm(row.program)===norm(program);
