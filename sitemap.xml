@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://campusnexus.co.ke/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
-  <url><loc>https://campusnexus.co.ke/privacy.html</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
-  <url><loc>https://campusnexus.co.ke/terms.html</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://campusnexus.co.ke/privacy</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://campusnexus.co.ke/terms</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
   <url><loc>https://campusnexus.co.ke/partners</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://campusnexus.co.ke/education-erp.html</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://campusnexus.co.ke/campus-pos.html</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
@@ -12,5 +12,5 @@
   <url><loc>https://campusnexus.co.ke/blog.html</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
   <url><loc>https://campusnexus.co.ke/education-erp-selection-guide.html</loc><changefreq>yearly</changefreq><priority>0.7</priority></url>
   <url><loc>https://campusnexus.co.ke/digital-assessment-integrity-guide.html</loc><changefreq>yearly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://campusnexus.co.ke/inventory-control-guide.html</loc><changefreq>yearly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://campusnexus.co.ke/inventory-control-guide</loc><changefreq>yearly</changefreq><priority>0.7</priority></url>
 </urlset>
