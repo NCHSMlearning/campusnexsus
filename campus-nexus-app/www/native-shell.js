@@ -94,6 +94,66 @@
     });
   }
 
+
+  // Remove website-only install promotions from inside the installed Android app.
+  // These banners advertise the same app the learner is already using and can
+  // cover dashboard content on smaller screens.
+  function cleanEmbeddedPortal(frame) {
+    try {
+      const doc = frame && frame.contentDocument;
+      if (!doc || !doc.body) return;
+      if (!doc.getElementById('cn-native-portal-polish')) {
+        const polish = doc.createElement('style');
+        polish.id = 'cn-native-portal-polish';
+        polish.textContent = [
+          'html.cn-native-portal,body.cn-native-portal{overscroll-behavior-y:contain;-webkit-tap-highlight-color:transparent}',
+          'body.cn-native-portal{padding-bottom:env(safe-area-inset-bottom)!important}',
+          'body.cn-native-portal input,body.cn-native-portal select,body.cn-native-portal textarea{font-size:16px}',
+          'body.cn-native-portal a,body.cn-native-portal button{-webkit-touch-callout:none}',
+          '@media(max-width:600px){body.cn-native-portal .app-download-banner,body.cn-native-portal .android-app-promo,body.cn-native-portal [data-app-promotion]{display:none!important}}'
+        ].join('');
+        doc.head.appendChild(polish);
+      }
+      doc.documentElement.classList.add('cn-native-portal');
+      doc.body.classList.add('cn-native-portal');
+
+      // Text-based fallback handles legacy banner markup without hiding unrelated
+      // finance, timetable or academic cards.
+      const candidates = Array.from(doc.querySelectorAll('body *')).filter(el => {
+        if (el.children.length > 5) return false;
+        const text = (el.innerText || el.textContent || '').replace(/\\s+/g, ' ').trim();
+        return text.length < 220 && /Campus Nexus App/i.test(text) &&
+          /Access your portal from the Android app/i.test(text) && /Get App/i.test(text);
+      });
+      candidates.forEach(el => {
+        let node = el;
+        for (let depth = 0; depth < 5 && node.parentElement; depth++, node = node.parentElement) {
+          const rect = node.getBoundingClientRect();
+          if (rect.width > 220 && rect.height > 45 && rect.height < 260) {
+            node.style.setProperty('display', 'none', 'important');
+            node.setAttribute('data-cn-native-hidden-promo', '1');
+            break;
+          }
+        }
+      });
+    } catch (error) {
+      console.debug('[Campus Nexus] Embedded portal polish unavailable:', error);
+    }
+  }
+
+  const portalFrame = document.getElementById('cn-portal-frame');
+  if (portalFrame) {
+    portalFrame.addEventListener('load', function () {
+      cleanEmbeddedPortal(portalFrame);
+      // Some portal widgets render after the initial document load.
+      window.setTimeout(function () { cleanEmbeddedPortal(portalFrame); }, 900);
+      window.setTimeout(function () { cleanEmbeddedPortal(portalFrame); }, 2600);
+    });
+    if (portalFrame.contentDocument && portalFrame.contentDocument.readyState === 'complete') {
+      cleanEmbeddedPortal(portalFrame);
+    }
+  }
+
   // Make native viewport/safe areas predictable across Android cut-outs.
   const style = document.createElement('style');
   style.id = 'cn-native-runtime-style';
