@@ -60,6 +60,8 @@ function workspaceDraw(k){
 }
 async function workspaceLoad(k){
  const def=workspaceDefinitions[k];if(!def)return;
+ // Transcripts and certificates have a dedicated eligibility, issuance, verification and audit workflow.
+ if(k==="transcripts_certificates")return;
  try{
   if(k==="events"){
    const result=await api.db.from("calendar_events").select("id,title,event_name,description,event_date,type,target_program,target_block,venue,start_time,end_time,organizer,location,created_at").eq("institution_id",api.institutionId).order("event_date",{ascending:false}).limit(1000);
