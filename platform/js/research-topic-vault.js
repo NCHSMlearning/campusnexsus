@@ -66,11 +66,19 @@ function render(){
  .rtv-tools{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}.rtv-tools input,.rtv-tools select{width:100%;min-width:0}
  .rtv-table-wrap{overflow:hidden;max-width:100%}.rtv-table{display:block;min-width:0;width:100%}
  .rtv-table thead{display:none}.rtv-table tbody{display:grid;gap:9px;padding:9px}
- .rtv-table tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px;padding:9px;border:1px solid #e2e8f0;border-radius:11px;min-width:0}
- .rtv-table td{display:block;min-width:0;padding:7px 2px;border:0;overflow-wrap:anywhere;font-size:13px}
- .rtv-table td:before{content:attr(data-label);display:block;margin-bottom:3px;color:#64748b;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em}
- .rtv-table td:first-child{grid-column:1/-1}.rtv-table td:last-child{grid-column:1/-1}
- .rtv-table td .rtv-btn{width:100%}
+ .rtv-table tr{display:grid;grid-template-columns:minmax(0,1fr);gap:0;padding:10px 12px;border:1px solid #e2e8f0;border-radius:11px;min-width:0;width:100%}
+ .rtv-table td{display:block;grid-column:1/-1!important;width:100%;min-width:0;padding:8px 2px;border:0;border-bottom:1px solid #f1f5f9;overflow-wrap:anywhere;word-break:break-word;font-size:13px;line-height:1.45}
+ .rtv-table td:before{content:attr(data-label);display:block;margin-bottom:4px;color:#64748b;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.05em}
+ .rtv-table td:last-child{border-bottom:0}
+ .rtv-table td .rtv-btn{width:100%;min-height:40px}
+ .rtv-table-wrap,.rtv-table,.rtv-table tbody{max-width:100%;min-width:0}
+ .rtv-table{table-layout:fixed}
+ .rtv-accordion>summary{align-items:flex-start;padding:16px 13px;min-height:70px}
+ .rtv-accordion-title{font-size:17px;line-height:1.3}
+ .rtv-accordion-sub{max-width:240px;font-size:12px}
+ .rtv-body{padding:11px}
+ .rtv-stat span{font-size:12.5px;line-height:1.4;display:block}
+ .rtv-tools input,.rtv-tools select{font-size:14px;min-height:42px}
 }
  </style>
  <details class="rtv-accordion" id="rtvAccordion">
