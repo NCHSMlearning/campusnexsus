@@ -1,0 +1,47 @@
+name: Campus Nexus native app validation
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'campus-nexus-native/**'
+      - '.github/workflows/campus-nexus-native.yml'
+  pull_request:
+    paths:
+      - 'campus-nexus-native/**'
+      - '.github/workflows/campus-nexus-native.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: campus-nexus-native-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: campus-nexus-native
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: campus-nexus-native/package.json
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: TypeScript validation
+        run: npm run typecheck
+      - name: Export Android native bundle
+        run: npx expo export --platform android --output-dir ../campus-nexus-native-export-android
+      - name: Export iOS native bundle
+        run: npx expo export --platform ios --output-dir ../campus-nexus-native-export-ios
+      - name: Upload native export artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: campus-nexus-native-exports
+          path: |
+            campus-nexus-native-export-android
+            campus-nexus-native-export-ios
+          if-no-files-found: error
+          retention-days: 14
