@@ -371,7 +371,11 @@ window.LecturerOnlineLearning = (() => {
         const id=$('olAssignmentId').value;
         const institutionId=normalizeTarget(state.profile?.institution_id||window.CURRENT_INSTITUTION_ID||window.currentInstitutionId);
         if(!institutionId){notify('Institution context is unavailable. Assignment was not saved.','error');return false;}
-        const gradingMode=$('olGradingMode')?.value||'manual';
+        const selectedGradingMode=$('olGradingMode')?.value||'topic_keywords';
+        const gradingMode=selectedGradingMode==='manual'?'topic_keywords':selectedGradingMode;
+        if(!['topic_keywords','marking_key'].includes(gradingMode)){
+            notify('Choose a supported grading mode before saving.','error');return false;
+        }
         const markingKeyId=$('olMarkingKeyId')?.value||null;
         const keywords=parseJsonArray($('olGradingKeywords')?.value||'');
         const expectedTopics=String($('olExpectedTopics')?.value||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
@@ -676,7 +680,7 @@ window.LecturerOnlineLearning = (() => {
             version.value=selected?String(selected.version||'1'):'';
         }
         renderKeyStatus(markingKeyState.keys.find(k=>String(k.id)===String(currentId))||null);
-        if(mode) mode.value=a?.grading_mode||'manual';
+        if(mode) mode.value=(a?.grading_mode==='marking_key'?'marking_key':'topic_keywords');
 
         if(!key.dataset.gradingBound){
             key.dataset.gradingBound='1';
@@ -713,7 +717,7 @@ window.LecturerOnlineLearning = (() => {
 
     async function getAssignmentGradingConfig(assignment){
         const db=client();
-        if(!assignment?.marking_key_id) return {mode:assignment?.grading_mode||'manual',markingKey:null};
+        if(!assignment?.marking_key_id) return {mode:assignment?.grading_mode||'topic_keywords',markingKey:null};
         const institutionId=normalizeTarget(state.profile?.institution_id||window.CURRENT_INSTITUTION_ID||window.currentInstitutionId);
         if(!institutionId||assignment.institution_id!==institutionId)throw new Error('Assignment institution scope could not be verified.');
         const r=await db.from('online_marking_keys')
