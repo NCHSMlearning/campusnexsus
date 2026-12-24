@@ -40,6 +40,86 @@ body.cn-portal-open #cn-portal-frame{position:fixed;left:0;top:0;width:100%;heig
 .native-login .pin-input{letter-spacing:10px!important;text-align:center;font-size:22px!important;-webkit-text-security:disc}
 .native-login .twofactor{display:none;margin-top:15px}
 .native-login .twofactor.show{display:block}
+
+/* Installed-app entry screen: compact, touch-first and intentionally distinct
+   from the public website. These rules only activate inside Capacitor. */
+body.cn-native-runtime:not(.cn-portal-open){
+  min-height:100dvh!important;
+  padding:calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset-bottom) + 20px)!important;
+  align-items:center!important;
+  background:
+    radial-gradient(ellipse at 12% 2%,rgba(20,145,211,.24),transparent 34%),
+    radial-gradient(ellipse at 94% 90%,rgba(13,170,153,.17),transparent 32%),
+    linear-gradient(155deg,#06172b 0%,#082b4b 54%,#061c32 100%)!important;
+}
+body.cn-native-runtime:not(.cn-portal-open):before{
+  width:280px;height:280px;top:-175px;right:-125px;
+  border-color:#8bdcff16;box-shadow:0 0 0 28px #8bdcff08,0 0 0 58px #8bdcff05;
+}
+body.cn-native-runtime:not(.cn-portal-open) main{width:min(100%,430px)!important}
+body.cn-native-runtime:not(.cn-portal-open) .brand{margin-bottom:24px!important}
+body.cn-native-runtime:not(.cn-portal-open) .logo-wrap{
+  width:88px;height:88px;padding:10px;margin-bottom:15px;border-radius:27px;
+  box-shadow:0 12px 36px #0005,0 0 0 1px #ffffff66;
+}
+body.cn-native-runtime:not(.cn-portal-open) .brand h1{font-size:29px;letter-spacing:-1.2px}
+body.cn-native-runtime:not(.cn-portal-open) .brand p{max-width:290px;margin:8px auto 0;font-size:12px;color:#b9d1e4}
+body.cn-native-runtime:not(.cn-portal-open) .card{
+  padding:25px 21px 23px;border-radius:26px;
+  border:1px solid #b9e8ff30;
+  background:linear-gradient(145deg,rgba(30,76,111,.76),rgba(9,39,67,.88));
+  box-shadow:0 20px 55px #0004,inset 0 1px 0 #ffffff18;
+  backdrop-filter:blur(22px);
+}
+body.cn-native-runtime:not(.cn-portal-open) .eyebrow{
+  display:flex;align-items:center;gap:8px;margin-bottom:12px;
+  font-size:10px;letter-spacing:1.5px;color:#80e0dc;
+}
+body.cn-native-runtime:not(.cn-portal-open) .eyebrow:before{
+  content:"";width:7px;height:7px;border-radius:50%;background:#45dbc2;
+  box-shadow:0 0 0 4px #45dbc222;
+}
+body.cn-native-runtime:not(.cn-portal-open) .card h2{font-size:23px;line-height:1.2;letter-spacing:-.65px}
+body.cn-native-runtime:not(.cn-portal-open) .hint{margin-bottom:20px;font-size:13px;line-height:1.55;color:#c0d5e7}
+body.cn-native-runtime:not(.cn-portal-open) label{font-size:12px;color:#e2eff9;margin-bottom:9px}
+body.cn-native-runtime:not(.cn-portal-open) .field{
+  height:58px;border-radius:15px;padding:0 16px;
+  border:1px solid #9bc8e54d;background:#061c32a8;
+  box-shadow:inset 0 1px 3px #0003;
+}
+body.cn-native-runtime:not(.cn-portal-open) .field:focus-within{
+  border-color:#48c9ed;box-shadow:0 0 0 3px #36bde522,inset 0 1px 3px #0003;
+}
+body.cn-native-runtime:not(.cn-portal-open) .field input{font-size:17px;letter-spacing:3px}
+body.cn-native-runtime:not(.cn-portal-open) .field input::placeholder{font-size:14px}
+body.cn-native-runtime:not(.cn-portal-open) .primary{
+  height:56px;margin-top:15px;border-radius:15px;font-size:15px;
+  background:linear-gradient(105deg,#168ce0,#0db5a5);
+  box-shadow:0 10px 24px #078fa044,inset 0 1px 0 #ffffff35;
+  transition:transform .16s ease,filter .16s ease;
+}
+body.cn-native-runtime:not(.cn-portal-open) .primary:active{transform:scale(.985);filter:brightness(.94)}
+body.cn-native-runtime:not(.cn-portal-open) .footer{margin-top:19px;font-size:11px;color:#a6bfd4}
+body.cn-native-runtime:not(.cn-portal-open) .update-check{
+  margin-top:13px;padding:10px 17px;border-color:#55c8d64d;
+  background:#ffffff0b;color:#aee9e1;font-size:11px;
+}
+body.cn-native-runtime:not(.cn-portal-open) .version-line{font-size:10px;color:#91aec4}
+body.cn-native-runtime:not(.cn-portal-open) .status{font-size:12px}
+body.cn-native-runtime:not(.cn-portal-open) .school{
+  border-radius:16px;background:#ffffff0d;border-color:#b9e8ff28;
+}
+@media(max-height:760px){
+ body.cn-native-runtime:not(.cn-portal-open){align-items:flex-start!important;padding-top:calc(env(safe-area-inset-top) + 14px)!important}
+ body.cn-native-runtime:not(.cn-portal-open) .brand{margin-bottom:17px!important}
+ body.cn-native-runtime:not(.cn-portal-open) .logo-wrap{width:70px;height:70px;border-radius:21px;margin-bottom:10px}
+ body.cn-native-runtime:not(.cn-portal-open) .brand h1{font-size:25px}
+ body.cn-native-runtime:not(.cn-portal-open) .card{padding:21px 18px}
+}
+@media(prefers-reduced-motion:reduce){
+ body.cn-native-runtime:not(.cn-portal-open) .primary{transition:none}
+}
+
 </style></head>
 <body><main>
 <header class="brand"><div class="logo-wrap"><img src="assets/campus-nexus-logo.webp" alt="Campus Nexus logo"></div><h1>Campus <span>Nexus</span></h1><p>Your institution. Your learning. One connected campus.</p></header>
