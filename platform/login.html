@@ -1898,6 +1898,61 @@ body .turnstile-wrapper,body .cf-turnstile{max-width:100%!important}
 <link rel="stylesheet" href="/css/campus-nexus-uiverse-system.css?v=20261212-reference-login-v8">
 <script src="/js/campus-nexus-analytics.js?v=20261212-central-ga4-v3"></script>
 <link rel="stylesheet" href="/css/campus-nexus-light-mode-system.css?v=20261218-light-system-v1">
+
+<style id="campus-nexus-mobile-login-final">
+/* Mobile login: avoid clipped hero, tiny inputs and keyboard-induced zoom. */
+@media (max-width:720px) {
+  html,body { width:100%; min-width:0!important; overflow-x:hidden!important; }
+  body { min-height:100svh!important; padding-bottom:env(safe-area-inset-bottom)!important; }
+  .container { width:100%!important; max-width:100%!important; overflow:visible!important; }
+  .left-panel,.panel-content {
+    height:310px!important; min-height:310px!important;
+  }
+  .panel-content { padding:16px 16px 14px!important; }
+  .left-panel .welcome-section { bottom:78px!important; }
+  .left-panel .welcome-section h2 { font-size:clamp(24px,7vw,29px)!important; }
+  .left-panel .tagline { font-size:11px!important; max-width:100%!important; }
+  .stats { left:16px!important; right:16px!important; bottom:12px!important; }
+  .stat .number { font-size:16px!important; }
+  .stat .label { font-size:8px!important; line-height:1.25!important; }
+  .main-content {
+    min-width:0!important; padding:0 12px calc(22px + env(safe-area-inset-bottom))!important;
+  }
+  .login-card {
+    width:100%!important; max-width:480px!important; min-width:0!important;
+    margin:-22px auto 0!important; padding:20px 16px!important;
+  }
+  .form-group { min-width:0!important; }
+  .form-input {
+    width:100%!important; min-width:0!important; min-height:50px!important;
+    height:50px!important; font-size:16px!important; line-height:1.25!important;
+  }
+  .password-toggle,.top-controls a,.top-controls button,
+  .sso-btn,.signup-link,.login-button {
+    min-height:44px!important; touch-action:manipulation;
+  }
+  .password-toggle { min-width:44px!important; }
+  .form-options { flex-wrap:wrap!important; row-gap:12px!important; }
+  .turnstile-wrapper { width:100%!important; max-width:100%!important; overflow:visible!important; }
+  .turnstile-wrapper .cf-turnstile { max-width:100%!important; }
+  .sso-options { grid-template-columns:repeat(3,minmax(0,1fr))!important; gap:6px!important; }
+  .sso-btn { min-width:0!important; padding:6px 3px!important; }
+  .sso-btn span { font-size:9px!important; }
+  .footer { padding-bottom:calc(12px + env(safe-area-inset-bottom))!important; }
+}
+@media (max-width:390px) {
+  .left-panel,.panel-content { height:292px!important; min-height:292px!important; }
+  .left-panel .welcome-section { bottom:74px!important; }
+  .left-panel .welcome-section h2 { font-size:25px!important; }
+  .login-card { padding:18px 13px!important; }
+  .top-controls .main-site-btn { display:none!important; }
+}
+@media (max-height:520px) and (max-width:900px) {
+  .left-panel,.panel-content { height:250px!important; min-height:250px!important; }
+  .left-panel .welcome-section { bottom:66px!important; }
+  .left-panel .welcome-section h2 { font-size:23px!important; }
+}
+</style>
 </head>
 <body>
     <!-- Skip to content -->
