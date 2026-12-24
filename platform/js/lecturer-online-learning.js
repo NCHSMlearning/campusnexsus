@@ -99,12 +99,14 @@ window.LecturerOnlineLearning = (() => {
             const db=client();
             const institutionId=normalizeTarget(state.profile?.institution_id||window.CURRENT_INSTITUTION_ID||window.currentInstitutionId);
             if(!db||!institutionId){if(el)el.textContent='—';return;}
-            // Request only the primary key for a lightweight exact count.
-            const {count,error}=await db.from('online_assignment_questions')
-                .select('id',{count:'exact',head:true})
-                .eq('institution_id',institutionId).eq('assignment_id',id);
+            // Avoid HEAD + exact-count requests: PostgREST can time out on
+            // this table's tenant RLS policy even when the underlying rows are healthy.
+            const {data,error}=await db.from('online_assignment_questions')
+                .select('id')
+                .eq('institution_id',institutionId).eq('assignment_id',id)
+                .limit(1000);
             if(error)throw error;
-            if(el)el.textContent=String(count??0);
+            if(el)el.textContent=String(Array.isArray(data)?data.length:0);
         }catch(error){
             console.warn('[Online Learning] Could not load question count for assignment '+id+':',error);
             if(el)el.textContent='—';
@@ -592,25 +594,19 @@ window.LecturerOnlineLearning = (() => {
         if(!db) throw new Error('Supabase client is unavailable.');
         if(!s?.file_path) throw new Error('No uploaded document is attached to this submission.');
 
-        const buckets=[...new Set([
-            window.NCHSM_ASSIGNMENT_BUCKET,
-            STORAGE_BUCKET,
-            'assignment-submissions',
-            'online-learning',
-            'online_submissions'
-        ].filter(Boolean))];
-
-        let lastError=null;
-        for(const bucket of buckets){
-            try{
-                const r=await db.storage.from(bucket).createSignedUrl(s.file_path,3600);
-                if(!r.error && r.data?.signedUrl) return r.data.signedUrl;
-                lastError=r.error||null;
-            }catch(e){
-                lastError=e;
+        // Submission uploads are stored in one configured bucket. Trying unrelated
+        // legacy buckets only creates noisy 400s and cannot recover a missing object.
+        const bucket=window.NCHSM_ASSIGNMENT_BUCKET || STORAGE_BUCKET;
+        const {data,error}=await db.storage.from(bucket).createSignedUrl(s.file_path,3600);
+        if(error){
+            const message=String(error.message||'');
+            if(/not found|no such key|object not found/i.test(message)){
+                throw new Error('The submission record exists, but its uploaded document is missing from storage. Ask the student to upload the document again before marking.');
             }
+            throw new Error(message||'Unable to open the submitted document. Check storage access and try again.');
         }
-        throw new Error(lastError?.message || 'Unable to create a signed document URL. Check the storage bucket and file path.');
+        if(!data?.signedUrl) throw new Error('Supabase did not return a signed URL for the submitted document.');
+        return data.signedUrl;
     }
 
     const gradingState = {
