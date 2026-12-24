@@ -2023,41 +2023,72 @@ ${safeFeedback?`<div class="feedback"><h3>💬 Lecturer Feedback</h3><p>${safeFe
     }
 
     async function validateMarkingKey(){
+        const button=document.querySelector('[data-ol-action="validateMarkingKey"]');
+        const original=button?.innerHTML;
+        if(button){button.disabled=true;button.innerHTML='<i class="fas fa-circle-notch fa-spin"></i> Validating…';}
         try{
             const key=await saveMarkingKeyDraft();
             const criteria=criterionNodes(parseJsonArray(key.criteria));
             const total=criteria.reduce((n,c)=>n+Number(c.max_marks||0),0);
-            const declared=Number(key.allocated_marks??key.max_marks??0);
-            const max=Number(key.max_marks??0);
-            const missing=criteria.filter(c=>!c.criterion||!Number.isFinite(Number(c.max_marks))||Number(c.max_marks)<=0);
+            const max=Number(key.max_marks||0);
             const problems=[];
             if(!String(key.title||'').trim())problems.push('Marking key title is missing.');
-            if(!criteria.length)problems.push('No structured criteria are configured.');
-            criteria.forEach(c=>{
-                if(c.requirements?.length){
+            if(!criteria.length)problems.push('Add at least one criterion.');
+            criteria.forEach((c,i)=>{
+                const marks=Number(c.max_marks);
+                if(!String(c.criterion||'').trim()||!Number.isFinite(marks)||marks<=0)
+                    problems.push('Criterion '+(i+1)+' needs a title and positive marks.');
+                if(Array.isArray(c.requirements)&&c.requirements.length){
+                    const invalid=c.requirements.some(r=>!String(r.description||'').trim()||!Number.isFinite(Number(r.max_marks))||Number(r.max_marks)<=0);
+                    if(invalid)problems.push('Criterion "'+c.criterion+'" has an incomplete sub-requirement.');
                     const subTotal=c.requirements.reduce((n,r)=>n+Number(r.max_marks||0),0);
-                    if(Math.abs(subTotal-Number(c.max_marks||0))>0.001)
-                        problems.push('Sub-requirements for "'+c.criterion+'" total '+subTotal+' but the criterion allocates '+c.max_marks+'.');
+                    if(Math.abs(subTotal-marks)>0.001)
+                        problems.push('Sub-requirements for "'+c.criterion+'" total '+subTotal+' but the criterion allocates '+marks+'.');
                 }
             });
-            if(max<=0)problems.push('Maximum marks must be greater than zero.');
-            if(Math.abs(total-max)>0.001)problems.push(`Structured criteria total ${total}, declared maximum ${max}.`);
-            if(declared>0&&Math.abs(total-declared)>0.001)problems.push(`Allocated marks field is ${declared}, while structured criteria total is ${total}.`);
-            if(missing.length)problems.push('One or more criteria have missing marks.');
+            if(!Number.isFinite(max)||max<=0)problems.push('Maximum marks must be greater than zero.');
+            if(Math.abs(total-max)>0.001)problems.push('Criteria total '+total+' marks, but the marking key maximum is '+max+'.');
+            if(problems.length){
+                const db=client();
+                const institutionId=normalizeTarget(state.profile?.institution_id||window.CURRENT_INSTITUTION_ID||window.currentInstitutionId);
+                const rejected=await db.from('online_marking_keys')
+                    .update({validation_status:'needs_review',is_active:false,updated_at:new Date().toISOString()})
+                    .eq('id',key.id).eq('institution_id',institutionId).select().maybeSingle();
+                if(rejected.error)throw rejected.error;
+                if(rejected.data){
+                    const index=markingKeyState.keys.findIndex(k=>String(k.id)===String(key.id));
+                    if(index>=0)markingKeyState.keys[index]=rejected.data;
+                    renderMarkingKeyList();renderMarkingKeyEditor(rejected.data);
+                }
+                const summary=$('olKeyValidationSummary');
+                if(summary){summary.className='ol-validation warn';summary.innerHTML='<b>Needs review</b><ul>'+problems.map(p=>'<li>'+esc(p)+'</li>').join('')+'</ul>';}
+                notify('Validation failed. Correct the highlighted marking-key issues and try again.','warning');
+                return {valid:false,problems,total,max};
+            }
             const db=client();
             const institutionId=normalizeTarget(state.profile?.institution_id||window.CURRENT_INSTITUTION_ID||window.currentInstitutionId);
-            const nextStatus=problems.length?'needs_review':'verified';
+            if(!db||!institutionId)throw new Error('Database or institution context is unavailable.');
+            // Let RLS decide whether this lecturer/HOD/admin may activate this tenant's key.
+            // Filtering by created_by here incorrectly blocks authorised HOD/admin reviewers.
             const update=await db.from('online_marking_keys')
-                .update({validation_status:nextStatus,is_active:!problems.length,updated_at:new Date().toISOString()})
-                .eq('id',key.id).eq('institution_id',institutionId).eq('created_by',state.userId).select().single();
+                .update({validation_status:'verified',is_active:true,updated_at:new Date().toISOString()})
+                .eq('id',key.id).eq('institution_id',institutionId).select().maybeSingle();
             if(update.error)throw update.error;
+            if(!update.data)throw new Error('No marking key was updated. Check your institution access and permission to validate this key.');
             const index=markingKeyState.keys.findIndex(k=>String(k.id)===String(key.id));
             if(index>=0)markingKeyState.keys[index]=update.data;
             renderMarkingKeyList();renderMarkingKeyEditor(update.data);
-            if(problems.length)notify('Marking key needs review: '+problems.join(' '),'warning');
-            else notify('Marking key verified and activated for this institution.','success');
-            return {valid:!problems.length,problems,total,max};
-        }catch(e){console.error('[Online Learning] marking key validation failed:',e);notify(e.message||'Could not validate marking key.','error');return {valid:false,problems:[e.message||String(e)]};}
+            notify('Marking key verified and activated for this institution.','success');
+            return {valid:true,problems:[],total,max};
+        }catch(e){
+            console.error('[Online Learning] marking key validation failed:',e);
+            const summary=$('olKeyValidationSummary');
+            if(summary){summary.className='ol-validation warn';summary.innerHTML='<b>Validation could not complete</b><div>'+esc(e.message||String(e))+'</div>';}
+            notify(e.message||'Could not validate marking key.','error');
+            return {valid:false,problems:[e.message||String(e)]};
+        }finally{
+            if(button){button.disabled=false;button.innerHTML=original||'<i class="fas fa-shield-check"></i> Validate & Activate';}
+        }
     }
 
     async function viewSubmissionDocument(id){
