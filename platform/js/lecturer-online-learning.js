@@ -40,12 +40,18 @@ window.LecturerOnlineLearning = (() => {
             try{
                 await resolveUser();
                 wireAssignmentTargeting();
-                await load();
-                try{await loadMarkingKeys();}catch(keyError){
-                    console.error('[Online Learning] quick marking-key load failed:',keyError);
-                    setQuickMarkingKeyState('Could not load keys — tap Refresh or Manage Keys');
+                // Load keys independently: a slow submissions request must not leave
+                // the verified-key selector stuck in its initial loading state.
+                const results=await Promise.allSettled([load(),loadMarkingKeys()]);
+                if(results[0].status==='rejected'){
+                    console.error('[Online Learning] assignment load failed:',results[0].reason);
+                    notify('Assignments could not be loaded. Use Refresh to retry.','error');
                 }
-                return true;
+                if(results[1].status==='rejected'){
+                    console.error('[Online Learning] quick marking-key load failed:',results[1].reason);
+                    setQuickMarkingKeyState('Could not load keys — tap Manage Keys to retry');
+                }
+                return results.every(r=>r.status==='fulfilled');
             }finally{state.loading=false;}
         })();
         return state.initPromise;
