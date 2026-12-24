@@ -155,7 +155,20 @@
     );
 
     // --------------------------------------------
-    // 5. Image dragging.
+    // 5. Prevent copying/cutting protected page text.
+    //    Editable fields and the Research editor remain usable.
+    // --------------------------------------------
+    ['copy', 'cut'].forEach(function (type) {
+        document.addEventListener(type, function (e) {
+            if (isEditableTarget(e.target)) return;
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            showDangerZone();
+        }, true);
+    });
+
+    // --------------------------------------------
+    // 6. Image dragging.
     // --------------------------------------------
     document.addEventListener(
         'dragstart',
@@ -169,14 +182,9 @@
     );
 
     // --------------------------------------------
-    // 6. Do NOT globally block:
-    //    selectstart
-    //    copy
-    //    cut
-    //    paste
-    //    drop
-    //
-    // These are required by the Research editor.
+    // 7. Do NOT globally block paste/drop.
+    // Copy/cut are blocked only outside editable areas.
+    // Research editor copy/cut/paste remains fully usable.
     // --------------------------------------------
 
     // --------------------------------------------
