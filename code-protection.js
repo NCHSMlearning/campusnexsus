@@ -96,7 +96,6 @@
         function (e) {
             if (isEditableTarget(e.target)) return;
             e.preventDefault();
-            showDangerZone();
         },
         true
     );
@@ -126,7 +125,8 @@
             // Ctrl/Cmd + Shift + I/J/C
             if (c && s && (k === 'i' || k === 'j' || k === 'c')) {
                 e.preventDefault();
-                e.stopPropagation();
+                e.stopImmediatePropagation();
+                showDangerZone();
                 return;
             }
 
@@ -134,6 +134,7 @@
             if (c && k === 'u') {
                 e.preventDefault();
                 e.stopPropagation();
+                showDangerZone();
                 return;
             }
 
