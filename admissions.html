@@ -20,7 +20,8 @@
     
     <!-- External CSS -->
     <link rel="stylesheet" href="registration.css?v=20261129-registration-ux-v12">
-<link rel="stylesheet" href="/css/campus-nexus-buttons.css?v=20261204-global-buttons-v1">\n<link rel="stylesheet" href="/css/campus-nexus-uiverse-system.css?v=20261212-uiverse-v1">
+<link rel="stylesheet" href="/css/campus-nexus-buttons.css?v=20261204-global-buttons-v1">
+<link rel="stylesheet" href="/css/campus-nexus-uiverse-system.css?v=20261212-uiverse-v1">
 <script src="/js/campus-nexus-analytics.js?v=20261212-central-ga4-v3"></script>
 <link rel="stylesheet" href="/css/campus-nexus-light-mode-system.css?v=20261218-light-system-v1">
 </head>
@@ -277,14 +278,14 @@
                 <div class="form-group">
                     <label><i data-feather="users"></i> Student Type <span style="color:red;">*</span></label>
                     <div class="student-type-selector" id="studentTypeSelector">
-                        <div class="student-type-card selected" data-type="continuing" onclick="selectStudentType('continuing')">
+                        <div class="student-type-card" data-type="continuing" onclick="selectStudentType('continuing')">
                             <input type="radio" name="student_type" value="continuing" id="student_type_continuing">
                             <span class="type-icon">🔄</span>
                             <div class="type-name">Continuing Student</div>
                             <div class="type-desc">Already has a student ID/Reg number</div>
                             <span class="check-mark">✓</span>
                         </div>
-                        <div class="student-type-card" data-type="new" onclick="selectStudentType('new')">
+                        <div class="student-type-card selected" data-type="new" onclick="selectStudentType('new')">
                             <input type="radio" name="student_type" value="new" id="student_type_new" checked>
                             <span class="type-icon">✨</span>
                             <div class="type-name">New Student</div>
@@ -1262,6 +1263,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const desc = selected?.dataset?.desc || 'Select a program above to see details';
             const descEl = document.getElementById('programDescription');
             if (descEl) descEl.textContent = desc;
+            if (document.getElementById('student_type_hidden')?.value === 'new' && typeof window.selectStudentType === 'function') window.selectStudentType('new');
         });
     }
     
@@ -1465,6 +1467,10 @@ document.addEventListener('DOMContentLoaded', function () {
    }
    // Admissions is for new applicants by default; continuing applicants can deliberately switch.
    if(typeof window.selectStudentType==='function')window.selectStudentType('new');
+   // Keep the radio buttons, hidden value and highlighted card in sync.
+   const syncApplicantType=()=>{const chosen=document.getElementById('student_type_hidden')?.value||'new';typeWrap?.querySelectorAll('.student-type-card').forEach(card=>{const active=card.dataset.type===chosen;card.classList.toggle('selected',active);const radio=card.querySelector('input[type="radio"]');if(radio)radio.checked=active;});};
+   syncApplicantType();
+   typeWrap?.addEventListener('click',()=>setTimeout(syncApplicantType,0));
    else{
      const newRadio=document.getElementById('student_type_new');
      if(newRadio){newRadio.checked=true;newRadio.dispatchEvent(new Event('change',{bubbles:true}));}
@@ -1475,7 +1481,7 @@ document.addEventListener('DOMContentLoaded', function () {
      const input=document.getElementById(id);
      if(input)input.addEventListener('change',()=>{
        const card=input.closest('.doc-card');
-       if(card)card.classList.toggle('uploaded',!!input.files?.length);
+       if(card){card.classList.toggle('uploaded',!!input.files?.length);let status=card.querySelector('.admissions-upload-status');if(!status){status=document.createElement('div');status.className='admissions-upload-status';card.appendChild(status);}status.textContent=input.files?.length?'✓ File selected: '+input.files[0].name:'No file selected yet';status.setAttribute('aria-live','polite');}
      });
    });
  }
