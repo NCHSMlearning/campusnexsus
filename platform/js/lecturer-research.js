@@ -179,11 +179,16 @@ window.LecturerResearch = (() => {
             .rs-card{overflow:hidden;min-width:0}.rs-card>div[style*="overflow-x:auto"]{overflow:visible!important}
             .rs-table{display:block!important;width:100%;min-width:0!important;border:0}
             .rs-table thead{display:none}.rs-table tbody{display:grid;gap:10px;padding:10px}
-            .rs-table tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px;padding:10px;border:1px solid #e2e8f0;border-radius:12px;background:#fff;min-width:0}
-            .rs-table td{display:block;min-width:0;padding:7px 2px;border:0;overflow-wrap:anywhere;font-size:13px}
-            .rs-table td:before{content:attr(data-label);display:block;margin-bottom:3px;color:#64748b;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em}
-            .rs-table td:nth-child(2){grid-column:1/-1}.rs-table td:last-child{grid-column:1/-1;padding-top:9px}
-            .rs-table td:last-child .rs-btn{width:100%;min-height:40px}
+            .rs-table tr{display:grid;grid-template-columns:minmax(0,1fr);gap:0;padding:10px 12px;border:1px solid #e2e8f0;border-radius:12px;background:#fff;min-width:0;width:100%}
+            .rs-table td{display:block;grid-column:1/-1!important;width:100%;min-width:0;padding:8px 2px;border:0;border-bottom:1px solid #f1f5f9;overflow-wrap:anywhere;word-break:break-word;font-size:13px;line-height:1.45}
+            .rs-table td:before{content:attr(data-label);display:block;margin-bottom:4px;color:#64748b;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.05em}
+            .rs-table td:last-child{border-bottom:0;padding-top:10px}
+            .rs-table td:last-child .rs-btn{width:100%;min-height:42px}
+            .rs-accordion-body,.rs-accordion-body>div,.rs-card{max-width:100%;min-width:0}
+            #rsAssignedTable,#rsTable{table-layout:fixed}
+            .rs-toolbar{grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-width:0}
+            .rs-toolbar input{grid-column:1/-1}
+            .rs-toolbar select,.rs-toolbar button{min-width:0;width:100%}
             .rs-dialog{height:100vh;max-height:none;border-radius:0}.rs-modal{padding:0}
             .rs-side{max-height:42vh}
           }
