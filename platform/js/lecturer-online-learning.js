@@ -223,6 +223,13 @@ window.LecturerOnlineLearning = (() => {
             populateSelect('olBlock',periodOptions,'All '+(structure.pluralLower||'academic periods'),preferredPeriod);
             const labelNode=periodEl.parentElement?.querySelector('label');
             if(labelNode)labelNode.textContent=periodLabel+' (optional)';
+            const scopeHint=$('olAcademicScopeHint');
+            if(scopeHint){
+                const years=Number(structure.config?.total_years||0);
+                scopeHint.textContent=periodOptions.length
+                    ? `${structure.plural||'Academic periods'} and configured intakes for ${program.program_name||program.program_code} are loaded from institutional settings${years>0?' · '+years+' academic years':''}.`
+                    : 'No active academic periods are configured for this programme. Ask your institutional administrator to complete Programme Structure settings.';
+            }
             intakeEl.disabled=!intakeOptions.length;
             periodEl.disabled=!periodOptions.length;
             programEl.disabled=!activePrograms.length;
