@@ -385,7 +385,7 @@
     if (client && client.auth && client.auth.onAuthStateChange) {
       client.auth.onAuthStateChange((event, session) => {
         if (event === 'SIGNED_OUT') {
-          // A normal portal logout must preserve the encrypted native refresh token.
+          // A normal portal logout must preserve the encrypted Android refresh token.
           // The user explicitly clears device credentials only through account/security reset.
           updateQuickUnlockState().catch(() => {});
         } else if (session && session.refresh_token &&
