@@ -353,7 +353,7 @@
     profileMain.append(editButton);profileShell.append(profileSide,profileMain);body.replaceChildren(profileShell);
     if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');
   }
-  function openEditForm(u){
+  async function openEditForm(u){
     const dialog=$('iaUsersDialog'),body=$('iaUsersDialogBody');if(!dialog||!body)return;
     $('iaUsersDialogTitle').textContent='Edit user profile';
     const field=(key,label,type='text',value=u[key]??'',opts=null,attrs='')=>{
