@@ -4280,8 +4280,10 @@ html[data-cn-lecturer-ready="true"] #mainContent{visibility:visible!important}
                             <p id="olKeyEditorMeta" style="margin:4px 0;color:#64748b;font-size:14.5px">No key selected.</p>
                         </div>
                         <div class="ol-action-group">
-                            <button class="ol-btn ol-muted" onclick="if(window.LecturerOnlineLearning.duplicateMarkingKey) window.LecturerOnlineLearning.duplicateMarkingKey()"><i class="fas fa-copy"></i> New Version</button>
-                            <button class="ol-btn ol-success" onclick="if(window.LecturerOnlineLearning.validateMarkingKey) window.LecturerOnlineLearning.validateMarkingKey()"><i class="fas fa-shield-check"></i> Validate</button>
+                            <button type="button" class="ol-btn ol-outline" onclick="window.LecturerOnlineLearning.createMarkingKey().catch(e=>window.showNotification?.(e.message||'Could not create marking key.','error'))"><i class="fas fa-plus"></i> New Key</button>
+                            <button type="button" class="ol-btn ol-muted" onclick="window.LecturerOnlineLearning.duplicateMarkingKey().catch(e=>window.showNotification?.(e.message||'Could not duplicate marking key.','error'))"><i class="fas fa-copy"></i> New Version</button>
+                            <button type="button" class="ol-btn ol-primary" onclick="window.LecturerOnlineLearning.saveMarkingKeyDraft().catch(e=>window.showNotification?.(e.message||'Could not save marking key.','error'))"><i class="fas fa-save"></i> Save Draft</button>
+                            <button type="button" class="ol-btn ol-success" onclick="window.LecturerOnlineLearning.validateMarkingKey()"><i class="fas fa-shield-check"></i> Validate & Activate</button>
                         </div>
                     </div>
                     <div id="olKeyValidationSummary" class="ol-validation warn">
@@ -8180,7 +8182,7 @@ console.log('✅ showTab updated with NCK protection and Question Bank');
 <!-- ============================================================ -->
 <!-- ONLINE LEARNING — OWN JAVASCRIPT MODULE                     -->
 <!-- ============================================================ -->
-<script src="js/lecturer-online-learning.js?v=20261224-institution-structure-v5" id="nchsmLecturerOnlineLearningScript"></script>
+<script src="js/lecturer-online-learning.js?v=20261224-marking-keys-v6" id="nchsmLecturerOnlineLearningScript"></script>
 <script src="js/lecturer-research.js?v=20261224-full-width-v6" id="nchsmLecturerResearchScript"></script>
 <script src="js/research-topic-vault.js?v=20261224-mobile-layout-v4" defer></script>
 <script>
