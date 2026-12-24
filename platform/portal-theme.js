@@ -27,5 +27,5 @@
   }
   new MutationObserver(paint).observe(root, { attributes: true, attributeFilter: ['style', 'data-institution-code', 'data-institution-name'] });
   paint();
-  powerButtons();
+  // Power/sign-out controls are owned by the institution-admin shell; this theme file only paints colours.
 })();
