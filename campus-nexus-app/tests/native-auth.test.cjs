@@ -350,3 +350,17 @@ test('Android updater refuses to call an older or mismatched release manifest up
  assert.match(shell,/published Campus Nexus release information does not match this installation/);
  assert.match(home,/We will not offer a downgrade/);
 });
+
+
+const nativeShell=fs.readFileSync(path.join(root,'www/native-shell.js'),'utf8');
+test('native app shell configures Android status bar, keyboard, haptics and system back navigation',()=>{
+ const vm=require('node:vm');
+ assert.doesNotThrow(()=>new vm.Script(nativeShell));
+ assert.match(nativeShell,/StatusBar/);
+ assert.match(nativeShell,/setBackgroundColor/);
+ assert.match(nativeShell,/Keyboard/);
+ assert.match(nativeShell,/setResizeMode/);
+ assert.match(nativeShell,/Haptics/);
+ assert.match(nativeShell,/backButton/);
+ assert.match(appHtml,/<script src="native-shell\.js"><\/script>/);
+});
