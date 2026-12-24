@@ -477,7 +477,21 @@ jobs:
           grep -q 'global-version-check.js' index.html
           grep -q 'global-version-check.js' platform/student.html
           grep -q 'global-version-check.js' examlogin.html
-          echo "Global version notification is present on all HTML pages in the deployment artifact."
+          # Fail the deployment if a major authenticated dashboard is missing
+          # the global release checker. The preceding loop stamps every HTML
+          # page, including generated clean routes, before this verification.
+          for dashboard in \
+            platform/lecturer.html \
+            platform/institution-admin.html \
+            platform/superadmin.html \
+            platform/finance/index.html; do
+            test -s "$dashboard"
+            grep -q 'global-version-check.js' "$dashboard" || {
+              echo "Missing global version checker on $dashboard" >&2
+              exit 1
+            }
+          done
+          echo "Global version notification is verified on all core portal dashboards."
       - name: Upload complete static website
         uses: actions/upload-pages-artifact@v4
         with:
