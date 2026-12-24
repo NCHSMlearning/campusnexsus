@@ -28,6 +28,13 @@ jobs:
           submodules: recursive
           fetch-depth: 0
 
+      - name: Syntax-check Institution Admin operational modules
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check platform/js/institution-admin-modules.js
+          echo "Institution Admin operational module script syntax is valid."
+
       - name: Verify source repository and required application entry points
         shell: bash
         run: |
