@@ -96,6 +96,22 @@ window.__CN_EXAM_AUTH_READY__ = new Promise(function(resolve,reject){
   if(pageTitle)pageTitle.textContent=title;
   if(pageLead)pageLead.textContent=message;
  }
+ function showRetryAction(label){
+  const content=document.querySelector('.content');
+  if(!content||document.getElementById('cnseb-launch-retry'))return;
+  const retry=document.createElement('button');
+  retry.id='cnseb-launch-retry';
+  retry.type='button';
+  retry.textContent=label||'Retry examination verification';
+  retry.style.cssText='display:block;width:100%;max-width:360px;margin:18px auto 0;padding:14px 18px;border:0;border-radius:11px;background:#0879d1;color:#fff;font:800 12px Inter,Arial,sans-serif;cursor:pointer';
+  retry.addEventListener('click',function(){
+   retry.disabled=true;retry.textContent='Refreshing examination access…';
+   const target=new URL(window.location.href);
+   target.searchParams.set('cn_exam_retry',String(Date.now()));
+   window.location.replace(target.toString());
+  });
+  content.appendChild(retry);
+ }
  function withTimeout(task,label,ms=10000){
   let timer;
   return Promise.race([
@@ -113,7 +129,8 @@ window.__CN_EXAM_AUTH_READY__ = new Promise(function(resolve,reject){
   window.__CNSEB_CLEAR_LAUNCH_WATCHDOG__?.();
   showStatus('Examination service unavailable',error?.message||'The secure examination service could not be reached. Check your connection and try again.');
   const failedOptions=document.querySelector('.exam-options');if(failedOptions)failedOptions.hidden=true;
-  const failedNote=document.querySelector('.simple-note span');if(failedNote)failedNote.textContent='Your examination has not been opened. Return to the student portal and retry when the connection is available.';
+  const failedNote=document.querySelector('.simple-note span');if(failedNote)failedNote.textContent='Your examination has not been opened. Check your connection and retry. If the problem continues, return to your student portal.';
+  showRetryAction('Retry examination service');
   return;
  }
  const params=new URLSearchParams(location.search);
@@ -133,7 +150,9 @@ window.__CN_EXAM_AUTH_READY__ = new Promise(function(resolve,reject){
  if(!examUrl){
   document.querySelector('h1').textContent='Exam link unavailable';
   document.querySelector('.lead').textContent='We could not verify this examination link. Return to your student examination centre and open the assessment again.';
-  document.querySelector('.exam-options').hidden=true;return;
+  document.querySelector('.exam-options').hidden=true;
+  showRetryAction('Reload examination access');
+  return;
  }
  const options=document.querySelector('.exam-options');
  const secureCard=document.querySelector('.secure-option');
@@ -156,7 +175,8 @@ window.__CN_EXAM_AUTH_READY__ = new Promise(function(resolve,reject){
   console.error('[CN-SEB] Institution access policy could not be verified:',error);
   showStatus('Examination access could not be verified',error?.message||'Return to your student portal and try again.');
   options.hidden=true;
-  if(note)note.textContent='No examination method will be opened until your institution access settings can be verified.';
+  if(note)note.textContent='No examination method will be opened until your institution access settings can be verified. Please retry, or contact your institution administrator if the problem continues.';
+  showRetryAction('Retry institution verification');
   return;
  }
  const allowSecure=launchPolicy.allow_secure_browser===true;
