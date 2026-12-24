@@ -14,8 +14,10 @@ async function init(){
  sb=client(); if(!sb)return;
  const a=await sb.auth.getUser(); if(a.error||!a.data?.user)return;
  user=a.data.user;
- const p=await sb.from('consolidated_user_profiles_table').select('full_name,role,program,department,intake_year,current_block').eq('user_id',user.id).maybeSingle();
+ const p=await sb.from('consolidated_user_profiles_table').select('full_name,role,program,department,intake_year,current_block,institution_id').eq('user_id',user.id).maybeSingle();
  profile=p.data||user.user_metadata||{};
+ profile.institution_id=profile.institution_id||window.currentInstitutionId||window.institutionId||window.lecturerDB?.institutionId||null;
+ if(!profile.institution_id){fail('Institution context could not be verified. Research Topics Vault access has been stopped.');return;}
  mode=isStaff()?'staff':'student';
  mount(); await load();
  if(mode==='student'){
@@ -44,15 +46,26 @@ function render(){
  <style>
  #research-topic-vault{font-family:Inter,system-ui,Arial,sans-serif}#research-topic-vault *{box-sizing:border-box}
  .rtv-head{padding:22px 24px;background:linear-gradient(120deg,#10243b,#194766);color:#fff;display:flex;justify-content:space-between;gap:14px;align-items:center;flex-wrap:wrap}
- .rtv-head h2{margin:0;font-size:20px}.rtv-head p{margin:6px 0 0;color:#cbd5e1;font-size:14.5px}
+ .rtv-head h2{margin:0;font-size:20px;color:#fff}.rtv-head p{margin:6px 0 0;color:#cbd5e1;font-size:14.5px}
  .rtv-body{padding:20px}.rtv-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
  .rtv-stat{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:13px}.rtv-stat b{display:block;font-size:22px;color:#123b5b}.rtv-stat span{font-size:13.5px;color:#64748b}
- .rtv-tools{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:14px}.rtv-tools input,.rtv-tools select,.rtv-form input,.rtv-form textarea{padding:10px 12px;border:1px solid #cbd5e1;border-radius:9px;background:white;color:#172033;min-width:0}
+ .rtv-tools{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:14px;min-width:0}.rtv-tools input,.rtv-tools select{max-width:100%;box-sizing:border-box}.rtv-tools input,.rtv-tools select,.rtv-form input,.rtv-form textarea{padding:10px 12px;border:1px solid #cbd5e1;border-radius:9px;background:white;color:#172033;min-width:0}
  .rtv-tools input{flex:1;min-width:180px}.rtv-btn{border:0;border-radius:9px;padding:10px 13px;background:#174766;color:white;font-weight:700;cursor:pointer}.rtv-btn.alt{background:#e8eef5;color:#18344e}.rtv-btn.warn{background:#a16207;color:white}
  .rtv-table-wrap{overflow:auto;background:white;border:1px solid #e2e8f0;border-radius:12px}.rtv-table{width:100%;border-collapse:collapse;min-width:760px;font-size:14.5px}.rtv-table th,.rtv-table td{padding:12px;text-align:left;border-bottom:1px solid #edf1f5}.rtv-table th{background:#f1f5f9;color:#475569;font-size:13px;text-transform:uppercase;letter-spacing:.05em}
  .rtv-pill{padding:5px 8px;border-radius:20px;background:#e0f2fe;color:#075985;font-size:13px;font-weight:800}.rtv-pill.approved,.rtv-pill.active{background:#dcfce7;color:#166534}.rtv-pill.revision_required{background:#fef3c7;color:#92400e}.rtv-pill.rejected,.rtv-pill.released{background:#fee2e2;color:#991b1b}
  .rtv-form{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0;padding:15px;background:#fff;border:1px solid #e2e8f0;border-radius:12px}.rtv-form label{font-size:13.5px;font-weight:700;color:#475569;display:grid;gap:6px}.rtv-form .wide{grid-column:1/-1}.rtv-form textarea{min-height:75px;resize:vertical}.rtv-empty{padding:28px;text-align:center;color:#64748b}
- @media(max-width:650px){.rtv-body{padding:12px}.rtv-stats{grid-template-columns:1fr 1fr}.rtv-form{grid-template-columns:1fr}.rtv-form .wide{grid-column:auto}.rtv-head{padding:17px}}
+ @media(max-width:650px){
+ .rtv-body{padding:12px;min-width:0}.rtv-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .rtv-stat{min-width:0;padding:12px}.rtv-form{grid-template-columns:1fr}.rtv-form .wide{grid-column:auto}.rtv-head{padding:17px}
+ .rtv-tools{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}.rtv-tools input,.rtv-tools select{width:100%;min-width:0}
+ .rtv-table-wrap{overflow:hidden;max-width:100%}.rtv-table{display:block;min-width:0;width:100%}
+ .rtv-table thead{display:none}.rtv-table tbody{display:grid;gap:9px;padding:9px}
+ .rtv-table tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px;padding:9px;border:1px solid #e2e8f0;border-radius:11px;min-width:0}
+ .rtv-table td{display:block;min-width:0;padding:7px 2px;border:0;overflow-wrap:anywhere;font-size:13px}
+ .rtv-table td:before{content:attr(data-label);display:block;margin-bottom:3px;color:#64748b;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em}
+ .rtv-table td:first-child{grid-column:1/-1}.rtv-table td:last-child{grid-column:1/-1}
+ .rtv-table td .rtv-btn{width:100%}
+}
  </style>
  <header class="rtv-head"><div><h2><i class="fas fa-book-bookmark"></i> Research Topics Vault</h2><p>College-wide topic registry · duplicate prevention · supervised approvals</p></div><button class="rtv-btn alt" id="rtv-refresh">↻ Refresh</button></header>
  <div class="rtv-body">
@@ -75,7 +88,7 @@ function render(){
 async function load(){
  if(!sb)return;
  const fields='id,student_id,title,objectives,rationale,program,department,intake_year,academic_year,supervisor_user_id,supervisor_name,status,similarity_note,reviewer_comments,created_at,updated_at';
- const q=sb.from('research_topic_vault').select(fields).order('created_at',{ascending:false});
+ const q=sb.from('research_topic_vault').select(fields).eq('institution_id',profile.institution_id).order('created_at',{ascending:false});
  const r=await q;if(r.error){fail('Could not load topic vault: '+r.error.message);return}
  rows=r.data||[];
  if(mode==='staff'&&rows.length){
@@ -88,7 +101,7 @@ async function load(){
 async function submitTopic(e){
  e.preventDefault();const f=new FormData(e.currentTarget),title=String(f.get('title')||'').trim();
  if(title.length<12){fail('Please enter a complete research title.');return}
- const payload={student_id:user.id,title,objectives:String(f.get('objectives')||'').trim(),rationale:String(f.get('rationale')||'').trim(),program:profile.program||profile.department||null,department:profile.department||null,intake_year:profile.intake_year||null,status:'pending'};
+ const payload={student_id:user.id,title,objectives:String(f.get('objectives')||'').trim(),rationale:String(f.get('rationale')||'').trim(),program:profile.program||profile.department||null,department:profile.department||null,intake_year:profile.intake_year||null,status:'pending',institution_id:profile.institution_id};
  const b=e.currentTarget.querySelector('button[type=submit]');b.disabled=true;b.textContent='Checking and submitting…';
  try{
   // Database trigger performs cross-student similarity screening; unique index blocks exact duplicates atomically.
@@ -102,7 +115,7 @@ function paintRows(){
  const body=$('rtv-rows');if(!body)return;
  const q=search.toLowerCase();
  const list=rows.filter(r=>(filter==='all'||r.status===filter)&&(!q||[r.title,r.program,r.department,r.student?.full_name,r.student?.student_id,r.supervisor_name].join(' ').toLowerCase().includes(q)));
- body.innerHTML=list.map(r=>`<tr><td><strong>${esc(r.title)}</strong>${(r.similarity_note?'<div style="color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:7px;padding:7px;margin-top:6px;font-size:13.5px">⚠ '+esc(r.similarity_note)+'</div>':'')+(r.reviewer_comments?'<div style="color:#64748b;margin-top:4px">'+esc(r.reviewer_comments)+'</div>':'')}</td><td>${esc(r.student?.full_name|| (r.student_id===user?.id?'You':'Student'))}</td><td>${esc(r.program||r.department||'—')}</td><td>${esc(r.supervisor_name||'—')}</td><td><span class="rtv-pill ${esc(r.status)}">${esc(r.status.replace(/_/g,' '))}</span></td><td>${esc(new Date(r.created_at).toLocaleDateString())}</td>${mode==='staff'?'<td><button class="rtv-btn alt" data-review="'+r.id+'">Review</button></td>':''}</tr>`).join('')||'<tr><td colspan="7" class="rtv-empty">No topics match this view.</td></tr>';
+ body.innerHTML=list.map(r=>`<tr><td data-label="Research topic"><strong>${esc(r.title)}</strong>${(r.similarity_note?'<div style="color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:7px;padding:7px;margin-top:6px;font-size:13.5px">⚠ '+esc(r.similarity_note)+'</div>':'')+(r.reviewer_comments?'<div style="color:#64748b;margin-top:4px">'+esc(r.reviewer_comments)+'</div>':'')}</td><td data-label="Student">${esc(r.student?.full_name|| (r.student_id===user?.id?'You':'Student'))}</td><td data-label="Programme">${esc(r.program||r.department||'—')}</td><td data-label="Supervisor">${esc(r.supervisor_name||'—')}</td><td data-label="Status"><span class="rtv-pill ${esc(r.status)}">${esc(r.status.replace(/_/g,' '))}</span></td><td data-label="Submitted">${esc(new Date(r.created_at).toLocaleDateString())}</td>${mode==='staff'?'<td data-label="Review"><button class="rtv-btn alt" data-review="'+r.id+'">Review</button></td>':''}</tr>`).join('')||'<tr><td colspan="7" class="rtv-empty">No topics match this view.</td></tr>';
  if(mode==='staff')body.querySelectorAll('[data-review]').forEach(b=>b.onclick=()=>review(b.dataset.review));
 }
 async function review(id){
