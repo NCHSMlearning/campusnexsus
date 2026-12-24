@@ -4003,5 +4003,112 @@ body:has(#home) textarea { font-size:14px; }
 }
 </style>
 
+
+<style id="campusnexus-premium-homepage-layer-2026-12">
+/* Premium visual refinement: depth, rhythm, focus and responsive interaction. */
+:root{
+ --cn-radius-lg:26px;
+ --cn-radius-md:18px;
+ --cn-ease:cubic-bezier(.2,.75,.25,1);
+}
+body:has(#home) .hero.cn-hero-founder{
+ isolation:isolate;
+ background:
+  radial-gradient(ellipse at 78% 28%,rgba(44,157,255,.28),transparent 34%),
+  radial-gradient(ellipse at 12% 88%,rgba(255,197,47,.10),transparent 30%),
+  linear-gradient(125deg,#041a35 0%,#062b57 48%,#075fc5 100%);
+}
+body:has(#home) .hero.cn-hero-founder:after{
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:0;opacity:.18;
+ background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);
+ background-size:58px 58px;mask-image:linear-gradient(90deg,transparent,#000 45%,#000);
+}
+body:has(#home) .cn-hero-copy{position:relative;z-index:2}
+body:has(#home) .cn-hero-copy h1{max-width:720px;text-wrap:balance;letter-spacing:-.045em}
+body:has(#home) .cn-hero-copy>p{max-width:600px;font-size:clamp(15px,1.2vw,17px);line-height:1.75}
+body:has(#home) .cn-hero-copy .eyebrow{backdrop-filter:blur(12px);background:rgba(255,255,255,.07)}
+body:has(#home) .cn-hero-copy .actions .btn{min-height:50px;padding-inline:22px}
+body:has(#home) .hero-showcase{
+ border:1px solid rgba(255,255,255,.26);border-radius:26px;overflow:hidden;
+ box-shadow:0 35px 90px rgba(0,13,36,.38),0 0 0 9px rgba(255,255,255,.035);
+ transform:perspective(1200px) rotateY(-3deg) rotateX(1deg);
+ transition:transform .55s var(--cn-ease),box-shadow .55s var(--cn-ease);
+}
+body:has(#home) .hero-showcase:hover{transform:perspective(1200px) rotateY(0) rotateX(0) translateY(-4px);box-shadow:0 42px 100px rgba(0,13,36,.45),0 0 0 9px rgba(255,255,255,.05)}
+body:has(#home) .hero-slide img{display:block;width:100%;height:100%;object-fit:cover}
+body:has(#home) .hero-slide figcaption{background:linear-gradient(0deg,rgba(2,17,37,.94),rgba(2,17,37,.08));padding:26px 24px 22px}
+body:has(#home) .hero-slide figcaption strong{font-size:clamp(15px,1.5vw,20px);line-height:1.35}
+body:has(#home) .trust{background:linear-gradient(180deg,#fff,#f7faff);padding:22px 0}
+body:has(#home) .trust-item{font-size:12px;line-height:1.5;padding:8px 12px}
+body:has(#home) .head h2,body:has(#home) .showcase-copy h2{letter-spacing:-.04em;text-wrap:balance}
+body:has(#home) .head p{max-width:690px;margin-inline:auto}
+body:has(#home) .solution,body:has(#home) .eco-card,body:has(#home) .case-card,
+body:has(#home) .cn-education-card,body:has(#home) .faq-item{
+ border-radius:var(--cn-radius-md);transition:transform .28s var(--cn-ease),box-shadow .28s var(--cn-ease),border-color .28s ease;
+}
+body:has(#home) .solution:hover,body:has(#home) .eco-card:hover,body:has(#home) .case-card:hover{
+ transform:translateY(-6px);box-shadow:0 24px 55px rgba(7,53,98,.14);border-color:#b8d7f4;
+}
+body:has(#home) .solution-icon{width:50px;height:50px;border-radius:16px}
+body:has(#home) .lab-panel{border-radius:26px;box-shadow:0 25px 65px rgba(7,53,98,.12);border:1px solid #d9e8f6}
+body:has(#home) .lab-tab{border:1px solid transparent;transition:background .2s ease,transform .2s ease,border-color .2s ease}
+body:has(#home) .lab-tab:hover{transform:translateY(-2px);border-color:#b9d8f4}
+body:has(#home) .lab-tab.active{box-shadow:0 8px 20px rgba(8,124,242,.22)}
+body:has(#home) .case-card{overflow:hidden}
+body:has(#home) .case-image{overflow:hidden}
+body:has(#home) .case-image img{transition:transform .65s var(--cn-ease)}
+body:has(#home) .case-card:hover .case-image img{transform:scale(1.045)}
+body:has(#home) .case-content{padding:23px}
+body:has(#home) .case-content h3{font-size:18px;line-height:1.35;letter-spacing:-.02em}
+body:has(#home) .case-content p{font-size:14px;line-height:1.7}
+body:has(#home) .case-tags i{font-size:11px}
+body:has(#home) .portfolio-note{border-radius:22px;padding:22px 25px}
+body:has(#home) .booking-panel{border:1px solid rgba(255,255,255,.15);box-shadow:0 28px 70px rgba(4,35,75,.2)}
+body:has(#home) .btn{transition:transform .22s var(--cn-ease),box-shadow .22s var(--cn-ease),filter .22s ease}
+body:has(#home) .btn:hover{filter:saturate(1.08);box-shadow:0 14px 28px rgba(5,44,87,.18)}
+body:has(#home) a:focus-visible,body:has(#home) button:focus-visible,
+body:has(#home) input:focus-visible,body:has(#home) select:focus-visible,
+body:has(#home) textarea:focus-visible{outline:3px solid #58b7ff!important;outline-offset:3px!important}
+body:has(#home) .footer{background:linear-gradient(135deg,#04172e,#062b57)}
+body:has(#home) .footer a{transition:color .2s ease,transform .2s ease}
+body:has(#home) .footer a:hover{color:#fff;transform:translateX(3px)}
+/* Scroll reveal is enabled only when the observer script runs. */
+body.cn-reveal-ready .cn-reveal{opacity:0;transform:translateY(18px);transition:opacity .65s var(--cn-ease),transform .65s var(--cn-ease)}
+body.cn-reveal-ready .cn-reveal.cn-visible{opacity:1;transform:none}
+@media(max-width:760px){
+ body:has(#home) .hero-showcase{transform:none;border-radius:18px;box-shadow:0 22px 55px rgba(0,13,36,.3)}
+ body:has(#home) .hero-slide figcaption{padding:18px 16px 16px}
+ body:has(#home) .trust-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ body:has(#home) .trust-item{border:0;background:#f5f9fd;border-radius:12px;padding:12px 8px}
+ body:has(#home) .case-content{padding:18px}
+ body:has(#home) .portfolio-note{padding:18px;gap:16px}
+ body:has(#home) .booking-panel{padding:28px 22px;border-radius:22px}
+}
+@media(prefers-reduced-motion:reduce){
+ body:has(#home) *,body:has(#home) *:before,body:has(#home) *:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+ body.cn-reveal-ready .cn-reveal{opacity:1;transform:none}
+}
+</style>
+<script id="campusnexus-homepage-scroll-reveal-2026-12">
+(function(){
+ if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ var selectors=['.trust','.head','.solution','.eco-card','.case-card','.showcase-copy','.lab-panel','.booking-panel','.industry','.step','.faq-item'];
+ var nodes=[];
+ selectors.forEach(function(selector){
+  document.querySelectorAll('body:has(#home) '+selector).forEach(function(node){
+   if(!node.classList.contains('cn-reveal')){node.classList.add('cn-reveal');nodes.push(node);}
+  });
+ });
+ if(!nodes.length||!('IntersectionObserver' in window))return;
+ document.body.classList.add('cn-reveal-ready');
+ var observer=new IntersectionObserver(function(entries){
+  entries.forEach(function(entry){
+   if(entry.isIntersecting){entry.target.classList.add('cn-visible');observer.unobserve(entry.target);}
+  });
+ },{threshold:.12,rootMargin:'0px 0px -35px 0px'});
+ nodes.forEach(function(node){observer.observe(node);});
+})();
+</script>
+
 </body>
 </html>
