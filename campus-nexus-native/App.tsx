@@ -166,6 +166,25 @@ function App() {
     return [['My Profile', 'Account information and access', 'user'], ['Support', 'Contact Campus Nexus support', 'help']];
   }, [role]);
 
+  const [dashboardData, setDashboardData] = useState<any>(null);
+  const [dashboardLoading, setDashboardLoading] = useState(false);
+  const [dashboardError, setDashboardError] = useState('');
+
+  useEffect(() => {
+    if (!session || role !== 'student') { setDashboardData(null); return; }
+    let active = true;
+    setDashboardLoading(true); setDashboardError('');
+    supabase.rpc('get_student_dashboard', { p_user_id: session.user.id })
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) throw error;
+        setDashboardData(data || {});
+      })
+      .catch((error: any) => { if (active) setDashboardError(error?.message || 'Student dashboard data could not be loaded.'); })
+      .finally(() => { if (active) setDashboardLoading(false); });
+    return () => { active = false; };
+  }, [session?.user?.id, role]);
+
   if (booting) return <SafeAreaProvider><SafeAreaView style={s.center}><ActivityIndicator size="large" color="#16b8d2"/><Text style={s.muted}>Restoring your secure session…</Text></SafeAreaView></SafeAreaProvider>;
 
   return <SafeAreaProvider><SafeAreaView style={s.safe}>
@@ -191,7 +210,21 @@ function App() {
       <ScrollView contentContainerStyle={s.homeContent}>
         <Text style={s.greeting}>Hello, {name} 👋</Text><Text style={s.role}>{roleLabel(role)}</Text>
         <View style={s.hero}><Text style={s.heroKicker}>YOUR CAMPUS, CONNECTED</Text><Text style={s.heroTitle}>Everything you need to move forward.</Text><Text style={s.heroBody}>Your secure native Campus Nexus experience is ready.</Text></View>
-        <View style={s.sectionHead}><Text style={s.sectionTitle}>Your workspace</Text><Text style={s.sectionMeta}>{modules.length} services</Text></View>
+        {role === 'student' ? <View style={s.studentPanel}>
+          <View style={s.sectionHead}><Text style={s.sectionTitle}>Your student overview</Text><Text style={s.sectionMeta}>Live account data</Text></View>
+          {dashboardLoading ? <View style={s.dataState}><ActivityIndicator color="#42d0e2"/><Text style={s.dataHint}>Loading your academic information…</Text></View> : dashboardError ? <View style={s.dataState}><Text style={s.dataError}>Dashboard data is temporarily unavailable.</Text><Text style={s.dataHint}>{dashboardError}</Text><TouchableOpacity style={s.retry} onPress={() => { setDashboardData(null); setDashboardLoading(true); setDashboardError(''); supabase.rpc('get_student_dashboard',{p_user_id:session?.user.id}).then(({data,error})=>{if(error)throw error;setDashboardData(data||{});}).catch((e:any)=>setDashboardError(e?.message||'Please retry.')).finally(()=>setDashboardLoading(false)); }}><Text style={s.retryText}>Retry</Text></TouchableOpacity></View> : <>
+            <View style={s.metricGrid}>
+              <View style={s.metricCard}><Text style={s.metricLabel}>Attendance</Text><Text style={s.metricValue}>{dashboardData?.attendance?.rate == null ? '—' : String(dashboardData.attendance.rate)+'%'}</Text><Text style={s.metricHint}>{dashboardData?.attendance?.verified ?? 0} verified sessions</Text></View>
+              <View style={s.metricCard}><Text style={s.metricLabel}>Registered units</Text><Text style={s.metricValue}>{dashboardData?.courses ?? '—'}</Text><Text style={s.metricHint}>From student dashboard</Text></View>
+              <View style={s.metricCard}><Text style={s.metricLabel}>Learning resources</Text><Text style={s.metricValue}>{dashboardData?.resources ?? '—'}</Text><Text style={s.metricHint}>Available resources</Text></View>
+              <View style={s.metricCard}><Text style={s.metricLabel}>Exam card units</Text><Text style={s.metricValue}>{dashboardData?.examCard?.approved ?? '—'}</Text><Text style={s.metricHint}>{dashboardData?.examCard?.eligible ? 'Eligible by registered units' : 'Check exam-card requirements'}</Text></View>
+            </View>
+            <View style={s.dataCard}><Text style={s.dataTitle}>Academic progress</Text><Text style={s.dataBody}>NurseIQ accuracy: {dashboardData?.nurseiq?.accuracy ?? '—'}%  ·  Questions: {dashboardData?.nurseiq?.questions ?? '—'}</Text><Text style={s.dataBody}>Current level: {dashboardData?.xp?.level ?? '—'}  ·  Points: {dashboardData?.total_points ?? '—'}</Text></View>
+            <View style={s.dataCard}><Text style={s.dataTitle}>Announcements</Text><Text style={s.dataBody}>{dashboardData?.announcement || 'No new announcements at this time.'}</Text></View>
+            <View style={s.dataCard}><Text style={s.dataTitle}>Upcoming examination</Text><Text style={s.dataBody}>{dashboardData?.exam?.title || 'No upcoming examination is currently listed.'}</Text></View>
+          </>}
+          <View style={s.sectionHead}><Text style={s.sectionTitle}>Student services</Text><Text style={s.sectionMeta}>{modules.length} services</Text></View>
+        </View> : <View style={s.sectionHead}><Text style={s.sectionTitle}>Your workspace</Text><Text style={s.sectionMeta}>{modules.length} services</Text></View>}
         <View style={s.grid}>{modules.map(([title,desc,icon]) => <TouchableOpacity key={title} style={s.module} activeOpacity={0.82} onPress={() => Alert.alert(title, 'The native '+title+' workflow is being connected to the existing Campus Nexus services. Your website portal remains available while this module is migrated.')}><View style={s.moduleIcon}><Text style={s.moduleGlyph}>{({ 'book-open':'▤',calendar:'▦',clipboard:'✓',wallet:'◈',check:'✓',research:'⌕',laptop:'▣',dashboard:'◫',users:'♙',settings:'⚙',user:'◉',help:'?'} as Record<string,string>)[icon] || '•'}</Text></View><Text style={s.moduleTitle}>{title}</Text><Text style={s.moduleDesc}>{desc}</Text><Text style={s.moduleArrow}>Open  →</Text></TouchableOpacity>)}</View>
         <View style={s.notice}><Text style={s.noticeTitle}>Your data stays connected</Text><Text style={s.noticeBody}>Campus Nexus uses your existing institutional account and backend permissions. Native module migration will not create a separate student or staff account.</Text></View>
         <TouchableOpacity style={s.logout} onPress={signOut}><Text style={s.logoutText}>Sign out securely</Text></TouchableOpacity>
@@ -202,6 +235,7 @@ function App() {
 }
 
 const s = StyleSheet.create({
+  studentPanel:{gap:12},dataState:{padding:18,backgroundColor:'#10263d',borderRadius:16,alignItems:'center',gap:10},dataHint:{color:'#9db5c8',fontSize:12,textAlign:'center'},dataError:{color:'#ffb4a9',fontWeight:'800'},retry:{paddingHorizontal:18,paddingVertical:10,backgroundColor:'#16465e',borderRadius:10},retryText:{color:'#fff',fontWeight:'800'},metricGrid:{flexDirection:'row',flexWrap:'wrap',gap:10},metricCard:{width:'48%',flexGrow:1,minHeight:112,padding:14,backgroundColor:'#10263d',borderRadius:15,borderWidth:1,borderColor:'#1d3c55'},metricLabel:{color:'#9db5c8',fontSize:11,fontWeight:'700'},metricValue:{color:'#fff',fontSize:27,fontWeight:'900',marginTop:9},metricHint:{color:'#8ca7bc',fontSize:10,marginTop:4},dataCard:{padding:15,backgroundColor:'#10263d',borderRadius:15,borderWidth:1,borderColor:'#1d3c55',gap:7},dataTitle:{color:'#fff',fontSize:14,fontWeight:'800'},dataBody:{color:'#a9bfd0',fontSize:12,lineHeight:19},
   safe:{flex:1,backgroundColor:'#07182c'},flex:{flex:1},center:{flex:1,alignItems:'center',justifyContent:'center',gap:14,backgroundColor:'#07182c'},muted:{color:'#a8bacb'},
   authPage:{flexGrow:1,justifyContent:'center',alignItems:'center',paddingHorizontal:22,paddingVertical:38,backgroundColor:'#07182c'},
   brandMark:{width:68,height:68,borderRadius:22,backgroundColor:'#102d48',borderWidth:1,borderColor:'#1b6c83',alignItems:'center',justifyContent:'center',marginBottom:16},brandGlyph:{color:'#61e1ee',fontWeight:'900',fontSize:23,letterSpacing:-1},
