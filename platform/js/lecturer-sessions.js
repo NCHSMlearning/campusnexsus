@@ -1571,6 +1571,8 @@ const LecturerSessions = {
                 capacity: parseInt(formData.capacity) || 0,
                 intake_year: intakeYear,
                 unit_name: formData.unit,
+                unit_code: matchedUnit?.subject_code || null,
+                lecturer_name: profile?.full_name || profile?.name || profile?.display_name || profile?.staff_name || null,
                 is_tvet: this.isTVET,
                 program_type_label: typeLabel,
                 created_at: new Date().toISOString()
