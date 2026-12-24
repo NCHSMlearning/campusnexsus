@@ -1996,7 +1996,7 @@ html[data-cn-lecturer-ready="true"] #mainContent{visibility:visible!important}
             <span style="color: #047857; font-size: 15px; margin-left: 10px;">Open a session to allow students to sign in for attendance</span>
         </div>
         <div style="display: flex; gap: 10px;">
-            <button onclick="LecturerSessions.openTodaySession()" style="background: #10b981; color: white; border: none; padding: 8px 20px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 6px;" onmouseover="this.style.background='#059669'" onmouseout="this.style.background='#10b981'">
+            <button id="openTodaysSessionBtn" type="button" onclick="LecturerSessions.openTodaySession()" style="background: #10b981; color: white; border: none; padding: 8px 20px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 6px;" onmouseover="this.style.background='#059669'" onmouseout="this.style.background='#10b981'">
                 <i class="fas fa-play"></i> Open Today's Session
             </button>
             <button onclick="LecturerSessions.closeAllSessions()" style="background: #ef4444; color: white; border: none; padding: 8px 20px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 6px;" onmouseover="this.style.background='#dc2626'" onmouseout="this.style.background='#ef4444'">
