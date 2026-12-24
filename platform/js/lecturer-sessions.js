@@ -1649,6 +1649,14 @@ const LecturerSessions = {
         const upcomingEl = document.getElementById('upcomingSessionsStat');
         if (upcomingEl) upcomingEl.textContent = upcoming;
 
+        const openTodayButton = document.getElementById('openTodaysSessionBtn');
+        if (openTodayButton) {
+            openTodayButton.disabled = todaySessions === 0;
+            openTodayButton.title = todaySessions === 0 ? 'No session is scheduled for today. Use Open Session on a listed session when its date arrives.' : 'Open today’s scheduled attendance session';
+            openTodayButton.style.opacity = todaySessions === 0 ? '0.55' : '1';
+            openTodayButton.style.cursor = todaySessions === 0 ? 'not-allowed' : 'pointer';
+        }
+
         const badge = document.getElementById('sessionsCount');
         if (badge) badge.textContent = upcoming;
 
