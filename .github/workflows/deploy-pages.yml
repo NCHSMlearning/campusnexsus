@@ -434,10 +434,10 @@ jobs:
           ]
           commits, subject, paths = [], None, []
           for line in raw.splitlines():
-              if "\\x1f" in line:
+              if "\x1f" in line:
                   if subject:
                       commits.append((subject, paths))
-                  subject, _ = line.split("\\x1f", 1)
+                  subject, _ = line.split("\x1f", 1)
                   paths = []
               elif line.strip():
                   paths.append(line.strip())
@@ -464,7 +464,7 @@ jobs:
               "updated": datetime.now(timezone.utc).isoformat(),
               "changes": changes,
           }
-          (root / "site-version.json").write_text(json.dumps(manifest, indent=2) + "\\n", encoding="utf-8")
+          (root / "site-version.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
           # Give the service worker a unique cache namespace for every deployment.
           # Its activate handler then removes the previous Campus Nexus caches.
