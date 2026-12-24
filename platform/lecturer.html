@@ -4172,9 +4172,9 @@ html[data-cn-lecturer-ready="true"] #mainContent{visibility:visible!important}
                 <div><label>Type *</label><select id="olType" required><option value="assignment">Assignment</option><option value="case_study">Case Study</option><option value="quiz">Quiz</option></select></div>
                 <div><label>Unit Code *</label><input id="olUnitCode" required placeholder="e.g. NCHSM 103"></div>
                 <div><label>Unit Name</label><input id="olUnitName" placeholder="Unit name"></div>
-                <div><label>Program *</label><input id="olProgram" required placeholder="e.g. KRCHN"></div>
-                <div><label>Intake Year *</label><input id="olIntake" required placeholder="e.g. 2026"></div>
-                <div><label>Block</label><input id="olBlock" placeholder="e.g. Block 5 / Y1T1"></div>
+                <div><label>Institution Programme *</label><select id="olProgram" required><option value="">Loading institution programmes…</option></select></div>
+                <div><label>Configured Intake *</label><select id="olIntake" required><option value="">Select a programme first</option></select></div>
+                <div><label>Academic Period</label><select id="olBlock"><option value="">All academic periods</option></select><small id="olAcademicScopeHint" style="display:block;color:#64748b;font-size:12px;margin-top:5px">Programme-specific periods are loaded from your institution's academic settings.</small></div>
                 <div><label>Due Date & Time *</label><input id="olDueAt" type="datetime-local" required></div>
 
                 <div>
@@ -8186,7 +8186,7 @@ console.log('✅ showTab updated with NCK protection and Question Bank');
 <!-- ============================================================ -->
 <!-- ONLINE LEARNING — OWN JAVASCRIPT MODULE                     -->
 <!-- ============================================================ -->
-<script src="js/lecturer-online-learning.js?v=20261222-theme1" id="nchsmLecturerOnlineLearningScript"></script>
+<script src="js/lecturer-online-learning.js?v=20261224-institution-structure-v2" id="nchsmLecturerOnlineLearningScript"></script>
 <script src="js/lecturer-research.js?v=20261224-full-width-v6" id="nchsmLecturerResearchScript"></script>
 <script src="js/research-topic-vault.js?v=20261224-mobile-layout-v4" defer></script>
 <script>
