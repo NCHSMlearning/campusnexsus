@@ -566,9 +566,13 @@ jobs:
           git add "downloads/$APK_NAME" downloads/app-update.json
           git commit -m "Publish Campus Nexus Android $APP_VERSION update manifest"
 
-          # The build may have started from an older main commit. Rebase the
-          # generated publication commit onto the latest remote main and retry
-          # transient races without ever force-pushing or discarding remote work.
+          # Android build steps modify tracked app configuration files in the
+          # temporary checkout. The publication commit already contains the two
+          # intended website files, so reset only those leftover build changes
+          # before rebasing that commit onto the latest remote main.
+          git reset --hard HEAD
+
+          # Retry transient remote races without ever force-pushing.
           for attempt in 1 2 3 4 5; do
             git fetch origin main
             git rebase origin/main
