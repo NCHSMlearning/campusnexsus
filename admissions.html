@@ -1471,11 +1471,6 @@ document.addEventListener('DOMContentLoaded', function () {
    const syncApplicantType=()=>{const chosen=document.getElementById('student_type_hidden')?.value||'new';typeWrap?.querySelectorAll('.student-type-card').forEach(card=>{const active=card.dataset.type===chosen;card.classList.toggle('selected',active);const radio=card.querySelector('input[type="radio"]');if(radio)radio.checked=active;});};
    syncApplicantType();
    typeWrap?.addEventListener('click',()=>setTimeout(syncApplicantType,0));
-   else{
-     const newRadio=document.getElementById('student_type_new');
-     if(newRadio){newRadio.checked=true;newRadio.dispatchEvent(new Event('change',{bubbles:true}));}
-     const hidden=document.getElementById('student_type_hidden');if(hidden)hidden.value='new';
-   }
    // Keep the applicant informed about completion of required uploads.
    ['doc_kcse_input','doc_id_input'].forEach(id=>{
      const input=document.getElementById(id);
