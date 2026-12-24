@@ -4287,7 +4287,9 @@ html[data-cn-lecturer-ready="true"] #mainContent{visibility:visible!important}
                             <p id="olKeyEditorMeta" style="margin:4px 0;color:#64748b;font-size:14.5px">No key selected.</p>
                         </div>
                         <div class="ol-action-group">
-                            <button type="button" class="ol-btn ol-outline" data-ol-action="downloadMarkingKeyTemplate"><i class="fas fa-file-download"></i> Download Template</button>
+                            <button type="button" class="ol-btn ol-outline" data-ol-action="downloadMarkingKeyTemplate"><i class="fas fa-file-code"></i> JSON Template</button>
+                            <button type="button" class="ol-btn ol-outline" data-ol-action="downloadMarkingKeyDocxTemplate"><i class="fas fa-file-word"></i> Word Template</button>
+                            <button type="button" class="ol-btn ol-outline" data-ol-action="downloadMarkingKeyPdfTemplate"><i class="fas fa-file-pdf"></i> PDF Template</button>
                             <button type="button" class="ol-btn ol-outline" onclick="document.getElementById('olMarkingKeyUpload').click()"><i class="fas fa-upload"></i> Upload Marking Key</button>
                             <input id="olMarkingKeyUpload" type="file" accept=".json,.txt,.pdf,.docx" hidden onchange="window.LecturerOnlineLearning.importMarkingKeyFile(this.files&&this.files[0]).finally(()=>this.value='')">
                             <button type="button" class="ol-btn ol-outline" data-ol-action="createMarkingKey"><i class="fas fa-plus"></i> New Key</button>
