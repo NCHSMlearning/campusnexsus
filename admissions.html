@@ -1337,6 +1337,11 @@ document.addEventListener('DOMContentLoaded', function () {
    const role=document.getElementById('role');
    if(role){role.value='student';role.dispatchEvent(new Event('change',{bubbles:true}));const g=role.closest('.form-group');if(g)g.hidden=true;}
    const typeWrap=document.getElementById('studentTypeSelector');
+   // This is the public NEW-APPLICANT route. Existing students use their student portal;
+   // do not expose the continuing-student registration path here.
+   if(typeWrap){const typeGroup=typeWrap.closest('.form-group');if(typeGroup)typeGroup.hidden=true;}
+   const hiddenApplicantType=document.getElementById('student_type_hidden');
+   if(hiddenApplicantType)hiddenApplicantType.value='new';
    if(typeWrap){
      const cards=typeWrap.querySelectorAll('.student-type-card');
      cards.forEach(card=>{
@@ -1371,6 +1376,7 @@ document.addEventListener('DOMContentLoaded', function () {
    }
    // Admissions is for new applicants by default; continuing applicants can deliberately switch.
    if(typeof window.selectStudentType==='function')window.selectStudentType('new');
+   if(hiddenApplicantType)hiddenApplicantType.value='new';
    // Keep the radio buttons, hidden value and highlighted card in sync.
    const syncApplicantType=()=>{const chosen=document.getElementById('student_type_hidden')?.value||'new';typeWrap?.querySelectorAll('.student-type-card').forEach(card=>{const active=card.dataset.type===chosen;card.classList.toggle('selected',active);const radio=card.querySelector('input[type="radio"]');if(radio)radio.checked=active;});};
    syncApplicantType();
