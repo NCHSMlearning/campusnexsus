@@ -144,6 +144,10 @@
   ],
   "rewrites": [
     {
+      "source": "/admissions",
+      "destination": "/admissions.html"
+    },
+    {
       "source": "/platform/verify-credential",
       "destination": "/platform/verify-credential.html"
     },
@@ -205,6 +209,15 @@
     }
   ],
   "headers": [
+    {
+      "source": "/admissions",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store, no-cache, must-revalidate, max-age=0"
+        }
+      ]
+    },
     {
       "source": "/login",
       "headers": [
