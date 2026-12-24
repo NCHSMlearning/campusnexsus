@@ -24,6 +24,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 let currentStep = 1;
 let selectedStudentType = null; // 'continuing' or 'new'
 let generatedStudentNumber = '';
+let admissionNumberRequestSequence = 0;
 let termsAccepted = false;
 let studentIdCheckTimeout = null;
 let studentIdCheckInProgress = false;
@@ -826,30 +827,28 @@ async function checkEmailExists(email) {
 // ============================================
 // ============================================
 function selectStudentType(type) {
+    const requestId = ++admissionNumberRequestSequence;
     selectedStudentType = type;
-    
+
     document.querySelectorAll('.student-type-card').forEach(card => {
-        card.classList.remove('selected');
+        card.classList.toggle('selected', card.dataset.type === type);
         const radio = card.querySelector('input[type="radio"]');
-        if (card.dataset.type === type) {
-            card.classList.add('selected');
-            radio.checked = true;
-        } else {
-            radio.checked = false;
-        }
+        if (radio) radio.checked = card.dataset.type === type;
     });
-    
+
     const studentIdInput = document.getElementById('student_id_number');
     const studentIdLabel = document.getElementById('studentIdLabel');
     const studentIdHint = document.getElementById('studentIdHint');
     const regDisplay = document.getElementById('regNumberDisplay');
     const statusEl = document.getElementById('student-id-status');
     const programMsg = document.getElementById('programRequiredMsg');
-    
+    const generatedDisplay = document.getElementById('generatedRegNumber');
+    if (!studentIdInput || !studentIdLabel || !studentIdHint || !regDisplay || !statusEl || !programMsg) return;
+
     if (type === 'continuing') {
         studentIdLabel.textContent = 'Student ID';
         studentIdHint.textContent = '(Enter your existing Student ID)';
-        studentIdInput.placeholder = 'e.g., KRCHN/00001/05/26, DCHN/0001/MAR/2024 or DPOTT/00001/05/26';
+        studentIdInput.placeholder = 'Enter your existing student registration number';
         studentIdInput.value = '';
         studentIdInput.disabled = false;
         studentIdInput.required = true;
@@ -859,43 +858,59 @@ function selectStudentType(type) {
         statusEl.className = 'help-text';
         studentIdInput.style.borderColor = '#e2e8f0';
         studentIdInput.dataset.valid = '';
-        
-        if (studentIdInput.dataset.generated === 'true') {
-            studentIdInput.value = '';
-            studentIdInput.dataset.generated = 'false';
-        }
-        
-    } else if (type === 'new') {
-        studentIdLabel.textContent = 'Student ID (Auto-Generated)';
-        studentIdHint.textContent = '(System will generate your Student ID)';
-        studentIdInput.placeholder = 'Select program first to generate';
-        studentIdInput.disabled = true;
-        studentIdInput.required = true;
-        studentIdInput.style.borderColor = '#f59e0b';
-        
-        const program = document.getElementById('program_type').value;
-        if (program && program !== '') {
-            regDisplay.classList.add('show');
-            programMsg.classList.remove('show');
-            studentIdInput.style.borderColor = '#10b981';
-            
-            generateSequentialStudentNumber(program).then(id => {
-                generatedStudentNumber = id;
-                document.getElementById('generatedRegNumber').textContent = id;
-                studentIdInput.value = id;
-                studentIdInput.dataset.generated = 'true';
-                statusEl.textContent = `✅ Generated: ${id}`;
-                statusEl.className = 'help-text valid';
-            });
-        } else {
-            regDisplay.classList.remove('show');
-            programMsg.classList.add('show');
-            studentIdInput.value = '';
-            studentIdInput.dataset.generated = 'false';
-            statusEl.textContent = '⚠️ Please select your program first to generate a registration number.';
-            statusEl.className = 'help-text warning';
-        }
+        studentIdInput.dataset.generated = 'false';
+        generatedStudentNumber = '';
+        return;
     }
+
+    if (type !== 'new') return;
+    studentIdLabel.textContent = 'Admission Number';
+    studentIdHint.textContent = '(Generated securely by your institution)';
+    studentIdInput.placeholder = 'Generating admission number…';
+    studentIdInput.value = '';
+    studentIdInput.disabled = true;
+    studentIdInput.required = true;
+    studentIdInput.dataset.generated = 'false';
+    generatedStudentNumber = '';
+    statusEl.textContent = '';
+    statusEl.className = 'help-text';
+    studentIdInput.style.borderColor = '#f59e0b';
+
+    const program = document.getElementById('program_type')?.value || '';
+    if (!program) {
+        regDisplay.classList.remove('show');
+        programMsg.classList.add('show');
+        studentIdInput.placeholder = 'Select a programme first';
+        statusEl.textContent = 'Select your programme to generate your admission number.';
+        statusEl.className = 'help-text warning';
+        return;
+    }
+
+    regDisplay.classList.add('show');
+    programMsg.classList.remove('show');
+    statusEl.textContent = 'Generating a unique institutional admission number…';
+    statusEl.className = 'help-text';
+
+    generateSequentialStudentNumber(program).then(id => {
+        if (requestId !== admissionNumberRequestSequence || selectedStudentType !== 'new' ||
+            document.getElementById('program_type')?.value !== program) return;
+        generatedStudentNumber = id;
+        if (generatedDisplay) generatedDisplay.textContent = id;
+        studentIdInput.value = id;
+        studentIdInput.dataset.generated = 'true';
+        studentIdInput.style.borderColor = '#10b981';
+        statusEl.textContent = '✓ Admission number generated and reserved: ' + id;
+        statusEl.className = 'help-text valid';
+    }).catch(error => {
+        if (requestId !== admissionNumberRequestSequence || selectedStudentType !== 'new') return;
+        studentIdInput.value = '';
+        studentIdInput.dataset.generated = 'false';
+        studentIdInput.style.borderColor = '#dc2626';
+        statusEl.textContent = error?.message || 'Admission number could not be generated. Please retry or contact your institution.';
+        statusEl.className = 'help-text warning';
+        regDisplay.classList.remove('show');
+        console.error('Admission number generation failed:', error);
+    });
 }
 
 function regenerateStudentId() {
