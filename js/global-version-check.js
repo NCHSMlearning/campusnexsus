@@ -47,14 +47,14 @@
       '<button type="button" id="cn-global-update-dismiss" aria-label="Dismiss update notice">×</button>';
     var style = document.createElement('style');
     style.textContent =
-      '#' + bannerId + '{position:fixed;z-index:2147483646;top:12px;right:16px;left:auto;transform:none;width:min(420px,calc(100% - 24px));display:flex;align-items:center;gap:9px;padding:9px 10px;border:1px solid #a9cfea;border-radius:12px;background:rgba(244,249,255,.97);color:#173d5a;box-shadow:0 8px 26px rgba(0,25,50,.16);font:600 12px/1.35 Inter,Arial,sans-serif;box-sizing:border-box;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}' +
+      '#' + bannerId + '{position:fixed;z-index:2147483646;top:72px;right:16px;left:auto;transform:none;width:min(520px,calc(100% - 24px));display:flex;align-items:center;gap:9px;padding:9px 10px;border:1px solid #a9cfea;border-radius:12px;background:rgba(244,249,255,.97);color:#173d5a;box-shadow:0 8px 26px rgba(0,25,50,.16);font:600 12px/1.35 Inter,Arial,sans-serif;box-sizing:border-box;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}' +
       '#' + bannerId + ' *{box-sizing:border-box}#' + bannerId + ' .cn-global-update-copy{display:flex;align-items:center;gap:8px;flex:1;min-width:0}' +
       '#' + bannerId + ' .cn-global-update-icon{width:28px;height:28px;flex:0 0 28px;display:grid;place-items:center;border-radius:9px;background:#e2f1ff;color:#0879d1;font-size:18px;font-weight:800}' +
       '#' + bannerId + ' .cn-global-update-text{min-width:0}#' + bannerId + ' strong{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800}#' + bannerId + ' small{display:block;margin-top:2px;color:#587187;font-size:10px;font-weight:500;line-height:1.35}' +
       '#' + bannerId + ' .cn-update-dot{width:7px;height:7px;display:inline-block;border-radius:50%;background:#0b9b67;box-shadow:0 0 0 3px rgba(11,155,103,.12)}' +
       '#' + bannerId + ' button{border:0;border-radius:8px;padding:8px 10px;background:#0879d1;color:#fff;font:800 11px Inter,Arial,sans-serif;white-space:nowrap;cursor:pointer}' +
       '#' + bannerId + ' button:disabled{opacity:.55;cursor:not-allowed}#' + bannerId + ' #cn-global-update-dismiss{padding:3px 5px;background:transparent;color:#668096;font-size:18px}' +
-      '@media(max-width:520px){#' + bannerId + '{top:8px;right:8px;width:calc(100% - 16px);gap:7px;padding:8px}#' + bannerId + ' .cn-global-update-copy{gap:7px}#' + bannerId + ' #cn-global-update-reload{padding:8px 9px}}';
+      '@media(max-width:520px){#' + bannerId + '{top:64px;right:8px;width:calc(100% - 16px);gap:7px;padding:8px}#' + bannerId + ' .cn-global-update-copy{gap:7px}#' + bannerId + ' #cn-global-update-reload{padding:8px 9px}}';
     document.head.appendChild(style);
     (document.body || document.documentElement).appendChild(banner);
     banner.querySelector('#cn-global-update-reload').addEventListener('click', function () {
@@ -156,8 +156,8 @@
       reload.textContent = 'Update examination now';
       forceReload(latestBuild);
     } else {
-      message.textContent = 'A newer version is available. Reload this page to use the latest Campus Nexus release.';
-      reload.textContent = 'Reload page';
+      message.textContent = 'A new Campus Nexus update is ready. Refresh to load the latest dashboard and features.';
+      reload.textContent = 'Update dashboard';
     }
   }
 
