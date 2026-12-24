@@ -71,7 +71,25 @@
           'For exam safety, finish or submit your current examination before reloading.';
         return;
       }
-      forceReload(latestBuild || 'latest', true);
+      var button = this;
+      var message = banner.querySelector('#cn-global-update-message');
+      button.disabled = true;
+      button.textContent = 'Updating…';
+      message.textContent = 'Applying the latest Campus Nexus update. Please keep this page open.';
+      // If the browser cannot complete navigation, restore a usable retry control.
+      window.setTimeout(function () {
+        if (document.getElementById(bannerId) && document.visibilityState === 'visible') {
+          button.disabled = false;
+          button.textContent = 'Retry update';
+          message.textContent = 'The update page did not reload. Check your connection and try again.';
+        }
+      }, 15000);
+      forceReload(latestBuild || 'latest', true).catch(function (error) {
+        console.error('[Campus Nexus] Update reload failed:', error);
+        button.disabled = false;
+        button.textContent = 'Retry update';
+        message.textContent = 'The update could not be applied. Check your connection and try again.';
+      });
     });
     banner.querySelector('#cn-global-update-dismiss').addEventListener('click', function () {
       if (isExamPage && mismatch && !examIsActive()) return;
@@ -155,6 +173,11 @@
     if (build === pageBuild) {
       mismatch = false;
       latestBuild = build;
+      // A successful version check is authoritative: never leave a stale
+      // update notice visible after this page has reached the deployed build.
+      var staleBanner = document.getElementById(bannerId);
+      if (staleBanner) staleBanner.remove();
+      dismissedNoticeKey = null;
       return;
     }
     latestBuild = build;
