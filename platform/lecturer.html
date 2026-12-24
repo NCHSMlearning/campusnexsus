@@ -279,7 +279,19 @@ html[data-cn-lecturer-ready="true"] #mainContent{visibility:visible!important}
 
 
 <style id="nchsm-research-pixel-v2">
-#research-papers-content #nchsmResearchModule{padding:22px 24px 34px!important;max-width:1500px!important;margin:0 auto!important;color:#172033!important}
+#research-papers-content #nchsmResearchModule{display:block!important;width:100%!important;max-width:none!important;min-width:0!important;padding:22px 24px 34px!important;margin:0!important;color:#172033!important;box-sizing:border-box!important}
+@media(max-width:680px){
+ #research-papers-content{width:100%!important;max-width:none!important;padding:8px 8px 20px!important;margin:0!important}
+ #research-papers-content .ol-hub-fallback-research{width:100%!important;max-width:none!important;min-width:0!important;margin:0!important;padding:0!important}
+ #research-papers-content #nchsmResearchModule{width:100%!important;max-width:none!important;min-width:0!important;margin:0!important;padding:12px 10px 22px!important}
+ #research-papers-content #nchsmResearchModule .rs-head{width:100%!important;margin-left:0!important;margin-right:0!important;padding:18px 16px!important}
+ #research-papers-content #nchsmResearchModule .rs-stats{width:100%!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #research-papers-content #nchsmResearchModule .rs-stat{min-width:0!important}
+ #research-papers-content #nchsmResearchModule .rs-toolbar{width:100%!important;min-width:0!important}
+ #research-papers-content #nchsmResearchModule .rs-toolbar input{width:100%!important;min-width:0!important;max-width:100%!important}
+ #research-papers-content #nchsmResearchModule .rs-accordion{width:100%!important;max-width:none!important;margin-left:0!important;margin-right:0!important}
+ #research-papers-content #nchsmResearchModule .rs-table{width:100%!important;min-width:0!important}
+}
 #research-papers-content #nchsmResearchModule .rs-head{background:linear-gradient(135deg,#ecfdf5,#f0fdfa)!important;border:1px solid #cceee5!important;color:#047857!important;border-radius:16px!important;padding:22px 24px!important;box-shadow:0 8px 24px rgba(15,118,110,.10)!important}
 #research-papers-content #nchsmResearchModule .rs-head h2{font-size:25px!important;color:#047857!important;font-weight:850!important}
 #research-papers-content #nchsmResearchModule .rs-head p{font-size:16px!important;color:#64748b!important;opacity:1!important;line-height:1.55!important}
