@@ -1726,18 +1726,94 @@ ${safeFeedback?`<div class="feedback"><h3>💬 Lecturer Feedback</h3><p>${safeFe
         notify("Marking key template downloaded. Complete it and upload the JSON file.","success");
     }
 
+    const markingKeyTemplateData=()=>({
+        title:"Anatomy of the Cardiovascular System",
+        description:"Essay marking rubric",
+        max_marks:20,
+        criteria:[
+            {criterion:"Overview and components of the cardiovascular system",description:"Identifies and explains the main components.",max_marks:2,requirements:[
+                {description:"Identifies the heart and blood vessels",max_marks:1,evidence_terms:["heart","blood vessels"]},
+                {description:"Explains blood as a transport medium",max_marks:1,evidence_terms:["blood","transport"]}
+            ]},
+            {criterion:"Anatomy of the heart",description:"Explains the position, coverings, chambers, walls and valves.",max_marks:5,requirements:[
+                {description:"Location and orientation",max_marks:1,evidence_terms:["mediastinum","thoracic cavity"]},
+                {description:"Pericardium and heart wall layers",max_marks:1,evidence_terms:["pericardium","myocardium","endocardium"]},
+                {description:"Four chambers",max_marks:1,evidence_terms:["atria","ventricles"]},
+                {description:"Heart valves",max_marks:1,evidence_terms:["tricuspid","mitral","pulmonary","aortic"]},
+                {description:"Septa and internal structures",max_marks:1,evidence_terms:["interatrial septum","interventricular septum"]}
+            ]},
+            {criterion:"Structure of blood vessels",description:"Compares arteries, veins and capillaries.",max_marks:4,requirements:[]},
+            {criterion:"Pulmonary and systemic circulation",description:"Explains the two circulation pathways.",max_marks:4,requirements:[]},
+            {criterion:"Major blood vessels",description:"Identifies major vessels and their anatomical connections.",max_marks:3,requirements:[]},
+            {criterion:"Organisation and presentation",description:"Clear, accurate and logically organised explanation.",max_marks:2,requirements:[]}
+        ]
+    });
+    function loadMarkingKeyLibrary(src,test){
+        if(test())return Promise.resolve();
+        return new Promise((resolve,reject)=>{
+            const existing=[...document.scripts].find(x=>x.src===src);
+            const script=existing||document.createElement("script");
+            const done=()=>test()?resolve():reject(new Error("The document library did not initialise."));
+            script.onload=done;script.onerror=()=>reject(new Error("Could not load document support library. Check your internet connection and retry."));
+            if(!existing){script.src=src;script.async=true;document.head.appendChild(script);}
+        });
+    }
+    async function downloadMarkingKeyDocxTemplate(){
+        try{
+            await loadMarkingKeyLibrary("https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js",()=>!!window.docx?.Document);
+            const d=window.docx,t=markingKeyTemplateData();
+            const children=[new d.Paragraph({text:"CAMPUS NEXUS — MARKING KEY TEMPLATE",heading:d.HeadingLevel.HEADING_1}),
+                new d.Paragraph({children:[new d.TextRun({text:"Title: ",bold:true}),new d.TextRun(t.title)]}),
+                new d.Paragraph({children:[new d.TextRun({text:"Question / assessment: ",bold:true}),new d.TextRun("Discuss the anatomy of the cardiovascular system.")]}),
+                new d.Paragraph({children:[new d.TextRun({text:"Question type: ",bold:true}),new d.TextRun("Essay")]}),
+                new d.Paragraph({children:[new d.TextRun({text:"Maximum marks: ",bold:true}),new d.TextRun(String(t.max_marks))]}),
+                new d.Paragraph({text:"Marking criteria",heading:d.HeadingLevel.HEADING_2})];
+            t.criteria.forEach((c,i)=>{
+                children.push(new d.Paragraph({text:(i+1)+". "+c.criterion,heading:d.HeadingLevel.HEADING_3}));
+                children.push(new d.Paragraph({text:"Guidance: "+c.description}));
+                children.push(new d.Paragraph({text:"Allocated marks: "+c.max_marks}));
+                if(c.requirements.length){
+                    children.push(new d.Paragraph({text:"Sub-requirements:"}));
+                    c.requirements.forEach(r=>children.push(new d.Paragraph({text:"• "+r.description+" — "+r.max_marks+" mark(s); evidence terms: "+r.evidence_terms.join(", "),bullet:{indent:360}})));
+                }else children.push(new d.Paragraph({text:"Sub-requirements: Add optional marking points here."}));
+            });
+            children.push(new d.Paragraph({text:"Lecturer instructions",heading:d.HeadingLevel.HEADING_2}),
+                new d.Paragraph({text:"Edit the criteria and marks. Ensure criterion marks total the maximum marks. Upload the completed DOCX into Campus Nexus for extraction, review and validation. Do not include student answers or confidential student information."}));
+            const doc=new d.Document({sections:[{children}]});
+            const blob=await d.Packer.toBlob(doc);const url=URL.createObjectURL(blob);
+            const a=document.createElement("a");a.href=url;a.download="campus-nexus-marking-key-template.docx";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+            notify("Word marking key template downloaded.","success");
+        }catch(e){console.error(e);notify(e.message||"Could not create Word template.","error");}
+    }
+    async function downloadMarkingKeyPdfTemplate(){
+        try{
+            await loadMarkingKeyLibrary("https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js",()=>!!window.jspdf?.jsPDF);
+            const pdf=new window.jspdf.jsPDF({unit:"mm",format:"a4"}),t=markingKeyTemplateData();
+            const left=16,right=194;let y=18;
+            const line=(value,size=10,bold=false,indent=0)=>{pdf.setFont("helvetica",bold?"bold":"normal");pdf.setFontSize(size);const lines=pdf.splitTextToSize(String(value),right-left-indent);if(y+lines.length*5>280){pdf.addPage();y=18;}pdf.text(lines,left+indent,y);y+=lines.length*5+2;};
+            line("CAMPUS NEXUS — MARKING KEY TEMPLATE",16,true);y+=3;
+            line("Title: "+t.title,12,true);line("Question: Discuss the anatomy of the cardiovascular system.");line("Question type: Essay");line("Maximum marks: "+t.max_marks);y+=3;line("MARKING CRITERIA",13,true);
+            t.criteria.forEach((c,i)=>{line((i+1)+". "+c.criterion+" ("+c.max_marks+" marks)",11,true);line(c.description,10,false,3);c.requirements.forEach(r=>line("• "+r.description+" — "+r.max_marks+" mark(s); evidence terms: "+r.evidence_terms.join(", "),9,false,6));if(!c.requirements.length)line("Sub-requirements: Add optional marking points here.",9,false,6);y+=2;});
+            y+=2;line("LECTURER INSTRUCTIONS",12,true);line("Edit the criteria and marks. Ensure criterion marks total the maximum marks. Upload the completed PDF into Campus Nexus for extraction, review and validation.");
+            pdf.save("campus-nexus-marking-key-template.pdf");notify("PDF marking key template downloaded.","success");
+        }catch(e){console.error(e);notify(e.message||"Could not create PDF template.","error");}
+    }
+
     async function extractMarkingKeyFileText(file){
         const ext=String(file.name||"").split(".").pop().toLowerCase();
         if(ext==="json")return {kind:"json",text:await file.text()};
         if(ext==="txt")return {kind:"text",text:await file.text()};
         if(ext==="pdf"){
-            if(!window.pdfjsLib)throw new Error("PDF text extraction is unavailable in this page. Use the supplied JSON template or upload a DOCX when document parsing is enabled.");
-            const data=new Uint8Array(await file.arrayBuffer());const pdf=await window.pdfjsLib.getDocument({data}).promise;let text="";
+            await loadMarkingKeyLibrary("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js",()=>!!(window.pdfjsLib||window.pdfjsLibGlobal));
+            const pdfjs=window.pdfjsLib||window.pdfjsLibGlobal;
+            if(!pdfjs)throw new Error("PDF text extraction library is unavailable.");
+            const data=new Uint8Array(await file.arrayBuffer());const pdf=await pdfjs.getDocument({data}).promise;let text="";
             for(let n=1;n<=pdf.numPages;n++){const page=await pdf.getPage(n);const content=await page.getTextContent();text+=content.items.map(x=>x.str).join(" ")+"\n";}
             return {kind:"text",text};
         }
         if(ext==="docx"){
-            if(!window.mammoth)throw new Error("Word document extraction is unavailable in this page. Use the supplied JSON template for a reliable import.");
+            await loadMarkingKeyLibrary("https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js",()=>!!window.mammoth);
+            if(!window.mammoth)throw new Error("Word document extraction library is unavailable.");
             const result=await window.mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});return {kind:"text",text:result.value||""};
         }
         throw new Error("Unsupported file. Upload the JSON template, TXT, PDF or DOCX.");
@@ -2016,6 +2092,8 @@ ${safeFeedback?`<div class="feedback"><h3>💬 Lecturer Feedback</h3><p>${safeFe
         validateMarkingKey,
         createMarkingKey,
         downloadMarkingKeyTemplate,
+        downloadMarkingKeyDocxTemplate,
+        downloadMarkingKeyPdfTemplate,
         importMarkingKeyFile,
         addMarkingKeyCriterion,
         saveMarkingKeyDraft,
