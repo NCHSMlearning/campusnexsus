@@ -56,13 +56,22 @@
     const target = asElement(event.target);
     if (!editable(target) && !(target && target.closest('[data-allow-select],.allow-text-selection'))) event.preventDefault();
   }, true);
+  ['copy', 'cut'].forEach(type => {
+    document.addEventListener(type, event => {
+      if (editable(event.target)) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      showDangerZone();
+    }, true);
+  });
   document.addEventListener('keydown', event => {
     if (editable(event.target)) return;
     const key = String(event.key || '').toLowerCase();
     const ctrl = event.ctrlKey || event.metaKey;
     const devtools = key === 'f12' || (ctrl && event.shiftKey && ['i', 'j', 'c'].includes(key));
+    const copyOrCut = ctrl && ['c', 'x'].includes(key);
     const sourceOrSave = ctrl && ['u', 's'].includes(key);
-    if (devtools || sourceOrSave) {
+    if (devtools || copyOrCut || sourceOrSave) {
       event.preventDefault();
       event.stopImmediatePropagation();
       showDangerZone();
