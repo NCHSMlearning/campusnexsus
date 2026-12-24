@@ -145,7 +145,7 @@ window.LecturerOnlineLearning = (() => {
     }
     function populateSelect(id, values, placeholder, selected=''){
         const el=$(id); if(!el) return;
-        const current=normalizeTarget(selected || el.value);
+        const current=normalizeTarget(selected);
         el.replaceChildren(new Option(placeholder,''));
         values.forEach(item=>{
             const value=typeof item==='object'?normalizeTarget(item.value):normalizeTarget(item);
