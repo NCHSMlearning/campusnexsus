@@ -60,3 +60,13 @@ test('mobile pull-to-refresh only arms when the primary page scroller is at the 
   assert.match(mobile, /node\.scrollTop > 2/);
   assert.match(mobile, /getComputedStyle\(node\)/);
 });
+
+
+test('native app navigation uses real button controls with touch feedback instead of website anchor tabs', () => {
+  const shell = fs.readFileSync(path.join(root, '..', 'campus-nexus-app-shell.js'), 'utf8');
+  assert.match(shell, /var b = document\.createElement\('button'\)/);
+  assert.match(shell, /b\.type = 'button'/);
+  assert.match(shell, /location\.assign\(link\.href \|\| href\)/);
+  assert.match(shell, /#cn-native-tabbar \.cn-tab:active\{transform:scale\(\.93\)/);
+  assert.match(shell, /touch-action:manipulation/);
+});
