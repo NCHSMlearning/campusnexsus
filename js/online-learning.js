@@ -70,6 +70,8 @@ function card(a){
   return '<article class="ol-card"><div class="ol-card-icon"><i class="fas '+icon+'"></i></div><div class="ol-card-main"><h3>'+esc(a.title||'Untitled Assignment')+'</h3><p>'+esc(a.unit_code||'')+(a.unit_name?' — '+esc(a.unit_name):'')+'</p><div class="ol-meta">'+
     '<span class="ol-pill"><i class="fas fa-tag"></i>'+esc(type.replace('_',' '))+'</span>'+
     (a.max_marks?'<span class="ol-pill"><i class="fas fa-award"></i>'+esc(a.max_marks)+' marks</span>':'')+
+    (a.block?'<span class="ol-pill"><i class="fas fa-calendar-alt"></i>'+esc(a.block)+'</span>':'')+
+    (a.intake?'<span class="ol-pill"><i class="fas fa-users"></i>Intake '+esc(a.intake)+'</span>':'')+
     dueLabel(a)+statusPill(st)+'</div></div><div class="ol-actions">'+button+'</div></article>';
 }
 function renderAssignments(){
