@@ -1104,38 +1104,7 @@ function acceptTerms() {
 // Draft save/load are implemented in registration.js.
 
 // Update intake preview
-window.updateIntakePreview = function() {
-    const program = document.getElementById('program_type')?.value || '';
-    const isNursing = program === 'KRCHN' || program === 'DCHN';
-    const isTVET = program && program !== '' && !isNursing;
-    
-    const krchnIntake = document.getElementById('krchn-intake');
-    const tvetIntake = document.getElementById('tvet-intake');
-    
-    if (krchnIntake) {
-        krchnIntake.style.display = isNursing ? 'block' : 'none';
-        if (isNursing) {
-            const year = document.getElementById('krchn_intake_year')?.value || '2026';
-            const display = document.getElementById('krchnDisplay');
-            if (display) display.textContent = `March ${year}`;
-        }
-    }
-    
-    if (tvetIntake) {
-        tvetIntake.style.display = isTVET ? 'block' : 'none';
-        if (isTVET) {
-            const month = document.getElementById('tvet_intake_month')?.value || '03';
-            const year = document.getElementById('tvet_intake_year')?.value || '2026';
-            const monthNames = {
-                '01': 'January', '02': 'February', '03': 'March', '04': 'April',
-                '05': 'May', '06': 'June', '07': 'July', '08': 'August',
-                '09': 'September', '10': 'October', '11': 'November', '12': 'December'
-            };
-            const display = document.getElementById('tvetDisplay');
-            if (display) display.textContent = `${monthNames[month] || month} ${year} Intake`;
-        }
-    }
-};
+;
 
 // Initialize
 document.addEventListener('DOMContentLoaded', function() {
