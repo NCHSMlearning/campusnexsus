@@ -114,59 +114,45 @@ function opsDraw(k){
  opsEnsureStyles();
  const cfg=opsConfig[k],all=opsCache[k]||{},body=$(workspaceId(k,"rows"));if(!body)return;
  const search=($(workspaceId(k,"search"))?.value||"").trim().toLowerCase();
- const panel=body.closest(".ia-table-panel"),section=panel?.closest(".ia-view");
- const tables=cfg.tables,allRows=tables.flatMap(t=>(all[t]||[]).map(x=>({...x,__table:t})));
- const activeCount=allRows.filter(x=>["active","open","in_progress","published","submitted","planned"].includes(String(x.status||"").toLowerCase())).length;
- const completedCount=allRows.filter(x=>["returned","completed","closed","placed","verified","checked_out","ended"].includes(String(x.status||"").toLowerCase())).length;
- const attentionRows=allRows.filter(x=>["overdue","critical","major","maintenance","missing","open","in_progress"].includes(String(x.status||"").toLowerCase())||x.severity==="critical"||x.severity==="major");
- const metrics=[
-  [workspaceId(k,"total"),allRows.length],
-  [workspaceId(k,"active"),activeCount],
-  [workspaceId(k,"done"),completedCount],
-  [workspaceId(k,"attention"),attentionRows.length]
- ];
- metrics.forEach(([id,n])=>{if($(id))$(id).textContent=n.toLocaleString("en-KE");});
- const statLabels=section?.querySelectorAll(".ia-stat-card small");
- if(statLabels?.length===4){["Total records","Active / in progress","Completed / closed","Needs attention"].forEach((v,i)=>statLabels[i].textContent=v);}
+ const panel=body.closest(".ia-table-panel"),section=panel?.closest(".ia-view"),tables=cfg.tables;
+ const get=t=>(all[t]||[]),primary=get(cfg.primary),today=new Date();today.setHours(0,0,0,0);
+ const validDate=v=>{if(!v)return null;const d=new Date(v);return Number.isNaN(d.getTime())?null:d;};
+ const daysUntil=v=>{const d=validDate(v);return d?Math.ceil((d-today)/86400000):null;};
+ const active=(x)=>["active","open","in_progress","published","submitted","planned"].includes(String(x.status||"").toLowerCase());
+ let cards=[];
+ if(k==="library"){
+  const items=get("cn_library_items"),loans=get("cn_library_loans"),open=loans.filter(x=>!x.returned_at&&x.status!=="returned"),overdue=open.filter(x=>daysUntil(x.due_at)!==null&&daysUntil(x.due_at)<0),copies=items.reduce((n,x)=>n+Number(x.total_copies||0),0),available=items.reduce((n,x)=>n+Number(x.available_copies||0),0);
+  cards=[["Catalogue titles",items.length],["Total copies",copies],["On loan",open.length],["Overdue returns",overdue.length]];
+ }else if(k==="hostel_management"){
+  const rooms=get("cn_hostel_rooms"),alloc=get("cn_hostel_allocations").filter(x=>x.status==="active"&&(!x.end_date||daysUntil(x.end_date)>=0)),capacity=rooms.filter(x=>x.status!=="closed").reduce((n,x)=>n+Number(x.capacity||0),0),occupied=alloc.length;
+  cards=[["Registered rooms",rooms.length],["Bed capacity",capacity],["Occupied beds",occupied],["Vacant beds",Math.max(0,capacity-occupied)]];
+ }else if(k==="transport_management"){
+  const vehicles=get("cn_transport_vehicles"),assign=get("cn_transport_assignments").filter(x=>x.status==="active"),routes=get("cn_transport_routes"),expiring=vehicles.filter(x=>[daysUntil(x.insurance_expiry),daysUntil(x.inspection_expiry)].some(d=>d!==null&&d>=0&&d<=30));
+  cards=[["Fleet vehicles",vehicles.length],["Vehicles operational",vehicles.filter(x=>x.status==="active").length],["Active passengers",assign.length],["Compliance due ≤30d",expiring.length]];
+ }else if(k==="asset_management"){
+  const assets=get("cn_assets"),maint=get("cn_asset_maintenance"),open=maint.filter(x=>["open","in_progress"].includes(x.status)),risk=assets.filter(x=>["poor","damaged"].includes(x.condition)||["missing","maintenance"].includes(x.status));
+  cards=[["Assets registered",assets.length],["Under maintenance",open.length],["Condition concerns",risk.length],["Asset value (KES)",assets.reduce((n,x)=>n+Number(x.acquisition_cost||0),0).toLocaleString("en-KE",{maximumFractionDigits:0})]];
+ }else if(k==="quality_assurance"){
+  const audits=get("cn_quality_audits"),findings=get("cn_quality_findings"),open=findings.filter(x=>!["verified","closed"].includes(x.status)),critical=findings.filter(x=>["critical","major"].includes(x.severity)),late=open.filter(x=>daysUntil(x.due_date)!==null&&daysUntil(x.due_date)<0);
+  cards=[["Audits planned",audits.length],["Open findings",open.length],["Major / critical",critical.length],["Overdue actions",late.length]];
+ }else if(k==="career_services"){
+  const employers=get("cn_career_employers"),opps=get("cn_career_opportunities"),apps=get("cn_career_applications");
+  cards=[["Employer partners",employers.filter(x=>x.partnership_status==="active").length],["Open opportunities",opps.filter(x=>x.status==="published"&&(!x.application_deadline||daysUntil(x.application_deadline)>=0)).length],["Applications received",apps.length],["Students placed",apps.filter(x=>["offered","placed"].includes(x.status)).length]];
+ }
+ const statCards=section?.querySelectorAll(".ia-stat-card");
+ if(statCards?.length===4){cards.forEach(([label,value],i)=>{const small=statCards[i].querySelector("small"),strong=statCards[i].querySelector("strong");if(small)small.textContent=label;if(strong)strong.textContent=String(value);});}
  if(section&&!section.querySelector(".cn-ops-intro")){
   const heading=section.querySelector(".ia-page-heading");
-  if(heading){
-   const intro=document.createElement("div");intro.className="cn-ops-intro";
-   const icon={library:"fa-book-open",hostel_management:"fa-bed",transport_management:"fa-bus",asset_management:"fa-boxes-stacked",quality_assurance:"fa-shield-halved",career_services:"fa-briefcase"}[k]||"fa-building";
-   const descriptions={library:"A live view of your catalogue, circulation desk and borrower activity.",hostel_management:"Monitor accommodation capacity, room occupancy and student check-ins.",transport_management:"Coordinate fleet readiness, routes, passenger allocations and compliance.",asset_management:"Track institutional assets, custody, condition and maintenance activity.",quality_assurance:"Monitor internal audits, compliance findings and corrective action closure.",career_services:"Manage employer partnerships, opportunities and student career outcomes."};
-   intro.innerHTML='<div class="cn-ops-intro-icon"><i class="fa-solid '+icon+'"></i></div><div class="cn-ops-intro-copy"><span>INSTITUTIONAL OPERATIONS CENTRE</span><h2>'+workspaceEscape(cfg.label)+' workspace</h2><p>'+workspaceEscape(descriptions[k])+'</p></div><div class="cn-ops-live"><i></i> Live institutional data</div>';
-   heading.insertAdjacentElement("afterend",intro);
-  }
+  if(heading){const intro=document.createElement("div");intro.className="cn-ops-intro";const icon={library:"fa-book-open",hostel_management:"fa-bed",transport_management:"fa-bus",asset_management:"fa-boxes-stacked",quality_assurance:"fa-shield-halved",career_services:"fa-briefcase"}[k]||"fa-building";const descriptions={library:"Circulation desk · catalogue control · borrower activity",hostel_management:"Accommodation capacity · occupancy · student check-ins",transport_management:"Fleet readiness · passenger allocations · vehicle compliance",asset_management:"Asset register · custody · condition · maintenance",quality_assurance:"Internal audits · compliance findings · corrective action",career_services:"Employer partnerships · opportunities · graduate outcomes"};intro.innerHTML='<div class="cn-ops-intro-icon"><i class="fa-solid '+icon+'"></i></div><div class="cn-ops-intro-copy"><span>INSTITUTIONAL OPERATIONS CENTRE</span><h2>'+workspaceEscape(cfg.label)+' workspace</h2><p>'+workspaceEscape(descriptions[k])+'</p></div><div class="cn-ops-live"><i></i> Live institutional data</div>';heading.insertAdjacentElement("afterend",intro);}
  }
  const toolbar=panel?.querySelector(".ia-panel-head");
- if(toolbar){
-  let tabs=toolbar.querySelector(".cn-ops-tabs");
-  if(!tabs){tabs=document.createElement("div");tabs.className="cn-ops-tabs";toolbar.insertAdjacentElement("afterend",tabs);}
-  const selected=tabs.dataset.selected||"all";tabs.dataset.selected=selected;
-  tabs.replaceChildren();
-  const tabDefs=[["all","All records",allRows.length],...tables.map(t=>[t,(t===cfg.primary?cfg.primaryLabel:t.replace(/^cn_/,"").replace(/_/g," ")),(all[t]||[]).length])];
-  tabDefs.forEach(([key,label,count])=>{const b=document.createElement("button");b.type="button";b.className="cn-ops-tab"+(selected===key?" active":"");b.dataset.opsTab=k;b.dataset.table=key;b.innerHTML='<span>'+workspaceEscape(label)+'</span><b>'+count+'</b>';tabs.append(b);});
- }
+ if(toolbar){let tabs=toolbar.querySelector(".cn-ops-tabs");if(!tabs){tabs=document.createElement("div");tabs.className="cn-ops-tabs";toolbar.insertAdjacentElement("afterend",tabs);}const selected=tabs.dataset.selected||"all";tabs.dataset.selected=selected;tabs.replaceChildren();const tabDefs=[["all","All records",tables.reduce((n,t)=>n+get(t).length,0)],...tables.map(t=>[t,t===cfg.primary?cfg.primaryLabel:t.replace(/^cn_/,"").replace(/_/g," " ),get(t).length])];tabDefs.forEach(([key,label,count])=>{const b=document.createElement("button");b.type="button";b.className="cn-ops-tab"+(selected===key?" active":"");b.dataset.opsTab=k;b.dataset.table=key;b.innerHTML='<span>'+workspaceEscape(label)+'</span><b>'+count+'</b>';tabs.append(b);});}
  const selected=panel?.querySelector(".cn-ops-tabs")?.dataset.selected||"all";
- let rows=allRows.filter(x=>(selected==="all"||x.__table===selected)&&Object.entries(x).some(([key,v])=>key!=="__table"&&String(v??"").toLowerCase().includes(search)));
+ const allRows=tables.flatMap(t=>get(t).map(x=>({...x,__table:t})));
+ const rows=allRows.filter(x=>(selected==="all"||x.__table===selected)&&Object.entries(x).some(([key,v])=>key!=="__table"&&String(v??"").toLowerCase().includes(search)));
  body.replaceChildren();
- if(!rows.length){assessmentEmpty(body,8,search?"No records match your search.":"Nothing here yet. Use the actions above to add your first record.");return;}
- rows.forEach(x=>{
-  const t=x.__table,tr=document.createElement("tr");
-  const title=x.title||x.item_name||x.hostel_name&&x.hostel_name+" · "+x.room_number||x.registration_number||x.route_name||x.asset_name||x.audit_reference&&x.audit_reference+" · "+x.title||x.organization_name||x.borrower_name||x.student_name||x.passenger_name||x.issue||"Record";
-  const ref=x.accession_number||x.asset_tag||x.audit_reference||x.registration_number||x.admission_number||x.borrower_number||"—";
-  const category=x.category||x.room_type||x.audit_type||x.opportunity_type||t.replace("cn_","").replace(/_/g," ");
-  const owner=x.author||x.driver_name||x.custodian||x.lead_auditor||x.contact_person||x.borrower_name||x.student_name||x.passenger_name||x.assigned_to||x.owner||"—";
-  const start=x.start_date||x.planned_date||x.issued_at||x.reported_at||x.acquisition_date||x.effective_from||x.applied_at||"—";
-  const due=x.due_at||x.end_date||x.due_date||x.application_deadline||x.insurance_expiry||x.completed_date||"—";
-  [title,ref,category,owner,start,due,x.status||"active"].forEach(v=>assessmentCell(tr,v?String(v).slice(0,120):"—"));
-  const actions=document.createElement("td");actions.className="cn-ops-row-actions";
-  if(t==="cn_library_loans"&&x.status!=="returned"){const b=document.createElement("button");b.className="ia-primary-btn";b.textContent="Return item";b.dataset.opsReturn=x.id;actions.append(b);}
-  else if(t==="cn_hostel_allocations"&&x.status==="active"){const b=document.createElement("button");b.className="ia-primary-btn";b.textContent="Check out";b.dataset.opsCheckout=x.id;actions.append(b);}
-  else if(t==="cn_transport_assignments"&&x.status==="active"){const b=document.createElement("button");b.className="ia-primary-btn";b.textContent="End assignment";b.dataset.opsEndTransport=x.id;actions.append(b);}
-  else{const edit=document.createElement("button");edit.className="ia-text-btn";edit.textContent="Edit";edit.dataset.opsEdit=k;edit.dataset.table=t;edit.dataset.id=x.id;const del=document.createElement("button");del.className="ia-danger-btn";del.textContent="Delete";del.dataset.opsDelete=k;del.dataset.table=t;del.dataset.id=x.id;actions.append(edit,del);}
-  tr.append(actions);body.append(tr);
- });
+ if(!rows.length){assessmentEmpty(body,8,search?"No records match your search.":"No records have been registered in this view yet.");return;}
+ rows.forEach(x=>{const t=x.__table,tr=document.createElement("tr");const title=x.title||x.item_name||x.hostel_name&&x.hostel_name+" · "+x.room_number||x.registration_number||x.route_name||x.asset_name||x.audit_reference&&x.audit_reference+" · "+x.title||x.organization_name||x.borrower_name||x.student_name||x.passenger_name||x.issue||"Record";const ref=x.accession_number||x.asset_tag||x.audit_reference||x.registration_number||x.admission_number||x.borrower_number||"—";const category=x.category||x.room_type||x.audit_type||x.opportunity_type||t.replace("cn_","").replace(/_/g," ");const owner=x.author||x.driver_name||x.custodian||x.lead_auditor||x.contact_person||x.borrower_name||x.student_name||x.passenger_name||x.assigned_to||x.owner||"—";const start=x.start_date||x.planned_date||x.issued_at||x.reported_at||x.acquisition_date||x.effective_from||x.applied_at||"—";const due=x.due_at||x.end_date||x.due_date||x.application_deadline||x.insurance_expiry||x.completed_date||"—";[title,ref,category,owner,start,due,x.status||"active"].forEach(v=>assessmentCell(tr,v?String(v).slice(0,120):"—"));const actions=document.createElement("td");actions.className="cn-ops-row-actions";if(t==="cn_library_loans"&&!x.returned_at&&x.status!=="returned"){const b=document.createElement("button");b.className="ia-primary-btn";b.textContent="Return item";b.dataset.opsReturn=x.id;actions.append(b);}else if(t==="cn_hostel_allocations"&&x.status==="active"){const b=document.createElement("button");b.className="ia-primary-btn";b.textContent="Check out";b.dataset.opsCheckout=x.id;actions.append(b);}else if(t==="cn_transport_assignments"&&x.status==="active"){const b=document.createElement("button");b.className="ia-primary-btn";b.textContent="End assignment";b.dataset.opsEndTransport=x.id;actions.append(b);}else{const edit=document.createElement("button");edit.className="ia-text-btn";edit.textContent="Edit";edit.dataset.opsEdit=k;edit.dataset.table=t;edit.dataset.id=x.id;const del=document.createElement("button");del.className="ia-danger-btn";del.textContent="Delete";del.dataset.opsDelete=k;del.dataset.table=t;del.dataset.id=x.id;actions.append(edit,del);}tr.append(actions);body.append(tr);});
 }
 function opsOptions(source){const k=Object.keys(opsCache).find(key=>opsCache[key]);const all=Object.values(opsCache).flatMap(v=>Object.values(v||{}).flat());return all;}
 function opsForm(k,row,tableOverride){
