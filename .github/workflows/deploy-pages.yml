@@ -57,12 +57,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          mkdir -p downloads
-          gh release download android-app-latest --repo NCHSMlearning/campusnexsus --pattern Campus-Nexus-Android-App.apk --dir downloads
-          test -s downloads/Campus-Nexus-Android-App.apk
-          test "$(stat -c%s downloads/Campus-Nexus-Android-App.apk)" -gt 1000000
-          test "$(head -c 2 downloads/Campus-Nexus-Android-App.apk | od -An -tx1 | tr -d ' \\n')" = "504b"
-          echo "Verified native Android APK staged at /downloads/Campus-Nexus-Android-App.apk"
+          mkdir -p native-app
+          gh release download android-app-latest --repo NCHSMlearning/campusnexsus --pattern Campus-Nexus-Android-App.apk --dir native-app
+          test -s native-app/Campus-Nexus-Android-App.apk
+          test "$(stat -c%s native-app/Campus-Nexus-Android-App.apk)" -gt 1000000
+          test "$(head -c 2 native-app/Campus-Nexus-Android-App.apk | od -An -tx1 | tr -d ' \\n')" = "504b"
+          echo "Verified new native app APK staged at /native-app/Campus-Nexus-Android-App.apk"
       - name: Inject unified mobile scrolling repair into canonical Super Admin
         run: |
           python3 - <<'PY'
