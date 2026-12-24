@@ -1907,7 +1907,10 @@ ${safeFeedback?`<div class="feedback"><h3>💬 Lecturer Feedback</h3><p>${safeFe
                     <label>Sub-requirements (JSON array)</label><textarea data-key-requirements rows="4" spellcheck="false" style="width:100%;font-family:monospace;font-size:12px;margin:4px 0">${esc(JSON.stringify(c.requirements,null,2))}</textarea>
                 </section>`).join("")+'<button type="button" class="ol-btn ol-outline" data-ol-action="addMarkingKeyCriterion"><i class="fas fa-plus"></i> Add criterion</button></div>';
             body.querySelectorAll("[data-remove-key-criterion]").forEach(btn=>btn.addEventListener("click",()=>btn.closest("[data-key-criterion-row]")?.remove()));
-            const title=$("olKeyEditorTitle");if(title)title.textContent=data.title||key.title||"Imported marking key";
+            const importedTitle=String(data.title||key.title||"Imported marking key").trim();
+            const titleInput=body.querySelector("[data-key-title]");
+            if(titleInput)titleInput.value=importedTitle;
+            const title=$("olKeyEditorTitle");if(title)title.textContent=importedTitle;
             const meta=$("olKeyEditorMeta");if(meta)meta.textContent="Imported draft · "+total+" marks · Review before saving";
             notify("Imported "+criteria.length+" criteria. Review the content, then Save Draft and Validate & Activate.","success");
             return true;
