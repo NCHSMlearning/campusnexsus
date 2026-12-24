@@ -2242,9 +2242,17 @@ function renderQuestion(index) {
     // ============================================================
     // DETECT QUESTION TYPE
     // ============================================================
-    const questionType = q.question_type || 'multiple_choice';
-    const hasOptions = q.option_a || q.option_b || q.option_c || q.option_d;
-    const isTextQuestion = ['text','essay','short_answer','long_answer','written','fill_blank'].includes(String(questionType).toLowerCase()) || !hasOptions;
+    const questionType = String(q.question_type || 'multiple_choice').trim().toLowerCase().replace(/[\\s-]+/g, '_');
+    const hasOptions = Boolean(q.option_a || q.option_b || q.option_c || q.option_d || q.option_e);
+    // The saved question type is authoritative. Never render stale option fields
+    // for an essay/written-response question.
+    const textQuestionTypes = new Set([
+        'text', 'essay', 'short_answer', 'long_answer', 'written',
+        'written_answer', 'descriptive', 'subjective', 'fill_blank'
+    ]);
+    const mcqQuestionTypes = new Set(['mcq', 'multiple_choice', 'multiplechoice', 'objective']);
+    const isTextQuestion = textQuestionTypes.has(questionType) ||
+        (!mcqQuestionTypes.has(questionType) && !hasOptions);
 
     let questionHtml = '';
 
