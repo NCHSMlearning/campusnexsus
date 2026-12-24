@@ -541,6 +541,10 @@ jobs:
           APP_VERSION_CODE: ${{ steps.app_version.outputs.version_code }}
         run: |
           set -euo pipefail
+          # This job has a default working-directory of campus-nexus-app.
+          # Website downloads and the public manifest must live at repository
+          # root so campusnexus.co.ke/downloads/... serves the new release.
+          cd "$GITHUB_WORKSPACE"
           TAG="campus-nexus-app-v${APP_VERSION}"
           APK_NAME="Campus-Nexus-App-${APP_VERSION}.apk"
           mkdir -p "${RUNNER_TEMP}/cn-release" downloads
