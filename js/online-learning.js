@@ -1403,7 +1403,7 @@ function renderResearch(){
   if(search)rows=rows.filter(function(r){return [r.title,researchTypeLabel(r.submission_type),r.supervisor_name,r.status,r.document_name].join(' ').toLowerCase().includes(search)});
   if(statusFilter)rows=rows.filter(function(r){return String(r.status||'').toLowerCase()===statusFilter});
   var counts={total:all.length,review:all.filter(r=>r.status==='under_review').length,revision:all.filter(r=>r.status==='revision_required').length,approved:all.filter(r=>r.status==='approved').length};
-  var topicCards=topics.length?topics.map(function(t){return '<article class="ol-research-topic-card"><div class="ol-research-card-top"><h4>'+researchEscape(t.title)+'</h4>'+researchStatusPill(t.status)+'</div><div class="ol-research-meta"><span class="ol-research-pill">'+researchEscape(t.program||'Programme')+'</span><span class="ol-research-pill">'+researchEscape(fmtDate(t.created_at))+'</span></div><p><b>Objectives:</b> '+researchEscape(t.objectives||'—')+'</p><p><b>Supervisor:</b> '+researchEscape(t.supervisor_name||'Awaiting allocation')+'</p>'+(t.reviewer_comments?'<div class="ol-research-feedback" style="margin-top:9px"><b>Review feedback</b><br>'+researchEscape(t.reviewer_comments)+'</div>':'')+'</article>'}).join(''):'<div class="ol-research-empty">No topic proposals yet. Submit your proposed title and objectives to begin.</div>';
+  var topicCards=topics.length?topics.map(function(t){return '<article class="ol-research-topic-card"><div class="ol-research-card-top"><h4>'+researchEscape(t.title)+'</h4>'+researchStatusPill(t.status)+'</div><div class="ol-research-meta"><span class="ol-research-pill">'+researchEscape(t.program||'Programme')+'</span><span class="ol-research-pill">'+researchEscape(fmtDate(t.created_at))+'</span></div><p><b>Objectives:</b> '+researchEscape(t.objectives||'—')+'</p><p><b>Supervisor:</b> '+researchEscape(t.supervisor_name||'Awaiting allocation')+'</p>'+(t.similarity_note?'<div class="ol-research-feedback" style="margin-top:9px"><b>Similarity screening</b><br>'+researchEscape(t.similarity_note)+'</div>':'')+(t.reviewer_comments?'<div class="ol-research-feedback" style="margin-top:9px"><b>Review feedback</b><br>'+researchEscape(t.reviewer_comments)+'</div>':'')+'</article>'}).join(''):'<div class="ol-research-empty">No topic proposals yet. Submit your proposed title and objectives to begin.</div>';
   content.innerHTML=`
     <div class="ol-research-wrap">
       <section class="ol-research-hero">
@@ -1455,7 +1455,7 @@ async function submitStudentResearchTopic(e){
     if(vault.error)throw vault.error;
     var norm=v=>String(v||'').trim().toLowerCase().replace(/\\s+/g,' ');
     var sameProgram=row=>!program||!row.program||norm(row.program)===norm(program);
-    var candidates=(vault.data||[]).filter(row=>String(row.student_id)!==String(id)&&sameProgram(row));
+    var candidates=(vault.data||[]).filter(sameProgram);
     var proposed=title+' '+objectives;
     var matches=candidates.map(row=>({row,score:Math.max(researchTopicSimilarity(title,row.title),researchTopicSimilarity(proposed,String(row.title||'')+' '+String(row.objectives||'')))})).filter(x=>x.score>=0.68).sort((a,b)=>b.score-a.score);
     var completed=matches.find(x=>String(x.row.status).toLowerCase()==='approved');
