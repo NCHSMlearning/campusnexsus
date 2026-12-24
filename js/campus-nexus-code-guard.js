@@ -47,7 +47,7 @@
     return !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
   };
   document.addEventListener('contextmenu', event => {
-    if (!editable(event.target)) { event.preventDefault(); showDangerZone(); }
+    if (!editable(event.target)) { event.preventDefault(); }
   }, true);
   document.addEventListener('dragstart', event => {
     if (!editable(event.target)) event.preventDefault();
@@ -65,6 +65,7 @@
     if (devtools || sourceOrSave) {
       event.preventDefault();
       event.stopImmediatePropagation();
+      showDangerZone();
     }
   }, true);
 })();
