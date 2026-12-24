@@ -64,12 +64,7 @@ async function load(){
  const careerHtml=opps.filter(x=>!appMap.has(x.id)).slice(0,8).map(x=>'<div class="cnso-item cnso-career"><div><strong>'+esc(x.title)+'</strong><div class="cnso-meta">'+esc([x.opportunity_type,x.location,x.programme,'Deadline '+date(x.application_deadline)].filter(Boolean).join(' · '))+'</div></div><button type="button" data-cnso-apply="'+esc(x.id)+'">Apply</button></div>');
  const appliedHtml=apps.map(x=>{const o=opps.find(y=>y.id===x.opportunity_id);return item(o?.title||'Career application','Applied '+date(x.applied_at),x.status);});
  const host=document.getElementById('cnStudentOperations');if(!host)return;
- host.innerHTML='<div class="cnso-head"><div><h2>My Campus Services</h2><div class="cnso-sub">Your personal library, accommodation, transport and career services.</div></div><button type="button" id="cnsoRefresh">Refresh</button></div><div class="cnso-grid">'+
- card('📚 Library loans',loanHtml,'You have no library loans.')+
- card('🏠 Hostel allocation',hostelHtml,'No hostel allocation is recorded.')+
- card('🚌 Transport',rideHtml,'No active transport assignment is recorded.')+
- card('💼 Career opportunities',careerHtml,'There are no open opportunities at the moment.')+
- card('📨 My career applications',appliedHtml,'You have not applied for an opportunity yet.')+'</div>';
+ host.innerHTML='<div class="cnso-head"><div><h2>My Accommodation</h2><div class="cnso-sub">Your assigned hostel, room and accommodation history.</div></div><button type="button" id="cnsoRefresh">Refresh</button></div><div class="cnso-grid">'+card('🏠 Hostel allocation',hostelHtml,'No hostel allocation is recorded.')+'</div>';
  host.querySelector('#cnsoRefresh')?.addEventListener('click',()=>load().catch(showError));
  host.querySelectorAll('[data-cnso-apply]').forEach(btn=>btn.addEventListener('click',async()=>{
   btn.disabled=true;btn.textContent='Submitting…';
