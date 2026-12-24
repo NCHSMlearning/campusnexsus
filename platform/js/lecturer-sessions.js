@@ -1518,6 +1518,11 @@ const LecturerSessions = {
             }
 
             const intakeYear = formData.intakeYear;
+            const institutionId = String(
+                await window.lecturerDB?.ensureCurrentInstitutionContext?.() ||
+                profile?.institution_id || window.CURRENT_INSTITUTION_ID || window.currentInstitutionId || ''
+            ).trim();
+            if (!institutionId) throw new Error('Your institution could not be verified. Session was not saved.');
             console.log('🎓 Using intake_year from form dropdown:', intakeYear);
 
             const matchedUnit = this.assignedUnits.find(
@@ -1558,6 +1563,7 @@ const LecturerSessions = {
 
                 created_by: lecturerUuid,
                 lecturer_id: this.lecturerUuid || lecturerUuid,
+                institution_id: institutionId,
                 // Lecturer-created sessions are immediately confirmed; no admin approval workflow.
                 approval_status: 'approved',
                 status: 'scheduled',
