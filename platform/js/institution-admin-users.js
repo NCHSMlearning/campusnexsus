@@ -592,10 +592,10 @@
       const select=$('iaEdit_year_of_study');if(!select)return;
       let totalYears=0;
       if(record?.id){
-        const config=await client.from('program_config').select('total_years').eq('institution_id',institutionId).limit(100);
+        const config=await client.from('program_config').select('program_type,program_level,total_years').eq('institution_id',institutionId).limit(100);
         if(!config.error){
           const type=String(record.program_type||'').toLowerCase();
-          const match=(config.data||[]).find(x=>Number(x.total_years)>0);
+          const match=(config.data||[]).find(x=>String(x.program_type||x.program_level||'').toLowerCase()===type&&Number(x.total_years)>0);
           totalYears=Number(match?.total_years)||0;
         }
       }
