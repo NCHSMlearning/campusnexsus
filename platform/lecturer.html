@@ -8145,6 +8145,27 @@ console.log('✅ showTab updated with NCK protection and Question Bank');
 <!-- REST OF SCRIPTS -->
 <!-- ============================================ -->
 
+
+<style id="cn-session-management-mobile-fix">
+#sessions-content{min-width:0;max-width:100%;overflow-x:hidden}
+#sessions-content .table-responsive{max-width:100%;min-width:0;overflow:hidden}
+#sessions-content .table-responsive>div{width:100%;max-width:100%;overflow-x:auto!important;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+#sessions-content .table-responsive table{min-width:880px!important;width:100%;table-layout:auto}
+#sessions-content .table-responsive th:last-child,#sessions-content .table-responsive td:last-child{min-width:220px;width:220px}
+#sessions-content .table-responsive td:last-child>div{align-items:center;justify-content:flex-start!important;gap:7px!important;min-width:205px}
+#sessions-content .table-responsive td:last-child button{min-height:36px;white-space:nowrap}
+#sessions-content .table-responsive td:nth-child(1){min-width:180px}
+@media(max-width:640px){
+ #sessions-content{padding-left:0!important;padding-right:0!important}
+ #sessions-content .table-responsive{border-radius:12px}
+ #sessions-content .table-responsive table{font-size:13px!important}
+ #sessions-content .table-responsive th,#sessions-content .table-responsive td{padding:10px 12px!important}
+ #sessions-content .table-responsive td:last-child>div{flex-direction:column;align-items:stretch;min-width:132px}
+ #sessions-content .table-responsive td:last-child button{width:100%;justify-content:center}
+ #sessions-content .table-responsive:after{content:'Swipe horizontally to view all session details and actions';display:block;padding:8px 12px;color:#64748b;background:#f8fafc;font-size:11px;border-top:1px solid #e2e8f0}
+}
+</style>
+
 <!-- Configuration -->
 <script src="config.js?v=20261122-publishable-key-v2"></script>
 
@@ -8161,7 +8182,7 @@ console.log('✅ showTab updated with NCK protection and Question Bank');
 <script src="js/lecturer-profile.js?v=20261222-theme1"></script>
 <script src="js/lecturer-courses.js?v=20261224-institution-scope-v3"></script>
 <script src="js/lecturer-students.js?v=20261224-rls-scope-v3"></script>
-<script src="js/lecturer-sessions.js?v=20261222-theme1"></script>
+<script src="js/lecturer-sessions.js?v=20261224-session-controls-v3"></script>
 <script src="js/lecturer-attendance.js?v=20261222-theme1"></script>
 <script src="js/lecturer-exams.js?v=20261222-theme1"></script>
 <script src="js/lecturer-marks.js?v=20261222-theme1"></script>
