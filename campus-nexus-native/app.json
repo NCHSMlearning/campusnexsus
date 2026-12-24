@@ -9,10 +9,10 @@
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "co.ke.campusnexus.native"
+      "bundleIdentifier": "co.ke.campusnexus.app"
     },
     "android": {
-      "package": "co.ke.campusnexus.native",
+      "package": "co.ke.campusnexus.app",
       "softwareKeyboardLayoutMode": "resize"
     },
     "plugins": [
