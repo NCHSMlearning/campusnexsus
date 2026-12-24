@@ -23,7 +23,7 @@ on:
       - '.github/workflows/build-campus-nexus-app.yml'
   workflow_dispatch:
   workflow_run:
-    workflows: ["Build Campus Nexus Android App"]
+    workflows: ["Build Campus Nexus Android App", "Campus Nexus Android test APK"]
     types: [completed]
     branches: [main]
 
@@ -51,6 +51,18 @@ jobs:
         with:
           submodules: recursive
           fetch-depth: 0
+      - name: Stage native Android test APK for same-domain download
+        if: github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Campus Nexus Android test APK'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p downloads
+          gh release download android-test-latest --repo NCHSMlearning/campusnexus --pattern Campus-Nexus-Android-Test.apk --dir downloads
+          test -s downloads/Campus-Nexus-Android-Test.apk
+          test "$(stat -c%s downloads/Campus-Nexus-Android-Test.apk)" -gt 1000000
+          test "$(head -c 2 downloads/Campus-Nexus-Android-Test.apk | od -An -tx1 | tr -d ' \\n')" = "504b"
+          echo "Verified native Android APK staged at /downloads/Campus-Nexus-Android-Test.apk"
       - name: Inject unified mobile scrolling repair into canonical Super Admin
         run: |
           python3 - <<'PY'
