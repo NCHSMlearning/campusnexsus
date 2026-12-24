@@ -1815,7 +1815,10 @@ ${safeFeedback?`<div class="feedback"><h3>💬 Lecturer Feedback</h3><p>${safeFe
             });
             children.push(new d.Paragraph({text:"IMPORT DATA — KEEP THIS SECTION",heading:d.HeadingLevel.HEADING_2}),
                 new d.Paragraph({text:"Use one criterion per line in this exact format: Criterion title | marks | marking guidance"}));
-            t.criteria.forEach(c=>children.push(new d.Paragraph({text:c.criterion+" | "+c.max_marks+" | "+c.description})));
+            t.criteria.forEach(c=>{
+                children.push(new d.Paragraph({text:c.criterion+" | "+c.max_marks+" | "+c.description}));
+                c.requirements.forEach(req=>children.push(new d.Paragraph({text:"REQ | "+c.criterion+" | "+req.description+" | "+req.max_marks+" | "+req.evidence_terms.join(", ")})));
+            });
             children.push(new d.Paragraph({text:"Lecturer instructions",heading:d.HeadingLevel.HEADING_2}),
                 new d.Paragraph({text:"Edit the criteria and marks. Ensure criterion marks total the maximum marks. Keep the IMPORT DATA lines in the stated format so Campus Nexus can extract them. Upload the completed DOCX into Campus Nexus for review and validation. Do not include student answers or confidential student information."}));
             const doc=new d.Document({sections:[{children}]});
@@ -1834,7 +1837,10 @@ ${safeFeedback?`<div class="feedback"><h3>💬 Lecturer Feedback</h3><p>${safeFe
             line("Title: "+t.title,12,true);line("Question: Discuss the anatomy of the cardiovascular system.");line("Question type: Essay");line("Maximum marks: "+t.max_marks);y+=3;line("MARKING CRITERIA",13,true);
             t.criteria.forEach((c,i)=>{line((i+1)+". "+c.criterion+" ("+c.max_marks+" marks)",11,true);line(c.description,10,false,3);c.requirements.forEach(r=>line("• "+r.description+" — "+r.max_marks+" mark(s); evidence terms: "+r.evidence_terms.join(", "),9,false,6));if(!c.requirements.length)line("Sub-requirements: Add optional marking points here.",9,false,6);y+=2;});
             y+=2;line("IMPORT DATA — KEEP THIS SECTION",12,true);line("Use one criterion per line: Criterion title | marks | marking guidance",9);
-            t.criteria.forEach(c=>line(c.criterion+" | "+c.max_marks+" | "+c.description,9));
+            t.criteria.forEach(c=>{
+                line(c.criterion+" | "+c.max_marks+" | "+c.description,9);
+                c.requirements.forEach(req=>line("REQ | "+c.criterion+" | "+req.description+" | "+req.max_marks+" | "+req.evidence_terms.join(", "),8));
+            });
             y+=2;line("LECTURER INSTRUCTIONS",12,true);line("Edit the criteria and marks. Ensure criterion marks total the maximum marks. Keep the IMPORT DATA lines in the stated format so Campus Nexus can extract them. Upload the completed PDF into Campus Nexus for review and validation.");
             pdf.save("campus-nexus-marking-key-template.pdf");notify("PDF marking key template downloaded.","success");
         }catch(e){console.error(e);notify(e.message||"Could not create PDF template.","error");}
@@ -1862,17 +1868,36 @@ ${safeFeedback?`<div class="feedback"><h3>💬 Lecturer Feedback</h3><p>${safeFe
     }
 
     function parseMarkingKeyText(text){
-        // Text imports support one criterion per line: Criterion title | marks | guidance.
-        const criteria=String(text||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean)
-            .filter(x=>!/^title\s*\|/i.test(x)).map((line)=>{
-                const parts=line.split("|").map(x=>x.trim());
-                if(parts.length<2)return null;
+        // Import lines: Criterion | marks | guidance
+        // Optional sub-requirement lines: REQ | criterion title | description | marks | evidence terms
+        const lines=String(text||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+        let title="Imported marking key",declaredMax=null;
+        const criteria=[];
+        const requirements=[];
+        for(const line of lines){
+            const titleMatch=line.match(/^title\s*:\s*(.+)$/i);
+            if(titleMatch){title=titleMatch[1].trim();continue;}
+            const maxMatch=line.match(/^(?:maximum\s+marks|max(?:imum)?\s+marks)\s*:\s*(\d+(?:\.\d+)?)$/i);
+            if(maxMatch){declaredMax=Number(maxMatch[1]);continue;}
+            const parts=line.split("|").map(x=>x.trim());
+            if(/^REQ$/i.test(parts[0])&&parts.length>=4){
+                const marks=Number(parts[3]);
+                if(parts[1]&&parts[2]&&Number.isFinite(marks)&&marks>0)
+                    requirements.push({parent:parts[1],requirement:{description:parts[2],max_marks:marks,evidence_terms:(parts[4]||"").split(",").map(x=>x.trim()).filter(Boolean)}});
+                continue;
+            }
+            if(parts.length>=2){
                 const marks=Number(parts[1]);
-                if(!parts[0]||!Number.isFinite(marks)||marks<=0)return null;
-                return {criterion:parts[0],max_marks:marks,description:parts.slice(2).join(" | "),requirements:[]};
-            }).filter(Boolean);
+                if(parts[0]&&!/^criterion\s*$/i.test(parts[0])&&Number.isFinite(marks)&&marks>0)
+                    criteria.push({criterion:parts[0].replace(/^\d+\.\s*/,""),max_marks:marks,description:parts.slice(2).join(" | "),requirements:[]});
+            }
+        }
+        requirements.forEach(item=>{
+            const parent=criteria.find(c=>c.criterion.toLowerCase()===item.parent.toLowerCase());
+            if(parent)parent.requirements.push(item.requirement);
+        });
         if(!criteria.length)throw new Error("No criteria were recognised. Use the template format: Criterion title | marks | marking guidance.");
-        return {title:"Imported marking key",description:"Imported from uploaded document",criteria};
+        return {title,description:"Imported from uploaded document",max_marks:declaredMax,criteria};
     }
 
     async function importMarkingKeyFile(file){
