@@ -4773,9 +4773,12 @@ html[data-cn-lecturer-ready="true"] #mainContent{visibility:visible!important}
 #research-papers-content .ol-hub-fallback-research{width:100%;max-width:1500px;margin:0 auto}
 /* Research page uses the same outer layout contract as Online Learning */
 #research-papers-content{
- display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;
- margin:0!important;padding:22px 24px 34px!important;box-sizing:border-box!important;
+ width:100%;max-width:100%;min-width:0;
+ margin:0;padding:22px 24px 34px;box-sizing:border-box;
 }
+/* Preserve tab visibility: the tab controller owns display on this section. */
+#research-papers-content.tab-content{display:none;}
+#research-papers-content.tab-content.active{display:block;}
 #research-papers-content>.ol-wrap{
  display:block!important;width:100%!important;max-width:1500px!important;min-width:0!important;
  margin:0 auto!important;padding:0!important;box-sizing:border-box!important;
