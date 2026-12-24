@@ -2061,7 +2061,7 @@ const LecturerDashboard = {
             const [att,exams,sessions,assignments]=await Promise.all([
                 supabase.from('geo_attendance_logs').select('student_id,student_name,unit_name,block,session_type,check_in_time').in('student_id',ids).in('unit_name',names).eq('program',program).order('check_in_time',{ascending:false}).limit(20),
                 supabase.from('exams').select('exam_name,title,course_name,course_code,block,created_at,target_program').eq('target_program',program).order('created_at',{ascending:false}).limit(20),
-                supabase.from('scheduled_sessions').select('session_title,title,unit_name,course_name,block,created_at,target_program,lecturer_staff_id,lecturer_id').eq('target_program',program).order('created_at',{ascending:false}).limit(20),
+                supabase.from('scheduled_sessions').select('*').eq('target_program',program).order('created_at',{ascending:false}).limit(20),
                 supabase.from('online_assignments').select('title,unit_name,unit_code,block,created_at,program,created_by').eq('created_by',this.lecturerUuid).eq('program',program).order('created_at',{ascending:false}).limit(10)
             ]);
             const activities=[];
