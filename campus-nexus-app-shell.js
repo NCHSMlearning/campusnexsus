@@ -512,9 +512,11 @@
       'html.cn-native-app,body.cn-native-app{min-height:100%;overscroll-behavior-y:contain}',
       'body.cn-native-app{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}',
       '#cn-native-tabbar{position:fixed;z-index:2147483000;left:0;right:0;bottom:0;display:flex;align-items:stretch;justify-content:space-around;gap:4px;padding:9px 10px calc(9px + env(safe-area-inset-bottom));background:rgba(255,255,255,.97);border-top:1px solid #dfe8f1;box-shadow:0 -8px 28px rgba(8,35,61,.10);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);font-family:Inter,system-ui,sans-serif}',
-      '#cn-native-tabbar .cn-tab{flex:1;min-width:0;min-height:52px;border:0;border-radius:13px;background:transparent;color:#728197;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:700 10px Inter,system-ui,sans-serif;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent}',
-      '#cn-native-tabbar .cn-tab svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}',
-      '#cn-native-tabbar .cn-tab.active{color:#d41468;background:#fff0f6}',
+      '#cn-native-tabbar .cn-tab{appearance:none;-webkit-appearance:none;flex:1;min-width:0;min-height:54px;padding:7px 4px;border:1px solid transparent;border-radius:16px;background:transparent;color:#728197;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:750 10px Inter,system-ui,sans-serif;text-decoration:none;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;transition:background .16s ease,color .16s ease,transform .12s ease,border-color .16s ease}',
+      '#cn-native-tabbar .cn-tab svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}',
+      '#cn-native-tabbar .cn-tab.active{color:#0b6fa4;background:linear-gradient(145deg,#eaf7ff,#f2f8ff);border-color:#d7ebf8;box-shadow:inset 0 1px 0 #fff,0 3px 10px rgba(19,104,151,.08)}',
+      '#cn-native-tabbar .cn-tab:active{transform:scale(.93);background:#e9f2f8}',
+      '#cn-native-tabbar .cn-tab:disabled{opacity:.38;cursor:not-allowed;transform:none}',
       '#cn-native-tabbar .cn-tab:focus-visible{outline:3px solid #55b9e8;outline-offset:2px}',
       '#cn-native-tabbar .cn-tab span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
       '#cn-native-menu-scrim{position:fixed;z-index:2147482998;inset:0;background:rgba(3,18,34,.38);display:none}',
@@ -566,14 +568,13 @@
     }
     function routeButton(title, icon, link, fallback, activeTest) {
       if (!link && !fallback) return null;
-      var b = document.createElement(link && link.getAttribute('href') && link.getAttribute('href') !== '#' ? 'a' : 'button');
+      var b = document.createElement('button');
+      b.type = 'button';
       b._cnSourceLink = link || null;
       b._cnFallback = fallback || null;
       b._cnActiveTest = typeof activeTest === 'function' ? activeTest : null;
       b.className = 'cn-tab';
       b.setAttribute('aria-label', title);
-      if (b.tagName === 'A') b.href = link.getAttribute('href');
-      else b.type = 'button';
       b.innerHTML = icon + '<span></span>';
       b.querySelector('span').textContent = title;
       if (activeTest && activeTest()) b.classList.add('active');
@@ -592,7 +593,10 @@
         }
         if (link) {
           var href = link.getAttribute('href') || '';
-          if (href === '#' || href.indexOf('javascript:') === 0 || link.hasAttribute('data-tab')) {
+          if (href && href !== '#' && href.indexOf('javascript:') !== 0 && !link.hasAttribute('data-tab')) {
+            ev.preventDefault();
+            location.assign(link.href || href);
+          } else {
             ev.preventDefault();
             link.click();
           }
@@ -656,6 +660,7 @@
     more.type='button';more.className='cn-tab';more.setAttribute('aria-label','Open app menu');
     more.innerHTML=icons.menu+'<span>More</span>';
     more.addEventListener('click',function(){
+      try { if (navigator.vibrate) navigator.vibrate(10); } catch (_) {}
       if (!sidebar) return;
       var open = sidebar.classList.toggle('active');
       document.body.classList.toggle('nchsm-nav-open',open);
