@@ -97,8 +97,31 @@
         img.onerror=()=>{img.remove();avatar.textContent=initials;};avatar.replaceChildren(img);
       }).catch(()=>{});
       cell(tr,u.email);
-      const roleCell=cell(tr,label(u.role||u.role_id)); roleCell.classList.add('ia-users-role-cell');
-      const roleBadge=document.createElement('span');roleBadge.className='ia-users-role-badge role-'+String(u.role||u.role_id||'user').toLowerCase().replace(/[^a-z0-9_-]/g,'');roleBadge.textContent=label(u.role||u.role_id);roleCell.replaceChildren(roleBadge);
+      const roleCell=document.createElement('td');roleCell.className='ia-users-role-cell';
+      const roleSelect=document.createElement('select');roleSelect.className='ia-users-table-role-select';roleSelect.setAttribute('aria-label','Change role for '+(u.full_name||u.email||'user'));
+      const currentRole=String(u.role||u.role_id||'student').toLowerCase();
+      const roleChoices=[['student','Student'],['lecturer','Lecturer'],['staff','Staff'],['finance_officer','Finance Officer']];
+      if(currentRole&&!roleChoices.some(([value])=>value===currentRole))roleChoices.push([currentRole,label(currentRole)+' (current)']);
+      roleChoices.forEach(([value,title])=>{const option=document.createElement('option');option.value=value;option.textContent=title;option.selected=value===currentRole;roleSelect.append(option);});
+      roleSelect.addEventListener('change',async()=>{
+        const nextRole=roleSelect.value,previousRole=currentRole;
+        if(nextRole===previousRole)return;
+        if(!window.confirm('Change '+(u.full_name||u.email||'this user')+' role to '+label(nextRole)+'?')){roleSelect.value=previousRole;return;}
+        roleSelect.disabled=true;roleSelect.classList.add('is-saving');
+        try{
+          const api=state.api||window.CampusInstitutionAdmin;
+          if(!api?.db||!api?.institutionId)throw new Error('Institution session expired. Sign in again.');
+          const {data,error}=await api.db.from('consolidated_user_profiles_table').update({role:nextRole,updated_at:new Date().toISOString()})
+            .eq('user_id',u.user_id).eq('institution_id',api.institutionId).select('user_id,role');
+          if(error)throw error;
+          if(!data?.length)throw new Error('No user row was updated. Check your institution permissions.');
+          u.role=nextRole;u.role_id=nextRole;
+          const directoryRow=state.rows.find(row=>row.user_id===u.user_id);if(directoryRow){directoryRow.role=nextRole;directoryRow.role_id=nextRole;}
+          roleSelect.classList.remove('is-saving');roleSelect.classList.add('is-saved');message('User role updated successfully.');
+        }catch(error){roleSelect.value=previousRole;roleSelect.classList.remove('is-saving');message(error.message||'Unable to update user role.',true);}
+        finally{roleSelect.disabled=false;}
+      });
+      roleCell.append(roleSelect);tr.append(roleCell);
       cell(tr,u.program||u.department);
       cell(tr,intakeLabelOf(u));
       cell(tr,blockOf(u));
