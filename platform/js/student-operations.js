@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-if (window.__CN_STUDENT_OPERATIONS_V1__) return;
+if (window.__CN_STUDENT_OPERATIONS_V1__) return; 
 window.__CN_STUDENT_OPERATIONS_V1__ = true;
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date = v => v ? new Date(v).toLocaleDateString('en-KE',{day:'numeric',month:'short',year:'numeric'}) : '—';
