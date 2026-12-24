@@ -93,7 +93,23 @@ window.LecturerOnlineLearning = (() => {
         body.innerHTML=rows.map(a=>`<tr><td><b>${esc(a.title)}</b><div style="font-size:13.5px;color:#94a3b8">${esc(a.assignment_type||'assignment')}</div></td><td>${esc(a.unit_code)}<div style="font-size:13.5px;color:#64748b">${esc(a.unit_name||'')}</div></td><td>${esc(a.program||'Any')}<div style="font-size:13.5px;color:#64748b">Intake ${esc(a.intake||a.intake_year||'Any')} · ${esc(a.block||'All academic periods')}</div></td><td>${fmtDate(a.due_at)}</td><td><span id="olqcount-${a.id}">—</span></td><td>${esc(a.grading_mode==='marking_key'?'Marking Key':'Manual')}</td><td>${statusBadge(a)}</td><td><div style="display:flex;gap:5px;flex-wrap:wrap"><button type="button" class="ol-btn ol-muted" data-ol-action="editAssignment" data-ol-id="${esc(a.id)}">Edit</button>${a.published?`<button type="button" class="ol-btn ol-warning" data-ol-action="togglePublish" data-ol-id="${esc(a.id)}" data-ol-publish="false">Unpublish</button>`:`<button type="button" class="ol-btn ol-success" data-ol-action="togglePublish" data-ol-id="${esc(a.id)}" data-ol-publish="true">Publish</button>`}<button type="button" class="ol-btn ol-danger" data-ol-action="deleteAssignment" data-ol-id="${esc(a.id)}">Delete</button></div></td></tr>`).join('');
         rows.forEach(a=>loadQuestionCount(a.id));
     }
-    async function loadQuestionCount(id){ const db=client(); const institutionId=normalizeTarget(state.profile?.institution_id||window.CURRENT_INSTITUTION_ID||window.currentInstitutionId); const {count}=await db.from('online_assignment_questions').select('*',{count:'exact',head:true}).eq('institution_id',institutionId).eq('assignment_id',id); const el=$(`olqcount-${id}`); if(el)el.textContent=count??0; }
+    async function loadQuestionCount(id){
+        const el=$(`olqcount-${id}`);
+        try{
+            const db=client();
+            const institutionId=normalizeTarget(state.profile?.institution_id||window.CURRENT_INSTITUTION_ID||window.currentInstitutionId);
+            if(!db||!institutionId){if(el)el.textContent='—';return;}
+            // Request only the primary key for a lightweight exact count.
+            const {count,error}=await db.from('online_assignment_questions')
+                .select('id',{count:'exact',head:true})
+                .eq('institution_id',institutionId).eq('assignment_id',id);
+            if(error)throw error;
+            if(el)el.textContent=String(count??0);
+        }catch(error){
+            console.warn('[Online Learning] Could not load question count for assignment '+id+':',error);
+            if(el)el.textContent='—';
+        }
+    }
     function populateAssignmentFilter(){const s=$('olSubmissionAssignmentFilter');if(!s)return;const cur=s.value;s.innerHTML='<option value="">All assignments</option>'+state.assignments.map(a=>`<option value="${esc(a.id)}">${esc(a.title)}</option>`).join('');s.value=cur;}
     function resolveSubmissionMaxMarks(submission,assignment={}){
         const candidates=[
