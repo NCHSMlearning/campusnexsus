@@ -352,8 +352,8 @@ window.LecturerOnlineLearning = (() => {
         if(gradingMode==='marking_key'){
             if(!markingKeyState.loaded) await loadMarkingKeys();
             const verified=markingKeyState.keys.find(k=>String(k.id)===String(markingKeyId));
-            if(!verified){
-                notify('The selected marking key could not be verified from Supabase.','error');
+            if(!verified||verified.is_active!==true||verified.institution_id!==institutionId){
+                notify('The selected marking key is not active or does not belong to this institution.','error');
                 return false;
             }
             if(String(verified.validation_status||'').toLowerCase()!=='verified'){
@@ -595,9 +595,12 @@ window.LecturerOnlineLearning = (() => {
     async function getAssignmentGradingConfig(assignment){
         const db=client();
         if(!assignment?.marking_key_id) return {mode:assignment?.grading_mode||'manual',markingKey:null};
+        const institutionId=normalizeTarget(state.profile?.institution_id||window.CURRENT_INSTITUTION_ID||window.currentInstitutionId);
+        if(!institutionId||assignment.institution_id!==institutionId)throw new Error('Assignment institution scope could not be verified.');
         const r=await db.from('online_marking_keys')
-            .select('id,title,description,max_marks,criteria,keywords,expected_topics,grading_guidance,version,is_active,created_by,grading_schema_version,source_document,source_notes,allocated_marks,validation_status')
-            .eq('id',assignment.marking_key_id).eq('is_active',true).maybeSingle();
+            .select('id,title,description,max_marks,criteria,keywords,expected_topics,grading_guidance,version,is_active,created_by,grading_schema_version,source_document,source_notes,allocated_marks,validation_status,institution_id')
+            .eq('id',assignment.marking_key_id).eq('institution_id',institutionId)
+            .eq('is_active',true).eq('validation_status','verified').maybeSingle();
         if(r.error) throw r.error;
         return {mode:assignment?.grading_mode||'marking_key',markingKey:r.data||null};
     }
@@ -1788,11 +1791,13 @@ ${safeFeedback?`<div class="feedback"><h3>💬 Lecturer Feedback</h3><p>${safeFe
         }
     }
     document.addEventListener('click',function(e){
-        const b=e.target.closest('[data-ol-action]');
-        if(!b)return;
+        const b=e.target && e.target.closest ? e.target.closest('[data-ol-action]') : null;
+        if(!b||b.dataset.olActionHandled==='1')return;
+        b.dataset.olActionHandled='1';
         e.preventDefault();
+        e.stopPropagation();
         invoke(b.dataset.olAction,b);
-    });
+    },true);
     document.addEventListener('change',function(e){
         const el=e.target;
         if(el.id==='olCriterionFinalMark' && window.LecturerOnlineLearning){
