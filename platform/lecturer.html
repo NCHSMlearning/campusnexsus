@@ -4771,89 +4771,21 @@ html[data-cn-lecturer-ready="true"] #mainContent{visibility:visible!important}
 }
 #research-papers-content *,#research-papers-content *::before,#research-papers-content *::after{box-sizing:border-box}
 #research-papers-content .ol-hub-fallback-research{width:100%;max-width:1500px;margin:0 auto}
-/* Final Research shell alignment: match Online Learning full-width wrapper */
-#research-papers-content{display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;padding:22px 24px 34px!important;box-sizing:border-box!important}
-#research-papers-content .ol-hub-fallback-research{display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;padding:0!important;box-sizing:border-box!important}
-#research-papers-content #nchsmResearchModule{display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;box-sizing:border-box!important}
-@media(max-width:620px){
+/* Research page uses the same outer layout contract as Online Learning */
+#research-papers-content{
+ display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;
+ margin:0!important;padding:22px 24px 34px!important;box-sizing:border-box!important;
+}
+#research-papers-content>.ol-wrap{
+ display:block!important;width:100%!important;max-width:1500px!important;min-width:0!important;
+ margin:0 auto!important;padding:0!important;box-sizing:border-box!important;
+}
+#research-papers-content #nchsmResearchModule{width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;box-sizing:border-box!important}
+@media(max-width:760px){
  #research-papers-content{padding:14px 12px 24px!important}
- #research-papers-content .ol-hub-fallback-research{width:100%!important;max-width:100%!important;margin:0!important;padding:0!important}
+ #research-papers-content>.ol-wrap{width:100%!important;max-width:100%!important;margin:0 auto!important;padding:0!important}
  #research-papers-content #nchsmResearchModule{width:100%!important;max-width:100%!important;margin:0!important;padding:12px 10px 22px!important}
  #research-papers-content #nchsmResearchModule .rs-toolbar input{min-width:0!important;width:100%!important}
-}
-#research-papers-content .rs-static-header{
-    display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap;
-    padding:22px 24px;margin-bottom:16px;border:1px solid #dbe7f3;border-radius:16px;
-    background:linear-gradient(135deg,#ffffff 0%,#f5f9ff 100%);
-    box-shadow:0 8px 24px rgba(15,23,42,.06);
-}
-#research-papers-content .rs-static-title{display:flex;align-items:flex-start;gap:13px}
-#research-papers-content .rs-static-title-icon{
-    width:44px;height:44px;display:grid;place-items:center;flex:0 0 44px;
-    border-radius:12px;background:#e8f7f2;color:#047857;font-size:19px;
-}
-#research-papers-content .rs-static-header h2{margin:0;color:#047857;font-size:21px;font-weight:800;letter-spacing:-.25px}
-#research-papers-content .rs-static-header p{margin:5px 0 0;color:#64748b;font-size:14.5px;line-height:1.5}
-#research-papers-content .rs-static-grid{
-    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 14px;
-}
-#research-papers-content .ol-rs-static-stat{
-    position:relative;overflow:hidden;min-height:92px;padding:15px 16px;border:1px solid #e2e8f0;
-    border-radius:14px;background:#fff;box-shadow:0 4px 14px rgba(15,23,42,.045);
-}
-#research-papers-content .ol-rs-static-stat::after{content:"";position:absolute;right:-24px;bottom:-28px;width:78px;height:78px;border-radius:50%;background:#ecfdf5}
-#research-papers-content .ol-rs-static-stat b{position:relative;z-index:1;display:block;font-size:25px;line-height:1.1;color:#0f172a;font-weight:850}
-#research-papers-content .ol-rs-static-stat span{position:relative;z-index:1;display:block;margin-top:7px;font-size:13.5px;color:#64748b;font-weight:650}
-#research-papers-content .ol-rs-static-toolbar{
-    display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:12px;padding:11px;
-    border:1px solid #e2e8f0;border-radius:13px;background:#fff;box-shadow:0 3px 12px rgba(15,23,42,.035);
-}
-#research-papers-content .ol-rs-static-toolbar input,
-#research-papers-content .ol-rs-static-toolbar select{
-    height:40px;border:1px solid #d8e1eb;border-radius:9px;background:#fff;color:#334155;
-    padding:0 11px;font:inherit;font-size:14.5px;outline:none;
-}
-#research-papers-content .ol-rs-static-toolbar input{flex:1 1 300px;min-width:220px}
-#research-papers-content .ol-rs-static-toolbar input:focus,
-#research-papers-content .ol-rs-static-toolbar select:focus{border-color:#10b981;box-shadow:0 0 0 3px rgba(16,185,129,.10)}
-#research-papers-content .ol-rs-static-toolbar button{height:40px}
-#research-papers-content .ol-rs-static-table-wrap{overflow:auto;border:1px solid #e2e8f0;border-radius:14px;background:#fff;box-shadow:0 5px 18px rgba(15,23,42,.05)}
-#research-papers-content .ol-rs-static-table{width:100%;min-width:900px;border-collapse:separate;border-spacing:0;font-size:14.5px;background:#fff}
-#research-papers-content .ol-rs-static-table th{
-    padding:13px 12px;text-align:left;background:#eef2f7;color:#334155;border-bottom:1px solid #dbe3ec;
-    font-size:13.5px;font-weight:850;text-transform:uppercase;letter-spacing:.55px;white-space:nowrap;
-}
-#research-papers-content .ol-rs-static-table th:first-child{border-radius:13px 0 0 0}
-#research-papers-content .ol-rs-static-table th:last-child{border-radius:0 13px 0 0}
-#research-papers-content .ol-rs-static-table td{padding:13px 12px;border-bottom:1px solid #eef2f7;color:#334155;vertical-align:middle;background:#fff}
-#research-papers-content .ol-rs-static-table tbody tr:hover td{background:#f8fffc}
-#research-papers-content .ol-rs-static-table tbody tr:last-child td{border-bottom:0}
-#research-papers-content .rs-static-empty{padding:42px 20px!important;text-align:center!important;color:#64748b!important}
-#research-papers-content .rs-static-empty i{display:block;margin-bottom:8px;font-size:25px;color:#94a3b8}
-#research-papers-content .rs-static-status{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border-radius:999px;font-size:12.5px;font-weight:850;text-transform:uppercase;white-space:nowrap}
-#research-papers-content .rs-static-status.submitted{background:#e0f2fe;color:#0369a1}
-#research-papers-content .rs-static-status.under_review{background:#dbeafe;color:#1d4ed8}
-#research-papers-content .rs-static-status.revision_required{background:#fef3c7;color:#92400e}
-#research-papers-content .rs-static-status.approved{background:#dcfce7;color:#166534}
-#research-papers-content .rs-static-status.rejected{background:#fee2e2;color:#991b1b}
-#research-papers-content .rs-static-actions{display:flex;gap:6px;flex-wrap:wrap}
-#research-papers-content .rs-static-actions .rs-btn{padding:7px 9px;font-size:13px}
-#research-papers-content .rs-static-note{margin-top:12px;padding:10px 12px;border:1px solid #dbeafe;border-radius:10px;background:#f8fbff;color:#64748b;font-size:13px;line-height:1.5}
-#research-papers-content .rs-modal{z-index:100020}
-#research-papers-content .rs-dialog{width:min(1500px,96vw);height:min(92vh,900px)}
-@media(max-width:900px){
-    #research-papers-content{padding:18px 14px 28px}
-    #research-papers-content .rs-static-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
-@media(max-width:560px){
-    #research-papers-content{padding:12px 10px 22px}
-    #research-papers-content .rs-static-grid{grid-template-columns:1fr}
-    #research-papers-content .rs-static-header{padding:17px}
-    #research-papers-content .rs-static-header h2{font-size:18px}
-    #research-papers-content .ol-rs-static-toolbar{align-items:stretch}
-    #research-papers-content .ol-rs-static-toolbar input,
-    #research-papers-content .ol-rs-static-toolbar select,
-    #research-papers-content .ol-rs-static-toolbar button{width:100%}
 }
 </style>
 
@@ -4864,7 +4796,7 @@ html[data-cn-lecturer-ready="true"] #mainContent{visibility:visible!important}
 <section id="research-papers-content"
          class="tab-content"
          style="display:none;animation:fadeIn .3s ease;">
-<div class="ol-hub-fallback-research" id="nchsmResearchModule" style="display:block;">
+<div class="ol-wrap ol-hub-fallback-research" id="nchsmResearchModule" style="display:block;">
 
     <div class="rs-static-header">
         <div class="rs-static-title">
