@@ -99,6 +99,29 @@ jobs:
           PY
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
+      - name: Validate public sitemap for GitHub Pages
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          sitemap = Path("sitemap.xml")
+          robots = Path("robots.txt")
+          if not sitemap.is_file() or not robots.is_file():
+              raise SystemExit("Public sitemap or robots.txt is missing from the Pages artifact.")
+          root = ET.parse(sitemap).getroot()
+          ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+          urls = [node.text.strip() for node in root.findall("sm:url/sm:loc", ns) if node.text]
+          if not urls:
+              raise SystemExit("Sitemap contains no valid URL entries.")
+          if any(url.lower().endswith(".html") for url in urls):
+              raise SystemExit("Sitemap contains .html URLs; use each page's canonical clean URL.")
+          if len(urls) != len(set(urls)):
+              raise SystemExit("Sitemap contains duplicate URLs.")
+          if "Sitemap: https://campusnexus.co.ke/sitemap.xml" not in robots.read_text(encoding="utf-8"):
+              raise SystemExit("robots.txt does not reference the public sitemap.")
+          print(f"Validated {len(urls)} unique canonical URLs in sitemap.xml for GitHub Pages.")
+          PY
       - name: Generate clean student portal routes
         run: |
           test -f platform/student.html
