@@ -98,7 +98,7 @@ window.LecturerResearch = (() => {
         const st = document.createElement('style');
         st.id = 'nchsmResearchStyles';
         st.textContent = `
-          #nchsmResearchModule{padding:20px;max-width:100%;box-sizing:border-box}
+          #nchsmResearchModule{padding:20px;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-x:clip}#nchsmResearchModule *{box-sizing:border-box}
           .rs-head{background:linear-gradient(135deg,#0A3D62,#1a5a7a);color:#fff;border-radius:16px;padding:22px 24px;margin-bottom:18px;box-shadow:0 4px 20px rgba(10,61,98,.18)}
           .rs-head h2{margin:0;font-size:21px;display:flex;align-items:center;gap:10px}
           .rs-head p{margin:7px 0 0;opacity:.9;font-size:15px}
@@ -159,7 +159,20 @@ window.LecturerResearch = (() => {
             .rs-editor-wrap{padding:14px 8px 28px}
           }
           @media(max-width:520px){
-            #nchsmResearchModule{padding:10px}.rs-table{min-width:900px}.rs-card{overflow-x:auto}
+            #nchsmResearchModule{padding:12px 10px;overflow-x:clip}
+            .rs-head{padding:18px 16px;border-radius:16px}.rs-head h2{font-size:20px;line-height:1.3}.rs-head p{font-size:14px;line-height:1.55}
+            .rs-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.rs-stat{min-width:0;padding:13px}.rs-stat b{font-size:23px}
+            .rs-toolbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:10px}
+            .rs-toolbar input{grid-column:1/-1;width:100%;min-width:0;max-width:100%}
+            .rs-toolbar select{width:100%;min-width:0;max-width:100%}.rs-toolbar button{width:100%;min-width:0;white-space:nowrap}
+            .rs-card{overflow:hidden;min-width:0}.rs-card>div[style*="overflow-x:auto"]{overflow:visible!important}
+            .rs-table{display:block!important;width:100%;min-width:0!important;border:0}
+            .rs-table thead{display:none}.rs-table tbody{display:grid;gap:10px;padding:10px}
+            .rs-table tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px;padding:10px;border:1px solid #e2e8f0;border-radius:12px;background:#fff;min-width:0}
+            .rs-table td{display:block;min-width:0;padding:7px 2px;border:0;overflow-wrap:anywhere;font-size:13px}
+            .rs-table td:before{content:attr(data-label);display:block;margin-bottom:3px;color:#64748b;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em}
+            .rs-table td:nth-child(2){grid-column:1/-1}.rs-table td:last-child{grid-column:1/-1;padding-top:9px}
+            .rs-table td:last-child .rs-btn{width:100%;min-height:40px}
             .rs-dialog{height:100vh;max-height:none;border-radius:0}.rs-modal{padding:0}
             .rs-side{max-height:42vh}
           }
@@ -383,13 +396,13 @@ window.LecturerResearch = (() => {
         body.innerHTML = rows.map(s => {
             const p = researchState.profiles.get(s.student_id) || {};
             return `<tr>
-              <td><b>${esc(p.full_name || 'Student')}</b><div style="font-size:13px;color:#64748b">${esc(p.admission_number || p.student_id || s.student_id || '')}</div></td>
-              <td><b>${esc(s.title || 'Untitled Research')}</b><div style="font-size:13px;color:#64748b">${esc(s.document_name || 'No document')}</div></td>
-              <td>${esc(String(s.submission_type || 'research').replace(/_/g,' '))}</td>
-              <td>V${esc(s.version_number || 1)}</td>
-              <td>${fmtDate(s.submitted_at || s.created_at)}</td>
-              <td><span class="rs-badge ${researchStatusClass(s.status)}">${esc(researchStatusLabel(s.status))}</span></td>
-              <td><button class="rs-btn rs-primary" type="button" data-research-review="${esc(s.id)}"><i class="fas fa-eye"></i> Review</button></td>
+              <td data-label="Student"><b>${esc(p.full_name || 'Student')}</b><div style="font-size:13px;color:#64748b">${esc(p.admission_number || p.student_id || s.student_id || '')}</div></td>
+              <td data-label="Research title"><b>${esc(s.title || 'Untitled Research')}</b><div style="font-size:13px;color:#64748b">${esc(s.document_name || 'No document')}</div></td>
+              <td data-label="Type">${esc(String(s.submission_type || 'research').replace(/_/g,' '))}</td>
+              <td data-label="Version">V${esc(s.version_number || 1)}</td>
+              <td data-label="Submitted">${fmtDate(s.submitted_at || s.created_at)}</td>
+              <td data-label="Status"><span class="rs-badge ${researchStatusClass(s.status)}">${esc(researchStatusLabel(s.status))}</span></td>
+              <td data-label="Action"><button class="rs-btn rs-primary" type="button" data-research-review="${esc(s.id)}"><i class="fas fa-eye"></i> Review</button></td>
             </tr>`;
         }).join('');
         body.querySelectorAll('[data-research-review]').forEach(btn => btn.addEventListener('click', () => openResearchReview(btn.dataset.researchReview)));
