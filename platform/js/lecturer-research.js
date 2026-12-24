@@ -100,7 +100,7 @@ window.LecturerResearch = (() => {
         const st = document.createElement('style');
         st.id = 'nchsmResearchStyles';
         st.textContent = `
-          #nchsmResearchModule{padding:20px;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-x:clip}#nchsmResearchModule *{box-sizing:border-box}
+          #nchsmResearchModule{display:block;width:100%;max-width:none;min-width:0;margin:0;padding:0;box-sizing:border-box;overflow-x:clip}#nchsmResearchModule *{box-sizing:border-box}
           .rs-head{background:linear-gradient(135deg,#0A3D62,#1a5a7a);color:#fff;border-radius:16px;padding:22px 24px;margin-bottom:18px;box-shadow:0 4px 20px rgba(10,61,98,.18)}
           .rs-head h2{margin:0;font-size:21px;display:flex;align-items:center;gap:10px}
           .rs-head p{margin:7px 0 0;opacity:.9;font-size:15px}
