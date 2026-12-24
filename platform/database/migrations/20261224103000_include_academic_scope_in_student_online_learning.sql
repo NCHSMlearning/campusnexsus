@@ -13,8 +13,8 @@ BEGIN
   SELECT pg_get_functiondef('public.get_student_online_learning()'::regprocedure)
     INTO v_definition;
 
-  IF position(''program'', a.program' in v_definition) > 0
-     AND position(''block'', a.block' in v_definition) > 0 THEN
+  IF position('''program'', a.program,' in v_definition) > 0
+     AND position('''block'', a.block,' in v_definition) > 0 THEN
     RETURN;
   END IF;
 
