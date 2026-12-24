@@ -1,0 +1,83 @@
+name: Build Campus Nexus iOS App
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "campus-nexus-app/**"
+      - ".github/workflows/build-campus-nexus-ios.yml"
+  push:
+    branches: [main]
+    paths:
+      - "campus-nexus-app/**"
+      - ".github/workflows/build-campus-nexus-ios.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: campus-nexus-ios-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-ios-simulator:
+    name: Build and validate iOS app (simulator)
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: campus-nexus-app
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Run shared app tests
+        run: npm test
+
+      - name: Generate iOS project
+        run: npx cap add ios
+
+      - name: Sync iOS project
+        run: npx cap sync ios
+
+      - name: Validate Xcode project and schemes
+        run: |
+          set -euo pipefail
+          xcodebuild -list -workspace ios/App/App.xcworkspace
+          test -d ios/App/App.xcodeproj
+          test -s ios/App/Podfile
+
+      - name: Build iOS simulator application
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -workspace ios/App/App.xcworkspace \
+            -scheme App \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/CampusNexusDerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package simulator build
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/CampusNexusDerivedData/Build/Products/Debug-iphonesimulator/App.app"
+          test -d "$APP"
+          ditto -c -k --sequesterRsrc --keepParent "$APP" "$RUNNER_TEMP/Campus-Nexus-iOS-Simulator.zip"
+
+      - name: Upload simulator build
+        uses: actions/upload-artifact@v4
+        with:
+          name: Campus-Nexus-iOS-Simulator
+          path: ${{ runner.temp }}/Campus-Nexus-iOS-Simulator.zip
+          if-no-files-found: error
+          retention-days: 14
