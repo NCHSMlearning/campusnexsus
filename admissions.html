@@ -278,14 +278,14 @@
                     <label><i data-feather="users"></i> Student Type <span style="color:red;">*</span></label>
                     <div class="student-type-selector" id="studentTypeSelector">
                         <div class="student-type-card selected" data-type="continuing" onclick="selectStudentType('continuing')">
-                            <input type="radio" name="student_type" value="continuing" id="student_type_continuing" checked>
+                            <input type="radio" name="student_type" value="continuing" id="student_type_continuing">
                             <span class="type-icon">🔄</span>
                             <div class="type-name">Continuing Student</div>
                             <div class="type-desc">Already has a student ID/Reg number</div>
                             <span class="check-mark">✓</span>
                         </div>
                         <div class="student-type-card" data-type="new" onclick="selectStudentType('new')">
-                            <input type="radio" name="student_type" value="new" id="student_type_new">
+                            <input type="radio" name="student_type" value="new" id="student_type_new" checked>
                             <span class="type-icon">✨</span>
                             <div class="type-name">New Student</div>
                             <div class="type-desc">New admission - Generate registration number</div>
@@ -293,7 +293,7 @@
                         </div>
                     </div>
                     <!-- HIDDEN INPUT FOR VALIDATION -->
-                    <input type="hidden" id="student_type_hidden" name="student_type" value="continuing">
+                    <input type="hidden" id="student_type_hidden" name="student_type" value="new">
                     <div id="studentTypeError" style="color: #DC2626; font-size: 0.75rem; margin-top: 6px; display: none;">
                         ⚠️ Please select whether you are a Continuing or New student.
                     </div>
@@ -1404,6 +1404,83 @@ document.addEventListener('DOMContentLoaded', function () {
   if (group) group.hidden = true;
   role.dispatchEvent(new Event('change', { bubbles: true }));
 });
+</script>
+
+
+<style id="cn-smart-admissions-v1">
+.admissions-smart-intro{background:linear-gradient(135deg,#eff8ff,#f7fbff);border:1px solid #cfe5f5;border-radius:14px;padding:15px 17px;margin:12px 0 20px;color:#173b56}
+.admissions-smart-intro strong{display:block;font-size:14px;margin-bottom:4px}
+.admissions-smart-intro p{font-size:12px;line-height:1.6;margin:0;color:#526b80}
+.admissions-checklist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0}
+.admissions-check{display:flex;gap:8px;align-items:flex-start;padding:10px;border:1px solid #e1eaf1;border-radius:10px;background:#fff;font-size:12px;color:#385269}
+.admissions-check i{color:#0f9f6e;font-style:normal;font-weight:800}
+.admissions-field-note{font-size:11px;color:#64748b;margin-top:5px;line-height:1.5}
+@media(max-width:560px){.admissions-checklist{grid-template-columns:1fr}}
+</style>
+<script id="cn-smart-admissions-controller-v1">
+(function(){
+ 'use strict';
+ function init(){
+   const form=document.getElementById('register-form');
+   if(!form||form.dataset.smartAdmissionsReady==='1')return;
+   form.dataset.smartAdmissionsReady='1';
+   const heading=document.querySelector('.registration-heading');
+   if(heading)heading.textContent='Start Your Admission Application';
+   const intro=document.querySelector('.registration-intro');
+   if(intro)intro.textContent='A guided application that adapts to your programme and student category. Complete each step, upload the documents requested and review your details before submitting.';
+   const role=document.getElementById('role');
+   if(role){role.value='student';role.dispatchEvent(new Event('change',{bubbles:true}));const g=role.closest('.form-group');if(g)g.hidden=true;}
+   const typeWrap=document.getElementById('studentTypeSelector');
+   if(typeWrap){
+     const cards=typeWrap.querySelectorAll('.student-type-card');
+     cards.forEach(card=>{
+       const desc=card.querySelector('.type-desc');
+       if(card.dataset.type==='new'&&desc)desc.textContent='Applying to join this institution for the first time';
+       if(card.dataset.type==='continuing'&&desc)desc.textContent='Already enrolled; use this only if your institution requests re-registration';
+     });
+   }
+   const personal=document.querySelector('[data-section="1"]');
+   if(personal&&!personal.querySelector('.admissions-smart-intro')){
+     const note=document.createElement('div');note.className='admissions-smart-intro';
+     note.innerHTML='<strong>Step 1 · Your details</strong><p>Enter your legal names and active contact details. These will be used for admission communication and your student profile.</p>';
+     personal.insertBefore(note,personal.firstElementChild);
+   }
+   const academic=document.querySelector('[data-section="2"]');
+   if(academic&&!academic.querySelector('.admissions-smart-intro')){
+     const note=document.createElement('div');note.className='admissions-smart-intro';
+     note.innerHTML='<strong>Step 2 · Programme and intake</strong><p>Programme choices are loaded from your selected institution. New applicants receive a system-generated admission number after selecting a programme and intake.</p>';
+     academic.insertBefore(note,academic.firstElementChild);
+   }
+   const docs=document.querySelector('[data-section="3"]');
+   if(docs&&!docs.querySelector('.admissions-smart-intro')){
+     const note=document.createElement('div');note.className='admissions-smart-intro';
+     note.innerHTML='<strong>Step 3 · Supporting documents</strong><p>Upload clear, readable files. Your institution will verify the documents during application review.</p><div class="admissions-checklist"><div class="admissions-check"><i>✓</i><span>KCSE certificate or result slip</span></div><div class="admissions-check"><i>✓</i><span>National ID, passport or birth certificate</span></div></div>';
+     docs.insertBefore(note,docs.firstElementChild);
+   }
+   const security=document.querySelector('[data-section="4"]');
+   if(security&&!security.querySelector('.admissions-smart-intro')){
+     const note=document.createElement('div');note.className='admissions-smart-intro';
+     note.innerHTML='<strong>Step 4 · Secure your application</strong><p>Create the password for your Campus Nexus applicant account, complete the security check and submit. Your application remains pending until reviewed by the institution.</p>';
+     security.insertBefore(note,security.firstElementChild);
+   }
+   // Admissions is for new applicants by default; continuing applicants can deliberately switch.
+   if(typeof window.selectStudentType==='function')window.selectStudentType('new');
+   else{
+     const newRadio=document.getElementById('student_type_new');
+     if(newRadio){newRadio.checked=true;newRadio.dispatchEvent(new Event('change',{bubbles:true}));}
+     const hidden=document.getElementById('student_type_hidden');if(hidden)hidden.value='new';
+   }
+   // Keep the applicant informed about completion of required uploads.
+   ['doc_kcse_input','doc_id_input'].forEach(id=>{
+     const input=document.getElementById(id);
+     if(input)input.addEventListener('change',()=>{
+       const card=input.closest('.doc-card');
+       if(card)card.classList.toggle('uploaded',!!input.files?.length);
+     });
+   });
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
 </script>
 
 </body>
