@@ -5,17 +5,27 @@
   'use strict';
 
   const cap = window.Capacitor;
-  const query = new URLSearchParams(window.location.search);
-  let nativeLaunch = query.get('source') === 'android-app' ||
-    !!(cap && ((typeof cap.isNativePlatform === 'function' && cap.isNativePlatform()) ||
-      (typeof cap.getPlatform === 'function' && cap.getPlatform() === 'android')));
-  // The institution-code gate and portal redirects can legitimately remove the
-  // original query string. The app shell persists this flag before navigation.
+  const nativePlatform = cap && typeof cap.getPlatform === 'function' ? cap.getPlatform() : '';
+  const isCapacitorNative = !!(cap &&
+    ((typeof cap.isNativePlatform === 'function' && cap.isNativePlatform()) ||
+      nativePlatform === 'android' || nativePlatform === 'ios'));
+  // A browser-installed Home Screen PWA is not a Capacitor native shell.
+  // Persisted Android flags must not activate device-PIN enforcement in Safari,
+  // Chrome or an iOS web app. Keep the bridge only inside a real native shell.
+  let embeddedNativeShell = false;
   try {
-    nativeLaunch = nativeLaunch ||
-      localStorage.getItem('cn_android_app_mode') === '1' ||
-      document.cookie.split(';').some(value => value.trim() === 'cn_android_app_mode=1');
+    const isEmbedded = window.parent !== window;
+    const hasNativeMarker = localStorage.getItem('cn_android_app_mode') === '1' ||
+      localStorage.getItem('cn_ios_app_mode') === '1' ||
+      document.cookie.split(';').some(value =>
+        ['cn_android_app_mode=1', 'cn_ios_app_mode=1'].includes(value.trim()));
+    embeddedNativeShell = isEmbedded && hasNativeMarker;
+    if (!isCapacitorNative && !isEmbedded) {
+      localStorage.removeItem('cn_android_app_mode');
+      localStorage.removeItem('cn_ios_app_mode');
+    }
   } catch (_) {}
+  const nativeLaunch = isCapacitorNative || embeddedNativeShell;
   if (!nativeLaunch) return;
 
   const PANEL_ID = 'cn-native-auth';
@@ -123,7 +133,7 @@
       return parentBridge;
     }
 
-    throw new Error('Open this portal from the installed Campus Nexus Android app. The native secure bridge is not available in a normal browser.');
+    throw new Error('The native secure sign-in service is unavailable. You can still sign in with your password in the Campus Nexus web app.');
   }
 
   function addControls(plugin) {
