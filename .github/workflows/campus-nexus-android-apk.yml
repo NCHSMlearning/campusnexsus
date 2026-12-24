@@ -7,7 +7,7 @@ on:
       - 'campus-nexus-native/**'
       - '.github/workflows/campus-nexus-android-apk.yml'
 permissions:
-  contents: read
+  contents: write
   actions: read
 concurrency:
   group: campus-nexus-android-apk-${{ github.ref }}
@@ -52,3 +52,14 @@ jobs:
           path: campus-nexus-native/test-apk/Campus-Nexus-Android-Test.apk
           if-no-files-found: error
           retention-days: 14
+      - name: Publish latest Android APK download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view android-test-latest >/dev/null 2>&1; then
+            gh release upload android-test-latest test-apk/Campus-Nexus-Android-Test.apk --clobber
+          else
+            gh release create android-test-latest test-apk/Campus-Nexus-Android-Test.apk \
+              --title "Campus Nexus Android Test Build" \
+              --notes "Latest automatically published Android testing APK."
+          fi
