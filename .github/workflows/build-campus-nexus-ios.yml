@@ -23,6 +23,8 @@ jobs:
   build-ios-simulator:
     name: Build and validate iOS app (simulator)
     runs-on: macos-15
+    env:
+      IOS_SIGNING_CONFIGURED: ${{ env.IOS_SIGNING_CONFIGURED == 'true' }}
     defaults:
       run:
         working-directory: campus-nexus-app
@@ -113,7 +115,7 @@ jobs:
           retention-days: 14
 
       - name: Import Apple signing certificate
-        if: ${{ secrets.IOS_P12_BASE64 != '' && secrets.IOS_P12_PASSWORD != '' && secrets.IOS_PROVISIONING_PROFILE_BASE64 != '' && secrets.IOS_TEAM_ID != '' }}
+        if: ${{ env.IOS_SIGNING_CONFIGURED == 'true' }}
         env:
           IOS_P12_BASE64: ${{ secrets.IOS_P12_BASE64 }}
           IOS_P12_PASSWORD: ${{ secrets.IOS_P12_PASSWORD }}
@@ -141,7 +143,7 @@ jobs:
           echo "IOS_KEYCHAIN_PATH=$KEYCHAIN_PATH" >> "$GITHUB_ENV"
 
       - name: Archive signed iPhone application
-        if: ${{ secrets.IOS_P12_BASE64 != '' && secrets.IOS_P12_PASSWORD != '' && secrets.IOS_PROVISIONING_PROFILE_BASE64 != '' && secrets.IOS_TEAM_ID != '' }}
+        if: ${{ env.IOS_SIGNING_CONFIGURED == 'true' }}
         env:
           IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
         run: |
@@ -159,7 +161,7 @@ jobs:
             PRODUCT_BUNDLE_IDENTIFIER=co.ke.campusnexus.app
 
       - name: Export signed iPhone IPA
-        if: ${{ secrets.IOS_P12_BASE64 != '' && secrets.IOS_P12_PASSWORD != '' && secrets.IOS_PROVISIONING_PROFILE_BASE64 != '' && secrets.IOS_TEAM_ID != '' }}
+        if: ${{ env.IOS_SIGNING_CONFIGURED == 'true' }}
         env:
           IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
         run: |
@@ -184,7 +186,7 @@ jobs:
           cp "$RUNNER_TEMP/ipa-export/App.ipa" "$RUNNER_TEMP/Campus-Nexus-iOS.ipa"
 
       - name: Upload signed iPhone IPA
-        if: ${{ secrets.IOS_P12_BASE64 != '' && secrets.IOS_P12_PASSWORD != '' && secrets.IOS_PROVISIONING_PROFILE_BASE64 != '' && secrets.IOS_TEAM_ID != '' }}
+        if: ${{ env.IOS_SIGNING_CONFIGURED == 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: Campus-Nexus-iOS-IPA
@@ -193,5 +195,5 @@ jobs:
           retention-days: 14
 
       - name: Explain missing Apple signing configuration
-        if: ${{ secrets.IOS_P12_BASE64 == '' || secrets.IOS_P12_PASSWORD == '' || secrets.IOS_PROVISIONING_PROFILE_BASE64 == '' || secrets.IOS_TEAM_ID == '' }}
+        if: ${{ env.IOS_SIGNING_CONFIGURED != 'true' }}
         run: echo "Simulator build completed. Signed IPA export skipped because Apple distribution secrets are not configured."
