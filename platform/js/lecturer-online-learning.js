@@ -1888,6 +1888,16 @@ ${safeFeedback?`<div class="feedback"><h3>💬 Lecturer Feedback</h3><p>${safeFe
 ;
 
 
+// Public compatibility API used by lecturer.html and older targeting controls.
+// Keep this explicit so a future refactor cannot silently omit the helper.
+if (window.LecturerOnlineLearning && typeof window.LecturerOnlineLearning.refreshIntakesForProgram !== 'function') {
+    window.LecturerOnlineLearning.refreshIntakesForProgram = async function(programCode) {
+        const program = String(programCode || document.getElementById('olProgram')?.value || '').trim();
+        if (!program) return false;
+        return window.LecturerOnlineLearning.loadAssignmentTargeting({ program, intake: '', block: '' });
+    };
+}
+
 /* ============================================================
    V15 STATIC HTML ACTION BRIDGE
    ============================================================ */
