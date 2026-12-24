@@ -4,6 +4,7 @@ import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, ScrollView, S
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import * as SecureStore from 'expo-secure-store';
 import { createClient, Session } from '@supabase/supabase-js';
+import { modulesForRole } from './src/config/moduleRegistry';
 
 const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL || 'https://irahplkvocaakjxuisto.supabase.co';
 const SUPABASE_ANON_KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_5Cg5FFudf03UnmOXGNGMHQ_uK9S-uQX';
@@ -53,6 +54,7 @@ function App() {
   const [booting, setBooting] = useState(true);
   const [message, setMessage] = useState('');
   const [activeTab, setActiveTab] = useState('Home');
+  const [selectedModule, setSelectedModule] = useState<string | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -138,33 +140,8 @@ function App() {
 
   const role = normalizeRole(profile?.role);
   const name = String(profile?.full_name || profile?.email || 'Campus Nexus user').split(' ')[0];
-  const modules = useMemo(() => {
-    if (['student'].includes(role)) return [
-      ['My Learning', 'Units, learning materials and assignments', 'book-open'],
-      ['Timetable', 'Classes, venues and lecturer sessions', 'calendar'],
-      ['Examinations', 'Exam cards, schedules and results', 'clipboard'],
-      ['Finance', 'Fees, balances and payment records', 'wallet'],
-      ['Attendance', 'Class and clinical attendance', 'check'],
-      ['Research', 'Projects, submissions and feedback', 'research']
-    ];
-    if (['lecturer','hod','head_of_department','nursing_hod','tvet_hod'].includes(role)) return [
-      ['Teaching', 'Assigned units and student lists', 'book-open'],
-      ['Online Learning', 'Resources, assignments and marking', 'laptop'],
-      ['Timetable', 'Teaching sessions and availability', 'calendar'],
-      ['Examinations', 'Assessment creation and marking', 'clipboard'],
-      ['Research', 'Student projects and supervision', 'research'],
-      ['Attendance', 'Class registers and reporting', 'check']
-    ];
-    if (['institution_admin','superadmin','super_admin','admin'].includes(role)) return [
-      ['Institution Overview', 'Institution performance and activity', 'dashboard'],
-      ['Users & Roles', 'Students, lecturers and staff access', 'users'],
-      ['Academic Structure', 'Programmes, intakes and semesters', 'book-open'],
-      ['Timetabling', 'Academic schedules and sessions', 'calendar'],
-      ['Finance', 'Fees, payments and reconciliation', 'wallet'],
-      ['Administration', 'Institution settings and permissions', 'settings']
-    ];
-    return [['My Profile', 'Account information and access', 'user'], ['Support', 'Contact Campus Nexus support', 'help']];
-  }, [role]);
+  const modules = useMemo(() => modulesForRole(role).map(module => [module.title,module.description,module.id] as [string,string,string]), [role]);
+  const selectedModuleInfo = selectedModule ? modulesForRole(role).find(module => module.id === selectedModule) : null;
 
   const [dashboardData, setDashboardData] = useState<any>(null);
   const [dashboardLoading, setDashboardLoading] = useState(false);
@@ -225,7 +202,7 @@ function App() {
           </>}
           <View style={s.sectionHead}><Text style={s.sectionTitle}>Student services</Text><Text style={s.sectionMeta}>{modules.length} services</Text></View>
         </View> : <View style={s.sectionHead}><Text style={s.sectionTitle}>Your workspace</Text><Text style={s.sectionMeta}>{modules.length} services</Text></View>}
-        <View style={s.grid}>{modules.map(([title,desc,icon]) => <TouchableOpacity key={title} style={s.module} activeOpacity={0.82} onPress={() => Alert.alert(title, 'The native '+title+' workflow is being connected to the existing Campus Nexus services. Your website portal remains available while this module is migrated.')}><View style={s.moduleIcon}><Text style={s.moduleGlyph}>{({ 'book-open':'▤',calendar:'▦',clipboard:'✓',wallet:'◈',check:'✓',research:'⌕',laptop:'▣',dashboard:'◫',users:'♙',settings:'⚙',user:'◉',help:'?'} as Record<string,string>)[icon] || '•'}</Text></View><Text style={s.moduleTitle}>{title}</Text><Text style={s.moduleDesc}>{desc}</Text><Text style={s.moduleArrow}>Open  →</Text></TouchableOpacity>)}</View>
+        {selectedModuleInfo ? <View style={s.moduleDetail}><TouchableOpacity onPress={() => setSelectedModule(null)} style={s.backButton}><Text style={s.backText}>←  All services</Text></TouchableOpacity><Text style={s.detailTitle}>{selectedModuleInfo.title}</Text><Text style={s.detailDescription}>{selectedModuleInfo.description}</Text><View style={s.migrationStatus}><Text style={s.statusEyebrow}>NATIVE MIGRATION STATUS</Text><Text style={s.statusTitle}>Workflow audit in progress</Text><Text style={s.statusBody}>This module is being transferred from the existing Campus Nexus portal. Its database operations, permissions and institution-specific rules must be mapped and verified before native actions are enabled. No separate data store will be created.</Text></View><Text style={s.sourceLabel}>Existing web module: {selectedModuleInfo.sourceRoute}</Text></View> : <View style={s.grid}>{modules.map(([title,desc,id]) => <TouchableOpacity key={id} style={s.module} activeOpacity={0.82} onPress={() => setSelectedModule(id)}><View style={s.moduleIcon}><Text style={s.moduleGlyph}>▣</Text></View><Text style={s.moduleTitle}>{title}</Text><Text style={s.moduleDesc}>{desc}</Text><Text style={s.moduleArrow}>View module  →</Text></TouchableOpacity>)}</View>}
         <View style={s.notice}><Text style={s.noticeTitle}>Your data stays connected</Text><Text style={s.noticeBody}>Campus Nexus uses your existing institutional account and backend permissions. Native module migration will not create a separate student or staff account.</Text></View>
         <TouchableOpacity style={s.logout} onPress={signOut}><Text style={s.logoutText}>Sign out securely</Text></TouchableOpacity>
       </ScrollView>
@@ -248,6 +225,7 @@ const s = StyleSheet.create({
   hero:{padding:21,borderRadius:21,backgroundColor:'#0b2b46',marginTop:20,overflow:'hidden'},heroKicker:{fontSize:9,color:'#5ad8e8',fontWeight:'900',letterSpacing:1.5},heroTitle:{fontSize:23,lineHeight:29,color:'#fff',fontWeight:'900',marginTop:10},heroBody:{fontSize:11,lineHeight:18,color:'#b2c9d8',marginTop:8},
   sectionHead:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginTop:25,marginBottom:13},sectionTitle:{fontSize:17,fontWeight:'900',color:'#142b40'},sectionMeta:{fontSize:10,color:'#7b8c9a'},
   grid:{flexDirection:'row',flexWrap:'wrap',gap:11},module:{width:'48%',flexGrow:1,minHeight:160,backgroundColor:'#fff',borderWidth:1,borderColor:'#e0e8ed',borderRadius:17,padding:14},moduleIcon:{width:34,height:34,borderRadius:11,backgroundColor:'#e4f6f8',alignItems:'center',justifyContent:'center'},moduleGlyph:{fontSize:19,color:'#087f9a',fontWeight:'800'},moduleTitle:{fontSize:13,fontWeight:'900',color:'#142b40',marginTop:12},moduleDesc:{fontSize:10,lineHeight:15,color:'#778896',marginTop:5},moduleArrow:{fontSize:10,color:'#087f9a',fontWeight:'800',marginTop:10},
+  moduleDetail:{padding:17,backgroundColor:'#fff',borderRadius:17,borderWidth:1,borderColor:'#e0e8ed',gap:12},backButton:{alignSelf:'flex-start',paddingVertical:6,paddingRight:12},backText:{color:'#087f9a',fontWeight:'800',fontSize:12},detailTitle:{fontSize:22,fontWeight:'900',color:'#142b40'},detailDescription:{fontSize:12,color:'#718392',lineHeight:18},migrationStatus:{padding:15,backgroundColor:'#edf6f8',borderRadius:13,gap:7},statusEyebrow:{fontSize:9,color:'#087f9a',fontWeight:'900',letterSpacing:1},statusTitle:{fontSize:15,color:'#142b40',fontWeight:'900'},statusBody:{fontSize:11,color:'#526d7c',lineHeight:18},sourceLabel:{fontSize:10,color:'#81909b'},
   notice:{padding:16,backgroundColor:'#e5f4f7',borderRadius:15,marginTop:19},noticeTitle:{fontSize:12,fontWeight:'900',color:'#075b70'},noticeBody:{fontSize:10,lineHeight:16,color:'#456879',marginTop:5},logout:{alignSelf:'center',padding:15,marginTop:12},logoutText:{fontSize:12,color:'#b13d4a',fontWeight:'800'},
   bottom:{height:62,backgroundColor:'#fff',borderTopWidth:1,borderTopColor:'#e0e8ed',flexDirection:'row',alignItems:'center',justifyContent:'space-around'},bottomActive:{fontSize:11,color:'#087f9a',fontWeight:'900'},bottomItem:{fontSize:11,color:'#718392'}
 });
