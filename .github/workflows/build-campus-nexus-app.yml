@@ -34,9 +34,9 @@ permissions:
   contents: write
 
 concurrency:
-  # Give every Android release push its own run so later pushes cannot
-  # replace a pending build in GitHub's concurrency queue.
-  group: campus-nexus-android-${{ github.run_id }}
+  # Serialize Android release publishers so two runs cannot race while
+  # committing the website APK and update manifest to main.
+  group: campus-nexus-android-release
   cancel-in-progress: false
 
 jobs:
@@ -565,4 +565,19 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add "downloads/$APK_NAME" downloads/app-update.json
           git commit -m "Publish Campus Nexus Android $APP_VERSION update manifest"
-          git push
+
+          # The build may have started from an older main commit. Rebase the
+          # generated publication commit onto the latest remote main and retry
+          # transient races without ever force-pushing or discarding remote work.
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            git rebase origin/main
+            if git push origin HEAD:main; then
+              echo "Published website APK and update manifest to the latest main."
+              exit 0
+            fi
+            echo "Push attempt $attempt failed; refreshing main before retry."
+            sleep $((attempt * 3))
+          done
+          echo "Unable to publish after five safe push attempts."
+          exit 1
