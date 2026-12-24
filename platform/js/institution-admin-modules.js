@@ -168,8 +168,25 @@ function opsDraw(k){
   if(heading){const intro=document.createElement("div");intro.className="cn-ops-intro";const icon={library:"fa-book-open",hostel_management:"fa-bed",transport_management:"fa-bus",asset_management:"fa-boxes-stacked",quality_assurance:"fa-shield-halved",career_services:"fa-briefcase"}[k]||"fa-building";const descriptions={library:"Circulation desk · catalogue control · borrower activity",hostel_management:"Accommodation capacity · occupancy · student check-ins",transport_management:"Fleet readiness · passenger allocations · vehicle compliance",asset_management:"Asset register · custody · condition · maintenance",quality_assurance:"Internal audits · compliance findings · corrective action",career_services:"Employer partnerships · opportunities · graduate outcomes"};intro.innerHTML='<div class="cn-ops-intro-icon"><i class="fa-solid '+icon+'"></i></div><div class="cn-ops-intro-copy"><span>INSTITUTIONAL OPERATIONS CENTRE</span><h2>'+workspaceEscape(cfg.label)+' workspace</h2><p>'+workspaceEscape(descriptions[k])+'</p></div><div class="cn-ops-intro-actions">'+(k==="hostel_management"?'<button type="button" class="cn-ops-register-btn" data-ops-create="hostel_management" data-table="cn_hostel_rooms"><i class="fa-solid fa-plus"></i> Register hostel</button>':'')+'<div class="cn-ops-live"><i></i> Live institutional data</div></div>';heading.insertAdjacentElement("afterend",intro);}
  }
  const toolbar=panel?.querySelector(".ia-panel-head");
- if(toolbar){let tabs=toolbar.querySelector(".cn-ops-tabs");if(!tabs){tabs=document.createElement("div");tabs.className="cn-ops-tabs";toolbar.insertAdjacentElement("afterend",tabs);}const selected=tabs.dataset.selected||"all";tabs.dataset.selected=selected;tabs.replaceChildren();const tabDefs=[["all","All records",tables.reduce((n,t)=>n+get(t).length,0)],...tables.map(t=>[t,t===cfg.primary?cfg.primaryLabel:t.replace(/^cn_/,"").replace(/_/g," " ),get(t).length])];tabDefs.forEach(([key,label,count])=>{const b=document.createElement("button");b.type="button";b.className="cn-ops-tab"+(selected===key?" active":"");b.dataset.opsTab=k;b.dataset.table=key;b.innerHTML='<span>'+workspaceEscape(label)+'</span><b>'+count+'</b>';tabs.append(b);});}
- const selected=panel?.querySelector(".cn-ops-tabs")?.dataset.selected||"all";
+ let tabs=section?.querySelector(".cn-ops-tabs");
+ if(section){
+  section.querySelectorAll(".cn-ops-tabs").forEach(node=>{if(node!==tabs)node.remove();});
+ }
+ if(toolbar){
+  if(!tabs){tabs=document.createElement("div");tabs.className="cn-ops-tabs";toolbar.insertAdjacentElement("afterend",tabs);}
+  const selected=tabs.dataset.selected||"all";
+  tabs.dataset.selected=selected;
+  tabs.replaceChildren();
+  const tabDefs=[["all","All records",tables.reduce((n,t)=>n+get(t).length,0)],...tables.map(t=>[t,t===cfg.primary?cfg.primaryLabel:t.replace(/^cn_/,"").replace(/_/g," " ),get(t).length])];
+  tabDefs.forEach(([key,label,count])=>{
+   const b=document.createElement("button");b.type="button";
+   b.className="cn-ops-tab"+(selected===key?" active":"");
+   b.dataset.opsTab=k;b.dataset.table=key;
+   b.innerHTML='<span>'+workspaceEscape(label)+'</span><b>'+count+'</b>';
+   tabs.append(b);
+  });
+ }
+ const selected=tabs?.dataset.selected||"all";
  const allRows=tables.flatMap(t=>get(t).map(x=>({...x,__table:t})));
  const rows=allRows.filter(x=>(selected==="all"||x.__table===selected)&&Object.entries(x).some(([key,v])=>key!=="__table"&&String(v??"").toLowerCase().includes(search)));
  body.replaceChildren();
