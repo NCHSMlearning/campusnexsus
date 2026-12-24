@@ -336,7 +336,7 @@
     const field=(key,label,type='text',value=u[key]??'',opts=null,attrs='')=>{
       const id='iaEdit_'+key, v=String(value??'');
       let control='';
-      if(type==='select')control='<select id="'+id+'" name="'+key+'" '+attrs+'>'+opts.map(([x,t])=>'<option value="'+safe(x)+'" '+(String(x)===v?'selected':'')+'>'+safe(t)+'</option>').join('')+'</select>';
+      if(type==='select'){const choices=[...(opts||[])];if(v&&!choices.some(([x])=>String(x)===v))choices.push([v,v+' (current)']);control='<select id="'+id+'" name="'+key+'" '+attrs+'>'+choices.map(([x,t])=>'<option value="'+safe(x)+'" '+(String(x)===v?'selected':'')+'>'+safe(t)+'</option>').join('')+'</select>';}
       else if(type==='textarea')control='<textarea id="'+id+'" name="'+key+'" rows="3" '+attrs+'>'+safe(v)+'</textarea>';
       else control='<input id="'+id+'" name="'+key+'" type="'+type+'" value="'+safe(v)+'" '+attrs+'>';
       return '<label class="ia-users-edit-field"><span>'+safe(label)+'</span>'+control+'</label>';
@@ -388,6 +388,16 @@
     // Premium multi-stage editor: retain every existing field and action while
     // presenting each complete section as its own navigable stage.
     const editForm=$('iaUsersEditForm');
+    // Keep the editor role-aware: students get academic progression fields;
+    // lecturers and other staff get employment fields while retaining department/programme assignment.
+    const syncRoleFields=()=>{
+      const role=norm(editForm.elements.namedItem('role')?.value||u.role);
+      const student=role==='student';
+      ['intake_year','intake_month','block','current_block','year_of_study','admission_date','admission_year'].forEach(key=>{const node=$('iaEdit_'+key)?.closest('.ia-users-edit-field');if(node)node.hidden=!student;});
+      ['employment_date','designation','employment_type','employment_status','contract_end_date'].forEach(key=>{const node=$('iaEdit_'+key)?.closest('.ia-users-edit-field');if(node)node.hidden=student;});
+    };
+    editForm.elements.namedItem('role')?.addEventListener('change',syncRoleFields);
+    syncRoleFields();
     // The editor is a multi-stage form. Native browser validation can block a
     // submit when an invalid required field is inside a hidden stage, without
     // firing the submit handler. Save is validated explicitly in saveUserEdit.
