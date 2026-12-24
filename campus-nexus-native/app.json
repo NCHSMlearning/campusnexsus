@@ -1,0 +1,22 @@
+{
+  "expo": {
+    "name": "Campus Nexus",
+    "slug": "campus-nexus-native",
+    "scheme": "campusnexus",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "co.ke.campusnexus.native"
+    },
+    "android": {
+      "package": "co.ke.campusnexus.native",
+      "softwareKeyboardLayoutMode": "resize"
+    },
+    "plugins": [
+      "expo-secure-store"
+    ]
+  }
+}
