@@ -42,7 +42,7 @@
     banner.setAttribute('aria-live', 'assertive');
     banner.innerHTML =
       '<div class="cn-global-update-copy"><span class="cn-global-update-icon" aria-hidden="true">↻</span>' +
-      '<span class="cn-global-update-text"><strong><span class="cn-update-dot" aria-hidden="true"></span> Update available</strong><small id="cn-global-update-message"></small></span></div>' +
+      '<span class="cn-global-update-text"><strong><span class="cn-update-dot" aria-hidden="true"></span> Update available</strong><small id="cn-global-update-message"></small><button type="button" class="cn-update-details-toggle" id="cn-update-details-toggle" aria-expanded="false">What\'s new ▾</button><div id="cn-update-details" hidden></div></span></div>' +
       '<button type="button" id="cn-global-update-reload">Update now</button>' +
       '<button type="button" id="cn-global-update-dismiss" aria-label="Dismiss update notice">×</button>';
     var style = document.createElement('style');
@@ -50,13 +50,21 @@
       '#' + bannerId + '{position:fixed;z-index:2147483646;top:72px;right:16px;left:auto;transform:none;width:min(520px,calc(100% - 24px));display:flex;align-items:center;gap:9px;padding:9px 10px;border:1px solid #a9cfea;border-radius:12px;background:rgba(244,249,255,.97);color:#173d5a;box-shadow:0 8px 26px rgba(0,25,50,.16);font:600 12px/1.35 Inter,Arial,sans-serif;box-sizing:border-box;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}' +
       '#' + bannerId + ' *{box-sizing:border-box}#' + bannerId + ' .cn-global-update-copy{display:flex;align-items:center;gap:8px;flex:1;min-width:0}' +
       '#' + bannerId + ' .cn-global-update-icon{width:28px;height:28px;flex:0 0 28px;display:grid;place-items:center;border-radius:9px;background:#e2f1ff;color:#0879d1;font-size:18px;font-weight:800}' +
-      '#' + bannerId + ' .cn-global-update-text{min-width:0}#' + bannerId + ' strong{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800}#' + bannerId + ' small{display:block;margin-top:2px;color:#587187;font-size:10px;font-weight:500;line-height:1.35}' +
+      '#' + bannerId + ' .cn-global-update-text{min-width:0}#' + bannerId + ' .cn-update-details-toggle{display:block;margin:5px 0 0;padding:0;background:transparent;color:#0879d1;font-size:10px;font-weight:800}#' + bannerId + ' #cn-update-details{margin-top:6px;max-height:180px;overflow:auto;color:#34536a;font-size:11px;font-weight:500}#' + bannerId + ' #cn-update-details ul{margin:4px 0 0;padding-left:16px}#' + bannerId + ' #cn-update-details li{margin:3px 0}#' + bannerId + ' strong{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800}#' + bannerId + ' small{display:block;margin-top:2px;color:#587187;font-size:10px;font-weight:500;line-height:1.35}' +
       '#' + bannerId + ' .cn-update-dot{width:7px;height:7px;display:inline-block;border-radius:50%;background:#0b9b67;box-shadow:0 0 0 3px rgba(11,155,103,.12)}' +
       '#' + bannerId + ' button{border:0;border-radius:8px;padding:8px 10px;background:#0879d1;color:#fff;font:800 11px Inter,Arial,sans-serif;white-space:nowrap;cursor:pointer}' +
       '#' + bannerId + ' button:disabled{opacity:.55;cursor:not-allowed}#' + bannerId + ' #cn-global-update-dismiss{padding:3px 5px;background:transparent;color:#668096;font-size:18px}' +
       '@media(max-width:520px){#' + bannerId + '{top:64px;right:8px;width:calc(100% - 16px);gap:7px;padding:8px}#' + bannerId + ' .cn-global-update-copy{gap:7px}#' + bannerId + ' #cn-global-update-reload{padding:8px 9px}}';
     document.head.appendChild(style);
     (document.body || document.documentElement).appendChild(banner);
+    banner.querySelector('#cn-update-details-toggle').addEventListener('click', function () {
+      var details = banner.querySelector('#cn-update-details');
+      var opening = details.hidden;
+      details.hidden = !opening;
+      this.setAttribute('aria-expanded', opening ? 'true' : 'false');
+      this.textContent = opening ? 'Hide release notes ▴' : "What's new ▾";
+      if (opening && !details.dataset.loaded) loadReleaseNotes(details);
+    });
     banner.querySelector('#cn-global-update-reload').addEventListener('click', function () {
       if (examIsActive()) {
         banner.querySelector('#cn-global-update-message').textContent =
@@ -110,6 +118,34 @@
     target.searchParams.set('cn_reload_at', String(Date.now()));
     window.location.replace(target.toString());
     return false;
+  }
+
+  async function loadReleaseNotes(container) {
+    container.textContent = 'Loading release notes…';
+    try {
+      var response = await fetch('/site-version.json?notes=' + Date.now(), {cache:'no-store',credentials:'same-origin'});
+      if (!response.ok) throw new Error('Release notes unavailable');
+      var data = await response.json();
+      container.textContent = '';
+      var meta = document.createElement('div');
+      meta.textContent = 'Version ' + String(data.build || '').slice(0, 12) + (data.updated ? ' · ' + new Date(data.updated).toLocaleString() : '');
+      container.appendChild(meta);
+      var list = document.createElement('ul');
+      (Array.isArray(data.changes) ? data.changes : []).forEach(function (change) {
+        var item = document.createElement('li');
+        item.textContent = change;
+        list.appendChild(item);
+      });
+      if (!list.children.length) {
+        var item = document.createElement('li');
+        item.textContent = 'Platform improvements and maintenance updates.';
+        list.appendChild(item);
+      }
+      container.appendChild(list);
+      container.dataset.loaded = '1';
+    } catch (error) {
+      container.textContent = 'Release details could not be loaded. Please try again shortly.';
+    }
   }
 
   function announceUpdate(build) {
