@@ -9091,38 +9091,35 @@ document.addEventListener('DOMContentLoaded',function(){
 </script>
 <script src="/platform/js/campus-nexus-dashboard-utility.js?v=20261218-shared-utility-v4" defer></script>
 <!-- NCHSM lecturer portal — unified tab click delegation (capture phase) -->
-<script id="nchsm-unified-tab-click-repair-v1">
+<script id="nchsm-unified-tab-click-repair-v2">
 (function(){
   'use strict';
-  if(window.__NCHSM_UNIFIED_TAB_REPAIR_V1__) return;
-  window.__NCHSM_UNIFIED_TAB_REPAIR_V1__ = true;
+  if(window.__NCHSM_UNIFIED_TAB_REPAIR_V2__) return;
+  window.__NCHSM_UNIFIED_TAB_REPAIR_V2__ = true;
 
-  const allowed = new Set([
-    'dashboard','profile','my-courses','my-students','online-learning',
-    'sessions','lecturer-timetable','attendance','academic-portfolio',
-    'cats','marks-management','lecturer-questions','nurseiq-questions',
-    'nursing-system','resources','reports','messages','calendar',
-    'settings','research-papers'
-  ]);
+  function sectionFor(tabId){
+    return document.getElementById(tabId + '-content') ||
+           document.getElementById(tabId);
+  }
 
   document.addEventListener('click', function(event){
     const control = event.target && event.target.closest
       ? event.target.closest('[data-tab]') : null;
-    if(!control || event.defaultPrevented) return;
+    if(!control) return;
 
     const tabId = String(control.getAttribute('data-tab') || '').trim();
-    if(!allowed.has(tabId)) return;
-
-    const section = document.getElementById(tabId + '-content') ||
-                    document.getElementById(tabId);
+    if(!tabId) return;
+    const section = sectionFor(tabId);
     if(!section) return;
 
-    event.preventDefault();
-    event.stopImmediatePropagation();
+    // Let existing component/document handlers finish. This listener is a
+    // fallback for dashboard cards and buttons not covered by the legacy nav.
+    if(event.defaultPrevented) return;
 
-    if(typeof window.showTab === 'function'){
-      window.showTab(tabId);
-    } else {
+    event.preventDefault();
+    const switchTab = window.__NCHSMShowTabV18 || window.showTab;
+    if(typeof switchTab === 'function') switchTab(tabId);
+    else {
       document.querySelectorAll('.tab-content').forEach(function(item){
         const active = item === section;
         item.classList.toggle('active', active);
