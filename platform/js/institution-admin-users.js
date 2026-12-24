@@ -100,7 +100,7 @@
       const roleCell=document.createElement('td');roleCell.className='ia-users-role-cell';
       const roleSelect=document.createElement('select');roleSelect.className='ia-users-table-role-select';roleSelect.setAttribute('aria-label','Change role for '+(u.full_name||u.email||'user'));
       const currentRole=String(u.role||u.role_id||'student').toLowerCase();
-      const roleChoices=[['student','Student'],['lecturer','Lecturer'],['staff','Staff'],['finance_officer','Finance Officer']];
+      const roleChoices=[['student','Student'],['lecturer','Lecturer'],['hod','Head of Department (HOD)'],['staff','Staff'],['finance_officer','Finance Officer']];
       if(currentRole&&!roleChoices.some(([value])=>value===currentRole))roleChoices.push([currentRole,label(currentRole)+' (current)']);
       roleChoices.forEach(([value,title])=>{const option=document.createElement('option');option.value=value;option.textContent=title;option.selected=value===currentRole;roleSelect.append(option);});
       roleSelect.addEventListener('change',async()=>{
