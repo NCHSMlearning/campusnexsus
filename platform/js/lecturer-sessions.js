@@ -476,18 +476,15 @@ const LecturerSessions = {
             let sessionControls = '';
             if (isActive) {
                 sessionControls += `
-                    <button onclick="LecturerSessions.closeSession('${session.id}')" 
-                            style="background: #ef4444; color: white; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 13.5px; display: inline-flex; align-items: center; gap: 3px;"
-                            onmouseover="this.style.background='#dc2626'" onmouseout="this.style.background='#ef4444'">
-                        <i class="fas fa-stop"></i> Close
+                    <button type="button" onclick="LecturerSessions.closeSession('${session.id}')" aria-label="Close session" title="Close attendance session" style="background:linear-gradient(135deg,#dc2626,#ef4444);color:white;border:none;padding:8px 13px;border-radius:10px;cursor:pointer;font-size:13px;font-weight:700;display:inline-flex;align-items:center;gap:6px;min-height:36px;box-shadow:0 3px 8px rgba(239,68,68,.2);">
+                        <i class="fas fa-stop-circle"></i> Close Session
                     </button>
                 `;
-            } else if (sessionDate && sessionDate.toDateString() === today.toDateString()) {
+            } else if (!['cancelled', 'rejected', 'completed'].includes(String(session.status || '').toLowerCase())) {
+                // Always expose lifecycle control; openSession enforces the scheduled date.
                 sessionControls += `
-                    <button onclick="LecturerSessions.openSession('${session.id}')" 
-                            style="background: #10b981; color: white; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 13.5px; display: inline-flex; align-items: center; gap: 3px;"
-                            onmouseover="this.style.background='#059669'" onmouseout="this.style.background='#10b981'">
-                        <i class="fas fa-play"></i> Open
+                    <button type="button" onclick="LecturerSessions.openSession('${session.id}')" aria-label="Open session" title="Open attendance session" style="background:linear-gradient(135deg,#059669,#10b981);color:white;border:none;padding:8px 13px;border-radius:10px;cursor:pointer;font-size:13px;font-weight:700;display:inline-flex;align-items:center;gap:6px;min-height:36px;box-shadow:0 3px 8px rgba(16,185,129,.2);">
+                        <i class="fas fa-play-circle"></i> Open Session
                     </button>
                 `;
             }
