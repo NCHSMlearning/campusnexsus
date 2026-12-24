@@ -60,10 +60,12 @@ async function start(){
  const sdb=window.db?.supabase||window.supabase||window.supabaseClient;
  profile=window.currentUserProfile||window.db?.currentUserProfile||window.app?.user||{};
  institutionId=profile.institution_id||window.db?.institutionId||window.currentInstitutionId;
- let userId=window.currentUserId||window.db?.currentUser?.id||window.app?.user?.user_id;
+ let userId=null;
  if(!sdb||!institutionId)return;
  db=sdb;
- if(!userId&&db.auth?.getUser){const auth=await db.auth.getUser();userId=auth?.data?.user?.id;}
+ // The Supabase session is authoritative. Portal globals may contain a profile ID,
+ // student UUID or stale user ID and must not override the authenticated auth.uid().
+ if(db.auth?.getUser){const auth=await db.auth.getUser();if(auth.error)throw auth.error;userId=auth?.data?.user?.id||null;}
  if(!userId)return;
  const studentSelect='id,user_id,institution_id,full_name,admission_number,status';
  let matched=null,lastError=null;
