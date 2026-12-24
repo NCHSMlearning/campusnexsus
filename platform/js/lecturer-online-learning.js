@@ -1424,25 +1424,85 @@ ${safeFeedback?`<div class="feedback"><h3>💬 Lecturer Feedback</h3><p>${safeFe
         }
         if(title)title.textContent=key.title||'Marking Key';
         if(meta)meta.textContent=`Version ${key.version||'1'} · ${key.max_marks||0} marks · ${key.source_document||'Institutional source'}`;
-        const criteria=criterionNodes(parseJsonArray(key.criteria));
+        const raw=parseJsonArray(key.criteria);
+        const criteria=criterionNodes(raw);
         const sum=criteria.reduce((n,c)=>n+Number(c.max_marks||0),0);
-        const verified=String(key.validation_status||'').toLowerCase()==='verified';
+        const verified=String(key.validation_status||'').toLowerCase()==='verified'&&key.is_active===true;
         if(summary){
             summary.className='ol-validation '+(verified?'ok':'warn');
             summary.innerHTML=verified
-                ? `<i class="fas fa-circle-check"></i><div><b>Verified</b> · ${criteria.length} criteria · ${sum} structured marks.</div>`
-                : `<i class="fas fa-circle-info"></i><div><b>${esc(key.validation_status||'Unverified')}</b> · ${criteria.length} criteria · ${sum} structured marks.</div>`;
+                ? `<i class="fas fa-circle-check"></i><div><b>Verified and active</b> · ${criteria.length} criteria · ${sum} structured marks.</div>`
+                : `<i class="fas fa-circle-info"></i><div><b>${esc(key.validation_status||'Unverified')}</b> · Edit criteria, save the draft, then validate.</div>`;
         }
         if(body){
-            body.innerHTML=criteria.map((c,i)=>{
-                const reqs=c.requirements||[];
-                return `<div style="border:1px solid #e5e7eb;border-radius:10px;padding:12px;margin-bottom:9px;background:#fff">
-                    <div style="display:flex;justify-content:space-between;gap:10px"><strong>${i+1}. ${esc(c.criterion)}</strong><strong>${esc(c.max_marks)} marks</strong></div>
-                    ${c.description?`<div style="font-size:13.5px;color:#64748b;margin-top:4px">${esc(c.description)}</div>`:''}
-                    ${reqs.length?`<div style="margin-top:8px">${reqs.map(r=>`<div style="padding:6px 8px;border-left:3px solid #c7d2fe;margin:4px 0;background:#f8fafc;font-size:13.5px"><b>${esc(r.description)}</b><span style="float:right">${esc(r.max_marks??r.weight??'—')}</span>${r.evidence_terms?.length?`<div style="color:#64748b;margin-top:2px">${esc(r.evidence_terms.join(' · '))}</div>`:''}</div>`).join('')}</div>`:'<div style="font-size:13.5px;color:#94a3b8;margin-top:7px">No sub-requirements configured.</div>'}
-                </div>`;
-            }).join('')||'<div class="ol-empty">No structured criteria.</div>';
+            body.innerHTML=`<div class="ol-key-edit-list">${raw.map((c,i)=>`
+                <section data-key-criterion-row style="border:1px solid #dbe3ef;border-radius:12px;padding:12px;margin-bottom:10px;background:#fff">
+                    <div style="display:flex;gap:9px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:8px">
+                        <strong>Criterion ${i+1}</strong>
+                        <button type="button" class="ol-btn ol-danger" data-remove-key-criterion style="padding:6px 10px">Remove</button>
+                    </div>
+                    <label>Criterion title</label>
+                    <input data-key-criterion value="${esc(c.criterion||c.title||c.name||'')}" placeholder="e.g. Assessment and prioritisation" style="width:100%;margin:4px 0 9px">
+                    <label>Description / marking guidance</label>
+                    <textarea data-key-description rows="2" style="width:100%;margin:4px 0 9px">${esc(c.description||'')}</textarea>
+                    <label>Allocated marks</label>
+                    <input data-key-max type="number" min="0.01" step="0.01" value="${esc(c.max_marks??c.marks??c.allocated_marks??0)}" style="width:100%;margin:4px 0 9px">
+                    <label>Sub-requirements (JSON array: description, max_marks, evidence_terms)</label>
+                    <textarea data-key-requirements rows="4" spellcheck="false" style="width:100%;font-family:monospace;font-size:12px;margin:4px 0">${esc(JSON.stringify(Array.isArray(c.requirements)?c.requirements:[],null,2))}</textarea>
+                </section>`).join('')}
+                <button type="button" class="ol-btn ol-outline" onclick="window.LecturerOnlineLearning.addMarkingKeyCriterion()"><i class="fas fa-plus"></i> Add criterion</button>
+            </div>`;
+            body.querySelectorAll('[data-remove-key-criterion]').forEach(btn=>btn.addEventListener('click',()=>{
+                btn.closest('[data-key-criterion-row]')?.remove();
+            }));
         }
+    }
+
+    function addMarkingKeyCriterion(){
+        const body=$('olCriteriaEditorBody');
+        if(!body)return;
+        const list=body.querySelector('.ol-key-edit-list');
+        if(!list)return notify('Select or create a marking key first.','warning');
+        const row=document.createElement('section');
+        row.setAttribute('data-key-criterion-row','');
+        row.style.cssText='border:1px solid #dbe3ef;border-radius:12px;padding:12px;margin-bottom:10px;background:#fff';
+        row.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><strong>New criterion</strong><button type="button" class="ol-btn ol-danger" data-remove-key-criterion style="padding:6px 10px">Remove</button></div><label>Criterion title</label><input data-key-criterion placeholder="Criterion title" style="width:100%;margin:4px 0 9px"><label>Description / marking guidance</label><textarea data-key-description rows="2" style="width:100%;margin:4px 0 9px"></textarea><label>Allocated marks</label><input data-key-max type="number" min="0.01" step="0.01" value="0" style="width:100%;margin:4px 0 9px"><label>Sub-requirements (JSON array: description, max_marks, evidence_terms)</label><textarea data-key-requirements rows="4" spellcheck="false" style="width:100%;font-family:monospace;font-size:12px;margin:4px 0"></textarea>';
+        row.querySelector('[data-remove-key-criterion]')?.addEventListener('click',()=>row.remove());
+        list.insertBefore(row,list.querySelector('button'));
+        row.scrollIntoView({block:'nearest',behavior:'smooth'});
+    }
+
+    async function saveMarkingKeyDraft(){
+        const key=markingKeyState.keys.find(k=>String(k.id)===String(managerSelectedKeyId));
+        if(!key)throw new Error('Select a marking key first.');
+        const db=client();if(!db)throw new Error('Supabase client unavailable.');
+        await resolveUser();
+        const institutionId=normalizeTarget(state.profile?.institution_id||window.CURRENT_INSTITUTION_ID||window.currentInstitutionId);
+        if(!institutionId||key.institution_id!==institutionId)throw new Error('Marking key institution scope could not be verified.');
+        const rows=[...document.querySelectorAll('#olCriteriaEditorBody [data-key-criterion-row]')];
+        const criteria=rows.map((row,i)=>{
+            const criterion=row.querySelector('[data-key-criterion]')?.value.trim()||'';
+            const description=row.querySelector('[data-key-description]')?.value.trim()||'';
+            const max_marks=Number(row.querySelector('[data-key-max]')?.value);
+            const rawReq=row.querySelector('[data-key-requirements]')?.value.trim()||'[]';
+            let requirements;
+            try{requirements=JSON.parse(rawReq);}catch(_){throw new Error('Criterion '+(i+1)+' has invalid sub-requirements JSON.');}
+            if(!Array.isArray(requirements))throw new Error('Criterion '+(i+1)+' sub-requirements must be a JSON array.');
+            return {criterion,description,max_marks,requirements};
+        });
+        const total=criteria.reduce((n,c)=>n+(Number(c.max_marks)||0),0);
+        if(criteria.some(c=>!c.criterion||!Number.isFinite(c.max_marks)||c.max_marks<=0))throw new Error('Every criterion needs a title and positive allocated marks.');
+        if(!criteria.length)throw new Error('Add at least one marking criterion.');
+        const r=await db.from('online_marking_keys').update({
+            criteria,max_marks:total,allocated_marks:total,
+            validation_status:'unverified',is_active:false,updated_at:new Date().toISOString()
+        }).eq('id',key.id).eq('institution_id',institutionId).eq('created_by',state.userId).select().single();
+        if(r.error)throw r.error;
+        const index=markingKeyState.keys.findIndex(k=>String(k.id)===String(key.id));
+        if(index>=0)markingKeyState.keys[index]=r.data;
+        renderMarkingKeyList();renderMarkingKeyEditor(r.data);
+        notify('Marking key draft saved. Validate it before using it in an assignment.','success');
+        return r.data;
     }
 
     async function openMarkingKeyManager(){
@@ -1522,30 +1582,34 @@ ${safeFeedback?`<div class="feedback"><h3>💬 Lecturer Feedback</h3><p>${safeFe
     }
 
     async function validateMarkingKey(){
-        const key=markingKeyState.keys.find(k=>String(k.id)===String(managerSelectedKeyId));
-        if(!key)return notify('Select a marking key first.','warning');
-        const criteria=criterionNodes(parseJsonArray(key.criteria));
-        const total=criteria.reduce((n,c)=>n+Number(c.max_marks||0),0);
-        const declared=Number(key.allocated_marks??key.max_marks??0);
-        const max=Number(key.max_marks??0);
-        const missing=criteria.filter(c=>!c.criterion||Number(c.max_marks)<=0);
-        const summary=$('olKeyValidationSummary');
-        const problems=[];
-        if(!criteria.length)problems.push('No structured criteria are configured.');
-        if(max<=0)problems.push('Maximum marks must be greater than zero.');
-        if(total!==max)problems.push(`Structured criteria total ${total}, declared maximum ${max}.`);
-        if(declared>0&&total!==declared)problems.push(`Allocated marks field is ${declared}, while structured criteria total ${total}.`);
-        if(missing.length)problems.push('One or more criteria have missing marks.');
-        if(summary){
-            summary.className='ol-validation '+(problems.length?'warn':'ok');
-            summary.innerHTML=problems.length
-                ? `<i class="fas fa-triangle-exclamation"></i><div><b>Validation review required</b><br>${esc(problems.join(' '))}</div>`
-                : `<i class="fas fa-circle-check"></i><div><b>Structurally valid</b> · ${criteria.length} criteria · ${total} marks.</div>`;
-        }
-        renderMarkingKeyEditor(key);
-        return {valid:!problems.length,problems,total,max};
+        try{
+            const key=await saveMarkingKeyDraft();
+            const criteria=criterionNodes(parseJsonArray(key.criteria));
+            const total=criteria.reduce((n,c)=>n+Number(c.max_marks||0),0);
+            const declared=Number(key.allocated_marks??key.max_marks??0);
+            const max=Number(key.max_marks??0);
+            const missing=criteria.filter(c=>!c.criterion||!Number.isFinite(Number(c.max_marks))||Number(c.max_marks)<=0);
+            const problems=[];
+            if(!criteria.length)problems.push('No structured criteria are configured.');
+            if(max<=0)problems.push('Maximum marks must be greater than zero.');
+            if(Math.abs(total-max)>0.001)problems.push(`Structured criteria total ${total}, declared maximum ${max}.`);
+            if(declared>0&&Math.abs(total-declared)>0.001)problems.push(`Allocated marks field is ${declared}, while structured criteria total is ${total}.`);
+            if(missing.length)problems.push('One or more criteria have missing marks.');
+            const db=client();
+            const institutionId=normalizeTarget(state.profile?.institution_id||window.CURRENT_INSTITUTION_ID||window.currentInstitutionId);
+            const nextStatus=problems.length?'needs_review':'verified';
+            const update=await db.from('online_marking_keys')
+                .update({validation_status:nextStatus,is_active:!problems.length,updated_at:new Date().toISOString()})
+                .eq('id',key.id).eq('institution_id',institutionId).eq('created_by',state.userId).select().single();
+            if(update.error)throw update.error;
+            const index=markingKeyState.keys.findIndex(k=>String(k.id)===String(key.id));
+            if(index>=0)markingKeyState.keys[index]=update.data;
+            renderMarkingKeyList();renderMarkingKeyEditor(update.data);
+            if(problems.length)notify('Marking key needs review: '+problems.join(' '),'warning');
+            else notify('Marking key verified and activated for this institution.','success');
+            return {valid:!problems.length,problems,total,max};
+        }catch(e){console.error('[Online Learning] marking key validation failed:',e);notify(e.message||'Could not validate marking key.','error');return {valid:false,problems:[e.message||String(e)]};}
     }
-
 
     async function viewSubmissionDocument(id){
         try{const s=state.submissions.find(x=>x.id===id);if(!s)throw new Error('Submission not found.');await renderDocument(s);$('olDocumentViewer').style.display='flex';}
@@ -1656,6 +1720,8 @@ ${safeFeedback?`<div class="feedback"><h3>💬 Lecturer Feedback</h3><p>${safeFe
         duplicateMarkingKey,
         validateMarkingKey,
         createMarkingKey,
+        addMarkingKeyCriterion,
+        saveMarkingKeyDraft,
         getAssignmentGradingConfig,
         fetchSubmissionMarkingKey,
         populateAssignmentGradingFields,
