@@ -1558,7 +1558,8 @@ const LecturerSessions = {
 
                 created_by: lecturerUuid,
                 lecturer_id: this.lecturerUuid || lecturerUuid,
-                approval_status: 'pending',
+                // Lecturer-created sessions are immediately confirmed; no admin approval workflow.
+                approval_status: 'approved',
                 status: 'scheduled',
                 is_active: false,
                 capacity: parseInt(formData.capacity) || 0,
