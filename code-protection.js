@@ -1,9 +1,9 @@
 // ============================================
 // NCHSM CODE PROTECTION — SECURE / EDITOR SAFE
-// Version: 3.0
+// Version: 3.3
 // ============================================
 // IMPORTANT:
-// - Developer bypass requires the exact debug=truematoka query value.
+// - No public query-string developer bypass is provided.
 // - Does NOT block text selection globally.
 // - Does NOT block copy/cut/paste globally.
 // - Does NOT override eval() or Function().
