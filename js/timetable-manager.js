@@ -481,10 +481,13 @@
         const sessionProgram = [session.program_type, session.target_program].filter(Boolean).map(clean);
         if (program && !sessionProgram.includes(clean(program))) return false;
         if (!session.intake_year || String(session.intake_year) !== intake) return false;
-        if (!session.year_of_study || Number(session.year_of_study) !== studyYear) return false;
+        // Lecturer-created sessions may predate the newer year/semester metadata.
+        // Enforce those dimensions only when the session actually stores them;
+        // always retain programme + intake + block isolation.
+        if (studyYear && session.year_of_study && Number(session.year_of_study) !== studyYear) return false;
         if (periodNumber && session.semester_in_year && Number(session.semester_in_year) !== periodNumber) return false;
         const sessionBlock = String(session.block_term || session.target_block || '').trim();
-        if (!periodNumber && profileBlock && sessionBlock && clean(sessionBlock) !== clean(profileBlock)) return false;
+        if (profileBlock && sessionBlock && clean(sessionBlock) !== clean(profileBlock)) return false;
         return !!session.session_date;
       }) : [];
 
