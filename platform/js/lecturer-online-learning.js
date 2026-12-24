@@ -1187,7 +1187,7 @@ window.LecturerOnlineLearning = (() => {
                   </div>
                   <iframe class="ol-document-frame" style="width:100%;height:620px;border:0" src="${esc(url)}" title="Student submission"></iframe>`;
             }else if(ext==='docx'||ext==='doc'){
-                const blob=await (await fetch(url)).blob();
+                const documentResponse=await fetch(url); if(!documentResponse.ok) throw new Error(`Could not download the submitted document (${documentResponse.status}).`); const blob=await documentResponse.blob();
                 await loadScriptOnce('https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js','olMammoth');
                 const out=await window.mammoth.convertToHtml({arrayBuffer:await blob.arrayBuffer()});
                 box.innerHTML=`<div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap">
@@ -1256,10 +1256,10 @@ window.LecturerOnlineLearning = (() => {
                     const r=await window.mammoth.extractRawText({arrayBuffer:await blob.arrayBuffer()});
                     gradingState.documentText=r.value||'';
                 }else if(ext==='txt'||ext==='md'||ext==='csv'){
-                    gradingState.documentText=await (await fetch(url)).text();
+                    const documentResponse=await fetch(url); if(!documentResponse.ok) throw new Error(`Could not download the submitted document (${documentResponse.status}).`); gradingState.documentText=await documentResponse.text();
                 }else if(ext==='pdf'){
                     await loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js','olPdfJs');
-                    const pdf=await window.pdfjsLib.getDocument(url).promise;
+                    const pdfResponse=await fetch(url); if(!pdfResponse.ok) throw new Error(`Could not download the submitted PDF (${pdfResponse.status}).`); const pdf=await window.pdfjsLib.getDocument({data:await pdfResponse.arrayBuffer()}).promise;
                     let t='';
                     for(let i=1;i<=pdf.numPages;i++){const pg=await pdf.getPage(i);const c=await pg.getTextContent();t+=c.items.map(x=>x.str).join(' ')+'\n';}
                     gradingState.documentText=t;
