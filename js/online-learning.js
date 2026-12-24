@@ -1434,20 +1434,42 @@ function renderResearch(){
   document.getElementById('ol-research-status')?.addEventListener('change',function(){state.researchStatus=this.value;renderResearch()});
   document.getElementById('ol-student-topic-form')?.addEventListener('submit',submitStudentResearchTopic);
 }
+function researchTopicTokens(value){
+  var stop=new Set(['the','and','for','with','from','into','among','about','study','assessment','evaluation','analysis','impact','effect','factors','related','of','in','on','to','a','an']);
+  return new Set(String(value||'').toLowerCase().normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').split(/\\s+/).filter(w=>w.length>2&&!stop.has(w)));
+}
+function researchTopicSimilarity(a,b){
+  var x=researchTopicTokens(a),y=researchTopicTokens(b);if(!x.size||!y.size)return 0;
+  var intersection=0;x.forEach(w=>{if(y.has(w))intersection++});
+  return intersection/Math.max(1,new Set([...x,...y]).size);
+}
 async function submitStudentResearchTopic(e){
   e.preventDefault();var form=e.currentTarget,db=researchClient(),id=researchUserId(),profile=(window.db&&window.db.currentUserProfile)||window.currentUserProfile||window.userProfile||{},institutionId=window.CURRENT_INSTITUTION_ID||profile.institution_id;
   if(!db||!id||!institutionId){alert('Your student session or institution could not be verified. Sign in again and reload.');return}
   var title=document.getElementById('ol-topic-title')?.value.trim(),objectives=document.getElementById('ol-topic-objectives')?.value.trim(),rationale=document.getElementById('ol-topic-rationale')?.value.trim();
   if(!title||!objectives||objectives.length<20||!rationale||rationale.length<30){alert('Complete the title, objectives and rationale before submitting.');return}
-  var button=form.querySelector('button[type="submit"]');if(button){button.disabled=true;button.textContent='Submitting topic…'}
+  var button=form.querySelector('button[type="submit"]');if(button){button.disabled=true;button.textContent='Screening topic…'}
   try{
-    var duplicate=await db.from('research_topic_vault').select('id,status').eq('student_id',id).eq('institution_id',institutionId).in('status',['pending','approved']).ilike('title',title).limit(1);
-    if(duplicate.error)throw duplicate.error;
-    if(duplicate.data&&duplicate.data.length){alert('You already have a pending or approved topic with this title. Open the existing topic record instead of submitting it again.');return}
-    var row={institution_id:institutionId,student_id:id,title,objectives,rationale,program:profile.program||profile.programme||profile.course||null,department:profile.department||null,intake_year:profile.intake_year==null?null:String(profile.intake_year),academic_year:String(new Date().getFullYear()),status:'pending'};
+    var program=profile.program||profile.programme||profile.course||null;
+    var vault=await db.from('research_topic_vault').select('id,student_id,title,objectives,rationale,program,department,status,academic_year').eq('institution_id',institutionId).in('status',['pending','approved']).limit(2000);
+    if(vault.error)throw vault.error;
+    var norm=v=>String(v||'').trim().toLowerCase().replace(/\\s+/g,' ');
+    var sameProgram=row=>!program||!row.program||norm(row.program)===norm(program);
+    var candidates=(vault.data||[]).filter(row=>String(row.student_id)!==String(id)&&sameProgram(row));
+    var proposed=title+' '+objectives;
+    var matches=candidates.map(row=>({row,score:Math.max(researchTopicSimilarity(title,row.title),researchTopicSimilarity(proposed,String(row.title||'')+' '+String(row.objectives||'')))})).filter(x=>x.score>=0.68).sort((a,b)=>b.score-a.score);
+    var completed=matches.find(x=>String(x.row.status).toLowerCase()==='approved');
+    if(completed){
+      var pct=Math.round(completed.score*100);
+      alert('TOPIC SCREENING: A similar topic has already been approved in this institution'+(completed.row.program?' for '+completed.row.program:'')+'.\\n\\nExisting topic: '+completed.row.title+'\\nSimilarity indicator: '+pct+'%\\n\\nYour submission has not been sent. Refine the research problem, population, setting or objectives and submit a clearly distinct topic. If your study is genuinely different, contact your research coordinator for manual clearance.');
+      return;
+    }
+    var pending=matches.find(x=>String(x.row.status).toLowerCase()==='pending');
+    if(pending&&!confirm('A similar topic is currently awaiting institutional review:\\n\\n“'+pending.row.title+'”\\n\\nContinue? Your proposal will be flagged for lecturer review.'))return;
+    var row={institution_id:institutionId,student_id:id,title,objectives,rationale,program,department:profile.department||null,intake_year:profile.intake_year==null?null:String(profile.intake_year),academic_year:String(new Date().getFullYear()),status:'pending',similarity_note:pending?'Possible overlap with pending topic '+pending.row.id:null};
     var result=await db.from('research_topic_vault').insert(row).select('id').single();if(result.error)throw result.error;
-    await loadResearch();alert('Your research topic has been submitted to the Research Vault for review.');
-  }catch(error){console.error('Research topic submission failed:',error);alert('Could not submit your topic: '+(error.message||error))}
+    await loadResearch();alert(pending?'Your topic was submitted and flagged for a lecturer to check for overlap.':'Your research topic has been screened against approved topics and submitted to the Research Vault.');
+  }catch(error){console.error('Research topic screening failed:',error);alert('Could not screen or submit your topic: '+(error.message||error))}
   finally{if(button){button.disabled=false;button.innerHTML='<i class="fas fa-paper-plane"></i> Submit Topic for Review'}}
 }
 function openResearchModal(){var m=document.getElementById('ol-research-modal');if(m){m.classList.add('open');m.setAttribute('aria-hidden','false')}}
