@@ -631,12 +631,19 @@ const AcademicPortfolio = {
     
     updateStatsDisplay(stats) {
         const completionPercent = this.calculateCompletion(stats);
-        
-        document.getElementById('apTotalSchemes').textContent = stats.schemesCompleted;
-        document.getElementById('apTotalLessonPlans').textContent = stats.lessonPlans;
-        document.getElementById('apPendingHOD').textContent = stats.pendingHOD;
-        document.getElementById('apApprovedCount').textContent = stats.approved;
-        document.getElementById('apCompletionStatus').textContent = completionPercent + '%';
+        // Older portfolio header counters are not present in the modern dashboard.
+        // Update only nodes that exist; their absence must never block the dashboard.
+        const values = {
+            apTotalSchemes: stats.schemesCompleted,
+            apTotalLessonPlans: stats.lessonPlans,
+            apPendingHOD: stats.pendingHOD,
+            apApprovedCount: stats.approved,
+            apCompletionStatus: completionPercent + '%'
+        };
+        Object.entries(values).forEach(([id, value]) => {
+            const node = document.getElementById(id);
+            if (node) node.textContent = String(value ?? 0);
+        });
     },
     
     calculateCompletion(stats) {
