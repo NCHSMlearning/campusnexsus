@@ -506,7 +506,23 @@ jobs:
           chmod 600 android/app/campus-nexus-release.keystore
           cd android
           chmod +x gradlew
-          ./gradlew --no-daemon assembleRelease
+          # Maven Central can temporarily rate-limit GitHub-hosted runners.
+          # Retry transient dependency-resolution failures before failing the release.
+          build_ok=false
+          for attempt in 1 2 3 4; do
+            if ./gradlew --no-daemon --max-workers=2 assembleRelease; then
+              build_ok=true
+              break
+            fi
+            if [ "$attempt" -lt 4 ]; then
+              echo "Gradle build attempt $attempt failed; waiting for dependency repositories to recover."
+              sleep $((attempt * 20))
+            fi
+          done
+          if [ "$build_ok" != true ]; then
+            echo "Android release build failed after four attempts."
+            exit 1
+          fi
           cd ..
           cp android/app/build/outputs/apk/release/app-release.apk android/app/build/outputs/apk/release/Campus-Nexus-App-${{ steps.app_version.outputs.version }}.apk
           test -s android/app/build/outputs/apk/release/Campus-Nexus-App-${{ steps.app_version.outputs.version }}.apk
