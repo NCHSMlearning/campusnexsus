@@ -132,23 +132,19 @@
     body.innerHTML='<tr><td colspan="8" style="padding:36px;text-align:center">Loading this institution\'s applications…</td></tr>';
     try {
       if(!db()||!tenant())throw new Error("Institution session is not ready.");
-      // The canonical application is the institution-bound student profile
-      // created by the public registration trigger. Do not read the empty legacy
-      // institution_admissions table.
-      const result=await db().from("consolidated_user_profiles_table")
-        .select("user_id,full_name,email,phone,student_id,admission_number,program,program_type,student_type,intake_year,intake_month,year_of_study,current_semester,semester,admission_date,created_at,updated_at,status,login_enabled,doc_kcse,doc_id")
-        .eq("institution_id",tenant()).eq("role","student")
+      // Admissions are separate application records. Never count existing student
+      // profiles as applications: those profiles are already enrolled students.
+      const result=await db().from("institution_admissions")
+        .select("id,institution_id,applicant_name,email,phone,programme,intake,application_number,status,notes,created_by,created_at,updated_at")
+        .eq("institution_id",tenant())
         .order("created_at",{ascending:false}).limit(2000);
       if(result.error)throw result.error;
-      state.admissions=(result.data||[]).map(p=>({
-        ...p,
-        id:p.user_id,
-        applicant_name:p.full_name||"Unnamed applicant",
-        application_number:p.admission_number||p.student_id||"",
-        programme:p.program||p.program_type||"",
-        status:String(p.status||"pending").toLowerCase(),
-        student_type:p.student_type||"—",
-        documents:[["KCSE",p.doc_kcse],["ID",p.doc_id]]
+      state.admissions=(result.data||[]).map(r=>({
+        ...r,
+        applicant_name:r.applicant_name||"Unnamed applicant",
+        programme:r.programme||"",
+        student_type:"new",
+        documents:[["Supporting documents",r.notes?"Notes recorded":"Not recorded"]]
       }));
       renderAdmissions();
 
@@ -397,10 +393,10 @@
     body.innerHTML='<tr><td colspan="8" style="padding:30px;text-align:center">Loading institution request history…</td></tr>';
     try{
       const [admissions,requests,reports]=await Promise.all([
-        db().from("consolidated_user_profiles_table").select("user_id,full_name,email,admission_number,student_id,program,status,created_at,updated_at").eq("institution_id",tenant()).eq("role","student").order("created_at",{ascending:false}),rows("student_requests"),rows("session_reports","submitted_at")
+        rows("institution_admissions"),rows("student_requests"),rows("session_reports","submitted_at")
       ]);
       const entries=[
-        ...(admissions.data||[]).map(r=>({id:r.user_id,kind:"Admission",person:r.full_name||r.email||"Applicant",reference:r.admission_number||r.student_id||"—",detail:r.program||"Admission application",status:r.status||"pending",created:r.updated_at||r.created_at,reason:"Student registration application"})),
+        ...admissions.map(r=>({id:r.id,kind:"Admission",person:r.applicant_name||r.email||"Applicant",reference:r.application_number||"—",detail:r.programme||"Admission application",status:r.status||"pending",created:r.updated_at||r.created_at,reason:r.notes||"—"})),
         ...requests.map(r=>({id:r.id,kind:String(r.request_type||"Student request").replace(/_/g," ").replace(/\b\w/g,c=>c.toUpperCase()),person:r.student_name||r.full_name||r.student_id||"Student",reference:r.student_id||"—",detail:r.requested_program||r.current_program||r.program||r.session||"Student request",status:r.status||"pending",created:r.updated_at||r.created_at,reason:r.reason||r.remarks||"—"})),
         ...reports.map(r=>({id:r.id,kind:"Session report",person:r.student_name||r.student_id||"Student",reference:r.student_id||"—",detail:r.session||r.program||"Academic period",status:r.approval_status||"pending",created:r.updated_at||r.submitted_at||r.created_at,reason:r.remarks||r.comments||"—"}))
       ];
