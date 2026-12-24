@@ -1697,6 +1697,105 @@ ${safeFeedback?`<div class="feedback"><h3>💬 Lecturer Feedback</h3><p>${safeFe
         return r.data;
     }
 
+    function downloadMarkingKeyTemplate(){
+        const template={
+            title:"Anatomy of the Cardiovascular System",
+            description:"Essay marking rubric",
+            max_marks:20,
+            criteria:[
+                {criterion:"Overview and components of the cardiovascular system",description:"Identifies and explains the main components.",max_marks:2,requirements:[
+                    {description:"Identifies the heart and blood vessels",max_marks:1,evidence_terms:["heart","blood vessels"]},
+                    {description:"Explains blood as a transport medium",max_marks:1,evidence_terms:["blood","transport"]}
+                ]},
+                {criterion:"Anatomy of the heart",description:"Explains the position, coverings, chambers, walls and valves.",max_marks:5,requirements:[
+                    {description:"Location and orientation",max_marks:1,evidence_terms:["mediastinum","thoracic cavity"]},
+                    {description:"Pericardium and heart wall layers",max_marks:1,evidence_terms:["pericardium","myocardium","endocardium"]},
+                    {description:"Four chambers",max_marks:1,evidence_terms:["atria","ventricles"]},
+                    {description:"Heart valves",max_marks:1,evidence_terms:["tricuspid","mitral","pulmonary","aortic"]},
+                    {description:"Septa and internal structures",max_marks:1,evidence_terms:["interatrial septum","interventricular septum"]}
+                ]},
+                {criterion:"Structure of blood vessels",description:"Compares arteries, veins and capillaries.",max_marks:4,requirements:[]},
+                {criterion:"Pulmonary and systemic circulation",description:"Explains the two circulation pathways.",max_marks:4,requirements:[]},
+                {criterion:"Major blood vessels",description:"Identifies major vessels and their anatomical connections.",max_marks:3,requirements:[]},
+                {criterion:"Organisation and presentation",description:"Clear, accurate and logically organised explanation.",max_marks:2,requirements:[]}
+            ]
+        };
+        const blob=new Blob([JSON.stringify(template,null,2)],{type:"application/json"});
+        const url=URL.createObjectURL(blob);const a=document.createElement("a");
+        a.href=url;a.download="campus-nexus-marking-key-template.json";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+        notify("Marking key template downloaded. Complete it and upload the JSON file.","success");
+    }
+
+    async function extractMarkingKeyFileText(file){
+        const ext=String(file.name||"").split(".").pop().toLowerCase();
+        if(ext==="json")return {kind:"json",text:await file.text()};
+        if(ext==="txt")return {kind:"text",text:await file.text()};
+        if(ext==="pdf"){
+            if(!window.pdfjsLib)throw new Error("PDF text extraction is unavailable in this page. Use the supplied JSON template or upload a DOCX when document parsing is enabled.");
+            const data=new Uint8Array(await file.arrayBuffer());const pdf=await window.pdfjsLib.getDocument({data}).promise;let text="";
+            for(let n=1;n<=pdf.numPages;n++){const page=await pdf.getPage(n);const content=await page.getTextContent();text+=content.items.map(x=>x.str).join(" ")+"\n";}
+            return {kind:"text",text};
+        }
+        if(ext==="docx"){
+            if(!window.mammoth)throw new Error("Word document extraction is unavailable in this page. Use the supplied JSON template for a reliable import.");
+            const result=await window.mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});return {kind:"text",text:result.value||""};
+        }
+        throw new Error("Unsupported file. Upload the JSON template, TXT, PDF or DOCX.");
+    }
+
+    function parseMarkingKeyText(text){
+        // Text imports support one criterion per line: Criterion title | marks | guidance.
+        const criteria=String(text||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean)
+            .filter(x=>!/^title\s*\|/i.test(x)).map((line)=>{
+                const parts=line.split("|").map(x=>x.trim());
+                if(parts.length<2)return null;
+                const marks=Number(parts[1]);
+                if(!parts[0]||!Number.isFinite(marks)||marks<=0)return null;
+                return {criterion:parts[0],max_marks:marks,description:parts.slice(2).join(" | "),requirements:[]};
+            }).filter(Boolean);
+        if(!criteria.length)throw new Error("No criteria were recognised. Use the template format: Criterion title | marks | marking guidance.");
+        return {title:"Imported marking key",description:"Imported from uploaded document",criteria};
+    }
+
+    async function importMarkingKeyFile(file){
+        try{
+            if(!file)return false;
+            const key=markingKeyState.keys.find(k=>String(k.id)===String(managerSelectedKeyId));
+            if(!key)throw new Error("Create or select a marking key draft first, then upload the marking key into it.");
+            const parsed=await extractMarkingKeyFileText(file);
+            let data;
+            if(parsed.kind==="json"){
+                try{data=JSON.parse(parsed.text);}catch(_){throw new Error("The JSON file is not valid.");}
+                if(!data||!Array.isArray(data.criteria))throw new Error("Template must contain a criteria array.");
+            }else data=parseMarkingKeyText(parsed.text);
+            const criteria=data.criteria.map((c,i)=>{
+                const marks=Number(c.max_marks??c.marks??c.allocated_marks);
+                if(!String(c.criterion||c.title||c.name||"").trim()||!Number.isFinite(marks)||marks<=0)
+                    throw new Error("Criterion "+(i+1)+" needs a title and positive marks.");
+                return {criterion:String(c.criterion||c.title||c.name).trim(),description:String(c.description||""),max_marks:marks,
+                    requirements:Array.isArray(c.requirements)?c.requirements:[]};
+            });
+            const total=criteria.reduce((n,c)=>n+c.max_marks,0);
+            if(data.max_marks!=null&&Math.abs(Number(data.max_marks)-total)>0.001)
+                throw new Error("Imported criteria total "+total+" marks, but the template declares "+data.max_marks+". Correct the totals before importing.");
+            const body=$("olCriteriaEditorBody");
+            if(!body)throw new Error("Marking key editor is unavailable.");
+            body.innerHTML='<div class="ol-key-edit-list">'+criteria.map((c,i)=>`
+                <section data-key-criterion-row style="border:1px solid #dbe3ef;border-radius:12px;padding:12px;margin-bottom:10px;background:#fff">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><strong>Criterion ${i+1}</strong><button type="button" class="ol-btn ol-danger" data-remove-key-criterion style="padding:6px 10px">Remove</button></div>
+                    <label>Criterion title</label><input data-key-criterion value="${esc(c.criterion)}" style="width:100%;margin:4px 0 9px">
+                    <label>Description / marking guidance</label><textarea data-key-description rows="2" style="width:100%;margin:4px 0 9px">${esc(c.description)}</textarea>
+                    <label>Allocated marks</label><input data-key-max type="number" min="0.01" step="0.01" value="${c.max_marks}" style="width:100%;margin:4px 0 9px">
+                    <label>Sub-requirements (JSON array)</label><textarea data-key-requirements rows="4" spellcheck="false" style="width:100%;font-family:monospace;font-size:12px;margin:4px 0">${esc(JSON.stringify(c.requirements,null,2))}</textarea>
+                </section>`).join("")+'<button type="button" class="ol-btn ol-outline" data-ol-action="addMarkingKeyCriterion"><i class="fas fa-plus"></i> Add criterion</button></div>';
+            body.querySelectorAll("[data-remove-key-criterion]").forEach(btn=>btn.addEventListener("click",()=>btn.closest("[data-key-criterion-row]")?.remove()));
+            const title=$("olKeyEditorTitle");if(title)title.textContent=data.title||key.title||"Imported marking key";
+            const meta=$("olKeyEditorMeta");if(meta)meta.textContent="Imported draft · "+total+" marks · Review before saving";
+            notify("Imported "+criteria.length+" criteria. Review the content, then Save Draft and Validate & Activate.","success");
+            return true;
+        }catch(error){console.error("[Online Learning] marking key import failed:",error);notify(error.message||"Could not import marking key.","error");return false;}
+    }
+
     async function openMarkingKeyManager(){
         try{
             await loadMarkingKeys();
@@ -1916,6 +2015,8 @@ ${safeFeedback?`<div class="feedback"><h3>💬 Lecturer Feedback</h3><p>${safeFe
         duplicateMarkingKey,
         validateMarkingKey,
         createMarkingKey,
+        downloadMarkingKeyTemplate,
+        importMarkingKeyFile,
         addMarkingKeyCriterion,
         saveMarkingKeyDraft,
         getAssignmentGradingConfig,
