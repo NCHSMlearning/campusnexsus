@@ -545,6 +545,12 @@
     const institutionId=state.api?.institutionId||window.CampusInstitutionAdmin?.institutionId;
     const selectedProgramme=String(u.program||'').trim();
     const programRecords=[];
+    const findProgramRecord=code=>{
+      const value=String(code||'').trim().toLowerCase();
+      let match=programRecords.find(p=>String(p.program_code||'').toLowerCase()===value);
+      if(!match&&institutionId==='2b11a73a-6634-4a86-abfe-b712a4e222f9'&&value==='kchn')match=programRecords.find(p=>String(p.program_code||'').toLowerCase()==='krchn');
+      return match||null;
+    };
     const addCurrent=(rows,value,label)=>{const v=String(value??'').trim();if(v&&!rows.some(x=>String(x.value)===v))rows.push({value:v,label:label||v});};
     const loadInstitutionChoices=async()=>{
       if(!client||!institutionId)throw new Error('Institution context is unavailable.');
@@ -561,7 +567,7 @@
       const departments=[...new Set((departmentResult.data||[]).map(x=>String(x.department||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
       addCurrent(departments.map(x=>({value:x,label:x})),u.department,u.department+' (current)');
       setOptions('iaEdit_department',departments.map(x=>({value:x,label:x})),u.department,'Select department');
-      const selectedRecord=programRecords.find(p=>String(p.program_code).toLowerCase()===selectedProgramme.toLowerCase());
+      const selectedRecord=findProgramRecord(selectedProgramme);
       const currentType=selectedRecord?.program_type||u.program_type||'';
       const typeSelect=$('iaEdit_program_type');
       if(typeSelect){
@@ -608,7 +614,7 @@
     };
     const updateAcademicChoices=async(preferred,record)=>{
       const code=String(programme?.value||'').trim();
-      const selectedRecord=record||programRecords.find(p=>String(p.program_code).toLowerCase()===code.toLowerCase());
+      const selectedRecord=record||findProgramRecord(code);
       const savedPeriod=u.current_semester||u.semester||u.current_term||u.current_block||u.block||'';
       const normalizedSavedPeriod=/^\d+$/.test(String(savedPeriod))?'Semester '+savedPeriod:savedPeriod;
       const selected=preferred!==undefined?preferred:(block?.value||currentBlock?.value||normalizedSavedPeriod);
@@ -632,7 +638,7 @@
     block?.addEventListener('change',()=>{if(currentBlock)currentBlock.value=block.value;});
     currentBlock?.addEventListener('change',()=>{if(block)block.value=currentBlock.value;});
     programme?.addEventListener('change',async()=>{
-      const record=programRecords.find(p=>String(p.program_code).toLowerCase()===String(programme.value).toLowerCase());
+      const record=findProgramRecord(programme.value);
       const type=$('iaEdit_program_type');if(type&&record?.program_type)type.value=record.program_type;
       try{await updateAcademicChoices('',record);await updateIntakeChoices(record);await updateStudyYearChoices(record);}
       catch(error){feedback.textContent='Unable to load this programme structure: '+error.message;feedback.className='error';}
