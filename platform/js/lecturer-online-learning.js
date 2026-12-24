@@ -1408,7 +1408,7 @@ ${safeFeedback?`<div class="feedback"><h3>💬 Lecturer Feedback</h3><p>${safeFe
         const list=$('olMarkingKeyList');
         if(!list)return;
         if(!markingKeyState.keys.length){
-            list.innerHTML='<div class="ol-empty" style="padding:30px 10px">No active institutional marking keys found.</div>';
+            list.innerHTML='<div class="ol-empty" style="padding:30px 10px">No institutional marking keys found.</div>';
             return;
         }
         list.innerHTML=markingKeyState.keys.map(k=>{
@@ -1466,7 +1466,7 @@ ${safeFeedback?`<div class="feedback"><h3>💬 Lecturer Feedback</h3><p>${safeFe
                     <label>Sub-requirements (JSON array: description, max_marks, evidence_terms)</label>
                     <textarea data-key-requirements rows="4" spellcheck="false" style="width:100%;font-family:monospace;font-size:12px;margin:4px 0">${esc(JSON.stringify(Array.isArray(c.requirements)?c.requirements:[],null,2))}</textarea>
                 </section>`).join('')}
-                <button type="button" class="ol-btn ol-outline" onclick="window.LecturerOnlineLearning.addMarkingKeyCriterion()"><i class="fas fa-plus"></i> Add criterion</button>
+                <button type="button" class="ol-btn ol-outline" data-ol-action="addMarkingKeyCriterion"><i class="fas fa-plus"></i> Add criterion</button>
             </div>`;
             body.querySelectorAll('[data-remove-key-criterion]').forEach(btn=>btn.addEventListener('click',()=>{
                 btn.closest('[data-key-criterion-row]')?.remove();
