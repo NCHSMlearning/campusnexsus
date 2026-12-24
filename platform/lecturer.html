@@ -4026,10 +4026,10 @@ html[data-cn-lecturer-ready="true"] #mainContent{visibility:visible!important}
         </p>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="ol-btn ol-outline" onclick="if(window.LecturerOnlineLearning.openMarkingKeyManager) window.LecturerOnlineLearning.openMarkingKeyManager()">
+        <button type="button" class="ol-btn ol-outline" data-ol-action="openMarkingKeyManager">
             <i class="fas fa-list-check"></i> Marking Keys
         </button>
-        <button class="ol-btn ol-primary" onclick="window.LecturerOnlineLearning.openAssignmentModal()">
+        <button type="button" class="ol-btn ol-primary" data-ol-action="openAssignmentModal">
             <i class="fas fa-plus"></i> Create Assignment
         </button>
     </div>
@@ -4242,14 +4242,14 @@ html[data-cn-lecturer-ready="true"] #mainContent{visibility:visible!important}
 
                 <div class="ol-full" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
                     <h4 style="margin:0">Questions</h4>
-                    <button type="button" class="ol-btn ol-muted" onclick="window.LecturerOnlineLearning.addQuestionEditor()"><i class="fas fa-plus"></i> Add Question</button>
+                    <button type="button" class="ol-btn ol-muted" data-ol-action="addQuestionEditor"><i class="fas fa-plus"></i> Add Question</button>
                 </div>
                 <div id="olQuestions" class="ol-full"></div>
 
                 <div class="ol-full" style="display:flex;justify-content:flex-end;gap:10px;border-top:1px solid #e5e7eb;padding-top:16px">
                     <button type="button" class="ol-btn ol-muted" onclick="window.LecturerOnlineLearning.closeModal('olAssignmentModal')">Cancel</button>
                     <button type="submit" class="ol-btn ol-primary"><i class="fas fa-save"></i> Save Draft</button>
-                    <button type="button" class="ol-btn ol-success" onclick="window.LecturerOnlineLearning.saveAndPublish()"><i class="fas fa-paper-plane"></i> Save & Publish</button>
+                    <button type="button" class="ol-btn ol-success" data-ol-action="saveAndPublish"><i class="fas fa-paper-plane"></i> Save & Publish</button>
                 </div>
             </form>
         </div>
@@ -4280,10 +4280,10 @@ html[data-cn-lecturer-ready="true"] #mainContent{visibility:visible!important}
                             <p id="olKeyEditorMeta" style="margin:4px 0;color:#64748b;font-size:14.5px">No key selected.</p>
                         </div>
                         <div class="ol-action-group">
-                            <button type="button" class="ol-btn ol-outline" onclick="window.LecturerOnlineLearning.createMarkingKey().catch(e=>window.showNotification?.(e.message||'Could not create marking key.','error'))"><i class="fas fa-plus"></i> New Key</button>
-                            <button type="button" class="ol-btn ol-muted" onclick="window.LecturerOnlineLearning.duplicateMarkingKey().catch(e=>window.showNotification?.(e.message||'Could not duplicate marking key.','error'))"><i class="fas fa-copy"></i> New Version</button>
-                            <button type="button" class="ol-btn ol-primary" onclick="window.LecturerOnlineLearning.saveMarkingKeyDraft().catch(e=>window.showNotification?.(e.message||'Could not save marking key.','error'))"><i class="fas fa-save"></i> Save Draft</button>
-                            <button type="button" class="ol-btn ol-success" onclick="window.LecturerOnlineLearning.validateMarkingKey()"><i class="fas fa-shield-check"></i> Validate & Activate</button>
+                            <button type="button" class="ol-btn ol-outline" data-ol-action="createMarkingKey"><i class="fas fa-plus"></i> New Key</button>
+                            <button type="button" class="ol-btn ol-muted" data-ol-action="duplicateMarkingKey"><i class="fas fa-copy"></i> New Version</button>
+                            <button type="button" class="ol-btn ol-primary" data-ol-action="saveMarkingKeyDraft"><i class="fas fa-save"></i> Save Draft</button>
+                            <button type="button" class="ol-btn ol-success" data-ol-action="validateMarkingKey"><i class="fas fa-shield-check"></i> Validate & Activate</button>
                         </div>
                     </div>
                     <div id="olKeyValidationSummary" class="ol-validation warn">
@@ -8182,7 +8182,7 @@ console.log('✅ showTab updated with NCK protection and Question Bank');
 <!-- ============================================================ -->
 <!-- ONLINE LEARNING — OWN JAVASCRIPT MODULE                     -->
 <!-- ============================================================ -->
-<script src="js/lecturer-online-learning.js?v=20261224-marking-keys-v6" id="nchsmLecturerOnlineLearningScript"></script>
+<script src="js/lecturer-online-learning.js?v=20261224-online-learning-repair-v7" id="nchsmLecturerOnlineLearningScript"></script>
 <script src="js/lecturer-research.js?v=20261224-full-width-v6" id="nchsmLecturerResearchScript"></script>
 <script src="js/research-topic-vault.js?v=20261224-mobile-layout-v4" defer></script>
 <script>
