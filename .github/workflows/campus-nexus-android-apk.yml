@@ -1,0 +1,54 @@
+name: Campus Nexus Android test APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'campus-nexus-native/**'
+      - '.github/workflows/campus-nexus-android-apk.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: campus-nexus-android-apk-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build-debug-apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: campus-nexus-native
+    steps:
+      - name: Checkout Campus Nexus
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: campus-nexus-native/package.json
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install JavaScript dependencies
+        run: npm install --no-audit --no-fund
+      - name: Validate TypeScript
+        run: npm run typecheck
+      - name: Generate native Android project
+        run: npx expo prebuild --platform android --non-interactive
+      - name: Build installable debug APK
+        working-directory: campus-nexus-native/android
+        run: ./gradlew assembleDebug --no-daemon
+      - name: Stage APK
+        run: |
+          mkdir -p ../test-apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk ../test-apk/Campus-Nexus-Android-Test.apk
+      - name: Upload installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Campus-Nexus-Android-Test-APK
+          path: campus-nexus-native/test-apk/Campus-Nexus-Android-Test.apk
+          if-no-files-found: error
+          retention-days: 14
