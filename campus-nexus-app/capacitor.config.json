@@ -21,5 +21,9 @@
       "backgroundColor": "#071F3B",
       "showSpinner": false
     }
+  },
+  "ios": {
+    "contentInset": "automatic",
+    "allowsLinkPreview": false
   }
 }
