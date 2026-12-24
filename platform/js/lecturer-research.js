@@ -111,6 +111,15 @@ window.LecturerResearch = (() => {
           .rs-toolbar input,.rs-toolbar select{min-height:38px;border:1px solid #dbe3ec;border-radius:8px;padding:7px 10px;box-sizing:border-box}
           .rs-toolbar input{flex:1;min-width:220px}
           .rs-card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden}
+          .rs-accordion{background:#fff;border:1px solid #dbe5ef;border-radius:14px;overflow:hidden;margin:0 0 14px;box-shadow:0 3px 12px rgba(15,23,42,.035)}
+          .rs-accordion>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 16px;cursor:pointer;color:#18304d;font-weight:800;min-height:58px}
+          .rs-accordion>summary::-webkit-details-marker{display:none}
+          .rs-accordion>summary:after{content:'+';display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border-radius:50%;background:#eef5fb;color:#174766;font-size:21px;line-height:1}
+          .rs-accordion[open]>summary:after{content:'−'}
+          .rs-accordion>summary:focus-visible{outline:3px solid #60a5fa;outline-offset:-3px}
+          .rs-accordion-body{border-top:1px solid #e8eef5;padding:0;min-width:0}
+          .rs-accordion-sub{display:block;color:#64748b;font-size:12.5px;font-weight:500;line-height:1.45;margin-top:3px}
+          @media(max-width:520px){.rs-accordion>summary{padding:13px 12px;min-height:54px}.rs-accordion-body{min-width:0}.rs-accordion-body .rs-toolbar{margin:10px}}
           .rs-table{width:100%;border-collapse:collapse;font-size:14.5px}.rs-table th{background:#f8fafc;color:#475569;text-align:left;font-size:13.5px;padding:11px;border-bottom:1px solid #e2e8f0}.rs-table td{padding:11px;border-bottom:1px solid #eef2f7;vertical-align:top}
           .rs-badge{display:inline-flex;padding:5px 8px;border-radius:999px;font-size:12.5px;font-weight:800;text-transform:uppercase;background:#eef2f7;color:#475569}.rs-badge.approved{background:#dcfce7;color:#166534}.rs-badge.revision{background:#fef3c7;color:#92400e}.rs-badge.review{background:#dbeafe;color:#1d4ed8}.rs-badge.rejected{background:#fee2e2;color:#991b1b}.rs-badge.submitted{background:#e0f2fe;color:#0369a1}
           .rs-btn{border:0;border-radius:8px;padding:8px 10px;cursor:pointer;font-size:13.5px;font-weight:700}.rs-primary{background:#0A3D62;color:#fff}.rs-secondary{background:#eef2f7;color:#334155}.rs-success{background:#166534;color:#fff}.rs-warning{background:#b45309;color:#fff}.rs-danger{background:#991b1b;color:#fff}
@@ -241,18 +250,20 @@ window.LecturerResearch = (() => {
             <div class="rs-stat"><b id="rsRevision">0</b><span>Revision Required</span></div>
             <div class="rs-stat"><b id="rsApproved">0</b><span>Approved</span></div>
           </div>
-          <div class="rs-card" style="margin-bottom:14px">
-            <div style="padding:14px 16px;border-bottom:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
-              <div><strong style="color:#18304d;font-size:15px">My Assigned Students</strong><div style="font-size:13px;color:#64748b;margin-top:3px">Students assigned to you for research supervision, including those who have not submitted yet.</div></div>
-              <span class="rs-badge submitted" id="rsAssignedCount">0 assigned</span>
+          <details class="rs-accordion" id="rsAssignedAccordion">
+            <summary><span>My Assigned Students<span class="rs-accordion-sub">Supervision roster · includes students awaiting their first submission</span></span><span class="rs-badge submitted" id="rsAssignedCount">0 assigned</span></summary>
+            <div class="rs-accordion-body">
+              <div id="rsAssignedLoading" class="rs-empty">Loading assigned students…</div>
+              <div style="overflow-x:auto"><table class="rs-table" id="rsAssignedTable" style="display:none">
+                <thead><tr><th>Student</th><th>Admission No.</th><th>Programme</th><th>Assigned</th><th>Research Progress</th></tr></thead>
+                <tbody id="rsAssignedBody"></tbody>
+              </table></div>
             </div>
-            <div id="rsAssignedLoading" class="rs-empty">Loading assigned students…</div>
-            <div style="overflow-x:auto"><table class="rs-table" id="rsAssignedTable" style="display:none">
-              <thead><tr><th>Student</th><th>Admission No.</th><th>Programme</th><th>Assigned</th><th>Research Progress</th></tr></thead>
-              <tbody id="rsAssignedBody"></tbody>
-            </table></div>
-          </div>
-          <div class="rs-toolbar">
+          </details>
+          <details class="rs-accordion" id="rsSubmissionsAccordion">
+            <summary><span>Research Submissions<span class="rs-accordion-sub">Review proposals, papers and corrected submissions</span></span><span class="rs-badge submitted" id="rsSubmissionCount">0 submissions</span></summary>
+            <div class="rs-accordion-body">
+              <div class="rs-toolbar">
             <input id="rsSearch" placeholder="Search student, admission number or research title…">
             <select id="rsStatus">
               <option value="">All statuses</option>
@@ -264,15 +275,17 @@ window.LecturerResearch = (() => {
             </select>
             <button class="rs-btn rs-secondary" type="button" id="rsRefresh"><i class="fas fa-sync"></i> Refresh</button>
           </div>
-          <div class="rs-card">
-            <div id="rsLoading" class="rs-empty">Loading research submissions…</div>
-            <div style="overflow-x:auto">
-              <table class="rs-table" id="rsTable" style="display:none">
-                <thead><tr><th>Student</th><th>Research Title</th><th>Type</th><th>Version</th><th>Submitted</th><th>Status</th><th>Action</th></tr></thead>
-                <tbody id="rsBody"></tbody>
-              </table>
+              <div class="rs-card">
+                <div id="rsLoading" class="rs-empty">Loading research submissions…</div>
+                <div style="overflow-x:auto">
+                  <table class="rs-table" id="rsTable" style="display:none">
+                    <thead><tr><th>Student</th><th>Research Title</th><th>Type</th><th>Version</th><th>Submitted</th><th>Status</th><th>Action</th></tr></thead>
+                    <tbody id="rsBody"></tbody>
+                  </table>
+                </div>
+              </div>
             </div>
-          </div>
+          </details>
           <div class="rs-modal" id="rsReviewModal" aria-hidden="true">
             <div class="rs-dialog">
               <div class="rs-dialog-head">
@@ -443,6 +456,8 @@ window.LecturerResearch = (() => {
 
         const total = $('rsTotal'), review = $('rsReview'), revision = $('rsRevision'), approved = $('rsApproved');
         if (total) total.textContent = all.length;
+        const submissionCount = $('rsSubmissionCount');
+        if (submissionCount) submissionCount.textContent = `${all.length} submission${all.length === 1 ? '' : 's'}`;
         if (review) review.textContent = all.filter(s => s.status === 'under_review').length;
         if (revision) revision.textContent = all.filter(s => s.status === 'revision_required').length;
         if (approved) approved.textContent = all.filter(s => s.status === 'approved').length;
