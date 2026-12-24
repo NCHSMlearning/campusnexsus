@@ -13,7 +13,7 @@
     console.warn('[Campus Nexus] Version gate has no embedded page build ID.');
     return;
   }
-  var manifestUrl = '/site-version.json';
+  var manifestUrl = '/version.json';
   var bannerId = 'cn-global-version-update';
   var checking = false;
   var latestBuild = null;
