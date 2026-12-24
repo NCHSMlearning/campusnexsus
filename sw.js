@@ -1,5 +1,5 @@
 // CampusNexus service worker — network-first navigation and versioned assets.
-const CACHE_NAME = 'campusnexus-v48';
+const CACHE_NAME = 'campusnexus-v49';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -134,7 +134,11 @@ self.addEventListener('fetch', event => {
     url.pathname === '/platform/js/lecturer-dashboard.js' ||
     url.pathname === '/platform/js/lecturer-database.js' ||
     url.pathname === '/platform/js/lecturer-main.js' ||
-    url.pathname === '/platform/js/lecturer-timetable.js';
+    url.pathname === '/platform/js/lecturer-timetable.js' ||
+    // All lecturer feature modules are authenticated, tenant-sensitive live
+    // code. Keep them network-only so session/attendance fixes cannot be
+    // hidden behind an older cached script URL.
+    url.pathname.startsWith('/platform/js/lecturer-');
   if (isLecturerPortalRequest) {
     event.respondWith(fetch(new Request(request, { cache: 'no-store' })));
     return;
