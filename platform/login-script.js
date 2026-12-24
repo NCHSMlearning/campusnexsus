@@ -1796,7 +1796,10 @@ loadStaffRecords: async function() {
         
         const emailInput = document.getElementById('email');
         if (emailInput) {
-            setTimeout(() => emailInput.focus(), 100);
+            // Do not summon the on-screen keyboard automatically on phones/tablets.
+            // It can cover the login card before the user has chosen to sign in.
+            const isTouchDevice = window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+            if (!isTouchDevice) setTimeout(() => emailInput.focus({ preventScroll: true }), 100);
         }
         
         const inputs = loginForm.querySelectorAll('input[required]');
