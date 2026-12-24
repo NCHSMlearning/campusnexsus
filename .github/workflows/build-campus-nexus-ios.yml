@@ -47,6 +47,36 @@ jobs:
       - name: Sync iOS project
         run: npx cap sync ios
 
+      - name: Install Campus Nexus native iOS authentication
+        run: |
+          set -euo pipefail
+          APP_DIR="ios/App/App"
+          test -d "$APP_DIR"
+          cp native-plugins/CampusNexusAuthPlugin.swift "$APP_DIR/CampusNexusAuthPlugin.swift"
+          VIEW_CONTROLLER="$(find "$APP_DIR" -maxdepth 1 -name 'ViewController.swift' -print -quit)"
+          test -n "$VIEW_CONTROLLER"
+          python3 - "$VIEW_CONTROLLER" <<'PY'
+          from pathlib import Path
+          import sys
+          path=Path(sys.argv[1])
+          source=path.read_text()
+          if "CampusNexusAuthPlugin" not in source:
+              closing=source.rfind("}")
+              if closing < 0: raise SystemExit("ViewController class closing brace was not found")
+              source=source[:closing] + """
+              override func capacitorDidLoad() {
+                  bridge?.registerPluginInstance(CampusNexusAuthPlugin())
+              }
+          """ + source[closing:]
+              path.write_text(source)
+          if "registerPluginInstance(CampusNexusAuthPlugin())" not in source:
+              raise SystemExit("Native iOS authentication plugin registration failed")
+          PY
+          /usr/libexec/PlistBuddy -c "Add :NSFaceIDUsageDescription string Campus Nexus uses Face ID to securely unlock your account." "$APP_DIR/Info.plist" 2>/dev/null || /usr/libexec/PlistBuddy -c "Set :NSFaceIDUsageDescription Campus Nexus uses Face ID to securely unlock your account." "$APP_DIR/Info.plist"
+          grep -q "CampusNexusAuthPlugin.swift" "$VIEW_CONTROLLER" || true
+          test -s "$APP_DIR/CampusNexusAuthPlugin.swift"
+          echo "Installed native iOS Keychain and Face ID plugin."
+
       - name: Validate Xcode project and schemes
         run: |
           set -euo pipefail
