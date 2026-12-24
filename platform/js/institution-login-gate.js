@@ -50,7 +50,7 @@
       #cnSchoolGate .portal-options.show{display:block}
       #cnSchoolGate .portal-heading{margin:0;color:#102a43;font-size:18px;font-weight:850;letter-spacing:-.4px}
       #cnSchoolGate .portal-subheading{margin:5px 0 14px;color:#64748b;font-size:12px}
-      #cnSchoolGate .portal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+      #cnSchoolGate .portal-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
       #cnSchoolGate .portal-choice{min-width:0;padding:17px;border:1px solid #dce6ef;border-radius:17px;background:#fff;box-shadow:0 8px 22px rgba(15,35,65,.06)}
       #cnSchoolGate .portal-choice-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:#eaf4fb;color:#0b4965;font-size:23px;font-weight:800}
       #cnSchoolGate .portal-choice h3{margin:12px 0 6px;color:#102a43;font-size:15px;font-weight:850}
@@ -59,7 +59,7 @@
       #cnSchoolGate .portal-action:disabled{opacity:.65}
       #cnSchoolGate .loader.verified .spinner{display:none}
       #cnSchoolGate .loader.verified .loader-mark{color:#12805c}
-      @media(max-width:700px){#cnSchoolGate .portal-grid{grid-template-columns:1fr}#cnSchoolGate .portal-choice p{min-height:0}}
+      @media(max-width:900px){#cnSchoolGate .portal-grid{grid-template-columns:1fr}#cnSchoolGate .portal-choice p{min-height:0}}
       #cnSchoolGate .roles{display:grid;grid-template-columns:repeat(4,1fr);margin-top:34px;padding-top:26px;border-top:1px solid rgba(70,88,145,.18)}
       #cnSchoolGate .role{padding:0 8px;color:#182e79;font-size:12px;font-weight:700}
       #cnSchoolGate .role+.role{border-left:1px solid rgba(70,88,145,.2)}
