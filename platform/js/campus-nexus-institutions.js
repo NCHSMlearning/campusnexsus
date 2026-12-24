@@ -154,6 +154,7 @@
       '<label class="cn-product-choice"><input id="cnProductExam" type="checkbox" ' + (examEnabled ? "checked" : "") + '><span class="cn-product-choice-icon"><i class="fas fa-file-signature"></i></span><span><strong>Examination Dashboard</strong><small>Exam setup, student examination access, proctoring and exam administration</small></span></label>' +
       '<label class="cn-product-choice"><input id="cnProductLms" type="checkbox" ' + (lmsEnabled ? "checked" : "") + '><span class="cn-product-choice-icon"><i class="fas fa-book-open"></i></span><span><strong>Learning Management System (LMS)</strong><small>Courses, learning resources, lessons, assignments and classroom tools</small></span></label>' +
       '<label class="cn-product-choice"><input id="cnProductFinance" type="checkbox" ' + (selected.includes("finance") ? "checked" : "") + '><span class="cn-product-choice-icon"><i class="fas fa-wallet"></i></span><span><strong>Finance &amp; Payments</strong><small>Student fees, invoices, receipts, payment tracking, budgets and payroll finance access</small></span></label>' +
+      '<label class="cn-product-choice"><input id="cnProductAdmissions" type="checkbox" ' + (selected.includes("admissions") ? "checked" : "") + '><span class="cn-product-choice-icon"><i class="fas fa-user-graduate"></i></span><span><strong>Admissions</strong><small>Public applications, applicant documents, admission review, offers and student onboarding</small></span></label>' +
       '</div><p class="cn-product-access-note">Choose one or more products. Portal login access is managed separately from these module entitlements.</p></section>' +
       MODULE_GROUPS.map(([group, items]) =>
         '<section class="cn-module-group"><div class="cn-module-group-title">' + esc(group) +
@@ -173,6 +174,7 @@
       $("cnProductExam").checked = ["examinations","admin_exams","proctoring"].every(key => keys.includes(key));
       $("cnProductLms").checked = keys.includes("learning_management");
       $("cnProductFinance").checked = keys.includes("finance");
+      $("cnProductAdmissions").checked = keys.includes("admissions");
       updateCount();
     };
     $("cnProductExam").addEventListener("change", event => {
@@ -189,6 +191,11 @@
     });
     $("cnProductFinance").addEventListener("change", event => {
       const input = host.querySelector('input[name="cnModule"][value="finance"]');
+      if (input) input.checked = event.target.checked;
+      updateCount();
+    });
+    $("cnProductAdmissions").addEventListener("change", event => {
+      const input = host.querySelector('input[name="cnModule"][value="admissions"]');
       if (input) input.checked = event.target.checked;
       updateCount();
     });
