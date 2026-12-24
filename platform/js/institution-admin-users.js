@@ -566,7 +566,7 @@
       const typeSelect=$('iaEdit_program_type');
       if(typeSelect){
         const types=[...new Set(programRecords.map(p=>String(p.program_type||'').trim()).filter(Boolean))];
-        addCurrent(types.map(x=>({value:x,label:label(x)}),currentType,currentType+' (current)');
+        addCurrent(types.map(x=>({value:x,label:label(x)})),currentType,currentType+' (current)');
         setOptions('iaEdit_program_type',types.map(x=>({value:x,label:label(x)})),currentType,'Select programme type');
       }
       await updateAcademicChoices('',selectedRecord);
