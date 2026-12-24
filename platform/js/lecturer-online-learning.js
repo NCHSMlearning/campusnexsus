@@ -17,9 +17,15 @@ window.LecturerOnlineLearning = (() => {
         return state.client;
     }
     async function resolveUser(){
-        const p=window.lecturerDB?.getCurrentUserProfile?.() || JSON.parse(localStorage.getItem('userProfile')||'null') || JSON.parse(localStorage.getItem('lecturerData')||'null') || {};
-        state.profile=p;
-        state.userId=p.user_id || p.auth_user_id || p.id || JSON.parse(localStorage.getItem('staffSession')||'null')?.user_id;
+        const readProfile=(key)=>{try{return JSON.parse(localStorage.getItem(key)||'null')||{};}catch(_){return {};}};
+        let p={};
+        try{p=await Promise.resolve(window.lecturerDB?.getCurrentUserProfile?.())||{};}catch(err){console.warn('[Online Learning] profile resolver fallback:',err);}
+        if(!p||typeof p!=='object'||Array.isArray(p))p={};
+        const stored=readProfile('userProfile');
+        const lecturer=readProfile('lecturerData');
+        const session=readProfile('staffSession');
+        state.profile={...lecturer,...stored,...p};
+        state.userId=state.profile.user_id||state.profile.auth_user_id||state.profile.id||session.user_id||null;
         return state.userId;
     }
     function notify(msg,type='info'){ if(window.showNotification) window.showNotification(msg,type); else alert(msg); }
@@ -491,14 +497,18 @@ window.LecturerOnlineLearning = (() => {
     }
 
     async function loadMarkingKeys(){
-        const db=client(); if(!db)return [];
+        const db=client(); if(!db)throw new Error('Supabase client is unavailable.');
+        await resolveUser();
+        const institutionId=normalizeTarget(state.profile?.institution_id||window.CURRENT_INSTITUTION_ID||window.currentInstitutionId);
+        if(!institutionId)throw new Error('Institution context is unavailable. Marking keys cannot be loaded safely.');
         const r=await db.from('online_marking_keys')
-            .select('id,title,description,max_marks,criteria,keywords,expected_topics,grading_guidance,version,is_active,created_by,grading_schema_version,source_document,source_notes,allocated_marks,validation_status')
-            .eq('is_active',true)
+            .select('id,title,description,max_marks,criteria,keywords,expected_topics,grading_guidance,version,is_active,created_by,grading_schema_version,source_document,source_notes,allocated_marks,validation_status,institution_id')
+            .eq('institution_id',institutionId)
             .order('title',{ascending:true});
         if(r.error) throw r.error;
         markingKeyState.keys=r.data||[];
         markingKeyState.loaded=true;
+        markingKeyState.institutionId=institutionId;
         return markingKeyState.keys;
     }
 
@@ -522,8 +532,9 @@ window.LecturerOnlineLearning = (() => {
         if(!key)return;
         await loadMarkingKeys();
         const currentId=a?.marking_key_id||'';
+        const eligibleKeys=markingKeyState.keys.filter(k=>k.is_active===true&&String(k.validation_status||'').toLowerCase()==='verified');
         key.innerHTML='<option value="">Select verified marking key</option>'+
-            markingKeyState.keys.map(k=>`<option value="${esc(k.id)}">${esc(k.title||'Marking Key')}</option>`).join('');
+            eligibleKeys.map(k=>`<option value="${esc(k.id)}">${esc(k.title||'Marking Key')} · v${esc(k.version||1)}</option>`).join('');
         key.value=currentId;
         if(version){
             const selected=markingKeyState.keys.find(k=>String(k.id)===String(currentId));
@@ -565,7 +576,7 @@ window.LecturerOnlineLearning = (() => {
             });
         }
         const panel=$('olAssignmentMarkingKeyPanel');
-        if(panel) panel.style.display=mode?.value==='marking_key'?'block':'block';
+        if(panel) panel.style.display=mode?.value==='marking_key'?'block':'none';
     }
 
     async function getAssignmentGradingConfig(assignment){
@@ -1483,7 +1494,8 @@ ${safeFeedback?`<div class="feedback"><h3>💬 Lecturer Feedback</h3><p>${safeFe
             source_document:source.source_document||null,
             source_notes:source.source_notes||null,
             allocated_marks:source.allocated_marks||source.max_marks,
-            validation_status:'draft'
+            institution_id:normalizeTarget(state.profile?.institution_id||window.CURRENT_INSTITUTION_ID||window.currentInstitutionId),
+            validation_status:'unverified'
         };
         const r=await db.from('online_marking_keys').insert(payload).select().single();
         if(r.error)throw r.error;
@@ -1501,7 +1513,8 @@ ${safeFeedback?`<div class="feedback"><h3>💬 Lecturer Feedback</h3><p>${safeFe
             description:null,max_marks:100,criteria:[],keywords:[],expected_topics:[],
             grading_guidance:null,version:1,is_active:false,created_by:state.userId,
             grading_schema_version:2,source_document:null,source_notes:null,
-            allocated_marks:100,validation_status:'draft'
+            allocated_marks:100,institution_id:normalizeTarget(state.profile?.institution_id||window.CURRENT_INSTITUTION_ID||window.currentInstitutionId),
+            validation_status:'unverified'
         }).select().single();
         if(r.error)throw r.error;
         notify('Draft marking key created. Add the institutional criteria in the manager/editor workflow.','success');
