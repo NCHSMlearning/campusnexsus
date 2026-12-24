@@ -45,8 +45,14 @@ function render(){
  root.innerHTML=`
  <style>
  #research-topic-vault{font-family:Inter,system-ui,Arial,sans-serif}#research-topic-vault *{box-sizing:border-box}
- .rtv-head{padding:22px 24px;background:linear-gradient(120deg,#10243b,#194766);color:#fff;display:flex;justify-content:space-between;gap:14px;align-items:center;flex-wrap:wrap}
- .rtv-head h2{margin:0;font-size:20px;color:#fff}.rtv-head p{margin:6px 0 0;color:#cbd5e1;font-size:14.5px}
+ .rtv-accordion{border:1px solid #dbe5ef;border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 3px 12px rgba(15,23,42,.035)}
+ .rtv-accordion>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:19px 17px;background:linear-gradient(120deg,#10243b,#194766);color:#fff;cursor:pointer;min-height:76px}
+ .rtv-accordion>summary::-webkit-details-marker{display:none}
+ .rtv-accordion>summary:after{content:'+';display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:21px}
+ .rtv-accordion[open]>summary:after{content:'−'}
+ .rtv-accordion>summary:focus-visible{outline:3px solid #60a5fa;outline-offset:-3px}
+ .rtv-accordion-title{font-size:19px;font-weight:800;color:#fff}.rtv-accordion-sub{font-size:13px;color:#dbeafe;margin-top:5px;line-height:1.4}
+ .rtv-body{padding:14px;min-width:0}.rtv-body-top{display:flex;justify-content:flex-end;margin-bottom:12px}
  .rtv-body{padding:20px}.rtv-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
  .rtv-stat{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:13px}.rtv-stat b{display:block;font-size:22px;color:#123b5b}.rtv-stat span{font-size:13.5px;color:#64748b}
  .rtv-tools{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:14px;min-width:0}.rtv-tools input,.rtv-tools select{max-width:100%;box-sizing:border-box}.rtv-tools input,.rtv-tools select,.rtv-form input,.rtv-form textarea{padding:10px 12px;border:1px solid #cbd5e1;border-radius:9px;background:white;color:#172033;min-width:0}
@@ -67,8 +73,9 @@ function render(){
  .rtv-table td .rtv-btn{width:100%}
 }
  </style>
- <header class="rtv-head"><div><h2><i class="fas fa-book-bookmark"></i> Research Topics Vault</h2><p>College-wide topic registry · duplicate prevention · supervised approvals</p></div><button class="rtv-btn alt" id="rtv-refresh">↻ Refresh</button></header>
- <div class="rtv-body">
+ <details class="rtv-accordion" id="rtvAccordion">
+ <summary><span><span class="rtv-accordion-title"><i class="fas fa-book-bookmark"></i> Research Topics Vault</span><span class="rtv-accordion-sub">College-wide topic registry · duplicate prevention · supervised approvals</span></span></summary>
+ <div class="rtv-body"><div class="rtv-body-top"><button class="rtv-btn alt" id="rtv-refresh">↻ Refresh</button></div>
  <div class="rtv-stats"><div class="rtv-stat"><b>${rows.length}</b><span>Topics in your register</span></div><div class="rtv-stat"><b>${pending}</b><span>Awaiting review / revision</span></div><div class="rtv-stat"><b>${active}</b><span>Reserved / active / completed</span></div></div>
  ${mode==='student'?`<form id="rtv-submit" class="rtv-form">
  <label class="wide">Proposed research title *<input name="title" minlength="12" maxlength="300" required placeholder="Enter your complete proposed research title"></label>
@@ -78,7 +85,7 @@ function render(){
  <p style="font-size:13.5px;color:#64748b;margin:0 0 12px">A topic remains pending until approval. The Vault automatically flags potentially similar titles across all students; flagged topics require reviewer comparison before approval.</p>`:''}
  <div class="rtv-tools"><input id="rtv-search" placeholder="Search title, programme or student…" value="${esc(search)}"><select id="rtv-filter"><option value="all">All statuses</option><option value="pending">Pending</option><option value="revision_required">Revision required</option><option value="approved">Approved / reserved</option><option value="active">Active</option><option value="completed">Completed</option><option value="rejected">Rejected</option><option value="released">Released</option></select></div>
  <div class="rtv-table-wrap"><table class="rtv-table"><thead><tr><th>Research topic</th><th>Student</th><th>Programme</th><th>Supervisor</th><th>Status</th><th>Submitted</th>${mode==='staff'?'<th>Review</th>':''}</tr></thead><tbody id="rtv-rows"><tr><td colspan="7" class="rtv-empty">Loading topics…</td></tr></tbody></table></div>
- </div>`;
+ </div></details>`;
  $('rtv-refresh').onclick=load;
  $('rtv-search').oninput=e=>{search=e.target.value;paintRows()};
  $('rtv-filter').onchange=e=>{filter=e.target.value;paintRows()};
