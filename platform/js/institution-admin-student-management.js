@@ -71,16 +71,54 @@
   }
   async function loadAdmissions() {
     const body=$("smAdmissionsBody"); if(!body)return;
-    body.innerHTML='<tr><td colspan="8" style="padding:36px;text-align:center">Loading this institution\'s admissions…</td></tr>';
+    body.innerHTML='<tr><td colspan="8" style="padding:36px;text-align:center">Loading this institution\'s applications…</td></tr>';
     try {
-      state.admissions=await rows("institution_admissions");
-      const q=($("smAdmissionsSearch")?.value||"").toLowerCase();
-      const status=$("smAdmissionsStatusFilter")?.value||"all";
+      if(!db()||!tenant())throw new Error("Institution session is not ready.");
+      // The canonical application is the institution-bound student profile
+      // created by the public registration trigger. Do not read the empty legacy
+      // institution_admissions table.
+      const result=await db().from("consolidated_user_profiles_table")
+        .select("user_id,full_name,email,phone,student_id,admission_number,program,program_type,student_type,intake_year,intake_month,year_of_study,current_semester,semester,admission_date,created_at,updated_at,status,login_enabled,doc_kcse,doc_id")
+        .eq("institution_id",tenant()).eq("role","student")
+        .order("created_at",{ascending:false}).limit(2000);
+      if(result.error)throw result.error;
+      state.admissions=(result.data||[]).map(p=>({
+        ...p,
+        id:p.user_id,
+        applicant_name:p.full_name||"Unnamed applicant",
+        application_number:p.admission_number||p.student_id||"",
+        programme:p.program||p.program_type||"",
+        status:String(p.status||"pending").toLowerCase(),
+        student_type:p.student_type||"—",
+        documents:[["KCSE",p.doc_kcse],["ID",p.doc_id]]
+      }));
+      const q=($("smAdmissionsSearch")?.value||"").trim().toLowerCase();
+      const rawStatus=$("smAdmissionsStatusFilter")?.value||"all";
+      const status=rawStatus==="submitted"?"pending":rawStatus;
       const program=$("smAdmissionsProgramFilter")?.value||"all";
-      const list=state.admissions.filter(r=>(!q||[r.applicant_name,r.application_number,r.email,r.phone,r.programme].some(v=>String(v||"").toLowerCase().includes(q)))&&(status==="all"||String(r.status).toLowerCase()===status)&&(program==="all"||r.programme===program));
-      body.innerHTML=list.length?list.map(r=>'<tr><td><input class="sm-checkbox admissions-checkbox" type="checkbox" data-id="'+esc(r.id)+'"></td><td><strong>'+esc(r.applicant_name)+'</strong><small style="display:block;color:#64748b">'+esc(r.application_number||"")+'</small><small style="display:block;color:#64748b">'+esc(r.email||"")+'</small></td><td>'+esc(r.programme||"—")+'</td><td>'+esc(r.student_type||"New")+'</td><td>'+date(r.created_at)+'</td><td>—</td><td>'+statusPill(r.status)+'</td><td>'+(String(r.status).toLowerCase()==="received"||String(r.status).toLowerCase()==="submitted"||String(r.status).toLowerCase()==="reviewing"?'<button type="button" data-admission-action="approved" data-id="'+esc(r.id)+'">Approve</button> <button type="button" data-admission-action="rejected" data-id="'+esc(r.id)+'">Reject</button>':'—')+'</td></tr>').join(""):'<tr><td colspan="8" style="padding:45px;text-align:center;color:#64748b">No admissions applications recorded for this institution.</td></tr>';
+      const list=state.admissions.filter(r=>
+        (!q||[r.applicant_name,r.application_number,r.email,r.phone,r.programme].some(v=>String(v||"").toLowerCase().includes(q)))&&
+        (status==="all"||String(r.status).toLowerCase()===status)&&
+        (program==="all"||r.programme===program)
+      );
+      body.innerHTML=list.length?list.map(r=>{
+        const docs=r.documents.map(([label,value])=>label+": "+String(value||"pending")).join(" · ");
+        const complete=r.documents.every(([,value])=>["uploaded","verified"].includes(String(value||"").toLowerCase()));
+        const canReview=["pending","submitted","received","reviewing"].includes(r.status);
+        const actions=canReview
+          ?'<button type="button" data-admission-action="reviewing" data-id="'+esc(r.id)+'">Review</button> <button type="button" data-admission-action="approved" data-id="'+esc(r.id)+'">Approve</button> <button type="button" data-admission-action="rejected" data-id="'+esc(r.id)+'">Reject</button>'
+          :'—';
+        return '<tr><td><input class="sm-checkbox admissions-checkbox" type="checkbox" data-id="'+esc(r.id)+'"></td>'+
+          '<td><strong>'+esc(r.applicant_name)+'</strong><small style="display:block;color:#64748b">'+esc(r.application_number)+'</small><small style="display:block;color:#64748b">'+esc(r.email||"")+'</small></td>'+
+          '<td>'+esc(r.programme||"—")+'</td><td>'+esc(r.student_type)+'</td><td>'+date(r.created_at)+'</td>'+
+          '<td><span style="font-size:12px;color:'+(complete?'#166534':'#92400e')+'">'+esc(docs)+'</span></td>'+
+          '<td>'+statusPill(r.status)+'</td><td style="white-space:nowrap">'+actions+'</td></tr>';
+      }).join(""):'<tr><td colspan="8" style="padding:45px;text-align:center;color:#64748b">'+(state.admissions.length?"No applications match these filters.":"No student applications have been submitted to this institution yet.")+'</td></tr>';
       updateCounts();
-    } catch(e) { console.error("[Institution Student Management] Admissions:",e); body.innerHTML='<tr><td colspan="8" style="padding:35px;text-align:center;color:#b91c1c">Could not load institution admissions: '+esc(e.message)+'</td></tr>'; }
+    } catch(e) {
+      console.error("[Institution Student Management] Admissions:",e);
+      body.innerHTML='<tr><td colspan="8" style="padding:35px;text-align:center;color:#b91c1c">Could not load institution admissions: '+esc(e.message)+'</td></tr>';
+    }
   }
   async function loadRequests(kind) {
     const isChange=kind==="change_program", bodyId=isChange?"smChangeProgramBody":"smReadmissionBody", body=$(bodyId);
@@ -258,7 +296,7 @@
   window.rejectSessionReportAdmin=(id)=>decideReport(id,"rejected").catch(e=>notify(e.message,"error"));
   window.bulkApproveSessionReports=async()=>{const ids=selected("session-reports");if(!ids.length)return notify("Select at least one session report.","warning");if(!confirm("Approve "+ids.length+" selected session reports?"))return;let ok=0;for(const id of ids){try{if(await decideReport(id,"approved",false))ok++;}catch(e){console.error(e);}}notify(ok+" of "+ids.length+" reports approved.");await loadSessionReportsAdmin();};
   window.bulkRejectSessionReports=async()=>{const ids=selected("session-reports");if(!ids.length)return notify("Select at least one session report.","warning");if(!confirm("Reject "+ids.length+" selected session reports?"))return;let ok=0;for(const id of ids){try{if(await decideReport(id,"rejected",false))ok++;}catch(e){console.error(e);}}notify(ok+" of "+ids.length+" reports rejected.");await loadSessionReportsAdmin();};
-  async function setAdmissionStatus(id,status){const r=await db().from("institution_admissions").update({status,updated_at:new Date().toISOString()}).eq("id",id).eq("institution_id",tenant()).select("id");if(r.error)throw r.error;if(!r.data?.length)throw new Error("Admission record not found for this institution.");await loadAdmissions();notify("Admission marked "+status+".");}
+  async function setAdmissionStatus(id,status){const r=await db().rpc("review_institution_student_admission",{p_user_id:id,p_decision:status});if(r.error)throw r.error;if(!r.data?.success)throw new Error("The admission decision was not confirmed.");await loadAdmissions();notify("Application marked "+status+".");}
   $("smAdmissionsBody")?.addEventListener("click",event=>{const button=event.target.closest("[data-admission-action]");if(button)setAdmissionStatus(button.dataset.id,button.dataset.admissionAction).catch(e=>notify(e.message,"error"));});
   async function updateSelected(type,status){
     const ids=selected(type);
@@ -271,10 +309,9 @@
     for(const id of ids){
       try{
         if(type==="admissions"){
-          const patch={status,updated_at:now};
-          const result=await client.from("institution_admissions").update(patch).eq("id",id).eq("institution_id",institutionId).select("id");
+          const result=await client.rpc("review_institution_student_admission",{p_user_id:id,p_decision:status});
           if(result.error)throw result.error;
-          if(!result.data?.length)throw new Error("Admission record not found in this institution.");
+          if(!result.data?.success)throw new Error("Admission decision was not confirmed.");
         }else{
           const requestResult=await client.from("student_requests").select("*").eq("id",id).eq("institution_id",institutionId).maybeSingle();
           if(requestResult.error)throw requestResult.error;
@@ -323,10 +360,10 @@
     body.innerHTML='<tr><td colspan="8" style="padding:30px;text-align:center">Loading institution request history…</td></tr>';
     try{
       const [admissions,requests,reports]=await Promise.all([
-        rows("institution_admissions"),rows("student_requests"),rows("session_reports","submitted_at")
+        db().from("consolidated_user_profiles_table").select("user_id,full_name,email,admission_number,student_id,program,status,created_at,updated_at").eq("institution_id",tenant()).eq("role","student").order("created_at",{ascending:false}),rows("student_requests"),rows("session_reports","submitted_at")
       ]);
       const entries=[
-        ...admissions.map(r=>({id:r.id,kind:"Admission",person:r.applicant_name||r.student_name||r.email||"Applicant",reference:r.application_number||r.admission_number||"—",detail:r.programme||r.program||"Admission application",status:r.status||"received",created:r.updated_at||r.created_at,reason:r.notes||r.reason||"—"})),
+        ...(admissions.data||[]).map(r=>({id:r.user_id,kind:"Admission",person:r.full_name||r.email||"Applicant",reference:r.admission_number||r.student_id||"—",detail:r.program||"Admission application",status:r.status||"pending",created:r.updated_at||r.created_at,reason:"Student registration application"})),
         ...requests.map(r=>({id:r.id,kind:String(r.request_type||"Student request").replace(/_/g," ").replace(/\b\w/g,c=>c.toUpperCase()),person:r.student_name||r.full_name||r.student_id||"Student",reference:r.student_id||"—",detail:r.requested_program||r.current_program||r.program||r.session||"Student request",status:r.status||"pending",created:r.updated_at||r.created_at,reason:r.reason||r.remarks||"—"})),
         ...reports.map(r=>({id:r.id,kind:"Session report",person:r.student_name||r.student_id||"Student",reference:r.student_id||"—",detail:r.session||r.program||"Academic period",status:r.approval_status||"pending",created:r.updated_at||r.submitted_at||r.created_at,reason:r.remarks||r.comments||"—"}))
       ];
