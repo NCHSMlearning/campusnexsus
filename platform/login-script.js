@@ -1719,8 +1719,9 @@ loadStaffRecords: async function() {
             toggleButton.setAttribute('aria-pressed', isPassword ? 'true' : 'false');
         });
         
+        // Prevent desktop mouse focus from moving the caret, but do not cancel
+        // touchstart: iOS Safari may suppress the synthesized click after that.
         toggleButton.addEventListener('mousedown', (e) => e.preventDefault());
-        toggleButton.addEventListener('touchstart', (e) => e.preventDefault());
         
         toggleButton.addEventListener('keydown', (e) => {
             if (e.key === 'Enter' || e.key === ' ') {
