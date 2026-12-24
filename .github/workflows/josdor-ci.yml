@@ -59,7 +59,7 @@ jobs:
       - run: npm run typecheck
       - run: npx expo export --platform android --output-dir ../josdor-export-android
       - run: npx expo export --platform ios --output-dir ../josdor-export-ios
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
