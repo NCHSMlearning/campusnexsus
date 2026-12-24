@@ -43,8 +43,8 @@ jobs:
         run: ./gradlew assembleDebug --no-daemon
       - name: Stage APK
         run: |
-          mkdir -p ../app-package
-          cp android/app/build/outputs/apk/debug/app-debug.apk ../app-package/Campus-Nexus-Android-App.apk
+          mkdir -p app-package
+          cp android/app/build/outputs/apk/debug/app-debug.apk app-package/Campus-Nexus-Android-App.apk
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
         with:
