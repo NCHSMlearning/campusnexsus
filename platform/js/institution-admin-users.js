@@ -352,7 +352,7 @@
       ['student_id','Student / staff ID','text'],['admission_number','Admission number','text'],['staff_id','Staff ID','text'],
       ['program','Programme','select',[['DCHN','DCHN'],['KCHN','KCHN'],['TVET','TVET course'],['KRCHN','KRCHN (legacy)']]],
       ['program_type','Programme type','select',[['Nursing','Nursing'],['TVET','TVET'],['Other','Other']]],
-      ['department','Department','text'],['intake_year','Intake year','select',[]],['intake_month','Intake month','select',[['','Select intake month'],...['January','February','March','April','May','June','July','August','September','October','November','December'].map(x=>[x,x])]],
+      ['department','Department','select',[]],['intake_year','Intake year','select',[]],['intake_month','Intake month','select',[['','Select intake month'],...['January','February','March','April','May','June','July','August','September','October','November','December'].map(x=>[x,x])]],
       ['block','Block / Term','select',[]],['current_block','Current Block / Term','select',[]],['year_of_study','Year of study','select',[['','Select year of study'],['Year 1','Year 1'],['Year 2','Year 2'],['Year 3','Year 3'],['Year 4','Year 4']]],['admission_date','Admission date','date'],['admission_year','Admission year','select',[]],['employment_date','Employment date','date'],
       ['doc_kcse','KCSE document status','select',[['pending','Pending'],['uploaded','Uploaded'],['verified','Verified'],['rejected','Rejected']]],
       ['doc_id','ID / passport document status','select',[['pending','Pending'],['uploaded','Uploaded'],['verified','Verified'],['rejected','Rejected']]],
@@ -541,29 +541,86 @@
     const studyYear=$('iaEdit_year_of_study');
     const intakeYear=$('iaEdit_intake_year');
     const admissionYear=$('iaEdit_admission_year');
-    const programmeOptions=[['DCHN','DCHN'],['KRCHN','KRCHN'],['TVET','TVET course']];
-    const selectedProgramme=String(u.program||'').trim().toUpperCase()==='KCHN'?'KRCHN':u.program;
-    if(selectedProgramme&&!programmeOptions.some(x=>x[0]===String(selectedProgramme)))programmeOptions.push([String(selectedProgramme),String(selectedProgramme)+' (current)']);
-    setOptions('iaEdit_program',programmeOptions.map(([value,label])=>({value,label})),selectedProgramme,'Select programme');
-    setOptions('iaEdit_intake_year',yearOptions.map(value=>({value,label:value})),u.intake_year,'Select intake year');
-    setOptions('iaEdit_admission_year',yearOptions.map(value=>({value,label:value})),u.admission_year,'Select admission year');
-    setOptions('iaEdit_year_of_study',['Year 1','Year 2','Year 3','Year 4'].map(value=>({value,label:value})),u.year_of_study,'Select year of study');
-    const updateAcademicChoices=async(preferred)=>{
+    const client=state.api?.db||window.CampusInstitutionAdmin?.db;
+    const institutionId=state.api?.institutionId||window.CampusInstitutionAdmin?.institutionId;
+    const selectedProgramme=String(u.program||'').trim();
+    const programRecords=[];
+    const addCurrent=(rows,value,label)=>{const v=String(value??'').trim();if(v&&!rows.some(x=>String(x.value)===v))rows.push({value:v,label:label||v});};
+    const loadInstitutionChoices=async()=>{
+      if(!client||!institutionId)throw new Error('Institution context is unavailable.');
+      const [programResult,departmentResult]=await Promise.all([
+        client.from('programs').select('id,program_code,program_name,program_type,structure_type,duration_months,status').eq('institution_id',institutionId).order('program_code'),
+        client.from('consolidated_user_profiles_table').select('department').eq('institution_id',institutionId).not('department','is',null).limit(1000)
+      ]);
+      if(programResult.error)throw programResult.error;
+      if(departmentResult.error)throw departmentResult.error;
+      programRecords.splice(0,programRecords.length,...(programResult.data||[]));
+      const programmeChoices=programRecords.map(p=>({value:p.program_code,label:p.program_code+' — '+p.program_name,record:p}));
+      addCurrent(programmeChoices,selectedProgramme,selectedProgramme+' (current)');
+      setOptions('iaEdit_program',programmeChoices,selectedProgramme,'Select programme');
+      const departments=[...new Set((departmentResult.data||[]).map(x=>String(x.department||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+      addCurrent(departments.map(x=>({value:x,label:x})),u.department,u.department+' (current)');
+      setOptions('iaEdit_department',departments.map(x=>({value:x,label:x})),u.department,'Select department');
+      const selectedRecord=programRecords.find(p=>String(p.program_code).toLowerCase()===selectedProgramme.toLowerCase());
+      const currentType=selectedRecord?.program_type||u.program_type||'';
+      const typeSelect=$('iaEdit_program_type');
+      if(typeSelect){
+        const types=[...new Set(programRecords.map(p=>String(p.program_type||'').trim()).filter(Boolean))];
+        addCurrent(types.map(x=>({value:x,label:label(x)}),currentType,currentType+' (current)');
+        setOptions('iaEdit_program_type',types.map(x=>({value:x,label:label(x)})),currentType,'Select programme type');
+      }
+      await updateAcademicChoices('',selectedRecord);
+      await updateIntakeChoices(selectedRecord);
+      await updateStudyYearChoices(selectedRecord);
+    };
+    const updateIntakeChoices=async(record)=>{
+      const select=$('iaEdit_intake_year');
+      if(!select)return;
+      let years=[];
+      if(record?.id){
+        const result=await client.from('program_intakes').select('intake_year,status').eq('institution_id',institutionId).eq('program_id',record.id).order('intake_year',{ascending:false});
+        if(result.error)throw result.error;
+        years=(result.data||[]).filter(x=>!['cancelled','inactive'].includes(String(x.status||'').toLowerCase())).map(x=>String(x.intake_year)).filter(Boolean);
+      }
+      const current=String(u.intake_year||'');
+      const unique=[...new Set(years)];
+      if(current&&!unique.includes(current))unique.unshift(current);
+      if(!unique.length){const now=new Date().getFullYear();for(let y=now+2;y>=now-8;y--)unique.push(String(y));}
+      setOptions('iaEdit_intake_year',unique.map(value=>({value,label:value})),current,'Select intake year');
+    };
+    const updateStudyYearChoices=async(record)=>{
+      const select=$('iaEdit_year_of_study');if(!select)return;
+      let totalYears=0;
+      if(record?.id){
+        const config=await client.from('program_config').select('total_years').eq('institution_id',institutionId).limit(100);
+        if(!config.error){
+          const type=String(record.program_type||'').toLowerCase();
+          const match=(config.data||[]).find(x=>Number(x.total_years)>0);
+          totalYears=Number(match?.total_years)||0;
+        }
+      }
+      if(!totalYears&&Number(record?.duration_months)>0)totalYears=Math.ceil(Number(record.duration_months)/12);
+      if(!totalYears)totalYears=Number(u.year_of_study?.match?.(/\d+/)?.[0])||4;
+      totalYears=Math.min(12,Math.max(1,totalYears));
+      const years=Array.from({length:totalYears},(_,i)=>'Year '+(i+1));
+      addCurrent(years.map(value=>({value,label:value})),u.year_of_study,u.year_of_study+' (current)');
+      setOptions('iaEdit_year_of_study',years.map(value=>({value,label:value})),u.year_of_study,'Select year of study');
+    };
+    const updateAcademicChoices=async(preferred,record)=>{
       const code=String(programme?.value||'').trim();
+      const selectedRecord=record||programRecords.find(p=>String(p.program_code).toLowerCase()===code.toLowerCase());
       const savedPeriod=u.current_semester||u.semester||u.current_term||u.current_block||u.block||'';
-      const normalizedSavedPeriod=/^\\d+$/.test(String(savedPeriod))?'Semester '+savedPeriod:savedPeriod;
-      const selected=preferred??(block?.value||currentBlock?.value||normalizedSavedPeriod);
+      const normalizedSavedPeriod=/^\d+$/.test(String(savedPeriod))?'Semester '+savedPeriod:savedPeriod;
+      const selected=preferred!==undefined?preferred:(block?.value||currentBlock?.value||normalizedSavedPeriod);
       let structure=null,levels=[];
-      const client=state.api?.db||window.CampusInstitutionAdmin?.db;
-      const institutionId=state.api?.institutionId||window.CampusInstitutionAdmin?.institutionId;
       try{
-        if(client&&institutionId&&code&&window.CampusAcademicStructure){
-          structure=await window.CampusAcademicStructure.resolve(client,institutionId,code,{refresh:true});
+        if(selectedRecord?.program_code&&window.CampusAcademicStructure){
+          structure=await window.CampusAcademicStructure.resolve(client,institutionId,selectedRecord.program_code,{refresh:true});
           levels=(structure.periods||[]).map(x=>x.name);
         }
       }catch(error){console.warn('[Institution users] Programme period lookup failed:',error.message);}
-      const type=structure?.type||(String($('iaEdit_program_type')?.value||u.program_type||'').toUpperCase()==='TVET'?'Term':'Block');
-      if(!structure)levels=type==='Term'?['Term 1','Term 2','Term 3']:['Block 1','Block 2','Block 3','Block 4','Block 5','Block 6'];
+      const type=structure?.type||(String(selectedRecord?.structure_type||'').toLowerCase().includes('semester')?'Semester':String(selectedRecord?.structure_type||'').toLowerCase().includes('term')?'Term':String(selectedRecord?.structure_type||'').toLowerCase().includes('block')?'Block':String(selectedRecord?.program_type||$('iaEdit_program_type')?.value||u.program_type||'').toUpperCase()==='TVET'?'Term':'Block');
+      if(!levels.length)levels=type==='Term'?['Term 1','Term 2','Term 3']:type==='Semester'?['Semester 1','Semester 2']:['Block 1','Block 2','Block 3','Block 4','Block 5','Block 6'];
       const options=levels.map(value=>({value,label:value}));
       setOptions('iaEdit_block',options,selected,'Select '+type.toLowerCase());
       setOptions('iaEdit_current_block',options,selected,'Select current '+type.toLowerCase());
@@ -574,12 +631,15 @@
     };
     block?.addEventListener('change',()=>{if(currentBlock)currentBlock.value=block.value;});
     currentBlock?.addEventListener('change',()=>{if(block)block.value=currentBlock.value;});
-    updateAcademicChoices();
-    programme?.addEventListener('change',()=>{
-      const tvet=programme.value.toUpperCase()==='TVET';
-      const type=$('iaEdit_program_type');if(type)type.value=tvet?'TVET':'Nursing';
-      updateAcademicChoices('');
+    programme?.addEventListener('change',async()=>{
+      const record=programRecords.find(p=>String(p.program_code).toLowerCase()===String(programme.value).toLowerCase());
+      const type=$('iaEdit_program_type');if(type&&record?.program_type)type.value=record.program_type;
+      try{await updateAcademicChoices('',record);await updateIntakeChoices(record);await updateStudyYearChoices(record);}
+      catch(error){feedback.textContent='Unable to load this programme structure: '+error.message;feedback.className='error';}
     });
+    try{await loadInstitutionChoices();}
+    catch(error){console.error('[Institution users] Dynamic academic choices failed:',error);feedback.textContent='Some academic dropdowns could not be loaded: '+error.message;feedback.className='error';}
+
     $('iaUsersEditCancel').addEventListener('click',()=>showDetails(u));
     $('iaUsersEmailUpdate').addEventListener('click',async()=>{
       const button=$('iaUsersEmailUpdate'),input=$('iaEdit_email'),nextEmail=String(input.value||'').trim().toLowerCase();
