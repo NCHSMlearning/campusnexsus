@@ -1,24 +1,33 @@
 /* Campus Nexus native quick-unlock controls.
-   Native PIN hashing, lockout, encrypted refresh-token storage and biometrics
-   are provided by the CampusNexusAuth Android plugin. */
+   Native PIN hashing, lockout, secure session storage and biometrics are
+   provided by the CampusNexusAuth plugin on supported native builds. */
 (function () {
   'use strict';
 
   const cap = window.Capacitor;
-  const query = new URLSearchParams(window.location.search);
   const nativePlatform = cap && typeof cap.getPlatform === 'function' ? cap.getPlatform() : '';
-  let nativeLaunch = ['android-app', 'ios-app'].includes(query.get('source')) ||
-    !!(cap && ((typeof cap.isNativePlatform === 'function' && cap.isNativePlatform()) ||
-      (nativePlatform === 'android' || nativePlatform === 'ios')));
-  // The institution-code gate and portal redirects can legitimately remove the
-  // original query string. Preserve the native app marker across navigation.
+  const isCapacitorNative = !!(cap &&
+    ((typeof cap.isNativePlatform === 'function' && cap.isNativePlatform()) ||
+      nativePlatform === 'android' || nativePlatform === 'ios'));
+
+  // A Home Screen PWA is still a web browser, not a Capacitor native shell.
+  // Old app-mode flags and URL parameters can survive when the same domain is
+  // opened in Chrome/Safari, so they must never activate native-only auth there.
+  // Retain the marker only for the embedded portal inside a real native parent.
+  let embeddedNativeShell = false;
   try {
-    nativeLaunch = nativeLaunch ||
-      localStorage.getItem('cn_android_app_mode') === '1' ||
+    const isEmbedded = window.parent !== window;
+    const hasNativeMarker = localStorage.getItem('cn_android_app_mode') === '1' ||
       localStorage.getItem('cn_ios_app_mode') === '1' ||
       document.cookie.split(';').some(value =>
         ['cn_android_app_mode=1', 'cn_ios_app_mode=1'].includes(value.trim()));
+    embeddedNativeShell = isEmbedded && hasNativeMarker;
+    if (!isCapacitorNative && !isEmbedded) {
+      localStorage.removeItem('cn_android_app_mode');
+      localStorage.removeItem('cn_ios_app_mode');
+    }
   } catch (_) {}
+  const nativeLaunch = isCapacitorNative || embeddedNativeShell;
   if (!nativeLaunch) return;
 
   const PANEL_ID = 'cn-native-auth';
@@ -117,7 +126,7 @@
       return parentBridge;
     }
 
-    throw new Error('Open this portal from the installed Campus Nexus mobile app. The native secure bridge is not available in a normal browser.');
+    throw new Error('The native secure sign-in service is unavailable. You can still sign in with your password in the Campus Nexus web app.');
   }
 
   function addControls(plugin) {
