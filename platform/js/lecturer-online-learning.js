@@ -269,6 +269,7 @@ window.LecturerOnlineLearning = (() => {
         if($('olProgram')&&program)$('olProgram').value=program;
     }
     async function openAssignmentModal(a=null){
+      try{
         await resolveUser();
         wireAssignmentTargeting();
         const preferred={
@@ -292,10 +293,17 @@ window.LecturerOnlineLearning = (() => {
         $('olAssignmentModal').style.display='flex';
         await loadAssignmentTargeting(preferred);
         await populateAssignmentGradingFields(a);
+        return true;
+      }catch(err){
+        console.error('[Online Learning] open assignment modal failed:',err);
+        notify(err?.message||'Could not open the assignment form.','error');
+        return false;
+      }
     }
     async function editAssignment(id){const a=state.assignments.find(x=>x.id===id);if(!a)return;const db=client();const institutionId=normalizeTarget(state.profile?.institution_id||window.CURRENT_INSTITUTION_ID||window.currentInstitutionId);const {data}=await db.from('online_assignment_questions').select('*').eq('institution_id',institutionId).eq('assignment_id',id).order('question_order');openAssignmentModal(a);resetQuestionEditors(data||[]);}
     async function saveAssignment(e,forcePublish=false){
         e?.preventDefault();
+        try{
         const db=client(); if(!db)return false;
         await resolveUser();
         if(!state.userId){notify('Lecturer user ID could not be resolved.','error');return false;}
@@ -375,6 +383,11 @@ window.LecturerOnlineLearning = (() => {
         notify(forcePublish?'Assignment published.':'Assignment saved as draft.','success');
         await load();
         return true;
+        }catch(err){
+            console.error('[Online Learning] save assignment failed:',err);
+            notify(err?.message||'Could not save the assignment.','error');
+            return false;
+        }
     }
     async function saveAndPublish(){return saveAssignment(null,true);}
     async function togglePublish(id,publish){const db=client();const institutionId=normalizeTarget(state.profile?.institution_id||window.CURRENT_INSTITUTION_ID||window.currentInstitutionId);const {error}=await db.from('online_assignments').update({published:publish}).eq('institution_id',institutionId).eq('id',id);if(error)notify(error.message,'error');else{notify(publish?'Published to eligible students.':'Assignment unpublished.','success');load();}}
