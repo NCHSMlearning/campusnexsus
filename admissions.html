@@ -1073,106 +1073,10 @@ window.goToStep = function(step) {
 };
 
 // selectStudentType function
-window.selectStudentType = function(type) {
-    // Clear all selected states
-    document.querySelectorAll('.student-type-card').forEach(card => {
-        card.classList.remove('selected');
-    });
-    
-    // Select the clicked card
-    const selectedCard = document.querySelector(`.student-type-card[data-type="${type}"]`);
-    if (selectedCard) {
-        selectedCard.classList.add('selected');
-        const radio = selectedCard.querySelector('input[type="radio"]');
-        if (radio) {
-            radio.checked = true;
-        }
-    }
-    
-    // Set hidden input value
-    const hiddenInput = document.getElementById('student_type_hidden');
-    if (hiddenInput) {
-        hiddenInput.value = type;
-    }
-    
-    // Hide error
-    const errorEl = document.getElementById('studentTypeError');
-    if (errorEl) {
-        errorEl.style.display = 'none';
-    }
-    
-    // Update fields based on type
-    const idInput = document.getElementById('student_id_number');
-    const idLabel = document.getElementById('studentIdLabel');
-    const idHint = document.getElementById('studentIdHint');
-    const regDisplay = document.getElementById('regNumberDisplay');
-    const programMsg = document.getElementById('programRequiredMsg');
-    
-    if (type === 'continuing') {
-        if (idLabel) idLabel.textContent = 'Student ID / Registration Number';
-        if (idHint) idHint.textContent = '(Enter your existing Student ID)';
-        if (idInput) {
-            idInput.placeholder = 'e.g., KRCHN/0032/MAR/2024 or DPOTT/00001/05/26';
-            idInput.value = '';
-            idInput.disabled = false;
-        }
-        if (regDisplay) regDisplay.style.display = 'none';
-        if (programMsg) programMsg.classList.remove('show');
-    } else if (type === 'new') {
-        if (idLabel) idLabel.textContent = 'New Registration Number';
-        if (idHint) idHint.textContent = '(Will be auto-generated)';
-        if (idInput) {
-            idInput.placeholder = 'Auto-generated based on program selection';
-            idInput.value = '';
-            idInput.disabled = true;
-        }
-        if (regDisplay) regDisplay.style.display = 'block';
-        const program = document.getElementById('program_type')?.value;
-        if (program && program !== '') {
-            if (programMsg) programMsg.classList.remove('show');
-            regenerateStudentId();
-        } else {
-            if (programMsg) programMsg.classList.add('show');
-        }
-    }
-};
+;
 
 // Regenerate student ID
-window.regenerateStudentId = function() {
-    const program = document.getElementById('program_type')?.value;
-    if (!program) {
-        const msg = document.getElementById('programRequiredMsg');
-        if (msg) msg.classList.add('show');
-        return;
-    }
-    
-    const msg = document.getElementById('programRequiredMsg');
-    if (msg) msg.classList.remove('show');
-    
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    const monthNames = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
-    const monthName = monthNames[now.getMonth()];
-    
-    let regNumber = '';
-    if (program === 'KRCHN' || program === 'DCHN') {
-        const randomNum = String(Math.floor(Math.random() * 9999) + 1).padStart(4, '0');
-        regNumber = `${program}/${randomNum}/${monthName}/${year}`;
-    } else {
-        const randomNum = String(Math.floor(Math.random() * 99999) + 1).padStart(5, '0');
-        regNumber = `${program}/${randomNum}/${month}/${String(year).slice(-2)}`;
-    }
-    
-    const genDisplay = document.getElementById('generatedRegNumber');
-    if (genDisplay) genDisplay.textContent = regNumber;
-    
-    const idInput = document.getElementById('student_id_number');
-    if (idInput) {
-        idInput.value = regNumber;
-        idInput.dataset.generated = 'true';
-    }
-};
+;
 
 // Modal functions
 function closeValidationModal() {
