@@ -58,7 +58,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p downloads
-          gh release download android-test-latest --repo NCHSMlearning/campusnexus --pattern Campus-Nexus-Android-Test.apk --dir downloads
+          gh release download android-test-latest --repo NCHSMlearning/campusnexsus --pattern Campus-Nexus-Android-Test.apk --dir downloads
           test -s downloads/Campus-Nexus-Android-Test.apk
           test "$(stat -c%s downloads/Campus-Nexus-Android-Test.apk)" -gt 1000000
           test "$(head -c 2 downloads/Campus-Nexus-Android-Test.apk | od -An -tx1 | tr -d ' \\n')" = "504b"
