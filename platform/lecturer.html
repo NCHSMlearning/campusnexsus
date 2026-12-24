@@ -4287,6 +4287,9 @@ html[data-cn-lecturer-ready="true"] #mainContent{visibility:visible!important}
                             <p id="olKeyEditorMeta" style="margin:4px 0;color:#64748b;font-size:14.5px">No key selected.</p>
                         </div>
                         <div class="ol-action-group">
+                            <button type="button" class="ol-btn ol-outline" data-ol-action="downloadMarkingKeyTemplate"><i class="fas fa-file-download"></i> Download Template</button>
+                            <button type="button" class="ol-btn ol-outline" onclick="document.getElementById('olMarkingKeyUpload').click()"><i class="fas fa-upload"></i> Upload Marking Key</button>
+                            <input id="olMarkingKeyUpload" type="file" accept=".json,.txt,.pdf,.docx" hidden onchange="window.LecturerOnlineLearning.importMarkingKeyFile(this.files&&this.files[0]).finally(()=>this.value='')">
                             <button type="button" class="ol-btn ol-outline" data-ol-action="createMarkingKey"><i class="fas fa-plus"></i> New Key</button>
                             <button type="button" class="ol-btn ol-muted" data-ol-action="duplicateMarkingKey"><i class="fas fa-copy"></i> New Version</button>
                             <button type="button" class="ol-btn ol-primary" data-ol-action="saveMarkingKeyDraft"><i class="fas fa-save"></i> Save Draft</button>
@@ -8210,7 +8213,7 @@ console.log('✅ showTab updated with NCK protection and Question Bank');
 <!-- ============================================================ -->
 <!-- ONLINE LEARNING — OWN JAVASCRIPT MODULE                     -->
 <!-- ============================================================ -->
-<script src="js/lecturer-online-learning.js?v=20261224-online-learning-repair-v17" id="nchsmLecturerOnlineLearningScript"></script>
+<script src="js/lecturer-online-learning.js?v=20261224-marking-key-import-v18" id="nchsmLecturerOnlineLearningScript"></script>
 <script src="js/lecturer-research.js?v=20261224-full-width-v6" id="nchsmLecturerResearchScript"></script>
 <script src="js/research-topic-vault.js?v=20261224-mobile-layout-v4" defer></script>
 <script>
