@@ -541,17 +541,27 @@ jobs:
           APP_VERSION_CODE: ${{ steps.app_version.outputs.version_code }}
         run: |
           set -euo pipefail
-          # This job has a default working-directory of campus-nexus-app.
-          # Website downloads and the public manifest must live at repository
-          # root so campusnexus.co.ke/downloads/... serves the new release.
           cd "$GITHUB_WORKSPACE"
           TAG="campus-nexus-app-v${APP_VERSION}"
           APK_NAME="Campus-Nexus-App-${APP_VERSION}.apk"
-          mkdir -p "${RUNNER_TEMP}/cn-release" downloads
+          mkdir -p "${RUNNER_TEMP}/cn-release"
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$APK_NAME" --dir "${RUNNER_TEMP}/cn-release"
-          cp "${RUNNER_TEMP}/cn-release/$APK_NAME" "downloads/$APK_NAME"
-          export APK_SHA256="$(sha256sum "downloads/$APK_NAME" | awk '{print $1}')"
-          python3 - <<'PY'
+          APK_SOURCE="${RUNNER_TEMP}/cn-release/$APK_NAME"
+          test -s "$APK_SOURCE"
+          APK_SHA256="$(sha256sum "$APK_SOURCE" | awk '{print $1}')"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          # Rebuild the publication commit on top of the newest main each time.
+          # Never rebase a stale generated manifest: concurrent releases or normal
+          # website commits can legitimately update downloads/app-update.json.
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            git reset --hard origin/main
+            mkdir -p downloads
+            cp "$APK_SOURCE" "downloads/$APK_NAME"
+            export APK_SHA256
+            python3 - <<'PY'
           import datetime, json, os
           from pathlib import Path
           version=os.environ["APP_VERSION"]
@@ -563,29 +573,17 @@ jobs:
             "releaseTag": f"campus-nexus-app-v{version}",
             "publishedAt": datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00","Z")
           }
-          Path("downloads/app-update.json").write_text(json.dumps(manifest, indent=2)+"\\n")
+          Path("downloads/app-update.json").write_text(json.dumps(manifest, indent=2)+"\n")
           PY
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "downloads/$APK_NAME" downloads/app-update.json
-          git commit -m "Publish Campus Nexus Android $APP_VERSION update manifest"
-
-          # Android build steps modify tracked app configuration files in the
-          # temporary checkout. The publication commit already contains the two
-          # intended website files, so reset only those leftover build changes
-          # before rebasing that commit onto the latest remote main.
-          git reset --hard HEAD
-
-          # Retry transient remote races without ever force-pushing.
-          for attempt in 1 2 3 4 5; do
-            git fetch origin main
-            git rebase origin/main
+            git add "downloads/$APK_NAME" downloads/app-update.json
+            git commit -m "Publish Campus Nexus Android $APP_VERSION update manifest"
             if git push origin HEAD:main; then
               echo "Published website APK and update manifest to the latest main."
               exit 0
             fi
-            echo "Push attempt $attempt failed; refreshing main before retry."
+            echo "Push attempt $attempt failed; refreshing main and rebuilding publication commit."
             sleep $((attempt * 3))
           done
           echo "Unable to publish after five safe push attempts."
           exit 1
+
