@@ -65,10 +65,28 @@ async function start(){
  db=sdb;
  if(!userId&&db.auth?.getUser){const auth=await db.auth.getUser();userId=auth?.data?.user?.id;}
  if(!userId)return;
- const sr=await db.from('students').select('id,user_id,institution_id,full_name,admission_number,status').eq('user_id',userId).eq('institution_id',institutionId).limit(1).maybeSingle();
- if(sr.error)throw sr.error;
- if(!sr.data){host.innerHTML='<div class="cnso-empty">Your student profile could not be matched to this institution. Please contact the institution administrator.</div>';return;}
- student=sr.data;window.__CN_STUDENT_OPS_STARTED__=true;styles();await load();
+ const studentSelect='id,user_id,institution_id,full_name,admission_number,status';
+ let matched=null,lastError=null;
+ // Prefer the canonical students.user_id relationship.
+ const byUser=await db.from('students').select(studentSelect).eq('user_id',userId).eq('institution_id',institutionId).limit(1).maybeSingle();
+ if(byUser.error)lastError=byUser.error;else matched=byUser.data;
+ // Some portal profiles carry the linked students.id as student_uuid.
+ const linkedStudentId=profile.student_uuid||profile.student_record_id||profile.student_table_id||null;
+ if(!matched&&linkedStudentId){
+  const byId=await db.from('students').select(studentSelect).eq('id',linkedStudentId).eq('institution_id',institutionId).limit(1).maybeSingle();
+  if(byId.error)lastError=byId.error;else matched=byId.data;
+ }
+ // Legacy profiles may store the admission number in student_id.
+ const admission=profile.admission_number||profile.registration_number||profile.student_id||null;
+ if(!matched&&admission){
+  const byAdmission=await db.from('students').select(studentSelect).eq('admission_number',String(admission)).eq('institution_id',institutionId).limit(1).maybeSingle();
+  if(byAdmission.error)lastError=byAdmission.error;else matched=byAdmission.data;
+ }
+ if(!matched){
+  if(lastError)throw lastError;
+  host.innerHTML='<div class="cnso-empty">Your student record is not linked to this portal account for this institution. Please contact the institution administrator to verify your admission number and student account link.</div>';return;
+ }
+ student=matched;window.__CN_STUDENT_OPERATIONS_V1__=true;window.__CN_STUDENT_OPS_STARTED__=true;styles();await load();
 }
 function boot(){
  let tries=0;const run=()=>{if(window.__CN_STUDENT_OPS_STARTED__)return;start().catch(showError);};
