@@ -565,9 +565,10 @@ jobs:
           cd "$GITHUB_WORKSPACE"
           TAG="campus-nexus-app-v${APP_VERSION}"
           APK_NAME="Campus-Nexus-App-${APP_VERSION}.apk"
-          mkdir -p "${RUNNER_TEMP}/cn-release"
-          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$APK_NAME" --dir "${RUNNER_TEMP}/cn-release"
-          APK_SOURCE="${RUNNER_TEMP}/cn-release/$APK_NAME"
+          # Publish the exact APK built and verified in this workflow run.
+          # Do not download the release asset again: concurrent release uploads can
+          # briefly return 404 even after the upload action reports success.
+          APK_SOURCE="$GITHUB_WORKSPACE/campus-nexus-app/android/app/build/outputs/apk/release/$APK_NAME"
           test -s "$APK_SOURCE"
           APK_SHA256="$(sha256sum "$APK_SOURCE" | awk '{print $1}')"
           git config user.name "github-actions[bot]"
