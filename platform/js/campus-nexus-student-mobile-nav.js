@@ -460,7 +460,8 @@
       '#cn-student-quick-actions .cn-more-logout{grid-column:1/-1!important;width:100%!important;min-height:58px!important;margin-top:24px!important;border-radius:17px!important;background:#bd286f!important;color:#fff!important;font-size:17px!important;font-weight:900!important}',
       '@media(max-width:390px){#cn-student-quick-actions .cn-more-workspace{grid-template-columns:repeat(2,minmax(0,1fr))!important}#cn-student-quick-actions .cn-more-account{grid-template-columns:repeat(3,minmax(0,1fr))!important}}',
       '#cn-student-bottom-nav .cn-student-nav-primary{margin-top:-30px!important;color:#fff!important}',
-      '}';
+      '}'
+    ].join('');
     // Clear legacy glow effects directly on the live drawer nodes as well as
     // through CSS; the original dashboard stylesheet applies shadows to icons.
     function enforceCrispDrawerContent() {
