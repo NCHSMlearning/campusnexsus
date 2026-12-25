@@ -12,7 +12,8 @@ const PRECACHE_URLS = [
   '/images/showcase/portfolio-business.jpg',
   '/images/showcase/portfolio-websites.jpg',
   '/images/showcase/portfolio-custom.jpg',
-  '/manifest.json',\n  '/js/campus-nexus-pwa-install.js'
+  '/manifest.json',
+  '/js/campus-nexus-pwa-install.js'
 ];
 
 self.addEventListener('install', event => {
