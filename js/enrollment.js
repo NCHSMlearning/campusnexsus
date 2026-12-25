@@ -233,7 +233,7 @@ async function initializeSessionReporting() {
     // potentially stale option from an unverified profile field.
     const storedAcademicYear = String(profile.academic_year || profile.current_academic_year || '').trim();
     const academicYearOptions = [...academicYears];
-    if (storedAcademicYear && /^\\d{4}\\/\\d{4}$/.test(storedAcademicYear) && !academicYearOptions.includes(storedAcademicYear)) {
+    if (storedAcademicYear && storedAcademicYear.split('/').length === 2 && storedAcademicYear.split('/').every(part => part.length === 4 && /^\d+$/.test(part)) && !academicYearOptions.includes(storedAcademicYear)) {
         const storedStart = Number(storedAcademicYear.slice(0, 4));
         if (Number.isInteger(storedStart) && storedStart >= firstAcademicYear && storedStart <= currentCycleStart) {
             academicYearOptions.push(storedAcademicYear);
