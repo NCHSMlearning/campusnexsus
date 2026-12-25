@@ -1,4 +1,4 @@
-/* Campus Nexus Student AI Assistant — authenticated, tenant-aware. */
+/* Campus Nexus Student Assistant — authenticated, tenant-aware. */
 (() => {
   'use strict';
   if (window.__CN_STUDENT_AI_INITIALIZED__) return;
@@ -29,8 +29,8 @@
         '#cnStudentAiInput:focus{border-color:#087eaa;box-shadow:0 0 0 3px #087eaa18}#cnStudentAiSend{border:0;border-radius:12px;background:#087eaa;color:#fff;padding:0 16px;font-weight:700;cursor:pointer}#cnStudentAiSend:disabled{opacity:.55;cursor:wait}',
         '@media(max-width:600px){#cnStudentAiToggle{right:15px;bottom:calc(84px + env(safe-area-inset-bottom,0px));width:52px;height:52px}#cnStudentAiPanel{right:0;bottom:0;width:100%;height:min(78dvh,680px);max-height:calc(100dvh - 75px);border-radius:20px 20px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}}'
       ].join('\n');document.head.appendChild(style);
-      const toggle=document.createElement('button');toggle.id='cnStudentAiToggle';toggle.type='button';toggle.setAttribute('aria-label','Open Campus Nexus AI Assistant');toggle.textContent='✦';
-      const panel=document.createElement('section');panel.id='cnStudentAiPanel';panel.setAttribute('aria-label','Campus Nexus AI Assistant');
+      const toggle=document.createElement('button');toggle.id='cnStudentAiToggle';toggle.type='button';toggle.setAttribute('aria-label','Open Campus Nexus Assistant');toggle.textContent='✦';
+      const panel=document.createElement('section');panel.id='cnStudentAiPanel';panel.setAttribute('aria-label','Campus Nexus Assistant');
       panel.innerHTML='<header id="cnStudentAiHeader"><div class="cn-ai-mark">✦</div><div><strong id="cnStudentAiTitle">Campus Nexus Assistant</strong><small id="cnStudentAiStatus">Your student portal guide</small></div><button id="cnStudentAiClose" type="button" aria-label="Close assistant">×</button></header><div id="cnStudentAiMessages" aria-live="polite"><div class="cn-ai-msg bot">Hello! I can guide you through Campus Nexus, explain student workflows, help locate portal features and troubleshoot common issues. Ask me anything about your student portal.</div></div><div id="cnStudentAiSuggestions"><button type="button">How do I register units?</button><button type="button">Where are my exam results?</button><button type="button">How do I find resources?</button><button type="button">Help with attendance</button></div><form id="cnStudentAiForm"><input id="cnStudentAiInput" maxlength="1500" autocomplete="off" placeholder="Ask anything about Campus Nexus…" aria-label="Ask the assistant"/><button id="cnStudentAiSend" type="submit">Send</button></form>';
       document.body.append(toggle,panel);toggle.addEventListener('click',()=>{panel.classList.toggle('open');if(panel.classList.contains('open'))$('cnStudentAiInput').focus();});
       $('cnStudentAiClose').addEventListener('click',()=>panel.classList.remove('open'));
@@ -52,7 +52,7 @@
         this.history.push({role:'user',content:message},{role:'assistant',content:answer});this.history=this.history.slice(-12);
         $('cnStudentAiTyping')?.remove();this.addMessage('assistant',answer);
         if(payload.institution?.name)$('cnStudentAiTitle').textContent=payload.institution.name+' Assistant';
-        $('cnStudentAiStatus').textContent='AI assistant · institution-aware';
+        $('cnStudentAiStatus').textContent='Student assistant · institution-aware';
       }catch(error){$('cnStudentAiTyping')?.remove();this.addMessage('assistant',error?.message||'Something went wrong. Please try again.');}
       finally{this.busy=false;$('cnStudentAiSend').disabled=false;input.focus();}
     }
