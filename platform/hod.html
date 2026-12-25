@@ -228,7 +228,7 @@
   .hod-table-wrap { width:100%; min-width:0; }
   .hod-table-scroll { overflow-x:auto; overflow-y:visible; }
   .hod-table-scroll table { min-width:760px; }
-  .hod-table-scroll th:last-child,
+  .hod-table-scroll table.has-row-actions th:last-child,
   .hod-table-scroll td.actions {
     position:sticky;
     right:0;
@@ -238,7 +238,7 @@
     background:var(--surface,#fff);
     box-shadow:-8px 0 12px rgba(8,47,73,.06);
   }
-  .hod-table-scroll th:last-child { z-index:3; background:#f4f8fa; }
+  .hod-table-scroll table.has-row-actions th:last-child { z-index:3; background:#f4f8fa; }
   .hod-table-scroll td.actions { white-space:normal; vertical-align:middle; }
   .hod-table-scroll td.actions .btn {
     display:inline-flex;
@@ -264,7 +264,7 @@
     .hod-bulk-actions .btn { flex:1 1 160px; }
   }
   html[data-theme="dark"] .hod-table-scroll td.actions { background:#111d2d; }
-  html[data-theme="dark"] .hod-table-scroll th:last-child { background:#19283a; }
+  html[data-theme="dark"] .hod-table-scroll table.has-row-actions th:last-child { background:#19283a; }
 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
