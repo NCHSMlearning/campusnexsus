@@ -4343,5 +4343,38 @@ html[data-theme="light"] body:has(#home) #home.cn-hero-founder .cn-hero-proof .c
 }
 </style>
 
+
+<style id="campusnexus-light-mode-final-fix">
+/* Correct light theme hero and prevent floating actions crowding mobile CTAs. */
+html[data-theme="light"] body:has(#home) #home.cn-hero-founder{
+ background:radial-gradient(ellipse at 82% 22%,rgba(8,124,242,.12),transparent 38%),linear-gradient(135deg,#f8fbff 0%,#edf6ff 56%,#e5f1ff 100%)!important;
+ color:#102f54!important;
+}
+html[data-theme="light"] #home.cn-hero-founder .cn-hero-copy,
+html[data-theme="light"] #home.cn-hero-founder .cn-hero-copy h1{color:#102f54!important;text-shadow:none!important}
+html[data-theme="light"] #home.cn-hero-founder .cn-hero-copy h1 span{color:#087cf2!important}
+html[data-theme="light"] #home.cn-hero-founder .cn-hero-copy>p{color:#45617e!important}
+html[data-theme="light"] #home.cn-hero-founder .cn-hero-proof,
+html[data-theme="light"] #home.cn-hero-founder .cn-hero-proof strong{color:#355674!important}
+html[data-theme="light"] #home.cn-hero-founder .eyebrow{color:#075fc5!important;background:#fff!important;border-color:#b9d8f4!important}
+html[data-theme="light"] #home.cn-hero-founder .actions .btn.white{background:#fff!important;color:#12385f!important;border:1px solid #cbdced!important}
+html[data-theme="light"] #home.cn-hero-founder .actions .btn.gold{background:linear-gradient(135deg,#087cf2,#075fc5)!important;color:#fff!important}
+html[data-theme="light"] body:has(#home) .contact-card,
+html[data-theme="light"] body:has(#home) .solution,
+html[data-theme="light"] body:has(#home) .project-card,
+html[data-theme="light"] body:has(#home) .case-card,
+html[data-theme="light"] body:has(#home) .process-card,
+html[data-theme="light"] body:has(#home) .industry-card,
+html[data-theme="light"] body:has(#home) .faq-item,
+html[data-theme="light"] body:has(#home) .lab-panel,
+html[data-theme="light"] body:has(#home) .testimonial,
+html[data-theme="light"] body:has(#home) .pricing-card,
+html[data-theme="light"] body:has(#home) .cn-tier{background:#fff!important;color:#102f54!important;border-color:#dce8f3!important}
+html[data-theme="light"] body:has(#home) input,
+html[data-theme="light"] body:has(#home) select,
+html[data-theme="light"] body:has(#home) textarea{background:#fff!important;color:#102f54!important;border-color:#cbdced!important}
+html[data-theme="dark"] body:has(#home) #home.cn-hero-founder{background:radial-gradient(ellipse at 78% 43%,rgba(28,132,190,.22),transparent 40%),linear-gradient(120deg,#081321 0%,#0d2035 54%,#102b45 100%)!important;color:#eaf3ff!important}
+@media(max-width:760px){.contact-float{right:12px!important;bottom:90px!important;gap:7px!important}.contact-float a{width:42px!important;height:42px!important}.agent-chat{right:12px!important;bottom:12px!important}}
+</style>
 </body>
 </html>
