@@ -697,7 +697,17 @@
       button.type = 'button';
       button.className = 'cn-quick-action';
       button.setAttribute('data-cn-tab', tab);
-      button.innerHTML = '<span class="cn-quick-action-icon" aria-hidden="true"><i class="fas fa-arrow-right"></i></span><span></span>';
+      var iconClass = /timetable|calendar|schedule/i.test(tab + ' ' + label) ? 'fa-calendar-days' :
+        /announcement|notice|news/i.test(tab + ' ' + label) ? 'fa-bullhorn' :
+        /notification|alert/i.test(tab + ' ' + label) ? 'fa-bell' :
+        /document|resource|file/i.test(tab + ' ' + label) ? 'fa-folder-open' :
+        /profile|account/i.test(tab + ' ' + label) ? 'fa-user' :
+        /security|proctor|integrity/i.test(tab + ' ' + label) ? 'fa-shield-halved' :
+        /support|help|ticket/i.test(tab + ' ' + label) ? 'fa-headset' :
+        /result|mark|grade|transcript/i.test(tab + ' ' + label) ? 'fa-chart-column' :
+        /exam|assessment|test/i.test(tab + ' ' + label) ? 'fa-file-pen' :
+        /resource|learning|course/i.test(tab + ' ' + label) ? 'fa-book-open' : 'fa-arrow-right';
+      button.innerHTML = '<span class="cn-quick-action-icon" aria-hidden="true"><i class="fas ' + iconClass + '"></i></span><span></span>';
       button.querySelector('span:last-child').textContent = label;
       button.addEventListener('click', function () {
         closeQuickActions();
@@ -708,13 +718,15 @@
       quickActionButtons.push({button:button,source:source,tab:tab});
     });
     // Reuse the portal's real account controls; never create a second sign-out flow.
-    var profileSource = sidebar.querySelector('[data-tab*="profile"],a[href*="profile"],.sidebar-profile,.user-profile');
-    if (profileSource) {
-      var profileLabel = profileSource.querySelector('.nav-text,span') || profileSource;
-      quickPanel.querySelector('.cn-more-identity strong').textContent =
-        (profileLabel.textContent || '').trim() || 'My Profile';
+    var headerName = document.getElementById('header-user-name');
+    var headerAdmission = document.getElementById('my_marks_admission');
+    if (headerName && headerName.textContent.trim()) {
+      quickPanel.querySelector('.cn-more-identity strong').textContent = headerName.textContent.trim();
     }
-    var avatarSource = sidebar.querySelector('img');
+    if (headerAdmission && headerAdmission.textContent.trim() && headerAdmission.textContent.trim() !== '-') {
+      quickPanel.querySelector('.cn-more-identity small').textContent = headerAdmission.textContent.trim();
+    }
+    var avatarSource = document.getElementById('header-profile-photo');
     if (avatarSource && avatarSource.src) {
       var avatar = quickPanel.querySelector('.cn-more-avatar');
       avatar.innerHTML = '';
