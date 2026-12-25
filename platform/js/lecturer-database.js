@@ -162,8 +162,10 @@ class LecturerDatabase {
             }
             
             // Verify lecturer role
-            const allowedRoles = ['lecturer', 'hod', 'admin', 'superadmin'];
-            if (!allowedRoles.includes(profile.role)) {
+            const primaryRole = String(profile.role || '').trim().toLowerCase();
+            const additionalRoles = Array.isArray(profile.additional_roles) ? profile.additional_roles.map(role => String(role || '').trim().toLowerCase()) : [];
+            const allowedRoles = ['lecturer', 'hod', 'nursing_hod', 'tvet_hod', 'admin', 'superadmin'];
+            if (![primaryRole, ...additionalRoles].some(role => allowedRoles.includes(role))) {
                 console.warn('❌ User is not a lecturer. Role:', profile.role);
                 return null;
             }
