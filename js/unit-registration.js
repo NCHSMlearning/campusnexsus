@@ -769,14 +769,17 @@
 
             const latestReport = (reports || [])[0] || null;
             const hasUnitHistory = (this.registeredUnits || []).length > 0;
+            const configuredFirstPeriod = this.academicStructure?.periods?.[0]?.name || '';
             const assignedPeriod = String(
                 profile.current_block || profile.block || profile.current_semester ||
-                profile.semester || profile.current_term || profile.term || ''
+                profile.semester || profile.current_term || profile.term || configuredFirstPeriod
             ).trim();
             const assignedYearRaw = profile.year_of_study || profile.study_year ||
                 profile.current_year || profile.year || '1';
             const assignedYear = Number(String(assignedYearRaw).match(/[0-9]+/)?.[0]) || null;
-            const hasInitialPlacement = Boolean(assignedPeriod && assignedYear);
+            const studentType = String(profile.student_type || '').trim().toLowerCase().replace(/[ -]+/g, '_');
+            const isExplicitlyNew = ['new', 'new_student', 'first_time', 'first_year'].includes(studentType);
+            const hasInitialPlacement = Boolean(isExplicitlyNew && assignedPeriod && assignedYear);
 
             let mode = 'blocked';
             let message = 'Your next academic period is not yet approved. Submit your Session Report and wait for institutional approval.';
@@ -807,8 +810,10 @@
                 message = 'Your previous session approval was reversed. Contact your institution before registering units.';
             } else if (latestReport) {
                 message = 'Your Session Report is still awaiting approval. Unit registration will unlock after approval.';
-            } else if (!hasInitialPlacement) {
-                message = 'Your initial academic period has not been assigned. Contact your institution administrator.';
+            } else if (!hasInitialPlacement && !latestReport) {
+                message = studentType === 'continuing'
+                    ? 'Continuing students must submit a Session Report for the next academic period before registering units.'
+                    : 'Your student type or initial academic placement has not been confirmed. Contact your institution administrator.';
             }
 
             this.registrationEligibility = { mode, message, period: assignedPeriod, year: assignedYear };
