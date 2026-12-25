@@ -45,18 +45,35 @@
     [/profile/, 'profile', TEAL], [/dashboard|home/, 'home', BLUE], [/nurse/, 'learning', ROSE]
   ];
 
+  /* The repeated id raises the priority above the portal's own menu styles. */
+  const S = 'html:not(#_#_#_#_#_) body ';
   const CSS = `
     .cn-mi{display:none}
     @media (max-width:1023px){
-      html body .cn-tile.cn-tile{background:#fff!important;background-image:none!important;border:0!important;border-radius:18px!important;color:#15233b!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:9px!important;padding:12px 4px!important;box-shadow:0 6px 16px rgba(3,10,25,.28)!important;transition:transform .15s ease}
-      html body .cn-tile.cn-tile:active{transform:scale(.95)}
-      html body .cn-tile.cn-tile>:not(.cn-mi){color:#15233b!important;-webkit-text-fill-color:#15233b!important;background:transparent!important;text-align:center!important}
-      html body .cn-tile.cn-tile svg:not(.cn-mi svg),html body .cn-tile.cn-tile i,html body .cn-tile.cn-tile .nav-icon-wrapper,html body .cn-tile.cn-tile .dropdown-arrow-premium{display:none!important}
-      html body .cn-tile.cn-tile::before,html body .cn-tile.cn-tile::after{content:none!important}
-      html body .cn-tile.cn-tile .cn-mi{display:grid!important;place-items:center;flex:0 0 auto;width:48px;height:48px;border-radius:15px;background:linear-gradient(145deg,var(--cn-a),var(--cn-b))!important;box-shadow:0 5px 12px color-mix(in srgb,var(--cn-b) 38%,transparent)}
-      html body .cn-tile.cn-tile .cn-mi svg{display:block!important;width:26px!important;height:26px!important;fill:none!important;stroke:#fff!important;stroke-width:1.9!important;stroke-linecap:round;stroke-linejoin:round;opacity:1!important;visibility:visible!important}
-      html body .cn-tile.cn-tile.active{outline:3px solid #fbbf24!important;outline-offset:0}
+      ${S}.cn-panel{background:#fff!important;background-image:none!important}
+      ${S}.cn-grid{grid-auto-rows:auto!important;align-items:start!important;row-gap:6px!important}
+      ${S}.cn-wrap{background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;height:auto!important;min-height:0!important;padding:0!important}
+      ${S}.cn-tile{background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;border-radius:12px!important;color:#15233b!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:7px!important;height:auto!important;min-height:0!important;aspect-ratio:auto!important;align-self:start!important;padding:10px 2px!important}
+      ${S}.cn-tile:active,${S}.cn-tile.active{background:#eef2f8!important}
+      ${S}.cn-tile>:not(.cn-mi){color:#15233b!important;-webkit-text-fill-color:#15233b!important;background:transparent!important;text-align:center!important;margin:0!important;height:auto!important;min-height:0!important}
+      ${S}.cn-tile svg:not(.cn-mi svg),${S}.cn-tile i,${S}.cn-tile .nav-icon-wrapper,${S}.cn-tile .dropdown-arrow-premium{display:none!important}
+      ${S}.cn-tile::before,${S}.cn-tile::after{content:none!important}
+      ${S}.cn-tile .cn-mi{display:flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;width:28px!important;height:28px!important;min-height:0!important;margin:0!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important}
+      ${S}.cn-tile .cn-mi svg{display:block!important;width:28px!important;height:28px!important;margin:0!important;fill:none!important;stroke:var(--cn-b)!important;stroke-width:1.9!important;stroke-linecap:round!important;stroke-linejoin:round!important;opacity:1!important;visibility:visible!important}
     }`;
+
+  /* Turn the dark menu sheet behind the tiles white, and let rows close up. */
+  function lighten(node) {
+    const parent = node.parentElement;
+    let item = node;
+    if (parent && parent.children.length === 1) { parent.classList.add('cn-wrap'); item = parent; }
+    if (item.parentElement) item.parentElement.classList.add('cn-grid');
+    for (let up = item.parentElement; up && up !== document.body; up = up.parentElement) {
+      up.classList.add('cn-panel');
+      const style = getComputedStyle(up);
+      if (up.id === 'sidebar' || style.position === 'fixed') break;
+    }
+  }
 
   /* A menu tile is a small, upright button outside the page content and bottom bar. */
   function isTile(node) {
@@ -81,6 +98,7 @@
       icon.style.setProperty('--cn-b', match[2][1]);
       node.classList.add('cn-tile');
       node.prepend(icon);
+      lighten(node);
     });
   }
 
