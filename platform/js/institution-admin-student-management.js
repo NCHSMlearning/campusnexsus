@@ -159,7 +159,7 @@
     body.innerHTML='<tr><td colspan="7" style="padding:30px;text-align:center">Loading institution requests…</td></tr>';
     try {
       const all=await rows("student_requests");
-      const list=all.filter(r=>String(r.request_type||"").toLowerCase()===(isChange?"change_program":"readmission"));
+      const list=all.filter(r=>String(r.request_type||"").toLowerCase().replace(/-/g,"_")===(isChange?"change_program":"readmission"));
       if(isChange)state.changes=list;else state.readmissions=list;
       body.innerHTML=list.length?list.map(r=>{
         const pending=["pending","submitted","processing","reviewing"].includes(String(r.status||"pending").toLowerCase());
@@ -359,7 +359,7 @@
           if(!request)throw new Error("Request not found in this institution.");
           if(["approved","rejected"].includes(String(request.status||"").toLowerCase()))throw new Error("This request has already been decided.");
           let previousProfile=null;
-          if(status==="approved"&&request.request_type==="change_program"){
+          if(status==="approved"&&String(request.request_type||"").toLowerCase().replace(/-/g,"_")==="change_program"){
             if(!request.student_id||!request.requested_program)throw new Error("The request is missing its student ID or requested programme.");
             const profileResult=await client.from("consolidated_user_profiles_table").select("user_id,student_id,program,institution_id").eq("institution_id",institutionId).eq("student_id",request.student_id).maybeSingle();
             if(profileResult.error)throw profileResult.error;
