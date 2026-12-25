@@ -38,9 +38,14 @@ Deno.serve(async(req:Request)=>{
    return {user,profile,institutionId:membership.institution_id};
   };
   if(action==="agent_status"){
-   const cutoff=new Date(Date.now()-120000).toISOString();
-   const {data,error}=await db.from("users").select("id").in("role",["admin","agent"]).eq("is_online",true).gt("last_seen",cutoff).limit(1);
-   if(error)throw error;return json({ok:true,isOnline:(data||[]).length>0},200,origin);
+   const user=await authenticate(),visitor_id=clean(body.visitor_id,100),chat_id=clean(body.chat_id,100);
+   if(!safeId(visitor_id)||!safeId(chat_id))return json({error:"Invalid chat identifiers"},400,origin);
+   const profile=await institutionForUser(user.id);
+   if(String(profile.role||"").toLowerCase()!=="student"||!profile.institution_id)return json({error:"An active student profile is required."},403,origin);
+   const {data:session,error}=await db.from("chat_sessions").select("chat_id,status,student_user_id,institution_id,assigned_agent_user_id,assigned_agent").eq("chat_id",chat_id).eq("visitor_id",visitor_id).eq("student_user_id",user.id).eq("institution_id",profile.institution_id).maybeSingle();
+   if(error)throw error;if(!session)return json({error:"Conversation not found."},404,origin);
+   const connected=!!session.assigned_agent_user_id&&["in_progress","waiting"].includes(String(session.status||""));
+   return json({ok:true,connected,assigned:!!session.assigned_agent_user_id,agentName:session.assigned_agent||null,status:session.status},200,origin);
   }
   if(action==="admin_list"){
    const {institutionId}=await adminContext();
@@ -81,7 +86,7 @@ Deno.serve(async(req:Request)=>{
   if(!safeId(visitor_id)||!safeId(chat_id))return json({error:"Invalid chat identifiers"},400,origin);
   const profile=await institutionForUser(user.id);
   if(String(profile.role||"").toLowerCase()!=="student"||!profile.institution_id)return json({error:"An active student profile is required to use student support."},403,origin);
-  const sessionCheck=async()=>{const {data,error}=await db.from("chat_sessions").select("chat_id,status,student_user_id,institution_id").eq("chat_id",chat_id).eq("visitor_id",visitor_id).eq("student_user_id",user.id).eq("institution_id",profile.institution_id).maybeSingle();if(error)throw error;return data||null;};
+  const sessionCheck=async()=>{const {data,error}=await db.from("chat_sessions").select("chat_id,status,student_user_id,institution_id,assigned_agent_user_id,assigned_agent").eq("chat_id",chat_id).eq("visitor_id",visitor_id).eq("student_user_id",user.id).eq("institution_id",profile.institution_id).maybeSingle();if(error)throw error;return data||null;};
   if(action==="create_session"){
    const {data:existing,error:existingError}=await db.from("chat_sessions").select("chat_id").eq("chat_id",chat_id).maybeSingle();if(existingError)throw existingError;if(existing)return json({error:"Conversation identifier already exists"},409,origin);
    const {error}=await db.from("chat_sessions").insert({chat_id,visitor_id,visitor_ip:null,visitor_page:clean(body.visitor_page,700)||"/platform/student.html",visitor_name:clean(profile.full_name||body.visitor_name,120)||"Student",visitor_email:clean(user.email||body.visitor_email,254)||null,status:"active",closed_at:null,created_at:new Date().toISOString(),institution_id:profile.institution_id,student_user_id:user.id,student_admission_number:profile.admission_number||profile.student_id||null,student_program:profile.program||null});
