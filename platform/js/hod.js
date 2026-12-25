@@ -50,7 +50,7 @@
     const statusValues = [...new Set(data.map(row => String(row.status || '').trim()).filter(Boolean))].sort();
     const statusFilter = statusValues.length ? el('select', { 'aria-label': 'Filter by status', onchange: () => { page = 1; render(); } },
       el('option', { value: '' }, 'All statuses'),
-      statusValues.map(value => el('option', { value }, value.replace(/_/g, ' ').replace(/\\b\\w/g, x => x.toUpperCase())))
+      statusValues.map(value => el('option', { value }, value.replace(/_/g, ' ')))
     ) : null;
     const pageSizeSelect = el('select', { 'aria-label': 'Rows per page', onchange: () => { page = 1; render(); } },
       [10, 25, 50].map(value => el('option', { value: String(value) }, value + ' per page'))
