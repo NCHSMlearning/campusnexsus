@@ -16651,4 +16651,40 @@ html body #dashboard #next-exam-widget .ne-actions .ne-btn.ghost{
   }
 }
 
+
+/* Equal-height guarantee: both dashboard cards share one stretched grid row.
+   The row takes the height required by the fuller card; both cards fill it. */
+@media(min-width:901px){
+  html body #dashboard .nchsm-class-exam-grid{
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+    grid-template-rows:minmax(420px,auto)!important;
+    grid-auto-rows:1fr!important;
+    align-items:stretch!important;
+    align-content:stretch!important;
+  }
+  html body #dashboard .nchsm-class-exam-grid>#quick-next-class,
+  html body #dashboard .nchsm-class-exam-grid>#next-exam-widget{
+    box-sizing:border-box!important;
+    align-self:stretch!important;
+    height:100%!important;
+    min-height:420px!important;
+    max-height:none!important;
+    margin-block:0!important;
+  }
+  html body #dashboard #quick-next-class{
+    display:flex!important;
+    flex-direction:column!important;
+  }
+  html body #dashboard #next-exam-widget{
+    display:flex!important;
+    flex-direction:column!important;
+  }
+  html body #dashboard #next-exam-widget>.next-exam-body{
+    flex:1 0 auto!important;
+    min-height:0!important;
+    overflow:visible!important;
+  }
+}
+
 </style>
