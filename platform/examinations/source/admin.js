@@ -495,12 +495,17 @@ window.openHODDocumentReview=async function(id){
 window.closeHODDocumentReview=function(){document.getElementById('hodDocumentReviewModal').style.display='none';document.getElementById('hodDocumentPreview').innerHTML='';hodActiveDocumentSubmission=null;};
 window.saveHODDocumentReview=async function(status){
  const r=hodActiveDocumentSubmission;
- if(!r)return;
+ if(!r||hodReportReviewInFlight)return;
+ if(!['under_review','returned','approved','rejected'].includes(String(status||''))) {
+  showToast('Invalid review decision.','error');
+  return;
+ }
  const comments=document.getElementById('hodDocumentReviewComments').value.trim();
  if(status!=='approved'&&!comments){
   showToast('Add comments before returning or rejecting a document.','warning');
   return;
  }
+ hodReportReviewInFlight=true;
  try{
   const auth=await db.auth.getUser();
   const user=auth.data?.user;
@@ -522,6 +527,8 @@ window.saveHODDocumentReview=async function(status){
   await Promise.all([loadHODTeachingDocuments(),loadHODSubmissionProgress()]);
  }catch(e){
   showToast('Review failed: '+e.message,'error');
+ }finally{
+  hodReportReviewInFlight=false;
  }
 };
 async function loadHODResearch(){hodEmpty('hodResearchRows',8,'Loading…');try{const raw=await hodFetch('research_submissions');const ids=[...new Set(raw.map(x=>x.student_id).filter(Boolean))];let p=[];if(ids.length){const r=await db.from('consolidated_user_profiles_table').select('user_id,full_name,student_id,admission_number,program,department').in('user_id',ids);if(r.error)throw r.error;p=r.data||[];}const map=new Map(p.map(x=>[String(x.user_id),x]));const a=raw.filter(r=>{const s=map.get(String(r.student_id))||{};return !getHODProgramScope()||hodScopeRows([{program:s.program||s.department}]).length>0;});const e=document.getElementById('hodResearchRows');if(e)e.innerHTML=a.map(r=>{const s=map.get(String(r.student_id))||{};return '<tr data-search="'+hodEsc([s.full_name,s.student_id,s.admission_number,r.title,r.supervisor_name].join(' ').toLowerCase())+'"><td>'+hodEsc(s.full_name||s.student_id||s.admission_number)+'</td><td>'+hodEsc(s.program||s.department)+'</td><td>'+hodEsc(r.title)+'</td><td>'+hodEsc(r.submission_type)+'</td><td>'+hodEsc(r.supervisor_name)+'</td><td>'+hodEsc(r.status)+'</td><td>'+hodDate(r.submitted_at||r.created_at)+'</td><td><button class="btn-sm btn-edit" onclick="openHODResearchDocument(\''+hodEsc(r.id)+'\')">View</button> <button class="btn-sm btn-success" onclick="assignHODResearchSupervisor(\''+hodEsc(r.id)+'\',\''+hodEsc(r.supervisor_name||'')+'\')">Assign supervisor</button> <button class="btn-sm btn-edit" onclick="reviewHODResearch(\''+hodEsc(r.id)+'\')">Review</button></td></tr>';}).join('')||'<tr><td colspan="8">No research submissions found for your programme.</td></tr>';}catch(e){hodEmpty('hodResearchRows',8,'Unable to load research: '+e.message);}}
