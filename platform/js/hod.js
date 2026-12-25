@@ -42,7 +42,7 @@
     options.map(o => Array.isArray(o) ? el('option', { value: o[0] }, o[1]) : el('option', { value: o }, o)));
   const input = (type, attrs) => el('input', Object.assign({ type: type || 'text' }, attrs || {}));
 
-  function table(columns, rows, actions) {
+  function table(columns, rows, actions, selection) {
     const data = Array.isArray(rows) ? rows : [];
     let page = 1, query = '';
     const wrap = el('div', { class: 'hod-table-wrap' });
@@ -57,7 +57,17 @@
     );
     const count = el('span', { class: 'hod-table-count', 'aria-live': 'polite' });
     const body = el('tbody');
-    const tableNode = el('table', {}, el('thead', {}, el('tr', {}, columns.map(c => el('th', {}, c[1])), actions ? el('th', {}, 'Actions') : null)), body);
+    const selected = new Set();
+    const selectAll = selection ? input('checkbox', { 'aria-label': 'Select all visible rows', onchange: () => {
+      const visible = currentFiltered || [];
+      visible.forEach(row => selectAll.checked ? selected.add(String(row.id)) : selected.delete(String(row.id)));
+      selection.onSelectionChange?.([...selected]);
+      render();
+    } }) : null;
+    const tableNode = el('table', {}, el('thead', {}, el('tr', {},
+      selection ? el('th', {}, selectAll) : null,
+      columns.map(c => el('th', {}, c[1])), actions ? el('th', {}, 'Actions') : null)), body);
+    let currentFiltered = [];
     const prev = button('Previous', false, () => { page = Math.max(1, page - 1); render(); });
     const next = button('Next', false, () => { page += 1; render(); });
     const pageLabel = el('span', { class: 'hod-table-page', 'aria-live': 'polite' });
@@ -67,6 +77,7 @@
       const size = Number(pageSizeSelect.value || 10);
       const filtered = data.filter(row => (!status || String(row.status || '') === status) &&
         (!query || columns.some(c => String(row[c[0]] ?? '').toLowerCase().includes(query)) || String(row.status || '').toLowerCase().includes(query)));
+      currentFiltered = filtered;
       const pages = Math.max(1, Math.ceil(filtered.length / size));
       page = Math.min(page, pages);
       const shown = filtered.slice((page - 1) * size, page * size);
@@ -79,6 +90,7 @@
           actions ? el('td', { class: 'actions' }, actions(row)) : null
         )));
       }
+      if (selectAll) { const ids = shown.map(x => String(x.id)); selectAll.checked = ids.length > 0 && ids.every(id => selected.has(id)); selectAll.indeterminate = ids.some(id => selected.has(id)) && !selectAll.checked; }
       count.textContent = filtered.length + (filtered.length === 1 ? ' record' : ' records');
       pageLabel.textContent = 'Page ' + page + ' of ' + pages;
       prev.disabled = page <= 1;
@@ -87,7 +99,7 @@
     }
     render();
     const filters = el('div', { class: 'hod-table-filters' }, statusFilter, pageSizeSelect);
-    wrap.append(el('div', { class: 'hod-table-toolbar' }, el('div', { class: 'hod-table-search-group' }, search, filters), count), el('div', { class: 'hod-table-scroll' }, tableNode), pager);
+    wrap.append(selection?.toolbar || null, el('div', { class: 'hod-table-toolbar' }, el('div', { class: 'hod-table-search-group' }, search, filters), count), el('div', { class: 'hod-table-scroll' }, tableNode), pager);
     return wrap;
   }
   function form(fields, submitText, onsubmit) {
@@ -227,8 +239,30 @@
 
     registration: ['Unit registration', 'fa-clipboard-check', async () => {
       const d = await list('registration');
+      const selected = new Set();
+      const approve = button('Approve selected', true, () => bulkDecision('approved'));
+      const reject = button('Reject selected', false, () => bulkDecision('rejected'));
+      approve.disabled = reject.disabled = true;
+      const toolbar = el('div', { class: 'hod-bulk-actions' }, approve, reject);
+      async function bulkDecision(action) {
+        const rows = d.rows.filter(row => selected.has(String(row.id)) && ['','pending'].includes(String(row.status || '').toLowerCase()));
+        if (!rows.length) { notice('Select pending registrations first.', true); return; }
+        let comment = '';
+        if (action === 'rejected') { comment = prompt('Reason for rejecting the selected registrations:') || ''; if (!comment.trim()) return; }
+        if (!confirm((action === 'approved' ? 'Approve ' : 'Reject ') + rows.length + ' selected registration(s)?')) return;
+        approve.disabled = reject.disabled = true;
+        const results = [];
+        for (const row of rows) {
+          try { await act('registration', action, row.id, { comment }); results.push(null); }
+          catch (error) { results.push(error.message || 'Update failed'); }
+        }
+        await show(current);
+        const failed = results.filter(Boolean);
+        notice(failed.length ? (results.length - failed.length) + ' updated; ' + failed.length + ' failed. ' + failed[0] : rows.length + ' registrations ' + action + '.', failed.length > 0);
+      }
       return [card('Student unit registrations', table([['student', 'Student'], ['admission', 'Admission no.'], ['program', 'Programme'], ['code', 'Code'], ['unit', 'Unit'], ['block', 'Block'], ['year', 'Academic year'], ['term', 'Term'], ['intake', 'Intake'], ['type', 'Registration type'], ['status', 'Status']], d.rows,
-        r => review('registration', r, [['approved', 'Approve'], ['rejected', 'Reject', true]])))];
+        r => review('registration', r, [['approved', 'Approve'], ['rejected', 'Reject', true]]),
+        { toolbar, onSelectionChange: ids => { selected.clear(); ids.forEach(id => selected.add(id)); const pending = d.rows.some(row => selected.has(String(row.id)) && ['','pending'].includes(String(row.status || '').toLowerCase())); approve.disabled = reject.disabled = !pending; } }))];
     }],
 
     research: ['Research approvals', 'fa-flask', async () => {
