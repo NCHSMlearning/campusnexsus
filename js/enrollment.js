@@ -302,6 +302,48 @@ async function initializeSessionReporting() {
     }
 
     const periods = structure.periods.map(p => typeof p === 'string' ? p : p.name).filter(Boolean);
+    const previousYearRaw = String(profile.year_of_study || profile.current_year || '').match(/\\d+/)?.[0];
+    const previousYear = Number(previousYearRaw || cohort?.academicYear || 0);
+    const previousPeriod = profile.current_semester || profile.semester || profile.current_term || profile.term || profile.current_block || profile.block || cohort?.periodName || '';
+    const previousPosition = safeGetElement('enrPreviousAcademicPosition');
+    if (previousPosition) previousPosition.textContent = (previousYear > 0 ? 'Year ' + previousYear : 'Year not recorded') + (previousPeriod ? ' · ' + previousPeriod : ' · Session not recorded');
+    const targetYearSelect = safeGetElement('enrReportTargetYear');
+    const targetYearHelp = safeGetElement('enrReportTargetYearHelp');
+    const perYear = Math.max(1, Number(structure.config?.periods_per_year) || periods.length);
+    const totalYears = Math.max(1, Number(structure.config?.total_years) || Number(structure.program?.duration_months) > 0 ? Math.ceil(Number(structure.program.duration_months)/12) : 1);
+    if (targetYearSelect) {
+        targetYearSelect.replaceChildren();
+        const placeholder = document.createElement('option'); placeholder.value=''; placeholder.textContent='-- Select reporting year --'; targetYearSelect.appendChild(placeholder);
+        for(let y=1;y<=Math.min(totalYears,10);y++){const o=document.createElement('option');o.value=String(y);o.textContent='Year '+y;targetYearSelect.appendChild(o);}
+        targetYearSelect.disabled = !(totalYears > 0);
+        const calculatedYear = cohort?.status === 'in_progress' ? Number(cohort.academicYear) : previousYear;
+        const calculatedPeriodIndex = cohort?.status === 'in_progress' ? Number(cohort.periodIndex) : 0;
+        let suggestedYear = calculatedYear || previousYear || 1;
+        let suggestedPeriodIndex = calculatedPeriodIndex || 1;
+        if (suggestedPeriodIndex >= perYear) { suggestedYear = Math.min(totalYears, suggestedYear + 1); suggestedPeriodIndex = 1; }
+        else { suggestedPeriodIndex = Math.max(1, suggestedPeriodIndex + 1); }
+        if (statusSelect?.value === 'Repeating') { suggestedYear = previousYear || suggestedYear; suggestedPeriodIndex = Math.max(1, calculatedPeriodIndex || 1); }
+        targetYearSelect.value = String(Math.min(totalYears,Math.max(1,suggestedYear)));
+        if(targetYearHelp) targetYearHelp.textContent = 'Suggested next year based on your cohort. Select the year you are reporting into.';
+    }
+    const syncTargetPeriod = () => {
+        if(!sessionSelect || !targetYearSelect) return;
+        const targetYear = Number(targetYearSelect.value || 0);
+        sessionSelect.replaceChildren();
+        const ph=document.createElement('option');ph.value='';ph.textContent='-- Select reporting session --';sessionSelect.appendChild(ph);
+        periods.forEach((p,i)=>{const o=document.createElement('option');o.value=p;o.textContent=p;sessionSelect.appendChild(o);});
+        sessionSelect.disabled = !targetYear;
+        if(!targetYear)return;
+        const sameYear = targetYear === previousYear;
+        const prevIdx = Math.max(0, periods.findIndex(p=>p===previousPeriod));
+        const repeating = statusSelect?.value === 'Repeating';
+        let nextIdx = repeating && sameYear ? prevIdx : (sameYear ? Math.min(periods.length-1,prevIdx+1) : 0);
+        sessionSelect.value = periods[nextIdx] || '';
+    };
+    if(targetYearSelect && !targetYearSelect.dataset.bound){targetYearSelect.addEventListener('change',syncTargetPeriod);targetYearSelect.dataset.bound='1';}
+    const statusSelect = safeGetElement('enrReportStatus');
+    if(statusSelect && !statusSelect.dataset.progressionBound){statusSelect.addEventListener('change',syncTargetPeriod);statusSelect.dataset.progressionBound='1';}
+    syncTargetPeriod();
     sessionSelect.innerHTML = '<option value="">-- Select ' + escapeHtml(label) + ' --</option>';
     periods.forEach(p => { const o=document.createElement('option'); o.value=p; o.textContent=p; sessionSelect.appendChild(o); });
 
@@ -345,18 +387,19 @@ async function submitSessionReport() {
     }
 
     const year = safeGetElement('enrReportYear')?.value;
+    const targetYear = Number(safeGetElement('enrReportTargetYear')?.value || 0);
     const session = safeGetElement('enrReportSession')?.value;
     const status = safeGetElement('enrReportStatus')?.value;
     const remarks = safeGetElement('enrReportRemarks')?.value;
     const feedback = safeGetElement('enrReportFeedback');
 
-    if (!year || !session) {
+    if (!year || !targetYear || !session) {
         if (feedback) {
             feedback.style.display = 'block';
             feedback.style.background = '#fee2e2';
             feedback.style.color = '#dc2626';
             feedback.style.border = '1px solid #fecaca';
-            feedback.innerHTML = '<i class="fas fa-exclamation-circle"></i> Please select both Year and Session.';
+            feedback.innerHTML = '<i class="fas fa-exclamation-circle"></i> Please select the academic year, reporting year of study and session.';
         }
         return;
     }
@@ -395,7 +438,7 @@ async function submitSessionReport() {
             .eq('student_id', studentId)
             .eq('institution_id', ENR_STATE.identity?.institution_id)
             .eq('academic_year', year)
-            .eq('session', session);
+            .eq('session', session).eq('target_year_of_study', targetYear);
 
         if (checkError) throw checkError;
 
@@ -456,6 +499,9 @@ async function submitSessionReport() {
             program_type: programType,
             academic_year: year,
             session: session,
+            previous_year_of_study: Number(String(window.currentUserProfile?.year_of_study || window.currentUserProfile?.current_year || '').match(/\\d+/)?.[0] || 0) || null,
+            previous_session: window.currentUserProfile?.current_semester || window.currentUserProfile?.semester || window.currentUserProfile?.current_term || window.currentUserProfile?.term || window.currentUserProfile?.current_block || window.currentUserProfile?.block || null,
+            target_year_of_study: targetYear,
             status: status || 'Continuing',
             remarks: remarks || '',
             approval_status: 'pending',
