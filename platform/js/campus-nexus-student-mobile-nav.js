@@ -97,6 +97,69 @@
     }
     var sidebar = document.getElementById('sidebar');
     if (!sidebar) return;
+
+    // Mount a working mobile navigation shell immediately. The full drawer
+    // enhancements below can then initialize without leaving the page with
+    // only the legacy hamburger if a later enhancement encounters an error.
+    var earlyNav = document.getElementById('cn-student-bottom-nav');
+    if (earlyNav) earlyNav.remove();
+    earlyNav = document.createElement('nav');
+    earlyNav.id = 'cn-student-bottom-nav';
+    earlyNav.setAttribute('aria-label', 'Student dashboard navigation');
+    earlyNav.innerHTML =
+      '<button type="button" data-cn-early-tab="dashboard"><i class="fas fa-house"></i><span>Home</span></button>' +
+      '<button type="button" data-cn-early-tab="hub-courses"><i class="fas fa-book-open"></i><span>Learning</span></button>' +
+      '<button type="button" class="cn-early-primary" data-cn-early-tab="cats"><span><i class="fas fa-file-pen"></i></span><small>Exams</small></button>' +
+      '<button type="button" data-cn-early-tab="finance"><i class="fas fa-credit-card"></i><span>Fees</span></button>' +
+      '<button type="button" data-cn-early-more aria-expanded="false"><i class="fas fa-bars"></i><span>More</span></button>';
+    document.body.appendChild(earlyNav);
+    var earlyStyle = document.getElementById('cn-student-early-nav-style');
+    if (!earlyStyle) {
+      earlyStyle = document.createElement('style');
+      earlyStyle.id = 'cn-student-early-nav-style';
+      earlyStyle.textContent = `
+        @media(max-width:1023px){
+          body{padding-bottom:calc(82px + env(safe-area-inset-bottom))!important}
+          #mobile-menu-toggle,.mobile-menu-toggle,#mobileNavToggle,.mobile-nav-toggle,.nchsm-header-menu{display:none!important}
+          #cn-student-bottom-nav{position:fixed!important;z-index:2147483000!important;left:0!important;right:0!important;bottom:0!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;align-items:end!important;gap:3px!important;padding:8px 9px calc(8px + env(safe-area-inset-bottom))!important;background:rgba(255,255,255,.97)!important;border-top:1px solid #e5eaf1!important;box-shadow:0 -8px 30px rgba(15,35,65,.12)!important;backdrop-filter:blur(18px)!important}
+          #cn-student-bottom-nav>button{min-width:0!important;min-height:58px!important;border:0!important;border-radius:14px!important;background:transparent!important;color:#64748b!important;display:flex!important;align-items:center!important;justify-content:center!important;flex-direction:column!important;gap:4px!important;font:700 11px system-ui,sans-serif!important}
+          #cn-student-bottom-nav>button>i{font-size:22px!important}
+          #cn-student-bottom-nav>button.is-active{color:#2454d8!important}
+          #cn-student-bottom-nav .cn-early-primary{margin-top:-30px!important;color:#2454d8!important}
+          #cn-student-bottom-nav .cn-early-primary>span{width:72px!important;height:72px!important;border:6px solid #fff!important;border-radius:50%!important;background:linear-gradient(145deg,#3474f4,#1746c8)!important;color:#fff!important;display:grid!important;place-items:center!important;box-shadow:0 8px 25px rgba(37,84,216,.32)!important}
+          #cn-student-bottom-nav .cn-early-primary>span i{font-size:27px!important}
+          #cn-student-bottom-nav .cn-early-primary small{font-size:11px!important;font-weight:850!important}
+        }
+        @media(min-width:1024px){#cn-student-bottom-nav{display:none!important}}
+      `;
+      document.head.appendChild(earlyStyle);
+    }
+    earlyNav.querySelectorAll('[data-cn-early-tab]').forEach(function(button){
+      button.addEventListener('click',function(){
+        var target=sidebar.querySelector('a[data-tab="'+button.getAttribute('data-cn-early-tab')+'"]');
+        if(target) target.click();
+      });
+    });
+    var earlyMore=earlyNav.querySelector('[data-cn-early-more]');
+    earlyMore.addEventListener('click',function(){
+      var opened=sidebar.classList.contains('cn-app-open');
+      if(opened){
+        sidebar.classList.remove('active','cn-app-open');
+        sidebar.style.setProperty('transform','translateX(105%)','important');
+        sidebar.style.setProperty('visibility','hidden','important');
+        earlyMore.setAttribute('aria-expanded','false');
+      }else{
+        sidebar.classList.add('active','cn-app-open');
+        sidebar.style.setProperty('position','fixed','important');
+        sidebar.style.setProperty('inset','0 0 0 auto','important');
+        sidebar.style.setProperty('width','min(90vw,420px)','important');
+        sidebar.style.setProperty('height','100dvh','important');
+        sidebar.style.setProperty('z-index','2147483647','important');
+        sidebar.style.setProperty('transform','translateX(0)','important');
+        sidebar.style.setProperty('visibility','visible','important');
+        earlyMore.setAttribute('aria-expanded','true');
+      }
+    });
     var sidebarOriginalStyle = sidebar.getAttribute('style');
     var sidebarNavElement = sidebar.querySelector('.sidebar-nav-premium');
     var sidebarNavOriginalStyle = sidebarNavElement ? sidebarNavElement.getAttribute('style') : null;
