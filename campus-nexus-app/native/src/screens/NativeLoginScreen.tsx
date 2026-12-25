@@ -3,7 +3,7 @@ import {
   ActivityIndicator, KeyboardAvoidingView, Platform, Pressable,
   ScrollView, StyleSheet, Text, TextInput, View,
 } from 'react-native';
-import { authenticator } from 'otplib';
+import { verifyTotp } from '../lib/totp';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 
@@ -213,7 +213,7 @@ export default function NativeLoginScreen({ institution, onAuthenticated, onBack
     setBusy(true);
     try {
       const secret = pending.profile.two_factor_secret || '';
-      if (!authenticator.check(token, secret)) {
+      if (!verifyTotp(token, secret)) {
         throw new Error('The authenticator code is incorrect or expired. Try the latest code.');
       }
       const account = {
