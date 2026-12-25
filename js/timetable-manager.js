@@ -485,6 +485,25 @@
         } else {
           lecturerNames = new Map((lecturerRows || []).map(row => [String(row.user_id), row.full_name]));
         }
+
+        // Some legacy session records point to auth users whose lecturer
+        // directory row is absent. Resolve their tenant profile as a safe
+        // fallback so the timetable still shows the stored person's name.
+        const unresolvedIds = lecturerUserIds.filter(id => !lecturerNames.has(String(id)));
+        if (unresolvedIds.length) {
+          const { data: profileRows, error: profileLookupError } = await client
+            .from('consolidated_user_profiles_table')
+            .select('user_id,full_name')
+            .eq('institution_id', institutionId)
+            .in('user_id', unresolvedIds);
+          if (profileLookupError) {
+            console.warn('[Student timetable] Lecturer profile fallback failed:', profileLookupError.message);
+          } else {
+            (profileRows || []).forEach(row => {
+              if (row.full_name) lecturerNames.set(String(row.user_id), row.full_name);
+            });
+          }
+        }
       }
       const clean = value => String(value ?? '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
       const program = String(profile?.program || profile?.program_code || profile?.program_name || profile?.department || '').trim();
