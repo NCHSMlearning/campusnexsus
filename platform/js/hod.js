@@ -96,7 +96,7 @@
   }
   /* Approve / reject buttons shared by several screens. Rejecting can ask for a reason. */
   function review(area, row, options) {
-    const isOpen = ['', 'pending', 'submitted', 'under_review', 'reviewing', 'revision_required'].includes(String(row.status || '').toLowerCase());
+    const isOpen = ['', 'pending', 'submitted', 'received', 'under_review', 'reviewing', 'revision_required'].includes(String(row.status || '').toLowerCase());
     if (!isOpen) return null;
     return options.map(([action, text, needsReason]) => button(text, action === 'approved', () => {
       let comment = '';
@@ -155,7 +155,7 @@
       );
       const stats = [
         ['Unit allocations', safeCount('allocation','rows'), 'fa-book-open', 'allocation', 'Teaching assignments'],
-        ['Teaching units', safeCount('allocation','units'), 'fa-book', 'allocation', 'Available in your programmes'],
+        ['Teaching units', safeCount('allocation','catalogue'), 'fa-book', 'allocation', 'Full department unit catalogue'],
         ['Lecturers', safeCount('allocation','lecturers'), 'fa-chalkboard-user', 'allocation', 'Department teaching team'],
         ['Published timetable entries', safeCount('timetable','published'), 'fa-calendar-days', 'timetable', 'Institution-approved sessions']
       ];
@@ -217,6 +217,7 @@
       return [
         card('Allocate a unit', form([field('Unit', unit), field('Lecturer', lecturer), field('Academic year', year)], 'Allocate unit',
           () => run(() => act('allocation', 'add', null, { unit: unit.value, lecturer: lecturer.value, year: year.value }), 'Unit allocated.'))),
+        card('Department unit catalogue', table([['code', 'Unit code'], ['name', 'Unit name'], ['program', 'Programme'], ['block', 'Block / semester'], ['status', 'Catalogue status']], d.catalogue || [])),
         card('Current allocations', table([['lecturer', 'Lecturer'], ['unit', 'Unit'], ['code', 'Code'], ['program', 'Programme'], ['block', 'Block'], ['year', 'Year']], d.rows,
           r => button('Remove', false, () => confirm('Remove this allocation?') && run(() => act('allocation', 'remove', r.id), 'Allocation removed.'))))
       ];
