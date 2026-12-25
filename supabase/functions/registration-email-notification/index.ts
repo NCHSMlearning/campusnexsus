@@ -161,35 +161,47 @@ Deno.serve(async (req: Request) => {
       : String(profile.department || authUser.user_metadata?.department || "Not provided");
     const identifier = String(profile.admission_number || profile.student_id || profile.staff_id || authUser.user_metadata?.student_id || "Pending assignment");
 
-    const applicantHtml = `
-      <div style="margin:0;padding:32px 12px;background:#f3f7fb;font-family:Arial,sans-serif;color:#17324d">
-        <div style="max-width:620px;margin:auto;overflow:hidden;border:1px solid #e1eaf1;border-radius:18px;background:#fff">
-          <div style="padding:26px 30px;background:linear-gradient(120deg,#0b2945,#087f79);color:#fff">
-            <div style="font-size:11px;font-weight:bold;letter-spacing:2px;color:#a7f3e8">CAMPUS NEXUS</div>
-            <h1 style="margin:12px 0 5px;font-size:24px">Registration received</h1>
-            <p style="margin:0;color:#d8f3ef;font-size:14px">${esc(institutionName)}</p>
+    const applicantHtml = \`
+      <div style="margin:0;padding:24px 12px;background:#f4f3f8;font-family:Arial,Helvetica,sans-serif;color:#241b32">
+        <div style="max-width:620px;margin:0 auto;background:#ffffff;border:1px solid #e8e2ee;border-radius:18px;overflow:hidden">
+          <div style="padding:22px 28px;background:#ffffff;border-bottom:4px solid #a41478">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse"><tr>
+              <td style="font-size:21px;font-weight:800;letter-spacing:-.5px;color:#35105f">◆ Campus Nexus</td>
+              <td align="right" style="font-size:12px;line-height:1.4;color:#62576d;font-weight:700">INSTITUTIONAL<br/>COMMUNICATION</td>
+            </tr></table>
+            <div style="margin-top:15px;font-size:13px;line-height:1.5;color:#6c6076;font-weight:700">@@esc(institutionName)}</div>
           </div>
-          <div style="padding:28px 30px">
-            <p style="font-size:15px">Hello ${esc(applicantName)},</p>
-            <p style="font-size:14px;line-height:1.7;color:#526579">Your ${esc(role)} registration has been received successfully by ${esc(institutionName)}.</p>
-            <div style="margin:20px 0;padding:16px;border:1px solid #dcebe8;border-radius:12px;background:#f2fbf9">
-              <strong style="display:block;color:#087b70;margin-bottom:6px">Current account status: Pending approval</strong>
-              <span style="font-size:13px;color:#526579">Your institution will review your details. You will be able to access the relevant portal after your account is approved.</span>
-            </div>
-            <table style="width:100%;border-collapse:collapse;font-size:13px">
-              <tr><td style="padding:9px;border-bottom:1px solid #edf1f5;color:#718096">Name</td><td style="padding:9px;border-bottom:1px solid #edf1f5;font-weight:bold">${esc(applicantName)}</td></tr>
-              <tr><td style="padding:9px;border-bottom:1px solid #edf1f5;color:#718096">Email</td><td style="padding:9px;border-bottom:1px solid #edf1f5">${esc(applicantEmail)}</td></tr>
-              <tr><td style="padding:9px;border-bottom:1px solid #edf1f5;color:#718096">${role === "student" ? "Student ID" : "Staff ID"}</td><td style="padding:9px;border-bottom:1px solid #edf1f5">${esc(identifier)}</td></tr>
-              <tr><td style="padding:9px;border-bottom:1px solid #edf1f5;color:#718096">${role === "student" ? "Programme" : "Department"}</td><td style="padding:9px;border-bottom:1px solid #edf1f5">${esc(programOrDepartment)}</td></tr>
+          <div style="padding:30px 28px 12px">
+            <p style="margin:0 0 18px;font-size:16px;color:#30243d">Hello @@esc(applicantName)},</p>
+            <div style="font-size:12px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:#a41478">Registration confirmation</div>
+            <h1 style="margin:8px 0 12px;font-size:29px;line-height:1.2;letter-spacing:-.7px;color:#35105f">Registration received</h1>
+            <p style="margin:0;font-size:15px;line-height:1.7;color:#625b6b">Your @@esc(role)} registration has been received successfully by @@esc(institutionName)}. Thank you for choosing to be part of our academic community.</p>
+          </div>
+          <div style="padding:18px 28px 8px">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #ead8e8;border-radius:13px;background:#fcf5fb"><tr><td style="padding:18px">
+              <div style="font-size:12px;font-weight:700;color:#6f5570;margin-bottom:7px">CURRENT ACCOUNT STATUS</div>
+              <div style="display:inline-block;padding:8px 13px;border-radius:20px;background:#f3d9ef;color:#8b126b;font-size:14px;font-weight:800">Pending approval</div>
+              <p style="margin:11px 0 0;font-size:13px;line-height:1.6;color:#625b6b">The institution will review your details. Access to the relevant portal will be available after your account has been approved.</p>
+            </td></tr></table>
+          </div>
+          <div style="padding:22px 28px 26px">
+            <h2 style="margin:0 0 12px;font-size:17px;color:#35105f">Your registration details</h2>
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:13px">
+              <tr><td width="34%" style="padding:11px 8px;border-bottom:1px solid #eee9f1;color:#7a7182">Name</td><td style="padding:11px 8px;border-bottom:1px solid #eee9f1;color:#30243d;font-weight:700">@@esc(applicantName)}</td></tr>
+              <tr><td style="padding:11px 8px;border-bottom:1px solid #eee9f1;color:#7a7182">Email</td><td style="padding:11px 8px;border-bottom:1px solid #eee9f1;color:#30243d;word-break:break-word">@@esc(applicantEmail)}</td></tr>
+              <tr><td style="padding:11px 8px;border-bottom:1px solid #eee9f1;color:#7a7182">@@{role === "student" ? "Student ID" : "Staff ID"}</td><td style="padding:11px 8px;border-bottom:1px solid #eee9f1;color:#30243d;font-weight:600">@@esc(identifier)}</td></tr>
+              <tr><td style="padding:11px 8px;color:#7a7182">@@{role === "student" ? "Programme" : "Department"}</td><td style="padding:11px 8px;color:#30243d;font-weight:600">@@esc(programOrDepartment)}</td></tr>
             </table>
-            <div style="text-align:center;margin:24px 0 18px">
-              <a href="${esc(examLoginUrl)}" style="display:inline-block;padding:14px 24px;border-radius:10px;background:#0b4562;color:#fff;text-decoration:none;font-weight:bold;font-size:14px">Open Exam Login &rarr;</a>
-            </div>
-            <p style="margin:0;font-size:12px;line-height:1.7;color:#718096;text-align:center">Your account is currently pending institutional approval. You can use the Exam Login page after your institution approves and activates your account. If email verification is requested on the registration page, please complete that step as well.</p>
+            <div style="margin:24px 0 12px;text-align:center"><a href="https://campusnexus.co.ke" style="display:inline-block;padding:13px 24px;border-radius:9px;background:#a41478;color:#ffffff;text-decoration:none;font-size:14px;font-weight:700">Visit Campus Nexus &nbsp; &#8594;</a></div>
+            <p style="margin:0;text-align:center;font-size:12px;line-height:1.6;color:#817889">Please wait for an approval notification from your institution before attempting to access restricted portal services.</p>
           </div>
-          <div style="padding:16px 30px;background:#f8fafc;color:#7b8b9a;font-size:11px">Campus Nexus · Secure institution registration</div>
+          <div style="padding:20px 28px;background:#35105f;color:#ffffff">
+            <div style="font-size:15px;font-weight:800">@@esc(institutionName)}</div>
+            <div style="margin-top:6px;font-size:12px;line-height:1.6;color:#e8dced">This is an automated registration notification sent through Campus Nexus. For assistance, contact your institution's administration office.</div>
+          </div>
+          <div style="padding:12px 20px;text-align:center;background:#24103e;color:#d9cde3;font-size:11px">Powered by Campus Nexus &nbsp;|&nbsp; © @@new Date().getFullYear()}</div>
         </div>
-      </div>`;
+      </div>\`.replace(/@@/g, "$" + "{");
 
     const adminRows = [
       ["Applicant", applicantName], ["Email", applicantEmail], ["Account type", role],
@@ -198,20 +210,24 @@ Deno.serve(async (req: Request) => {
       ["School code", String(institution.school_code || "Not available")],
       ["Account status", "Pending approval"],
     ].map(([label, value]) => `<tr><th align="left" style="padding:10px;border-bottom:1px solid #e8eef3;color:#718096">${esc(label)}</th><td style="padding:10px;border-bottom:1px solid #e8eef3;font-weight:600">${esc(value)}</td></tr>`).join("");
-    const adminHtml = `
-      <div style="font-family:Arial,sans-serif;max-width:680px;margin:auto;color:#17324d">
-        <div style="padding:24px;background:linear-gradient(120deg,#0b2945,#087f79);border-radius:14px 14px 0 0;color:#fff">
-          <div style="font-size:11px;letter-spacing:2px;color:#a7f3e8;font-weight:bold">CAMPUS NEXUS · REGISTRATION ALERT</div>
-          <h2 style="margin:10px 0 0">New registration awaiting review</h2>
-          <p style="margin:7px 0 0;color:#d8f3ef">${esc(institutionName)}</p>
+    const adminHtml = \`
+      <div style="margin:0;padding:24px 12px;background:#f4f3f8;font-family:Arial,Helvetica,sans-serif;color:#241b32">
+        <div style="max-width:640px;margin:0 auto;background:#ffffff;border:1px solid #e8e2ee;border-radius:16px;overflow:hidden">
+          <div style="padding:22px 26px;background:#35105f;color:#ffffff;border-bottom:4px solid #c21b91">
+            <div style="font-size:12px;font-weight:800;letter-spacing:1.5px;color:#f2c5e6">CAMPUS NEXUS &nbsp; / &nbsp; ADMIN ALERT</div>
+            <h1 style="margin:10px 0 5px;font-size:24px;line-height:1.25">New registration awaiting review</h1>
+            <p style="margin:0;font-size:13px;color:#eadcf0">@@esc(institutionName)}</p>
+          </div>
+          <div style="padding:25px 26px">
+            <p style="margin:0 0 18px;font-size:14px;line-height:1.7;color:#625b6b">A new @@esc(role)} account has been submitted and requires institutional review.</p>
+            <div style="margin-bottom:10px;font-size:12px;font-weight:800;letter-spacing:1px;color:#a41478">REGISTRATION SUMMARY</div>
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:13px;border:1px solid #eee9f1">@@adminRows}</table>
+            <div style="margin:24px 0 12px"><a href="@@reviewUrl}" style="display:inline-block;padding:13px 20px;border-radius:9px;background:#a41478;color:#ffffff;text-decoration:none;font-size:14px;font-weight:700">Review in Institution Portal &nbsp; &#8594;</a></div>
+            <p style="margin:0;font-size:12px;line-height:1.6;color:#817889">The account remains pending until an authorised institution administrator approves it.</p>
+          </div>
+          <div style="padding:16px 26px;background:#f8f5fa;color:#776b80;font-size:11px;line-height:1.5">Automated notification · Campus Nexus</div>
         </div>
-        <div style="padding:24px;border:1px solid #e5edf3;border-top:0;border-radius:0 0 14px 14px">
-          <p>A new ${esc(role)} account has been submitted and is waiting for institution approval.</p>
-          <table style="width:100%;border-collapse:collapse;font-size:13px">${adminRows}</table>
-          <p style="margin-top:24px"><a href="${reviewUrl}" style="display:inline-block;padding:12px 18px;border-radius:9px;background:#0b4562;color:#fff;text-decoration:none;font-weight:bold">Open Institution Admin Portal</a></p>
-          <p style="font-size:11px;color:#718096">This is an automated notification. The account remains pending until approved.</p>
-        </div>
-      </div>`;
+      </div>\`.replace(/@@/g, "$" + "{");
 
     const applicantMessageId = await sendBrevo(
       applicantEmail,
