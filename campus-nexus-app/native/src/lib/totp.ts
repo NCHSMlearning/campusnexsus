@@ -26,10 +26,10 @@ function decodeBase32(input: string): Uint8Array {
 
 function codeAt(secret: Uint8Array, counter: number): string {
   const message = new Uint8Array(8);
-  let value = BigInt(counter);
+  let value = counter;
   for (let i = 7; i >= 0; i--) {
-    message[i] = Number(value & 0xffn);
-    value >>= 8n;
+    message[i] = value % 256;
+    value = Math.floor(value / 256);
   }
   const digest = hmac(sha1, secret, message);
   const offset = digest[digest.length - 1] & 0x0f;
