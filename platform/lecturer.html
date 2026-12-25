@@ -7621,46 +7621,9 @@ Marks: 5" style="width:100%; min-height:520px; box-sizing:border-box; resize:ver
 // MUST RUN FIRST BEFORE ANY OTHER CHECKS!
 // ============================================================
 (function fixSession() {
-    console.log('📄 SESSION FIX: Checking for session...');
-    
-    const profile = localStorage.getItem('userProfile');
-    const session = localStorage.getItem('staffSession');
-    
-    console.log('📦 userProfile:', profile ? '✅ EXISTS' : '❌ NULL');
-    console.log('📦 staffSession:', session ? '✅ EXISTS' : '❌ NULL');
-    
-    if (profile && !session) {
-        try {
-            const userData = JSON.parse(profile);
-            console.log('👤 Creating staffSession from profile for:', userData.email);
-            
-            const staffSession = {
-                staffId: userData.staff_id || userData.user_id || userData.id,
-                name: userData.full_name || userData.name || 'Lecturer',
-                email: userData.email || 'N/A',
-                department: userData.department || 'N/A',
-                program: userData.program || 'N/A',
-                role: userData.role || 'lecturer',
-                user_id: userData.user_id,
-                is_staff: userData.is_staff || true
-            };
-            
-            localStorage.setItem('staffSession', JSON.stringify(staffSession));
-            console.log('✅ staffSession created successfully!');
-        } catch(e) {
-            console.error('❌ Error creating staffSession:', e);
-        }
-    }
-    
-    const finalSession = localStorage.getItem('staffSession');
-    const finalProfile = localStorage.getItem('userProfile');
-    
-    if (!finalSession && !finalProfile) {
-        console.log('❌ No session found, redirecting to login...');
-        window.location.href = 'login.html';
-    } else {
-        console.log('✅ Session OK! Loading dashboard...');
-    }
+    // Supabase Auth is the source of truth. Do not redirect based on legacy
+    // localStorage profile/session keys; lecturer-main.js verifies the live session.
+    console.log('🔐 Lecturer portal will validate the Supabase session during startup.');
 })();
 
 // Hides the .html extension in the URL  
@@ -8183,7 +8146,7 @@ console.log('✅ showTab updated with NCK protection and Question Bank');
 <script src="config.js?v=20261122-publishable-key-v2"></script>
 
 <!-- LECTURER DATABASE - Dedicated for lecturer -->
-<script src="js/lecturer-database.js?v=20261224-school-code-102-v3"></script><script src="/platform/js/academic-structure.js?v=20261123-tenant-structure-v1"></script>
+<script src="js/lecturer-database.js?v=20261225-multi-role-v1"></script><script src="/platform/js/academic-structure.js?v=20261123-tenant-structure-v1"></script>
 
 
 <!-- LECTURER UTILS -->
@@ -8281,7 +8244,7 @@ console.log('✅ showTab updated with NCK protection and Question Bank');
 
 <!-- Main Entry Point - MUST load last so the user profile is resolved -->
 <script src="js/lecturer-timetable.js?v=20261224-live-calendar-v4"></script>
-<script src="js/lecturer-main.js?v=20261224-school-code-102-v2"></script>
+<script src="js/lecturer-main.js?v=20261225-multi-role-v1"></script>
 
 <!-- ============================================================ -->
 <!-- ⭐ INITIALIZATION ORCHESTRATOR — V3                          -->
