@@ -325,9 +325,10 @@
     }],
 
     research: ['Research approvals', 'fa-flask', async () => {
-      const d = await list('research');
+      const [d, allocation] = await Promise.all([list('research'), list('allocation')]);
+      const lecturerOptions = (allocation.lecturers || []).map(l => [l.user_id, l.full_name]);
       const topicCols = [['student', 'Student'], ['program', 'Programme'], ['title', 'Research topic'], ['objectives', 'Objectives'], ['rationale', 'Rationale'], ['supervisor', 'Supervisor'], ['status', 'Status'], ['comment', 'Review comments']];
-      const submissionCols = [['student', 'Student'], ['title', 'Title'], ['type', 'Submission type'], ['version', 'Version'], ['abstract', 'Abstract'], ['document', 'File'], ['status', 'Status'], ['comment', 'Feedback']];
+      const submissionCols = [['student', 'Student'], ['title', 'Title'], ['type', 'Submission type'], ['version', 'Version'], ['abstract', 'Abstract'], ['supervisor', 'Supervisor'], ['document', 'File'], ['status', 'Status'], ['comment', 'Feedback']];
       const openDocument = row => button('View document', false, async () => {
         if (!row.document_path) throw new Error('No document is attached to this submission.');
         const tab = window.open('about:blank', '_blank');
@@ -339,12 +340,24 @@
           tab.location.href = signed.data.signedUrl;
         } catch (error) { tab.close(); throw error; }
       });
+      const submissionActions = row => {
+        const supervisor = select(lecturerOptions, 'Choose supervisor');
+        const assign = button(row.supervisor ? 'Change supervisor' : 'Assign supervisor', false, () => {
+          if (!supervisor.value) throw new Error('Choose a lecturer to supervise this student.');
+          if (!confirm('Assign the selected lecturer as supervisor for ' + row.student + '?')) return;
+          return run(() => act('submission', 'assign_supervisor', row.id, { lecturer: supervisor.value }), 'Research supervisor assigned.');
+        });
+        assign.disabled = lecturerOptions.length === 0;
+        return el('div', { class: 'hod-row-actions' },
+          row.document_path ? openDocument(row) : null,
+          field('Assign / change supervisor', supervisor),
+          assign,
+          ...review('submission', row, RESEARCH)
+        );
+      };
       return [
         card('Research topics', table(topicCols, d.topics, r => review('topic', r, RESEARCH))),
-        card('Research submissions', table(submissionCols, d.submissions, r => [
-          ...(r.document_path ? [openDocument(r)] : []),
-          ...review('submission', r, RESEARCH)
-        ]))
+        card('Research submissions', table(submissionCols, d.submissions, submissionActions))
       ];
     }],
 
