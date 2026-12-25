@@ -1583,18 +1583,31 @@
     function excelCompatibleHTML(report) {
         const rows = report.rows || [];
         const headers = rows.length ? Object.keys(rows[0]) : [];
-
+        const branding = getReportBranding();
+        const primary = report.institution?.primary || branding.primary;
+        const institutionName = report.institution?.name || branding.name || 'Institution';
+        const logo = report.institution?.logoUrl || branding.logoUrl;
         return `
             <html>
-            <head><meta charset="UTF-8"></head>
+            <head><meta charset="UTF-8"><style>
+                body{font-family:Arial,sans-serif;color:#263445}
+                .brand{border-bottom:4px solid ${esc(primary)};padding:12px 0 15px;margin-bottom:16px}
+                .brand img{width:64px;height:64px;object-fit:contain;vertical-align:middle;margin-right:14px}
+                .brand strong{display:inline-block;vertical-align:middle;color:${esc(primary)};font-size:18px}
+                h2{color:${esc(primary)};margin:10px 0 5px}
+                table{border-collapse:collapse;width:100%}
+                th{background:${esc(primary)};color:#fff;font-weight:bold}
+                th,td{border:1px solid #dbe2ea;padding:7px;text-align:left}
+                tr:nth-child(even){background:#f5f8fa}
+            </style></head>
             <body>
+                <div class="brand">${logo ? `<img src="${esc(logo)}" alt="${esc(institutionName)} logo">` : ''}<strong>${esc(institutionName)}</strong></div>
                 <h2>${esc(report.title)}</h2>
-                <p>${esc(report.unit)} — ${esc(report.block)}</p>
-                <table border="1">
-                    <tr>${headers.map(h => `<th>${esc(h)}</th>`).join('')}</tr>
-                    ${rows.map(r =>
-                        `<tr>${headers.map(h => `<td>${esc(r[h])}</td>`).join('')}</tr>`
-                    ).join('')}
+                <p>${esc(report.program)} | ${esc(report.unit)} — ${esc(report.block)} | Academic Year ${esc(report.academicYear)}</p>
+                <p>Reporting period: ${esc(report.period)} · Generated: ${esc(new Date(report.generatedAt).toLocaleString())}</p>
+                <table>
+                    <tr>${headers.map(header => `<th>${esc(header)}</th>`).join('')}</tr>
+                    ${rows.map(row => `<tr>${headers.map(header => `<td>${esc(row[header])}</td>`).join('')}</tr>`).join('')}
                 </table>
             </body>
             </html>
