@@ -222,10 +222,54 @@
   html[data-theme="dark"] .card table tbody tr:hover td{background:#19283a}
   html[data-theme="dark"] button.btn-secondary{background:#162438;color:#e5edf6;border-color:#34495e}
 
+
+  /* Keep row actions discoverable and reachable in wide tables, especially on phones. */
+  .card { overflow: visible; }
+  .hod-table-wrap { width:100%; min-width:0; }
+  .hod-table-scroll { overflow-x:auto; overflow-y:visible; }
+  .hod-table-scroll table { min-width:760px; }
+  .hod-table-scroll th:last-child,
+  .hod-table-scroll td.actions {
+    position:sticky;
+    right:0;
+    z-index:2;
+    min-width:190px;
+    width:190px;
+    background:var(--surface,#fff);
+    box-shadow:-8px 0 12px rgba(8,47,73,.06);
+  }
+  .hod-table-scroll th:last-child { z-index:3; background:#f4f8fa; }
+  .hod-table-scroll td.actions { white-space:normal; vertical-align:middle; }
+  .hod-table-scroll td.actions .btn {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    max-width:100%;
+    min-height:36px;
+    margin:3px 5px 3px 0;
+    padding:8px 10px;
+    white-space:normal;
+    line-height:1.25;
+    text-align:center;
+  }
+  .hod-bulk-actions .btn { min-height:40px; white-space:normal; }
+  .hod-table-toolbar button,
+  .hod-table-pager button { min-height:38px; }
+  @media(max-width:768px) {
+    .hod-table-scroll { border-radius:10px; }
+    .hod-table-scroll table { min-width:700px; }
+    .hod-table-scroll td.actions { min-width:176px; width:176px; }
+    .hod-table-scroll td.actions .btn { font-size:12px; padding:8px 9px; }
+    .hod-bulk-actions { align-items:stretch; }
+    .hod-bulk-actions .btn { flex:1 1 160px; }
+  }
+  html[data-theme="dark"] .hod-table-scroll td.actions { background:#111d2d; }
+  html[data-theme="dark"] .hod-table-scroll th:last-child { background:#19283a; }
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
 <script src="/platform/portal-theme.js?v=20261225-1" defer></script>
-<script src="/platform/js/hod.js?v=20261225-hod-functional-v21" defer></script>
+<script src="/platform/js/hod.js?v=20261225-hod-functional-v22" defer></script>
 </head>
 <body>
 <button class="mobile-nav-toggle" id="mobileNavToggle" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false"><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span></button>
