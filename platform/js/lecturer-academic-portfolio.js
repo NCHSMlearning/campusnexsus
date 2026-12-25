@@ -103,8 +103,8 @@ const AcademicPortfolio = {
         // stores the authenticated user's UUID, not staff_records.id / assignment_id.
         const { data: identity, error } = await supabase.rpc('current_lecturer_staff_assignment_identity');
         if (error) throw error;
-        if (!identity?.id || String(identity.id) !== String(authId)) {
-            throw new Error('The signed-in lecturer identity could not be verified.');
+        if (!identity?.id || String(identity.id) !== String(authId) || !identity.assignment_id) {
+            throw new Error('The signed-in lecturer has no verified staff-record assignment. Ask the institution administrator to check the lecturer assignment.');
         }
 
         const institutionId = String(
@@ -116,11 +116,13 @@ const AcademicPortfolio = {
 
         const profile = db.getCurrentUserProfile?.() || {};
         this.lecturerUuid = authId;
-        this.lecturerId = authId;
-        this.lecturerAssignmentId = identity.assignment_id ? String(identity.assignment_id) : null;
+        // lecturer_subject_assignments.lecturer_id references the staff-record
+        // assignment ID. Keep auth UUID separately for auth/RLS-owned records.
+        this.lecturerId = String(identity.assignment_id).trim();
+        this.lecturerAssignmentId = this.lecturerId;
         this.institutionId = institutionId;
         this.currentProgram = String(window.CURRENT_PROGRAM || profile.program || identity.program || 'KRCHN').trim();
-        window.CORRECT_LECTURER_ID = authId;
+        window.CORRECT_LECTURER_ID = this.lecturerId;
         await this.loadAssignedUnits();
         return this.lecturerId;
     },
