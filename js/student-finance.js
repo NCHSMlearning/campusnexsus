@@ -2053,13 +2053,29 @@ function ensureFinanceResponsiveStyles() {
             -webkit-overflow-scrolling:touch;
         }
 
+        body.cn-finance-payment-open #cn-student-bottom-nav,
+        body.cn-finance-payment-open #cn-student-quick-actions,
+        body.cn-finance-payment-open #cn-pwa-install-card {
+            visibility:hidden !important;
+            opacity:0 !important;
+            pointer-events:none !important;
+        }
+        body.cn-finance-payment-open #finance-paymentModal {
+            z-index:2147483646 !important;
+            isolation:isolate !important;
+        }
+        body.cn-finance-payment-open #finance-paymentModal .nchsm-payment-dialog {
+            position:relative !important;
+            z-index:2147483647 !important;
+            pointer-events:auto !important;
+        }
         #finance-paymentModal {
             position:fixed !important;
             inset:0 !important;
             width:100vw !important;
             height:100vh !important;
             height:100dvh !important;
-            z-index:2147483000 !important;
+            z-index:2147483646 !important;
             /* Visibility is controlled by openPaymentModal/closePaymentModal.
                Do not force display:flex here or the modal cannot be dismissed. */
             align-items:center !important;
@@ -2712,6 +2728,8 @@ function openPaymentModal() {
 
     selectPaymentMethod(method?.value || 'mpesa');
 
+    document.body.classList.add('cn-finance-payment-open');
+    modal.style.setProperty('z-index','2147483646','important');
     modal.style.display = 'flex';
     modal.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
@@ -2730,6 +2748,7 @@ function closePaymentModal() {
     }
 
     document.body.style.overflow = '';
+    document.body.classList.remove('cn-finance-payment-open');
 
     pendingPayment.isProcessing = false;
     pendingPayment.cancelled = false;
