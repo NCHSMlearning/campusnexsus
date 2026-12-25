@@ -688,7 +688,7 @@
             academicYear: document.getElementById('reportAcademicYear')?.value || currentAcademicYear(),
             studentStatus: document.getElementById('reportStudentStatus')?.value || 'all',
             studentSearch: document.getElementById('reportSearchStudent')?.value || '',
-            type: document.getElementById('reportType')?.value || 'CourseGradeBook',
+            type: document.getElementById('reportType')?.value || '',
             period: document.getElementById('reportPeriod')?.value || 'current',
             format: document.getElementById('reportFormat')?.value || 'PDF',
             startDate: document.getElementById('reportStartDate')?.value || '',
@@ -700,6 +700,31 @@
             includeStats: !!document.getElementById('includeStats')?.checked,
             includeCharts: !!document.getElementById('includeCharts')?.checked
         };
+    }
+
+    function validateReportForm(form) {
+        const scope = form.scope || 'Unit';
+        if (scope === 'Unit' && !form.unit) {
+            showReportNotice('Select an assigned unit first, or choose All My Assigned Units.', 'warning');
+            return false;
+        }
+        if (scope === 'Class' && (!form.block || form.block === 'all')) {
+            showReportNotice('Select a class/block for a class-scope report.', 'warning');
+            return false;
+        }
+        if (form.period === 'custom' && (!form.startDate || !form.endDate || form.endDate < form.startDate)) {
+            showReportNotice('Choose a valid custom reporting date range.', 'warning');
+            return false;
+        }
+        if (form.studentStatus === 'without_marks' && form.type !== 'EnrollmentList') {
+            showReportNotice('Choose Enrollment List to report students who have no marks.', 'warning');
+            return false;
+        }
+        if (!form.type) {
+            showReportNotice('Select a report type.', 'warning');
+            return false;
+        }
+        return true;
     }
 
     function periodLabel(form) {
@@ -1287,29 +1312,7 @@
 
     LecturerReports.generateReport = async function () {
         const form = selectedFormData();
-
-        const scope = form.scope || 'Unit';
-        if (scope === 'Unit' && !form.unit) {
-            showReportNotice('Select an assigned unit first, or choose All My Assigned Units.', 'warning');
-            return;
-        }
-        if (scope === 'Class' && (!form.block || form.block === 'all')) {
-            showReportNotice('Select a class/block for a class-scope report.', 'warning');
-            return;
-        }
-        if (form.period === 'custom' && (!form.startDate || !form.endDate || form.endDate < form.startDate)) {
-            showReportNotice('Choose a valid custom reporting date range.', 'warning');
-            return;
-        }
-        if (form.studentStatus === 'without_marks' && form.type !== 'EnrollmentList') {
-            showReportNotice('Choose Enrollment List to report students who have no marks.', 'warning');
-            return;
-        }
-
-        if (!form.type) {
-            showReportNotice('Select a report type.', 'warning');
-            return;
-        }
+        if (!validateReportForm(form)) return;
 
         try {
             setReportBusy(true, 'Generating report from marks...');
@@ -1380,7 +1383,9 @@
         try {
             let report = LecturerReports.currentReport;
             if (!report) {
-                report = await buildReport(selectedFormData());
+                const form = selectedFormData();
+                if (!validateReportForm(form)) return;
+                report = await buildReport(form);
                 LecturerReports.currentReport = report;
             }
 
@@ -1551,7 +1556,7 @@
             let report = LecturerReports.currentReport;
             if (!report) {
                 const form = selectedFormData();
-                if (!form.type) throw new Error('Select a report type before exporting.');
+                if (!validateReportForm(form)) return;
                 report = await buildReport(form);
                 LecturerReports.currentReport = report;
             }
