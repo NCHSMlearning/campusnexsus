@@ -52,7 +52,6 @@
       el('option', { value: '' }, 'All statuses'),
       statusValues.map(value => el('option', { value }, value.replace(/_/g, ' ').replace(/\\b\\w/g, x => x.toUpperCase())))
     ) : null;
-    const pageSize = 10;
     const pageSizeSelect = el('select', { 'aria-label': 'Rows per page', onchange: () => { page = 1; render(); } },
       [10, 25, 50].map(value => el('option', { value: String(value) }, value + ' per page'))
     );
