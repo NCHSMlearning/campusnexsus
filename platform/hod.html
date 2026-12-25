@@ -206,11 +206,22 @@
     .hod-hero { background:linear-gradient(135deg,#082f49,#0f766e); }
   }
   @media(prefers-reduced-motion:reduce) { *,*::before,*::after { transition:none!important; animation:none!important; scroll-behavior:auto!important; } }
+  html[data-theme="dark"] body{background:#0b1220;color:#e5edf6}
+  html[data-theme="dark"] main.main>h1,html[data-theme="dark"] .card h2,html[data-theme="dark"] .hod-section-heading h2{color:#e6f0f7}
+  html[data-theme="dark"] .sub,html[data-theme="dark"] .hod-section-heading p,html[data-theme="dark"] .hod-stat-hint,html[data-theme="dark"] .hod-work-copy small,html[data-theme="dark"] .hod-quick-card small{color:#9aafc1}
+  html[data-theme="dark"] .card,html[data-theme="dark"] .hod-stat-card,html[data-theme="dark"] .hod-work-item,html[data-theme="dark"] .hod-quick-card,html[data-theme="dark"] .hod-loading-state{background:#111d2d;border-color:#26384b;color:#e5edf6}
+  html[data-theme="dark"] .hod-stat-label,html[data-theme="dark"] .hod-work-copy strong,html[data-theme="dark"] .hod-quick-card strong,html[data-theme="dark"] .hod-stat-value,html[data-theme="dark"] .hod-work-count{color:#e5edf6}
+  html[data-theme="dark"] input,html[data-theme="dark"] select,html[data-theme="dark"] textarea{background:#0d1827;color:#e5edf6;border-color:#34495e}
+  html[data-theme="dark"] .card table{background:#111d2d}
+  html[data-theme="dark"] .card table thead th{background:#19283a;color:#b8cad9;border-color:#2a3b4e}
+  html[data-theme="dark"] .card table td{color:#d4e0ea;border-color:#26384b}
+  html[data-theme="dark"] .card table tbody tr:hover td{background:#19283a}
+  html[data-theme="dark"] button.btn-secondary{background:#162438;color:#e5edf6;border-color:#34495e}
 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
 <script src="/platform/portal-theme.js?v=20261225-1" defer></script>
-<script src="/platform/js/hod.js?v=20261225-admin-parity-v11" defer></script>
+<script src="/platform/js/hod.js?v=20261225-admin-parity-v12" defer></script>
 </head>
 <body>
 <button class="mobile-nav-toggle" id="mobileNavToggle" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false"><span></span><span></span><span></span></button>
