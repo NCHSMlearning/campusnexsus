@@ -7877,15 +7877,66 @@ body.dark-mode #ol-research-correction-modal .ol-research-editor-page{background
 <!-- ==================== ATTENDANCE TAB - ULTRA ACCURATE ==================== -->
 <section class="tab-content" id="attendance" style="padding: 20px; max-width: 100%; overflow-x: hidden;">
 
+<style id="cn-attendance-raspberry-theme-v1">
+#attendance{
+ --att-primary:var(--cn-institution-color-1,#7A113E);
+ --att-secondary:var(--cn-institution-color-2,#9D0D4B);
+ --att-accent:var(--cn-institution-color-3,#D9A62E);
+ --att-accent-2:var(--cn-institution-color-4,#D84B83);
+ --att-accent-3:var(--cn-institution-color-5,#7A315A);
+ --att-accent-4:var(--cn-institution-color-6,#087B78);
+ --att-ink:var(--cn-institution-text,#253247);
+ --att-muted:var(--cn-institution-muted,#718096);
+ --att-border:var(--cn-institution-border,#e5e9ef);
+ color:var(--att-ink)!important;
+}
+#attendance>div:first-of-type{
+ background:linear-gradient(115deg,var(--att-primary),var(--att-secondary),var(--att-accent-2))!important;
+ border:1px solid color-mix(in srgb,var(--att-primary) 28%,white)!important;
+ box-shadow:0 9px 26px color-mix(in srgb,var(--att-primary) 18%,transparent)!important;
+}
+#attendance #student-info-badge{background:rgba(255,255,255,.13)!important;border-color:rgba(255,255,255,.22)!important}
+#attendance #student-reg-display,#attendance #student-year-display,#attendance #student-block-display,#attendance #student-intake-display{color:var(--att-accent)!important}
+#attendance #active-sessions-container,#attendance #attendanceStats>div,#attendance>div{border-color:var(--att-border)!important}
+#attendance #active-sessions-container>div:first-child{background:color-mix(in srgb,var(--att-primary) 4%,white)!important}
+#attendance #active-sessions-container h3,#attendance h3{color:var(--att-primary)!important}
+#attendance #active-sessions-count,#attendance #history-count{background:var(--att-secondary)!important}
+#attendance #attendanceStats>div:nth-child(1){border-top-color:var(--att-primary)!important}
+#attendance #attendanceStats>div:nth-child(2){border-top-color:var(--att-accent)!important}
+#attendance #attendanceStats>div:nth-child(3){border-top-color:#dc2626!important}
+#attendance #attendanceStats>div:nth-child(4){border-top-color:var(--att-accent-3)!important}
+#attendance #presentCount{color:var(--att-primary)!important}
+#attendance #totalCount{color:var(--att-accent-3)!important}
+#attendance #check-in-button:not(:disabled){background:linear-gradient(110deg,var(--att-primary),var(--att-secondary))!important}
+#attendance button{border-radius:9px!important}
+#attendance input,#attendance select,#attendance textarea{border-color:var(--att-border)!important;border-radius:9px!important;color:var(--att-ink)!important}
+#attendance input:focus,#attendance select:focus,#attendance textarea:focus{outline:2px solid color-mix(in srgb,var(--att-secondary) 22%,transparent)!important;border-color:var(--att-secondary)!important}
+#attendance #geo-attendance-history thead{background:color-mix(in srgb,var(--att-primary) 6%,white)!important}
+#attendance #geo-attendance-history thead th{color:var(--att-primary)!important}
+#attendance #geo-attendance-history tr:hover{background:color-mix(in srgb,var(--att-primary) 4%,white)!important}
+#attendance .distance-verified{color:var(--att-secondary)!important}
+#attendance .status-badge-present{background:#e9f6ef;color:#08784a}
+#attendance .status-badge-pending{background:#fff5dc;color:#966300}
+#attendance .status-badge-absent{background:#fdebed;color:#a61b32}
+#attendance ::-webkit-scrollbar-thumb{background:var(--att-secondary)!important}
+@media(max-width:768px){
+ #attendance{padding:12px!important}
+ #attendance>div:first-of-type{padding:18px!important}
+ #attendance #student-info-badge{width:100%;gap:6px!important}
+ #attendance #attendanceStats{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #attendance #geo-attendance-history{min-width:720px}
+}
+</style>
+
 <!-- ========== HEADER ========== -->
-<div style="background: linear-gradient(135deg, #0A3D62, #1a5a7a); border-radius: 16px; padding: 25px 30px; margin-bottom: 25px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; box-shadow: 0 4px 20px rgba(10,61,98,0.3);">
+<div style="background: linear-gradient(115deg, var(--cn-institution-color-1,#7A113E), var(--cn-institution-color-2,#9D0D4B), var(--cn-institution-color-4,#D84B83)); border-radius: 16px; padding: 25px 30px; margin-bottom: 25px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; box-shadow: 0 4px 20px rgba(10,61,98,0.3);">
     <div>
         <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
             <h2 style="color: white; margin: 0; font-weight: 700; display: flex; align-items: center; gap: 12px; font-size: clamp(1.2rem, 2.5vw, 1.8rem);">
-                <i class="fas fa-calendar-check" style="color: #FDB913;"></i> Daily Attendance Check-in
+                <i class="fas fa-calendar-check" style="color: var(--cn-institution-color-3,#D9A62E);"></i> Daily Attendance Check-in
             </h2>
             <div style="background: rgba(253,185,19,0.15); padding: 4px 14px; border-radius: 20px; border: 1px solid rgba(253,185,19,0.2);">
-                <span style="color: #FDB913; font-size: 13.5px; font-weight: 600;">
+                <span style="color: var(--cn-institution-color-3,#D9A62E); font-size: 13.5px; font-weight: 600;">
                     <i class="fas fa-robot"></i> Ultra-Accurate GPS
                 </span>
             </div>
@@ -7902,21 +7953,21 @@ body.dark-mode #ol-research-correction-modal .ol-research-editor-page{background
     <div style="display: flex; gap: 8px; flex-wrap: wrap;">
         <div id="student-info-badge" style="background: rgba(255,255,255,0.12); padding: 6px 16px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
             <span style="color: rgba(255,255,255,0.5); font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px;">Reg:</span>
-            <span id="student-reg-display" style="color: #FDB913; font-weight: 600; font-size: 14.5px;">--</span>
+            <span id="student-reg-display" style="color: var(--cn-institution-color-3,#D9A62E); font-weight: 600; font-size: 14.5px;">--</span>
             <span style="color: rgba(255,255,255,0.2);">|</span>
             <span style="color: rgba(255,255,255,0.5); font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px;">Year:</span>
-            <span id="student-year-display" style="color: #FDB913; font-weight: 600; font-size: 14.5px;">--</span>
+            <span id="student-year-display" style="color: var(--cn-institution-color-3,#D9A62E); font-weight: 600; font-size: 14.5px;">--</span>
             <span style="color: rgba(255,255,255,0.2);">|</span>
             <span id="student-period-caption" style="color: rgba(255,255,255,0.5); font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px;">Academic period:</span>
-            <span id="student-block-display" style="color: #FDB913; font-weight: 600; font-size: 14.5px;">--</span>
+            <span id="student-block-display" style="color: var(--cn-institution-color-3,#D9A62E); font-weight: 600; font-size: 14.5px;">--</span>
             <span style="color: rgba(255,255,255,0.2);">|</span>
             <span style="color: rgba(255,255,255,0.5); font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px;">Intake:</span>
-            <span id="student-intake-display" style="color: #FDB913; font-weight: 600; font-size: 14.5px;">--</span>
+            <span id="student-intake-display" style="color: var(--cn-institution-color-3,#D9A62E); font-weight: 600; font-size: 14.5px;">--</span>
         </div>
         <button onclick="window.loadAttendanceHistory?.()" onmouseout="this.style.background='rgba(255,255,255,0.12)'" onmouseover="this.style.background='rgba(255,255,255,0.25)'" style="background: rgba(255,255,255,0.12); color: white; border: 1px solid rgba(255,255,255,0.15); padding: 8px 18px; border-radius: 8px; cursor: pointer; font-weight: 500; font-size: 15px; transition: all 0.3s ease; display: flex; align-items: center; gap: 6px;">
             <i class="fas fa-sync-alt"></i> Refresh
         </button>
-        <button onclick="window.exportAttendanceHistory?.()" onmouseout="this.style.transform='none'; this.style.boxShadow='0 2px 8px rgba(253,185,19,0.25)'" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 12px rgba(253,185,19,0.35)'" style="background: #FDB913; color: #0A3D62; border: none; padding: 8px 18px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 15px; transition: all 0.3s ease; display: flex; align-items: center; gap: 6px; box-shadow: 0 2px 8px rgba(253,185,19,0.25);">
+        <button onclick="window.exportAttendanceHistory?.()" onmouseout="this.style.transform='none'; this.style.boxShadow='0 2px 8px rgba(253,185,19,0.25)'" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 12px rgba(253,185,19,0.35)'" style="background: var(--cn-institution-color-3,#D9A62E); color: var(--cn-institution-color-1,#7A113E); border: none; padding: 8px 18px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 15px; transition: all 0.3s ease; display: flex; align-items: center; gap: 6px; box-shadow: 0 2px 8px rgba(253,185,19,0.25);">
             <i class="fas fa-file-export"></i> Export
         </button>
     </div>
@@ -7929,7 +7980,7 @@ body.dark-mode #ol-research-correction-modal .ol-research-editor-page{background
             <div style="width: 36px; height: 36px; border-radius: 50%; background: #10b981; display: flex; align-items: center; justify-content: center;">
                 <i class="fas fa-broadcast-tower" style="color: white; font-size: 16px;"></i>
             </div>
-            <h3 style="margin: 0; color: #0A3D62; font-size: 16.5px;">Your Active Sessions</h3>
+            <h3 style="margin: 0; color: var(--cn-institution-color-1,#7A113E); font-size: 16.5px;">Your Active Sessions</h3>
             <span id="active-sessions-count" style="background: #10b981; color: white; padding: 2px 10px; border-radius: 20px; font-size: 13.5px; font-weight: 600;">0</span>
         </div>
         <button onclick="window.renderActiveSessions?.()" onmouseout="this.style.background='#f1f5f9'" onmouseover="this.style.background='#e2e8f0'" style="background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; padding: 6px 14px; border-radius: 6px; cursor: pointer; font-weight: 500; font-size: 14.5px; display: flex; align-items: center; gap: 4px; transition: all 0.3s ease;">
@@ -7938,7 +7989,7 @@ body.dark-mode #ol-research-correction-modal .ol-research-editor-page{background
     </div>
     <div id="active-sessions-list" style="padding: 16px 20px;">
         <div style="padding: 20px; text-align: center; color: #94a3b8; font-size: 15px;">
-            <i class="fas fa-spinner fa-spin" style="font-size: 20px; display: block; margin-bottom: 8px; color: #4C1D95;"></i>
+            <i class="fas fa-spinner fa-spin" style="font-size: 20px; display: block; margin-bottom: 8px; color: var(--cn-institution-color-2,#9D0D4B);"></i>
             Loading your sessions...
         </div>
     </div>
@@ -7947,14 +7998,14 @@ body.dark-mode #ol-research-correction-modal .ol-research-editor-page{background
 
 <!-- ========== STATS CARDS ========== -->
 <div id="attendanceStats" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 14px; margin-bottom: 25px;">
-    <div style="background: white; border-radius: 12px; padding: 16px 18px; border: 1px solid #e5e7eb; box-shadow: 0 1px 3px rgba(0,0,0,0.04); border-top: 3px solid #0A3D62;">
+    <div style="background: white; border-radius: 12px; padding: 16px 18px; border: 1px solid #e5e7eb; box-shadow: 0 1px 3px rgba(0,0,0,0.04); border-top: 3px solid var(--cn-institution-color-1,#7A113E);">
         <div style="display: flex; justify-content: space-between; align-items: center;">
-            <h3 style="color: #0A3D62; font-size: 13px; margin: 0; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600;">
+            <h3 style="color: var(--cn-institution-color-1,#7A113E); font-size: 13px; margin: 0; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600;">
                 <i class="fas fa-check-circle" style="font-size: 13.5px;"></i> Present
             </h3>
             <span style="font-size: 13px; color: #94a3b8;">Today</span>
         </div>
-        <p class="data" id="presentCount" style="font-size: 28px; font-weight: 700; color: #0A3D62; margin: 4px 0 0 0;">0</p>
+        <p class="data" id="presentCount" style="font-size: 28px; font-weight: 700; color: var(--cn-institution-color-1,#7A113E); margin: 4px 0 0 0;">0</p>
         <div style="font-size: 13px; color: #94a3b8;">Verified</div>
     </div>
     <div style="background: white; border-radius: 12px; padding: 16px 18px; border: 1px solid #e5e7eb; box-shadow: 0 1px 3px rgba(0,0,0,0.04); border-top: 3px solid #f59e0b;">
@@ -7993,10 +8044,10 @@ body.dark-mode #ol-research-correction-modal .ol-research-editor-page{background
 <div style="background: white; border-radius: 12px; border: 1px solid #e5e7eb; box-shadow: 0 1px 3px rgba(0,0,0,0.04); overflow: hidden; margin-bottom: 25px;">
     <div style="padding: 14px 20px; background: #f8fafc; border-bottom: 1px solid #e5e7eb; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
         <div style="display: flex; align-items: center; gap: 10px;">
-            <div style="width: 36px; height: 36px; border-radius: 50%; background: #4C1D95; display: flex; align-items: center; justify-content: center;">
+            <div style="width: 36px; height: 36px; border-radius: 50%; background: var(--cn-institution-color-2,#9D0D4B); display: flex; align-items: center; justify-content: center;">
                 <i class="fas fa-map-marker-alt" style="color: white; font-size: 16px;"></i>
             </div>
-            <h3 style="margin: 0; color: #0A3D62; font-size: 16.5px;">Check-in Now</h3>
+            <h3 style="margin: 0; color: var(--cn-institution-color-1,#7A113E); font-size: 16.5px;">Check-in Now</h3>
             <div id="gps-status" style="display: flex; align-items: center; gap: 6px; padding: 3px 12px; border-radius: 20px; background: #f1f5f9; font-size: 13.5px; color: #64748b;">
                 <i class="fas fa-spinner fa-spin" style="font-size: 14.5px;"></i> <span>Getting location...</span>
             </div>
@@ -8011,7 +8062,7 @@ body.dark-mode #ol-research-correction-modal .ol-research-editor-page{background
                 <label style="font-weight: 600; font-size: 14.5px; color: #475569; display: block; margin-bottom: 4px;">
                     <i class="fas fa-graduation-cap"></i> Session Type
                 </label>
-               <select id="session-type" onchange="handleSessionTypeChange && handleSessionTypeChange()" onblur="this.style.borderColor='#e2e8f0'; this.style.boxShadow='none'" onfocus="this.style.borderColor='#4C1D95'; this.style.boxShadow='0 0 0 3px rgba(76,29,149,0.1)'" style="width: 100%; padding: 10px 14px; border-radius: 8px; border: 1px solid #e2e8f0; background: #f8fafc; font-size: 16px; transition: all 0.3s ease; appearance: none;">
+               <select id="session-type" onchange="handleSessionTypeChange && handleSessionTypeChange()" onblur="this.style.borderColor='#e2e8f0'; this.style.boxShadow='none'" onfocus="this.style.borderColor='var(--cn-institution-color-2,#9D0D4B)'; this.style.boxShadow='0 0 0 3px rgba(76,29,149,0.1)'" style="width: 100%; padding: 10px 14px; border-radius: 8px; border: 1px solid #e2e8f0; background: #f8fafc; font-size: 16px; transition: all 0.3s ease; appearance: none;">
     <option value="">-- Select session type --</option>
     <option value="clinical">🏥 Clinical Session</option>
 </select>
@@ -8020,7 +8071,7 @@ body.dark-mode #ol-research-correction-modal .ol-research-editor-page{background
                 <label id="target-label" style="font-weight: 600; font-size: 14.5px; color: #475569; display: block; margin-bottom: 4px;">
                     <i class="fas fa-bullseye"></i> <span id="target-text">Select Target:</span>
                 </label>
-                <select disabled="" id="attendance-target" onblur="this.style.borderColor='#e2e8f0'; this.style.boxShadow='none'" onfocus="this.style.borderColor='#4C1D95'; this.style.boxShadow='0 0 0 3px rgba(76,29,149,0.1)'" style="width: 100%; padding: 10px 14px; border-radius: 8px; border: 1px solid #e2e8f0; background: #f8fafc; font-size: 16px; transition: all 0.3s ease; appearance: none;">
+                <select disabled="" id="attendance-target" onblur="this.style.borderColor='#e2e8f0'; this.style.boxShadow='none'" onfocus="this.style.borderColor='var(--cn-institution-color-2,#9D0D4B)'; this.style.boxShadow='0 0 0 3px rgba(76,29,149,0.1)'" style="width: 100%; padding: 10px 14px; border-radius: 8px; border: 1px solid #e2e8f0; background: #f8fafc; font-size: 16px; transition: all 0.3s ease; appearance: none;">
                     <option value="">Loading options...</option>
                 </select>
             </div>
@@ -8030,10 +8081,10 @@ body.dark-mode #ol-research-correction-modal .ol-research-editor-page{background
                 </label>
                 <div style="background: #f8fafc; padding: 10px 14px; border-radius: 8px; border: 1px solid #e2e8f0;">
                     <div style="display: flex; gap: 12px; flex-wrap: wrap; font-size: 14.5px;">
-                        <span><span style="color: #94a3b8;">Lat:</span> <strong id="latitude" style="color: #0A3D62;">--</strong></span>
-                        <span><span style="color: #94a3b8;">Long:</span> <strong id="longitude" style="color: #0A3D62;">--</strong></span>
-                        <span><span style="color: #94a3b8;">Accuracy:</span> <strong id="accuracy-value" style="color: #0A3D62;">--</strong>m</span>
-                        <span><span style="color: #94a3b8;">Confidence:</span> <strong id="gps-confidence" style="color: #0A3D62;">--</strong></span>
+                        <span><span style="color: #94a3b8;">Lat:</span> <strong id="latitude" style="color: var(--cn-institution-color-1,#7A113E);">--</strong></span>
+                        <span><span style="color: #94a3b8;">Long:</span> <strong id="longitude" style="color: var(--cn-institution-color-1,#7A113E);">--</strong></span>
+                        <span><span style="color: #94a3b8;">Accuracy:</span> <strong id="accuracy-value" style="color: var(--cn-institution-color-1,#7A113E);">--</strong>m</span>
+                        <span><span style="color: #94a3b8;">Confidence:</span> <strong id="gps-confidence" style="color: var(--cn-institution-color-1,#7A113E);">--</strong></span>
                     </div>
                     <div id="gps-progress" style="margin-top: 4px;"></div>
                     <div id="accuracy-warning" style="display:none; margin-top: 4px; font-size: 13.5px; color: #f59e0b;">
@@ -8102,20 +8153,20 @@ body.dark-mode #ol-research-correction-modal .ol-research-editor-page{background
 <div style="background: white; border-radius: 12px; border: 1px solid #e5e7eb; box-shadow: 0 1px 3px rgba(0,0,0,0.04); overflow: hidden;">
     <div style="padding: 14px 20px; background: #f8fafc; border-bottom: 1px solid #e5e7eb; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
         <div style="display: flex; align-items: center; gap: 10px;">
-            <div style="width: 32px; height: 32px; border-radius: 50%; background: #4C1D95; display: flex; align-items: center; justify-content: center;">
+            <div style="width: 32px; height: 32px; border-radius: 50%; background: var(--cn-institution-color-2,#9D0D4B); display: flex; align-items: center; justify-content: center;">
                 <i class="fas fa-history" style="color: white; font-size: 16px;"></i>
             </div>
-            <h3 style="margin: 0; color: #0A3D62; font-size: 16.5px;">Attendance History</h3>
-            <span id="history-count" style="background: #4C1D95; color: white; padding: 2px 10px; border-radius: 20px; font-size: 13.5px; font-weight: 600;">0 records</span>
+            <h3 style="margin: 0; color: var(--cn-institution-color-1,#7A113E); font-size: 16.5px;">Attendance History</h3>
+            <span id="history-count" style="background: var(--cn-institution-color-2,#9D0D4B); color: white; padding: 2px 10px; border-radius: 20px; font-size: 13.5px; font-weight: 600;">0 records</span>
         </div>
         <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
-            <select id="history-filter" onblur="this.style.borderColor='#e2e8f0'" onfocus="this.style.borderColor='#4C1D95'" style="padding: 6px 12px; border-radius: 8px; border: 1px solid #e2e8f0; background: #f8fafc; font-size: 14.5px; transition: all 0.3s ease; appearance: none;">
+            <select id="history-filter" onblur="this.style.borderColor='#e2e8f0'" onfocus="this.style.borderColor='var(--cn-institution-color-2,#9D0D4B)'" style="padding: 6px 12px; border-radius: 8px; border: 1px solid #e2e8f0; background: #f8fafc; font-size: 14.5px; transition: all 0.3s ease; appearance: none;">
                 <option value="today">📅 Today</option>
                 <option value="week">📆 This Week</option>
                 <option value="month">📆 This Month</option>
                 <option value="all">📅 All Time</option>
             </select>
-            <button onclick="window.loadAttendanceHistory?.()" onmouseout="this.style.transform='none'; this.style.boxShadow='none'" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 12px rgba(76,29,149,0.3)'" style="padding: 6px 14px; background: #4C1D95; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 500; font-size: 14.5px; display: flex; align-items: center; gap: 4px; transition: all 0.3s ease;">
+            <button onclick="window.loadAttendanceHistory?.()" onmouseout="this.style.transform='none'; this.style.boxShadow='none'" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 12px rgba(76,29,149,0.3)'" style="padding: 6px 14px; background: var(--cn-institution-color-2,#9D0D4B); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 500; font-size: 14.5px; display: flex; align-items: center; gap: 4px; transition: all 0.3s ease;">
                 <i class="fas fa-redo" style="font-size: 13.5px;"></i> Refresh
             </button>
             <button onclick="window.exportAttendanceHistory?.()" onmouseout="this.style.transform='none'; this.style.boxShadow='none'" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 12px rgba(5,150,105,0.3)'" style="padding: 6px 14px; background: #059669; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 500; font-size: 14.5px; display: flex; align-items: center; gap: 4px; transition: all 0.3s ease;">
@@ -8125,9 +8176,9 @@ body.dark-mode #ol-research-correction-modal .ol-research-editor-page{background
     </div>
     <div id="history-stats" style="padding: 10px 20px; background: #f8fafc; border-bottom: 1px solid #e5e7eb; display: grid; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); gap: 8px;">
         <div style="display: flex; align-items: center; gap: 6px;">
-            <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #0A3D62;"></span>
+            <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--cn-institution-color-1,#7A113E);"></span>
             <span style="font-size: 13.5px; color: #94a3b8;">Present:</span>
-            <strong id="hist-present" style="color: #0A3D62; font-size: 15px;">0</strong>
+            <strong id="hist-present" style="color: var(--cn-institution-color-1,#7A113E); font-size: 15px;">0</strong>
         </div>
         <div style="display: flex; align-items: center; gap: 6px;">
             <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #f59e0b;"></span>
@@ -8171,7 +8222,7 @@ body.dark-mode #ol-research-correction-modal .ol-research-editor-page{background
             <tbody id="geo-attendance-history">
                 <tr class="loading-row">
                     <td colspan="6" style="padding: 40px 20px; text-align: center; color: #94a3b8;">
-                        <div style="width: 30px; height: 30px; border: 3px solid #e5e7eb; border-top-color: #4C1D95; border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 8px;"></div>
+                        <div style="width: 30px; height: 30px; border: 3px solid #e5e7eb; border-top-color: var(--cn-institution-color-2,#9D0D4B); border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 8px;"></div>
                         <p style="margin: 0; font-size: 15px;">Loading attendance history...</p>
                     </td>
                 </tr>
@@ -8262,7 +8313,7 @@ body.dark-mode #ol-research-correction-modal .ol-research-editor-page{background
         border-radius: 4px;
     }
     ::-webkit-scrollbar-thumb {
-        background: #4C1D95;
+        background: var(--cn-institution-color-2,#9D0D4B);
         border-radius: 4px;
     }
 </style>
