@@ -3948,6 +3948,17 @@ window.forceClearCache = function() {
   window.addEventListener("message",async event=>{
     if(event.source!==window.parent||!event.data)return;
     const data=event.data;
+    if(data.type==="CN_NATIVE_LOGOUT_REQUEST"){
+      try{
+        const client=window.NCHSMLogin&&window.NCHSMLogin.supabase;
+        if(!client||!client.auth)throw new Error("Secure sign-out is unavailable.");
+        const {error}=await client.auth.signOut({scope:"local"});
+        if(error)throw error;
+        ["userProfile","currentUserId","userEmail","session_id","session_expires","pending_login_data"].forEach(key=>{try{localStorage.removeItem(key);sessionStorage.removeItem(key);}catch(_){}});
+        reply("CN_NATIVE_LOGOUT_COMPLETE");
+      }catch(error){reply("CN_NATIVE_LOGIN_STATUS",{error:true,message:error&&error.message||"Sign-out failed. Please retry."});}
+      return;
+    }
     if(data.type==="CN_NATIVE_LOGIN_REQUEST"){
       if(!allowedRoles.has(String(data.role||""))||typeof data.identifier!=="string"||typeof data.password!=="string"||!data.identifier.trim()||!data.password)return;
       if(!window.NCHSMLogin||typeof window.NCHSMLogin.executeLogin!=="function"){reply("CN_NATIVE_LOGIN_STATUS",{error:true,message:"Secure sign-in is still loading. Please try again."});return;}
