@@ -85,3 +85,25 @@ test('native app has an explicit connectivity status and does not claim offline 
   const vm = require('node:vm');
   assert.doesNotThrow(() => new vm.Script(shell));
 });
+
+test('native institution access is a sequence of separate screens, not stacked content', () => {
+  for (const id of ['codeStep', 'institutionStep', 'portalStep', 'loginStep', 'verifyOverlay']) {
+    assert.match(welcome, new RegExp('id="' + id + '"'));
+  }
+  assert.match(welcome, /function showStep\(name,push=true\)/);
+  assert.match(welcome, /window\.addEventListener\("popstate"/);
+  assert.match(welcome, /Verifying your institution/);
+  assert.doesNotMatch(welcome, /id="portalType"|id="openPortal"/);
+  assert.match(welcome, /CN_NATIVE_LOGIN_READY/);
+  assert.match(welcome, /loginLoading/);
+});
+
+test('native portal choices cover student, lecturer, HOD, institution admin and superadmin', () => {
+  for (const role of ['student', 'lecturer', 'hod', 'institution_admin', 'superadmin', 'exam']) {
+    assert.match(welcome, new RegExp('data-role="' + role + '"'));
+  }
+  const bridge = fs.readFileSync(path.join(root, '..', '..', 'platform', 'login-script-v27.js'), 'utf8');
+  assert.match(bridge, /new Set\(\["student","lecturer","hod","institution_admin","superadmin"\]\)/);
+  assert.match(bridge, /rolePermissions\[selectedRole\]/);
+  assert.match(bridge, /not .*selected portal/);
+});
