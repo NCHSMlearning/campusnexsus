@@ -156,16 +156,21 @@ begin
         and (private.hod_norm(q.program)=any(h.programmes) or private.hod_norm(s.program)=any(h.programmes))),'[]'));
   elsif p_area='timetable' then
     r:=jsonb_build_object(
-      'programmes',coalesce((select jsonb_agg(distinct g.program_name order by g.program_name) from public.programs g
-        where g.institution_id=h.institution_id and (private.hod_norm(g.program_code)=any(h.programmes)
-          or private.hod_norm(g.program_name)=any(h.programmes) or g.id::text=any(h.programmes))),'[]'),
-      'lecturers',coalesce((select jsonb_agg(p.full_name order by p.full_name) from public.consolidated_user_profiles_table p
-        where p.institution_id=h.institution_id
-          and (private.hod_norm(p.role)='lecturer' or 'lecturer'=any(coalesce(p.additional_roles,'{}'::text[])))
-          and private.hod_norm(p.status) in ('active','approved') and p.login_enabled is not false
-          and (private.hod_norm(p.department)=private.hod_norm(h.department) or p.user_id=h.user_id)),'[]'),
-      'units',coalesce((select jsonb_agg(distinct u.unit_name order by u.unit_name) from public.units_catalog u
-        where u.institution_id=h.institution_id and private.hod_norm(u.program)=any(h.programmes)),'[]'),
+      'programmes',coalesce((select jsonb_agg(jsonb_build_object('code',g.program_code,'name',g.program_name) order by g.program_name)
+        from public.programs g where g.institution_id=h.institution_id
+          and (private.hod_norm(g.program_code)=any(h.programmes)
+            or private.hod_norm(g.program_name)=any(h.programmes) or g.id::text=any(h.programmes))),'[]'),
+      'lecturers',coalesce((select jsonb_agg(jsonb_build_object('full_name',x.full_name) order by x.full_name)
+        from (select distinct on (lower(trim(p.full_name))) p.full_name
+          from public.consolidated_user_profiles_table p where p.institution_id=h.institution_id
+            and (private.hod_norm(p.role)='lecturer' or 'lecturer'=any(coalesce(p.additional_roles,'{}'::text[])))
+            and private.hod_norm(p.status) in ('active','approved') and p.login_enabled is not false
+            and (private.hod_norm(p.department)=private.hod_norm(h.department) or p.user_id=h.user_id)
+          order by lower(trim(p.full_name)),p.user_id) x),'[]'),
+      'units',coalesce((select jsonb_agg(jsonb_build_object('id',u.id,'code',u.unit_code,'name',u.unit_name,'program',u.program,'block',u.block)
+        order by u.program,u.block,u.unit_name) from public.units_catalog u
+        where u.institution_id=h.institution_id and private.hod_norm(u.program)=any(h.programmes)
+          and private.hod_norm(u.status) in ('','active')),'[]'),
       'rows',coalesce((select jsonb_agg(jsonb_build_object('id',t.id,'title',t.title,'status',t.status,
         'entries',jsonb_array_length(coalesce(t.entries,'[]'::jsonb)),'notes',t.review_notes,'updated',t.updated_at,
         'submitted',t.submitted_at,'filename',t.source_filename) order by t.updated_at desc)
@@ -358,7 +363,10 @@ begin
       perform (e->>'session_date')::date;
       if not exists(select 1 from public.units_catalog uc where uc.institution_id=h.institution_id
         and private.hod_norm(uc.unit_name)=private.hod_norm(e->>'course_name')
-        and private.hod_norm(uc.program)=any(h.programmes)) then
+        and private.hod_norm(uc.program)=any(h.programmes) and private.hod_norm(uc.status) in ('','active')
+        and (private.hod_norm(uc.program)=private.hod_norm(e->>'programme')
+          or exists(select 1 from public.programs pg where pg.institution_id=h.institution_id
+            and pg.program_code=uc.program and private.hod_norm(pg.program_name)=private.hod_norm(e->>'programme')))) then
         raise exception 'Row %: selected unit is not in your programme catalogue.',n;
       end if;
       if not exists(select 1 from public.consolidated_user_profiles_table p where p.institution_id=h.institution_id
