@@ -22,8 +22,7 @@ AS $function$
             or private.hod_norm(g.category) = any (h.programmes))
       )
     )
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.hod_list(p_area text)
  RETURNS jsonb
