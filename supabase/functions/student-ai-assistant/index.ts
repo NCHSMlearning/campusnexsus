@@ -86,7 +86,7 @@ Deno.serve(async (req:Request) => {
     if(authError||!authData.user)return json({error:"Your student session could not be verified. Please sign in again."},401,origin);
     const admin=createClient(URL,SERVICE,{auth:{persistSession:false,autoRefreshToken:false}});
     const {data:profile,error:profileError}=await admin.from("consolidated_user_profiles_table")
-      .select("user_id,full_name,role,institution_id,program,programme,student_id,admission_number,status")
+      .select("user_id,full_name,role,institution_id,program,student_id,admission_number,status")
       .eq("user_id",authData.user.id).maybeSingle();
     if(profileError||!profile)return json({error:"Your student profile could not be located. Contact your institution administrator."},403,origin);
     if(String(profile.role||"").toLowerCase()!=="student"||["suspended","disabled","inactive"].includes(String(profile.status||"").toLowerCase()))
