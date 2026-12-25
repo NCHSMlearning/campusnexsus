@@ -434,6 +434,23 @@
       '#cn-student-quick-actions .cn-quick-action svg{width:26px!important;height:26px!important;flex:0 0 26px!important;fill:none!important;stroke:var(--cn-institution-color-3,#48d6b0)!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important}',
       '#cn-student-quick-actions .cn-quick-action span{display:block!important;min-width:0!important}',
       '#cn-student-quick-actions .cn-quick-all-menu{min-height:48px!important;justify-content:center!important;text-align:center!important}',
+      '#cn-student-quick-actions .cn-more-handle{width:58px!important;height:5px!important;margin:0 auto 18px!important;border-radius:9px!important;background:#64799b!important}',
+      '#cn-student-quick-actions .cn-more-close{position:absolute!important;right:16px!important;top:14px!important;width:42px!important;height:42px!important;min-height:42px!important;border-radius:14px!important;background:#c02b75!important;color:#fff!important;font-size:28px!important}',
+      '#cn-student-quick-actions .cn-more-profile{display:flex!important;align-items:center!important;gap:14px!important;min-height:96px!important;margin:0 0 24px!important;padding:14px 16px!important;border-radius:24px!important;background:linear-gradient(110deg,#c32c78,#9bd9bb)!important;color:#fff!important}',
+      '#cn-student-quick-actions .cn-more-avatar{width:66px!important;height:66px!important;flex:0 0 66px!important;display:grid!important;place-items:center!important;overflow:hidden!important;border:4px solid #254d84!important;border-radius:50%!important;background:#082f68!important;color:#e91e78!important;font-size:22px!important;font-weight:900!important}',
+      '#cn-student-quick-actions .cn-more-avatar img{width:100%!important;height:100%!important;object-fit:cover!important}',
+      '#cn-student-quick-actions .cn-more-identity{display:flex!important;flex:1!important;min-width:0!important;flex-direction:column!important;gap:5px!important}',
+      '#cn-student-quick-actions .cn-more-identity strong{overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;color:#fff!important;font-size:17px!important}',
+      '#cn-student-quick-actions .cn-more-identity small{color:#d9e5f4!important;font-size:13px!important}',
+      '#cn-student-quick-actions .cn-more-settings{color:#082f68!important;font-size:28px!important}',
+      '#cn-student-quick-actions .cn-more-section-title{margin:22px 0 14px!important;color:#8299bd!important;font-size:12px!important;font-weight:900!important;letter-spacing:1.5px!important}',
+      '#cn-student-quick-actions .cn-more-workspace{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:12px!important}',
+      '#cn-student-quick-actions .cn-more-account{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:12px!important}',
+      '#cn-student-quick-actions .cn-more-workspace .cn-quick-action,#cn-student-quick-actions .cn-more-account .cn-quick-action{min-height:104px!important;padding:10px 5px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:9px!important;text-align:center!important;border-radius:17px!important;background:#bd286f!important;color:#fff!important;font-size:11px!important}',
+      '#cn-student-quick-actions .cn-quick-action .cn-quick-action-icon{width:54px!important;height:54px!important;display:grid!important;place-items:center!important;border-radius:16px!important;background:#bd286f!important;color:#082f68!important}',
+      '#cn-student-quick-actions .cn-quick-action .cn-quick-action-icon i{font-size:23px!important}',
+      '#cn-student-quick-actions .cn-more-logout{grid-column:1/-1!important;width:100%!important;min-height:58px!important;margin-top:24px!important;border-radius:17px!important;background:#bd286f!important;color:#fff!important;font-size:17px!important;font-weight:900!important}',
+      '@media(max-width:390px){#cn-student-quick-actions .cn-more-workspace{grid-template-columns:repeat(2,minmax(0,1fr))!important}#cn-student-quick-actions .cn-more-account{grid-template-columns:repeat(3,minmax(0,1fr))!important}}',
       '#cn-student-bottom-nav .cn-student-nav-primary{margin-top:-22px!important}',
       '}';
     // Clear legacy glow effects directly on the live drawer nodes as well as
@@ -656,11 +673,17 @@
     var quickPanel = document.createElement('section');
     quickPanel.id = 'cn-student-quick-actions';
     quickPanel.setAttribute('aria-label', 'Quick actions');
-    quickPanel.innerHTML = '<h3>More services</h3><div class="cn-quick-grid"></div>';
-    var quickGrid = quickPanel.querySelector('.cn-quick-grid');
-    // Populate More from the real sidebar destinations instead of maintaining
-    // a short, stale hard-coded list. This keeps every institution-enabled
-    // student module reachable in mobile browser and installed-PWA mode.
+    quickPanel.innerHTML =
+      '<div class="cn-more-handle" aria-hidden="true"></div>' +
+      '<button type="button" class="cn-more-close" aria-label="Close More menu">×</button>' +
+      '<div class="cn-more-profile"><div class="cn-more-avatar">ST</div><div class="cn-more-identity"><strong>Student</strong><small>Campus Nexus Student Portal</small></div><span class="cn-more-settings" aria-hidden="true">⚙</span></div>' +
+      '<h3 class="cn-more-section-title">STUDENT WORKSPACE</h3><div class="cn-quick-grid cn-more-workspace"></div>' +
+      '<h3 class="cn-more-section-title">ACCOUNT &amp; SUPPORT</h3><div class="cn-quick-grid cn-more-account"></div>' +
+      '<button type="button" class="cn-more-logout"><span aria-hidden="true">⇥</span> Sign out</button>';
+    var workspaceGrid = quickPanel.querySelector('.cn-more-workspace');
+    var accountGrid = quickPanel.querySelector('.cn-more-account');
+    // Build the grouped More sheet from real sidebar links so module
+    // entitlements and existing tab handlers remain authoritative.
     var quickActionButtons = [];
     var quickActionSeen = Object.create(null);
     sourceLinks.forEach(function (source) {
@@ -680,8 +703,31 @@
         closeQuickActions();
         activate(tab);
       });
-      quickGrid.appendChild(button);
+      var group = /profile|security|support|account|setting|logout/i.test(tab + ' ' + label) ? accountGrid : workspaceGrid;
+      group.appendChild(button);
       quickActionButtons.push({button:button,source:source,tab:tab});
+    });
+    // Reuse the portal's real account controls; never create a second sign-out flow.
+    var profileSource = sidebar.querySelector('[data-tab*="profile"],a[href*="profile"],.sidebar-profile,.user-profile');
+    if (profileSource) {
+      var profileLabel = profileSource.querySelector('.nav-text,span') || profileSource;
+      quickPanel.querySelector('.cn-more-identity strong').textContent =
+        (profileLabel.textContent || '').trim() || 'My Profile';
+    }
+    var avatarSource = sidebar.querySelector('img');
+    if (avatarSource && avatarSource.src) {
+      var avatar = quickPanel.querySelector('.cn-more-avatar');
+      avatar.innerHTML = '';
+      var avatarImage = document.createElement('img');
+      avatarImage.src = avatarSource.src;
+      avatarImage.alt = '';
+      avatar.appendChild(avatarImage);
+    }
+    quickPanel.querySelector('.cn-more-close').addEventListener('click', closeQuickActions);
+    quickPanel.querySelector('.cn-more-logout').addEventListener('click', function () {
+      closeQuickActions();
+      var logout = sidebar.querySelector('#sidebarLogoutBtn,[id*="logout"],button[aria-label*="Sign out"],button[title*="Sign out"]');
+      if (logout) logout.click();
     });
     document.body.appendChild(quickPanel);
     var allMenuButton = document.createElement('button');
@@ -689,7 +735,7 @@
     allMenuButton.className = 'cn-quick-all-menu';
     allMenuButton.textContent = 'View all services';
     allMenuButton.addEventListener('click', function () { closeQuickActions(); openMenu(); });
-    quickGrid.appendChild(allMenuButton);
+    workspaceGrid.appendChild(allMenuButton);
     function closeQuickActions() { quickPanel.classList.remove('show'); menuButton.setAttribute('aria-expanded', 'false'); }
     document.addEventListener('keydown', function (event) {
       if (event.key === 'Escape') { closeMenu(); closeQuickActions(); }
