@@ -132,6 +132,9 @@
   @media (prefers-reduced-motion: reduce) { .sidebar { transition: none; } }
 
 
+  .hod-row-actions { display:grid; gap:7px; min-width:190px; }
+  .hod-row-actions label { font-size:11px; }
+  .hod-bulk-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 12px; }
   .hod-table-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:0 0 12px; }
   .hod-table-toolbar input[type=search] { width:min(360px,100%); margin:0; }
   .hod-table-count,.hod-table-page { color:var(--muted); font-size:12.5px; font-weight:700; }
@@ -222,7 +225,7 @@
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
 <script src="/platform/portal-theme.js?v=20261225-1" defer></script>
-<script src="/platform/js/hod.js?v=20261225-hod-functional-v19" defer></script>
+<script src="/platform/js/hod.js?v=20261225-hod-functional-v20" defer></script>
 </head>
 <body>
 <button class="mobile-nav-toggle" id="mobileNavToggle" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false"><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span></button>
