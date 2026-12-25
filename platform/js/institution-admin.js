@@ -1056,7 +1056,7 @@ function renderStaff(){
    [x.email,x.phone].forEach(v=>cell(tr,v||"—"));
    const statusCell=document.createElement("td"),badge=document.createElement("span"),active=["active","approved"].includes(String(x.status||"").toLowerCase());
    badge.className="staff-directory-status "+(active?"is-active":"is-inactive");badge.textContent=active?"Active":statusLabel(x.status);statusCell.append(badge);tr.append(statusCell);
-   const accessCell=document.createElement("td"),profile=x.portalProfile,accessBadge=document.createElement("span");
+   const accessCell=document.createElement("td"),accessBadge=document.createElement("span");
    accessBadge.className="staff-directory-status "+(profile&&profile.login_enabled!==false?"is-active":"is-inactive");
    accessBadge.textContent=profile?(profile.login_enabled===false?"Login disabled":String(profile.role||profile.role_id||"Account").replace(/[_-]/g," ")):"No portal account";
    accessCell.append(accessBadge);
