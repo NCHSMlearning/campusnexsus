@@ -352,14 +352,15 @@
 
         const { data: rowsData, error: assignmentError } = await supabase
             .from('lecturer_subject_assignments')
-            .select('subject_name, subject_code, block, program, academic_year, lecturer_id, lecturer_name, institution_id')
+            .select('id, subject_name, subject_code, block, program, academic_year, lecturer_id, lecturer_name, institution_id')
             .eq('lecturer_id', lecturerId)
             .eq('institution_id', institutionId);
         if (assignmentError) throw assignmentError;
         const rows = (rowsData || []).filter(a =>
             String(a.lecturer_id || '') === lecturerId &&
             String(a.institution_id || '') === institutionId &&
-            (a.subject_name || a.subject_code)
+            (a.subject_name || a.subject_code) &&
+            !/^(select|choose)\s+(course|unit)/i.test(String(a.subject_name || a.subject_code || '').trim())
         );
 
         LecturerReports._cache[key] = rows;
