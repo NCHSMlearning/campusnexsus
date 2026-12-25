@@ -1,6 +1,38 @@
 (function () {
   'use strict';
   function init() {
+    // Do not mount dashboard navigation over the authentication/loading screen.
+    // The portal shell is present before authentication, so wait until the app
+    // content is visible and the welcome loader has fully closed.
+    var appRoot = document.getElementById('app-content');
+    var loadingRoot = document.getElementById('loading-screen');
+    function portalIsReady() {
+      if (!appRoot || !document.body) return false;
+      var appVisible = window.getComputedStyle(appRoot).display !== 'none' &&
+        appRoot.getAttribute('aria-hidden') !== 'true';
+      var loaderHidden = !loadingRoot ||
+        window.getComputedStyle(loadingRoot).display === 'none' ||
+        loadingRoot.hidden;
+      return appVisible && loaderHidden;
+    }
+    if (!portalIsReady()) {
+      var pendingNav = document.getElementById('cn-student-bottom-nav');
+      if (pendingNav) pendingNav.remove();
+      if (!window.__cnStudentNavReadyObserver && document.body) {
+        var readyObserver = new MutationObserver(function () {
+          if (!portalIsReady()) return;
+          readyObserver.disconnect();
+          window.__cnStudentNavReadyObserver = null;
+          init();
+        });
+        window.__cnStudentNavReadyObserver = readyObserver;
+        readyObserver.observe(document.body, {
+          subtree: true, childList: true, attributes: true,
+          attributeFilter: ['style','class','hidden','aria-hidden']
+        });
+      }
+      return;
+    }
     // This script is included only by the Student Portal. Avoid pathname
     // gating: redirects and trailing-slash aliases must not suppress mobile nav.
     var existingNav = document.getElementById('cn-student-bottom-nav');
