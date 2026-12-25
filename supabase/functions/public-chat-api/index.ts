@@ -55,15 +55,16 @@ Deno.serve(async(req:Request)=>{
    const {data,error}=await q;if(error)throw error;
    return json({ok:true,sessions:data||[]},200,origin);
   }
-  if(action==="admin_history"||action==="admin_send"||action==="admin_update_status"||action==="admin_assign"){
+  if(action==="admin_history"||action==="admin_send"||action==="admin_update_status"||action==="admin_assign"||action==="admin_typing"){
    const {user,institutionId}=await adminContext(),chat_id=clean(body.chat_id,100);
    if(!safeId(chat_id))return json({error:"Invalid conversation identifier"},400,origin);
-   const {data:session,error:sessionError}=await db.from("chat_sessions").select("chat_id,visitor_id,status,institution_id").eq("chat_id",chat_id).eq("institution_id",institutionId).maybeSingle();
+   const {data:session,error:sessionError}=await db.from("chat_sessions").select("chat_id,visitor_id,status,institution_id,typing_role,typing_at").eq("chat_id",chat_id).eq("institution_id",institutionId).maybeSingle();
    if(sessionError)throw sessionError;if(!session)return json({error:"Conversation not found in your institution."},404,origin);
+   if(action==="admin_typing"){const {error}=await db.from("chat_sessions").update({typing_user_id:user.id,typing_role:"agent",typing_at:new Date().toISOString()}).eq("chat_id",chat_id).eq("institution_id",institutionId);if(error)throw error;return json({ok:true},200,origin);}
    if(action==="admin_history"){
-    const {data,error}=await db.from("chat_messages").select("id,chat_id,visitor_id,sender,message,created_at,is_read").eq("chat_id",chat_id).eq("visitor_id",session.visitor_id).order("created_at",{ascending:true}).limit(250);
+    const {data,error}=await db.from("chat_messages").select("id,chat_id,visitor_id,sender,message,created_at,is_read,attachment_path,attachment_name,attachment_mime,attachment_size,is_voice").eq("chat_id",chat_id).eq("visitor_id",session.visitor_id).order("created_at",{ascending:true}).limit(250);
     if(error)throw error;await db.from("chat_messages").update({is_read:true}).eq("chat_id",chat_id).eq("visitor_id",session.visitor_id).eq("sender","visitor");
-    return json({ok:true,session,messages:data||[]},200,origin);
+    const messages=await Promise.all((data||[]).map(async m=>{if(!m.attachment_path)return m;const signed=await db.storage.from("support-attachments").createSignedUrl(m.attachment_path,3600);return {...m,attachment_url:signed.data?.signedUrl||null};}));return json({ok:true,session,messages,typing:session.typing_role==="requester"&&session.typing_at&&Date.now()-new Date(session.typing_at).getTime()<5000},200,origin);
    }
    if(action==="admin_send"){
     const message=clean(body.message,3000);if(!message)return json({error:"Message is required"},400,origin);
