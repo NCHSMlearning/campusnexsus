@@ -239,8 +239,7 @@ async function initializeSessionReporting() {
         cohortSummary.innerHTML = '<div><small style="display:block;color:#64748b;font-weight:700;margin-bottom:5px">YOUR INTAKE</small><strong id="enrCohortIntake" style="color:#17324d;font-size:15px"></strong></div><div><small style="display:block;color:#64748b;font-weight:700;margin-bottom:5px">YEAR OF STUDY</small><strong id="enrCohortStudyYear" style="color:#17324d;font-size:15px"></strong></div>';
         yearSelect.parentElement.insertBefore(cohortSummary, yearSelect);
     }
-    safeSetText('enrCohortIntake', intakeDisplay);
-    safeSetText('enrCohortStudyYear', studyYearDisplay);
+    if (cohortSummary) cohortSummary.style.display = 'none';
 
     const intakeYearRaw = Number(cohort?.intakeYear || profile.intake_year || profile.year_of_intake ||
         profile.admission_year || profile.year_of_admission || profile.intakeYear);
