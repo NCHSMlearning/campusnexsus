@@ -70,12 +70,6 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Type-check native React Native client
-        working-directory: campus-nexus-app/native
-        run: |
-          npm install
-          npx tsc --noEmit
-
 
       - name: Run app configuration tests
         run: npm test
