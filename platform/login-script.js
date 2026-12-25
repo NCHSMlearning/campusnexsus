@@ -3063,7 +3063,8 @@ executeLogin: async function(identifier, password) {
 
         const hodRoles = ['hod', 'nursing_hod', 'tvet_hod'];
         const roleRedirects = {
-            admin: 'admin.html',
+            // Legacy admin/administrator profiles belong to the institution admin portal.
+            admin: '/platform/institution-admin',
             // Clean, extensionless route. The route shell loads the canonical dashboard.
             superadmin: '/platform/superadmin/',
             institution_admin: '/platform/institution-admin',
@@ -3092,7 +3093,7 @@ executeLogin: async function(identifier, password) {
                 );
                 const isRoleDashboard = (
                     (role === 'student' && (path === '/student.html' || path === '/student' || path === '/platform/student' || path === '/platform/student.html')) ||
-                    (role === 'admin' && (path === '/admin.html' || path === '/admin')) ||
+                    (role === 'admin' && (path === '/platform/institution-admin' || path === '/platform/institution-admin.html')) ||
                     (hodRoles.includes(role) && (path === '/platform/hod' || path === '/platform/hod/')) ||
                     (role === 'lecturer' && (path === '/lecturer.html' || path === '/lecturer' || path === '/platform/lecturer.html')) ||
                     (role === 'finance_officer' && (path === '/platform/finance' || path === '/platform/finance/' || path === '/platform/finance.html')) ||
