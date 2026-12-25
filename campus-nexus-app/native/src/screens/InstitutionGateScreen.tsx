@@ -16,7 +16,6 @@ type Props = { onVerified: (institution: Institution) => void };
 
 export default function InstitutionGateScreen({ onVerified }: Props) {
   const [code, setCode] = useState('');
-  const [institution, setInstitution] = useState<Institution | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState(false);
@@ -32,7 +31,6 @@ export default function InstitutionGateScreen({ onVerified }: Props) {
     setBusy(true);
     setMessage('Verifying your institution securely…');
     setError(false);
-    setInstitution(null);
     try {
       const { data, error: rpcError } = await supabase.rpc(
         'resolve_institution_registration_context',
@@ -43,9 +41,9 @@ export default function InstitutionGateScreen({ onVerified }: Props) {
       if (!row?.institution_id || !row?.school_code) {
         throw new Error('That code was not recognised or the institution is inactive.');
       }
-      setInstitution(row);
-      setMessage('Institution verified. Continue to secure sign-in.');
+      setMessage('Institution verified. Opening your campus…');
       setError(false);
+      onVerified(row);
     } catch (cause) {
       setError(true);
       setMessage(cause instanceof Error ? cause.message : 'Verification failed. Check your connection and try again.');
@@ -70,7 +68,7 @@ export default function InstitutionGateScreen({ onVerified }: Props) {
           <TextInput
             accessibilityLabel="Three-digit institution code"
             value={code}
-            onChangeText={value => { setCode(value.replace(/\D/g, '').slice(0, 3)); setMessage(''); setInstitution(null); }}
+            onChangeText={value => { setCode(value.replace(/\D/g, '').slice(0, 3)); setMessage(''); }}
             keyboardType="number-pad"
             maxLength={3}
             placeholder="e.g. 101"
@@ -83,21 +81,6 @@ export default function InstitutionGateScreen({ onVerified }: Props) {
             {busy ? <ActivityIndicator color="#fff"/> : <Text style={styles.buttonText}>Verify institution  →</Text>}
           </Pressable>
           {!!message && <Text accessibilityLiveRegion="polite" style={[styles.message, error && styles.error]}>{message}</Text>}
-          {!!institution && (
-            <View style={styles.institution}>
-              <View style={styles.institutionIcon}><Text style={styles.institutionInitial}>{(institution.institution_name || 'C').slice(0,1).toUpperCase()}</Text></View>
-              <View style={styles.institutionText}>
-                <Text style={styles.institutionName}>{institution.institution_name || 'Your institution'}</Text>
-                <Text style={styles.institutionCode}>Institution code {institution.school_code}</Text>
-              </View>
-              <Text style={styles.check}>✓</Text>
-            </View>
-          )}
-          {!!institution && (
-            <Pressable style={styles.button} onPress={() => onVerified(institution)}>
-              <Text style={styles.buttonText}>Continue to sign in  →</Text>
-            </Pressable>
-          )}
         </View>
         <Text style={styles.footer}>Secure institutional access · Powered by Campus Nexus</Text>
       </View>
