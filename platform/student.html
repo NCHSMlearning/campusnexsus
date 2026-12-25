@@ -16467,4 +16467,125 @@ html body #dashboard #next-exam-widget .ne-reference-chip.today{
   background:#b4233a!important;color:#fff!important;border-color:#b4233a!important;
 }
 
+
+/* Next Class / Next Exam final sizing and legibility correction.
+   Allow the row to grow to fit all exam details; do not clip readiness/actions. */
+@media(min-width:901px){
+  html body #dashboard .nchsm-class-exam-grid{
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+    align-items:stretch!important;
+    gap:16px!important;
+  }
+  html body #dashboard .nchsm-class-exam-grid>#quick-next-class,
+  html body #dashboard .nchsm-class-exam-grid>#next-exam-widget{
+    box-sizing:border-box!important;
+    height:auto!important;
+    min-height:500px!important;
+    max-height:none!important;
+    align-self:stretch!important;
+    overflow:visible!important;
+  }
+  html body #dashboard .nchsm-class-exam-grid>#quick-next-class{
+    overflow:hidden!important;
+  }
+  html body #dashboard .nchsm-class-exam-grid>#next-exam-widget{
+    display:flex!important;flex-direction:column!important;
+    padding:0!important;overflow:hidden!important;
+  }
+  html body #dashboard #next-exam-widget>.nchsm-card-head{
+    flex:0 0 58px!important;height:58px!important;min-height:58px!important;
+  }
+  html body #dashboard #next-exam-widget>.next-exam-body{
+    flex:1 0 auto!important;height:auto!important;min-height:0!important;
+    overflow:visible!important;padding:16px 20px 18px!important;
+    display:flex!important;flex-direction:column!important;
+    justify-content:flex-start!important;align-items:stretch!important;gap:12px!important;
+  }
+  html body #dashboard #next-exam-widget .ne-main{
+    display:flex!important;align-items:center!important;gap:14px!important;
+    min-width:0!important;flex:0 0 auto!important;
+  }
+  html body #dashboard #next-exam-widget .ne-date{
+    flex:0 0 68px!important;width:68px!important;min-width:68px!important;
+  }
+  html body #dashboard #next-exam-widget .ne-what{
+    flex:1 1 auto!important;min-width:0!important;
+  }
+  html body #dashboard #next-exam-widget .ne-name{
+    white-space:normal!important;overflow-wrap:anywhere!important;
+    font-size:clamp(17px,1.35vw,21px)!important;line-height:1.25!important;
+  }
+  html body #dashboard #next-exam-widget .ne-meta{
+    display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    gap:8px!important;flex:0 0 auto!important;
+  }
+  html body #dashboard #next-exam-widget .ne-meta>div{
+    min-width:0!important;min-height:66px!important;padding:10px 11px!important;
+  }
+  html body #dashboard #next-exam-widget .ne-meta b{
+    white-space:normal!important;overflow-wrap:anywhere!important;
+  }
+  html body #dashboard #next-exam-widget .ne-ready{
+    flex:0 0 auto!important;min-height:0!important;padding:12px 14px!important;
+    gap:8px!important;
+  }
+  html body #dashboard #next-exam-widget .ne-ready ul{gap:8px!important}
+  html body #dashboard #next-exam-widget .ne-ready li{
+    align-items:flex-start!important;line-height:1.4!important;
+  }
+  html body #dashboard #next-exam-widget .ne-actions{
+    display:flex!important;flex:0 0 auto!important;gap:10px!important;
+    margin-top:auto!important;padding-top:2px!important;
+  }
+  html body #dashboard #next-exam-widget .ne-actions .ne-btn{
+    min-width:0!important;min-height:46px!important;height:auto!important;
+    white-space:normal!important;line-height:1.25!important;padding:10px 12px!important;
+  }
+}
+/* Give action controls reliable contrast even when an institution chooses a
+   dark navy accent as its third/fourth colour. */
+html body #dashboard #quick-next-class .nc-btn.primary{
+  background:#fff!important;color:var(--dash-brand-1)!important;
+  border:1px solid rgba(255,255,255,.85)!important;
+  -webkit-text-fill-color:var(--dash-brand-1)!important;
+}
+html body #dashboard #next-exam-widget .ne-date .m{
+  background:var(--dash-brand-1)!important;color:#fff!important;
+}
+html body #dashboard #next-exam-widget .ne-reference-chip{
+  background:#fff!important;color:var(--dash-brand-1)!important;
+  border:1px solid rgba(255,255,255,.8)!important;
+}
+html body #dashboard #next-exam-widget .ne-actions .ne-btn.primary{
+  background:#fff!important;background-color:#fff!important;
+  color:var(--dash-brand-1)!important;-webkit-text-fill-color:var(--dash-brand-1)!important;
+  border:1px solid #fff!important;
+}
+html body #dashboard #next-exam-widget .ne-actions .ne-btn.ghost{
+  background:rgba(10,20,35,.18)!important;background-color:rgba(10,20,35,.18)!important;
+  color:#fff!important;-webkit-text-fill-color:#fff!important;
+  border:1px solid rgba(255,255,255,.65)!important;
+}
+@media(max-width:900px){
+  html body #dashboard .nchsm-class-exam-grid>#quick-next-class,
+  html body #dashboard .nchsm-class-exam-grid>#next-exam-widget{
+    height:auto!important;min-height:0!important;max-height:none!important;
+  }
+  html body #dashboard #next-exam-widget>.next-exam-body{
+    flex:0 0 auto!important;min-height:0!important;overflow:visible!important;
+  }
+  html body #dashboard #next-exam-widget .ne-actions{
+    display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  }
+}
+@media(max-width:560px){
+  html body #dashboard #next-exam-widget .ne-meta{
+    grid-template-columns:minmax(0,1fr)!important;
+  }
+  html body #dashboard #next-exam-widget .ne-actions{
+    grid-template-columns:minmax(0,1fr)!important;
+  }
+}
+
 </style>
