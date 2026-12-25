@@ -155,7 +155,7 @@
     const allowed = {
       registration: ['', 'pending'],
       sessions: ['', 'pending'],
-      admissions: ['', 'pending', 'submitted', 'received', 'reviewing'],
+      admissions: ['', 'pending', 'submitted', 'reviewing'],
       topic: ['', 'pending', 'submitted', 'under_review', 'revision_required'],
       submission: ['', 'pending', 'submitted', 'under_review', 'revision_required']
     };
@@ -190,7 +190,7 @@
       }));
       const data = Object.fromEntries(results.map(([area, value, error]) => [area, { value, error }]));
       const rows = (area, key) => data[area].value?.[key] || [];
-      const openStatuses = ['', 'pending', 'submitted', 'received', 'under_review', 'reviewing', 'revision_required'];
+      const openStatuses = ['', 'pending', 'submitted', 'under_review', 'reviewing', 'revision_required'];
       const pending = items => items.filter(row => openStatuses.includes(String(row.status || '').toLowerCase())).length;
       const safeCount = (area, key) => data[area].value ? rows(area, key).length : '—';
       const reviewCount = (area, key) => data[area].value ? pending(rows(area, key)) : '—';
