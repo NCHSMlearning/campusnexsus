@@ -55,6 +55,7 @@ export default function InstitutionGateScreen({ onVerified }: Props) {
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={styles.screen}>
+        {busy && <View style={styles.loadingOverlay}><ActivityIndicator size="large" color="#62C4EF"/><Text style={styles.loadingTitle}>Connecting to your campus…</Text><Text style={styles.loadingCopy}>Verifying the institution code securely</Text></View>}
         <View style={styles.brandMark}><Text style={styles.markText}>CN</Text></View>
         <Text style={styles.brand}>Campus <Text style={styles.brandAccent}>Nexus</Text></Text>
         <Text style={styles.tagline}>Your institution. Your learning. One connected campus.</Text>
@@ -91,6 +92,9 @@ export default function InstitutionGateScreen({ onVerified }: Props) {
 const styles = StyleSheet.create({
   flex:{flex:1},
   screen:{flex:1,backgroundColor:'#061A30',paddingHorizontal:22,justifyContent:'center'},
+  loadingOverlay:{...StyleSheet.absoluteFillObject,zIndex:20,backgroundColor:'#061A30F5',alignItems:'center',justifyContent:'center',padding:30},
+  loadingTitle:{fontSize:18,fontWeight:'900',color:'#fff',marginTop:18},
+  loadingCopy:{fontSize:12,color:'#B9D1E4',marginTop:8,textAlign:'center'},
   brandMark:{width:70,height:70,borderRadius:22,alignSelf:'center',alignItems:'center',justifyContent:'center',backgroundColor:'#EAF5FC',borderWidth:2,borderColor:'#57C8ED',marginBottom:14},
   markText:{fontSize:25,fontWeight:'900',color:'#0B4265'},
   brand:{textAlign:'center',fontSize:30,fontWeight:'900',letterSpacing:-1,color:'#fff'},
