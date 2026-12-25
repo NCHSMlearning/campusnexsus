@@ -4,6 +4,11 @@
   "trailingSlash": false,
   "redirects": [
     {
+      "source": "/partners",
+      "destination": "/",
+      "permanent": true
+    },
+    {
       "source": "/platform/lecturerexams/",
       "destination": "/platform/lecturerexams.html",
       "permanent": true
