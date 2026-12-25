@@ -110,7 +110,7 @@ jobs:
           print("Super Admin source contains central GA4 and separate Platform Analytics module.")
           PY
       - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
       - name: Validate public sitemap for GitHub Pages
         run: |
           python3 - <<'PY'
