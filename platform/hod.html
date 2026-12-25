@@ -224,26 +224,26 @@
 <script src="/platform/js/hod.js?v=20261225-hod-functional-v17" defer></script>
 </head>
 <body>
-<button class="mobile-nav-toggle" id="mobileNavToggle" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false"><span></span><span></span><span></span></button>
+<button class="mobile-nav-toggle" id="mobileNavToggle" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false"><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span></button>
 <div class="hod-nav-backdrop" id="hodNavBackdrop" aria-hidden="true"></div>
-<aside class="sidebar" id="sidebar">
+<aside class="sidebar" id="sidebar" aria-label="Head of Department workspace">
   <div class="side-brand"><strong id="instName">Campus Nexus</strong><span id="who">Loading…</span></div>
-  <ul id="mainNav"></ul>
+  <nav aria-label="Workspace navigation"><ul id="mainNav"></ul></nav>
   <div class="side-footer">
     <a href="/platform/lecturer.html" id="lecturerPortalLink"><i class="fas fa-chalkboard-user" aria-hidden="true"></i><span>Back to Lecturer Portal</span></a>
     <a href="/platform/login.html" id="logoutBtn"><i class="fas fa-right-from-bracket" aria-hidden="true"></i><span>Sign out</span></a>
   </div>
 </aside>
-<main class="main">
+<main class="main" id="mainContent" aria-labelledby="title">
   <div class="hod-page-heading">
     <div class="hod-page-heading-copy">
       <h1 id="title">Head of Department</h1>
       <p class="sub" id="subtitle"></p>
     </div>
-    <button class="btn btn-secondary hod-refresh-btn" id="refreshView" type="button"><i class="fas fa-rotate" aria-hidden="true"></i> Refresh</button>
+    <button class="btn btn-secondary hod-refresh-btn" id="refreshView" type="button" aria-controls="view"><i class="fas fa-rotate" aria-hidden="true"></i> Refresh</button>
   </div>
   <div id="notice" role="status" aria-live="polite" hidden></div>
-  <div id="view"></div>
+  <div id="view" aria-live="polite" aria-busy="false"></div>
 </main>
 </body>
 </html>
