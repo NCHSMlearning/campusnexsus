@@ -87,6 +87,10 @@ Deno.serve(async(req:Request)=>{
   const profile=await institutionForUser(user.id);
   const requesterRole=String(profile.role||"").toLowerCase();if(!["student","lecturer","hod","head_of_department"].includes(requesterRole)||!profile.institution_id)return json({error:"An active student or lecturer profile is required to use institutional support."},403,origin);
   const sessionCheck=async()=>{const {data,error}=await db.from("chat_sessions").select("chat_id,status,student_user_id,institution_id,assigned_agent_user_id,assigned_agent").eq("chat_id",chat_id).eq("visitor_id",visitor_id).eq("student_user_id",user.id).eq("institution_id",profile.institution_id).maybeSingle();if(error)throw error;return data||null;};
+  if(action==="typing_update"){
+   const {error}=await db.from("chat_sessions").update({typing_user_id:user.id,typing_role:"requester",typing_at:new Date().toISOString()}).eq("chat_id",chat_id).eq("visitor_id",visitor_id).eq("student_user_id",user.id).eq("institution_id",profile.institution_id);
+   if(error)throw error;return json({ok:true},200,origin);
+  }
   if(action==="create_session"){
    const {data:existing,error:existingError}=await db.from("chat_sessions").select("chat_id").eq("chat_id",chat_id).maybeSingle();if(existingError)throw existingError;if(existing)return json({error:"Conversation identifier already exists"},409,origin);
    const {error}=await db.from("chat_sessions").insert({chat_id,visitor_id,visitor_ip:null,visitor_page:clean(body.visitor_page,700)||"/platform/student.html",visitor_name:clean(profile.full_name||body.visitor_name,120)||"Student",visitor_email:clean(user.email||body.visitor_email,254)||null,status:"active",closed_at:null,created_at:new Date().toISOString(),institution_id:profile.institution_id,student_user_id:user.id,student_admission_number:requesterRole==="student"?(profile.admission_number||profile.student_id||null):null,student_program:requesterRole==="student"?(profile.program||null):null,requester_role:requesterRole,requester_identifier:requesterRole==="student"?(profile.admission_number||profile.student_id||null):null,requester_department:null});
@@ -103,9 +107,14 @@ Deno.serve(async(req:Request)=>{
    if(error)throw error;return json({ok:true,status:session.status||"active",messages:data||[]},200,origin);
   }
   if(action==="send"){
-   const message=clean(body.message,3000);if(!message)return json({error:"Message is required"},400,origin);
-   const {data,error}=await db.from("chat_messages").insert({chat_id,visitor_id,sender:"visitor",message}).select("id,chat_id,visitor_id,sender,message,created_at,is_read").single();
-   if(error)throw error;await db.from("chat_sessions").update({updated_at:new Date().toISOString()}).eq("chat_id",chat_id);return json({ok:true,message:data},200,origin);
+   const message=clean(body.message,3000),attachmentPath=clean(body.attachment_path,500);
+   if(!message&&!attachmentPath)return json({error:"Message or attachment is required"},400,origin);
+   if(attachmentPath&&!attachmentPath.startsWith(user.id+"/"+chat_id+"/"))return json({error:"Invalid attachment path"},400,origin);
+   const {data,error}=await db.from("chat_messages").insert({chat_id,visitor_id,sender:"visitor",message:message||"Attachment",attachment_path:attachmentPath||null,attachment_name:clean(body.attachment_name,180)||null,attachment_mime:clean(body.attachment_mime,120)||null,attachment_size:Number(body.attachment_size)||null,is_voice:body.is_voice===true}).select("id,chat_id,visitor_id,sender,message,created_at,is_read,attachment_path,attachment_name,attachment_mime,attachment_size,is_voice").single();
+   if(error)throw error;
+   await db.from("chat_sessions").update({updated_at:new Date().toISOString(),typing_at:null,typing_role:null,typing_user_id:null}).eq("chat_id",chat_id);
+   const signed=data.attachment_path?await db.storage.from("support-attachments").createSignedUrl(data.attachment_path,3600):null;
+   return json({ok:true,message:{...data,attachment_url:signed?.data?.signedUrl||null}},200,origin);
   }
   return json({error:"Unsupported chat action"},400,origin);
  }catch(error){console.error("Support chat API error:",error);return json({error:error instanceof Error?error.message:"Chat request could not be processed"},400,origin);}
