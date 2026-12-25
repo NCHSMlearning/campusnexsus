@@ -291,7 +291,7 @@ begin
       s.program,s.intake_year,null,s.year_of_study,coalesce(s.current_semester,s.semester),nullif(trim(p->>'comment'),''));
     n:=1;
   elsif p_area='hostel' and p_action='vacate' then
-    update public.cn_hostel_allocations a set status='vacated',end_date=coalesce(a.end_date,current_date),updated_at=now()
+    update public.cn_hostel_allocations a set status='checked_out',end_date=coalesce(a.end_date,current_date),updated_at=now()
     where a.id::text=p_id and a.institution_id=h.institution_id and private.hod_norm(a.status)='active'
       and exists(select 1 from private.hod_students(h) x join public.students st
         on st.institution_id=h.institution_id and st.user_id=x.user_id
