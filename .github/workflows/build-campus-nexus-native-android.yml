@@ -6,6 +6,8 @@ on:
     branches: [native-login-first]
     paths:
       - "campus-nexus-app/native/**"
+      - "supabase/functions/native-verify-totp/**"
+      - "supabase/migrations/*native_mfa*"
       - "config.js"
       - ".github/workflows/build-campus-nexus-native-android.yml"
 
