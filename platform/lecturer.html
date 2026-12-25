@@ -6449,33 +6449,16 @@ Marks: 5" style="width:100%; min-height:520px; box-sizing:border-box; resize:ver
 
                 <div id="submissionWeeklyDetails" style="display:none;margin-top:16px;padding:15px;border:1px solid #dbeafe;background:#f8fbff;border-radius:12px;">
                     <div style="font-weight:800;color:#1e3a8a;margin-bottom:12px;"><i class="fas fa-calendar-week"></i> Weekly teaching details</div>
-    <div class="lr-form-grid">
                     <div class="lr-field">
                         <label for="submissionWeeklyTopic"><i class="fas fa-chalkboard-teacher"></i> Main Topics Covered</label>
                         <input id="submissionWeeklyTopic" type="text" maxlength="500" placeholder="Topics / learning outcomes">
                     </div>
-                </div>
-    
-                <div class="lr-form-grid" style="margin-top:14px;">
-                    <div class="lr-field">
-                        <label for="submissionWeeklyActivities"><i class="fas fa-tasks"></i> Activities Completed</label>
-                        <textarea id="submissionWeeklyActivities" rows="4" style="width:100%;padding:10px;border:1.5px solid #dbe2ea;border-radius:9px;resize:vertical;font:inherit;font-size:15px;" placeholder="Lectures, demonstrations, discussions, practicals, clinical activities, assessments..."></textarea>
+                    <div class="lr-form-grid" style="margin-top:14px;">
+                        <div class="lr-field"><label for="submissionWeeklyActivities"><i class="fas fa-tasks"></i> Activities Completed</label><textarea id="submissionWeeklyActivities" rows="4" maxlength="3000" style="width:100%;padding:10px;border:1.5px solid #dbe2ea;border-radius:9px;resize:vertical;font:inherit;font-size:15px;" placeholder="Lectures, demonstrations, discussions, practicals, clinical activities, assessments..."></textarea></div>
+                        <div class="lr-field"><label for="submissionWeeklyChallenges"><i class="fas fa-exclamation-triangle"></i> Challenges / Issues</label><textarea id="submissionWeeklyChallenges" rows="4" maxlength="3000" style="width:100%;padding:10px;border:1.5px solid #dbe2ea;border-radius:9px;resize:vertical;font:inherit;font-size:15px;" placeholder="Academic, clinical, attendance, resource or administrative challenges..."></textarea></div>
+                        <div class="lr-field"><label for="submissionWeeklyActions"><i class="fas fa-forward"></i> Action Points / Way Forward</label><textarea id="submissionWeeklyActions" rows="4" maxlength="3000" style="width:100%;padding:10px;border:1.5px solid #dbe2ea;border-radius:9px;resize:vertical;font:inherit;font-size:15px;" placeholder="Actions planned for the next week..."></textarea></div>
+                        <div class="lr-field"><label for="submissionWeeklyRemarks"><i class="fas fa-comment-alt"></i> Lecturer Remarks</label><textarea id="submissionWeeklyRemarks" rows="4" maxlength="3000" style="width:100%;padding:10px;border:1.5px solid #dbe2ea;border-radius:9px;resize:vertical;font:inherit;font-size:15px;" placeholder="Additional remarks..."></textarea></div>
                     </div>
-                    <div class="lr-field">
-                        <label for="submissionWeeklyChallenges"><i class="fas fa-exclamation-triangle"></i> Challenges / Issues</label>
-                        <textarea id="submissionWeeklyChallenges" rows="4" style="width:100%;padding:10px;border:1.5px solid #dbe2ea;border-radius:9px;resize:vertical;font:inherit;font-size:15px;" placeholder="Any academic, clinical, attendance, resource or administrative challenges..."></textarea>
-                    </div>
-                    <div class="lr-field">
-                        <label for="submissionWeeklyActions"><i class="fas fa-forward"></i> Action Points / Way Forward</label>
-                        <textarea id="submissionWeeklyActions" rows="4" style="width:100%;padding:10px;border:1.5px solid #dbe2ea;border-radius:9px;resize:vertical;font:inherit;font-size:15px;" placeholder="Actions planned for the next week..."></textarea>
-                    </div>
-                    <div class="lr-field">
-                        <label for="submissionWeeklyRemarks"><i class="fas fa-comment-alt"></i> Lecturer Remarks</label>
-                        <textarea id="submissionWeeklyRemarks" rows="4" style="width:100%;padding:10px;border:1.5px solid #dbe2ea;border-radius:9px;resize:vertical;font:inherit;font-size:15px;" placeholder="Additional remarks..."></textarea>
-                    </div>
-                </div>
-    
-    
                 </div>
 
                 <div class="lr-field" style="margin-top:14px;">
@@ -6488,40 +6471,52 @@ Marks: 5" style="width:100%; min-height:520px; box-sizing:border-box; resize:ver
                 <div class="lr-options" style="grid-template-columns:repeat(4,minmax(160px,1fr));">
                     <label class="lr-check">
                         <input type="checkbox" id="submissionIncludeAttendance" checked>
-          cs Covered</label>
-                    <input id="weeklyReportTopic" type="text" maxlength="500" placeholder="Topics / learning outcomes">
+                        Include Attendance
+                    </label>
+                    <label class="lr-check">
+                        <input type="checkbox" id="submissionIncludeGrades" checked>
+                        Include Grades
+                    </label>
+                    <label class="lr-check">
+                        <input type="checkbox" id="submissionIncludeActivities" checked>
+                        Include Activities
+                    </label>
+                    <label class="lr-check">
+                        <input type="checkbox" id="submissionIncludeChallenges" checked>
+                        Include Challenges
+                    </label>
                 </div>
-            </div>
 
-            <div class="lr-form-grid" style="margin-top:14px;">
-                <div class="lr-field">
-                    <label for="weeklyReportActivities"><i class="fas fa-tasks"></i> Activities Completed</label>
-                    <textarea id="weeklyReportActivities" rows="4" style="width:100%;padding:10px;border:1.5px solid #dbe2ea;border-radius:9px;resize:vertical;font:inherit;font-size:15px;" placeholder="Lectures, demonstrations, discussions, practicals, clinical activities, assessments..."></textarea>
+                <div class="lr-field" style="margin-top:14px;">
+                    <label for="submissionAttachment"><i class="fas fa-paperclip"></i> Supporting Document</label>
+                    <input id="submissionAttachment" type="file"
+                           accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.ppt,.pptx,.txt,.jpg,.jpeg,.png">
+                    <span class="lr-help">Optional. PDF, Word, Excel, PowerPoint, TXT, CSV, JPG or PNG. Maximum file size: 20 MB. Files are stored privately.</span>
                 </div>
-                <div class="lr-field">
-                    <label for="weeklyReportChallenges"><i class="fas fa-exclamation-triangle"></i> Challenges / Issues</label>
-                    <textarea id="weeklyReportChallenges" rows="4" style="width:100%;padding:10px;border:1.5px solid #dbe2ea;border-radius:9px;resize:vertical;font:inherit;font-size:15px;" placeholder="Any academic, clinical, attendance, resource or administrative challenges..."></textarea>
-                </div>
-                <div class="lr-field">
-                    <label for="weeklyReportActions"><i class="fas fa-forward"></i> Action Points / Way Forward</label>
-                    <textarea id="weeklyReportActions" rows="4" style="width:100%;padding:10px;border:1.5px solid #dbe2ea;border-radius:9px;resize:vertical;font:inherit;font-size:15px;" placeholder="Actions planned for the next week..."></textarea>
-                </div>
-                <div class="lr-field">
-                    <label for="weeklyReportRemarks"><i class="fas fa-comment-alt"></i> Lecturer Remarks</label>
-                    <textarea id="weeklyReportRemarks" rows="4" style="width:100%;padding:10px;border:1.5px solid #dbe2ea;border-radius:9px;resize:vertical;font:inherit;font-size:15px;" placeholder="Additional remarks..."></textarea>
-                </div>
-            </div>
 
-            <div class="lr-actions">
-                <button class="lr-btn lr-btn-primary" type="button"
-                        onclick="if(window.LecturerReports?.prepareWeeklyReport) LecturerReports.prepareWeeklyReport();">
-                    <i class="fas fa-file-alt"></i> Prepare Weekly Report
-                </button>
-                <button class="lr-btn lr-btn-light" type="button"
-                        onclick="if(window.LecturerReports?.copyWeeklyToSubmission) LecturerReports.copyWeeklyToSubmission();">
-                    <i class="fas fa-paper-plane"></i> Use for Submission
-                </button>
-            </div>
+                <div class="lr-actions">
+                    <button class="lr-btn lr-btn-light" type="button"
+                            onclick="if(window.LecturerReports?.saveReportDraft) LecturerReports.saveReportDraft();">
+                        <i class="fas fa-save"></i> Save Draft
+                    </button>
+                    <button class="lr-btn lr-btn-primary" type="button"
+                            onclick="if(window.LecturerReports?.previewSubmission) LecturerReports.previewSubmission();">
+                        <i class="fas fa-eye"></i> Review Before Submit
+                    </button>
+                    <button class="lr-btn lr-btn-green" type="button"
+                            onclick="if(window.LecturerReports?.submitReportForReview) LecturerReports.submitReportForReview();">
+                        <i class="fas fa-paper-plane"></i> Submit for Review
+                    </button>
+                    <button class="lr-btn lr-btn-ghost" type="button"
+                            onclick="if(window.LecturerReports?.resetSubmissionForm) LecturerReports.resetSubmissionForm();">
+                        <i class="fas fa-undo"></i> Clear
+                    </button>
+                </div>
+
+                <div id="reportSubmissionMessage"
+                     style="display:none;margin-top:13px;padding:11px 13px;border-radius:9px;font-size:14.5px;"
+                     role="status" aria-live="polite"></div>
+            </form>
         </div>
 
         <!-- =========================================================
