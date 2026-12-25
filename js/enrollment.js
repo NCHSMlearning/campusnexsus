@@ -264,9 +264,11 @@ async function initializeSessionReporting() {
 
     // Prefer the cohort engine's calculated period; fall back to explicit
     // current-period fields only when progression cannot be established.
-    const current = cohort?.status === 'in_progress' && cohort.periodName
-        ? cohort.periodName
-        : (profile.current_semester || profile.semester || profile.current_term || profile.term || profile.current_block || profile.block);
+    const configuredCurrent = profile.current_semester || profile.semester || profile.current_term ||
+        profile.term || profile.current_block || profile.block;
+    // Explicit student progression maintained by the institution is authoritative.
+    // Use calculated cohort progression only for legacy profiles with no current period.
+    const current = configuredCurrent || (cohort?.status === 'in_progress' ? cohort.periodName : null);
     if (current && periods.includes(current)) sessionSelect.value = current;
     safeSetText('enrReportCurrentProgram', getProgramDisplayName(programCode));
     safeSetText('enrReportProgramType', (structure.type || label) + ' structure');
