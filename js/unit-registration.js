@@ -1701,7 +1701,8 @@ attachCheckboxEvents() {
                 this.isSubmitting = false;
                 if (this.submitBtn) {
                     this.submitBtn.innerHTML = '<i class="fas fa-paper-plane"></i> Submit';
-                    this.submitBtn.disabled = !(await this.isUnitRegistrationOpen(false).catch(() => false));
+                    const windowOpen = await this.isUnitRegistrationOpen(false).catch(() => false);
+                    this.submitBtn.disabled = !windowOpen || this.registrationEligibility?.mode === 'blocked';
                 }
             }
         }
