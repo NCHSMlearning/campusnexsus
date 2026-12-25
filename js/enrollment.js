@@ -312,7 +312,7 @@ async function initializeSessionReporting() {
     const targetYearHelp = safeGetElement('enrReportTargetYearHelp');
     const perYear = Math.max(1, Number(structure.config?.periods_per_year) || periods.length);
     const configuredTotalYears = Number(structure.config?.total_years);
-    const durationYears = Number(structure.program?.duration_months) > 0 ? Math.ceil(Number(structure.program.duration_months)/12) : 0;
+    const targetDurationYears = Number(structure.program?.duration_months) > 0 ? Math.ceil(Number(structure.program.duration_months)/12) : 0;
     const totalYears = Math.max(1, Number.isInteger(configuredTotalYears) && configuredTotalYears > 0 ? configuredTotalYears : (durationYears || 1));
     if (targetYearSelect) {
         targetYearSelect.replaceChildren();
