@@ -296,13 +296,13 @@
       'body{padding-bottom:calc(82px + env(safe-area-inset-bottom))!important}',
       '#main-header #mobile-menu-toggle,#mobile-menu-toggle,.mobile-menu-toggle,#mobileNavToggle,.mobile-nav-toggle,.nchsm-header-menu{display:none!important;visibility:hidden!important;pointer-events:none!important}',
       '#cn-student-bottom-nav{position:fixed!important;z-index:2147483000!important;left:0!important;right:0!important;bottom:0!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;align-items:end!important;gap:3px!important;padding:8px 9px calc(8px + env(safe-area-inset-bottom))!important;background:rgba(255,255,255,.97)!important;border-top:1px solid #e5eaf1!important;box-shadow:0 -8px 30px rgba(15,35,65,.12)!important;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);font-family:Inter,system-ui,sans-serif!important}',
-      '#cn-student-bottom-nav .cn-student-nav-item{position:relative!important;display:flex!important;min-width:0!important;min-height:54px!important;align-items:center!important;justify-content:center!important;flex-direction:column!important;gap:4px!important;border:0!important;border-radius:14px!important;background:transparent!important;color:rgba(255,255,255,.78)!important;font:750 11px Inter,system-ui,sans-serif!important;cursor:pointer!important;padding:3px 1px!important;-webkit-tap-highlight-color:transparent!important}',
+      '#cn-student-bottom-nav .cn-student-nav-item{position:relative!important;display:flex!important;min-width:0!important;min-height:54px!important;align-items:center!important;justify-content:center!important;flex-direction:column!important;gap:4px!important;border:0!important;border-radius:14px!important;background:transparent!important;color:#64748b!important;font:750 11px Inter,system-ui,sans-serif!important;cursor:pointer!important;padding:3px 1px!important;-webkit-tap-highlight-color:transparent!important}',
       '#cn-student-bottom-nav .cn-student-nav-item svg{width:23px!important;height:23px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.9!important;stroke-linecap:round!important;stroke-linejoin:round!important}',
-      '#cn-student-bottom-nav .cn-student-nav-item.is-active{color:#fff!important;background:rgba(255,255,255,.12)!important}',
+      '#cn-student-bottom-nav .cn-student-nav-item.is-active{color:#c21868!important;background:#fce7f3!important}',
       '#cn-student-bottom-nav .cn-student-nav-item span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
-      '#cn-student-bottom-nav .cn-student-nav-new{margin-top:-29px!important;gap:3px!important;color:#2454d8!important}',
-      '#cn-student-bottom-nav .cn-student-nav-new .cn-new-circle{display:grid!important;place-items:center!important;width:66px!important;height:66px!important;border:5px solid #fff!important;border-radius:50%!important;background:linear-gradient(145deg,#e85a98,#b51b69)!important;color:#fff!important;box-shadow:0 8px 25px rgba(72,5,39,.36)!important}',
-      '#cn-student-bottom-nav .cn-student-nav-new svg{width:31px!important;height:31px!important;stroke-width:2.4!important}',
+      '#cn-student-bottom-nav .cn-student-nav-new{margin-top:-29px!important;gap:3px!important;color:#c21868!important}',
+      '#cn-student-bottom-nav .cn-student-nav-new svg{width:66px!important;height:66px!important;padding:17px!important;box-sizing:border-box!important;border:5px solid #fff!important;border-radius:50%!important;background:linear-gradient(145deg,#e85a98,#b51b69)!important;color:#fff!important;stroke:#fff!important;box-shadow:0 8px 25px rgba(72,5,39,.36)!important}',
+      undefined
       '#cn-student-bottom-nav .cn-student-nav-primary{margin-top:-30px!important;gap:3px!important;color:#fff!important;font-size:11px!important;font-weight:850!important}',
       '#cn-student-bottom-nav .cn-student-nav-primary svg{width:70px!important;height:70px!important;padding:17px!important;box-sizing:border-box!important;border:6px solid #fff!important;border-radius:50%!important;background:linear-gradient(145deg,#e85a98,#b51b69)!important;color:#fff!important;stroke:#fff!important;box-shadow:0 8px 25px rgba(72,5,39,.36)!important}',
       '#cn-student-bottom-nav .cn-student-nav-primary span{font-size:11px!important;font-weight:850!important;color:#fff!important}',
@@ -729,25 +729,25 @@
     }
     var homeButton = makeButton('Home', icon.home, '', function () { activate('dashboard'); closeMenu(); closeQuickActions(); });
     var learningButton = makeButton('Learning', icon.learning, '', function () { activate('hub-courses'); closeMenu(); closeQuickActions(); });
-    // Raised centre action mirrors the Examination Centre navigation. It opens
-    // the existing unit-registration destination when that module is available.
-    var examsButton = makeButton('New', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>', 'cn-student-nav-primary', function () {
-      var registration = sourceLinks.find(function (link) {
-        var key = (link.getAttribute('data-tab') || '') + ' ' + (link.textContent || '');
-        return /register.?units|unit.?registration/i.test(key);
-      });
-      if (registration && registration.getAttribute('data-tab')) activate(registration.getAttribute('data-tab'));
-      else { closeQuickActions(); quickPanel.classList.add('show'); menuButton.setAttribute('aria-expanded','true'); }
+    // The raised New action opens the quick-action sheet. It is distinct
+    // from Menu, which opens the full navigation drawer.
+    var newButton = makeButton('New', icon.plus, 'cn-student-nav-new', function () {
       closeMenu();
+      if (!quickPanel.classList.contains('show')) {
+        quickPanel.classList.add('show');
+        newButton.setAttribute('aria-expanded', 'true');
+      } else {
+        closeQuickActions();
+      }
     });
+    newButton.setAttribute('aria-controls', 'cn-student-quick-actions');
+    newButton.setAttribute('aria-expanded', 'false');
     var resultsButton = makeButton('Exams', '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>', '', function () { activate('cats'); closeMenu(); closeQuickActions(); });
     var menuButton = makeButton('Menu', icon.menu, '', function (event) {
       if (event) { event.preventDefault(); event.stopPropagation(); }
-      closeMenu();
-      if (quickPanel.classList.contains('show')) closeQuickActions();
-      else { quickPanel.classList.add('show'); menuButton.setAttribute('aria-expanded', 'true'); }
+      closeQuickActions();
+      openMenu();
     });
-    menuButton.setAttribute('aria-controls', 'cn-student-quick-actions');
     menuButton.setAttribute('aria-expanded', 'false');
 
     var quickPanel = document.createElement('section');
@@ -842,6 +842,10 @@
     if (oldBar) oldBar.remove();
     var earlyBar = document.getElementById('cn-student-bottom-nav');
     if (earlyBar && earlyBar !== nav) earlyBar.remove();
+    // Remove bootstrap-only styling so it cannot override the consolidated
+    // Examination Centre-style navigation bar.
+    var earlyStyleCleanup = document.getElementById('cn-student-early-nav-style');
+    if (earlyStyleCleanup) earlyStyleCleanup.remove();
     document.body.appendChild(nav);
 
     function syncActive() {
