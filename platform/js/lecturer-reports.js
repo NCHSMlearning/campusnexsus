@@ -1210,9 +1210,15 @@
     async function buildSmartExamReport(form) {
         const supabase = db();
         if (!supabase) throw new Error('Database connection unavailable.');
+        const examRange = reportDateRange(form);
+        let examQuery = supabase.from('exams').select('*')
+            .eq('institution_id', await currentInstitutionId())
+            .order('exam_date', { ascending: false });
+        if (examRange.start) examQuery = examQuery.gte('exam_date', examRange.start.toISOString().slice(0,10));
+        if (examRange.end) examQuery = examQuery.lte('exam_date', examRange.end.toISOString().slice(0,10));
         const [marksResult, examResult] = await Promise.all([
             loadMarks({ unit: form.unit || null, block: form.block || 'all', year: form.academicYear || currentAcademicYear() }),
-            supabase.from('exams').select('*').eq('institution_id', await currentInstitutionId()).order('exam_date', { ascending: false })
+            examQuery
         ]);
         if (examResult.error) {
             console.warn('[Reports] Exam catalogue query failed; using marked exam records only:', examResult.error);
