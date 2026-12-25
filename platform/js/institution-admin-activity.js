@@ -94,18 +94,14 @@
     if(!api?.db||!api?.institutionId){console.warn("[Institution activity] Waiting for verified institution context.");return;}
     const body=$("iaActivityRows");if(body){body.replaceChildren();const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.className="ia-empty";td.textContent="Loading institution activity…";tr.append(td);body.append(tr);}
     try{
-      const fetchPages=async(table,columns)=>{
-        const all=[];for(let page=0;page<10;page++){
-          const result=await api.db.from(table).select(columns).eq("institution_id",api.institutionId).order("created_at",{ascending:false}).range(page*500,page*500+499);
-          if(result.error)return {data:all,error:result.error};
-          const batch=result.data||[];all.push(...batch);if(batch.length<500)break;
-        }return {data:all,error:null};
-      };
-      // Institution admins can read tenant-scoped audit_logs. platform_audit_logs
-      // is intentionally superadmin-only, so querying it here causes an RLS error.
-      const system=await fetchPages("audit_logs","id,user_id,user_email,actor_name,user_role,action_type,module,target_table,target_id,description,details,old_data,new_data,created_at,institution_id,source,request_id");
-      if(system.error)throw new Error("Institution audit query failed: "+system.error.message);
-      const merged=system.data||[];
+      const merged=[];
+      // Use the tenant-authorized SECURITY DEFINER RPC. Direct table reads can
+      // be hidden by overlapping restrictive RLS policies even for active admins.
+      for(let page=0;page<10;page++){
+        const result=await api.db.rpc("institution_admin_get_audit_logs",{p_institution_id:api.institutionId,p_limit:500,p_offset:page*500});
+        if(result.error)throw new Error("Institution audit access failed: "+result.error.message);
+        const batch=result.data||[];merged.push(...batch);if(batch.length<500)break;
+      }
       const transactional=new Map(),standalone=[];
       merged.forEach(r=>{
         if(r.request_id&&r.source==="database_trigger"){
