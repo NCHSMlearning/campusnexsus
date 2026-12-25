@@ -136,10 +136,11 @@
     const node = el('form', { class: 'grid', onsubmit: async e => {
       e.preventDefault();
       if (busy || !node.reportValidity()) return;
-      busy = true; submit.disabled = true; submit.setAttribute('aria-busy', 'true'); submit.textContent = 'Working…';
+      busy = true; node.setAttribute('aria-busy', 'true'); submit.disabled = true; submit.setAttribute('aria-busy', 'true'); submit.textContent = 'Working…';
       try { await onsubmit(); }
       catch (error) { notice(error.message || 'Please check the form and try again.', true); }
       finally {
+        node.removeAttribute('aria-busy');
         if (submit.isConnected) { submit.disabled = false; submit.removeAttribute('aria-busy'); submit.textContent = submitText; }
         busy = false;
       }
@@ -613,14 +614,17 @@
     });
     const refresh = $('refreshView');
     if (refresh) { refresh.disabled = true; refresh.innerHTML = '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Loading'; }
+    view.setAttribute('aria-busy', 'true');
     view.replaceChildren(el('div', { class: 'hod-loading-state', role: 'status' }, 'Loading ' + screen[0].toLowerCase() + '…'));
     try {
       const content = await screen[2]();
       if (version !== renderVersion) return;
       view.replaceChildren(...content);
+      view.setAttribute('aria-busy', 'false');
       notice('');
     } catch (e) {
       if (version !== renderVersion) return;
+      view.setAttribute('aria-busy', 'false');
       view.replaceChildren(el('section', { class: 'card hod-error-state', role: 'alert' },
         el('h2', {}, 'This section could not be loaded'),
         el('p', {}, e.message || 'Please try again.'),
@@ -628,7 +632,10 @@
       ));
       notice(e.message, true);
     } finally {
-      if (version === renderVersion && refresh) { refresh.disabled = false; refresh.innerHTML = '<i class="fas fa-rotate" aria-hidden="true"></i> Refresh'; }
+      if (version === renderVersion) {
+        view.setAttribute('aria-busy', 'false');
+        if (refresh) { refresh.disabled = false; refresh.innerHTML = '<i class="fas fa-rotate" aria-hidden="true"></i> Refresh'; }
+      }
     }
   }
 
