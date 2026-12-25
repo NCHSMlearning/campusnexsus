@@ -827,6 +827,8 @@
     // with this shared Student Dashboard navigation in both browser and app modes.
     var oldBar = document.getElementById('cn-native-tabbar');
     if (oldBar) oldBar.remove();
+    var earlyBar = document.getElementById('cn-student-bottom-nav');
+    if (earlyBar && earlyBar !== nav) earlyBar.remove();
     document.body.appendChild(nav);
 
     function syncActive() {
