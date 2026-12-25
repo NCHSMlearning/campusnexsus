@@ -250,19 +250,21 @@ async function initializeSessionReporting() {
     const cohortCycleStart = validIntakeYear && validIntakeMonth
         ? intakeYearRaw - (intakeMonthRaw < startMonth ? 1 : 0)
         : currentCycleStart;
-    const firstAcademicYear = Math.min(cohortCycleStart, currentCycleStart);
-    // Build the complete programme-year range, rather than a single current-year
-    // option. Existing session report years are retained for repeat/continuing cases.
+    // The reporting calendar must follow the institution's configured academic
+    // year and the student's own intake cohort. Never invent a cohort from today's
+    // date when the student's intake is missing.
     const configuredYears = Number(structure.config?.total_years);
     const durationYears = Number(structure.program?.duration_months) > 0
         ? Math.ceil(Number(structure.program.duration_months) / 12)
         : 0;
     const programmeYearCount = Number.isInteger(configuredYears) && configuredYears > 0
         ? configuredYears
-        : (durationYears || Math.max(1, currentCycleStart - firstAcademicYear + 1));
+        : durationYears;
     const academicYearOptions = [];
-    for (let offset = 0; offset < Math.min(programmeYearCount, 10); offset++) {
-        academicYearOptions.push(formatAcademicYear(firstAcademicYear + offset));
+    if (validIntakeYear && validIntakeMonth && programmeYearCount > 0) {
+        for (let offset = 0; offset < Math.min(programmeYearCount, 10); offset++) {
+            academicYearOptions.push(formatAcademicYear(cohortCycleStart + offset));
+        }
     }
     (ENR_STATE.reports || []).forEach(report => {
         const value = String(report.academic_year || '').trim();
@@ -281,7 +283,7 @@ async function initializeSessionReporting() {
         yearSelect.replaceChildren();
         const placeholder = document.createElement('option');
         placeholder.value = '';
-        placeholder.textContent = '-- Select Academic Year --';
+        placeholder.textContent = academicYearOptions.length ? '-- Select Academic Year --' : 'Intake details required';
         yearSelect.appendChild(placeholder);
         academicYearOptions.forEach(value => {
             const option = document.createElement('option');
@@ -290,9 +292,13 @@ async function initializeSessionReporting() {
             yearSelect.appendChild(option);
         });
         const currentAcademicYear = formatAcademicYear(currentCycleStart);
-        yearSelect.value = academicYearOptions.includes(currentAcademicYear)
-            ? currentAcademicYear
-            : (academicYearOptions[academicYearOptions.length - 1] || '');
+        const cohortYears = academicYearOptions.filter(value => {
+            const start = Number(value.slice(0, 4));
+            return start <= currentCycleStart && currentCycleStart <= start + 1;
+        });
+        const preferredYear = cohortYears[cohortYears.length - 1] || '';
+        yearSelect.value = preferredYear;
+        yearSelect.disabled = academicYearOptions.length === 0;
     }
 
     const periods = structure.periods.map(p => typeof p === 'string' ? p : p.name).filter(Boolean);
