@@ -815,7 +815,7 @@
                 end: new Date(now.getFullYear(), now.getMonth() + 1, 1, 0, 0, 0, -1)
             };
         }
-        if (form.period === 'current') {
+        if (form.type === 'EndOfSemesterReport' || form.period === 'current') {
             const parsedYear = Number.parseInt(String(form.academicYear || currentAcademicYear()).slice(0, 4), 10);
             const year = Number.isFinite(parsedYear) ? parsedYear : now.getFullYear();
             return { start: new Date(year, 0, 1), end: new Date(year, 11, 31, 23, 59, 59, 999) };
@@ -1534,7 +1534,7 @@
             if (form.format === 'PDF') {
                 await LecturerReports.exportToPDF();
             } else if (form.format === 'Excel') {
-                LecturerReports.exportToExcel();
+                await LecturerReports.exportToExcel();
             } else if (form.format === 'CSV') {
                 exportCurrentCSV(report);
             } else {
@@ -1613,21 +1613,14 @@
         const institutionName = report.institution?.name || branding.name || 'Institution';
         const institutionLogo = report.institution?.logoUrl || branding.logoUrl;
 
-        const gradeHtml = Object.entries(s.gradeDistribution || {})
-            .map(([grade, count]) =>
-                `<span style="display:inline-flex;align-items:center;gap:5px;background:#f1f5f9;padding:5px 9px;border-radius:15px;margin:3px;font-size:13.5px;">
-                    <strong>${esc(grade)}</strong> ${count}
-                </span>`
-            ).join('');
-
         const rows = report.rows || [];
         const headers = rows.length ? Object.keys(rows[0]) : [];
         const statsHtml = report.options?.includeStats === false ? '' : `
             <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:16px;">
                 ${metricBox('Students / Records', s.totalStudents ?? s.totalRecords ?? rows.length)}
-                ${metricBox('Mean', Number.isFinite(Number(s.mean)) ? Number(s.mean).toFixed(1) + '%' : '—')}
-                ${metricBox('Pass Rate', Number.isFinite(Number(s.passRate)) ? Number(s.passRate).toFixed(1) + '%' : '—')}
-                ${metricBox('Highest', Number.isFinite(Number(s.highest)) ? Number(s.highest).toFixed(1) + '%' : '—')}
+                ${metricBox('Mean', s.studentsWithMarks ? Number(s.mean).toFixed(1) + '%' : '—')}
+                ${metricBox('Pass Rate', s.studentsWithMarks ? Number(s.passRate).toFixed(1) + '%' : '—')}
+                ${metricBox('Highest', s.studentsWithMarks ? Number(s.highest).toFixed(1) + '%' : '—')}
             </div>`;
         const chartHtml = report.options?.includeCharts ? `
             <div style="padding:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px;margin-bottom:15px;">
@@ -1679,11 +1672,6 @@
                 ${statsHtml}
                 ${report.options?.includeCharts ? chartHtml : ''}
 
-                <div style="padding:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px;margin-bottom:15px;">
-                    <strong style="font-size:14.5px;">Grade Distribution</strong>
-                    <div style="margin-top:6px;">${gradeHtml || '<span style="color:#94a3b8;">No graded records</span>'}</div>
-                </div>
-
                 <div style="padding:10px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px;margin-bottom:15px;font-size:13.5px;">
                     <strong>Grading:</strong>
                     ${esc(report.grading.system)}
@@ -1692,6 +1680,7 @@
                 </div>
                 ${report.statistics?.attendanceSummary ? `<div style="padding:12px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:9px;margin-bottom:15px;font-size:13.5px;"><strong>Attendance summary:</strong> ${Number(report.statistics.attendanceSummary.totalRecords || 0)} records · Present ${Number(report.statistics.attendanceSummary.present || 0)} · Late ${Number(report.statistics.attendanceSummary.late || 0)} · Absent ${Number(report.statistics.attendanceSummary.absent || 0)}</div>` : ''}
 
+                ${rows.length ? '' : `<div style="padding:14px 16px;margin:0 0 14px;background:#fff7ed;border:1px solid #fed7aa;border-radius:9px;color:#9a3412;font-size:13.5px;"><strong>No matching records found.</strong> No marks match the selected unit, class, programme and academic year. Check the selected year and unit before treating this as a completed performance report.</div>`}
                 <div style="overflow:auto;border:1px solid #e2e8f0;border-radius:8px;">
                     <table style="width:100%;border-collapse:collapse;font-size:13px;">
                         <thead style="background:#f8fafc;">
@@ -1863,18 +1852,21 @@
                 doc.text(`Academic Year: ${report.academicYear} | Period: ${report.period} | Generated: ${new Date(report.generatedAt).toLocaleString()}`, 14, 36);
                 const stats = report.statistics || {};
                 if (report.options?.includeStats !== false) {
-                    const metricText = `Students / Records: ${stats.totalStudents ?? stats.totalRecords ?? report.rows?.length ?? 0} | Mean: ${Number.isFinite(Number(stats.mean)) ? Number(stats.mean).toFixed(1) + '%' : '—'} | Pass Rate: ${Number.isFinite(Number(stats.passRate)) ? Number(stats.passRate).toFixed(1) + '%' : '—'} | Present: ${stats.present ?? '—'} | Absent: ${stats.absent ?? '—'}`;
+                    const hasMarks = Number(stats.studentsWithMarks || 0) > 0;
+                    const metricText = hasMarks
+                        ? `Students / Records: ${stats.totalStudents ?? stats.totalRecords ?? report.rows?.length ?? 0} | Mean: ${Number(stats.mean).toFixed(1)}% | Pass Rate: ${Number(stats.passRate).toFixed(1)}% | Highest: ${Number(stats.highest).toFixed(1)}%`
+                        : `Records: ${report.rows?.length || 0} | Performance statistics unavailable — no matching marks found.`;
                     doc.setTextColor(...secondary); doc.text(metricText, 14, 42, { maxWidth: 270 });
                 }
                 if (stats.attendanceSummary) {
                     const attendanceText = `Attendance: ${stats.attendanceSummary.totalRecords || 0} records | Present ${stats.attendanceSummary.present || 0} | Late ${stats.attendanceSummary.late || 0} | Absent ${stats.attendanceSummary.absent || 0}`;
                     doc.setTextColor(...secondary); doc.text(attendanceText, 14, 46, { maxWidth: 270 });
                 }
-                if (typeof doc.autoTable === 'function') {
-                    const rows = report.rows || [];
-                    const headers = rows.length ? Object.keys(rows[0]) : [];
+                const rows = report.rows || [];
+                if (rows.length && typeof doc.autoTable === 'function') {
+                    const headers = Object.keys(rows[0]);
                     doc.autoTable({
-                        startY: 48, head: [headers],
+                        startY: 50, head: [headers],
                         body: rows.map(row => headers.map(header => row[header] ?? '')),
                         styles: { fontSize: 7, textColor: [35,45,58], cellPadding: 2 },
                         headStyles: { fillColor: primary, textColor: [255,255,255], fontStyle: 'bold' },
@@ -1887,12 +1879,18 @@
                             doc.text(`Page ${doc.internal.getNumberOfPages()}`, 283, pageHeight - 7, { align: 'right' });
                         }
                     });
+                } else if (!rows.length) {
+                    doc.setFontSize(10);
+                    doc.setTextColor(154, 52, 18);
+                    doc.text('No marks match the selected report filters. No performance statistics have been calculated.', 14, 54, { maxWidth: 265 });
+                    doc.setTextColor(35,45,58);
                 } else {
                     doc.setFontSize(9);
-                    doc.text('PDF table library is unavailable. Use Print → Save as PDF for the full report.', 14, 52);
+                    doc.text('PDF table library is unavailable. Use Print → Save as PDF for the full report.', 14, 54);
                 }
-                doc.save(safeFilename(`${report.title}_${report.unit}`) + '.pdf');
-                showReportNotice('Institution-branded PDF report downloaded.', 'success');
+                const pdfBlob = doc.output('blob');
+                downloadBlob(pdfBlob, safeFilename(`${report.title}_${report.unit}`) + '.pdf', 'application/pdf');
+                showReportNotice('PDF is ready. On iPhone/iPad, use Share → Save to Files if it opens in the PDF viewer.', 'success');
                 return;
             }
             await LecturerReports.previewReport();
@@ -2561,17 +2559,28 @@
     }
 
     function downloadBlob(content, filename, type) {
-        const blob = new Blob([content], { type });
+        const blob = content instanceof Blob ? content : new Blob([content], { type });
         const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
+        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+            (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        const isPdf = String(type || blob.type || '').toLowerCase().includes('pdf');
 
+        if (isIOS && isPdf) {
+            // iOS Safari frequently ignores the download attribute for generated PDFs.
+            // Navigate to the Blob URL so its native PDF viewer exposes Share / Save to Files.
+            window.location.assign(url);
+            setTimeout(() => URL.revokeObjectURL(url), 5 * 60 * 1000);
+            return;
+        }
+
+        const a = document.createElement('a');
         a.href = url;
         a.download = filename;
+        a.style.display = 'none';
         document.body.appendChild(a);
         a.click();
         a.remove();
-
-        setTimeout(() => URL.revokeObjectURL(url), 500);
+        setTimeout(() => URL.revokeObjectURL(url), 60 * 1000);
     }
 
     function safeFilename(value) {
