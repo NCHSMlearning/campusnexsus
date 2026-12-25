@@ -820,6 +820,7 @@
 
         const assignments = await loadAssignedUnits();
         const assignedBlocks = [...new Set(assignments.map(a => String(a.block || '').trim()).filter(Boolean))];
+        const assignedUnitKeys = new Set(assignments.flatMap(a => [a.subject_name, a.subject_code]).map(value => normalizeProgram(value)).filter(Boolean));
         const selectedBlock = String(form.block || 'all').trim();
         let logs = (data || []).filter(log => {
             const logProgram = String(log.program || log.student_program || '').trim();
@@ -827,10 +828,21 @@
             const role = String(log.user_role || log.role || '').trim().toLowerCase();
             if (role && role !== 'student') return false;
             const block = String(log.block || log.class_block || log.student_block || '').trim();
-            if (selectedBlock !== 'all' && block && block !== selectedBlock) return false;
-            if (selectedBlock === 'all' && block && assignedBlocks.length && !assignedBlocks.includes(block)) return false;
             const unit = String(log.unit_name || log.uunit_name || log.subject_name || log.unit_code || '').trim();
-            if (form.unit && unit && normalizeProgram(unit) !== normalizeProgram(form.unit)) return false;
+            const unitKey = normalizeProgram(unit);
+            if (!block && !unit) return false;
+            if (block && assignedBlocks.length && !assignedBlocks.includes(block)) return false;
+            if (unit && !assignedUnitKeys.has(unitKey)) return false;
+            if (form.unit && (!unit || unitKey !== normalizeProgram(form.unit))) return false;
+            if (selectedBlock !== 'all' && (!block || block !== selectedBlock)) return false;
+            const belongsToAssignment = assignments.some(assignment => {
+                const assignedUnit = normalizeProgram(assignment.subject_name || assignment.subject_code);
+                const assignedCode = normalizeProgram(assignment.subject_code);
+                const blockMatches = !assignment.block || !block || String(assignment.block).trim() === block;
+                const unitMatches = unit ? (unitKey === assignedUnit || (assignedCode && unitKey === assignedCode)) : !!block;
+                return blockMatches && unitMatches;
+            });
+            if (!belongsToAssignment) return false;
             return inReportRange(log.check_in_time || log.attendance_date || log.session_date || log.created_at, range);
         });
 
@@ -998,20 +1010,25 @@
         if (examResult.error) {
             console.warn('[Reports] Exam catalogue query failed; using marked exam records only:', examResult.error);
         }
-        const normalize = value => String(value || '').trim().toLowerCase();
+        const normalize = value => String(value || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
         const assignments = await loadAssignedUnits();
-        const assignedCodes = new Set(assignments.map(a => normalize(a.subject_code)).filter(Boolean));
         let exams = (examResult.data || []).filter(exam => {
             const program = exam.target_program || exam.program || '';
             if (program && !programsMatch(program, currentProgram())) return false;
-            const unit = exam.subject_name || exam.unit_name || exam.subject_code || exam.course_name || '';
-            if (form.unit && unit && normalize(unit) !== normalize(form.unit) &&
-                normalize(exam.subject_code) !== normalize(form.unit)) return false;
+            const unit = String(exam.subject_name || exam.unit_name || exam.subject_code || exam.course_name || '').trim();
+            const unitKey = normalize(unit);
+            if (!unitKey) return false;
             const block = String(exam.block || exam.class_block || '').trim();
+            if (form.unit && unitKey !== normalize(form.unit) && normalize(exam.subject_code) !== normalize(form.unit)) return false;
             if (form.block && form.block !== 'all' && block && block !== form.block) return false;
-            if (assignedCodes.size && exam.subject_code && !assignedCodes.has(normalize(exam.subject_code)) &&
-                !assignments.some(a => normalize(a.subject_name) === normalize(unit))) return false;
-            return true;
+            if (form.block && form.block !== 'all' && !block && !assignments.some(a => String(a.block || '').trim() === form.block && [a.subject_name,a.subject_code].some(v => normalize(v) === unitKey))) return false;
+            const belongsToAssignment = assignments.some(assignment => {
+                const nameMatches = normalize(assignment.subject_name) === unitKey;
+                const codeMatches = normalize(assignment.subject_code) && normalize(assignment.subject_code) === normalize(exam.subject_code || unit);
+                const blockMatches = !assignment.block || !block || String(assignment.block).trim() === block;
+                return (nameMatches || codeMatches) && blockMatches;
+            });
+            return belongsToAssignment;
         });
         const marks = marksResult.marks.filter(mark => {
             const assessment = normalize(mark.assessmentType);
