@@ -4562,3 +4562,19 @@ body>#iaExamEditDialog .ia-module-form-head p{margin:5px 0 0;color:#64748b;font-
  #iaApp .ia-assessment-count{grid-column:2;grid-row:1}
  #iaApp .ia-assessment-review{grid-column:1 / -1;justify-self:start}
 }
+
+
+/* Institution user directory: make the role selector visible and usable in table rows. */
+#view-user-management .ia-users-table .ia-users-role-cell{min-width:190px;white-space:normal}
+#view-user-management .ia-users-table .ia-users-table-role-select{
+ display:block;width:100%;min-width:175px;min-height:40px;padding:8px 34px 8px 11px;
+ border:1px solid #b8c9dc;border-radius:9px;background-color:#fff;color:#17324a;
+ font:600 13.5px/1.35 Inter,system-ui,sans-serif;cursor:pointer;
+ box-shadow:0 1px 2px rgba(15,23,42,.05);appearance:auto;opacity:1;visibility:visible;
+}
+#view-user-management .ia-users-table .ia-users-table-role-select:focus{
+ outline:3px solid rgba(14,116,144,.18);border-color:#0e7490;
+}
+#view-user-management .ia-users-table .ia-users-table-role-select.is-saving{opacity:.65;cursor:progress}
+#view-user-management .ia-users-table .ia-users-table-role-select.is-saved{border-color:#16a34a;background-color:#f0fdf4}
+@media(max-width:760px){#view-user-management .ia-users-table{min-width:1180px}#view-user-management .ia-users-table .ia-users-role-cell{min-width:190px}}
