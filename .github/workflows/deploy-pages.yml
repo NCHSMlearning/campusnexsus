@@ -356,6 +356,16 @@ jobs:
               raise SystemExit("Pinned download is not a valid APK/ZIP payload.")
           versioned_target = target_dir / expected_name
           shutil.copyfile(target, versioned_target)
+
+          # Preserve the historical public download URL while always serving
+          # the newest signed APK selected from the official release manifest.
+          legacy_dir = workspace / "native-app"
+          legacy_dir.mkdir(parents=True, exist_ok=True)
+          legacy_target = legacy_dir / "Campus-Nexus-Android-App.apk"
+          shutil.copyfile(versioned_target, legacy_target)
+          if legacy_target.stat().st_size != versioned_target.stat().st_size:
+              raise SystemExit("Legacy native-app APK alias does not match the versioned release.")
+
           import hashlib
           digest = hashlib.sha256(target.read_bytes()).hexdigest()
           metadata = {"version": version, "versionCode": version_code, "apkUrl": f"/downloads/{expected_name}?v={version}&sha256={digest[:12]}", "sha256": digest, "releaseTag": tag, "publishedAt": release.get("published_at")}
@@ -710,7 +720,12 @@ jobs:
           digest = hashlib.sha256(apk.read_bytes()).hexdigest()
           if digest.lower() != str(manifest["sha256"]).lower(): raise SystemExit("Staged APK checksum does not match update manifest")
           if apk.open("rb").read(2) != b"PK": raise SystemExit("Staged Android package is not a valid APK/ZIP")
-          print(f"Artifact verified: Android {version}, {apk.stat().st_size} bytes, SHA-256 matched.")
+          legacy_apk = root / "native-app" / "Campus-Nexus-Android-App.apk"
+          if not legacy_apk.is_file() or legacy_apk.stat().st_size != apk.stat().st_size:
+              raise SystemExit("Backward-compatible /native-app/Campus-Nexus-Android-App.apk alias is missing or has the wrong size")
+          if hashlib.sha256(legacy_apk.read_bytes()).hexdigest().lower() != digest.lower():
+              raise SystemExit("Legacy native-app APK alias does not match the verified signed release")
+          print(f"Artifact verified: Android {version}, {apk.stat().st_size} bytes, SHA-256 matched; legacy download URL matches.")
           PY
           # Public edge/CDN propagation is a separate availability check. A
           # stale edge cache must warn, not mark a successful Pages deploy as failed.
