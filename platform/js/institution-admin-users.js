@@ -1034,12 +1034,12 @@
         <label>Student type<select name="student_type"><option value="new">New student</option><option value="continuing">Continuing student</option><option value="transfer">Transfer student</option></select></label>
         <label>Admission number *<input name="admission_number" required maxlength="60"></label>
         <label>Student ID *<input name="student_id" required maxlength="60"></label>
-        <label>Intake month<select name="intake_month"><option value="">Select month</option>${['January','February','March','April','May','June','July','August','September','October','November','December'].map(m=>'<option>'+m+'</option>').join('')}</select></label>
-        <label>Intake year *<input name="intake_year" type="number" min="1990" max="2100" required></label>
+        <label>Intake year *<select name="intake_year" id="iaAddStudentIntakeYear" required><option value="">Select programme first</option></select></label>
+        <label>Intake month *<select name="intake_month" id="iaAddStudentIntakeMonth" required><option value="">Select intake year first</option></select></label>
         <label>Admission date<input name="admission_date" type="date"></label>
-        <label>Year of study<input name="year_of_study" placeholder="e.g. Year 1"></label>
-        <label>Current semester<input name="current_semester" placeholder="e.g. Semester 1"></label>
-        <label>Current block / academic period<input name="current_block" placeholder="e.g. Block 1"></label>
+        <label>Year of study<select name="year_of_study" id="iaAddStudentYear"><option value="">Select year</option></select></label>
+        <label id="iaAddStudentSemesterWrap">Current semester<select name="current_semester" id="iaAddStudentSemester"><option value="">Select programme first</option></select></label>
+        <label id="iaAddStudentBlockWrap" hidden>Current block / academic period<select name="current_block" id="iaAddStudentBlock"><option value="">Select programme first</option></select></label>
         <h3 style="grid-column:1/-1;margin:8px 0 0">4. First-login credentials</h3>
         <label>Temporary password *<input name="temporary_password" type="password" required minlength="10" autocomplete="new-password"></label>
         <label>Confirm temporary password *<input name="confirm_password" type="password" required minlength="10" autocomplete="new-password"></label>
@@ -1056,10 +1056,68 @@
     }
     const programSelect=$('iaAddStudentProgram');
     programSelect.innerHTML='<option value="">Loading active programmes…</option>';
-    const {data:programs,error}=await api.db.from('programs').select('id,program_name,program_code,program_type,category').eq('institution_id',api.institutionId).eq('status','active').order('program_name').limit(500);
+    const {data:programs,error}=await api.db.from('programs').select('id,program_name,program_code,program_type,category,structure_type,duration_months').eq('institution_id',api.institutionId).eq('status','active').order('program_name').limit(500);
     if(error)throw error;
-    programSelect.innerHTML='<option value="">Select programme</option>'+(programs||[]).map(p=>'<option value="'+safe(p.id)+'">'+safe(p.program_name)+' ('+safe(p.program_code)+')</option>').join('');
+    programSelect.innerHTML='<option value="">Select programme</option>'+(programs||[]).map(p=>'<option value="'+safe(p.id)+'" data-structure="'+safe(p.structure_type||'')+'" data-duration="'+safe(p.duration_months||'')+'">'+safe(p.program_name)+' ('+safe(p.program_code)+')</option>').join('');
+    programSelect.onchange=()=>refreshStudentAcademicOptions(programSelect.value).catch(e=>message(e.message||'Unable to load academic structure.',true));
+    $('iaAddStudentIntakeYear').onchange=()=>refreshStudentIntakeMonths(programSelect.value,$('iaAddStudentIntakeYear').value).catch(e=>message(e.message||'Unable to load intake months.',true));
+    await refreshStudentAcademicOptions(programSelect.value);
     dialog.showModal();
+  }
+  function setSelectOptions(select,items,placeholder){
+    if(!select)return;
+    select.replaceChildren(new Option(placeholder,''));
+    (items||[]).forEach(item=>select.add(new Option(item.label??String(item.value),String(item.value))));
+  }
+  async function refreshStudentIntakeMonths(programId,year){
+    const api=window.CampusInstitutionAdmin,monthSelect=$('iaAddStudentIntakeMonth');
+    if(!programId||!year){setSelectOptions(monthSelect,[],'Select intake year first');return;}
+    const {data,error}=await api.db.from('program_intakes').select('intake_month,intake_name').eq('institution_id',api.institutionId).eq('program_id',programId).eq('intake_year',Number(year)).eq('status','active').order('intake_month');
+    if(error)throw error;
+    const months=[...new Map((data||[]).map(x=>{
+      const raw=String(x.intake_month||x.intake_name||'').trim();
+      const m=raw.match(/(January|February|March|April|May|June|July|August|September|October|November|December|JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC|01|02|03|04|05|06|07|08|09|10|11|12)/i);
+      const value=m?m[0]:raw;
+      const labels={JAN:'January',FEB:'February',MAR:'March',APR:'April',MAY:'May',JUN:'June',JUL:'July',AUG:'August',SEP:'September',OCT:'October',NOV:'November',DEC:'December'};
+      const label=labels[value.toUpperCase()]||(/^\d{1,2}$/.test(value)?new Date(2000,Number(value)-1,1).toLocaleString('en',{month:'long'}):value);
+      return [value,{value,label}];
+    }).filter(x=>x[0]))].map(x=>x[1]);
+    setSelectOptions(monthSelect,months,'Select intake month');
+    if(!months.length)monthSelect.add(new Option('No active intake month configured',''));
+  }
+  async function refreshStudentAcademicOptions(programId){
+    const api=window.CampusInstitutionAdmin;
+    const yearSelect=$('iaAddStudentIntakeYear'),studySelect=$('iaAddStudentYear'),semesterSelect=$('iaAddStudentSemester'),blockSelect=$('iaAddStudentBlock');
+    const programOption=$('iaAddStudentProgram')?.selectedOptions?.[0];
+    if(!programId||!programOption){[yearSelect,studySelect,semesterSelect,blockSelect].forEach(x=>setSelectOptions(x,[],'Select programme first'));return;}
+    const [{data:intakes,error:intakeError},{data:blocks,error:blockError}]=await Promise.all([
+      api.db.from('program_intakes').select('intake_year,intake_month,intake_name').eq('institution_id',api.institutionId).eq('program_id',programId).eq('status','active').order('intake_year',{ascending:false}),
+      api.db.from('program_blocks').select('block_name,block_sequence').eq('institution_id',api.institutionId).eq('program_id',programId).eq('status','active').order('block_sequence')
+    ]);
+    if(intakeError)throw intakeError;if(blockError)throw blockError;
+    const years=[...new Set((intakes||[]).map(x=>Number(x.intake_year)).filter(Number.isFinite))].sort((a,b)=>b-a);
+    setSelectOptions(yearSelect,years.map(y=>({value:y,label:String(y)})),years.length?'Select intake year':'No active intake years configured');
+    if(!years.length){
+      const current=new Date().getFullYear(),fallback=Array.from({length:8},(_,i)=>current+3-i);
+      setSelectOptions(yearSelect,fallback.map(y=>({value:y,label:String(y)})),'Select intake year');
+    }
+    if(yearSelect.options.length>1){yearSelect.value=String(yearSelect.options[1].value);await refreshStudentIntakeMonths(programId,yearSelect.value);}
+    const duration=Number(programOption.dataset.duration||0);
+    const yearsOfStudy=duration>0?Math.max(1,Math.ceil(duration/12)):Math.max(1,(blocks||[]).length);
+    setSelectOptions(studySelect,Array.from({length:Math.min(yearsOfStudy,12)},(_,i)=>({value:'Year '+(i+1),label:'Year '+(i+1)})),'Select year of study');
+    const structure=String(programOption.dataset.structure||'').toLowerCase();
+    const isSemester=structure.includes('semester');
+    $('iaAddStudentSemesterWrap').hidden=!isSemester;$('iaAddStudentBlockWrap').hidden=isSemester;
+    if(isSemester){
+      const semCount=duration>0?Math.max((blocks||[]).length,Math.ceil(duration/6)):(blocks||[]).length;
+      const semesters=Array.from({length:Math.min(semCount||2,20)},(_,i)=>({value:'Semester '+(i+1),label:'Semester '+(i+1)}));
+      setSelectOptions(semesterSelect,semesters,'Select semester');
+      setSelectOptions(blockSelect,[],'Not applicable for semester programmes');
+    }else{
+      const periods=(blocks||[]).map(x=>({value:x.block_name,label:x.block_name}));
+      setSelectOptions(blockSelect,periods,'Select academic block / period');
+      setSelectOptions(semesterSelect,[],'Not applicable for block programmes');
+    }
   }
   async function submitAddStudent(event){
     event.preventDefault();
