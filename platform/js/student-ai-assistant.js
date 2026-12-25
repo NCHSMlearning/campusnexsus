@@ -10,7 +10,7 @@
     availableStudentSections:[...new Map([...document.querySelectorAll('.sidebar-nav-premium a[data-tab],nav a[data-tab]')]
       .map(a=>({label:(a.innerText||a.textContent||'').trim(),tab:a.dataset.tab})).filter(x=>x.label&&x.tab).map(x=>[x.tab,x])).values()]});
   class CampusNexusStudentAI {
-    constructor(){this.client=getClient();this.busy=false;this.history=[];this.context=pageKnowledge();this.agent={chatId:null,visitorId:null,started:false,closed:false,poll:null,seen:new Set()};this.mount();
+    constructor(){this.client=getClient();this.busy=false;this.history=[];this.context=pageKnowledge();this.agent={chatId:null,visitorId:null,started:false,closed:false,poll:null,seen:new Set()};this.mount();this.prefillAgentIdentity();
       document.addEventListener('appReady',()=>{this.client=getClient();});
       window.addEventListener('hashchange',()=>{this.context=pageKnowledge();});}
     mount(){
@@ -44,6 +44,7 @@
       $('cnStudentAiSuggestions').addEventListener('click',e=>{if(e.target.tagName==='BUTTON'){$('cnStudentAiInput').value=e.target.textContent;this.send();}});
     }
 
+    async prefillAgentIdentity(){try{const client=getClient();if(!client?.auth?.getUser)return;const {data}=await client.auth.getUser();const user=data?.user;if(!user)return;const name=user.user_metadata?.full_name||user.user_metadata?.name||user.user_metadata?.display_name||'';$('cnStudentAiAgentName').value=name;$('cnStudentAiAgentEmail').value=user.email||'';}catch(_){}}
     switchView(view){document.querySelectorAll('#cnStudentAiTabs button').forEach(b=>b.classList.toggle('active',b.dataset.view===view));$('cnStudentAiAssistantView').classList.toggle('active',view==='assistant');$('cnStudentAiAgentView').classList.toggle('active',view==='agent');if(view==='agent'&&!this.agent.started)$('cnStudentAiAgentName').focus();}
     agentApiEndpoint='https://irahplkvocaakjxuisto.supabase.co/functions/v1/public-chat-api';
     async agentApi(action,extra={}){const response=await fetch(this.agentApiEndpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,visitor_id:this.agent.visitorId,chat_id:this.agent.chatId,...extra})});const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw new Error(data.error||'Live support is unavailable.');return data;}
