@@ -43,14 +43,41 @@
   const input = (type, attrs) => el('input', Object.assign({ type: type || 'text' }, attrs || {}));
 
   function table(columns, rows, actions) {
-    if (!rows.length) return el('p', { class: 'empty' }, 'Nothing to show yet.');
-    const body = el('tbody', {}, rows.map(r => el('tr', {},
-      columns.map(c => el('td', {}, r[c[0]] == null || r[c[0]] === '' ? '—' : r[c[0]])),
-      actions ? el('td', { class: 'actions' }, actions(r)) : null)));
-    const search = input('search', { placeholder: 'Search this list', 'aria-label': 'Search this list',
-      oninput: () => [...body.rows].forEach(tr => { tr.hidden = !tr.textContent.toLowerCase().includes(search.value.toLowerCase()); }) });
-    return el('div', {}, search, el('table', {},
-      el('thead', {}, el('tr', {}, columns.map(c => el('th', {}, c[1])), actions ? el('th', {}, 'Action') : null)), body));
+    const data = Array.isArray(rows) ? rows : [];
+    const pageSize = 10;
+    let page = 1, query = '';
+    const wrap = el('div', { class: 'hod-table-wrap' });
+    const search = input('search', { placeholder: 'Search records…', 'aria-label': 'Search records', oninput: () => { query = search.value.trim().toLowerCase(); page = 1; render(); } });
+    const count = el('span', { class: 'hod-table-count', 'aria-live': 'polite' });
+    const body = el('tbody');
+    const tableNode = el('table', {}, el('thead', {}, el('tr', {}, columns.map(c => el('th', {}, c[1])), actions ? el('th', {}, 'Actions') : null)), body);
+    const prev = button('Previous', false, () => { page = Math.max(1, page - 1); render(); });
+    const next = button('Next', false, () => { page += 1; render(); });
+    const pageLabel = el('span', { class: 'hod-table-page', 'aria-live': 'polite' });
+    const pager = el('div', { class: 'hod-table-pager' }, prev, pageLabel, next);
+    function render() {
+      const filtered = data.filter(row => !query || columns.some(c => String(row[c[0]] ?? '').toLowerCase().includes(query)) || (actions && String(row.status || '').toLowerCase().includes(query)));
+      const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
+      page = Math.min(page, pages);
+      const shown = filtered.slice((page - 1) * pageSize, page * pageSize);
+      body.replaceChildren();
+      if (!shown.length) {
+        body.append(el('tr', {}, el('td', { colspan: String(columns.length + (actions ? 1 : 0)), class: 'hod-table-empty' }, query ? 'No matching records. Try a different search.' : 'Nothing to show yet.')));
+      } else {
+        shown.forEach(row => body.append(el('tr', {},
+          columns.map(c => el('td', {}, row[c[0]] == null || row[c[0]] === '' ? '—' : row[c[0]])),
+          actions ? el('td', { class: 'actions' }, actions(row)) : null
+        )));
+      }
+      count.textContent = filtered.length + (filtered.length === 1 ? ' record' : ' records');
+      pageLabel.textContent = 'Page ' + page + ' of ' + pages;
+      prev.disabled = page <= 1;
+      next.disabled = page >= pages;
+      pager.hidden = filtered.length <= pageSize;
+    }
+    render();
+    wrap.append(el('div', { class: 'hod-table-toolbar' }, search, count), el('div', { class: 'hod-table-scroll' }, tableNode), pager);
+    return wrap;
   }
   function form(fields, submitText, onsubmit) {
     return el('form', { class: 'grid', onsubmit: e => { e.preventDefault(); onsubmit(); } },
