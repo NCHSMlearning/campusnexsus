@@ -14265,6 +14265,58 @@ html[data-institution-portal="true"] body.dark-mode #reviews .card{
 }
 </style>
 
+
+<style id="cn-student-my-units-institution-theme-v1">
+#hub-courses{
+ --units-primary:var(--cn-institution-color-1,var(--cn-institution-primary,#bd1256));
+ --units-secondary:var(--cn-institution-color-2,var(--cn-institution-secondary,#087b78));
+ --units-accent-1:var(--cn-institution-color-3,#d9a62e);
+ --units-accent-2:var(--cn-institution-color-4,#dc4b86);
+ --units-accent-3:var(--cn-institution-color-5,#78375d);
+ --units-accent-4:var(--cn-institution-color-6,#138b83);
+ --units-ink:#26364b;--units-muted:#718096;--units-border:#e4e8ef;
+ color:var(--units-ink)!important;
+}
+#hub-courses>div:first-of-type{
+ background:radial-gradient(circle at 88% 10%,rgba(255,255,255,.13),transparent 27%),linear-gradient(110deg,var(--units-primary),var(--units-secondary))!important;
+ border:1px solid color-mix(in srgb,var(--units-primary) 25%,white)!important;border-radius:17px!important;
+ padding:22px 26px!important;box-shadow:0 9px 24px color-mix(in srgb,var(--units-primary) 15%,transparent)!important;
+}
+#hub-courses>div:first-of-type h2,#hub-courses>div:first-of-type p{color:#fff!important}
+#hub-courses>div:first-of-type button{background:rgba(255,255,255,.14)!important;color:#fff!important;border:1px solid rgba(255,255,255,.4)!important;border-radius:10px!important}
+#hub-courses>div:nth-of-type(2){display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:14px!important;margin-bottom:20px!important}
+#hub-courses>div:nth-of-type(2)>.card{min-width:0!important;background:#fff!important;border:1px solid var(--units-border)!important;border-left:3px solid var(--units-primary)!important;border-radius:14px!important;padding:16px!important;box-shadow:0 4px 14px rgba(20,35,55,.045)!important}
+#hub-courses>div:nth-of-type(2)>.card:nth-child(2){border-left-color:var(--units-secondary)!important}
+#hub-courses>div:nth-of-type(2)>.card:nth-child(3){border-left-color:var(--units-accent-1)!important}
+#hub-courses>div:nth-of-type(2)>.card:nth-child(4){border-left-color:var(--units-accent-3)!important}
+#hub-courses>div:nth-of-type(2)>.card .data{font-size:27px!important}
+#hub-courses>div:nth-of-type(3){background:#fff!important;border:1px solid var(--units-border)!important;border-radius:14px!important;padding:12px 15px!important;margin-bottom:18px!important;box-shadow:0 3px 12px rgba(20,35,55,.035)!important}
+#hub-courses>div:nth-of-type(3)>div{display:flex!important;flex-direction:row!important;align-items:center!important;flex-wrap:wrap!important;gap:9px!important;width:100%!important}
+#hub-courses>div:nth-of-type(3) .action-btn{display:inline-flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:center!important;gap:7px!important;width:auto!important;min-width:112px!important;min-height:40px!important;padding:9px 16px!important;border-radius:999px!important;border:1px solid var(--units-border)!important;background:#f5f7fa!important;color:#526174!important;font-weight:700!important;white-space:nowrap!important;box-shadow:none!important}
+#hub-courses>div:nth-of-type(3) .action-btn.active{background:linear-gradient(110deg,var(--units-primary),var(--units-secondary))!important;border-color:var(--units-primary)!important;color:#fff!important;box-shadow:0 4px 12px color-mix(in srgb,var(--units-primary) 18%,transparent)!important}
+#hub-courses>div:nth-of-type(3) .action-btn.refresh{background:#fff!important;color:var(--units-primary)!important;border-color:var(--units-border)!important}
+#hub-courses .courses-section>div{background:#fff!important;border:1px solid var(--units-border)!important;border-radius:15px!important;box-shadow:0 4px 15px rgba(20,35,55,.045)!important}
+#hub-courses .courses-section>div>div:first-child{background:linear-gradient(90deg,color-mix(in srgb,var(--units-primary) 4%,white),#fff)!important;border-bottom:1px solid var(--units-border)!important}
+#hub-courses .courses-section h3{color:var(--units-ink)!important}
+#hub-courses .courses-section .course-card{background:#fff!important;border:1px solid var(--units-border)!important;border-radius:12px!important;box-shadow:0 3px 12px rgba(20,35,55,.04)!important}
+#hub-courses #active-courses-grid .course-card{border-top:3px solid var(--units-primary)!important}
+#hub-courses #completed-courses-table tr:hover{background:color-mix(in srgb,var(--units-primary) 4%,white)!important}
+#hub-courses #completed-courses-section table thead th{background:color-mix(in srgb,var(--units-primary) 8%,white)!important;color:var(--units-primary)!important}
+#hub-courses #completed-courses-section table tbody td{border-bottom:1px solid var(--units-border)!important;color:var(--units-ink)!important}
+#hub-courses #completed-courses-section table{width:100%!important;min-width:0!important;table-layout:auto!important}
+@media(max-width:900px){#hub-courses>div:nth-of-type(2){grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:600px){
+ #hub-courses{padding:12px!important}
+ #hub-courses>div:first-of-type{padding:18px!important}
+ #hub-courses>div:nth-of-type(2){gap:9px!important}
+ #hub-courses>div:nth-of-type(2)>.card{padding:12px!important}
+ #hub-courses>div:nth-of-type(3)>div{gap:7px!important}
+ #hub-courses>div:nth-of-type(3) .action-btn{min-width:0!important;padding:8px 11px!important;font-size:12.5px!important}
+ #hub-courses #completed-courses-section{overflow-x:auto!important}
+ #hub-courses #completed-courses-section table{min-width:620px!important}
+}
+</style>
+
 </body>
 <style id="nchsm-final-reference-lock">
 /* FINAL VISUAL LOCK — keeps the desktop dashboard close to the supplied reference image. */
