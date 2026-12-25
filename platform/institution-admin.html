@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#082f49"><title>Institution Admin | Campus Nexus</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-<link rel="stylesheet" href="/platform/css/institution-admin.css?v=20261223-4">
+<link rel="stylesheet" href="/platform/css/institution-admin.css?v=20261225-role-table-v1">
 <link rel="stylesheet" href="/css/campus-nexus-uiverse-system.css?v=20261212-uiverse-v1">
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" async></script>
@@ -37,7 +37,7 @@
 .ia-rv-pane table{min-width:760px;width:100%;border-collapse:collapse}.ia-rv-pane th,.ia-rv-pane td{padding:11px 10px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line,#e2eaf0);font-size:13.5px;line-height:1.5}.ia-rv-pane th{color:var(--muted,#64748b);font-size:12.5px;text-transform:uppercase;letter-spacing:.06em;background:#f8fafc}.ia-rv-pane td{white-space:normal;max-width:340px;overflow-wrap:anywhere}
 @media(max-width:640px){#view-research .ia-page-heading{align-items:flex-start;flex-direction:column}#view-research .ia-page-heading>button{width:100%}#view-research .ia-panel{padding:13px}.ia-rv-tabs{display:grid;grid-template-columns:1fr 1fr}.ia-rv-tabs button{padding:10px 7px}.ia-rv-tabs button:last-child{grid-column:1/-1}}
 </style>
-<script src="/platform/js/institution-admin-users.js?v=20261224-users-edit-async-fix-v5" defer></script>
+<script src="/platform/js/institution-admin-users.js?v=20261225-role-table-v1" defer></script>
 <script src="/platform/js/institution-admin-parity-bridge.js?v=20261128-filter-wiring-v4" defer></script>
 <script src="/platform/js/institution-admin-student-management.js?v=20261224-admissions-categories-v15" defer></script>
 <script src="/platform/js/institution-admin-marks-entry.js?v=20261223-retake-effective-score-v32" defer></script>
@@ -598,7 +598,7 @@
    <select id="iaUsersBlockFilter" aria-label="Filter by academic period or year"><option value="all">All academic periods / years</option></select>
   </div>
   <div class="ia-users-table-head"><div><h2 id="iaUsersTableTitle">All institution users</h2><p id="iaUsersTableDescription">A consolidated, institution-scoped view of user accounts.</p></div><span id="iaUsersResultCount">Loading users…</span></div>
-  <div class="ia-users-table-wrap"><table class="ia-users-table"><thead><tr><th><input type="checkbox" id="iaUsersSelectAll" aria-label="Select all visible users"></th><th>User / ID</th><th>Email Address</th><th>Role</th><th>Programme</th><th>Intake</th><th>Academic period</th><th>Status</th><th>Actions</th></tr></thead><tbody id="iaUsersRows"><tr><td colspan="10" class="ia-users-empty">Loading institution users…</td></tr></tbody></table></div>
+  <div class="ia-users-table-wrap"><table class="ia-users-table"><thead><tr><th><input type="checkbox" id="iaUsersSelectAll" aria-label="Select all visible users"></th><th>User / ID</th><th>Email Address</th><th>Role</th><th>Programme</th><th>Intake</th><th>Academic period</th><th>Status</th><th>Actions</th></tr></thead><tbody id="iaUsersRows"><tr><td colspan="9" class="ia-users-empty">Loading institution users…</td></tr></tbody></table></div>
   <div class="ia-users-footer"><span id="iaUsersPageInfo">—</span><div><label for="iaUsersPageSize">Rows</label><select id="iaUsersPageSize"><option>10</option><option selected>20</option><option>50</option><option>100</option></select><button type="button" id="iaUsersPrev" disabled>Previous</button><button type="button" id="iaUsersNext" disabled>Next</button></div></div>
   <p class="ia-users-message" id="iaUsersMessage" role="status" aria-live="polite"></p>
  </div>
