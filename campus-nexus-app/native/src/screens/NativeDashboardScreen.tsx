@@ -5,6 +5,7 @@ import {
 } from 'react-native';
 import type { NativeInstitution, NativeProfile } from './NativeLoginScreen';
 import { supabase } from '../lib/supabase';
+import NativeStudentOverview from './NativeStudentOverview';
 
 type Props = {
   profile: NativeProfile;
@@ -200,6 +201,7 @@ export default function NativeDashboardScreen({ profile, institution, onSignOut 
               <Text style={styles.heroCopy}>{institution.institution_name || 'Your institution'} · Code {institution.school_code}</Text>
               <View style={styles.rolePill}><Text style={styles.rolePillText}>{displayRole(role)}</Text></View>
             </View>
+            {role==='student' && <NativeStudentOverview profile={profile} institution={institution}/>}
             <View style={styles.sectionHeading}><Text style={styles.sectionTitle}>Your workspace</Text><Pressable onPress={()=>setTab('workspace')}><Text style={styles.seeAll}>See all  →</Text></Pressable></View>
             <View style={styles.quickGrid}>{modules.slice(0,4).map(item=><Pressable key={item.id} onPress={()=>setSelected(item)} style={({pressed})=>[styles.quickCard,pressed&&styles.pressed]}><View style={styles.quickIcon}><Text style={styles.quickIconText}>{item.icon}</Text></View><Text style={styles.quickTitle}>{item.title}</Text><Text style={styles.quickDesc} numberOfLines={2}>{item.description}</Text></Pressable>)}</View>
             <View style={styles.sectionHeading}><Text style={styles.sectionTitle}>Campus services</Text><Pressable onPress={()=>setTab('workspace')}><Text style={styles.seeAll}>View all  →</Text></Pressable></View>
