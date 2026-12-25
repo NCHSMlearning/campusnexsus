@@ -6093,6 +6093,20 @@ Marks: 5" style="width:100%; min-height:520px; box-sizing:border-box; resize:ver
         .lr-footer-count{font-size:14.5px;color:#64748b}
         .lr-footer-actions{display:flex;gap:7px;flex-wrap:wrap}
 
+        .lr-analytics-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+        .lr-analytics-kpis>div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;border:1px solid #dbeafe;border-radius:12px;background:linear-gradient(120deg,#eff6ff,#f0fdfa)}
+        .lr-analytics-kpis span{font-size:13px;font-weight:700;color:#475569}.lr-analytics-kpis strong{font-size:22px;color:#0f766e}
+        .lr-chart-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+        .lr-chart-card{min-width:0;padding:16px;border:1px solid #e2e8f0;border-radius:14px;background:#fff;box-shadow:0 5px 18px rgba(15,23,42,.045)}
+        .lr-chart-card header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px}
+        .lr-chart-card header strong{display:block;color:#0f172a;font-size:14px}.lr-chart-card header small{display:block;color:#64748b;font-size:12px;margin-top:3px}
+        .lr-chart-tag{font-size:10px;font-weight:800;letter-spacing:.7px;color:#0f766e;background:#ccfbf1;border-radius:20px;padding:5px 8px}
+        .lr-chart-area{position:relative;height:260px;width:100%}.lr-chart-wide{grid-column:span 2}
+        .lr-analytics-table-wrap{margin-top:16px;border:1px solid #e2e8f0;border-radius:13px;overflow:hidden}
+        .lr-analytics-table-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px;background:#f8fafc}
+        .lr-analytics-table-head strong{color:#0f172a}.lr-analytics-table-head span{font-size:12px;color:#64748b}
+        .lr-analytics-table-wrap .lr-table-wrap{overflow-x:auto}
+        @media(max-width:700px){.lr-chart-grid{grid-template-columns:1fr}.lr-chart-wide{grid-column:auto}.lr-chart-area{height:230px}.lr-analytics-kpis{grid-template-columns:1fr}.lr-analytics-table-head{align-items:flex-start;flex-direction:column}}
         .lr-analytics{display:grid;grid-template-columns:repeat(4,minmax(160px,1fr));gap:12px}
         .lr-mini{background:#f8fafc;border:1px solid #e5e7eb;border-radius:11px;padding:15px;text-align:center}
         .lr-mini-label{font-size:13px;color:#94a3b8;text-transform:uppercase;font-weight:700;letter-spacing:.5px}
@@ -6725,26 +6739,27 @@ Marks: 5" style="width:100%; min-height:520px; box-sizing:border-box; resize:ver
             </div>
 
             <div class="lr-analytics">
-                <div class="lr-mini">
-                    <div class="lr-mini-label">Most Generated</div>
-                    <div id="mostGeneratedType" class="lr-mini-value">—</div>
-                    <div class="lr-mini-note">Report type</div>
-                </div>
-                <div class="lr-mini">
-                    <div class="lr-mini-label">Most Active Unit</div>
-                    <div id="mostActiveUnit" class="lr-mini-value">—</div>
-                    <div class="lr-mini-note">Highest report count</div>
-                </div>
-                <div class="lr-mini">
-                    <div class="lr-mini-label">Popular Format</div>
-                    <div id="reportPopularFormat" class="lr-mini-value">—</div>
-                    <div id="reportPopularFormatMeta" class="lr-mini-note">Loaded reports</div>
-                </div>
-                <div class="lr-mini">
-                    <div class="lr-mini-label">Average Generation</div>
-                    <div id="reportAvgGenerationTime" class="lr-mini-value">—</div>
-                    <div class="lr-mini-note">When timing data exists</div>
-                </div>
+                <div class="lr-mini"><div class="lr-mini-label">Most Generated</div><div id="mostGeneratedType" class="lr-mini-value">—</div><div class="lr-mini-note">Report type</div></div>
+                <div class="lr-mini"><div class="lr-mini-label">Most Active Unit</div><div id="mostActiveUnit" class="lr-mini-value">—</div><div class="lr-mini-note">Highest report count</div></div>
+                <div class="lr-mini"><div class="lr-mini-label">Popular Format</div><div id="reportPopularFormat" class="lr-mini-value">—</div><div id="reportPopularFormatMeta" class="lr-mini-note">Loaded reports</div></div>
+                <div class="lr-mini"><div class="lr-mini-label">Average Generation</div><div id="reportAvgGenerationTime" class="lr-mini-value">Not tracked</div><div class="lr-mini-note">Generation duration is not stored</div></div>
+            </div>
+
+            <div class="lr-analytics-kpis">
+                <div><span>Generated reports</span><strong id="reportAnalyticsGeneratedTotal">0</strong></div>
+                <div><span>Submitted for review</span><strong id="reportAnalyticsSubmissionTotal">0</strong></div>
+            </div>
+
+            <div class="lr-chart-grid">
+                <article class="lr-chart-card lr-chart-wide"><header><div><strong>Reports by Unit</strong><small>Top units in your loaded report history</small></div><span class="lr-chart-tag">BAR</span></header><div class="lr-chart-area"><canvas id="reportAnalyticsUnitsChart" aria-label="Bar chart of reports by unit"></canvas></div></article>
+                <article class="lr-chart-card"><header><div><strong>Report Type Distribution</strong><small>Share of generated reports</small></div><span class="lr-chart-tag">DONUT</span></header><div class="lr-chart-area"><canvas id="reportAnalyticsTypesChart" aria-label="Doughnut chart of report types"></canvas></div></article>
+                <article class="lr-chart-card"><header><div><strong>Submission Status</strong><small>Your submitted reports only</small></div><span class="lr-chart-tag">DONUT</span></header><div class="lr-chart-area"><canvas id="reportAnalyticsStatusChart" aria-label="Doughnut chart of submission statuses"></canvas></div></article>
+                <article class="lr-chart-card lr-chart-wide"><header><div><strong>Report Generation Trend</strong><small>Monthly activity from available saved report dates</small></div><span class="lr-chart-tag">TREND</span></header><div class="lr-chart-area"><canvas id="reportAnalyticsTrendChart" aria-label="Line chart of monthly generated reports"></canvas></div></article>
+            </div>
+
+            <div class="lr-analytics-table-wrap">
+                <div class="lr-analytics-table-head"><strong>Unit Report Activity</strong><span>Based on loaded report snapshots</span></div>
+                <div class="lr-table-wrap"><table class="lr-table"><thead><tr><th>Unit</th><th>Reports</th><th>Latest generated</th></tr></thead><tbody id="reportAnalyticsTableBody"><tr><td colspan="3" class="lr-empty">Loading report analytics…</td></tr></tbody></table></div>
             </div>
         </div>
 
@@ -8148,7 +8163,7 @@ console.log('✅ showTab updated with NCK protection and Question Bank');
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
 <script src="js/lecturer-resources.js?v=20261222-theme1"></script>
 <script src="js/lecturer-messages.js?v=20261224-institution-scope-v3"></script>
-<script src="js/lecturer-reports.js?v=20261225-reports-nyanchwa-v20"></script>
+<script src="js/lecturer-reports.js?v=20261225-reports-analytics-v21"></script>
 <script src="js/lecturer-calendar.js?v=20261222-theme1"></script>
 <script src="js/lecturer-nck.js?v=20261222-theme1"></script>
 
