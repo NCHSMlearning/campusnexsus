@@ -485,13 +485,43 @@ window.openHODDocumentReview=async function(id){
   const box=document.getElementById('hodDocumentPreview');box.innerHTML='<div style="padding:24px;text-align:center">Preparing secure inline preview…</div>';
   document.getElementById('hodDocumentReviewModal').style.display='block';
   const path=r.attachment_path;if(!path)throw new Error('This submission has no attached document.');
-  const signed=await db.storage.from('lecturer-reports').createSignedUrl(path,1800);if(signed.error)throw signed.error;
+  const signed=await db.storage.from('lecturer-reports').createSignedUrl(path,600);if(signed.error)throw signed.error;
   const url=signed.data?.signedUrl;if(!url)throw new Error('Secure preview link unavailable.');
   await hodRenderInlineDocument(box,url,r.attachment_name||r.title||'Teaching document',r.attachment_type||'');
  }catch(e){showToast('Unable to open document: '+e.message,'error');}
 }
 window.closeHODDocumentReview=function(){document.getElementById('hodDocumentReviewModal').style.display='none';document.getElementById('hodDocumentPreview').innerHTML='';hodActiveDocumentSubmission=null;};
-window.saveHODDocumentReview=async function(status){const r=hodActiveDocumentSubmission;if(!r)return;const comments=document.getElementById('hodDocumentReviewComments').value.trim();if(status!=='approved'&&!comments){showToast('Add comments before returning or rejecting a document.','warning');return;}try{const auth=await db.auth.getUser();const user=auth.data?.user;if(auth.error||!user)throw auth.error||new Error('Session expired.');const profile=await db.from('consolidated_user_profiles_table').select('full_name').eq('user_id',user.id).maybeSingle();const reviewer=profile.data?.full_name||user.email;const update=await db.from('lecturer_report_submissions').update({status,reviewer_user_id:user.id,reviewer_name:reviewer,reviewer_comments:comments,reviewed_at:new Date().toISOString(),...(status==='approved'?{approved_at:new Date().toISOString()}:{})}).eq('id',r.id);if(update.error)throw update.error;const log=await db.from('lecturer_report_reviews').insert({submission_id:r.id,reviewer_user_id:user.id,reviewer_name:reviewer,action:status,comments});if(log.error)console.warn('Review history insert failed:',log.error.message);showToast('Document '+status+'.','success');closeHODDocumentReview();loadHODTeachingDocuments();loadHODSubmissionProgress();}catch(e){showToast('Review failed: '+e.message,'error');}};
+window.saveHODDocumentReview=async function(status){
+ const r=hodActiveDocumentSubmission;
+ if(!r)return;
+ const comments=document.getElementById('hodDocumentReviewComments').value.trim();
+ if(status!=='approved'&&!comments){
+  showToast('Add comments before returning or rejecting a document.','warning');
+  return;
+ }
+ try{
+  const auth=await db.auth.getUser();
+  const user=auth.data?.user;
+  if(auth.error||!user)throw auth.error||new Error('Session expired.');
+  const profile=await db.from('consolidated_user_profiles_table')
+   .select('full_name').eq('user_id',user.id).maybeSingle();
+  if(profile.error)throw profile.error;
+  const reviewer=profile.data?.full_name||user.email||'HOD';
+  const {data,error}=await db.rpc('review_lecturer_report_submission',{
+   p_submission_id:r.id,
+   p_action:status,
+   p_comments:comments||null,
+   p_reviewer_name:reviewer
+  });
+  if(error)throw error;
+  if(!data||!data.length)throw new Error('The review transaction did not return the updated submission.');
+  showToast('Document '+status+'. Review history saved.','success');
+  closeHODDocumentReview();
+  await Promise.all([loadHODTeachingDocuments(),loadHODSubmissionProgress()]);
+ }catch(e){
+  showToast('Review failed: '+e.message,'error');
+ }
+};
 async function loadHODResearch(){hodEmpty('hodResearchRows',8,'Loading…');try{const raw=await hodFetch('research_submissions');const ids=[...new Set(raw.map(x=>x.student_id).filter(Boolean))];let p=[];if(ids.length){const r=await db.from('consolidated_user_profiles_table').select('user_id,full_name,student_id,admission_number,program,department').in('user_id',ids);if(r.error)throw r.error;p=r.data||[];}const map=new Map(p.map(x=>[String(x.user_id),x]));const a=raw.filter(r=>{const s=map.get(String(r.student_id))||{};return !getHODProgramScope()||hodScopeRows([{program:s.program||s.department}]).length>0;});const e=document.getElementById('hodResearchRows');if(e)e.innerHTML=a.map(r=>{const s=map.get(String(r.student_id))||{};return '<tr data-search="'+hodEsc([s.full_name,s.student_id,s.admission_number,r.title,r.supervisor_name].join(' ').toLowerCase())+'"><td>'+hodEsc(s.full_name||s.student_id||s.admission_number)+'</td><td>'+hodEsc(s.program||s.department)+'</td><td>'+hodEsc(r.title)+'</td><td>'+hodEsc(r.submission_type)+'</td><td>'+hodEsc(r.supervisor_name)+'</td><td>'+hodEsc(r.status)+'</td><td>'+hodDate(r.submitted_at||r.created_at)+'</td><td><button class="btn-sm btn-edit" onclick="openHODResearchDocument(\''+hodEsc(r.id)+'\')">View</button> <button class="btn-sm btn-success" onclick="assignHODResearchSupervisor(\''+hodEsc(r.id)+'\',\''+hodEsc(r.supervisor_name||'')+'\')">Assign supervisor</button> <button class="btn-sm btn-edit" onclick="reviewHODResearch(\''+hodEsc(r.id)+'\')">Review</button></td></tr>';}).join('')||'<tr><td colspan="8">No research submissions found for your programme.</td></tr>';}catch(e){hodEmpty('hodResearchRows',8,'Unable to load research: '+e.message);}}
 async function getHODScopedResearchSubmission(id){const rows=await hodFetch('research_submissions');const row=rows.find(x=>String(x.id)===String(id));if(!row)throw new Error('Research submission not found.');if(getHODProgramScope()){const p=await db.from('consolidated_user_profiles_table').select('program,department').eq('user_id',row.student_id).maybeSingle();if(p.error)throw p.error;if(!hodScopeRows([{program:p.data?.program||p.data?.department}]).length)throw new Error('This submission is outside your programme scope.');}return row;}
 window.openHODResearchDocument=async function(id){try{const row=await getHODScopedResearchSubmission(id);if(!row.document_path)throw new Error('No research document is attached.');const signed=await db.storage.from('research-papers').createSignedUrl(row.document_path,1800);if(signed.error)throw signed.error;window.open(signed.data.signedUrl,'_blank','noopener');}catch(e){showToast('Unable to open research document: '+e.message,'error');}};
