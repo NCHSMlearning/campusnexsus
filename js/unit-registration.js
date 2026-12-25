@@ -803,9 +803,17 @@
                     profile.current_block || profile.block || profile.current_semester ||
                     profile.semester || profile.current_term || profile.term || ''
                 ).trim();
-                if (currentPeriod && this.blockFilter) this.blockFilter.value = currentPeriod;
+                if (currentPeriod && this.blockFilter) {
+                    this.blockFilter.value = currentPeriod;
+                    this.blockFilter.disabled = true;
+                    this.blockFilter.title = 'Your approved session determines the registration period.';
+                }
                 const currentYear = Number(String(profile.year_of_study || profile.study_year || profile.current_year || profile.year || '').match(/[0-9]+/)?.[0]);
-                if (currentYear && this.studyYearFilter) this.studyYearFilter.value = String(currentYear);
+                if (currentYear && this.studyYearFilter) {
+                    this.studyYearFilter.value = String(currentYear);
+                    this.studyYearFilter.disabled = true;
+                    this.studyYearFilter.title = 'Your approved academic year determines the registration catalogue.';
+                }
             } else if (latestReport && String(latestReport.approval_status || '').toLowerCase() === 'reversed') {
                 message = 'Your previous session approval was reversed. Contact your institution before registering units.';
             } else if (latestReport) {
