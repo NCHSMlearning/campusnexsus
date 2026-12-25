@@ -582,10 +582,23 @@ async function loadOverviewUpcoming(){
 async function loadOverviewRecentActivity(){
  const list=$("iaDashRecentActivity");if(!list)return;list.replaceChildren();
  try{
-  const r=await state.db.from("platform_audit_logs").select("id,action,entity_type,entity_id,details,created_at").eq("institution_id",state.institutionId).order("created_at",{ascending:false}).limit(6);
-  if(r.error)throw r.error;
-  (r.data||[]).forEach(x=>{const row=dashNode("div","ia-recent-activity-row"),icon=dashNode("span","ia-activity-dot");icon.append(dashNode("i","fa-solid fa-clock-rotate-left"));const copy=dashNode("span");copy.append(dashNode("b","",String(x.action||"Institutional action").replace(/_/g," ")),dashNode("small","",[x.entity_type,x.entity_id?"Record "+String(x.entity_id).slice(0,8):""].filter(Boolean).join(" · ")));const time=dashNode("time","",x.created_at?new Date(x.created_at).toLocaleString("en-KE",{dateStyle:"medium",timeStyle:"short"}):"");row.append(icon,copy,time);list.append(row);});
-  if(!(r.data||[]).length)list.append(dashNode("div","ia-empty","No institutional audit activity has been recorded yet."));
+  const [p,a]=await Promise.all([
+   state.db.from("platform_audit_logs").select("id,action,entity_type,entity_id,details,created_at").eq("institution_id",state.institutionId).order("created_at",{ascending:false}).limit(10),
+   state.db.from("audit_logs").select("id,action_type,module,target_table,target_id,description,details,user_email,actor_name,created_at").eq("institution_id",state.institutionId).order("created_at",{ascending:false}).limit(10)
+  ]);
+  if(p.error&&a.error)throw new Error(p.error.message+"; "+a.error.message);
+  const all=[...(p.data||[]),...(a.data||[])].sort((x,y)=>new Date(y.created_at)-new Date(x.created_at)).slice(0,10);
+  all.forEach(x=>{
+   const d=x.details&&typeof x.details==="object"?x.details:{};
+   const action=String(x.action||x.action_type||x.description||"Institutional action").replace(/[_-]+/g," ").replace(/\\b\\w/g,ch=>ch.toUpperCase());
+   const subject=d.student_name||d.full_name||d.applicant_name||d.email||d.user_email||d.staff_name||d.institution_name||d.program_name||d.unit_name||d.title;
+   const context=[subject,d.role?"Role: "+d.role:null,d.decision?"Decision: "+String(d.decision):null,d.status?"Status: "+String(d.status):null,d.reason?"Reason: "+d.reason:null,x.entity_type||x.target_table||x.module,x.entity_id||x.target_id?"Record "+String(x.entity_id||x.target_id).slice(0,8):null,x.actor_name||x.user_email].filter(Boolean).join(" · ");
+   const row=dashNode("div","ia-recent-activity-row"),icon=dashNode("span","ia-activity-dot");icon.append(dashNode("i","fa-solid fa-clock-rotate-left"));
+   const copy=dashNode("span");copy.append(dashNode("b","",action),dashNode("small","",context||"Institutional record updated"));
+   const time=dashNode("time","",x.created_at?new Date(x.created_at).toLocaleString("en-KE",{dateStyle:"medium",timeStyle:"short"}):"");
+   row.append(icon,copy,time);list.append(row);
+  });
+  if(!all.length)list.append(dashNode("div","ia-empty","No institutional audit activity has been recorded yet."));
  }catch(e){console.warn("[Dashboard recent activity]",e.message);list.append(dashNode("div","ia-empty","Recent activity is unavailable. Open Institution Activity to inspect the audit log."));}
 }
 
