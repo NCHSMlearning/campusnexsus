@@ -1,4 +1,4 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -32,8 +32,10 @@ async function totp(secret: Uint8Array, counter: number): Promise<string> {
     message[i] = n % 256;
     n = Math.floor(n / 256);
   }
-  const key = await crypto.subtle.importKey("raw", secret, { name: "HMAC", hash: "SHA-1" }, false, ["sign"]);
-  const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, message));
+  const keyBytes = new Uint8Array(secret).buffer;
+  const messageBytes = new Uint8Array(message).buffer;
+  const key = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-1" }, false, ["sign"]);
+  const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, messageBytes));
   const offset = mac[mac.length - 1] & 15;
   const binary = ((mac[offset] & 127) << 24) | ((mac[offset + 1] & 255) << 16) |
     ((mac[offset + 2] & 255) << 8) | (mac[offset + 3] & 255);
