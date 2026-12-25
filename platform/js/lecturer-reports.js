@@ -1854,22 +1854,58 @@
                 doc.text(`${report.program} | ${report.unit} | ${report.block}`, 14, 31);
                 doc.text(`Academic Year: ${report.academicYear} | Period: ${report.period} | Generated: ${new Date(report.generatedAt).toLocaleString()}`, 14, 36);
                 const stats = report.statistics || {};
+                let tableStartY = 46;
                 if (report.options?.includeStats !== false) {
                     const hasMarks = Number(stats.studentsWithMarks || 0) > 0;
-                    const metricText = hasMarks
-                        ? `Students / Records: ${stats.totalStudents ?? stats.totalRecords ?? report.rows?.length ?? 0} | Mean: ${Number(stats.mean).toFixed(1)}% | Pass Rate: ${Number(stats.passRate).toFixed(1)}% | Highest: ${Number(stats.highest).toFixed(1)}%`
-                        : `Records: ${report.rows?.length || 0} | Performance statistics unavailable — no matching marks found.`;
-                    doc.setTextColor(...secondary); doc.text(metricText, 14, 42, { maxWidth: 270 });
+                    const cards = [
+                        ['STUDENTS / RECORDS', String(stats.totalStudents ?? stats.totalRecords ?? report.rows?.length ?? 0)],
+                        ['MEAN', hasMarks ? Number(stats.mean).toFixed(1) + '%' : '—'],
+                        ['PASS RATE', hasMarks ? Number(stats.passRate).toFixed(1) + '%' : '—'],
+                        ['HIGHEST', hasMarks ? Number(stats.highest).toFixed(1) + '%' : '—']
+                    ];
+                    const cardY = 42, cardH = 19, gap = 5, cardW = (269 - gap * 3) / 4;
+                    cards.forEach(([label,value], index) => {
+                        const x = 14 + index * (cardW + gap);
+                        doc.setDrawColor(220,228,237);
+                        doc.setFillColor(248,250,252);
+                        doc.roundedRect(x, cardY, cardW, cardH, 2, 2, 'FD');
+                        doc.setFontSize(6.5); doc.setTextColor(100,116,139);
+                        doc.text(label, x + 4, cardY + 6);
+                        doc.setFontSize(12); doc.setTextColor(...primary);
+                        doc.text(value, x + 4, cardY + 14.5);
+                    });
+                    tableStartY = cardY + cardH + 7;
                 }
+
+                if (report.options?.includeCharts && Object.keys(stats.gradeDistribution || {}).length) {
+                    doc.setFontSize(9); doc.setTextColor(35,45,58);
+                    doc.text('Grade distribution', 14, tableStartY);
+                    tableStartY += 5;
+                    const distribution = Object.entries(stats.gradeDistribution);
+                    const total = Math.max(1, Number(stats.studentsWithMarks || report.rows?.length || 1));
+                    distribution.forEach(([grade,count]) => {
+                        const pct = Math.max(0, Math.min(100, Number(count || 0) / total * 100));
+                        doc.setFontSize(7); doc.setTextColor(71,85,105);
+                        doc.text(String(grade), 14, tableStartY + 3);
+                        doc.setFillColor(226,232,240); doc.roundedRect(28, tableStartY, 75, 3, 1, 1, 'F');
+                        doc.setFillColor(...primary); doc.roundedRect(28, tableStartY, 75 * pct / 100, 3, 1, 1, 'F');
+                        doc.text(String(count) + ' (' + pct.toFixed(0) + '%)', 107, tableStartY + 3);
+                        tableStartY += 6;
+                    });
+                    tableStartY += 4;
+                }
+
                 if (stats.attendanceSummary) {
-                    const attendanceText = `Attendance: ${stats.attendanceSummary.totalRecords || 0} records | Present ${stats.attendanceSummary.present || 0} | Late ${stats.attendanceSummary.late || 0} | Absent ${stats.attendanceSummary.absent || 0}`;
-                    doc.setTextColor(...secondary); doc.text(attendanceText, 14, 46, { maxWidth: 270 });
+                    doc.setFontSize(8); doc.setTextColor(...secondary);
+                    doc.text(`Attendance: ${stats.attendanceSummary.totalRecords || 0} records · Present ${stats.attendanceSummary.present || 0} · Late ${stats.attendanceSummary.late || 0} · Absent ${stats.attendanceSummary.absent || 0}`, 14, tableStartY);
+                    tableStartY += 8;
                 }
+
                 const rows = report.rows || [];
                 if (rows.length && typeof doc.autoTable === 'function') {
                     const headers = Object.keys(rows[0]);
                     doc.autoTable({
-                        startY: 50, head: [headers],
+                        startY: tableStartY, head: [headers],
                         body: rows.map(row => headers.map(header => row[header] ?? '')),
                         styles: { fontSize: 7, textColor: [35,45,58], cellPadding: 2 },
                         headStyles: { fillColor: primary, textColor: [255,255,255], fontStyle: 'bold' },
@@ -1883,13 +1919,13 @@
                         }
                     });
                 } else if (!rows.length) {
-                    doc.setFontSize(10);
-                    doc.setTextColor(154, 52, 18);
-                    doc.text('No marks match the selected report filters. No performance statistics have been calculated.', 14, 54, { maxWidth: 265 });
-                    doc.setTextColor(35,45,58);
+                    doc.setFontSize(10); doc.setTextColor(154,52,18);
+                    doc.text('No matching records found for the selected unit, class, programme and academic year.', 14, tableStartY + 5, { maxWidth: 265 });
+                    doc.setFontSize(8); doc.setTextColor(100,116,139);
+                    doc.text('Confirm the academic year and unit before treating this as a completed performance report.', 14, tableStartY + 11, { maxWidth: 265 });
                 } else {
-                    doc.setFontSize(9);
-                    doc.text('PDF table library is unavailable. Use Print → Save as PDF for the full report.', 14, 54);
+                    doc.setFontSize(9); doc.setTextColor(100,116,139);
+                    doc.text('PDF table library is unavailable. Use Print → Save as PDF for the full report.', 14, tableStartY + 5);
                 }
                 const pdfBlob = doc.output('blob');
                 downloadBlob(pdfBlob, safeFilename(`${report.title}_${report.unit}`) + '.pdf', 'application/pdf');
