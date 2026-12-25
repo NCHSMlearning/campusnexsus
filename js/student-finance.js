@@ -2738,6 +2738,54 @@ function openPaymentModal() {
 
     document.body.classList.add('cn-finance-payment-open');
     modal.style.setProperty('z-index','2147483646','important');
+    const isMobilePayment = window.matchMedia('(max-width: 1023px)').matches;
+    const bottomNav = document.getElementById('cn-student-bottom-nav');
+    const quickActions = document.getElementById('cn-student-quick-actions');
+    [bottomNav, quickActions].forEach(el => {
+        if (!el) return;
+        if (!el.dataset.cnPaymentPreviousDisplay) el.dataset.cnPaymentPreviousDisplay = el.style.display || '';
+        el.style.setProperty('display', 'none', 'important');
+        el.style.setProperty('visibility', 'hidden', 'important');
+        el.style.setProperty('pointer-events', 'none', 'important');
+    });
+    if (isMobilePayment) {
+        modal.style.setProperty('position', 'fixed', 'important');
+        modal.style.setProperty('inset', '0', 'important');
+        modal.style.setProperty('width', '100vw', 'important');
+        modal.style.setProperty('height', '100dvh', 'important');
+        modal.style.setProperty('max-height', '100dvh', 'important');
+        modal.style.setProperty('padding', '0', 'important');
+        modal.style.setProperty('margin', '0', 'important');
+        modal.style.setProperty('z-index', '2147483646', 'important');
+        modal.style.setProperty('align-items', 'stretch', 'important');
+        modal.style.setProperty('justify-content', 'stretch', 'important');
+        modal.style.setProperty('overflow', 'hidden', 'important');
+        if (dialog) {
+            dialog.style.setProperty('position', 'relative', 'important');
+            dialog.style.setProperty('display', 'flex', 'important');
+            dialog.style.setProperty('flex-direction', 'column', 'important');
+            dialog.style.setProperty('width', '100vw', 'important');
+            dialog.style.setProperty('max-width', '100vw', 'important');
+            dialog.style.setProperty('height', '100dvh', 'important');
+            dialog.style.setProperty('max-height', '100dvh', 'important');
+            dialog.style.setProperty('min-height', '0', 'important');
+            dialog.style.setProperty('margin', '0', 'important');
+            dialog.style.setProperty('border-radius', '0', 'important');
+            dialog.style.setProperty('overflow-y', 'auto', 'important');
+            dialog.style.setProperty('padding-bottom', 'calc(84px + env(safe-area-inset-bottom))', 'important');
+            const actions = dialog.querySelector('.nchsm-payment-actions');
+            if (actions) {
+                actions.style.setProperty('position', 'sticky', 'important');
+                actions.style.setProperty('bottom', '0', 'important');
+                actions.style.setProperty('z-index', '50', 'important');
+                actions.style.setProperty('display', 'grid', 'important');
+                actions.style.setProperty('grid-template-columns', 'minmax(0,.8fr) minmax(0,1.2fr)', 'important');
+                actions.style.setProperty('background', '#fff', 'important');
+                actions.style.setProperty('padding', '12px 16px calc(16px + env(safe-area-inset-bottom))', 'important');
+                actions.style.setProperty('margin', '16px 0 calc(-1 * (84px + env(safe-area-inset-bottom)))', 'important');
+            }
+        }
+    }
     modal.style.display = 'flex';
     modal.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
@@ -2757,6 +2805,14 @@ function closePaymentModal() {
 
     document.body.style.overflow = '';
     document.body.classList.remove('cn-finance-payment-open');
+    ['cn-student-bottom-nav','cn-student-quick-actions'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.style.removeProperty('display');
+        el.style.removeProperty('visibility');
+        el.style.removeProperty('pointer-events');
+        delete el.dataset.cnPaymentPreviousDisplay;
+    });
 
     pendingPayment.isProcessing = false;
     pendingPayment.cancelled = false;
