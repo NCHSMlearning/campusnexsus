@@ -614,6 +614,64 @@
         return names[type] || type || 'Academic Report';
     }
 
+    function getReportBranding() {
+        const institution = window.CURRENT_INSTITUTION || {};
+        const root = document.documentElement;
+        const expectedId = String(root?.dataset?.institutionId || window.CURRENT_INSTITUTION_ID || '').trim();
+        const actualId = String(institution.id || '').trim();
+        const verified = !!(expectedId && actualId && expectedId === actualId);
+        const computed = window.getComputedStyle ? window.getComputedStyle(root) : null;
+        const readColor = (name, fallback) => String(computed?.getPropertyValue(name) || root.style.getPropertyValue(name) || '').trim() || fallback;
+        let logoUrl = verified ? String(institution.logo_url || '').trim() : '';
+        if (!logoUrl) {
+            const img = document.querySelector('[data-cn-institution-logo],.nchsm-header-logo img,[data-institution-logo] img,#institutionLogo img');
+            logoUrl = String(img?.currentSrc || img?.src || '').trim();
+        }
+        if (logoUrl && !(/^(https:\/\/|\/|data:image\/)/i.test(logoUrl))) logoUrl = '';
+        return {
+            name: verified ? String(institution.name || '').trim() : String(root.dataset.institutionName || '').trim(),
+            code: verified ? String(institution.school_code || institution.short_code || '').trim() : String(root.dataset.institutionCode || '').trim(),
+            logoUrl,
+            primary: readColor('--cn-institution-primary', readColor('--institution-primary', readColor('--lt-brand', '#0f766e'))),
+            secondary: readColor('--cn-institution-secondary', readColor('--institution-secondary', '#0f766e')),
+            accent: readColor('--cn-institution-gold', readColor('--institution-gold', '#d4a017'))
+        };
+    }
+
+    function reportColorRgb(value, fallback = [15, 118, 110]) {
+        const input = String(value || '').trim();
+        const hex = input.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+        if (hex) {
+            const h = hex[1].length === 3 ? hex[1].split('').map(ch => ch + ch).join('') : hex[1];
+            return [parseInt(h.slice(0,2),16), parseInt(h.slice(2,4),16), parseInt(h.slice(4,6),16)];
+        }
+        const rgb = input.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+        return rgb ? [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])] : fallback;
+    }
+
+    async function reportLogoDataUrl() {
+        const url = getReportBranding().logoUrl;
+        if (!url) return null;
+        return new Promise(resolve => {
+            const image = new Image();
+            if (/^https:\/\//i.test(url)) image.crossOrigin = 'anonymous';
+            image.onload = () => {
+                try {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = image.naturalWidth || 256;
+                    canvas.height = image.naturalHeight || 256;
+                    canvas.getContext('2d').drawImage(image, 0, 0);
+                    resolve(canvas.toDataURL('image/png'));
+                } catch (error) {
+                    console.warn('[Reports] Institution logo could not be embedded in PDF:', error);
+                    resolve(null);
+                }
+            };
+            image.onerror = () => resolve(null);
+            image.src = url;
+        });
+    }
+
     function selectedFormData() {
         const scope = document.getElementById('reportScope')?.value || 'Unit';
         return {
@@ -1062,9 +1120,11 @@
             }
         }
 
+        const branding = getReportBranding();
         return {
             id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
             title: reportTitle(type),
+            institution: { name: branding.name || 'Institution', code: branding.code || '', logoUrl: branding.logoUrl, primary: branding.primary, secondary: branding.secondary, accent: branding.accent },
             type,
             unit: form.unit || 'All Assigned Units',
             block: form.block === 'all' ? 'All Assigned Classes' : form.block,
@@ -1319,7 +1379,12 @@
     };
 
     function renderPreview(report) {
-        const s = report.statistics;
+        const s = report.statistics || {};
+        const branding = getReportBranding();
+        const primary = report.institution?.primary || branding.primary;
+        const secondary = report.institution?.secondary || branding.secondary;
+        const institutionName = report.institution?.name || branding.name || 'Institution';
+        const institutionLogo = report.institution?.logoUrl || branding.logoUrl;
 
         const gradeHtml = Object.entries(s.gradeDistribution || {})
             .map(([grade, count]) =>
@@ -1344,7 +1409,7 @@
                     ${Object.entries(s.gradeDistribution || {}).map(([grade,count]) => {
                         const total = Math.max(1, Number(s.studentsWithMarks || s.totalStudents || rows.length || 1));
                         const pct = Math.max(0, Math.min(100, Number(count || 0) / total * 100));
-                        return `<div style="display:grid;grid-template-columns:32px 1fr 42px;gap:8px;align-items:center;font-size:12.5px;"><strong>${esc(grade)}</strong><div style="height:9px;border-radius:99px;background:#e2e8f0;overflow:hidden;"><span style="display:block;height:100%;width:${pct}%;background:#6d28d9;border-radius:99px;"></span></div><span>${Number(count || 0)}</span></div>`;
+                        return `<div style="display:grid;grid-template-columns:32px 1fr 42px;gap:8px;align-items:center;font-size:12.5px;"><strong>${esc(grade)}</strong><div style="height:9px;border-radius:99px;background:#e2e8f0;overflow:hidden;"><span style="display:block;height:100%;width:${pct}%;background:${esc(primary)};border-radius:99px;"></span></div><span>${Number(count || 0)}</span></div>`;
                     }).join('') || '<span style="color:#94a3b8;">No grade distribution available.</span>'}
                 </div>
             </div>` : '';
@@ -1362,10 +1427,13 @@
         return `
             <div id="lecturerReportPrintable"
                  style="font-family:Arial,sans-serif;color:#1e293b;background:#fff;">
-                <div style="border-bottom:3px solid #4C1D95;padding-bottom:14px;margin-bottom:16px;">
-                    <h2 style="margin:0;color:#0A3D62;font-size:21px;">
-                        ${esc(report.title)}
-                    </h2>
+                <div style="display:flex;align-items:center;gap:14px;border-bottom:3px solid ${esc(primary)};padding-bottom:14px;margin-bottom:16px;">
+                    ${institutionLogo ? `<img src="${esc(institutionLogo)}" alt="${esc(institutionName)} logo" style="width:64px;height:64px;object-fit:contain;flex:0 0 64px;">` : ''}
+                    <div style="min-width:0;flex:1;">
+                        <div style="font-size:15px;font-weight:800;color:${esc(primary)};">${esc(institutionName)}</div>
+                        <h2 style="margin:4px 0 0;color:${esc(primary)};font-size:21px;">
+                            ${esc(report.title)}
+                        </h2>
                     <div style="margin-top:6px;font-size:14.5px;color:#64748b;">
                         ${esc(report.program)}
                         • ${esc(report.block)}
@@ -1377,6 +1445,7 @@
                     </div>
                     <div style="margin-top:4px;font-size:13.5px;color:#94a3b8;">
                         Generated ${new Date(report.generatedAt).toLocaleString()}
+                    </div>
                     </div>
                 </div>
 
@@ -1451,17 +1520,31 @@
         return `"${String(value ?? '').replace(/"/g, '""')}"`;
     }
 
-    LecturerReports.exportToCSV = function () {
-        exportCurrentCSV(LecturerReports.currentReport);
+    LecturerReports.exportToCSV = async function () {
+        try {
+            let report = LecturerReports.currentReport;
+            if (!report) {
+                const form = selectedFormData();
+                if (!form.type) throw new Error('Select a report type before exporting.');
+                report = await buildReport(form);
+                LecturerReports.currentReport = report;
+            }
+            exportCurrentCSV(report);
+        } catch (error) {
+            console.error('[Reports] CSV export failed:', error);
+            showReportNotice('CSV export failed: ' + (error.message || error), 'error');
+        }
     };
 
-    LecturerReports.exportToExcel = function () {
-        const report = LecturerReports.currentReport;
-
-        if (!report) {
-            showReportNotice('Generate or preview a report first.', 'warning');
-            return;
-        }
+    LecturerReports.exportToExcel = async function () {
+        let report = LecturerReports.currentReport;
+        try {
+            if (!report) {
+                const form = selectedFormData();
+                if (!form.type) throw new Error('Select a report type before exporting.');
+                report = await buildReport(form);
+                LecturerReports.currentReport = report;
+            }
 
         if (window.XLSX) {
             const rows = report.rows || [];
@@ -1482,6 +1565,10 @@
         }
 
         showReportNotice('Excel report downloaded.', 'success');
+        } catch (error) {
+            console.error('[Reports] Excel export failed:', error);
+            showReportNotice('Excel export failed: ' + (error.message || error), 'error');
+        }
     };
 
     function excelCompatibleHTML(report) {
@@ -1510,72 +1597,64 @@
     ============================================================ */
 
     LecturerReports.exportToPDF = async function () {
-        let report = LecturerReports.currentReport;
-
-        if (!report) {
-            report = await buildReport(selectedFormData());
-            LecturerReports.currentReport = report;
-        }
-
-        if (window.jspdf?.jsPDF) {
-            const doc = new window.jspdf.jsPDF({
-                orientation: 'landscape',
-                unit: 'mm',
-                format: 'a4'
-            });
-
-            const s = report.statistics;
-
-            doc.setFontSize(17);
-            doc.text(report.title, 14, 15);
-
-            doc.setFontSize(9);
-            doc.text(
-                `${report.program} | ${report.unit} | ${report.block}`,
-                14, 22
-            );
-
-            doc.text(
-                `Academic Year: ${report.academicYear} | Period: ${report.period}`,
-                14, 27
-            );
-
-            const metricText = `Students / Records: ${s.totalStudents ?? s.totalRecords ?? report.rows?.length ?? 0} | Mean: ${Number.isFinite(Number(s.mean)) ? Number(s.mean).toFixed(1) + '%' : '—'} | Pass Rate: ${Number.isFinite(Number(s.passRate)) ? Number(s.passRate).toFixed(1) + '%' : '—'} | Present: ${s.present ?? '—'} | Absent: ${s.absent ?? '—'}`;
-            doc.text(metricText, 14, 33, { maxWidth: 270 });
-
-            if (typeof doc.autoTable === 'function') {
-                const rows = report.rows || [];
-                const headers = rows.length ? Object.keys(rows[0]) : [];
-
-                doc.autoTable({
-                    startY: 40,
-                    head: [headers],
-                    body: rows.map(r => headers.map(h => r[h] ?? '')),
-                    styles: { fontSize: 7 },
-                    headStyles: { fillColor: [76, 29, 149] }
-                });
-            } else {
-                doc.setFontSize(8);
-                doc.text(
-                    'Install/load jsPDF AutoTable for a full tabular PDF export.',
-                    14, 42
-                );
+        try {
+            let report = LecturerReports.currentReport;
+            if (!report) {
+                const form = selectedFormData();
+                if (!form.type) throw new Error('Select a report type before exporting.');
+                report = await buildReport(form);
+                LecturerReports.currentReport = report;
             }
-
-            doc.save(
-                safeFilename(`${report.title}_${report.unit}`) + '.pdf'
-            );
-
-            showReportNotice('PDF report downloaded.', 'success');
-            return;
+            if (window.jspdf?.jsPDF) {
+                const doc = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+                const branding = getReportBranding();
+                const primary = reportColorRgb(report.institution?.primary || branding.primary);
+                const secondary = reportColorRgb(report.institution?.secondary || branding.secondary, [15,118,110]);
+                const accent = reportColorRgb(report.institution?.accent || branding.accent, [212,160,23]);
+                const logo = await reportLogoDataUrl();
+                if (logo) { try { doc.addImage(logo, 'PNG', 14, 8, 19, 19, undefined, 'FAST'); } catch (_) {} }
+                const left = logo ? 37 : 14;
+                doc.setFillColor(...primary); doc.rect(0, 0, 297, 3, 'F');
+                doc.setTextColor(...primary); doc.setFontSize(16);
+                doc.text(report.institution?.name || branding.name || 'Institution', left, 14);
+                doc.setTextColor(35,45,58); doc.setFontSize(13); doc.text(report.title, left, 21);
+                doc.setFontSize(8);
+                doc.text(`${report.program} | ${report.unit} | ${report.block}`, 14, 31);
+                doc.text(`Academic Year: ${report.academicYear} | Period: ${report.period} | Generated: ${new Date(report.generatedAt).toLocaleString()}`, 14, 36);
+                const stats = report.statistics || {};
+                const metricText = `Students / Records: ${stats.totalStudents ?? stats.totalRecords ?? report.rows?.length ?? 0} | Mean: ${Number.isFinite(Number(stats.mean)) ? Number(stats.mean).toFixed(1) + '%' : '—'} | Pass Rate: ${Number.isFinite(Number(stats.passRate)) ? Number(stats.passRate).toFixed(1) + '%' : '—'} | Present: ${stats.present ?? '—'} | Absent: ${stats.absent ?? '—'}`;
+                doc.setTextColor(...secondary); doc.text(metricText, 14, 42, { maxWidth: 270 });
+                if (typeof doc.autoTable === 'function') {
+                    const rows = report.rows || [];
+                    const headers = rows.length ? Object.keys(rows[0]) : [];
+                    doc.autoTable({
+                        startY: 48, head: [headers],
+                        body: rows.map(row => headers.map(header => row[header] ?? '')),
+                        styles: { fontSize: 7, textColor: [35,45,58], cellPadding: 2 },
+                        headStyles: { fillColor: primary, textColor: [255,255,255], fontStyle: 'bold' },
+                        alternateRowStyles: { fillColor: [248,250,252] },
+                        didDrawPage: () => {
+                            const pageHeight = doc.internal.pageSize.getHeight();
+                            doc.setDrawColor(...accent); doc.line(14, pageHeight - 12, 283, pageHeight - 12);
+                            doc.setFontSize(7); doc.setTextColor(100,116,139);
+                            doc.text(report.institution?.name || branding.name || 'Institution', 14, pageHeight - 7);
+                            doc.text(`Page ${doc.internal.getNumberOfPages()}`, 283, pageHeight - 7, { align: 'right' });
+                        }
+                    });
+                } else {
+                    doc.setFontSize(9);
+                    doc.text('PDF table library is unavailable. Use Print → Save as PDF for the full report.', 14, 52);
+                }
+                doc.save(safeFilename(`${report.title}_${report.unit}`) + '.pdf');
+                showReportNotice('Institution-branded PDF report downloaded.', 'success');
+                return;
+            }
+            await LecturerReports.previewReport();
+            showReportNotice('PDF library is unavailable. Use Print → Save as PDF in the report preview.', 'warning');
+        } catch (error) {
+            console.error('[Reports] PDF export failed:', error);
+            showReportNotice('PDF export failed: ' + (error.message || error), 'error');
         }
-
-        await LecturerReports.previewReport();
-
-        showReportNotice(
-            'PDF library is not loaded. Use Print → Save as PDF, or load jsPDF + AutoTable.',
-            'info'
-        );
     };
 
     LecturerReports.exportPreviewToPDF = LecturerReports.exportToPDF;
@@ -2198,17 +2277,12 @@
     ============================================================ */
 
     function setReportBusy(busy, message) {
-        const buttons = document.querySelectorAll(
-            '#reportGenerationForm button'
-        );
-
+        const buttons = document.querySelectorAll('#reportGenerationForm button');
         buttons.forEach(btn => {
-            if (btn.dataset.originalDisabled === undefined) {
-                btn.dataset.originalDisabled =
-                    btn.disabled ? '1' : '0';
-            }
-            btn.disabled = busy;
-            btn.style.opacity = busy ? '.65' : '1';
+            if (btn.dataset.originalDisabled === undefined) btn.dataset.originalDisabled = btn.disabled ? '1' : '0';
+            btn.disabled = busy || btn.dataset.originalDisabled === '1';
+            btn.style.opacity = busy ? '.65' : (btn.disabled ? '.55' : '1');
+            btn.setAttribute('aria-busy', busy ? 'true' : 'false');
         });
 
         if (message) {
