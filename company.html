@@ -33,11 +33,38 @@ footer{background:#061a30;color:#d9e7f5;padding:46px 0 20px}.footgrid{display:gr
 @media(max-width:850px){.navlinks{gap:13px}.navlinks a:not(.cta){display:none}.grid{grid-template-columns:repeat(2,1fr)}.steps{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:600px){.wrap{width:min(var(--max),calc(100% - 30px))}.top .wrap{font-size:10px}.hero{padding:68px 0}.hero h1{letter-spacing:-2px}.trust .wrap{grid-template-columns:repeat(2,1fr)}section.content{padding:55px 0}.grid,.statement,.footgrid{grid-template-columns:1fr}.steps{grid-template-columns:repeat(2,1fr)}.cta-panel{display:block;padding:27px}.cta-panel .btn{margin-top:12px}}
 </style>
+
+<style id="campusnexus-shared-public-theme-company">
+:root{color-scheme:light}
+html[data-theme="dark"]{color-scheme:dark;--ink:#eaf2fb;--muted:#b7c9dc;--line:#2b425b;--soft:#0e1b2b}
+html[data-theme="dark"] body{background:#0b1422!important;color:var(--ink)!important}
+html[data-theme="dark"] header{background:#101f32!important;border-color:#2b425b!important}
+html[data-theme="dark"] .navlinks{color:#dceaff}
+html[data-theme="dark"] h2,html[data-theme="dark"] .card h3,html[data-theme="dark"] .step strong{color:#edf5ff!important}
+html[data-theme="dark"] .trust{background:#101e30!important;border-color:#2b425b!important}
+html[data-theme="dark"] .trust-item{color:#c4d6e9}
+html[data-theme="dark"] section.content.soft,html[data-theme="dark"] .soft{background:#0e1b2b!important}
+html[data-theme="dark"] .card,html[data-theme="dark"] .step{background:#14243a!important;color:#eaf2fb!important;border-color:#2b425b!important}
+html[data-theme="dark"] .card p,html[data-theme="dark"] .step p,html[data-theme="dark"] .heading p,html[data-theme="dark"] .lead{color:#b7c9dc!important}
+html[data-theme="dark"] .theme-toggle,html[data-theme="dark"] .menu-toggle{background:#173653!important;color:#eaf2fb!important;border-color:#355674!important}
+html[data-theme="dark"] .mobile-nav{background:#101f32!important;border-color:#2b425b!important}
+html[data-theme="dark"] .mobile-nav a{color:#eaf2fb!important}
+.theme-toggle,.menu-toggle{height:42px;min-width:42px;border:1px solid #d7e3ef;border-radius:12px;background:#f4f8fc;color:#173b5d;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 12px;font-weight:800;cursor:pointer}
+.menu-toggle{display:none}
+.mobile-nav{display:none;position:absolute;top:78px;left:15px;right:15px;z-index:30;padding:10px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 45px #062b5730}
+.mobile-nav.open{display:grid;gap:3px}
+.mobile-nav a{padding:12px;border-radius:9px;font-size:13px;font-weight:800}
+.mobile-nav a:hover{background:#edf6ff;color:#075fc5}
+@media(max-width:850px){.navlinks{display:none!important}.menu-toggle{display:inline-flex}.mobile-nav{top:78px}}
+</style>
+<script>(function(){try{var t=localStorage.getItem('campusnexus-theme');var d=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.setAttribute('data-theme',t==='light'||t==='dark'?t:(d?'dark':'light'))}catch(e){document.documentElement.setAttribute('data-theme','light')}})();</script>
+
 <link rel="stylesheet" href="/css/campus-nexus-motion.css?v=20261211-motion-v1">
 </head>
 <body>
 <div class="top"><div class="wrap"><span>Digital platforms · Business systems · Custom software</span><span><a href="mailto:info.campusnexus@gmail.com">info.campusnexus@gmail.com</a> &nbsp;·&nbsp; <a href="tel:+254790969743">+254 790 969 743</a></span></div></div>
-<header><nav class="wrap nav"><a class="brand" href="/"><img src="/images/campus-nexus-original-logo.webp" alt="CampusNexus official logo"></a><div class="navlinks"><a href="/">Home</a><a href="/education-erp.html">Education ERP</a><a href="/business-solutions.html">Business Solutions</a><a href="/our-work.html">Our Work</a><a href="/partners">Partners</a><a class="cta" href="/#contact">Talk to our team <i class="fa-solid fa-arrow-right"></i></a></div></nav></header>
+<header><nav class="wrap nav"><a class="brand" href="/"><img src="/images/campus-nexus-original-logo.webp" alt="CampusNexus official logo"></a><div class="navlinks"><a href="/">Home</a><a href="/education-erp.html">Education ERP</a><a href="/business-solutions.html">Business Solutions</a><a href="/our-work.html">Our Work</a><a href="/partners">Partners</a><a class="cta" href="/#contact">Talk to our team <i class="fa-solid fa-arrow-right"></i></a></div><button class="theme-toggle" type="button" data-public-theme-toggle aria-label="Switch to dark mode" aria-pressed="false"><i class="fa-solid fa-moon" aria-hidden="true"></i><span>Dark mode</span></button><button class="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="company-mobile-nav"><i class="fa-solid fa-bars"></i></button></nav></header>
+<div class="mobile-nav" id="company-mobile-nav"><a href="/">Home</a><a href="/company.html">Company</a><a href="/education-erp.html">Education ERP</a><a href="/campus-pos.html">Campus POS</a><a href="/business-solutions.html">Business Solutions</a><a href="/pricing.html">Pricing</a><a href="/our-work.html">Our Work</a><a href="/blog.html">Journal</a><a href="/partners">Partners</a><a href="/#contact">Book a consultation</a><a href="/login">Login</a></div>
 <main>
 <section class="hero"><div class="wrap"><div class="eyebrow">ABOUT CAMPUSNEXUS</div><h1>Technology designed around <span>the way you work.</span></h1><p>CampusNexus designs, develops and supports digital platforms for institutions and businesses. We bring product thinking, practical engineering and connected systems together to help organizations simplify operations, serve people better and grow with confidence.</p><div class="actions"><a class="btn gold" href="/#contact">Start a conversation <i class="fa-solid fa-arrow-right"></i></a><a class="btn ghost" href="/our-work.html">Explore our work</a></div></div></section>
 <div class="trust"><div class="wrap"><div class="trust-item"><i class="fa-solid fa-graduation-cap"></i> Education technology</div><div class="trust-item"><i class="fa-solid fa-building"></i> Business systems</div><div class="trust-item"><i class="fa-solid fa-code"></i> Custom software</div><div class="trust-item"><i class="fa-solid fa-link"></i> Connected experiences</div></div></div>
@@ -48,5 +75,6 @@ footer{background:#061a30;color:#d9e7f5;padding:46px 0 20px}.footgrid{display:gr
 <section class="content"><div class="wrap"><div class="cta-panel"><div><div class="eyebrow">LET'S WORK TOGETHER</div><h2>Bring us the challenge. Let's shape the solution.</h2><p>Tell us about your organization, the people you serve and the work you want to improve. Our team can help you define a practical next step.</p></div><a class="btn gold" href="/#contact">Book a consultation <i class="fa-solid fa-arrow-right"></i></a></div></div></section>
 </main>
 <footer><div class="wrap"><div class="footgrid"><div><a href="/"><img src="/images/campus-nexus-original-logo.webp" width="172" height="58" alt="CampusNexus"></a><p>Digital platforms, business systems and custom software designed around the way your organization works.</p></div><div><h4>Explore</h4><a href="/education-erp.html">Education ERP</a><a href="/campus-pos.html">Campus POS</a><a href="/business-solutions.html">Business Solutions</a><a href="/our-work.html">Our Work</a></div><div><h4>Connect</h4><a href="/partners">Partners</a><a href="/#contact">Contact and consultations</a><a href="mailto:info.campusnexus@gmail.com">info.campusnexus@gmail.com</a><a href="tel:+254790969743">+254 790 969 743</a></div></div><div class="bottom">© 2026 CampusNexus. All rights reserved. &nbsp; <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></div></div></footer>
+<script id="campusnexus-shared-public-theme-company">(function(){var root=document.documentElement;var b=document.querySelector('[data-public-theme-toggle]');function paint(){var d=root.getAttribute('data-theme')==='dark';if(b){b.setAttribute('aria-pressed',String(d));b.setAttribute('aria-label',d?'Switch to light mode':'Switch to dark mode');b.innerHTML='<i class="fa-solid '+(d?'fa-sun':'fa-moon')+'" aria-hidden="true"></i><span>'+(d?'Light mode':'Dark mode')+'</span>'}}if(b)b.addEventListener('click',function(){var n=root.getAttribute('data-theme')==='dark'?'light':'dark';root.setAttribute('data-theme',n);try{localStorage.setItem('campusnexus-theme',n)}catch(e){}paint()});paint();var m=document.querySelector('.menu-toggle'),p=document.getElementById('company-mobile-nav');if(m&&p){function close(){p.classList.remove('open');m.setAttribute('aria-expanded','false');m.setAttribute('aria-label','Open navigation');m.innerHTML='<i class="fa-solid fa-bars"></i>'}m.addEventListener('click',function(){var o=p.classList.toggle('open');m.setAttribute('aria-expanded',String(o));m.setAttribute('aria-label',o?'Close navigation':'Open navigation');m.innerHTML='<i class="fa-solid '+(o?'fa-xmark':'fa-bars')+'"></i>'});p.querySelectorAll('a').forEach(function(a){a.addEventListener('click',close)});document.addEventListener('keydown',function(e){if(e.key==='Escape')close()})}})();</script>
 <script src="/js/campus-nexus-motion.js?v=20261211-motion-v1" defer></script>
 </body></html>
