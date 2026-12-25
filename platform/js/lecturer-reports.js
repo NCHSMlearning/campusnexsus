@@ -3068,8 +3068,13 @@
                 .eq('lecturer_user_id', payload.lecturer_user_id)
                 .single();
             if (existingError) throw existingError;
-            if (!['draft','returned'].includes(String(existing?.status || '').toLowerCase())) {
+            const existingStatus = String(existing?.status || '').toLowerCase();
+            if (!['draft','returned'].includes(existingStatus)) {
                 throw new Error('Only draft or returned reports can be edited. Submitted reports are locked for administrator review.');
+            }
+            if (existingStatus === 'returned' && status === 'submitted') {
+                payload.status = 'resubmitted';
+                payload.submitted_at = new Date().toISOString();
             }
             const { data, error } = await supabase
                 .from(REPORT_SUBMISSION_TABLE)
@@ -3627,7 +3632,7 @@
         tbody.innerHTML = list.map(r => {
             const title = r.title || r.document_title || 'Untitled Report';
             const block = r.block || r.class_block || 'All Classes';
-            const hasAttachment = Number(r.attachment_count) > 0;
+            const hasAttachment = Number(r.attachment_count) > 0 || !!(r.attachment_path || r.attachment_name);
             const documentLabel = r.document_type
                 ? String(r.document_type).replace(/[_-]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
                 : (r.report_category || r.report_type || 'Report');
@@ -3749,6 +3754,10 @@
 
             if (error) throw error;
             if (!data) return;
+            if (String(data.status || '').toLowerCase() !== 'returned') {
+                showReportNotice('Only reports returned by the administrator can be reopened for correction.', 'warning');
+                return;
+            }
 
             const form = submissionEl('lecturerReportSubmissionForm');
             if (form) form.dataset.submissionId = data.id;
