@@ -5,7 +5,7 @@
     { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
   const $ = id => document.getElementById(id);
   const view = $('view');
-  let me = null, current = '';
+  let me = null, current = '', renderVersion = 0;
 
   /* Builds elements with text content only, so record values can never run as code. */
   function el(tag, attrs, ...children) {
@@ -30,23 +30,40 @@
   const act = (area, action, id, p) => rpc('hod_act', { p_area: area, p_action: action, p_id: id == null ? null : String(id), p: p || {} });
 
   async function run(work, done) {
+    const target = current;
     notice('');
     try {
       const result = await work();
-      await show(current);
+      if (current === target) await show(target);
       if (done) {
         const message = typeof done === 'function' ? done(result) : done;
         if (message && typeof message === 'object') notice(message.text || '', !!message.bad);
         else notice(message);
       }
-    } catch (e) { notice(e.message, true); }
+      return result;
+    } catch (e) { notice(e.message || 'The action could not be completed.', true); throw e; }
   }
-  const button = (text, primary, onclick) => el('button', { type: 'button', class: 'btn ' + (primary ? 'btn-primary' : 'btn-secondary'), onclick }, text);
+  const button = (text, primary, onclick) => {
+    let node;
+    node = el('button', { type: 'button', class: 'btn ' + (primary ? 'btn-primary' : 'btn-secondary'), onclick: async e => {
+      if (node.disabled) return;
+      let result;
+      try { result = onclick?.(e); }
+      catch (error) { notice(error.message || 'The action could not be completed.', true); return; }
+      if (!result || typeof result.then !== 'function') return result;
+      const label = String(text);
+      node.disabled = true; node.setAttribute('aria-busy', 'true'); node.textContent = 'Working…';
+      try { return await result; }
+      catch (error) { notice(error.message || 'The action could not be completed.', true); }
+      finally { if (node.isConnected) { node.disabled = false; node.removeAttribute('aria-busy'); node.textContent = label; } }
+    } }, text);
+    return node;
+  };
   const card = (title, ...content) => el('section', { class: 'card' }, el('h2', {}, title), ...content);
   const field = (text, control) => el('label', {}, text, control);
   const select = (options, placeholder) => el('select', { required: true },
     el('option', { value: '' }, placeholder || 'Choose…'),
-    options.map(o => Array.isArray(o) ? el('option', { value: o[0] }, o[1]) : el('option', { value: o }, o)));
+    (options || []).map(o => Array.isArray(o) ? el('option', { value: o[0] }, o[1]) : el('option', { value: o }, o)));
   const input = (type, attrs) => el('input', Object.assign({ type: type || 'text' }, attrs || {}));
 
   function table(columns, rows, actions, selection) {
@@ -65,16 +82,16 @@
     const count = el('span', { class: 'hod-table-count', 'aria-live': 'polite' });
     const body = el('tbody');
     const selected = new Set();
-    const selectAll = selection ? input('checkbox', { 'aria-label': 'Select all visible rows', onchange: () => {
-      const visible = currentFiltered || [];
-      visible.forEach(row => selectAll.checked ? selected.add(String(row.id)) : selected.delete(String(row.id)));
+    let currentPageRows = [];
+    const selectAll = selection ? input('checkbox', { 'aria-label': 'Select all rows on this page', onchange: () => {
+      currentPageRows.forEach(row => selectAll.checked ? selected.add(String(row.id)) : selected.delete(String(row.id)));
       selection.onSelectionChange?.([...selected]);
       render();
     } }) : null;
     const tableNode = el('table', {}, el('thead', {}, el('tr', {},
       selection ? el('th', {}, selectAll) : null,
       columns.map(c => el('th', {}, c[1])), actions ? el('th', {}, 'Actions') : null)), body);
-    let currentFiltered = [];
+
     const prev = button('Previous', false, () => { page = Math.max(1, page - 1); render(); });
     const next = button('Next', false, () => { page += 1; render(); });
     const pageLabel = el('span', { class: 'hod-table-page', 'aria-live': 'polite' });
@@ -84,10 +101,10 @@
       const size = Number(pageSizeSelect.value || 10);
       const filtered = data.filter(row => (!status || String(row.status || '') === status) &&
         (!query || columns.some(c => String(row[c[0]] ?? '').toLowerCase().includes(query)) || String(row.status || '').toLowerCase().includes(query)));
-      currentFiltered = filtered;
       const pages = Math.max(1, Math.ceil(filtered.length / size));
       page = Math.min(page, pages);
       const shown = filtered.slice((page - 1) * size, page * size);
+      currentPageRows = shown;
       body.replaceChildren();
       if (!shown.length) {
         body.append(el('tr', {}, el('td', { colspan: String(columns.length + (actions ? 1 : 0) + (selection ? 1 : 0)), class: 'hod-table-empty' }, query ? 'No matching records. Try a different search.' : 'Nothing to show yet.')));
@@ -115,8 +132,21 @@
     return wrap;
   }
   function form(fields, submitText, onsubmit) {
-    return el('form', { class: 'grid', onsubmit: e => { e.preventDefault(); onsubmit(); } },
-      fields, el('button', { type: 'submit', class: 'btn btn-primary' }, submitText));
+    let busy = false, submit;
+    const node = el('form', { class: 'grid', onsubmit: async e => {
+      e.preventDefault();
+      if (busy || !node.reportValidity()) return;
+      busy = true; submit.disabled = true; submit.setAttribute('aria-busy', 'true'); submit.textContent = 'Working…';
+      try { await onsubmit(); }
+      catch (error) { notice(error.message || 'Please check the form and try again.', true); }
+      finally {
+        if (submit.isConnected) { submit.disabled = false; submit.removeAttribute('aria-busy'); submit.textContent = submitText; }
+        busy = false;
+      }
+    } }, fields);
+    submit = el('button', { type: 'submit', class: 'btn btn-primary' }, submitText);
+    node.append(submit);
+    return node;
   }
   /* Approve / reject buttons shared by several screens. Rejecting can ask for a reason. */
   function review(area, row, options) {
@@ -126,7 +156,7 @@
       let comment = '';
       if (needsReason) { comment = prompt('Reason:'); if (!comment || !comment.trim()) return; }
       else if (!confirm(text + ' this record?')) return;
-      run(async () => {
+      return run(async () => {
         await act(area, action, row.id, { comment });
         if (area === 'sessions' && db.functions?.invoke) {
           const result = await db.functions.invoke('session-report-notification', { body: { report_id: row.id, decision: action } });
@@ -505,7 +535,9 @@
 
   async function show(key) {
     current = key;
+    const version = ++renderVersion;
     const screen = key === 'appoint' ? APPOINT : SCREENS[key];
+    if (!screen) { notice('This section is not available for your current role.', true); return; }
     $('title').textContent = screen[0];
     $('subtitle').textContent = key === 'appoint' ? 'Choose who heads each department.' : me.department + ' department';
     document.querySelectorAll('#mainNav a[data-key]').forEach(a => a.classList.toggle('active', a.dataset.key === key));
@@ -513,9 +545,12 @@
     if (refresh) { refresh.disabled = true; refresh.innerHTML = '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Loading'; }
     view.replaceChildren(el('div', { class: 'hod-loading-state', role: 'status' }, 'Loading ' + screen[0].toLowerCase() + '…'));
     try {
-      view.replaceChildren(...await screen[2]());
+      const content = await screen[2]();
+      if (version !== renderVersion) return;
+      view.replaceChildren(...content);
       notice('');
     } catch (e) {
+      if (version !== renderVersion) return;
       view.replaceChildren(el('section', { class: 'card hod-error-state', role: 'alert' },
         el('h2', {}, 'This section could not be loaded'),
         el('p', {}, e.message || 'Please try again.'),
@@ -523,7 +558,7 @@
       ));
       notice(e.message, true);
     } finally {
-      if (refresh) { refresh.disabled = false; refresh.innerHTML = '<i class="fas fa-rotate" aria-hidden="true"></i> Refresh'; }
+      if (version === renderVersion && refresh) { refresh.disabled = false; refresh.innerHTML = '<i class="fas fa-rotate" aria-hidden="true"></i> Refresh'; }
     }
   }
 
