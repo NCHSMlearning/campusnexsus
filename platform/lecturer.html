@@ -6183,7 +6183,7 @@ Marks: 5" style="width:100%; min-height:520px; box-sizing:border-box; resize:ver
 
                     <div class="lr-field">
                         <label for="reportUnit"><i class="fas fa-book"></i> Select Unit</label>
-                        <select id="reportUnit" required>
+                        <select id="reportUnit">
                             <option value="">-- Select Unit --</option>
                         </select>
                         <span class="lr-help">Assigned units will be loaded automatically.</span>
@@ -6201,10 +6201,24 @@ Marks: 5" style="width:100%; min-height:520px; box-sizing:border-box; resize:ver
                         <label for="reportAcademicYear"><i class="fas fa-calendar-alt"></i> Academic Year</label>
                         <select id="reportAcademicYear">
                             <option value="">Current Academic Year</option>
-                            <option value="2026">2026</option>
-                            <option value="2025">2025</option>
-                            <option value="2024">2024</option>
                         </select>
+                    </div>
+
+                    <div class="lr-field">
+                        <label for="reportPeriod"><i class="fas fa-calendar-range"></i> Reporting Period</label>
+                        <select id="reportPeriod">
+                            <option value="current">Selected Academic Year</option>
+                            <option value="week">This Week</option>
+                            <option value="month">This Month</option>
+                            <option value="all">All Available Records</option>
+                            <option value="custom">Custom Date Range</option>
+                        </select>
+                    </div>
+                    <div class="lr-field" id="reportCustomDateRange" style="display:none;">
+                        <label for="reportStartDate">From</label>
+                        <input id="reportStartDate" type="date">
+                        <label for="reportEndDate" style="margin-top:8px;">To</label>
+                        <input id="reportEndDate" type="date">
                     </div>
 
                     <div class="lr-field">
@@ -6233,8 +6247,8 @@ Marks: 5" style="width:100%; min-height:520px; box-sizing:border-box; resize:ver
                         <select id="reportScope">
                             <option value="Unit">Selected Unit</option>
                             <option value="Class">Selected Class</option>
-                            <option value="Program">Entire Program</option>
-                            <option value="AllAssigned">All Assigned Units</option>
+                            <option value="Program">All My Assigned Units (Programme)</option>
+                            <option value="AllAssigned">All My Assigned Units</option>
                         </select>
                     </div>
 
@@ -6668,7 +6682,7 @@ Marks: 5" style="width:100%; min-height:520px; box-sizing:border-box; resize:ver
                     <option value="month">This Month</option>
                 </select>
 
-                <button class="lr-btn lr-btn-primary" type="button" onclick="if(window.LecturerReports?.renderReports) LecturerReports.renderReports(LecturerReports.reports||[]);">
+                <button class="lr-btn lr-btn-primary" type="button" onclick="window.LecturerReports?.applyFilters?.()">
                     <i class="fas fa-filter"></i> Apply
                 </button>
             </div>
