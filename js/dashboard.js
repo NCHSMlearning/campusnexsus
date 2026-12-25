@@ -2865,6 +2865,12 @@ class DashboardModule {
 
         // Existing compatibility hooks.
         setText(this.elements.attendanceRate, Number.isFinite(attendanceRate) ? `${attendanceRate}%` : '--%');
+        const attendanceScore = document.getElementById('dashboard-attendance-score');
+        if (attendanceScore) {
+            attendanceScore.textContent = Number.isFinite(attendanceRate)
+                ? `${Math.max(0, Math.min(100, Math.round(attendanceRate)))}/100`
+                : '—/100';
+        }
         setText(this.elements.verifiedCount, attendance.verified ?? 0);
         setText(this.elements.totalCount, attendance.total ?? 0);
         setText(this.elements.pendingCount, attendance.pending ?? 0);
