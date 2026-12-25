@@ -1,5 +1,5 @@
 // CampusNexus service worker — network-first navigation and versioned assets.
-const CACHE_NAME = 'campusnexus-v54';
+const CACHE_NAME = 'campusnexus-v55';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
