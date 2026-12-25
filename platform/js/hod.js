@@ -274,7 +274,7 @@
     $('mainNav').append(...keys.map(key => {
       const s = key === 'appoint' ? APPOINT : SCREENS[key];
       return link('#' + key, s[1], s[0], key, e => { e.preventDefault(); notice(''); view.textContent = ''; show(key); });
-    }), me.hod ? link('/platform/lecturer', 'fa-arrow-left', 'Lecturer portal') : link('/platform/institution-admin', 'fa-arrow-left', 'Admin portal'));
+    }), me.hod ? link('/platform/lecturer.html', 'fa-chalkboard-user', 'Back to Lecturer Portal') : link('/platform/institution-admin', 'fa-arrow-left', 'Admin portal'));
     show(keys[0]);
   }
   start();
