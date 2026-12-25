@@ -3070,9 +3070,10 @@ executeLogin: async function(identifier, password) {
             student: '/platform/student.html#dashboard',
             lecturer: '/platform/lecturer.html',
             finance_officer: '/platform/finance/',
-            hod: '/platform/institution-admin',
-            nursing_hod: '/platform/institution-admin',
-            tvet_hod: '/platform/institution-admin'
+            // HODs use the dedicated department workspace.
+            hod: '/platform/hod',
+            nursing_hod: '/platform/hod',
+            tvet_hod: '/platform/hod'
         };
         let redirectFile = roleRedirects[role] || 'index.html';
 
@@ -3091,7 +3092,8 @@ executeLogin: async function(identifier, password) {
                 );
                 const isRoleDashboard = (
                     (role === 'student' && (path === '/student.html' || path === '/student' || path === '/platform/student' || path === '/platform/student.html')) ||
-                    ((role === 'admin' || hodRoles.includes(role)) && (path === '/admin.html' || path === '/admin')) ||
+                    (role === 'admin' && (path === '/admin.html' || path === '/admin')) ||
+                    (hodRoles.includes(role) && (path === '/platform/hod' || path === '/platform/hod/')) ||
                     (role === 'lecturer' && (path === '/lecturer.html' || path === '/lecturer' || path === '/platform/lecturer.html')) ||
                     (role === 'finance_officer' && (path === '/platform/finance' || path === '/platform/finance/' || path === '/platform/finance.html')) ||
                     (role === 'superadmin' && (
