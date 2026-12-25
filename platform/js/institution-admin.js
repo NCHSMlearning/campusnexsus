@@ -1018,10 +1018,42 @@ function renderStaff(){
  const body=$("staffDirectoryBody");
  if(body){
   body.replaceChildren();
-  if(!data.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=8;td.className="staff-directory-empty";td.textContent=(state.rows.staff||[]).length?"No staff match these filters.":"No staff records are available.";tr.append(td);body.append(tr);}
+  if(!data.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=10;td.className="staff-directory-empty";td.textContent=(state.rows.staff||[]).length?"No staff match these filters.":"No staff records are available.";tr.append(td);body.append(tr);}
   else data.forEach(x=>{
    const tr=document.createElement("tr"),name=[x.title,x.first_name,x.other_names].filter(Boolean).join(" ")||"—";
-   [name,x.id,x.department,x.designation,x.email,x.phone].forEach(v=>cell(tr,v||"—"));
+   [name,x.id,x.department,x.designation].forEach(v=>cell(tr,v||"—"));
+   const roleCell=document.createElement("td"),profile=x.portalProfile;
+   if(profile?.user_id&&String(profile.institution_id)===String(state.institutionId)){
+    const roleSelect=document.createElement("select");
+    roleSelect.className="staff-directory-role-select";
+    roleSelect.setAttribute("aria-label","Portal role for "+name);
+    const currentRole=String(profile.role||profile.role_id||"staff").toLowerCase();
+    const roleChoices=[["staff","Staff"],["lecturer","Lecturer"],["hod","Head of Department (HOD)"],["finance_officer","Finance Officer"],["registrar","Registrar"]];
+    if(!roleChoices.some(([value])=>value===currentRole))roleChoices.push([currentRole,currentRole.replace(/[_-]/g," ").replace(/\\b\\w/g,c=>c.toUpperCase())+" (current)"]);
+    roleChoices.forEach(([value,title])=>{const option=document.createElement("option");option.value=value;option.textContent=title;option.selected=value===currentRole;roleSelect.append(option);});
+    roleSelect.addEventListener("change",async()=>{
+     const nextRole=roleSelect.value,previousRole=currentRole;
+     if(nextRole===previousRole)return;
+     if(!window.confirm("Change "+name+"'s Campus Nexus portal role to "+roleSelect.options[roleSelect.selectedIndex].text+"?")){roleSelect.value=previousRole;return;}
+     roleSelect.disabled=true;roleSelect.classList.add("is-saving");
+     try{
+      const result=await state.db.from("consolidated_user_profiles_table")
+       .update({role:nextRole,updated_at:new Date().toISOString()})
+       .eq("user_id",profile.user_id).eq("institution_id",state.institutionId).select("user_id,role");
+      if(result.error)throw result.error;
+      if(!result.data?.length)throw new Error("The role change was not confirmed. Check institution permissions.");
+      profile.role=nextRole;profile.role_id=nextRole;roleSelect.classList.remove("is-saving");roleSelect.classList.add("is-saved");
+      message("Portal role updated for "+name+".");
+      renderStaff();
+     }catch(error){roleSelect.value=previousRole;roleSelect.classList.remove("is-saving");message("Unable to change portal role: "+(error.message||"Unknown error"),true);}
+     finally{roleSelect.disabled=false;}
+    });
+    roleCell.append(roleSelect);
+   }else{
+    const noAccount=document.createElement("span");noAccount.className="staff-directory-status is-inactive";noAccount.textContent="No portal account";roleCell.append(noAccount);
+   }
+   tr.append(roleCell);
+   [x.email,x.phone].forEach(v=>cell(tr,v||"—"));
    const statusCell=document.createElement("td"),badge=document.createElement("span"),active=["active","approved"].includes(String(x.status||"").toLowerCase());
    badge.className="staff-directory-status "+(active?"is-active":"is-inactive");badge.textContent=active?"Active":statusLabel(x.status);statusCell.append(badge);tr.append(statusCell);
    const accessCell=document.createElement("td"),profile=x.portalProfile,accessBadge=document.createElement("span");
@@ -1051,7 +1083,7 @@ function renderStaff(){
    const heading=document.createElement("h4");heading.textContent=[x.title,x.first_name,x.other_names].filter(Boolean).join(" ")||"Staff member";card.append(heading);
    const sub=document.createElement("div");sub.className="staff-mobile-sub";sub.textContent=(x.designation||"Staff")+" · "+(x.id||"No staff ID");card.append(sub);
    const meta=document.createElement("div");meta.className="staff-directory-mobile-meta";
-   [["Department",x.department],["Email",x.email],["Phone",x.phone],["Employment",statusLabel(x.status)]].forEach(([label,value])=>{const item=document.createElement("span"),small=document.createElement("small");small.textContent=label;item.append(small,document.createTextNode(value||"—"));meta.append(item);});
+   [["Department",x.department],["Portal role",x.portalProfile?.role||x.portalProfile?.role_id||"No portal account"],["Email",x.email],["Phone",x.phone],["Employment",statusLabel(x.status)]].forEach(([label,value])=>{const item=document.createElement("span"),small=document.createElement("small");small.textContent=label;item.append(small,document.createTextNode(value||"—"));meta.append(item);});
    card.append(meta);
    const access=document.createElement("div");access.className="staff-directory-mobile-access";access.textContent="Portal access: "+(profile?(profile.login_enabled===false?"Login disabled":String(profile.role||profile.role_id||"Account").replace(/[_-]/g," ")):"No portal account");card.append(access);
    const actions=document.createElement("div");actions.className="staff-directory-mobile-actions";
