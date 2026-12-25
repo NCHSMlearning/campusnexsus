@@ -3962,6 +3962,10 @@
         console.log('✅ LecturerReports initialized — institution-scoped and filters wired');
     };
 
+    // The lecturer navigation router calls loadReports when the Reports tab opens.
+    // Delegate it to init so revisiting the tab refreshes institution-scoped data.
+    LecturerReports.loadReports = LecturerReports.init;
+
     /* ============================================================
        GLOBAL EXPOSURE
     ============================================================ */
