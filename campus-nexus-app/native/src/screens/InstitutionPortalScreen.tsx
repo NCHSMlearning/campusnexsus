@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { NativeInstitution } from './NativeLoginScreen';
 
-type Portal = 'student'|'lecturer'|'hod'|'institution_admin'|'superadmin';
+export type Portal = 'student'|'lecturer'|'hod'|'institution_admin'|'superadmin';
 type Props={institution:NativeInstitution;onSelect:(portal:Portal)=>void;onBack:()=>void};
 const portals:{key:Portal;title:string;description:string;symbol:string}[]=[
  {key:'student',title:'Student Portal',description:'Learning, fees, attendance, timetable and examinations.',symbol:'▣'},
