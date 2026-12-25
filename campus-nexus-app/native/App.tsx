@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, StatusBar, StyleSheet, Text, View, Pressable } from 'react-native';
+import { ActivityIndicator, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import * as SecureStore from 'expo-secure-store';
 import type { User } from '@supabase/supabase-js';
 import InstitutionGateScreen from './src/screens/InstitutionGateScreen';
 import NativeLoginScreen, { NativeInstitution, NativeProfile } from './src/screens/NativeLoginScreen';
+import NativeDashboardScreen from './src/screens/NativeDashboardScreen';
 import { supabase } from './src/lib/supabase';
 
 type Account = { user: User; profile: NativeProfile };
@@ -112,19 +113,8 @@ export default function App() {
             <ActivityIndicator color="#62C4EF" style={{marginTop:22}}/>
             <Text style={styles.loadingText}>Securing your campus session…</Text>
           </View>
-        ) : account ? (
-          <View style={styles.dashboard}>
-            <Text style={styles.eyebrow}>CAMPUS NEXUS · SECURE SESSION</Text>
-            <Text style={styles.title}>Welcome, {account.profile.full_name || 'Campus Nexus user'}</Text>
-            <Text style={styles.copy}>{institution?.institution_name || 'Your institution'}</Text>
-            <View style={styles.roleCard}>
-              <Text style={styles.roleLabel}>YOUR VERIFIED ACCESS</Text>
-              <Text style={styles.role}>{String(account.profile.role || 'student').replace(/_/g,' ').toUpperCase()}</Text>
-              {!!account.profile.program && <Text style={styles.copy}>{account.profile.program}</Text>}
-            </View>
-            <Text style={styles.note}>Your secure account is connected. Native role dashboards and campus services are being migrated in the next stage.</Text>
-            <Pressable style={styles.signOut} onPress={signOut}><Text style={styles.signOutText}>Sign out</Text></Pressable>
-          </View>
+        ) : account && institution ? (
+          <NativeDashboardScreen profile={account.profile} institution={institution} onSignOut={signOut}/>
         ) : institution ? (
           <NativeLoginScreen institution={institution} onAuthenticated={handleAuthenticated} onBack={() => setInstitution(null)}/>
         ) : <InstitutionGateScreen onVerified={setInstitution}/>}
