@@ -1025,6 +1025,187 @@
         };
     }
 
+    async function buildSmartWeeklyReport(form) {
+        const supabase = db();
+        if (!supabase) throw new Error('Database connection unavailable.');
+        const assignments = await loadAssignedUnits();
+        const assignmentIds = assignments.map(a => a.id).filter(Boolean);
+        if (!assignmentIds.length) throw new Error('No assigned units are available for weekly teaching reports.');
+        const range = reportDateRange(form);
+        let query = supabase.from('teaching_logs').select('*')
+            .in('lecturer_subject_assignment_id', assignmentIds)
+            .order('log_date', { ascending: false });
+        if (range.start) query = query.gte('log_date', range.start.toISOString().slice(0,10));
+        if (range.end) query = query.lte('log_date', range.end.toISOString().slice(0,10));
+        const { data, error } = await query;
+        if (error) throw new Error('Could not load teaching logs: ' + error.message);
+        const assignmentById = new Map(assignments.map(a => [String(a.id), a]));
+        let logs = (data || []).filter(log => {
+            const assignment = assignmentById.get(String(log.lecturer_subject_assignment_id));
+            if (!assignment) return false;
+            if (form.unit && assignment.subject_name !== form.unit && assignment.subject_code !== form.unit) return false;
+            if (form.block && form.block !== 'all' && String(assignment.block || '') !== String(form.block)) return false;
+            return inReportRange(log.log_date || log.created_at, range);
+        });
+        const rows = logs.map((log,index) => {
+            const assignment = assignmentById.get(String(log.lecturer_subject_assignment_id)) || {};
+            return {
+                '#': index + 1,
+                Date: log.log_date || log.created_at || '',
+                Unit: assignment.subject_name || assignment.subject_code || '',
+                Block: assignment.block || '',
+                Topic: log.session_topic || '',
+                'Session Type': log.session_type || '',
+                Duration: Number(log.duration_minutes || 0),
+                Venue: log.venue || '',
+                Activities: log.activities_covered || '',
+                'Key Points': log.key_points || '',
+                'Students Reached': Number(log.total_students || 0),
+                Present: Number(log.students_present || 0),
+                Absent: Number(log.students_absent || 0),
+                'Attendance Rate': log.attendance_rate == null ? '' : Number(log.attendance_rate),
+                Challenges: log.challenges || '',
+                Reflections: log.reflections || ''
+            };
+        });
+        const totalStudents = logs.reduce((sum,log) => sum + Number(log.total_students || 0),0);
+        const present = logs.reduce((sum,log) => sum + Number(log.students_present || 0),0);
+        const absent = logs.reduce((sum,log) => sum + Number(log.students_absent || 0),0);
+        return {
+            marks: [], rows,
+            statistics: {
+                totalRecords: rows.length, totalSessions: rows.length,
+                totalMinutes: logs.reduce((sum,log) => sum + Number(log.duration_minutes || 0),0),
+                totalStudents, present, absent,
+                averageAttendanceRate: totalStudents ? Math.round((present / totalStudents) * 1000) / 10 : 0
+            },
+            source: 'teaching_logs + lecturer_subject_assignments'
+        };
+    }
+
+    async function buildSmartClinicalReport(form) {
+        const supabase = db();
+        if (!supabase) throw new Error('Database connection unavailable.');
+        const assignments = await loadAssignedUnits();
+        const assignmentIds = assignments.map(a => a.id).filter(Boolean);
+        if (!assignmentIds.length) throw new Error('No assigned units are available for clinical supervision reports.');
+        const institutionId = await currentInstitutionId();
+        const range = reportDateRange(form);
+        let query = supabase.from('clinical_supervision').select('*')
+            .eq('institution_id', institutionId)
+            .in('lecturer_subject_assignment_id', assignmentIds)
+            .order('supervision_date', { ascending: false });
+        if (range.start) query = query.gte('supervision_date', range.start.toISOString().slice(0,10));
+        if (range.end) query = query.lte('supervision_date', range.end.toISOString().slice(0,10));
+        const { data, error } = await query;
+        if (error) throw new Error('Could not load clinical supervision records: ' + error.message);
+        const assignmentById = new Map(assignments.map(a => [String(a.id), a]));
+        const ids = [...new Set((data || []).map(row => String(row.student_id || '')).filter(Boolean))];
+        let studentMap = {};
+        if (ids.length) {
+            const { data: profiles, error: profileError } = await supabase
+                .from('consolidated_user_profiles_table')
+                .select('user_id, full_name, student_id')
+                .eq('institution_id', institutionId)
+                .in('user_id', ids);
+            if (!profileError) (profiles || []).forEach(p => { studentMap[String(p.user_id)] = p; });
+        }
+        const records = (data || []).filter(row => {
+            const assignment = assignmentById.get(String(row.lecturer_subject_assignment_id));
+            if (!assignment) return false;
+            if (form.unit && assignment.subject_name !== form.unit && assignment.subject_code !== form.unit) return false;
+            if (form.block && form.block !== 'all' && String(assignment.block || '') !== String(form.block)) return false;
+            return true;
+        });
+        const rows = records.map((row,index) => {
+            const assignment = assignmentById.get(String(row.lecturer_subject_assignment_id)) || {};
+            const student = studentMap[String(row.student_id)] || {};
+            return {
+                '#': index + 1,
+                Date: row.supervision_date || row.created_at || '',
+                Student: student.full_name || '',
+                Admission: student.student_id || '',
+                Unit: assignment.subject_name || assignment.subject_code || '',
+                Block: assignment.block || '',
+                'Clinical Area': row.clinical_area || '',
+                'Supervision Type': row.supervision_type || '',
+                'Skills Observed': row.skills_observed || '',
+                Performance: row.performance_notes || '',
+                Strengths: row.strengths || '',
+                'Areas for Development': row.areas_for_development || '',
+                'Action Plan': row.action_plan || '',
+                'Follow-up Required': row.follow_up_required ? 'Yes' : 'No',
+                'Follow-up Date': row.follow_up_date || ''
+            };
+        });
+        return {
+            marks: [], rows,
+            statistics: {
+                totalRecords: rows.length, totalSupervisions: rows.length,
+                followUps: records.filter(row => row.follow_up_required).length,
+                clinicalAreas: new Set(records.map(row => row.clinical_area).filter(Boolean)).size
+            },
+            source: 'clinical_supervision + lecturer_subject_assignments'
+        };
+    }
+
+    async function buildSmartUnitProgressReport(form) {
+        const supabase = db();
+        if (!supabase) throw new Error('Database connection unavailable.');
+        const assignments = await loadAssignedUnits();
+        const assignmentIds = assignments.map(a => a.id).filter(Boolean);
+        if (!assignmentIds.length) throw new Error('No assigned units are available for unit-progress reports.');
+        const { data, error } = await supabase.from('schemes_of_work').select('*')
+            .in('lecturer_subject_assignment_id', assignmentIds)
+            .order('created_at', { ascending: false });
+        if (error) throw new Error('Could not load schemes of work: ' + error.message);
+        const assignmentById = new Map(assignments.map(a => [String(a.id), a]));
+        const selectedYear = String(form.academicYear || currentAcademicYear()).slice(0,4);
+        let schemes = (data || []).filter(scheme => {
+            const assignment = assignmentById.get(String(scheme.lecturer_subject_assignment_id));
+            if (!assignment) return false;
+            if (form.unit && assignment.subject_name !== form.unit && assignment.subject_code !== form.unit) return false;
+            if (form.block && form.block !== 'all' && String(assignment.block || '') !== String(form.block)) return false;
+            return !scheme.academic_year || String(scheme.academic_year).startsWith(selectedYear);
+        });
+        const schemeIds = schemes.map(scheme => scheme.id).filter(Boolean);
+        let weeks = [];
+        if (schemeIds.length) {
+            const { data: weekRows, error: weekError } = await supabase
+                .from('scheme_weeks').select('*').in('scheme_id', schemeIds).order('week_number');
+            if (weekError) console.warn('[Reports] Scheme-week detail unavailable:', weekError);
+            else weeks = weekRows || [];
+        }
+        const weekCountByScheme = new Map();
+        weeks.forEach(week => weekCountByScheme.set(String(week.scheme_id),(weekCountByScheme.get(String(week.scheme_id)) || 0) + 1));
+        const rows = schemes.map((scheme,index) => {
+            const assignment = assignmentById.get(String(scheme.lecturer_subject_assignment_id)) || {};
+            return {
+                '#': index + 1,
+                Unit: assignment.subject_name || assignment.subject_code || '',
+                Block: assignment.block || '',
+                'Academic Year': scheme.academic_year || '',
+                Semester: scheme.semester || '',
+                'Planned Weeks': Number(scheme.total_weeks || 0),
+                'Weeks Documented': weekCountByScheme.get(String(scheme.id)) || 0,
+                Status: scheme.status || 'Draft',
+                'HOD Approved': scheme.hod_approved ? 'Yes' : 'No',
+                'HOD Comments': scheme.hod_comments || '',
+                Created: scheme.created_at || ''
+            };
+        });
+        return {
+            marks: [], rows,
+            statistics: {
+                totalRecords: rows.length, totalSchemes: rows.length,
+                plannedWeeks: schemes.reduce((sum,scheme) => sum + Number(scheme.total_weeks || 0),0),
+                weeksDocumented: weeks.length,
+                approvedSchemes: schemes.filter(scheme => scheme.hod_approved).length
+            },
+            source: 'schemes_of_work + scheme_weeks + lecturer_subject_assignments'
+        };
+    }
+
     async function buildSmartExamReport(form) {
         const supabase = db();
         if (!supabase) throw new Error('Database connection unavailable.');
@@ -1136,6 +1317,18 @@
             stats = result.statistics;
         } else if (type === 'EnrollmentList') {
             result = await buildSmartEnrollmentReport(form);
+            rows = result.rows;
+            stats = result.statistics;
+        } else if (type === 'WeeklyReport') {
+            result = await buildSmartWeeklyReport(form);
+            rows = result.rows;
+            stats = result.statistics;
+        } else if (type === 'ClinicalPracticalReport') {
+            result = await buildSmartClinicalReport(form);
+            rows = result.rows;
+            stats = result.statistics;
+        } else if (type === 'UnitProgress') {
+            result = await buildSmartUnitProgressReport(form);
             rows = result.rows;
             stats = result.statistics;
         } else {
