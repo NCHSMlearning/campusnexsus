@@ -344,7 +344,7 @@
       '#cn-student-quick-actions button{min-height:48px!important;border:0!important;border-radius:13px!important;background:#f0f5ff!important;color:#2454d8!important;font:750 12px Inter,sans-serif!important}',
       '}',
       '}',
-      '@media(min-width:1024px){#cn-student-bottom-nav,#cn-student-menu-scrim,#cn-student-quick-actions{display:none!important}}',
+      '@media(min-width:1024px){#cn-student-bottom-nav,#cn-student-menu-scrim,#cn-student-quick-actions,#cn-student-core-menu{display:none!important}}',
       '@media(prefers-reduced-motion:reduce){#sidebar.sidebar-premium{transition:none!important}}'
     ].join('');
 
