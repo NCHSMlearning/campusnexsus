@@ -14220,7 +14220,52 @@ html[data-institution-portal="true"] body.dark-mode #reviews .card{
  background:#142337!important;color:#e7eef7!important;border-color:color-mix(in srgb,var(--cn-institution-color-1) 35%,#334155)!important
 }
 </style>
-<script src="/platform/js/student-operations.js?v=20261224-authenticated-student-link-repair-v7" defer></script>\n</body>
+<script src="/platform/js/student-operations.js?v=20261224-authenticated-student-link-repair-v7" defer></script>\n
+<style id="cn-assessments-desktop-table-fit-final-v2">
+/* LAST-WINS desktop table sizing: overrides legacy fixed 760/850/900px rules. */
+@media (min-width:761px){
+  #cats.tab-content,#cats .assessment-dashboard,#cats .main-grid,
+  #cats .main-grid>div,#cats .section-card{
+    width:100%!important;min-width:0!important;max-width:100%!important;
+    box-sizing:border-box!important;
+  }
+  #cats .main-grid{display:grid!important;grid-template-columns:minmax(0,1fr)!important}
+  #cats #current-section .nchsm-exam-table-scroll,
+  #cats #completed-section .nchsm-exam-table-scroll{
+    display:block!important;width:100%!important;min-width:0!important;max-width:100%!important;
+    overflow-x:hidden!important;overflow-y:visible!important;box-sizing:border-box!important;
+  }
+  #cats #current-assessments-table{
+    display:block!important;width:100%!important;min-width:0!important;max-width:100%!important;
+    box-sizing:border-box!important;
+  }
+  #cats #current-assessments-table table.nchsm-exam-table,
+  #cats #completed-section table.nchsm-exam-table{
+    display:table!important;width:100%!important;min-width:0!important;max-width:100%!important;
+    table-layout:fixed!important;box-sizing:border-box!important;
+  }
+  #cats .nchsm-exam-table-scroll:after{display:none!important;content:none!important}
+  #cats .nchsm-exam-table th,#cats .nchsm-exam-table td{
+    white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important;
+    box-sizing:border-box!important;
+  }
+  #cats .nchsm-exam-table button{max-width:100%!important;white-space:normal!important}
+}
+@media(max-width:760px){
+  #cats #current-section .nchsm-exam-table-scroll,
+  #cats #completed-section .nchsm-exam-table-scroll{
+    width:100%!important;min-width:0!important;max-width:100%!important;
+    overflow-x:auto!important;overflow-y:hidden!important;-webkit-overflow-scrolling:touch!important;
+  }
+  #cats #current-assessments-table table.nchsm-exam-table,
+  #cats #completed-section table.nchsm-exam-table{
+    width:850px!important;min-width:850px!important;max-width:none!important;table-layout:auto!important;
+  }
+  #cats .nchsm-exam-table-scroll:after{display:block!important;content:"Swipe left or right to see all columns  →"!important}
+}
+</style>
+
+</body>
 <style id="nchsm-final-reference-lock">
 /* FINAL VISUAL LOCK — keeps the desktop dashboard close to the supplied reference image. */
 @media (min-width: 901px){
