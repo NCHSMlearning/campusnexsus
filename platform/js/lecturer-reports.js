@@ -245,7 +245,7 @@
                 total = c1 + ex;
                 break;
             case 'exam_only':
-                total = Math.min(Number(exam) || 0, 100);
+                total = Math.max(0, Math.min(Number(exam) || 0, 100));
                 break;
             case 'cats_only':
                 total = ((c1 + c2) / 60) * 100;
@@ -265,9 +265,9 @@
     function normalizeMark(row) {
         const assessmentType = row.assessment_type || 'full';
 
-        const cat1 = Number(row.cat1_score) || 0;
-        const cat2 = Number(row.cat2_score) || 0;
-        const exam = Number(row.exam_score) || 0;
+        const cat1 = Math.max(0, Math.min(Number(row.cat1_score) || 0, 30));
+        const cat2 = Math.max(0, Math.min(Number(row.cat2_score) || 0, 30));
+        const exam = Math.max(0, Math.min(Number(row.exam_score) || 0, 70));
 
         const storedFinal = Number(row.final_score);
         const total = Number.isFinite(storedFinal)
@@ -298,7 +298,7 @@
             published: row.published === true,
 
             retakeScore: row.retake_score != null
-                ? Number(row.retake_score)
+                ? Math.max(0, Math.min(Number(row.retake_score) || 0, 100))
                 : null,
             retakeCount: Number(row.retake_count) || 0,
             retakeStatus: row.retake_status || '',
