@@ -109,9 +109,9 @@
     earlyNav.innerHTML =
       '<button type="button" data-cn-early-tab="dashboard"><i class="fas fa-house"></i><span>Home</span></button>' +
       '<button type="button" data-cn-early-tab="hub-courses"><i class="fas fa-book-open"></i><span>Learning</span></button>' +
-      '<button type="button" class="cn-early-primary" data-cn-early-tab="cats"><span><i class="fas fa-file-pen"></i></span><small>Exams</small></button>' +
-      '<button type="button" data-cn-early-tab="finance"><i class="fas fa-credit-card"></i><span>Fees</span></button>' +
-      '<button type="button" data-cn-early-more aria-expanded="false"><i class="fas fa-bars"></i><span>More</span></button>';
+      '<button type="button" class="cn-early-primary" data-cn-early-more aria-expanded="false"><span><i class="fas fa-plus"></i></span><small>New</small></button>' +
+      '<button type="button" data-cn-early-tab="cats"><i class="fas fa-file-pen"></i><span>Exams</span></button>' +
+      '<button type="button" data-cn-early-more aria-expanded="false"><i class="fas fa-bars"></i><span>Menu</span></button>';
     document.body.appendChild(earlyNav);
     var earlyStyle = document.getElementById('cn-student-early-nav-style');
     if (!earlyStyle) {
@@ -121,7 +121,7 @@
         @media(max-width:1023px){
           body{padding-bottom:calc(82px + env(safe-area-inset-bottom))!important}
           #mobile-menu-toggle,.mobile-menu-toggle,#mobileNavToggle,.mobile-nav-toggle,.nchsm-header-menu{display:none!important}
-          #cn-student-bottom-nav{position:fixed!important;z-index:2147483000!important;left:0!important;right:0!important;bottom:0!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;align-items:end!important;gap:3px!important;padding:8px 9px calc(8px + env(safe-area-inset-bottom))!important;background:linear-gradient(110deg,#d20d5d 0%,#c20d62 58%,#a51b70 100%)!important;border:1px solid rgba(255,255,255,.18)!important;border-radius:34px!important;box-shadow:0 12px 34px rgba(92,8,48,.32)!important;backdrop-filter:blur(18px)!important}
+          #cn-student-bottom-nav{position:fixed!important;z-index:2147483000!important;left:10px!important;right:10px!important;bottom:calc(8px + env(safe-area-inset-bottom))!important;height:160px!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;align-items:center!important;gap:3px!important;padding:9px 10px calc(8px + env(safe-area-inset-bottom))!important;background:linear-gradient(110deg,#d20d5d 0%,#c20d62 58%,#a51b70 100%)!important;border:2px solid #df3b82!important;border-radius:48px!important;box-shadow:0 12px 34px rgba(92,8,48,.32)!important;backdrop-filter:blur(18px)!important}
           #cn-student-bottom-nav>button{min-width:0!important;min-height:58px!important;border:0!important;border-radius:14px!important;background:transparent!important;color:#64748b!important;display:flex!important;align-items:center!important;justify-content:center!important;flex-direction:column!important;gap:4px!important;font:700 11px system-ui,sans-serif!important}
           #cn-student-bottom-nav>button>i{font-size:22px!important}
           #cn-student-bottom-nav>button.is-active{color:#2454d8!important}
