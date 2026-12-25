@@ -176,7 +176,9 @@
     const body=$("smSessionReportsBody"); if(!body)return;
     body.innerHTML='<tr><td colspan="8" style="padding:36px;text-align:center">Loading session reports for this institution…</td></tr>';
     try {
-      state.reports=await rows("session_reports","submitted_at");
+      const [reportRows,chargeRows]=await Promise.all([rows("session_reports","submitted_at"),rows("session_report_fee_charges","created_at")]);
+      const chargeByReport=new Map(chargeRows.map(c=>[String(c.report_id),c]));
+      state.reports=reportRows.map(report=>({...report,_approvalCharge:chargeByReport.get(String(report.id))||null}));
       const q=($("smSessionReportSearch")?.value||"").toLowerCase();
       const status=$("smSessionReportStatusFilter")?.value||"all";
       const type=$("smSessionReportTypeFilter")?.value||"all";
@@ -277,7 +279,24 @@
     await loadSessionReportsAdmin();
     notify("Session report deleted.","success");
   }
+  async function reverseSessionReportApproval(id) {
+    const report=state.reports.find(r=>String(r.id)===String(id));
+    if(!report)throw new Error("Session report is no longer loaded. Refresh and try again.");
+    if(String(report.approval_status||"").toLowerCase()!=="approved")throw new Error("Only an approved session report can be reversed.");
+    if(!report._approvalCharge?.prior_profile_snapshot)throw new Error("This approval predates the reversal snapshots. It requires a manual audited correction.");
+    const reason=window.prompt("Why are you reversing this approval? Enter at least 8 characters.");
+    if(reason===null)return;
+    if(reason.trim().length<8)throw new Error("Enter a reversal reason of at least 8 characters.");
+    if(!window.confirm("FINAL CONFIRMATION: Restore this student's previous academic and finance details? Any payments or later academic registrations will block reversal. Original payment and receipt history will be preserved."))return;
+    const result=await db().rpc("reverse_student_session_report",{p_report_id:id,p_reason:reason.trim()});
+    if(result.error)throw result.error;
+    if(!result.data?.success)throw new Error(result.data?.error||"The approval could not be reversed.");
+    await loadSessionReportsAdmin();
+    notify("Approval reversed. Previous academic and finance details restored; payment and receipt history preserved.","success");
+  }
   $("smSessionReportsBody")?.addEventListener("click",event=>{
+    const reverseButton=event.target.closest("[data-session-report-reverse]");
+    if(reverseButton){const id=reverseButton.dataset.sessionReportReverse;reverseButton.disabled=true;reverseButton.textContent="Reversing…";reverseSessionReportApproval(id).catch(e=>notify(e.message,"error")).finally(()=>{reverseButton.disabled=false;});return;}
     const editButton=event.target.closest("[data-session-report-edit]");
     if(editButton){const id=editButton.dataset.sessionReportEdit;editButton.disabled=true;editSessionReport(id).catch(e=>notify(e.message,"error")).finally(()=>{editButton.disabled=false;});return;}
     const deleteButton=event.target.closest("[data-session-report-delete]");
@@ -414,7 +433,7 @@
         return matchesKind&&(status==="all"||st===String(status).toLowerCase())&&(!from||day>=from)&&(!to||day<=to);
       }).sort((a,b)=>new Date(b.created||0)-new Date(a.created||0));
       state.history=filtered;
-      body.innerHTML=filtered.length?filtered.map(r=>'<tr><td>'+esc(r.kind)+'</td><td><strong>'+esc(r.person)+'</strong></td><td>'+esc(r.reference)+'</td><td>'+esc(r.detail)+'</td><td>'+statusPill(r.status)+'</td><td>'+date(r.created)+'</td><td>'+esc(r.reason)+'</td><td>'+esc(String(r.id).slice(0,8))+'</td></tr>').join(""):'<tr><td colspan="8" style="padding:40px;text-align:center;color:#64748b">No institution request history matches these filters.</td></tr>';
+      body.innerHTML=filtered.length?filtered.map(r=>'<tr><td>'+esc(r.kind)+'</td><td><strong>'+esc(r.person)+'</strong></td><td>'+esc(r.reference)+'</td><td>'+esc(r.detail)+'</td><td>'+statusPill(r.status)+'</td><td>'+date(r.created)+'</td><td>'+esc(r.reason)+'</td><td>'+esc(String(r.id).slice(0,8))+(String(r.approval_status||"").toLowerCase()==="approved"&&r._approvalCharge?.prior_profile_snapshot&&!r._approvalCharge?.reversed_at?'<button type="button" class="sm-report-action" style="background:#b45309;color:#fff;border:0;border-radius:6px;padding:7px 10px;font-weight:700;cursor:pointer;margin:2px" data-session-report-reverse="'+esc(r.id)+'"><i class="fas fa-rotate-left"></i> Reverse Approval</button>':'')+'</td></tr>').join(""):'<tr><td colspan="8" style="padding:40px;text-align:center;color:#64748b">No institution request history matches these filters.</td></tr>';
     }catch(e){console.error("[Institution Student Management] History:",e);body.innerHTML='<tr><td colspan="8" style="padding:35px;text-align:center;color:#b91c1c">Could not load institution history: '+esc(e.message)+'</td></tr>';}
   }
   window.loadSMHistory=loadSMHistory;
