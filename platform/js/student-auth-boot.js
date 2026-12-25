@@ -235,11 +235,43 @@ async function initializeApp() {
         // directly, then enforce the institution approval checks below.
         const { data: profileRow, error: profileError } = await studentSupabase
             .from('consolidated_user_profiles_table')
-            .select('user_id,full_name,role,status,login_enabled,institution_id,admission_number,student_id,student_uuid,program,program_type,current_block,block,intake_year,intake_month,admission_year')
+            .select('user_id,full_name,role,status,login_enabled,institution_id,admission_number,student_id,student_uuid,program,program_type,current_block,block,intake_year,intake_month,admission_year,must_change_password')
             .eq('user_id', userSession.user.id)
             .maybeSingle();
         if (profileError) throw profileError;
         if (!profileRow) throw new Error('Your student profile could not be found. Please contact your institution administrator.');
+
+        if (profileRow.must_change_password === true) {
+            const panel = document.createElement('main');
+            panel.id = 'cn-first-login-password';
+            panel.style.cssText = 'min-height:100vh;display:grid;place-items:center;padding:22px;background:#f1f5f9;font-family:Inter,Arial,sans-serif;color:#123';
+            panel.innerHTML = '<form style="width:min(100%,460px);background:#fff;border:1px solid #dbe5ef;border-radius:18px;padding:28px;box-shadow:0 18px 50px rgba(15,35,60,.12)"><div style="font-size:12px;font-weight:800;letter-spacing:.12em;color:#0e7490">CAMPUS NEXUS · FIRST SIGN-IN</div><h1 style="font-size:24px;margin:12px 0 8px">Create your personal password</h1><p style="color:#64748b;line-height:1.6">Your administrator issued a temporary password. Set a new password to continue to your student portal.</p><label style="display:block;font-weight:700;margin:18px 0 6px">New password</label><input name="password" type="password" minlength="10" autocomplete="new-password" required style="width:100%;box-sizing:border-box;padding:13px;border:1px solid #cbd5e1;border-radius:10px"><label style="display:block;font-weight:700;margin:14px 0 6px">Confirm new password</label><input name="confirm" type="password" minlength="10" autocomplete="new-password" required style="width:100%;box-sizing:border-box;padding:13px;border:1px solid #cbd5e1;border-radius:10px"><p data-feedback role="status" style="color:#b42318;min-height:20px"></p><button type="submit" style="width:100%;padding:13px;border:0;border-radius:10px;background:#073b63;color:#fff;font-weight:800">Save password and continue</button><small style="display:block;color:#64748b;margin-top:12px">Use at least 10 characters. Do not share your new password.</small></form>';
+            document.body.innerHTML = '';
+            document.body.appendChild(panel);
+            panel.querySelector('form').addEventListener('submit', async event => {
+                event.preventDefault();
+                const form = event.currentTarget, password = form.elements.password.value, confirm = form.elements.confirm.value;
+                const feedback = form.querySelector('[data-feedback]'), submit = form.querySelector('button[type="submit"]');
+                if (password.length < 10) { feedback.textContent = 'Use at least 10 characters.'; return; }
+                if (password !== confirm) { feedback.textContent = 'The passwords do not match.'; return; }
+                submit.disabled = true; submit.textContent = 'Saving securely…'; feedback.textContent = '';
+                try {
+                    const { error: passwordError } = await studentSupabase.auth.updateUser({ password });
+                    if (passwordError) throw passwordError;
+                    const { error: flagError } = await studentSupabase.from('consolidated_user_profiles_table')
+                        .update({ must_change_password: false, updated_at: new Date().toISOString() })
+                        .eq('user_id', userSession.user.id).eq('institution_id', profileRow.institution_id);
+                    if (flagError) throw flagError;
+                    window.location.reload();
+                } catch (error) {
+                    feedback.textContent = error.message || 'Password could not be updated. Try again.';
+                    submit.disabled = false; submit.textContent = 'Save password and continue';
+                }
+            });
+            return;
+        }
+
+
 
         const authenticatedStudentProfile = {
             ...profileRow,
