@@ -606,7 +606,11 @@
     if (!screen) { notice('This section is not available for your current role.', true); return; }
     $('title').textContent = screen[0];
     $('subtitle').textContent = key === 'appoint' ? 'Choose who heads each department.' : me.department + ' department';
-    document.querySelectorAll('#mainNav a[data-key]').forEach(a => a.classList.toggle('active', a.dataset.key === key));
+    document.querySelectorAll('#mainNav a[data-key]').forEach(a => {
+      const active = a.dataset.key === key;
+      a.classList.toggle('active', active);
+      if (active) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
     const refresh = $('refreshView');
     if (refresh) { refresh.disabled = true; refresh.innerHTML = '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Loading'; }
     view.replaceChildren(el('div', { class: 'hod-loading-state', role: 'status' }, 'Loading ' + screen[0].toLowerCase() + '…'));
@@ -630,8 +634,14 @@
 
   async function start() {
     const sidebar = $('sidebar'), navToggle = $('mobileNavToggle'), backdrop = $('hodNavBackdrop');
-    const closeNav = () => { sidebar.classList.remove('mobile-open'); backdrop.classList.remove('visible'); navToggle.setAttribute('aria-expanded', 'false'); navToggle.setAttribute('aria-label', 'Open navigation'); };
-    const openNav = () => { sidebar.classList.add('mobile-open'); backdrop.classList.add('visible'); navToggle.setAttribute('aria-expanded', 'true'); navToggle.setAttribute('aria-label', 'Close navigation'); };
+    const closeNav = () => {
+      sidebar.classList.remove('mobile-open'); backdrop.classList.remove('visible'); backdrop.setAttribute('aria-hidden', 'true');
+      navToggle.setAttribute('aria-expanded', 'false'); navToggle.setAttribute('aria-label', 'Open navigation');
+    };
+    const openNav = () => {
+      sidebar.classList.add('mobile-open'); backdrop.classList.add('visible'); backdrop.setAttribute('aria-hidden', 'false');
+      navToggle.setAttribute('aria-expanded', 'true'); navToggle.setAttribute('aria-label', 'Close navigation');
+    };
     navToggle.addEventListener('click', () => sidebar.classList.contains('mobile-open') ? closeNav() : openNav());
     backdrop.addEventListener('click', closeNav);
     document.addEventListener('keydown', e => { if (e.key === 'Escape') closeNav(); });
