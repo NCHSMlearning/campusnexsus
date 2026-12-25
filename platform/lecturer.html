@@ -8194,6 +8194,10 @@ console.log('✅ showTab updated with NCK protection and Question Bank');
 <script src="js/lecturer-attendance.js?v=20261222-theme1"></script>
 <script src="js/lecturer-exams.js?v=20261222-theme1"></script>
 <script src="js/lecturer-marks.js?v=20261222-theme1"></script>
+<!-- Report export engines: deferred in order so the PDF plugin attaches before LecturerReports executes. -->
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
 <script src="js/lecturer-resources.js?v=20261222-theme1"></script>
 <script src="js/lecturer-messages.js?v=20261224-institution-scope-v3"></script>
 <script src="js/lecturer-reports.js?v=20261225-institutional-branded-reports-v4"></script>
