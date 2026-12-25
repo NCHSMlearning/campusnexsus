@@ -765,68 +765,26 @@ async function rejectSessionReport(reportId) {
 // ============================================================
 async function loadEnrollmentRequests() {
     const sb = getSupabaseClient();
-    if (!sb) {
-        console.error('❌ Supabase client not available');
+    const tbody = safeGetElement('enrRequestsBody');
+    if (!sb || !ENR_STATE.identity?.user_id || !ENR_STATE.identity?.institution_id) {
+        if (tbody) tbody.innerHTML = '<tr><td colspan="5" class="enr-empty">Please sign in again to view your requests.</td></tr>';
         return;
     }
-
     try {
-        const studentId = ENR_STATE.currentStudentId;
-        if (!studentId) {
-            console.warn('⚠️ No student ID found');
-            return;
-        }
-
-        const search = safeGetElement('enrSearch')?.value?.toLowerCase() || '';
-        const status = safeGetElement('enrStatusFilter')?.value || 'all';
-        const type = safeGetElement('enrTypeFilter')?.value || 'all';
-
-        let query = sb
-            .from('student_requests')
-            .select('*')
-            .eq('student_id', ENR_STATE.identity?.user_id)
-            .eq('institution_id', ENR_STATE.identity?.institution_id)
+        const { data, error } = await sb.from('student_requests').select('*')
+            .eq('student_id', ENR_STATE.identity.user_id)
+            .eq('institution_id', ENR_STATE.identity.institution_id)
             .order('created_at', { ascending: false });
-
-        if (status !== 'all') {
-            query = query.eq('status', status);
-        }
-        if (type !== 'all') {
-            query = query.in('request_type', type === 'change-program' ? ['change-program', 'change_program'] : ['readmission']);
-        }
-
-        const { data, error } = await query;
-
         if (error) throw error;
-
-        let filtered = data || [];
-        if (search) {
-            filtered = filtered.filter(r => 
-                (r.requested_program || '').toLowerCase().includes(search) ||
-                (r.current_program || '').toLowerCase().includes(search) ||
-                (r.previous_program || '').toLowerCase().includes(search)
-            );
-        }
-
-        ENR_STATE.requests = filtered;
+        ENR_STATE.requests = data || [];
+        // Keep the full dataset for accurate summary cards; filters affect only the table.
         renderEnrollmentRequestsTable();
         updateEnrollmentStats();
         updateEnrollmentBadges();
-
     } catch (error) {
         console.error('Error loading enrollment requests:', error);
-        const tbody = safeGetElement('enrRequestsBody');
-        if (tbody) {
-            tbody.innerHTML = `
-                <tr><td colspan="5" style="padding: 30px; text-align: center; color: #dc2626;">
-                    <i class="fas fa-exclamation-circle" style="font-size: 20px; display: block; margin-bottom: 8px;"></i>
-                    Error loading requests: ${escapeHtml(error.message)}
-                </td></tr>
-            `;
-        }
-        if (typeof showNotification === 'function') {
-            showNotification('Error loading enrollment requests', 'error');
-        }
+        if (tbody) tbody.innerHTML = '<tr><td colspan="5" class="enr-empty" style="color:#dc2626">Unable to load requests. ' + escapeHtml(error.message || 'Please retry.') + '</td></tr>';
+        if (typeof showNotification === 'function') showNotification('Error loading enrollment requests', 'error');
     }
 }
 
@@ -836,74 +794,35 @@ async function loadEnrollmentRequests() {
 function renderEnrollmentRequestsTable() {
     const tbody = safeGetElement('enrRequestsBody');
     if (!tbody) return;
-
-    const requests = ENR_STATE.requests;
-
-    if (!requests || requests.length === 0) {
-        tbody.innerHTML = `
-            <tr><td colspan="5" style="padding: 40px; text-align: center; color: #94a3b8;">
-                <i class="fas fa-inbox" style="font-size: 28px; display: block; margin-bottom: 10px; color: #d1d5db;"></i>
-                <p style="margin: 0;">No enrollment requests found</p>
-                <p style="margin: 4px 0 0 0; font-size: 12px; color: #cbd5e1;">Submit a new request using the "New Request" tab</p>
-            </td></tr>
-        `;
+    const search = (safeGetElement('enrSearch')?.value || '').trim().toLowerCase();
+    const status = safeGetElement('enrStatusFilter')?.value || 'all';
+    const type = safeGetElement('enrTypeFilter')?.value || 'all';
+    const requests = (ENR_STATE.requests || []).filter(r => {
+        const normalizedType = ['change_program','change-program'].includes(r.request_type) ? 'change-program' : 'readmission';
+        if (status !== 'all' && String(r.status || 'pending').toLowerCase() !== status) return false;
+        if (type !== 'all' && normalizedType !== type) return false;
+        if (search) {
+            const haystack = [r.id,r.request_type,r.current_program,r.previous_program,r.requested_program,r.reason,r.status].join(' ').toLowerCase();
+            if (!haystack.includes(search)) return false;
+        }
+        return true;
+    });
+    if (!requests.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="enr-empty"><i class="fas fa-inbox" style="font-size:26px;display:block;margin-bottom:8px"></i>' +
+            ((ENR_STATE.requests || []).length ? 'No requests match your filters.' : 'No enrollment requests yet. Submit a new request when needed.') + '</td></tr>';
         return;
     }
-
-    let html = '';
-    requests.forEach((r, index) => {
-        const requestType = ['change_program', 'change-program'].includes(r.request_type) ? 'Change of Program' : 'Readmission';
-        const typeIcon = ['change_program', 'change-program'].includes(r.request_type) ? 'fa-exchange-alt' : 'fa-undo-alt';
-        const typeColor = ['change_program', 'change-program'].includes(r.request_type) ? '#4C1D95' : '#059669';
-
-        const statusClass = r.status || 'pending';
-        const statusLabel = statusClass.charAt(0).toUpperCase() + statusClass.slice(1);
-        const statusColors = {
-            pending: { bg: '#fef3c7', color: '#92400e' },
-            approved: { bg: '#d1fae5', color: '#065f46' },
-            rejected: { bg: '#fee2e2', color: '#991b1b' },
-            processing: { bg: '#dbeafe', color: '#1e40af' }
-        };
-        const statusStyle = statusColors[statusClass] || statusColors.pending;
-
-        const date = r.created_at ? new Date(r.created_at).toLocaleDateString() : 'N/A';
-        const time = r.created_at ? new Date(r.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
-
-        const fromProgram = r.current_program || r.previous_program || 'N/A';
-        const toProgram = r.requested_program || 'N/A';
-
-        html += `
-            <tr style="border-bottom: 1px solid #f1f5f9; ${index % 2 === 0 ? 'background: #fafafa;' : ''}">
-                <td style="padding: 10px 14px;">
-                    <span style="display: flex; align-items: center; gap: 6px;">
-                        <i class="fas ${typeIcon}" style="color: ${typeColor}; font-size: 14px;"></i>
-                        <span style="font-weight: 500; font-size: 13px;">${escapeHtml(requestType)}</span>
-                    </span>
-                </td>
-                <td style="padding: 10px 14px; font-size: 13px;">
-                    <span style="color: #6b7280;">${escapeHtml(fromProgram)}</span>
-                    <i class="fas fa-arrow-right" style="color: #94a3b8; margin: 0 6px; font-size: 11px;"></i>
-                    <span style="font-weight: 500; color: #0A3D62;">${escapeHtml(toProgram)}</span>
-                </td>
-                <td style="padding: 10px 14px; text-align: center; font-size: 12px; color: #64748b;">
-                    ${date}<br><span style="font-size: 10px; color: #94a3b8;">${time}</span>
-                </td>
-                <td style="padding: 10px 14px; text-align: center;">
-                    <span style="background: ${statusStyle.bg}; color: ${statusStyle.color}; padding: 4px 14px; border-radius: 20px; font-size: 11px; font-weight: 600; display: inline-block;">
-                        ${statusLabel}
-                    </span>
-                </td>
-                <td style="padding: 10px 14px; text-align: center;">
-                    <button onclick="viewEnrollmentRequest('${r.id}')" 
-                            style="padding: 4px 14px; background: #3b82f6; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 11px;">
-                        <i class="fas fa-eye"></i> View
-                    </button>
-                </td>
-            </tr>
-        `;
-    });
-
-    tbody.innerHTML = html;
+    tbody.innerHTML = requests.map((r,index) => {
+        const isChange = ['change_program','change-program'].includes(r.request_type);
+        const label = isChange ? 'Change of Programme' : 'Readmission';
+        const from = r.current_program || r.previous_program || '—';
+        const to = r.requested_program || '—';
+        const state = String(r.status || 'pending').toLowerCase();
+        const colors = {pending:['#fef3c7','#92400e'],processing:['#dbeafe','#1e40af'],approved:['#d1fae5','#065f46'],rejected:['#fee2e2','#991b1b']};
+        const color = colors[state] || colors.pending;
+        const date = r.created_at ? new Date(r.created_at).toLocaleString() : '—';
+        return '<tr><td><strong>' + label + '</strong></td><td>' + escapeHtml(from) + ' <i class="fas fa-arrow-right"></i> <strong>' + escapeHtml(to) + '</strong></td><td>' + escapeHtml(date) + '</td><td><span style="background:'+color[0]+';color:'+color[1]+';padding:5px 10px;border-radius:20px;font-weight:700;font-size:12px">' + escapeHtml(state.toUpperCase()) + '</span></td><td><button class="enr-icon-btn" type="button" onclick="viewEnrollmentRequest(\''+r.id+'\')"><i class="fas fa-eye"></i> View</button></td></tr>';
+    }).join('');
 }
 
 // ============================================================
@@ -923,6 +842,8 @@ async function viewEnrollmentRequest(requestId) {
             .from('student_requests')
             .select('*')
             .eq('id', requestId)
+            .eq('student_id', ENR_STATE.identity?.user_id)
+            .eq('institution_id', ENR_STATE.identity?.institution_id)
             .single();
 
         if (error) throw error;
@@ -943,6 +864,18 @@ async function viewEnrollmentRequest(requestId) {
         const statusColor = statusColors[status] || '#f59e0b';
         const date = data.created_at ? new Date(data.created_at).toLocaleString() : 'N/A';
         const updated = data.updated_at ? new Date(data.updated_at).toLocaleString() : 'N/A';
+
+        let documentMarkup = '<p style="color:#64748b">No supporting documents attached.</p>';
+        const docs = Array.isArray(data.documents) ? data.documents : [];
+        if (docs.length) {
+            const links = await Promise.all(docs.map(async doc => {
+                if (!doc?.path || doc.bucket !== 'application-documents' || !doc.path.startsWith(ENR_STATE.identity.user_id + '/')) return '';
+                const { data: signed, error: signError } = await sb.storage.from('application-documents').createSignedUrl(doc.path, 300);
+                if (signError || !signed?.signedUrl) return '<li>' + escapeHtml(doc.name || 'Attachment') + ' — unavailable</li>';
+                return '<li><a href="' + escapeHtml(signed.signedUrl) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(doc.name || 'View attachment') + '</a></li>';
+            }));
+            documentMarkup = '<ul style="padding-left:20px">' + links.filter(Boolean).join('') + '</ul>';
+        }
 
         const modalContent = `
             <div style="max-width: 550px; width: 95%; background: white; border-radius: 16px; padding: 28px; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.3); position: relative;">
@@ -974,6 +907,7 @@ async function viewEnrollmentRequest(requestId) {
                         ${escapeHtml(data.reason || 'No reason provided')}
                     </div>
                 </div>
+                <div style="margin-bottom:16px"><div style="font-size:11px;color:#94a3b8;text-transform:uppercase;font-weight:600">Supporting documents</div>${documentMarkup}</div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 12px; color: #94a3b8; border-top: 1px solid #e5e7eb; padding-top: 14px;">
                     <div><i class="fas fa-clock"></i> Submitted: ${date}</div>
                     <div><i class="fas fa-edit"></i> Updated: ${updated}</div>
@@ -1258,6 +1192,7 @@ function filterEnrRequests() {
 // ============================================================
 function showEnrSubTab(tab) {
     document.querySelectorAll('.enr-tab-content').forEach(el => el.style.display = 'none');
+    document.querySelectorAll('.enr-tab-btn').forEach(btn => { btn.classList.remove('active'); btn.setAttribute('aria-selected','false'); });
 
     const tabMap = {
         'my-requests': 'enrMyRequestsTab',
@@ -1289,9 +1224,8 @@ function showEnrSubTab(tab) {
     if (btnId) {
         const btn = safeGetElement(btnId);
         if (btn) {
-            btn.style.background = 'linear-gradient(135deg, #4C1D95, #6d28d9)';
-            btn.style.color = 'white';
-            btn.style.boxShadow = '0 4px 16px rgba(76,29,149,0.25)';
+            btn.classList.add('active');
+            btn.setAttribute('aria-selected','true');
         }
     }
 
