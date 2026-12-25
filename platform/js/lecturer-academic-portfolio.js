@@ -423,7 +423,7 @@ const AcademicPortfolio = {
         const back = document.createElement('button');
         back.type = 'button';
         back.className = 'ap-module-back';
-        back.dataset.apTab = title === 'Academic Report Generator' ? 'reports' : 'assessments';
+        back.dataset.apTab = 'assessments';
         back.innerHTML = '<i class="fas fa-arrow-left"></i> Back to workspace';
         back.style.cssText = 'border:1px solid #d9d2f5;background:#fff;color:#4f25ad;border-radius:9px;padding:9px 13px;font-weight:800;cursor:pointer;';
         heading.append(copy, back);
