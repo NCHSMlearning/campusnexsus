@@ -436,6 +436,10 @@ async function submitSessionReport() {
 
     // Multiple session reports are allowed; each submission is retained for admin review.
 
+    // Lock immediately: mobile users can tap twice before the first network request completes.
+    if (ENR_STATE.sessionReportSubmitting) return;
+    ENR_STATE.sessionReportSubmitting = true;
+
     // ✅ PROCEED WITH SUBMISSION
     if (typeof showLoading === 'function') showLoading('Submitting session report...');
 
@@ -558,6 +562,7 @@ async function submitSessionReport() {
             showNotification('❌ Error submitting session report', 'error');
         }
     } finally {
+        ENR_STATE.sessionReportSubmitting = false;
         // Re-enable submit button
         if (submitBtn) {
             submitBtn.disabled = false;
