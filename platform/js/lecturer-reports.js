@@ -312,25 +312,40 @@
             throw new Error('Your lecturer/staff ID is not ready. Reopen Reports after the lecturer portal finishes loading.');
         }
 
-        const sessionsId = String(window.LecturerSessions?.lecturerAssignmentId || '').trim();
-        if (sessionsId && sessionsId !== lecturerId) {
-            console.warn('[Reports] Ignoring mismatched Sessions identity; authenticated account UUID remains canonical.');
+        const profile = window.lecturerDB?.getCurrentUserProfile?.() || {};
+        const institutionId = String(
+            await window.lecturerDB?.ensureCurrentInstitutionContext?.() ||
+            profile.institution_id || window.CURRENT_INSTITUTION_ID ||
+            window.currentInstitutionId || ''
+        ).trim();
+        if (!institutionId) {
+            throw new Error('Your institution could not be verified. Reports will not load unscoped lecturer assignments.');
         }
 
-        const key = `assignments:${lecturerId}`;
+        const sessionsId = String(window.LecturerSessions?.lecturerAssignmentId || '').trim();
+        if (sessionsId && sessionsId !== lecturerId) {
+            console.warn('[Reports] Sessions identity differs from the authenticated staff assignment; using the verified lecturer assignment.');
+        }
+
+        const key = `assignments:${institutionId}:${lecturerId}`;
         if (Array.isArray(LecturerReports._cache[key])) {
             return LecturerReports._cache[key];
         }
 
         const { data: rowsData, error: assignmentError } = await supabase
             .from('lecturer_subject_assignments')
-            .select('subject_name, subject_code, block, program, academic_year, lecturer_id, lecturer_name')
-            .eq('lecturer_id', lecturerId);
+            .select('subject_name, subject_code, block, program, academic_year, lecturer_id, lecturer_name, institution_id')
+            .eq('lecturer_id', lecturerId)
+            .eq('institution_id', institutionId);
         if (assignmentError) throw assignmentError;
-        const rows = (rowsData || []).filter(a => a.subject_name || a.subject_code);
+        const rows = (rowsData || []).filter(a =>
+            String(a.lecturer_id || '') === lecturerId &&
+            String(a.institution_id || '') === institutionId &&
+            (a.subject_name || a.subject_code)
+        );
 
-        LecturerReports._cache[`assignments:${lecturerId}`] = rows;
-        console.log(`📚 [Reports] loaded ${rows.length} assigned unit(s) for lecturer ${lecturerId}`);
+        LecturerReports._cache[key] = rows;
+        console.log(`📚 [Reports] loaded ${rows.length} institution-scoped assigned unit(s) for lecturer ${lecturerId}`);
         return rows;
     }
 
@@ -349,9 +364,19 @@
                 !mark.block ||
                 a.block === mark.block;
 
+            const normalizeProgram = value => String(value || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+            const assignedProgram = normalizeProgram(a.program);
+            const activeProgram = normalizeProgram(currentProgram());
+            const nursingAliases = new Set([
+                'krchn', 'nursing', 'nursingprogram', 'nursingprogramme',
+                'krchnnursing', 'kenyaregisteredcommunityhealthnursing'
+            ]);
             const programMatch =
-                !a.program ||
-                a.program === currentProgram();
+                !assignedProgram || !activeProgram ||
+                assignedProgram === activeProgram ||
+                assignedProgram.includes(activeProgram) ||
+                activeProgram.includes(assignedProgram) ||
+                (activeProgram === 'krchn' && nursingAliases.has(assignedProgram));
 
             const yearMatch =
                 !a.academic_year ||
