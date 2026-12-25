@@ -1644,8 +1644,14 @@
                 doc.text(`${report.program} | ${report.unit} | ${report.block}`, 14, 31);
                 doc.text(`Academic Year: ${report.academicYear} | Period: ${report.period} | Generated: ${new Date(report.generatedAt).toLocaleString()}`, 14, 36);
                 const stats = report.statistics || {};
-                const metricText = `Students / Records: ${stats.totalStudents ?? stats.totalRecords ?? report.rows?.length ?? 0} | Mean: ${Number.isFinite(Number(stats.mean)) ? Number(stats.mean).toFixed(1) + '%' : '—'} | Pass Rate: ${Number.isFinite(Number(stats.passRate)) ? Number(stats.passRate).toFixed(1) + '%' : '—'} | Present: ${stats.present ?? '—'} | Absent: ${stats.absent ?? '—'}`;
-                doc.setTextColor(...secondary); doc.text(metricText, 14, 42, { maxWidth: 270 });
+                if (report.options?.includeStats !== false) {
+                    const metricText = `Students / Records: ${stats.totalStudents ?? stats.totalRecords ?? report.rows?.length ?? 0} | Mean: ${Number.isFinite(Number(stats.mean)) ? Number(stats.mean).toFixed(1) + '%' : '—'} | Pass Rate: ${Number.isFinite(Number(stats.passRate)) ? Number(stats.passRate).toFixed(1) + '%' : '—'} | Present: ${stats.present ?? '—'} | Absent: ${stats.absent ?? '—'}`;
+                    doc.setTextColor(...secondary); doc.text(metricText, 14, 42, { maxWidth: 270 });
+                }
+                if (stats.attendanceSummary) {
+                    const attendanceText = `Attendance: ${stats.attendanceSummary.totalRecords || 0} records | Present ${stats.attendanceSummary.present || 0} | Late ${stats.attendanceSummary.late || 0} | Absent ${stats.attendanceSummary.absent || 0}`;
+                    doc.setTextColor(...secondary); doc.text(attendanceText, 14, 46, { maxWidth: 270 });
+                }
                 if (typeof doc.autoTable === 'function') {
                     const rows = report.rows || [];
                     const headers = rows.length ? Object.keys(rows[0]) : [];
