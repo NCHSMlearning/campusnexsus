@@ -98,68 +98,7 @@
     var sidebar = document.getElementById('sidebar');
     if (!sidebar) return;
 
-    // Mount a working mobile navigation shell immediately. The full drawer
-    // enhancements below can then initialize without leaving the page with
-    // only the legacy hamburger if a later enhancement encounters an error.
-    var earlyNav = document.getElementById('cn-student-bottom-nav');
-    if (earlyNav) earlyNav.remove();
-    earlyNav = document.createElement('nav');
-    earlyNav.id = 'cn-student-bottom-nav';
-    earlyNav.setAttribute('aria-label', 'Student dashboard navigation');
-    earlyNav.innerHTML =
-      '<button type="button" data-cn-early-tab="dashboard"><i class="fas fa-house"></i><span>Home</span></button>' +
-      '<button type="button" data-cn-early-tab="hub-courses"><i class="fas fa-book-open"></i><span>Learning</span></button>' +
-      '<button type="button" class="cn-early-primary" data-cn-early-more aria-expanded="false"><span><i class="fas fa-plus"></i></span><small>New</small></button>' +
-      '<button type="button" data-cn-early-tab="cats"><i class="fas fa-file-pen"></i><span>Exams</span></button>' +
-      '<button type="button" data-cn-early-more aria-expanded="false"><i class="fas fa-bars"></i><span>Menu</span></button>';
-    document.body.appendChild(earlyNav);
-    var earlyStyle = document.getElementById('cn-student-early-nav-style');
-    if (!earlyStyle) {
-      earlyStyle = document.createElement('style');
-      earlyStyle.id = 'cn-student-early-nav-style';
-      earlyStyle.textContent = `
-        @media(max-width:1023px){
-          body{padding-bottom:calc(82px + env(safe-area-inset-bottom))!important}
-          #mobile-menu-toggle,.mobile-menu-toggle,#mobileNavToggle,.mobile-nav-toggle,.nchsm-header-menu{display:none!important}
-          #cn-student-bottom-nav{position:fixed!important;z-index:2147483000!important;left:10px!important;right:10px!important;bottom:calc(8px + env(safe-area-inset-bottom))!important;height:160px!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;align-items:center!important;gap:3px!important;padding:9px 10px calc(8px + env(safe-area-inset-bottom))!important;background:linear-gradient(110deg,#d20d5d 0%,#c20d62 58%,#a51b70 100%)!important;border:2px solid #df3b82!important;border-radius:48px!important;box-shadow:0 12px 34px rgba(92,8,48,.32)!important;backdrop-filter:blur(18px)!important}
-          #cn-student-bottom-nav>button{min-width:0!important;min-height:58px!important;border:0!important;border-radius:14px!important;background:transparent!important;color:#64748b!important;display:flex!important;align-items:center!important;justify-content:center!important;flex-direction:column!important;gap:4px!important;font:700 11px system-ui,sans-serif!important}
-          #cn-student-bottom-nav>button>i{font-size:22px!important}
-          #cn-student-bottom-nav>button.is-active{color:#2454d8!important}
-          #cn-student-bottom-nav .cn-early-primary{margin-top:-30px!important;color:#2454d8!important}
-          #cn-student-bottom-nav .cn-early-primary>span{width:72px!important;height:72px!important;border:6px solid #fff!important;border-radius:50%!important;background:linear-gradient(145deg,#3474f4,#1746c8)!important;color:#fff!important;display:grid!important;place-items:center!important;box-shadow:0 8px 25px rgba(37,84,216,.32)!important}
-          #cn-student-bottom-nav .cn-early-primary>span i{font-size:27px!important}
-          #cn-student-bottom-nav .cn-early-primary small{font-size:11px!important;font-weight:850!important}
-        }
-        @media(min-width:1024px){#cn-student-bottom-nav{display:none!important}}
-      `;
-      document.head.appendChild(earlyStyle);
-    }
-    earlyNav.querySelectorAll('[data-cn-early-tab]').forEach(function(button){
-      button.addEventListener('click',function(){
-        var target=sidebar.querySelector('a[data-tab="'+button.getAttribute('data-cn-early-tab')+'"]');
-        if(target) target.click();
-      });
-    });
-    var earlyMore=earlyNav.querySelector('[data-cn-early-more]');
-    earlyMore.addEventListener('click',function(){
-      var opened=sidebar.classList.contains('cn-app-open');
-      if(opened){
-        sidebar.classList.remove('active','cn-app-open');
-        sidebar.style.setProperty('transform','translateX(105%)','important');
-        sidebar.style.setProperty('visibility','hidden','important');
-        earlyMore.setAttribute('aria-expanded','false');
-      }else{
-        sidebar.classList.add('active','cn-app-open');
-        sidebar.style.setProperty('position','fixed','important');
-        sidebar.style.setProperty('inset','0 0 0 auto','important');
-        sidebar.style.setProperty('width','min(90vw,420px)','important');
-        sidebar.style.setProperty('height','100dvh','important');
-        sidebar.style.setProperty('z-index','2147483647','important');
-        sidebar.style.setProperty('transform','translateX(0)','important');
-        sidebar.style.setProperty('visibility','visible','important');
-        earlyMore.setAttribute('aria-expanded','true');
-      }
-    });
+    // Single navigation instance: the reference-style tab bar is built below.
     var sidebarOriginalStyle = sidebar.getAttribute('style');
     var sidebarNavElement = sidebar.querySelector('.sidebar-nav-premium');
     var sidebarNavOriginalStyle = sidebarNavElement ? sidebarNavElement.getAttribute('style') : null;
@@ -727,25 +666,15 @@
       return b;
     }
     var homeButton = makeButton('Home', icon.home, '', function () { activate('dashboard'); closeMenu(); closeQuickActions(); });
-    var learningButton = makeButton('Learning', icon.learning, '', function () { activate('hub-courses'); closeMenu(); closeQuickActions(); });
-    // The raised New action opens the quick-action sheet. It is distinct
-    // from Menu, which opens the full navigation drawer.
-    var newButton = makeButton('New', icon.plus, 'cn-student-nav-new', function () {
-      closeMenu();
-      if (!quickPanel.classList.contains('show')) {
-        quickPanel.classList.add('show');
-        newButton.setAttribute('aria-expanded', 'true');
-      } else {
-        closeQuickActions();
-      }
-    });
-    newButton.setAttribute('aria-controls', 'cn-student-quick-actions');
-    newButton.setAttribute('aria-expanded', 'false');
-    var resultsButton = makeButton('Exams', '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>', '', function () { activate('cats'); closeMenu(); closeQuickActions(); });
-    var menuButton = makeButton('Menu', icon.menu, '', function (event) {
+    var timetableButton = makeButton('Timetable', '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h3"/></svg>', '', function () { activate('hub-timetable'); closeMenu(); closeQuickActions(); });
+    // Raised centre action matches the Student Examination Centre.
+    var newButton = makeButton('Exams', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>', 'cn-student-nav-primary', function () { activate('cats'); closeMenu(); closeQuickActions(); });
+    var resultsButton = makeButton('Results', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h17"/><path d="m7 15 4-4 3 2 6-7"/></svg>', '', function () { activate('academic-reports'); closeMenu(); closeQuickActions(); });
+    var menuButton = makeButton('More', icon.menu, '', function (event) {
       if (event) { event.preventDefault(); event.stopPropagation(); }
-      closeQuickActions();
-      openMenu();
+      closeMenu();
+      if (quickPanel.classList.contains('show')) closeQuickActions();
+      else { quickPanel.classList.add('show'); menuButton.setAttribute('aria-expanded','true'); }
     });
     menuButton.setAttribute('aria-expanded', 'false');
 
@@ -827,7 +756,7 @@
     allMenuButton.textContent = 'View all services';
     allMenuButton.addEventListener('click', function () { closeQuickActions(); openMenu(); });
     workspaceGrid.appendChild(allMenuButton);
-    function closeQuickActions() { quickPanel.classList.remove('show'); menuButton.setAttribute('aria-expanded', 'false'); newButton.setAttribute('aria-expanded', 'false'); }
+    function closeQuickActions() { quickPanel.classList.remove('show'); menuButton.setAttribute('aria-expanded', 'false'); }
     document.addEventListener('keydown', function (event) {
       if (event.key === 'Escape') { closeMenu(); closeQuickActions(); }
     });
@@ -851,10 +780,10 @@
       var active = sidebar.querySelector('a[data-tab].active');
       var tab = active && active.dataset.tab;
       homeButton.classList.toggle('is-active', !tab || tab === 'dashboard');
-      learningButton.classList.toggle('is-active', tab === 'hub-courses' || tab === 'hub-online-learning' || tab === 'hub-lecture-card');
-      newButton.classList.toggle('is-active', tab === 'register-units' || tab === 'unit-registration');
-      resultsButton.classList.toggle('is-active', tab === 'cats' || tab === 'student-exams');
-      menuButton.classList.toggle('is-active', sidebar.classList.contains('cn-app-open'));
+      timetableButton.classList.toggle('is-active', tab === 'hub-timetable');
+      newButton.classList.toggle('is-active', tab === 'cats' || tab === 'student-exams');
+      resultsButton.classList.toggle('is-active', tab === 'academic-reports');
+      menuButton.classList.toggle('is-active', quickPanel.classList.contains('show'));
       // Respect institution module entitlements and any dynamically hidden
       // destinations when rebuilding the mobile More experience.
       quickActionButtons.forEach(function (item) {
