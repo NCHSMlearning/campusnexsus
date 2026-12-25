@@ -1,0 +1,25 @@
+{
+  "expo": {
+    "name": "Campus Nexus",
+    "slug": "campus-nexus",
+    "version": "2.3.2",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "scheme": "campusnexus",
+    "ios": {
+      "bundleIdentifier": "co.ke.campusnexus.app",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "co.ke.campusnexus.app",
+      "versionCode": 127,
+      "edgeToEdgeEnabled": true
+    },
+    "plugins": [
+      "expo-secure-store"
+    ],
+    "extra": {
+      "nativeClientMigration": true
+    }
+  }
+}
