@@ -9,7 +9,7 @@
   const humanize = value => String(value||"Institutional action").replace(/[_-]+/g," ").replace(/\\b\\w/g,ch=>ch.toUpperCase());
   const safeValue = (key,value) => {
     if(value===null||value===undefined||value==="")return "—";
-    if(/password|secret|token|national.?id|passport|phone|address|dob|birth|email/i.test(key))return "[protected]";
+    if(/password|secret|token|national.?id|passport|phone|address|dob|birth|email|last.?login|last.?seen|ip.?address|user.?agent|uuid/i.test(key))return "[protected]";
     if(typeof value==="object")return JSON.stringify(value);
     return String(value);
   };
@@ -17,7 +17,7 @@
     const before=r.old_data&&typeof r.old_data==="object"?r.old_data:{};
     const after=r.new_data&&typeof r.new_data==="object"?r.new_data:{};
     const keys=[...new Set([...Object.keys(before),...Object.keys(after)])];
-    return keys.filter(k=>!["id","updated_at","created_at","institution_id","user_id","student_uuid","student_id"].includes(k)&&JSON.stringify(before[k])!==JSON.stringify(after[k]))
+    return keys.filter(k=>!["id","updated_at","created_at","institution_id","user_id","student_uuid","student_id","last_login","last_seen","last_login_at","updated_by","created_by","approved_by","reversed_by","deleted_at","ip_address","user_agent"].includes(k)&&JSON.stringify(before[k])!==JSON.stringify(after[k]))
       .slice(0,12).map(k=>humanize(k)+": "+safeValue(k,before[k])+" → "+safeValue(k,after[k]));
   };
   const detailSummary = r => {
@@ -123,6 +123,6 @@
     catch(error){console.error("[Institution activity]",error);notify("Unable to load institution activity: "+error.message,true);}
   }
   function exportCsv(){const rows=filtered();if(!rows.length){notify("There are no activity records to export.",true);return;}const quote=v=>'"'+String(v??"").replace(/"/g,'""')+'"';const csv=[["Date & time","Action","Record type","Record ID","Actor","Details"].map(quote).join(","),...rows.map(r=>[r.created_at||r.timestamp,humanize(r.action||r.action_type||r.description),r.entity_type||r.target_table||r.module,r.entity_id||r.target_id||r.record_id,r.actor_name||r.actor_email||r.user_email||r.actor_user_id||r.user_id,detailSummary(r)].map(quote).join(","))].join("\r\n");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download="institution-activity-"+new Date().toISOString().slice(0,10)+".csv";a.click();URL.revokeObjectURL(url);}
-  function wait(){api=window.CampusInstitutionAdmin;if(!api?.db||!api?.institutionId){setTimeout(wait,150);return;}$("iaActivitySearch")?.addEventListener("input",render);["iaActivityModule","iaActivityAction","iaActivityFrom","iaActivityTo"].forEach(id=>$(id)?.addEventListener("change",render));$("iaActivityClear")?.addEventListener("click",()=>{["iaActivitySearch","iaActivityModule","iaActivityAction","iaActivityFrom","iaActivityTo"].forEach(id=>{if($(id))$(id).value="";});render();});$("iaActivityRefresh")?.addEventListener("click",load);$("iaActivityExport")?.addEventListener("click",exportCsv);document.querySelectorAll('#iaNav [data-view="activity"]').forEach(b=>b.addEventListener("click",()=>setTimeout(load,100)));}
+  function wait(){api=window.CampusInstitutionAdmin;if(!api?.db||!api?.institutionId){setTimeout(wait,150);return;}$("iaActivitySearch")?.addEventListener("input",render);["iaActivityModule","iaActivityAction","iaActivityFrom","iaActivityTo"].forEach(id=>$(id)?.addEventListener("change",render));$("iaActivityClear")?.addEventListener("click",()=>{["iaActivitySearch","iaActivityModule","iaActivityAction","iaActivityFrom","iaActivityTo"].forEach(id=>{if($(id))$(id).value="";});render();});$("iaActivityRefresh")?.addEventListener("click",load);$("iaActivityExport")?.addEventListener("click",exportCsv);document.querySelectorAll('#iaNav [data-view="activity"]').forEach(b=>b.addEventListener("click",()=>setTimeout(load,100)));window.addEventListener("campus:institution-context-ready",()=>{api=window.CampusInstitutionAdmin;load();},{once:true});load();}
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",wait,{once:true});else wait();
 })();
