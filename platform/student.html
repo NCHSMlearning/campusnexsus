@@ -14394,6 +14394,37 @@ html[data-institution-portal="true"] body.dark-mode #reviews .card{
 }
 </style>
 
+<style id="cn-academic-reports-institution-theme-v1">
+#academic-reports{--ar-primary:var(--cn-institution-color-1,var(--cn-institution-primary,#c2185b));--ar-secondary:var(--cn-institution-color-2,var(--cn-institution-secondary,#07877f));--ar-accent:var(--cn-institution-color-3,#d9a62e);--ar-accent-3:var(--cn-institution-color-5,#78375d);--ar-ink:#26364b;--ar-muted:#718096;--ar-border:#e4e8ef;color:var(--ar-ink)!important}
+#academic-reports>div:first-child{background:linear-gradient(110deg,var(--ar-primary),color-mix(in srgb,var(--ar-primary) 55%,var(--ar-secondary)),var(--ar-secondary))!important;border:1px solid color-mix(in srgb,var(--ar-primary) 25%,white)!important;border-radius:17px!important;box-shadow:0 9px 24px color-mix(in srgb,var(--ar-primary) 16%,transparent)!important;padding:22px 26px!important}
+#academic-reports>div:first-child h2,#academic-reports>div:first-child p,#academic-reports>div:first-child h2 i{color:#fff!important}
+#academic-reports #download-report-card,#academic-reports #print-academic-transcript{background:rgba(255,255,255,.15)!important;color:#fff!important;border:1px solid rgba(255,255,255,.38)!important;border-radius:10px!important}
+#academic-reports .ar-status-strip{display:flex!important;align-items:center!important;justify-content:space-between!important;flex-wrap:wrap!important;gap:16px!important;background:#fff!important;border:1px solid var(--ar-border)!important;border-radius:14px!important;padding:15px 18px!important;margin:0 0 18px!important;box-shadow:0 3px 12px rgba(20,35,55,.035)!important}
+#academic-reports .ar-status-item{display:flex!important;align-items:center!important;gap:10px!important;min-width:150px!important}
+#academic-reports .ar-status-icon{display:flex!important;align-items:center!important;justify-content:center!important;width:36px!important;height:36px!important;border-radius:11px!important;background:color-mix(in srgb,var(--ar-primary) 9%,white)!important;color:var(--ar-primary)!important}
+#academic-reports .ar-status-item strong{color:var(--ar-ink)!important}#academic-reports .ar-status-item small{color:var(--ar-muted)!important}
+#academic-reports .ar-live-badge{background:color-mix(in srgb,var(--ar-secondary) 9%,white)!important;color:var(--ar-secondary)!important;border:1px solid color-mix(in srgb,var(--ar-secondary) 22%,white)!important;border-radius:999px!important;padding:8px 12px!important;font-weight:800!important}
+#academic-reports>div:has(>.ar-tab-list){background:#fff!important;border:1px solid var(--ar-border)!important;border-radius:14px!important;padding:12px 14px!important;margin-bottom:18px!important;box-shadow:0 3px 12px rgba(20,35,55,.035)!important}
+#academic-reports .ar-tab-list>span{color:var(--ar-ink)!important}#academic-reports .ar-tab-list>span i{color:var(--ar-accent)!important}
+#academic-reports .report-tab{background:#f4f6f9!important;color:#526174!important;border:1px solid transparent!important;border-radius:999px!important;padding:9px 15px!important;font-weight:700!important;box-shadow:none!important;white-space:normal!important}
+#academic-reports .report-tab.active{background:linear-gradient(110deg,var(--ar-primary),var(--ar-secondary))!important;color:#fff!important;border-color:var(--ar-primary)!important;box-shadow:0 4px 12px color-mix(in srgb,var(--ar-primary) 18%,transparent)!important}
+#academic-reports #mymarks-report>div:first-child{background:linear-gradient(110deg,var(--ar-primary),var(--ar-secondary))!important;border:1px solid color-mix(in srgb,var(--ar-primary) 24%,white)!important;border-radius:14px!important;box-shadow:0 7px 20px color-mix(in srgb,var(--ar-primary) 13%,transparent)!important}
+#academic-reports #mymarks-report>div:first-child>div>div:first-child{color:rgba(255,255,255,.78)!important}#academic-reports #mymarks-report>div:first-child>div>div:last-child{color:#fff!important}#academic-reports #my_marks_gpa{color:#ffe08a!important}
+#academic-reports #mymarks-report>div:nth-child(2){background:#fff!important;border:1px solid var(--ar-border)!important;border-radius:13px!important;box-shadow:0 3px 12px rgba(20,35,55,.035)!important}
+#academic-reports select,#academic-reports input[type="text"]{background:#f8fafc!important;color:var(--ar-ink)!important;border:1px solid #dce3eb!important;border-radius:9px!important;min-height:40px!important}
+#academic-reports #refresh-report{background:linear-gradient(110deg,var(--ar-primary),var(--ar-secondary))!important;color:#fff!important;border:0!important;border-radius:9px!important}
+#academic-reports .ar-panel>div:has(>div>table),#academic-reports .ar-panel>div:has(>table){border:1px solid var(--ar-border)!important;border-radius:13px!important;box-shadow:0 3px 12px rgba(20,35,55,.04)!important}
+#academic-reports table{border-collapse:separate!important;border-spacing:0!important;width:100%!important}
+#academic-reports table thead,#academic-reports table thead tr,#academic-reports table thead th{background:color-mix(in srgb,var(--ar-primary) 9%,white)!important;color:var(--ar-primary)!important}
+#academic-reports table thead th{border-bottom:1px solid color-mix(in srgb,var(--ar-primary) 18%,white)!important}
+#academic-reports table tbody td{border-bottom:1px solid #edf0f4!important;color:var(--ar-ink)!important}
+#academic-reports table tbody tr:hover{background:color-mix(in srgb,var(--ar-primary) 4%,white)!important}
+#academic-reports h3,#academic-reports h4,#academic-reports h5{color:var(--ar-ink)!important}
+#academic-reports #transcript-institution-name{color:var(--ar-primary)!important}
+#academic-reports #progress-report svg circle:last-of-type{stroke:var(--ar-secondary)!important}#academic-reports #progress-report svg text{fill:var(--ar-primary)!important}
+@media(max-width:900px){#academic-reports .ar-status-strip{justify-content:flex-start!important}#academic-reports .ar-status-item{flex:1 1 40%!important}}
+@media(max-width:640px){#academic-reports{padding:12px!important}#academic-reports>div:first-child{padding:18px!important}#academic-reports .ar-tab-list{align-items:stretch!important}#academic-reports .report-tab{flex:1 1 100%!important;text-align:left!important}#academic-reports .ar-status-item{flex:1 1 100%!important}#academic-reports #mymarks-report>div:first-child{grid-template-columns:repeat(2,minmax(0,1fr))!important;padding:16px!important}#academic-reports #mymarks-report>div:nth-child(2){padding:12px!important}#academic-reports .ar-panel table{min-width:640px!important}}
+</style>
 </body>
 <style id="nchsm-final-reference-lock">
 /* FINAL VISUAL LOCK — keeps the desktop dashboard close to the supplied reference image. */
