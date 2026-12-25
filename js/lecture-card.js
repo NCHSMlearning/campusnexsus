@@ -316,14 +316,37 @@
             try {
                 const supabase = window.db?.supabase || window.supabase || window.supabaseClient;
                 if (supabase) {
-                    const userId = this.studentProfile?.user_id || this.studentProfile?.id || window.db?.currentUserId || window.currentUser?.id;
-                    const institutionId = this.studentProfile?.institution_id || window.CURRENT_INSTITUTION_ID || window.currentUserProfile?.institution_id;
+                    const userId = this.studentProfile?.user_id || this.studentProfile?.id ||
+                        window.db?.currentUserId || window.currentUser?.id || window.currentUserProfile?.user_id;
+                    const profile = this.studentProfile || window.currentUserProfile || window.db?.currentUserProfile || {};
+                    const institutionId = profile.institution_id || window.currentUserProfile?.institution_id ||
+                        window.db?.currentUserProfile?.institution_id || window.CURRENT_INSTITUTION_ID || null;
+                    if (userId && !institutionId) {
+                        const { data: resolvedProfile, error: profileError } = await supabase
+                            .from('consolidated_user_profiles_table')
+                            .select('user_id, institution_id, program, block, current_block')
+                            .eq('user_id', userId)
+                            .maybeSingle();
+                        if (profileError) throw profileError;
+                        if (resolvedProfile?.institution_id) {
+                            this.studentProfile = { ...profile, ...resolvedProfile };
+                            window.currentUserProfile = { ...(window.currentUserProfile || {}), ...resolvedProfile };
+                            if (window.db) window.db.currentUserProfile = window.currentUserProfile;
+                        }
+                    }
+                    const resolvedInstitutionId = this.studentProfile?.institution_id ||
+                        window.currentUserProfile?.institution_id || window.db?.currentUserProfile?.institution_id ||
+                        window.CURRENT_INSTITUTION_ID || null;
+                    if (!userId || !resolvedInstitutionId) {
+                        console.warn('[Student Lecture Card] Skipping approved-unit lookup because student institution context is unavailable.');
+                        return;
+                    }
                     if (userId) {
                         const { data, error } = await supabase
                             .from('student_unit_registrations')
                             .select('*')
                             .eq('student_id', userId)
-            .eq('institution_id', institutionId)
+                            .eq('institution_id', resolvedInstitutionId)
                             .eq('status', 'approved')
                             .order('submitted_date', { ascending: false });
                         
