@@ -384,14 +384,10 @@
 
             const programMatch = programsMatch(a.program, currentProgram());
 
-            const assignedYear = String(a.academic_year || '').trim();
-            const markYear = String(mark.academicYear || '').trim();
-            const yearMatch = !assignedYear || !markYear ||
-                assignedYear === markYear ||
-                assignedYear.startsWith(markYear) ||
-                markYear.startsWith(assignedYear);
-
-            return blockMatch && programMatch && yearMatch;
+            // Assignment academic_year is the allocation/intake context, not a
+            // historical restriction on which academic year's marks this lecturer may report.
+            // The selected report year is already applied to the student_marks query.
+            return blockMatch && programMatch;
         });
     }
 
