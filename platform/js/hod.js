@@ -306,7 +306,7 @@
           try { await act('registration', action, row.id, { comment }); results.push(null); }
           catch (error) { results.push(error.message || 'Update failed'); }
         }
-        await show(current);
+        if (current === 'registration') await show('registration');
         const failed = results.filter(Boolean);
         notice(failed.length ? (results.length - failed.length) + ' updated; ' + failed.length + ' failed. ' + failed[0] : rows.length + ' registrations ' + action + '.', failed.length > 0);
       }
@@ -467,7 +467,9 @@
       const book = new window.ExcelJS.Workbook();
       await book.xlsx.load(await file.arrayBuffer());
       rows = [];
-      (book.getWorksheet('Timetable') || book.worksheets[0]).eachRow(r => rows.push(r.values.slice(1)));
+      const sheet = book.getWorksheet('Timetable') || book.worksheets[0];
+      if (!sheet) throw new Error('The Excel workbook does not contain a timetable worksheet.');
+      sheet.eachRow(r => rows.push(r.values.slice(1)));
     }
     const headers = Array.from(rows[0] || [], h => String(h ?? '').trim().toLowerCase());
     const index = COLS.map(c => headers.indexOf(c[1].toLowerCase()));
@@ -528,17 +530,23 @@
     const draw = () => preview.replaceChildren(table(COLS.map(c => [c[0], c[1].replace(/ \(.*/, '')]), pending,
       row => button('Remove', false, () => { pending.splice(pending.indexOf(row), 1); draw(); })));
     draw();
-    const upload = input('file', { accept: '.csv,.xlsx', onchange: async e => {
+    const upload = input('file', { accept: '.csv,.xlsx', 'aria-label': 'Upload timetable in Excel or CSV format', onchange: async e => {
       const file = e.target.files[0];
       if (!file) return;
-      notice('');
-      try { const rows = await readFile(file); fileName = file.name; pending = pending.concat(rows); draw(); notice(rows.length + ' sessions read. Check them, then send for approval.'); }
-      catch (err) { notice(err.message, true); }
-      e.target.value = '';
+      upload.disabled = true; notice('');
+      try {
+        const rows = await readFile(file);
+        if (pending.length + rows.length > 500) throw new Error('A timetable can contain no more than 500 sessions. Remove some rows before adding this file.');
+        validateTimetableEntries(rows);
+        fileName = file.name; pending = pending.concat(rows); draw();
+        notice(rows.length + ' valid sessions read. Review the preview before sending for approval.');
+      } catch (err) { notice(err.message, true); }
+      finally { upload.disabled = false; e.target.value = ''; }
     } });
     const template = button('Download template', false, () => {
-      const blob = new Blob([COLS.map(c => '"' + c[1] + '"').join(',') + '\r\n'], { type: 'text/csv' });
-      el('a', { href: URL.createObjectURL(blob), download: 'timetable-template.csv' }).click();
+      const blob = new Blob([COLS.map(c => '"' + c[1] + '"').join(',') + '\r\n'], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob), anchor = el('a', { href: url, download: 'timetable-template.csv' });
+      document.body.append(anchor); anchor.click(); anchor.remove(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     });
     return [
       card('Add a session', form(COLS.map(c => field(c[1].replace(/ \(.*/, ''), f[c[0]])), 'Add to list', () => {
@@ -621,8 +629,22 @@
     document.addEventListener('keydown', e => { if (e.key === 'Escape') closeNav(); });
     window.addEventListener('resize', () => { if (window.innerWidth > 768) closeNav(); });
     $('refreshView')?.addEventListener('click', () => show(current));
-    $('logoutBtn').addEventListener('click', async e => { e.preventDefault(); await db.auth.signOut(); location.href = '/platform/login.html'; });
-    const { data } = await db.auth.getSession();
+    $('logoutBtn').addEventListener('click', async e => {
+      e.preventDefault();
+      const link = e.currentTarget;
+      if (link.dataset.busy === 'true') return;
+      link.dataset.busy = 'true'; link.setAttribute('aria-disabled', 'true');
+      try {
+        const { error } = await db.auth.signOut();
+        if (error) throw error;
+        location.href = '/platform/login.html';
+      } catch (error) {
+        link.dataset.busy = 'false'; link.removeAttribute('aria-disabled');
+        notice('Could not sign out: ' + (error.message || 'Please try again.'), true);
+      }
+    });
+    const { data, error: sessionError } = await db.auth.getSession();
+    if (sessionError) throw sessionError;
     if (!data.session) { location.href = '/platform/login.html'; return; }
     try { me = await rpc('hod_me'); }
     catch (e) { $('who').textContent = ''; return notice('Could not check your access: ' + e.message, true); }
@@ -645,5 +667,5 @@
     }), me.admin ? link('/platform/institution-admin', 'fa-arrow-left', 'Institution Admin portal') : null);
     show(keys[0]);
   }
-  start();
+  start().catch(error => notice('The HOD workspace could not start: ' + (error.message || 'Please refresh and try again.'), true));
 })();
