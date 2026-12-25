@@ -3067,6 +3067,7 @@
                 .from(REPORT_SUBMISSION_TABLE)
                 .select('id,status')
                 .eq('id', submissionId)
+                .eq('institution_id', payload.institution_id)
                 .eq('lecturer_id', payload.lecturer_id)
                 .eq('lecturer_user_id', payload.lecturer_user_id)
                 .single();
@@ -3083,6 +3084,7 @@
                 .from(REPORT_SUBMISSION_TABLE)
                 .update(payload)
                 .eq('id', submissionId)
+                .eq('institution_id', payload.institution_id)
                 .eq('lecturer_id', payload.lecturer_id)
                 .eq('lecturer_user_id', payload.lecturer_user_id)
                 .select()
@@ -3181,6 +3183,7 @@
                     updated_at: new Date().toISOString()
                 })
                 .eq('id', submissionId)
+                .eq('institution_id', payload.institution_id)
                 .eq('lecturer_id', payload.lecturer_id)
                 .eq('lecturer_user_id', payload.lecturer_user_id)
                 .select()
@@ -3449,8 +3452,10 @@
                 return [];
             }
 
+            const institutionId = await currentInstitutionId();
             const requests = [
                 supabase.from(REPORT_SUBMISSION_TABLE).select('*')
+                    .eq('institution_id', institutionId)
                     .eq('lecturer_id', String(staffId))
                     .eq('lecturer_user_id', String(authUuid))
                     .order('created_at', { ascending: false })
@@ -3747,10 +3752,12 @@
 
         try {
             const identity = await resolveLecturerIdentity();
+            const institutionId = await currentInstitutionId();
             const { data, error } = await supabase
                 .from(REPORT_SUBMISSION_TABLE)
                 .select('*')
                 .eq('id', id)
+                .eq('institution_id', institutionId)
                 .eq('lecturer_id', identity.staffId)
                 .eq('lecturer_user_id', identity.authUuid)
                 .single();
