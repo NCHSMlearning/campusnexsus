@@ -222,6 +222,24 @@
       .map(r => Object.fromEntries(COLS.map((c, i) => [c[0], cellText(r[index[i]], c[0])])));
   }
 
+  function validateTimetableEntries(entries) {
+    if (!Array.isArray(entries) || entries.length < 1 || entries.length > 500) throw new Error('Add between 1 and 500 sessions.');
+    entries.forEach((row, index) => {
+      const n = index + 1;
+      for (const key of ['session_title','programme','intake_year','year_of_study','block','course_name','lecturer_name','session_type','session_date','start_time','end_time','venue']) {
+        if (!String(row[key] || '').trim()) throw new Error('Row ' + n + ': complete every timetable field.');
+      }
+      if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(row.session_date) || Number.isNaN(Date.parse(row.session_date + 'T00:00:00'))) {
+        throw new Error('Row ' + n + ': enter a valid session date.');
+      }
+      if (!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(row.start_time) || !/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(row.end_time) || row.end_time <= row.start_time) {
+        throw new Error('Row ' + n + ': end time must be later than start time.');
+      }
+      const date = new Date(row.session_date + 'T00:00:00');
+      if (date.getFullYear() < 2000 || date.getFullYear() > 2100) throw new Error('Row ' + n + ': check the session year.');
+    });
+  }
+
   async function timetableScreen() {
     const d = await list('timetable');
     const f = {
@@ -250,12 +268,12 @@
     });
     return [
       card('Add a session', form(COLS.map(c => field(c[1].replace(/ \(.*/, ''), f[c[0]])), 'Add to list', () => {
-        pending.push(Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.value]))); draw();
+        const row = Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.value])); validateTimetableEntries([row]); pending.push(row); draw();
       })),
       card('Or upload a file', el('div', { class: 'grid' }, field('Excel or CSV file', upload), template)),
       card('Ready to send', preview, el('div', { class: 'grid' }, field('Timetable name', title),
         button('Send for approval', true, () => run(async () => {
-          await act('timetable', 'submit', null, { title: title.value, filename: fileName, entries: pending });
+          validateTimetableEntries(pending); await act('timetable', 'submit', null, { title: title.value, filename: fileName, entries: pending });
           pending = []; fileName = '';
         }, 'Sent to the Institution Admin for approval.')))),
       card('My submissions', table([['title', 'Timetable'], ['entries', 'Sessions'], ['status', 'Status'], ['notes', 'Admin notes']], d.rows))
