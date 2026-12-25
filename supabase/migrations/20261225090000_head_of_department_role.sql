@@ -37,16 +37,19 @@ language sql immutable as $$ select lower(trim(coalesce(v,''))) $$;
 -- Institution where the signed-in user is an active Institution Administrator (else null).
 create or replace function private.hod_admin_institution() returns uuid
 language sql stable security definer set search_path = pg_catalog, public, private, auth as $$
-  select iu.institution_id
-  from public.institution_users iu
-  join public.consolidated_user_profiles_table p on p.user_id = iu.user_id
-  where iu.user_id = auth.uid()
-    and private.hod_norm(iu.status) = 'active'
-    and private.hod_norm(iu.role) in ('institution_admin','admin')
-    and private.hod_norm(p.status) in ('active','approved')
-    and p.login_enabled is not false
-    and (p.institution_id is null or p.institution_id = iu.institution_id)
-  limit 1
+  select (array_agg(x.institution_id))[1]
+  from (
+    select distinct iu.institution_id
+    from public.institution_users iu
+    join public.consolidated_user_profiles_table p on p.user_id = iu.user_id
+    where iu.user_id = auth.uid()
+      and private.hod_norm(iu.status) = 'active'
+      and private.hod_norm(iu.role) in ('institution_admin','admin')
+      and private.hod_norm(p.status) in ('active','approved')
+      and p.login_enabled is not false
+      and (p.institution_id is null or p.institution_id = iu.institution_id)
+  ) x
+  having count(*) = 1
 $$;
 
 -- The signed-in user's HOD appointment. Raises if they are not an active HOD.
@@ -128,8 +131,12 @@ begin
     return;
   end if;
   if not exists (select 1 from public.consolidated_user_profiles_table p
-                  where p.user_id = p_user and p.institution_id = inst and private.hod_norm(p.role) = 'lecturer') then
-    raise exception 'Choose a lecturer of your institution.';
+                  where p.user_id = p_user and p.institution_id = inst
+                    and private.hod_norm(p.role) = 'lecturer'
+                    and private.hod_norm(p.status) in ('active','approved')
+                    and p.login_enabled is not false
+                    and private.hod_norm(p.department) = private.hod_norm(p_department)) then
+    raise exception 'Choose an active, enabled lecturer from the selected department in your institution.';
   end if;
   if private.hod_norm(p_department) = '' then raise exception 'Enter the department.'; end if;
   -- Keep both the code and the name of each chosen programme, because records use either.
@@ -291,6 +298,7 @@ begin
        set status = p_action, reviewer_comments = nullif(trim(p->>'comment'),''), reviewed_by = auth.uid(),
            reviewed_at = now(), updated_at = now()
      where t.id::text = p_id and t.institution_id = h.institution_id
+       and private.hod_norm(t.status) in ('','pending','revision_required')
        and exists (select 1 from private.hod_students(h) x where t.student_id::text in (x.user_id::text, x.student_id::text));
     get diagnostics n = row_count;
 
@@ -300,6 +308,7 @@ begin
        set status = p_action, feedback = coalesce(nullif(trim(p->>'comment'),''), t.feedback), reviewed_by = auth.uid(),
            reviewed_at = now(), updated_at = now()
      where t.id::text = p_id and t.institution_id = h.institution_id
+       and private.hod_norm(t.status) in ('','pending','revision_required')
        and exists (select 1 from private.hod_students(h) x where t.student_id::text in (x.user_id::text, x.student_id::text));
     get diagnostics n = row_count;
 
