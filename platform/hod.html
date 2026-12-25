@@ -130,6 +130,18 @@
   }
   @media (prefers-reduced-motion: reduce) { .sidebar { transition: none; } }
 
+
+  .hod-table-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:0 0 12px; }
+  .hod-table-toolbar input[type=search] { width:min(360px,100%); margin:0; }
+  .hod-table-count,.hod-table-page { color:var(--muted); font-size:12.5px; font-weight:700; }
+  .hod-table-scroll { width:100%; max-width:100%; overflow-x:auto; overscroll-behavior-x:contain; -webkit-overflow-scrolling:touch; border:1px solid var(--line); border-radius:11px; }
+  .hod-table-scroll table { margin:0; }
+  .hod-table-pager { display:flex; align-items:center; justify-content:flex-end; gap:10px; margin-top:12px; }
+  .hod-table-pager[hidden] { display:none!important; }
+  .hod-table-pager button:disabled { opacity:.42; cursor:not-allowed; transform:none; box-shadow:none; }
+  .hod-table-empty { padding:24px!important; text-align:center; color:var(--muted)!important; }
+  @media(max-width:640px) { .hod-table-toolbar { align-items:stretch; } .hod-table-toolbar input[type=search] { width:100%; } .hod-table-count { align-self:flex-end; } .hod-table-pager { justify-content:space-between; } }
+
   /* Institutional Admin visual parity: shared Campus Nexus palette, surfaces and controls. */
   :root { --navy:#082f49; --teal:#0f766e; --gold:#d4a017; --ink:#142b3b; --muted:#647789; --line:#e2eaf0; --surface:#fff; --page:#f3f7fa; --shadow:0 8px 28px rgba(8,47,73,.07); --hod-sidebar-bg:var(--navy); --hod-sidebar-active:var(--teal); }
   body { background:var(--page); color:var(--ink); font-family:Inter,Figtree,system-ui,sans-serif; }
@@ -184,7 +196,7 @@
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
 <script src="/platform/portal-theme.js?v=20261225-1" defer></script>
-<script src="/platform/js/hod.js?v=20261225-hod-workflow-v8" defer></script>
+<script src="/platform/js/hod.js?v=20261225-hod-parity-v9" defer></script>
 </head>
 <body>
 <button class="mobile-nav-toggle" id="mobileNavToggle" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false"><span></span><span></span><span></span></button>
