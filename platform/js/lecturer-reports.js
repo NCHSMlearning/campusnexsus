@@ -1606,96 +1606,98 @@
     };
 
     function renderPreview(report) {
-        const s = report.statistics || {};
+        const stats = report.statistics || {};
         const branding = getReportBranding();
         const primary = report.institution?.primary || branding.primary;
-        const secondary = report.institution?.secondary || branding.secondary;
         const institutionName = report.institution?.name || branding.name || 'Institution';
         const institutionLogo = report.institution?.logoUrl || branding.logoUrl;
-
-        const rows = report.rows || [];
+        const rows = Array.isArray(report.rows) ? report.rows : [];
         const headers = rows.length ? Object.keys(rows[0]) : [];
+        const hasMarks = Number(stats.studentsWithMarks || 0) > 0;
+        const hasGradeDistribution = Object.keys(stats.gradeDistribution || {}).length > 0;
+
         const statsHtml = report.options?.includeStats === false ? '' : `
-            <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:16px;">
-                ${metricBox('Students / Records', s.totalStudents ?? s.totalRecords ?? rows.length)}
-                ${metricBox('Mean', s.studentsWithMarks ? Number(s.mean).toFixed(1) + '%' : '—')}
-                ${metricBox('Pass Rate', s.studentsWithMarks ? Number(s.passRate).toFixed(1) + '%' : '—')}
-                ${metricBox('Highest', s.studentsWithMarks ? Number(s.highest).toFixed(1) + '%' : '—')}
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:18px 0;">
+                ${metricBox('Students / Records', stats.totalStudents ?? stats.totalRecords ?? rows.length)}
+                ${metricBox('Mean', hasMarks ? Number(stats.mean).toFixed(1) + '%' : '—')}
+                ${metricBox('Pass Rate', hasMarks ? Number(stats.passRate).toFixed(1) + '%' : '—')}
+                ${metricBox('Highest', hasMarks ? Number(stats.highest).toFixed(1) + '%' : '—')}
             </div>`;
+
         const chartHtml = report.options?.includeCharts ? `
-            <div style="padding:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px;margin-bottom:15px;">
-                <strong style="font-size:14px;">Grade distribution</strong>
-                <div style="display:grid;gap:7px;margin-top:9px;">
-                    ${Object.entries(s.gradeDistribution || {}).map(([grade,count]) => {
-                        const total = Math.max(1, Number(s.studentsWithMarks || s.totalStudents || rows.length || 1));
-                        const pct = Math.max(0, Math.min(100, Number(count || 0) / total * 100));
-                        return `<div style="display:grid;grid-template-columns:32px 1fr 42px;gap:8px;align-items:center;font-size:12.5px;"><strong>${esc(grade)}</strong><div style="height:9px;border-radius:99px;background:#e2e8f0;overflow:hidden;"><span style="display:block;height:100%;width:${pct}%;background:${esc(primary)};border-radius:99px;"></span></div><span>${Number(count || 0)}</span></div>`;
-                    }).join('') || '<span style="color:#94a3b8;">No grade distribution available.</span>'}
-                </div>
-            </div>` : '';
+            <section style="padding:16px 18px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;margin:0 0 16px;break-inside:avoid;">
+                <div style="font-size:14px;font-weight:800;color:#1e293b;margin-bottom:12px;">Grade distribution</div>
+                ${hasGradeDistribution ? `
+                    <div style="display:grid;gap:10px;">
+                        ${Object.entries(stats.gradeDistribution).map(([grade,count]) => {
+                            const total = Math.max(1, Number(stats.studentsWithMarks || rows.length || 1));
+                            const pct = Math.max(0, Math.min(100, Number(count || 0) / total * 100));
+                            return `<div style="display:grid;grid-template-columns:44px minmax(60px,1fr) 48px;gap:10px;align-items:center;font-size:13px;">
+                                <strong>${esc(grade)}</strong>
+                                <div style="height:10px;border-radius:20px;background:#edf2f7;overflow:hidden;"><span style="display:block;width:${pct}%;height:100%;background:${esc(primary)};border-radius:20px;"></span></div>
+                                <span style="text-align:right;color:#475569;">${Number(count || 0)} <small>(${pct.toFixed(0)}%)</small></span>
+                            </div>`;
+                        }).join('')}
+                    </div>` : '<div style="color:#64748b;font-size:13px;">No graded records are available for this selection.</div>'}
+            </section>` : '';
 
-        const tableHead = headers.map(h =>
-            `<th style="padding:9px;text-align:left;border-bottom:1px solid #e2e8f0;white-space:nowrap;">${esc(h)}</th>`
+        const tableHead = headers.map(header =>
+            `<th style="padding:11px 12px;text-align:left;background:#f1f5f9;color:#334155;font-size:12px;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid #dbe3ec;white-space:nowrap;">${esc(header)}</th>`
         ).join('');
-
         const tableBody = rows.map(row =>
-            `<tr>${headers.map(h =>
-                `<td style="padding:8px;border-bottom:1px solid #f1f5f9;white-space:nowrap;">${esc(row[h])}</td>`
+            `<tr>${headers.map(header =>
+                `<td style="padding:10px 12px;border-bottom:1px solid #edf2f7;font-size:12.5px;color:#334155;white-space:nowrap;">${esc(row[header])}</td>`
             ).join('')}</tr>`
         ).join('');
 
         return `
-            <div id="lecturerReportPrintable"
-                 style="font-family:Arial,sans-serif;color:#1e293b;background:#fff;">
-                <div style="display:flex;align-items:center;gap:14px;border-bottom:3px solid ${esc(primary)};padding-bottom:14px;margin-bottom:16px;">
-                    ${institutionLogo ? `<img src="${esc(institutionLogo)}" alt="${esc(institutionName)} logo" style="width:64px;height:64px;object-fit:contain;flex:0 0 64px;">` : ''}
+            <article id="lecturerReportPrintable" style="font-family:Arial,Helvetica,sans-serif;color:#1e293b;background:#f8fafc;padding:22px;max-width:1200px;margin:0 auto;">
+                <header style="display:flex;align-items:center;gap:16px;background:#fff;padding:20px 22px;border:1px solid #e2e8f0;border-top:5px solid ${esc(primary)};border-radius:13px;margin-bottom:16px;">
+                    ${institutionLogo ? `<img src="${esc(institutionLogo)}" alt="${esc(institutionName)} logo" style="width:66px;height:66px;object-fit:contain;flex:0 0 66px;">` : ''}
                     <div style="min-width:0;flex:1;">
-                        <div style="font-size:15px;font-weight:800;color:${esc(primary)};">${esc(institutionName)}</div>
-                        <h2 style="margin:4px 0 0;color:${esc(primary)};font-size:21px;">
-                            ${esc(report.title)}
-                        </h2>
-                    <div style="margin-top:6px;font-size:14.5px;color:#64748b;">
-                        ${esc(report.program)}
-                        • ${esc(report.block)}
-                        • Academic Year ${esc(report.academicYear)}
+                        <div style="font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:${esc(primary)};">${esc(institutionName)}</div>
+                        <h2 style="margin:5px 0 8px;color:#172033;font-size:23px;line-height:1.2;">${esc(report.title)}</h2>
+                        <div style="font-size:13px;line-height:1.8;color:#64748b;">
+                            <strong style="color:#334155;">${esc(report.program)}</strong> · ${esc(report.block)} · Academic Year ${esc(report.academicYear)}
+                            <br>Unit: <strong style="color:#334155;">${esc(report.unit)}</strong> · ${esc(report.period)}
+                            <br>Generated ${esc(new Date(report.generatedAt).toLocaleString())}
+                        </div>
                     </div>
-                    <div style="margin-top:4px;font-size:14.5px;color:#64748b;">
-                        Unit: <strong>${esc(report.unit)}</strong>
-                        • Period: ${esc(report.period)}
-                    </div>
-                    <div style="margin-top:4px;font-size:13.5px;color:#94a3b8;">
-                        Generated ${new Date(report.generatedAt).toLocaleString()}
-                    </div>
-                    </div>
-                </div>
+                </header>
 
                 ${statsHtml}
-                ${report.options?.includeCharts ? chartHtml : ''}
+                ${chartHtml}
 
-                <div style="padding:10px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px;margin-bottom:15px;font-size:13.5px;">
-                    <strong>Grading:</strong>
-                    ${esc(report.grading.system)}
-                    • Passing threshold:
-                    <strong>${report.grading.passingThreshold}%</strong>
-                </div>
-                ${report.statistics?.attendanceSummary ? `<div style="padding:12px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:9px;margin-bottom:15px;font-size:13.5px;"><strong>Attendance summary:</strong> ${Number(report.statistics.attendanceSummary.totalRecords || 0)} records · Present ${Number(report.statistics.attendanceSummary.present || 0)} · Late ${Number(report.statistics.attendanceSummary.late || 0)} · Absent ${Number(report.statistics.attendanceSummary.absent || 0)}</div>` : ''}
+                <section style="background:#fff;border:1px solid #e2e8f0;border-radius:11px;padding:13px 16px;margin-bottom:15px;font-size:13px;color:#475569;">
+                    <strong style="color:#1e293b;">Grading:</strong> ${esc(report.grading?.system || 'Institution grading system')}
+                    <span style="margin:0 7px;color:#cbd5e1;">|</span>
+                    Passing threshold: <strong style="color:#1e293b;">${Number(report.grading?.passingThreshold ?? 0)}%</strong>
+                </section>
 
-                ${rows.length ? '' : `<div style="padding:14px 16px;margin:0 0 14px;background:#fff7ed;border:1px solid #fed7aa;border-radius:9px;color:#9a3412;font-size:13.5px;"><strong>No matching records found.</strong> No marks match the selected unit, class, programme and academic year. Check the selected year and unit before treating this as a completed performance report.</div>`}
-                <div style="overflow:auto;border:1px solid #e2e8f0;border-radius:8px;">
-                    <table style="width:100%;border-collapse:collapse;font-size:13px;">
-                        <thead style="background:#f8fafc;">
-                            <tr>${tableHead}</tr>
-                        </thead>
-                        <tbody>${tableBody ||
-                            `<tr><td colspan="${Math.max(headers.length,1)}" style="padding:25px;text-align:center;color:#94a3b8;">No marks found.</td></tr>`
-                        }</tbody>
-                    </table>
-                </div>
-            </div>
+                ${stats.attendanceSummary ? `<section style="background:#fff;border:1px solid #d1fae5;border-radius:11px;padding:14px 16px;margin-bottom:15px;font-size:13px;color:#334155;">
+                    <strong>Attendance summary</strong><div style="margin-top:6px;color:#64748b;">${Number(stats.attendanceSummary.totalRecords || 0)} records · Present ${Number(stats.attendanceSummary.present || 0)} · Late ${Number(stats.attendanceSummary.late || 0)} · Absent ${Number(stats.attendanceSummary.absent || 0)}</div>
+                </section>` : ''}
+
+                ${rows.length ? '' : `<section style="padding:16px 18px;margin:0 0 15px;background:#fff7ed;border:1px solid #fed7aa;border-left:4px solid #ea580c;border-radius:10px;color:#9a3412;font-size:13px;line-height:1.6;">
+                    <strong style="display:block;margin-bottom:3px;">No matching records found</strong>
+                    No marks match the selected unit, class, programme and academic year. Confirm the reporting year and unit with the academic records before using this as a completed performance report.
+                </section>`}
+
+                <section style="background:#fff;border:1px solid #e2e8f0;border-radius:11px;overflow:hidden;">
+                    <div style="padding:14px 16px;border-bottom:1px solid #e2e8f0;font-size:14px;font-weight:800;color:#1e293b;">Report records <span style="font-weight:500;color:#64748b;">(${rows.length})</span></div>
+                    <div style="overflow:auto;">
+                        <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
+                            <thead><tr>${tableHead}</tr></thead>
+                            <tbody>${tableBody || `<tr><td colspan="1" style="padding:28px 16px;text-align:center;color:#64748b;">There are no matching records to display.</td></tr>`}</tbody>
+                        </table>
+                    </div>
+                </section>
+                <footer style="padding:14px 3px 0;text-align:right;color:#94a3b8;font-size:11px;">Generated by Campus Nexus · ${esc(institutionName)}</footer>
+            </article>
         `;
     }
 
-    function metricBox(label, value) {
+        function metricBox(label, value) {
         return `
             <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:9px;text-align:center;">
                 <div style="font-size:12.5px;color:#94a3b8;text-transform:uppercase;font-weight:700;">${label}</div>
