@@ -1,16 +1,18 @@
 # Campus Nexus native Android app
 
-This is the React Native / Expo implementation of the Campus Nexus mobile product. It retains the production Android package and iOS bundle identifiers: `co.ke.campusnexus.app`. The login and institution-gate screens use React Native controls; this is not a WebView wrapper.
+The React Native / Expo application is a native mobile client, not a WebView wrapper. Its institution gate, authentication, dashboard shell, workspace navigation and student overview are rendered with React Native components.
 
-## Current milestone
+## Implemented in this milestone
 
 - Native three-digit institution-code gate.
-- Native username/email and password form.
-- Existing Campus Nexus Supabase authentication and arithmetic challenge.
+- Native username/email and password form with server-issued arithmetic challenge.
+- Existing Campus Nexus Supabase authentication.
 - Server-side authenticator-code verification through `native-verify-totp`.
-- SecureStore-backed Supabase session persistence.
-- Session restoration revalidates the account and institution and refuses to restore a session without a completed native MFA marker.
-- The authenticated landing page is still a migration placeholder. Student, lecturer, HOD, institutional-admin and superadmin dashboards and workflows are not yet native implementations.
+- SecureStore-backed Supabase session persistence and explicit MFA completion marker.
+- Session restoration revalidates the authenticated user, institution membership, profile status and MFA marker.
+- Role-aware native dashboard navigation for student, lecturer, HOD, institution administrator and superadmin.
+- Student overview reads the existing finance, attendance, timetable, exam, unit-registration and announcement records from Supabase. Each data section fails independently and shows unavailable states rather than invented values.
+- Workspace cards are role-scoped. A card that is not yet migrated is explicitly labelled as in development; it does not pretend the web workflow is native.
 
 ## Backend deployment required for MFA
 
@@ -28,19 +30,18 @@ The Edge Function uses the existing Supabase environment variables and reads the
 The Capacitor APK remains the production fallback while the React Native candidate is validated. Do not replace the public APK or update the public update manifest until:
 - the MFA migration and Edge Function are deployed;
 - institution-code, password, username, MFA, session restore and logout flows pass on physical devices;
-- student, lecturer, HOD, institutional-admin and superadmin native dashboards and core workflows are implemented and tested;
+- all five role dashboards and their core workflows are implemented and tested natively;
 - the APK is signed with the same release key as existing installations;
 - package identity remains `co.ke.campusnexus.app`;
 - upgrade tests pass on devices with the currently published app.
 
-Candidate version: 2.3.7, versionCode 132. The dedicated workflow uploads a test artifact only; it does not publish or replace the production download.
+Candidate version: 2.3.7, versionCode 132. The dedicated workflow uploads a candidate artifact only; it does not publish or replace the production download.
 
 ## Development
 
 Copy `.env.example` to `.env` and supply the existing Supabase project URL and public publishable key. Never place service-role credentials in the mobile app.
 
 ```sh
-cd campus-nexus-app/native
 npm install
 npx expo start
 ```
