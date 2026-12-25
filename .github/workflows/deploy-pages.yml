@@ -52,7 +52,7 @@ jobs:
           submodules: recursive
           fetch-depth: 0
       - name: Stage native Android test APK for same-domain download
-        if: github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Campus Nexus Android App'
+        if: github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Build Campus Nexus Android App'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -377,6 +377,39 @@ jobs:
           test -s "$GITHUB_WORKSPACE/downloads/Campus-Nexus-App.apk"
           test "$(stat -c%s "$GITHUB_WORKSPACE/downloads/Campus-Nexus-App.apk")" -gt 1000000
           echo "Verified the latest signed Campus Nexus Android APK and generated its checksum-protected update manifest."
+
+      - name: Publish permanent legacy Android download route
+        run: |
+          set -euo pipefail
+          test -s native-app/Campus-Nexus-Android-App.apk
+          test -s downloads/Campus-Nexus-App.apk
+          test -s downloads/app-update.json
+          mkdir -p native-app
+          cat > native-app/index.html <<'HTML'
+          <!doctype html>
+          <html lang="en"><head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <meta name="robots" content="noindex">
+            <meta http-equiv="refresh" content="0;url=/app-download">
+            <title>Campus Nexus Android App</title>
+          </head><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#061a30;color:white;font:16px system-ui,sans-serif">
+            <main style="max-width:480px;padding:30px;text-align:center"><h1>Campus Nexus for Android</h1>
+            <p>Opening the official download page.</p><a href="/app-download" style="display:inline-block;padding:14px 20px;border-radius:12px;background:#128dbb;color:white;text-decoration:none;font-weight:800">Open official app download</a></main>
+          </body></html>
+          HTML
+          python3 - <<'PY'
+          import hashlib, json, pathlib
+          root = pathlib.Path(".")
+          manifest = json.loads((root / "downloads/app-update.json").read_text())
+          expected = str(manifest["sha256"]).lower()
+          versioned = root / "downloads" / ("Campus-Nexus-App-" + str(manifest["version"]) + ".apk")
+          for path in (versioned, root / "downloads/Campus-Nexus-App.apk", root / "native-app/Campus-Nexus-Android-App.apk"):
+              if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest().lower() != expected:
+                  raise SystemExit("APK mirror missing or checksum mismatch: " + str(path))
+          if not (root / "native-app/index.html").is_file(): raise SystemExit("Missing /native-app/ landing route")
+          print("Legacy route, fallback landing page and APK mirrors verified against official SHA-256.")
+          PY
 
       - name: Verify public /app route for GitHub Pages
         run: |
@@ -727,6 +760,24 @@ jobs:
               raise SystemExit("Legacy native-app APK alias does not match the verified signed release")
           print(f"Artifact verified: Android {version}, {apk.stat().st_size} bytes, SHA-256 matched; legacy download URL matches.")
           PY
+          # Verify the exact historical URL reported by users, with cache-busting retries.
+          legacy_verified=false
+          for attempt in $(seq 1 6); do
+            if curl --fail --location --silent --show-error --max-time 30 -H "Cache-Control: no-cache" "https://campusnexus.co.ke/native-app/Campus-Nexus-Android-App.apk?verify=$(date +%s)-$attempt" -o /tmp/cn-legacy-native-app.apk; then
+              legacy_size="$(stat -c%s /tmp/cn-legacy-native-app.apk)"
+              legacy_sha="$(sha256sum /tmp/cn-legacy-native-app.apk | cut -c1-64)"
+              expected_sha="$(jq -r .sha256 downloads/app-update.json)"
+              if [[ "$legacy_size" -gt 1000000 && "$legacy_sha" == "$expected_sha" ]]; then legacy_verified=true; break; fi
+            fi
+            sleep 10
+          done
+          if [[ "$legacy_verified" == "true" ]]; then
+            echo "LIVE VERIFIED: /native-app/Campus-Nexus-Android-App.apk serves the current signed APK."
+          else
+            echo "::error::The exact legacy APK URL is not serving the current signed APK. Do not report this download route as fixed."
+            exit 1
+          fi
+
           # Public edge/CDN propagation is a separate availability check. A
           # stale edge cache must warn, not mark a successful Pages deploy as failed.
           public_url="https://campusnexus.co.ke"
