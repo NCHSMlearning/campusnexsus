@@ -2,7 +2,7 @@
   "expo": {
     "name": "Campus Nexus",
     "slug": "campus-nexus",
-    "version": "2.3.2",
+    "version": "2.3.7",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "scheme": "campusnexus",
@@ -12,7 +12,7 @@
     },
     "android": {
       "package": "co.ke.campusnexus.app",
-      "versionCode": 127,
+      "versionCode": 132,
       "edgeToEdgeEnabled": true
     },
     "plugins": [
