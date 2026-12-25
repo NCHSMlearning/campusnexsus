@@ -234,9 +234,9 @@
     }
 
     function calculateTotal(cat1, cat2, exam, type) {
-        const c1 = Math.min(Number(cat1) || 0, 30);
-        const c2 = Math.min(Number(cat2) || 0, 30);
-        const ex = Math.min(Number(exam) || 0, 70);
+        const c1 = Math.max(0, Math.min(Number(cat1) || 0, 30));
+        const c2 = Math.max(0, Math.min(Number(cat2) || 0, 30));
+        const ex = Math.max(0, Math.min(Number(exam) || 0, 70));
 
         let total = 0;
 
@@ -271,7 +271,7 @@
 
         const storedFinal = Number(row.final_score);
         const total = Number.isFinite(storedFinal)
-            ? storedFinal
+            ? Math.max(0, Math.min(storedFinal, 100))
             : calculateTotal(cat1, cat2, exam, assessmentType);
 
         const gradeInfo = grading(total, currentProgramType());
@@ -384,9 +384,12 @@
 
             const programMatch = programsMatch(a.program, currentProgram());
 
-            const yearMatch =
-                !a.academic_year ||
-                String(a.academic_year) === String(mark.academicYear);
+            const assignedYear = String(a.academic_year || '').trim();
+            const markYear = String(mark.academicYear || '').trim();
+            const yearMatch = !assignedYear || !markYear ||
+                assignedYear === markYear ||
+                assignedYear.startsWith(markYear) ||
+                markYear.startsWith(assignedYear);
 
             return blockMatch && programMatch && yearMatch;
         });
@@ -421,7 +424,7 @@
             return { marks: [], assignments, students: [] };
         }
 
-        const { data: markRows, error: markError } = await supabase
+        let markQuery = supabase
             .from('student_marks')
             .select(`
                 id,
@@ -447,9 +450,13 @@
                 institution_id
             `)
             .in('subject_name', unitNames)
-            .eq('academic_year', year)
             .eq('institution_id', institutionId);
-
+        if (/^\d{4}\/\d{4}$/.test(year)) {
+            markQuery = markQuery.ilike('academic_year', year.slice(0, 4) + '%');
+        } else {
+            markQuery = markQuery.eq('academic_year', year);
+        }
+        const { data: markRows, error: markError } = await markQuery;
         if (markError) throw markError;
 
         let marks = (markRows || []).map(normalizeMark);
@@ -784,7 +791,8 @@
             };
         }
         if (form.period === 'current') {
-            const year = Number(form.academicYear || currentAcademicYear());
+            const parsedYear = Number.parseInt(String(form.academicYear || currentAcademicYear()).slice(0, 4), 10);
+            const year = Number.isFinite(parsedYear) ? parsedYear : now.getFullYear();
             return { start: new Date(year, 0, 1), end: new Date(year, 11, 31, 23, 59, 59, 999) };
         }
         return { start: null, end: null };
@@ -908,7 +916,8 @@
             let registrationQuery = supabase.from('student_unit_registrations').select('*')
                 .eq('institution_id', institutionId)
                 .in('student_id', ids);
-            if (form.academicYear) registrationQuery = registrationQuery.eq('academic_year', Number(form.academicYear));
+            const registrationYear = Number.parseInt(String(form.academicYear || '').slice(0, 4), 10);
+            if (Number.isFinite(registrationYear)) registrationQuery = registrationQuery.eq('academic_year', registrationYear);
             const { data, error } = await registrationQuery;
             if (error) {
                 console.warn('[Reports] Unit registrations unavailable; exporting assigned-block student roster only:', error);
