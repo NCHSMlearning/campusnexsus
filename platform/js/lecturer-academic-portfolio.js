@@ -23,58 +23,92 @@ const AcademicPortfolio = {
     // ============================================================
     // INITIALIZATION
     // ============================================================
-    init() {
-        if (this.initialized) {
-            console.log('📁 Academic Portfolio already initialized');
-            return;
-        }
-        
-        console.log('📁 Academic Portfolio initializing...');
-        
-        // Resolve lecturer ID using the same method as LecturerExams
-        this.resolveLecturerId().then(() => {
-            if (!this.lecturerId) {
-                console.warn('⚠️ No lecturer ID found - showing login message');
-                this.showLoginMessage();
-                return;
+    async init() {
+        if (this.initialized) return true;
+        if (this._initPromise) return this._initPromise;
+
+        this._initPromise = (async () => {
+            console.log('📁 Academic Portfolio initializing...');
+            const db = window.lecturerDB;
+            if (!db) throw new Error('The lecturer database module has not loaded yet.');
+
+            // Use the portal's single shared Supabase client and wait for its
+            // initialization. Do not race a second client or the session restore.
+            if (!db.supabase || !db.isInitialized) await db.initialize();
+            const supabase = db.supabase;
+            if (!supabase) throw new Error('The lecturer database connection is unavailable.');
+
+            let sessionResult = await supabase.auth.getSession();
+            if (sessionResult.error) throw sessionResult.error;
+            let user = sessionResult.data?.session?.user || null;
+
+            // Mobile Safari/PWA can finish restoring persisted auth just after
+            // DOMContentLoaded. Give the shared client a short bounded retry.
+            for (let attempt = 0; !user && attempt < 4; attempt++) {
+                await new Promise(resolve => setTimeout(resolve, 350));
+                sessionResult = await supabase.auth.getSession();
+                if (sessionResult.error) throw sessionResult.error;
+                user = sessionResult.data?.session?.user || null;
             }
-            
+            if (!user?.id) {
+                this.showLoginMessage('Your lecturer session is not available. Please sign in to the lecturer portal, then retry.');
+                return false;
+            }
+
+            db.currentUserId = user.id;
+            if (!db.getCurrentUserProfile?.()) await db.checkAuth?.();
+            const institutionId = await db.ensureCurrentInstitutionContext?.();
+            if (!institutionId) {
+                this.showLoginMessage('Your session is active, but your institution profile could not be resolved. Please contact your institution administrator.');
+                return false;
+            }
+
+            await this.resolveLecturerId();
+            if (!this.lecturerId) {
+                this.showLoginMessage('Your lecturer account is signed in, but its teaching assignment could not be resolved. Ask the institution administrator to check your lecturer assignment.');
+                return false;
+            }
+
             this.setupNavigation();
-            this.loadDashboard();
             this.setupEventListeners();
+            await this.loadDashboard();
             this.initialized = true;
-            console.log('✅ Academic Portfolio initialized successfully');
-            console.log('👤 Lecturer ID:', this.lecturerId);
-            console.log('🔑 Lecturer UUID:', this.lecturerUuid);
+            console.log('✅ Academic Portfolio initialized successfully for authenticated lecturer.');
+            return true;
+        })().catch(error => {
+            console.error('[Academic Portfolio] Initialization failed:', error);
+            this.showLoginMessage('Academic Portfolio could not initialize: ' + (error?.message || 'Please retry.'));
+            return false;
+        }).finally(() => {
+            this._initPromise = null;
         });
+
+        return this._initPromise;
     },
     
     // ============================================================
     // RESOLVE LECTURER ID - SAME AS LecturerExams
     // ============================================================
     async resolveLecturerId() {
-        try {
-            const supabase = window.lecturerDB?.supabase;
-            if (!supabase) throw new Error('Supabase client is unavailable.');
-            const { data: authData, error: authError } = await supabase.auth.getUser();
-            if (authError) throw authError;
-            const authId = authData?.user?.id;
-            if (!authId) throw new Error('Authenticated lecturer session is unavailable.');
-            const { data: identity, error } = await supabase.rpc('current_lecturer_staff_assignment_identity');
-            if (error) throw error;
-            if (!identity?.id || String(identity.id) !== String(authId) || !identity.assignment_id) throw new Error('Lecturer assignment mapping is missing or ambiguous.');
-            const profile = window.lecturerDB?.getCurrentUserProfile?.() || {};
-            this.lecturerUuid = authId;
-            this.lecturerId = String(identity.assignment_id);
-            this.currentProgram = String(window.CURRENT_PROGRAM || profile.program || identity.program || 'KRCHN').trim();
-            await this.loadAssignedUnits();
-            return this.lecturerId;
-        } catch (error) {
-            console.error('[Academic Portfolio] Secure lecturer identity resolution failed:', error);
-            this.lecturerId = null;
-            this.lecturerUuid = null;
-            throw error;
+        const supabase = window.lecturerDB?.supabase;
+        if (!supabase) throw new Error('Supabase client is unavailable.');
+        const { data: authData, error: authError } = await supabase.auth.getUser();
+        if (authError) throw authError;
+        const authId = authData?.user?.id;
+        if (!authId) throw new Error('Authenticated lecturer session is unavailable.');
+
+        const { data: identity, error } = await supabase.rpc('current_lecturer_staff_assignment_identity');
+        if (error) throw error;
+        if (!identity?.id || String(identity.id) !== String(authId) || !identity.assignment_id) {
+            throw new Error('The signed-in account has no unique lecturer assignment. Ask the institution administrator to reconcile the lecturer assignment.');
         }
+
+        const profile = window.lecturerDB?.getCurrentUserProfile?.() || {};
+        this.lecturerUuid = authId;
+        this.lecturerId = String(identity.assignment_id).trim();
+        this.currentProgram = String(window.CURRENT_PROGRAM || profile.program || identity.program || 'KRCHN').trim();
+        await this.loadAssignedUnits();
+        return this.lecturerId;
     },
 
     // ============================================================
@@ -121,21 +155,19 @@ const AcademicPortfolio = {
         }
     },
     
-    showLoginMessage() {
+    showLoginMessage(message) {
         const container = document.getElementById('ap-content');
         if (!container) return;
-        
+        const safeMessage = String(message || 'Your lecturer session could not be verified. Please sign in again or retry.');
         container.innerHTML = `
-            <div style="text-align: center; padding: 60px 20px; color: #94a3b8;">
-                <i class="fas fa-exclamation-triangle" style="font-size: 40px; color: #f59e0b;"></i>
-                <h3 style="color: #1e293b; margin-top: 15px;">Please Log In</h3>
-                <p style="color: #94a3b8;">You need to be logged in to view your Academic Portfolio.</p>
-                <p style="color: #94a3b8; font-size: 15px; margin-top: 8px;">If you are already logged in, please refresh the page.</p>
-                <button onclick="window.location.reload()" style="margin-top: 20px; background: #4C1D95; color: white; border: none; padding: 10px 30px; border-radius: 8px; cursor: pointer; font-size: 16px;">
-                    <i class="fas fa-sync-alt"></i> Refresh Page
+            <div class="ap-auth-state" role="status" aria-live="polite" style="text-align:center;padding:48px 20px;color:#64748b;">
+                <i class="fas fa-shield-halved" style="font-size:38px;color:#d97706;"></i>
+                <h3 style="color:#17213e;margin:14px 0 8px;">Academic Portfolio Access</h3>
+                <p style="max-width:620px;margin:0 auto;line-height:1.6;">${safeMessage.replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]))}</p>
+                <button type="button" onclick="AcademicPortfolio.init()" style="margin-top:18px;background:#4C1D95;color:white;border:0;padding:10px 24px;border-radius:8px;cursor:pointer;font-weight:700;">
+                    <i class="fas fa-rotate"></i> Retry Portfolio
                 </button>
-            </div>
-        `;
+            </div>`;
     },
     
     // ============================================================
@@ -1192,30 +1224,14 @@ console.log('📁 Academic Portfolio module loaded - Fixed authentication');
 // ============================================================
 // INITIALIZE ON DOM READY
 // ============================================================
-document.addEventListener('DOMContentLoaded', function() {
-    console.log('📄 DOM ready - initializing Academic Portfolio...');
-    
-    // Wait for lecturerDB to be ready
-    const checkInterval = setInterval(() => {
-        if (window.lecturerDB && window.lecturerDB.isInitialized) {
-            clearInterval(checkInterval);
-            console.log('✅ lecturerDB ready, initializing Academic Portfolio...');
-            setTimeout(() => {
-                if (typeof AcademicPortfolio !== 'undefined') {
-                    AcademicPortfolio.init();
-                    console.log('✅ Academic Portfolio initialized successfully!');
-                } else {
-                    console.error('❌ AcademicPortfolio not found!');
-                }
-            }, 300);
-        }
-    }, 500);
-    
-    // Fallback - initialize after 3 seconds
-    setTimeout(() => {
-        if (typeof AcademicPortfolio !== 'undefined' && !AcademicPortfolio.initialized) {
-            console.log('⏳ Fallback: Initializing Academic Portfolio...');
-            AcademicPortfolio.init();
-        }
-    }, 3000);
-});
+function startAcademicPortfolioWhenReady() {
+    if (!window.AcademicPortfolio) return;
+    // init() now awaits the shared database and auth session itself; no competing
+    // interval/fallback calls are needed.
+    window.AcademicPortfolio.init();
+}
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', startAcademicPortfolioWhenReady, { once: true });
+} else {
+    startAcademicPortfolioWhenReady();
+}
