@@ -90,7 +90,8 @@ Deno.serve(async (request) => {
 
     const body = await request.json().catch(() => ({}));
     const code = String(body?.code || "");
-    await admin.from("native_mfa_attempts").insert({ user_id: userId });
+    const { error: attemptError } = await admin.from("native_mfa_attempts").insert({ user_id: userId });
+    if (attemptError) return reply(503, { success: false, error: "Security verification is temporarily unavailable." });
 
     const { data: profile, error: profileError } = await admin.from("consolidated_user_profiles_table")
       .select("two_factor_enabled,two_factor_secret").eq("user_id", userId).maybeSingle();
