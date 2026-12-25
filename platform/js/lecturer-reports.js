@@ -1273,6 +1273,9 @@
         });
         const marks = result.marks.filter(mark => {
             const type = String(mark.assessmentType || '').toLowerCase();
+            if (form.type === 'AssignmentPerformance') {
+                return type.includes('assignment') || type.includes('coursework');
+            }
             return type.includes('cat') || Number(mark.cat1) > 0 || Number(mark.cat2) > 0;
         });
         return {
@@ -2049,7 +2052,7 @@
 
     function mergeReportHistory(saved, local) {
         const byId = new Map();
-        [...(saved || []), ...(local || [])].forEach(report => {
+        [...(local || []), ...(saved || [])].forEach(report => {
             if (report?.id) byId.set(String(report.id), report);
         });
         return [...byId.values()].sort((a,b) =>
