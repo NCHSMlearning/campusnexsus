@@ -2510,7 +2510,7 @@
         return '';
     }
 
-    async function uploadSubmissionAttachment(file, lecturerId, submissionId) {
+    async function uploadSubmissionAttachment(file, lecturerUserId, submissionId) {
         if (!file) return null;
 
         const supabase = db();
@@ -2521,7 +2521,7 @@
             .slice(-160);
 
         const path =
-            `${lecturerId}/${new Date().getFullYear()}/${submissionId}/${Date.now()}_${safeName}`;
+            `${lecturerUserId}/${new Date().getFullYear()}/${submissionId}/${Date.now()}_${safeName}`;
 
         const { error } = await supabase.storage
             .from(REPORT_STORAGE_BUCKET)
@@ -2566,6 +2566,7 @@
                 .update(payload)
                 .eq('id', submissionId)
                 .eq('lecturer_id', payload.lecturer_id)
+                .eq('lecturer_user_id', payload.lecturer_user_id)
                 .select()
                 .single();
 
@@ -2587,7 +2588,7 @@
         }
 
         if (file) {
-            const uploadedFile = await uploadSubmissionAttachment(file, payload.lecturer_id, submissionId);
+            const uploadedFile = await uploadSubmissionAttachment(file, payload.lecturer_user_id, submissionId);
 
             // Save attachment metadata so Super Admin can find the uploaded file
             // without relying solely on Storage folder discovery.
@@ -2654,6 +2655,7 @@
                 })
                 .eq('id', submissionId)
                 .eq('lecturer_id', payload.lecturer_id)
+                .eq('lecturer_user_id', payload.lecturer_user_id)
                 .select()
                 .single();
 
@@ -3132,13 +3134,17 @@
             paths = [String(submissionIdOrPath)];
         } else {
             const row = (LecturerReports.submittedRows || []).find(item => String(item.id) === String(submissionIdOrPath));
-            const lecturerId = String(row?.lecturer_id || currentLecturerIdSync() || '');
+            const lecturerUserId = String(row?.lecturer_user_id || '');
+            if (!lecturerUserId) {
+                showReportNotice('The submission owner could not be verified for this attachment.', 'error');
+                return;
+            }
             const years = [...new Set([
                 new Date(row?.created_at || row?.submitted_at || Date.now()).getFullYear(),
                 new Date().getFullYear()
             ])];
             for (const year of years) {
-                const prefix = `${lecturerId}/${year}/${submissionIdOrPath}`;
+                const prefix = `${lecturerUserId}/${year}/${submissionIdOrPath}`;
                 const { data: files, error } = await supabase.storage.from(REPORT_STORAGE_BUCKET)
                     .list(prefix, { limit: 100, sortBy: { column: 'name', order: 'desc' } });
                 if (!error && files?.length) paths.push(...files.filter(file => file.name).map(file => `${prefix}/${file.name}`));
