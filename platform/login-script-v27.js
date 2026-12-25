@@ -4011,7 +4011,7 @@ window.forceClearCache = function() {
   // Notify the native shell before the existing role router navigates to a dashboard.
   const originalRedirect=window.NCHSMLogin&&window.NCHSMLogin.redirectToDashboard;
   if(typeof originalRedirect==="function"&&!originalRedirect.__cnNativeWrapped){
-    const wrapped=function(profile){const safeProfile={full_name:String(profile?.full_name||profile?.name||""),email:String(profile?.email||""),role:String(profile?.role||""),program:String(profile?.program||profile?.department||""),institution_id:String(profile?.institution_id||"")};reply("CN_NATIVE_LOGIN_NAVIGATING",{role:safeProfile.role,profile:safeProfile});return originalRedirect.apply(this,arguments);};
+    const wrapped=function(profile){const safeProfile={full_name:String(profile?.full_name||profile?.name||""),email:String(profile?.email||""),role:String(profile?.role||""),program:String(profile?.program||profile?.department||""),institution_id:String(profile?.institution_id||"")};const result=originalRedirect.apply(this,arguments);Promise.resolve(window.NCHSMLogin?.supabase?.auth?.getSession()).then(state=>{const session=state?.data?.session;if(session?.access_token)reply("CN_NATIVE_LOGIN_NAVIGATING",{role:safeProfile.role,profile:safeProfile,accessToken:session.access_token});}).catch(()=>{});return result;};
     wrapped.__cnNativeWrapped=true;
     window.NCHSMLogin.redirectToDashboard=wrapped;
   }
