@@ -364,3 +364,15 @@ test('native app shell configures Android status bar, keyboard, haptics and syst
  assert.match(nativeShell,/backButton/);
  assert.match(appHtml,/<script src="native-shell\.js"><\/script>/);
 });
+
+const nativePortalBridge = fs.readFileSync(path.join(root, '..', 'platform', 'login-script-v27.js'), 'utf8');
+test('native app validates the selected portal against the authenticated account role', () => {
+  assert.match(nativePortalBridge, /allowedRoles=new Set\(\["student","lecturer","hod","institution_admin","superadmin"\]\)/);
+  assert.match(nativePortalBridge, /head_of_department:"hod"/);
+  assert.match(nativePortalBridge, /nursing_hod:"hod"/);
+  assert.match(nativePortalBridge, /super_admin:"superadmin"/);
+  assert.match(nativePortalBridge, /rolePermissions\[selectedRole\]/);
+  assert.match(nativePortalBridge, /choose the correct login portal/);
+  const vm = require('node:vm');
+  assert.doesNotThrow(() => new vm.Script(nativePortalBridge));
+});
