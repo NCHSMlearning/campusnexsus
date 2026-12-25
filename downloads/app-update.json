@@ -1,8 +1,8 @@
 {
-  "version": "2.3.5",
-  "versionCode": 130,
-  "apkUrl": "/downloads/Campus-Nexus-App-2.3.5.apk",
-  "sha256": "120918ca81137d21750e9317a6308d4d2198d4be75fc771cd655ed934fc2e7cc",
-  "releaseTag": "campus-nexus-app-v2.3.5",
-  "publishedAt": "2026-12-25T05:10:32.406810Z"
+  "version": "2.3.6",
+  "versionCode": 131,
+  "apkUrl": "/downloads/Campus-Nexus-App-2.3.6.apk",
+  "sha256": "abed0ba2ab5dff78c2ff8b3d051ecebc618b622162afc1df388a8f31fb8c7cad",
+  "releaseTag": "campus-nexus-app-v2.3.6",
+  "publishedAt": "2026-12-25T05:15:10.973219Z"
 }
