@@ -359,8 +359,12 @@ document.addEventListener('DOMContentLoaded', async function() {
         // ==========================================
         // 5. Verify lecturer role
         // ==========================================
-        const allowedRoles = ['lecturer', 'admin', 'superadmin'];
-        if (!allowedRoles.includes(profile.role)) {
+        const primaryRole = String(profile.role || '').trim().toLowerCase();
+        const additionalRoles = Array.isArray(profile.additional_roles) ? profile.additional_roles.map(role => String(role || '').trim().toLowerCase()) : [];
+        const effectiveRoles = [...new Set([primaryRole, ...additionalRoles].filter(Boolean))];
+        const hasLecturerRole = effectiveRoles.some(role => ['lecturer', 'hod', 'nursing_hod', 'tvet_hod', 'admin', 'superadmin'].includes(role));
+        const hasHodRole = effectiveRoles.some(role => ['hod', 'nursing_hod', 'tvet_hod'].includes(role));
+        if (!hasLecturerRole) {
             console.warn('❌ User is not a lecturer. Role:', profile.role);
             if (profile.role === 'student') {
                 window.location.href = 'student.html';
@@ -372,9 +376,22 @@ document.addEventListener('DOMContentLoaded', async function() {
 
         console.log('✅ Lecturer authenticated:', profile.full_name);
 
+        // HODs who also hold lecturer access can switch workspaces without signing out.
+        if (hasHodRole) {
+            const footer = document.querySelector('#sidebar .side-footer');
+            if (footer && !document.getElementById('lecturerHodPortalLink')) {
+                const switchLink = document.createElement('a');
+                switchLink.id = 'lecturerHodPortalLink';
+                switchLink.href = '/platform/hod';
+                switchLink.innerHTML = '<i class="fas fa-user-tie" aria-hidden="true"></i><span>Switch to HOD Workspace</span>';
+                switchLink.style.cssText = 'display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:10px 12px;border-radius:10px;background:rgba(49,91,220,.12);color:inherit;text-decoration:none;font-weight:700;';
+                footer.prepend(switchLink);
+            }
+        }
+
         // LMS login is independently controlled from examination access.
         // Re-check the tenant entitlement on every portal boot, including restored sessions.
-        if (String(profile.role || '').trim().toLowerCase() === 'lecturer') {
+        if (effectiveRoles.includes('lecturer')) {
             const lecturerSupabase = window.lecturerDB?.supabase;
             try {
                 if (!lecturerSupabase?.rpc) throw new Error('Secure LMS access verification is unavailable.');
