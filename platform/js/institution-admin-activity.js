@@ -57,13 +57,21 @@
     });
     return {...primary,action,entity_type:tables.join(", "),entity_id:rows.length+" related updates",details:{summary,related:extras},_transaction_count:rows.length};
   };
-  function filtered(){const q=($("iaActivitySearch")?.value||"").trim().toLowerCase();if(!q)return records;return records.filter(r=>[r.action,r.entity_type,r.entity_id,r.actor_name,r.actor_email,r.actor_user_id,r.module,r.target_table,r.description,detailSummary(r),detailsText(r.old_data),detailsText(r.new_data)].some(v=>String(v??"").toLowerCase().includes(q)));}
+  const category = r => {const s=String(r.entity_type||r.target_table||r.module||"").toLowerCase();if(/finance|payment|fee|invoice|receipt|transaction/.test(s))return "finance";if(/admission|application|applicant|registration/.test(s))return "admissions";if(/attendance|exam|mark|grade|assessment|timetable|course|unit|session|academic|student/.test(s))return "academic";if(/auth|user|role|permission|login|security|device|session/.test(s))return "security";return "other";};
+  function filtered(){const q=($("iaActivitySearch")?.value||"").trim().toLowerCase(),mod=$("iaActivityModule")?.value||"",act=$("iaActivityAction")?.value||"",from=$("iaActivityFrom")?.value||"",to=$("iaActivityTo")?.value||"";return records.filter(r=>{const date=String(r.created_at||r.timestamp||"").slice(0,10),action=String(r.action||r.action_type||"").toLowerCase();return (!q||[r.action,r.entity_type,r.entity_id,r.actor_name,r.actor_email,r.actor_user_id,r.module,r.target_table,r.description,detailSummary(r),detailsText(r.old_data),detailsText(r.new_data)].some(v=>String(v??"").toLowerCase().includes(q)))&&(!mod||String(r.entity_type||r.target_table||r.module||"")===mod)&&(!act||action.includes(act)||({approve:action.includes("approved"),reject:action.includes("rejected"),reverse:action.includes("reversed")}[act]));}) .filter(r=>{const date=String(r.created_at||r.timestamp||"").slice(0,10);return (!from||date>=from)&&(!to||date<=to);});}
   function render(){
     const rows=filtered(),body=$("iaActivityRows");if(!body)return;
     const today=new Date().toLocaleDateString("en-CA");
     $("iaActivityTotal").textContent=records.length.toLocaleString("en-KE");
     $("iaActivityToday").textContent=records.filter(r=>r.created_at&&new Date(r.created_at).toLocaleDateString("en-CA")===today).length.toLocaleString("en-KE");
-    $("iaActivityActors").textContent=new Set(records.map(r=>r.actor_user_id||r.user_id).filter(Boolean)).size.toLocaleString("en-KE");
+    $("iaActivityActors").textContent=new Set(records.map(r=>r.actor_user_id||r.user_id||r.user_email).filter(Boolean)).size.toLocaleString("en-KE");
+    const count=fn=>records.filter(fn).length;
+    $("iaActivityCritical").textContent=count(r=>/delete|reject|reverse|suspend|disable|permission|role|security/i.test(String(r.action||r.action_type||""))).toLocaleString("en-KE");
+    $("iaActivityAcademic").textContent=count(r=>category(r)==="academic").toLocaleString("en-KE");
+    $("iaActivityFinance").textContent=count(r=>category(r)==="finance").toLocaleString("en-KE");
+    $("iaActivityAdmissions").textContent=count(r=>category(r)==="admissions").toLocaleString("en-KE");
+    $("iaActivitySecurity").textContent=count(r=>category(r)==="security").toLocaleString("en-KE");
+    const coverage=$("iaActivityCoverage");if(coverage)coverage.textContent="Showing "+records.length.toLocaleString("en-KE")+" recent recorded events across "+new Set(records.map(r=>r.entity_type||r.target_table||r.module).filter(Boolean)).size+" modules. Use filters to investigate.";
     body.replaceChildren();
     if(!rows.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.className="ia-empty";td.textContent=records.length?"No activity matches your search.":"No activity has been recorded for this institution yet.";tr.append(td);body.append(tr);return;}
     rows.forEach(r=>{
@@ -88,7 +96,7 @@
     try{
       const [platform,system]=await Promise.all([
         api.db.from("platform_audit_logs").select("id,actor_user_id,institution_id,action,entity_type,entity_id,details,created_at").eq("institution_id",api.institutionId).order("created_at",{ascending:false}).limit(500),
-        api.db.from("audit_logs").select("id,user_id,user_email,actor_name,user_role,action_type,module,target_table,target_id,description,details,old_data,new_data,created_at,institution_id").eq("institution_id",api.institutionId).order("created_at",{ascending:false}).limit(500)
+        api.db.from("audit_logs").select("id,user_id,user_email,actor_name,user_role,action_type,module,target_table,target_id,description,details,old_data,new_data,created_at,institution_id,source,request_id").eq("institution_id",api.institutionId).order("created_at",{ascending:false}).limit(500)
       ]);
       if(platform.error&&system.error)throw new Error(platform.error.message+"; "+system.error.message);
       const merged=[...(platform.data||[]),...(system.data||[])];
@@ -108,6 +116,6 @@
     catch(error){console.error("[Institution activity]",error);notify("Unable to load institution activity: "+error.message,true);}
   }
   function exportCsv(){const rows=filtered();if(!rows.length){notify("There are no activity records to export.",true);return;}const quote=v=>'"'+String(v??"").replace(/"/g,'""')+'"';const csv=[["Date & time","Action","Record type","Record ID","Actor","Details"].map(quote).join(","),...rows.map(r=>[r.created_at||r.timestamp,humanize(r.action||r.action_type||r.description),r.entity_type||r.target_table||r.module,r.entity_id||r.target_id||r.record_id,r.actor_name||r.actor_email||r.user_email||r.actor_user_id||r.user_id,detailSummary(r)].map(quote).join(","))].join("\r\n");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download="institution-activity-"+new Date().toISOString().slice(0,10)+".csv";a.click();URL.revokeObjectURL(url);}
-  function wait(){api=window.CampusInstitutionAdmin;if(!api?.db||!api?.institutionId){setTimeout(wait,150);return;}$("iaActivitySearch")?.addEventListener("input",render);$("iaActivityRefresh")?.addEventListener("click",load);$("iaActivityExport")?.addEventListener("click",exportCsv);document.querySelectorAll('#iaNav [data-view="activity"]').forEach(b=>b.addEventListener("click",()=>setTimeout(load,100)));}
+  function wait(){api=window.CampusInstitutionAdmin;if(!api?.db||!api?.institutionId){setTimeout(wait,150);return;}$("iaActivitySearch")?.addEventListener("input",render);["iaActivityModule","iaActivityAction","iaActivityFrom","iaActivityTo"].forEach(id=>$(id)?.addEventListener("change",render));$("iaActivityClear")?.addEventListener("click",()=>{["iaActivitySearch","iaActivityModule","iaActivityAction","iaActivityFrom","iaActivityTo"].forEach(id=>{if($(id))$(id).value="";});render();});$("iaActivityRefresh")?.addEventListener("click",load);$("iaActivityExport")?.addEventListener("click",exportCsv);document.querySelectorAll('#iaNav [data-view="activity"]').forEach(b=>b.addEventListener("click",()=>setTimeout(load,100)));}
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",wait,{once:true});else wait();
 })();
