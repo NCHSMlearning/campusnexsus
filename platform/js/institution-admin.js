@@ -999,7 +999,8 @@ async function saveNewStaff(event){
     program_type:String(values.program_type||"").trim()||null,
     specialization:String(values.specialization||"").trim()||null,
     qualifications:String(values.qualifications||"").trim()||null,
-    professional_bio:String(values.professional_bio||"").trim()||null
+    professional_bio:String(values.professional_bio||"").trim()||null,
+    doc_id:String(values.doc_id||"").trim()||null
    }
   });
   if(error)throw error;
