@@ -14545,6 +14545,90 @@ html[data-institution-portal="true"] #hub-register .reg-sub-content>div{
  html[data-institution-portal="true"] #hub-register .nchsm-reg-summary{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
 </style>
+<style id="cn-student-services-raspberry-theme-v1">
+/* Nyanchwa student services: institution-driven raspberry palette */
+#hostel,#finance,#support-tickets,#reviews,#messages,#student-blog{
+ --cn-raspberry-primary:var(--cn-institution-color-1,var(--cn-institution-primary,#7A113E));
+ --cn-raspberry-secondary:var(--cn-institution-color-2,var(--cn-institution-secondary,#9D0D4B));
+ --cn-raspberry-accent:var(--cn-institution-color-3,#BD1256);
+ --cn-raspberry-gold:var(--cn-institution-color-4,#D9A62E);
+ --cn-section-ink:#26364b;--cn-section-muted:#718096;--cn-section-border:#e5e9ef;
+ color:var(--cn-section-ink);
+}
+#hostel>div:first-child,#finance>div:first-child,#support-tickets>div:first-child,#reviews>div:first-child,#messages>div:first-child,
+#student-blog .student-blog-hero{
+ background:linear-gradient(110deg,var(--cn-raspberry-primary),var(--cn-raspberry-secondary),var(--cn-raspberry-accent))!important;
+ color:#fff!important;border:1px solid color-mix(in srgb,var(--cn-raspberry-primary) 25%,white)!important;
+ border-radius:16px!important;box-shadow:0 8px 22px color-mix(in srgb,var(--cn-raspberry-primary) 17%,transparent)!important;
+}
+#hostel>div:first-child h1,#hostel>div:first-child h2,#hostel>div:first-child h3,#hostel>div:first-child p,
+#finance>div:first-child h1,#finance>div:first-child h2,#finance>div:first-child h3,#finance>div:first-child p,
+#support-tickets>div:first-child h1,#support-tickets>div:first-child h2,#support-tickets>div:first-child h3,#support-tickets>div:first-child p,
+#reviews>div:first-child h1,#reviews>div:first-child h2,#reviews>div:first-child h3,#reviews>div:first-child p,
+#messages>div:first-child h1,#messages>div:first-child h2,#messages>div:first-child h3,#messages>div:first-child p,
+#student-blog .student-blog-hero h1,#student-blog .student-blog-hero p{color:#fff!important}
+#support-tickets>div:first-child i,#reviews>div:first-child i,#messages>div:first-child i{color:var(--cn-raspberry-gold)!important}
+#hostel button,#finance button,#support-tickets button,#reviews button,#messages button,
+#student-blog .student-blog-create-btn,#student-blog .student-blog-toolbar button{
+ border-radius:9px!important;transition:background .18s ease,border-color .18s ease,transform .18s ease;
+}
+#hostel button:not([class*="status"]):not([disabled]),
+#finance button:not([class*="status"]):not([disabled]),
+#support-tickets button:not([class*="status"]):not([disabled]),
+#reviews button:not([class*="status"]):not([disabled]),
+#messages button:not([class*="status"]):not([disabled]),
+#student-blog .student-blog-create-btn{
+ background:linear-gradient(110deg,var(--cn-raspberry-primary),var(--cn-raspberry-secondary))!important;
+ color:#fff!important;border:1px solid color-mix(in srgb,var(--cn-raspberry-primary) 35%,white)!important;
+}
+#hostel button:hover,#finance button:hover,#support-tickets button:hover,#reviews button:hover,#messages button:hover,
+#student-blog .student-blog-create-btn:hover{filter:brightness(1.06)}
+#hostel input,#hostel select,#hostel textarea,#finance input,#finance select,#finance textarea,
+#support-tickets input,#support-tickets select,#support-tickets textarea,
+#reviews input,#reviews select,#reviews textarea,#messages input,#messages select,#messages textarea,
+#student-blog input,#student-blog select,#student-blog textarea{
+ border-color:#d9dfe8!important;border-radius:9px!important;color:var(--cn-section-ink)!important;
+}
+#hostel input:focus,#hostel select:focus,#hostel textarea:focus,#finance input:focus,#finance select:focus,#finance textarea:focus,
+#support-tickets input:focus,#support-tickets select:focus,#support-tickets textarea:focus,
+#reviews input:focus,#reviews select:focus,#reviews textarea:focus,#messages input:focus,#messages select:focus,#messages textarea:focus,
+#student-blog input:focus,#student-blog select:focus,#student-blog textarea:focus{
+ outline:2px solid color-mix(in srgb,var(--cn-raspberry-accent) 28%,transparent)!important;border-color:var(--cn-raspberry-accent)!important;
+}
+#hostel table thead th,#finance table thead th,#support-tickets table thead th,#reviews table thead th,#messages table thead th{
+ background:color-mix(in srgb,var(--cn-raspberry-primary) 9%,white)!important;color:var(--cn-raspberry-primary)!important;
+ border-bottom:1px solid color-mix(in srgb,var(--cn-raspberry-primary) 18%,white)!important;
+}
+#hostel table tbody tr:hover,#finance table tbody tr:hover,#support-tickets table tbody tr:hover,#reviews table tbody tr:hover,#messages table tbody tr:hover{
+ background:color-mix(in srgb,var(--cn-raspberry-primary) 4%,white)!important;
+}
+#hostel table td,#finance table td,#support-tickets table td,#reviews table td,#messages table td{border-bottom:1px solid #edf0f4!important}
+#finance #finance-paymentProgressFill{background:linear-gradient(90deg,var(--cn-raspberry-primary),var(--cn-raspberry-accent))!important}
+#finance #finance-progressCircle{stroke:var(--cn-raspberry-accent)!important}
+#support-tickets .active,#reviews .active,#messages .active,
+#student-blog .student-blog-category.active,#student-blog .student-blog-filter.active{
+ background:linear-gradient(110deg,var(--cn-raspberry-primary),var(--cn-raspberry-secondary))!important;color:#fff!important;
+}
+#student-blog .student-blog-page{color:var(--cn-section-ink)!important}
+#student-blog .student-blog-toolbar,#student-blog .student-blog-card,#student-blog .student-blog-post-card{
+ border-color:var(--cn-section-border)!important;
+}
+#student-blog .student-blog-kicker{color:#fff!important}
+#student-blog .student-blog-card h2,#student-blog .student-blog-card h3,
+#student-blog .student-blog-post-card h2,#student-blog .student-blog-post-card h3{color:var(--cn-raspberry-primary)!important}
+#student-blog a{color:var(--cn-raspberry-secondary)}
+#hostel .card,#finance .card,#support-tickets .card,#reviews .card,#messages .card,
+#hostel [class*="card"],#finance [class*="card"],#support-tickets [class*="card"],#reviews [class*="card"],#messages [class*="card"]{
+ border-color:var(--cn-section-border);
+}
+#hostel .badge,#finance .badge,#support-tickets .badge,#reviews .badge,#messages .badge{border-radius:999px}
+@media(max-width:768px){
+ #hostel,#finance,#support-tickets,#reviews,#messages{padding:12px!important}
+ #hostel>div:first-child,#finance>div:first-child,#support-tickets>div:first-child,#reviews>div:first-child,#messages>div:first-child{padding:18px!important}
+ #hostel table,#finance table,#support-tickets table,#reviews table,#messages table{min-width:620px}
+ #student-blog .student-blog-hero{padding:18px!important;gap:14px!important;flex-wrap:wrap!important}
+}
+</style>
 </body>
 <style id="nchsm-final-reference-lock">
 /* FINAL VISUAL LOCK — keeps the desktop dashboard close to the supplied reference image. */
