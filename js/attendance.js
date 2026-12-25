@@ -165,188 +165,90 @@
     // ============================================
 
     async function getCurrentStudentInfo() {
-        // The portal already hydrates this profile before attendance initializes.
-        // Prefer that in-memory profile and avoid an unnecessary auth + profile round-trip.
-        const readyProfile = window.currentUserProfile || window.db?.currentUserProfile ||
-            window.db?.currentUser || window.currentUser || window.dashboardModule?.userData || window.userData;
-        let profile = readyProfile && (readyProfile.user_id || readyProfile.id) ? readyProfile : null;
-        let source = 'none';
         const supabase = getSupabase();
+        const profileSources = [
+            window.currentUserProfile, window.db?.currentUserProfile,
+            window.db?.currentUser, window.currentUser,
+            window.dashboardModule?.userData, window.userData
+        ].filter(Boolean);
+        let profile = profileSources.find(p => p && (p.user_id || p.id)) || null;
 
-        if (supabase && !profile) {
+        const hasAdmission = p => Boolean(p && (
+            p.admission_number || p.student_id || p.registration_number ||
+            p.reg_no || p.reg_number
+        ));
+        const hasAcademicIdentity = p => Boolean(p && p.institution_id &&
+            (p.program || p.program_type || p.program_name || p.department));
+
+        // Re-read the authenticated student's tenant-scoped row if the hydrated
+        // profile lacks admission or programme identifiers. Never invent defaults.
+        if (supabase && (!profile || !hasAdmission(profile) || !hasAcademicIdentity(profile))) {
             try {
-                const { data: { user }, error: authError } = await supabase.auth.getUser();
-
-                if (authError) {
-                    console.warn('⚠️ Auth error:', authError);
-                } else if (user) {
-                    console.log(`✅ Found authenticated user:`, user.id);
-
-                    const { data: profileData, error: profileError } = await supabase
-                        .from('consolidated_user_profiles_table')
-                        .select('*')
-                        .eq('user_id', user.id)
-                        .single();
-
-                    if (profileError) {
-                        console.warn('⚠️ Profile fetch error:', profileError);
-                    } else if (profileData) {
-                        profile = profileData;
-                        source = 'supabase.auth + database';
-                        console.log(`📋 Found profile in ${source}:`, profileData);
-                        console.log(`📋 Admission Number:`, profileData.admission_number);
-                    }
+                let userId = profile?.user_id || window.currentUserId ||
+                    window.db?.currentUserId || window.userId || null;
+                if (!userId) {
+                    const { data, error } = await supabase.auth.getUser();
+                    if (error) throw error;
+                    userId = data?.user?.id || null;
                 }
-            } catch(e) {
-                console.warn('⚠️ Auth not available:', e);
-            }
-        }
-
-        if (!profile && window.db?.currentUser) {
-            profile = window.db.currentUser;
-            source = 'window.db.currentUser';
-            console.log(`📋 Found profile in ${source}:`, profile.block, profile.intake_year);
-        }
-
-        if (!profile && window.currentUser) {
-            profile = window.currentUser;
-            source = 'window.currentUser';
-            console.log(`📋 Found profile in ${source}:`, profile.block, profile.intake_year);
-        }
-
-        if (!profile && window.db?.currentUserProfile) {
-            profile = window.db.currentUserProfile;
-            source = 'window.db.currentUserProfile';
-            console.log(`📋 Found profile in ${source}:`, profile.block, profile.intake_year);
-        }
-
-        if (!profile && window.currentUserProfile) {
-            profile = window.currentUserProfile;
-            source = 'window.currentUserProfile';
-            console.log(`📋 Found profile in ${source}:`, profile.block, profile.intake_year);
-        }
-
-        if (!profile && window.dashboardModule?.userData) {
-            profile = window.dashboardModule.userData;
-            source = 'window.dashboardModule.userData';
-            console.log(`📋 Found profile in ${source}:`, profile.block, profile.intake_year);
-        }
-
-        if (!profile && window.userData) {
-            profile = window.userData;
-            source = 'window.userData';
-            console.log(`📋 Found profile in ${source}:`, profile.block, profile.intake_year);
-        }
-
-        if (!profile) {
-            const userId = window.userId || window.currentUserId ||
-                          window.db?.currentUser?.id ||
-                          window.currentUser?.id ||
-                          null;
-            if (userId) {
-                source = 'userId fallback';
-                console.log(`📋 Found userId in ${source}:`, userId);
-
-                if (supabase) {
-                    try {
-                        const { data: profileData, error: profileError } = await supabase
-                            .from('consolidated_user_profiles_table')
-                            .select('*')
-                            .eq('user_id', userId)
-                            .single();
-
-                        if (profileData && !profileError) {
-                            profile = profileData;
-                            source = 'database by userId';
-                            console.log(`📋 Found profile in ${source}:`, profileData);
-                        }
-                    } catch(e) {
-                        console.warn('⚠️ Could not fetch by userId:', e);
-                    }
+                if (userId) {
+                    let query = supabase.from('consolidated_user_profiles_table')
+                        .select('*').eq('user_id', userId);
+                    const tenantId = String(
+                        window.CURRENT_INSTITUTION_ID || profile?.institution_id ||
+                        window.currentUserProfile?.institution_id ||
+                        window.db?.currentUserProfile?.institution_id || ''
+                    ).trim();
+                    if (tenantId) query = query.eq('institution_id', tenantId);
+                    const { data, error } = await query.maybeSingle();
+                    if (error) throw error;
+                    if (data) profile = { ...(profile || {}), ...data };
                 }
+            } catch (error) {
+                console.warn('[Attendance] Authenticated student profile refresh failed:', error);
             }
         }
 
         if (!profile) {
-            try {
-                const stored = localStorage.getItem('userProfile');
-                if (stored) {
-                    const localProfile = JSON.parse(stored);
-                    if (localProfile.user_id) {
-                        profile = localProfile;
-                        source = 'localStorage (ABSOLUTE LAST RESORT)';
-                    }
-                }
-            } catch(e) {
-                console.warn('⚠️ Could not read localStorage:', e);
-            }
+            console.warn('[Attendance] Student profile is not ready.');
+            return null;
         }
 
-        if (profile) {
-            // profile.js resolves the student's current academic year and period
-            // from the institution's academic structure. Prefer those derived values
-            // over stale legacy block/semester fields returned by the raw DB profile.
-            const academicProfile = window.currentUserProfile ||
-                window.db?.currentUserProfile || {};
-            const academicYear = academicProfile._derived_academic_year ||
-                academicProfile.year_of_study || profile._derived_academic_year ||
-                profile.year_of_study || null;
-            const currentAcademicPeriod = academicProfile._derived_academic_period ||
-                academicProfile.current_semester || academicProfile.current_term ||
-                academicProfile.current_block || profile._derived_academic_period ||
-                profile.current_semester || profile.current_term || profile.current_block || null;
-            const block = currentAcademicPeriod || profile.block ||
-                         profile.current_block || profile.blockTerm ||
-                         profile.userBlock || null;
+        const academicProfile = window.currentUserProfile ||
+            window.db?.currentUserProfile || profile;
+        const periodType = academicProfile.academicStructure?.type ||
+            academicProfile._academic_period_type || null;
+        const period = academicProfile._derived_academic_period ||
+            (periodType === 'Semester' ? (academicProfile.current_semester || academicProfile.semester) :
+             periodType === 'Term' ? (academicProfile.current_term || academicProfile.term) :
+             (academicProfile.current_block || academicProfile.block)) ||
+            profile._derived_academic_period || profile.current_semester ||
+            profile.current_term || profile.current_block || profile.block ||
+            profile.term || profile.semester || null;
+        const year = academicProfile._derived_academic_year ||
+            academicProfile.year_of_study || profile.year_of_study || null;
+        const admission = profile.admission_number || profile.student_id ||
+            profile.registration_number || profile.reg_no || profile.reg_number || null;
 
-            const intakeYear = profile.intake_year ||
-                              profile.intakeYear ||
-                              profile.intake ||
-                              profile.academic_year ||
-                              '2024';
-
-            const userId = profile.user_id || profile.id || null;
-            const admissionNumber = profile.admission_number ||
-                                   profile.admissionNumber ||
-                                   profile.student_id ||
-                                   profile.registration_number ||
-                                   profile.reg_number ||
-                                   null;
-
-            console.log(`✅ Profile loaded from ${source}:`);
-            console.log(`   📋 User ID (UUID): ${userId}`);
-            console.log(`   📋 Admission Number: ${admissionNumber}`);
-            console.log(`   📋 Block: ${block}`);
-            console.log(`   📋 Intake Year: ${intakeYear}`);
-
-            return {
-                user_id: userId,
-                student_id: admissionNumber,
-                admission_number: admissionNumber,
-                registration_number: admissionNumber,
-                full_name: profile.full_name || profile.name || 'Student',
-                program: profile.program || 'KRCHN',
-                block: block,
-                intake_year: intakeYear,
-                year_of_study: academicYear,
-                current_semester: currentAcademicPeriod,
-                academic_period_type: academicProfile.academicStructure?.type || academicProfile._academic_period_type || null,
-                institution_id: profile.institution_id || profile.institutionId || window.CURRENT_INSTITUTION_ID || null
-            };
-        }
-
-        console.warn('⚠️ No student profile found! Using defaults.');
-        return {
-            user_id: null,
-            student_id: null,
-            admission_number: null,
-            registration_number: null,
-            full_name: 'Student',
-            program: 'KRCHN',
-            block: 'Block 4',
-            intake_year: '2024',
-            institution_id: window.CURRENT_INSTITUTION_ID || window.currentUserProfile?.institution_id || null
+        const resolved = {
+            user_id: profile.user_id || profile.id || window.currentUserId || null,
+            student_id: profile.student_id || admission,
+            admission_number: admission,
+            registration_number: profile.registration_number || admission,
+            full_name: profile.full_name || profile.name || 'Student',
+            program: profile.program || profile.program_type ||
+                profile.program_name || profile.department || null,
+            block: period,
+            intake_year: profile.intake_year || profile.year_of_intake ||
+                profile.intakeYear || profile.intake || null,
+            year_of_study: year,
+            current_semester: period,
+            academic_period_type: periodType,
+            institution_id: profile.institution_id || profile.institutionId ||
+                window.CURRENT_INSTITUTION_ID || null
         };
+        currentStudent = resolved;
+        return resolved;
     }
 
     async function getCurrentStudentId() {
@@ -366,17 +268,17 @@
 
     async function getCurrentStudentProgram() {
         const info = await getCurrentStudentInfo();
-        return info?.program || 'KRCHN';
+        return info?.program || null;
     }
 
     async function getCurrentStudentBlock() {
         const info = await getCurrentStudentInfo();
-        return info?.block || 'Block 4';
+        return info?.block || null;
     }
 
     async function getCurrentStudentIntakeYear() {
         const info = await getCurrentStudentInfo();
-        return info?.intake_year || '2024';
+        return info?.intake_year || null;
     }
 
     function calculateDistance(lat1, lon1, lat2, lon2) {
@@ -699,29 +601,20 @@
     async function loadActiveSessions() {
         try {
             const supabase = getSupabase();
-            if (!supabase) return [];
-
             const studentInfo = await getCurrentStudentInfo();
-            const studentProgram = studentInfo?.program || 'KRCHN';
-            const studentBlock   = studentInfo?.block;
-            const studentIntake  = studentInfo?.intake_year;
-
-            console.log(`🎓 Loading sessions for: program=${studentProgram}, block=${studentBlock}, intake=${studentIntake}`);
-
-            if (!studentBlock) {
-                console.warn('⚠️ Student has no block — cannot filter sessions');
-                activeSessions = [];
-                return [];
-            }
+            if (!supabase || !studentInfo?.user_id) return [];
 
             const institutionId = String(
-                studentInfo?.institution_id ||
-                window.CURRENT_INSTITUTION_ID ||
-                window.currentUserProfile?.institution_id ||
-                window.currentUser?.institution_id || ''
+                studentInfo.institution_id || window.CURRENT_INSTITUTION_ID || ''
             ).trim();
-            if (!institutionId) {
-                console.error('[Attendance] Institution context missing; refusing an unscoped session query.');
+            const studentProgram = String(studentInfo.program || '').trim();
+            const studentPeriod = String(studentInfo.block || '').trim();
+            const studentIntake = String(studentInfo.intake_year || '').trim();
+
+            if (!institutionId || !studentProgram || !studentPeriod) {
+                console.warn('[Attendance] Active sessions cannot be resolved: profile is missing institution, programme or academic period.', {
+                    hasInstitution: !!institutionId, hasProgram: !!studentProgram, hasPeriod: !!studentPeriod
+                });
                 activeSessions = [];
                 return [];
             }
@@ -732,81 +625,82 @@
                     timeZone: 'Africa/Nairobi', year: 'numeric', month: '2-digit', day: '2-digit'
                 }).format(new Date());
 
-            // Fetch only this institution's active sessions first. Programme names,
-            // programme codes and block aliases are normalized below because older
-            // session rows store the full programme name while student profiles store
-            // the short code (e.g. KRCHN).
             const { data: sessions, error } = await supabase
                 .from('scheduled_sessions')
                 .select('*')
                 .eq('institution_id', institutionId)
-                .eq('status', 'active')
                 .eq('is_active', true)
                 .gte('session_date', today)
                 .order('session_date', { ascending: true })
                 .order('session_time', { ascending: true });
-
             if (error) throw error;
 
-            const normalize = value => String(value || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
-            const programAliases = {
-                krchn: ['krchn', 'kenyaregisteredcommunityhealthnursing', 'registeredcommunityhealthnursing'],
-                dchn: ['dchn', 'diplomaincommunityhealthnursing', 'diplomacommunityhealthnursing']
+            const normalize = value => String(value || '').trim().toLowerCase()
+                .replace(/[^a-z0-9]/g, '');
+            const aliases = {
+                krchn: ['krchn','kenyaregisteredcommunityhealthnursing','registeredcommunityhealthnursing'],
+                dchn: ['dchn','diplomaincommunityhealthnursing','diplomacommunityhealthnursing']
             };
-            const studentProgramKey = normalize(studentProgram);
-            const acceptedPrograms = new Set([
-                studentProgramKey,
-                ...(programAliases[studentProgramKey] || [])
-            ]);
+            const programKey = normalize(studentProgram);
+            const acceptedPrograms = new Set([programKey, ...(aliases[programKey] || [])]);
             const matchesProgram = session => {
                 const values = [session.program_type, session.target_program, session.program]
                     .map(normalize).filter(Boolean);
-                return values.some(value => acceptedPrograms.has(value)) ||
-                    (studentProgramKey === 'krchn' && values.some(value =>
-                        value.includes('registeredcommunityhealthnursing') ||
-                        value.includes('kenyaregisteredcommunityhealthnursing')
-                    ));
+                return !values.length || values.some(value =>
+                    acceptedPrograms.has(value) ||
+                    (programKey === 'krchn' && value.includes('registeredcommunityhealthnursing'))
+                );
             };
-            const studentBlockKey = normalize(studentBlock);
-            const studentIntakeKey = String(studentIntake || '').trim();
-            const studentYear = Number(String(studentInfo?.year_of_study || '').match(/[0-9]+/)?.[0]) || null;
-            const studentPeriod = Number(String(studentInfo?.current_semester || studentBlock || '').match(/[0-9]+/)?.[0]) || null;
+
+            const studentPeriodKey = normalize(studentPeriod);
+            const studentPeriodNumber = Number(studentPeriod.match(/[0-9]+/)?.[0]) || null;
+            const studentYear = Number(String(studentInfo.year_of_study || '').match(/[0-9]+/)?.[0]) || null;
             const periodsPerYear = Number(window.currentAcademicStructure?.config?.periods_per_year ||
                 window.currentAcademicStructure?.periods_per_year || 0);
+            const globalStudentPeriod = studentYear && studentPeriodNumber && periodsPerYear
+                ? (studentYear - 1) * periodsPerYear + studentPeriodNumber : null;
+
             activeSessions = (sessions || []).filter(session => {
-                const sessionIntake = String(session.intake_year || '').trim();
-                const sessionYear = Number(session.year_of_study) || null;
-                const sessionLocalPeriod = Number(session.semester_in_year) ||
-                    (Number(session.semester_number) > 0 && periodsPerYear
-                        ? ((Number(session.semester_number) - 1) % periodsPerYear) + 1
-                        : Number(String(session.block_term || session.target_block || '').match(/[0-9]+/)?.[0]) || null);
-                const sessionGlobalPeriod = Number(session.semester_number) || null;
-                const studentGlobalPeriod = studentYear && studentPeriod && periodsPerYear > 0
-                    ? (studentYear - 1) * periodsPerYear + studentPeriod
-                    : null;
-                const academicMatch = studentYear && studentPeriod && periodsPerYear > 0
-                    ? ((sessionYear ? sessionYear === studentYear : sessionGlobalPeriod === studentGlobalPeriod) &&
-                       sessionLocalPeriod === studentPeriod)
-                    : normalize(session.block_term || session.target_block || session.block) === studentBlockKey;
-                return matchesProgram(session) &&
-                    academicMatch &&
-                    (!studentIntakeKey || !sessionIntake || sessionIntake === studentIntakeKey);
+                const status = String(session.status || '').toLowerCase();
+                if (status && !['active','open','scheduled','in_progress','in progress'].includes(status)) return false;
+
+                const intake = String(session.intake_year || session.target_intake || '').trim();
+                if (studentIntake && intake && intake !== studentIntake) return false;
+
+                const sessionYear = Number(String(session.year_of_study || '').match(/[0-9]+/)?.[0]) || null;
+                const periodValue = session.block_term || session.target_block ||
+                    session.block || session.academic_period || session.current_semester ||
+                    session.semester_in_year || null;
+                const periodKey = normalize(periodValue);
+                const periodNumber = Number(String(periodValue || '').match(/[0-9]+/)?.[0]) || null;
+
+                let academicMatch = true;
+                if (sessionYear && studentYear && sessionYear !== studentYear) academicMatch = false;
+                if (periodKey && studentPeriodKey &&
+                    periodKey !== studentPeriodKey &&
+                    !(periodNumber && studentPeriodNumber && periodNumber === studentPeriodNumber)) {
+                    academicMatch = false;
+                }
+                if (!sessionYear && !periodKey && session.semester_number && globalStudentPeriod) {
+                    academicMatch = Number(session.semester_number) === globalStudentPeriod ||
+                        Number(session.semester_number) === studentPeriodNumber;
+                }
+                return matchesProgram(session) && academicMatch;
             });
 
             console.log('[Attendance] Active sessions resolved:', {
-                institutionId, program: studentProgram, block: studentBlock,
+                institutionId, program: studentProgram, period: studentPeriod,
                 intake: studentIntake, candidates: sessions?.length || 0,
                 matched: activeSessions.length
             });
             return activeSessions;
         } catch (error) {
-            console.error('Error loading active sessions:', error);
+            console.error('[Attendance] Active-session query failed:', error);
             activeSessions = [];
             return [];
         }
     }
 
-    // ============================================
     // 🎨 RENDER ACTIVE SESSIONS PANEL
     // ============================================
 
@@ -1087,6 +981,45 @@
     // 📊 LOAD HISTORY
     // ============================================
 
+    async function queryStudentAttendance({ since = null, limit = 200 } = {}) {
+        const supabase = getSupabase();
+        const studentInfo = await getCurrentStudentInfo();
+        const institutionId = String(
+            studentInfo?.institution_id || window.CURRENT_INSTITUTION_ID || ''
+        ).trim();
+        if (!supabase || !institutionId || !studentInfo?.user_id) {
+            throw new Error('Your signed-in student or institution could not be identified. Refresh the portal and try again.');
+        }
+
+        const buildQuery = () => {
+            let query = supabase.from('geo_attendance_logs')
+                .select('*').eq('institution_id', institutionId);
+            if (since) query = query.gte('check_in_time', since);
+            return query.order('check_in_time', { ascending: false }).limit(limit);
+        };
+        const identifiers = [
+            ['user_id', studentInfo.user_id],
+            ['student_id', studentInfo.student_id || studentInfo.admission_number],
+            ['registration_number', studentInfo.admission_number || studentInfo.registration_number]
+        ].filter(([, value]) => value !== null && value !== undefined && String(value).trim() !== '');
+
+        const results = await Promise.allSettled(
+            identifiers.map(([column, value]) => buildQuery().eq(column, value))
+        );
+        const successful = results.filter(item => item.status === 'fulfilled' && !item.value?.error);
+        const failed = results.filter(item => item.status === 'rejected' || item.value?.error);
+        if (!successful.length && failed.length) {
+            const first = failed[0];
+            throw new Error(first.reason?.message || first.value?.error?.message || 'Attendance records could not be loaded.');
+        }
+
+        const unique = new Map();
+        successful.forEach(item => (item.value.data || []).forEach(row => unique.set(String(row.id), row)));
+        return [...unique.values()].sort((a,b) =>
+            new Date(b.check_in_time || 0) - new Date(a.check_in_time || 0)
+        );
+    }
+
     async function loadHistory() {
         const table = document.getElementById('geo-attendance-history');
         if (!table) return;
@@ -1264,307 +1197,122 @@
 
     async function filterHistory() {
         const filter = document.getElementById('history-filter');
-        if (!filter) return;
-
-        const supabase = getSupabase();
-        const studentId = await getCurrentStudentId();
-        if (!supabase || !studentId) return;
-
         const table = document.getElementById('geo-attendance-history');
+        const countEl = document.getElementById('history-count');
+        if (!filter || !table) return;
+
         const value = filter.value;
+        const now = new Date();
+        let since = null;
+        if (value === 'today') {
+            const date = typeof getNairobiDateString === 'function'
+                ? getNairobiDateString()
+                : new Intl.DateTimeFormat('en-CA', {
+                    timeZone: 'Africa/Nairobi', year: 'numeric', month: '2-digit', day: '2-digit'
+                }).format(now);
+            since = new Date(date + 'T00:00:00+03:00').toISOString();
+        } else if (value === 'week') {
+            const weekAgo = new Date(now);
+            weekAgo.setDate(weekAgo.getDate() - 7);
+            since = weekAgo.toISOString();
+        } else if (value === 'month') {
+            const monthAgo = new Date(now);
+            monthAgo.setMonth(monthAgo.getMonth() - 1);
+            since = monthAgo.toISOString();
+        }
 
+        table.innerHTML = '<tr><td colspan="6" style="padding:28px;text-align:center;color:#64748b;">Loading attendance history…</td></tr>';
         try {
-            let query = supabase
-                .from('geo_attendance_logs')
-                .select('*')
-            .eq('institution_id', window.CURRENT_INSTITUTION_ID || window.currentUserProfile?.institution_id)
-                .eq('student_id', studentId)
-                .order('check_in_time', { ascending: false });
-
-            const now = new Date();
-            if (value === 'today') {
-                const today = new Date(now);
-                today.setHours(0, 0, 0, 0);
-                query = query.gte('check_in_time', today.toISOString());
-            } else if (value === 'week') {
-                const weekAgo = new Date(now);
-                weekAgo.setDate(weekAgo.getDate() - 7);
-                query = query.gte('check_in_time', weekAgo.toISOString());
-            } else if (value === 'month') {
-                const monthAgo = new Date(now);
-                monthAgo.setMonth(monthAgo.getMonth() - 1);
-                query = query.gte('check_in_time', monthAgo.toISOString());
-            }
-
-            const { data, error } = await query.limit(50);
-            if (error) throw error;
-
-            if (!data || data.length === 0) {
-                table.innerHTML = `
-                    <tr>
-                        <td colspan="6" style="padding: 40px; text-align: center; color: #94a3b8;">
-                            No records for this period
-                        </td>
-                    </tr>
-                `;
+            const data = await queryStudentAttendance({ since, limit: 500 });
+            attendanceHistory = data;
+            updateHistoryStats(data);
+            if (countEl) countEl.textContent = data.length + ' records';
+            if (!data.length) {
+                table.innerHTML = '<tr><td colspan="6" style="padding:36px;text-align:center;color:#94a3b8;">No records for this period</td></tr>';
                 return;
             }
 
+            const escapeCell = value => String(value ?? '').replace(/[&<>"']/g, ch => ({
+                '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+            }[ch]));
             table.innerHTML = data.map(log => {
-                const accuracy = log.accuracy_m || log.accuracy_meters || 0;
-                const distance = log.distance_meters || 0;
-                const dist = distance >= 1000 ? (distance/1000).toFixed(2) + ' km' : distance.toFixed(0) + ' m';
-                const time = new Date(log.check_in_time).toLocaleString('en-KE', {
-                    timeZone: 'Africa/Nairobi',
-                    day: '2-digit', month: 'short', year: 'numeric',
-                    hour: '2-digit', minute: '2-digit'
+                const accuracy = Number(log.accuracy_m ?? log.accuracy_meters ?? 0) || 0;
+                const distance = Number(log.distance_meters ?? log.verified_distance_m ?? 0) || 0;
+                const dist = distance >= 1000 ? (distance / 1000).toFixed(2) + ' km' : distance.toFixed(0) + ' m';
+                const parsedDate = new Date(log.check_in_time);
+                const time = Number.isNaN(parsedDate.getTime()) ? '—' : parsedDate.toLocaleString('en-KE', {
+                    timeZone:'Africa/Nairobi',day:'2-digit',month:'short',year:'numeric',
+                    hour:'2-digit',minute:'2-digit'
                 });
-                let status = log.attendance_status || 'Pending';
-                let statusClass = 'status-badge-pending';
-                let statusIcon = '⏳';
-                if (status === 'Present' || status === 'Verified') {
-                    statusClass = 'status-badge-present';
-                    statusIcon = '✅';
-                } else if (status === 'Absent') {
-                    statusClass = 'status-badge-absent';
-                    statusIcon = '❌';
-                }
-
-                const sessionIcon = log.session_type === 'class' ? '📚' : log.session_type === 'clinical' ? '🏥' : '📅';
-                const targetName = log.target_name || log.location_name || 'Unknown';
+                const status = String(log.attendance_status || log.status || 'Pending');
+                const normalizedStatus = status.toLowerCase();
+                const present = normalizedStatus === 'present' || normalizedStatus === 'verified' || log.is_verified === true;
+                const absent = normalizedStatus === 'absent';
+                const statusClass = present ? 'status-badge-present' : absent ? 'status-badge-absent' : 'status-badge-pending';
+                const statusIcon = present ? '✅' : absent ? '❌' : '⏳';
+                const sessionType = String(log.session_type || 'Unknown');
+                const sessionIcon = sessionType.toLowerCase() === 'class' ? '📚' :
+                    sessionType.toLowerCase() === 'clinical' ? '🏥' : '📅';
+                const target = escapeCell(log.target_name || log.location_name || log.clinical_area || 'Unknown');
                 const distanceClass = distance < 100 ? 'distance-verified' : distance < 200 ? 'distance-pending' : 'distance-absent';
-
-                return `
-                    <tr>
-                        <td style="padding: 10px 14px; white-space: nowrap; font-size: 12px; color: #475569;">${time}</td>
-                        <td style="padding: 10px 14px;">${sessionIcon} <span style="font-weight: 500; color: #1e293b;">${log.session_type || 'Unknown'}</span></td>
-                        <td style="padding: 10px 14px; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${targetName}">
-                            <span style="font-weight: 500; color: #1e293b;">${targetName}</span>
-                        </td>
-                        <td style="padding: 10px 14px; text-align: center;">
-                            <span class="${statusClass}">${statusIcon} ${status}</span>
-                        </td>
-                        <td style="padding: 10px 14px; text-align: center;">
-                            <span class="${distanceClass}" style="font-weight: 600;">${dist}</span>
-                        </td>
-                        <td style="padding: 10px 14px; text-align: center;">
-                            <span style="color: #64748b;">±${accuracy.toFixed(0)}m</span>
-                        </td>
-                    </tr>
-                `;
+                return '<tr>' +
+                    '<td style="padding:10px 14px;white-space:nowrap;font-size:12px;color:#475569;">' + escapeCell(time) + '</td>' +
+                    '<td style="padding:10px 14px;">' + sessionIcon + ' <span style="font-weight:500;color:#1e293b;">' + escapeCell(sessionType) + '</span></td>' +
+                    '<td style="padding:10px 14px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + target + '">' + target + '</td>' +
+                    '<td style="padding:10px 14px;text-align:center;"><span class="' + statusClass + '">' + statusIcon + ' ' + escapeCell(status) + '</span></td>' +
+                    '<td style="padding:10px 14px;text-align:center;"><span class="' + distanceClass + '" style="font-weight:600;">' + dist + '</span></td>' +
+                    '<td style="padding:10px 14px;text-align:center;"><span style="color:#64748b;">±' + accuracy.toFixed(0) + 'm</span></td>' +
+                    '</tr>';
             }).join('');
-
-            updateHistoryStats(data);
-
         } catch (error) {
-            console.error('Filter error:', error);
+            console.error('[Attendance] Filtered history failed:', error);
+            table.innerHTML = '<tr><td colspan="6" style="padding:28px;text-align:center;color:#b91c1c;">Could not load attendance history. Tap Refresh to try again.</td></tr>';
+            if (countEl) countEl.textContent = 'Unavailable';
         }
     }
-
-    // ============================================
-    // 📋 CONFIRM MODAL
-    // ============================================
-
-    function showConfirmModal(options) {
-        return new Promise((resolve) => {
-            const existing = document.getElementById('confirmModal');
-            if (existing) existing.remove();
-
-            const modal = document.createElement('div');
-            modal.id = 'confirmModal';
-            modal.innerHTML = `
-                <div style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); backdrop-filter: blur(6px); z-index: 999998; display: flex; align-items: center; justify-content: center; animation: fadeInBackdrop 0.25s ease;">
-                    <div style="background: white; border-radius: 20px; max-width: 440px; width: 92%; padding: 28px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); animation: slideUpModal 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);">
-                        <div style="text-align: center; margin-bottom: 12px;">
-                            <div style="width: 64px; height: 64px; border-radius: 50%; background: #ede9fe; display: inline-flex; align-items: center; justify-content: center; font-size: 32px;">${options.icon || '📍'}</div>
-                        </div>
-                        <h3 style="text-align: center; margin: 0 0 4px; font-size: 20px; font-weight: 700; color: #0f172a;">${options.title || 'Confirm Check-in'}</h3>
-                        <p style="text-align: center; margin: 0 0 20px; font-size: 14px; color: #64748b;">${options.subtitle || 'Please verify your location before checking in.'}</p>
-                        <div style="background: #f8fafc; border-radius: 12px; padding: 16px; margin-bottom: 20px; max-height: 300px; overflow-y: auto;">
-                            ${Object.entries(options.details || {}).map(([key, value]) => `
-                                <div style="display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #f1f5f9;">
-                                    <span style="color: #64748b; font-size: 13px;">${key}</span>
-                                    <span style="font-weight: 500; font-size: 13px; color: #0f172a;">${value}</span>
-                                </div>
-                            `).join('')}
-                        </div>
-                        <div style="display: flex; gap: 12px;">
-                            <button onclick="window._closeConfirmModal(false)" style="flex: 1; padding: 14px; border: 2px solid #e2e8f0; border-radius: 12px; background: white; font-size: 15px; font-weight: 600; cursor: pointer; color: #64748b;">Cancel</button>
-                            <button onclick="window._closeConfirmModal(true)" style="flex: 2; padding: 14px; border: none; border-radius: 12px; background: linear-gradient(135deg, #4f46e5, #7c3aed); font-size: 15px; font-weight: 600; cursor: pointer; color: white;">✅ Confirm</button>
-                        </div>
-                    </div>
-                </div>
-            `;
-
-            document.body.appendChild(modal);
-            window._confirmResolve = resolve;
-
-            window._closeConfirmModal = function(result) {
-                const modal = document.getElementById('confirmModal');
-                if (modal) {
-                    modal.style.animation = 'slideUpModal 0.25s ease reverse';
-                    setTimeout(() => {
-                        modal.remove();
-                        if (window._confirmResolve) {
-                            window._confirmResolve(result);
-                            window._confirmResolve = null;
-                        }
-                    }, 250);
-                }
-            };
-        });
-    }
-
-    // ============================================
-    // ✅ SUCCESS MODAL (Full version)
-    // ============================================
-
-    function showSuccessModal(data) {
-        const existing = document.getElementById('successModal');
-        if (existing) existing.remove();
-
-        const statusMap = {
-            'Present': { emoji: '🎉', color: '#10b981', bg: '#d1fae5', title: '✨ Verified Check-in!', message: `✅ Verified within ${data.distance}m • ${data.confidence || 95}% confidence` },
-            'Absent': { emoji: '📍', color: '#f59e0b', bg: '#fef3c7', title: '📍 Not at Location', message: `You are ${data.distance}m from the target area.` },
-            'Pending': { emoji: '⏳', color: '#3b82f6', bg: '#dbeafe', title: '⏳ Pending Review', message: `GPS accuracy: ±${data.accuracy}m • ${data.confidence || 50}% confidence` }
-        };
-        const status = statusMap[data.status] || statusMap['Pending'];
-
-        const modal = document.createElement('div');
-        modal.id = 'successModal';
-        modal.innerHTML = `
-            <div style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); backdrop-filter: blur(6px); z-index: 999999; display: flex; align-items: center; justify-content: center; animation: fadeInBackdrop 0.3s ease;">
-                <div style="background: white; border-radius: 24px; max-width: 420px; width: 92%; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,0.2); animation: slideUpModal 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);">
-                    <div style="background: ${status.color}; padding: 20px 24px 16px; text-align: center; color: white;">
-                        <div style="font-size: 48px; margin-bottom: 4px;">${status.emoji}</div>
-                        <h2 style="margin: 0; font-size: 20px; font-weight: 700; color: white;">${status.title}</h2>
-                        <p style="margin: 4px 0 0; font-size: 13px; opacity: 0.9;">${status.message}</p>
-                    </div>
-                    <div style="padding: 24px 24px 20px;">
-                        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 12px;">
-                            <div style="text-align: center; background: #f8fafc; border-radius: 10px; padding: 10px 4px;">
-                                <div style="font-size: 18px; font-weight: 700; color: #0f172a;">${data.distance}m</div>
-                                <div style="font-size: 10px; color: #94a3b8;">Distance</div>
-                            </div>
-                            <div style="text-align: center; background: #f8fafc; border-radius: 10px; padding: 10px 4px;">
-                                <div style="font-size: 18px; font-weight: 700; color: #0f172a;">±${data.accuracy}m</div>
-                                <div style="font-size: 10px; color: #94a3b8;">Accuracy</div>
-                            </div>
-                            <div style="text-align: center; background: ${status.bg}; border-radius: 10px; padding: 10px 4px;">
-                                <div style="font-size: 18px; font-weight: 700; color: ${status.color};">${data.confidence || 95}%</div>
-                                <div style="font-size: 10px; color: ${status.color};">Confidence</div>
-                            </div>
-                        </div>
-                        <button onclick="window._closeSuccessModal()" style="width: 100%; padding: 14px; border: none; border-radius: 14px; font-size: 16px; font-weight: 600; cursor: pointer; background: ${status.color}; color: white;">👍 Done</button>
-                    </div>
-                </div>
-            </div>
-        `;
-        document.body.appendChild(modal);
-
-        window._closeSuccessModal = function() {
-            const modal = document.getElementById('successModal');
-            if (modal) modal.remove();
-        };
-    }
-
-    // ============================================
-    // ✅ SUCCESS MODAL (Simple version)
-    // ============================================
-
-    function showSimpleSuccessModal(data) {
-        const existing = document.getElementById('successModal');
-        if (existing) existing.remove();
-
-        const modal = document.createElement('div');
-        modal.id = 'successModal';
-        modal.innerHTML = `
-            <div style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); backdrop-filter: blur(6px); z-index: 999999; display: flex; align-items: center; justify-content: center; animation: fadeInBackdrop 0.3s ease;">
-                <div style="background: white; border-radius: 24px; max-width: 420px; width: 92%; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,0.2); animation: slideUpModal 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);">
-                    <div style="background: #10b981; padding: 20px 24px 16px; text-align: center; color: white;">
-                        <div style="font-size: 48px; margin-bottom: 4px;">✅</div>
-                        <h2 style="margin: 0; font-size: 20px; font-weight: 700; color: white;">Check-in Complete!</h2>
-                        <p style="margin: 4px 0 0; font-size: 13px; opacity: 0.9;">${data.message}</p>
-                    </div>
-                    <div style="padding: 24px 24px 20px;">
-                        <div style="background: #f8fafc; border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; text-align: center;">
-                            <div style="font-size: 11px; color: #94a3b8;">📍 Location</div>
-                            <div style="font-weight: 600; font-size: 14px; color: #0f172a;">${data.target}</div>
-                            <div style="font-size: 11px; color: #64748b;">${data.type}</div>
-                        </div>
-                        <div style="text-align: center; font-size: 12px; color: #94a3b8; margin-bottom: 16px;">
-                            <i class="fas fa-clock"></i> ${data.time}
-                        </div>
-                        <button onclick="window._closeSuccessModal()" style="width: 100%; padding: 14px; border: none; border-radius: 14px; font-size: 16px; font-weight: 600; cursor: pointer; background: #10b981; color: white;">👍 Done</button>
-                    </div>
-                </div>
-            </div>
-        `;
-        document.body.appendChild(modal);
-
-        window._closeSuccessModal = function() {
-            const modal = document.getElementById('successModal');
-            if (modal) modal.remove();
-        };
-    }
-
-    // ============================================
-    // 📤 EXPORT ATTENDANCE
-    // ============================================
 
     async function exportAttendanceHistory() {
-        const supabase = getSupabase();
-        const studentId = await getCurrentStudentId();
-        if (!supabase || !studentId) {
-            showToast('Please log in to export', 'error');
-            return;
-        }
-
         try {
-            const { data, error } = await supabase
-                .from('geo_attendance_logs')
-                .select('*')
-            .eq('institution_id', window.CURRENT_INSTITUTION_ID || window.currentUserProfile?.institution_id)
-                .eq('student_id', studentId)
-                .order('check_in_time', { ascending: false });
-
-            if (error) throw error;
-
-            if (!data || data.length === 0) {
+            const records = await queryStudentAttendance({ limit: 5000 });
+            if (!records.length) {
                 showToast('No attendance records to export', 'warning');
                 return;
             }
-
-            let csv = 'Date,Session Type,Target,Status,Distance,Accuracy,Confidence,Readings\n';
-            data.forEach(log => {
-                const date = new Date(log.check_in_time).toLocaleString('en-KE', { timeZone: 'Africa/Nairobi' });
-                const status = log.attendance_status || 'Pending';
-                const distance = (log.distance_meters || 0).toFixed(0) + 'm';
-                const accuracy = (log.accuracy_m || 0).toFixed(0) + 'm';
-                const target = log.target_name || log.location_name || 'Unknown';
-                const confidence = log.gps_confidence || 'N/A';
-                const readings = log.gps_readings || 'N/A';
-                csv += `${date},${log.session_type || 'Unknown'},${target},${status},${distance},${accuracy},${confidence},${readings}\n`;
+            const csvCell = value => '"' + String(value ?? '').replace(/"/g, '""') + '"';
+            const rows = [['Date','Session Type','Target','Status','Distance','Accuracy','Confidence','Readings']];
+            records.forEach(log => {
+                const date = log.check_in_time
+                    ? new Date(log.check_in_time).toLocaleString('en-KE', { timeZone: 'Africa/Nairobi' })
+                    : '';
+                const distance = Number(log.distance_meters ?? log.verified_distance_m ?? 0);
+                const accuracy = Number(log.accuracy_m ?? log.accuracy_meters ?? 0);
+                rows.push([
+                    date, log.session_type || 'Unknown',
+                    log.target_name || log.location_name || 'Unknown',
+                    log.attendance_status || log.status || 'Pending',
+                    Number.isFinite(distance) ? distance.toFixed(0) + 'm' : '',
+                    Number.isFinite(accuracy) ? accuracy.toFixed(0) + 'm' : '',
+                    log.gps_confidence ?? '', log.gps_readings ?? ''
+                ]);
             });
-
-            const blob = new Blob([csv], { type: 'text/csv' });
+            const csv = rows.map(row => row.map(csvCell).join(',')).join(String.fromCharCode(10));
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
             const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `Attendance_History_${new Date().toISOString().split('T')[0]}.csv`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
+            const anchor = document.createElement('a');
+            anchor.href = url;
+            anchor.download = 'Attendance_History_' +
+                (typeof getNairobiDateString === 'function' ? getNairobiDateString() : new Date().toISOString().slice(0,10)) + '.csv';
+            document.body.appendChild(anchor);
+            anchor.click();
+            anchor.remove();
             URL.revokeObjectURL(url);
-
-            showToast(`✅ Exported ${data.length} records`, 'success');
+            showToast('Exported ' + records.length + ' attendance records', 'success');
         } catch (error) {
-            console.error('Export error:', error);
-            showToast('Export failed: ' + error.message, 'error');
+            console.error('[Attendance] Export failed:', error);
+            showToast('Export failed: ' + (error.message || 'Please try again.'), 'error');
         }
     }
 
-    // ============================================
     // 🎯 UPDATE REQUIREMENTS UI
     // ============================================
 
@@ -1689,59 +1437,39 @@
     // ============================================
 
     async function updateStats() {
-        const supabase = getSupabase();
-        const studentId = await getCurrentStudentId();
-        if (!supabase || !studentId) return;
-
         try {
-            const today = new Date();
-            today.setHours(0, 0, 0, 0);
+            const today = typeof getNairobiDateString === 'function'
+                ? getNairobiDateString()
+                : new Intl.DateTimeFormat('en-CA', {
+                    timeZone: 'Africa/Nairobi', year: 'numeric', month: '2-digit', day: '2-digit'
+                }).format(new Date());
+            const monthStart = today.slice(0, 7) + '-01';
+            const todayStartIso = new Date(today + 'T00:00:00+03:00').toISOString();
+            const monthStartIso = new Date(monthStart + 'T00:00:00+03:00').toISOString();
+            const records = await queryStudentAttendance({ since: monthStartIso, limit: 1000 });
+            const stats = { present: 0, pending: 0, absent: 0, total: records.length };
 
-            const { data, error } = await supabase
-                .from('geo_attendance_logs')
-                .select('attendance_status, is_verified')
-            .eq('institution_id', window.CURRENT_INSTITUTION_ID || window.currentUserProfile?.institution_id)
-                .eq('student_id', studentId)
-                .gte('check_in_time', today.toISOString());
-
-            if (error) throw error;
-
-            const stats = {
-                present: 0,
-                pending: 0,
-                absent: 0,
-                total: data?.length || 0
-            };
-
-            data?.forEach(log => {
-                const status = log.attendance_status || 'Pending';
-                const isVerified = log.is_verified === true;
-
-                if (status === 'Present' || status === 'Verified' || isVerified) {
-                    stats.present++;
-                } else if (status === 'Pending') {
-                    stats.pending++;
-                } else if (status === 'Absent') {
-                    stats.absent++;
-                }
+            records.forEach(log => {
+                if (!log.check_in_time || new Date(log.check_in_time).toISOString() < todayStartIso) return;
+                const status = String(log.attendance_status || log.status || 'Pending').toLowerCase();
+                if (status === 'present' || status === 'verified' || log.is_verified === true) stats.present++;
+                else if (status === 'absent') stats.absent++;
+                else stats.pending++;
             });
 
-            const presentCount = document.getElementById('presentCount');
-            const pendingCount = document.getElementById('pendingCount');
-            const absentCount = document.getElementById('absentCount');
-            const totalCount = document.getElementById('totalCount');
-
-            if (presentCount) presentCount.textContent = stats.present;
-            if (pendingCount) pendingCount.textContent = stats.pending;
-            if (absentCount) absentCount.textContent = stats.absent;
-            if (totalCount) totalCount.textContent = stats.total;
-
+            [
+                ['presentCount', stats.present], ['pendingCount', stats.pending],
+                ['absentCount', stats.absent], ['totalCount', stats.total]
+            ].forEach(([id, value]) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = value;
+            });
+            attendanceStats = stats;
         } catch (error) {
-            console.error('Stats error:', error);
+            console.error('[Attendance] Summary statistics could not be refreshed:', error);
         }
     }
 
-    // ============================================
     // 📍 GET ULTRA-ACCURATE LOCATION
     // ============================================
 
@@ -2074,9 +1802,9 @@
             const userId = studentInfo.user_id;
             const admissionNumber = studentInfo.admission_number || studentInfo.student_id || null;
             const studentFullName = studentInfo.full_name || 'Student';
-            const studentBlock = studentInfo.block || 'Not Assigned';
-            const studentProgram = studentInfo.program || 'KRCHN';
-            const studentIntakeYear = studentInfo.intake_year || '2024';
+            const studentBlock = studentInfo.block || null;
+            const studentProgram = studentInfo.program || null;
+            const studentIntakeYear = studentInfo.intake_year || null;
 
             console.log('👤 Student info:', {
                 user_id: userId,
@@ -2087,7 +1815,11 @@
                 session_id: currentSession?.id || null
             });
 
-            updateStudentInfoBadge(studentBlock, studentIntakeYear, admissionNumber || 'N/A', studentInfo.year_of_study, studentInfo.academic_period_type);
+            updateStudentInfoBadge(studentBlock, studentIntakeYear, admissionNumber, studentInfo.year_of_study, studentInfo.academic_period_type);
+            if (!studentInfo.institution_id || !studentProgram || !studentBlock || !studentIntakeYear) {
+                showToast('Your student academic profile is incomplete. Please contact the institution administrator before checking in.', 'error', 7000);
+                return;
+            }
 
             const supabase = getSupabase();
             if (!supabase) {
@@ -2495,7 +2227,7 @@
             periodType === 'Block' ? 'Block:' : 'Academic period:';
         if (yearDisplay) yearDisplay.textContent = yearOfStudy || '--';
         if (intakeDisplay) intakeDisplay.textContent = intakeYear || '--';
-        if (regDisplay) regDisplay.textContent = regNumber || 'N/A';
+        if (regDisplay) regDisplay.textContent = regNumber || 'Not assigned';
     }
 
     // ============================================
@@ -2632,6 +2364,7 @@
         updateRequirementsUI();
 
         await loadHistory();
+        await updateStats();
 
         setInterval(updateStats, 30000);
 
@@ -2643,15 +2376,29 @@
             renderActiveSessions();
         }, 60000);
 
-        document.addEventListener('profileLoaded', function() {
+        document.addEventListener('profileLoaded', async function() {
+            const profile = await getCurrentStudentInfo();
+            if (profile) updateStudentInfoBadge(
+                profile.block, profile.intake_year, profile.admission_number || profile.student_id,
+                profile.year_of_study, profile.academic_period_type
+            );
             loadClinicalLocations();
             renderActiveSessions();
+            loadHistory();
+            updateStats();
         });
 
         document.addEventListener('appReady', function() {
-            setTimeout(() => {
+            setTimeout(async () => {
+                const profile = await getCurrentStudentInfo();
+                if (profile) updateStudentInfoBadge(
+                    profile.block, profile.intake_year, profile.admission_number || profile.student_id,
+                    profile.year_of_study, profile.academic_period_type
+                );
                 loadClinicalLocations();
                 renderActiveSessions();
+                loadHistory();
+                updateStats();
             }, 500);
         });
 
