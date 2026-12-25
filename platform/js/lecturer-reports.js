@@ -618,7 +618,7 @@
     function selectedFormData() {
         const scope = document.getElementById('reportScope')?.value || 'Unit';
         return {
-            unit: ['AllAssigned','Program'].includes(scope) ? '' : (document.getElementById('reportUnit')?.value || ''),
+            unit: ['AllAssigned','Program','Class'].includes(scope) ? '' : (document.getElementById('reportUnit')?.value || ''),
             block: document.getElementById('reportClass')?.value || 'all',
             scope,
             academicYear: document.getElementById('reportAcademicYear')?.value || currentAcademicYear(),
@@ -846,6 +846,7 @@
         // Registration.student_id is a UUID FK to the student's user_id, not admission number.
         const ids = [...new Set(students.map(s => String(s.user_id || '').trim()).filter(Boolean))];
         let registrations = [];
+        let registrationLookupSucceeded = false;
         if (ids.length) {
             let registrationQuery = supabase.from('student_unit_registrations').select('*')
                 .eq('institution_id', institutionId)
@@ -855,6 +856,7 @@
             if (error) {
                 console.warn('[Reports] Unit registrations unavailable; exporting assigned-block student roster only:', error);
             } else {
+                registrationLookupSucceeded = true;
                 registrations = data || [];
             }
         }
@@ -870,6 +872,24 @@
             if (selectedBlock !== 'all' && regBlock && regBlock !== selectedBlock) return false;
             return true;
         });
+        const registeredUserIds = new Set(filteredRegistrations.map(reg => String(reg.student_id || '').trim()));
+        if (registrationLookupSucceeded && (selectedUnit || form.academicYear || selectedBlock !== 'all')) {
+            students = students.filter(student => registeredUserIds.has(String(student.user_id || '').trim()));
+        }
+        if (form.studentStatus === 'with_marks' || form.studentStatus === 'without_marks' || form.studentStatus === 'at_risk') {
+            const markResult = await loadMarks({ unit: selectedUnit || null, block: selectedBlock, year: form.academicYear || currentAcademicYear() });
+            const marked = new Set(markResult.marks.map(mark => String(mark.admission || '').trim()));
+            if (form.studentStatus === 'with_marks') students = students.filter(student => marked.has(String(student.student_id || '').trim()));
+            if (form.studentStatus === 'without_marks') students = students.filter(student => !marked.has(String(student.student_id || '').trim()));
+            if (form.studentStatus === 'at_risk') {
+                const atRisk = new Set(markResult.marks.filter(mark => Number(mark.total) < passingThreshold()).map(mark => String(mark.admission || '').trim()));
+                students = students.filter(student => atRisk.has(String(student.student_id || '').trim()));
+            }
+        }
+        if (form.studentSearch) {
+            const q = String(form.studentSearch).trim().toLowerCase();
+            students = students.filter(student => [student.full_name, student.student_id, student.email].join(' ').toLowerCase().includes(q));
+        }
 
         const rows = students.map((student, i) => {
             const admission = String(student.student_id || '').trim();
@@ -1021,7 +1041,7 @@
             if (range.start || range.end) marks = marks.filter(mark => inReportRange(mark.createdAt || mark.updatedAt, range));
             const search = String(form.studentSearch || '').trim().toLowerCase();
             if (search) marks = marks.filter(mark => [mark.studentName, mark.name, mark.admission, mark.unit].join(' ').toLowerCase().includes(search));
-            if (form.studentStatus === 'at_risk') marks = marks.filter(mark => mark.total < passingThreshold());
+            if (form.studentStatus === 'at_risk' || type === 'AtRiskStudents') marks = marks.filter(mark => mark.total < passingThreshold());
             stats = calculateStatistics(marks);
             rows = buildRows(marks, type);
             if (form.includeRanking) {
@@ -1030,6 +1050,16 @@
                 rows = rows.map((row,index) => ({ ...row, Rank: ranks.get(String(marks[index]?.id)) || '' }));
             }
             if (!form.includeGrades) rows = rows.map(({ Grade, Points, Rating, Status, ...row }) => row);
+        }
+
+        if (form.includeAttendance && !['AttendanceSummary','AttendanceReport'].includes(type)) {
+            try {
+                const attendance = await buildSmartAttendanceReport(form);
+                stats = { ...stats, attendanceSummary: attendance.statistics };
+                result.attendanceRows = attendance.rows;
+            } catch (attendanceError) {
+                console.warn('[Reports] Attendance section omitted:', attendanceError);
+            }
         }
 
         return {
@@ -1281,7 +1311,7 @@
     function renderPreview(report) {
         const s = report.statistics;
 
-        const gradeHtml = Object.entries(s.gradeDistribution)
+        const gradeHtml = Object.entries(s.gradeDistribution || {})
             .map(([grade, count]) =>
                 `<span style="display:inline-flex;align-items:center;gap:5px;background:#f1f5f9;padding:5px 9px;border-radius:15px;margin:3px;font-size:13.5px;">
                     <strong>${esc(grade)}</strong> ${count}
@@ -1323,14 +1353,14 @@
                 </div>
 
                 <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px;">
-                    ${metricBox('Students', s.totalStudents)}
-                    ${metricBox('Mean', s.mean.toFixed(1) + '%')}
-                    ${metricBox('Pass Rate', s.passRate.toFixed(1) + '%')}
-                    ${metricBox('Highest', s.highest.toFixed(1) + '%')}
-                    ${metricBox('Lowest', s.lowest.toFixed(1) + '%')}
-                    ${metricBox('Pass', s.passCount)}
-                    ${metricBox('Fail', s.failCount)}
-                    ${metricBox('Retakes', s.retakes)}
+                    ${metricBox('Students / Records', s.totalStudents ?? s.totalRecords ?? report.rows?.length ?? 0)}
+                    ${metricBox('Mean', Number.isFinite(Number(s.mean)) ? Number(s.mean).toFixed(1) + '%' : '—')}
+                    ${metricBox('Pass Rate', Number.isFinite(Number(s.passRate)) ? Number(s.passRate).toFixed(1) + '%' : '—')}
+                    ${metricBox('Highest', Number.isFinite(Number(s.highest)) ? Number(s.highest).toFixed(1) + '%' : '—')}
+                    ${metricBox('Lowest', Number.isFinite(Number(s.lowest)) ? Number(s.lowest).toFixed(1) + '%' : '—')}
+                    ${metricBox('Pass', s.passCount ?? s.present ?? '—')}
+                    ${metricBox('Fail', s.failCount ?? s.absent ?? '—')}
+                    ${metricBox('Retakes', s.retakes ?? '—')}
                 </div>
 
                 <div style="padding:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px;margin-bottom:15px;">
@@ -1344,6 +1374,7 @@
                     • Passing threshold:
                     <strong>${report.grading.passingThreshold}%</strong>
                 </div>
+                ${report.statistics?.attendanceSummary ? `<div style="padding:12px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:9px;margin-bottom:15px;font-size:13.5px;"><strong>Attendance summary:</strong> ${Number(report.statistics.attendanceSummary.totalRecords || 0)} records · Present ${Number(report.statistics.attendanceSummary.present || 0)} · Late ${Number(report.statistics.attendanceSummary.late || 0)} · Absent ${Number(report.statistics.attendanceSummary.absent || 0)}</div>` : ''}
 
                 <div style="overflow:auto;border:1px solid #e2e8f0;border-radius:8px;">
                     <table style="width:100%;border-collapse:collapse;font-size:13px;">
@@ -1489,10 +1520,8 @@
                 14, 27
             );
 
-            doc.text(
-                `Students: ${s.totalStudents} | Mean: ${s.mean.toFixed(1)}% | Pass Rate: ${s.passRate.toFixed(1)}% | Highest: ${s.highest.toFixed(1)}% | Lowest: ${s.lowest.toFixed(1)}%`,
-                14, 33
-            );
+            const metricText = `Students / Records: ${s.totalStudents ?? s.totalRecords ?? report.rows?.length ?? 0} | Mean: ${Number.isFinite(Number(s.mean)) ? Number(s.mean).toFixed(1) + '%' : '—'} | Pass Rate: ${Number.isFinite(Number(s.passRate)) ? Number(s.passRate).toFixed(1) + '%' : '—'} | Present: ${s.present ?? '—'} | Absent: ${s.absent ?? '—'}`;
+            doc.text(metricText, 14, 33, { maxWidth: 270 });
 
             if (typeof doc.autoTable === 'function') {
                 const rows = report.rows || [];
@@ -1990,7 +2019,7 @@
         );
         set(
             'reportPassRate',
-            stats ? `${stats.passRate.toFixed(1)}%` : '—'
+            Number.isFinite(Number(stats?.passRate)) ? `${Number(stats.passRate).toFixed(1)}%` : '—'
         );
     }
 
