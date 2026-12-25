@@ -688,102 +688,27 @@ function updateReportBadge() {
 // ============================================================
 async function approveSessionReport(reportId) {
     const sb = getSupabaseClient();
-    if (!sb) {
-        if (typeof showNotification === 'function') {
-            showNotification('Supabase client not available', 'error');
-        }
-        return;
-    }
-
+    if (!sb) return showNotification?.('Supabase client not available', 'error');
     try {
-        const { data: report, error: fetchError } = await sb
-            .from('session_reports')
-            .select('*')
-            .eq('id', reportId)
-            .single();
-
-        if (fetchError) throw fetchError;
-        if (!report) throw new Error('Report not found');
-
-        const { error: updateError } = await sb
-            .from('session_reports')
-            .update({
-                approval_status: 'approved',
-                approved_at: new Date().toISOString(),
-                approved_by: 'admin'
-            })
-            .eq('id', reportId);
-
-        if (updateError) throw updateError;
-
-        const studentId = report.student_id;
-        const session = report.session;
-        const institutionId = report.institution_id || window.CURRENT_INSTITUTION_ID;
-        let structure = null;
-        if (window.CampusAcademicStructure?.resolve && institutionId && report.program) {
-            structure = await window.CampusAcademicStructure.resolve(
-                sb, institutionId, report.program, { refresh: true }
-            );
-        }
-        const periodType = structure?.type || (report.program_type === 'Nursing' ? 'Block' : 'Term');
-        const updateData = { updated_at: new Date().toISOString() };
-
-        // current_block remains the compatible storage field used by legacy
-        // student modules, while the selected session keeps its real label
-        // (e.g. Semester 2 rather than being rewritten as a Block).
-        if (periodType === 'Semester' || periodType === 'Block') {
-            updateData.current_block = session;
-        } else if (periodType === 'Term') {
-            const parts = String(session).split(' - ');
-            if (parts.length === 2) {
-                updateData.current_year = parts[0].trim();
-                updateData.current_term = parts[1].trim();
-            } else {
-                updateData.current_term = session;
-                const yearMatch = String(session).match(/Year\s*\d+/i);
-                if (yearMatch) updateData.current_year = yearMatch[0];
-            }
-            updateData.current_block = session;
-        }
-
-        const { error: profileError } = await sb
-            .from('consolidated_user_profiles_table')
-            .update(updateData)
-            .eq('student_id', studentId);
-
-        if (profileError) {
-            const { error: altError } = await sb
-                .from('students')
-                .update(updateData)
-                .eq('student_id', studentId);
-            if (altError) throw altError;
-        }
-
-        ENR_STATE.currentBlock = session;
-        if (periodType === 'Term') {
-            const parts = String(session).split(' - ');
-            if (parts.length === 2) {
-                ENR_STATE.currentYear = parts[0].trim();
-                ENR_STATE.currentTerm = parts[1].trim();
-            } else {
-                ENR_STATE.currentTerm = session;
-            }
-        }
-
-        if (typeof showNotification === 'function') {
-            showNotification('✅ Session report approved and student profile updated!', 'success');
-        }
-
-        await loadSessionReports();
-        await loadStudentInfo();
-        initializeSessionReporting();
+        if (typeof showLoading === 'function') showLoading('Approving enrollment and updating student records...');
+        const { data, error } = await sb.rpc('approve_student_session_report', { p_report_id: reportId });
+        if (error) throw error;
+        if (!data?.success) throw new Error(data?.message || 'Approval could not be completed.');
+        const { error: emailError } = await sb.functions.invoke('session-report-notification', {
+            body: { report_id: reportId, event: 'approved' }
+        });
+        if (emailError) console.warn('Approval committed; approval email needs retry:', emailError);
+        if (typeof showNotification === 'function') showNotification(emailError ? 'Enrollment approved; email notification needs retry.' : 'Enrollment approved. Student academic and finance records updated.', emailError ? 'warning' : 'success');
+        await Promise.all([loadSessionReports(), loadStudentInfo()]);
+        await initializeSessionReporting();
         updateReportBadge();
-
+        if (typeof window.refreshStudentDashboard === 'function') await window.refreshStudentDashboard();
+        if (typeof window.loadStudentDashboard === 'function') await window.loadStudentDashboard();
     } catch (error) {
         console.error('Error approving session report:', error);
-        if (typeof showNotification === 'function') {
-            showNotification('❌ Error approving report: ' + error.message, 'error');
-        }
+        if (typeof showNotification === 'function') showNotification('Approval failed: ' + (error.message || 'Unknown error'), 'error');
+    } finally {
+        if (typeof hideLoading === 'function') hideLoading();
     }
 }
 
