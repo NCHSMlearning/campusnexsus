@@ -2906,18 +2906,7 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
 <div class="nchsm-card-head"><div class="nchsm-card-title"><i aria-hidden="true" class="fas fa-trophy"></i><div><h2>Leaderboard</h2><small>Ranked by accumulated points</small></div></div><button class="nchsm-view-btn" data-tab="dashboard" type="button">View Full Leaderboard <span>→</span></button></div>
 <div class="nchsm-leaderboard" id="leaderboard-container"><div class="leader-row leader-head"><span>#</span><span>Student Name</span><span>Points</span></div></div>
 </article>
-<!-- BRAND STRIP -->
-<section class="nchsm-brand-strip">
-<div class="brand-strip-left">
-<i aria-hidden="true" class="fas fa-graduation-cap"></i>
-<div>
-<strong>“A Healthier Community Begins With A Well-Trained Nurse”</strong>
-<span>NCHSM – Committed to Excellence in Health Training</span>
-</div>
-</div>
-<div class="brand-strip-right">Future Nurses<br/><strong>Brighter Communities</strong> ♡</div>
-<div aria-hidden="true" class="brand-strip-wave"></div>
-</section>
+<!-- Institution-specific promotional banner removed: dashboard branding is supplied by the authenticated institution theme. -->
 <!-- Compatibility hooks for the existing dashboard/database JS.
          These remain hidden until the dashboard JS is updated. -->
 <div class="nchsm-dashboard-hooks" hidden="">
@@ -12207,6 +12196,141 @@ body.dark-mode #ol-research-correction-modal .ol-research-editor-page{background
 <div class="toast" id="toast" style="display: none; position: fixed; bottom: 30px; right: 30px; z-index: 99999; background: #1e293b; color: white; padding: 16px 24px; border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,0.3); max-width: 400px; font-size: 16px; border-left: 4px solid #4C1D95; transform: translateY(100px); opacity: 0; transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);"></div>
 </main>
 </div><!-- /.container -->
+
+<style id="cn-student-footer-responsive-final">
+/* Neutral, compact footer: no hard-coded NCHSM palette or oversized mobile block. */
+.app-footer.nchsm-reference-footer.nchsm-compact-global-footer{
+  display:block!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-height:0!important;
+  height:auto!important;
+  margin:28px 0 0!important;
+  padding:0!important;
+  position:relative!important;
+  inset:auto!important;
+  float:none!important;
+  clear:both!important;
+  overflow:visible!important;
+  border:0!important;
+  border-top:1px solid var(--cn-border,var(--institution-border,#e5eaf0))!important;
+  border-radius:0!important;
+  background:transparent!important;
+  color:var(--cn-text-secondary,var(--institution-text-secondary,#64748b))!important;
+  box-shadow:none!important;
+}
+.app-footer.nchsm-compact-global-footer .nchsm-footer-bottom{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important;
+  align-items:center!important;
+  justify-content:stretch!important;
+  gap:12px 20px!important;
+  width:100%!important;
+  height:auto!important;
+  min-height:76px!important;
+  margin:0!important;
+  padding:18px clamp(14px,3vw,32px)!important;
+  box-sizing:border-box!important;
+  background:transparent!important;
+  color:inherit!important;
+  font:500 13px/1.5 Inter,system-ui,sans-serif!important;
+}
+.app-footer.nchsm-compact-global-footer .cn-footer-copyright{
+  min-width:0!important;
+  text-align:left!important;
+  overflow-wrap:anywhere!important;
+}
+.app-footer.nchsm-compact-global-footer .nchsm-footer-links{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:7px!important;
+  min-width:0!important;
+}
+.app-footer.nchsm-compact-global-footer .nchsm-footer-primary-links{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  flex-wrap:wrap!important;
+  gap:8px!important;
+}
+.app-footer.nchsm-compact-global-footer .nchsm-footer-primary-links a,
+.app-footer.nchsm-compact-global-footer .nchsm-powered-link{
+  color:var(--cn-institution-primary,var(--institution-primary,#315b78))!important;
+  font-size:13px!important;
+  font-weight:650!important;
+  line-height:1.4!important;
+  text-decoration:none!important;
+  white-space:nowrap!important;
+}
+.app-footer.nchsm-compact-global-footer .nchsm-footer-primary-links a{
+  padding:4px 6px!important;
+  border-radius:7px!important;
+}
+.app-footer.nchsm-compact-global-footer .nchsm-footer-primary-links a:hover,
+.app-footer.nchsm-compact-global-footer .nchsm-footer-primary-links a:focus-visible{
+  background:var(--cn-institution-surface,var(--institution-surface,#f1f5f9))!important;
+  text-decoration:underline!important;
+}
+.app-footer.nchsm-compact-global-footer .nchsm-powered-link strong{
+  color:var(--cn-institution-secondary,var(--institution-secondary,#0f766e))!important;
+  font-weight:800!important;
+}
+.app-footer.nchsm-compact-global-footer .nchsm-system-online{
+  justify-self:end!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  gap:8px!important;
+  padding:7px 11px!important;
+  border:1px solid var(--cn-border,var(--institution-border,#e5eaf0))!important;
+  border-radius:999px!important;
+  background:var(--cn-surface,var(--institution-surface,#fff))!important;
+  color:var(--cn-text-secondary,var(--institution-text-secondary,#64748b))!important;
+  font-size:12px!important;
+  font-weight:650!important;
+  white-space:nowrap!important;
+}
+.app-footer.nchsm-compact-global-footer .nchsm-system-online i{
+  color:#16a36a!important;
+  font-size:9px!important;
+}
+@media(max-width:700px){
+  .app-footer.nchsm-reference-footer.nchsm-compact-global-footer{
+    margin-top:22px!important;
+    padding-bottom:calc(12px + env(safe-area-inset-bottom))!important;
+  }
+  .app-footer.nchsm-compact-global-footer .nchsm-footer-bottom{
+    grid-template-columns:minmax(0,1fr)!important;
+    justify-items:center!important;
+    gap:10px!important;
+    min-height:0!important;
+    padding:18px 16px!important;
+    text-align:center!important;
+  }
+  .app-footer.nchsm-compact-global-footer .cn-footer-copyright{
+    text-align:center!important;
+    max-width:38rem!important;
+    font-size:12px!important;
+  }
+  .app-footer.nchsm-compact-global-footer .nchsm-footer-links{
+    gap:6px!important;
+  }
+  .app-footer.nchsm-compact-global-footer .nchsm-footer-primary-links{
+    gap:5px!important;
+  }
+  .app-footer.nchsm-compact-global-footer .nchsm-footer-primary-links a,
+  .app-footer.nchsm-compact-global-footer .nchsm-powered-link{
+    font-size:13px!important;
+  }
+  .app-footer.nchsm-compact-global-footer .nchsm-system-online{
+    justify-self:center!important;
+  }
+}
+@media(prefers-reduced-motion:no-preference){
+  .app-footer.nchsm-compact-global-footer a{transition:background .18s ease,color .18s ease!important}
+}
+</style>
 <!-- ========== GLOBAL FOOTER — COMPACT COPYRIGHT ROW ========== -->
 <footer class="app-footer nchsm-reference-footer nchsm-compact-global-footer">
 <div class="nchsm-footer-bottom">
