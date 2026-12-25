@@ -1184,7 +1184,7 @@ function updateEnrollmentBadges() {
 // FILTER ENROLLMENT REQUESTS
 // ============================================================
 function filterEnrRequests() {
-    loadEnrollmentRequests();
+    renderEnrollmentRequestsTable();
 }
 
 // ============================================================
@@ -1383,7 +1383,10 @@ async function submitEnrollmentRequest() {
             .insert({ ...requestData, institution_id: ENR_STATE.identity?.institution_id })
             .select();
 
-        if (error) throw error;
+        if (error) {
+            if (error.code === '23505') throw new Error('You already have an active enrollment request. Check My Requests before submitting another.');
+            throw error;
+        }
 
         if (typeof hideLoading === 'function') hideLoading();
 
