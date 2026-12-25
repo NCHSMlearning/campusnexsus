@@ -1082,8 +1082,10 @@
       const label=labels[value.toUpperCase()]||(/^\d{1,2}$/.test(value)?new Date(2000,Number(value)-1,1).toLocaleString('en',{month:'long'}):value);
       return [value,{value,label}];
     }).filter(x=>x[0]))].map(x=>x[1]);
-    setSelectOptions(monthSelect,months,'Select intake month');
-    if(!months.length)monthSelect.add(new Option('No active intake month configured',''));
+    if(!months.length){
+      const allMonths=['January','February','March','April','May','June','July','August','September','October','November','December'].map((label,index)=>({value:label,label}));
+      setSelectOptions(monthSelect,allMonths,'Select intake month');
+    }else setSelectOptions(monthSelect,months,'Select intake month');
   }
   async function refreshStudentAcademicOptions(programId){
     const api=window.CampusInstitutionAdmin;
