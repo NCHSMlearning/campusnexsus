@@ -2936,8 +2936,11 @@
 
         const title = submissionValue('submissionTitle');
 
+        const institutionId = await currentInstitutionId();
+
         return {
-            /* identity */
+            /* tenant + identity */
+            institution_id: institutionId,
             lecturer_user_id: authUuid,
             lecturer_id: lecturerAssignmentId,
             lecturer_email: identity.email || currentLecturerEmailSync(),
