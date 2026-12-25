@@ -37,7 +37,7 @@
 .ia-rv-pane table{min-width:760px;width:100%;border-collapse:collapse}.ia-rv-pane th,.ia-rv-pane td{padding:11px 10px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line,#e2eaf0);font-size:13.5px;line-height:1.5}.ia-rv-pane th{color:var(--muted,#64748b);font-size:12.5px;text-transform:uppercase;letter-spacing:.06em;background:#f8fafc}.ia-rv-pane td{white-space:normal;max-width:340px;overflow-wrap:anywhere}
 @media(max-width:640px){#view-research .ia-page-heading{align-items:flex-start;flex-direction:column}#view-research .ia-page-heading>button{width:100%}#view-research .ia-panel{padding:13px}.ia-rv-tabs{display:grid;grid-template-columns:1fr 1fr}.ia-rv-tabs button{padding:10px 7px}.ia-rv-tabs button:last-child{grid-column:1/-1}}
 </style>
-<script src="/platform/js/institution-admin-users.js?v=20261225-role-table-v1" defer></script>
+<script src="/platform/js/institution-admin-users.js?v=20261225-role-table-v2" defer></script>
 <script src="/platform/js/institution-admin-parity-bridge.js?v=20261128-filter-wiring-v4" defer></script>
 <script src="/platform/js/institution-admin-student-management.js?v=20261224-admissions-categories-v15" defer></script>
 <script src="/platform/js/institution-admin-marks-entry.js?v=20261223-retake-effective-score-v32" defer></script>
@@ -575,7 +575,7 @@
 <article class="ia-panel"><div class="ia-panel-head"><div><h2>Institution profile</h2><p>Your tenant identity</p></div></div><div class="ia-profile-summary"><div class="ia-profile-logo" id="iaProfileLogo">CN</div><div><b id="iaProfileName">—</b><small id="iaProfileType">Institution</small><small id="iaProfileEmail">—</small></div></div><div class="ia-profile-lines"><div><span>School code</span><b id="iaProfileCode">—</b></div><div><span>Account status</span><b id="iaProfileStatus">—</b></div><div><span>Enabled modules</span><b id="iaProfileModules">—</b></div></div><button class="ia-secondary-btn" data-open-view="settings">View institution details</button></article></div>
 </section>
 <section class="ia-view" id="view-user-management">
- <div class="ia-page-heading ia-users-heading"><div><span class="ia-eyebrow">PEOPLE & ACCESS</span><h1>User management</h1><p>Manage and review all accounts registered under <strong id="iaUsersInstitutionName">your institution</strong>.</p></div><button class="ia-secondary-btn" id="iaUsersRefresh"><i class="fa-solid fa-rotate"></i> Refresh</button></div>
+ <div class="ia-page-heading ia-users-heading"><div><span class="ia-eyebrow">PEOPLE & ACCESS</span><h1>User management</h1><p>Manage and review all accounts registered under <strong id="iaUsersInstitutionName">your institution</strong>.</p></div><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="ia-primary-btn" type="button" id="iaAddStudent"><i class="fa-solid fa-user-plus"></i> Add Student</button><button class="ia-secondary-btn" id="iaUsersRefresh"><i class="fa-solid fa-rotate"></i> Refresh</button></div></div>
  <div class="ia-users-stats" id="iaUsersStats">
   <article class="ia-users-stat"><span class="ia-users-stat-icon blue"><i class="fa-solid fa-users"></i></span><div><small>Total users</small><strong id="iaUsersTotal">—</strong><em>Institution directory</em></div></article>
   <article class="ia-users-stat"><span class="ia-users-stat-icon green"><i class="fa-solid fa-user-check"></i></span><div><small>Active users</small><strong id="iaUsersActive">—</strong><em>Approved accounts</em></div></article>
