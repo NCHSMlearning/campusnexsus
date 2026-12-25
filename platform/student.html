@@ -14317,6 +14317,83 @@ html[data-institution-portal="true"] body.dark-mode #reviews .card{
 }
 </style>
 
+
+<style id="cn-assessments-institution-theme-final-v3">
+/* Assessments theme override is intentionally inside the document body, before its close. */
+#cats .assessment-dashboard{
+ --assess-primary:var(--cn-institution-color-1,var(--cn-institution-primary,#c2185b));
+ --assess-secondary:var(--cn-institution-color-2,var(--cn-institution-secondary,#07877f));
+ --assess-accent:var(--cn-institution-color-3,#d9a62e);
+ --assess-accent-3:var(--cn-institution-color-5,#78375d);
+ --assess-border:#e4e8ef;--assess-ink:#203047;--assess-muted:#64748b;
+}
+#cats .assessment-dashboard .assess-hero{
+ background:linear-gradient(110deg,var(--assess-primary) 0%,color-mix(in srgb,var(--assess-primary) 55%,var(--assess-secondary)) 52%,var(--assess-secondary) 100%)!important;
+ border:1px solid color-mix(in srgb,var(--assess-primary) 28%,white)!important;
+ box-shadow:0 10px 26px color-mix(in srgb,var(--assess-primary) 16%,transparent)!important;
+}
+#cats .assessment-dashboard .hero-copy .hero-icon{
+ background:rgba(255,255,255,.16)!important;color:#fff!important;border:1px solid rgba(255,255,255,.24)!important;
+}
+#cats .assessment-dashboard .hero-copy h2,
+#cats .assessment-dashboard .hero-copy p{color:#fff!important}
+#cats .assessment-dashboard .hero-program{
+ background:rgba(255,255,255,.17)!important;color:#fff!important;border:1px solid rgba(255,255,255,.3)!important;
+}
+#cats .assessment-dashboard .hero-policy{
+ background:rgba(255,255,255,.12)!important;border:1px solid rgba(255,255,255,.3)!important;
+ backdrop-filter:blur(8px)!important;
+}
+#cats .assessment-dashboard .hero-policy i,
+#cats .assessment-dashboard .hero-policy strong,
+#cats .assessment-dashboard .hero-policy span,
+#cats .assessment-dashboard .hero-policy button{color:#fff!important}
+#cats .assessment-dashboard .assessment-nav button{
+ background:#fff!important;color:var(--assess-ink)!important;border:1px solid var(--assess-border)!important;
+}
+#cats .assessment-dashboard .assessment-nav button.active{
+ background:linear-gradient(110deg,var(--assess-primary),var(--assess-secondary))!important;
+ color:#fff!important;border-color:var(--assess-primary)!important;
+}
+#cats .assessment-dashboard .assessment-nav button.active .nav-count{background:rgba(255,255,255,.2)!important;color:#fff!important}
+#cats .assessment-dashboard .stats-grid .stat-card{
+ background:#fff!important;border:1px solid var(--assess-border)!important;
+ border-top:3px solid var(--assess-primary)!important;
+ box-shadow:0 4px 14px rgba(20,35,55,.05)!important;
+}
+#cats .assessment-dashboard .stats-grid .stat-card.completed{border-top-color:var(--assess-secondary)!important}
+#cats .assessment-dashboard .stats-grid .stat-card.released{border-top-color:var(--assess-accent-3)!important}
+#cats .assessment-dashboard .stats-grid .stat-card.average{border-top-color:var(--assess-accent)!important}
+#cats .assessment-dashboard .stat-card .stat-icon{
+ background:color-mix(in srgb,var(--assess-primary) 10%,white)!important;color:var(--assess-primary)!important;
+}
+#cats .assessment-dashboard .stat-card.completed .stat-icon{
+ background:color-mix(in srgb,var(--assess-secondary) 10%,white)!important;color:var(--assess-secondary)!important;
+}
+#cats .assessment-dashboard .stat-card.released .stat-icon{
+ background:color-mix(in srgb,var(--assess-accent-3) 10%,white)!important;color:var(--assess-accent-3)!important;
+}
+#cats .assessment-dashboard .stat-card.average .stat-icon{
+ background:color-mix(in srgb,var(--assess-accent) 12%,white)!important;color:var(--assess-accent)!important;
+}
+#cats .assessment-dashboard .stat-label{color:var(--assess-muted)!important}
+#cats .assessment-dashboard .stat-value{color:var(--assess-ink)!important}
+#cats .assessment-dashboard .stat-note{color:#718096!important}
+#cats .assessment-dashboard .section-card{border-color:var(--assess-border)!important}
+#cats .assessment-dashboard .section-head{
+ background:linear-gradient(90deg,color-mix(in srgb,var(--assess-primary) 4%,white),#fff)!important;
+}
+#cats .assessment-dashboard .section-icon{
+ background:color-mix(in srgb,var(--assess-primary) 10%,white)!important;color:var(--assess-primary)!important;
+}
+#cats .assessment-dashboard .section-icon.green{
+ background:color-mix(in srgb,var(--assess-secondary) 10%,white)!important;color:var(--assess-secondary)!important;
+}
+#cats .assessment-dashboard .section-action{
+ background:var(--assess-primary)!important;color:#fff!important;border-color:var(--assess-primary)!important;
+}
+</style>
+
 </body>
 <style id="nchsm-final-reference-lock">
 /* FINAL VISUAL LOCK — keeps the desktop dashboard close to the supplied reference image. */
