@@ -47,7 +47,7 @@
    // The institutional programme configuration defines the complete academic
    // cycle. program_blocks may contain only the periods already created.
    const {data:configs,error:configError}=await client.from('program_config')
-    .select('program_type,program_level,period_label,total_periods,total_years,periods_per_year,is_active')
+    .select('program_type,program_level,period_label,total_periods,total_years,periods_per_year,academic_year_start_month,period_start_months,is_active')
     .eq('institution_id',institution);
    if(configError)throw configError;
    const programType=clean(program.program_type||program.program_level).toLowerCase();
