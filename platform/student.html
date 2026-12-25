@@ -16302,4 +16302,113 @@ html body #dashboard #dashboard-finance-metric .cn-finance-card-footer{
 html body #dashboard #dashboard-finance-metric .cn-finance-view-details{
   border-color:rgba(255,255,255,.28)!important;
 }
+
+/* Global institution branding: unified Next Class + Next Exam cards.
+   Colour values are supplied by the authenticated institution theme bootstrap. */
+html body #dashboard .nchsm-class-exam-grid{
+  --dash-brand-1:var(--cn-institution-color-1,var(--cn-institution-primary,var(--institution-primary,#0b3552)));
+  --dash-brand-2:var(--cn-institution-color-2,var(--cn-institution-secondary,var(--institution-secondary,#087b78)));
+  --dash-brand-3:var(--cn-institution-color-3,var(--cn-institution-gold,#d4a017));
+  --dash-brand-4:var(--cn-institution-color-4,var(--cn-institution-accent,#6b5ca5));
+  --dash-brand-5:var(--cn-institution-color-5,var(--cn-institution-secondary,#087b78));
+  --dash-brand-6:var(--cn-institution-color-6,var(--cn-institution-primary,#0b3552));
+  --dash-card-ink:var(--cn-institution-text,#fff);
+}
+html body #dashboard .nchsm-class-exam-grid>#quick-next-class,
+html body #dashboard .nchsm-class-exam-grid>#next-exam-widget{
+  color:var(--dash-card-ink)!important;
+  border:1px solid color-mix(in srgb,var(--dash-brand-3) 34%,white)!important;
+  border-radius:20px!important;
+  background:
+    radial-gradient(circle at 92% 4%,rgba(255,255,255,.13),transparent 31%),
+    linear-gradient(118deg,var(--dash-brand-1) 0%,var(--dash-brand-2) 58%,var(--dash-brand-6) 100%)!important;
+  box-shadow:0 12px 28px color-mix(in srgb,var(--dash-brand-1) 17%,transparent)!important;
+}
+html body #dashboard #quick-next-class.nc:before{
+  background:rgba(255,255,255,.10)!important;
+  border:1px solid rgba(255,255,255,.10)!important;
+  opacity:1!important;
+}
+html body #dashboard #quick-next-class :is(.nc-eyebrow,.nc-time span,.nc-meta small,.nc-meta i,.nc-progress>div:last-child){
+  color:rgba(255,255,255,.82)!important;
+}
+html body #dashboard #quick-next-class .nc-time,
+html body #dashboard #quick-next-class .nc-meta>div,
+html body #dashboard #quick-next-class .nc-bar{
+  background:rgba(10,20,35,.25)!important;
+  border:1px solid rgba(255,255,255,.13)!important;
+}
+html body #dashboard #quick-next-class .nc-time b,
+html body #dashboard #quick-next-class .nc-name,
+html body #dashboard #quick-next-class .nc-meta b{color:#fff!important}
+html body #dashboard #quick-next-class .nc-time small,
+html body #dashboard #quick-next-class .nc-tag.gold{
+  color:var(--dash-brand-3)!important;
+}
+html body #dashboard #quick-next-class .nc-tag,
+html body #dashboard #quick-next-class .nc-chip,
+html body #dashboard #quick-next-class .nc-tag.teal{
+  color:#fff!important;background:rgba(255,255,255,.15)!important;
+  border:1px solid rgba(255,255,255,.16)!important;
+}
+html body #dashboard #quick-next-class .nc-chip.live{
+  background:#14532d!important;color:#dcfce7!important;border-color:#4ade80!important;
+}
+html body #dashboard #quick-next-class .nc-chip.soon{
+  background:var(--dash-brand-3)!important;color:#182536!important;border-color:transparent!important;
+}
+html body #dashboard #quick-next-class .nc-chip .dot,
+html body #dashboard #quick-next-class .nc-bar i{background:#4ade80!important}
+html body #dashboard #quick-next-class .nc-btn.primary{
+  background:var(--dash-brand-3)!important;color:#172334!important;
+  border:1px solid var(--dash-brand-3)!important;
+}
+html body #dashboard #quick-next-class .nc-btn.ghost{
+  background:rgba(255,255,255,.08)!important;color:#fff!important;
+  border:1px solid rgba(255,255,255,.42)!important;
+}
+html body #dashboard #quick-next-class .nc-btn.ghost:hover{
+  background:rgba(255,255,255,.17)!important;
+}
+html body #dashboard #next-exam-widget>.nchsm-card-head{
+  border-bottom:1px solid rgba(255,255,255,.18)!important;
+  background:transparent!important;
+}
+html body #dashboard #next-exam-widget .nchsm-card-title h2,
+html body #dashboard #next-exam-widget .nchsm-card-title small,
+html body #dashboard #next-exam-widget .nchsm-card-title>i{
+  color:#fff!important;
+}
+html body #dashboard #next-exam-widget .nchsm-view-btn{
+  background:var(--dash-brand-3)!important;color:#172334!important;
+  border:1px solid var(--dash-brand-3)!important;border-radius:10px!important;
+}
+html body #dashboard #next-exam-widget>.next-exam-body{
+  background:transparent!important;color:#fff!important;
+}
+html body #dashboard #next-exam-widget .nchsm-no-exam-state,
+html body #dashboard #next-exam-widget .nchsm-no-exam-state strong,
+html body #dashboard #next-exam-widget .nchsm-no-exam-state span{color:#fff!important}
+html body #dashboard #next-exam-widget>.next-exam-status{
+  background:rgba(10,20,35,.20)!important;
+  border-top:1px solid rgba(255,255,255,.16)!important;color:rgba(255,255,255,.9)!important;
+}
+html body #dashboard #next-exam-widget .next-exam-illustration{opacity:.16!important}
+html body #dashboard #next-exam-widget .next-exam-illustration img{display:none!important}
+/* Preserve clear semantic states: green means active/in progress; amber means due soon. */
+html body #dashboard #quick-next-class .nc-chip.live{
+  background:#14532d!important;color:#dcfce7!important;
+}
+html body #dashboard #next-exam-widget .exam-countdown,
+html body #dashboard #next-exam-widget .next-exam-countdown{
+  background:var(--dash-brand-3)!important;color:#172334!important;
+}
+@media(max-width:799px){
+  html body #dashboard .nchsm-class-exam-grid{grid-template-columns:minmax(0,1fr)!important}
+  html body #dashboard .nchsm-class-exam-grid>#quick-next-class,
+  html body #dashboard .nchsm-class-exam-grid>#next-exam-widget{
+    height:auto!important;min-height:340px!important;
+  }
+}
+
 </style>
