@@ -164,8 +164,7 @@ begin
                 or private.hod_norm(g.category)=any(h.programmes))))),'[]'));
   else raise exception 'Unknown area'; end if;
   return r;
-end $function$
-
+end $function$;
 
 CREATE OR REPLACE FUNCTION public.hod_act(p_area text, p_action text, p_id text DEFAULT NULL::text, p jsonb DEFAULT '{}'::jsonb)
  RETURNS void
@@ -394,4 +393,4 @@ begin
   if n=0 then raise exception '%',outside; end if;
   insert into public.institution_hod_actions(institution_id,user_id,area,action,record_id)
     values(h.institution_id,h.user_id,p_area,p_action,p_id);
-end $function$
+end $function$;
