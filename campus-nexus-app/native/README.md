@@ -1,29 +1,31 @@
-# Campus Nexus native-client migration
+# Campus Nexus native Android app
 
-This directory is the React Native / Expo implementation of the existing Campus Nexus mobile product. It is **not a second product**. It retains the existing Android package and iOS bundle identifiers: `co.ke.campusnexus.app`.
+This is the React Native / Expo implementation of the existing Campus Nexus mobile product. It keeps the production Android package and iOS bundle identifiers: `co.ke.campusnexus.app`. It is a native app, not a WebView wrapper and not a second product.
 
-The current Capacitor package remains the production fallback while the native client is migrated and validated. Do not replace the current APK or update feed until:
-- native authentication supports the existing account identifiers, institution scoping, roles and MFA;
-- native role-based dashboards and core workflows are implemented;
-- Android signing is confirmed to use the same release key as existing installations;
-- the version code is incremented above the currently published 127;
-- native builds, regression tests and physical-device upgrade tests pass.
+## Native login-first milestone
 
-## First migration slice
+The React Native entry point opens the institution-code gate, then the native Campus Nexus sign-in screen. The login flow uses the existing Supabase project and existing authentication endpoints/RPCs, checks institution membership and account status, supports username/email sign-in and the existing authenticator-code step, and stores the Supabase session through Expo SecureStore.
 
-- React Native entry point and native institution-code gate.
-- Direct Supabase RPC call to `resolve_institution_registration_context`.
-- Supabase session storage adapter backed by Expo SecureStore.
-- No website iframe, browser portal or HTML login is used by this native screen.
+The authenticated landing screen is deliberately a migration placeholder. Native student, lecturer, institutional-admin and superadmin dashboards are not yet represented as complete workflows.
+
+## Release safety
+
+The Capacitor APK remains the production fallback while the React Native candidate is validated. Do not replace the public APK or update manifest until:
+- the native login and MFA flow is regression-tested against existing accounts and institution codes;
+- native role dashboards and core workflows are implemented;
+- the APK is signed with the same release key as existing installations;
+- the Android package remains `co.ke.campusnexus.app`;
+- the candidate version code is greater than the currently published version code 131;
+- physical-device upgrade tests pass.
+
+The first React Native candidate is version 2.3.7, versionCode 132. The dedicated workflow uploads a test artifact only; it does not publish or replace the production download.
 
 ## Development
 
-Copy `.env.example` to `.env` and supply the existing Supabase project URL and publishable key. Never place service-role credentials in the mobile app.
+Copy `.env.example` to `.env` and supply the existing Supabase project URL and public publishable key. Never place service-role credentials in the mobile app.
 
 ```sh
 cd campus-nexus-app/native
 npm install
 npx expo start
 ```
-
-The next slice is native sign-in with the existing username/email/staff-ID resolution, institution checks, role access and MFA behavior. Do not create a parallel auth model or bypass existing RLS.
