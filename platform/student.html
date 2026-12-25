@@ -2111,7 +2111,47 @@ body.dark-mode > #ol-research-modal > #ol-research-dialog .ol-rs-tool{background
 #dashboard .nchsm-courses .course-row .course-code{max-width:100%!important;padding:5px 9px!important;border-radius:7px!important;background:color-mix(in srgb,var(--cn-institution-color-1,#1769aa) 10%,white)!important;color:var(--cn-institution-color-1,#1769aa)!important;font-size:13px!important;font-weight:800!important}
 #dashboard .nchsm-courses .course-row>i{color:var(--cn-institution-color-1,#1769aa)!important}
 @media(max-width:1050px){#dashboard .nchsm-snapshot-progress-grid{grid-template-columns:1fr!important}#dashboard .quick-snapshot-card,#dashboard .nchsm-snapshot-progress-grid>.progress-card{height:auto!important}}
-@media(max-width:600px){#dashboard .nchsm-snapshot-grid{gap:7px!important;padding:9px!important}#dashboard .nchsm-snapshot-item{grid-template-columns:34px minmax(0,1fr)!important;min-height:66px!important;padding:9px!important;column-gap:8px!important}#dashboard .nchsm-snapshot-item>i{width:34px!important;height:34px!important;font-size:16px!important}#dashboard .nchsm-snapshot-item>strong{font-size:18px!important}#dashboard .nchsm-progress-grid{gap:4px!important;padding:13px 4px!important}#dashboard .nchsm-progress-item .nchsm-ring{width:64px!important;height:64px!important}#dashboard .nchsm-ring-value{font-size:16px!important}#dashboard .nchsm-progress-item>strong{font-size:13px!important}#dashboard .nchsm-progress-item>span{font-size:12.5px!important}#dashboard .nchsm-courses{grid-template-columns:1fr!important;padding:10px!important}}
+/* Progress card: balanced desktop row, clean two-by-two phone layout. */
+#dashboard .progress-card{overflow:hidden!important;border:1px solid color-mix(in srgb,var(--cn-institution-color-1,#1769aa) 18%,#dbe4ee)!important;border-radius:18px!important;background:linear-gradient(180deg,#fff 0%,#f8fbff 100%)!important;box-shadow:0 8px 24px rgba(24,52,82,.07)!important}
+#dashboard .progress-card .nchsm-card-head{min-height:76px!important;height:auto!important;padding:14px 18px!important;border-bottom:1px solid #e8eef5!important;gap:12px!important}
+#dashboard .progress-card .nchsm-card-title{min-width:0!important;gap:12px!important}
+#dashboard .progress-card .nchsm-card-title>i{width:42px!important;height:42px!important;display:grid!important;place-items:center!important;border-radius:13px!important;background:color-mix(in srgb,var(--cn-institution-color-1,#1769aa) 10%,white)!important;color:var(--cn-institution-color-1,#1769aa)!important}
+#dashboard .progress-card .nchsm-card-title h2{font-size:clamp(18px,2vw,23px)!important;line-height:1.15!important}
+#dashboard .progress-card .nchsm-card-title small{font-size:13px!important;line-height:1.35!important;color:#718096!important}
+#dashboard .progress-card .nchsm-view-btn{flex:0 0 auto!important;border:1px solid color-mix(in srgb,var(--cn-institution-color-1,#1769aa) 25%,#dbe4ee)!important;border-radius:999px!important;background:#fff!important;color:var(--cn-institution-color-1,#1769aa)!important;padding:10px 14px!important}
+#dashboard .nchsm-progress-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px!important;padding:20px 14px 22px!important}
+#dashboard .nchsm-progress-item{min-width:0!important;padding:4px 2px 8px!important;gap:8px!important}
+#dashboard .nchsm-progress-item .nchsm-ring{width:clamp(66px,7vw,88px)!important;height:clamp(66px,7vw,88px)!important}
+#dashboard .nchsm-ring-value{width:100%!important;padding:0 4px!important;box-sizing:border-box!important;font-size:clamp(15px,1.7vw,21px)!important;line-height:1!important;letter-spacing:-.3px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:clip!important}
+#dashboard .nchsm-current-block-progress .nchsm-ring-value{font-size:clamp(15px,1.55vw,19px)!important;letter-spacing:0!important}
+#dashboard .nchsm-progress-item>strong{font-size:clamp(12px,1.2vw,15px)!important;line-height:1.25!important;white-space:normal!important}
+#dashboard .nchsm-progress-item>span{font-size:clamp(11px,1.1vw,14px)!important;line-height:1.3!important;white-space:normal!important;overflow-wrap:anywhere!important}
+@media(max-width:700px){
+ #dashboard .nchsm-progress-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important;padding:16px 12px 18px!important}
+ #dashboard .nchsm-progress-item{display:grid!important;grid-template-columns:66px minmax(0,1fr)!important;grid-template-rows:auto auto!important;align-items:center!important;justify-items:start!important;column-gap:12px!important;row-gap:3px!important;text-align:left!important;padding:12px!important;border:1px solid #e7edf4!important;border-radius:14px!important;background:#fff!important;min-height:92px!important;box-shadow:0 3px 10px rgba(24,52,82,.035)!important}
+ #dashboard .nchsm-progress-item .nchsm-ring{grid-column:1!important;grid-row:1 / span 2!important;width:64px!important;height:64px!important;margin:0!important}
+ #dashboard .nchsm-ring-value{font-size:15px!important;padding:0 2px!important}
+ #dashboard .nchsm-current-block-progress .nchsm-ring-value{font-size:17px!important}
+ #dashboard .nchsm-progress-item>strong{grid-column:2!important;grid-row:1!important;align-self:end!important;font-size:13px!important}
+ #dashboard .nchsm-progress-item>span{grid-column:2!important;grid-row:2!important;align-self:start!important;font-size:12px!important}
+ #dashboard .progress-card .nchsm-card-head{padding:12px 13px!important;min-height:68px!important}
+ #dashboard .progress-card .nchsm-card-title>i{width:36px!important;height:36px!important;flex:0 0 36px!important}
+ #dashboard .progress-card .nchsm-card-title h2{font-size:18px!important}
+ #dashboard .progress-card .nchsm-card-title small{font-size:11.5px!important}
+ #dashboard .progress-card .nchsm-view-btn{padding:8px 10px!important;font-size:12px!important}
+ #dashboard .nchsm-snapshot-grid{gap:7px!important;padding:9px!important}
+ #dashboard .nchsm-snapshot-item{grid-template-columns:34px minmax(0,1fr)!important;min-height:66px!important;padding:9px!important;column-gap:8px!important}
+ #dashboard .nchsm-snapshot-item>i{width:34px!important;height:34px!important;font-size:16px!important}
+ #dashboard .nchsm-snapshot-item>strong{font-size:18px!important}
+ #dashboard .nchsm-courses{grid-template-columns:1fr!important;padding:10px!important}
+}
+@media(max-width:380px){
+ #dashboard .nchsm-progress-grid{gap:8px!important;padding:12px 9px!important}
+ #dashboard .nchsm-progress-item{grid-template-columns:54px minmax(0,1fr)!important;column-gap:8px!important;padding:9px!important;min-height:80px!important}
+ #dashboard .nchsm-progress-item .nchsm-ring{width:52px!important;height:52px!important}
+ #dashboard .nchsm-ring-value{font-size:13px!important}
+ #dashboard .nchsm-current-block-progress .nchsm-ring-value{font-size:14px!important}
+}
 </style>
 <style id="cn-student-desktop-sidebar-content-alignment-v1">
 /* The live desktop sidebar is 260px; legacy styles offset main content by 180px. */
@@ -12413,7 +12453,7 @@ body.dark-mode #ol-research-correction-modal .ol-research-editor-page{background
         const short = document.getElementById('dashboard-current-block-short');
         const label = document.getElementById('dashboard-current-block-label');
         const ring = document.getElementById('nd-ring-current-block');
-        if (short) short.textContent = value;
+        if (short) short.textContent = value.replace(/^(block|semester|term)\\s*/i, '').trim();
         const structure = window.currentAcademicStructure || {};
         if (label) label.textContent = (structure.singular || 'Block') + ' ' + value.replace(/^(block|semester|term)\s*/i, '');
         if (ring) { ring.style.strokeDasharray = '251.2'; ring.style.strokeDashoffset = '0'; }
