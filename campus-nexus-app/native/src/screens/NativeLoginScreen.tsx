@@ -3,7 +3,6 @@ import {
   ActivityIndicator, KeyboardAvoidingView, Platform, Pressable,
   ScrollView, StyleSheet, Text, TextInput, View,
 } from 'react-native';
-import { verifyTotp } from '../lib/totp';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 
@@ -25,7 +24,6 @@ export type NativeProfile = {
   program?: string | null;
   department?: string | null;
   two_factor_enabled?: boolean | null;
-  two_factor_secret?: string | null;
 };
 
 type AuthenticatedAccount = { user: User; profile: NativeProfile };
@@ -128,7 +126,11 @@ export default function NativeLoginScreen({ institution, onAuthenticated, onBack
     const { data: userResult, error: userError } = await supabase.auth.getUser();
     if (userError || !userResult.user) throw new Error('Your authenticated account could not be confirmed.');
 
-    const { data: profileData, error: profileError } = await supabase.rpc('get_my_login_profile');
+    const { data: profileData, error: profileError } = await supabase
+      .from('consolidated_user_profiles_table')
+      .select('user_id,email,full_name,role,status,login_enabled,institution_id,program,department,two_factor_enabled')
+      .eq('user_id', userResult.user.id)
+      .maybeSingle();
     if (profileError) throw new Error('Could not load your Campus Nexus account profile.');
     const profile = profileData as NativeProfile | null;
     if (!profile?.user_id || profile.user_id !== userResult.user.id) {
@@ -185,7 +187,7 @@ export default function NativeLoginScreen({ institution, onAuthenticated, onBack
       setMessage('Signing in securely…');
       const account = await authenticate();
       setPassword('');
-      if (account.profile.two_factor_enabled && account.profile.two_factor_secret) {
+      if (account.profile.two_factor_enabled) {
         setPending(account);
         setMessage('Enter the six-digit code from your authenticator app.');
         setError(false);
@@ -212,13 +214,15 @@ export default function NativeLoginScreen({ institution, onAuthenticated, onBack
     }
     setBusy(true);
     try {
-      const secret = pending.profile.two_factor_secret || '';
-      if (!verifyTotp(token, secret)) {
-        throw new Error('The authenticator code is incorrect or expired. Try the latest code.');
+      const { data, error: verifyError } = await supabase.functions.invoke('native-verify-totp', {
+        body: { code: token },
+      });
+      if (verifyError || data?.success !== true || data?.verified !== true) {
+        throw new Error(data?.error || verifyError?.message || 'Authenticator verification failed. Try the latest code.');
       }
       const account = {
         user: pending.user,
-        profile: { ...pending.profile, two_factor_secret: undefined },
+        profile: pending.profile,
       };
       setOtp('');
       setPending(null);
