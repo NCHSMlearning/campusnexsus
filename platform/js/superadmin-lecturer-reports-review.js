@@ -2728,10 +2728,7 @@
             if (!updated?.id) throw new Error('The review transaction did not return the updated submission.');
 
 
-            state.selectedSubmission = updated || {
-                ...row,
-                ...updatePayload
-            };
+            state.selectedSubmission = updated;
 
             const index = state.rows.findIndex(
                 item => String(item.id) === String(row.id)
