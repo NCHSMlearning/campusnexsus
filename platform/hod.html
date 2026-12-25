@@ -142,6 +142,20 @@
   .hod-table-empty { padding:24px!important; text-align:center; color:var(--muted)!important; }
   @media(max-width:640px) { .hod-table-toolbar { align-items:stretch; } .hod-table-toolbar input[type=search] { width:100%; } .hod-table-count { align-self:flex-end; } .hod-table-pager { justify-content:space-between; } }
 
+  .hod-page-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin:0 0 18px}
+  .hod-page-heading-copy{min-width:0}
+  .hod-page-heading .sub{margin:5px 0 0}
+  .hod-refresh-btn{flex:0 0 auto;white-space:nowrap}
+  .hod-refresh-btn:disabled{opacity:.6;cursor:wait}
+  .hod-table-search-group{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0;flex:1}
+  .hod-table-filters{display:flex;gap:8px;flex-wrap:wrap}
+  .hod-table-filters select{width:auto;min-width:132px;min-height:40px}
+  .hod-table-toolbar{align-items:center}
+  .hod-loading-state{padding:22px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--muted);font-size:13px}
+  .hod-error-state{border-color:#f2c9c5}
+  .hod-error-state p{color:var(--muted);font-size:13px;line-height:1.55}
+  .hod-error-state .btn{margin-top:8px}
+  @media(max-width:640px){.hod-page-heading{align-items:stretch;flex-direction:column}.hod-refresh-btn{width:100%}.hod-table-search-group,.hod-table-filters{width:100%}.hod-table-filters select{flex:1;min-width:0}}
   /* Institutional Admin visual parity: shared Campus Nexus palette, surfaces and controls. */
   :root { --navy:#082f49; --teal:#0f766e; --gold:#d4a017; --ink:#142b3b; --muted:#647789; --line:#e2eaf0; --surface:#fff; --page:#f3f7fa; --shadow:0 8px 28px rgba(8,47,73,.07); --hod-sidebar-bg:var(--navy); --hod-sidebar-active:var(--teal); }
   body { background:var(--page); color:var(--ink); font-family:Inter,Figtree,system-ui,sans-serif; }
@@ -196,7 +210,7 @@
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
 <script src="/platform/portal-theme.js?v=20261225-1" defer></script>
-<script src="/platform/js/hod.js?v=20261225-hod-timetable-data-v10" defer></script>
+<script src="/platform/js/hod.js?v=20261225-admin-parity-v11" defer></script>
 </head>
 <body>
 <button class="mobile-nav-toggle" id="mobileNavToggle" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false"><span></span><span></span><span></span></button>
@@ -210,9 +224,14 @@
   </div>
 </aside>
 <main class="main">
-  <h1 id="title">Head of Department</h1>
-  <p class="sub" id="subtitle"></p>
-  <div id="notice" role="status" hidden></div>
+  <div class="hod-page-heading">
+    <div class="hod-page-heading-copy">
+      <h1 id="title">Head of Department</h1>
+      <p class="sub" id="subtitle"></p>
+    </div>
+    <button class="btn btn-secondary hod-refresh-btn" id="refreshView" type="button"><i class="fas fa-rotate" aria-hidden="true"></i> Refresh</button>
+  </div>
+  <div id="notice" role="status" aria-live="polite" hidden></div>
   <div id="view"></div>
 </main>
 </body>
