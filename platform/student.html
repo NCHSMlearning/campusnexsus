@@ -15763,3 +15763,52 @@ html body #dashboard .nchsm-hero-nav span{
   }
 }
 </style>
+
+
+<style id="cn-student-shell-layout-emergency-fix-v1">
+/* Restore a coherent desktop shell: full sidebar, content offset, footer in flow. */
+@media (min-width:1024px){
+  html body #app-content>.container{position:relative!important;width:100%!important;max-width:100%!important;overflow:visible!important}
+  html body #sidebar.sidebar-premium{
+    display:flex!important;visibility:visible!important;opacity:1!important;
+    position:fixed!important;left:0!important;right:auto!important;top:60px!important;bottom:0!important;
+    width:260px!important;min-width:260px!important;max-width:260px!important;
+    height:calc(100vh - 60px)!important;max-height:calc(100vh - 60px)!important;
+    margin:0!important;transform:translateX(0)!important;
+    clip-path:none!important;overflow:hidden!important;z-index:1101!important;
+  }
+  html body #sidebar.sidebar-premium .sidebar-nav-premium{
+    display:block!important;visibility:visible!important;opacity:1!important;
+    width:100%!important;min-width:0!important;overflow-y:auto!important;overflow-x:hidden!important;
+  }
+  html body #main-content.main{
+    position:relative!important;left:auto!important;right:auto!important;inset:auto!important;
+    display:block!important;margin:0 0 0 260px!important;
+    width:calc(100% - 260px)!important;max-width:calc(100% - 260px)!important;
+    min-width:0!important;box-sizing:border-box!important;
+    padding:12px 18px 28px!important;overflow:visible!important;transform:none!important;
+  }
+  html body #main-content.main>.tab-content{width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important}
+  html body .cn-student-footer-v2{
+    display:block!important;position:relative!important;left:auto!important;right:auto!important;
+    width:100%!important;max-width:100%!important;margin:28px 0 0!important;
+    clear:both!important;transform:none!important;
+  }
+}
+@media (max-width:1023px){
+  html body #sidebar.sidebar-premium{
+    width:min(290px,86vw)!important;min-width:0!important;max-width:86vw!important;
+    transform:translateX(-105%)!important;
+  }
+  html body #sidebar.sidebar-premium.active{transform:translateX(0)!important}
+  html body #main-content.main{
+    display:block!important;position:relative!important;left:auto!important;right:auto!important;
+    margin:0!important;width:100%!important;max-width:100%!important;min-width:0!important;
+    box-sizing:border-box!important;transform:none!important;
+  }
+  html body .cn-student-footer-v2{width:100%!important;max-width:100%!important;margin:22px 0 0!important}
+}
+/* Resource page is a tab, not a persistent tile or footer decoration. */
+html body #main-content #resources.tab-content:not(.active){display:none!important}
+html body #main-content #resources.tab-content.active{display:block!important;width:100%!important;max-width:100%!important}
+</style>
