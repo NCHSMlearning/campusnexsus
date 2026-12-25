@@ -14425,6 +14425,126 @@ html[data-institution-portal="true"] body.dark-mode #reviews .card{
 @media(max-width:900px){#academic-reports .ar-status-strip{justify-content:flex-start!important}#academic-reports .ar-status-item{flex:1 1 40%!important}}
 @media(max-width:640px){#academic-reports{padding:12px!important}#academic-reports>div:first-child{padding:18px!important}#academic-reports .ar-tab-list{align-items:stretch!important}#academic-reports .report-tab{flex:1 1 100%!important;text-align:left!important}#academic-reports .ar-status-item{flex:1 1 100%!important}#academic-reports #mymarks-report>div:first-child{grid-template-columns:repeat(2,minmax(0,1fr))!important;padding:16px!important}#academic-reports #mymarks-report>div:nth-child(2){padding:12px!important}#academic-reports .ar-panel table{min-width:640px!important}}
 </style>
+<style id="cn-unit-registration-institution-theme-v1">
+/* Unit Registration — consume the verified institution palette; keep workflow and status semantics intact. */
+html[data-institution-portal="true"] #hub-register{
+ --reg-primary:var(--cn-institution-color-1,var(--cn-institution-primary,#7D113F));
+ --reg-secondary:var(--cn-institution-color-2,var(--cn-institution-secondary,#B62561));
+ --reg-gold:var(--cn-institution-color-3,#D9A62E);
+ --reg-soft:color-mix(in srgb,var(--reg-primary) 6%,white);
+ --reg-border:color-mix(in srgb,var(--reg-primary) 17%,#e5eaf2);
+ --nchsm-navy:var(--reg-primary);--nchsm-indigo:var(--reg-primary);
+ --nchsm-purple:var(--reg-secondary);
+}
+html[data-institution-portal="true"] #hub-register .nchsm-reg-hero{
+ background:linear-gradient(112deg,var(--reg-primary) 0%,var(--reg-secondary) 100%)!important;
+ border:1px solid color-mix(in srgb,var(--reg-gold) 48%,transparent)!important;
+ box-shadow:0 12px 30px color-mix(in srgb,var(--reg-primary) 20%,transparent)!important;
+}
+html[data-institution-portal="true"] #hub-register .nchsm-reg-icon{
+ background:rgba(255,255,255,.16)!important;color:#fff!important;
+ border:1px solid rgba(255,255,255,.24)!important;
+}
+html[data-institution-portal="true"] #hub-register .nchsm-reg-kicker{color:#fff!important;opacity:.86!important}
+html[data-institution-portal="true"] #hub-register .nchsm-reg-status{border:1px solid color-mix(in srgb,var(--reg-secondary) 22%,white)!important}
+html[data-institution-portal="true"] #hub-register .nchsm-reg-status strong{color:var(--reg-primary)!important}
+html[data-institution-portal="true"] #hub-register #registration-countdown{color:var(--reg-secondary)!important}
+html[data-institution-portal="true"] #hub-register .nchsm-reg-closed-banner{border-color:color-mix(in srgb,var(--reg-primary) 24%,white)!important}
+html[data-institution-portal="true"] #hub-register .nchsm-reg-summary .nchsm-reg-stat{
+ border-color:var(--reg-border)!important;box-shadow:0 4px 14px color-mix(in srgb,var(--reg-primary) 6%,transparent)!important;
+}
+html[data-institution-portal="true"] #hub-register .nchsm-reg-summary .stat-available .nchsm-stat-icon,
+html[data-institution-portal="true"] #hub-register .nchsm-reg-summary .stat-registered .nchsm-stat-icon,
+html[data-institution-portal="true"] #hub-register .nchsm-reg-summary .stat-approved .nchsm-stat-icon{
+ background:color-mix(in srgb,var(--reg-secondary) 12%,white)!important;color:var(--reg-secondary)!important;
+}
+html[data-institution-portal="true"] #hub-register .nchsm-reg-summary .stat-pending .nchsm-stat-icon,
+html[data-institution-portal="true"] #hub-register .nchsm-reg-summary .stat-supp .nchsm-stat-icon{
+ background:color-mix(in srgb,var(--reg-gold) 17%,white)!important;color:color-mix(in srgb,var(--reg-primary) 65%,#7c4a00)!important;
+}
+html[data-institution-portal="true"] #hub-register .nchsm-reg-stat strong{color:var(--reg-primary)!important}
+html[data-institution-portal="true"] #hub-register .nchsm-reg-tabs{border-color:var(--reg-border)!important}
+html[data-institution-portal="true"] #hub-register .nchsm-reg-tabs .reg-sub-tab.active{
+ background:linear-gradient(110deg,var(--reg-primary),var(--reg-secondary))!important;
+ color:#fff!important;box-shadow:0 5px 14px color-mix(in srgb,var(--reg-primary) 22%,transparent)!important;
+}
+html[data-institution-portal="true"] #hub-register .nchsm-tab-badge{background:color-mix(in srgb,var(--reg-primary) 10%,white)!important;color:var(--reg-primary)!important}
+html[data-institution-portal="true"] #hub-register .nchsm-reg-tabs .reg-sub-tab.active .nchsm-tab-badge{background:rgba(255,255,255,.22)!important;color:#fff!important}
+html[data-institution-portal="true"] #hub-register .nchsm-reg-explainer{
+ border-color:var(--reg-border)!important;
+ background:linear-gradient(120deg,#fff,color-mix(in srgb,var(--reg-primary) 5%,white))!important;
+}
+html[data-institution-portal="true"] #hub-register .nchsm-info-icon{
+ background:color-mix(in srgb,var(--reg-secondary) 13%,white)!important;color:var(--reg-secondary)!important;
+}
+html[data-institution-portal="true"] #hub-register .nchsm-explainer-title strong,
+html[data-institution-portal="true"] #hub-register .nchsm-filter-heading strong{color:var(--reg-primary)!important}
+html[data-institution-portal="true"] #hub-register .nchsm-program-pill{
+ background:color-mix(in srgb,var(--reg-primary) 9%,white)!important;color:var(--reg-primary)!important;
+}
+html[data-institution-portal="true"] #hub-register .nchsm-live-chip{
+ color:var(--reg-secondary)!important;background:color-mix(in srgb,var(--reg-secondary) 10%,white)!important;
+}
+html[data-institution-portal="true"] #hub-register .nchsm-reg-filter-card{
+ border-color:var(--reg-border)!important;
+}
+html[data-institution-portal="true"] #hub-register .nchsm-filter-grid select,
+html[data-institution-portal="true"] #hub-register .nchsm-filter-grid input{
+ border-color:#dfe3ea!important;
+}
+html[data-institution-portal="true"] #hub-register .nchsm-filter-grid select:focus,
+html[data-institution-portal="true"] #hub-register .nchsm-filter-grid input:focus{
+ border-color:var(--reg-secondary)!important;
+ box-shadow:0 0 0 3px color-mix(in srgb,var(--reg-secondary) 16%,transparent)!important;
+}
+html[data-institution-portal="true"] #hub-register .nchsm-btn-primary,
+html[data-institution-portal="true"] #hub-register #submitRegistrationBtn,
+html[data-institution-portal="true"] #hub-register #registerSupplementaryBtn{
+ background:linear-gradient(110deg,var(--reg-primary),var(--reg-secondary))!important;
+ border-color:var(--reg-primary)!important;color:#fff!important;
+ box-shadow:0 5px 13px color-mix(in srgb,var(--reg-primary) 18%,transparent)!important;
+}
+html[data-institution-portal="true"] #hub-register .nchsm-btn-secondary{
+ background:color-mix(in srgb,var(--reg-primary) 7%,white)!important;
+ border:1px solid var(--reg-border)!important;color:var(--reg-primary)!important;
+}
+html[data-institution-portal="true"] #hub-register #regular-registration>div[style*="background: white"]>div:first-child,
+html[data-institution-portal="true"] #hub-register #regular-registration>div>div[style*="background: linear-gradient"],
+html[data-institution-portal="true"] #hub-register #supplementary-registration>div:first-child{
+ background:linear-gradient(110deg,var(--reg-primary),var(--reg-secondary))!important;
+ border-bottom-color:color-mix(in srgb,var(--reg-gold) 55%,transparent)!important;
+}
+html[data-institution-portal="true"] #hub-register #regular-registration>div>div[style*="background: linear-gradient"] h4,
+html[data-institution-portal="true"] #hub-register #regular-registration>div>div[style*="background: linear-gradient"] p,
+html[data-institution-portal="true"] #hub-register #supplementary-registration>div:first-child h4,
+html[data-institution-portal="true"] #hub-register #supplementary-registration>div:first-child p{color:#fff!important}
+html[data-institution-portal="true"] #hub-register #availableUnitsCount,
+html[data-institution-portal="true"] #hub-register #registeredUnitsCount,
+html[data-institution-portal="true"] #hub-register #eligibleUnitsCount{
+ background:var(--reg-primary)!important;color:#fff!important;
+}
+html[data-institution-portal="true"] #hub-register table thead,
+html[data-institution-portal="true"] #hub-register table thead tr,
+html[data-institution-portal="true"] #hub-register table thead th{
+ background:color-mix(in srgb,var(--reg-primary) 8%,white)!important;
+ color:var(--reg-primary)!important;border-color:var(--reg-border)!important;
+}
+html[data-institution-portal="true"] #hub-register table tbody tr:hover{
+ background:color-mix(in srgb,var(--reg-primary) 4%,white)!important;
+}
+html[data-institution-portal="true"] #hub-register input[type="checkbox"]{accent-color:var(--reg-secondary)!important}
+html[data-institution-portal="true"] #hub-register .nchsm-reg-rules i{color:var(--reg-secondary)!important}
+html[data-institution-portal="true"] #hub-register .nchsm-reg-rules span:nth-child(2) i,
+html[data-institution-portal="true"] #hub-register .nchsm-reg-rules span:nth-child(3) i{color:var(--reg-gold)!important}
+html[data-institution-portal="true"] #hub-register .nchsm-reg-rules span:last-child{color:var(--reg-primary)!important}
+html[data-institution-portal="true"] #hub-register .reg-sub-content>div{
+ border-color:var(--reg-border);
+}
+@media(max-width:700px){
+ html[data-institution-portal="true"] #hub-register .nchsm-reg-hero{background:linear-gradient(135deg,var(--reg-primary),var(--reg-secondary))!important}
+ html[data-institution-portal="true"] #hub-register .nchsm-reg-summary{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+</style>
 </body>
 <style id="nchsm-final-reference-lock">
 /* FINAL VISUAL LOCK — keeps the desktop dashboard close to the supplied reference image. */
