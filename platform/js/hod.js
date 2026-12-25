@@ -93,7 +93,7 @@
         ['Session reports', reviewCount('sessions','rows'), 'sessions', 'fa-calendar-check'],
         ['Applications', reviewCount('admissions','rows'), 'admissions', 'fa-user-plus']
       ];
-      const totalPending = pendingItems.reduce((sum, item) => sum + (typeof item[1] === 'number' ? item[1] : 0), 0);
+      const totalPending = pendingItems.reduce((sum, item) => sum + (typeof item[1] === 'number' ? item[1] : 0), 0);\n      const firstPending = pendingItems.find(item => typeof item[1] === 'number' && item[1] > 0);
       const failed = results.filter(result => result[2]);
       const firstName = String(me.full_name || 'there').trim().split(/\s+/)[0];
       const hero = el('section', { class: 'hod-hero' },
@@ -111,7 +111,7 @@
           el('span', { class: 'hod-hero-aside-label' }, 'OPEN ITEMS'),
           el('strong', {}, failed.length ? '—' : String(totalPending)),
           el('span', {}, failed.length ? 'Some sections need a retry' : 'Items requiring your attention'),
-          button('Review pending work', true, () => show('registration'))
+          button(firstPending ? 'Review ' + firstPending[0] : 'Open department tasks', true, () => show(firstPending ? firstPending[2] : 'timetable'))
         )
       );
       const stats = [
