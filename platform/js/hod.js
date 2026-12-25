@@ -699,10 +699,12 @@
     const link = (href, icon, text, key, onclick) => el('li', {}, el('a', { href, 'data-key': key, onclick }, el('i', { class: 'fas ' + icon, 'aria-hidden': 'true' }), el('span', {}, text)));
     const lecturerLink = $('lecturerPortalLink');
     if (lecturerLink) lecturerLink.hidden = !me.hod;
-    $('mainNav').append(...keys.map(key => {
+    const navItems = keys.map(key => {
       const s = key === 'appoint' ? APPOINT : SCREENS[key];
       return link('#' + key, s[1], s[0], key, e => { e.preventDefault(); notice(''); view.textContent = ''; show(key); if (window.innerWidth <= 768) closeNav(); });
-    }), me.admin ? link('/platform/institution-admin', 'fa-arrow-left', 'Institution Admin portal') : null);
+    });
+    if (me.admin) navItems.push(link('/platform/institution-admin', 'fa-arrow-left', 'Institution Admin portal'));
+    $('mainNav').append(...navItems);
     show(keys[0]);
   }
   start().catch(error => notice('The HOD workspace could not start: ' + (error.message || 'Please refresh and try again.'), true));
