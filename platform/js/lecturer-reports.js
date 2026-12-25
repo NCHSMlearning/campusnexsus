@@ -3100,6 +3100,7 @@
             return null;
         }
 
+        const requestedStatus = status;
         const file = submissionEl('submissionAttachment')?.files?.[0] || null;
         const fileValidation = validateSubmissionAttachment(file);
         if (fileValidation) {
@@ -3115,7 +3116,7 @@
         if (submissionId) {
             const { data: existing, error: existingError } = await supabase
                 .from(REPORT_SUBMISSION_TABLE)
-                .select('id,status')
+                .select('id,status,submitted_at')
                 .eq('id', submissionId)
                 .eq('institution_id', payload.institution_id)
                 .eq('lecturer_id', payload.lecturer_id)
@@ -3126,10 +3127,10 @@
             if (!['draft','returned'].includes(existingStatus)) {
                 throw new Error('Only draft or returned reports can be edited. Submitted reports are locked for administrator review.');
             }
-            if (existingStatus === 'returned' && status === 'submitted') {
-                payload.status = 'resubmitted';
-                payload.submitted_at = new Date().toISOString();
-            }
+            // Keep the current editable state until any new attachment and its version
+            // metadata have been saved successfully. Final submission happens last.
+            payload.status = existingStatus;
+            payload.submitted_at = existing?.submitted_at || null;
             const { data, error } = await supabase
                 .from(REPORT_SUBMISSION_TABLE)
                 .update(payload)
@@ -3143,6 +3144,10 @@
             if (error) throw error;
             row = data;
         } else {
+            // Create a draft first so a failed file upload never leaves an uneditable
+            // submission in the review queue.
+            payload.status = 'draft';
+            payload.submitted_at = null;
             const { data, error } = await supabase
                 .from(REPORT_SUBMISSION_TABLE)
                 .insert(payload)
@@ -3241,6 +3246,26 @@
 
             if (error) throw error;
             row = updated;
+        }
+
+        const finalStatus = row?.status === 'returned' && requestedStatus === 'submitted'
+            ? 'resubmitted'
+            : requestedStatus;
+        if (finalStatus && finalStatus !== row?.status) {
+            const submittedAt = ['submitted','resubmitted'].includes(finalStatus)
+                ? new Date().toISOString()
+                : null;
+            const { data: finalized, error: finalizeError } = await supabase
+                .from(REPORT_SUBMISSION_TABLE)
+                .update({ status: finalStatus, submitted_at: submittedAt, updated_at: new Date().toISOString() })
+                .eq('id', submissionId)
+                .eq('institution_id', payload.institution_id)
+                .eq('lecturer_id', payload.lecturer_id)
+                .eq('lecturer_user_id', payload.lecturer_user_id)
+                .select()
+                .single();
+            if (finalizeError) throw finalizeError;
+            row = finalized;
         }
 
         return row;
