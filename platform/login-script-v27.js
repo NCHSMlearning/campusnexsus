@@ -3172,9 +3172,10 @@ const loginForm = document.getElementById('loginForm');
             student: '/platform/student.html#dashboard',
             lecturer: '/platform/lecturer.html',
             finance_officer: '/platform/finance/',
-            hod: 'admin.html',
-            nursing_hod: 'admin.html',
-            tvet_hod: 'admin.html'
+            // HODs use the dedicated department workspace, never the legacy admin dashboard.
+            hod: '/platform/hod',
+            nursing_hod: '/platform/hod',
+            tvet_hod: '/platform/hod'
         };
         let redirectFile = roleRedirects[role] || 'index.html';
 
@@ -3193,7 +3194,8 @@ const loginForm = document.getElementById('loginForm');
                 );
                 const isRoleDashboard = (
                     (role === 'student' && (path === '/student.html' || path === '/student' || path === '/platform/student' || path === '/platform/student.html')) ||
-                    ((role === 'admin' || hodRoles.includes(role)) && (path === '/admin.html' || path === '/admin')) ||
+                    (role === 'admin' && (path === '/admin.html' || path === '/admin')) ||
+                    (hodRoles.includes(role) && (path === '/platform/hod' || path === '/platform/hod/')) ||
                     (role === 'lecturer' && (path === '/lecturer.html' || path === '/lecturer' || path === '/platform/lecturer.html')) ||
                     (role === 'finance_officer' && (path === '/platform/finance' || path === '/platform/finance/' || path === '/platform/finance.html')) ||
                     (role === 'superadmin' && (
