@@ -83,9 +83,14 @@
       const shown = filtered.slice((page - 1) * size, page * size);
       body.replaceChildren();
       if (!shown.length) {
-        body.append(el('tr', {}, el('td', { colspan: String(columns.length + (actions ? 1 : 0)), class: 'hod-table-empty' }, query ? 'No matching records. Try a different search.' : 'Nothing to show yet.')));
+        body.append(el('tr', {}, el('td', { colspan: String(columns.length + (actions ? 1 : 0) + (selection ? 1 : 0)), class: 'hod-table-empty' }, query ? 'No matching records. Try a different search.' : 'Nothing to show yet.')));
       } else {
         shown.forEach(row => body.append(el('tr', {},
+          selection ? el('td', {}, input('checkbox', { checked: selected.has(String(row.id)), 'aria-label': 'Select record ' + row.id, onchange: e => {
+            if (e.target.checked) selected.add(String(row.id)); else selected.delete(String(row.id));
+            selection.onSelectionChange?.([...selected]);
+            if (selectAll) { const ids = shown.map(x => String(x.id)); selectAll.checked = ids.length > 0 && ids.every(id => selected.has(id)); selectAll.indeterminate = ids.some(id => selected.has(id)) && !selectAll.checked; }
+          } })) : null,
           columns.map(c => el('td', {}, row[c[0]] == null || row[c[0]] === '' ? '—' : row[c[0]])),
           actions ? el('td', { class: 'actions' }, actions(row)) : null
         )));
