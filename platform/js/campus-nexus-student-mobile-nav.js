@@ -828,7 +828,7 @@
     allMenuButton.textContent = 'View all services';
     allMenuButton.addEventListener('click', function () { closeQuickActions(); openMenu(); });
     workspaceGrid.appendChild(allMenuButton);
-    function closeQuickActions() { quickPanel.classList.remove('show'); menuButton.setAttribute('aria-expanded', 'false'); }
+    function closeQuickActions() { quickPanel.classList.remove('show'); menuButton.setAttribute('aria-expanded', 'false'); newButton.setAttribute('aria-expanded', 'false'); }
     document.addEventListener('keydown', function (event) {
       if (event.key === 'Escape') { closeMenu(); closeQuickActions(); }
     });
@@ -853,9 +853,9 @@
       var tab = active && active.dataset.tab;
       homeButton.classList.toggle('is-active', !tab || tab === 'dashboard');
       learningButton.classList.toggle('is-active', tab === 'hub-courses' || tab === 'hub-online-learning' || tab === 'hub-lecture-card');
-      examsButton.classList.toggle('is-active', tab === 'register-units' || tab === 'unit-registration');
+      newButton.classList.toggle('is-active', tab === 'register-units' || tab === 'unit-registration');
       resultsButton.classList.toggle('is-active', tab === 'cats' || tab === 'student-exams');
-      menuButton.classList.toggle('is-active', quickActionButtons.some(function (item) { return item.tab === tab; }));
+      menuButton.classList.toggle('is-active', sidebar.classList.contains('cn-app-open'));
       // Respect institution module entitlements and any dynamically hidden
       // destinations when rebuilding the mobile More experience.
       quickActionButtons.forEach(function (item) {
