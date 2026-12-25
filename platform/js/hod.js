@@ -88,7 +88,7 @@
       selection.onSelectionChange?.([...selected]);
       render();
     } }) : null;
-    const tableNode = el('table', {}, el('thead', {}, el('tr', {},
+    const tableNode = el('table', { class: actions ? 'has-row-actions' : '' }, el('thead', {}, el('tr', {},
       selection ? el('th', {}, selectAll) : null,
       columns.map(c => el('th', {}, c[1])), actions ? el('th', {}, 'Actions') : null)), body);
 
