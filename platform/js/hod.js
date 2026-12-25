@@ -394,6 +394,9 @@
       for (const key of ['session_title','programme','intake_year','year_of_study','block','course_name','lecturer_name','session_type','session_date','start_time','end_time','venue']) {
         if (!String(row[key] || '').trim()) throw new Error('Row ' + n + ': complete every timetable field.');
       }
+      if (!/^20[0-9]{2}$/.test(String(row.intake_year)) || !/^[1-9][0-9]*$/.test(String(row.year_of_study))) {
+        throw new Error('Row ' + n + ': enter a valid intake year and year of study.');
+      }
       if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(row.session_date) || Number.isNaN(Date.parse(row.session_date + 'T00:00:00'))) {
         throw new Error('Row ' + n + ': enter a valid session date.');
       }
@@ -407,13 +410,30 @@
 
   async function timetableScreen() {
     const d = await list('timetable');
+    const programme = select((d.programmes || []).map(p => [p.code, p.name]), 'Select programme');
+    const course = select([], 'Select programme first');
+    const block = input('text', { required: true, placeholder: 'Selected unit block / semester' });
     const f = {
-      session_title: input('text', { required: true }), programme: select((d.programmes || []).map(p => [p, p])), intake_year: input('text', { required: true }),
-      year_of_study: input('text', { required: true }), block: input('text', { required: true }), course_name: select((d.units || []).map(u => [u, u])),
-      lecturer_name: select((d.lecturers || []).map(l => [l, l])), session_type: select(['lecture', 'tutorial', 'practical', 'clinical', 'exam', 'other']),
+      session_title: input('text', { required: true }), programme,
+      intake_year: input('number', { min: 2000, max: 2100, step: 1, required: true }),
+      year_of_study: input('number', { min: 1, max: 10, step: 1, required: true }),
+      block, course_name: course,
+      lecturer_name: select((d.lecturers || []).map(l => [l.full_name, l.full_name]), 'Select lecturer'),
+      session_type: select(['lecture', 'tutorial', 'practical', 'clinical', 'exam', 'other']),
       session_date: input('date', { required: true }), start_time: input('time', { required: true }), end_time: input('time', { required: true }),
       venue: input('text', { required: true })
     };
+    const refreshCourseOptions = () => {
+      const available = (d.units || []).filter(unit => String(unit.program || '').toLowerCase() === String(programme.value || '').toLowerCase());
+      course.replaceChildren(el('option', { value: '' }, available.length ? 'Select unit' : 'No active units for this programme'),
+        ...available.map(unit => el('option', { value: unit.name }, [unit.code, unit.name, unit.block].filter(Boolean).join(' · '))));
+      block.value = '';
+    };
+    programme.addEventListener('change', refreshCourseOptions);
+    course.addEventListener('change', () => {
+      const unit = (d.units || []).find(item => String(item.name) === String(course.value) && String(item.program).toLowerCase() === String(programme.value).toLowerCase());
+      if (unit?.block) block.value = unit.block;
+    });
     const title = input('text', { placeholder: 'e.g. Nursing, week 2' });
     const preview = el('div');
     const draw = () => preview.replaceChildren(table(COLS.map(c => [c[0], c[1].replace(/ \(.*/, '')]), pending,
