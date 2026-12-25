@@ -593,27 +593,28 @@ async function generateReceiptHTML(payment, receiptNumber, studentName, date, ti
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Official Finance Receipt ${e(receiptNumber)} — ${institutionName}</title>
 <style>
+@page{size:A5 portrait;margin:0}
 :root{--navy:${institution.primary};--secondary:${institution.secondary};--gold:#c69a32;--gold-light:#f8f1df;--ink:#25364a;--muted:#697789}
-*{box-sizing:border-box}body{margin:0;padding:24px;background:#eef1f5;font-family:Arial,Helvetica,sans-serif;color:var(--ink)}
-.receipt{max-width:820px;margin:0 auto;background:#fff;border:1px solid #dfd6c1;box-shadow:0 16px 48px rgba(20,35,50,.13);position:relative}
-.receipt:before{content:"";display:block;height:8px;background:linear-gradient(90deg,var(--navy),var(--gold),#e4c879,var(--navy))}
-.top{padding:28px 38px 22px;text-align:center;border-bottom:1px solid #e8dfca}
-.brand{display:flex;align-items:center;justify-content:center;gap:15px}.institution-logo,.institution-monogram{width:76px;height:76px;object-fit:contain}.institution-monogram{display:grid;place-items:center;border:2px solid var(--gold);border-radius:50%;font-size:20px;font-weight:800;color:var(--navy);background:#fffaf0}
-h1{margin:0;color:var(--navy);font-size:24px;letter-spacing:.2px}.school-code{margin-top:5px;color:var(--muted);font-size:11px;letter-spacing:1.4px;text-transform:uppercase}
-.address{margin:12px auto 0;color:var(--muted);font-size:11px;line-height:1.5}
-.doc-title{display:inline-block;margin-top:20px;padding:9px 24px;border:1px solid var(--gold);background:linear-gradient(120deg,#fffdf7,var(--gold-light));color:#775714;font-size:13px;font-weight:800;letter-spacing:2px}
-.body{padding:30px 38px}.meta{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;margin-bottom:24px}.meta small{display:block;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:1px}.meta strong{display:block;margin-top:5px;color:var(--navy);font-size:14px}
-.status{padding:12px 16px;margin-bottom:22px;border:1px solid #c6dfce;background:#f0f8f1;color:#17643a;font-size:13px;font-weight:800;text-align:center;letter-spacing:.8px}
-.amount{padding:20px;text-align:center;border:1px solid #d8bd7d;background:linear-gradient(135deg,#fffdf7,#f8f0dc);margin-bottom:22px}
-.amount small{display:block;color:#82631e;font-size:11px;letter-spacing:1.5px;font-weight:700}.amount strong{display:block;color:var(--navy);font-size:34px;margin:7px 0}.amount span{font-size:11px;color:#796d55}
-.section-title{margin:22px 0 9px;padding-bottom:8px;border-bottom:2px solid var(--gold);font-size:11px;letter-spacing:1.3px;color:var(--navy);font-weight:800}
-table{width:100%;border-collapse:collapse;font-size:12px}td{padding:10px 8px;border-bottom:1px solid #e9edf1;vertical-align:top}td:first-child{width:38%;color:var(--muted)}td:last-child{text-align:right;color:var(--ink);font-weight:700;overflow-wrap:anywhere}
-.amount-words{margin-top:14px;padding:13px 15px;background:#faf9f5;border-left:3px solid var(--gold);font-size:11px;line-height:1.6}.amount-words strong{color:var(--navy)}
-.legal{margin-top:24px;padding:13px 15px;border:1px dashed #d9c58e;color:#716447;font-size:10px;line-height:1.6}
-.footer{padding:20px 38px 26px;border-top:1px solid #e8dfca;text-align:center}.footer strong{display:block;color:var(--navy);font-size:14px}.footer p{margin:7px 0;color:var(--muted);font-size:10px;line-height:1.5}.seal{display:inline-block;margin-top:8px;padding:6px 14px;border:1px solid var(--gold);color:#805f18;font-size:9px;font-weight:800;letter-spacing:1.3px}
-.actions{text-align:center;padding:0 20px 24px}.actions button{padding:11px 22px;margin:5px;border:0;background:var(--navy);color:#fff;font-weight:700;cursor:pointer}.actions .secondary{background:#e8edf2;color:var(--navy)}
-@media(max-width:600px){body{padding:0}.receipt{border-left:0;border-right:0}.top{padding:22px 16px}.body{padding:22px 18px}.footer{padding:18px}.institution-logo,.institution-monogram{width:58px;height:58px}.brand{gap:10px}h1{font-size:19px}.amount strong{font-size:28px}.meta{flex-direction:column;gap:12px}}
-@media print{body{padding:0;background:#fff}.receipt{max-width:none;box-shadow:none;border:0}.actions{display:none!important}.top,.amount,.doc-title,.receipt:before{-webkit-print-color-adjust:exact;print-color-adjust:exact} }
+*{box-sizing:border-box}body{margin:0;padding:0;background:#fff;font-family:Arial,Helvetica,sans-serif;color:var(--ink)}
+.receipt{width:148mm;min-height:210mm;margin:0 auto;background:#fff;border:1px solid #d9d2c3;position:relative}
+.receipt:before{content:"";display:block;height:4px;background:linear-gradient(90deg,var(--navy),var(--gold),#e4c879,var(--navy))}
+.top{padding:13px 18px 11px;text-align:left;border-bottom:1px solid #d9d2c3}
+.brand{display:flex;align-items:center;justify-content:flex-start;gap:10px}.institution-logo,.institution-monogram{width:43px;height:43px;object-fit:contain}.institution-monogram{display:grid;place-items:center;border:1px solid var(--gold);border-radius:50%;font-size:13px;font-weight:800;color:var(--navy);background:#fffaf0}
+h1{margin:0;color:var(--navy);font-size:14px;line-height:1.2;letter-spacing:.1px}.school-code{margin-top:3px;color:var(--muted);font-size:8px;letter-spacing:1px;text-transform:uppercase}
+.address{margin:7px 0 0;color:var(--muted);font-size:8px;line-height:1.35}
+.doc-title{display:block;margin-top:9px;padding:6px 10px;border:1px solid var(--gold);background:#faf7ef;color:#775714;font-size:9px;font-weight:800;letter-spacing:1.2px;text-align:center}
+.body{padding:14px 18px}.meta{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:12px}.meta small{display:block;color:var(--muted);font-size:7px;text-transform:uppercase;letter-spacing:.8px}.meta strong{display:block;margin-top:3px;color:var(--navy);font-size:9px}
+.status{padding:7px 9px;margin-bottom:11px;border:1px solid #c6dfce;background:#f0f8f1;color:#17643a;font-size:8px;font-weight:800;text-align:center;letter-spacing:.3px}
+.amount{padding:10px;text-align:center;border:1px solid #d8bd7d;background:#fbf7ec;margin-bottom:11px}
+.amount small{display:block;color:#82631e;font-size:7px;letter-spacing:1px;font-weight:700}.amount strong{display:block;color:var(--navy);font-size:21px;margin:4px 0}.amount span{font-size:7px;color:#796d55}
+.section-title{margin:12px 0 5px;padding-bottom:4px;border-bottom:1px solid var(--gold);font-size:7.5px;letter-spacing:.8px;color:var(--navy);font-weight:800}
+table{width:100%;border-collapse:collapse;font-size:7.4px;table-layout:fixed}td{padding:5px 5px;border-bottom:1px solid #e1e5e9;vertical-align:top;line-height:1.3}td:first-child{width:38%;color:var(--muted)}td:last-child{text-align:right;color:var(--ink);font-weight:700;overflow-wrap:anywhere}
+.amount-words{margin-top:8px;padding:7px 8px;background:#faf9f5;border-left:2px solid var(--gold);font-size:7.2px;line-height:1.4}.amount-words strong{color:var(--navy)}
+.legal{margin-top:11px;padding:7px 8px;border:1px solid #ded7c7;color:#716447;font-size:6.7px;line-height:1.4}
+.footer{padding:10px 18px 12px;border-top:1px solid #d9d2c3;text-align:center}.footer strong{display:block;color:var(--navy);font-size:8px}.footer p{margin:4px 0;color:var(--muted);font-size:7px;line-height:1.35}.seal{display:inline-block;margin-top:4px;padding:4px 8px;border:1px solid var(--gold);color:#805f18;font-size:6.5px;font-weight:800;letter-spacing:.7px}
+.actions{text-align:center;padding:0 10px 12px}.actions button{padding:7px 12px;margin:3px;border:0;background:var(--navy);color:#fff;font-weight:700;font-size:8px;cursor:pointer}.actions .secondary{background:#e8edf2;color:var(--navy)}
+@media(max-width:600px){body{padding:0}.receipt{width:100%;min-height:100vh;border:0}.top{padding:14px 16px}.body{padding:14px 16px}.footer{padding:12px 16px}.institution-logo,.institution-monogram{width:42px;height:42px}.brand{gap:9px}h1{font-size:13px}.amount strong{font-size:20px}.meta{flex-direction:row;gap:8px}}
+@media print{body{padding:0;background:#fff}.receipt{width:148mm;min-height:210mm;box-shadow:none;border:0}.actions{display:none!important}.top,.amount,.doc-title,.receipt:before{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style></head><body><main class="receipt">
 <header class="top"><div class="brand">${logo}<div><h1>${institutionName}</h1><div class="school-code">${e(institution.school_code || institution.short_code || 'Institution')}</div></div></div>
 <div class="address">${e(address || institution.website_url || '')}</div><div class="doc-title">OFFICIAL FINANCE PAYMENT RECEIPT</div></header>
@@ -2192,16 +2193,17 @@ function ensureFinanceResponsiveStyles() {
 
         @media(max-width:768px) {
             #finance-paymentModal {
-                align-items:flex-end !important;
-                padding:0 !important;
+                align-items:center !important;
+                justify-content:center !important;
+                padding:16px !important;
             }
 
             .nchsm-payment-dialog {
-                width:100% !important;
-                max-width:100% !important;
-                max-height:calc(100dvh - env(safe-area-inset-top));
-                border-radius:18px 18px 0 0 !important;
-                padding-bottom:calc(96px + env(safe-area-inset-bottom)) !important;
+                width:min(560px,calc(100vw - 32px)) !important;
+                max-width:560px !important;
+                max-height:calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+                border-radius:18px !important;
+                padding-bottom:20px !important;
             }
             .nchsm-payment-inline-row {
                 grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important;
@@ -2237,9 +2239,19 @@ function ensureFinanceResponsiveStyles() {
 
         @media(max-width:430px) {
             .nchsm-payment-dialog {
-                max-height:94vh;
+                width:calc(100vw - 24px) !important;
+                max-width:calc(100vw - 24px) !important;
+                max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+                margin:auto !important;
+                border-radius:16px !important;
             }
         }
+
+        .nchsm-stk-progress { display:flex; align-items:center; justify-content:center; gap:10px; margin:14px auto; color:#245a9a; font-size:12px; font-weight:700; }
+        .nchsm-stk-spinner { width:22px; height:22px; flex:0 0 22px; border:3px solid #dbeafe; border-top-color:#1671d9; border-radius:50%; animation:nchsmStkSpin .8s linear infinite; }
+        @keyframes nchsmStkSpin { to { transform:rotate(360deg); } }
+        .nchsm-stk-sent { display:flex; align-items:flex-start; gap:10px; padding:13px; margin:14px 0; border:1px solid #b9ddc7; border-radius:12px; background:#f0f8f2; color:#17643a; text-align:left; }
+        .nchsm-stk-sent .sent-icon { width:28px; height:28px; flex:0 0 28px; display:grid; place-items:center; border-radius:50%; background:#d8efe0; }
     `;
     document.head.appendChild(style);
 }
@@ -2926,9 +2938,10 @@ async function processPayment() {
                     Processing Payment
                 </h3>
 
-                <p style="margin:0;color:#71819d;font-size:12px;">
-                    Sending M-Pesa prompt...
-                </p>
+                <div class="nchsm-stk-progress" id="finance-stk-progress">
+                    <span class="nchsm-stk-spinner" aria-hidden="true"></span>
+                    <span>Sending secure M-Pesa prompt…</span>
+                </div>
 
                 <div style="margin:18px auto;padding:13px;border-radius:9px;background:#f3f7fb;">
                     <strong style="display:block;color:#102d69;font-size:24px;">
@@ -3105,6 +3118,14 @@ async function processPayment() {
 
         pendingPayment.transactionId =
             transactionId;
+
+        // PayHero accepted the STK request. Keep the centred dialog visible
+        // and clearly tell the student what to do while the server confirms it.
+        const stkProgress = document.getElementById('finance-stk-progress');
+        if (stkProgress) {
+            stkProgress.className = 'nchsm-stk-sent';
+            stkProgress.innerHTML = '<span class="sent-icon"><i class="fas fa-mobile-alt"></i></span><span><strong style="display:block;margin-bottom:3px;">M-Pesa prompt sent</strong>Check your phone and enter your M-Pesa PIN to complete the payment. Keep this page open while we confirm the transaction.</span>';
+        }
 
         await supabase
             .from('finance_payments')
