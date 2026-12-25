@@ -1,8 +1,12 @@
 (function () {
   'use strict';
   function init() {
-    if (!/\/platform\/student(?:\.html)?\/?$/i.test(location.pathname)) return;
-    if (document.getElementById('cn-student-bottom-nav')) return;
+    // This script is included only by the Student Portal. Avoid pathname
+    // gating: redirects and trailing-slash aliases must not suppress mobile nav.
+    var existingNav = document.getElementById('cn-student-bottom-nav');
+    if (existingNav) existingNav.remove();
+    var existingStyle = document.getElementById('cn-student-bottom-nav-style');
+    if (existingStyle) existingStyle.remove();
 
     // Mobile dashboard presentation: preserve desktop styles and all existing data hooks.
     if (!document.getElementById('cn-student-mobile-dashboard-fix')) {
