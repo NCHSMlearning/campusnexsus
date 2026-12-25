@@ -1,5 +1,5 @@
 // CampusNexus service worker — network-first navigation and versioned assets.
-const CACHE_NAME = 'campusnexus-v49';
+const CACHE_NAME = 'campusnexus-v50';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -12,7 +12,7 @@ const PRECACHE_URLS = [
   '/images/showcase/portfolio-business.jpg',
   '/images/showcase/portfolio-websites.jpg',
   '/images/showcase/portfolio-custom.jpg',
-  '/manifest.json'
+  '/manifest.json',\n  '/js/campus-nexus-pwa-install.js'
 ];
 
 self.addEventListener('install', event => {
