@@ -2368,6 +2368,7 @@ async function saveMarksEntry() {
             
             const markData = {
                 student_name: mark.name || 'Unknown',
+                program: program,
                 assessment_type: assessmentType,
                 cat1_score: mark.cat1,
                 cat2_score: mark.cat2,
