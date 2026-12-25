@@ -308,9 +308,12 @@ async function initializeSessionReporting() {
     const previousPosition = safeGetElement('enrPreviousAcademicPosition');
     if (previousPosition) previousPosition.textContent = (previousYear > 0 ? 'Year ' + previousYear : 'Year not recorded') + (previousPeriod ? ' · ' + previousPeriod : ' · Session not recorded');
     const targetYearSelect = safeGetElement('enrReportTargetYear');
+    const statusSelect = safeGetElement('enrReportStatus');
     const targetYearHelp = safeGetElement('enrReportTargetYearHelp');
     const perYear = Math.max(1, Number(structure.config?.periods_per_year) || periods.length);
-    const totalYears = Math.max(1, Number(structure.config?.total_years) || Number(structure.program?.duration_months) > 0 ? Math.ceil(Number(structure.program.duration_months)/12) : 1);
+    const configuredTotalYears = Number(structure.config?.total_years);
+    const durationYears = Number(structure.program?.duration_months) > 0 ? Math.ceil(Number(structure.program.duration_months)/12) : 0;
+    const totalYears = Math.max(1, Number.isInteger(configuredTotalYears) && configuredTotalYears > 0 ? configuredTotalYears : (durationYears || 1));
     if (targetYearSelect) {
         targetYearSelect.replaceChildren();
         const placeholder = document.createElement('option'); placeholder.value=''; placeholder.textContent='-- Select reporting year --'; targetYearSelect.appendChild(placeholder);
@@ -341,7 +344,6 @@ async function initializeSessionReporting() {
         sessionSelect.value = periods[nextIdx] || '';
     };
     if(targetYearSelect && !targetYearSelect.dataset.bound){targetYearSelect.addEventListener('change',syncTargetPeriod);targetYearSelect.dataset.bound='1';}
-    const statusSelect = safeGetElement('enrReportStatus');
     if(statusSelect && !statusSelect.dataset.progressionBound){statusSelect.addEventListener('change',syncTargetPeriod);statusSelect.dataset.progressionBound='1';}
     syncTargetPeriod();
     sessionSelect.innerHTML = '<option value="">-- Select ' + escapeHtml(label) + ' --</option>';
