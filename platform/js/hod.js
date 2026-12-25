@@ -70,6 +70,47 @@
   const RESEARCH = [['approved', 'Approve'], ['revision_required', 'Return', true], ['rejected', 'Reject', true]];
 
   const SCREENS = {
+    dashboard: ['HOD Dashboard', 'fa-gauge-high', async () => {
+      const areas = ['allocation', 'timetable', 'registration', 'research', 'hostel', 'admissions', 'sessions'];
+      const results = await Promise.all(areas.map(async area => {
+        try { return [area, await list(area), null]; }
+        catch (error) { return [area, null, error.message]; }
+      }));
+      const data = Object.fromEntries(results.map(([area, value, error]) => [area, { value, error }]));
+      const count = (area, key) => {
+        const value = data[area].value;
+        if (!value) return '—';
+        const rows = value[key] || [];
+        return rows.length;
+      };
+      const pending = (rows, key='status') => (rows || []).filter(row => ['', 'pending', 'submitted', 'under_review', 'reviewing', 'revision_required'].includes(String(row[key] || '').toLowerCase())).length;
+      const metrics = [
+        ['Unit allocations', count('allocation', 'rows'), 'allocation'],
+        ['Timetable submissions', count('timetable', 'rows'), 'timetable'],
+        ['Pending unit registrations', data.registration.value ? pending(data.registration.value.rows) : '—', 'registration'],
+        ['Research topics awaiting review', data.research.value ? pending(data.research.value.topics) + pending(data.research.value.submissions) : '—', 'research'],
+        ['Hostel allocations', count('hostel', 'rows'), 'hostel'],
+        ['Applications', count('admissions', 'rows'), 'admissions'],
+        ['Session reports awaiting review', data.sessions.value ? pending(data.sessions.value.rows) : '—', 'sessions']
+      ];
+      const metricGrid = el('div', { class: 'hod-metrics' }, metrics.map(([label, value, key]) => {
+        const target = button('Open', false, () => show(key));
+        return el('article', { class: 'hod-metric' }, el('span', {}, label), el('strong', {}, String(value)), target);
+      }));
+      const failures = results.filter(x => x[2]);
+      const quick = el('div', { class: 'hod-quick-links' }, areas.map(key => {
+        const s = SCREENS[key];
+        return button(s[0], false, () => show(key));
+      }));
+      const status = failures.length
+        ? el('p', { class: 'hod-dashboard-warning' }, failures.length + ' section(s) could not be loaded. Open the affected section or refresh the dashboard to retry.')
+        : el('p', { class: 'hod-dashboard-ok' }, 'All department sections responded successfully.');
+      return [
+        card('Department overview', el('p', { class: 'hod-dashboard-intro' }, 'A live summary of your assigned department. Counts are drawn from the department-scoped HOD services.'), metricGrid, status),
+        card('Quick access', quick),
+        ...failures.map(([area, , error]) => card(SCREENS[area][0] + ' — loading issue', el('p', { class: 'hod-dashboard-warning' }, error)))
+      ];
+    }],
     allocation: ['Unit allocation', 'fa-chalkboard-teacher', async () => {
       const d = await list('allocation');
       const unit = select(d.units.map(u => [u.id, [u.program, u.block, u.code, u.name].filter(Boolean).join(' · ')]));
