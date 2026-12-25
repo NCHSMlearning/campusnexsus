@@ -1535,9 +1535,9 @@
             updateAnalytics(LecturerReports.reports);
 
             if (form.format === 'PDF') {
-                await LecturerReports.exportToPDF();
+                await LecturerReports.exportToPDF(report);
             } else if (form.format === 'Excel') {
-                await LecturerReports.exportToExcel();
+                await LecturerReports.exportToExcel(report);
             } else if (form.format === 'CSV') {
                 exportCurrentCSV(report);
             } else {
