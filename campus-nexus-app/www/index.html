@@ -172,7 +172,7 @@ body.cn-native-runtime:not(.cn-portal-open) .school{
   currentStep=name;["code","institution","portal","login"].forEach(step=>{$(step+"Step").hidden=step!==name;});
  }
  window.addEventListener("popstate",()=>{const step=String(location.hash||"").slice(1);showStep(step,false);});
- function startExamPortal(){if(!selected)return;try{localStorage.setItem("cn_android_app_mode","1");}catch(_){}const frame=$("cn-portal-frame");frame.src="https://campusnexus.co.ke/examlogin?school_code="+encodeURIComponent(String(selected.school_code))+"&source=android-app";document.body.classList.add("cn-portal-open");}
+ function startExamPortal(){if(!selected)return;try{localStorage.setItem("cn_android_app_mode","1");}catch(_){}const frame=$("cn-portal-frame");const target="https://campusnexus.co.ke/examlogin?school_code="+encodeURIComponent(String(selected.school_code))+"&source=android-app";frame.src=target;document.body.classList.add("cn-portal-open");}
  function openLoginForRole(role){
   if(!selected)return;selectedRole=role;$("nativeRole").value=role;
   const labels={student:"STUDENT PORTAL",lecturer:"LECTURER PORTAL",hod:"HEAD OF DEPARTMENT PORTAL",institution_admin:"INSTITUTION ADMINISTRATOR PORTAL",superadmin:"SUPERADMIN PORTAL"};
