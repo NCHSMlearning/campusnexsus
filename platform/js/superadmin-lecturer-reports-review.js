@@ -2669,8 +2669,8 @@
         const token=data?.session?.access_token;
         if(sessionError||!token)return {success:false,error:'Administrator session is unavailable.'};
         const subject='Teaching report submission approved';
-        const html='<div style="font-family:Arial,sans-serif;max-width:620px;margin:auto;padding:24px;color:#172033"><h2 style="color:#0f766e">Submission approved</h2><p>Dear '+escapeHtml(row.lecturer_name||'Lecturer')+',</p><p>Your teaching portfolio submission has been approved by the School administration.</p><p><b>Document:</b> '+escapeHtml(row.title||humanize(row.document_type))+'<br><b>Unit:</b> '+escapeHtml(row.unit_name||'—')+'</p><p>Log in to NCHSM Digital Campus to view the review record.</p><p>Campus Nexus</p></div>';
-        const response=await fetch('https://irahplkvocaakjxuisto.supabase.co/functions/v1/send-email',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({to:recipient,subject,html,from:'Campus Nexus'})});
+        const html='<div style="font-family:Arial,sans-serif;max-width:620px;margin:auto;padding:24px;color:#172033"><h2 style="color:#0f766e">Submission approved</h2><p>Dear '+escapeHtml(row.lecturer_name||'Lecturer')+',</p><p>Your teaching portfolio submission has been approved by the School administration.</p><p><b>Document:</b> '+escapeHtml(row.title||humanize(row.document_type))+'<br><b>Unit:</b> '+escapeHtml(row.unit_name||'—')+'</p><p>Log in to Campus Nexus to view the review record.</p><p>Campus Nexus</p></div>';
+        const response=await fetch('https://irahplkvocaakjxuisto.supabase.co/functions/v1/send-email',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({to:recipient,subject,html})});
         const result=await response.json().catch(()=>({}));
         return response.ok&&result.success?{success:true}:{success:false,error:result.error||'Email service rejected the request.'};
     }
