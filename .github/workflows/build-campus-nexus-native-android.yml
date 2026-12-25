@@ -31,6 +31,11 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Set up Deno for Edge Function type-check
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
       - name: Set up Java
         uses: actions/setup-java@v5
         with:
@@ -48,6 +53,10 @@ jobs:
           # Do not let the expected yes/SIGPIPE status abort SDK installation.
           yes | "$SDKMANAGER" --licenses >/dev/null || true
           "$SDKMANAGER" "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Type-check native MFA Edge Function
+        working-directory: .
+        run: deno check supabase/functions/native-verify-totp/index.ts
 
       - name: Install React Native and Expo dependencies
         run: npm install --no-audit --no-fund
