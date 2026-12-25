@@ -1572,7 +1572,7 @@
         try {
             if (!report) {
                 const form = selectedFormData();
-                if (!form.type) throw new Error('Select a report type before exporting.');
+                if (!validateReportForm(form)) return;
                 report = await buildReport(form);
                 LecturerReports.currentReport = report;
             }
