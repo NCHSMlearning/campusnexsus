@@ -15339,3 +15339,72 @@ body.dark-mode #dashboard .nchsm-events{color:#e8eef7!important}
   #dashboard #dashboard-finance-metric .nchsm-metric-value{font-size:19px!important}
 }
 </style>
+
+
+<style id="cn-student-dashboard-metrics-overflow-final-v2">
+/* Last-in-file override: the old reference lock forced six tracks for four cards. */
+html body #main-content,
+html body #main-content.main,
+html body #dashboard,
+html body #dashboard.tab-content{
+  min-width:0!important;
+  max-width:100%!important;
+  width:100%!important;
+  box-sizing:border-box!important;
+}
+html body #dashboard{
+  overflow-x:clip!important;
+}
+html body #dashboard .nchsm-metrics{
+  display:grid!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  grid-auto-flow:row!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  gap:12px!important;
+  box-sizing:border-box!important;
+}
+html body #dashboard .nchsm-metrics>.nchsm-metric{
+  grid-column:auto!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  box-sizing:border-box!important;
+}
+html body #dashboard .nchsm-metrics>.metric-finance,
+html body #dashboard .nchsm-metrics>.metric-nurseiq,
+html body #dashboard .nchsm-metrics>.metric-attendance,
+html body #dashboard .nchsm-metrics>.metric-login{
+  grid-column:auto!important;
+}
+html body #dashboard .nchsm-announcement{
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  box-sizing:border-box!important;
+}
+@media(max-width:900px){
+  html body #dashboard .nchsm-metrics{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  }
+}
+@media(max-width:640px){
+  html body #dashboard .nchsm-metrics{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  }
+  html body #dashboard .nchsm-metrics>.metric-finance,
+  html body #dashboard .nchsm-metrics>.metric-login{
+    grid-column:1/-1!important;
+  }
+}
+@media(max-width:360px){
+  html body #dashboard .nchsm-metrics{
+    grid-template-columns:minmax(0,1fr)!important;
+  }
+  html body #dashboard .nchsm-metrics>.metric-finance,
+  html body #dashboard .nchsm-metrics>.metric-login{
+    grid-column:auto!important;
+  }
+}
+</style>
