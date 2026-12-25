@@ -434,7 +434,7 @@
       '#cn-student-bottom-nav .cn-student-nav-primary{height:70px!important;min-height:70px!important;max-height:70px!important;justify-content:center!important;gap:2px!important;color:#fff!important;transform:none!important;font-size:10px!important;overflow:visible!important}',
       '#cn-student-bottom-nav .cn-student-nav-primary svg{width:44px!important;height:44px!important;flex:0 0 44px!important;box-sizing:border-box!important;padding:9px!important;border:3px solid #13213a!important;border-radius:50%!important;background:linear-gradient(145deg,#ec8bad,#a6ddc3)!important;box-shadow:0 4px 12px rgba(0,0,0,.22),0 0 0 1px rgba(255,255,255,.85)!important;color:#fff!important;stroke:#fff!important}',
       '#cn-student-bottom-nav .cn-student-nav-primary.is-active svg{background:linear-gradient(145deg,var(--cn-institution-color-3,#35d68b),var(--cn-institution-secondary,#168b91))!important;color:var(--cn-institution-primary,#082f55)!important}',
-      '#cn-student-quick-actions{left:0!important;right:0!important;bottom:0!important;max-height:min(82dvh,760px)!important;overflow-y:auto!important;padding:22px 18px calc(22px + env(safe-area-inset-bottom))!important;border:1px solid rgba(180,204,230,.16)!important;border-bottom:0!important;border-radius:30px 30px 0 0!important;background:#14233e!important;color:#f5f8ff!important;box-shadow:0 -18px 55px rgba(0,0,0,.3)!important}',
+      '#cn-student-core-menu{position:fixed!important;z-index:2147483001!important;left:50%!important;bottom:calc(96px + env(safe-area-inset-bottom))!important;transform:translateX(-50%) translateY(12px)!important;width:min(360px,calc(100vw - 28px))!important;padding:12px!important;border:1px solid rgba(255,255,255,.3)!important;border-radius:20px!important;background:rgba(255,255,255,.98)!important;box-shadow:0 14px 38px rgba(15,35,65,.24)!important;opacity:0!important;visibility:hidden!important;pointer-events:none!important;transition:opacity .18s ease,transform .18s ease!important}#cn-student-core-menu.show{opacity:1!important;visibility:visible!important;pointer-events:auto!important;transform:translateX(-50%) translateY(0)!important}#cn-student-core-menu .cn-core-menu-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important}#cn-student-core-menu .cn-core-menu-item{min-width:0!important;min-height:76px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:7px!important;border:1px solid #f0c5da!important;border-radius:14px!important;background:#fff7fb!important;color:#9d1456!important;font:750 11px Inter,system-ui,sans-serif!important}#cn-student-core-menu .cn-core-menu-item svg{width:23px!important;height:23px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important}#cn-student-core-menu .cn-core-menu-item:disabled{opacity:.45!important}#cn-student-quick-actions{left:0!important;right:0!important;bottom:0!important;max-height:min(82dvh,760px)!important;overflow-y:auto!important;padding:22px 18px calc(22px + env(safe-area-inset-bottom))!important;border:1px solid rgba(180,204,230,.16)!important;border-bottom:0!important;border-radius:30px 30px 0 0!important;background:#14233e!important;color:#f5f8ff!important;box-shadow:0 -18px 55px rgba(0,0,0,.3)!important}',
       '#cn-student-quick-actions h3{color:#f5f8ff!important;font-size:17px!important}',
       '#cn-student-quick-actions button{min-height:48px!important;background:rgba(255,255,255,.08)!important;color:#f5f8ff!important;border:1px solid rgba(255,255,255,.1)!important}',
       '#cn-student-quick-actions .cn-quick-all-menu{grid-column:1/-1!important;background:linear-gradient(145deg,var(--cn-institution-secondary,#168b91),var(--cn-institution-primary,#082f55))!important}',
@@ -669,8 +669,8 @@
     var homeButton = makeButton('Home', icon.home, '', function () { activate('dashboard'); closeMenu(); closeQuickActions(); });
     var timetableButton = makeButton('Timetable', '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h3"/></svg>', '', function () { activate('hub-timetable'); closeMenu(); closeQuickActions(); });
     // Raised centre action matches the Student Examination Centre.
-    var newButton = makeButton('Exams', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>', 'cn-student-nav-primary', function () { activate('cats'); closeMenu(); closeQuickActions(); });
-    var resultsButton = makeButton('Results', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h17"/><path d="m7 15 4-4 3 2 6-7"/></svg>', '', function () { activate('academic-reports'); closeMenu(); closeQuickActions(); });
+    var hubButton = makeButton('More', '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>', 'cn-student-nav-primary', function (event) { if(event){event.preventDefault();event.stopPropagation();} closeMenu(); closeQuickActions(); if(corePanel.classList.contains('show')) closeCoreMenu(); else openCoreMenu(); });
+    var financeButton = makeButton('Finance', '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 9h19M16 14h2"/></svg>', '', function () { activate('finance'); closeMenu(); closeQuickActions(); closeCoreMenu(); });
     var menuButton = makeButton('More', icon.menu, '', function (event) {
       if (event) { event.preventDefault(); event.stopPropagation(); }
       closeMenu();
@@ -678,6 +678,41 @@
       else { quickPanel.classList.add('show'); menuButton.setAttribute('aria-expanded','true'); }
     });
     menuButton.setAttribute('aria-expanded', 'false');
+
+    var corePanel = document.createElement('section');
+    corePanel.id = 'cn-student-core-menu';
+    corePanel.setAttribute('aria-label', 'Student quick access');
+    corePanel.innerHTML = '<div class="cn-core-menu-grid"></div>';
+    var coreGrid = corePanel.querySelector('.cn-core-menu-grid');
+    [
+      {label:'Exams',tab:'cats',icon:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>'},
+      {label:'Results',tab:'academic-reports',icon:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h17"/><path d="m7 15 4-4 3 2 6-7"/></svg>'},
+      {label:'NurseIQ',tab:'nurseiq',icon:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a3 3 0 0 0-5.8 1A3.5 3.5 0 0 0 4 11a3.5 3.5 0 0 0 2 6.5A3 3 0 0 0 12 19z"/><path d="M12 4a3 3 0 0 1 5.8 1A3.5 3.5 0 0 1 20 11a3.5 3.5 0 0 1-2 6.5A3 3 0 0 1 12 19zM12 4v16"/></svg>'},
+      {label:'Resources',tab:'resources',icon:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2l-2 9H4z"/><path d="M3 10h18"/></svg>'}
+    ].forEach(function(item){
+      var source = linkFor(item.tab);
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'cn-core-menu-item';
+      button.innerHTML = item.icon + '<span></span>';
+      button.querySelector('span').textContent = item.label;
+      button.disabled = !source;
+      button.addEventListener('click', function(){
+        if(!source) return;
+        closeCoreMenu();
+        activate(item.tab);
+        closeMenu();
+        closeQuickActions();
+      });
+      coreGrid.appendChild(button);
+    });
+    document.body.appendChild(corePanel);
+    function openCoreMenu(){ corePanel.classList.add('show'); hubButton.classList.add('is-active'); hubButton.setAttribute('aria-expanded','true'); }
+    function closeCoreMenu(){ corePanel.classList.remove('show'); hubButton.classList.remove('is-active'); hubButton.setAttribute('aria-expanded','false'); }
+    hubButton.setAttribute('aria-expanded','false');
+    document.addEventListener('click', function(event){
+      if(corePanel.classList.contains('show') && !corePanel.contains(event.target) && !hubButton.contains(event.target)) closeCoreMenu();
+    });
 
     var quickPanel = document.createElement('section');
     quickPanel.id = 'cn-student-quick-actions';
@@ -785,6 +820,8 @@
       newButton.classList.toggle('is-active', tab === 'cats' || tab === 'student-exams');
       resultsButton.classList.toggle('is-active', tab === 'academic-reports');
       menuButton.classList.toggle('is-active', quickPanel.classList.contains('show'));
+      financeButton.classList.toggle('is-active', tab === 'finance');
+      hubButton.setAttribute('aria-expanded', String(corePanel.classList.contains('show')));
       // Respect institution module entitlements and any dynamically hidden
       // destinations when rebuilding the mobile More experience.
       quickActionButtons.forEach(function (item) {
