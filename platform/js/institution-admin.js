@@ -1029,7 +1029,7 @@ function renderStaff(){
     roleSelect.setAttribute("aria-label","Portal role for "+name);
     const currentRole=String(profile.role||profile.role_id||"staff").toLowerCase();
     const roleChoices=[["staff","Staff"],["lecturer","Lecturer"],["hod","Head of Department (HOD)"],["finance_officer","Finance Officer"],["registrar","Registrar"]];
-    if(!roleChoices.some(([value])=>value===currentRole))roleChoices.push([currentRole,currentRole.replace(/[_-]/g," ").replace(/\\b\\w/g,c=>c.toUpperCase())+" (current)"]);
+    if(!roleChoices.some(([value])=>value===currentRole))roleChoices.push([currentRole,currentRole.replace(/[_-]/g," ")+" (current)"]);
     roleChoices.forEach(([value,title])=>{const option=document.createElement("option");option.value=value;option.textContent=title;option.selected=value===currentRole;roleSelect.append(option);});
     roleSelect.addEventListener("change",async()=>{
      const nextRole=roleSelect.value,previousRole=currentRole;
