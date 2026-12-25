@@ -157,7 +157,7 @@
         ['Unit allocations', safeCount('allocation','rows'), 'fa-book-open', 'allocation', 'Teaching assignments'],
         ['Teaching units', safeCount('allocation','units'), 'fa-book', 'allocation', 'Available in your programmes'],
         ['Lecturers', safeCount('allocation','lecturers'), 'fa-chalkboard-user', 'allocation', 'Department teaching team'],
-        ['Timetable submissions', safeCount('timetable','rows'), 'fa-calendar-days', 'timetable', 'Submitted by your department']
+        ['Published timetable entries', safeCount('timetable','published'), 'fa-calendar-days', 'timetable', 'Institution-approved sessions']
       ];
       const statGrid = el('div', { class: 'hod-stat-grid' }, stats.map(([label,value,icon,key,hint]) =>
         el('button', { type:'button', class:'hod-stat-card', onclick:() => show(key) },
@@ -226,30 +226,33 @@
 
     registration: ['Unit registration', 'fa-clipboard-check', async () => {
       const d = await list('registration');
-      return [card('Student unit registrations', table([['student', 'Student'], ['admission', 'Admission no.'], ['code', 'Code'], ['unit', 'Unit'], ['block', 'Block'], ['status', 'Status']], d.rows,
+      return [card('Student unit registrations', table([['student', 'Student'], ['admission', 'Admission no.'], ['program', 'Programme'], ['code', 'Code'], ['unit', 'Unit'], ['block', 'Block'], ['year', 'Academic year'], ['term', 'Term'], ['intake', 'Intake'], ['type', 'Registration type'], ['status', 'Status']], d.rows,
         r => review('registration', r, [['approved', 'Approve'], ['rejected', 'Reject', true]])))];
     }],
 
     research: ['Research approvals', 'fa-flask', async () => {
       const d = await list('research');
-      const cols = [['student', 'Student'], ['title', 'Title'], ['supervisor', 'Supervisor'], ['status', 'Status'], ['comment', 'Comment']];
+      const topicCols = [['student', 'Student'], ['program', 'Programme'], ['title', 'Research topic'], ['objectives', 'Objectives'], ['rationale', 'Rationale'], ['supervisor', 'Supervisor'], ['status', 'Status'], ['comment', 'Review comments']];
+      const submissionCols = [['student', 'Student'], ['title', 'Title'], ['type', 'Submission type'], ['version', 'Version'], ['abstract', 'Abstract'], ['document', 'File'], ['document_path', 'Document path'], ['status', 'Status'], ['comment', 'Feedback']];
       return [
-        card('Research topics', table(cols, d.topics, r => review('topic', r, RESEARCH))),
-        card('Research submissions', table(cols.concat([['type', 'Type'], ['version', 'Version'], ['document', 'File name']]), d.submissions,
-          r => review('submission', r, RESEARCH)))
+        card('Research topics', table(topicCols, d.topics, r => review('topic', r, RESEARCH))),
+        card('Research submissions', table(submissionCols, d.submissions, r => review('submission', r, RESEARCH)))
       ];
     }],
 
     hostel: ['Hostel allocation', 'fa-bed', async () => {
       const d = await list('hostel');
-      const student = select(d.students.map(s => [s.user_id, s.full_name + (s.admission ? ' (' + s.admission + ')' : '')]));
-      const room = input('text', { required: true, placeholder: 'e.g. Block A, Room 4, Bed 2' });
-      const from = input('date'), to = input('date');
+      const student = select(d.students.map(s => [s.user_id, s.full_name + (s.admission ? ' (' + s.admission + ')' : '')]), 'Select student');
+      const room = select((d.rooms || []).map(r => [r.id, r.label + ' · ' + r.available + ' bed(s) available']), 'Select available room');
+      const from = input('date', { required: true });
+      const to = input('date');
+      const comment = input('text', { placeholder: 'Optional allocation note' });
       return [
-        card('Allocate a room', form([field('Student', student), field('Room / bed', room), field('Check-in', from), field('Expected check-out', to)], 'Allocate room',
-          () => run(() => act('hostel', 'allocate', null, { student: student.value, room: room.value, from: from.value, to: to.value }), 'Room allocated.'))),
-        card('Allocations', table([['student', 'Student'], ['room', 'Room / bed'], ['from', 'From'], ['to', 'To'], ['status', 'Status']], d.rows,
-          r => r.status === 'vacated' ? null : button('Vacate', false, () => confirm('Mark this room as vacated?') && run(() => act('hostel', 'vacate', r.id), 'Room vacated.'))))
+        card('Allocate a room', form([field('Student', student), field('Available room', room), field('Check-in', from),
+          field('Expected check-out', to), field('Notes', comment)], 'Allocate room',
+          () => run(() => act('hostel', 'allocate', null, { student: student.value, room: room.value, from: from.value, to: to.value, comment: comment.value }), 'Hostel allocation saved.'))),
+        card('Current and previous allocations', table([['student', 'Student'], ['admission', 'Admission no.'], ['room', 'Room'], ['from', 'Check-in'], ['to', 'Check-out'], ['program', 'Programme'], ['status', 'Status']], d.rows,
+          r => String(r.status).toLowerCase() !== 'active' ? null : button('Vacate', false, () => confirm('Vacate this student from the allocated room?') && run(() => act('hostel', 'vacate', r.id), 'Hostel allocation vacated.'))))
       ];
     }],
 
@@ -267,7 +270,7 @@
 
     sessions: ['Session reporting', 'fa-calendar-check', async () => {
       const d = await list('sessions');
-      return [card('Student session reports', table([['student', 'Student'], ['admission', 'Admission no.'], ['session', 'Reported for'], ['status', 'Status']], d.rows,
+      return [card('Student session reports', table([['student', 'Student'], ['admission', 'Admission no.'], ['program', 'Programme'], ['session', 'Reported for'], ['report_status', 'Student status'], ['submitted', 'Submitted'], ['status', 'Approval status'], ['remarks', 'Remarks']], d.rows,
         r => review('sessions', r, [['approved', 'Approve'], ['rejected', 'Reject']])))];
     }]
   };
@@ -374,7 +377,8 @@
           validateTimetableEntries(pending); await act('timetable', 'submit', null, { title: title.value, filename: fileName, entries: pending });
           pending = []; fileName = '';
         }, 'Sent to the Institution Admin for approval.')))),
-      card('My submissions', table([['title', 'Timetable'], ['entries', 'Sessions'], ['status', 'Status'], ['notes', 'Admin notes']], d.rows))
+      card('Published institutional timetable', table([['date', 'Date'], ['start', 'Start'], ['end', 'End'], ['title', 'Activity'], ['programme', 'Programme'], ['course', 'Unit'], ['lecturer', 'Lecturer'], ['venue', 'Venue'], ['type', 'Type'], ['status', 'Publication']], d.published || [])),
+      card('My timetable submissions', table([['title', 'Timetable'], ['entries', 'Sessions'], ['status', 'Status'], ['notes', 'Admin notes'], ['submitted', 'Submitted'], ['filename', 'Source file']], d.rows))
     ];
   }
 
