@@ -3229,10 +3229,10 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
 <!-- ==================== PROFILE TAB - HYBRID (Desktop + Mobile) ==================== -->
 <section class="tab-content" id="profile" style="display: none; padding: 20px; max-width: 100%; overflow-x: hidden;">
 <!-- ========== HEADER ========== -->
-<div style="background: linear-gradient(135deg, #0A3D62, #1a5a7a); border-radius: 16px; padding: 25px 30px; margin-bottom: 25px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; box-shadow: 0 4px 20px rgba(10,61,98,0.3);">
+<div style="background: linear-gradient(135deg, var(--cn-institution-color-1,var(--cn-institution-primary,#0A3D62)), var(--cn-institution-color-2,var(--cn-institution-secondary,#1a5a7a))); border-radius: 16px; padding: 25px 30px; margin-bottom: 25px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; box-shadow: 0 4px 20px rgba(10,61,98,0.3);">
 <div>
 <h2 style="color: white; margin: 0; font-weight: 700; display: flex; align-items: center; gap: 12px; font-size: clamp(1.2rem, 2.5vw, 1.8rem);">
-<i class="fas fa-user" style="color: #FDB913;"></i> My Profile
+<i class="fas fa-user" style="color: var(--cn-institution-color-3,var(--cn-institution-gold,#FDB913));"></i> My Profile
             </h2>
 <p style="color: rgba(255,255,255,0.9); margin: 4px 0 0 0; font-size: clamp(12px, 1.2vw, 14px);">
 <i class="fas fa-id-card"></i> View and manage your personal and academic information
@@ -3257,11 +3257,11 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
 <button type="button" data-cn-profile-target="cn-profile-security">Security</button>
 </nav>
 <div id="username-settings-card" style="background:#fff;border:1px solid #dbe7ef;border-radius:12px;padding:20px;margin:0 0 20px;box-shadow:0 2px 8px rgba(10,61,98,.05);">
-  <h3 style="margin:0 0 6px;color:#0A3D62;font-size:17px;"><i class="fas fa-at" style="color:#0b6596;"></i> Login Username</h3>
+  <h3 style="margin:0 0 6px;color:var(--cn-institution-color-1,var(--cn-institution-primary,#0A3D62));font-size:17px;"><i class="fas fa-at" style="color:var(--cn-institution-color-2,var(--cn-institution-secondary,#0b6596));"></i> Login Username</h3>
   <p style="margin:0 0 14px;color:#64748b;font-size:15px;line-height:1.5;">Choose a unique username to sign in with your existing password. Your email login will continue to work.</p>
   <form id="username-settings-form" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
     <input id="account-username" type="text" minlength="3" maxlength="30" pattern="[A-Za-z0-9][A-Za-z0-9._\\-]{2,29}" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="e.g. kevin.tiongi" required style="flex:1;min-width:200px;padding:12px 14px;border:1px solid #cbd9e3;border-radius:8px;font-size:16px;">
-    <button id="save-account-username" type="submit" style="padding:12px 18px;border:0;border-radius:8px;background:#0A3D62;color:white;font-weight:700;cursor:pointer;">Save username</button>
+    <button id="save-account-username" type="submit" style="padding:12px 18px;border:0;border-radius:8px;background:var(--cn-institution-color-1,var(--cn-institution-primary,#0A3D62));color:white;font-weight:700;cursor:pointer;">Save username</button>
   </form>
   <p id="username-settings-message" role="status" aria-live="polite" style="margin:10px 0 0;font-size:15px;"></p>
   <small style="display:block;color:#64748b;margin-top:6px;">3–30 characters. Use letters, numbers, dots, underscores or hyphens. Usernames are case-insensitive.</small>
@@ -3272,8 +3272,8 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
 <div style="display: flex; align-items: center; gap: 24px; flex-wrap: wrap; padding-bottom: 20px; border-bottom: 2px solid #f1f5f9; margin-bottom: 20px;">
 <!-- Profile Photo -->
 <div style="position: relative; flex-shrink: 0;">
-<img alt="Profile photo" id="passport-preview" src="https://ui-avatars.com/api/?name=Student&amp;background=4C1D95&amp;color=fff&amp;size=120" style="width: 100px; height: 100px; border-radius: 50%; object-fit: cover; border: 4px solid #4C1D95; box-shadow: 0 4px 15px rgba(76,29,149,0.2); display: block;"/>
-<label for="passport-file-input" onmouseout="this.style.transform='scale(1)'" onmouseover="this.style.transform='scale(1.1)'" style="position: absolute; bottom: 0; right: 0; background: #4C1D95; color: white; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; border: 3px solid white; transition: all 0.2s; font-size: 16px;">
+<img alt="Profile photo" id="passport-preview" src="https://ui-avatars.com/api/?name=Student&amp;background=4C1D95&amp;color=fff&amp;size=120" style="width: 100px; height: 100px; border-radius: 50%; object-fit: cover; border: 4px solid var(--cn-institution-color-1,var(--cn-institution-primary,#4C1D95)); box-shadow: 0 4px 15px rgba(76,29,149,0.2); display: block;"/>
+<label for="passport-file-input" onmouseout="this.style.transform='scale(1)'" onmouseover="this.style.transform='scale(1.1)'" style="position: absolute; bottom: 0; right: 0; background: var(--cn-institution-color-1,var(--cn-institution-primary,#4C1D95)); color: white; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; border: 3px solid white; transition: all 0.2s; font-size: 16px;">
 <i class="fas fa-camera"></i>
 </label>
 <input accept="image/*" id="passport-file-input" style="display: none;" type="file">
@@ -3281,30 +3281,30 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
 <!-- User Info -->
 <div style="flex: 1; min-width: 180px;">
 <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-<h3 id="profile-name" style="color: #0A3D62; font-size: clamp(18px, 2vw, 20px); margin: 0;">Loading...</h3>
+<h3 id="profile-name" style="color: var(--cn-institution-color-1,var(--cn-institution-primary,#0A3D62)); font-size: clamp(18px, 2vw, 20px); margin: 0;">Loading...</h3>
 <span style="background: #d1fae5; color: #059669; padding: 2px 12px; border-radius: 20px; font-size: 13.5px; font-weight: 600;">
 <i class="fas fa-check-circle"></i> Active
                     </span>
 </div>
 <p style="color: #64748b; margin: 4px 0 8px 0; font-size: 16px;">
-<i class="fas fa-id-card" style="color: #4C1D95; width: 20px;"></i> <span id="profile-student-id">-</span>
+<i class="fas fa-id-card" style="color: var(--cn-institution-color-1,var(--cn-institution-primary,#4C1D95)); width: 20px;"></i> <span id="profile-student-id">-</span>
 </p>
 <div style="display: flex; gap: 15px; flex-wrap: wrap;">
 <span style="font-size: clamp(12px, 1vw, 13px); color: #475569; display: flex; align-items: center; gap: 4px;">
-<i class="fas fa-envelope" style="color: #4C1D95;"></i> <span id="profile-email">-</span>
+<i class="fas fa-envelope" style="color: var(--cn-institution-color-1,var(--cn-institution-primary,#4C1D95));"></i> <span id="profile-email">-</span>
 </span>
 <span style="font-size: clamp(12px, 1vw, 13px); color: #475569; display: flex; align-items: center; gap: 4px;">
-<i class="fas fa-phone" style="color: #4C1D95;"></i> <span id="profile-phone">-</span>
+<i class="fas fa-phone" style="color: var(--cn-institution-color-1,var(--cn-institution-primary,#4C1D95));"></i> <span id="profile-phone">-</span>
 </span>
 <span style="font-size: clamp(12px, 1vw, 13px); color: #475569; display: flex; align-items: center; gap: 4px;">
-<i class="fas fa-graduation-cap" style="color: #4C1D95;"></i> <span id="profile-program">-</span>
+<i class="fas fa-graduation-cap" style="color: var(--cn-institution-color-1,var(--cn-institution-primary,#4C1D95));"></i> <span id="profile-program">-</span>
 </span>
 </div>
 </div>
 <!-- Quick Stats - DYNAMIC LABELS -->
 <div class="student-profile-academic-stats" style="display:flex;align-items:center;gap:clamp(12px,2vw,24px);flex-shrink:0;padding-left:clamp(12px,2vw,20px);border-left:2px solid #e5e7eb;flex-wrap:wrap;">
 <div style="text-align:center;min-width:58px;">
-<div id="profile-block-number" style="font-size:clamp(20px,2vw,24px);font-weight:800;color:#4C1D95;" aria-live="polite">—</div>
+<div id="profile-block-number" style="font-size:clamp(20px,2vw,24px);font-weight:800;color:var(--cn-institution-color-1,var(--cn-institution-primary,#4C1D95));" aria-live="polite">—</div>
 <div style="font-size:13.5px;color:#64748b;"><span id="block-label">Academic period</span></div>
 </div>
 <div style="text-align:center;min-width:76px;">
@@ -3328,8 +3328,8 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
 <div>
 <!-- ===== PERSONAL INFORMATION ===== -->
 <div style="margin-bottom: 20px;">
-<h4 style="color: #0A3D62; margin: 0 0 12px 0; display: flex; align-items: center; gap: 8px; font-size: clamp(14px, 1.2vw, 15px); border-bottom: 1px solid #e5e7eb; padding-bottom: 8px;">
-<i class="fas fa-user-circle" style="color: #FDB913;"></i> Personal Information
+<h4 style="color: var(--cn-institution-color-1,var(--cn-institution-primary,#0A3D62)); margin: 0 0 12px 0; display: flex; align-items: center; gap: 8px; font-size: clamp(14px, 1.2vw, 15px); border-bottom: 1px solid #e5e7eb; padding-bottom: 8px;">
+<i class="fas fa-user-circle" style="color: var(--cn-institution-color-3,var(--cn-institution-gold,#FDB913));"></i> Personal Information
                     </h4>
 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
 <div style="grid-column: 1 / -1;">
@@ -3377,8 +3377,8 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
 </div>
 <!-- ===== GUARDIAN INFORMATION ===== -->
 <div style="margin-bottom: 20px;">
-<h4 style="color: #0A3D62; margin: 0 0 12px 0; display: flex; align-items: center; gap: 8px; font-size: clamp(14px, 1.2vw, 15px); border-bottom: 1px solid #e5e7eb; padding-bottom: 8px;">
-<i class="fas fa-users" style="color: #FDB913;"></i> Guardian Information
+<h4 style="color: var(--cn-institution-color-1,var(--cn-institution-primary,#0A3D62)); margin: 0 0 12px 0; display: flex; align-items: center; gap: 8px; font-size: clamp(14px, 1.2vw, 15px); border-bottom: 1px solid #e5e7eb; padding-bottom: 8px;">
+<i class="fas fa-users" style="color: var(--cn-institution-color-3,var(--cn-institution-gold,#FDB913));"></i> Guardian Information
                     </h4>
 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
 <div style="grid-column: 1 / -1;">
@@ -3393,8 +3393,8 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
 </div>
 <!-- ===== ACADEMIC INFORMATION - DYNAMIC LABELS ===== -->
 <div style="margin-bottom: 20px;">
-<h4 style="color: #0A3D62; margin: 0 0 12px 0; display: flex; align-items: center; gap: 8px; font-size: clamp(14px, 1.2vw, 15px); border-bottom: 1px solid #e5e7eb; padding-bottom: 8px;">
-<i class="fas fa-graduation-cap" style="color: #FDB913;"></i> Academic Information
+<h4 style="color: var(--cn-institution-color-1,var(--cn-institution-primary,#0A3D62)); margin: 0 0 12px 0; display: flex; align-items: center; gap: 8px; font-size: clamp(14px, 1.2vw, 15px); border-bottom: 1px solid #e5e7eb; padding-bottom: 8px;">
+<i class="fas fa-graduation-cap" style="color: var(--cn-institution-color-3,var(--cn-institution-gold,#FDB913));"></i> Academic Information
                     </h4>
 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
 <div>
@@ -3420,8 +3420,8 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
 </div>
 <!-- ===== ACADEMIC PROGRESS ===== -->
 <div style="margin-bottom: 20px;">
-<h4 style="color: #0A3D62; margin: 0 0 12px 0; display: flex; align-items: center; gap: 8px; font-size: clamp(14px, 1.2vw, 15px); border-bottom: 1px solid #e5e7eb; padding-bottom: 8px;">
-<i class="fas fa-chart-line" style="color: #FDB913;"></i> Academic Progress
+<h4 style="color: var(--cn-institution-color-1,var(--cn-institution-primary,#0A3D62)); margin: 0 0 12px 0; display: flex; align-items: center; gap: 8px; font-size: clamp(14px, 1.2vw, 15px); border-bottom: 1px solid #e5e7eb; padding-bottom: 8px;">
+<i class="fas fa-chart-line" style="color: var(--cn-institution-color-3,var(--cn-institution-gold,#FDB913));"></i> Academic Progress
                     </h4>
 <div style="background: #f8fafc; border-radius: 8px; padding: 16px; border: 1px solid #e2e8f0;">
 <div style="margin-bottom: 12px;">
@@ -3431,7 +3431,7 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
 <div>
 <label style="font-weight: 600; font-size: clamp(12px, 1vw, 13px); color: #475569; display: block; margin-bottom: 8px;">Overall Progress</label>
 <div style="background: white; border-radius: 8px; overflow: hidden; height: 24px; border: 1px solid #e2e8f0;">
-<div id="block-progress-fill" style="height: 100%; background: linear-gradient(90deg, #4C1D95, #7c3aed); width: 0%; transition: width 0.5s ease;"></div>
+<div id="block-progress-fill" style="height: 100%; background: linear-gradient(90deg, var(--cn-institution-color-1,var(--cn-institution-primary,#4C1D95)), #7c3aed); width: 0%; transition: width 0.5s ease;"></div>
 </div>
 <div style="display: flex; justify-content: space-between; margin-top: 5px;">
 <span id="block-progress-text" style="font-size: clamp(12px, 1vw, 13px); color: #475569; font-weight: 600;">0% Complete</span>
@@ -3455,8 +3455,8 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
 <div>
 <!-- ===== DOCUMENT UPLOAD CARDS ===== -->
 <div style="background: #f8fafc; border-radius: 8px; padding: 16px; border: 1px solid #e2e8f0; margin-bottom: 20px;">
-<h4 style="color: #0A3D62; margin: 0 0 12px 0; display: flex; align-items: center; gap: 8px; font-size: clamp(14px, 1.2vw, 15px); border-bottom: 1px solid #e5e7eb; padding-bottom: 8px;">
-<i class="fas fa-file-upload" style="color: #FDB913;"></i> Upload Documents
+<h4 style="color: var(--cn-institution-color-1,var(--cn-institution-primary,#0A3D62)); margin: 0 0 12px 0; display: flex; align-items: center; gap: 8px; font-size: clamp(14px, 1.2vw, 15px); border-bottom: 1px solid #e5e7eb; padding-bottom: 8px;">
+<i class="fas fa-file-upload" style="color: var(--cn-institution-color-3,var(--cn-institution-gold,#FDB913));"></i> Upload Documents
                     </h4>
 <!-- KCSE Certificate -->
 <div style="margin-bottom: 12px; padding: 12px; background: white; border-radius: 8px; border: 1px solid #e2e8f0;">
@@ -3466,7 +3466,7 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
 </div>
 <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
 <input accept=".pdf,.jpg,.png,.jpeg" id="doc-kcse-input" style="display: none;" type="file"/>
-<button onclick="document.getElementById('doc-kcse-input').click()" onmouseout="this.style.background='#4C1D95'" onmouseover="this.style.background='#5b21b6'" style="background: #4C1D95; color: white; border: none; padding: 6px 16px; border-radius: 6px; cursor: pointer; font-size: clamp(11px, 0.9vw, 12px); transition: all 0.3s ease;" type="button">
+<button onclick="document.getElementById('doc-kcse-input').click()" onmouseout="this.style.background='var(--cn-institution-color-1,var(--cn-institution-primary,#4C1D95))'" onmouseover="this.style.background='color-mix(in srgb,var(--cn-institution-color-1,var(--cn-institution-primary,#4C1D95)) 84%,black)'" style="background: var(--cn-institution-color-1,var(--cn-institution-primary,#4C1D95)); color: white; border: none; padding: 6px 16px; border-radius: 6px; cursor: pointer; font-size: clamp(11px, 0.9vw, 12px); transition: all 0.3s ease;" type="button">
 <i class="fas fa-upload"></i> Upload
                             </button>
 <span id="doc-kcse-filename" style="font-size: clamp(11px, 0.9vw, 12px); color: #94a3b8;">No file selected</span>
@@ -3480,7 +3480,7 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
 </div>
 <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
 <input accept=".pdf,.jpg,.png,.jpeg" id="doc-id-input" style="display: none;" type="file"/>
-<button onclick="document.getElementById('doc-id-input').click()" onmouseout="this.style.background='#4C1D95'" onmouseover="this.style.background='#5b21b6'" style="background: #4C1D95; color: white; border: none; padding: 6px 16px; border-radius: 6px; cursor: pointer; font-size: clamp(11px, 0.9vw, 12px); transition: all 0.3s ease;" type="button">
+<button onclick="document.getElementById('doc-id-input').click()" onmouseout="this.style.background='var(--cn-institution-color-1,var(--cn-institution-primary,#4C1D95))'" onmouseover="this.style.background='color-mix(in srgb,var(--cn-institution-color-1,var(--cn-institution-primary,#4C1D95)) 84%,black)'" style="background: var(--cn-institution-color-1,var(--cn-institution-primary,#4C1D95)); color: white; border: none; padding: 6px 16px; border-radius: 6px; cursor: pointer; font-size: clamp(11px, 0.9vw, 12px); transition: all 0.3s ease;" type="button">
 <i class="fas fa-upload"></i> Upload
                             </button>
 <span id="doc-id-filename" style="font-size: clamp(11px, 0.9vw, 12px); color: #94a3b8;">No file selected</span>
@@ -3489,24 +3489,24 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
 </div>
 <!-- ===== SECURITY SETTINGS - WITH 2FA ===== -->
 <div class="profile-security-section" style="background: #f8fafc; border-radius: 8px; padding: 16px; border: 1px solid #e2e8f0;">
-<h4 style="color: #0A3D62; margin: 0 0 12px 0; display: flex; align-items: center; gap: 8px; font-size: clamp(14px, 1.2vw, 15px); border-bottom: 1px solid #e5e7eb; padding-bottom: 8px;">
-<i class="fas fa-lock" style="color: #FDB913;"></i> Security Settings
+<h4 style="color: var(--cn-institution-color-1,var(--cn-institution-primary,#0A3D62)); margin: 0 0 12px 0; display: flex; align-items: center; gap: 8px; font-size: clamp(14px, 1.2vw, 15px); border-bottom: 1px solid #e5e7eb; padding-bottom: 8px;">
+<i class="fas fa-lock" style="color: var(--cn-institution-color-3,var(--cn-institution-gold,#FDB913));"></i> Security Settings
                     </h4>
 <!-- ===== PASSWORD CHANGE ===== -->
 <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px;">
 <div>
 <label style="font-weight: 600; font-size: clamp(12px, 1vw, 13px); color: #475569; display: block; margin-bottom: 4px;">Current Password</label>
-<input id="current-password" onblur="this.style.borderColor='#e2e8f0'; this.style.boxShadow='none'" onfocus="this.style.borderColor='#4C1D95'; this.style.boxShadow='0 0 0 3px rgba(76,29,149,0.1)'" placeholder="Enter current password" style="width: 100%; padding: 10px 14px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: clamp(13px, 1vw, 14px); background: white; transition: all 0.3s ease;" type="password"/>
+<input id="current-password" onblur="this.style.borderColor='#e2e8f0'; this.style.boxShadow='none'" onfocus="this.style.borderColor='var(--cn-institution-color-1,var(--cn-institution-primary,#4C1D95))'; this.style.boxShadow='0 0 0 3px rgba(76,29,149,0.1)'" placeholder="Enter current password" style="width: 100%; padding: 10px 14px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: clamp(13px, 1vw, 14px); background: white; transition: all 0.3s ease;" type="password"/>
 </div>
 <div>
 <label style="font-weight: 600; font-size: clamp(12px, 1vw, 13px); color: #475569; display: block; margin-bottom: 4px;">New Password</label>
-<input id="new-password" onblur="this.style.borderColor='#e2e8f0'; this.style.boxShadow='none'" onfocus="this.style.borderColor='#4C1D95'; this.style.boxShadow='0 0 0 3px rgba(76,29,149,0.1)'" placeholder="Enter new password" style="width: 100%; padding: 10px 14px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: clamp(13px, 1vw, 14px); background: white; transition: all 0.3s ease;" type="password"/>
+<input id="new-password" onblur="this.style.borderColor='#e2e8f0'; this.style.boxShadow='none'" onfocus="this.style.borderColor='var(--cn-institution-color-1,var(--cn-institution-primary,#4C1D95))'; this.style.boxShadow='0 0 0 3px rgba(76,29,149,0.1)'" placeholder="Enter new password" style="width: 100%; padding: 10px 14px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: clamp(13px, 1vw, 14px); background: white; transition: all 0.3s ease;" type="password"/>
 </div>
 <div>
 <label style="font-weight: 600; font-size: clamp(12px, 1vw, 13px); color: #475569; display: block; margin-bottom: 4px;">Confirm New Password</label>
-<input id="confirm-password" onblur="this.style.borderColor='#e2e8f0'; this.style.boxShadow='none'" onfocus="this.style.borderColor='#4C1D95'; this.style.boxShadow='0 0 0 3px rgba(76,29,149,0.1)'" placeholder="Confirm new password" style="width: 100%; padding: 10px 14px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: clamp(13px, 1vw, 14px); background: white; transition: all 0.3s ease;" type="password"/>
+<input id="confirm-password" onblur="this.style.borderColor='#e2e8f0'; this.style.boxShadow='none'" onfocus="this.style.borderColor='var(--cn-institution-color-1,var(--cn-institution-primary,#4C1D95))'; this.style.boxShadow='0 0 0 3px rgba(76,29,149,0.1)'" placeholder="Confirm new password" style="width: 100%; padding: 10px 14px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: clamp(13px, 1vw, 14px); background: white; transition: all 0.3s ease;" type="password"/>
 </div>
-<button id="change-password-btn" onmouseout="this.style.background='#4C1D95'" onmouseover="this.style.background='#5b21b6'" style="background: #4C1D95; color: white; border: none; padding: 10px; border-radius: 8px; cursor: pointer; font-weight: 600; width: 100%; font-size: clamp(13px, 1vw, 14px); transition: all 0.3s ease;" type="button">
+<button id="change-password-btn" onmouseout="this.style.background='var(--cn-institution-color-1,var(--cn-institution-primary,#4C1D95))'" onmouseover="this.style.background='color-mix(in srgb,var(--cn-institution-color-1,var(--cn-institution-primary,#4C1D95)) 84%,black)'" style="background: var(--cn-institution-color-1,var(--cn-institution-primary,#4C1D95)); color: white; border: none; padding: 10px; border-radius: 8px; cursor: pointer; font-weight: 600; width: 100%; font-size: clamp(13px, 1vw, 14px); transition: all 0.3s ease;" type="button">
 <i class="fas fa-key"></i> Change Password
                         </button>
 <div id="password-feedback" style="display: none; padding: 8px 12px; border-radius: 6px; font-size: clamp(12px, 1vw, 13px);"></div>
@@ -3517,9 +3517,9 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
 <div>
 <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 8px;">
 <div style="display: flex; align-items: center; gap: 10px;">
-<i class="fas fa-shield-alt" style="color: #4C1D95; font-size: clamp(16px, 1.2vw, 18px);"></i>
+<i class="fas fa-shield-alt" style="color: var(--cn-institution-color-1,var(--cn-institution-primary,#4C1D95)); font-size: clamp(16px, 1.2vw, 18px);"></i>
 <div>
-<h5 style="margin: 0; color: #0A3D62; font-size: clamp(13px, 1vw, 14px); font-weight: 600;">Two-Factor Authentication</h5>
+<h5 style="margin: 0; color: var(--cn-institution-color-1,var(--cn-institution-primary,#0A3D62)); font-size: clamp(13px, 1vw, 14px); font-weight: 600;">Two-Factor Authentication</h5>
 <p style="margin: 0; font-size: clamp(11px, 0.9vw, 12px); color: #64748B;">Add an extra layer of security to your account</p>
 </div>
 </div>
@@ -3533,11 +3533,11 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
 <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
 <div style="flex: 1;">
 <span style="font-size: clamp(12px, 1vw, 13px); color: #475569;">
-<i class="fas fa-info-circle" style="color: #4C1D95;"></i>
+<i class="fas fa-info-circle" style="color: var(--cn-institution-color-1,var(--cn-institution-primary,#4C1D95));"></i>
 <span id="profile2FAMessage">Secure your account with 2FA using Google Authenticator</span>
 </span>
 </div>
-<button id="profileEnable2FA" onclick="window.openProfile2FASetup()" onmouseout="this.style.transform='none'; this.style.boxShadow='none'" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 12px rgba(76,29,149,0.3)'" style="padding: 8px 20px; background: linear-gradient(135deg, #4C1D95, #7c3aed); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: clamp(12px, 1vw, 13px); transition: all 0.3s ease; white-space: nowrap; display: flex; align-items: center; gap: 6px;">
+<button id="profileEnable2FA" onclick="window.openProfile2FASetup()" onmouseout="this.style.transform='none'; this.style.boxShadow='none'" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 12px rgba(76,29,149,0.3)'" style="padding: 8px 20px; background: linear-gradient(135deg, var(--cn-institution-color-1,var(--cn-institution-primary,#4C1D95)), #7c3aed); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: clamp(12px, 1vw, 13px); transition: all 0.3s ease; white-space: nowrap; display: flex; align-items: center; gap: 6px;">
 <i class="fas fa-shield-alt"></i>
 <span id="profile2FABtnText">Enable 2FA</span>
 </button>
@@ -3546,7 +3546,7 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
 <!-- Recovery Codes Section (shown when 2FA is enabled) -->
 <div id="profileRecoveryCodes" style="display: none; margin-top: 10px; padding-top: 10px; border-top: 1px solid #e5e7eb;">
 <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-<i class="fas fa-key" style="color: #f59e0b;"></i>
+<i class="fas fa-key" style="color: var(--cn-institution-color-3,var(--cn-institution-gold,#f59e0b));"></i>
 <span style="font-size: clamp(12px, 1vw, 13px); color: #475569;">
 <strong>Recovery Codes:</strong>
 <span id="profileRecoveryCount">0</span> codes remaining
@@ -3568,8 +3568,8 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
 <div class="mobile-layout" style="display: none;">
 <!-- Personal Information - Accordion -->
 <details open="" style="margin-bottom: 12px; border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden;">
-<summary style="padding: 10px 14px; background: #f8fafc; cursor: pointer; font-weight: 600; color: #0A3D62; font-size: 16px; list-style: none; display: flex; align-items: center; gap: 8px;">
-<i class="fas fa-user-circle" style="color: #FDB913;"></i> Personal Information
+<summary style="padding: 10px 14px; background: #f8fafc; cursor: pointer; font-weight: 600; color: var(--cn-institution-color-1,var(--cn-institution-primary,#0A3D62)); font-size: 16px; list-style: none; display: flex; align-items: center; gap: 8px;">
+<i class="fas fa-user-circle" style="color: var(--cn-institution-color-3,var(--cn-institution-gold,#FDB913));"></i> Personal Information
                     <span style="margin-left: auto; font-size: 14.5px; color: #94a3b8;">▼</span>
 </summary>
 <div style="padding: 12px;">
@@ -3619,8 +3619,8 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
 </details>
 <!-- Guardian Information - Accordion -->
 <details style="margin-bottom: 12px; border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden;">
-<summary style="padding: 10px 14px; background: #f8fafc; cursor: pointer; font-weight: 600; color: #0A3D62; font-size: 16px; list-style: none; display: flex; align-items: center; gap: 8px;">
-<i class="fas fa-users" style="color: #FDB913;"></i> Guardian Information
+<summary style="padding: 10px 14px; background: #f8fafc; cursor: pointer; font-weight: 600; color: var(--cn-institution-color-1,var(--cn-institution-primary,#0A3D62)); font-size: 16px; list-style: none; display: flex; align-items: center; gap: 8px;">
+<i class="fas fa-users" style="color: var(--cn-institution-color-3,var(--cn-institution-gold,#FDB913));"></i> Guardian Information
                     <span style="margin-left: auto; font-size: 14.5px; color: #94a3b8;">▼</span>
 </summary>
 <div style="padding: 12px;">
@@ -3638,8 +3638,8 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
 </details>
 <!-- Academic Information - Accordion (DYNAMIC LABELS) -->
 <details style="margin-bottom: 12px; border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden;">
-<summary style="padding: 10px 14px; background: #f8fafc; cursor: pointer; font-weight: 600; color: #0A3D62; font-size: 16px; list-style: none; display: flex; align-items: center; gap: 8px;">
-<i class="fas fa-graduation-cap" style="color: #FDB913;"></i> Academic Information
+<summary style="padding: 10px 14px; background: #f8fafc; cursor: pointer; font-weight: 600; color: var(--cn-institution-color-1,var(--cn-institution-primary,#0A3D62)); font-size: 16px; list-style: none; display: flex; align-items: center; gap: 8px;">
+<i class="fas fa-graduation-cap" style="color: var(--cn-institution-color-3,var(--cn-institution-gold,#FDB913));"></i> Academic Information
                     <span style="margin-left: auto; font-size: 14.5px; color: #94a3b8;">▼</span>
 </summary>
 <div style="padding: 12px;">
@@ -3668,8 +3668,8 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
 </details>
 <!-- Academic Progress - Accordion -->
 <details style="margin-bottom: 12px; border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden;">
-<summary style="padding: 10px 14px; background: #f8fafc; cursor: pointer; font-weight: 600; color: #0A3D62; font-size: 16px; list-style: none; display: flex; align-items: center; gap: 8px;">
-<i class="fas fa-chart-line" style="color: #FDB913;"></i> Academic Progress
+<summary style="padding: 10px 14px; background: #f8fafc; cursor: pointer; font-weight: 600; color: var(--cn-institution-color-1,var(--cn-institution-primary,#0A3D62)); font-size: 16px; list-style: none; display: flex; align-items: center; gap: 8px;">
+<i class="fas fa-chart-line" style="color: var(--cn-institution-color-3,var(--cn-institution-gold,#FDB913));"></i> Academic Progress
                     <span style="margin-left: auto; font-size: 14.5px; color: #94a3b8;">▼</span>
 </summary>
 <div style="padding: 12px;">
@@ -3681,7 +3681,7 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
 <div>
 <label style="font-size: 13.5px; color: #475569; font-weight: 600;">Overall Progress</label>
 <div style="background: white; border-radius: 6px; overflow: hidden; height: 18px; border: 1px solid #e2e8f0; margin-top: 4px;">
-<div id="block-progress-fill-mobile" style="height: 100%; background: linear-gradient(90deg, #4C1D95, #7c3aed); width: 0%; transition: width 0.5s ease;"></div>
+<div id="block-progress-fill-mobile" style="height: 100%; background: linear-gradient(90deg, var(--cn-institution-color-1,var(--cn-institution-primary,#4C1D95)), #7c3aed); width: 0%; transition: width 0.5s ease;"></div>
 </div>
 <div style="display: flex; justify-content: space-between; margin-top: 3px;">
 <span id="block-progress-text-mobile" style="font-size: 13.5px; color: #475569; font-weight: 600;">0% Complete</span>
@@ -3701,8 +3701,8 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
 </details>
 <!-- Documents - Accordion -->
 <details style="margin-bottom: 12px; border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden;">
-<summary style="padding: 10px 14px; background: #f8fafc; cursor: pointer; font-weight: 600; color: #0A3D62; font-size: 16px; list-style: none; display: flex; align-items: center; gap: 8px;">
-<i class="fas fa-file-upload" style="color: #FDB913;"></i> Upload Documents
+<summary style="padding: 10px 14px; background: #f8fafc; cursor: pointer; font-weight: 600; color: var(--cn-institution-color-1,var(--cn-institution-primary,#0A3D62)); font-size: 16px; list-style: none; display: flex; align-items: center; gap: 8px;">
+<i class="fas fa-file-upload" style="color: var(--cn-institution-color-3,var(--cn-institution-gold,#FDB913));"></i> Upload Documents
                     <span style="margin-left: auto; font-size: 14.5px; color: #94a3b8;">▼</span>
 </summary>
 <div style="padding: 12px;">
@@ -3713,7 +3713,7 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
 </div>
 <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
 <input accept=".pdf,.jpg,.png,.jpeg" id="doc-kcse-input-mobile" style="display: none;" type="file"/>
-<button onclick="document.getElementById('doc-kcse-input-mobile').click()" style="background: #4C1D95; color: white; border: none; padding: 4px 12px; border-radius: 4px; cursor: pointer; font-size: 13.5px;" type="button">
+<button onclick="document.getElementById('doc-kcse-input-mobile').click()" style="background: var(--cn-institution-color-1,var(--cn-institution-primary,#4C1D95)); color: white; border: none; padding: 4px 12px; border-radius: 4px; cursor: pointer; font-size: 13.5px;" type="button">
 <i class="fas fa-upload"></i> Upload
                             </button>
 <span id="doc-kcse-filename-mobile" style="font-size: 13px; color: #94a3b8;">No file selected</span>
@@ -3726,7 +3726,7 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
 </div>
 <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
 <input accept=".pdf,.jpg,.png,.jpeg" id="doc-id-input-mobile" style="display: none;" type="file"/>
-<button onclick="document.getElementById('doc-id-input-mobile').click()" style="background: #4C1D95; color: white; border: none; padding: 4px 12px; border-radius: 4px; cursor: pointer; font-size: 13.5px;" type="button">
+<button onclick="document.getElementById('doc-id-input-mobile').click()" style="background: var(--cn-institution-color-1,var(--cn-institution-primary,#4C1D95)); color: white; border: none; padding: 4px 12px; border-radius: 4px; cursor: pointer; font-size: 13.5px;" type="button">
 <i class="fas fa-upload"></i> Upload
                             </button>
 <span id="doc-id-filename-mobile" style="font-size: 13px; color: #94a3b8;">No file selected</span>
@@ -3736,8 +3736,8 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
 </details>
 <!-- Security - Accordion -->
 <details class="profile-security-section profile-security-section-mobile" style="margin-bottom: 12px; border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden;">
-<summary style="padding: 10px 14px; background: #f8fafc; cursor: pointer; font-weight: 600; color: #0A3D62; font-size: 16px; list-style: none; display: flex; align-items: center; gap: 8px;">
-<i class="fas fa-lock" style="color: #FDB913;"></i> Security Settings
+<summary style="padding: 10px 14px; background: #f8fafc; cursor: pointer; font-weight: 600; color: var(--cn-institution-color-1,var(--cn-institution-primary,#0A3D62)); font-size: 16px; list-style: none; display: flex; align-items: center; gap: 8px;">
+<i class="fas fa-lock" style="color: var(--cn-institution-color-3,var(--cn-institution-gold,#FDB913));"></i> Security Settings
                     <span style="margin-left: auto; font-size: 14.5px; color: #94a3b8;">▼</span>
 </summary>
 <div style="padding: 12px;">
@@ -3755,7 +3755,7 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
 <label style="font-size: 13.5px; color: #475569; font-weight: 600;">Confirm New Password</label>
 <input id="confirm-password-mobile" placeholder="Confirm new password" style="width: 100%; padding: 8px 10px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 15px; background: white;" type="password"/>
 </div>
-<button id="change-password-btn-mobile" style="background: #4C1D95; color: white; border: none; padding: 8px; border-radius: 6px; cursor: pointer; font-weight: 600; width: 100%; font-size: 15px;" type="button">
+<button id="change-password-btn-mobile" style="background: var(--cn-institution-color-1,var(--cn-institution-primary,#4C1D95)); color: white; border: none; padding: 8px; border-radius: 6px; cursor: pointer; font-weight: 600; width: 100%; font-size: 15px;" type="button">
 <i class="fas fa-key"></i> Change Password
                         </button>
 <div id="password-feedback-mobile" style="display: none; padding: 6px 10px; border-radius: 6px; font-size: 14.5px;"></div>
@@ -3765,9 +3765,9 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
 <div>
 <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 6px;">
 <div style="display: flex; align-items: center; gap: 8px;">
-<i class="fas fa-shield-alt" style="color: #4C1D95; font-size: 16px;"></i>
+<i class="fas fa-shield-alt" style="color: var(--cn-institution-color-1,var(--cn-institution-primary,#4C1D95)); font-size: 16px;"></i>
 <div>
-<h5 style="margin: 0; color: #0A3D62; font-size: 15px; font-weight: 600;">Two-Factor Authentication</h5>
+<h5 style="margin: 0; color: var(--cn-institution-color-1,var(--cn-institution-primary,#0A3D62)); font-size: 15px; font-weight: 600;">Two-Factor Authentication</h5>
 <p style="margin: 0; font-size: 13px; color: #64748B;">Add extra security</p>
 </div>
 </div>
@@ -3780,10 +3780,10 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
 <div id="profile2FADetailsMobile" style="background: #f1f5f9; border-radius: 6px; padding: 8px 12px; margin-top: 4px;">
 <div style="display: flex; flex-direction: column; gap: 6px;">
 <span style="font-size: 14.5px; color: #475569;">
-<i class="fas fa-info-circle" style="color: #4C1D95;"></i>
+<i class="fas fa-info-circle" style="color: var(--cn-institution-color-1,var(--cn-institution-primary,#4C1D95));"></i>
 <span id="profile2FAMessageMobile">Secure your account with 2FA using Google Authenticator</span>
 </span>
-<button id="profileEnable2FAMobile" onclick="window.openProfile2FASetup()" style="padding: 6px 12px; background: linear-gradient(135deg, #4C1D95, #7c3aed); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 14.5px; width: 100%; display: flex; align-items: center; justify-content: center; gap: 4px;">
+<button id="profileEnable2FAMobile" onclick="window.openProfile2FASetup()" style="padding: 6px 12px; background: linear-gradient(135deg, var(--cn-institution-color-1,var(--cn-institution-primary,#4C1D95)), #7c3aed); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 14.5px; width: 100%; display: flex; align-items: center; justify-content: center; gap: 4px;">
 <i class="fas fa-shield-alt"></i>
 <span id="profile2FABtnTextMobile">Enable 2FA</span>
 </button>
@@ -3792,7 +3792,7 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
 <div id="profileRecoveryCodesMobile" style="display: none; margin-top: 8px; padding-top: 8px; border-top: 1px solid #e5e7eb;">
 <div style="display: flex; flex-direction: column; gap: 4px;">
 <span style="font-size: 14.5px; color: #475569;">
-<i class="fas fa-key" style="color: #f59e0b;"></i>
+<i class="fas fa-key" style="color: var(--cn-institution-color-3,var(--cn-institution-gold,#f59e0b));"></i>
 <strong>Recovery Codes:</strong>
 <span id="profileRecoveryCountMobile">0</span> remaining
                                     </span>
@@ -3813,7 +3813,7 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
 </div>
 <!-- ===== FORM ACTIONS ===== -->
 <div style="display: flex; gap: 10px; margin-top: 25px; padding-top: 18px; border-top: 2px solid #f1f5f9; flex-wrap: wrap;">
-<button id="edit-profile-button" onmouseout="this.style.transform='none'; this.style.boxShadow='none'" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 12px rgba(76,29,149,0.3)'" style="background: #4C1D95; color: white; border: none; padding: 10px 24px; border-radius: 8px; cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 8px; font-size: clamp(13px, 1vw, 14px); transition: all 0.3s ease;" type="button">
+<button id="edit-profile-button" onmouseout="this.style.transform='none'; this.style.boxShadow='none'" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 12px rgba(76,29,149,0.3)'" style="background: var(--cn-institution-color-1,var(--cn-institution-primary,#4C1D95)); color: white; border: none; padding: 10px 24px; border-radius: 8px; cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 8px; font-size: clamp(13px, 1vw, 14px); transition: all 0.3s ease;" type="button">
 <i class="fas fa-edit"></i> Edit Profile
             </button>
 <button id="save-profile-button" onmouseout="this.style.background='#10b981'" onmouseover="this.style.background='#059669'" style="display: none; background: #10b981; color: white; border: none; padding: 10px 24px; border-radius: 8px; cursor: pointer; font-weight: 600; align-items: center; gap: 8px; font-size: clamp(13px, 1vw, 14px); transition: all 0.3s ease;" type="submit">
