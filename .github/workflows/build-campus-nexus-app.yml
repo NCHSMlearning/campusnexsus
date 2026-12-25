@@ -536,8 +536,22 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish signed Android release
+      - name: Check whether this commit is still the latest main revision
+        id: release_guard
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          set -euo pipefail
+          latest="$(git ls-remote origin refs/heads/main | awk '{print $1}')"
+          if [ "$latest" = "$GITHUB_SHA" ]; then
+            echo "is_latest=true" >> "$GITHUB_OUTPUT"
+            echo "This is the latest main commit; release publication is enabled."
+          else
+            echo "is_latest=false" >> "$GITHUB_OUTPUT"
+            echo "A newer main commit exists; this run will keep its build artifact but skip release publication."
+          fi
+
+      - name: Publish signed Android release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.release_guard.outputs.is_latest == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: campus-nexus-app-v${{ steps.app_version.outputs.version }}
@@ -549,7 +563,7 @@ jobs:
 
       
       - name: Publish website update package and manifest
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.release_guard.outputs.is_latest == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           APP_VERSION: ${{ steps.app_version.outputs.version }}
