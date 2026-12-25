@@ -16700,4 +16700,150 @@ html body #dashboard #next-exam-widget>.next-exam-body{
   gap:7px!important;
 }
 
+
+/* Student Resources: use the institution-wide six-colour theme, not a separate palette. */
+html body #resources{
+  --res-primary:var(--cn-institution-color-1,var(--cn-institution-primary,#BD1256));
+  --res-secondary:var(--cn-institution-color-2,var(--cn-institution-secondary,#087B78));
+  --res-accent-1:var(--cn-institution-color-3,#D9A62E);
+  --res-accent-2:var(--cn-institution-color-4,#D84B83);
+  --res-accent-3:var(--cn-institution-color-5,#7A315A);
+  --res-accent-4:var(--cn-institution-color-6,#087B78);
+  --res-ink:var(--cn-institution-text,#253247);
+  --res-muted:var(--cn-institution-muted,#64748b);
+  --res-border:var(--cn-institution-border,#e5e7eb);
+  --res-surface:var(--cn-institution-surface,#ffffff);
+  padding:20px!important;max-width:100%!important;overflow-x:hidden!important;
+  color:var(--res-ink)!important;
+}
+html body #resources>div:first-child{
+  background:radial-gradient(circle at 88% 10%,rgba(255,255,255,.13),transparent 30%),
+    linear-gradient(110deg,var(--res-primary),var(--res-secondary) 100%)!important;
+  border:1px solid color-mix(in srgb,var(--res-primary) 28%,white)!important;
+  border-radius:17px!important;
+  box-shadow:0 10px 26px color-mix(in srgb,var(--res-primary) 16%,transparent)!important;
+}
+html body #resources>div:first-child h2,
+html body #resources>div:first-child p{color:#fff!important}
+html body #resources>div:first-child h2 i{color:var(--res-accent-1)!important}
+html body #resources>div:first-child button{
+  background:rgba(255,255,255,.13)!important;color:#fff!important;
+  border:1px solid rgba(255,255,255,.48)!important;border-radius:10px!important;
+}
+html body #resources #program-badge-container,
+html body #resources>div:not(:first-child){
+  border-color:var(--res-border)!important;
+}
+html body #resources #program-badge-container{
+  background:var(--res-surface)!important;border-radius:13px!important;
+  box-shadow:0 3px 12px rgba(20,35,55,.035)!important;
+}
+html body #resources #program-display-badge{
+  background:var(--res-primary)!important;color:#fff!important;
+}
+html body #resources #block-term-display{
+  background:color-mix(in srgb,var(--res-secondary) 10%,white)!important;
+  color:var(--res-secondary)!important;
+}
+html body #resources #intake-display{
+  background:color-mix(in srgb,var(--res-primary) 6%,white)!important;
+  color:var(--res-muted)!important;
+}
+html body #resources>div:nth-of-type(3),
+html body #resources>div:nth-of-type(4),
+html body #resources>div:nth-of-type(5){
+  background:var(--res-surface)!important;border:1px solid var(--res-border)!important;
+  border-radius:13px!important;box-shadow:0 3px 12px rgba(20,35,55,.035)!important;
+}
+html body #resources>div:nth-of-type(3)>div>span{color:var(--res-muted)!important}
+html body #resources>div:nth-of-type(3)>div>span i{color:var(--res-primary)!important}
+html body #resources .type-tab{
+  background:#f5f7fa!important;color:#526174!important;
+  border:1px solid var(--res-border)!important;box-shadow:none!important;
+}
+html body #resources .type-tab.active{
+  background:linear-gradient(110deg,var(--res-primary),var(--res-secondary))!important;
+  color:#fff!important;border-color:var(--res-primary)!important;
+  box-shadow:0 4px 12px color-mix(in srgb,var(--res-primary) 20%,transparent)!important;
+}
+html body #resources #student-pastpaper-count{
+  background:rgba(255,255,255,.2)!important;color:#fff!important;
+}
+html body #resources>div:nth-of-type(4)>div:first-child{
+  background:color-mix(in srgb,var(--res-primary) 4%,white)!important;
+  border-bottom-color:var(--res-border)!important;
+}
+html body #resources #filter-title,
+html body #resources #student-current-user-block{color:var(--res-primary)!important}
+html body #resources #filter-subtitle,
+html body #resources #filter-info-text{color:var(--res-muted)!important}
+html body #resources #filter-info-text+*,
+html body #resources>div:nth-of-type(4) .fa-info-circle{color:var(--res-secondary)!important}
+html body #resources #student-block-resource-filter,
+html body #resources #student-resource-search,
+html body #resources #student-resource-type-filter,
+html body #resources #student-course-filter,
+html body #resources #student-year-filter{
+  background:#fff!important;color:var(--res-ink)!important;
+  border:1px solid var(--res-border)!important;border-radius:9px!important;
+}
+html body #resources #student-block-resource-filter:focus,
+html body #resources #student-resource-search:focus,
+html body #resources #student-resource-type-filter:focus,
+html body #resources #student-course-filter:focus,
+html body #resources #student-year-filter:focus{
+  border-color:var(--res-primary)!important;
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--res-primary) 13%,transparent)!important;
+  outline:none!important;
+}
+html body #resources #student-refresh-block-resources{
+  background:var(--res-primary)!important;color:#fff!important;
+  border:1px solid var(--res-primary)!important;border-radius:9px!important;
+}
+html body #resources #student-resources-grid .resource-card{
+  background:#fff!important;border:1px solid var(--res-border)!important;
+  border-radius:13px!important;box-shadow:0 4px 15px rgba(20,35,55,.055)!important;
+}
+html body #resources #student-resources-grid .resource-card>div:first-child{
+  background:color-mix(in srgb,var(--res-primary) 4%,white)!important;
+  border-bottom-color:var(--res-border)!important;
+}
+html body #resources #student-resources-grid .resource-card>div:first-child>div>div:first-child{
+  background:color-mix(in srgb,var(--res-primary) 10%,white)!important;
+}
+html body #resources #student-resources-grid .resource-card>div:first-child i{
+  color:var(--res-primary)!important;
+}
+html body #resources #student-resources-grid .resource-card>div:first-child>div:last-child{
+  color:var(--res-muted)!important;
+}
+html body #resources #student-resources-grid .resource-card p{
+  color:var(--res-muted)!important;
+}
+html body #resources #student-resources-grid .resource-card>div:last-child{
+  background:#fff!important;border-top-color:var(--res-border)!important;
+}
+html body #resources #student-resources-grid .resource-card button{
+  background:var(--res-primary)!important;color:#fff!important;
+  border:1px solid var(--res-primary)!important;border-radius:9px!important;
+}
+html body #resources #student-resources-grid .resource-card button:hover{
+  background:var(--res-secondary)!important;border-color:var(--res-secondary)!important;
+}
+html body #resources #student-mobile-reader{
+  background:#fff!important;
+}
+html body #resources #student-mobile-reader h3{color:var(--res-primary)!important}
+html body #resources #student-mobile-reader>div:first-child{
+  border-bottom-color:var(--res-border)!important;
+}
+html body #resources #student-mobile-reader>div:first-child>div:last-child{
+  background:color-mix(in srgb,var(--res-primary) 9%,white)!important;
+  color:var(--res-primary)!important;
+}
+@media(max-width:700px){
+  html body #resources{padding:12px!important}
+  html body #resources>div:first-child{padding:18px!important}
+}
+
 </style>
