@@ -5,7 +5,7 @@
   "id": "/platform/login.html?source=pwa",
   "start_url": "/platform/login.html?source=pwa",
   "scope": "/",
-  "display": "standalone",
+  "display": "standalone",\n  "prefer_related_applications": false,
   "orientation": "any",
   "theme_color": "#062b57",
   "background_color": "#ffffff",
@@ -16,9 +16,9 @@
   "icons": [
     {
       "src": "/images/logo-icon.png?v=12",
-      "sizes": "1254x1254",
+      "sizes": "any",
       "type": "image/png",
-      "purpose": "any"
+      "purpose": "any maskable"
     }
   ]
 }
