@@ -160,9 +160,16 @@ const AcademicPortfolio = {
                 return;
             }
             
-            // Show only the units assigned to this lecturer in their active programme.
-            const program = String(this.currentProgram || window.CURRENT_PROGRAM || profile.program || 'KRCHN').trim().toLowerCase();
-            this.assignedUnits = (assignments || []).filter(unit => String(unit.program || '').trim().toLowerCase() === program);
+            // Match the Lecturer Dashboard's programme normalization, including
+            // common KRCHN/Nursing labels without dropping valid allocations.
+            const normalizeProgram = value => String(value || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+            const program = normalizeProgram(this.currentProgram || window.CURRENT_PROGRAM || profile.program || 'KRCHN');
+            const nursingAliases = new Set(['krchn', 'nursing', 'nursingprogram', 'nursingprogramme', 'krchnnursing', 'kenyaregisteredcommunityhealthnursing']);
+            this.assignedUnits = (assignments || []).filter(unit => {
+                const candidate = normalizeProgram(unit.program);
+                if (!program || !candidate || candidate === program || candidate.includes(program) || program.includes(candidate)) return true;
+                return program === 'krchn' ? nursingAliases.has(candidate) : false;
+            });
             
             console.log(`📚 Loaded ${this.assignedUnits.length} assigned units:`, 
                 this.assignedUnits.map(u => `${u.subject_name} (${u.lecturer_id})`));
@@ -819,11 +826,14 @@ const AcademicPortfolio = {
                 throw new Error('Database connection not available');
             }
             
+            const institutionId = String(this.institutionId || await window.lecturerDB?.ensureCurrentInstitutionContext?.() || '').trim();
+            if (!institutionId) throw new Error('Institution context is unavailable.');
+
             const { data: assignments, error } = await supabase
                 .from('lecturer_subject_assignments')
-                .select('*')
-                .eq('lecturer_id', this.lecturerId);
-            
+                .select('id, lecturer_id, institution_id, subject_name, subject_code, block, program, academic_year, status')
+                .eq('lecturer_id', this.lecturerId)
+                .eq('institution_id', institutionId);
             if (error) throw error;
             
             container.innerHTML = `
@@ -895,21 +905,27 @@ const AcademicPortfolio = {
             }
             
             // Get lecturer's assignments
-            const { data: assignments } = await supabase
+            const institutionId = String(this.institutionId || await window.lecturerDB?.ensureCurrentInstitutionContext?.() || '').trim();
+            if (!institutionId) throw new Error('Institution context is unavailable.');
+
+            const { data: assignments, error: assignmentError } = await supabase
                 .from('lecturer_subject_assignments')
-                .select('id, subject_name, subject_code')
-                .eq('lecturer_id', this.lecturerId);
-            
-            const assignmentIds = assignments?.map(a => a.id) || [];
-            
-            // Get schemes
-            const { data: schemes, error } = await supabase
-                .from('schemes_of_work')
-                .select('*')
-                .in('lecturer_subject_assignment_id', assignmentIds)
-                .order('created_at', { ascending: false });
-            
-            if (error) throw error;
+                .select('id, subject_name, subject_code, institution_id')
+                .eq('lecturer_id', this.lecturerId)
+                .eq('institution_id', institutionId);
+            if (assignmentError) throw assignmentError;
+
+            const assignmentIds = (assignments || []).map(a => a.id).filter(Boolean);
+            let schemes = [];
+            if (assignmentIds.length) {
+                const { data, error } = await supabase
+                    .from('schemes_of_work')
+                    .select('*')
+                    .in('lecturer_subject_assignment_id', assignmentIds)
+                    .order('created_at', { ascending: false });
+                if (error) throw error;
+                schemes = data || [];
+            }
             
             container.innerHTML = `
                 <div style="padding: 20px;">
