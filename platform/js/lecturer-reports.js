@@ -1628,7 +1628,7 @@
                 ${metricBox('Highest', hasMarks ? Number(stats.highest).toFixed(1) + '%' : '—')}
             </div>`;
 
-        const chartHtml = report.options?.includeCharts ? `
+        const chartHtml = report.options?.includeCharts && hasGradeDistribution ? `
             <section style="padding:16px 18px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;margin:0 0 16px;break-inside:avoid;">
                 <div style="font-size:14px;font-weight:800;color:#1e293b;margin-bottom:12px;">Grade distribution</div>
                 ${hasGradeDistribution ? `
@@ -1672,11 +1672,11 @@
                 ${statsHtml}
                 ${chartHtml}
 
-                <section style="background:#fff;border:1px solid #e2e8f0;border-radius:11px;padding:13px 16px;margin-bottom:15px;font-size:13px;color:#475569;">
+                ${hasMarks ? `<section style="background:#fff;border:1px solid #e2e8f0;border-radius:11px;padding:13px 16px;margin-bottom:15px;font-size:13px;color:#475569;">
                     <strong style="color:#1e293b;">Grading:</strong> ${esc(report.grading?.system || 'Institution grading system')}
                     <span style="margin:0 7px;color:#cbd5e1;">|</span>
                     Passing threshold: <strong style="color:#1e293b;">${Number(report.grading?.passingThreshold ?? 0)}%</strong>
-                </section>
+                </section>` : ''}
 
                 ${stats.attendanceSummary ? `<section style="background:#fff;border:1px solid #d1fae5;border-radius:11px;padding:14px 16px;margin-bottom:15px;font-size:13px;color:#334155;">
                     <strong>Attendance summary</strong><div style="margin-top:6px;color:#64748b;">${Number(stats.attendanceSummary.totalRecords || 0)} records · Present ${Number(stats.attendanceSummary.present || 0)} · Late ${Number(stats.attendanceSummary.late || 0)} · Absent ${Number(stats.attendanceSummary.absent || 0)}</div>
