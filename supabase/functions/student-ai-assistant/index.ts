@@ -44,6 +44,28 @@ Deno.serve(async (req:Request) => {
     let institution:any={id:profile.institution_id,name:"your institution"};
     const {data:institutionRow}=await admin.from("institutions").select("id,name,logo_url,primary_color,secondary_color").eq("id",profile.institution_id).maybeSingle();
     if(institutionRow)institution=institutionRow;
+    const {data:studentRow}=await admin.from("students").select("id,user_id,full_name,admission_number,course,block,intake_year,current_block,current_year,current_term,intake_month").eq("user_id",authData.user.id).eq("institution_id",profile.institution_id).maybeSingle();
+    const studentKeys=[...new Set([studentRow?.id,authData.user.id,profile.student_id,profile.admission_number,studentRow?.admission_number].map((v:any)=>String(v||"").trim()).filter(Boolean))];
+    const readStudentRows=async(table:string,columns:string,extra:(q:any)=>any=(q:any)=>q,limit=12)=>{
+      for(const key of studentKeys){try{let q=admin.from(table).select(columns).eq("institution_id",profile.institution_id).eq("student_id",key);q=extra(q).limit(limit);const {data,error}=await q;if(!error&&data?.length)return data;}catch(_){}}
+      return [];
+    };
+    const readTenantRows=async(table:string,columns:string,extra:(q:any)=>any=(q:any)=>q,limit=12)=>{
+      try{let q=admin.from(table).select(columns).eq("institution_id",profile.institution_id);q=extra(q).limit(limit);const {data,error}=await q;return error?[]:(data||[]);}catch(_){return [];}
+    };
+    const [feeAccount,feePayments,attendanceRows,examResults,examAttempts,unitRegistrations,clinicalPlacements,clinicalLogs,timetableRows,resourceRows]=await Promise.all([
+      readStudentRows("finance_student_accounts","student_id,program,intake_year,current_block,total_fees_due,total_paid,balance,outstanding,payment_status,last_payment_date,account_status",q=>q,1),
+      readStudentRows("finance_payments","amount,payment_method,reference_number,payment_date,status,receipt_number,period",q=>q.order("payment_date",{ascending:false}),8),
+      readStudentRows("attendance","date,status,course_or_rotation,session_type,timestamp",q=>q.order("date",{ascending:false}),20),
+      readStudentRows("student_marks","subject_name,block,assessment_type,final_score,grade,academic_year,published,published_at,final_status",q=>q.eq("published",true).order("published_at",{ascending:false}),20),
+      readStudentRows("exam_grades","exam_id,score,percentage,grade,result_status,released,released_at,published,published_at,total_marks",q=>q.or("released.eq.true,published.eq.true").order("released_at",{ascending:false}),15),
+      readStudentRows("student_unit_registrations","unit_code,unit_name,program,block,status,submitted_date,approval_date,academic_year,term,completion_status",q=>q.order("created_at",{ascending:false}),25),
+      readStudentRows("institution_clinical_placements","facility_name,department,supervisor_name,start_date,end_date,required_hours,status,rotation_name,academic_period",q=>q.order("start_date",{ascending:false}),10),
+      readStudentRows("institution_clinical_logbooks","log_date,facility_name,department,shift_start,shift_end,hours,activities,status,supervisor_feedback",q=>q.order("log_date",{ascending:false}),10),
+      readTenantRows("institution_timetable_entries","session_title,programme,block,course_name,lecturer_name,session_date,start_time,end_time,venue,session_type,publication_status",q=>q.eq("publication_status","published").order("session_date",{ascending:true}),20),
+      readTenantRows("resources","title,description,course_name,unit_name,unit_code,category,resource_type,allow_download,target_program,block,created_at",q=>q.eq("approval_status","approved").order("created_at",{ascending:false}),30)
+    ]);
+    const liveStudentContext={student:{name:studentRow?.full_name||profile.full_name,admissionNumber:studentRow?.admission_number||profile.admission_number||profile.student_id,programme:studentRow?.course||profile.programme||profile.program,block:studentRow?.current_block||studentRow?.block||null,intakeYear:studentRow?.intake_year||null,academicYear:studentRow?.current_year||null,academicTerm:studentRow?.current_term||null},finance:{account:feeAccount[0]||null,recentPayments:feePayments},attendance:attendanceRows,publishedResults:[...examResults,...examAttempts],unitRegistrations,clinicalPlacements,clinicalLogbooks:clinicalLogs,publishedTimetable:timetableRows,approvedResources:resourceRows};
     const body=await req.json();const message=clean(body?.message,1500);
     if(!message)return json({error:"Please enter a question."},400,origin);
     const history=Array.isArray(body?.history)?body.history.slice(-8).map((m:any)=>({role:m?.role==="assistant"?"assistant":"user",content:clean(m?.content,1800)})).filter((m:any)=>m.content):[];
@@ -51,6 +73,7 @@ Deno.serve(async (req:Request) => {
     const tenant=clean(institution.name||"your institution",160);
     const system=KNOWLEDGE+"\nVERIFIED TENANT CONTEXT\n"+JSON.stringify({institution:tenant,studentName:clean(profile.full_name,120),programme:clean(profile.programme||profile.program,160),role:"student"})+
       "\nINSTITUTION BRANDING\n"+JSON.stringify({name:tenant,logo_url:institution.logo_url||null,primary_color:institution.primary_color||null,secondary_color:institution.secondary_color||null})+
+      "\nLIVE STUDENT DATA (authenticated student only; institution-filtered)\n"+JSON.stringify(liveStudentContext).slice(0,18000)+
       "\nCURRENT STUDENT PORTAL PAGE AND NAVIGATION (untrusted, potentially incomplete)\n"+pageContext+
       "\nAnswer the student's question directly. For navigation use supplied section labels and data-tab hints, not invented URLs. For live student record questions, explain that this assistant does not yet query private records and tell them which portal section displays the authoritative value.";
     const ai=await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",headers:{"Authorization":"Bearer "+OPENAI,"Content-Type":"application/json"},body:JSON.stringify({model:MODEL,messages:[{role:"system",content:system},...history,{role:"user",content:message}],temperature:0.2,max_tokens:900})});
