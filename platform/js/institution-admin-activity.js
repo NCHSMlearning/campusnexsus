@@ -94,9 +94,16 @@
     if(!api?.db||!api?.institutionId){notify("Your institution session is not ready. Please refresh the page.",true);return;}
     const body=$("iaActivityRows");if(body){body.replaceChildren();const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.className="ia-empty";td.textContent="Loading institution activity…";tr.append(td);body.append(tr);}
     try{
+      const fetchPages=async(table,columns)=>{
+        const all=[];for(let page=0;page<10;page++){
+          const result=await api.db.from(table).select(columns).eq("institution_id",api.institutionId).order("created_at",{ascending:false}).range(page*500,page*500+499);
+          if(result.error)return {data:all,error:result.error};
+          const batch=result.data||[];all.push(...batch);if(batch.length<500)break;
+        }return {data:all,error:null};
+      };
       const [platform,system]=await Promise.all([
-        api.db.from("platform_audit_logs").select("id,actor_user_id,institution_id,action,entity_type,entity_id,details,created_at").eq("institution_id",api.institutionId).order("created_at",{ascending:false}).limit(500),
-        api.db.from("audit_logs").select("id,user_id,user_email,actor_name,user_role,action_type,module,target_table,target_id,description,details,old_data,new_data,created_at,institution_id,source,request_id").eq("institution_id",api.institutionId).order("created_at",{ascending:false}).limit(500)
+        fetchPages("platform_audit_logs","id,actor_user_id,institution_id,action,entity_type,entity_id,details,created_at"),
+        fetchPages("audit_logs","id,user_id,user_email,actor_name,user_role,action_type,module,target_table,target_id,description,details,old_data,new_data,created_at,institution_id,source,request_id")
       ]);
       if(platform.error&&system.error)throw new Error(platform.error.message+"; "+system.error.message);
       const merged=[...(platform.data||[]),...(system.data||[])];
