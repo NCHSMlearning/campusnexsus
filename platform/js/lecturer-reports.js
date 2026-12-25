@@ -2841,23 +2841,6 @@
             row => String(row.block).replace(/_/g, ' ')
         );
 
-        const weeklyUnit = submissionEl('weeklyReportUnit');
-        populateSubmissionSelect(
-            weeklyUnit,
-            units,
-            '-- Select Unit --',
-            a => a.subject_name || a.subject_code,
-            a => `${a.subject_code ? a.subject_code + ' - ' : ''}${a.subject_name || a.subject_code}`
-        );
-
-        const weeklyClass = submissionEl('weeklyReportClass');
-        populateSubmissionSelect(
-            weeklyClass,
-            blocks.map(block => ({ block })),
-            'All Assigned Classes',
-            'block',
-            row => String(row.block).replace(/_/g, ' ')
-        );
     }
 
     LecturerReports.handleSubmissionTypeChange = function (type) {
@@ -2865,6 +2848,9 @@
         const documentSelect = submissionEl('submissionDocumentType');
         const guide = submissionEl('submissionCategoryGuide');
         const guideText = submissionEl('submissionCategoryGuideText');
+
+        const weeklyDetails = submissionEl('submissionWeeklyDetails');
+        if (weeklyDetails) weeklyDetails.style.display = type === 'WeeklyReport' ? 'block' : 'none';
 
         const options = SUBMISSION_DOCUMENTS[type] || [];
 
@@ -2944,6 +2930,15 @@
             { authUuid, lecturerAssignmentId });
 
         const title = submissionValue('submissionTitle');
+        const weeklySummary = type === 'WeeklyReport' ? [
+            submissionValue('submissionWeeklyTopic') ? `Topics covered: ${submissionValue('submissionWeeklyTopic')}` : '',
+            submissionValue('submissionWeeklyActivities') ? `Activities completed: ${submissionValue('submissionWeeklyActivities')}` : '',
+            submissionValue('submissionWeeklyChallenges') ? `Challenges: ${submissionValue('submissionWeeklyChallenges')}` : '',
+            submissionValue('submissionWeeklyActions') ? `Action points: ${submissionValue('submissionWeeklyActions')}` : '',
+            submissionValue('submissionWeeklyRemarks') ? `Lecturer remarks: ${submissionValue('submissionWeeklyRemarks')}` : ''
+        ].filter(Boolean).join('\\n\\n') : '';
+        const enteredSummary = submissionValue('submissionSummary');
+        const combinedSummary = [weeklySummary, enteredSummary].filter(Boolean).join('\\n\\n');
 
         const institutionId = await currentInstitutionId();
 
@@ -2969,7 +2964,7 @@
             title: title,
             document_title: title,
 
-            summary: submissionValue('submissionSummary'),
+            summary: combinedSummary,
 
             /* academic context */
             unit_name: unit,
@@ -3402,76 +3397,11 @@
         if (message) message.style.display = 'none';
     };
 
-    LecturerReports.prepareWeeklyReport = async function () {
-        const unit = submissionValue('weeklyReportUnit');
-        const block = submissionValue('weeklyReportClass') || 'all';
-        const week = submissionValue('weeklyReportWeek');
-        const topic = submissionValue('weeklyReportTopic');
-        const activities = submissionValue('weeklyReportActivities');
-        const challenges = submissionValue('weeklyReportChallenges');
-        const actions = submissionValue('weeklyReportActions');
-        const remarks = submissionValue('weeklyReportRemarks');
-
-        if (!unit) {
-            showReportNotice('Select an assigned unit for the weekly report.', 'warning');
-            return;
-        }
-
-        const title = `Week ${week || '—'} ${unit} Lecturer Report`;
-
-        const summary = [
-            topic ? `Topics covered: ${topic}` : '',
-            activities ? `Activities completed: ${activities}` : '',
-            challenges ? `Challenges: ${challenges}` : '',
-            actions ? `Action points: ${actions}` : '',
-            remarks ? `Lecturer remarks: ${remarks}` : ''
-        ].filter(Boolean).join('\n\n');
-
-        const typeEl = submissionEl('submissionReportType');
-        const unitEl = submissionEl('submissionReportUnit');
-        const classEl = submissionEl('submissionReportClass');
-        const weekEl = submissionEl('submissionWeekNumber');
-        const titleEl = submissionEl('submissionTitle');
-        const summaryEl = submissionEl('submissionSummary');
-
-        if (typeEl) {
-            typeEl.value = 'WeeklyReport';
-            LecturerReports.handleSubmissionTypeChange('WeeklyReport');
-        }
-        const documentTypeEl = submissionEl('submissionDocumentType');
-        if (documentTypeEl) documentTypeEl.value = 'weekly_teaching';
-        if (unitEl) unitEl.value = unit;
-        if (classEl) classEl.value = block;
-        if (weekEl) weekEl.value = week;
-        if (titleEl) titleEl.value = title;
-        if (summaryEl) summaryEl.value = summary;
-
-        const startEl = submissionEl('submissionPeriodStart');
-        const endEl = submissionEl('submissionPeriodEnd');
-        const now = new Date();
-        const monday = new Date(now);
-        monday.setHours(0,0,0,0);
-        monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
-        const sunday = new Date(monday);
-        sunday.setDate(monday.getDate() + 6);
-        const toDateInput = date => {
-            const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
-            return local.toISOString().slice(0,10);
-        };
-        if (startEl && !startEl.value) startEl.value = toDateInput(monday);
-        if (endEl && !endEl.value) endEl.value = toDateInput(sunday);
-        const academicYearEl = submissionEl('submissionAcademicYear');
-        if (academicYearEl && !academicYearEl.value) academicYearEl.value = String(now.getFullYear());
-
-        submissionEl('lecturerReportSubmissionSection')?.scrollIntoView({
-            behavior: 'smooth',
-            block: 'start'
-        });
-
-        setSubmissionMessage(
-            'Weekly report prepared. Complete the period and recipient, then save or submit it.',
-            'success'
-        );
+    LecturerReports.prepareWeeklyReport = function () {
+        const type = submissionEl('submissionReportType');
+        if (type) type.value = 'WeeklyReport';
+        LecturerReports.handleSubmissionTypeChange('WeeklyReport');
+        submissionEl('lecturerReportSubmissionSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
 
     LecturerReports.copyWeeklyToSubmission = LecturerReports.prepareWeeklyReport;
