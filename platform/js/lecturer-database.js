@@ -162,7 +162,7 @@ class LecturerDatabase {
             }
             
             // Verify lecturer role
-            const allowedRoles = ['lecturer', 'admin', 'superadmin'];
+            const allowedRoles = ['lecturer', 'hod', 'admin', 'superadmin'];
             if (!allowedRoles.includes(profile.role)) {
                 console.warn('❌ User is not a lecturer. Role:', profile.role);
                 return null;
@@ -205,7 +205,7 @@ class LecturerDatabase {
             .eq('user_id', userId)
             .maybeSingle();
         if (error) throw error;
-        if (!data || !['lecturer', 'admin', 'superadmin'].includes(String(data.role || '').toLowerCase())) return '';
+        if (!data || !['lecturer', 'hod', 'admin', 'superadmin'].includes(String(data.role || '').toLowerCase())) return '';
         this.currentUserProfile = { ...(this.currentUserProfile || {}), ...data };
         institutionId = String(data.institution_id || '').trim();
 
