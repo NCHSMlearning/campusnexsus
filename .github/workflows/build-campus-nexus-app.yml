@@ -33,11 +33,9 @@ on:
 permissions:
   contents: write
 
-concurrency:
-  # Serialize Android release publishers so two runs cannot race while
-  # committing the website APK and update manifest to main.
-  group: campus-nexus-android-release
-  cancel-in-progress: false
+# Deliberately no concurrency group here. GitHub must retain every
+# push-triggered build in its normal Actions queue. Concurrency groups keep
+# only one pending run and replace older pending runs, which drops commits.
 
 jobs:
   build-android:
