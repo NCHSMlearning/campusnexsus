@@ -32,15 +32,32 @@
   #notice { padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; font-weight: 600; }
   #notice.ok { background: #eaf8f2; color: #14573f; } #notice.bad { background: #fff0ef; color: #99251f; }
   .empty { color: #566076; }
+  .side-footer { padding: 12px 18px 18px; border-top: 1px solid var(--border, #e4e7ee); }
+  .side-footer a { display: flex; align-items: center; gap: 10px; padding: 10px 12px; text-decoration: none; }
   @media (max-width: 800px) {
-    .sidebar { position: static; width: 100%; max-height: none; }
-    .sidebar ul { display: flex; overflow-x: auto; white-space: nowrap; }
-    main.main { margin-left: 0; padding: 16px; }
+    .sidebar { position: relative; width: 100%; max-height: none; overflow: visible; }
+    .side-brand { padding: 16px 18px 12px; }
+    .side-brand strong { font-size: 16px; line-height: 1.35; overflow-wrap: anywhere; }
+    .sidebar ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 10px 12px; overflow: visible; white-space: normal; }
+    .sidebar ul li { min-width: 0; }
+    .sidebar ul a { min-height: 46px; padding: 9px 10px; margin: 0; border-radius: 10px; font-size: 13px; line-height: 1.25; white-space: normal; overflow-wrap: anywhere; }
+    .sidebar ul a i { flex: 0 0 18px; }
+    .side-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 14px; }
+    .side-footer a { min-height: 44px; padding: 8px 10px; }
+    main.main { margin-left: 0; padding: 18px 16px; }
+    h1 { font-size: 24px; line-height: 1.2; }
+    .sub { font-size: 15px; }
+    .card { padding: 15px; border-radius: 14px; }
+    .grid { grid-template-columns: minmax(0, 1fr); }
+    table { min-width: 600px; }
+  }
+  @media (max-width: 360px) {
+    .sidebar ul { grid-template-columns: minmax(0, 1fr); }
   }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
 <script src="/platform/portal-theme.js?v=20261225-1" defer></script>
-<script src="/platform/js/hod.js?v=20261225-lecturer-return-v2" defer></script>
+<script src="/platform/js/hod.js?v=20261225-mobile-nav-v3" defer></script>
 </head>
 <body>
 <aside class="sidebar" id="sidebar">
