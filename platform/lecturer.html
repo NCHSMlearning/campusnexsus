@@ -320,7 +320,7 @@ html[data-cn-lecturer-ready="true"] #mainContent{visibility:visible!important}
 #research-papers-content #nchsmResearchModule #rsLoading{padding:55px 20px!important;font-size:16px!important}
 </style>
 
-<style id="lecturer-reports-records-consolidation">#lecturerReportSubmissionSection{display:none!important}</style>
+<style id="lecturer-reports-records-consolidation">#lecturerReportSubmissionSection{display:block!important}</style>
 <script src="/js/dashboard-maintenance.js?v=20261111" defer></script>
 <script src="/platform/js/campus-nexus-module-access.js?v=20261224-module-entitlements-v2" defer></script>
 <link rel="stylesheet" href="/css/campus-nexus-buttons.css?v=20261212-premium-buttons-v2">
@@ -6447,6 +6447,37 @@ Marks: 5" style="width:100%; min-height:520px; box-sizing:border-box; resize:ver
                     <div id="submissionCategoryGuideText" style="font-size:14.5px;color:#64748b;line-height:1.6;"></div>
                 </div>
 
+                <div id="submissionWeeklyDetails" style="display:none;margin-top:16px;padding:15px;border:1px solid #dbeafe;background:#f8fbff;border-radius:12px;">
+                    <div style="font-weight:800;color:#1e3a8a;margin-bottom:12px;"><i class="fas fa-calendar-week"></i> Weekly teaching details</div>
+    <div class="lr-form-grid">
+                    <div class="lr-field">
+                        <label for="submissionWeeklyTopic"><i class="fas fa-chalkboard-teacher"></i> Main Topics Covered</label>
+                        <input id="submissionWeeklyTopic" type="text" maxlength="500" placeholder="Topics / learning outcomes">
+                    </div>
+                </div>
+    
+                <div class="lr-form-grid" style="margin-top:14px;">
+                    <div class="lr-field">
+                        <label for="submissionWeeklyActivities"><i class="fas fa-tasks"></i> Activities Completed</label>
+                        <textarea id="submissionWeeklyActivities" rows="4" style="width:100%;padding:10px;border:1.5px solid #dbe2ea;border-radius:9px;resize:vertical;font:inherit;font-size:15px;" placeholder="Lectures, demonstrations, discussions, practicals, clinical activities, assessments..."></textarea>
+                    </div>
+                    <div class="lr-field">
+                        <label for="submissionWeeklyChallenges"><i class="fas fa-exclamation-triangle"></i> Challenges / Issues</label>
+                        <textarea id="submissionWeeklyChallenges" rows="4" style="width:100%;padding:10px;border:1.5px solid #dbe2ea;border-radius:9px;resize:vertical;font:inherit;font-size:15px;" placeholder="Any academic, clinical, attendance, resource or administrative challenges..."></textarea>
+                    </div>
+                    <div class="lr-field">
+                        <label for="submissionWeeklyActions"><i class="fas fa-forward"></i> Action Points / Way Forward</label>
+                        <textarea id="submissionWeeklyActions" rows="4" style="width:100%;padding:10px;border:1.5px solid #dbe2ea;border-radius:9px;resize:vertical;font:inherit;font-size:15px;" placeholder="Actions planned for the next week..."></textarea>
+                    </div>
+                    <div class="lr-field">
+                        <label for="submissionWeeklyRemarks"><i class="fas fa-comment-alt"></i> Lecturer Remarks</label>
+                        <textarea id="submissionWeeklyRemarks" rows="4" style="width:100%;padding:10px;border:1.5px solid #dbe2ea;border-radius:9px;resize:vertical;font:inherit;font-size:15px;" placeholder="Additional remarks..."></textarea>
+                    </div>
+                </div>
+    
+    
+                </div>
+
                 <div class="lr-field" style="margin-top:14px;">
                     <label for="submissionSummary"><i class="fas fa-align-left"></i> Report Summary / Remarks</label>
                     <textarea id="submissionSummary" rows="5" maxlength="5000"
@@ -6457,85 +6488,7 @@ Marks: 5" style="width:100%; min-height:520px; box-sizing:border-box; resize:ver
                 <div class="lr-options" style="grid-template-columns:repeat(4,minmax(160px,1fr));">
                     <label class="lr-check">
                         <input type="checkbox" id="submissionIncludeAttendance" checked>
-                        Include Attendance
-                    </label>
-                    <label class="lr-check">
-                        <input type="checkbox" id="submissionIncludeGrades" checked>
-                        Include Grades
-                    </label>
-                    <label class="lr-check">
-                        <input type="checkbox" id="submissionIncludeActivities" checked>
-                        Include Activities
-                    </label>
-                    <label class="lr-check">
-                        <input type="checkbox" id="submissionIncludeChallenges" checked>
-                        Include Challenges
-                    </label>
-                </div>
-
-                <div class="lr-field" style="margin-top:14px;">
-                    <label for="submissionAttachment"><i class="fas fa-paperclip"></i> Supporting Document</label>
-                    <input id="submissionAttachment" type="file"
-                           accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.ppt,.pptx,.txt,.jpg,.jpeg,.png">
-                    <span class="lr-help">Optional. PDF, Word, Excel, PowerPoint, TXT, CSV, JPG or PNG. Maximum file size: 20 MB. Files are stored privately.</span>
-                </div>
-
-                <div class="lr-actions">
-                    <button class="lr-btn lr-btn-light" type="button"
-                            onclick="if(window.LecturerReports?.saveReportDraft) LecturerReports.saveReportDraft();">
-                        <i class="fas fa-save"></i> Save Draft
-                    </button>
-                    <button class="lr-btn lr-btn-primary" type="button"
-                            onclick="if(window.LecturerReports?.previewSubmission) LecturerReports.previewSubmission();">
-                        <i class="fas fa-eye"></i> Review Before Submit
-                    </button>
-                    <button class="lr-btn lr-btn-green" type="button"
-                            onclick="if(window.LecturerReports?.submitReportForReview) LecturerReports.submitReportForReview();">
-                        <i class="fas fa-paper-plane"></i> Submit for Review
-                    </button>
-                    <button class="lr-btn lr-btn-ghost" type="button"
-                            onclick="if(window.LecturerReports?.resetSubmissionForm) LecturerReports.resetSubmissionForm();">
-                        <i class="fas fa-undo"></i> Clear
-                    </button>
-                </div>
-
-                <div id="reportSubmissionMessage"
-                     style="display:none;margin-top:13px;padding:11px 13px;border-radius:9px;font-size:14.5px;"
-                     role="status" aria-live="polite"></div>
-            </form>
-        </div>
-
-        <!-- =========================================================
-             WEEKLY REPORT QUICK ENTRY
-             ========================================================= -->
-        <div class="lr-card lr-section" id="weeklyReportSection">
-            <div class="lr-section-head">
-                <div class="lr-section-title">
-                    <i class="fas fa-calendar-week"></i>
-                    <h3>Weekly Lecturer Report</h3>
-                </div>
-                <span class="lr-section-sub">Capture the week's teaching, attendance, assessment, progress, challenges and action points.</span>
-            </div>
-
-            <div class="lr-form-grid">
-                <div class="lr-field">
-                    <label for="weeklyReportUnit"><i class="fas fa-book"></i> Unit</label>
-                    <select id="weeklyReportUnit">
-                        <option value="">-- Select Unit --</option>
-                    </select>
-                </div>
-                <div class="lr-field">
-                    <label for="weeklyReportClass"><i class="fas fa-users"></i> Class / Block</label>
-                    <select id="weeklyReportClass">
-                        <option value="">All Assigned Classes</option>
-                    </select>
-                </div>
-                <div class="lr-field">
-                    <label for="weeklyReportWeek"><i class="fas fa-hashtag"></i> Week</label>
-                    <input id="weeklyReportWeek" type="number" min="1" max="53" placeholder="e.g. 4">
-                </div>
-                <div class="lr-field">
-                    <label for="weeklyReportTopic"><i class="fas fa-chalkboard-teacher"></i> Main Topics Covered</label>
+          cs Covered</label>
                     <input id="weeklyReportTopic" type="text" maxlength="500" placeholder="Topics / learning outcomes">
                 </div>
             </div>
