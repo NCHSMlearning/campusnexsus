@@ -5,7 +5,7 @@
    Student/class source: consolidated_user_profiles_table
    Assignment source: lecturer_subject_assignments
 
-   FIX NOTES (2026-09-fix3):
+   FINAL AUDIT (2026-12-25):
    - lecturer_subject_assignments.lecturer_id stores the STAFF RECORD id
      (09b84122-...), NOT the auth UUID (9f1452e8-...).
    - Identity is resolved asynchronously with fallbacks.
@@ -3737,19 +3737,19 @@
                 showReportNotice('The submission owner could not be verified for this attachment.', 'error');
                 return;
             }
-            const years = [...new Set([
-                new Date(row?.created_at || row?.submitted_at || Date.now()).getFullYear(),
-                new Date().getFullYear()
-            ])];
-            for (const year of years) {
-                if (row?.attachment_path) {
+            if (row?.attachment_path) {
                 paths = [String(row.attachment_path)];
-                break;
-            }
-            const prefix = `${lecturerUserId}/${year}/${submissionIdOrPath}`;
-                const { data: files, error } = await supabase.storage.from(REPORT_STORAGE_BUCKET)
-                    .list(prefix, { limit: 100, sortBy: { column: 'name', order: 'desc' } });
-                if (!error && files?.length) paths.push(...files.filter(file => file.name).map(file => `${prefix}/${file.name}`));
+            } else {
+                const years = [...new Set([
+                    new Date(row?.created_at || row?.submitted_at || Date.now()).getFullYear(),
+                    new Date().getFullYear()
+                ])];
+                for (const year of years) {
+                    const prefix = `${lecturerUserId}/${year}/${submissionIdOrPath}`;
+                    const { data: files, error } = await supabase.storage.from(REPORT_STORAGE_BUCKET)
+                        .list(prefix, { limit: 100, sortBy: { column: 'name', order: 'desc' } });
+                    if (!error && files?.length) paths.push(...files.filter(file => file.name).map(file => `${prefix}/${file.name}`));
+                }
             }
         }
 
