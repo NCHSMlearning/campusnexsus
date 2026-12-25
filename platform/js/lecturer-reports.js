@@ -2915,36 +2915,24 @@
             subjectCode = opt?.dataset?.code || null;
         } catch (_) {}
 
-        /* Resolve the auth UUID — this is what the RLS policy checks */
-        let authUuid =
-            window.currentUser?.id ||
-            window.me_currentLecturer?.profile?.user_id ||
-            null;
-
-        if (!authUuid) {
-            const supabase = db();
-            if (supabase) {
-                try {
-                    const { data: { user } } = await supabase.auth.getUser();
-                    authUuid = user?.id || null;
-                } catch (_) {}
-            }
-        }
-
-        if (!authUuid) {
-            console.error('[Reports] No auth UUID — insert will fail RLS');
+        // Resolve the same verified identity used for assigned-unit queries and RLS.
+        const identity = await resolveLecturerIdentity();
+        const authUuid = identity.authUuid;
+        const lecturerAssignmentId = identity.staffId;
+        if (!authUuid || !lecturerAssignmentId) {
+            throw new Error('Your lecturer identity is not fully verified. Refresh the lecturer portal and try again.');
         }
 
         console.log('[Reports] payload identity:',
-            { authUuid, staffId: currentLecturerIdSync() });
+            { authUuid, lecturerAssignmentId });
 
         const title = submissionValue('submissionTitle');
 
         return {
             /* identity */
             lecturer_user_id: authUuid,
-            lecturer_id: currentLecturerIdSync(),
-            lecturer_email: currentLecturerEmailSync(),
+            lecturer_id: lecturerAssignmentId,
+            lecturer_email: identity.email || currentLecturerEmailSync(),
             lecturer_name:
                 window.currentUser?.full_name ||
                 window.currentUser?.name ||
