@@ -6,6 +6,7 @@ import type { User } from '@supabase/supabase-js';
 import InstitutionGateScreen from './src/screens/InstitutionGateScreen';
 import NativeLoginScreen, { NativeInstitution, NativeProfile } from './src/screens/NativeLoginScreen';
 import NativeDashboardScreen from './src/screens/NativeDashboardScreen';
+import InstitutionPortalScreen, { type Portal } from './src/screens/InstitutionPortalScreen';
 import { supabase } from './src/lib/supabase';
 
 type Account = { user: User; profile: NativeProfile };
@@ -15,6 +16,7 @@ const MFA_KEY_PREFIX = 'cn-native-mfa-verified:';
 export default function App() {
   const [institution, setInstitution] = useState<NativeInstitution | null>(null);
   const [account, setAccount] = useState<Account | null>(null);
+  const [selectedPortal, setSelectedPortal] = useState<Portal | null>(null);
   const [restoring, setRestoring] = useState(true);
 
   useEffect(() => {
@@ -99,6 +101,7 @@ export default function App() {
     if (userId) await SecureStore.deleteItemAsync(MFA_KEY_PREFIX + userId);
     await SecureStore.deleteItemAsync(INSTITUTION_KEY);
     setAccount(null);
+    setSelectedPortal(null);
     setInstitution(null);
   }
 
@@ -115,9 +118,11 @@ export default function App() {
           </View>
         ) : account && institution ? (
           <NativeDashboardScreen profile={account.profile} institution={institution} onSignOut={signOut}/>
+        ) : institution && selectedPortal ? (
+          <NativeLoginScreen institution={institution} selectedPortal={selectedPortal} onAuthenticated={handleAuthenticated} onBack={() => setSelectedPortal(null)}/>
         ) : institution ? (
-          <NativeLoginScreen institution={institution} onAuthenticated={handleAuthenticated} onBack={() => setInstitution(null)}/>
-        ) : <InstitutionGateScreen onVerified={setInstitution}/>}
+          <InstitutionPortalScreen institution={institution} onSelect={setSelectedPortal} onBack={() => setInstitution(null)}/>
+        ) : <InstitutionGateScreen onVerified={row => { setSelectedPortal(null); setInstitution(row); }}/>}
       </SafeAreaView>
     </SafeAreaProvider>
   );
