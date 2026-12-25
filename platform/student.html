@@ -15148,3 +15148,91 @@ body.dark-mode #dashboard .nchsm-events{color:#e8eef7!important}
  #dashboard .nchsm-progress-item>span{font-size:11px!important}
 }
 </style>
+
+
+<style id="cn-student-metrics-four-card-layout-final">
+/* Student dashboard: four real metric cards must use the full row.
+   Previous six-column rules left two empty tracks and squeezed all content. */
+#dashboard .nchsm-metrics{
+  display:grid!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  width:100%!important;
+  max-width:100%!important;
+  align-items:stretch!important;
+  gap:12px!important;
+  box-sizing:border-box!important;
+}
+#dashboard .nchsm-metrics>.nchsm-metric{
+  display:flex!important;
+  align-items:center!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:none!important;
+  height:auto!important;
+  min-height:82px!important;
+  max-height:none!important;
+  box-sizing:border-box!important;
+  padding:12px 14px!important;
+  gap:11px!important;
+}
+#dashboard .nchsm-metric .nchsm-metric-icon{
+  flex:0 0 42px!important;
+}
+#dashboard .nchsm-metric .nchsm-metric-body{
+  flex:1 1 auto!important;
+  min-width:0!important;
+  width:auto!important;
+}
+#dashboard .nchsm-metric .nchsm-metric-label{
+  display:block!important;
+  max-width:100%!important;
+  white-space:normal!important;
+  overflow:visible!important;
+  text-overflow:clip!important;
+  overflow-wrap:normal!important;
+  line-height:1.25!important;
+}
+#dashboard .nchsm-metric .nchsm-metric-label strong{
+  display:inline!important;
+  white-space:normal!important;
+  overflow-wrap:anywhere!important;
+}
+#dashboard .nchsm-metric .nchsm-metric-sub{
+  white-space:normal!important;
+  overflow-wrap:anywhere!important;
+  line-height:1.35!important;
+}
+@media(max-width:900px){
+  #dashboard .nchsm-metrics{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  }
+}
+@media(max-width:640px){
+  #dashboard .nchsm-metrics{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:9px!important;
+  }
+  #dashboard .nchsm-metrics>.metric-finance,
+  #dashboard .nchsm-metrics>.metric-login{
+    grid-column:1/-1!important;
+  }
+  #dashboard .nchsm-metrics>.nchsm-metric{
+    min-height:76px!important;
+    padding:10px 12px!important;
+  }
+  #dashboard .nchsm-metric .nchsm-metric-icon{
+    flex-basis:38px!important;
+    width:38px!important;
+    height:38px!important;
+  }
+}
+@media(max-width:360px){
+  #dashboard .nchsm-metrics{
+    grid-template-columns:minmax(0,1fr)!important;
+  }
+  #dashboard .nchsm-metrics>.metric-finance,
+  #dashboard .nchsm-metrics>.metric-login{
+    grid-column:auto!important;
+  }
+}
+</style>
