@@ -239,13 +239,13 @@ async function initializeSessionReporting() {
     (ENR_STATE.reports || []).forEach(report => {
         const value = String(report.academic_year || '').trim();
         const parts = value.split('/');
-        if (parts.length === 2 && parts.every(part => part.length === 4 && /^\\d+$/.test(part)) && !academicYearOptions.includes(value)) {
+        if (parts.length === 2 && parts.every(part => part.length === 4 && Number.isInteger(Number(part))) && !academicYearOptions.includes(value)) {
             academicYearOptions.push(value);
         }
     });
     const storedAcademicYear = String(profile.academic_year || profile.current_academic_year || '').trim();
     const storedParts = storedAcademicYear.split('/');
-    if (storedParts.length === 2 && storedParts.every(part => part.length === 4 && /^\\d+$/.test(part)) && !academicYearOptions.includes(storedAcademicYear)) {
+    if (storedParts.length === 2 && storedParts.every(part => part.length === 4 && Number.isInteger(Number(part))) && !academicYearOptions.includes(storedAcademicYear)) {
         academicYearOptions.push(storedAcademicYear);
     }
     academicYearOptions.sort((a, b) => Number(a.slice(0, 4)) - Number(b.slice(0, 4)));
