@@ -4000,7 +4000,7 @@ window.forceClearCache = function() {
   // Notify the native shell before the existing role router navigates to a dashboard.
   const originalRedirect=window.NCHSMLogin&&window.NCHSMLogin.redirectToDashboard;
   if(typeof originalRedirect==="function"&&!originalRedirect.__cnNativeWrapped){
-    const wrapped=function(profile){reply("CN_NATIVE_LOGIN_NAVIGATING",{role:String(profile?.role||"")});return originalRedirect.apply(this,arguments);};
+    const wrapped=function(profile){const safeProfile={full_name:String(profile?.full_name||profile?.name||""),email:String(profile?.email||""),role:String(profile?.role||""),program:String(profile?.program||profile?.department||""),institution_id:String(profile?.institution_id||"")};reply("CN_NATIVE_LOGIN_NAVIGATING",{role:safeProfile.role,profile:safeProfile});return originalRedirect.apply(this,arguments);};
     wrapped.__cnNativeWrapped=true;
     window.NCHSMLogin.redirectToDashboard=wrapped;
   }
