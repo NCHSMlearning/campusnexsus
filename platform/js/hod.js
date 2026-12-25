@@ -44,10 +44,18 @@
 
   function table(columns, rows, actions) {
     const data = Array.isArray(rows) ? rows : [];
-    const pageSize = 10;
     let page = 1, query = '';
     const wrap = el('div', { class: 'hod-table-wrap' });
     const search = input('search', { placeholder: 'Search records…', 'aria-label': 'Search records', oninput: () => { query = search.value.trim().toLowerCase(); page = 1; render(); } });
+    const statusValues = [...new Set(data.map(row => String(row.status || '').trim()).filter(Boolean))].sort();
+    const statusFilter = statusValues.length ? el('select', { 'aria-label': 'Filter by status', onchange: () => { page = 1; render(); } },
+      el('option', { value: '' }, 'All statuses'),
+      statusValues.map(value => el('option', { value }, value.replace(/_/g, ' ').replace(/\\b\\w/g, x => x.toUpperCase())))
+    ) : null;
+    const pageSize = 10;
+    const pageSizeSelect = el('select', { 'aria-label': 'Rows per page', onchange: () => { page = 1; render(); } },
+      [10, 25, 50].map(value => el('option', { value: String(value) }, value + ' per page'))
+    );
     const count = el('span', { class: 'hod-table-count', 'aria-live': 'polite' });
     const body = el('tbody');
     const tableNode = el('table', {}, el('thead', {}, el('tr', {}, columns.map(c => el('th', {}, c[1])), actions ? el('th', {}, 'Actions') : null)), body);
@@ -56,10 +64,13 @@
     const pageLabel = el('span', { class: 'hod-table-page', 'aria-live': 'polite' });
     const pager = el('div', { class: 'hod-table-pager' }, prev, pageLabel, next);
     function render() {
-      const filtered = data.filter(row => !query || columns.some(c => String(row[c[0]] ?? '').toLowerCase().includes(query)) || (actions && String(row.status || '').toLowerCase().includes(query)));
-      const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
+      const status = statusFilter?.value || '';
+      const size = Number(pageSizeSelect.value || 10);
+      const filtered = data.filter(row => (!status || String(row.status || '') === status) &&
+        (!query || columns.some(c => String(row[c[0]] ?? '').toLowerCase().includes(query)) || String(row.status || '').toLowerCase().includes(query)));
+      const pages = Math.max(1, Math.ceil(filtered.length / size));
       page = Math.min(page, pages);
-      const shown = filtered.slice((page - 1) * pageSize, page * pageSize);
+      const shown = filtered.slice((page - 1) * size, page * size);
       body.replaceChildren();
       if (!shown.length) {
         body.append(el('tr', {}, el('td', { colspan: String(columns.length + (actions ? 1 : 0)), class: 'hod-table-empty' }, query ? 'No matching records. Try a different search.' : 'Nothing to show yet.')));
@@ -73,10 +84,11 @@
       pageLabel.textContent = 'Page ' + page + ' of ' + pages;
       prev.disabled = page <= 1;
       next.disabled = page >= pages;
-      pager.hidden = filtered.length <= pageSize;
+      pager.hidden = filtered.length <= size;
     }
     render();
-    wrap.append(el('div', { class: 'hod-table-toolbar' }, search, count), el('div', { class: 'hod-table-scroll' }, tableNode), pager);
+    const filters = el('div', { class: 'hod-table-filters' }, statusFilter, pageSizeSelect);
+    wrap.append(el('div', { class: 'hod-table-toolbar' }, el('div', { class: 'hod-table-search-group' }, search, filters), count), el('div', { class: 'hod-table-scroll' }, tableNode), pager);
     return wrap;
   }
   function form(fields, submitText, onsubmit) {
@@ -395,9 +407,22 @@
     $('title').textContent = screen[0];
     $('subtitle').textContent = key === 'appoint' ? 'Choose who heads each department.' : me.department + ' department';
     document.querySelectorAll('#mainNav a[data-key]').forEach(a => a.classList.toggle('active', a.dataset.key === key));
-    if (!view.childElementCount) view.textContent = 'Loading…';
-    try { view.replaceChildren(...await screen[2]()); }
-    catch (e) { view.replaceChildren(); notice(e.message, true); }
+    const refresh = $('refreshView');
+    if (refresh) { refresh.disabled = true; refresh.innerHTML = '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Loading'; }
+    view.replaceChildren(el('div', { class: 'hod-loading-state', role: 'status' }, 'Loading ' + screen[0].toLowerCase() + '…'));
+    try {
+      view.replaceChildren(...await screen[2]());
+      notice('');
+    } catch (e) {
+      view.replaceChildren(el('section', { class: 'card hod-error-state', role: 'alert' },
+        el('h2', {}, 'This section could not be loaded'),
+        el('p', {}, e.message || 'Please try again.'),
+        button('Retry', true, () => show(key))
+      ));
+      notice(e.message, true);
+    } finally {
+      if (refresh) { refresh.disabled = false; refresh.innerHTML = '<i class="fas fa-rotate" aria-hidden="true"></i> Refresh'; }
+    }
   }
 
   async function start() {
@@ -408,6 +433,7 @@
     backdrop.addEventListener('click', closeNav);
     document.addEventListener('keydown', e => { if (e.key === 'Escape') closeNav(); });
     window.addEventListener('resize', () => { if (window.innerWidth > 768) closeNav(); });
+    $('refreshView')?.addEventListener('click', () => show(current));
     $('logoutBtn').addEventListener('click', async e => { e.preventDefault(); await db.auth.signOut(); location.href = '/platform/login.html'; });
     const { data } = await db.auth.getSession();
     if (!data.session) { location.href = '/platform/login.html'; return; }
