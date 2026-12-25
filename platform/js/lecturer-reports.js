@@ -2404,6 +2404,18 @@
             ).values()
         ];
 
+        const yearSelect = submissionEl('submissionAcademicYear');
+        if (yearSelect) {
+            const selectedYear = yearSelect.value;
+            const years = [...new Set([
+                String(new Date().getFullYear()),
+                ...assignments.map(a => String(a.academic_year || '').trim()).filter(Boolean)
+            ])].sort((a,b) => b.localeCompare(a, undefined, { numeric: true }));
+            yearSelect.innerHTML = '<option value="">Current Academic Year</option>' +
+                years.map(year => '<option value="' + esc(year) + '">' + esc(year) + '</option>').join('');
+            if (selectedYear) yearSelect.value = selectedYear;
+        }
+
         const unitSelect = submissionEl('submissionReportUnit');
         populateSubmissionSelect(
             unitSelect,
@@ -2974,6 +2986,23 @@
         if (titleEl) titleEl.value = title;
         if (summaryEl) summaryEl.value = summary;
 
+        const startEl = submissionEl('submissionPeriodStart');
+        const endEl = submissionEl('submissionPeriodEnd');
+        const now = new Date();
+        const monday = new Date(now);
+        monday.setHours(0,0,0,0);
+        monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+        const sunday = new Date(monday);
+        sunday.setDate(monday.getDate() + 6);
+        const toDateInput = date => {
+            const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+            return local.toISOString().slice(0,10);
+        };
+        if (startEl && !startEl.value) startEl.value = toDateInput(monday);
+        if (endEl && !endEl.value) endEl.value = toDateInput(sunday);
+        const academicYearEl = submissionEl('submissionAcademicYear');
+        if (academicYearEl && !academicYearEl.value) academicYearEl.value = String(now.getFullYear());
+
         submissionEl('lecturerReportSubmissionSection')?.scrollIntoView({
             behavior: 'smooth',
             block: 'start'
@@ -3097,7 +3126,7 @@
 
         LecturerReports.submittedFilters = { search, documentType, status, dateFrom, dateTo };
         const rows = (LecturerReports.submittedRows || []).filter(row => {
-            const rowType = String(row.document_type || '').trim();
+            const rowType = String(row.report_type || '').trim();
             if (documentType && rowType !== documentType) return false;
             if (status && String(row.status || '') !== status) return false;
             const rowDate = String(row.submitted_at || row.created_at || row.updated_at || '').slice(0, 10);
@@ -3124,7 +3153,7 @@
         const dateFrom = String(submissionEl('submittedDateFrom')?.value || '').trim();
         const dateTo = String(submissionEl('submittedDateTo')?.value || '').trim();
         const rows = (LecturerReports.submittedRows || []).filter(row => {
-            if (documentType && String(row.document_type || '').trim() !== documentType) return false;
+            if (documentType && String(row.report_type || '').trim() !== documentType) return false;
             if (status && String(row.status || '') !== status) return false;
             const date = String(row.submitted_at || row.created_at || row.updated_at || '').slice(0, 10);
             if (dateFrom && (!date || date < dateFrom)) return false;
