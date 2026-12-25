@@ -214,6 +214,34 @@ async function initializeSessionReporting() {
     } catch (cohortError) {
         console.warn('[Enrollment] Cohort progression lookup unavailable; using profile intake fields.', cohortError);
     }
+
+    // Show the student's original admission cohort and calculated programme
+    // year separately from the academic year they are reporting back to.
+    const intakeYearForDisplay = Number(cohort?.intakeYear || profile.intake_year || profile.year_of_intake || profile.admission_year || profile.year_of_admission);
+    const intakeMonthForDisplay = cohort?.intakeMonth || profile.intake_month || profile.intakeMonth || null;
+    const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    const intakeMonthNumber = Number(intakeMonthForDisplay);
+    const intakeMonthName = Number.isInteger(intakeMonthNumber) && intakeMonthNumber >= 1 && intakeMonthNumber <= 12
+        ? monthNames[intakeMonthNumber - 1]
+        : (typeof intakeMonthForDisplay === 'string' ? intakeMonthForDisplay : '');
+    const intakeDisplay = Number.isInteger(intakeYearForDisplay) && intakeYearForDisplay >= 1900
+        ? [intakeMonthName, intakeYearForDisplay].filter(Boolean).join(' ')
+        : 'Intake not recorded — contact your institution';
+    const studyYearNumber = Number(cohort?.academicYear || profile.year_of_study || profile.current_year);
+    const studyYearDisplay = cohort?.status === 'in_progress' && Number.isInteger(studyYearNumber) && studyYearNumber > 0
+        ? 'Year ' + studyYearNumber
+        : (profile.year_of_study ? String(profile.year_of_study) : 'Not yet determined');
+    let cohortSummary = safeGetElement('enrCohortSummary');
+    if (!cohortSummary && yearSelect?.parentElement) {
+        cohortSummary = document.createElement('section');
+        cohortSummary.id = 'enrCohortSummary';
+        cohortSummary.style.cssText = 'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 18px;padding:14px;border:1px solid #bfdbfe;border-radius:14px;background:#eff6ff;';
+        cohortSummary.innerHTML = '<div><small style="display:block;color:#64748b;font-weight:700;margin-bottom:5px">YOUR INTAKE</small><strong id="enrCohortIntake" style="color:#17324d;font-size:15px"></strong></div><div><small style="display:block;color:#64748b;font-weight:700;margin-bottom:5px">YEAR OF STUDY</small><strong id="enrCohortStudyYear" style="color:#17324d;font-size:15px"></strong></div>';
+        yearSelect.parentElement.insertBefore(cohortSummary, yearSelect);
+    }
+    safeSetText('enrCohortIntake', intakeDisplay);
+    safeSetText('enrCohortStudyYear', studyYearDisplay);
+
     const intakeYearRaw = Number(cohort?.intakeYear || profile.intake_year || profile.year_of_intake ||
         profile.admission_year || profile.year_of_admission || profile.intakeYear);
     const intakeMonthRaw = Number(cohort?.intakeMonth || profile.intake_month || profile.intakeMonth || startMonth);
