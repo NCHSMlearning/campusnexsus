@@ -35,7 +35,7 @@ The Capacitor APK remains the production fallback while the React Native candida
 - package identity remains `co.ke.campusnexus.app`;
 - upgrade tests pass on devices with the currently published app.
 
-Candidate version: 2.3.7, versionCode 132. The dedicated workflow uploads a candidate artifact only; it does not publish or replace the production download.
+Candidate version: 2.3.8, versionCode 133. The dedicated workflow uploads a candidate artifact only; it does not publish or replace the production download.
 
 ## Development
 
