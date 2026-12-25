@@ -1,6 +1,6 @@
 /* ================================================================
    LECTURER REPORTS — MARKS-INTEGRATED MODULE
-   Version: 2026-09-fix3
+   Version: 2026-12-25-final1
    Source of marks: student_marks
    Student/class source: consolidated_user_profiles_table
    Assignment source: lecturer_subject_assignments
@@ -46,6 +46,7 @@
     LecturerReports.submittedFilters = LecturerReports.submittedFilters || { search: '', documentType: '', status: '' };
     LecturerReports._cache = LecturerReports._cache || {};
     LecturerReports._initialized = false;
+    LecturerReports._submissionInFlight = false;
 
     /* ============================================================
        DATABASE
@@ -3087,7 +3088,7 @@
         };
     }
 
-    async function createOrUpdateSubmission(status = 'draft') {
+    async function createOrUpdateSubmissionCore(status = 'draft') {
         const supabase = db();
         if (!supabase) throw new Error('Supabase/database connection unavailable.');
 
@@ -3164,88 +3165,40 @@
 
         if (file) {
             const uploadedFile = await uploadSubmissionAttachment(file, payload.lecturer_user_id, submissionId);
-
-            // Save attachment metadata so Super Admin can find the uploaded file
-            // without relying solely on Storage folder discovery.
+            let registrationCommitted = false;
             try {
-                const { error: attachmentMetaError } = await supabase
-                    .from('lecturer_report_attachments')
-                    .insert({
-                        submission_id: submissionId,
-                        uploaded_by: payload.lecturer_user_id,
-                        file_name: uploadedFile.name,
-                        storage_path: uploadedFile.path,
-                        mime_type: uploadedFile.type || null,
-                        file_size: uploadedFile.size || 0
-                    });
-                if (attachmentMetaError) {
-                    console.warn('[Reports] File uploaded, but attachment metadata could not be saved; Storage fallback will be used.', attachmentMetaError);
+                const { data: registrationRows, error: registrationError } = await supabase.rpc(
+                    'register_lecturer_report_attachment',
+                    {
+                        p_submission_id: submissionId,
+                        p_file_name: uploadedFile.name,
+                        p_storage_path: uploadedFile.path,
+                        p_mime_type: uploadedFile.type || null,
+                        p_file_size: uploadedFile.size || 0
+                    }
+                );
+                if (registrationError) throw registrationError;
+                const registration = Array.isArray(registrationRows) ? registrationRows[0] : registrationRows;
+                if (!registration?.attachment_id || !registration?.version_id) {
+                    throw new Error('The database did not confirm the attachment and version records.');
                 }
-            } catch (attachmentMetaError) {
-                console.warn('[Reports] Attachment metadata insert unavailable; Storage fallback will be used.', attachmentMetaError);
+                registrationCommitted = true;
+            } catch (registrationError) {
+                if (!registrationCommitted) {
+                    try {
+                        const { error: cleanupError } = await supabase.storage
+                            .from(REPORT_STORAGE_BUCKET)
+                            .remove([uploadedFile.path]);
+                        if (cleanupError) console.warn('[Reports] Could not clean up an unregistered upload:', cleanupError);
+                    } catch (cleanupError) {
+                        console.warn('[Reports] Could not clean up an unregistered upload:', cleanupError);
+                    }
+                }
+                throw new Error(
+                    'The attachment could not be registered with its version history. The report remains editable. ' +
+                    (registrationError.message || registrationError)
+                );
             }
-
-            // Preserve an immutable version record for every uploaded revision.
-            // A new row is written only after the file has successfully reached Storage.
-            try {
-                const { data: latestVersion, error: versionReadError } = await supabase
-                    .from('lecturer_report_document_versions')
-                    .select('version_number')
-                    .eq('submission_id', submissionId)
-                    .order('version_number', { ascending: false })
-                    .limit(1)
-                    .maybeSingle();
-                if (versionReadError) throw versionReadError;
-                const nextVersion = Number(latestVersion?.version_number || 0) + 1;
-                const { data: attachmentMeta } = await supabase
-                    .from('lecturer_report_attachments')
-                    .select('id')
-                    .eq('submission_id', submissionId)
-                    .eq('storage_path', uploadedFile.path)
-                    .maybeSingle();
-                const { error: versionInsertError } = await supabase
-                    .from('lecturer_report_document_versions')
-                    .insert({
-                        submission_id: submissionId,
-                        attachment_id: attachmentMeta?.id || null,
-                        version_number: nextVersion,
-                        file_name: uploadedFile.name,
-                        storage_path: uploadedFile.path,
-                        mime_type: uploadedFile.type || null,
-                        file_size: uploadedFile.size || 0,
-                        uploaded_by: payload.lecturer_user_id
-                    });
-                if (versionInsertError) throw versionInsertError;
-            } catch (versionError) {
-                console.error('[Reports] Upload succeeded, but version history could not be recorded.', versionError);
-                throw new Error('The document uploaded, but version history could not be saved. Contact the administrator before resubmitting to avoid duplicate versions.');
-            }
-
-            /* Keep attachment metadata on the parent row in sync with the latest upload. */
-            const { count: attachmentCount, error: countError } = await supabase
-                .from('lecturer_report_attachments')
-                .select('id', { count: 'exact', head: true })
-                .eq('submission_id', submissionId);
-            if (countError) throw countError;
-            const { data: updated, error } = await supabase
-                .from(REPORT_SUBMISSION_TABLE)
-                .update({
-                    attachment_count: attachmentCount || 1,
-                    attachment_path: uploadedFile.path,
-                    attachment_name: uploadedFile.name,
-                    attachment_type: uploadedFile.type || null,
-                    attachment_size: uploadedFile.size || 0,
-                    updated_at: new Date().toISOString()
-                })
-                .eq('id', submissionId)
-                .eq('institution_id', payload.institution_id)
-                .eq('lecturer_id', payload.lecturer_id)
-                .eq('lecturer_user_id', payload.lecturer_user_id)
-                .select()
-                .single();
-
-            if (error) throw error;
-            row = updated;
         }
 
         const finalStatus = row?.status === 'returned' && requestedStatus === 'submitted'
@@ -3269,6 +3222,25 @@
         }
 
         return row;
+    }
+
+    async function createOrUpdateSubmission(status = 'draft') {
+        if (LecturerReports._submissionInFlight) {
+            throw new Error('A report save or submission is already in progress. Please wait.');
+        }
+        LecturerReports._submissionInFlight = true;
+        const form = submissionEl('lecturerReportSubmissionForm');
+        const buttons = Array.from(form?.querySelectorAll('button[type="button"]') || []);
+        const previousDisabled = buttons.map(button => button.disabled);
+        buttons.forEach(button => { button.disabled = true; });
+        if (form) form.setAttribute('aria-busy', 'true');
+        try {
+            return await createOrUpdateSubmissionCore(status);
+        } finally {
+            buttons.forEach((button, index) => { button.disabled = previousDisabled[index]; });
+            if (form) form.removeAttribute('aria-busy');
+            LecturerReports._submissionInFlight = false;
+        }
     }
 
     LecturerReports.saveReportDraft = async function () {
@@ -3770,7 +3742,11 @@
                 new Date().getFullYear()
             ])];
             for (const year of years) {
-                const prefix = `${lecturerUserId}/${year}/${submissionIdOrPath}`;
+                if (row?.attachment_path) {
+                paths = [String(row.attachment_path)];
+                break;
+            }
+            const prefix = `${lecturerUserId}/${year}/${submissionIdOrPath}`;
                 const { data: files, error } = await supabase.storage.from(REPORT_STORAGE_BUCKET)
                     .list(prefix, { limit: 100, sortBy: { column: 'name', order: 'desc' } });
                 if (!error && files?.length) paths.push(...files.filter(file => file.name).map(file => `${prefix}/${file.name}`));
