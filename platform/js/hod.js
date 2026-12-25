@@ -150,7 +150,15 @@
   }
   /* Approve / reject buttons shared by several screens. Rejecting can ask for a reason. */
   function review(area, row, options) {
-    const isOpen = ['', 'pending', 'submitted', 'received', 'under_review', 'reviewing', 'revision_required'].includes(String(row.status || '').toLowerCase());
+    const status = String(row.status || '').toLowerCase();
+    const allowed = {
+      registration: ['', 'pending'],
+      sessions: ['', 'pending'],
+      admissions: ['', 'pending', 'submitted', 'received', 'reviewing'],
+      topic: ['', 'pending', 'submitted', 'under_review', 'revision_required'],
+      submission: ['', 'pending', 'submitted', 'under_review', 'revision_required']
+    };
+    const isOpen = (allowed[area] || []).includes(status);
     if (!isOpen) return null;
     return options.map(([action, text, needsReason]) => button(text, action === 'approved', () => {
       let comment = '';
@@ -181,7 +189,7 @@
       }));
       const data = Object.fromEntries(results.map(([area, value, error]) => [area, { value, error }]));
       const rows = (area, key) => data[area].value?.[key] || [];
-      const openStatuses = ['', 'pending', 'submitted', 'under_review', 'reviewing', 'revision_required'];
+      const openStatuses = ['', 'pending', 'submitted', 'received', 'under_review', 'reviewing', 'revision_required'];
       const pending = items => items.filter(row => openStatuses.includes(String(row.status || '').toLowerCase())).length;
       const safeCount = (area, key) => data[area].value ? rows(area, key).length : '—';
       const reviewCount = (area, key) => data[area].value ? pending(rows(area, key)) : '—';
