@@ -2524,59 +2524,111 @@
         );
     }
 
+    const reportAnalyticsCharts = Object.create(null);
+
+    function drawReportAnalyticsChart(key, canvasId, config) {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas || typeof window.Chart !== 'function') return;
+        try {
+            if (reportAnalyticsCharts[key]) reportAnalyticsCharts[key].destroy();
+            reportAnalyticsCharts[key] = new window.Chart(canvas.getContext('2d'), config);
+        } catch (error) {
+            console.warn('[Reports analytics] Chart render failed:', key, error);
+        }
+    }
+
     function updateAnalytics(reports) {
         const set = (id, value) => {
             const el = document.getElementById(id);
             if (el) el.textContent = value;
         };
+        const safeReports = Array.isArray(reports) ? reports : [];
+        const types = {};
+        const units = {};
+        const formats = {};
+        const months = {};
+        const statusCounts = { approved: 0, under_review: 0, returned: 0, draft: 0, submitted: 0 };
 
-        if (!reports.length) {
-            set('mostGeneratedType', '—');
-            set('mostActiveUnit', '—');
-            set('reportPopularFormat', '—');
-            set('reportAvgGenerationTime', '—');
-            return;
-        }
-
-        const typeCounts = {};
-        const unitCounts = {};
-        const formatCounts = {};
-
-        reports.forEach(r => {
-            typeCounts[r.type] = (typeCounts[r.type] || 0) + 1;
-            unitCounts[r.unit] = (unitCounts[r.unit] || 0) + 1;
-            const format = r.options?.format || 'Report';
-            formatCounts[format] = (formatCounts[format] || 0) + 1;
+        safeReports.forEach(report => {
+            const type = reportTitle(report.type || 'Other');
+            const unit = String(report.unit || 'Unassigned unit').trim() || 'Unassigned unit';
+            types[type] = (types[type] || 0) + 1;
+            units[unit] = (units[unit] || 0) + 1;
+            const format = report.options?.format || 'Report';
+            formats[format] = (formats[format] || 0) + 1;
+            const date = new Date(report.generatedAt || report.generated_at || '');
+            if (!Number.isNaN(date.getTime())) {
+                const key = date.toLocaleString(undefined, { month: 'short', year: '2-digit' });
+                months[key] = (months[key] || 0) + 1;
+            }
         });
 
-        set(
-            'mostGeneratedType',
-            reportTitle(
-                Object.keys(typeCounts)
-                    .sort((a, b) => typeCounts[b] - typeCounts[a])[0]
-            )
-        );
+        const submitted = Array.isArray(LecturerReports.submittedRows) ? LecturerReports.submittedRows : [];
+        submitted.forEach(row => {
+            const raw = String(row.status || 'submitted').toLowerCase();
+            const key = raw === 'resubmitted' ? 'submitted' :
+                (['approved','under_review','returned','draft','submitted'].includes(raw) ? raw : 'submitted');
+            statusCounts[key] += 1;
+        });
 
-        set(
-            'mostActiveUnit',
-            Object.keys(unitCounts)
-                .sort((a, b) => unitCounts[b] - unitCounts[a])[0] || '—'
-        );
-
-        const popularFormat =
-            Object.keys(formatCounts)
-                .sort((a, b) => formatCounts[b] - formatCounts[a])[0];
-
-        set('reportPopularFormat', popularFormat || '—');
-
+        const typeEntries = Object.entries(types).sort((a,b) => b[1]-a[1]);
+        const unitEntries = Object.entries(units).sort((a,b) => b[1]-a[1]);
+        const formatEntries = Object.entries(formats).sort((a,b) => b[1]-a[1]);
+        set('mostGeneratedType', typeEntries[0]?.[0] || '—');
+        set('mostActiveUnit', unitEntries[0]?.[0] || '—');
+        set('reportPopularFormat', formatEntries[0]?.[0] || '—');
         const meta = document.getElementById('reportPopularFormatMeta');
-        if (meta) {
-            meta.textContent = popularFormat
-                ? `${formatCounts[popularFormat]} generated`
-                : 'Based on loaded reports';
-        }
+        if (meta) meta.textContent = formatEntries[0] ? formatEntries[0][1] + ' generated' : 'No generated reports yet';
+        set('reportAvgGenerationTime', 'Not tracked');
 
-        set('reportAvgGenerationTime', '—');
+        const palette = ['#0f766e','#2563eb','#d97706','#7c3aed','#db2777','#0891b2','#65a30d','#ea580c'];
+        const chartBase = {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { labels: { usePointStyle: true, boxWidth: 8, padding: 16 } } }
+        };
+        drawReportAnalyticsChart('units', 'reportAnalyticsUnitsChart', {
+            type: 'bar',
+            data: { labels: unitEntries.slice(0,8).map(x => x[0]), datasets: [{ label: 'Reports generated', data: unitEntries.slice(0,8).map(x => x[1]), backgroundColor: palette, borderRadius: 7, maxBarThickness: 42 }] },
+            options: { ...chartBase, plugins: { ...chartBase.plugins, legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } }, x: { grid: { display: false } } } }
+        });
+        drawReportAnalyticsChart('types', 'reportAnalyticsTypesChart', {
+            type: 'doughnut',
+            data: { labels: typeEntries.map(x => x[0]), datasets: [{ data: typeEntries.map(x => x[1]), backgroundColor: palette, borderWidth: 2, borderColor: '#fff', hoverOffset: 6 }] },
+            options: { ...chartBase, cutout: '66%' }
+        });
+        const monthKeys = Object.keys(months);
+        const sortedMonths = monthKeys.sort((a,b) => {
+            const parse = v => new Date('1 ' + v);
+            return parse(a) - parse(b);
+        }).slice(-6);
+        drawReportAnalyticsChart('trend', 'reportAnalyticsTrendChart', {
+            type: 'line',
+            data: { labels: sortedMonths, datasets: [{ label: 'Reports generated', data: sortedMonths.map(k => months[k]), borderColor: '#2563eb', backgroundColor: 'rgba(37,99,235,.12)', fill: true, tension: .35, pointRadius: 4, pointBackgroundColor: '#2563eb' }] },
+            options: { ...chartBase, plugins: { ...chartBase.plugins, legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } }, x: { grid: { display: false } } } }
+        });
+        const statusEntries = Object.entries(statusCounts).filter(x => x[1] > 0);
+        drawReportAnalyticsChart('status', 'reportAnalyticsStatusChart', {
+            type: 'doughnut',
+            data: { labels: statusEntries.map(x => x[0].replace('_',' ').replace(/\b\w/g, c => c.toUpperCase())), datasets: [{ data: statusEntries.map(x => x[1]), backgroundColor: ['#16a34a','#f59e0b','#dc2626','#94a3b8','#2563eb'], borderWidth: 2, borderColor: '#fff' }] },
+            options: { ...chartBase, cutout: '66%' }
+        });
+
+        const tbody = document.getElementById('reportAnalyticsTableBody');
+        if (tbody) {
+            if (!unitEntries.length) {
+                tbody.innerHTML = '<tr><td colspan="3" class="lr-empty">No generated report data available yet.</td></tr>';
+            } else {
+                tbody.innerHTML = unitEntries.map(([unit,count]) => {
+                    const latest = safeReports.filter(r => String(r.unit || 'Unassigned unit') === unit)
+                        .map(r => new Date(r.generatedAt || r.generated_at || '').getTime())
+                        .filter(Number.isFinite).sort((a,b) => b-a)[0];
+                    const dateLabel = latest ? new Date(latest).toLocaleDateString() : '—';
+                    return '<tr><td>' + esc(unit) + '</td><td><strong>' + count + '</strong></td><td>' + esc(dateLabel) + '</td></tr>';
+                }).join('');
+            }
+        }
+        set('reportAnalyticsGeneratedTotal', safeReports.length);
+        set('reportAnalyticsSubmissionTotal', submitted.length);
     }
 
     /* ============================================================
@@ -3461,6 +3513,7 @@
 
             LecturerReports.submittedRows = uniqueRows;
             renderSubmittedReports(uniqueRows);
+            updateAnalytics(LecturerReports.reports);
             return uniqueRows;
         } catch (error) {
             console.error('LecturerReports.refreshSubmittedReports:', error);
