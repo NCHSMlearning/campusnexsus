@@ -90,23 +90,37 @@ const AcademicPortfolio = {
     // RESOLVE LECTURER ID - SAME AS LecturerExams
     // ============================================================
     async resolveLecturerId() {
-        const supabase = window.lecturerDB?.supabase;
+        const db = window.lecturerDB;
+        const supabase = db?.supabase;
         if (!supabase) throw new Error('Supabase client is unavailable.');
+
         const { data: authData, error: authError } = await supabase.auth.getUser();
         if (authError) throw authError;
         const authId = authData?.user?.id;
         if (!authId) throw new Error('Authenticated lecturer session is unavailable.');
 
+        // Match the Lecturer Dashboard: lecturer_subject_assignments.lecturer_id
+        // stores the authenticated user's UUID, not staff_records.id / assignment_id.
         const { data: identity, error } = await supabase.rpc('current_lecturer_staff_assignment_identity');
         if (error) throw error;
-        if (!identity?.id || String(identity.id) !== String(authId) || !identity.assignment_id) {
-            throw new Error('The signed-in account has no unique lecturer assignment. Ask the institution administrator to reconcile the lecturer assignment.');
+        if (!identity?.id || String(identity.id) !== String(authId)) {
+            throw new Error('The signed-in lecturer identity could not be verified.');
         }
 
-        const profile = window.lecturerDB?.getCurrentUserProfile?.() || {};
+        const institutionId = String(
+            await db.ensureCurrentInstitutionContext?.() ||
+            db.getCurrentUserProfile?.()?.institution_id ||
+            window.CURRENT_INSTITUTION_ID || window.currentInstitutionId || ''
+        ).trim();
+        if (!institutionId) throw new Error('Your institution context could not be resolved.');
+
+        const profile = db.getCurrentUserProfile?.() || {};
         this.lecturerUuid = authId;
-        this.lecturerId = String(identity.assignment_id).trim();
+        this.lecturerId = authId;
+        this.lecturerAssignmentId = identity.assignment_id ? String(identity.assignment_id) : null;
+        this.institutionId = institutionId;
         this.currentProgram = String(window.CURRENT_PROGRAM || profile.program || identity.program || 'KRCHN').trim();
+        window.CORRECT_LECTURER_ID = authId;
         await this.loadAssignedUnits();
         return this.lecturerId;
     },
@@ -131,10 +145,14 @@ const AcademicPortfolio = {
             const fullName = profile.full_name;
             console.log('🔍 Loading assigned units for academic portfolio:', fullName);
             
+            const institutionId = String(this.institutionId || await window.lecturerDB?.ensureCurrentInstitutionContext?.() || '').trim();
+            if (!institutionId) throw new Error('Institution context is unavailable.');
+
             const { data: assignments, error } = await supabase
                 .from('lecturer_subject_assignments')
-                .select('id, subject_name, subject_code, block, program, academic_year, lecturer_id')
-                .eq('lecturer_id', String(this.lecturerId));
+                .select('id, subject_name, subject_code, block, program, academic_year, lecturer_id, institution_id')
+                .eq('lecturer_id', String(this.lecturerId))
+                .eq('institution_id', institutionId);
             
             if (error) {
                 console.error('❌ Error loading assigned units:', error);
@@ -497,6 +515,14 @@ const AcademicPortfolio = {
     // ============================================================
     // DASHBOARD - FIXED with proper authentication
     // ============================================================
+    async refresh() {
+        this.initialized = false;
+        this.lecturerId = null;
+        this.lecturerUuid = null;
+        this.assignedUnits = [];
+        return this.init();
+    },
+
     async loadDashboard() {
         const container = document.getElementById('ap-content');
         if (!container) {
@@ -517,11 +543,15 @@ const AcademicPortfolio = {
             }
             
             // Get lecturer's subject assignments
+            const institutionId = String(this.institutionId || await window.lecturerDB?.ensureCurrentInstitutionContext?.() || '').trim();
+            if (!institutionId) throw new Error('Institution context is unavailable; refusing to load unscoped academic assignments.');
+
             const { data: assignments, error: assignError } = await supabase
                 .from('lecturer_subject_assignments')
-                .select('*')
-                .eq('lecturer_id', this.lecturerId);
-            
+                .select('id, lecturer_id, institution_id, subject_name, subject_code, block, program, academic_year')
+                .eq('lecturer_id', this.lecturerId)
+                .eq('institution_id', institutionId);
+
             if (assignError) throw assignError;
             
             // Get statistics
@@ -553,15 +583,16 @@ const AcademicPortfolio = {
             
         } catch (error) {
             console.error('Error loading dashboard:', error);
+            const safeError = String(error?.message || error).replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
             container.innerHTML = `
-                <div style="text-align: center; padding: 60px 20px; color: #ef4444;">
-                    <i class="fas fa-exclamation-circle" style="font-size: 40px;"></i>
-                    <p style="margin-top: 15px;">Error loading dashboard: ${error.message}</p>
-                    <button onclick="AcademicPortfolio.refresh()" style="margin-top: 10px; background: #10b981; color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer;">
-                        <i class="fas fa-sync-alt"></i> Retry
+                <div class="ap-module-error" role="alert" style="text-align:center;padding:48px 20px;color:#b91c1c;">
+                    <i class="fas fa-circle-exclamation" style="font-size:36px;"></i>
+                    <h3>Academic Portfolio could not load</h3>
+                    <p>${safeError}</p>
+                    <button type="button" onclick="AcademicPortfolio.refresh()" style="margin-top:10px;background:#4C1D95;color:white;border:0;padding:10px 20px;border-radius:8px;cursor:pointer;">
+                        <i class="fas fa-rotate"></i> Retry
                     </button>
-                </div>
-            `;
+                </div>`;
         }
     },
     
@@ -607,55 +638,29 @@ const AcademicPortfolio = {
             const assignmentIds = assignments.map(a => a.id);
             
             // Count schemes
-            const { count: schemeCount } = await supabase
-                .from('schemes_of_work')
-                .select('*', { count: 'exact', head: true })
-                .in('lecturer_subject_assignment_id', assignmentIds);
-            
-            if (schemeCount) stats.schemesCompleted = schemeCount;
-            
-            // Count lesson plans
-            const { count: lessonCount } = await supabase
-                .from('lesson_plans')
-                .select('*', { count: 'exact', head: true })
-                .in('lecturer_subject_assignment_id', assignmentIds);
-            
-            if (lessonCount) stats.lessonPlans = lessonCount;
-            
-            // Count pending HOD
-            const { count: pendingCount } = await supabase
-                .from('schemes_of_work')
-                .select('*', { count: 'exact', head: true })
-                .in('lecturer_subject_assignment_id', assignmentIds)
-                .eq('hod_approved', false)
-                .neq('status', 'rejected');
-            
-            if (pendingCount) stats.pendingHOD = pendingCount;
-            
-            // Count approved
-            const { count: approvedCount } = await supabase
-                .from('schemes_of_work')
-                .select('*', { count: 'exact', head: true })
-                .in('lecturer_subject_assignment_id', assignmentIds)
-                .eq('hod_approved', true);
-            
-            if (approvedCount) stats.approved = approvedCount;
-            
-            // Count teaching logs
-            const { count: logCount } = await supabase
-                .from('teaching_logs')
-                .select('*', { count: 'exact', head: true })
-                .in('lecturer_subject_assignment_id', assignmentIds);
-            
-            if (logCount) stats.teachingLogs = logCount;
-            
-            // Count materials
-            const { count: materialCount } = await supabase
-                .from('teaching_materials')
-                .select('*', { count: 'exact', head: true })
-                .in('lecturer_subject_assignment_id', assignmentIds);
-            
-            if (materialCount) stats.materials = materialCount;
+            const countFor = async (table, configure = query => query) => {
+                let query = supabase.from(table).select('*', { count: 'exact', head: true })
+                    .in('lecturer_subject_assignment_id', assignmentIds);
+                query = configure(query);
+                const { count, error } = await query;
+                if (error) throw new Error(table + ': ' + error.message);
+                return Number(count || 0);
+            };
+
+            const [schemeCount, lessonCount, pendingCount, approvedCount, logCount, materialCount] = await Promise.all([
+                countFor('schemes_of_work'),
+                countFor('lesson_plans'),
+                countFor('schemes_of_work', query => query.eq('hod_approved', false).neq('status', 'rejected')),
+                countFor('schemes_of_work', query => query.eq('hod_approved', true)),
+                countFor('teaching_logs'),
+                countFor('teaching_materials')
+            ]);
+            stats.schemesCompleted = schemeCount;
+            stats.lessonPlans = lessonCount;
+            stats.pendingHOD = pendingCount;
+            stats.approved = approvedCount;
+            stats.teachingLogs = logCount;
+            stats.materials = materialCount;
         }
         
         return stats;
