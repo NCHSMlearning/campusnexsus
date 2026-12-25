@@ -195,15 +195,79 @@ async function initializeSessionReporting() {
     }
     ENR_STATE.academicStructure = structure;
     const label = structure.singular || structure.type || 'Academic Period';
-    const startMonth = Number(structure.academic_year_start_month || 1), now = new Date();
-    const y = now.getFullYear() - (now.getMonth() + 1 < startMonth ? 1 : 0);
-    const year = String(profile.academic_year || profile.current_academic_year || (y + '/' + (y + 1)));
-    if (yearSelect) { yearSelect.replaceChildren(); const o=document.createElement('option'); o.value=year; o.textContent=year; o.selected=true; yearSelect.appendChild(o); }
+    const now = new Date();
+    // Academic-year configuration belongs to program_config (structure.config),
+    // not the top-level resolver result. The old code read the wrong property
+    // and then created exactly one option from the current date/profile.
+    const startMonthRaw = Number(structure.config?.academic_year_start_month || structure.program?.academic_year_start_month || 1);
+    const startMonth = Number.isInteger(startMonthRaw) && startMonthRaw >= 1 && startMonthRaw <= 12 ? startMonthRaw : 1;
+    const currentCycleStart = now.getFullYear() - (now.getMonth() + 1 < startMonth ? 1 : 0);
+    const formatAcademicYear = start => String(start) + '/' + String(start + 1);
+
+    // Resolve the student's cohort anchor from the configured intake record
+    // where possible; profile fields support older cohorts without intake rows.
+    let cohort = null;
+    try {
+        if (window.CampusAcademicStructure?.resolveCohortProgression) {
+            cohort = await window.CampusAcademicStructure.resolveCohortProgression(sb, profile, structure, now);
+        }
+    } catch (cohortError) {
+        console.warn('[Enrollment] Cohort progression lookup unavailable; using profile intake fields.', cohortError);
+    }
+    const intakeYearRaw = Number(cohort?.intakeYear || profile.intake_year || profile.year_of_intake ||
+        profile.admission_year || profile.year_of_admission || profile.intakeYear);
+    const intakeMonthRaw = Number(cohort?.intakeMonth || profile.intake_month || profile.intakeMonth || startMonth);
+    const validIntakeYear = Number.isInteger(intakeYearRaw) && intakeYearRaw >= 1900 && intakeYearRaw <= now.getFullYear();
+    const validIntakeMonth = Number.isInteger(intakeMonthRaw) && intakeMonthRaw >= 1 && intakeMonthRaw <= 12;
+    const cohortCycleStart = validIntakeYear && validIntakeMonth
+        ? intakeYearRaw - (intakeMonthRaw < startMonth ? 1 : 0)
+        : currentCycleStart;
+    const firstAcademicYear = Math.min(cohortCycleStart, currentCycleStart);
+    const academicYears = [];
+    for (let start = firstAcademicYear; start <= currentCycleStart; start++) {
+        academicYears.push(formatAcademicYear(start));
+    }
+
+    // Keep a previously stored academic-year label only when it falls within
+    // the student's cohort-to-current range. Never silently create a lone,
+    // potentially stale option from an unverified profile field.
+    const storedAcademicYear = String(profile.academic_year || profile.current_academic_year || '').trim();
+    const academicYearOptions = [...academicYears];
+    if (storedAcademicYear && /^\\d{4}\\/\\d{4}$/.test(storedAcademicYear) && !academicYearOptions.includes(storedAcademicYear)) {
+        const storedStart = Number(storedAcademicYear.slice(0, 4));
+        if (Number.isInteger(storedStart) && storedStart >= firstAcademicYear && storedStart <= currentCycleStart) {
+            academicYearOptions.push(storedAcademicYear);
+            academicYearOptions.sort((a, b) => Number(a.slice(0, 4)) - Number(b.slice(0, 4)));
+        }
+    }
+    if (yearSelect) {
+        yearSelect.replaceChildren();
+        const placeholder = document.createElement('option');
+        placeholder.value = '';
+        placeholder.textContent = '-- Select Academic Year --';
+        yearSelect.appendChild(placeholder);
+        academicYearOptions.forEach(value => {
+            const option = document.createElement('option');
+            option.value = value;
+            option.textContent = value;
+            yearSelect.appendChild(option);
+        });
+        const currentAcademicYear = formatAcademicYear(currentCycleStart);
+        yearSelect.value = academicYearOptions.includes(currentAcademicYear)
+            ? currentAcademicYear
+            : (academicYearOptions[academicYearOptions.length - 1] || '');
+    }
+
     const periods = structure.periods.map(p => typeof p === 'string' ? p : p.name).filter(Boolean);
     sessionSelect.innerHTML = '<option value="">-- Select ' + escapeHtml(label) + ' --</option>';
     periods.forEach(p => { const o=document.createElement('option'); o.value=p; o.textContent=p; sessionSelect.appendChild(o); });
-    const current = profile.current_semester || profile.semester || profile.current_term || profile.term || profile.current_block || profile.block;
-    if (current && periods.includes(current)) sessionSelect.value=current;
+
+    // Prefer the cohort engine's calculated period; fall back to explicit
+    // current-period fields only when progression cannot be established.
+    const current = cohort?.status === 'in_progress' && cohort.periodName
+        ? cohort.periodName
+        : (profile.current_semester || profile.semester || profile.current_term || profile.term || profile.current_block || profile.block);
+    if (current && periods.includes(current)) sessionSelect.value = current;
     safeSetText('enrReportCurrentProgram', getProgramDisplayName(programCode));
     safeSetText('enrReportProgramType', (structure.type || label) + ' structure');
     safeSetText('enrReportSessionLabel', 'Current ' + label + ' *');
