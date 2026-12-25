@@ -119,7 +119,7 @@ const styles = StyleSheet.create({
   eyebrow:{fontSize:10,letterSpacing:1.5,fontWeight:'800',color:'#80E0DC'},
   heading:{fontSize:23,fontWeight:'800',color:'#fff',letterSpacing:-.5},
   copy:{fontSize:13,lineHeight:20,color:'#C0D5E7',marginTop:8,marginBottom:23},
-  label:{fontSize:12,fontWeight:'750',color:'#E2EFF9',marginBottom:9},
+  label:{fontSize:12,fontWeight: '700',color:'#E2EFF9',marginBottom:9},
   input:{height:56,borderRadius:14,borderWidth:1,borderColor:'#9BC8E566',backgroundColor:'#061C32',paddingHorizontal:16,color:'#fff',fontSize:20,fontWeight:'800',letterSpacing:5},
   button:{height:54,borderRadius:14,backgroundColor:'#128DBB',alignItems:'center',justifyContent:'center',marginTop:15},
   buttonText:{fontSize:14,fontWeight:'800',color:'#fff'},
