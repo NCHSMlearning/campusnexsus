@@ -301,7 +301,7 @@ async function initializeSessionReporting() {
     }
 
     const periods = structure.periods.map(p => typeof p === 'string' ? p : p.name).filter(Boolean);
-    const previousYearRaw = String(profile.year_of_study || profile.current_year || '').match(/\\d+/)?.[0];
+    const previousYearRaw = String(profile.year_of_study || profile.current_year || '').match(/[0-9]+/)?.[0];
     const previousYear = Number(previousYearRaw || cohort?.academicYear || 0);
     const previousPeriod = profile.current_semester || profile.semester || profile.current_term || profile.term || profile.current_block || profile.block || cohort?.periodName || '';
     const previousPosition = safeGetElement('enrPreviousAcademicPosition');
@@ -503,7 +503,7 @@ async function submitSessionReport() {
             program_type: programType,
             academic_year: year,
             session: session,
-            previous_year_of_study: Number(String(window.currentUserProfile?.year_of_study || window.currentUserProfile?.current_year || '').match(/\\d+/)?.[0] || 0) || null,
+            previous_year_of_study: Number(String(window.currentUserProfile?.year_of_study || window.currentUserProfile?.current_year || '').match(/[0-9]+/)?.[0] || 0) || null,
             previous_session: window.currentUserProfile?.current_semester || window.currentUserProfile?.semester || window.currentUserProfile?.current_term || window.currentUserProfile?.term || window.currentUserProfile?.current_block || window.currentUserProfile?.block || null,
             target_year_of_study: targetYear,
             status: status || 'Continuing',
