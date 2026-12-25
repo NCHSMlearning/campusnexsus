@@ -723,6 +723,7 @@
                     await this.loadBlocks(supabase);
                     await this.fetchUnitCodes();
                     await this.loadRegisteredUnits(supabase);
+                    await this.resolveSessionRegistrationEligibility(supabase);
                     const registrationOpen = await this.isUnitRegistrationOpen(false);
                     if (this.submitBtn) this.submitBtn.disabled = !registrationOpen;
                     if (registrationOpen) {
@@ -743,6 +744,98 @@
             finally { this.loadUnitsPromise = null; }
         }
         
+        // ============================================================
+        // SESSION-REPORT GATE + FIRST-TIME ADMISSION PATH
+        // New students with no academic history use their assigned
+        // admission period. Continuing students need an approved report.
+        // ============================================================
+        async resolveSessionRegistrationEligibility(supabase) {
+            const profile = this.userProfile || {};
+            const institutionId = this.getInstitutionId();
+            const ids = [...new Set([
+                this.studentId, profile.user_id, profile.id, profile.student_id,
+                profile.student_uuid, profile.admission_number
+            ].filter(Boolean).map(String))];
+            if (!institutionId || !ids.length) throw new Error('Student identity could not be verified for unit registration.');
+
+            const { data: reports, error: reportError } = await supabase
+                .from('session_reports')
+                .select('id,student_id,session,academic_year,approval_status,submitted_at')
+                .eq('institution_id', institutionId)
+                .in('student_id', ids)
+                .order('submitted_at', { ascending: false })
+                .limit(20);
+            if (reportError) throw reportError;
+
+            const latestReport = (reports || [])[0] || null;
+            const hasUnitHistory = (this.registeredUnits || []).length > 0;
+            const assignedPeriod = String(
+                profile.current_block || profile.block || profile.current_semester ||
+                profile.semester || profile.current_term || profile.term || ''
+            ).trim();
+            const assignedYearRaw = profile.year_of_study || profile.study_year ||
+                profile.current_year || profile.year || '1';
+            const assignedYear = Number(String(assignedYearRaw).match(/[0-9]+/)?.[0]) || null;
+            const hasInitialPlacement = Boolean(assignedPeriod && assignedYear);
+
+            let mode = 'blocked';
+            let message = 'Your next academic period is not yet approved. Submit your Session Report and wait for institutional approval.';
+            if (!latestReport && !hasUnitHistory && hasInitialPlacement) {
+                mode = 'initial';
+                message = 'Your initial academic placement is active. You can register units for your assigned first period.';
+                if (this.blockFilter) {
+                    this.blockFilter.value = assignedPeriod;
+                    this.blockFilter.disabled = true;
+                    this.blockFilter.title = 'Your first academic period is assigned by your institution.';
+                }
+                if (this.studyYearFilter) {
+                    this.studyYearFilter.value = String(assignedYear);
+                    this.studyYearFilter.disabled = true;
+                    this.studyYearFilter.title = 'Your initial year of study is assigned by your institution.';
+                }
+            } else if (latestReport && String(latestReport.approval_status || '').toLowerCase() === 'approved') {
+                mode = 'continuing';
+                message = 'Your Session Report has been approved. Unit registration is available for your approved academic period.';
+                const currentPeriod = String(
+                    profile.current_block || profile.block || profile.current_semester ||
+                    profile.semester || profile.current_term || profile.term || ''
+                ).trim();
+                if (currentPeriod && this.blockFilter) this.blockFilter.value = currentPeriod;
+                const currentYear = Number(String(profile.year_of_study || profile.study_year || profile.current_year || profile.year || '').match(/[0-9]+/)?.[0]);
+                if (currentYear && this.studyYearFilter) this.studyYearFilter.value = String(currentYear);
+            } else if (latestReport && String(latestReport.approval_status || '').toLowerCase() === 'reversed') {
+                message = 'Your previous session approval was reversed. Contact your institution before registering units.';
+            } else if (latestReport) {
+                message = 'Your Session Report is still awaiting approval. Unit registration will unlock after approval.';
+            } else if (!hasInitialPlacement) {
+                message = 'Your initial academic period has not been assigned. Contact your institution administrator.';
+            }
+
+            this.registrationEligibility = { mode, message, period: assignedPeriod, year: assignedYear };
+            const host = this.blockFilter?.parentElement?.parentElement ||
+                this.availableBody?.closest('table')?.parentElement;
+            if (host) {
+                let banner = document.getElementById('session-registration-eligibility');
+                if (!banner) {
+                    banner = document.createElement('div');
+                    banner.id = 'session-registration-eligibility';
+                    banner.style.cssText = 'margin:12px 0;padding:12px 15px;border-radius:12px;font-size:13px;line-height:1.5;';
+                    host.parentElement?.insertBefore(banner, host);
+                }
+                banner.textContent = message;
+                banner.style.background = mode === 'blocked' ? '#fff7ed' : '#ecfdf5';
+                banner.style.color = mode === 'blocked' ? '#9a3412' : '#065f46';
+                banner.style.border = '1px solid ' + (mode === 'blocked' ? '#fed7aa' : '#a7f3d0');
+            }
+            if (mode === 'blocked') {
+                if (this.submitBtn) this.submitBtn.disabled = true;
+                if (this.availableBody) this.availableBody.innerHTML =
+                    '<tr><td colspan="7" style="text-align:center;padding:34px 18px;color:#9a3412;"><i class="fas fa-lock" style="font-size:25px;display:block;margin-bottom:9px;"></i><strong>Unit registration is locked</strong><p style="margin:7px 0 0;">' +
+                    this.escapeHtml(message) + '</p></td></tr>';
+            }
+            return this.registrationEligibility;
+        }
+
         // ============================================================
         // LOAD REGISTERED UNITS (FIXED)
         // ============================================================
@@ -777,6 +870,11 @@
 // ============================================================
 
 async loadAvailableUnits(supabase) {
+    if (this.registrationEligibility?.mode === 'blocked') return;
+    if (this.registrationEligibility?.mode === 'initial') {
+        if (this.blockFilter) this.blockFilter.value = this.registrationEligibility.period;
+        if (this.studyYearFilter) this.studyYearFilter.value = String(this.registrationEligibility.year);
+    }
     const regType = this.regType?.value;
     
     if (!regType) {
@@ -1381,6 +1479,11 @@ attachCheckboxEvents() {
         
         async submitRegistration() {
             try {
+                const eligibility = await this.resolveSessionRegistrationEligibility(this.getSupabase());
+                if (eligibility?.mode === 'blocked') {
+                    this.showError(eligibility.message || 'Session approval is required before unit registration.', 'warning');
+                    return;
+                }
                 if (!(await this.isUnitRegistrationOpen(true))) return;
                 const clearance = await window.CampusFinanceClearance.get(this.userProfile);
                 if (!clearance.cleared) {
