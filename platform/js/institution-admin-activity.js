@@ -7,21 +7,55 @@
   const notify = (message,error=false) => {const host=$("iaNotice");if(!host)return;host.hidden=false;host.textContent=message;host.style.background=error?"#fff0ef":"#eaf8f2";host.style.color=error?"#a12b2b":"#16634a";};
   const detailsText = value => {if(value===null||value===undefined)return "—";if(typeof value==="string")return value;try{return JSON.stringify(value,null,2);}catch(_){return String(value);}};
   const humanize = value => String(value||"Institutional action").replace(/[_-]+/g," ").replace(/\\b\\w/g,ch=>ch.toUpperCase());
+  const safeValue = (key,value) => {
+    if(value===null||value===undefined||value==="")return "—";
+    if(/password|secret|token|national.?id|passport|phone|address|dob|birth|email/i.test(key))return "[protected]";
+    if(typeof value==="object")return JSON.stringify(value);
+    return String(value);
+  };
+  const changedFields = r => {
+    const before=r.old_data&&typeof r.old_data==="object"?r.old_data:{};
+    const after=r.new_data&&typeof r.new_data==="object"?r.new_data:{};
+    const keys=[...new Set([...Object.keys(before),...Object.keys(after)])];
+    return keys.filter(k=>!["id","updated_at","created_at","institution_id","user_id","student_uuid","student_id"].includes(k)&&JSON.stringify(before[k])!==JSON.stringify(after[k]))
+      .slice(0,12).map(k=>humanize(k)+": "+safeValue(k,before[k])+" → "+safeValue(k,after[k]));
+  };
   const detailSummary = r => {
     const d=r.details&&typeof r.details==="object"?r.details:{};
     const parts=[];
-    const subject=d.student_name||d.full_name||d.applicant_name||d.email||d.user_email||d.staff_name||d.institution_name||d.program_name||d.unit_name||d.title;
+    const subject=d.student_name||d.full_name||d.applicant_name||d.staff_name||d.institution_name||d.program_name||d.unit_name||d.title||r.new_data?.student_name||r.old_data?.student_name||r.new_data?.full_name||r.old_data?.full_name;
     if(subject)parts.push(String(subject));
     if(d.role)parts.push("Role: "+d.role);
     if(d.decision)parts.push("Decision: "+humanize(d.decision));
     if(d.enabled!==undefined)parts.push("Access: "+(d.enabled?"Enabled":"Disabled"));
     if(d.login_enabled!==undefined)parts.push("Login: "+(d.login_enabled?"Enabled":"Disabled"));
     if(d.status)parts.push("Status: "+humanize(d.status));
+    const changes=changedFields(r);
+    if(changes.length)parts.push(...changes);
     if(d.reason)parts.push("Reason: "+d.reason);
-    if(d.amount!==undefined)parts.push("Amount: "+d.amount);
-    if(d.changes&&typeof d.changes==="object")parts.push("Changed fields: "+Object.keys(d.changes).join(", "));
-    if(r.description)parts.push(r.description);
+    if(r.description&&r.source!=="database_trigger")parts.push(r.description);
     return parts.length?parts.join(" · "):detailsText(r.details);
+  };
+  const summarizeTransaction = rows => {
+    const tables=[...new Set(rows.map(r=>r.entity_type||r.target_table||r.module).filter(Boolean))];
+    const report=rows.find(r=>(r.entity_type||r.target_table)==="session_reports");
+    let action;
+    if(report){
+      const old=report.old_data||{},next=report.new_data||{};
+      const before=String(old.approval_status||old.status||"").toLowerCase(),after=String(next.approval_status||next.status||"").toLowerCase();
+      action=after==="approved"&&before!=="approved"?"Session report approved":after==="reversed"?"Session report reversed":after==="rejected"?"Session report rejected":"Session report updated";
+    } else {
+      const primary=rows.find(r=>r.old_data&&r.new_data)||rows[0];
+      action=humanize(primary.action||primary.action_type||primary.description||"Institutional action");
+    }
+    const primary=report||rows.find(r=>r.new_data?.student_name||r.old_data?.student_name)||rows[0];
+    const summary=detailSummary(primary);
+    const extras=rows.filter(r=>r!==primary).map(r=>{
+      const table=r.entity_type||r.target_table||r.module||"record";
+      const changes=changedFields(r);
+      return humanize(table)+(changes.length?": "+changes.slice(0,4).join(", "):" updated");
+    });
+    return {...primary,action,entity_type:tables.join(", "),entity_id:rows.length+" related updates",details:{summary,related:extras},_transaction_count:rows.length};
   };
   function filtered(){const q=($("iaActivitySearch")?.value||"").trim().toLowerCase();if(!q)return records;return records.filter(r=>[r.action,r.entity_type,r.entity_id,r.actor_name,r.actor_email,r.actor_user_id,r.module,r.target_table,r.description,detailSummary(r),detailsText(r.old_data),detailsText(r.new_data)].some(v=>String(v??"").toLowerCase().includes(q)));}
   function render(){
@@ -38,7 +72,7 @@
       const recordType=r.entity_type||r.target_table||r.module||"—";
       const recordId=r.entity_id||r.target_id||r.record_id||"—";
       const action=humanize(r.action||r.action_type||r.description);
-      const detail=detailSummary(r);
+      const detail=(r.details&&r.details.summary?r.details.summary:detailSummary(r))+(r.details&&Array.isArray(r.details.related)&&r.details.related.length?" · "+r.details.related.join(" · "):"");
       [dateLabel(r.created_at||r.timestamp),action,recordType,recordId,actor,detail].forEach((value,index)=>{
         const td=document.createElement("td");td.textContent=value||"—";
         if(index===5){td.style.maxWidth="420px";td.style.whiteSpace="normal";td.style.overflowWrap="anywhere";}
@@ -58,8 +92,16 @@
       ]);
       if(platform.error&&system.error)throw new Error(platform.error.message+"; "+system.error.message);
       const merged=[...(platform.data||[]),...(system.data||[])];
+      const transactional=new Map(),standalone=[];
+      merged.forEach(r=>{
+        if(r.request_id&&r.source==="database_trigger"){
+          if(!transactional.has(r.request_id))transactional.set(r.request_id,[]);
+          transactional.get(r.request_id).push(r);
+        } else standalone.push(r);
+      });
+      const grouped=[...standalone,...[...transactional.values()].map(summarizeTransaction)];
       const seen=new Set();
-      records=merged.filter(r=>{const key=[r.created_at,r.action||r.action_type,r.entity_type||r.target_table,r.entity_id||r.target_id,r.actor_user_id||r.user_id].join("|");if(seen.has(key))return false;seen.add(key);return true;}).sort((a,b)=>new Date(b.created_at||b.timestamp||0)-new Date(a.created_at||a.timestamp||0)).slice(0,500);
+      records=grouped.filter(r=>{const key=[r.created_at,r.action||r.action_type,r.entity_type||r.target_table,r.entity_id||r.target_id,r.actor_user_id||r.user_id].join("|");if(seen.has(key))return false;seen.add(key);return true;}).sort((a,b)=>new Date(b.created_at||b.timestamp||0)-new Date(a.created_at||a.timestamp||0)).slice(0,500);
       render();
       if(platform.error||system.error)notify("Some audit sources could not be loaded: "+[platform.error?.message,system.error?.message].filter(Boolean).join(" · "),true);
     }
