@@ -434,56 +434,7 @@ async function submitSessionReport() {
 
     console.log('📤 Submitting session report for:', studentName);
 
-    // 🔍 CHECK FOR EXISTING REPORT FIRST
-    try {
-        const { data: existing, error: checkError } = await sb
-            .from('session_reports')
-            .select('id, submitted_at, approval_status')
-            .eq('student_id', studentId)
-            .eq('institution_id', ENR_STATE.identity?.institution_id)
-            .eq('session', session)
-            .eq('target_year_of_study', targetYear);
-
-        if (checkError) throw checkError;
-
-        if (existing && existing.length > 0) {
-            const existingReport = existing[0];
-            const dateStr = existingReport.submitted_at ? new Date(existingReport.submitted_at).toLocaleString() : 'unknown date';
-            const statusStr = existingReport.approval_status || 'pending';
-            
-            if (feedback) {
-                feedback.style.display = 'block';
-                feedback.style.background = '#fef3c7';
-                feedback.style.color = '#92400e';
-                feedback.style.border = '1px solid #fcd34d';
-                feedback.innerHTML = `
-                    <i class="fas fa-exclamation-triangle"></i> 
-                    <strong>⚠️ You have already submitted this report!</strong><br>
-                    <span style="font-size: 13px;">
-                        Submitted on: ${dateStr}<br>
-                        Status: <strong>${statusStr.toUpperCase()}</strong>
-                    </span>
-                `;
-            }
-            
-            if (typeof showNotification === 'function') {
-                showNotification('⚠️ You have already submitted a report for this academic year and session.', 'warning');
-            }
-            
-            // Re-enable submit button if it exists
-            const submitBtn = document.querySelector('#enrReportForm button[type="submit"]');
-            if (submitBtn) {
-                submitBtn.disabled = false;
-                submitBtn.textContent = 'Submit Report';
-            }
-            
-            return; // 🛑 STOP - don't submit
-        }
-    } catch (error) {
-        console.error('Error checking for existing report:', error);
-        if (typeof showNotification === 'function') showNotification('Could not verify duplicate reports. Please retry.', 'error');
-        return;
-    }
+    // Multiple session reports are allowed; each submission is retained for admin review.
 
     // ✅ PROCEED WITH SUBMISSION
     if (typeof showLoading === 'function') showLoading('Submitting session report...');
