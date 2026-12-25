@@ -255,6 +255,13 @@
   }
 
   async function start() {
+    const sidebar = $('sidebar'), navToggle = $('mobileNavToggle'), backdrop = $('hodNavBackdrop');
+    const closeNav = () => { sidebar.classList.remove('mobile-open'); backdrop.classList.remove('visible'); navToggle.setAttribute('aria-expanded', 'false'); navToggle.setAttribute('aria-label', 'Open navigation'); };
+    const openNav = () => { sidebar.classList.add('mobile-open'); backdrop.classList.add('visible'); navToggle.setAttribute('aria-expanded', 'true'); navToggle.setAttribute('aria-label', 'Close navigation'); };
+    navToggle.addEventListener('click', () => sidebar.classList.contains('mobile-open') ? closeNav() : openNav());
+    backdrop.addEventListener('click', closeNav);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeNav(); });
+    window.addEventListener('resize', () => { if (window.innerWidth > 768) closeNav(); });
     $('logoutBtn').addEventListener('click', async e => { e.preventDefault(); await db.auth.signOut(); location.href = '/platform/login.html'; });
     const { data } = await db.auth.getSession();
     if (!data.session) { location.href = '/platform/login.html'; return; }
@@ -270,10 +277,10 @@
     $('who').textContent = me.full_name || '';
 
     const keys = me.hod ? Object.keys(SCREENS) : ['appoint'];
-    const link = (href, icon, text, key, onclick) => el('li', {}, el('a', { href, 'data-key': key, onclick }, el('i', { class: 'fas ' + icon }), text));
+    const link = (href, icon, text, key, onclick) => el('li', {}, el('a', { href, 'data-key': key, onclick }, el('i', { class: 'fas ' + icon, 'aria-hidden': 'true' }), el('span', {}, text)));
     $('mainNav').append(...keys.map(key => {
       const s = key === 'appoint' ? APPOINT : SCREENS[key];
-      return link('#' + key, s[1], s[0], key, e => { e.preventDefault(); notice(''); view.textContent = ''; show(key); });
+      return link('#' + key, s[1], s[0], key, e => { e.preventDefault(); notice(''); view.textContent = ''; show(key); if (window.innerWidth <= 768) closeNav(); });
     }), me.hod ? link('/platform/lecturer.html', 'fa-chalkboard-user', 'Back to Lecturer Portal') : link('/platform/institution-admin', 'fa-arrow-left', 'Admin portal'));
     show(keys[0]);
   }
