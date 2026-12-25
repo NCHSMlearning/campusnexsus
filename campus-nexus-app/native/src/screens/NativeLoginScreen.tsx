@@ -264,7 +264,8 @@ export default function NativeLoginScreen({ institution, selectedPortal, onAuthe
           <Text style={styles.topLabel}>SECURE CAMPUS ACCESS</Text>
         </View>
         <Text style={styles.brand}>Campus <Text style={styles.accent}>Nexus</Text></Text>
-        <Text style={styles.institution}>{institution.institution_name || 'Your institution'} · Code {institution.school_code}</Text>\n        <Text style={styles.portalLabel}>{selectedPortal.replace(/_/g,' ').toUpperCase()} PORTAL</Text>
+        <Text style={styles.institution}>{institution.institution_name || 'Your institution'} · Code {institution.school_code}</Text>
+        <Text style={styles.portalLabel>{selectedPortal.replace(/_/g,' ').toUpperCase()} PORTAL</Text>
         <View style={styles.card}>
           {pending ? (
             <>
