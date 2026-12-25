@@ -42,7 +42,7 @@ export default function App() {
 const styles=StyleSheet.create({
   safe:{flex:1,backgroundColor:'#061A30'},
   dashboard:{flex:1,justifyContent:'center',padding:26,backgroundColor:'#061A30'},
-  eyebrow:{fontSize:10,letterSpacing:1.4,fontWeight:'850',color:'#83D8E9',textAlign:'center'},
+  eyebrow:{fontSize:10,letterSpacing:1.4,fontWeight: '800',color:'#83D8E9',textAlign:'center'},
   title:{fontSize:27,fontWeight:'900',color:'#fff',textAlign:'center',marginTop:18},
   copy:{fontSize:14,lineHeight:21,color:'#B9D1E4',textAlign:'center',marginTop:10},
   roleCard:{padding:22,borderRadius:20,backgroundColor:'#0B2D4B',borderWidth:1,borderColor:'#A9D9F033',marginTop:28,alignItems:'center'},
@@ -50,5 +50,5 @@ const styles=StyleSheet.create({
   role:{fontSize:20,fontWeight:'900',color:'#fff',marginTop:10},
   note:{fontSize:12,lineHeight:19,color:'#AFC6D8',textAlign:'center',marginTop:22},
   signOut:{height:52,borderRadius:14,backgroundColor:'#128DBB',alignItems:'center',justifyContent:'center',marginTop:28},
-  signOutText:{fontSize:14,fontWeight:'850',color:'#fff'},
+  signOutText:{fontSize:14,fontWeight: '800',color:'#fff'},
 });
