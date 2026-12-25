@@ -16,8 +16,8 @@ main{width:min(100%,460px);position:relative;z-index:1}
 label{display:block;font-size:11px;font-weight:750;color:#d8e7f4;margin:0 0 9px}.field{height:55px;display:flex;align-items:center;gap:12px;padding:0 15px;border:1px solid #a7c4dc55;border-radius:13px;background:#061a30aa}.field span{font-size:19px;color:#71c9e9}.field input{width:100%;border:0;outline:0;background:transparent;color:#fff;font-size:18px;font-weight:750;letter-spacing:4px}.field input::placeholder{font-size:13px;letter-spacing:0;color:#8fa9bf;font-weight:500}
 button,select{font:inherit}.primary{width:100%;height:53px;margin-top:16px;border:0;border-radius:13px;background:linear-gradient(100deg,#1388d4,#0c9c9a);color:#fff;font-weight:850;font-size:14px;box-shadow:0 10px 25px #087f9c44}.primary:disabled{opacity:.65;cursor:wait}.primary.is-busy{position:relative;pointer-events:none}.primary.is-busy:before{content:'';display:inline-block;width:15px;height:15px;margin-right:9px;vertical-align:-2px;border:2px solid #ffffff66;border-top-color:#fff;border-radius:50%;animation:cnSpin .7s linear infinite}@keyframes cnSpin{to{transform:rotate(360deg)}}
 .status{min-height:19px;margin:12px 0 0;color:#c4d8e8;font-size:11px;line-height:1.5}.status.error{color:#ffb5b5}
-.school{display:none;align-items:center;gap:12px;padding:13px;margin-top:16px;border-radius:14px;background:#ffffff12;border:1px solid #ffffff20}.school.show{display:flex}.school img,.monogram{width:48px;height:48px;border-radius:11px;object-fit:contain;background:#fff;padding:4px}.school strong{display:block;font-size:13px}.school small{display:block;color:#b6ccdf;margin-top:4px;font-size:10px}
-.portal{display:none;margin-top:20px}.portal.show{display:block}.portal select{width:100%;height:54px;border:1px solid #8ab8d255;border-radius:13px;background:#071f3b;color:#fff;padding:0 13px;font-size:14px;font-weight:700;outline:none}.portal select option{background:#071f3b;color:#fff}
+.flow-step[hidden],[hidden]{display:none!important}.school{display:flex;align-items:center;gap:12px;padding:15px;margin:18px 0 20px;border-radius:16px;background:#ffffff12;border:1px solid #ffffff28}.school img,.monogram{width:58px;height:58px;border-radius:13px;object-fit:contain;background:#fff;padding:5px;flex:0 0 58px}.school strong{display:block;font-size:14px}.school small{display:block;color:#b6ccdf;margin-top:5px;font-size:11px}.portal-grid{display:grid;grid-template-columns:1fr;gap:10px;margin:20px 0 12px}.portal-choice{display:flex;align-items:center;gap:12px;width:100%;min-height:72px;padding:12px;border:1px solid #b9e8ff30;border-radius:15px;background:linear-gradient(145deg,#ffffff13,#ffffff08);color:#fff;text-align:left;cursor:pointer;transition:transform .15s,border-color .15s,background .15s}.portal-choice:active{transform:scale(.985)}.portal-choice:focus-visible{outline:2px solid #62c4ef;outline-offset:3px}.portal-choice:hover{border-color:#65c7e5;background:#ffffff18}.portal-symbol{display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;border-radius:12px;background:#1688d42b;font-size:20px}.portal-choice strong{display:block;font-size:13px}.portal-choice small{display:block;margin-top:4px;color:#b6ccdf;font-size:10px;line-height:1.35}.portal-arrow{margin-left:auto;color:#76d5e5;font-size:26px}.exam-choice{border-style:dashed}.text-button{display:block;width:100%;min-height:43px;margin-top:10px;border:0;background:transparent;color:#8bd7f2;font:700 12px inherit;cursor:pointer}.selected-portal{margin:0 0 15px;padding:9px 12px;border-radius:10px;background:#ffffff10;color:#a9e8e3;font-size:11px;font-weight:800;letter-spacing:.4px}.loading-overlay{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:13px;padding:30px;background:#061a30f5;color:#fff;text-align:center}.loading-overlay[hidden]{display:none!important}.loading-overlay strong,.login-loading strong{font-size:16px}.loading-overlay small,.login-loading small{max-width:280px;color:#b6ccdf;font-size:12px;line-height:1.5}.large-spinner{width:42px;height:42px;border:3px solid #ffffff35;border-top-color:#5bd1e7;border-right-color:#12b8a6;border-radius:50%;animation:cnSpin .75s linear infinite}.login-loading{min-height:210px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center}.login-loading[hidden]{display:none!important}.native-login.show{display:block}.native-login{margin-top:0;padding-top:0;border-top:0}
+@media(min-width:520px){.portal-grid{grid-template-columns:1fr 1fr}.portal-choice{min-height:82px}}
 .footer{text-align:center;color:#91abc2;font-size:10px;margin:22px 0 0}.footer b{color:#d5e8f5}.update-check{display:block;margin:13px auto 0;padding:10px 16px;border:1px solid #ffffff35;border-radius:999px;background:#ffffff12;color:#d8eafa;font-size:11px;font-weight:750}.update-check:disabled{opacity:.65}.version-line{margin:8px 0 0;text-align:center;color:#91abc2;font-size:10px}.update-check.available{background:linear-gradient(100deg,#1688d4,#11a69a);border-color:transparent;color:#fff}.update-check.current{border-color:#2dd4bf55;color:#9ee8d8}.update-check.error{border-color:#fca5a555;color:#ffd0d0}
 @media(max-height:700px){body{align-items:flex-start}.brand{margin-bottom:20px}.logo-wrap{width:78px;height:78px;border-radius:23px;margin-bottom:12px}.brand h1{font-size:25px}.card{padding:22px 20px}}
 /* Native login is rendered by the installed app. The remote page is an invisible authentication/dashboard engine until sign-in completes. */
@@ -123,25 +123,39 @@ body.cn-native-runtime:not(.cn-portal-open) .school{
 </style></head>
 <body><main>
 <header class="brand"><div class="logo-wrap"><img src="assets/campus-nexus-logo.webp" alt="Campus Nexus logo"></div><h1>Campus <span>Nexus</span></h1><p>Your institution. Your learning. One connected campus.</p></header>
-<section class="card">
+<section class="card" id="loginFlowCard">
+<section class="flow-step" id="codeStep">
 <p class="eyebrow">WELCOME TO YOUR CAMPUS</p><h2>Let's get you started</h2><p class="hint">Enter your institution code to securely connect to your campus. We'll prepare the right portal for you.</p>
 <form id="schoolForm"><label for="schoolCode">Institution code</label><div class="field"><span>⌂</span><input id="schoolCode" name="schoolCode" type="text" inputmode="numeric" autocomplete="off" maxlength="3" placeholder="Enter 3-digit code" required></div><button class="primary" id="verifyBtn" type="submit">Verify institution <span aria-hidden="true">→</span></button></form>
-<p class="status" id="status" role="status" aria-live="polite"></p>
+<p class="status" id="status" role="status" aria-live="polite"></p></section>
+<section class="flow-step" id="institutionStep" hidden>
+<p class="eyebrow">INSTITUTION VERIFIED</p><h2>Welcome to your campus</h2><p class="hint">Confirm that this is your institution before choosing where to sign in.</p>
 <div class="school" id="schoolCard"><div id="schoolLogo"></div><div><strong id="schoolName"></strong><small id="schoolCodeLabel"></small></div></div>
-<div class="portal" id="portalPicker"><label for="portalType">Where would you like to go?</label><select id="portalType"><option value="">Choose a portal</option><option value="lms">Learning Management System (LMS)</option><option value="exam">Examination Portal</option></select><button class="primary" id="openPortal" type="button">Continue to portal →</button>
+<button class="primary" id="confirmInstitution" type="button">Continue to login portals →</button><button class="text-button" id="changeInstitution" type="button">Use a different institution code</button></section>
+<section class="flow-step" id="portalStep" hidden>
+<p class="eyebrow">CHOOSE YOUR LOGIN PORTAL</p><h2>Where would you like to go?</h2><p class="hint" id="portalInstitutionHint">Select the portal that matches your Campus Nexus account.</p>
+<div class="portal-grid" id="portalPicker">
+<button class="portal-choice" type="button" data-role="student"><span class="portal-symbol">🎓</span><span><strong>Student</strong><small>Learning, fees and campus services</small></span><span class="portal-arrow">›</span></button>
+<button class="portal-choice" type="button" data-role="lecturer"><span class="portal-symbol">📘</span><span><strong>Lecturer</strong><small>Teaching, classes and assessments</small></span><span class="portal-arrow">›</span></button>
+<button class="portal-choice" type="button" data-role="hod"><span class="portal-symbol">🧭</span><span><strong>Head of Department</strong><small>Department leadership and oversight</small></span><span class="portal-arrow">›</span></button>
+<button class="portal-choice" type="button" data-role="institution_admin"><span class="portal-symbol">🏛️</span><span><strong>Institution Administrator</strong><small>Institution-wide management</small></span><span class="portal-arrow">›</span></button>
+<button class="portal-choice" type="button" data-role="superadmin"><span class="portal-symbol">👑</span><span><strong>Superadmin</strong><small>Platform administration</small></span><span class="portal-arrow">›</span></button>
+<button class="portal-choice exam-choice" type="button" data-role="exam"><span class="portal-symbol">🛡️</span><span><strong>Secure Examination</strong><small>Open the examination sign-in</small></span><span class="portal-arrow">›</span></button>
+</div><button class="text-button" id="backToInstitution" type="button">← Back to institution</button></section>
+<section class="flow-step" id="loginStep" hidden>
+<div class="login-loading" id="loginLoading"><span class="large-spinner"></span><strong>Preparing your secure login…</strong><small>Connecting to the official Campus Nexus sign-in service.</small></div>
 <div class="native-login" id="nativeLoginPanel">
-<p class="eyebrow">SECURE CAMPUS SIGN IN</p><h2 id="nativeLoginTitle">Sign in to your campus</h2><p class="hint" id="nativeLoginInstitution"></p>
-<label for="nativeRole">Sign in as</label><select id="nativeRole"><option value="student">Student</option><option value="lecturer">Lecturer</option><option value="institution_admin">Institutional Administrator</option></select>
+<p class="eyebrow">SECURE CAMPUS SIGN IN</p><h2 id="nativeLoginTitle">Sign in to your campus</h2><p class="hint" id="nativeLoginInstitution"></p><p class="selected-portal" id="selectedPortalLabel"></p>
+<select id="nativeRole" aria-label="Selected login portal" hidden><option value="student">Student</option><option value="lecturer">Lecturer</option><option value="hod">Head of Department</option><option value="institution_admin">Institutional Administrator</option><option value="superadmin">Superadmin</option></select>
 <form id="nativeLoginForm" autocomplete="on">
 <label for="nativeIdentifier">Username, email address or staff ID</label><div class="field"><span>◉</span><input id="nativeIdentifier" name="username" autocomplete="username" placeholder="Enter username, email or staff ID" required></div>
 <label for="nativePassword">Password</label><div class="field"><span>⌑</span><input id="nativePassword" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required></div>
-<button class="primary" id="nativeSignIn" type="submit">Sign in securely →</button>
-</form>
+<button class="primary" id="nativeSignIn" type="submit">Sign in securely →</button></form>
 <div class="quick" id="nativeQuickUnlock"><button type="button" id="nativeFingerprint" hidden>Unlock with fingerprint</button><button type="button" id="nativeUsePin" hidden>Use device PIN</button></div><div id="nativePinEntry" hidden><div class="field"><span>⌑</span><input id="nativePin" class="pin-input" type="password" inputmode="numeric" autocomplete="current-password" maxlength="4" placeholder="••••"></div><button class="primary" id="nativeVerifyPin" type="button">Unlock device</button></div>
 <div class="twofactor" id="nativeTwoFactor"><label for="nativeOtp">Authenticator verification code</label><div class="field"><span>✧</span><input id="nativeOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code"></div><button class="primary" id="nativeVerifyOtp" type="button">Verify and continue</button></div>
-<p class="status" id="nativeLoginStatus" role="status" aria-live="polite"></p>
-</div></div>
-</section><p class="footer">Secure institutional access · Powered by <b>Campus Nexus</b></p><button class="update-check" id="appUpdateCheck" type="button">↻ Check for updates</button><p class="status" id="appUpdateStatus" role="status" aria-live="polite"></p><p class="version-line" id="appVersionLine">Campus Nexus · Checking installed version…</p>
+<p class="status" id="nativeLoginStatus" role="status" aria-live="polite"></p><button class="text-button" id="backToPortals" type="button">← Choose a different portal</button>
+</div></section></section>
+<div class="loading-overlay" id="verifyOverlay" hidden><span class="large-spinner"></span><strong>Verifying your institution</strong><small>Securely checking the institution code. Please wait.</small></div><p class="footer">Secure institutional access · Powered by <b>Campus Nexus</b></p><button class="update-check" id="appUpdateCheck" type="button">↻ Check for updates</button><p class="status" id="appUpdateStatus" role="status" aria-live="polite"></p><p class="version-line" id="appVersionLine">Campus Nexus · Checking installed version…</p>
 </main>
 <iframe id="cn-portal-frame" title="Campus Nexus institutional portal" allow="camera; microphone; fullscreen; clipboard-read; clipboard-write" referrerpolicy="strict-origin-when-cross-origin"></iframe>
 <script src="native-shell.js"></script>
@@ -149,12 +163,24 @@ body.cn-native-runtime:not(.cn-portal-open) .school{
 <script>
 (function(){
  const SUPABASE_URL="https://irahplkvocaakjxuisto.supabase.co",KEY="sb_publishable_5Cg5FFudf03UnmOXGNGMHQ_uK9S-uQX";
- const $=id=>document.getElementById(id);let selected=null,busy=false;
+ const $=id=>document.getElementById(id);let selected=null,busy=false,selectedRole=null;
  function say(t,error){$("status").textContent=t||"";$("status").classList.toggle("error",!!error)}
- $("schoolCode").addEventListener("input",()=>{const el=$("schoolCode");el.value=el.value.replace(/\D/g,"").slice(0,3);selected=null;$("schoolCard").classList.remove("show");$("portalPicker").classList.remove("show");say("")});
+ function showStep(name){["code","institution","portal","login"].forEach(step=>{$(step+"Step").hidden=step!==name;});}
+ function startExamPortal(){if(!selected)return;try{localStorage.setItem("cn_android_app_mode","1");}catch(_){}const frame=$("cn-portal-frame");frame.src="https://campusnexus.co.ke/examlogin?school_code="+encodeURIComponent(String(selected.school_code))+"&source=android-app";document.body.classList.add("cn-portal-open");}
+ function openLoginForRole(role){
+  if(!selected)return;selectedRole=role;$("nativeRole").value=role;
+  const labels={student:"STUDENT PORTAL",lecturer:"LECTURER PORTAL",hod:"HEAD OF DEPARTMENT PORTAL",institution_admin:"INSTITUTION ADMINISTRATOR PORTAL",superadmin:"SUPERADMIN PORTAL"};
+  $("selectedPortalLabel").textContent=labels[role]||"CAMPUS NEXUS PORTAL";
+  $("nativeLoginTitle").textContent="Sign in to "+(selected.institution_name||"your campus");
+  $("nativeLoginInstitution").textContent=(selected.institution_name||"Your institution")+" · Institution code "+selected.school_code;
+  $("nativeLoginPanel").classList.add("show");$("loginLoading").hidden=frameReady;showStep("login");
+  try{localStorage.setItem("cn_android_app_mode","1");}catch(_){}
+  if(!frame.dataset.loginLoaded){frame.src="https://campusnexus.co.ke/platform/login.html?school_code="+encodeURIComponent(String(selected.school_code))+"&source=android-app";frame.dataset.loginLoaded="1";}
+ }
+ $("schoolCode").addEventListener("input",()=>{const el=$("schoolCode");el.value=el.value.replace(/\D/g,"").slice(0,3);selected=null;say("")});
  $("schoolForm").addEventListener("submit",async e=>{
   e.preventDefault();if(busy)return;const code=$("schoolCode").value.trim();if(!/^\d{3}$/.test(code)){say("Please enter your 3-digit institution code.",true);return}
-  busy=true;const btn=$("verifyBtn");btn.disabled=true;btn.classList.add('is-busy');btn.textContent="Verifying institution…";say("Securely checking your institution code…");
+  busy=true;const btn=$("verifyBtn");btn.disabled=true;btn.classList.add("is-busy");btn.textContent="Verifying institution…";$("verifyOverlay").hidden=false;say("");
   try{
    if(!window.supabase?.createClient)throw new Error("Secure verification is unavailable. Check your connection and try again.");
    const client=window.cnGateClient||(window.cnGateClient=window.supabase.createClient(SUPABASE_URL,KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:"cn-app-school-lookup"}}));
@@ -164,32 +190,18 @@ body.cn-native-runtime:not(.cn-portal-open) .school{
    selected=found;$("schoolName").textContent=found.institution_name||"Your Institution";$("schoolCodeLabel").textContent="Institution code: "+found.school_code;
    const logo=$("schoolLogo");logo.replaceChildren();
    if(found.logo_url&&/^https:\/\//i.test(found.logo_url)){const img=document.createElement("img");img.src=found.logo_url;img.alt=$("schoolName").textContent+" logo";logo.append(img)}
-   else{const mark=document.createElement("span");mark.className="monogram";mark.textContent=String(found.institution_name||"IN").split(/\\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase();mark.style.cssText="display:grid;place-items:center;background:#0b4965;color:#fff;font-weight:800";logo.append(mark)}
-   $("schoolCard").classList.add("show");$("portalPicker").classList.add("show");say("Institution verified. Choose your portal; you will not be asked for this code again.");
+   else{const mark=document.createElement("span");mark.className="monogram";mark.textContent=String(found.institution_name||"IN").split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase();mark.style.cssText="display:grid;place-items:center;background:#0b4965;color:#fff;font-weight:800";logo.append(mark)}
+   $("portalInstitutionHint").textContent="Choose the portal for "+(found.institution_name||"your institution")+".";
    try{localStorage.setItem("campus_nexus_school_code",String(found.school_code));localStorage.setItem("campus_nexus_institution_context",JSON.stringify({institution_id:found.institution_id,institution_name:found.institution_name,school_code:found.school_code}))}catch(_){}
-  }catch(err){selected=null;$("schoolCard").classList.remove("show");$("portalPicker").classList.remove("show");say(err.message||"Verification failed.",true)}
-  finally{busy=false;btn.disabled=false;btn.classList.remove('is-busy');btn.innerHTML='Verify institution <span aria-hidden="true">→</span>'}
+   showStep("institution");
+  }catch(err){selected=null;say(err.message||"Verification failed.",true)}
+  finally{busy=false;$("verifyOverlay").hidden=true;btn.disabled=false;btn.classList.remove("is-busy");btn.innerHTML='Verify institution <span aria-hidden="true">→</span>'}
  });
- $("openPortal").addEventListener("click",()=>{
-  if(!selected){say("Verify your institution first.",true);return}
-  const type=$("portalType").value;if(!type){say("Choose LMS or Examination Portal to continue.",true);return}
-  const continueBtn=$("openPortal");if(continueBtn.disabled)return;continueBtn.disabled=true;continueBtn.classList.add('is-busy');continueBtn.textContent='Preparing your portal…';say('Connecting you to your institution. Please wait.');
-  const code=encodeURIComponent(String(selected.school_code));
-  // The selected portal receives the verified code and performs only its own product-specific access check.
-  const frame=$("cn-portal-frame");
-  if(!frame){say("The secure portal frame could not be opened. Please restart Campus Nexus.",true);continueBtn.disabled=false;return;}
-  try{localStorage.setItem("cn_android_app_mode","1");}catch(_){}
-  if(type==="exam"){
-   const target="https://campusnexus.co.ke/examlogin?school_code="+code+"&source=android-app";
-   document.body.classList.add("cn-portal-open");frame.src=target;return;
-  }
-  $("nativeLoginInstitution").textContent=(selected.institution_name||"Your institution")+" · School code "+selected.school_code;
-  $("nativeLoginPanel").classList.add("show");
-  continueBtn.disabled=false;continueBtn.classList.remove("is-busy");continueBtn.textContent="Continue to portal →";
-  say("Choose your account type and sign in using the dedicated Campus Nexus app login.");
-  if(!frame.dataset.loginLoaded){frame.src="https://campusnexus.co.ke/platform/login.html?school_code="+code+"&source=android-app";frame.dataset.loginLoaded="1";}
-
- });
+ $("confirmInstitution").addEventListener("click",()=>{if(selected)showStep("portal");});
+ $("changeInstitution").addEventListener("click",()=>{selected=null;$("schoolCode").value="";say("");showStep("code");$("schoolCode").focus();});
+ $("backToInstitution").addEventListener("click",()=>showStep("institution"));
+ $("backToPortals").addEventListener("click",()=>{loginInProgress=false;$("nativePassword").value="";$("nativeOtp").value="";$("nativeTwoFactor").classList.remove("show");$("nativeLoginStatus").textContent="";showStep("portal");});
+ document.querySelectorAll(".portal-choice").forEach(button=>button.addEventListener("click",()=>{const role=button.dataset.role;if(role==="exam"){startExamPortal();return;}openLoginForRole(role);}));
   const frame=$("cn-portal-frame");
   let frameReady=false,pendingLogin=null,loginInProgress=false;
   const nativeStatus=(message,kind)=>{const el=$("nativeLoginStatus");el.textContent=message||"";el.className="status"+(kind?" "+kind:"");};
@@ -199,7 +211,7 @@ body.cn-native-runtime:not(.cn-portal-open) .school{
    const d=event.data;
    if(d.type==="CN_NATIVE_SETUP_REQUIRED"){document.body.classList.add("cn-portal-open");return;}
    if(d.type==="CN_NATIVE_QUICK_UNLOCK_STATUS"){nativeStatus(d.message||"",d.error?"native-error":"");if(d.error){$("nativeVerifyPin").disabled=false;$("nativeFingerprint").disabled=false;}return;}
-   if(d.type==="CN_NATIVE_LOGIN_READY"){frameReady=true;prepareQuickUnlock();if(pendingLogin){const p=pendingLogin;pendingLogin=null;sendLogin(p);}return;}
+   if(d.type==="CN_NATIVE_LOGIN_READY"){frameReady=true;$("loginLoading").hidden=true;prepareQuickUnlock();if(pendingLogin){const p=pendingLogin;pendingLogin=null;sendLogin(p);}return;}
    if(d.type==="CN_NATIVE_LOGIN_STATUS"){nativeStatus(d.message||"",d.error?"native-error":"");if(d.error){loginInProgress=false;$("nativeSignIn").disabled=false;$("nativeSignIn").textContent="Sign in securely →";}return;}
    if(d.type==="CN_NATIVE_LOGIN_2FA"){loginInProgress=false;$("nativeSignIn").disabled=false;$("nativeSignIn").textContent="Sign in securely →";$("nativeTwoFactor").classList.add("show");nativeStatus("Enter the code from your authenticator app.");$("nativeOtp").focus();return;}
    if(d.type==="CN_NATIVE_LOGIN_NAVIGATING"){document.body.classList.add("cn-portal-open");nativeStatus("Sign-in successful. Opening your campus dashboard…","native-success");return;}
