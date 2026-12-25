@@ -6961,6 +6961,133 @@ body.dark-mode #ol-research-correction-modal .ol-research-editor-page{background
 @media(max-width:1050px){#cats .main-grid{grid-template-columns:1fr}#cats .analytics-card{order:-1}.hero-policy{min-width:230px!important}}
 @media(max-width:760px){#cats{padding:12px!important}.assess-hero{padding:16px!important;align-items:flex-start!important;flex-direction:column}.hero-policy{width:100%;box-sizing:border-box}.assessment-nav{grid-template-columns:repeat(2,1fr)!important}.assessment-nav button:last-child{grid-column:span 2}.stats-grid{grid-template-columns:1fr 1fr!important}.chart-body{height:220px!important}}
 @media(max-width:480px){.hero-copy h2{font-size:21px!important}.hero-copy p{font-size:13px!important}.stats-grid{gap:8px!important}.stat-card{padding:11px!important}.stat-icon{width:34px;height:34px;font-size:16px}.stat-value{font-size:18px}.assessment-nav{grid-template-columns:1fr 1fr!important}.assessment-nav button{font-size:12.5px;padding:9px 5px}.assessment-nav button:last-child{grid-column:auto}.chart-controls .toggle-btn{padding:5px 5px}}
+
+/* Assessments & Grades — align all surfaces with the institution's global brand palette. */
+#cats .assessment-dashboard{
+  --assess-primary:var(--cn-institution-color-1,var(--cn-institution-primary,#c2185b));
+  --assess-secondary:var(--cn-institution-color-2,var(--cn-institution-secondary,#07877f));
+  --assess-accent-1:var(--cn-institution-color-3,#d9a62e);
+  --assess-accent-2:var(--cn-institution-color-4,#dc4b86);
+  --assess-accent-3:var(--cn-institution-color-5,#78375d);
+  --assess-accent-4:var(--cn-institution-color-6,#138b83);
+  --assess-ink:#203047;--assess-muted:#64748b;--assess-border:#e4e8ef;
+  color:var(--assess-ink)!important;
+}
+#cats .assess-hero{
+  background:radial-gradient(circle at 82% 15%,rgba(255,255,255,.14),transparent 26%),
+    linear-gradient(110deg,var(--assess-primary),var(--assess-secondary))!important;
+  border:1px solid color-mix(in srgb,var(--assess-primary) 30%,white)!important;
+  box-shadow:0 10px 26px color-mix(in srgb,var(--assess-primary) 16%,transparent)!important;
+}
+#cats .hero-copy .hero-icon{
+  background:rgba(255,255,255,.16)!important;color:#fff!important;
+  border:1px solid rgba(255,255,255,.22)!important;
+}
+#cats .hero-copy h2,#cats .hero-copy p{color:#fff!important}
+#cats .hero-program{
+  background:rgba(255,255,255,.16)!important;color:#fff!important;
+  border:1px solid rgba(255,255,255,.28)!important;
+}
+#cats .hero-policy{
+  background:rgba(255,255,255,.12)!important;
+  border:1px solid rgba(255,255,255,.32)!important;
+  backdrop-filter:blur(8px)!important;
+}
+#cats .hero-policy i,#cats .hero-policy strong,#cats .hero-policy span,
+#cats .hero-policy button{color:#fff!important}
+#cats .assessment-nav button{
+  border-color:var(--assess-border)!important;color:var(--assess-ink)!important;
+  background:#fff!important;box-shadow:0 2px 8px rgba(20,35,55,.035)!important;
+}
+#cats .assessment-nav button.active{
+  background:linear-gradient(110deg,var(--assess-primary),var(--assess-secondary))!important;
+  color:#fff!important;border-color:var(--assess-primary)!important;
+  box-shadow:0 5px 14px color-mix(in srgb,var(--assess-primary) 20%,transparent)!important;
+}
+#cats .assessment-nav button.active .nav-count{
+  background:rgba(255,255,255,.2)!important;color:#fff!important;
+}
+#cats .stats-grid .stat-card{
+  background:#fff!important;border:1px solid var(--assess-border)!important;
+  border-top:3px solid var(--assess-primary)!important;
+  box-shadow:0 3px 12px rgba(20,35,55,.045)!important;
+}
+#cats .stats-grid .stat-card.completed{border-top-color:var(--assess-secondary)!important}
+#cats .stats-grid .stat-card.released{border-top-color:var(--assess-accent-3)!important}
+#cats .stats-grid .stat-card.average{border-top-color:var(--assess-accent-1)!important}
+#cats .stat-card.current .stat-icon{background:color-mix(in srgb,var(--assess-primary) 10%,white)!important;color:var(--assess-primary)!important}
+#cats .stat-card.completed .stat-icon{background:color-mix(in srgb,var(--assess-secondary) 10%,white)!important;color:var(--assess-secondary)!important}
+#cats .stat-card.released .stat-icon{background:color-mix(in srgb,var(--assess-accent-3) 10%,white)!important;color:var(--assess-accent-3)!important}
+#cats .stat-card.average .stat-icon{background:color-mix(in srgb,var(--assess-accent-1) 14%,white)!important;color:var(--assess-accent-1)!important}
+#cats .stat-label,#cats .stat-note{color:var(--assess-muted)!important}
+#cats .stat-value{color:var(--assess-ink)!important}
+#cats .section-card{
+  background:#fff!important;border:1px solid var(--assess-border)!important;
+  box-shadow:0 3px 14px rgba(20,35,55,.045)!important;
+}
+#cats .section-head,#cats .chart-head{
+  background:linear-gradient(90deg,color-mix(in srgb,var(--assess-primary) 4%,white),#fff)!important;
+  border-bottom:1px solid var(--assess-border)!important;
+}
+#cats .section-icon{
+  background:color-mix(in srgb,var(--assess-primary) 10%,white)!important;
+  color:var(--assess-primary)!important;
+}
+#cats .section-icon.green{
+  background:color-mix(in srgb,var(--assess-secondary) 10%,white)!important;
+  color:var(--assess-secondary)!important;
+}
+#cats .section-title,#cats .info-panel h4{color:var(--assess-ink)!important}
+#cats .section-sub{color:var(--assess-muted)!important}
+#cats .section-count{
+  background:color-mix(in srgb,var(--assess-secondary) 10%,white)!important;
+  color:var(--assess-secondary)!important;
+}
+#cats .section-action,#cats .empty-state button{
+  background:var(--assess-primary)!important;color:#fff!important;
+  border:1px solid var(--assess-primary)!important;
+}
+#cats .toggle-btn.active{
+  background:var(--assess-primary)!important;color:#fff!important;
+  border-color:var(--assess-primary)!important;
+}
+#cats .summary-mini-item{
+  background:#fbfcfe!important;border-color:var(--assess-border)!important;
+}
+#cats .summary-mini-label,#cats .grade-row{color:var(--assess-muted)!important}
+#cats .summary-mini-value{color:var(--assess-ink)!important}
+#cats .summary-mini-value.good{color:var(--assess-secondary)!important}
+#cats .summary-mini-value.purple{color:var(--assess-accent-3)!important}
+#cats .weight-bar{background:#edf1f5!important}
+#cats .weight-fill{background:var(--assess-primary)!important}
+#cats .weight-fill.final{background:var(--assess-secondary)!important}
+#cats .weight-total{border-top-color:var(--assess-border)!important;color:var(--assess-ink)!important}
+#cats .nchsm-exam-table{
+  border-collapse:separate!important;border-spacing:0!important;
+}
+#cats .nchsm-exam-table thead th{
+  background:color-mix(in srgb,var(--assess-primary) 9%,white)!important;
+  color:var(--assess-primary)!important;border-bottom:1px solid color-mix(in srgb,var(--assess-primary) 20%,white)!important;
+}
+#cats .nchsm-exam-table tbody tr:hover{background:color-mix(in srgb,var(--assess-primary) 4%,white)!important}
+#cats .nchsm-exam-table tbody td{border-bottom:1px solid #edf0f4!important;color:var(--assess-ink)!important}
+#cats .nchsm-exam-table .btn-primary,
+#cats .nchsm-exam-table button.primary{
+  background:var(--assess-primary)!important;border-color:var(--assess-primary)!important;color:#fff!important;
+}
+#cats .nchsm-exam-table .btn-primary:hover,
+#cats .nchsm-exam-table button.primary:hover{
+  background:var(--assess-secondary)!important;border-color:var(--assess-secondary)!important;
+}
+#cats .grade-row{border-bottom-color:var(--assess-border)!important}
+#cats .grade-name.dist{color:var(--assess-secondary)!important}
+#cats .grade-name.cred{color:var(--assess-primary)!important}
+@media(max-width:760px){
+  #cats .assess-hero{background:linear-gradient(110deg,var(--assess-primary),var(--assess-secondary))!important}
+  #cats .assessment-nav button{min-width:0!important}
+  #cats .section-head{flex-wrap:wrap!important}
+}
+
 </style>
 
 <div class="assessment-dashboard">
