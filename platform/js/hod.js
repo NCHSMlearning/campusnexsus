@@ -396,10 +396,12 @@
 
     const keys = me.hod ? Object.keys(SCREENS) : ['appoint'];
     const link = (href, icon, text, key, onclick) => el('li', {}, el('a', { href, 'data-key': key, onclick }, el('i', { class: 'fas ' + icon, 'aria-hidden': 'true' }), el('span', {}, text)));
+    const lecturerLink = $('lecturerPortalLink');
+    if (lecturerLink) lecturerLink.hidden = !me.hod;
     $('mainNav').append(...keys.map(key => {
       const s = key === 'appoint' ? APPOINT : SCREENS[key];
       return link('#' + key, s[1], s[0], key, e => { e.preventDefault(); notice(''); view.textContent = ''; show(key); if (window.innerWidth <= 768) closeNav(); });
-    }), me.hod ? link('/platform/lecturer.html', 'fa-chalkboard-user', 'Back to Lecturer Portal') : link('/platform/institution-admin', 'fa-arrow-left', 'Admin portal'));
+    }), !me.hod ? link('/platform/institution-admin', 'fa-arrow-left', 'Admin portal') : null);
     show(keys[0]);
   }
   start();
