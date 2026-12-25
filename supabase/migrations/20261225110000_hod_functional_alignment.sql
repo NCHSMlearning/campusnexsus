@@ -1,4 +1,4 @@
--- HOD functional alignment snapshot. Keeps the live RPC contracts and canonical records in source control.
+-- HOD functional alignment snapshot. Keeps live RPC contracts and canonical records in source control.
 begin;
 
 CREATE OR REPLACE FUNCTION private.hod_context()
@@ -356,9 +356,9 @@ begin
         or coalesce(e->>'end_time','') !~ '^([01]\d|2[0-3]):[0-5]\d$'
         or e->>'end_time'<=e->>'start_time' then raise exception 'Row %: check date and start/end times.',n; end if;
       perform (e->>'session_date')::date;
-      if not exists(select 1 from public.units_catalog u where u.institution_id=h.institution_id
-        and private.hod_norm(u.unit_name)=private.hod_norm(e->>'course_name')
-        and private.hod_norm(u.program)=any(h.programmes)) then
+      if not exists(select 1 from public.units_catalog uc where uc.institution_id=h.institution_id
+        and private.hod_norm(uc.unit_name)=private.hod_norm(e->>'course_name')
+        and private.hod_norm(uc.program)=any(h.programmes)) then
         raise exception 'Row %: selected unit is not in your programme catalogue.',n;
       end if;
       if not exists(select 1 from public.consolidated_user_profiles_table p where p.institution_id=h.institution_id
