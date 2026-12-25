@@ -4044,7 +4044,7 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
 </section>
 <!-- END CALENDAR TAB -->
 <!-- ==================== STUDENT TIMETABLE TAB ==================== -->
-<section class="tab-content" id="hub-timetable" style="padding:20px;max-width:100%;overflow-x:hidden;">
+<section class="tab-content" id="hub-timetable">
 <style>
     #hub-timetable{
       --tt-blue:#0A3D62;
@@ -4315,6 +4315,130 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
       #hub-timetable .tt-schedule{padding:12px}
     }
   </style>
+
+<style id="cn-student-timetable-global-institution-theme-v1">
+html body #hub-timetable{
+  --tt-primary:var(--cn-institution-primary,var(--institution-primary,#9D0D4B));
+  --tt-secondary:var(--cn-institution-secondary,var(--institution-secondary,#7A113E));
+  --tt-accent-1:var(--cn-institution-color-3,var(--cn-institution-gold,#BD1256));
+  --tt-accent-2:var(--cn-institution-color-4,#D84B83);
+  --tt-accent-3:var(--cn-institution-color-5,#7A113E);
+  --tt-accent-4:var(--cn-institution-color-6,#9D0D4B);
+  --tt-blue:var(--tt-primary);--tt-blue-2:var(--tt-secondary);
+  --tt-blue-3:var(--tt-accent-1);--tt-yellow:var(--tt-accent-1);
+  --tt-purple:var(--tt-accent-3);
+  --tt-text:var(--cn-institution-text,#253247);
+  --tt-muted:var(--cn-institution-muted,#64748b);
+  --tt-border:var(--cn-institution-border,#e7d7e0);
+  --tt-soft:var(--cn-institution-surface,#fff8fb);
+  padding:20px!important;max-width:100%!important;overflow-x:hidden!important;
+  color:var(--tt-text)!important;
+}
+html body #hub-timetable .tt-hero{
+  background:radial-gradient(circle at 88% 8%,rgba(255,255,255,.12),transparent 27%),
+    linear-gradient(108deg,var(--tt-primary),var(--tt-secondary) 58%,var(--tt-accent-4))!important;
+  border:1px solid color-mix(in srgb,var(--tt-primary) 35%,white)!important;
+  border-radius:17px!important;
+  box-shadow:0 12px 28px color-mix(in srgb,var(--tt-primary) 18%,transparent)!important;
+}
+html body #hub-timetable .tt-hero-icon,html body #hub-timetable .tt-block-badge{
+  background:rgba(255,255,255,.13)!important;border-color:rgba(255,255,255,.22)!important;
+}
+html body #hub-timetable .tt-hero-icon i,html body #hub-timetable .tt-block-badge i{color:var(--tt-accent-1)!important}
+html body #hub-timetable .tt-refresh{
+  border:1px solid rgba(255,255,255,.55)!important;border-radius:11px!important;
+  background:rgba(255,255,255,.12)!important;color:#fff!important;
+}
+html body #hub-timetable .tt-refresh:hover{background:#fff!important;color:var(--tt-primary)!important}
+html body #hub-timetable .tt-stat{
+  border-color:var(--tt-border)!important;border-top:4px solid var(--tt-primary)!important;
+  border-radius:14px!important;box-shadow:0 5px 17px rgba(24,35,55,.055)!important;
+}
+html body #hub-timetable .tt-stat.blue{background:linear-gradient(135deg,#fff,color-mix(in srgb,var(--tt-primary) 5%,white))!important}
+html body #hub-timetable .tt-stat.green{
+  border-top-color:var(--tt-secondary)!important;
+  background:linear-gradient(135deg,#fff,color-mix(in srgb,var(--tt-secondary) 6%,white))!important;
+}
+html body #hub-timetable .tt-stat.yellow{
+  border-top-color:var(--tt-accent-1)!important;
+  background:linear-gradient(135deg,#fff,color-mix(in srgb,var(--tt-accent-1) 7%,white))!important;
+}
+html body #hub-timetable .tt-stat.purple{
+  border-top-color:var(--tt-accent-3)!important;
+  background:linear-gradient(135deg,#fff,color-mix(in srgb,var(--tt-accent-3) 6%,white))!important;
+}
+html body #hub-timetable .tt-stat-icon{
+  background:color-mix(in srgb,var(--tt-primary) 10%,white)!important;color:var(--tt-primary)!important;
+}
+html body #hub-timetable .tt-stat.green .tt-stat-icon{background:color-mix(in srgb,var(--tt-secondary) 11%,white)!important;color:var(--tt-secondary)!important}
+html body #hub-timetable .tt-stat.yellow .tt-stat-icon{background:color-mix(in srgb,var(--tt-accent-1) 13%,white)!important;color:var(--tt-accent-1)!important}
+html body #hub-timetable .tt-stat.purple .tt-stat-icon{background:color-mix(in srgb,var(--tt-accent-3) 11%,white)!important;color:var(--tt-accent-3)!important}
+html body #hub-timetable .tt-stat-label{color:var(--tt-muted)!important}
+html body #hub-timetable .tt-stat-value{color:var(--tt-text)!important}
+html body #hub-timetable .tt-stat-value.status{color:var(--tt-secondary)!important}
+html body #hub-timetable .tt-weekbar,html body #hub-timetable .tt-schedule{
+  border-color:var(--tt-border)!important;border-radius:14px!important;
+  box-shadow:0 5px 17px rgba(24,35,55,.045)!important;
+}
+html body #hub-timetable .tt-week-title,html body #hub-timetable .tt-week-title i{color:var(--tt-primary)!important}
+html body #hub-timetable .tt-week-btn{
+  border-color:var(--tt-border)!important;background:#fff!important;color:var(--tt-primary)!important;border-radius:9px!important;
+}
+html body #hub-timetable .tt-week-btn:hover{
+  border-color:var(--tt-primary)!important;background:color-mix(in srgb,var(--tt-primary) 6%,white)!important;
+}
+html body #hub-timetable .tt-week-btn.active{
+  background:linear-gradient(110deg,var(--tt-primary),var(--tt-secondary))!important;
+  color:#fff!important;border-color:var(--tt-primary)!important;
+  box-shadow:0 4px 10px color-mix(in srgb,var(--tt-primary) 22%,transparent)!important;
+}
+html body #hub-timetable .tt-next{
+  border:1px solid color-mix(in srgb,var(--tt-accent-1) 50%,white)!important;
+  background:linear-gradient(100deg,color-mix(in srgb,var(--tt-accent-1) 8%,white),#fff)!important;border-radius:14px!important;
+}
+html body #hub-timetable .tt-next-icon{
+  background:color-mix(in srgb,var(--tt-accent-1) 16%,white)!important;color:var(--tt-primary)!important;
+}
+html body #hub-timetable .tt-next-title{border-right-color:color-mix(in srgb,var(--tt-accent-1) 55%,white)!important}
+html body #hub-timetable .tt-next-title strong,html body #hub-timetable .tt-detail,html body #hub-timetable .tt-detail b{color:var(--tt-text)!important}
+html body #hub-timetable .tt-next-title span{color:var(--tt-muted)!important}
+html body #hub-timetable .tt-next-action{
+  background:var(--tt-primary)!important;color:#fff!important;border:1px solid var(--tt-primary)!important;
+  border-radius:10px!important;box-shadow:0 4px 10px color-mix(in srgb,var(--tt-primary) 18%,transparent)!important;
+}
+html body #hub-timetable .tt-next-action:hover{background:var(--tt-secondary)!important;border-color:var(--tt-secondary)!important}
+html body #hub-timetable .tt-schedule-title-icon{
+  background:color-mix(in srgb,var(--tt-primary) 10%,white)!important;color:var(--tt-primary)!important;
+}
+html body #hub-timetable .tt-schedule-title strong{color:var(--tt-text)!important}
+html body #hub-timetable .tt-schedule-title span{color:var(--tt-muted)!important}
+html body #hub-timetable .tt-week-label{
+  background:color-mix(in srgb,var(--tt-primary) 9%,white)!important;color:var(--tt-primary)!important;
+}
+html body #hub-timetable .tt-table-wrap{border-color:var(--tt-border)!important;border-radius:11px!important}
+html body #hub-timetable .tt-table thead th{
+  background:color-mix(in srgb,var(--tt-primary) 8%,white)!important;color:var(--tt-primary)!important;
+  border-bottom-color:var(--tt-border)!important;
+}
+html body #hub-timetable .tt-table tbody td{border-bottom-color:var(--tt-border)!important;color:var(--tt-text)!important}
+html body #hub-timetable .tt-table tbody tr:hover td{background:color-mix(in srgb,var(--tt-primary) 4%,white)!important}
+html body #hub-timetable .tt-state{border-color:var(--tt-border)!important;border-radius:13px!important}
+html body #hub-timetable .tt-state i{color:var(--tt-primary)!important}
+html body #hub-timetable .tt-state strong{color:var(--tt-text)!important}
+html body #hub-timetable .tt-state span{color:var(--tt-muted)!important}
+html body #hub-timetable .tt-spinner{
+  border-color:color-mix(in srgb,var(--tt-primary) 18%,white)!important;border-top-color:var(--tt-primary)!important;
+}
+html body #hub-timetable :is(button,select):focus-visible{
+  outline:3px solid color-mix(in srgb,var(--tt-primary) 28%,transparent)!important;outline-offset:2px!important;
+}
+@media(max-width:760px){
+  html body #hub-timetable{padding:12px!important}
+  html body #hub-timetable .tt-hero{border-radius:14px!important}
+  html body #hub-timetable .tt-next{gap:12px!important}
+}
+</style>
+
 <div class="tt-hero">
 <div class="tt-hero-icon"><i class="fas fa-calendar-alt"></i></div>
 <div class="tt-hero-copy">
