@@ -735,6 +735,7 @@
             all: 'All Available Data',
             custom: `${form.startDate || '—'} to ${form.endDate || '—'}`
         };
+        if (form.type === 'EndOfSemesterReport') return `Academic Year ${form.academicYear || currentAcademicYear()} · Full-year records`;
         return map[form.period] || form.period;
     }
 
@@ -1738,9 +1739,9 @@
         return `"${String(value ?? '').replace(/"/g, '""')}"`;
     }
 
-    LecturerReports.exportToCSV = async function () {
+    LecturerReports.exportToCSV = async function (reportOverride) {
         try {
-            let report = LecturerReports.currentReport;
+            let report = reportOverride || null;
             if (!report) {
                 const form = selectedFormData();
                 if (!validateReportForm(form)) return;
@@ -1754,8 +1755,8 @@
         }
     };
 
-    LecturerReports.exportToExcel = async function () {
-        let report = LecturerReports.currentReport;
+    LecturerReports.exportToExcel = async function (reportOverride) {
+        let report = reportOverride || null;
         try {
             if (!report) {
                 const form = selectedFormData();
@@ -1827,12 +1828,12 @@
        PDF
     ============================================================ */
 
-    LecturerReports.exportToPDF = async function () {
+    LecturerReports.exportToPDF = async function (reportOverride) {
         try {
-            let report = LecturerReports.currentReport;
+            let report = reportOverride || null;
             if (!report) {
                 const form = selectedFormData();
-                if (!form.type) throw new Error('Select a report type before exporting.');
+                if (!validateReportForm(form)) return;
                 report = await buildReport(form);
                 LecturerReports.currentReport = report;
             }
@@ -1903,7 +1904,13 @@
         }
     };
 
-    LecturerReports.exportPreviewToPDF = LecturerReports.exportToPDF;
+    LecturerReports.exportPreviewToPDF = function () {
+        if (!LecturerReports.currentReport) {
+            showReportNotice('Generate or preview a report before downloading it.', 'warning');
+            return;
+        }
+        return LecturerReports.exportToPDF(LecturerReports.currentReport);
+    };
 
     LecturerReports.printPreview = function () {
         const report = LecturerReports.currentReport;
