@@ -129,6 +129,58 @@
     table { min-width: 600px; }
   }
   @media (prefers-reduced-motion: reduce) { .sidebar { transition: none; } }
+
+  /* Institutional Admin visual parity: shared Campus Nexus palette, surfaces and controls. */
+  :root { --navy:#082f49; --teal:#0f766e; --gold:#d4a017; --ink:#142b3b; --muted:#647789; --line:#e2eaf0; --surface:#fff; --page:#f3f7fa; --shadow:0 8px 28px rgba(8,47,73,.07); --hod-sidebar-bg:var(--navy); --hod-sidebar-active:var(--teal); }
+  body { background:var(--page); color:var(--ink); font-family:Inter,Figtree,system-ui,sans-serif; }
+  .sidebar { background:var(--navy); box-shadow:4px 0 22px rgba(8,47,73,.12); }
+  .side-brand { padding:22px 18px; }
+  .side-brand strong { font-size:16px; letter-spacing:-.02em; }
+  .sidebar ul a.active { background:#ffffff18; box-shadow:inset 3px 0 var(--gold); }
+  .sidebar ul a i { color:#8fc8c2; }
+  main.main { max-width:1630px; padding:30px; }
+  main.main > h1 { color:var(--navy); font-size:25px; letter-spacing:-.04em; }
+  .sub { color:var(--muted); font-size:14px; }
+  .card { padding:20px; margin-bottom:18px; border:1px solid var(--line); border-radius:16px; background:var(--surface); box-shadow:var(--shadow); }
+  .card h2 { color:var(--navy); font-size:16px; letter-spacing:-.02em; margin-bottom:16px; }
+  .grid { gap:14px; }
+  label { color:#40566b; font-size:13px; font-weight:700; gap:7px; }
+  input, select, textarea { min-height:42px; padding:9px 11px; border:1px solid #d7e1ec; border-radius:10px; background:#fff; color:#17324a; font:500 13.5px Inter,system-ui,sans-serif; transition:border-color .15s,box-shadow .15s; }
+  input:focus,select:focus,textarea:focus { outline:0; border-color:#0f9b91; box-shadow:0 0 0 3px rgba(15,118,110,.12); }
+  button.btn { min-height:38px; padding:9px 13px; border:1px solid #d7e1ec; border-radius:9px; background:#fff; color:var(--navy); font:700 13px Inter,system-ui,sans-serif; transition:transform .15s,box-shadow .15s,background .15s; }
+  button.btn-primary { border-color:var(--teal); background:var(--teal); color:#fff; }
+  button.btn-secondary { background:#fff; color:var(--navy); }
+  button.btn:hover { transform:translateY(-1px); box-shadow:0 5px 14px rgba(8,47,73,.10); }
+  #notice { border:1px solid transparent; border-radius:11px; font-size:13.5px; line-height:1.5; }
+  #notice.ok { background:#eaf8f2; border-color:#ccebdd; color:#16634a; }
+  #notice.bad { background:#fff0ef; border-color:#f6d2cf; color:#a12b2b; }
+  .card > div { min-width:0; }
+  .card input[type=search] { max-width:360px; margin:0 0 12px; }
+  .card table { width:100%; min-width:760px; border-collapse:separate; border-spacing:0; background:#fff; font-size:13px; }
+  .card table thead th { position:sticky; top:0; z-index:1; padding:12px 13px; background:#f4f8fa; color:#647789; border-bottom:1px solid var(--line); font-size:11px; font-weight:800; letter-spacing:.07em; text-transform:uppercase; white-space:nowrap; }
+  .card table td { padding:12px 13px; border-bottom:1px solid #edf2f5; color:#334e60; line-height:1.45; }
+  .card table tbody tr:hover td { background:#f8fbfc; }
+  .card table td.actions { min-width:150px; }
+  .card table td.actions .btn { margin:2px 5px 2px 0; }
+  .card table td.actions .btn-primary { background:var(--teal); color:#fff; }
+  .empty { padding:18px 4px; color:var(--muted); font-size:13.5px; }
+  .hod-hero { background:radial-gradient(circle at 88% 12%,rgba(15,118,110,.35),transparent 34%),linear-gradient(120deg,#082f49 0%,#0b5360 58%,#0f766e 100%); }
+  .hod-stat-card,.hod-work-item,.hod-quick-card { border-color:var(--line); box-shadow:0 5px 18px rgba(8,47,73,.045); }
+  .hod-stat-card:hover,.hod-work-item:hover,.hod-quick-card:hover { border-color:#a9cfca; box-shadow:0 10px 25px rgba(8,47,73,.09); transform:translateY(-2px); }
+  .hod-stat-icon,.hod-work-icon,.hod-quick-icon { background:#e3f6f2; color:var(--teal); }
+  .hod-stat-value,.hod-work-count { color:var(--navy); }
+  .hod-section-heading h2 { color:var(--navy); }
+  .hod-sync-state { border-radius:10px; }
+  @media(max-width:900px) { main.main { padding:24px 18px; } }
+  @media(max-width:768px) {
+    main.main { padding:72px 14px 24px; }
+    .card { padding:15px; border-radius:13px; }
+    .card table { min-width:700px; }
+    .card input[type=search] { max-width:none; width:100%; }
+    .hod-hero { background:linear-gradient(135deg,#082f49,#0f766e); }
+  }
+  @media(prefers-reduced-motion:reduce) { *,*::before,*::after { transition:none!important; animation:none!important; scroll-behavior:auto!important; } }
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
 <script src="/platform/portal-theme.js?v=20261225-1" defer></script>
