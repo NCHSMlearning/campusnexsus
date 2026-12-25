@@ -189,7 +189,7 @@
     const client=db();
     if(!client?.functions?.invoke)return {sent:false,reason:"Campus Nexus notification service is unavailable."};
     const result=await client.functions.invoke("session-report-notification",{
-      body:{report_id:report.id,decision}
+      body:{report_id:report.id,event:decision==="approved"?"approved":"pending"}
     });
     if(result.error)return {sent:false,reason:result.error.message||"Notification service request failed."};
     if(!result.data?.success)return {sent:false,reason:result.data?.error||"Email provider did not accept the notification."};
@@ -234,6 +234,7 @@
   async function editSessionReport(id) {
     const report=state.reports.find(r=>String(r.id)===String(id));
     if(!report)throw new Error("Session report is no longer loaded. Refresh and try again.");
+    if(String(report.approval_status||"").toLowerCase()==="approved")throw new Error("Approved session reports are locked to protect academic and finance records. Use an authorised correction workflow.");
     const nextSession=window.prompt("Edit academic session / semester:",report.session||"");
     if(nextSession===null)return;
     const session=nextSession.trim();
@@ -267,9 +268,8 @@
     const report=state.reports.find(r=>String(r.id)===String(id));
     if(!report)throw new Error("Session report is no longer loaded. Refresh and try again.");
     const approved=String(report.approval_status||"").toLowerCase()==="approved";
-    const message=approved
-      ?"This report is already APPROVED. Delete the approved session report permanently? The student's current academic-period value will not be rolled back."
-      :"Delete this session report permanently?";
+    if(approved)throw new Error("Approved session reports cannot be deleted because they have posted academic and finance records.");
+    const message="Delete this session report permanently?";
     if(!window.confirm(message))return;
     const result=await db().from("session_reports").delete().eq("id",id).eq("institution_id",tenant()).select("id");
     if(result.error)throw result.error;
