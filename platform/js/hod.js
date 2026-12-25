@@ -318,10 +318,24 @@
     research: ['Research approvals', 'fa-flask', async () => {
       const d = await list('research');
       const topicCols = [['student', 'Student'], ['program', 'Programme'], ['title', 'Research topic'], ['objectives', 'Objectives'], ['rationale', 'Rationale'], ['supervisor', 'Supervisor'], ['status', 'Status'], ['comment', 'Review comments']];
-      const submissionCols = [['student', 'Student'], ['title', 'Title'], ['type', 'Submission type'], ['version', 'Version'], ['abstract', 'Abstract'], ['document', 'File'], ['document_path', 'Document path'], ['status', 'Status'], ['comment', 'Feedback']];
+      const submissionCols = [['student', 'Student'], ['title', 'Title'], ['type', 'Submission type'], ['version', 'Version'], ['abstract', 'Abstract'], ['document', 'File'], ['status', 'Status'], ['comment', 'Feedback']];
+      const openDocument = row => button('View document', false, async () => {
+        if (!row.document_path) throw new Error('No document is attached to this submission.');
+        const tab = window.open('about:blank', '_blank');
+        if (!tab) throw new Error('Allow pop-ups to open the research document.');
+        try {
+          const signed = await db.storage.from('research-papers').createSignedUrl(row.document_path, 1800);
+          if (signed.error) throw signed.error;
+          tab.opener = null;
+          tab.location.href = signed.data.signedUrl;
+        } catch (error) { tab.close(); throw error; }
+      });
       return [
         card('Research topics', table(topicCols, d.topics, r => review('topic', r, RESEARCH))),
-        card('Research submissions', table(submissionCols, d.submissions, r => review('submission', r, RESEARCH)))
+        card('Research submissions', table(submissionCols, d.submissions, r => [
+          ...(r.document_path ? [openDocument(r)] : []),
+          ...review('submission', r, RESEARCH)
+        ]))
       ];
     }],
 
@@ -331,12 +345,12 @@
       student.multiple = true;
       student.size = 8;
       student.remove(0);
-      const studentSearch = input('search', { placeholder: 'Search by student name or admission number…', oninput: () => {
-        const selectedIds = new Set(Array.from(student.selectedOptions).map(o => o.value));
+      const studentSearch = input('search', { placeholder: 'Search by student name or admission number…', 'aria-label': 'Find students by name or admission number', oninput: () => {
         const q = studentSearch.value.trim().toLowerCase();
-        const matches = d.students.filter(x => !q || [x.full_name, x.admission].some(v => String(v || '').toLowerCase().includes(q)));
-        student.replaceChildren(...matches.map(x => el('option', { value: x.user_id, selected: selectedIds.has(x.user_id) },
-          x.full_name + (x.admission ? ' (' + x.admission + ')' : ''))));
+        Array.from(student.options).forEach(option => {
+          const person = d.students.find(x => String(x.user_id) === String(option.value));
+          option.hidden = !!q && ![person?.full_name, person?.admission].some(v => String(v || '').toLowerCase().includes(q));
+        });
       } });
       const room = select((d.rooms || []).map(r => [r.id, r.label + ' · ' + r.available + ' bed(s) available']), 'Select available room');
       const from = input('date', { required: true });
@@ -345,16 +359,20 @@
       async function allocateSelected() {
         const studentIds = Array.from(student.selectedOptions).map(o => o.value);
         const selectedRoom = (d.rooms || []).find(r => String(r.id) === String(room.value));
-        if (!studentIds.length || !selectedRoom) { notice('Select at least one student and an available room.', true); return; }
-        if (studentIds.length > Number(selectedRoom.available || 0)) { notice('This room has only ' + selectedRoom.available + ' available bed(s). Reduce the selection or choose another room.', true); return; }
+        if (!studentIds.length || !selectedRoom) throw new Error('Select at least one student and an available room.');
+        if (studentIds.length > Number(selectedRoom.available || 0)) throw new Error('This room has only ' + selectedRoom.available + ' available bed(s). Reduce the selection or choose another room.');
+        if (!from.value) throw new Error('Choose a check-in date.');
+        if (to.value && to.value < from.value) throw new Error('Expected check-out must be on or after check-in.');
         if (!confirm('Allocate ' + studentIds.length + ' student(s) to ' + selectedRoom.label + '?')) return;
         let saved = 0; const failures = [];
         for (const id of studentIds) {
           try { await act('hostel', 'allocate', null, { student: id, room: room.value, from: from.value, to: to.value, comment: comment.value }); saved++; }
           catch (error) { failures.push(error.message || 'Allocation failed'); }
         }
-        await show(current);
-        notice(failures.length ? saved + ' allocation(s) saved; ' + failures.length + ' failed. ' + failures[0] : saved + ' hostel allocation(s) saved.', failures.length > 0);
+        if (current === 'hostel') await show('hostel');
+        if (failures.length && saved) notice(saved + ' allocation(s) saved; ' + failures.length + ' failed. ' + failures[0], true);
+        else if (failures.length) throw new Error(failures.length + ' allocation(s) failed. ' + failures[0]);
+        else notice(saved + ' hostel allocation(s) saved.');
       }
       return [
         card('Allocate rooms', form([field('Find students', studentSearch), field('Select one or more students', student),
@@ -367,7 +385,7 @@
 
     admissions: ['Admissions', 'fa-user-plus', async () => {
       const d = await list('admissions');
-      const f = { name: input('text', { required: true }), programme: select(d.programmes), intake: input(), number: input(), email: input('email'), phone: input('tel') };
+      const f = { name: input('text', { required: true, maxLength: 160 }), programme: select(d.programmes, 'Select programme'), intake: input('text', { required: true, placeholder: 'e.g. September 2027', maxLength: 80 }), number: input('text', { maxLength: 80 }), email: input('email', { maxLength: 254 }), phone: input('tel', { maxLength: 40 }) };
       return [
         card('Add an applicant', form([field('Full name', f.name), field('Programme', f.programme), field('Intake', f.intake),
           field('Application number', f.number), field('Email', f.email), field('Phone', f.phone)], 'Add applicant',
