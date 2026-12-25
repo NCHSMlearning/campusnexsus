@@ -699,7 +699,7 @@ function showSuccessPopup(amount, receiptNumber, period, emailSent = false) {
         color: white;
         box-shadow: 0 8px 30px rgba(16, 185, 129, 0.4);
     `;
-    checkmark.textContent = '✅';
+    checkmark.innerHTML = '<span aria-hidden="true" style="font-size:46px;font-weight:800;line-height:1;">✓</span>';
     
     const content = document.createElement('div');
     content.innerHTML = `
@@ -2924,7 +2924,9 @@ async function processPayment() {
     const modal =
         document.getElementById('finance-paymentModal');
 
-    const dialog = modal?.lastElementChild;
+    const dialog =
+        modal?.querySelector('.finance-modal-content, .finance-modal-dialog, .modal-content, .nchsm-payment-dialog') ||
+        modal?.lastElementChild;
 
     if (dialog) {
         dialog.innerHTML = method === 'mpesa'
