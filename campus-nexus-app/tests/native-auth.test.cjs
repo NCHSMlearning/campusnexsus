@@ -258,7 +258,7 @@ test('successful Supabase authentication requires first-time Android device enro
 });
 test('login page cache key refreshes the no-refresh-required login flow',()=>{
  const html=fs.readFileSync(path.join(root,'..','platform/login.html'),'utf8');
- assert.match(html,/login-script-v27\.js\?v=20261221-verified-context-v5/);
+ assert.match(html,/login-script-v27\.js\?v=20261225-native-role-gate-v7/);
 });
 
 
