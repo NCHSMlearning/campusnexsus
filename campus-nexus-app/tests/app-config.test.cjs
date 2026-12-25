@@ -102,8 +102,8 @@ test('native portal choices cover student, lecturer, HOD, institution admin and 
   for (const role of ['student', 'lecturer', 'hod', 'institution_admin', 'superadmin', 'exam']) {
     assert.match(welcome, new RegExp('data-role="' + role + '"'));
   }
-  const bridge = fs.readFileSync(path.join(root, '..', '..', 'platform', 'login-script-v27.js'), 'utf8');
+  const bridge = fs.readFileSync(path.join(root, '..', 'platform', 'login-script-v27.js'), 'utf8');
   assert.match(bridge, /new Set\(\["student","lecturer","hod","institution_admin","superadmin"\]\)/);
   assert.match(bridge, /rolePermissions\[selectedRole\]/);
-  assert.match(bridge, /not .*selected portal/);
+  assert.match(bridge, /choose the correct login portal/);
 });
