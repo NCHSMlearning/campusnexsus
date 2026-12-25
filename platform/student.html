@@ -12213,8 +12213,16 @@ body.dark-mode #ol-research-correction-modal .ol-research-editor-page{background
 }
 .cn-student-footer-v2 .cn-footer-inner{
   width:min(1200px,100%);min-height:92px;margin:0 auto;padding:18px clamp(16px,3vw,34px);
-  box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);
   align-items:center;gap:18px;
+}
+@media(min-width:761px){
+ .cn-student-footer-v2 .cn-footer-inner{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)!important}
+ .cn-student-footer-v2 .cn-footer-copyright{justify-self:start!important;text-align:left!important}
+ .cn-student-footer-v2 .cn-footer-center{grid-column:2!important;justify-self:center!important;width:max-content!important;max-width:100%!important;text-align:center!important}
+ .cn-student-footer-v2 .cn-footer-links{justify-content:center!important}
+ .cn-student-footer-v2 .cn-footer-powered{text-align:center!important}
+ .cn-student-footer-v2 .cn-footer-status{grid-column:3!important;justify-self:end!important}
 }
 .cn-student-footer-v2 .cn-footer-copyright{
   min-width:0;font:500 13px/1.55 Inter,system-ui,sans-serif;
