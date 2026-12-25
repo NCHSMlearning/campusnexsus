@@ -2210,74 +2210,82 @@ function ensureFinanceResponsiveStyles() {
 
         @media(max-width:768px) {
             #finance-paymentModal {
-                align-items:center !important;
-                justify-content:center !important;
-                padding:16px !important;
+                position:fixed !important;
+                inset:0 !important;
+                width:100vw !important;
+                height:100dvh !important;
+                max-height:100dvh !important;
+                padding:0 !important;
+                margin:0 !important;
+                align-items:stretch !important;
+                justify-content:stretch !important;
+                overflow:hidden !important;
+                background:#f4f7fb !important;
+                z-index:2147483646 !important;
             }
-
-            .nchsm-payment-dialog {
-                width:min(560px,calc(100vw - 32px)) !important;
-                max-width:560px !important;
-                max-height:calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-                border-radius:18px !important;
-                padding-bottom:calc(88px + env(safe-area-inset-bottom)) !important;
+            #finance-paymentModal .finance-modal-overlay {
+                position:fixed !important;
+                inset:0 !important;
+                z-index:0 !important;
             }
-            .nchsm-payment-inline-row {
-                grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important;
-                gap:9px !important;
+            #finance-paymentModal .nchsm-payment-dialog {
+                position:relative !important;
+                z-index:1 !important;
+                display:flex !important;
+                flex-direction:column !important;
+                flex:1 1 100% !important;
+                width:100vw !important;
+                max-width:100vw !important;
+                min-width:0 !important;
+                height:100dvh !important;
+                max-height:100dvh !important;
+                min-height:0 !important;
+                margin:0 !important;
+                padding:0 0 calc(76px + env(safe-area-inset-bottom)) !important;
+                border:0 !important;
+                border-radius:0 !important;
+                overflow-x:hidden !important;
+                overflow-y:auto !important;
+                overscroll-behavior:contain !important;
+                -webkit-overflow-scrolling:touch !important;
+                background:#fff !important;
             }
-            .nchsm-payment-inline-row > * {
-                margin:10px 0 !important;
+            #finance-paymentModal .nchsm-payment-dialog > * {
+                min-width:0 !important;
             }
-            .nchsm-payment-inline-row label {
-                font-size:12px !important;
-                line-height:1.25 !important;
-                overflow-wrap:anywhere;
-            }
-            .nchsm-payment-inline-row .nchsm-phone-prefix {
-                width:42px;
-                flex-basis:42px;
-                font-size:11px;
-            }
-
-            #finance-paymentPhone {
-                font-size:16px;
-            }
-
-            .nchsm-payment-dialog button {
-                min-height:44px;
-            }
-
-            #finance {
-                padding-left:0 !important;
-                padding-right:0 !important;
-            }
-        }
-
-        @media(max-width:430px) {
-            .nchsm-payment-dialog {
-                width:calc(100vw - 24px) !important;
-                max-width:calc(100vw - 24px) !important;
-                max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-                margin:auto !important;
-                border-radius:16px !important;
-            }
-            #finance-paymentModal .nchsm-payment-actions {
+            #finance-paymentModal .nchsm-payment-dialog .nchsm-payment-actions {
                 position:sticky !important;
-                bottom:calc(-1px - env(safe-area-inset-bottom)) !important;
-                z-index:20 !important;
+                bottom:0 !important;
+                z-index:30 !important;
                 display:grid !important;
                 grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr) !important;
                 gap:10px !important;
-                margin:18px -14px calc(-1 * (72px + env(safe-area-inset-bottom))) !important;
-                padding:12px 14px calc(16px + env(safe-area-inset-bottom)) !important;
+                margin:20px 0 calc(-1 * (76px + env(safe-area-inset-bottom))) !important;
+                padding:12px 16px calc(16px + env(safe-area-inset-bottom)) !important;
                 background:rgba(255,255,255,.98) !important;
                 border-top:1px solid #e2e8f0 !important;
                 box-shadow:0 -8px 22px rgba(15,35,65,.08) !important;
             }
             #finance-paymentModal .nchsm-payment-actions button {
-                width:100% !important; min-width:0 !important; white-space:normal !important;
-                min-height:52px !important; font-size:14px !important;
+                width:100% !important;
+                min-width:0 !important;
+                min-height:52px !important;
+                white-space:normal !important;
+                font-size:14px !important;
+            }
+            #finance-paymentModal .nchsm-payment-inline-row {
+                grid-template-columns:minmax(0,1fr) !important;
+                gap:4px !important;
+            }
+            #finance-paymentModal .nchsm-payment-inline-row > * {
+                margin:9px 0 !important;
+            }
+            #finance-paymentModal .nchsm-payment-dialog button {
+                min-height:46px;
+            }
+            #finance {
+                padding-left:0 !important;
+                padding-right:0 !important;
             }
         }
 
