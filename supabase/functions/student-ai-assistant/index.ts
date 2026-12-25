@@ -26,7 +26,13 @@ const buildAnswer=(question:string,ctx:any,sections:any[])=>{
   const q=norm(question), student=ctx.student||{}, account=ctx.finance?.account, nav=sections.map((s:any)=>s.label).filter(Boolean);
   const section=(terms:string[])=>nav.find((n:string)=>terms.some(t=>norm(n).includes(norm(t))));
   const go=(terms:string[],fallback:string)=>{const found=section(terms);return found?"Open the "+found+" section from the student portal menu.":fallback;};
-  if(/^(hi|hello|hey|good morning|good afternoon|good evening)$/.test(q))return "Hello"+(student.name?", "+student.name.split(" ")[0]:"")+"! I can help you navigate your student portal and check your available academic records. What would you like to do?";
+  const firstName=student.name?student.name.split(" ")[0]:"";
+  if(/^(hi|hello|hey|good morning|good afternoon|good evening|hiya|howdy)$/.test(q))return "Hello"+(firstName?", "+firstName:"")+"! 😊 Welcome to your "+(ctx.institutionName||"institution")+" student assistant. How can I help you today?";
+  if(/^(how are you|how are you doing|how is it going|how s it going|hows it going|what s up|whats up|how have you been)$/.test(q))return "I'm doing well, thank you for asking"+(firstName?", "+firstName:"")+"! 😊 I'm here and ready to help with your studies and Campus Nexus portal. How is your day going?";
+  if(/^(thank you|thanks|thanks a lot|many thanks|cheers)$/.test(q))return "You're very welcome"+(firstName?", "+firstName:"")+"! 😊 If there's anything else you need help with in your student portal, just ask.";
+  if(/^(bye|goodbye|see you|see you later|talk later)$/.test(q))return "Goodbye"+(firstName?", "+firstName:"")+"! All the best with your studies. I'll be here whenever you need help. 👋";
+  if(/^(who are you|what are you|what is your name|what s your name|whats your name)$/.test(q))return "I'm the "+(ctx.institutionName||"institution")+" Student Assistant, built into Campus Nexus. I can help you navigate your portal, understand student workflows and check academic information available to your account.";
+  if(/^(nice to meet you|good to meet you|you are helpful|you re helpful|youre helpful)$/.test(q))return "It's lovely to meet you too"+(firstName?", "+firstName:"")+"! 😊 What would you like us to work on today?";
   if(/help|what can you do|how do i use/.test(q))return "I can guide you through unit registration, fees and payments, attendance, timetable, exam results, resources, clinical placements and other student portal sections. I can also check the records currently available to your account. Ask me a specific question.";
   if(/fee|balance|owe|outstanding|paid|payment|receipt/.test(q)){
     if(!account)return "I could not verify a fee account linked to your student profile. Open Finance or Fees in your student portal, or contact your institution's finance office to confirm your account.";
@@ -69,7 +75,7 @@ const buildAnswer=(question:string,ctx:any,sections:any[])=>{
   if(/profile|personal details|change password|account/.test(q))return go(["profile","account settings"],"Open Profile from your student portal menu to review personal details. Use the portal's account recovery process for password problems; never share your password or OTP.");
   if(/calendar|academic dates|semester dates/.test(q))return go(["academic calendar","calendar"],"Open Academic Calendar from the student portal menu to view institutional dates and key events.");
   if(/exam card|lecture card|eligibility/.test(q))return go(["exam card","lecture card"],"Open the relevant card section to check eligibility. If it is unavailable, review displayed requirements and contact your institution office.");
-  return "I can help with portal navigation and verified records, but I could not confidently match that question to a supported workflow. Try asking about fees, payments, unit registration, attendance, timetable, exam results, resources, clinical placements or your profile.";
+  return "I am happy to help"+(firstName?", "+firstName:"")+"! I may need a little more detail to point you in the right direction. Are you asking about something in your student portal, your classes, or your studies? You can also ask me about fees, unit registration, attendance, timetable, results, resources or clinical placements.";
 };
 
 Deno.serve(async (req:Request) => {
