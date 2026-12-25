@@ -3048,19 +3048,31 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
       var statusPanel=document.getElementById('finance-balanceStatusDisplay');
       status=statusPanel ? statusPanel.innerText.trim().split('\n')[0] : '';
     }
-    var progress=readText('finance-paymentProgressText');
-    var progressMatch=progress.match(/[0-9]+(?:\.[0-9]+)?/);
+    /* This is an overall account card: calculate progress from total paid / total fee,
+       not the separate current-semester progress value shown inside Finance. */
+    var parseMoney=function(value){
+      var cleaned=String(value||'').replace(/[^0-9.-]/g,'');
+      var number=Number(cleaned);
+      return Number.isFinite(number) ? number : NaN;
+    };
+    var totalDue=parseMoney(due);
+    var totalPaid=parseMoney(paid);
 
     if(balanceOut && balance && balance!=='--') balanceOut.textContent=balance;
     if(dueOut && due && due!=='--') dueOut.textContent=due;
     if(paidOut && paid && paid!=='--') paidOut.textContent=paid;
     if(statusOut && status && status!=='--') statusOut.textContent=status;
 
-    if(progressMatch && progressOut && fillOut){
-      var pct=Math.max(0,Math.min(100,Number(progressMatch[0])));
-      progressOut.textContent=pct.toFixed(pct%1?1:0)+'%';
+    if(Number.isFinite(totalDue) && totalDue>0 && Number.isFinite(totalPaid) && progressOut && fillOut){
+      var pct=Math.max(0,Math.min(100,(totalPaid/totalDue)*100));
+      progressOut.textContent=pct.toFixed(1)+'%';
       fillOut.style.width=pct+'%';
       if(track) track.setAttribute('aria-valuenow',String(Math.round(pct)));
+    } else if(totalDue===0 && Number.isFinite(totalPaid) && progressOut && fillOut){
+      var zeroFeePct=totalPaid>0 ? 100 : 0;
+      progressOut.textContent=zeroFeePct.toFixed(0)+'%';
+      fillOut.style.width=zeroFeePct+'%';
+      if(track) track.setAttribute('aria-valuenow',String(zeroFeePct));
     }
   }
   syncFinanceMetric();
