@@ -156,15 +156,22 @@
   async function loadRequests(kind) {
     const isChange=kind==="change_program", bodyId=isChange?"smChangeProgramBody":"smReadmissionBody", body=$(bodyId);
     if(!body)return;
-    body.innerHTML='<tr><td colspan="8" style="padding:30px;text-align:center">Loading institution requests…</td></tr>';
+    body.innerHTML='<tr><td colspan="7" style="padding:30px;text-align:center">Loading institution requests…</td></tr>';
     try {
       const all=await rows("student_requests");
       const list=all.filter(r=>String(r.request_type||"").toLowerCase()===(isChange?"change_program":"readmission"));
       if(isChange)state.changes=list;else state.readmissions=list;
-      body.innerHTML=list.length?list.map(r=>'<tr><td><input class="sm-checkbox '+(isChange?"change-checkbox":"readmission-checkbox")+'" type="checkbox" data-id="'+esc(r.id)+'"></td><td>'+esc(r.student_name||r.full_name||r.student_id)+'</td><td>'+esc(r.current_program||r.program||"—")+'</td><td>'+esc(r.requested_program||r.request_type||"—")+'</td><td>'+date(r.created_at)+'</td><td>'+statusPill(r.status)+'</td><td>'+esc(r.reason||r.remarks||"—")+'</td><td>'+statusPill(r.status)+'</td></tr>').join(""):'<tr><td colspan="8" style="padding:40px;text-align:center;color:#64748b">No '+(isChange?"change-of-program":"readmission")+' requests for this institution.</td></tr>';
+      body.innerHTML=list.length?list.map(r=>{
+        const pending=["pending","submitted","processing","reviewing"].includes(String(r.status||"pending").toLowerCase());
+        const actions=pending
+          ?'<button type="button" data-request-action="approved" data-kind="'+(isChange?"change_program":"readmission")+'" data-id="'+esc(r.id)+'" style="background:#059669;color:#fff;border:0;border-radius:6px;padding:7px 10px;font-weight:600;cursor:pointer;margin:2px"><i class="fas fa-check"></i> Approve</button><button type="button" data-request-action="rejected" data-kind="'+(isChange?"change_program":"readmission")+'" data-id="'+esc(r.id)+'" style="background:#dc2626;color:#fff;border:0;border-radius:6px;padding:7px 10px;font-weight:600;cursor:pointer;margin:2px"><i class="fas fa-times"></i> Reject</button>'
+          :'—';
+        return '<tr><td><input class="sm-checkbox '+(isChange?"change-checkbox":"readmission-checkbox")+'" type="checkbox" data-id="'+esc(r.id)+'"></td><td><strong>'+esc(r.student_name||r.full_name||r.student_id)+'</strong><small style="display:block;color:#64748b">'+esc(r.student_id||"")+'</small></td><td>'+esc(r.current_program||r.previous_program||r.program||"—")+'</td><td>'+esc(r.requested_program||r.request_type||"—")+'</td><td>'+date(r.created_at)+'</td><td>'+statusPill(r.status)+'</td><td style="white-space:nowrap">'+actions+'</td></tr>';
+      }).join(""):'<tr><td colspan="7" style="padding:40px;text-align:center;color:#64748b">No '+(isChange?"change-of-program":"readmission")+' requests for this institution.</td></tr>';
       updateCounts();
-    } catch(e) { console.error("[Institution Student Management] Requests:",e); body.innerHTML='<tr><td colspan="8" style="padding:35px;text-align:center;color:#b91c1c">Could not load requests: '+esc(e.message)+'</td></tr>'; }
+    } catch(e) { console.error("[Institution Student Management] Requests:",e); body.innerHTML='<tr><td colspan="7" style="padding:35px;text-align:center;color:#b91c1c">Could not load requests: '+esc(e.message)+'</td></tr>'; }
   }
+
   async function loadSessionReportsAdmin() {
     const body=$("smSessionReportsBody"); if(!body)return;
     body.innerHTML='<tr><td colspan="8" style="padding:36px;text-align:center">Loading session reports for this institution…</td></tr>';
@@ -381,6 +388,26 @@
     notify(succeeded+" of "+ids.length+" record(s) "+status+"."+(failures.length?" "+failures.length+" failed; see details in console.":""),failures.length?"warning":"success");
     if(type==="admissions")await loadAdmissions();else if(type==="change-program")await loadRequests("change_program");else await loadRequests("readmission");
   }
+  async function decideSingleRequest(button){
+    const id=button.dataset.id,kind=button.dataset.kind;
+    const type=kind==="change_program"?"change-program":"readmission";
+    const status=button.dataset.requestAction;
+    if(!id||!["approved","rejected"].includes(status))return;
+    const checkbox=document.querySelector('#'+(type==="change-program"?"smChangeProgramBody":"smReadmissionBody")+' input[data-id="'+CSS.escape(id)+'"]');
+    if(!checkbox)return notify("This request is no longer in the current list. Refresh and try again.","warning");
+    document.querySelectorAll('#'+(type==="change-program"?"smChangeProgramBody":"smReadmissionBody")+' input[type="checkbox"]').forEach(box=>box.checked=false);
+    checkbox.checked=true;
+    button.disabled=true;
+    try{await updateSelected(type,status);}
+    finally{button.disabled=false;}
+  }
+  ["smChangeProgramBody","smReadmissionBody"].forEach(bodyId=>{
+    $(bodyId)?.addEventListener("click",event=>{
+      const button=event.target.closest("[data-request-action]");
+      if(!button)return;
+      decideSingleRequest(button).catch(error=>notify(error.message||"Could not process request.","error"));
+    });
+  });
   window.bulkApproveSM=type=>updateSelected(type||"admissions","approved");
   window.bulkRejectSM=type=>updateSelected(type||"admissions","rejected");
   window.bulkReviewSM=type=>updateSelected(type||"admissions","reviewing");
