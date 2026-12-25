@@ -89,6 +89,33 @@
         return window.CURRENT_PROGRAM_TYPE || 'KRCHN';
     }
 
+    function currentAcademicYear() {
+        const selected = String(document.getElementById('reportAcademicYear')?.value || '').trim();
+        return selected || String(new Date().getFullYear());
+    }
+
+    async function currentInstitutionId() {
+        const profile = window.lecturerDB?.getCurrentUserProfile?.() || {};
+        const id = String(
+            await window.lecturerDB?.ensureCurrentInstitutionContext?.() ||
+            profile.institution_id || window.CURRENT_INSTITUTION_ID ||
+            window.currentInstitutionId || ''
+        ).trim();
+        if (!id) throw new Error('Your institution could not be verified. Reports will not load without institution scope.');
+        return id;
+    }
+
+    function normalizeProgram(value) {
+        return String(value || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+    }
+
+    function programsMatch(left, right) {
+        const a = normalizeProgram(left), b = normalizeProgram(right);
+        if (!a || !b || a === b || a.includes(b) || b.includes(a)) return true;
+        const aliases = new Set(['krchn','nursing','nursingprogram','nursingprogramme','krchnnursing','kenyaregisteredcommunityhealthnursing']);
+        return (a === 'krchn' && aliases.has(b)) || (b === 'krchn' && aliases.has(a));
+    }
+
     /* ============================================================
        LECTURER IDENTITY RESOLUTION
     ============================================================ */
@@ -312,15 +339,7 @@
             throw new Error('Your lecturer/staff ID is not ready. Reopen Reports after the lecturer portal finishes loading.');
         }
 
-        const profile = window.lecturerDB?.getCurrentUserProfile?.() || {};
-        const institutionId = String(
-            await window.lecturerDB?.ensureCurrentInstitutionContext?.() ||
-            profile.institution_id || window.CURRENT_INSTITUTION_ID ||
-            window.currentInstitutionId || ''
-        ).trim();
-        if (!institutionId) {
-            throw new Error('Your institution could not be verified. Reports will not load unscoped lecturer assignments.');
-        }
+        const institutionId = await currentInstitutionId();
 
         const sessionsId = String(window.LecturerSessions?.lecturerAssignmentId || '').trim();
         if (sessionsId && sessionsId !== lecturerId) {
@@ -364,19 +383,7 @@
                 !mark.block ||
                 a.block === mark.block;
 
-            const normalizeProgram = value => String(value || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
-            const assignedProgram = normalizeProgram(a.program);
-            const activeProgram = normalizeProgram(currentProgram());
-            const nursingAliases = new Set([
-                'krchn', 'nursing', 'nursingprogram', 'nursingprogramme',
-                'krchnnursing', 'kenyaregisteredcommunityhealthnursing'
-            ]);
-            const programMatch =
-                !assignedProgram || !activeProgram ||
-                assignedProgram === activeProgram ||
-                assignedProgram.includes(activeProgram) ||
-                activeProgram.includes(assignedProgram) ||
-                (activeProgram === 'krchn' && nursingAliases.has(assignedProgram));
+            const programMatch = programsMatch(a.program, currentProgram());
 
             const yearMatch =
                 !a.academic_year ||
@@ -400,7 +407,8 @@
             return { marks: [], assignments: [], students: [] };
         }
 
-        const year = options.year || currentAcademicYear();
+        const year = String(options.year || currentAcademicYear());
+        const institutionId = await currentInstitutionId();
 
         const unitNames = [
             ...new Set(
@@ -435,16 +443,19 @@
                 retake_count,
                 retake_status,
                 created_at,
-                updated_at
+                updated_at,
+                program,
+                institution_id
             `)
             .in('subject_name', unitNames)
-            .eq('academic_year', year);
+            .eq('academic_year', year)
+            .eq('institution_id', institutionId);
 
         if (markError) throw markError;
 
         let marks = (markRows || []).map(normalizeMark);
 
-        marks = marks.filter(m => assignmentMatches(m, assignments));
+        marks = marks.filter(m => assignmentMatches(m, assignments) && programsMatch(m.program, currentProgram()));
 
         if (options.unit) {
             marks = marks.filter(m => m.unit === options.unit);
@@ -463,8 +474,9 @@
         if (admissions.length) {
             const { data: studentRows, error: studentError } = await supabase
                 .from('consolidated_user_profiles_table')
-                .select('student_id, full_name, block, intake_year, program')
+                .select('student_id, full_name, block, intake_year, program, institution_id')
                 .eq('role', 'student')
+                .eq('institution_id', institutionId)
                 .in('student_id', admissions);
 
             if (studentError) {
@@ -604,9 +616,14 @@
     }
 
     function selectedFormData() {
+        const scope = document.getElementById('reportScope')?.value || 'Unit';
         return {
-            unit: document.getElementById('reportUnit')?.value || '',
+            unit: ['AllAssigned','Program'].includes(scope) ? '' : (document.getElementById('reportUnit')?.value || ''),
             block: document.getElementById('reportClass')?.value || 'all',
+            scope,
+            academicYear: document.getElementById('reportAcademicYear')?.value || currentAcademicYear(),
+            studentStatus: document.getElementById('reportStudentStatus')?.value || 'all',
+            studentSearch: document.getElementById('reportSearchStudent')?.value || '',
             type: document.getElementById('reportType')?.value || 'CourseGradeBook',
             period: document.getElementById('reportPeriod')?.value || 'current',
             format: document.getElementById('reportFormat')?.value || 'PDF',
@@ -614,10 +631,9 @@
             endDate: document.getElementById('reportEndDate')?.value || '',
             includeAttendance: !!document.getElementById('includeAttendance')?.checked,
             includeGrades: !!document.getElementById('includeGrades')?.checked,
-            includeAssessments: !!document.getElementById('includeAssessments')?.checked,
-            includeExams: !!document.getElementById('includeExams')?.checked,
-            includeAssignments: !!document.getElementById('includeAssignments')?.checked,
             includeComments: !!document.getElementById('includeComments')?.checked,
+            includeRanking: !!document.getElementById('includeRanking')?.checked,
+            includeStats: !!document.getElementById('includeStats')?.checked,
             includeCharts: !!document.getElementById('includeCharts')?.checked
         };
     }
@@ -711,9 +727,8 @@
             };
         }
         if (form.period === 'current') {
-            const from = new Date(now.getFullYear(), 0, 1);
-            const to = new Date(now.getFullYear(), 11, 31, 23, 59, 59, 999);
-            return { start: from, end: to };
+            const year = Number(form.academicYear || currentAcademicYear());
+            return { start: new Date(year, 0, 1), end: new Date(year, 11, 31, 23, 59, 59, 999) };
         }
         return { start: null, end: null };
     }
@@ -729,7 +744,10 @@
         const supabase = db();
         if (!supabase) throw new Error('Database connection unavailable.');
         const range = reportDateRange(form);
-        let query = supabase.from('geo_attendance_logs').select('*').order('check_in_time', { ascending: false });
+        const institutionId = await currentInstitutionId();
+        let query = supabase.from('geo_attendance_logs').select('*')
+            .eq('institution_id', institutionId)
+            .order('check_in_time', { ascending: false });
         if (range.start) query = query.gte('check_in_time', range.start.toISOString());
         if (range.end) query = query.lte('check_in_time', range.end.toISOString());
         const { data, error } = await query;
@@ -740,10 +758,14 @@
         const selectedBlock = String(form.block || 'all').trim();
         let logs = (data || []).filter(log => {
             const logProgram = String(log.program || log.student_program || '').trim();
-            if (logProgram && logProgram.toLowerCase() !== currentProgram().toLowerCase()) return false;
+            if (logProgram && !programsMatch(logProgram, currentProgram())) return false;
+            const role = String(log.user_role || log.role || '').trim().toLowerCase();
+            if (role && role !== 'student') return false;
             const block = String(log.block || log.class_block || log.student_block || '').trim();
             if (selectedBlock !== 'all' && block && block !== selectedBlock) return false;
             if (selectedBlock === 'all' && block && assignedBlocks.length && !assignedBlocks.includes(block)) return false;
+            const unit = String(log.unit_name || log.uunit_name || log.subject_name || log.unit_code || '').trim();
+            if (form.unit && unit && normalizeProgram(unit) !== normalizeProgram(form.unit)) return false;
             return inReportRange(log.check_in_time || log.attendance_date || log.session_date || log.created_at, range);
         });
 
@@ -803,26 +825,33 @@
             throw new Error('The selected block is not assigned to your lecturer account.');
         }
 
+        const institutionId = await currentInstitutionId();
         const { data: profiles, error: profileError } = await supabase
             .from('consolidated_user_profiles_table')
-            .select('user_id, student_id, full_name, email, phone, block, intake_year, program, department, role, status')
-            .eq('role', 'student');
+            .select('user_id, student_id, full_name, email, phone, block, intake_year, program, department, role, status, institution_id')
+            .eq('role', 'student')
+            .eq('institution_id', institutionId);
         if (profileError) throw new Error('Could not load student enrolments: ' + profileError.message);
 
         const normalize = value => String(value || '').trim().toLowerCase();
         let students = (profiles || []).filter(student => {
             const program = student.program || student.department || '';
-            if (program && normalize(program) !== normalize(currentProgram())) return false;
+            if (program && !programsMatch(program, currentProgram())) return false;
             const block = String(student.block || '').trim();
             if (allowedBlocks.length && block && !allowedBlocks.includes(block)) return false;
             if (selectedBlock !== 'all' && block && block !== selectedBlock) return false;
             return true;
         });
 
-        const ids = [...new Set(students.map(s => String(s.student_id || '').trim()).filter(Boolean))];
+        // Registration.student_id is a UUID FK to the student's user_id, not admission number.
+        const ids = [...new Set(students.map(s => String(s.user_id || '').trim()).filter(Boolean))];
         let registrations = [];
         if (ids.length) {
-            const { data, error } = await supabase.from('student_unit_registrations').select('*').in('student_id', ids);
+            let registrationQuery = supabase.from('student_unit_registrations').select('*')
+                .eq('institution_id', institutionId)
+                .in('student_id', ids);
+            if (form.academicYear) registrationQuery = registrationQuery.eq('academic_year', Number(form.academicYear));
+            const { data, error } = await registrationQuery;
             if (error) {
                 console.warn('[Reports] Unit registrations unavailable; exporting assigned-block student roster only:', error);
             } else {
@@ -844,7 +873,7 @@
 
         const rows = students.map((student, i) => {
             const admission = String(student.student_id || '').trim();
-            const regs = filteredRegistrations.filter(reg => String(reg.student_id || '').trim() === admission);
+            const regs = filteredRegistrations.filter(reg => String(reg.student_id || '').trim() === String(student.user_id || '').trim());
             const regUnits = [...new Set(regs.map(reg => reg.subject_name || reg.unit_name || reg.unit || reg.subject_code).filter(Boolean))];
             return {
                 '#': i + 1,
@@ -877,8 +906,8 @@
         const supabase = db();
         if (!supabase) throw new Error('Database connection unavailable.');
         const [marksResult, examResult] = await Promise.all([
-            loadMarks({ unit: form.unit || null, block: form.block || 'all', year: currentAcademicYear() }),
-            supabase.from('exams').select('*').order('exam_date', { ascending: false })
+            loadMarks({ unit: form.unit || null, block: form.block || 'all', year: form.academicYear || currentAcademicYear() }),
+            supabase.from('exams').select('*').eq('institution_id', await currentInstitutionId()).order('exam_date', { ascending: false })
         ]);
         if (examResult.error) {
             console.warn('[Reports] Exam catalogue query failed; using marked exam records only:', examResult.error);
@@ -888,7 +917,7 @@
         const assignedCodes = new Set(assignments.map(a => normalize(a.subject_code)).filter(Boolean));
         let exams = (examResult.data || []).filter(exam => {
             const program = exam.target_program || exam.program || '';
-            if (program && normalize(program) !== normalize(currentProgram())) return false;
+            if (program && !programsMatch(program, currentProgram())) return false;
             const unit = exam.subject_name || exam.unit_name || exam.subject_code || exam.course_name || '';
             if (form.unit && unit && normalize(unit) !== normalize(form.unit) &&
                 normalize(exam.subject_code) !== normalize(form.unit)) return false;
@@ -931,7 +960,7 @@
         const result = await loadMarks({
             unit: form.unit || null,
             block: form.block || 'all',
-            year: currentAcademicYear()
+            year: form.academicYear || currentAcademicYear()
         });
         const marks = result.marks.filter(mark => {
             const type = String(mark.assessmentType || '').toLowerCase();
@@ -985,11 +1014,22 @@
             result = await loadMarks({
                 unit: form.unit || null,
                 block: form.block || 'all',
-                year: currentAcademicYear()
+                year: form.academicYear || currentAcademicYear()
             });
             marks = result.marks;
+            const range = reportDateRange(form);
+            if (range.start || range.end) marks = marks.filter(mark => inReportRange(mark.createdAt || mark.updatedAt, range));
+            const search = String(form.studentSearch || '').trim().toLowerCase();
+            if (search) marks = marks.filter(mark => [mark.studentName, mark.name, mark.admission, mark.unit].join(' ').toLowerCase().includes(search));
+            if (form.studentStatus === 'at_risk') marks = marks.filter(mark => mark.total < passingThreshold());
             stats = calculateStatistics(marks);
             rows = buildRows(marks, type);
+            if (form.includeRanking) {
+                const ranked = [...marks].sort((a,b) => Number(b.total || 0) - Number(a.total || 0));
+                const ranks = new Map(ranked.map((mark,index) => [String(mark.id), index + 1]));
+                rows = rows.map((row,index) => ({ ...row, Rank: ranks.get(String(marks[index]?.id)) || '' }));
+            }
+            if (!form.includeGrades) rows = rows.map(({ Grade, Points, Rating, Status, ...row }) => row);
         }
 
         return {
@@ -1000,7 +1040,7 @@
             block: form.block === 'all' ? 'All Assigned Classes' : form.block,
             program: currentProgram(),
             programType: currentProgramType(),
-            academicYear: currentAcademicYear(),
+            academicYear: form.academicYear || currentAcademicYear(),
             period: periodLabel(form),
             generatedAt: new Date().toISOString(),
             lecturer: {
@@ -1053,6 +1093,7 @@
         const unitSelect = document.getElementById('reportUnit');
         const unitFilter = document.getElementById('reportUnitFilter');
         const classSelect = document.getElementById('reportClass');
+        const yearSelect = document.getElementById('reportAcademicYear');
 
         const units = [
             ...new Map(
@@ -1094,6 +1135,15 @@
             if (current) unitFilter.value = current;
         }
 
+        if (yearSelect) {
+            const current = yearSelect.value;
+            const years = [...new Set([String(new Date().getFullYear()), ...assignments.map(a => String(a.academic_year || '').trim()).filter(Boolean)])]
+                .sort((a,b) => Number(b) - Number(a));
+            yearSelect.innerHTML = '<option value="">Current Academic Year</option>' +
+                years.map(year => '<option value="' + esc(year) + '">' + esc(year) + '</option>').join('');
+            if (current) yearSelect.value = current;
+        }
+
         if (classSelect) {
             const current = classSelect.value;
             const blocks = [
@@ -1122,8 +1172,17 @@
     LecturerReports.generateReport = async function () {
         const form = selectedFormData();
 
-        if (!form.unit) {
-            showReportNotice('Select an assigned unit first.', 'warning');
+        const scope = form.scope || 'Unit';
+        if (scope === 'Unit' && !form.unit) {
+            showReportNotice('Select an assigned unit first, or choose All My Assigned Units.', 'warning');
+            return;
+        }
+        if (scope === 'Class' && (!form.block || form.block === 'all')) {
+            showReportNotice('Select a class/block for a class-scope report.', 'warning');
+            return;
+        }
+        if (form.period === 'custom' && (!form.startDate || !form.endDate || form.endDate < form.startDate)) {
+            showReportNotice('Choose a valid custom reporting date range.', 'warning');
             return;
         }
 
@@ -1158,7 +1217,7 @@
             }
 
             showReportNotice(
-                `Report generated from ${report.marks.length} student mark records.`,
+                `Report generated: ${report.rows.length} row(s) from ${report.source}.`,
                 'success'
             );
         } catch (error) {
@@ -1340,6 +1399,10 @@
     function csvCell(value) {
         return `"${String(value ?? '').replace(/"/g, '""')}"`;
     }
+
+    LecturerReports.exportToCSV = function () {
+        exportCurrentCSV(LecturerReports.currentReport);
+    };
 
     LecturerReports.exportToExcel = function () {
         const report = LecturerReports.currentReport;
@@ -1562,7 +1625,7 @@
         if (!list.length) {
             tbody.innerHTML = `
                 <tr>
-                    <td colspan="8" style="padding:45px;text-align:center;color:#94a3b8;">
+                    <td colspan="9" style="padding:45px;text-align:center;color:#94a3b8;">
                         <i class="fas fa-file-circle-xmark" style="font-size:32px;margin-bottom:10px;"></i>
                         <div style="font-weight:700;color:#64748b;">No reports found</div>
                         <small>Generate a report from your assigned unit and marks.</small>
@@ -1587,14 +1650,11 @@
                         ${esc(reportTitle(r.type))}
                     </span>
                 </td>
-                <td style="padding:11px 15px;color:#64748b;">${esc(r.period || '')}</td>
+                <td style="padding:11px 15px;color:#64748b;text-align:center;">${Number(r.statistics?.totalStudents ?? r.statistics?.totalRecords ?? r.rows?.length ?? 0)}</td>
+                <td style="padding:11px 15px;color:#64748b;text-align:center;">${Number.isFinite(Number(r.statistics?.mean)) ? Number(r.statistics.mean).toFixed(1) + '%' : '—'}</td>
+                <td style="padding:11px 15px;color:#64748b;text-align:center;">${Number.isFinite(Number(r.statistics?.passRate)) ? Number(r.statistics.passRate).toFixed(1) + '%' : '—'}</td>
                 <td style="padding:11px 15px;color:#64748b;">
                     ${r.generatedAt ? new Date(r.generatedAt).toLocaleString() : '—'}
-                </td>
-                <td style="padding:11px 15px;text-align:center;">
-                    <span style="font-weight:700;color:#475569;">
-                        ${esc(r.options?.format || 'Report')}
-                    </span>
                 </td>
                 <td style="padding:11px 15px;text-align:center;white-space:nowrap;">
                     <button type="button"
@@ -1681,6 +1741,16 @@
         } finally {
             setReportBusy(false);
         }
+    };
+
+    LecturerReports.applyFilters = function () {
+        LecturerReports.currentFilters = {
+            search: document.getElementById('reportSearch')?.value || '',
+            type: document.getElementById('reportTypeFilter')?.value || 'all',
+            unit: document.getElementById('reportUnitFilter')?.value || 'all',
+            date: document.getElementById('reportDateFilter')?.value || 'all'
+        };
+        renderReports(LecturerReports.reports);
     };
 
     LecturerReports.clearFilters = function () {
@@ -2799,26 +2869,17 @@
                 if (candidate && candidate !== authUuid) staffId = candidate;
             }
 
-            if (!authUuid && !staffId) {
-                setSubmittedReportsEmpty('Your lecturer identity is still loading. Press Refresh in a moment.');
+            if (!authUuid || !staffId) {
+                setSubmittedReportsEmpty('Your lecturer identity is not fully verified. Refresh after the lecturer portal finishes loading.');
                 return [];
             }
 
-            const requests = [];
-            if (staffId) {
-                requests.push(
-                    supabase.from(REPORT_SUBMISSION_TABLE).select('*')
-                        .eq('lecturer_id', String(staffId))
-                        .order('created_at', { ascending: false })
-                );
-            }
-            if (authUuid) {
-                requests.push(
-                    supabase.from(REPORT_SUBMISSION_TABLE).select('*')
-                        .eq('lecturer_user_id', String(authUuid))
-                        .order('created_at', { ascending: false })
-                );
-            }
+            const requests = [
+                supabase.from(REPORT_SUBMISSION_TABLE).select('*')
+                    .eq('lecturer_id', String(staffId))
+                    .eq('lecturer_user_id', String(authUuid))
+                    .order('created_at', { ascending: false })
+            ];
 
             const results = await Promise.all(requests);
             const errors = results.map(result => result.error).filter(Boolean);
@@ -3106,11 +3167,13 @@
         if (!supabase || !id) return;
 
         try {
+            const identity = await resolveLecturerIdentity();
             const { data, error } = await supabase
                 .from(REPORT_SUBMISSION_TABLE)
                 .select('*')
                 .eq('id', id)
-                .eq('lecturer_id', currentLecturerIdSync())
+                .eq('lecturer_id', identity.staffId)
+                .eq('lecturer_user_id', identity.authUuid)
                 .single();
 
             if (error) throw error;
@@ -3210,18 +3273,42 @@
         });
 
         const period = document.getElementById('reportPeriod');
-
         if (period) {
-            period.addEventListener('change', () => {
+            const syncPeriod = () => {
                 const box = document.getElementById('reportCustomDateRange');
-                if (box) {
-                    box.style.display =
-                        period.value === 'custom' ? 'grid' : 'none';
-                }
-            });
+                if (box) box.style.display = period.value === 'custom' ? 'grid' : 'none';
+            };
+            period.addEventListener('change', syncPeriod);
+            syncPeriod();
         }
 
-        console.log('✅ LecturerReports initialized — marks-integrated');
+        const scopeSelect = document.getElementById('reportScope');
+        const unitSelect = document.getElementById('reportUnit');
+        const blockSelect = document.getElementById('reportClass');
+        const syncScope = () => {
+            const scope = scopeSelect?.value || 'Unit';
+            if (unitSelect) {
+                unitSelect.required = scope === 'Unit';
+                unitSelect.disabled = ['AllAssigned','Program'].includes(scope);
+            }
+            if (blockSelect) blockSelect.required = scope === 'Class';
+        };
+        scopeSelect?.addEventListener('change', syncScope);
+        syncScope();
+
+        document.getElementById('reportGenerationForm')?.addEventListener('reset', () => {
+            setTimeout(() => {
+                if (scopeSelect) scopeSelect.value = 'Unit';
+                if (unitSelect) unitSelect.disabled = false;
+                if (blockSelect) blockSelect.required = false;
+                if (period) period.value = 'current';
+                const rangeBox = document.getElementById('reportCustomDateRange');
+                if (rangeBox) rangeBox.style.display = 'none';
+                LecturerReports.currentReport = null;
+            }, 0);
+        });
+
+        console.log('✅ LecturerReports initialized — institution-scoped and filters wired');
     };
 
     /* ============================================================
@@ -3233,6 +3320,7 @@
     window.calculateLecturerReportTotal = calculateTotal;
     window.getLecturerReportGrade = grading;
     window.loadLecturerReportMarks = loadMarks;
+    LecturerReports.renderReports = renderReports;
     window.buildLecturerReport = buildReport;
     window.initLecturerReports = LecturerReports.init;
 
