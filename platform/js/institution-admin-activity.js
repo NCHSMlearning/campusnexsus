@@ -4,9 +4,9 @@
   const $ = id => document.getElementById(id);
   let api = null, records = [];
   const dateLabel = value => value ? new Date(value).toLocaleString("en-KE",{dateStyle:"medium",timeStyle:"short"}) : "—";
-  const notify = (message,error=false) => {const host=$("iaNotice");if(!host)return;host.hidden=false;host.textContent=message;host.style.background=error?"#fff0ef":"#eaf8f2";host.style.color=error?"#a12b2b":"#16634a";};
+  const notify = (message,error=false) => {const host=$("iaActivityNotice")||$("iaNotice");if(!host){console[error?"error":"info"]("[Institution activity]",message);return;}host.hidden=false;host.textContent=message;host.style.background=error?"#fff0ef":"#eaf8f2";host.style.color=error?"#a12b2b":"#16634a";};
   const detailsText = value => {if(value===null||value===undefined)return "—";if(typeof value==="string")return value;try{return JSON.stringify(value,null,2);}catch(_){return String(value);}};
-  const humanize = value => String(value||"Institutional action").replace(/[_-]+/g," ").replace(/\\b\\w/g,ch=>ch.toUpperCase());
+  const humanize = value => String(value||"Institutional action").replace(/[_-]+/g," ").replace(/\b\w/g,ch=>ch.toUpperCase());
   const safeValue = (key,value) => {
     if(value===null||value===undefined||value==="")return "—";
     if(/password|secret|token|national.?id|passport|phone|address|dob|birth|email|last.?login|last.?seen|ip.?address|user.?agent|uuid/i.test(key))return "[protected]";
@@ -91,7 +91,7 @@
     });
   }
   async function load(){
-    if(!api?.db||!api?.institutionId){notify("Your institution session is not ready. Please refresh the page.",true);return;}
+    if(!api?.db||!api?.institutionId){console.warn("[Institution activity] Waiting for verified institution context.");return;}
     const body=$("iaActivityRows");if(body){body.replaceChildren();const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.className="ia-empty";td.textContent="Loading institution activity…";tr.append(td);body.append(tr);}
     try{
       const fetchPages=async(table,columns)=>{
@@ -118,7 +118,7 @@
       records=grouped.filter(r=>{const key=[r.created_at,r.action||r.action_type,r.entity_type||r.target_table,r.entity_id||r.target_id,r.actor_user_id||r.user_id].join("|");if(seen.has(key))return false;seen.add(key);return true;}).sort((a,b)=>new Date(b.created_at||b.timestamp||0)-new Date(a.created_at||a.timestamp||0)).slice(0,5000);
       const moduleSelect=$("iaActivityModule");if(moduleSelect){const current=moduleSelect.value,modules=[...new Set(records.map(r=>r.entity_type||r.target_table||r.module).filter(Boolean))].sort();moduleSelect.replaceChildren(new Option("All modules",""),...modules.map(m=>new Option(humanize(m),m)));moduleSelect.value=current;}
       render();
-      if(platform.error||system.error)notify("Some audit sources could not be loaded: "+[platform.error?.message,system.error?.message].filter(Boolean).join(" · "),true);
+      
     }
     catch(error){console.error("[Institution activity]",error);records=[];render();notify("Unable to load institution activity: "+error.message,true);}
   }
