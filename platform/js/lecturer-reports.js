@@ -1228,6 +1228,12 @@
         try {
             setReportBusy(true, 'Generating report from marks...');
             const report = await buildReport(form);
+            try {
+                await persistGeneratedReport(report);
+            } catch (saveError) {
+                console.warn('[Reports] Report generated but could not be saved to the shared report library:', saveError);
+                showReportNotice('Report generated, but shared history could not be saved. It remains in this browser.', 'warning');
+            }
             LecturerReports.currentReport = report;
 
             LecturerReports.reports.unshift({
@@ -1650,6 +1656,85 @@
         }
     }
 
+    async function persistGeneratedReport(report) {
+        const supabase = db();
+        if (!supabase) throw new Error('Database connection unavailable.');
+        const identity = await resolveLecturerIdentity();
+        const institutionId = await currentInstitutionId();
+        const payload = {
+            institution_id: institutionId,
+            lecturer_user_id: identity.authUuid,
+            lecturer_id: identity.staffId,
+            lecturer_name: report.lecturer?.name || identity.name || 'Lecturer',
+            program: report.program || currentProgram(),
+            unit_name: report.unit || 'All Assigned Units',
+            block: report.block || 'All Assigned Classes',
+            report_type: report.type,
+            academic_year: String(report.academicYear || currentAcademicYear()),
+            period: report.period || '',
+            statistics: report.statistics || {},
+            rows: Array.isArray(report.rows) ? report.rows : [],
+            source: report.source || '',
+            options: report.options || {},
+            generated_at: report.generatedAt || new Date().toISOString()
+        };
+        const { data, error } = await supabase
+            .from('lecturer_generated_reports')
+            .insert(payload)
+            .select('id, generated_at')
+            .single();
+        if (error) throw error;
+        report.id = data.id;
+        report.generatedAt = data.generated_at || report.generatedAt;
+        return report;
+    }
+
+    async function loadSavedReports() {
+        const supabase = db();
+        if (!supabase) throw new Error('Database connection unavailable.');
+        const identity = await resolveLecturerIdentity();
+        const institutionId = await currentInstitutionId();
+        const { data, error } = await supabase
+            .from('lecturer_generated_reports')
+            .select('id, lecturer_user_id, lecturer_id, lecturer_name, program, unit_name, block, report_type, academic_year, period, statistics, rows, source, options, generated_at')
+            .eq('institution_id', institutionId)
+            .eq('lecturer_user_id', identity.authUuid)
+            .order('generated_at', { ascending: false })
+            .limit(100);
+        if (error) throw error;
+        return (data || []).map(row => ({
+            id: row.id,
+            title: reportTitle(row.report_type),
+            type: row.report_type,
+            unit: row.unit_name || 'All Assigned Units',
+            block: row.block || 'All Assigned Classes',
+            program: row.program || currentProgram(),
+            academicYear: row.academic_year || currentAcademicYear(),
+            period: row.period || '',
+            generatedAt: row.generated_at,
+            lecturer: { id: row.lecturer_id, name: row.lecturer_name || 'Lecturer' },
+            statistics: row.statistics || {},
+            rows: Array.isArray(row.rows) ? row.rows : [],
+            marks: [],
+            source: row.source || 'Saved report snapshot',
+            options: row.options || {},
+            grading: {
+                passingThreshold: passingThreshold(),
+                system: currentProgramType() === 'TVET' ? 'TVET Competency-Based Grading' : 'Nursing Grading System'
+            }
+        }));
+    }
+
+    function mergeReportHistory(saved, local) {
+        const byId = new Map();
+        [...(saved || []), ...(local || [])].forEach(report => {
+            if (report?.id) byId.set(String(report.id), report);
+        });
+        return [...byId.values()].sort((a,b) =>
+            new Date(b.generatedAt || 0) - new Date(a.generatedAt || 0)
+        ).slice(0,100);
+    }
+
     function renderReports(reports) {
         const tbody = document.getElementById('reportsTable');
         const countEl = document.getElementById('reportCountDisplay');
@@ -1757,11 +1842,23 @@
         if (!item) return;
 
         try {
-            setReportBusy(true, 'Refreshing report from current marks...');
+            setReportBusy(true, 'Opening saved report snapshot...');
+            if (Array.isArray(item.rows) && item.rows.length) {
+                LecturerReports.currentReport = {
+                    ...item,
+                    marks: item.marks || [],
+                    grading: item.grading || {
+                        passingThreshold: passingThreshold(),
+                        system: currentProgramType() === 'TVET' ? 'TVET Competency-Based Grading' : 'Nursing Grading System'
+                    }
+                };
+                await LecturerReports.previewReport();
+                return;
+            }
 
             const report = await buildReport({
                 unit: item.unit !== 'All Assigned Units' ? item.unit : '',
-                block: item.block === 'All Classes' ? 'all' : item.block,
+                block: item.block === 'All Assigned Classes' ? 'all' : item.block,
                 type: item.type,
                 period: 'all',
                 format: 'HTML',
@@ -1834,6 +1931,10 @@
                     assignments.map(a => a.subject_name).filter(Boolean)
                 )
             ];
+
+            const savedReports = await loadSavedReports();
+            LecturerReports.reports = mergeReportHistory(savedReports, LecturerReports.reports);
+            saveLocalReports();
 
             if (LecturerReports.currentReport) {
                 const old = LecturerReports.currentReport;
@@ -3296,6 +3397,10 @@
 
             await populateReportSelectors().catch(error => console.warn('[Reports] retrying unit selectors on next open:', error));
             await populateSubmissionSelectors().catch(error => console.warn('[Reports] submission selectors unavailable:', error));
+            await loadSavedReports().then(saved => {
+                LecturerReports.reports = mergeReportHistory(saved, LecturerReports.reports);
+                saveLocalReports();
+            }).catch(error => console.warn('[Reports] shared report history unavailable:', error));
             renderReports(LecturerReports.reports);
             await LecturerReports.refreshSubmittedReports().catch(() => {});
             return;
@@ -3307,6 +3412,10 @@
 
         await populateReportSelectors().catch(error => console.warn('[Reports] initial unit selector load failed; user can retry:', error));
         await populateSubmissionSelectors().catch(error => console.warn('[Reports] initial submission selector load failed:', error));
+        await loadSavedReports().then(saved => {
+            LecturerReports.reports = mergeReportHistory(saved, LecturerReports.reports);
+            saveLocalReports();
+        }).catch(error => console.warn('[Reports] shared report history unavailable:', error));
 
         renderReports(LecturerReports.reports);
         updateAnalytics(LecturerReports.reports);
