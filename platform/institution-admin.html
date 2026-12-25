@@ -1259,18 +1259,56 @@
   <div id="staffDirectoryModal" hidden role="dialog" aria-modal="true" aria-labelledby="staffDirectoryModalTitle" style="position:fixed;inset:0;z-index:10050;background:rgba(15,23,42,.62);padding:18px;display:none;align-items:center;justify-content:center">
    <form id="staffDirectoryAddForm" style="width:min(100%,620px);max-height:90vh;overflow:auto;background:#fff;border-radius:18px;padding:22px;box-shadow:0 24px 70px rgba(0,0,0,.28);color:#0f172a">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px"><div><h3 id="staffDirectoryModalTitle" style="margin:0;font-size:21px">Add staff member</h3><p style="margin:5px 0 0;color:#64748b;font-size:15px">Create the staff record and Campus Nexus login invitation together. No separate public registration is needed.</p></div><button id="staffDirectoryClose" type="button" aria-label="Close" style="border:0;background:#f1f5f9;border-radius:9px;padding:9px 12px;font-size:18px">×</button></div>
-    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
-     <label style="font-size:14.5px;font-weight:700">Title (optional)<select name="title" style="display:block;width:100%;margin-top:5px;padding:11px;border:1px solid #cbd5e1;border-radius:9px"><option value="">Select title</option><option>Mr</option><option>Mrs</option><option>Ms</option><option>Dr</option><option>Prof</option><option>Rev</option></select></label>
-     <label style="font-size:14.5px;font-weight:700">Staff ID (optional)<input name="staff_id" maxlength="40" placeholder="Auto-generate if blank" style="display:block;width:100%;margin-top:5px;padding:11px;border:1px solid #cbd5e1;border-radius:9px"></label>
-     <label style="font-size:14.5px;font-weight:700">First name *<input name="first_name" required maxlength="100" autocomplete="given-name" style="display:block;width:100%;margin-top:5px;padding:11px;border:1px solid #cbd5e1;border-radius:9px"></label>
-     <label style="font-size:14.5px;font-weight:700">Other names<input name="other_names" maxlength="150" autocomplete="additional-name" style="display:block;width:100%;margin-top:5px;padding:11px;border:1px solid #cbd5e1;border-radius:9px"></label>
-     <label style="font-size:14.5px;font-weight:700">Department *<input name="department" required maxlength="120" placeholder="e.g. Finance" style="display:block;width:100%;margin-top:5px;padding:11px;border:1px solid #cbd5e1;border-radius:9px"></label>
-     <label style="font-size:14.5px;font-weight:700">Campus Nexus portal role *<select name="role" required style="display:block;width:100%;margin-top:5px;padding:11px;border:1px solid #cbd5e1;border-radius:9px"><option value="staff">Staff</option><option value="lecturer">Lecturer</option><option value="hod">Head of Department (HOD)</option><option value="finance_officer">Finance Officer</option><option value="registrar">Registrar</option></select></label>
-     <label style="font-size:14.5px;font-weight:700">Designation<input name="designation" maxlength="120" placeholder="e.g. Finance Officer" style="display:block;width:100%;margin-top:5px;padding:11px;border:1px solid #cbd5e1;border-radius:9px"></label>
-     <label style="font-size:14.5px;font-weight:700">Email address *<input name="email" type="email" required maxlength="254" autocomplete="email" style="display:block;width:100%;margin-top:5px;padding:11px;border:1px solid #cbd5e1;border-radius:9px"></label>
-     <label style="font-size:14.5px;font-weight:700">Phone number *<input name="phone" type="tel" required maxlength="30" autocomplete="tel" style="display:block;width:100%;margin-top:5px;padding:11px;border:1px solid #cbd5e1;border-radius:9px"></label>
-     <label style="font-size:14.5px;font-weight:700;grid-column:1/-1">Programme (optional)<select name="program" style="display:block;width:100%;margin-top:5px;padding:11px;border:1px solid #cbd5e1;border-radius:9px"><option value="">Not programme-specific</option><option value="KRCHN">KRCHN</option><option value="TVET">TVET</option></select></label>
-    </div>
+    <div class="staff-add-section"><h4>Employment information</h4><div class="staff-add-grid">
+     <label>Title<select name="title"><option value="">Select title</option><option>Mr</option><option>Mrs</option><option>Ms</option><option>Dr</option><option>Prof</option><option>Rev</option></select></label>
+     <label>Staff ID<input name="staff_id" maxlength="40" placeholder="Auto-generate if blank"></label>
+     <label>First name *<input name="first_name" required maxlength="100" autocomplete="given-name"></label>
+     <label>Other names<input name="other_names" maxlength="150" autocomplete="additional-name"></label>
+     <label>Department *<input name="department" required maxlength="120" placeholder="e.g. Nursing"></label>
+     <label>Designation / Job title<input name="designation" maxlength="120" placeholder="e.g. Lecturer"></label>
+     <label>Programme<select name="program"><option value="">Not programme-specific</option><option value="KRCHN">KRCHN</option><option value="TVET">TVET</option></select></label>
+     <label>Portal role *<select name="role" required><option value="staff">Staff</option><option value="lecturer">Lecturer</option><option value="hod">Head of Department (HOD)</option><option value="finance_officer">Finance Officer</option><option value="registrar">Registrar</option></select></label>
+     <label>Employment date<input name="employment_date" type="date"></label>
+     <label>Employment status<select name="status"><option value="active">Active</option><option value="inactive">Inactive</option><option value="approved">Approved</option><option value="suspended">Suspended</option></select></label>
+    </div></div>
+    <div class="staff-add-section"><h4>Personal information & contact</h4><div class="staff-add-grid">
+     <label>Email address *<input name="email" type="email" required maxlength="254" autocomplete="email"></label>
+     <label>Phone number *<input name="phone" type="tel" required maxlength="30" autocomplete="tel"></label>
+     <label>Alternative phone<input name="alt_phone" type="tel" maxlength="30"></label>
+     <label>Gender<select name="gender"><option value="">Select gender</option><option>Male</option><option>Female</option><option>Other</option></select></label>
+     <label>Date of birth<input name="date_of_birth" type="date"></label>
+     <label>National ID / Passport number<input name="national_id" maxlength="80"></label>
+     <label class="staff-add-wide">Residential / Postal address<input name="address" maxlength="250"></label>
+    </div></div>
+    <div class="staff-add-section"><h4>Guardian / emergency contact</h4><div class="staff-add-grid">
+     <label>Guardian / next of kin name<input name="guardian_name" maxlength="150"></label>
+     <label>Guardian phone<input name="guardian_phone" type="tel" maxlength="30"></label>
+     <label>Parent / guardian email<input name="parent_email" type="email" maxlength="254"></label>
+     <label>Parent / guardian address<input name="parent_address" maxlength="250"></label>
+    </div></div>
+    <div class="staff-add-section"><h4>Professional profile & qualifications</h4><div class="staff-add-grid">
+     <label>Programme type<select name="program_type"><option value="">Select type</option><option value="Nursing">Nursing</option><option value="TVET">TVET</option><option value="Other">Other</option></select></label>
+     <label>Specialization<input name="specialization" maxlength="180"></label>
+     <label class="staff-add-wide">Qualifications<input name="qualifications" maxlength="500" placeholder="e.g. BScN, MScN, PhD"></label>
+     <label class="staff-add-wide">Professional bio<textarea name="professional_bio" rows="3" maxlength="3000"></textarea></label>
+    </div></div>
+    <div class="staff-add-section"><h4>Professional documents</h4><div class="staff-add-grid">
+     <label>National ID / Passport document<input name="doc_id_file" type="file" accept=".pdf,.jpg,.jpeg,.png"></label>
+     <label>Lecturer / professional ID<input name="doc_lecturer_id_file" type="file" accept=".pdf,.jpg,.jpeg,.png"></label>
+     <label>KRA PIN certificate<input name="doc_kra_pin_file" type="file" accept=".pdf,.jpg,.jpeg,.png"></label>
+     <label>University / professional certificates<input name="doc_university_cert_file" type="file" accept=".pdf,.jpg,.jpeg,.png" multiple></label>
+     <label>Curriculum Vitae (CV)<input name="doc_cv_file" type="file" accept=".pdf,.doc,.docx"></label>
+     <label>Staff profile photo<input name="profile_photo_file" type="file" accept="image/*"></label>
+    </div><p style="font-size:13px;color:#64748b;margin:8px 0 0">Documents are private HR records and should only be accessible to authorised institutional users.</p></div>
+    <style>
+     #staffDirectoryAddForm .staff-add-section{margin-top:15px;padding:14px;border:1px solid #e2e8f0;border-radius:12px;background:#fbfdff}
+     #staffDirectoryAddForm .staff-add-section h4{margin:0 0 12px;color:#0c1445;font-size:15px}
+     #staffDirectoryAddForm .staff-add-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+     #staffDirectoryAddForm label{display:block;min-width:0;font-size:14px;font-weight:700;color:#334155}
+     #staffDirectoryAddForm input,#staffDirectoryAddForm select,#staffDirectoryAddForm textarea{box-sizing:border-box;display:block;width:100%;min-width:0;margin-top:5px;padding:10px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;color:#0f172a}
+     #staffDirectoryAddForm .staff-add-wide{grid-column:1/-1}
+     @media(max-width:560px){#staffDirectoryAddForm{padding:15px!important}#staffDirectoryAddForm .staff-add-grid{grid-template-columns:1fr}#staffDirectoryAddForm .staff-add-wide{grid-column:auto}}
+    </style>
     <p id="staffDirectoryFormMessage" role="status" style="font-size:15px;margin:12px 0;color:#b91c1c"></p>
     <div style="display:flex;justify-content:flex-end;gap:9px;margin-top:15px"><button id="staffDirectoryCancel" type="button" class="btn-action" style="background:#e2e8f0;color:#334155">Cancel</button><button id="staffDirectorySave" type="submit" class="btn-action" style="background:#0f766e;color:#fff"><i class="fas fa-user-plus"></i> Save Staff</button></div>
    </form>
