@@ -189,7 +189,7 @@
     registration: ['Unit registration', 'fa-clipboard-check', async () => {
       const d = await list('registration');
       return [card('Student unit registrations', table([['student', 'Student'], ['admission', 'Admission no.'], ['code', 'Code'], ['unit', 'Unit'], ['block', 'Block'], ['status', 'Status']], d.rows,
-        r => review('registration', r, [['approved', 'Approve'], ['rejected', 'Reject']])))];
+        r => review('registration', r, [['approved', 'Approve'], ['rejected', 'Reject', true]])))];
     }],
 
     research: ['Research approvals', 'fa-flask', async () => {
