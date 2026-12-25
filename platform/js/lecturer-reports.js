@@ -2867,7 +2867,7 @@
                 documentSelect.appendChild(option);
             });
 
-            documentSelect.required = type === 'TeachingLearningReport';
+            documentSelect.required = options.length > 0;
         }
 
         const guides = {
@@ -2995,8 +2995,8 @@
             return 'The reporting period end date cannot be before the start date.';
         }
 
-        if (payload.report_type === 'TeachingLearningReport' && !payload.document_type) {
-            return 'Select the teaching document you are submitting.';
+        if ((SUBMISSION_DOCUMENTS[payload.report_type] || []).length && !payload.document_type) {
+            return 'Select the specific report document for this category.';
         }
 
         return '';
@@ -3053,6 +3053,17 @@
         let row;
 
         if (submissionId) {
+            const { data: existing, error: existingError } = await supabase
+                .from(REPORT_SUBMISSION_TABLE)
+                .select('id,status')
+                .eq('id', submissionId)
+                .eq('lecturer_id', payload.lecturer_id)
+                .eq('lecturer_user_id', payload.lecturer_user_id)
+                .single();
+            if (existingError) throw existingError;
+            if (!['draft','returned'].includes(String(existing?.status || '').toLowerCase())) {
+                throw new Error('Only draft or returned reports can be edited. Submitted reports are locked for administrator review.');
+            }
             const { data, error } = await supabase
                 .from(REPORT_SUBMISSION_TABLE)
                 .update(payload)
@@ -3138,11 +3149,20 @@
                 throw new Error('The document uploaded, but version history could not be saved. Contact the administrator before resubmitting to avoid duplicate versions.');
             }
 
-            /* Keep attachment count in sync with the uploaded file. */
+            /* Keep attachment metadata on the parent row in sync with the latest upload. */
+            const { count: attachmentCount, error: countError } = await supabase
+                .from('lecturer_report_attachments')
+                .select('id', { count: 'exact', head: true })
+                .eq('submission_id', submissionId);
+            if (countError) throw countError;
             const { data: updated, error } = await supabase
                 .from(REPORT_SUBMISSION_TABLE)
                 .update({
-                    attachment_count: 1,
+                    attachment_count: attachmentCount || 1,
+                    attachment_path: uploadedFile.path,
+                    attachment_name: uploadedFile.name,
+                    attachment_type: uploadedFile.type || null,
+                    attachment_size: uploadedFile.size || 0,
                     updated_at: new Date().toISOString()
                 })
                 .eq('id', submissionId)
