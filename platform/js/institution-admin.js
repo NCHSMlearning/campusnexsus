@@ -583,25 +583,39 @@ async function loadOverviewRecentActivity(){
  const list=$("iaDashRecentActivity");if(!list)return;list.replaceChildren();
  try{
   const [p,a]=await Promise.all([
-   state.db.from("platform_audit_logs").select("id,action,entity_type,entity_id,details,created_at").eq("institution_id",state.institutionId).order("created_at",{ascending:false}).limit(10),
-   state.db.from("audit_logs").select("id,action_type,module,target_table,target_id,description,details,user_email,actor_name,created_at").eq("institution_id",state.institutionId).order("created_at",{ascending:false}).limit(10)
+   state.db.from("platform_audit_logs").select("id,actor_user_id,action,entity_type,entity_id,details,created_at").eq("institution_id",state.institutionId).order("created_at",{ascending:false}).limit(20),
+   state.db.from("audit_logs").select("id,action_type,module,target_table,target_id,description,details,user_email,actor_name,user_role,source,request_id,old_data,new_data,created_at").eq("institution_id",state.institutionId).order("created_at",{ascending:false}).limit(100)
   ]);
   if(p.error&&a.error)throw new Error(p.error.message+"; "+a.error.message);
-  const all=[...(p.data||[]),...(a.data||[])].sort((x,y)=>new Date(y.created_at)-new Date(x.created_at)).slice(0,10);
-  all.forEach(x=>{
+  const raw=[...(p.data||[]),...(a.data||[])],groups=new Map(),standalone=[];
+  raw.forEach(x=>{
+   if(x.request_id&&x.source==="database_trigger"){if(!groups.has(x.request_id))groups.set(x.request_id,[]);groups.get(x.request_id).push(x);}
+   else standalone.push(x);
+  });
+  const human=v=>String(v||"Institutional action").replace(/[_-]+/g," ").replace(/\\b\\w/g,ch=>ch.toUpperCase());
+  const events=[...standalone,...[...groups.values()].map(rows=>{
+   const tables=[...new Set(rows.map(x=>x.target_table||x.module).filter(Boolean))];
+   const report=rows.find(x=>x.target_table==="session_reports");
+   const primary=report||rows.find(x=>x.new_data?.student_name||x.old_data?.student_name)||rows[0];
+   let action=human(primary.action||primary.action_type||primary.description);
+   if(report){const before=String(report.old_data?.approval_status||"").toLowerCase(),after=String(report.new_data?.approval_status||"").toLowerCase();action=after==="approved"&&before!=="approved"?"Session report approved":after==="reversed"?"Session report reversed":after==="rejected"?"Session report rejected":"Session report updated";}
+   const data=primary.new_data||primary.old_data||{},subject=data.student_name||data.full_name||data.email||"";
+   const position=[data.academic_year,data.year_of_study,data.session||data.current_block].filter(Boolean).join(" · ");
+   const changes=rows.flatMap(x=>{const old=x.old_data||{},next=x.new_data||{};return Object.keys(next).filter(k=>!["id","updated_at","created_at","institution_id","user_id","student_id"].includes(k)&&JSON.stringify(old[k])!==JSON.stringify(next[k])).slice(0,4).map(k=>human(k)+": "+String(old[k]??"—")+" → "+String(next[k]??"—"));}).slice(0,5);
+   return {...primary,action,entity_type:tables.join(", "),entity_id:rows.length+" related updates",_summary:[subject,position,changes.join("; ")].filter(Boolean).join(" · "),_count:rows.length};
+  })].sort((x,y)=>new Date(y.created_at)-new Date(x.created_at)).slice(0,10);
+  events.forEach(x=>{
    const d=x.details&&typeof x.details==="object"?x.details:{};
-   const action=String(x.action||x.action_type||x.description||"Institutional action").replace(/[_-]+/g," ").replace(/\\b\\w/g,ch=>ch.toUpperCase());
-   const subject=d.student_name||d.full_name||d.applicant_name||d.email||d.user_email||d.staff_name||d.institution_name||d.program_name||d.unit_name||d.title;
-   const context=[subject,d.role?"Role: "+d.role:null,d.decision?"Decision: "+String(d.decision):null,d.status?"Status: "+String(d.status):null,d.reason?"Reason: "+d.reason:null,x.entity_type||x.target_table||x.module,x.entity_id||x.target_id?"Record "+String(x.entity_id||x.target_id).slice(0,8):null,x.actor_name||x.user_email].filter(Boolean).join(" · ");
+   const action=x.action||human(x.action_type||x.description);
+   const context=x._summary||[d.student_name||d.full_name||d.applicant_name||d.email||d.user_email||d.staff_name||d.institution_name||d.program_name||d.unit_name||d.title,d.role?"Role: "+d.role:d.role,d.decision?"Decision: "+human(d.decision):null,d.status?"Status: "+human(d.status):null,x.entity_type||x.target_table||x.module,x.entity_id||x.target_id?"Record "+String(x.entity_id||x.target_id).slice(0,8):null,x.actor_name||x.user_email].filter(Boolean).join(" · ");
    const row=dashNode("div","ia-recent-activity-row"),icon=dashNode("span","ia-activity-dot");icon.append(dashNode("i","fa-solid fa-clock-rotate-left"));
    const copy=dashNode("span");copy.append(dashNode("b","",action),dashNode("small","",context||"Institutional record updated"));
    const time=dashNode("time","",x.created_at?new Date(x.created_at).toLocaleString("en-KE",{dateStyle:"medium",timeStyle:"short"}):"");
    row.append(icon,copy,time);list.append(row);
   });
-  if(!all.length)list.append(dashNode("div","ia-empty","No institutional audit activity has been recorded yet."));
+  if(!events.length)list.append(dashNode("div","ia-empty","No institutional audit activity has been recorded yet."));
  }catch(e){console.warn("[Dashboard recent activity]",e.message);list.append(dashNode("div","ia-empty","Recent activity is unavailable. Open Institution Activity to inspect the audit log."));}
 }
-
 
 function renderInstitutionBriefing(){
  const host=$("iaAdminBriefingList");if(!host)return;
