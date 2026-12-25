@@ -459,6 +459,15 @@ async function submitSessionReport() {
 
         if (typeof hideLoading === 'function') hideLoading();
 
+        // Notify the student immediately; submission remains pending and does not post fees.
+        const submittedReport = data?.[0];
+        if (submittedReport?.id) {
+            const { error: notificationError } = await sb.functions.invoke('session-report-notification', {
+                body: { report_id: submittedReport.id, event: 'pending' }
+            });
+            if (notificationError) console.warn('Report submitted, but receipt email needs retry:', notificationError);
+        }
+
         if (feedback) {
             feedback.style.display = 'block';
             feedback.style.background = '#d1fae5';
