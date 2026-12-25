@@ -984,7 +984,22 @@ async function saveNewStaff(event){
     role:String(values.role||"staff").trim().toLowerCase(),
     email:String(values.email||"").trim().toLowerCase(),
     phone:String(values.phone||"").trim(),
-    program:String(values.program||"").trim()||null
+    program:String(values.program||"").trim()||null,
+    employment_date:values.employment_date||null,
+    status:values.status||"active",
+    alt_phone:String(values.alt_phone||"").trim()||null,
+    gender:String(values.gender||"").trim()||null,
+    date_of_birth:values.date_of_birth||null,
+    national_id:String(values.national_id||"").trim()||null,
+    address:String(values.address||"").trim()||null,
+    guardian_name:String(values.guardian_name||"").trim()||null,
+    guardian_phone:String(values.guardian_phone||"").trim()||null,
+    parent_email:String(values.parent_email||"").trim()||null,
+    parent_address:String(values.parent_address||"").trim()||null,
+    program_type:String(values.program_type||"").trim()||null,
+    specialization:String(values.specialization||"").trim()||null,
+    qualifications:String(values.qualifications||"").trim()||null,
+    professional_bio:String(values.professional_bio||"").trim()||null
    }
   });
   if(error)throw error;
