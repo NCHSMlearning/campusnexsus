@@ -3383,6 +3383,8 @@
             typeEl.value = 'WeeklyReport';
             LecturerReports.handleSubmissionTypeChange('WeeklyReport');
         }
+        const documentTypeEl = submissionEl('submissionDocumentType');
+        if (documentTypeEl) documentTypeEl.value = 'weekly_teaching';
         if (unitEl) unitEl.value = unit;
         if (classEl) classEl.value = block;
         if (weekEl) weekEl.value = week;
