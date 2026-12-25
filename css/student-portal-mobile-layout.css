@@ -155,9 +155,19 @@
   }
 }
 @media (max-width: 1023px) {
+  /* Shared Student Portal mobile bar: preserve the raised centre Exams action. */
   #cn-student-bottom-nav .cn-student-nav-item {min-width:0!important;overflow:hidden!important}
-  #cn-student-bottom-nav .cn-student-nav-item span {font-size:13.5px!important}
-  #cn-student-bottom-nav .cn-student-nav-new {margin-top:0!important}
+  #cn-student-bottom-nav .cn-student-nav-item:not(.cn-student-nav-primary) span {font-size:13.5px!important}
+  #cn-student-bottom-nav .cn-student-nav-primary {
+    margin-top:-29px!important;overflow:visible!important;gap:3px!important;
+  }
+  #cn-student-bottom-nav .cn-student-nav-primary svg {
+    width:70px!important;height:70px!important;padding:17px!important;box-sizing:border-box!important;
+    border:6px solid #fff!important;border-radius:50%!important;
+    background:linear-gradient(145deg,#3474f4,#1746c8)!important;color:#fff!important;
+    stroke:#fff!important;box-shadow:0 8px 25px rgba(37,84,216,.32)!important;
+  }
+  #cn-student-bottom-nav .cn-student-nav-primary span {font-size:11px!important;font-weight:850!important}
 }
 
 
