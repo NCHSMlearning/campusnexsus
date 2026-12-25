@@ -137,6 +137,7 @@ Deno.serve(async (req:Request) => {
     if(!message)return json({error:"Please enter a question."},400,origin);
     const pageContext=body?.pageContext&&typeof body.pageContext==="object"?body.pageContext:{};
     const tenant=clean(institution.name||"your institution",160);
+    liveStudentContext.institutionName=tenant;
     const answer=buildAnswer(message,liveStudentContext,Array.isArray(pageContext.availableStudentSections)?pageContext.availableStudentSections:[]);
     return json({ok:true,answer,institution:{name:tenant}},200,origin);
   }catch(error){console.error("Student AI assistant error",error);return json({error:"The student assistant could not process that request. Please try again."},500,origin);}
