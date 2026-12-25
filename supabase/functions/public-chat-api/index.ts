@@ -41,7 +41,7 @@ Deno.serve(async(req:Request)=>{
    const user=await authenticate(),visitor_id=clean(body.visitor_id,100),chat_id=clean(body.chat_id,100);
    if(!safeId(visitor_id)||!safeId(chat_id))return json({error:"Invalid chat identifiers"},400,origin);
    const profile=await institutionForUser(user.id);
-   if(String(profile.role||"").toLowerCase()!=="student"||!profile.institution_id)return json({error:"An active student profile is required."},403,origin);
+   const requesterRole=String(profile.role||"").toLowerCase();if(!["student","lecturer","hod","head_of_department"].includes(requesterRole)||!profile.institution_id)return json({error:"An active student or lecturer profile is required."},403,origin);
    const {data:session,error}=await db.from("chat_sessions").select("chat_id,status,student_user_id,institution_id,assigned_agent_user_id,assigned_agent").eq("chat_id",chat_id).eq("visitor_id",visitor_id).eq("student_user_id",user.id).eq("institution_id",profile.institution_id).maybeSingle();
    if(error)throw error;if(!session)return json({error:"Conversation not found."},404,origin);
    const connected=!!session.assigned_agent_user_id&&["in_progress","waiting"].includes(String(session.status||""));
@@ -85,11 +85,11 @@ Deno.serve(async(req:Request)=>{
   const user=await authenticate(),visitor_id=clean(body.visitor_id,100),chat_id=clean(body.chat_id,100);
   if(!safeId(visitor_id)||!safeId(chat_id))return json({error:"Invalid chat identifiers"},400,origin);
   const profile=await institutionForUser(user.id);
-  if(String(profile.role||"").toLowerCase()!=="student"||!profile.institution_id)return json({error:"An active student profile is required to use student support."},403,origin);
+  const requesterRole=String(profile.role||"").toLowerCase();if(!["student","lecturer","hod","head_of_department"].includes(requesterRole)||!profile.institution_id)return json({error:"An active student or lecturer profile is required to use institutional support."},403,origin);
   const sessionCheck=async()=>{const {data,error}=await db.from("chat_sessions").select("chat_id,status,student_user_id,institution_id,assigned_agent_user_id,assigned_agent").eq("chat_id",chat_id).eq("visitor_id",visitor_id).eq("student_user_id",user.id).eq("institution_id",profile.institution_id).maybeSingle();if(error)throw error;return data||null;};
   if(action==="create_session"){
    const {data:existing,error:existingError}=await db.from("chat_sessions").select("chat_id").eq("chat_id",chat_id).maybeSingle();if(existingError)throw existingError;if(existing)return json({error:"Conversation identifier already exists"},409,origin);
-   const {error}=await db.from("chat_sessions").insert({chat_id,visitor_id,visitor_ip:null,visitor_page:clean(body.visitor_page,700)||"/platform/student.html",visitor_name:clean(profile.full_name||body.visitor_name,120)||"Student",visitor_email:clean(user.email||body.visitor_email,254)||null,status:"active",closed_at:null,created_at:new Date().toISOString(),institution_id:profile.institution_id,student_user_id:user.id,student_admission_number:profile.admission_number||profile.student_id||null,student_program:profile.program||null});
+   const {error}=await db.from("chat_sessions").insert({chat_id,visitor_id,visitor_ip:null,visitor_page:clean(body.visitor_page,700)||"/platform/student.html",visitor_name:clean(profile.full_name||body.visitor_name,120)||"Student",visitor_email:clean(user.email||body.visitor_email,254)||null,status:"active",closed_at:null,created_at:new Date().toISOString(),institution_id:profile.institution_id,student_user_id:user.id,student_admission_number:requesterRole==="student"?(profile.admission_number||profile.student_id||null):null,student_program:requesterRole==="student"?(profile.program||null):null,requester_role:requesterRole,requester_identifier:requesterRole==="student"?(profile.admission_number||profile.student_id||null):null,requester_department:null});
    if(error)throw error;return json({ok:true},200,origin);
   }
   const session=await sessionCheck();if(!session)return json({error:"Chat session not found for your signed-in student account."},404,origin);
