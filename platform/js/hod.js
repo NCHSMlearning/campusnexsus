@@ -331,8 +331,8 @@
     const d = await list('timetable');
     const f = {
       session_title: input('text', { required: true }), programme: select(d.programmes), intake_year: input('text', { required: true }),
-      year_of_study: input('text', { required: true }), block: input('text', { required: true }), course_name: select(d.units),
-      lecturer_name: select(d.lecturers), session_type: select(['lecture', 'tutorial', 'practical', 'clinical', 'exam', 'other']),
+      year_of_study: input('text', { required: true }), block: input('text', { required: true }), course_name: select((d.units || []).map(u => [u.name, [u.code, u.name, u.block].filter(Boolean).join(' · ')])),
+      lecturer_name: select((d.lecturers || []).map(l => [l.full_name, l.full_name])), session_type: select(['lecture', 'tutorial', 'practical', 'clinical', 'exam', 'other']),
       session_date: input('date', { required: true }), start_time: input('time', { required: true }), end_time: input('time', { required: true }),
       venue: input('text', { required: true })
     };
