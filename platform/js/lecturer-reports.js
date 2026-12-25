@@ -3012,15 +3012,60 @@
         return '';
     }
 
+    function validateSubmissionAttachment(file) {
+        if (!file) return '';
+        const maxBytes = 20 * 1024 * 1024;
+        if (Number(file.size || 0) > maxBytes) return 'Attachments must be 20 MB or smaller.';
+        const extension = String(file.name || '').split('.').pop().toLowerCase();
+        const allowed = {
+            pdf: ['application/pdf'],
+            doc: ['application/msword'],
+            docx: ['application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+            xls: ['application/vnd.ms-excel'],
+            xlsx: ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
+            ppt: ['application/vnd.ms-powerpoint'],
+            pptx: ['application/vnd.openxmlformats-officedocument.presentationml.presentation'],
+            txt: ['text/plain'],
+            csv: ['text/csv', 'application/csv', 'text/plain'],
+            jpg: ['image/jpeg'],
+            jpeg: ['image/jpeg'],
+            png: ['image/png']
+        };
+        if (!Object.prototype.hasOwnProperty.call(allowed, extension)) {
+            return 'Unsupported attachment. Use PDF, Word, Excel, PowerPoint, TXT, CSV, JPG or PNG.';
+        }
+        const mime = String(file.type || '').toLowerCase();
+        if (mime && !allowed[extension].includes(mime)) {
+            return 'The selected file type does not match its file extension.';
+        }
+        return '';
+    }
+
     async function uploadSubmissionAttachment(file, lecturerUserId, submissionId) {
         if (!file) return null;
 
         const supabase = db();
         if (!supabase) throw new Error('Supabase/database connection unavailable.');
 
+        const validation = validateSubmissionAttachment(file);
+        if (validation) throw new Error(validation);
+
         const safeName = String(file.name || 'document')
             .replace(/[^\w.\-]+/g, '_')
             .slice(-160);
+
+        const extension = String(file.name || '').split('.').pop().toLowerCase();
+        const mimeFallback = {
+            pdf: 'application/pdf', doc: 'application/msword',
+            docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            xls: 'application/vnd.ms-excel',
+            xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            ppt: 'application/vnd.ms-powerpoint',
+            pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+            txt: 'text/plain', csv: 'text/csv', jpg: 'image/jpeg',
+            jpeg: 'image/jpeg', png: 'image/png'
+        };
+        const contentType = file.type || mimeFallback[extension];
 
         const path =
             `${lecturerUserId}/${new Date().getFullYear()}/${submissionId}/${Date.now()}_${safeName}`;
@@ -3029,7 +3074,7 @@
             .from(REPORT_STORAGE_BUCKET)
             .upload(path, file, {
                 upsert: false,
-                contentType: file.type || 'application/octet-stream'
+                contentType
             });
 
         if (error) throw error;
@@ -3056,6 +3101,11 @@
         }
 
         const file = submissionEl('submissionAttachment')?.files?.[0] || null;
+        const fileValidation = validateSubmissionAttachment(file);
+        if (fileValidation) {
+            setSubmissionMessage(fileValidation, 'warning');
+            return null;
+        }
 
         let submissionId =
             submissionEl('lecturerReportSubmissionForm')?.dataset.submissionId || null;
