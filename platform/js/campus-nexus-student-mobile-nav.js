@@ -571,19 +571,30 @@
     quickPanel.setAttribute('aria-label', 'Quick actions');
     quickPanel.innerHTML = '<h3>More services</h3><div class="cn-quick-grid"></div>';
     var quickGrid = quickPanel.querySelector('.cn-quick-grid');
-    [
-      {label:'Resources',tab:'resources',icon:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21zM4 5.5v13A2.5 2.5 0 0 1 6.5 16H20"/></svg>'},
-      {label:'Nurse IQ',tab:'nurseiq',icon:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 22h4M8.5 14.5a7 7 0 1 1 7 0c-.9.6-1.5 1.5-1.5 2.5h-4c0-1-.6-1.9-1.5-2.5Z"/><path d="M12 7v5m-2.5-2.5h5"/></svg>'},
-      {label:'Register Units',tab:'hub-register',icon:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h4"/></svg>'},
-      {label:'Exams',tab:'cats',icon:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>'}
-    ].forEach(function (item) {
+    // Populate More from the real sidebar destinations instead of maintaining
+    // a short, stale hard-coded list. This keeps every institution-enabled
+    // student module reachable in mobile browser and installed-PWA mode.
+    var quickActionButtons = [];
+    var quickActionSeen = Object.create(null);
+    sourceLinks.forEach(function (source) {
+      var tab = source.getAttribute('data-tab');
+      if (!tab || quickActionSeen[tab] || ['dashboard','hub-courses','cats','finance'].indexOf(tab) !== -1) return;
+      quickActionSeen[tab] = true;
+      var labelNode = source.querySelector('.nav-text,[data-nav-label],span');
+      var label = (labelNode ? labelNode.textContent : source.textContent || '').replace(/\\s+/g,' ').trim();
+      if (!label) label = tab.replace(/[-_]+/g,' ').replace(/\\b\\w/g,function (m) { return m.toUpperCase(); });
       var button = document.createElement('button');
       button.type = 'button';
       button.className = 'cn-quick-action';
-      button.innerHTML = item.icon + '<span></span>';
-      button.querySelector('span').textContent = item.label;
-      button.addEventListener('click', function () { closeQuickActions(); activate(item.tab); });
+      button.setAttribute('data-cn-tab', tab);
+      button.innerHTML = '<span class="cn-quick-action-icon" aria-hidden="true"><i class="fas fa-arrow-right"></i></span><span></span>';
+      button.querySelector('span:last-child').textContent = label;
+      button.addEventListener('click', function () {
+        closeQuickActions();
+        activate(tab);
+      });
       quickGrid.appendChild(button);
+      quickActionButtons.push({button:button,source:source,tab:tab});
     });
     document.body.appendChild(quickPanel);
     var allMenuButton = document.createElement('button');
