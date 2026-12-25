@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import type { NativeInstitution, NativeProfile } from './NativeLoginScreen';
@@ -81,7 +81,7 @@ export default function NativeWorkspaceScreen({ user, profile, institution, onSi
   const [busy, setBusy] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
-  const [selected, setSelected] = useState<ModuleItem | null>(null);
+  const [openingModule, setOpeningModule] = useState<string | null>(null);
   const role = normalizeRole(verifiedProfile.role);
   const modules = useMemo(() => moduleSets[role] || [], [role]);
 
@@ -113,6 +113,40 @@ export default function NativeWorkspaceScreen({ user, profile, institution, onSi
       .finally(() => { if (mounted) setBusy(false); });
     return () => { mounted = false; };
   }, [user.id]);
+
+
+  const portalRoutes: Record<string, string> = {
+    student: 'https://campusnexus.co.ke/platform/student.html#dashboard',
+    lecturer: 'https://campusnexus.co.ke/platform/lecturer.html',
+    staff: 'https://campusnexus.co.ke/platform/lecturer.html',
+    hod: 'https://campusnexus.co.ke/platform/hod',
+    head_of_department: 'https://campusnexus.co.ke/platform/hod',
+    nursing_hod: 'https://campusnexus.co.ke/platform/hod',
+    tvet_hod: 'https://campusnexus.co.ke/platform/hod',
+    institution_admin: 'https://campusnexus.co.ke/platform/institution-admin',
+    finance_officer: 'https://campusnexus.co.ke/platform/finance/',
+    superadmin: 'https://campusnexus.co.ke/platform/superadmin/',
+    super_admin: 'https://campusnexus.co.ke/platform/superadmin/',
+  };
+
+  async function openModule(item: ModuleItem) {
+    if (openingModule) return;
+    const destination = portalRoutes[role];
+    if (!destination) {
+      Alert.alert('Portal unavailable', 'This account role does not have a configured Campus Nexus portal yet.');
+      return;
+    }
+    setOpeningModule(item.id);
+    try {
+      const supported = await Linking.canOpenURL(destination);
+      if (!supported) throw new Error('No browser is available to open this Campus Nexus service.');
+      await Linking.openURL(destination);
+    } catch (cause) {
+      Alert.alert('Could not open service', cause instanceof Error ? cause.message : 'Please try again.');
+    } finally {
+      setOpeningModule(null);
+    }
+  }
 
   async function refresh() {
     setRefreshing(true);
@@ -151,16 +185,9 @@ export default function NativeWorkspaceScreen({ user, profile, institution, onSi
         </View>}
         {!busy && !error && <View style={styles.section}>
           <Text style={styles.sectionTitle}>{role === 'student' ? 'Student services' : 'Your workspace'}</Text>
-          <View style={styles.grid}>{modules.map(item => <Pressable key={item.id} onPress={() => setSelected(item)} style={({pressed})=>[styles.module,pressed&&styles.pressed]}>
-            <Text style={styles.moduleIcon}>{item.icon}</Text><Text style={styles.moduleTitle}>{item.title}</Text><Text style={styles.moduleDescription}>{item.description}</Text><Text style={styles.moduleAction}>Open workspace  →</Text>
+          <View style={styles.grid}>{modules.map(item => <Pressable key={item.id} onPress={() => { void openModule(item); }} disabled={!!openingModule} accessibilityRole="button" accessibilityLabel={'Open '+item.title} style={({pressed})=>[styles.module,pressed&&styles.pressed,!!openingModule&&openingModule!==item.id&&styles.moduleMuted]}>
+            <Text style={styles.moduleIcon}>{item.icon}</Text><Text style={styles.moduleTitle}>{item.title}</Text><Text style={styles.moduleDescription}>{item.description}</Text><Text style={styles.moduleAction}>{openingModule===item.id?'Opening…':'Open service  →'}</Text>
           </Pressable>)}</View>
-        </View>}
-        {selected && <View style={styles.modulePanel}>
-          <Pressable onPress={()=>setSelected(null)}><Text style={styles.back}>← Back to workspace</Text></Pressable>
-          <Text style={styles.modulePanelTitle}>{selected.title}</Text>
-          <Text style={styles.modulePanelBody}>{selected.description}</Text>
-          <Text style={styles.migrationTitle}>Native workflow migration</Text>
-          <Text style={styles.migrationBody}>This native screen is connected to your existing Campus Nexus identity and institution. This module's complete data operations and role permissions must be migrated and tested before its actions are enabled. Your records remain in the existing Campus Nexus database.</Text>
         </View>}
         <View style={styles.footer}><Text style={styles.footerText}>Secure institutional access · Existing Campus Nexus account · Existing Supabase data</Text></View>
       </ScrollView>
@@ -176,8 +203,7 @@ const styles=StyleSheet.create({
   welcome:{padding:21,borderRadius:21,backgroundColor:'#0B2D4B',borderWidth:1,borderColor:'#A9D9F033'},eyebrow:{fontSize:10,fontWeight:'900',letterSpacing:1.5,color:'#79D8D9'},greeting:{fontSize:27,fontWeight:'900',color:'#fff',marginTop:9,letterSpacing:-.7},institution:{fontSize:12,color:'#BCD1E2',marginTop:7},
   section:{marginTop:25},sectionTitle:{fontSize:17,fontWeight:'900',color:'#fff',marginBottom:13},metrics:{flexDirection:'row',flexWrap:'wrap',gap:10},metric:{width:'48%',flexGrow:1,padding:15,borderRadius:15,backgroundColor:'#0B2D4B',borderWidth:1,borderColor:'#A9D9F022'},metricLabel:{fontSize:10,color:'#B8CFE0',fontWeight:'700'},metricValue:{fontSize:24,color:'#fff',fontWeight:'900',marginTop:8},
   info:{padding:16,borderRadius:15,backgroundColor:'#0D3B4C',marginTop:11},infoTitle:{fontSize:12,fontWeight:'900',color:'#B8F2EA'},infoText:{fontSize:11,color:'#D1E4ED',marginTop:6},
-  grid:{flexDirection:'row',flexWrap:'wrap',gap:11},module:{width:'48%',flexGrow:1,minHeight:158,padding:15,borderRadius:16,backgroundColor:'#0B2D4B',borderWidth:1,borderColor:'#A9D9F02B'},pressed:{opacity:.82,transform:[{scale:.99}]},moduleIcon:{fontSize:23},moduleTitle:{fontSize:13,fontWeight:'900',color:'#fff',marginTop:10},moduleDescription:{fontSize:10,lineHeight:15,color:'#B8CFE0',marginTop:5},moduleAction:{fontSize:10,fontWeight:'900',color:'#6FD5E5',marginTop:12},
-  modulePanel:{padding:19,borderRadius:18,backgroundColor:'#0B2D4B',borderWidth:1,borderColor:'#62C4EF55',marginTop:18},back:{fontSize:12,fontWeight:'800',color:'#7BD7EA'},modulePanelTitle:{fontSize:21,fontWeight:'900',color:'#fff',marginTop:18},modulePanelBody:{fontSize:12,color:'#C0D5E7',lineHeight:19,marginTop:8},migrationTitle:{fontSize:11,fontWeight:'900',letterSpacing:1,color:'#7BD7EA',marginTop:20},migrationBody:{fontSize:11,color:'#B8CFE0',lineHeight:18,marginTop:7},
+  grid:{flexDirection:'row',flexWrap:'wrap',gap:11},module:{width:'48%',flexGrow:1,minHeight:158,padding:15,borderRadius:16,backgroundColor:'#0B2D4B',borderWidth:1,borderColor:'#A9D9F02B'},pressed:{opacity:.82,transform:[{scale:.99}]},moduleMuted:{opacity:.65},moduleIcon:{fontSize:23},moduleTitle:{fontSize:13,fontWeight:'900',color:'#fff',marginTop:10},moduleDescription:{fontSize:10,lineHeight:15,color:'#B8CFE0',marginTop:5},moduleAction:{fontSize:10,fontWeight:'900',color:'#6FD5E5',marginTop:12},
   loading:{alignItems:'center',padding:24,gap:10},muted:{fontSize:11,color:'#AFC6D8'},errorCard:{padding:16,borderRadius:15,backgroundColor:'#472C3A',marginTop:18},errorTitle:{fontSize:13,fontWeight:'900',color:'#FFD7D7'},errorText:{fontSize:11,lineHeight:17,color:'#F3C4C4',marginTop:6},retry:{alignSelf:'flex-start',paddingHorizontal:15,paddingVertical:9,borderRadius:10,backgroundColor:'#7C3945',marginTop:11},retryText:{fontSize:11,fontWeight:'900',color:'#fff'},
   footer:{marginTop:28,alignItems:'center'},footerText:{fontSize:9,color:'#7897AF',textAlign:'center',lineHeight:15},
 });
