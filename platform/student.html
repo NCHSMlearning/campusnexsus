@@ -12198,153 +12198,82 @@ body.dark-mode #ol-research-correction-modal .ol-research-editor-page{background
 </div><!-- /.container -->
 
 <style id="cn-student-footer-responsive-final">
-/* Neutral, compact footer: no hard-coded NCHSM palette or oversized mobile block. */
-.app-footer.nchsm-reference-footer.nchsm-compact-global-footer{
-  display:block!important;
-  width:100%!important;
-  max-width:100%!important;
-  min-height:0!important;
-  height:auto!important;
-  margin:28px 0 0!important;
-  padding:0!important;
-  position:relative!important;
-  inset:auto!important;
-  float:none!important;
-  clear:both!important;
-  overflow:visible!important;
-  border:0!important;
-  border-top:1px solid var(--cn-border,var(--institution-border,#e5eaf0))!important;
-  border-radius:0!important;
-  background:transparent!important;
-  color:var(--cn-text-secondary,var(--institution-text-secondary,#64748b))!important;
-  box-shadow:none!important;
-}
-.app-footer.nchsm-compact-global-footer .nchsm-footer-bottom{
-  display:grid!important;
-  grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important;
-  align-items:center!important;
-  justify-content:stretch!important;
-  gap:12px 20px!important;
-  width:100%!important;
-  height:auto!important;
-  min-height:76px!important;
-  margin:0!important;
-  padding:18px clamp(14px,3vw,32px)!important;
-  box-sizing:border-box!important;
-  background:transparent!important;
-  color:inherit!important;
-  font:500 13px/1.5 Inter,system-ui,sans-serif!important;
-}
-.app-footer.nchsm-compact-global-footer .cn-footer-copyright{
-  min-width:0!important;
-  text-align:left!important;
-  overflow-wrap:anywhere!important;
-}
-.app-footer.nchsm-compact-global-footer .nchsm-footer-links{
-  display:flex!important;
-  flex-direction:column!important;
-  align-items:center!important;
-  justify-content:center!important;
-  gap:7px!important;
-  min-width:0!important;
-}
-.app-footer.nchsm-compact-global-footer .nchsm-footer-primary-links{
-  display:flex!important;
-  align-items:center!important;
-  justify-content:center!important;
-  flex-wrap:wrap!important;
-  gap:8px!important;
-}
-.app-footer.nchsm-compact-global-footer .nchsm-footer-primary-links a,
-.app-footer.nchsm-compact-global-footer .nchsm-powered-link{
-  color:var(--cn-institution-primary,var(--institution-primary,#315b78))!important;
-  font-size:13px!important;
-  font-weight:650!important;
-  line-height:1.4!important;
-  text-decoration:none!important;
-  white-space:nowrap!important;
-}
-.app-footer.nchsm-compact-global-footer .nchsm-footer-primary-links a{
-  padding:4px 6px!important;
-  border-radius:7px!important;
-}
-.app-footer.nchsm-compact-global-footer .nchsm-footer-primary-links a:hover,
-.app-footer.nchsm-compact-global-footer .nchsm-footer-primary-links a:focus-visible{
-  background:var(--cn-institution-surface,var(--institution-surface,#f1f5f9))!important;
-  text-decoration:underline!important;
-}
-.app-footer.nchsm-compact-global-footer .nchsm-powered-link strong{
-  color:var(--cn-institution-secondary,var(--institution-secondary,#0f766e))!important;
-  font-weight:800!important;
-}
-.app-footer.nchsm-compact-global-footer .nchsm-system-online{
-  justify-self:end!important;
-  display:inline-flex!important;
-  align-items:center!important;
-  gap:8px!important;
-  padding:7px 11px!important;
-  border:1px solid var(--cn-border,var(--institution-border,#e5eaf0))!important;
-  border-radius:999px!important;
+/* Single authoritative Student Portal footer. Tenant colours come from institutional branding. */
+.cn-student-footer-v2{
+  --cn-footer-primary:var(--cn-institution-primary,var(--institution-primary,#173b5e));
+  --cn-footer-secondary:var(--cn-institution-secondary,var(--institution-secondary,#16866f));
+  --cn-footer-border:var(--cn-border,var(--institution-border,#e2e8f0));
+  --cn-footer-muted:var(--cn-text-secondary,var(--institution-text-secondary,#64748b));
+  display:block!important;width:100%!important;max-width:100%!important;
+  margin:30px 0 0!important;padding:0!important;box-sizing:border-box!important;
+  position:relative!important;clear:both!important;float:none!important;
+  border-top:1px solid var(--cn-footer-border)!important;
   background:var(--cn-surface,var(--institution-surface,#fff))!important;
-  color:var(--cn-text-secondary,var(--institution-text-secondary,#64748b))!important;
-  font-size:12px!important;
-  font-weight:650!important;
-  white-space:nowrap!important;
+  color:var(--cn-footer-muted)!important;box-shadow:none!important;
 }
-.app-footer.nchsm-compact-global-footer .nchsm-system-online i{
-  color:#16a36a!important;
-  font-size:9px!important;
+.cn-student-footer-v2 .cn-footer-inner{
+  width:min(1200px,100%);min-height:92px;margin:0 auto;padding:18px clamp(16px,3vw,34px);
+  box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  align-items:center;gap:18px;
 }
-@media(max-width:700px){
-  .app-footer.nchsm-reference-footer.nchsm-compact-global-footer{
-    margin-top:22px!important;
-    padding-bottom:calc(12px + env(safe-area-inset-bottom))!important;
-  }
-  .app-footer.nchsm-compact-global-footer .nchsm-footer-bottom{
-    grid-template-columns:minmax(0,1fr)!important;
-    justify-items:center!important;
-    gap:10px!important;
-    min-height:0!important;
-    padding:18px 16px!important;
-    text-align:center!important;
-  }
-  .app-footer.nchsm-compact-global-footer .cn-footer-copyright{
-    text-align:center!important;
-    max-width:38rem!important;
-    font-size:12px!important;
-  }
-  .app-footer.nchsm-compact-global-footer .nchsm-footer-links{
-    gap:6px!important;
-  }
-  .app-footer.nchsm-compact-global-footer .nchsm-footer-primary-links{
-    gap:5px!important;
-  }
-  .app-footer.nchsm-compact-global-footer .nchsm-footer-primary-links a,
-  .app-footer.nchsm-compact-global-footer .nchsm-powered-link{
-    font-size:13px!important;
-  }
-  .app-footer.nchsm-compact-global-footer .nchsm-system-online{
-    justify-self:center!important;
-  }
+.cn-student-footer-v2 .cn-footer-copyright{
+  min-width:0;font:500 13px/1.55 Inter,system-ui,sans-serif;
+  color:var(--cn-footer-muted);overflow-wrap:anywhere;
 }
-@media(prefers-reduced-motion:no-preference){
-  .app-footer.nchsm-compact-global-footer a{transition:background .18s ease,color .18s ease!important}
+.cn-student-footer-v2 .cn-footer-center{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-width:0;
 }
+.cn-student-footer-v2 .cn-footer-links{
+  display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;
+}
+.cn-student-footer-v2 .cn-footer-links a{
+  display:inline-flex;align-items:center;justify-content:center;padding:6px 8px;
+  border-radius:8px;color:var(--cn-footer-primary);font:650 13px/1.3 Inter,system-ui,sans-serif;
+  text-decoration:none;white-space:nowrap;transition:background .18s ease,color .18s ease;
+}
+.cn-student-footer-v2 .cn-footer-links a:hover,
+.cn-student-footer-v2 .cn-footer-links a:focus-visible{
+  background:var(--cn-surface-muted,var(--institution-surface-muted,#f1f5f9));
+  text-decoration:underline;outline-offset:2px;
+}
+.cn-student-footer-v2 .cn-footer-separator{color:var(--cn-footer-border);user-select:none}
+.cn-student-footer-v2 .cn-footer-powered{
+  color:var(--cn-footer-muted);font:500 12px/1.4 Inter,system-ui,sans-serif;text-decoration:none;
+}
+.cn-student-footer-v2 .cn-footer-powered strong{color:var(--cn-footer-secondary);font-weight:800}
+.cn-student-footer-v2 .cn-footer-status{
+  justify-self:end;display:inline-flex;align-items:center;gap:8px;padding:8px 12px;
+  border:1px solid var(--cn-footer-border);border-radius:999px;
+  background:var(--cn-surface-muted,var(--institution-surface-muted,#f8fafc));
+  color:var(--cn-footer-muted);font:650 12px/1.2 Inter,system-ui,sans-serif;white-space:nowrap;
+}
+.cn-student-footer-v2 .cn-footer-status-dot{width:8px;height:8px;border-radius:50%;background:#16a36a;box-shadow:0 0 0 3px rgba(22,163,106,.12)}
+@media(max-width:760px){
+ .cn-student-footer-v2{margin-top:22px!important;padding-bottom:calc(12px + env(safe-area-inset-bottom))!important}
+ .cn-student-footer-v2 .cn-footer-inner{grid-template-columns:minmax(0,1fr);justify-items:center;gap:11px;min-height:0;padding:20px 16px;text-align:center}
+ .cn-student-footer-v2 .cn-footer-copyright{text-align:center;max-width:42rem;font-size:12px}
+ .cn-student-footer-v2 .cn-footer-center{gap:6px}
+ .cn-student-footer-v2 .cn-footer-links{gap:4px}
+ .cn-student-footer-v2 .cn-footer-links a{padding:7px 8px;font-size:13px}
+ .cn-student-footer-v2 .cn-footer-status{justify-self:center}
+}
+@media(prefers-reduced-motion:reduce){.cn-student-footer-v2 *{transition:none!important}}
 </style>
+
 <!-- ========== GLOBAL FOOTER — COMPACT COPYRIGHT ROW ========== -->
-<footer class="app-footer nchsm-reference-footer nchsm-compact-global-footer">
-<div class="nchsm-footer-bottom">
-<span class="cn-footer-copyright">© <span id="cn-footer-year">2026</span> <span id="cn-footer-institution" data-cn-footer-institution>Your Institution</span>. All rights reserved.</span>
-<nav aria-label="Footer links" class="nchsm-footer-links">
-<div class="nchsm-footer-primary-links">
-<a data-footer-action="privacy" href="#privacy">Privacy</a><span aria-hidden="true">|</span>
-<a data-footer-action="terms" href="#terms">Terms</a><span aria-hidden="true">|</span>
-<a data-footer-action="support" href="#support">Support</a>
-</div>
-<a aria-label="Powered by CampusNexus" class="nchsm-powered-link" href="https://campusnexus.co.ke/" rel="noopener noreferrer" target="_blank">Powered by <strong>CampusNexus</strong></a>
-</nav>
-<span class="nchsm-system-online"><i aria-hidden="true" class="fas fa-circle"></i> System Online</span>
-</div>
+<footer class="cn-student-footer-v2" role="contentinfo">
+  <div class="cn-footer-inner">
+    <div class="cn-footer-copyright">© <span id="cn-footer-year">2026</span> <span id="cn-footer-institution" data-cn-footer-institution>Your Institution</span>. All rights reserved.</div>
+    <div class="cn-footer-center">
+      <nav class="cn-footer-links" aria-label="Footer links">
+        <a data-footer-action="privacy" href="#privacy">Privacy</a><span class="cn-footer-separator" aria-hidden="true">•</span>
+        <a data-footer-action="terms" href="#terms">Terms</a><span class="cn-footer-separator" aria-hidden="true">•</span>
+        <a data-footer-action="support" href="#support">Support</a>
+      </nav>
+      <a class="cn-footer-powered" href="https://campusnexus.co.ke/" target="_blank" rel="noopener noreferrer">Powered by <strong>Campus Nexus</strong></a>
+    </div>
+    <div class="cn-footer-status"><span class="cn-footer-status-dot" aria-hidden="true"></span><span>System Online</span></div>
+  </div>
 </footer>
 <style id="cn-institutional-footer-theme">
 /* Footer identity follows the authenticated tenant branding loaded by institution-portal-branding.js. */
