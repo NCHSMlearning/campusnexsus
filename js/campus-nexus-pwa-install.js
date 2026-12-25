@@ -50,7 +50,7 @@
 
     card = document.createElement('aside');
     card.id = 'cn-pwa-install-card';
-    card.hidden = !isIOS;
+    // Always show a mobile install entry point. Android may not dispatch\n    // beforeinstallprompt until browser criteria are met; the manual guide\n    // must remain reachable in that case. iOS requires the same guidance.\n    card.hidden = false;
     card.setAttribute('role', 'region');
     card.setAttribute('aria-label', 'Install Campus Nexus');
     card.innerHTML = '<img class="cn-pwa-mark" src="/images/logo-icon.png?v=12" alt=""><span class="cn-pwa-copy"><strong>Install Campus Nexus</strong><small>Quick access to your campus portal from your device.</small></span><button class="cn-pwa-go" type="button">Install</button><button class="cn-pwa-close" type="button" aria-label="Dismiss">×</button>';
