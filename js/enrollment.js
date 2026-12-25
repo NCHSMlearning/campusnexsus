@@ -347,7 +347,7 @@ async function initializeSessionReporting() {
         sessionSelect.value = periods[nextIdx] || '';
     };
     if(targetYearSelect && !targetYearSelect.dataset.bound){targetYearSelect.addEventListener('change',syncTargetPeriod);targetYearSelect.dataset.bound='1';}
-    if(statusSelect && !statusSelect.dataset.progressionBound){statusSelect.addEventListener('change',syncTargetPeriod);statusSelect.dataset.progressionBound='1';}
+    if(statusSelect && !statusSelect.dataset.progressionBound){statusSelect.addEventListener('change',()=>{if(statusSelect.value==='Repeating' && previousYear>0 && targetYearSelect)targetYearSelect.value=String(previousYear);syncTargetPeriod();});statusSelect.dataset.progressionBound='1';}
     syncTargetPeriod();
     sessionSelect.innerHTML = '<option value="">-- Select ' + escapeHtml(label) + ' --</option>';
     periods.forEach(p => { const o=document.createElement('option'); o.value=p; o.textContent=p; sessionSelect.appendChild(o); });
