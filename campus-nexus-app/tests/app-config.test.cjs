@@ -70,3 +70,18 @@ test('native app navigation uses real button controls with touch feedback instea
   assert.match(shell, /#cn-native-tabbar \.cn-tab:active\{transform:scale\(\.93\)/);
   assert.match(shell, /touch-action:manipulation/);
 });
+
+
+test('native app has an explicit connectivity status and does not claim offline writes are saved', () => {
+  const shell = fs.readFileSync(path.join(root, 'www', 'native-shell.js'), 'utf8');
+  assert.ok(pkg.dependencies['@capacitor/network']);
+  assert.match(shell, /plugins\.Network/);
+  assert.match(shell, /network\.getStatus\(\)/);
+  assert.match(shell, /network\.addListener\('networkStatusChange'/);
+  assert.match(shell, /No network connection/);
+  assert.match(shell, /Network connection restored/);
+  assert.match(shell, /does not claim an operation was saved offline/);
+  assert.match(shell, /aria-live/);
+  const vm = require('node:vm');
+  assert.doesNotThrow(() => new vm.Script(shell));
+});
