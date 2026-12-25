@@ -13,7 +13,10 @@
     console.warn('[Campus Nexus] Version gate has no embedded page build ID.');
     return;
   }
-  var manifestUrl = '/version.json';
+  // The global website updater must compare against the deployment manifest.
+  // /version.json is reserved for the Secure Examination release gate and can
+  // carry a different build ID, which otherwise causes endless false updates.
+  var manifestUrl = '/site-version.json';
   var bannerId = 'cn-global-version-update';
   var checking = false;
   var latestBuild = null;
