@@ -725,7 +725,8 @@
                     await this.loadRegisteredUnits(supabase);
                     await this.resolveSessionRegistrationEligibility(supabase);
                     const registrationOpen = await this.isUnitRegistrationOpen(false);
-                    if (this.submitBtn) this.submitBtn.disabled = !registrationOpen;
+                    if (this.submitBtn) this.submitBtn.disabled =
+                        !registrationOpen || this.registrationEligibility?.mode === 'blocked';
                     if (registrationOpen) {
                         await this.loadAvailableUnits(supabase);
                     } else if (this.availableBody) {
@@ -1492,7 +1493,10 @@ attachCheckboxEvents() {
         
         async submitRegistration() {
             try {
-                const eligibility = await this.resolveSessionRegistrationEligibility(this.getSupabase());
+                const supabaseForEligibility = this.getSupabase();
+                if (!supabaseForEligibility) throw new Error('Database is not available. Please refresh the portal.');
+                await this.loadRegisteredUnits(supabaseForEligibility);
+                const eligibility = await this.resolveSessionRegistrationEligibility(supabaseForEligibility);
                 if (eligibility?.mode === 'blocked') {
                     this.showError(eligibility.message || 'Session approval is required before unit registration.', 'warning');
                     return;
