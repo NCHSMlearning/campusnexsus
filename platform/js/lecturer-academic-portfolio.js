@@ -363,7 +363,17 @@ const AcademicPortfolio = {
             'assessments': () => this.mountExistingSection('cats-content', 'Assessment & Examination Management'),
             'exams': () => this.mountExistingSection('cats-content', 'Assessment & Examination Management'),
             'marks-entry': () => this.mountExistingSection('marks-management-content', 'Marks Entry & Submission'),
-            'report-generator': () => this.mountExistingSection('reports-content', 'Academic Report Generator'),
+            'report-generator': async () => {
+                this.mountExistingSection('reports-content', 'Academic Report Generator');
+                if (typeof window.LecturerReports?.init !== 'function') {
+                    throw new Error('The Lecturer Reports module has not loaded. Refresh the lecturer portal and try again.');
+                }
+                // The reports module also initializes at portal startup, while its
+                // section is hidden. Re-run its refresh path after mounting so unit
+                // selectors, submission history and report controls bind to the
+                // visible workspace and current lecturer session.
+                await window.LecturerReports.init();
+            },
             'clinical': () => window.TeachingDocumentsSubmission?.open?.('clinical_supervision_report'),
             'evaluations': () => window.TeachingDocumentsSubmission?.open?.('course_evaluation_report'),
             'reflections': () => window.TeachingDocumentsSubmission?.open?.('lecturer_self_evaluation')
