@@ -197,6 +197,7 @@
   }
 
   async function decideReport(id, decision, confirmUser=true) {
+    if(!["approved","rejected"].includes(decision)) throw new Error("Invalid session-report decision.");
     if(confirmUser&&!window.confirm((decision==="approved"?"Approve":"Reject")+" this student's session report?"))return false;
     const client=db(), institutionId=tenant();
     if(!client||!institutionId)throw new Error("Institution session is not ready.");
@@ -205,52 +206,29 @@
     const report=reportResult.data;
     if(!report)throw new Error("Session report not found in this institution.");
     if(String(report.approval_status||"pending").toLowerCase()!=="pending")throw new Error("This report has already been reviewed.");
-    let previousProfile=null, profilePatch=null;
-    if(report.student_id) {
-      const profileResult=await client.from("consolidated_user_profiles_table")
-        .select("*")
-        .eq("institution_id",institutionId).eq("student_id",report.student_id).maybeSingle();
-      if(profileResult.error)throw profileResult.error;
-      previousProfile=profileResult.data;
-      if(!previousProfile)throw new Error("The matching student profile was not found in this institution. The report remains pending.");
-    }
-    if(decision==="approved"&&previousProfile&&report.session) {
-      const session=String(report.session).trim();
-      // Keep the student's academic-period fields synchronized with the approved report.
-      let patch;
-      if(/semester/i.test(session)) {
-        patch={current_semester:session,semester:session,updated_at:new Date().toISOString()};
-      } else if(/term/i.test(session)) {
-        patch={current_term:session,term:session,updated_at:new Date().toISOString()};
-      } else if(/block/i.test(session)||/introductory/i.test(session)||/fqe/i.test(session)) {
-        patch={current_block:session,block:session,updated_at:new Date().toISOString()};
-      } else {
-        throw new Error("The reported academic period could not be identified. The report remains pending.");
-      }
-      const profileUpdate=await client.from("consolidated_user_profiles_table").update(patch)
-        .eq("user_id",previousProfile.user_id).eq("institution_id",institutionId).select("user_id");
-      if(profileUpdate.error)throw profileUpdate.error;
-      if(!profileUpdate.data?.length)throw new Error("Student academic period could not be updated. The report remains pending.");
-      profilePatch=patch;
-    }
-    const result=await client.from("session_reports").update({
-      approval_status:decision,approved_at:new Date().toISOString(),
-      approved_by:api()?.user?.id||"institution_admin",updated_at:new Date().toISOString()
-    }).eq("id",id).eq("institution_id",institutionId).eq("approval_status","pending").select("id");
-    if(result.error||!result.data?.length) {
-      if(previousProfile&&profilePatch){
-        const rollback={updated_at:new Date().toISOString()};
-        ["current_block","block","current_semester","semester","current_term","term"].forEach(k=>{if(Object.prototype.hasOwnProperty.call(profilePatch,k))rollback[k]=previousProfile[k]??null;});
-        const undo=await client.from("consolidated_user_profiles_table").update(rollback).eq("user_id",previousProfile.user_id).eq("institution_id",institutionId);
-        if(undo.error)console.error("[Student Management] Profile rollback failed:",undo.error);
-      }
+    let decisionData=null;
+    if(decision==="approved") {
+      // The database RPC locks the report and performs academic progression,
+      // published-fee posting, balance carry-forward and approval atomically.
+      const result=await client.rpc("approve_student_session_report",{p_report_id:id});
       if(result.error)throw result.error;
-      throw new Error("The report was already reviewed or could not be updated. No approval was recorded.");
+      decisionData=result.data;
+      if(!decisionData?.success)throw new Error(decisionData?.error||"The report approval was not confirmed.");
+    } else {
+      const result=await client.from("session_reports").update({
+        approval_status:"rejected",approved_at:new Date().toISOString(),
+        approved_by:api()?.user?.id||"institution_admin",updated_at:new Date().toISOString()
+      }).eq("id",id).eq("institution_id",institutionId).eq("approval_status","pending").select("id");
+      if(result.error)throw result.error;
+      if(!result.data?.length)throw new Error("The report was already reviewed or could not be rejected.");
     }
     await loadSessionReportsAdmin();
-    const emailResult=await sendSessionReportDecisionEmail(report,previousProfile,decision);
-    if(emailResult.sent) notify("Session report "+decision+(decision==="approved"?" and student academic period updated.":"; notification email sent."),"success");
-    else notify("Session report "+decision+" successfully, but email was not sent: "+emailResult.reason,"warning");
+    const emailResult=await sendSessionReportDecisionEmail(report,null,decision);
+    const financeText=decision==="approved"&&decisionData?.fee_added!=null
+      ?" Fee posted: KES "+Number(decisionData.fee_added).toLocaleString("en-KE")+". New balance: KES "+Number(decisionData.balance||0).toLocaleString("en-KE")+"."
+      :"";
+    if(emailResult.sent) notify("Session report "+decision+" successfully."+financeText+" Student notification sent.","success");
+    else notify("Session report "+decision+" successfully."+financeText+" Email not sent: "+emailResult.reason,"warning");
     return true;
   }
   async function editSessionReport(id) {
