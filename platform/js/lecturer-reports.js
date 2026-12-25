@@ -90,8 +90,7 @@
     }
 
     function currentAcademicYear() {
-        const selected = String(document.getElementById('reportAcademicYear')?.value || '').trim();
-        return selected || String(new Date().getFullYear());
+        return String(new Date().getFullYear());
     }
 
     async function currentInstitutionId() {
@@ -1050,6 +1049,7 @@
                 rows = rows.map((row,index) => ({ ...row, Rank: ranks.get(String(marks[index]?.id)) || '' }));
             }
             if (!form.includeGrades) rows = rows.map(({ Grade, Points, Rating, Status, ...row }) => row);
+            if (!form.includeComments) rows = rows.map(({ Approval, ...row }) => row);
         }
 
         if (form.includeAttendance && !['AttendanceSummary','AttendanceReport'].includes(type)) {
@@ -1215,6 +1215,10 @@
             showReportNotice('Choose a valid custom reporting date range.', 'warning');
             return;
         }
+        if (form.studentStatus === 'without_marks' && form.type !== 'EnrollmentList') {
+            showReportNotice('Choose Enrollment List to report students who have no marks.', 'warning');
+            return;
+        }
 
         if (!form.type) {
             showReportNotice('Select a report type.', 'warning');
@@ -1320,6 +1324,24 @@
 
         const rows = report.rows || [];
         const headers = rows.length ? Object.keys(rows[0]) : [];
+        const statsHtml = report.options?.includeStats === false ? '' : `
+            <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:16px;">
+                ${metricBox('Students / Records', s.totalStudents ?? s.totalRecords ?? rows.length)}
+                ${metricBox('Mean', Number.isFinite(Number(s.mean)) ? Number(s.mean).toFixed(1) + '%' : '—')}
+                ${metricBox('Pass Rate', Number.isFinite(Number(s.passRate)) ? Number(s.passRate).toFixed(1) + '%' : '—')}
+                ${metricBox('Highest', Number.isFinite(Number(s.highest)) ? Number(s.highest).toFixed(1) + '%' : '—')}
+            </div>`;
+        const chartHtml = report.options?.includeCharts ? `
+            <div style="padding:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px;margin-bottom:15px;">
+                <strong style="font-size:14px;">Grade distribution</strong>
+                <div style="display:grid;gap:7px;margin-top:9px;">
+                    ${Object.entries(s.gradeDistribution || {}).map(([grade,count]) => {
+                        const total = Math.max(1, Number(s.studentsWithMarks || s.totalStudents || rows.length || 1));
+                        const pct = Math.max(0, Math.min(100, Number(count || 0) / total * 100));
+                        return `<div style="display:grid;grid-template-columns:32px 1fr 42px;gap:8px;align-items:center;font-size:12.5px;"><strong>${esc(grade)}</strong><div style="height:9px;border-radius:99px;background:#e2e8f0;overflow:hidden;"><span style="display:block;height:100%;width:${pct}%;background:#6d28d9;border-radius:99px;"></span></div><span>${Number(count || 0)}</span></div>`;
+                    }).join('') || '<span style="color:#94a3b8;">No grade distribution available.</span>'}
+                </div>
+            </div>` : '';
 
         const tableHead = headers.map(h =>
             `<th style="padding:9px;text-align:left;border-bottom:1px solid #e2e8f0;white-space:nowrap;">${esc(h)}</th>`
@@ -1352,16 +1374,8 @@
                     </div>
                 </div>
 
-                <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px;">
-                    ${metricBox('Students / Records', s.totalStudents ?? s.totalRecords ?? report.rows?.length ?? 0)}
-                    ${metricBox('Mean', Number.isFinite(Number(s.mean)) ? Number(s.mean).toFixed(1) + '%' : '—')}
-                    ${metricBox('Pass Rate', Number.isFinite(Number(s.passRate)) ? Number(s.passRate).toFixed(1) + '%' : '—')}
-                    ${metricBox('Highest', Number.isFinite(Number(s.highest)) ? Number(s.highest).toFixed(1) + '%' : '—')}
-                    ${metricBox('Lowest', Number.isFinite(Number(s.lowest)) ? Number(s.lowest).toFixed(1) + '%' : '—')}
-                    ${metricBox('Pass', s.passCount ?? s.present ?? '—')}
-                    ${metricBox('Fail', s.failCount ?? s.absent ?? '—')}
-                    ${metricBox('Retakes', s.retakes ?? '—')}
-                </div>
+                ${statsHtml}
+                ${report.options?.includeCharts ? chartHtml : ''}
 
                 <div style="padding:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px;margin-bottom:15px;">
                     <strong style="font-size:14.5px;">Grade Distribution</strong>
