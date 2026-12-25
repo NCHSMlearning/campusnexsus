@@ -1,4 +1,4 @@
-/* Adds a "Head of Department" menu item for appointed HODs (lecturer portal),
+/* Adds a "Head of Department" menu item for active HOD-role profiles (lecturer portal),
    and "Heads of Department" for Institution Administrators. */
 (function () {
   'use strict';
