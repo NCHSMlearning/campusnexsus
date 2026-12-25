@@ -1,0 +1,152 @@
+name: Build Campus Nexus Native Android App
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [native-login-first]
+    paths:
+      - "campus-nexus-app/native/**"
+      - "config.js"
+      - ".github/workflows/build-campus-nexus-native-android.yml"
+
+permissions:
+  contents: read
+
+# Intentionally no concurrency group: every commit is retained in GitHub's queue.
+jobs:
+  build-native-android:
+    name: Build React Native login app
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: campus-nexus-app/native
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: campus-nexus-app/native/package-lock.json
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Install React Native and Expo dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Configure native Supabase client
+        working-directory: .
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          source = Path("config.js").read_text()
+          url = re.search(r"SUPABASE_URL:\s*['\"]([^'\"]+)['\"]", source)
+          key = re.search(r"SUPABASE_PUBLISHABLE_KEY:\s*['\"]([^'\"]+)['\"]", source)
+          if not url or not key:
+              raise SystemExit("Could not safely resolve the public Supabase configuration from config.js.")
+          native_env = Path("campus-nexus-app/native/.env")
+          native_env.write_text(
+              "EXPO_PUBLIC_SUPABASE_URL=" + url.group(1) + "\n" +
+              "EXPO_PUBLIC_SUPABASE_ANON_KEY=" + key.group(1) + "\n"
+          )
+          print("Configured the native app with the existing public Supabase URL and publishable key.")
+          PY
+
+      - name: Type-check native React Native application
+        run: npx tsc --noEmit
+
+      - name: Generate Android project from Expo React Native
+        run: npx expo prebuild --platform android --clean --no-install
+
+      - name: Verify native application identity and version
+        run: |
+          set -euo pipefail
+          GRADLE="android/app/build.gradle"
+          grep -q 'applicationId "co.ke.campusnexus.app"' "$GRADLE"
+          grep -q 'versionCode 132' "$GRADLE"
+          grep -q 'versionName "2.3.7"' "$GRADLE"
+          echo "Verified package co.ke.campusnexus.app, version 2.3.7, versionCode 132."
+
+      - name: Configure existing Campus Nexus release signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$ANDROID_KEYSTORE_BASE64"
+          test -n "$ANDROID_KEYSTORE_PASSWORD"
+          test -n "$ANDROID_KEY_ALIAS"
+          test -n "$ANDROID_KEY_PASSWORD"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/campus-nexus-release.keystore
+          chmod 600 android/app/campus-nexus-release.keystore
+          keytool -list -keystore android/app/campus-nexus-release.keystore \
+            -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          cat >> android/app/build.gradle <<'GRADLE'
+
+          // Use the same production signing identity as existing Campus Nexus installs.
+          android {
+              signingConfigs {
+                  release {
+                      storeFile file("campus-nexus-release.keystore")
+                      storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                      keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+                  }
+              }
+              buildTypes {
+                  release {
+                      signingConfig signingConfigs.release
+                  }
+              }
+          }
+          GRADLE
+
+      - name: Build signed React Native APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          cd android
+          chmod +x gradlew
+          ./gradlew --no-daemon --max-workers=2 assembleRelease
+          cd ..
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          APP_ID="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+          if [ ! -x "$APP_ID" ]; then APP_ID="$(find "$ANDROID_HOME" -type f -name apkanalyzer | head -n 1)"; fi
+          test -x "$APP_ID"
+          test "$("$APP_ID" manifest application-id "$APK")" = "co.ke.campusnexus.app"
+          test "$("$APP_ID" manifest version-code "$APK")" = "132"
+          mkdir -p dist
+          cp "$APK" dist/Campus-Nexus-Native-Login-2.3.7-code132.apk
+          rm -f android/app/campus-nexus-release.keystore
+          echo "Signed native React Native login APK verified."
+
+      - name: Upload native login candidate APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Campus-Nexus-Native-Login-2.3.7-code132
+          path: campus-nexus-app/native/dist/Campus-Nexus-Native-Login-2.3.7-code132.apk
+          if-no-files-found: error
+          retention-days: 30
