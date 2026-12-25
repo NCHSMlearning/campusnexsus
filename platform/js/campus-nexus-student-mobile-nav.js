@@ -4,6 +4,93 @@
     if (!/\/platform\/student(?:\.html)?\/?$/i.test(location.pathname)) return;
     if (document.getElementById('cn-student-bottom-nav')) return;
 
+    // Mobile dashboard presentation: preserve desktop styles and all existing data hooks.
+    if (!document.getElementById('cn-student-mobile-dashboard-fix')) {
+      var mobileStyle = document.createElement('style');
+      mobileStyle.id = 'cn-student-mobile-dashboard-fix';
+      mobileStyle.textContent = `
+        @media (max-width: 767px) {
+          html, body { max-width:100%; overflow-x:hidden; }
+          #app-content, #main-content, .main, #dashboard, #dashboard .nchsm-dashboard {
+            width:100%!important; max-width:100%!important; min-width:0!important;
+            box-sizing:border-box!important;
+          }
+          #main-header {
+            position:sticky!important; top:0!important; z-index:1100!important;
+            display:flex!important; align-items:center!important; gap:8px!important;
+            min-height:68px!important; padding:8px 10px!important;
+            box-sizing:border-box!important;
+          }
+          #main-header .nchsm-header-left { flex:1 1 auto!important; min-width:0!important; gap:8px!important; }
+          #main-header .nchsm-header-brand { display:flex!important; align-items:center!important; gap:8px!important; min-width:0!important; }
+          #main-header .nchsm-header-logo { width:40px!important; height:40px!important; flex:0 0 40px!important; object-fit:contain!important; }
+          #main-header .nchsm-header-brand>div { min-width:0!important; }
+          #main-header .nchsm-header-title {
+            display:block!important; max-width:min(48vw,260px)!important; overflow:hidden!important;
+            text-overflow:ellipsis!important; white-space:nowrap!important;
+            font-size:clamp(14px,4vw,19px)!important; line-height:1.15!important;
+          }
+          #main-header .nchsm-header-subtitle {
+            display:block!important; max-width:min(48vw,260px)!important; overflow:hidden!important;
+            text-overflow:ellipsis!important; white-space:nowrap!important; font-size:11px!important;
+          }
+          #main-header .nchsm-header-search { display:none!important; }
+          #main-header .nchsm-header-right { display:flex!important; flex:0 0 auto!important; gap:5px!important; }
+          #main-header .nchsm-header-icon { width:42px!important; height:42px!important; min-width:42px!important; }
+          #dashboard { padding:12px 12px 190px!important; overflow-x:hidden!important; }
+          #dashboard .nchsm-dashboard { margin:0!important; padding:0!important; }
+          #dashboard .nchsm-hero {
+            display:block!important; position:relative!important; min-height:0!important;
+            padding:22px 18px!important; margin:0 0 12px!important; border-radius:20px!important;
+            overflow:hidden!important; box-sizing:border-box!important;
+          }
+          #dashboard .nchsm-hero-content { display:block!important; width:100%!important; min-width:0!important; }
+          #dashboard .nchsm-hero-copy { width:100%!important; min-width:0!important; }
+          #dashboard .nchsm-hero-copy h1 {
+            margin:0 0 9px!important; font-size:clamp(23px,6vw,31px)!important;
+            line-height:1.2!important; overflow-wrap:anywhere!important;
+          }
+          #dashboard .nchsm-hero-copy p { margin:0!important; font-size:15px!important; line-height:1.45!important; }
+          #dashboard .nchsm-hero-tagline { margin-top:12px!important; font-size:12px!important; line-height:1.4!important; }
+          #dashboard .nchsm-hero-right { display:none!important; }
+          #dashboard .nchsm-metrics {
+            display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important;
+            grid-auto-flow:row!important; gap:10px!important; margin:12px 0!important;
+            width:100%!important; min-width:0!important;
+          }
+          #dashboard .nchsm-metric {
+            display:flex!important; align-items:center!important; gap:9px!important;
+            width:100%!important; min-width:0!important; min-height:112px!important;
+            padding:12px!important; border-radius:18px!important; box-sizing:border-box!important;
+          }
+          #dashboard .nchsm-metric.metric-login { grid-column:1/-1!important; min-height:92px!important; }
+          #dashboard .nchsm-metric-icon { width:38px!important; height:38px!important; flex:0 0 38px!important; }
+          #dashboard .nchsm-metric-body { flex:1 1 auto!important; min-width:0!important; }
+          #dashboard .nchsm-metric-label { white-space:normal!important; overflow-wrap:anywhere!important; font-size:14px!important; line-height:1.35!important; }
+          #dashboard .nchsm-metric-label strong { display:block!important; font-size:17px!important; line-height:1.3!important; }
+          #dashboard .nchsm-metric-sub { white-space:normal!important; font-size:13px!important; line-height:1.4!important; margin-top:5px!important; }
+          #dashboard .nchsm-announcement { width:100%!important; min-width:0!important; box-sizing:border-box!important; }
+          #cn-student-bottom-nav { z-index:2147482000!important; padding-bottom:env(safe-area-inset-bottom)!important; }
+          #cn-pwa-install-card {
+            bottom:calc(78px + env(safe-area-inset-bottom))!important;
+            width:calc(100vw - 28px)!important; max-width:440px!important;
+          }
+          #cn-student-quick-actions { max-height:calc(100dvh - 110px - env(safe-area-inset-top))!important; overflow:auto!important; }
+        }
+        @media (max-width:380px) {
+          #main-header .nchsm-header-logo { width:34px!important; height:34px!important; flex-basis:34px!important; }
+          #main-header .nchsm-header-title { max-width:42vw!important; font-size:13px!important; }
+          #main-header .nchsm-header-subtitle { max-width:42vw!important; font-size:10px!important; }
+          #main-header .nchsm-header-icon { width:36px!important; min-width:36px!important; height:38px!important; }
+          #dashboard { padding-left:9px!important; padding-right:9px!important; }
+          #dashboard .nchsm-metrics { gap:8px!important; }
+          #dashboard .nchsm-metric { padding:9px!important; min-height:104px!important; }
+          #dashboard .nchsm-metric-icon { width:32px!important; height:32px!important; flex-basis:32px!important; }
+        }
+        @media (min-width:768px) { #cn-student-mobile-dashboard-fix { display:none!important; } }
+      `;
+      document.head.appendChild(mobileStyle);
+    }
     var sidebar = document.getElementById('sidebar');
     if (!sidebar) return;
     var sidebarOriginalStyle = sidebar.getAttribute('style');
@@ -628,12 +715,15 @@
       // destinations when rebuilding the mobile More experience.
       quickActionButtons.forEach(function (item) {
         var source = item.source;
-        var parent = source.closest('li');
+        var ancestors = source ? source.parentElement : null;
         var allowed = !!source && !source.hidden &&
           source.getAttribute('aria-hidden') !== 'true' &&
-          source.getAttribute('data-cn-entitlement-hidden') !== 'true' &&
-          !(parent && (parent.hidden || parent.getAttribute('aria-hidden') === 'true' ||
-            parent.getAttribute('data-cn-entitlement-hidden') === 'true'));
+          source.getAttribute('data-cn-entitlement-hidden') !== 'true';
+        while (allowed && ancestors && ancestors !== sidebar) {
+          if (ancestors.hidden || ancestors.getAttribute('aria-hidden') === 'true' ||
+              ancestors.getAttribute('data-cn-entitlement-hidden') === 'true') allowed = false;
+          ancestors = ancestors.parentElement;
+        }
         item.button.hidden = !allowed;
         item.button.disabled = !allowed;
       });
