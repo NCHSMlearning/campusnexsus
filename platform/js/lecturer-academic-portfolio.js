@@ -242,11 +242,11 @@ const AcademicPortfolio = {
             'course-allocation':'teaching','scheme-of-work':'teaching','lesson-plans':'teaching',
             'teaching-documents':'teaching','teaching-log':'teaching','materials':'teaching',
             'clinical':'teaching','reflections':'teaching',
-            'exams':'assessments','evaluations':'assessments','marks-entry':'assessments','report-generator':'reports'
+            'exams':'assessments','evaluations':'assessments','marks-entry':'assessments'
         };
         if (legacyGroups[tab]) return this.openModule(tab);
 
-        const allowed = ['dashboard','teaching','assessments','records-submissions','analysis','reports'];
+        const allowed = ['dashboard','teaching','assessments','records-submissions','analysis'];
         if (!allowed.includes(tab)) tab = 'dashboard';
         console.log('🔄 Switching to Academic Portfolio section:', tab);
         this.restoreMountedSection();
@@ -265,8 +265,7 @@ const AcademicPortfolio = {
             'teaching': () => this.renderGroupLanding('teaching'),
             'assessments': () => this.renderGroupLanding('assessments'),
             'records-submissions': () => window.LecturerAcademicRecords?.open?.(),
-            'analysis': () => this.loadAnalysis(),
-            'reports': () => this.loadReports()
+            'analysis': () => this.loadAnalysis()
         };
         if (tab !== 'dashboard') {
             container.innerHTML = '<div class="ap-module-loading"><i class="fas fa-spinner fa-spin"></i><span>Opening workspace…</span></div>';
@@ -346,7 +345,7 @@ const AcademicPortfolio = {
             'course-allocation':'teaching','scheme-of-work':'teaching','lesson-plans':'teaching',
             'teaching-documents':'teaching','teaching-log':'teaching','materials':'teaching',
             'clinical':'teaching','reflections':'teaching',
-            'assessments':'assessments','exams':'assessments','evaluations':'assessments','marks-entry':'assessments','report-generator':'reports'
+            'assessments':'assessments','exams':'assessments','evaluations':'assessments','marks-entry':'assessments'
         };
         const group = groups[tab] || 'teaching';
         this.currentTab = group;
@@ -365,17 +364,6 @@ const AcademicPortfolio = {
             'assessments': () => this.mountExistingSection('cats-content', 'Assessment & Examination Management'),
             'exams': () => this.mountExistingSection('cats-content', 'Assessment & Examination Management'),
             'marks-entry': () => this.mountExistingSection('marks-management-content', 'Marks Entry & Submission'),
-            'report-generator': async () => {
-                this.mountExistingSection('reports-content', 'Academic Report Generator');
-                if (typeof window.LecturerReports?.init !== 'function') {
-                    throw new Error('The Lecturer Reports module has not loaded. Refresh the lecturer portal and try again.');
-                }
-                // The reports module also initializes at portal startup, while its
-                // section is hidden. Re-run its refresh path after mounting so unit
-                // selectors, submission history and report controls bind to the
-                // visible workspace and current lecturer session.
-                await window.LecturerReports.init();
-            },
             'clinical': () => window.TeachingDocumentsSubmission?.open?.('clinical_supervision_report'),
             'evaluations': () => window.TeachingDocumentsSubmission?.open?.('course_evaluation_report'),
             'reflections': () => window.TeachingDocumentsSubmission?.open?.('lecturer_self_evaluation')
@@ -764,7 +752,7 @@ const AcademicPortfolio = {
         </style>
         <div class="ap-modern">
           <header class="ap-modern-head">
-            <div class="ap-modern-title"><div class="ap-modern-folder"><i class="fas fa-folder-open"></i></div><div><h2>Academic Portfolio</h2><p>Manage your teaching documentation, records and academic reports in one workspace.</p></div></div>
+            <div class="ap-modern-title"><div class="ap-modern-folder"><i class="fas fa-folder-open"></i></div><div><h2>Academic Portfolio</h2><p>Manage your teaching documentation, assessment evidence and academic records in one workspace.</p></div></div>
             <div class="ap-modern-context"><div class="ap-modern-chip"><i class="fas fa-layer-group"></i> Academic Year: ${esc(academicYear)}</div><div class="ap-modern-chip"><i class="fas fa-user-tie"></i> ${lecturerName}</div></div>
           </header>
           <nav class="ap-modern-tabs" aria-label="Academic Portfolio sections">
@@ -773,7 +761,7 @@ const AcademicPortfolio = {
             ${tab('assessments','Assessments','fa-file-circle-check')}
             ${tab('records-submissions','Records &amp; Submissions','fa-folder-open')}
             ${tab('analysis','Analysis','fa-chart-line')}
-            ${tab('reports','Reports','fa-file-chart-column')}
+            
           </nav>
           <div class="ap-modern-grid">
             <div class="ap-modern-stat"><div class="ap-modern-stat-icon" style="background:#e7f0ff;color:#2563eb"><i class="fas fa-book-open"></i></div><div><strong>${Number(stats.totalCourses||0)}</strong><span>Units Assigned</span></div></div>
@@ -803,7 +791,7 @@ const AcademicPortfolio = {
               <h3><i class="fas fa-bolt"></i> Quick Actions</h3>
               <div class="ap-modern-actions">
                 <button class="ap-modern-action" type="button" data-ap-tab="records-submissions"><i class="fas fa-cloud-upload-alt"></i><span>Upload Record</span></button>
-                <button class="ap-modern-action" type="button" data-ap-tab="reports"><i class="fas fa-chart-line"></i><span>Generate Report</span></button>
+                <button class="ap-modern-action" type="button" onclick="window.showTab('reports')"><i class="fas fa-chart-line"></i><span>Open Reports</span></button>
                 <button class="ap-modern-action" type="button" data-ap-tab="lesson-plans"><i class="fas fa-file-circle-plus"></i><span>New Lesson Plan</span></button>
                 <button class="ap-modern-action" type="button" data-ap-tab="teaching-log"><i class="fas fa-calendar-check"></i><span>Log Teaching</span></button>
               </div>
@@ -1124,8 +1112,8 @@ const AcademicPortfolio = {
                     <article class="ap-analysis-card">
                         <span class="ap-analysis-icon"><i class="fas fa-chart-column"></i></span>
                         <h4>Student &amp; Unit Performance</h4>
-                        <p>Open the report generator to review grade books, unit performance and student result summaries.</p>
-                        <button class="ap-analysis-action" type="button" onclick="AcademicPortfolio.openModule('report-generator')">Open Report Generator <i class="fas fa-arrow-right"></i></button>
+                        <p>Open the separate Reports workspace to review grade books, unit performance and student result summaries.</p>
+                        <button class="ap-analysis-action" type="button" onclick="window.showTab('reports')">Open Reports <i class="fas fa-arrow-right"></i></button>
                     </article>
                     <article class="ap-analysis-card">
                         <span class="ap-analysis-icon" style="background:#e8f8f0;color:#059669;"><i class="fas fa-folder-open"></i></span>
@@ -1134,7 +1122,7 @@ const AcademicPortfolio = {
                         <button class="ap-analysis-action" type="button" style="background:#059669;" onclick="AcademicPortfolio.switchTab('records-submissions')">Open Records <i class="fas fa-arrow-right"></i></button>
                     </article>
                 </div>
-                <p style="margin:16px 2px 0;padding:12px 14px;border:1px solid #dbeafe;border-radius:12px;background:#f5f9ff;color:#52647d;font-size:14.5px;line-height:1.6;"><i class="fas fa-circle-info" style="color:#2563eb;"></i> Analysis and export tools are accessed through the Report Generator. This replaces the retired “Phase 3: Results analysis coming soon” screen.</p>
+                <p style="margin:16px 2px 0;padding:12px 14px;border:1px solid #dbeafe;border-radius:12px;background:#f5f9ff;color:#52647d;font-size:14.5px;line-height:1.6;"><i class="fas fa-circle-info" style="color:#2563eb;"></i> Report generation, performance analytics and exports are available in the separate Reports workspace.</p>
             </section>
         `;
     },
@@ -1197,32 +1185,16 @@ const AcademicPortfolio = {
     },
     
     async loadReports() {
+        // Backward-compatible guard for old deep links or cached portfolio buttons.
+        // The canonical reporting workspace is the lecturer's top-level Reports tab.
+        if (typeof window.showTab === 'function') {
+            window.showTab('reports');
+            return;
+        }
         const container = document.getElementById('ap-content');
-        if (!container) return;
-        container.innerHTML = `
-            <div style="max-width:1050px;margin:0 auto;padding:8px 2px 24px;">
-                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:18px;">
-                    <div><div style="font-size:13.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#64748b;">Academic Portfolio</div>
-                    <h3 style="margin:5px 0;color:#172033;font-size:21px;">Reports &amp; Records</h3>
-                    <p style="margin:0;color:#64748b;font-size:15px;line-height:1.6;">One workspace for academic document submissions and a separate workspace for generating and exporting performance reports.</p></div>
-                    <button onclick="AcademicPortfolio.switchTab('dashboard')" style="border:1px solid #dbe3ed;background:#fff;color:#334155;padding:9px 13px;border-radius:9px;font-weight:700;cursor:pointer;"><i class="fas fa-arrow-left"></i> Portfolio</button>
-                </div>
-                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:14px;">
-                    <button type="button" onclick="AcademicPortfolio.switchTab('records-submissions')" style="text-align:left;border:1px solid #dbeafe;background:linear-gradient(135deg,#f8fbff,#fff);padding:19px;border-radius:14px;cursor:pointer;color:#172033;">
-                        <span style="display:flex;width:38px;height:38px;align-items:center;justify-content:center;border-radius:10px;background:#dbeafe;color:#1d4ed8;"><i class="fas fa-folder-open"></i></span>
-                        <strong style="display:block;margin:13px 0 5px;font-size:16.5px;">Academic Records</strong>
-                        <span style="display:block;color:#64748b;font-size:14.5px;line-height:1.55;">Upload schemes, lesson plans, assessment records, examination documents and clinical records. Submit once and track review decisions.</span>
-                        <span style="display:block;margin-top:13px;color:#1d4ed8;font-size:14.5px;font-weight:800;">Open Records <i class="fas fa-arrow-right"></i></span>
-                    </button>
-                    <button type="button" onclick="AcademicPortfolio.openModule('report-generator')" style="text-align:left;border:1px solid #d1fae5;background:linear-gradient(135deg,#f3fcf8,#fff);padding:19px;border-radius:14px;cursor:pointer;color:#172033;">
-                        <span style="display:flex;width:38px;height:38px;align-items:center;justify-content:center;border-radius:10px;background:#d1fae5;color:#047857;"><i class="fas fa-chart-column"></i></span>
-                        <strong style="display:block;margin:13px 0 5px;font-size:16.5px;">Report Generator</strong>
-                        <span style="display:block;color:#64748b;font-size:14.5px;line-height:1.55;">Generate, analyse, preview, print and export grade books, unit performance, attendance, at-risk student and clinical reports.</span>
-                        <span style="display:block;margin-top:13px;color:#047857;font-size:14.5px;font-weight:800;">Open Report Generator <i class="fas fa-arrow-right"></i></span>
-                    </button>
-                </div>
-                <div style="margin-top:15px;padding:12px 14px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;color:#64748b;font-size:14.5px;line-height:1.55;"><i class="fas fa-circle-info"></i> Document approval and submission tracking are handled in Academic Records. The Report Generator remains focused on analytics and exports, preventing duplicate submission workflows.</div>
-            </div>`;
+        if (container) {
+            container.innerHTML = '<div class="ap-module-error">Open Reports from the main lecturer navigation.</div>';
+        }
     },
         // ============================================================
     // HELPER METHODS
