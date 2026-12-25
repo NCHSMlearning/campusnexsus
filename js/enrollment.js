@@ -319,9 +319,12 @@ async function initializeSessionReporting() {
         const placeholder = document.createElement('option'); placeholder.value=''; placeholder.textContent='-- Select reporting year --'; targetYearSelect.appendChild(placeholder);
         for(let y=1;y<=Math.min(totalYears,10);y++){const o=document.createElement('option');o.value=String(y);o.textContent='Year '+y;targetYearSelect.appendChild(o);}
         targetYearSelect.disabled = !(totalYears > 0);
-        const calculatedYear = cohort?.status === 'in_progress' ? Number(cohort.academicYear) : previousYear;
-        const calculatedPeriodIndex = cohort?.status === 'in_progress' ? Number(cohort.periodIndex) : 0;
-        let suggestedYear = calculatedYear || previousYear || 1;
+        const profilePeriodIndex = Math.max(0, periods.findIndex(p => p === previousPeriod)) + (previousPeriod ? 1 : 0);
+        // The saved student profile is the authoritative previous position.
+        // Cohort date calculation is only a fallback for legacy profiles missing it.
+        const calculatedYear = previousYear || (cohort?.status === 'in_progress' ? Number(cohort.academicYear) : 0);
+        const calculatedPeriodIndex = profilePeriodIndex || (cohort?.status === 'in_progress' ? Number(cohort.periodIndex) : 0);
+        let suggestedYear = calculatedYear || 1;
         let suggestedPeriodIndex = calculatedPeriodIndex || 1;
         if (suggestedPeriodIndex >= perYear) { suggestedYear = Math.min(totalYears, suggestedYear + 1); suggestedPeriodIndex = 1; }
         else { suggestedPeriodIndex = Math.max(1, suggestedPeriodIndex + 1); }
