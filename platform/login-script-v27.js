@@ -3935,7 +3935,16 @@ window.forceClearCache = function() {
   window.__CN_NATIVE_LOGIN_BRIDGE__=true;
   const parentOrigin=()=>{try{return document.referrer?new URL(document.referrer).origin:"*";}catch(_){return "*";}};
   const reply=(type,payload={})=>{try{window.parent.postMessage({type,...payload},parentOrigin());}catch(_){}};
-  const allowedRoles=new Set(["student","lecturer","institution_admin"]);
+  const allowedRoles=new Set(["student","lecturer","hod","institution_admin","superadmin"]);
+  const roleAliases={head_of_department:"hod",head_of_school:"hod",nursing_hod:"hod",tvet_hod:"hod",super_admin:"superadmin",institutional_admin:"institution_admin",teacher:"lecturer",staff:"lecturer"};
+  const normalizeRole=value=>{const raw=String(value||"").toLowerCase().trim().replace(/[\\s-]+/g,"_").replace(/_+/g,"_");return roleAliases[raw]||raw;};
+  const rolePermissions={
+    student:new Set(["student"]),
+    lecturer:new Set(["lecturer"]),
+    hod:new Set(["hod"]),
+    institution_admin:new Set(["institution_admin"]),
+    superadmin:new Set(["superadmin"])
+  };
   window.addEventListener("message",async event=>{
     if(event.source!==window.parent||!event.data)return;
     const data=event.data;
@@ -3949,6 +3958,12 @@ window.forceClearCache = function() {
         sessionStorage.setItem("campus_nexus_login_portal",String(data.role));
         const result=await window.NCHSMLogin.executeLogin(data.identifier.trim(),data.password);
         if(!result||!result.profileData)throw new Error("The sign-in service did not return an account profile.");
+        const selectedRole=normalizeRole(data.role);
+        const actualRole=normalizeRole(result.profileData.role);
+        if(!rolePermissions[selectedRole]||!rolePermissions[selectedRole].has(actualRole)){
+          const labels={student:"Student",lecturer:"Lecturer",hod:"Head of Department",institution_admin:"Institution Administrator",superadmin:"Superadmin"};
+          throw new Error("This account is registered as "+(actualRole.replace(/_/g," ")||"another user type")+", not "+(labels[selectedRole]||"the selected portal")+". Return and choose the correct login portal.");
+        }
         if(result.profileData.two_factor_enabled&&result.profileData.two_factor_secret){
           sessionStorage.setItem("pending_login_data",JSON.stringify({profile:result.profileData,isStaff:!!result.isStaff,authSession:result.authSession||null}));
           reply("CN_NATIVE_LOGIN_2FA");
