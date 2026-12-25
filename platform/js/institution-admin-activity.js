@@ -101,12 +101,11 @@
           const batch=result.data||[];all.push(...batch);if(batch.length<500)break;
         }return {data:all,error:null};
       };
-      const [platform,system]=await Promise.all([
-        fetchPages("platform_audit_logs","id,actor_user_id,institution_id,action,entity_type,entity_id,details,created_at"),
-        fetchPages("audit_logs","id,user_id,user_email,actor_name,user_role,action_type,module,target_table,target_id,description,details,old_data,new_data,created_at,institution_id,source,request_id")
-      ]);
-      if(platform.error&&system.error)throw new Error(platform.error.message+"; "+system.error.message);
-      const merged=[...(platform.data||[]),...(system.data||[])];
+      // Institution admins can read tenant-scoped audit_logs. platform_audit_logs
+      // is intentionally superadmin-only, so querying it here causes an RLS error.
+      const system=await fetchPages("audit_logs","id,user_id,user_email,actor_name,user_role,action_type,module,target_table,target_id,description,details,old_data,new_data,created_at,institution_id,source,request_id");
+      if(system.error)throw new Error("Institution audit query failed: "+system.error.message);
+      const merged=system.data||[];
       const transactional=new Map(),standalone=[];
       merged.forEach(r=>{
         if(r.request_id&&r.source==="database_trigger"){
@@ -116,11 +115,12 @@
       });
       const grouped=[...standalone,...[...transactional.values()].map(summarizeTransaction)];
       const seen=new Set();
-      records=grouped.filter(r=>{const key=[r.created_at,r.action||r.action_type,r.entity_type||r.target_table,r.entity_id||r.target_id,r.actor_user_id||r.user_id].join("|");if(seen.has(key))return false;seen.add(key);return true;}).sort((a,b)=>new Date(b.created_at||b.timestamp||0)-new Date(a.created_at||a.timestamp||0)).slice(0,500);
+      records=grouped.filter(r=>{const key=[r.created_at,r.action||r.action_type,r.entity_type||r.target_table,r.entity_id||r.target_id,r.actor_user_id||r.user_id].join("|");if(seen.has(key))return false;seen.add(key);return true;}).sort((a,b)=>new Date(b.created_at||b.timestamp||0)-new Date(a.created_at||a.timestamp||0)).slice(0,5000);
+      const moduleSelect=$("iaActivityModule");if(moduleSelect){const current=moduleSelect.value,modules=[...new Set(records.map(r=>r.entity_type||r.target_table||r.module).filter(Boolean))].sort();moduleSelect.replaceChildren(new Option("All modules",""),...modules.map(m=>new Option(humanize(m),m)));moduleSelect.value=current;}
       render();
       if(platform.error||system.error)notify("Some audit sources could not be loaded: "+[platform.error?.message,system.error?.message].filter(Boolean).join(" · "),true);
     }
-    catch(error){console.error("[Institution activity]",error);notify("Unable to load institution activity: "+error.message,true);}
+    catch(error){console.error("[Institution activity]",error);records=[];render();notify("Unable to load institution activity: "+error.message,true);}
   }
   function exportCsv(){const rows=filtered();if(!rows.length){notify("There are no activity records to export.",true);return;}const quote=v=>'"'+String(v??"").replace(/"/g,'""')+'"';const csv=[["Date & time","Action","Record type","Record ID","Actor","Details"].map(quote).join(","),...rows.map(r=>[r.created_at||r.timestamp,humanize(r.action||r.action_type||r.description),r.entity_type||r.target_table||r.module,r.entity_id||r.target_id||r.record_id,r.actor_name||r.actor_email||r.user_email||r.actor_user_id||r.user_id,detailSummary(r)].map(quote).join(","))].join("\r\n");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download="institution-activity-"+new Date().toISOString().slice(0,10)+".csv";a.click();URL.revokeObjectURL(url);}
   function wait(){api=window.CampusInstitutionAdmin;if(!api?.db||!api?.institutionId){setTimeout(wait,150);return;}$("iaActivitySearch")?.addEventListener("input",render);["iaActivityModule","iaActivityAction","iaActivityFrom","iaActivityTo"].forEach(id=>$(id)?.addEventListener("change",render));$("iaActivityClear")?.addEventListener("click",()=>{["iaActivitySearch","iaActivityModule","iaActivityAction","iaActivityFrom","iaActivityTo"].forEach(id=>{if($(id))$(id).value="";});render();});$("iaActivityRefresh")?.addEventListener("click",load);$("iaActivityExport")?.addEventListener("click",exportCsv);document.querySelectorAll('#iaNav [data-view="activity"]').forEach(b=>b.addEventListener("click",()=>setTimeout(load,100)));window.addEventListener("campus:institution-context-ready",()=>{api=window.CampusInstitutionAdmin;load();},{once:true});load();}
