@@ -15637,3 +15637,71 @@ html body #dashboard #dashboard-finance-metric{
  #dashboard #dashboard-finance-metric .cn-finance-breakdown-item strong{font-size:15px!important}
 }
 </style>
+
+
+<style id="cn-student-finance-card-compact-v4">
+/* Compact the finance feature card without removing any key fee information. */
+html body #dashboard #dashboard-finance-metric{
+  min-height:0!important;
+  height:auto!important;
+  padding:16px 18px!important;
+  gap:0!important;
+}
+html body #dashboard #dashboard-finance-metric .cn-finance-card-top{
+  min-height:44px!important;
+}
+html body #dashboard #dashboard-finance-metric .nchsm-metric-icon{
+  width:42px!important;height:42px!important;flex-basis:42px!important;
+}
+html body #dashboard #dashboard-finance-metric .cn-finance-card-total{
+  margin-top:13px!important;
+  gap:3px!important;
+}
+html body #dashboard #dashboard-finance-metric .nchsm-metric-value{
+  font-size:clamp(27px,2.7vw,34px)!important;
+  line-height:1.08!important;
+}
+html body #dashboard #dashboard-finance-metric .cn-finance-card-breakdown{
+  margin-top:11px!important;
+  padding-top:10px!important;
+  gap:12px!important;
+}
+html body #dashboard #dashboard-finance-metric .cn-finance-breakdown-item{
+  gap:2px!important;
+}
+html body #dashboard #dashboard-finance-metric .cn-finance-breakdown-item strong{
+  font-size:15px!important;
+}
+html body #dashboard #dashboard-finance-metric .cn-finance-progress{
+  margin-top:11px!important;
+}
+html body #dashboard #dashboard-finance-metric .cn-finance-progress-label{
+  margin-bottom:6px!important;
+}
+html body #dashboard #dashboard-finance-metric .cn-finance-progress-track{
+  height:8px!important;
+}
+html body #dashboard #dashboard-finance-metric .cn-finance-card-footer{
+  margin-top:11px!important;
+  padding-top:0!important;
+  gap:8px!important;
+}
+html body #dashboard #dashboard-finance-metric .cn-finance-view-details{
+  min-height:34px!important;padding:6px 11px!important;
+}
+@media(max-width:640px){
+  html body #dashboard #dashboard-finance-metric{
+    min-height:0!important;
+    padding:14px!important;
+  }
+  html body #dashboard #dashboard-finance-metric .nchsm-metric-value{
+    font-size:clamp(25px,6vw,31px)!important;
+  }
+  html body #dashboard #dashboard-finance-metric .cn-finance-breakdown-item strong{
+    font-size:14px!important;
+  }
+  html body #dashboard #dashboard-finance-metric .cn-finance-card-footer{
+    margin-top:10px!important;
+  }
+}
+</style>
