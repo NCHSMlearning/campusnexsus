@@ -15812,3 +15812,116 @@ html body #dashboard .nchsm-hero-nav span{
 html body #main-content #resources.tab-content:not(.active){display:none!important}
 html body #main-content #resources.tab-content.active{display:block!important;width:100%!important;max-width:100%!important}
 </style>
+
+
+<style id="cn-nyanchwa-student-portal-brand-system-v1">
+/* Nyanchwa institutional raspberry system: white surfaces stay white;
+   teal finance identity and semantic success/warning colours are preserved. */
+:root{
+  --cn-nyanchwa-primary:#9D0D4B;
+  --cn-nyanchwa-deep:#7A113E;
+  --cn-nyanchwa-bright:#BD1256;
+  --cn-nyanchwa-soft:#FCE7F0;
+  --cn-nyanchwa-border:#F2C6D8;
+  --cn-nyanchwa-ink:#831843;
+}
+
+/* Portal navigation and selected controls */
+#sidebar .nav-premium>li>a.active,
+#sidebar .sidebar-nav-premium a.active{
+  background:linear-gradient(105deg,#7A113E 0%,#9D0D4B 65%,#BD1256 100%)!important;
+  color:#fff!important;
+  box-shadow:0 4px 12px rgba(157,13,75,.22)!important;
+}
+#sidebar .nav-premium>li>a.active .nav-icon-wrapper,
+#sidebar .sidebar-nav-premium a.active i{color:#fff!important}
+#sidebar .nav-premium>li>a:hover,
+#sidebar .sidebar-nav-premium a:hover{
+  background:rgba(157,13,75,.09)!important;
+}
+#main-content .tab-content button.btn-primary,
+#main-content .tab-content .btn-primary,
+#main-content .tab-content button.primary,
+#main-content .tab-content .button-primary{
+  background:linear-gradient(105deg,#7A113E,#9D0D4B 65%,#BD1256)!important;
+  border-color:#9D0D4B!important;color:#fff!important;
+}
+
+/* Dashboard metric icon accents; keep finance card's teal identity untouched. */
+#dashboard .metric-nurseiq .nchsm-metric-icon,
+#dashboard .metric-login .nchsm-metric-icon{
+  background:#FCE7F0!important;color:#9D0D4B!important;
+  box-shadow:inset 0 0 0 1px rgba(157,13,75,.06)!important;
+}
+#dashboard .metric-attendance .nchsm-metric-icon{
+  background:#FCE7F0!important;color:#9D0D4B!important;
+}
+#dashboard .metric-nurseiq,
+#dashboard .metric-attendance,
+#dashboard .metric-login{
+  border-color:#F2D5E1!important;
+}
+
+/* Announcements: institutional pink, with clear readable contrast. */
+#dashboard .nchsm-announcement{
+  border:1px solid #EAB4CB!important;
+  border-left:4px solid #9D0D4B!important;
+  background:linear-gradient(100deg,#FFF1F6 0%,#FFF9FB 100%)!important;
+  box-shadow:0 3px 10px rgba(122,17,62,.055)!important;
+}
+#dashboard .nchsm-announcement>i,
+#dashboard .nchsm-announcement-arrow{color:#9D0D4B!important}
+#dashboard .nchsm-announcement strong{color:#831843!important}
+#dashboard .nchsm-announcement p{color:#75465A!important}
+
+/* Student dashboard section cards, headers, links and action tiles. */
+#dashboard .nchsm-card{border-color:#F0D3DF!important}
+#dashboard .nchsm-card-head{
+  background:linear-gradient(100deg,#FFF7FA,#FFFFFF)!important;
+  border-bottom-color:#F2DCE5!important;
+}
+#dashboard .nchsm-card-title>i,
+#dashboard .nchsm-card-title h2{color:#9D0D4B!important}
+#dashboard .nchsm-view-btn{
+  background:#FCE7F0!important;color:#9D0D4B!important;
+  border:1px solid #F2C6D8!important;
+}
+#dashboard .nchsm-view-btn:hover{background:#F8D6E5!important}
+#dashboard .action-pink,
+#dashboard .action-purple{
+  background:linear-gradient(110deg,#7A113E,#9D0D4B 68%,#BD1256)!important;
+}
+#dashboard .action-blue{
+  background:linear-gradient(110deg,#8B164A,#AD185B)!important;
+}
+
+/* Progress rings and bars use raspberry for institutional identity.
+   Green remains reserved for semantic completion/success indicators. */
+#dashboard .ring-purple,
+#dashboard .ring-blue{stroke:#B21A5C!important}
+#dashboard .nchsm-xpbar span{background:linear-gradient(90deg,#9D0D4B,#D84B83)!important}
+#dashboard .leader-current{
+  background:#FCE7F0!important;color:#831843!important;
+}
+
+/* Consistent active tabs, links and focus states across student modules. */
+#main-content .tab-content a:not(.btn):not(.nchsm-view-btn):not([class*="danger"]),
+#main-content .tab-content .text-primary{
+  color:#9D0D4B;
+}
+#main-content .tab-content :is(input,select,textarea):focus{
+  border-color:#BD5B87!important;
+  box-shadow:0 0 0 3px rgba(157,13,75,.12)!important;
+  outline:none!important;
+}
+#main-content .tab-content :is(.active,.is-active)[role="tab"],
+#main-content .tab-content [role="tab"].active{
+  color:#9D0D4B!important;
+  border-color:#9D0D4B!important;
+}
+@media(prefers-reduced-motion:no-preference){
+  #dashboard .nchsm-metric,
+  #dashboard .nchsm-card,
+  #dashboard .nchsm-view-btn{transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease!important}
+}
+</style>
