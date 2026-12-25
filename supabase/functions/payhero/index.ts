@@ -482,15 +482,15 @@ async function handleWebhook(req: Request) {
           ? `<img src="${esc(logoUrl)}" alt="${esc(institutionName)} logo" style="width:68px;height:68px;object-fit:contain;vertical-align:middle;margin-right:14px">`
           : "";
         const htmlContent = `
-          <div style="margin:0;padding:28px 12px;background:#f1f3f6;font-family:Arial,sans-serif;color:#25364a">
-            <div style="max-width:680px;margin:auto;background:#fff;border:1px solid #dfd6c1;overflow:hidden">
+          <div style="margin:0;padding:28px 12px;background:#f4f3f8;font-family:Arial,Helvetica,sans-serif;color:#241b32">
+            <div style="max-width:620px;margin:0 auto;background:#fff;border:1px solid #e8e2ee;border-radius:14px;overflow:hidden">
               <div style="height:7px;background:linear-gradient(90deg,${primary},#c69a32,#e4c879,${primary})"></div>
-              <div style="padding:25px 28px;text-align:center;border-bottom:1px solid #e8dfca">
+              <div style="padding:22px 26px;text-align:center;border-bottom:1px solid #eee9f1">
                 <div>${logoMarkup}<span style="display:inline-block;vertical-align:middle;text-align:left"><strong style="font-size:21px;color:${primary}">${esc(institutionName)}</strong><br><small style="font-size:10px;color:#697789;letter-spacing:1px">${esc(institutionBrand.school_code || institutionBrand.short_code || "INSTITUTION")}</small></span></div>
                 <p style="margin:12px 0 0;padding:9px;border:1px solid #c69a32;background:#fbf7eb;color:#805f18;font-size:12px;font-weight:bold;letter-spacing:1.5px">OFFICIAL FINANCE PAYMENT RECEIPT</p>
                 <p style="font-size:11px;color:#697789">${esc(institutionAddress)}</p>
               </div>
-              <div style="padding:26px 28px">
+              <div style="padding:24px 26px">
                 <p>Hello <strong>${esc(studentName)}</strong>,</p>
                 <p>Your payment has been verified and posted to your student finance account.</p>
                 <div style="margin:20px 0;padding:20px;background:linear-gradient(135deg,#fffdf7,#f8f0dc);border:1px solid #d8bd7d;text-align:center">
@@ -510,7 +510,7 @@ async function handleWebhook(req: Request) {
                 </table>
                 <p style="margin-top:20px;padding:12px;background:#faf9f5;border-left:3px solid #c69a32;font-size:11px;line-height:1.6;color:#716447">This receipt confirms that the payment has been verified and recorded in the institution's student finance ledger. Retain it for your records.</p>
               </div>
-              <div style="padding:18px 28px;background:#faf9f5;border-top:1px solid #e8dfca;text-align:center">
+              <div style="padding:18px 26px;background:#f8f5fa;border-top:1px solid #eee9f1;text-align:center">
                 <strong style="color:${primary}">${esc(institutionName)} · Finance Office</strong>
                 <p style="font-size:11px;color:#697789">${esc(institutionContact)}</p>
                 <small style="font-size:9px;color:#805f18;letter-spacing:1px">OFFICIAL INSTITUTIONAL FINANCIAL RECORD</small>
