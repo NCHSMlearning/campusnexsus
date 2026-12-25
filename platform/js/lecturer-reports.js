@@ -2039,11 +2039,19 @@
         if (!supabase) throw new Error('Database connection unavailable.');
         const identity = await resolveLecturerIdentity();
         const institutionId = await currentInstitutionId();
+        const lecturerName = [
+            report.lecturer?.name,
+            identity.name
+        ].map(value => String(value || '').trim())
+            .find(value => value && !/^lecturer$/i.test(value));
+        if (!lecturerName) {
+            throw new Error('Your lecturer name could not be verified from your Nyanchwa account. Refresh your profile before generating this report.');
+        }
         const payload = {
             institution_id: institutionId,
             lecturer_user_id: identity.authUuid,
             lecturer_id: identity.staffId,
-            lecturer_name: report.lecturer?.name || identity.name || 'Lecturer',
+            lecturer_name: lecturerName,
             program: report.program || currentProgram(),
             unit_name: report.unit || 'All Assigned Units',
             block: report.block || 'All Assigned Classes',
