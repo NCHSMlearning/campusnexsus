@@ -6681,6 +6681,84 @@ body.dark-mode #ol-research-correction-modal .ol-research-editor-page{background
 
 <!-- ==================== HUB EXAM CARD TAB ==================== -->
 <section class="tab-content" id="hub-exam-card" style="padding: 20px; max-width: 100%; overflow-x: hidden;">
+<style id="cn-exam-lecture-card-raspberry-v1">
+/* Shared institutional palette for the Exam Card and Lecture Card tabs only. */
+#hub-exam-card,#hub-lecture-card{
+ --card-raspberry:#7A113E;
+ --card-magenta:#9D0D4B;
+ --card-gold:#D9A62E;
+ --card-pink:#D84B83;
+ --card-plum:#7A315A;
+ --card-teal:#087B78;
+ --card-border:#ead8e1;
+ --card-ink:#293447;
+ color:var(--card-ink);
+}
+#hub-exam-card>div:first-of-type,
+#hub-lecture-card>div:first-of-type{
+ background:linear-gradient(110deg,var(--card-raspberry) 0%,var(--card-magenta) 58%,var(--card-pink) 100%)!important;
+ border:1px solid rgba(255,255,255,.16)!important;
+ box-shadow:0 8px 24px rgba(122,17,62,.18)!important;
+}
+#hub-exam-card>div:first-of-type h2,
+#hub-lecture-card>div:first-of-type h2{color:#fff!important}
+#hub-exam-card>div:first-of-type h2 i,
+#hub-lecture-card>div:first-of-type h2 i{color:var(--card-gold)!important}
+#hub-exam-card button,#hub-lecture-card button{border-radius:9px!important;transition:background .18s ease,border-color .18s ease,transform .18s ease}
+#hub-exam-card button[onclick*="downloadExamCard"],
+#hub-lecture-card #download-lecture-card-btn{
+ background:var(--card-gold)!important;color:#452039!important;border-color:var(--card-gold)!important;
+ box-shadow:0 3px 10px rgba(217,166,46,.22)!important;
+}
+#hub-exam-card #examCardStatusBanner,
+#hub-exam-card #exam-card-content-standalone,
+#hub-exam-card #past-exam-cards-container>div>div:last-child,
+#hub-exam-card #pastExamEmpty,
+#hub-lecture-card #lecture-card-content{
+ border-color:var(--card-border)!important;
+}
+#hub-exam-card #statusTitle,
+#hub-exam-card #examCardStatusBanner h3,
+#hub-lecture-card #lectureCardEmpty h3{color:var(--card-raspberry)!important}
+#hub-exam-card #past-exam-cards-container>div:first-child{
+ background:linear-gradient(110deg,#fff7fa,#fbeaf1)!important;
+ border-color:#e8bfd0!important;
+}
+#hub-exam-card #past-exam-cards-container>div:first-child h3,
+#hub-exam-card #past-exam-cards-container>div:first-child button{color:var(--card-raspberry)!important}
+#hub-exam-card #pastExamCount{background:var(--card-magenta)!important}
+#hub-exam-card #pastExamRecordsBody tr:hover{background:#fff4f8!important}
+#hub-exam-card #pastExamRecordsBody tr{border-bottom-color:#f0dfe6!important}
+#hub-exam-card table thead tr{background:#f9edf2!important;border-bottom-color:#e8c5d3!important}
+#hub-exam-card table thead th{color:var(--card-raspberry)!important}
+#hub-lecture-card #lectureCardStatusBadge{background:#fce8f0!important;color:var(--card-magenta)!important;border:1px solid #efc5d6!important}
+#hub-lecture-card #print-lecture-card-btn,
+#hub-lecture-card #lectureCardEmpty button{
+ background:linear-gradient(110deg,var(--card-raspberry),var(--card-magenta))!important;
+ color:#fff!important;box-shadow:0 3px 10px rgba(122,17,62,.18)!important;
+}
+#hub-lecture-card #refresh-lecture-card-btn{
+ background:#fff7fa!important;color:var(--card-raspberry)!important;border:1px solid #e8bfd0!important;
+}
+#hub-exam-card #examCardPrintArea,
+#hub-lecture-card #lectureCardPrintArea{border-color:var(--card-raspberry)!important}
+#hub-exam-card .loading-state>div,
+#hub-lecture-card .loading-state>div{border-top-color:var(--card-magenta)!important}
+#hub-exam-card :focus-visible,#hub-lecture-card :focus-visible{
+ outline:2px solid var(--card-gold)!important;outline-offset:2px!important;
+}
+@media(max-width:768px){
+ #hub-exam-card,#hub-lecture-card{padding:12px!important}
+ #hub-exam-card>div:first-of-type,#hub-lecture-card>div:first-of-type{
+  padding:18px!important;border-radius:13px!important;align-items:flex-start!important;
+ }
+ #hub-exam-card>div:first-of-type>div:last-child,
+ #hub-lecture-card>div:last-of-type{width:100%;justify-content:flex-start!important}
+ #hub-exam-card #past-exam-cards-container{overflow:hidden}
+ #hub-exam-card #past-exam-cards-container>div:last-child{overflow-x:auto}
+}
+</style>
+
 <!-- ========== HEADER - MATCHING SUPER ADMIN ========== -->
 <div style="background: linear-gradient(135deg, #0A3D62, #1a5a7a); border-radius: 16px; padding: 25px 30px; margin-bottom: 25px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; box-shadow: 0 4px 20px rgba(10,61,98,0.3);">
 <div>
@@ -6860,6 +6938,84 @@ body.dark-mode #ol-research-correction-modal .ol-research-editor-page{background
 <!-- END HUB EXAM CARD -->
 <!-- ==================== HUB LECTURE CARD TAB (NEW - AFTER EXAM CARD) ==================== -->
 <section class="tab-content" id="hub-lecture-card" style="padding: 20px; max-width: 100%; overflow-x: hidden;">
+<style id="cn-exam-lecture-card-raspberry-v1">
+/* Shared institutional palette for the Exam Card and Lecture Card tabs only. */
+#hub-exam-card,#hub-lecture-card{
+ --card-raspberry:#7A113E;
+ --card-magenta:#9D0D4B;
+ --card-gold:#D9A62E;
+ --card-pink:#D84B83;
+ --card-plum:#7A315A;
+ --card-teal:#087B78;
+ --card-border:#ead8e1;
+ --card-ink:#293447;
+ color:var(--card-ink);
+}
+#hub-exam-card>div:first-of-type,
+#hub-lecture-card>div:first-of-type{
+ background:linear-gradient(110deg,var(--card-raspberry) 0%,var(--card-magenta) 58%,var(--card-pink) 100%)!important;
+ border:1px solid rgba(255,255,255,.16)!important;
+ box-shadow:0 8px 24px rgba(122,17,62,.18)!important;
+}
+#hub-exam-card>div:first-of-type h2,
+#hub-lecture-card>div:first-of-type h2{color:#fff!important}
+#hub-exam-card>div:first-of-type h2 i,
+#hub-lecture-card>div:first-of-type h2 i{color:var(--card-gold)!important}
+#hub-exam-card button,#hub-lecture-card button{border-radius:9px!important;transition:background .18s ease,border-color .18s ease,transform .18s ease}
+#hub-exam-card button[onclick*="downloadExamCard"],
+#hub-lecture-card #download-lecture-card-btn{
+ background:var(--card-gold)!important;color:#452039!important;border-color:var(--card-gold)!important;
+ box-shadow:0 3px 10px rgba(217,166,46,.22)!important;
+}
+#hub-exam-card #examCardStatusBanner,
+#hub-exam-card #exam-card-content-standalone,
+#hub-exam-card #past-exam-cards-container>div>div:last-child,
+#hub-exam-card #pastExamEmpty,
+#hub-lecture-card #lecture-card-content{
+ border-color:var(--card-border)!important;
+}
+#hub-exam-card #statusTitle,
+#hub-exam-card #examCardStatusBanner h3,
+#hub-lecture-card #lectureCardEmpty h3{color:var(--card-raspberry)!important}
+#hub-exam-card #past-exam-cards-container>div:first-child{
+ background:linear-gradient(110deg,#fff7fa,#fbeaf1)!important;
+ border-color:#e8bfd0!important;
+}
+#hub-exam-card #past-exam-cards-container>div:first-child h3,
+#hub-exam-card #past-exam-cards-container>div:first-child button{color:var(--card-raspberry)!important}
+#hub-exam-card #pastExamCount{background:var(--card-magenta)!important}
+#hub-exam-card #pastExamRecordsBody tr:hover{background:#fff4f8!important}
+#hub-exam-card #pastExamRecordsBody tr{border-bottom-color:#f0dfe6!important}
+#hub-exam-card table thead tr{background:#f9edf2!important;border-bottom-color:#e8c5d3!important}
+#hub-exam-card table thead th{color:var(--card-raspberry)!important}
+#hub-lecture-card #lectureCardStatusBadge{background:#fce8f0!important;color:var(--card-magenta)!important;border:1px solid #efc5d6!important}
+#hub-lecture-card #print-lecture-card-btn,
+#hub-lecture-card #lectureCardEmpty button{
+ background:linear-gradient(110deg,var(--card-raspberry),var(--card-magenta))!important;
+ color:#fff!important;box-shadow:0 3px 10px rgba(122,17,62,.18)!important;
+}
+#hub-lecture-card #refresh-lecture-card-btn{
+ background:#fff7fa!important;color:var(--card-raspberry)!important;border:1px solid #e8bfd0!important;
+}
+#hub-exam-card #examCardPrintArea,
+#hub-lecture-card #lectureCardPrintArea{border-color:var(--card-raspberry)!important}
+#hub-exam-card .loading-state>div,
+#hub-lecture-card .loading-state>div{border-top-color:var(--card-magenta)!important}
+#hub-exam-card :focus-visible,#hub-lecture-card :focus-visible{
+ outline:2px solid var(--card-gold)!important;outline-offset:2px!important;
+}
+@media(max-width:768px){
+ #hub-exam-card,#hub-lecture-card{padding:12px!important}
+ #hub-exam-card>div:first-of-type,#hub-lecture-card>div:first-of-type{
+  padding:18px!important;border-radius:13px!important;align-items:flex-start!important;
+ }
+ #hub-exam-card>div:first-of-type>div:last-child,
+ #hub-lecture-card>div:last-of-type{width:100%;justify-content:flex-start!important}
+ #hub-exam-card #past-exam-cards-container{overflow:hidden}
+ #hub-exam-card #past-exam-cards-container>div:last-child{overflow-x:auto}
+}
+</style>
+
 <!-- ========== HEADER - MATCHING SUPER ADMIN ========== -->
 <div style="background: linear-gradient(135deg, #0A3D62, #1a5a7a); border-radius: 16px; padding: 25px 30px; margin-bottom: 25px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; box-shadow: 0 4px 20px rgba(10,61,98,0.3);">
 <div>
