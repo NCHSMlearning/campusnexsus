@@ -441,8 +441,8 @@ async function submitSessionReport() {
             .select('id, submitted_at, approval_status')
             .eq('student_id', studentId)
             .eq('institution_id', ENR_STATE.identity?.institution_id)
-            .eq('academic_year', year)
-            .eq('session', session).eq('target_year_of_study', targetYear);
+            .eq('session', session)
+            .eq('target_year_of_study', targetYear);
 
         if (checkError) throw checkError;
 
