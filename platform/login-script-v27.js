@@ -3937,7 +3937,7 @@ window.forceClearCache = function() {
   const reply=(type,payload={})=>{try{window.parent.postMessage({type,...payload},parentOrigin());}catch(_){}};
   const allowedRoles=new Set(["student","lecturer","hod","institution_admin","superadmin"]);
   const roleAliases={head_of_department:"hod",head_of_school:"hod",nursing_hod:"hod",tvet_hod:"hod",super_admin:"superadmin",institutional_admin:"institution_admin",teacher:"lecturer",staff:"lecturer"};
-  const normalizeRole=value=>{const raw=String(value||"").toLowerCase().trim().replace(/[\\s-]+/g,"_").replace(/_+/g,"_");return roleAliases[raw]||raw;};
+  const normalizeRole=value=>{const raw=String(value||"").toLowerCase().trim().replace(/[\s-]+/g,"_").replace(/_+/g,"_");return roleAliases[raw]||raw;};
   const rolePermissions={
     student:new Set(["student"]),
     lecturer:new Set(["lecturer"]),
