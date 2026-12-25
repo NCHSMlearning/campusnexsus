@@ -104,7 +104,7 @@ Deno.serve(async (req:Request) => {
     const readTenantRows=async(table:string,columns:string,extra:(q:any)=>any=(q:any)=>q,limit=12)=>{
       try{let q=admin.from(table).select(columns).eq("institution_id",profile.institution_id);q=extra(q).limit(limit);const {data,error}=await q;return error?[]:(data||[]);}catch(_){return [];}
     };
-    const [feeAccount,feePayments,attendanceRows,examResults,examAttempts,unitRegistrations,clinicalPlacements,clinicalLogs,timetableRows,resourceRows]=await Promise.all([
+    const [feeAccount,feePayments,attendanceRows,examResults,examAttempts,unitRegistrations,clinicalPlacements,clinicalLogs,timetableRowsRaw,resourceRowsRaw]=await Promise.all([
       readStudentRows("finance_student_accounts","student_id,program,intake_year,current_block,total_fees_due,total_paid,balance,outstanding,payment_status,last_payment_date,account_status",q=>q,1),
       readStudentRows("finance_payments","amount,payment_method,reference_number,payment_date,status,receipt_number,period",q=>q.order("payment_date",{ascending:false}),8),
       readStudentRows("attendance","date,status,course_or_rotation,session_type,timestamp",q=>q.order("date",{ascending:false}),20),
