@@ -999,9 +999,91 @@
     $('iaUsersDialog')?.addEventListener('click',e=>{if(e.target===$('iaUsersDialog'))$('iaUsersDialog').close();});
     document.querySelector('[data-users-close]')?.addEventListener('click',()=>$('iaUsersDialog').close());
   }
+
+  async function openAddStudent(){
+    const api=window.CampusInstitutionAdmin;
+    if(!api?.db||!api?.institutionId)throw new Error('Institution administrator session is not ready.');
+    let dialog=$('iaAddStudentDialog');
+    if(!dialog){
+      dialog=document.createElement('dialog');dialog.id='iaAddStudentDialog';
+      dialog.style.cssText='width:min(980px,calc(100vw - 24px));max-height:92vh;overflow:auto;border:0;border-radius:18px;padding:0;box-shadow:0 24px 80px rgba(15,35,65,.28);color:#17324a';
+      dialog.innerHTML=`
+      <form id="iaAddStudentForm" style="padding:0">
+       <header style="position:sticky;top:0;z-index:2;background:#fff;padding:20px 24px;border-bottom:1px solid #e5edf5;display:flex;justify-content:space-between;gap:12px;align-items:center">
+        <div><small style="color:#0e7490;font-weight:800;letter-spacing:.12em">STUDENT ENROLMENT</small><h2 style="margin:5px 0">Create student account</h2><p style="margin:0;color:#64748b">Create the student profile and first-login credentials in one step.</p></div>
+        <button type="button" id="iaAddStudentClose" aria-label="Close" style="border:0;background:#f1f5f9;border-radius:10px;width:40px;height:40px;font-size:22px">×</button>
+       </header>
+       <div style="padding:22px 24px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px">
+        <h3 style="grid-column:1/-1;margin:0">1. Personal information</h3>
+        <label>First name *<input name="first_name" required minlength="2" maxlength="80" autocomplete="given-name"></label>
+        <label>Other names<input name="other_names" maxlength="120" autocomplete="additional-name"></label>
+        <label>Email address *<input name="email" type="email" required maxlength="180" autocomplete="email"></label>
+        <label>Primary phone *<input name="phone" type="tel" required maxlength="35" autocomplete="tel"></label>
+        <label>Alternative phone<input name="alt_phone" type="tel" maxlength="35"></label>
+        <label>Date of birth<input name="date_of_birth" type="date"></label>
+        <label>Gender<select name="gender"><option value="">Select gender</option><option>Female</option><option>Male</option><option>Other</option><option>Prefer not to say</option></select></label>
+        <label>National ID / Passport<input name="national_id" maxlength="50"></label>
+        <label style="grid-column:1/-1">Residential address<textarea name="address" rows="2" maxlength="500"></textarea></label>
+        <h3 style="grid-column:1/-1;margin:8px 0 0">2. Guardian / next of kin</h3>
+        <label>Guardian full name<input name="guardian_name" maxlength="160"></label>
+        <label>Guardian phone<input name="guardian_phone" type="tel" maxlength="35"></label>
+        <label>Parent / guardian email<input name="parent_email" type="email" maxlength="180"></label>
+        <label>Parent / guardian address<input name="parent_address" maxlength="500"></label>
+        <h3 style="grid-column:1/-1;margin:8px 0 0">3. Admission and programme placement</h3>
+        <label>Programme *<select name="program_id" id="iaAddStudentProgram" required><option value="">Loading active programmes…</option></select></label>
+        <label>Student type<select name="student_type"><option value="new">New student</option><option value="continuing">Continuing student</option><option value="transfer">Transfer student</option></select></label>
+        <label>Admission number *<input name="admission_number" required maxlength="60"></label>
+        <label>Student ID *<input name="student_id" required maxlength="60"></label>
+        <label>Intake month<select name="intake_month"><option value="">Select month</option>${['January','February','March','April','May','June','July','August','September','October','November','December'].map(m=>'<option>'+m+'</option>').join('')}</select></label>
+        <label>Intake year *<input name="intake_year" type="number" min="1990" max="2100" required></label>
+        <label>Admission date<input name="admission_date" type="date"></label>
+        <label>Year of study<input name="year_of_study" placeholder="e.g. Year 1"></label>
+        <label>Current semester<input name="current_semester" placeholder="e.g. Semester 1"></label>
+        <label>Current block / academic period<input name="current_block" placeholder="e.g. Block 1"></label>
+        <h3 style="grid-column:1/-1;margin:8px 0 0">4. First-login credentials</h3>
+        <label>Temporary password *<input name="temporary_password" type="password" required minlength="10" autocomplete="new-password"></label>
+        <label>Confirm temporary password *<input name="confirm_password" type="password" required minlength="10" autocomplete="new-password"></label>
+        <p style="grid-column:1/-1;margin:0;padding:12px;background:#eff6ff;border-radius:10px;color:#1e40af;font-size:13px">The password is used only to create the secure login. It is never saved in the student profile. Give it to the student securely. Campus Nexus will require a new password at first sign-in.</p>
+        <p id="iaAddStudentFeedback" role="status" aria-live="polite" style="grid-column:1/-1;margin:0;color:#b42318"></p>
+       </div>
+       <footer style="position:sticky;bottom:0;background:#fff;border-top:1px solid #e5edf5;padding:16px 24px;display:flex;justify-content:flex-end;gap:10px"><button type="button" id="iaAddStudentCancel" class="ia-secondary-btn">Cancel</button><button type="submit" id="iaAddStudentSubmit" class="ia-primary-btn">Create student account</button></footer>
+      </form>`;
+      document.body.append(dialog);
+      dialog.querySelectorAll('label').forEach(label=>{label.style.cssText='display:flex;flex-direction:column;gap:7px;font-size:13px;font-weight:700;color:#475569;min-width:0';label.querySelectorAll('input,select,textarea').forEach(el=>el.style.cssText='width:100%;box-sizing:border-box;min-height:42px;border:1px solid #cbd5e1;border-radius:9px;padding:9px 11px;font:inherit;background:#fff;color:#0f172a');});
+      const close=()=>dialog.close();
+      $('iaAddStudentClose').addEventListener('click',close);$('iaAddStudentCancel').addEventListener('click',close);
+      $('iaAddStudentForm').addEventListener('submit',submitAddStudent);
+    }
+    const programSelect=$('iaAddStudentProgram');
+    programSelect.innerHTML='<option value="">Loading active programmes…</option>';
+    const {data:programs,error}=await api.db.from('programs').select('id,program_name,program_code,program_type,category').eq('institution_id',api.institutionId).eq('status','active').order('program_name').limit(500);
+    if(error)throw error;
+    programSelect.innerHTML='<option value="">Select programme</option>'+(programs||[]).map(p=>'<option value="'+safe(p.id)+'">'+safe(p.program_name)+' ('+safe(p.program_code)+')</option>').join('');
+    dialog.showModal();
+  }
+  async function submitAddStudent(event){
+    event.preventDefault();
+    const form=event.currentTarget,button=$('iaAddStudentSubmit'),feedback=$('iaAddStudentFeedback');
+    const data=Object.fromEntries(new FormData(form).entries());
+    if(data.temporary_password!==data.confirm_password){feedback.textContent='The temporary passwords do not match.';return;}
+    if(data.temporary_password.length<10){feedback.textContent='Use a temporary password of at least 10 characters.';return;}
+    button.disabled=true;button.textContent='Creating account…';feedback.style.color='#475569';feedback.textContent='Validating student details and creating the secure account…';
+    try{
+      const api=window.CampusInstitutionAdmin;
+      const {data:result,error}=await api.db.functions.invoke('institution-admin-add-student',{body:data});
+      if(error)throw error;
+      if(!result?.success)throw new Error(result?.error||'Student account creation was not confirmed.');
+      form.reset();$('iaAddStudentDialog').close();
+      message('Student account created: '+result.full_name+' · '+result.admission_number+'. Give the temporary password to the student securely.');
+      state.tab='students';state.page=0;await load();
+    }catch(error){feedback.style.color='#b42318';feedback.textContent=error.message||'Unable to create student account.';message(feedback.textContent,true);}
+    finally{button.disabled=false;button.textContent='Create student account';}
+  }
+
   function init(){
     if(!$('view-user-management'))return;
     bind();
+    $('iaAddStudent')?.addEventListener('click',()=>openAddStudent().catch(e=>message(e.message||'Unable to open Add Student.',true)));
     let attempts=0;const attempt=()=>{const api=window.CampusInstitutionAdmin;if(api?.db&&api?.institutionId){load();return;}if(++attempts<80)setTimeout(attempt,250);else message('Institution administrator session is not ready. Refresh the page and sign in again.',true);};attempt();
     document.querySelectorAll('[data-view="user-management"]').forEach(b=>b.addEventListener('click',()=>{if(!state.rows.length&&!state.loading)load();}));
   }
