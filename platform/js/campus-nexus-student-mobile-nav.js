@@ -674,6 +674,7 @@
     var menuButton = makeButton('More', icon.menu, '', function (event) {
       if (event) { event.preventDefault(); event.stopPropagation(); }
       closeMenu();
+      closeCoreMenu();
       if (quickPanel.classList.contains('show')) closeQuickActions();
       else { quickPanel.classList.add('show'); menuButton.setAttribute('aria-expanded','true'); }
     });
@@ -732,7 +733,7 @@
     var quickActionSeen = Object.create(null);
     sourceLinks.forEach(function (source) {
       var tab = source.getAttribute('data-tab');
-      if (!tab || quickActionSeen[tab] || ['dashboard','hub-courses','cats','finance'].indexOf(tab) !== -1) return;
+      if (!tab || quickActionSeen[tab] || ['dashboard','hub-courses','cats','finance','academic-reports','nurseiq','resources'].indexOf(tab) !== -1) return;
       quickActionSeen[tab] = true;
       var labelNode = source.querySelector('.nav-text,[data-nav-label],span');
       var label = (labelNode ? labelNode.textContent : source.textContent || '').replace(/\\s+/g,' ').trim();
@@ -794,7 +795,7 @@
     workspaceGrid.appendChild(allMenuButton);
     function closeQuickActions() { quickPanel.classList.remove('show'); menuButton.setAttribute('aria-expanded', 'false'); }
     document.addEventListener('keydown', function (event) {
-      if (event.key === 'Escape') { closeMenu(); closeQuickActions(); }
+      if (event.key === 'Escape') { closeMenu(); closeQuickActions(); closeCoreMenu(); }
     });
     document.addEventListener('click', function (event) {
       if (quickPanel.classList.contains('show') && !quickPanel.contains(event.target) && !menuButton.contains(event.target)) closeQuickActions();
@@ -817,8 +818,7 @@
       var tab = active && active.dataset.tab;
       homeButton.classList.toggle('is-active', !tab || tab === 'dashboard');
       timetableButton.classList.toggle('is-active', tab === 'hub-timetable');
-      newButton.classList.toggle('is-active', tab === 'cats' || tab === 'student-exams');
-      resultsButton.classList.toggle('is-active', tab === 'academic-reports');
+      hubButton.classList.toggle('is-active', corePanel.classList.contains('show'));
       menuButton.classList.toggle('is-active', quickPanel.classList.contains('show'));
       financeButton.classList.toggle('is-active', tab === 'finance');
       hubButton.setAttribute('aria-expanded', String(corePanel.classList.contains('show')));
