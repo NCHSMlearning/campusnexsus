@@ -2778,8 +2778,18 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
   <span class="cn-finance-status-pill" id="dashboard-finance-status-display">Loading...</span>
 </div>
 <div class="cn-finance-card-total">
-  <span class="cn-finance-eyebrow">TOTAL PAID</span>
+  <span class="cn-finance-eyebrow">OUTSTANDING BALANCE</span>
   <strong class="nchsm-metric-value" id="dashboard-finance-balance-display">--</strong>
+</div>
+<div class="cn-finance-card-breakdown">
+  <div class="cn-finance-breakdown-item">
+    <span>TOTAL FEE</span>
+    <strong id="dashboard-finance-total-due">--</strong>
+  </div>
+  <div class="cn-finance-breakdown-item">
+    <span>TOTAL PAID</span>
+    <strong id="dashboard-finance-total-paid">--</strong>
+  </div>
 </div>
 <div class="cn-finance-progress">
   <div class="cn-finance-progress-label">
@@ -3017,35 +3027,40 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
 
 <script>
 (function(){
+  function readText(id){
+    var el=document.getElementById(id);
+    return el ? (el.textContent||'').trim() : '';
+  }
   function syncFinanceMetric(){
-    var paid=document.getElementById('finance-totalPaidAmount');
-    var fallback=document.getElementById('dashboard-finance-balance');
-    var status=document.getElementById('dashboard-finance-status');
-    var statusDisplay=document.getElementById('finance-balanceStatusDisplay');
-    var progress=document.getElementById('finance-paymentProgressText');
-    var progressFill=document.getElementById('finance-paymentProgressFill');
-    var out=document.getElementById('dashboard-finance-balance-display');
+    var balanceOut=document.getElementById('dashboard-finance-balance-display');
+    var dueOut=document.getElementById('dashboard-finance-total-due');
+    var paidOut=document.getElementById('dashboard-finance-total-paid');
     var statusOut=document.getElementById('dashboard-finance-status-display');
     var progressOut=document.getElementById('dashboard-finance-progress-text');
     var fillOut=document.getElementById('dashboard-finance-progress-fill');
     var track=document.getElementById('dashboard-finance-progress-track');
-    if(out){
-      var amount=(paid && paid.textContent.trim() && paid.textContent.trim()!=='KES 0') ? paid.textContent.trim() : (fallback ? fallback.textContent.trim() : '');
-      if(amount) out.textContent=amount;
+
+    var balance=readText('finance-balanceAmount');
+    var due=readText('finance-totalDueAmount');
+    var paid=readText('finance-totalPaidAmount');
+    var status=readText('dashboard-finance-status');
+    if(!status || status==='--') {
+      var statusPanel=document.getElementById('finance-balanceStatusDisplay');
+      status=statusPanel ? statusPanel.innerText.trim().split('\\n')[0] : '';
     }
-    if(statusOut){
-      var state=(status && status.textContent.trim() && status.textContent.trim()!=='--') ? status.textContent.trim() : (statusDisplay ? statusDisplay.innerText.trim().split('\\n')[0] : '');
-      if(state) statusOut.textContent=state;
-    }
-    if(progress && progressOut && fillOut){
-      var raw=progress.textContent.trim();
-      var match=raw.match(/[0-9]+(?:\\.[0-9]+)?/);
-      if(match){
-        var pct=Math.max(0,Math.min(100,Number(match[0])));
-        progressOut.textContent=pct.toFixed(pct%1?1:0)+'%';
-        fillOut.style.width=pct+'%';
-        if(track) track.setAttribute('aria-valuenow',String(Math.round(pct)));
-      }
+    var progress=readText('finance-paymentProgressText');
+    var progressMatch=progress.match(/[0-9]+(?:\\.[0-9]+)?/);
+
+    if(balanceOut && balance && balance!=='--') balanceOut.textContent=balance;
+    if(dueOut && due && due!=='--') dueOut.textContent=due;
+    if(paidOut && paid && paid!=='--') paidOut.textContent=paid;
+    if(statusOut && status && status!=='--') statusOut.textContent=status;
+
+    if(progressMatch && progressOut && fillOut){
+      var pct=Math.max(0,Math.min(100,Number(progressMatch[0])));
+      progressOut.textContent=pct.toFixed(pct%1?1:0)+'%';
+      fillOut.style.width=pct+'%';
+      if(track) track.setAttribute('aria-valuenow',String(Math.round(pct)));
     }
   }
   syncFinanceMetric();
@@ -3055,7 +3070,7 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
   document.addEventListener('click',function(event){
     var button=event.target.closest('#dashboard-finance-metric [data-tab="finance"]');
     if(button){
-      var financeNav=document.querySelector('[data-tab="finance"]:not(#dashboard-finance-metric [data-tab="finance"])');
+      var financeNav=document.querySelector('#sidebar [data-tab="finance"], [data-tab="finance"].sidebar-nav-link');
       if(financeNav) financeNav.click();
     }
   });
@@ -15589,5 +15604,36 @@ html body #dashboard #dashboard-finance-metric{
 }
 @media(max-width:360px){
   html body #dashboard .nchsm-metrics{grid-template-columns:minmax(0,1fr)!important}
+}
+</style>
+
+
+<style id="cn-student-finance-balance-priority-v3">
+#dashboard #dashboard-finance-metric .cn-finance-card-total{margin-top:23px!important;gap:5px!important}
+#dashboard #dashboard-finance-metric .cn-finance-eyebrow{
+  color:#bce8dc!important;font-size:13px!important;font-weight:800!important;letter-spacing:.55px!important
+}
+#dashboard #dashboard-finance-metric .nchsm-metric-value{
+  font-size:clamp(30px,3.4vw,40px)!important;font-weight:900!important;letter-spacing:-.9px!important
+}
+#dashboard #dashboard-finance-metric .cn-finance-card-breakdown{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:14px!important;margin-top:17px!important;padding-top:14px!important;
+  border-top:1px solid rgba(255,255,255,.18)!important
+}
+#dashboard #dashboard-finance-metric .cn-finance-breakdown-item{
+  display:flex!important;flex-direction:column!important;gap:4px!important;min-width:0!important
+}
+#dashboard #dashboard-finance-metric .cn-finance-breakdown-item span{
+  color:#bce8dc!important;font-size:11px!important;font-weight:800!important;letter-spacing:.55px!important
+}
+#dashboard #dashboard-finance-metric .cn-finance-breakdown-item strong{
+  color:#fff!important;font-size:17px!important;font-weight:850!important;
+  line-height:1.25!important;overflow-wrap:anywhere!important;font-variant-numeric:tabular-nums!important
+}
+#dashboard #dashboard-finance-metric .cn-finance-progress{margin-top:17px!important}
+@media(max-width:640px){
+ #dashboard #dashboard-finance-metric .nchsm-metric-value{font-size:clamp(27px,7vw,34px)!important}
+ #dashboard #dashboard-finance-metric .cn-finance-breakdown-item strong{font-size:15px!important}
 }
 </style>
