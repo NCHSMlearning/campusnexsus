@@ -90,7 +90,11 @@
     }
 
     function currentAcademicYear() {
-        return String(new Date().getFullYear());
+        return String(document.getElementById('reportAcademicYear')?.value || new Date().getFullYear()).trim();
+    }
+
+    function currentSubmissionAcademicYear() {
+        return String(document.getElementById('submissionAcademicYear')?.value || currentAcademicYear()).trim();
     }
 
     async function currentInstitutionId() {
@@ -1478,11 +1482,13 @@
 
         if (yearSelect) {
             const current = yearSelect.value;
-            const years = [...new Set([String(new Date().getFullYear()), ...assignments.map(a => String(a.academic_year || '').trim()).filter(Boolean)])]
-                .sort((a,b) => Number(b) - Number(a));
-            yearSelect.innerHTML = '<option value="">Current Academic Year</option>' +
+            const calendarYear = String(new Date().getFullYear());
+            const years = [...new Set([calendarYear, ...assignments.map(a => String(a.academic_year || '').trim()).filter(Boolean)])]
+                .sort((a,b) => b.localeCompare(a, undefined, { numeric: true }));
+            yearSelect.innerHTML = '<option value="">Choose Academic Year</option>' +
                 years.map(year => '<option value="' + esc(year) + '">' + esc(year) + '</option>').join('');
-            if (current) yearSelect.value = current;
+            const preferred = current || years.find(year => year.includes(calendarYear)) || years[0] || calendarYear;
+            yearSelect.value = preferred;
         }
 
         if (classSelect) {
@@ -2788,9 +2794,10 @@
                 String(new Date().getFullYear()),
                 ...assignments.map(a => String(a.academic_year || '').trim()).filter(Boolean)
             ])].sort((a,b) => b.localeCompare(a, undefined, { numeric: true }));
-            yearSelect.innerHTML = '<option value="">Current Academic Year</option>' +
+            yearSelect.innerHTML = '<option value="">Choose Academic Year</option>' +
                 years.map(year => '<option value="' + esc(year) + '">' + esc(year) + '</option>').join('');
-            if (selectedYear) yearSelect.value = selectedYear;
+            const calendarYear = String(new Date().getFullYear());
+            yearSelect.value = selectedYear || years.find(year => year.includes(calendarYear)) || years[0] || calendarYear;
         }
 
         const unitSelect = submissionEl('submissionReportUnit');
@@ -2961,7 +2968,7 @@
             block: block,
             class_block: block,
 
-            academic_year: submissionValue('submissionAcademicYear') || currentAcademicYear(),
+            academic_year: currentSubmissionAcademicYear(),
             week_number: Number(submissionValue('submissionWeekNumber')) || null,
             period_start: submissionValue('submissionPeriodStart') || null,
             period_end: submissionValue('submissionPeriodEnd') || null,
