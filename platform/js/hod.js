@@ -69,46 +69,105 @@
   }
   const RESEARCH = [['approved', 'Approve'], ['revision_required', 'Return', true], ['rejected', 'Reject', true]];
 
+  function instNameText() {
+    return String(me?.institution?.name || 'Campus Nexus');
+  }
   const SCREENS = {
-    dashboard: ['HOD Dashboard', 'fa-gauge-high', async () => {
+    dashboard: ['Department Dashboard', 'fa-gauge-high', async () => {
       const areas = ['allocation', 'timetable', 'registration', 'research', 'hostel', 'admissions', 'sessions'];
       const results = await Promise.all(areas.map(async area => {
         try { return [area, await list(area), null]; }
         catch (error) { return [area, null, error.message]; }
       }));
       const data = Object.fromEntries(results.map(([area, value, error]) => [area, { value, error }]));
-      const count = (area, key) => {
-        const value = data[area].value;
-        if (!value) return '—';
-        const rows = value[key] || [];
-        return rows.length;
-      };
-      const pending = (rows, key='status') => (rows || []).filter(row => ['', 'pending', 'submitted', 'under_review', 'reviewing', 'revision_required'].includes(String(row[key] || '').toLowerCase())).length;
-      const metrics = [
-        ['Unit allocations', count('allocation', 'rows'), 'allocation'],
-        ['Timetable submissions', count('timetable', 'rows'), 'timetable'],
-        ['Pending unit registrations', data.registration.value ? pending(data.registration.value.rows) : '—', 'registration'],
-        ['Research topics awaiting review', data.research.value ? pending(data.research.value.topics) + pending(data.research.value.submissions) : '—', 'research'],
-        ['Hostel allocations', count('hostel', 'rows'), 'hostel'],
-        ['Applications', count('admissions', 'rows'), 'admissions'],
-        ['Session reports awaiting review', data.sessions.value ? pending(data.sessions.value.rows) : '—', 'sessions']
+      const rows = (area, key) => data[area].value?.[key] || [];
+      const openStatuses = ['', 'pending', 'submitted', 'under_review', 'reviewing', 'revision_required'];
+      const pending = items => items.filter(row => openStatuses.includes(String(row.status || '').toLowerCase())).length;
+      const safeCount = (area, key) => data[area].value ? rows(area, key).length : '—';
+      const reviewCount = (area, key) => data[area].value ? pending(rows(area, key)) : '—';
+      const researchPending = data.research.value
+        ? pending(rows('research','topics')) + pending(rows('research','submissions')) : '—';
+      const pendingItems = [
+        ['Unit registrations', reviewCount('registration','rows'), 'registration', 'fa-clipboard-check'],
+        ['Research reviews', researchPending, 'research', 'fa-flask'],
+        ['Session reports', reviewCount('sessions','rows'), 'sessions', 'fa-calendar-check'],
+        ['Applications', reviewCount('admissions','rows'), 'admissions', 'fa-user-plus']
       ];
-      const metricGrid = el('div', { class: 'hod-metrics' }, metrics.map(([label, value, key]) => {
-        const target = button('Open', false, () => show(key));
-        return el('article', { class: 'hod-metric' }, el('span', {}, label), el('strong', {}, String(value)), target);
-      }));
-      const failures = results.filter(x => x[2]);
-      const quick = el('div', { class: 'hod-quick-links' }, areas.map(key => {
-        const s = SCREENS[key];
-        return button(s[0], false, () => show(key));
-      }));
-      const status = failures.length
-        ? el('p', { class: 'hod-dashboard-warning' }, failures.length + ' section(s) could not be loaded. Open the affected section or refresh the dashboard to retry.')
-        : el('p', { class: 'hod-dashboard-ok' }, 'All department sections responded successfully.');
+      const totalPending = pendingItems.reduce((sum, item) => sum + (typeof item[1] === 'number' ? item[1] : 0), 0);
+      const failed = results.filter(result => result[2]);
+      const firstName = String(me.full_name || 'there').trim().split(/\s+/)[0];
+      const hero = el('section', { class: 'hod-hero' },
+        el('div', { class: 'hod-hero-copy' },
+          el('span', { class: 'hod-eyebrow' }, 'DEPARTMENT WORKSPACE'),
+          el('h2', {}, 'Good day, ' + firstName),
+          el('p', {}, 'Here is your department at a glance. Review outstanding work, coordinate teaching and keep your programme running smoothly.'),
+          el('div', { class: 'hod-hero-meta' },
+            el('span', {}, el('i', { class: 'fas fa-building' }), instNameText()),
+            el('span', {}, el('i', { class: 'fas fa-sitemap' }), me.department || 'Department'),
+            el('span', {}, el('i', { class: 'fas fa-graduation-cap' }), (me.programmes || []).map(x => x.toUpperCase()).join(' · ') || 'Assigned programmes')
+          )
+        ),
+        el('div', { class: 'hod-hero-aside' },
+          el('span', { class: 'hod-hero-aside-label' }, 'OPEN ITEMS'),
+          el('strong', {}, failed.length ? '—' : String(totalPending)),
+          el('span', {}, failed.length ? 'Some sections need a retry' : 'Items requiring your attention'),
+          button('Review pending work', true, () => show('registration'))
+        )
+      );
+      const stats = [
+        ['Unit allocations', safeCount('allocation','rows'), 'fa-book-open', 'allocation', 'Teaching assignments'],
+        ['Teaching units', safeCount('allocation','units'), 'fa-book', 'allocation', 'Available in your programmes'],
+        ['Lecturers', safeCount('allocation','lecturers'), 'fa-chalkboard-user', 'allocation', 'Department teaching team'],
+        ['Timetable submissions', safeCount('timetable','rows'), 'fa-calendar-days', 'timetable', 'Submitted by your department']
+      ];
+      const statGrid = el('div', { class: 'hod-stat-grid' }, stats.map(([label,value,icon,key,hint]) =>
+        el('button', { type:'button', class:'hod-stat-card', onclick:() => show(key) },
+          el('span', { class:'hod-stat-icon' }, el('i',{class:'fas '+icon})),
+          el('span', { class:'hod-stat-value' }, String(value)),
+          el('span', { class:'hod-stat-label' }, label),
+          el('span', { class:'hod-stat-hint' }, hint),
+          el('span', { class:'hod-stat-arrow' }, el('i',{class:'fas fa-arrow-up-right-from-square'}))
+        )
+      ));
+      const workGrid = el('div', { class:'hod-work-grid' }, pendingItems.map(([label,value,key,icon]) =>
+        el('button', { type:'button', class:'hod-work-item', onclick:() => show(key) },
+          el('span',{class:'hod-work-icon'},el('i',{class:'fas '+icon})),
+          el('span',{class:'hod-work-copy'},el('strong',{},label),el('small',{},'Open review queue')),
+          el('strong',{class:'hod-work-count'},String(value)),
+          el('i',{class:'fas fa-chevron-right hod-work-chevron'})
+        )
+      ));
+      const quickItems = [
+        ['Unit allocation','Assign teaching units','fa-book-open','allocation'],
+        ['Timetable','Prepare teaching schedules','fa-calendar-days','timetable'],
+        ['Research','Review student research','fa-flask','research'],
+        ['Hostel','Manage room allocations','fa-bed','hostel'],
+        ['Admissions','Track programme applicants','fa-user-plus','admissions'],
+        ['Session reports','Review academic progression','fa-calendar-check','sessions']
+      ];
+      const quick = el('div',{class:'hod-quick-grid'},quickItems.map(([label,hint,icon,key]) =>
+        el('button',{type:'button',class:'hod-quick-card',onclick:() => show(key)},
+          el('span',{class:'hod-quick-icon'},el('i',{class:'fas '+icon})),
+          el('strong',{},label),el('small',{},hint),el('i',{class:'fas fa-arrow-right hod-quick-arrow'})
+        )
+      ));
+      const status = failed.length
+        ? el('div',{class:'hod-sync-state warning'},el('i',{class:'fas fa-triangle-exclamation'}),failed.length+' section(s) could not load. Open the section to retry.')
+        : el('div',{class:'hod-sync-state'},el('i',{class:'fas fa-circle-check'}),'Department data refreshed successfully.');
       return [
-        card('Department overview', el('p', { class: 'hod-dashboard-intro' }, 'A live summary of your assigned department. Counts are drawn from the department-scoped HOD services.'), metricGrid, status),
-        card('Quick access', quick),
-        ...failures.map(([area, , error]) => card(SCREENS[area][0] + ' — loading issue', el('p', { class: 'hod-dashboard-warning' }, error)))
+        hero,
+        el('section',{class:'hod-dashboard-section'},
+          el('div',{class:'hod-section-heading'},el('div',{},el('h2',{},'Department snapshot'),el('p',{},'Live information from your department workspace.')),status),
+          statGrid
+        ),
+        el('section',{class:'hod-dashboard-section'},
+          el('div',{class:'hod-section-heading'},el('div',{},el('h2',{},'Needs your attention'),el('p',{},'Review queues are counted from outstanding records.'))),
+          workGrid
+        ),
+        el('section',{class:'hod-dashboard-section'},
+          el('div',{class:'hod-section-heading'},el('div',{},el('h2',{},'Quick access'),el('p',{},'Jump straight into a department task.'))),
+          quick
+        )
       ];
     }],
     allocation: ['Unit allocation', 'fa-chalkboard-teacher', async () => {
