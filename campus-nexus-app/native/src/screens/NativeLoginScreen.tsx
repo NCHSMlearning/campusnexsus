@@ -3,7 +3,56 @@ import {
   ActivityIndicator, KeyboardAvoidingView, Platform, Pressable,
   ScrollView, StyleSheet, Text, TextInput, View,
 } from 'react-native';
-import { authenticator } from 'otplib';
+import { hmac } from '@noble/hashes/hmac';
+import { sha1 } from '@noble/hashes/sha1';
+
+/** RFC 4226/6238 TOTP verification using a React Native-safe SHA-1 HMAC. */
+function decodeBase32Secret(value: string): Uint8Array {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  const normalized = value.toUpperCase().replace(/[=\\s-]/g, '');
+  let bits = 0;
+  let buffer = 0;
+  const bytes: number[] = [];
+  for (const character of normalized) {
+    const digit = alphabet.indexOf(character);
+    if (digit < 0) throw new Error('The saved authenticator secret is invalid.');
+    buffer = (buffer << 5) | digit;
+    bits += 5;
+    if (bits >= 8) {
+      bits -= 8;
+      bytes.push((buffer >> bits) & 0xff);
+    }
+  }
+  if (!bytes.length) throw new Error('The saved authenticator secret is empty.');
+  return new Uint8Array(bytes);
+}
+
+function verifyTotp(token: string, secret: string): boolean {
+  if (!/^\\d{6}$/.test(token)) return false;
+  const key = decodeBase32Secret(secret);
+  const now = Math.floor(Date.now() / 1000);
+  for (const drift of [-1, 0, 1]) {
+    const counter = BigInt(Math.floor(now / 30) + drift);
+    const message = new Uint8Array(8);
+    let value = counter;
+    for (let index = 7; index >= 0; index -= 1) {
+      message[index] = Number(value & 0xffn);
+      value >>= 8n;
+    }
+    const digest = hmac(sha1, key, message);
+    const offset = digest[digest.length - 1] & 0x0f;
+    const binary = ((digest[offset] & 0x7f) << 24) |
+      ((digest[offset + 1] & 0xff) << 16) |
+      ((digest[offset + 2] & 0xff) << 8) |
+      (digest[offset + 3] & 0xff);
+    const expected = String(binary % 1_000_000).padStart(6, '0');
+    let difference = 0;
+    for (let i = 0; i < 6; i += 1) difference |= expected.charCodeAt(i) ^ token.charCodeAt(i);
+    if (difference === 0) return true;
+  }
+  return false;
+}
+
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 
@@ -213,7 +262,7 @@ export default function NativeLoginScreen({ institution, onAuthenticated, onBack
     setBusy(true);
     try {
       const secret = pending.profile.two_factor_secret || '';
-      if (!authenticator.check(token, secret)) {
+      if (!verifyTotp(token, secret)) {
         throw new Error('The authenticator code is incorrect or expired. Try the latest code.');
       }
       const account = {
