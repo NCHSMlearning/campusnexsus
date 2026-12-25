@@ -1517,9 +1517,14 @@ async function loadLecturerFromApprovedRegistrations(program, block, unit, year)
             
             console.log(`   ✅ ${student.full_name} | ${student.admission_number}`);
             
+            const institutionId = me_currentLecturer?.profile?.institution_id;
+            if (!institutionId) {
+                throw new Error('Your lecturer profile has no institution mapping. Ask the institution administrator to correct your profile.');
+            }
             return {
-                admission_number: student.admission_number,   // ✅ REAL admission number
-                student_id: uuid,                              // ✅ UUID for future joins
+                admission_number: student.admission_number,
+                student_id: uuid,
+                institution_id: institutionId,
                 student_name: student.full_name,
                 block: block,
                 subject_name: unit,
@@ -2389,10 +2394,16 @@ async function saveMarksEntry() {
                     new_status: newApprovalStatus
                 });
             } else {
+                const institutionId = me_currentLecturer?.profile?.institution_id;
+                if (isLecturer && !institutionId) {
+                    throw new Error('Your lecturer profile has no institution mapping. Ask the institution administrator to correct your profile.');
+                }
                 const insertData = {
                     admission_number: mark.admission,
                     student_name: mark.name || 'Unknown',
                     ...(mark.student_id ? { student_id: mark.student_id } : {}),
+                    ...(institutionId ? { institution_id: institutionId } : {}),
+                    program: program,
                     block: block,
                     subject_name: unit,
                     assessment_type: assessmentType,
