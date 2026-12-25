@@ -89,6 +89,7 @@ async function initEnrollment() {
             await loadStudentInfo();
             if (!ENR_STATE.currentStudentId || !ENR_STATE.identity?.institution_id) throw new Error('Student profile or institution could not be verified.');
             await Promise.all([loadEnrollmentRequests(), loadEnrollmentHistory(), loadSessionReports(), loadInstitutionPrograms()]);
+            await initializeSessionReporting();
             updateEnrollmentStats();
             updateReportBadge();
             setupEnrollmentEventListeners();
@@ -134,7 +135,6 @@ async function loadStudentInfo() {
     safeSetText('enrollmentProgram', ENR_STATE.currentStudentProgram);
     const current = safeGetElement('enrCurrentProgramDisplay'); if (current) current.value = ENR_STATE.currentStudentProgram;
     const previous = safeGetElement('enrPreviousProgramDisplay'); if (previous) previous.value = ENR_STATE.currentStudentProgram;
-    await initializeSessionReporting();
 }
 // ============================================================
 // DETECT PROGRAM TYPE
@@ -223,23 +223,32 @@ async function initializeSessionReporting() {
         ? intakeYearRaw - (intakeMonthRaw < startMonth ? 1 : 0)
         : currentCycleStart;
     const firstAcademicYear = Math.min(cohortCycleStart, currentCycleStart);
-    const academicYears = [];
-    for (let start = firstAcademicYear; start <= currentCycleStart; start++) {
-        academicYears.push(formatAcademicYear(start));
+    // Build the complete programme-year range, rather than a single current-year
+    // option. Existing session report years are retained for repeat/continuing cases.
+    const configuredYears = Number(structure.config?.total_years);
+    const durationYears = Number(structure.program?.duration_months) > 0
+        ? Math.ceil(Number(structure.program.duration_months) / 12)
+        : 0;
+    const programmeYearCount = Number.isInteger(configuredYears) && configuredYears > 0
+        ? configuredYears
+        : (durationYears || Math.max(1, currentCycleStart - firstAcademicYear + 1));
+    const academicYearOptions = [];
+    for (let offset = 0; offset < Math.min(programmeYearCount, 10); offset++) {
+        academicYearOptions.push(formatAcademicYear(firstAcademicYear + offset));
     }
-
-    // Keep a previously stored academic-year label only when it falls within
-    // the student's cohort-to-current range. Never silently create a lone,
-    // potentially stale option from an unverified profile field.
-    const storedAcademicYear = String(profile.academic_year || profile.current_academic_year || '').trim();
-    const academicYearOptions = [...academicYears];
-    if (storedAcademicYear && storedAcademicYear.split('/').length === 2 && storedAcademicYear.split('/').every(part => part.length === 4 && /^\d+$/.test(part)) && !academicYearOptions.includes(storedAcademicYear)) {
-        const storedStart = Number(storedAcademicYear.slice(0, 4));
-        if (Number.isInteger(storedStart) && storedStart >= firstAcademicYear && storedStart <= currentCycleStart) {
-            academicYearOptions.push(storedAcademicYear);
-            academicYearOptions.sort((a, b) => Number(a.slice(0, 4)) - Number(b.slice(0, 4)));
+    (ENR_STATE.reports || []).forEach(report => {
+        const value = String(report.academic_year || '').trim();
+        const parts = value.split('/');
+        if (parts.length === 2 && parts.every(part => part.length === 4 && /^\\d+$/.test(part)) && !academicYearOptions.includes(value)) {
+            academicYearOptions.push(value);
         }
+    });
+    const storedAcademicYear = String(profile.academic_year || profile.current_academic_year || '').trim();
+    const storedParts = storedAcademicYear.split('/');
+    if (storedParts.length === 2 && storedParts.every(part => part.length === 4 && /^\\d+$/.test(part)) && !academicYearOptions.includes(storedAcademicYear)) {
+        academicYearOptions.push(storedAcademicYear);
     }
+    academicYearOptions.sort((a, b) => Number(a.slice(0, 4)) - Number(b.slice(0, 4)));
     if (yearSelect) {
         yearSelect.replaceChildren();
         const placeholder = document.createElement('option');
