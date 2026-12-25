@@ -397,8 +397,34 @@
 
     sessions: ['Session reporting', 'fa-calendar-check', async () => {
       const d = await list('sessions');
+      const selected = new Set();
+      const approve = button('Approve selected reports', true, async () => {
+        const rows = d.rows.filter(row => selected.has(String(row.id)) && ['','pending'].includes(String(row.status || '').toLowerCase()));
+        if (!rows.length) throw new Error('Select pending session reports first.');
+        if (!confirm('Approve ' + rows.length + ' selected session report(s)?')) return;
+        let approved = 0, issues = [];
+        for (const row of rows) {
+          try {
+            await act('sessions', 'approved', row.id, {});
+            approved++;
+            if (db.functions?.invoke) {
+              const email = await db.functions.invoke('session-report-notification', { body: { report_id: row.id, decision: 'approved' } });
+              if (email.error || !email.data?.success) issues.push(row.student + ': ' + (email.error?.message || email.data?.error || 'Email was not sent'));
+            } else issues.push(row.student + ': notification service unavailable');
+          } catch (error) { issues.push(row.student + ': ' + (error.message || 'Approval failed')); }
+        }
+        if (current === 'sessions') await show('sessions');
+        if (issues.length) notice(approved + ' report(s) approved; ' + issues.length + ' approval/notification issue(s). ' + issues[0], true);
+        else notice(approved + ' session report(s) approved and notification emails sent.');
+      });
+      approve.disabled = true;
+      const toolbar = el('div', { class: 'hod-bulk-actions' }, approve);
       return [card('Student session reports', table([['student', 'Student'], ['admission', 'Admission no.'], ['program', 'Programme'], ['session', 'Reported for'], ['report_status', 'Student status'], ['submitted', 'Submitted'], ['status', 'Approval status'], ['remarks', 'Remarks']], d.rows,
-        r => review('sessions', r, [['approved', 'Approve'], ['rejected', 'Reject']])))];
+        r => review('sessions', r, [['approved', 'Approve'], ['rejected', 'Reject']]),
+        { toolbar, onSelectionChange: ids => {
+          selected.clear(); ids.forEach(id => selected.add(id));
+          approve.disabled = !d.rows.some(row => selected.has(String(row.id)) && ['','pending'].includes(String(row.status || '').toLowerCase()));
+        } }))];
     }]
   };
 
@@ -539,11 +565,17 @@
     const rows = d.heads.map(h => Object.assign({}, h, { programmes_text: h.programmes.join(', '), state: h.is_active ? 'Active' : 'Removed' }));
     return [
       card('Appoint a Head of Department',
-        el('form', { onsubmit: e => { e.preventDefault();
-          run(() => rpc('hod_admin_save', { p_user: lecturer.value, p_department: department.value, p_programmes: boxes.filter(b => b.checked).map(b => b.value), p_active: true }), 'Head of Department saved.'); } },
+        form([
           el('div', { class: 'grid' }, field('Lecturer', lecturer), field('Department (as on lecturer profiles)', department)),
-          el('div', { class: 'checks' }, d.programmes.map((p, i) => el('label', {}, boxes[i], p.name || p.code))),
-          el('button', { type: 'submit', class: 'btn btn-primary' }, 'Save appointment'))),
+          el('div', { class: 'checks', role: 'group', 'aria-label': 'Programmes assigned to this department' },
+            d.programmes.map((p, i) => el('label', {}, boxes[i], p.name || p.code)))
+        ], 'Save appointment', () => {
+          const programmes = boxes.filter(b => b.checked).map(b => b.value);
+          if (!lecturer.value) throw new Error('Choose a lecturer.');
+          if (!department.value.trim()) throw new Error('Enter the department exactly as recorded on the lecturer profile.');
+          if (!programmes.length) throw new Error('Select at least one programme.');
+          return run(() => rpc('hod_admin_save', { p_user: lecturer.value, p_department: department.value.trim(), p_programmes: programmes, p_active: true }), 'Head of Department saved.');
+        })),
       card('Heads of Department', table([['full_name', 'Lecturer'], ['department', 'Department'], ['programmes_text', 'Programmes'], ['state', 'State']], rows,
         r => r.is_active ? button('Remove', false, () => confirm('Remove this appointment?') &&
           run(() => rpc('hod_admin_save', { p_user: r.user_id, p_department: r.department, p_programmes: [], p_active: false }), 'Appointment removed.')) : null))
@@ -603,14 +635,14 @@
     $('instName').textContent = inst.name || 'Campus Nexus';
     $('who').textContent = me.full_name || '';
 
-    const keys = me.hod ? Object.keys(SCREENS) : ['appoint'];
+    const keys = [...(me.hod ? Object.keys(SCREENS) : []), ...(me.admin ? ['appoint'] : [])];
     const link = (href, icon, text, key, onclick) => el('li', {}, el('a', { href, 'data-key': key, onclick }, el('i', { class: 'fas ' + icon, 'aria-hidden': 'true' }), el('span', {}, text)));
     const lecturerLink = $('lecturerPortalLink');
     if (lecturerLink) lecturerLink.hidden = !me.hod;
     $('mainNav').append(...keys.map(key => {
       const s = key === 'appoint' ? APPOINT : SCREENS[key];
       return link('#' + key, s[1], s[0], key, e => { e.preventDefault(); notice(''); view.textContent = ''; show(key); if (window.innerWidth <= 768) closeNav(); });
-    }), !me.hod ? link('/platform/institution-admin', 'fa-arrow-left', 'Admin portal') : null);
+    }), me.admin ? link('/platform/institution-admin', 'fa-arrow-left', 'Institution Admin portal') : null);
     show(keys[0]);
   }
   start();
