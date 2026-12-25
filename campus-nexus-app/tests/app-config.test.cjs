@@ -80,7 +80,7 @@ test('native app has an explicit connectivity status and does not claim offline 
   assert.match(shell, /network\.addListener\('networkStatusChange'/);
   assert.match(shell, /No network connection/);
   assert.match(shell, /Network connection restored/);
-  assert.match(shell, /does not claim an operation was saved offline/);
+  assert.match(shell, /never claims an operation was saved offline/);
   assert.match(shell, /aria-live/);
   const vm = require('node:vm');
   assert.doesNotThrow(() => new vm.Script(shell));
