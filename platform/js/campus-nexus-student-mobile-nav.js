@@ -642,9 +642,9 @@
     }
     var homeButton = makeButton('Home', icon.home, '', function () { activate('dashboard'); closeMenu(); closeQuickActions(); });
     var learningButton = makeButton('Learning', icon.learning, '', function () { activate('hub-courses'); closeMenu(); closeQuickActions(); });
-    var examsButton = makeButton('Exams', '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>', '', function () { activate('cats'); closeMenu(); closeQuickActions(); });
+    var examsButton = makeButton('Exams', '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>', 'cn-student-nav-primary', function () { activate('cats'); closeMenu(); closeQuickActions(); });
     var quickButton = makeButton('Fees', '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M7 15h4"/></svg>', '', function () { activate('finance'); closeMenu(); closeQuickActions(); });
-    var menuButton = makeButton('More', icon.plus, 'cn-student-nav-primary', function (event) {
+    var menuButton = makeButton('More', icon.menu, '', function (event) {
       if (event) { event.preventDefault(); event.stopPropagation(); }
       closeMenu();
       if (quickPanel.classList.contains('show')) closeQuickActions();
@@ -711,6 +711,7 @@
       learningButton.classList.toggle('is-active', tab === 'hub-courses' || tab === 'hub-online-learning' || tab === 'hub-lecture-card');
       examsButton.classList.toggle('is-active', tab === 'cats' || tab === 'student-exams');
       quickButton.classList.toggle('is-active', tab === 'finance');
+      menuButton.classList.toggle('is-active', quickActionButtons.some(function (item) { return item.tab === tab; }));
       // Respect institution module entitlements and any dynamically hidden
       // destinations when rebuilding the mobile More experience.
       quickActionButtons.forEach(function (item) {
