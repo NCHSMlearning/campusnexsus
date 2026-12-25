@@ -31,8 +31,15 @@
 
   async function run(work, done) {
     notice('');
-    try { await work(); await show(current); if (done) notice(done); }
-    catch (e) { notice(e.message, true); }
+    try {
+      const result = await work();
+      await show(current);
+      if (done) {
+        const message = typeof done === 'function' ? done(result) : done;
+        if (message && typeof message === 'object') notice(message.text || '', !!message.bad);
+        else notice(message);
+      }
+    } catch (e) { notice(e.message, true); }
   }
   const button = (text, primary, onclick) => el('button', { type: 'button', class: 'btn ' + (primary ? 'btn-primary' : 'btn-secondary'), onclick }, text);
   const card = (title, ...content) => el('section', { class: 'card' }, el('h2', {}, title), ...content);
@@ -119,7 +126,15 @@
       let comment = '';
       if (needsReason) { comment = prompt('Reason:'); if (!comment || !comment.trim()) return; }
       else if (!confirm(text + ' this record?')) return;
-      run(() => act(area, action, row.id, { comment }), 'Saved.');
+      run(async () => {
+        await act(area, action, row.id, { comment });
+        if (area === 'sessions' && db.functions?.invoke) {
+          const result = await db.functions.invoke('session-report-notification', { body: { report_id: row.id, decision: action } });
+          if (result.error || !result.data?.success) return { warning: 'Session report ' + action + ', but notification email was not sent: ' + (result.error?.message || result.data?.error || 'Notification service unavailable.') };
+          return { message: 'Session report ' + action + ' and notification email sent.' };
+        }
+        return null;
+      }, result => result?.warning ? { text: result.warning, bad: true } : (result?.message || 'Saved.'));
     }));
   }
   const RESEARCH = [['approved', 'Approve'], ['revision_required', 'Return', true], ['rejected', 'Reject', true]];
