@@ -380,3 +380,145 @@ html[data-theme="light"] body .nav .brand-image,
 html[data-theme="light"] body .nav .brand-image img{
   opacity:1!important;visibility:visible!important;filter:none!important;
 }
+
+
+/* Campus Nexus homepage — final desktop balance and responsive composition.
+   Scoped to the public homepage; keeps existing content, carousel and interactions. */
+body:has(#home) #home.cn-hero-founder{
+  min-height:0!important;
+  overflow:hidden!important;
+}
+body:has(#home) #home .cn-hero-grid{
+  width:min(1360px,calc(100% - 64px))!important;
+  min-height:clamp(600px,calc(100svh - 112px),700px)!important;
+  grid-template-columns:minmax(0,.98fr) minmax(0,1.02fr)!important;
+  align-items:center!important;
+  gap:clamp(30px,3.2vw,54px)!important;
+  padding:48px 0 54px!important;
+}
+body:has(#home) #home .cn-hero-copy{
+  width:100%!important;
+  max-width:650px!important;
+  padding:0!important;
+  min-width:0!important;
+}
+body:has(#home) #home .cn-hero-copy h1{
+  width:100%!important;
+  max-width:16ch!important;
+  font-size:clamp(46px,4.15vw,62px)!important;
+  line-height:1.045!important;
+  letter-spacing:-.052em!important;
+  margin:20px 0 18px!important;
+  text-wrap:pretty!important;
+  overflow-wrap:normal!important;
+}
+body:has(#home) #home .cn-hero-copy>p{
+  max-width:56ch!important;
+  font-size:clamp(15px,1.05vw,17px)!important;
+  line-height:1.72!important;
+  margin-bottom:22px!important;
+}
+body:has(#home) #home .cn-hero-copy .actions{
+  margin-top:22px!important;
+  gap:12px!important;
+}
+body:has(#home) #home .cn-hero-copy .actions .btn{
+  min-height:49px!important;
+  padding:0 20px!important;
+  white-space:nowrap!important;
+}
+body:has(#home) #home .cn-hero-proof{margin-top:20px!important}
+body:has(#home) #home .cn-hero-visual{
+  width:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  padding:12px 0!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+}
+body:has(#home) #home .hero-showcase{
+  width:100%!important;
+  max-width:700px!important;
+  margin:0!important;
+  transform:none!important;
+  padding:9px!important;
+  border-radius:22px!important;
+  box-shadow:0 28px 72px rgba(2,24,48,.24),0 0 0 1px rgba(255,255,255,.18)!important;
+}
+body:has(#home) #home .hero-slides{
+  width:100%!important;
+  aspect-ratio:16/10!important;
+  border-radius:15px!important;
+}
+body:has(#home) #home .hero-slide img{object-fit:cover!important}
+body:has(#home) #home .hero-showcase-controls{min-height:34px!important}
+body:has(#home) #home .cn-hero-orbit-one{width:min(42vw,540px)!important}
+body:has(#home) #home .cn-hero-orbit-two{width:min(34vw,430px)!important}
+
+/* Give the navigation a deliberate rhythm instead of compressing the CTA row. */
+body:has(#home) .nav .container{
+  width:min(1360px,calc(100% - 64px))!important;
+  gap:clamp(12px,1.5vw,22px)!important;
+}
+body:has(#home) .brand-image img{width:clamp(142px,11vw,172px)!important}
+body:has(#home) .links{
+  gap:clamp(10px,1.15vw,18px)!important;
+  font-size:clamp(10px,.78vw,12px)!important;
+  white-space:nowrap!important;
+}
+body:has(#home) .links .nav-button{padding:12px 15px!important}
+
+/* Keep floating prompts and contact controls clear of the hero content. */
+body:has(#home) .contact-float{z-index:1100!important}
+body:has(#home) .agent-chat{z-index:1090!important}
+body:has(#home) .install-prompt,body:has(#home) .pwa-install-prompt{
+  max-width:min(390px,calc(100vw - 32px))!important;
+}
+@media(max-width:1100px){
+  body:has(#home) #home .cn-hero-grid{
+    width:min(100% - 48px,980px)!important;
+    grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr)!important;
+    gap:26px!important;
+    min-height:590px!important;
+    padding:42px 0!important;
+  }
+  body:has(#home) #home .cn-hero-copy h1{
+    font-size:clamp(42px,5vw,54px)!important;
+    max-width:15ch!important;
+  }
+  body:has(#home) .links{gap:9px!important;font-size:10px!important}
+}
+@media(max-width:800px){
+  body:has(#home) #home .cn-hero-grid{
+    width:min(100% - 40px,680px)!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    gap:18px!important;
+    min-height:0!important;
+    padding:42px 0 48px!important;
+  }
+  body:has(#home) #home .cn-hero-copy{max-width:100%!important}
+  body:has(#home) #home .cn-hero-copy h1{
+    max-width:16ch!important;
+    font-size:clamp(40px,7.2vw,56px)!important;
+    line-height:1.06!important;
+  }
+  body:has(#home) #home .cn-hero-copy>p{max-width:60ch!important}
+  body:has(#home) #home .cn-hero-visual{padding:4px 0 0!important}
+  body:has(#home) #home .hero-showcase{max-width:680px!important}
+  body:has(#home) .nav .container{width:calc(100% - 32px)!important}
+}
+@media(max-width:560px){
+  body:has(#home) #home .cn-hero-grid{width:calc(100% - 32px)!important;padding:34px 0 38px!important;gap:14px!important}
+  body:has(#home) #home .cn-hero-copy h1{font-size:clamp(37px,10vw,48px)!important;max-width:15ch!important;letter-spacing:-.05em!important}
+  body:has(#home) #home .cn-hero-copy>p{font-size:14px!important;line-height:1.7!important}
+  body:has(#home) #home .cn-hero-copy .actions{display:grid!important;grid-template-columns:1fr!important}
+  body:has(#home) #home .cn-hero-copy .actions .btn{width:100%!important}
+  body:has(#home) #home .hero-showcase{padding:7px!important;border-radius:17px!important}
+  body:has(#home) #home .hero-slides{aspect-ratio:1.2!important;border-radius:11px!important}
+  body:has(#home) #home .hero-slide figcaption{left:13px!important;right:46px!important;bottom:13px!important}
+  body:has(#home) #home .hero-showcase-arrow{width:32px!important;height:32px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  body:has(#home) #home .hero-showcase{transform:none!important}
+}
