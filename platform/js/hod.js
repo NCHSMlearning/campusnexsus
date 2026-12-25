@@ -282,15 +282,39 @@
 
     hostel: ['Hostel allocation', 'fa-bed', async () => {
       const d = await list('hostel');
-      const student = select(d.students.map(s => [s.user_id, s.full_name + (s.admission ? ' (' + s.admission + ')' : '')]), 'Select student');
+      const student = select(d.students.map(s => [s.user_id, s.full_name + (s.admission ? ' (' + s.admission + ')' : '')]), 'Select students');
+      student.multiple = true;
+      student.size = 8;
+      student.remove(0);
+      const studentSearch = input('search', { placeholder: 'Search by student name or admission number…', oninput: () => {
+        const selectedIds = new Set(Array.from(student.selectedOptions).map(o => o.value));
+        const q = studentSearch.value.trim().toLowerCase();
+        const matches = d.students.filter(x => !q || [x.full_name, x.admission].some(v => String(v || '').toLowerCase().includes(q)));
+        student.replaceChildren(...matches.map(x => el('option', { value: x.user_id, selected: selectedIds.has(x.user_id) },
+          x.full_name + (x.admission ? ' (' + x.admission + ')' : ''))));
+      } });
       const room = select((d.rooms || []).map(r => [r.id, r.label + ' · ' + r.available + ' bed(s) available']), 'Select available room');
       const from = input('date', { required: true });
       const to = input('date');
       const comment = input('text', { placeholder: 'Optional allocation note' });
+      async function allocateSelected() {
+        const studentIds = Array.from(student.selectedOptions).map(o => o.value);
+        const selectedRoom = (d.rooms || []).find(r => String(r.id) === String(room.value));
+        if (!studentIds.length || !selectedRoom) { notice('Select at least one student and an available room.', true); return; }
+        if (studentIds.length > Number(selectedRoom.available || 0)) { notice('This room has only ' + selectedRoom.available + ' available bed(s). Reduce the selection or choose another room.', true); return; }
+        if (!confirm('Allocate ' + studentIds.length + ' student(s) to ' + selectedRoom.label + '?')) return;
+        let saved = 0; const failures = [];
+        for (const id of studentIds) {
+          try { await act('hostel', 'allocate', null, { student: id, room: room.value, from: from.value, to: to.value, comment: comment.value }); saved++; }
+          catch (error) { failures.push(error.message || 'Allocation failed'); }
+        }
+        await show(current);
+        notice(failures.length ? saved + ' allocation(s) saved; ' + failures.length + ' failed. ' + failures[0] : saved + ' hostel allocation(s) saved.', failures.length > 0);
+      }
       return [
-        card('Allocate a room', form([field('Student', student), field('Available room', room), field('Check-in', from),
-          field('Expected check-out', to), field('Notes', comment)], 'Allocate room',
-          () => run(() => act('hostel', 'allocate', null, { student: student.value, room: room.value, from: from.value, to: to.value, comment: comment.value }), 'Hostel allocation saved.'))),
+        card('Allocate rooms', form([field('Find students', studentSearch), field('Select one or more students', student),
+          field('Available room / bed', room), field('Check-in', from), field('Expected check-out', to),
+          field('Notes', comment)], 'Allocate selected students', allocateSelected)),
         card('Current and previous allocations', table([['student', 'Student'], ['admission', 'Admission no.'], ['room', 'Room'], ['from', 'Check-in'], ['to', 'Check-out'], ['program', 'Programme'], ['status', 'Status']], d.rows,
           r => String(r.status).toLowerCase() !== 'active' ? null : button('Vacate', false, () => confirm('Vacate this student from the allocated room?') && run(() => act('hostel', 'vacate', r.id), 'Hostel allocation vacated.'))))
       ];
