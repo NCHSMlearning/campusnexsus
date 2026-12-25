@@ -90,9 +90,9 @@ jobs:
         run: |
           set -euo pipefail
           GRADLE="android/app/build.gradle"
-          grep -q 'versionCode 132' "$GRADLE"
-          grep -q 'versionName "2.3.7"' "$GRADLE"
-          echo "Verified package co.ke.campusnexus.app, version 2.3.7, versionCode 132."
+          grep -q 'versionCode 133' "$GRADLE"
+          grep -q 'versionName "2.3.8"' "$GRADLE"
+          echo "Verified package co.ke.campusnexus.app, version 2.3.8, versionCode 133."
 
       - name: Configure existing Campus Nexus release signing
         env:
