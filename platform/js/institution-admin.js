@@ -973,20 +973,23 @@ async function saveNewStaff(event){
  for(const key of required){if(!String(values[key]||"").trim()){if(note)note.textContent="Please complete all required fields.";form.elements[key]?.focus();return;}}
  button.disabled=true;button.textContent="Saving…";if(note)note.textContent="";
  try{
-  const result=await state.db.rpc("institution_admin_add_staff",{
-   p_staff_id:String(values.staff_id||"").trim()||null,
-   p_title:String(values.title||"").trim()||null,
-   p_first_name:String(values.first_name||"").trim(),
-   p_other_names:String(values.other_names||"").trim()||null,
-   p_department:String(values.department||"").trim(),
-   p_designation:String(values.designation||"").trim()||null,
-   p_email:String(values.email||"").trim().toLowerCase(),
-   p_phone:String(values.phone||"").trim(),
-   p_program:String(values.program||"").trim()||null
+  const {data:result,error}=await state.db.functions.invoke("institution-admin-add-staff-user",{
+   body:{
+    staff_id:String(values.staff_id||"").trim()||null,
+    title:String(values.title||"").trim()||null,
+    first_name:String(values.first_name||"").trim(),
+    other_names:String(values.other_names||"").trim()||null,
+    department:String(values.department||"").trim(),
+    designation:String(values.designation||"").trim()||null,
+    role:String(values.role||"staff").trim().toLowerCase(),
+    email:String(values.email||"").trim().toLowerCase(),
+    phone:String(values.phone||"").trim(),
+    program:String(values.program||"").trim()||null
+   }
   });
-  if(result.error)throw result.error;
-  if(!result.data?.success)throw new Error("The server did not confirm the staff record.");
-  message("Staff record created successfully. Staff ID: "+result.data.staff_id+". A separate secure invitation is required before this person can sign in.");
+  if(error)throw error;
+  if(!result?.success)throw new Error(result?.error||"The server did not confirm staff and account creation.");
+  message("Staff record created. Campus Nexus invitation sent to "+result.email+". Staff ID: "+result.staff_id+". They must accept the email invitation to set their password.");
   form.reset();closeStaffAddModal();
   await loadStaff();
  }catch(error){
