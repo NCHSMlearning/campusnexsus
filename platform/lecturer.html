@@ -6124,7 +6124,28 @@ Marks: 5" style="width:100%; min-height:520px; box-sizing:border-box; resize:ver
             .lr-title h2{font-size:20px}
             .lr-actions .lr-btn{flex:1}
         }
-    </style>
+    
+        /* Reports inherit the authenticated institution's saved global brand palette. */
+        #reports-content{--lr-primary:var(--cn-institution-primary,#0f766e);--lr-secondary:var(--cn-institution-secondary,#0f766e);--lr-accent:var(--cn-institution-gold,#d4a017)}
+        #reports-content .lr-title-icon,#reports-content .lr-btn-primary{background:linear-gradient(135deg,var(--lr-primary),var(--lr-secondary));}
+        #reports-content .lr-title-icon{box-shadow:0 8px 24px color-mix(in srgb,var(--lr-primary) 22%,transparent)}
+        #reports-content .lr-title h2,#reports-content .lr-stat-value,#reports-content .lr-section-title h3{color:var(--lr-primary)}
+        #reports-content .lr-section-title i,#reports-content .lr-field label i{color:var(--lr-primary)}
+        #reports-content .lr-stat:before{background:var(--lr-primary)}
+        #reports-content .lr-stat-icon{background:color-mix(in srgb,var(--lr-primary) 11%,white);color:var(--lr-primary)}
+        #reports-content .lr-btn-purple{background:var(--lr-secondary);color:#fff}
+        #reports-content .lr-btn-dark{background:var(--lr-primary);color:#fff}
+        #reports-content .lr-field select:focus,#reports-content .lr-field input:focus{border-color:var(--lr-primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--lr-primary) 12%,transparent)}
+        #reports-content .lr-check input{accent-color:var(--lr-primary)}
+        #reports-content .lr-table th{color:var(--lr-primary);border-bottom-color:color-mix(in srgb,var(--lr-primary) 24%,#e2e8f0)}
+        #reports-content .lr-table tbody tr:hover{background:color-mix(in srgb,var(--lr-primary) 4%,white)}
+        #reports-content .lr-empty i{color:var(--lr-secondary)}
+        #reports-content .lr-options{background:color-mix(in srgb,var(--lr-primary) 4%,white);border-color:color-mix(in srgb,var(--lr-primary) 15%,#e5e7eb)}
+        #reports-content .lr-btn-red{background:var(--lr-primary)}
+        #reports-content .lr-btn-green{background:var(--lr-secondary)}
+        @media(max-width:900px){#reports-content .lr-stats{grid-template-columns:repeat(2,minmax(0,1fr))}#reports-content .lr-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+        @media(max-width:560px){#reports-content .lr-form-grid{grid-template-columns:1fr}#reports-content .lr-actions .lr-btn{flex:1 1 145px}}
+</style>
 
     <div class="lr-wrap">
 
@@ -6192,7 +6213,7 @@ Marks: 5" style="width:100%; min-height:520px; box-sizing:border-box; resize:ver
                     <div class="lr-field">
                         <label for="reportClass"><i class="fas fa-users"></i> Class / Block</label>
                         <select id="reportClass">
-                            <option value="">All Assigned Classes</option>
+                            <option value="all">All My Classes</option>
                         </select>
                         <span class="lr-help">Use a specific class or all assigned classes.</span>
                     </div>
@@ -8175,7 +8196,7 @@ console.log('✅ showTab updated with NCK protection and Question Bank');
 <script src="js/lecturer-marks.js?v=20261222-theme1"></script>
 <script src="js/lecturer-resources.js?v=20261222-theme1"></script>
 <script src="js/lecturer-messages.js?v=20261224-institution-scope-v3"></script>
-<script src="js/lecturer-reports.js?v=20261225-reports-workflow-v3"></script>
+<script src="js/lecturer-reports.js?v=20261225-institutional-branded-reports-v4"></script>
 <script src="js/lecturer-calendar.js?v=20261222-theme1"></script>
 <script src="js/lecturer-nck.js?v=20261222-theme1"></script>
 
