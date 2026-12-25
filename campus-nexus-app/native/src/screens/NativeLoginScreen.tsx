@@ -27,15 +27,17 @@ export type NativeProfile = {
 };
 
 type AuthenticatedAccount = { user: User; profile: NativeProfile };
+type Portal = 'student'|'lecturer'|'hod'|'institution_admin'|'superadmin';
 type Props = {
   institution: NativeInstitution;
+  selectedPortal: Portal;
   onAuthenticated: (account: AuthenticatedAccount) => void;
   onBack: () => void;
 };
 
 type Challenge = { challenge: string; signature: string; a: number; b: number };
 
-export default function NativeLoginScreen({ institution, onAuthenticated, onBack }: Props) {
+export default function NativeLoginScreen({ institution, selectedPortal, onAuthenticated, onBack }: Props) {
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [otp, setOtp] = useState('');
@@ -154,10 +156,20 @@ export default function NativeLoginScreen({ institution, onAuthenticated, onBack
       profile.institution_id = membershipResult.data[0].institution_id;
     }
 
-    const normalizedRole = String(profile.role || '').toLowerCase();
+    const normalizedRole = String(profile.role || '').toLowerCase().replace(/[ -]/g, '_');
     if (!['superadmin', 'super_admin'].includes(normalizedRole) &&
         profile.institution_id !== institution.institution_id) {
       throw new Error('This account does not belong to the selected institution. Check the institution code.');
+    }
+    const roleAliases: Record<Portal,string[]> = {
+      student:['student'],
+      lecturer:['lecturer','teacher'],
+      hod:['hod','head_of_department','head_of_school'],
+      institution_admin:['institution_admin','institutional_admin'],
+      superadmin:['superadmin','super_admin'],
+    };
+    if (!roleAliases[selectedPortal].includes(normalizedRole)) {
+      throw new Error('This account is not authorised for the '+selectedPortal.replace(/_/g,' ')+' portal. Go back and choose the correct portal.');
     }
     if (!['approved', 'active'].includes(String(profile.status || '').toLowerCase()) ||
         profile.login_enabled === false) {
@@ -252,7 +264,7 @@ export default function NativeLoginScreen({ institution, onAuthenticated, onBack
           <Text style={styles.topLabel}>SECURE CAMPUS ACCESS</Text>
         </View>
         <Text style={styles.brand}>Campus <Text style={styles.accent}>Nexus</Text></Text>
-        <Text style={styles.institution}>{institution.institution_name || 'Your institution'} · Code {institution.school_code}</Text>
+        <Text style={styles.institution}>{institution.institution_name || 'Your institution'} · Code {institution.school_code}</Text>\n        <Text style={styles.portalLabel}>{selectedPortal.replace(/_/g,' ').toUpperCase()} PORTAL</Text>
         <View style={styles.card}>
           {pending ? (
             <>
@@ -317,7 +329,7 @@ const styles=StyleSheet.create({
   topLabel:{fontSize:10,fontWeight: '800',letterSpacing:1.4,color:'#83D8E9'},
   brand:{textAlign:'center',fontSize:30,fontWeight:'900',letterSpacing:-1,color:'#fff'},
   accent:{color:'#62C4EF'},
-  institution:{textAlign:'center',fontSize:12,color:'#B9D1E4',marginTop:8,marginBottom:25},
+  institution:{textAlign:'center',fontSize:12,color:'#B9D1E4',marginTop:8},\n  portalLabel:{textAlign:'center',fontSize:10,fontWeight:'900',letterSpacing:1.4,color:'#72D5E9',marginTop:7,marginBottom:22},
   card:{padding:22,borderRadius:25,backgroundColor:'#0B2D4B',borderWidth:1,borderColor:'#A9D9F033'},
   heading:{fontSize:23,fontWeight:'900',color:'#fff',letterSpacing:-.5},
   copy:{fontSize:13,lineHeight:20,color:'#C0D5E7',marginTop:8,marginBottom:22},
