@@ -257,8 +257,7 @@ begin
       reviewed_by=auth.uid(),reviewed_at=now(),updated_at=now()
     where t.id::text=p_id and t.institution_id=h.institution_id
       and private.hod_norm(t.status) in ('','pending','submitted','revision_required','under_review')
-      and exists(select 1 from private.hod_students(h) x where t.student_id::text in (x.user_id::text,x.student_id::text)
-        ;
+      and exists(select 1 from private.hod_students(h) x where t.student_id::text in (x.user_id::text,x.student_id::text));
     get diagnostics n=row_count;
 
   elsif p_area='hostel' and p_action='allocate' then
