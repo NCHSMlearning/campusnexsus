@@ -624,6 +624,19 @@
       learningButton.classList.toggle('is-active', tab === 'hub-courses' || tab === 'hub-online-learning' || tab === 'hub-lecture-card');
       examsButton.classList.toggle('is-active', tab === 'cats' || tab === 'student-exams');
       quickButton.classList.toggle('is-active', tab === 'finance');
+      // Respect institution module entitlements and any dynamically hidden
+      // destinations when rebuilding the mobile More experience.
+      quickActionButtons.forEach(function (item) {
+        var source = item.source;
+        var parent = source.closest('li');
+        var allowed = !!source && !source.hidden &&
+          source.getAttribute('aria-hidden') !== 'true' &&
+          source.getAttribute('data-cn-entitlement-hidden') !== 'true' &&
+          !(parent && (parent.hidden || parent.getAttribute('aria-hidden') === 'true' ||
+            parent.getAttribute('data-cn-entitlement-hidden') === 'true'));
+        item.button.hidden = !allowed;
+        item.button.disabled = !allowed;
+      });
     }
     var observer = new MutationObserver(syncActive);
     observer.observe(sidebar, {subtree:true, attributes:true, attributeFilter:['class','hidden','aria-hidden','data-cn-entitlement-hidden']});
