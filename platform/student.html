@@ -3046,10 +3046,10 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
     var status=readText('dashboard-finance-status');
     if(!status || status==='--') {
       var statusPanel=document.getElementById('finance-balanceStatusDisplay');
-      status=statusPanel ? statusPanel.innerText.trim().split('\\n')[0] : '';
+      status=statusPanel ? statusPanel.innerText.trim().split('\n')[0] : '';
     }
     var progress=readText('finance-paymentProgressText');
-    var progressMatch=progress.match(/[0-9]+(?:\\.[0-9]+)?/);
+    var progressMatch=progress.match(/[0-9]+(?:\.[0-9]+)?/);
 
     if(balanceOut && balance && balance!=='--') balanceOut.textContent=balance;
     if(dueOut && due && due!=='--') dueOut.textContent=due;
