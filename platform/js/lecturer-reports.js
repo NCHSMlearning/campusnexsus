@@ -4026,14 +4026,14 @@
         const authUserId = String(authData?.user?.id || '');
         const norm = value => String(value || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
         return (data || []).filter(exam => {
-            const course = norm(exam.course_name || exam.exam_name || exam.title);
+            const courseValues = [exam.course_name, exam.exam_name, exam.title].map(norm).filter(value => value && !value.includes('selectcourse') && !value.includes('choosecourse'));
             const code = norm(exam.course_code);
             const programOK = programsMatch(exam.target_program, currentProgram());
             const owned = !!authUserId && [exam.created_by, exam.created_by_actor].some(value => String(value || '') === authUserId);
-            const placeholderCourse = !course || course.includes('selectcourse') || course.includes('choosecourse');
+            const placeholderCourse = !norm(exam.course_name) || norm(exam.course_name).includes('selectcourse') || norm(exam.course_name).includes('choosecourse');
             const assignmentMatch = assignments.some(a => {
                 const unit = norm(a.subject_name), unitCode = norm(a.subject_code);
-                const unitOK = (unit && (unit === course || course.includes(unit) || unit.includes(course))) ||
+                const unitOK = (unit && courseValues.some(course => unit === course || course.includes(unit) || unit.includes(course))) ||
                     (unitCode && code && unitCode === code);
                 const assignedBlock = norm(a.block), examBlock = norm(exam.block || exam.block_term);
                 return unitOK && (!assignedBlock || !examBlock || assignedBlock === examBlock);
@@ -4059,15 +4059,16 @@
         if (examError) throw examError;
         if (!exam) throw new Error('This examination is not available in your institution.');
         const norm = value => String(value || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
-        const course = norm(exam.course_name || exam.exam_name || exam.title), code = norm(exam.course_code);
+        const courseValues = [exam.course_name, exam.exam_name, exam.title].map(norm).filter(value => value && !value.includes('selectcourse') && !value.includes('choosecourse'));
+        const course = courseValues[0] || '', code = norm(exam.course_code);
         const { data: authData, error: authError } = await supabase.auth.getUser();
         if (authError) throw authError;
         const authUserId = String(authData?.user?.id || '');
         const owned = !!authUserId && [exam.created_by, exam.created_by_actor].some(value => String(value || '') === authUserId);
-        const placeholderCourse = !course || course.includes('selectcourse') || course.includes('choosecourse');
+        const placeholderCourse = !norm(exam.course_name) || norm(exam.course_name).includes('selectcourse') || norm(exam.course_name).includes('choosecourse');
         const assigned = assignments.some(a => {
             const unit = norm(a.subject_name), unitCode = norm(a.subject_code);
-            const unitOK = (unit && (unit === course || course.includes(unit) || unit.includes(course))) ||
+            const unitOK = (unit && courseValues.some(value => unit === value || value.includes(unit) || unit.includes(value))) ||
                 (unitCode && code && unitCode === code);
             const assignedBlock = norm(a.block), examBlock = norm(exam.block || exam.block_term);
             return unitOK && programsMatch(exam.target_program, a.program || currentProgram()) &&
@@ -4088,11 +4089,9 @@
         // Export only the per-student summary to avoid duplicate/question-level rows.
         // The lecturer may export completed work for an exam they created; other
         // assigned exams expose only results already released or published.
-        const rows = (grades || []).filter(row => owned
-            ? (row.completed === true || row.published === true || row.released === true ||
-               ['COMPLETED','PUBLISHED','RELEASED'].includes(String(row.result_status || '').toUpperCase()))
-            : (row.published === true || row.released === true ||
-               ['PUBLISHED','RELEASED'].includes(String(row.result_status || '').toUpperCase())));
+        const rows = (grades || []).filter(row =>
+            row.completed === true || row.published === true || row.released === true ||
+            ['COMPLETED','PUBLISHED','RELEASED'].includes(String(row.result_status || '').toUpperCase()));
         const studentIds = [...new Set(rows.map(row => row.student_id).filter(Boolean))];
         let profiles = [];
         if (studentIds.length) {
