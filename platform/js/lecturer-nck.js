@@ -1220,6 +1220,17 @@ async function lecturerNCKSubmitForApproval() {
     LecturerNCK.isSubmitting = true;
 
     try {
+        // submitted_by is UUID-typed. LecturerNCK.lecturerId may contain a
+        // human-readable staff code (CN-STAFF-...), so resolve the authenticated
+        // Supabase UUID for this audit field instead of using the staff code.
+        var { data: authData, error: authError } = await supabase.auth.getUser();
+        if (authError) throw authError;
+        var authenticatedUserId = authData && authData.user && authData.user.id;
+        var uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+        if (!authenticatedUserId || !uuidPattern.test(String(authenticatedUserId))) {
+            throw new Error('Your authenticated user session could not be verified. Please sign in again before submitting marks.');
+        }
+
         // IMPORTANT: persist everything currently visible before submission.
         var savedOK = await lecturerNCKSaveAll(true);
         if (!savedOK) {
@@ -1272,7 +1283,7 @@ async function lecturerNCKSubmitForApproval() {
             .update({
                 approval_status: 'pending',
                 submitted_at: new Date().toISOString(),
-                submitted_by: LecturerNCK.lecturerId
+                submitted_by: authenticatedUserId
             })
             .in('id', ids);
 
