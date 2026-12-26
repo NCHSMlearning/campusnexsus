@@ -587,7 +587,7 @@ async function loadNCKData() {
         // Get students from profiles using intake_year
         const { data: students, error: sError } = await sb
             .from('consolidated_user_profiles_table')
-            .select('user_id, student_id, full_name, admission_number, intake_year, program, status')
+            .select('user_id, student_id, full_name, admission_number, intake_year, program, status, institution_id')
             .eq('role', 'student')
             .eq('status', 'approved')
             .eq('intake_year', currentNCKIntake)
@@ -1209,7 +1209,8 @@ async function saveAllNCKMarks() {
                 if (!userId && admissionNumber) {
                     const { data: profile, error: profileError } = await sb
                         .from('consolidated_user_profiles_table')
-                        .select('user_id')
+                        .select('user_id, institution_id')
+                        .eq('institution_id', student.institution_id)
                         .eq('admission_number', admissionNumber)
                         .eq('program', 'KRCHN')
                         .maybeSingle();
@@ -1224,6 +1225,7 @@ async function saveAllNCKMarks() {
                 const gradedBy = gradedInput?.value || window.currentUser?.full_name || 'Admin';
 
                 const payload = {
+                    institution_id: student.institution_id,
                     student_id: userId,
                     student_name: student.full_name || 'Unknown',
                     admission_number: admissionNumber,
@@ -1676,7 +1678,7 @@ async function applyFastEntry() {
     const gradedInput = document.getElementById('fast_graded');
     const gradedBy = gradedInput?.value || window.currentUser?.full_name || 'Admin';
 
-    await saveSingleStudentMarks(studentId, student.full_name, scores, gradedBy);
+    await saveSingleStudentMarks(studentId, student.full_name, scores, gradedBy, student.institution_id, student.user_id, student.admission_number || student.student_id);
 
     const nextIdx = studentIdx + 1;
     if (nextIdx < currentNCKStudentsList.length) {
@@ -1709,11 +1711,11 @@ async function applyFastEntryAndStay() {
     const gradedInput = document.getElementById('fast_graded');
     const gradedBy = gradedInput?.value || window.currentUser?.full_name || 'Admin';
 
-    await saveSingleStudentMarks(studentId, student.full_name, scores, gradedBy);
+    await saveSingleStudentMarks(studentId, student.full_name, scores, gradedBy, student.institution_id, student.user_id, student.admission_number || student.student_id);
     showNotification(`✅ Saved ${student.full_name}. Continue editing.`, false);
 }
 
-async function saveSingleStudentMarks(studentId, studentName, scores, gradedBy) {
+async function saveSingleStudentMarks(studentId, studentName, scores, gradedBy, institutionId, authenticatedStudentId, admissionNumber) {
     let totalScore = 0, scoredCount = 0;
     Object.values(scores).forEach(val => {
         if (val > 0) { totalScore += val; scoredCount++; }
@@ -1723,14 +1725,19 @@ async function saveSingleStudentMarks(studentId, studentName, scores, gradedBy) 
     const status = avg > 0 ? (avg >= 60 ? 'passed' : 'failed') : 'pending';
 
     const block = BLOCK_MAP[currentNCKIntake] || 'Block 1';
+    if (!institutionId || !authenticatedStudentId) {
+        showNotification('Cannot save NCK marks: the student institution or authenticated profile ID is missing.', true);
+        return false;
+    }
 
     try {
         const { error } = await sb
             .from('nck_marks')
             .upsert({
-                student_id: studentId,
+                institution_id: institutionId,
+                student_id: authenticatedStudentId || studentId,
                 student_name: studentName || 'Unknown',
-                admission_number: studentId,
+                admission_number: admissionNumber || studentId,
                 academic_year: currentNCKIntake,
                 block: block,
                 subject_name: currentNCKSheetType,
