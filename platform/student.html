@@ -17950,4 +17950,65 @@ html body #dashboard #next-exam-widget .ne-date .d{
   }
 }
 
+
+/* Mobile final repair: opaque subject panel prevents legacy decorative layers
+   and stale card artwork from showing through the exam code/title. */
+@media(max-width:700px){
+  html body #dashboard #next-exam-widget{
+    background:linear-gradient(145deg,#95104d 0%,#7b0d40 58%,#650b36 100%)!important;
+    background-image:none!important;
+  }
+  html body #dashboard #next-exam-widget::before,
+  html body #dashboard #next-exam-widget::after{
+    content:none!important;display:none!important;
+  }
+  html body #dashboard #next-exam-widget .ne-main{
+    position:relative!important;
+    isolation:isolate!important;
+    grid-template-columns:76px minmax(0,1fr)!important;
+    grid-template-areas:"date details"!important;
+    gap:12px!important;
+    overflow:visible!important;
+  }
+  html body #dashboard #next-exam-widget .ne-main>.ne-date{
+    position:relative!important;z-index:5!important;
+    background:#fff!important;opacity:1!important;
+    box-shadow:0 5px 14px rgba(35,0,18,.28)!important;
+  }
+  html body #dashboard #next-exam-widget .ne-main>.ne-what{
+    position:relative!important;z-index:4!important;
+    background:#790d40!important;
+    border:1px solid rgba(255,255,255,.13)!important;
+    border-radius:12px!important;
+    padding:11px 12px!important;
+    box-sizing:border-box!important;
+    min-height:82px!important;
+    overflow:hidden!important;
+  }
+  html body #dashboard #next-exam-widget .ne-tags{
+    position:relative!important;z-index:2!important;
+    gap:7px!important;
+  }
+  html body #dashboard #next-exam-widget .ne-tags .ne-tag.gold{
+    background:#a91b58!important;
+    color:#fff!important;
+    border:1px solid rgba(255,255,255,.24)!important;
+  }
+  html body #dashboard #next-exam-widget .ne-tags .ne-tag:not(.gold){
+    background:#f3d5e2!important;
+    color:#681039!important;
+    border:1px solid rgba(255,255,255,.35)!important;
+  }
+  html body #dashboard #next-exam-widget .ne-name{
+    position:relative!important;z-index:2!important;
+    color:#fff!important;
+    text-shadow:none!important;
+    margin-top:7px!important;
+  }
+  html body #dashboard #next-exam-widget .next-exam-illustration,
+  html body #dashboard #next-exam-widget .next-exam-illustration *{
+    display:none!important;visibility:hidden!important;opacity:0!important;
+  }
+}
+
 </style>
