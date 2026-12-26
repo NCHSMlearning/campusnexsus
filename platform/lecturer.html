@@ -8574,9 +8574,33 @@ console.log('✅ showTab updated with NCK protection and Question Bank');
             }
         }
 
+        // Resolve the destination before hiding any sections. Academic Portfolio
+        // temporarily mounts the existing Cats/Marks sections inside its workspace;
+        // restore those original nodes before switching back to the main navigation.
+        let target = getSection(tabId);
+        if (!target && (tabId === 'cats' || tabId === 'marks-management') &&
+            window.AcademicPortfolio?.restoreMountedSection) {
+            window.AcademicPortfolio.restoreMountedSection();
+            target = getSection(tabId);
+        }
+
+        if (!target && tabId === 'cats') {
+            // The section may still be arriving during deferred page startup.
+            // Retry briefly instead of logging a false missing-section error.
+            for (let attempt = 0; attempt < 8 && !target; attempt++) {
+                await new Promise(resolve => setTimeout(resolve, 100));
+                target = getSection(tabId);
+            }
+        }
+
+        if(!target){
+            console.error('[NCHSM Tabs] Missing section:', tabId + '-content');
+            return false;
+        }
+
         const sections = document.querySelectorAll('.tab-content');
         sections.forEach(function(section){
-            const active = section === getSection(tabId);
+            const active = section === target;
             section.classList.toggle('active', active);
             section.style.display = active ? 'block' : 'none';
             if(active){
@@ -8585,12 +8609,6 @@ console.log('✅ showTab updated with NCK protection and Question Bank');
                 section.style.animation = 'fadeIn 0.25s ease';
             }
         });
-
-        const target = getSection(tabId);
-        if(!target){
-            console.error('[NCHSM Tabs] Missing section:', tabId + '-content');
-            return false;
-        }
 
         setActiveNav(tabId);
 
