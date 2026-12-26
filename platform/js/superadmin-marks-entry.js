@@ -2276,6 +2276,54 @@ function updateMarksEntryStats(marks, assessmentType) {
 }
 
 // ============================================================
+// ADMIN MARKS ENTRY - SAVE PROGRESS OVERLAY
+// ============================================================
+function showAdminMarksSaveProgress(total) {
+    document.getElementById('adminMarksSaveProgress')?.remove();
+    const overlay = document.createElement('div');
+    overlay.id = 'adminMarksSaveProgress';
+    overlay.setAttribute('role', 'status');
+    overlay.setAttribute('aria-live', 'polite');
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:1000001;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(15,23,42,.52);backdrop-filter:blur(6px);';
+    overlay.innerHTML = `
+      <section style="width:min(460px,100%);background:#fff;border-radius:20px;padding:25px;box-shadow:0 24px 70px rgba(15,23,42,.28);font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#172033;">
+        <div style="display:flex;align-items:center;gap:13px;margin-bottom:18px;">
+          <div style="width:48px;height:48px;flex:0 0 48px;border-radius:15px;background:#eaf1ff;color:#2563eb;display:grid;place-items:center;font-size:21px;"><i class="fas fa-cloud-arrow-up"></i></div>
+          <div style="min-width:0;flex:1;"><div style="font-size:17px;font-weight:800;">Saving marks</div><div data-admin-save-detail style="font-size:12px;color:#64748b;margin-top:4px;">Preparing records…</div></div>
+          <div data-admin-save-percent style="font-size:22px;font-weight:850;color:#2563eb;font-variant-numeric:tabular-nums;">0%</div>
+        </div>
+        <div style="height:11px;background:#e8edf5;border-radius:20px;overflow:hidden;"><div data-admin-save-bar style="height:100%;width:0%;border-radius:20px;background:linear-gradient(90deg,#2563eb,#0d9488);transition:width .22s ease;"></div></div>
+        <div data-admin-save-count style="margin-top:10px;font-size:12px;color:#64748b;font-weight:650;">0 of ${total} students saved</div>
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:19px;">
+          <div style="background:#ecfdf5;border:1px solid #bbf7d0;border-radius:12px;padding:11px 8px;text-align:center;"><div data-admin-save-ok style="font-size:21px;font-weight:800;color:#047857;">0</div><div style="font-size:11px;color:#047857;font-weight:650;">Saved</div></div>
+          <div style="background:#fff1f2;border:1px solid #fecdd3;border-radius:12px;padding:11px 8px;text-align:center;"><div data-admin-save-fail style="font-size:21px;font-weight:800;color:#be123c;">0</div><div style="font-size:11px;color:#be123c;font-weight:650;">Failed</div></div>
+          <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:11px 8px;text-align:center;"><div data-admin-save-left style="font-size:21px;font-weight:800;color:#1d4ed8;">${total}</div><div style="font-size:11px;color:#1d4ed8;font-weight:650;">Remaining</div></div>
+        </div>
+        <div style="margin-top:16px;font-size:11px;color:#94a3b8;text-align:center;">Please keep this page open while marks are being saved.</div>
+      </section>`;
+    document.body.appendChild(overlay);
+}
+function updateAdminMarksSaveProgress(done, total, saved, failed, message) {
+    const overlay = document.getElementById('adminMarksSaveProgress');
+    if (!overlay) return;
+    const pct = total ? Math.min(100, Math.round(done / total * 100)) : 100;
+    const set = (selector, value) => { const el = overlay.querySelector(selector); if (el) el.textContent = String(value); };
+    const bar = overlay.querySelector('[data-admin-save-bar]');
+    if (bar) bar.style.width = pct + '%';
+    set('[data-admin-save-percent]', pct + '%');
+    set('[data-admin-save-count]', done + ' of ' + total + ' students saved');
+    set('[data-admin-save-detail]', message || 'Saving marks securely…');
+    set('[data-admin-save-ok]', saved);
+    set('[data-admin-save-fail]', failed);
+    set('[data-admin-save-left]', Math.max(0, total - done));
+}
+function finishAdminMarksSaveProgress(total, saved, failed) {
+    updateAdminMarksSaveProgress(total, total, saved, failed, failed ? 'Save completed with errors.' : 'All marks saved successfully.');
+    const overlay = document.getElementById('adminMarksSaveProgress');
+    if (overlay) setTimeout(() => overlay.remove(), 1200);
+}
+
+// ============================================================
 // SAVE MARKS - CHANGES REQUIRE APPROVAL BEFORE PUBLICATION
 // ============================================================
 
@@ -2353,7 +2401,8 @@ async function saveMarksEntry() {
 
     if (window.NCHSMMarksAudit) await window.NCHSMMarksAudit('MARKS_EDIT_ATTEMPTED',{description:'Attempted to save/edit student marks',record_count:marksData.length,filters:{program:me_currentProgram,block,unit,academic_year:year}},'attempted');
     console.log(`📋 Preparing ${marksData.length} marks...`);
-    showLoading(`Saving ${marksData.length} marks...`);
+    showAdminMarksSaveProgress(marksData.length);
+    updateAdminMarksSaveProgress(0, marksData.length, 0, 0, 'Preparing student records…');
 
     let saved = 0;
     let errors = 0;
@@ -2463,13 +2512,14 @@ async function saveMarksEntry() {
                     errorDetails.push(result.error);
                 }
             });
+            updateAdminMarksSaveProgress(saved + errors, marksData.length, saved, errors, `Saving marks: ${saved + errors} of ${marksData.length}…`);
             // Keep progress visible for large classes.
             if (offset + batch.length < marksData.length) {
                 showLoading(`Saving marks... ${Math.min(offset + batch.length, marksData.length)}/${marksData.length}`);
             }
         }
     } finally {
-        hideLoading();
+        finishAdminMarksSaveProgress(marksData.length, saved, errors);
     }
 
     console.log(`✅ Marks save complete: ${saved} saved, ${errors} failed`);
