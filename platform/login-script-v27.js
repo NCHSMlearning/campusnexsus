@@ -2992,12 +2992,12 @@ const loginForm = document.getElementById('loginForm');
     },
     
     forceLogout: function(message) {
-        localStorage.removeItem('userProfile');
-        localStorage.removeItem('session_id');
-        localStorage.removeItem('session_expires');
+        ['userProfile','session_id','session_expires','campus_nexus_school_code',
+         'campus_nexus_institution_context','campus_nexus_login_portal','pending_login_data']
+            .forEach(key => { localStorage.removeItem(key); sessionStorage.removeItem(key); });
         sessionStorage.clear();
-        
-        // ✅ Track logout with Google Analytics
+
+        // Track logout with Google Analytics
         trackGALogin('logout', {
             'event_category': 'Authentication',
             'reason': message || 'manual_logout'
@@ -3008,7 +3008,7 @@ const loginForm = document.getElementById('loginForm');
         }
         
         setTimeout(() => {
-            window.location.href = 'login.html';
+            window.location.replace('/platform/login.html?logout=1');
         }, 2000);
     },
     
