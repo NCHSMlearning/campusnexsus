@@ -1691,28 +1691,33 @@ loadStaffRecords: async function() {
         const passwordInput = document.getElementById('password');
         const toggleButton = document.getElementById('password-toggle-btn');
         const toggleIcon = document.getElementById('toggle-icon');
-        
-        if (!passwordInput || !toggleButton || !toggleIcon) return;
-        
-        toggleButton.addEventListener('click', () => {
-            const isPassword = passwordInput.type === 'password';
-            passwordInput.type = isPassword ? 'text' : 'password';
-            toggleIcon.setAttribute('data-feather', isPassword ? 'eye' : 'eye-off');
-            feather.replace();
-            toggleButton.setAttribute('aria-label', 
-                isPassword ? 'Hide password' : 'Show password');
-            toggleButton.setAttribute('aria-pressed', isPassword ? 'true' : 'false');
-        });
-        
-        toggleButton.addEventListener('mousedown', (e) => e.preventDefault());
-        toggleButton.addEventListener('touchstart', (e) => e.preventDefault());
-        
-        toggleButton.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                toggleButton.click();
+
+        if (!passwordInput || !toggleButton || toggleButton.dataset.cnPasswordToggleReady === 'true') return;
+        toggleButton.dataset.cnPasswordToggleReady = 'true';
+        toggleButton.type = 'button';
+
+        const updateVisibility = (visible) => {
+            passwordInput.type = visible ? 'text' : 'password';
+            toggleButton.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
+            toggleButton.setAttribute('aria-pressed', visible ? 'true' : 'false');
+            toggleButton.title = visible ? 'Hide password' : 'Show password';
+            if (toggleIcon) {
+                toggleIcon.setAttribute('data-feather', visible ? 'eye' : 'eye-off');
+                if (window.feather && typeof window.feather.replace === 'function') {
+                    window.feather.replace({ 'aria-hidden': true });
+                }
             }
+        };
+
+        // Use the native button click event: it works with mouse, touch,
+        // keyboard and assistive technology. Do not cancel touchstart, which
+        // can suppress the synthetic click on mobile browsers/WebViews.
+        toggleButton.addEventListener('click', () => {
+            updateVisibility(passwordInput.type === 'password');
+            passwordInput.focus({ preventScroll: true });
         });
+
+        updateVisibility(false);
     },
 
     // ============================================
