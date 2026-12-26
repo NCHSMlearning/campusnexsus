@@ -3916,8 +3916,13 @@ window.viewLecturerStudentProgress = async function(studentId, studentName, exam
             put('lecturerIntegrityWarning', warning);
             put('lecturerIntegrityPending', lecturerIntegrityHasMore ? lecturerIntegrityLoadedRows.length + '+' : lecturerIntegrityLoadedRows.length);
             put('statIntegrityAlerts', lecturerIntegrityHasMore ? lecturerIntegrityLoadedRows.length + '+' : lecturerIntegrityLoadedRows.length);
-            if (!rows.length) {
+            if (!rows.length && !lecturerIntegrityLoadedRows.length) {
                 host.innerHTML = '<div style="padding:25px;text-align:center;border:1px dashed #cbd5e1;border-radius:12px;color:#64748b;"><i class="fas fa-shield-check" style="font-size:25px;color:#16a34a;display:block;margin-bottom:8px;"></i><strong style="color:#166534;">No unreviewed integrity alerts</strong><div style="font-size:12px;margin-top:4px;">New critical and warning events will appear here automatically.</div></div>';
+                return;
+            }
+            if (!rows.length) {
+                lecturerIntegrityHasMore = false;
+                host.querySelector('#lecturerIntegrityLoadMore')?.remove();
                 return;
             }
             const cardsHtml = rows.map(row => {
