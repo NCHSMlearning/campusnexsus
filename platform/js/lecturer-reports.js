@@ -98,14 +98,50 @@
         return String(document.getElementById('submissionAcademicYear')?.value || currentAcademicYear()).trim();
     }
 
+    let _institutionContextPromise = null;
+
     async function currentInstitutionId() {
         const profile = window.lecturerDB?.getCurrentUserProfile?.() || {};
-        const id = String(
-            await window.lecturerDB?.ensureCurrentInstitutionContext?.() ||
+        const existing = String(
             profile.institution_id || window.CURRENT_INSTITUTION_ID ||
             window.currentInstitutionId || ''
         ).trim();
-        if (!id) throw new Error('Your institution could not be verified. Reports will not load without institution scope.');
+        if (existing) return existing;
+
+        // Share one context-resolution request across simultaneous report loaders.
+        // Multiple dashboard auto-init hooks can request the same context together.
+        if (!_institutionContextPromise) {
+            _institutionContextPromise = (async () => {
+                let resolved = '';
+                try {
+                    resolved = String(await window.lecturerDB?.ensureCurrentInstitutionContext?.() || '').trim();
+                } catch (error) {
+                    console.warn('[Reports] lecturerDB institution resolver did not complete; checking authenticated profile:', error);
+                }
+                if (resolved) return resolved;
+
+                // Authenticated, institution-scoped fallback. Never trust a school code
+                // or browser-supplied institution id as a database tenant identifier.
+                const client = db();
+                if (!client) return '';
+                const { data: authData, error: authError } = await client.auth.getUser();
+                if (authError || !authData?.user?.id) return '';
+                const { data: row, error: profileError } = await client
+                    .from('consolidated_user_profiles_table')
+                    .select('user_id, role, institution_id, program, department, full_name')
+                    .eq('user_id', authData.user.id)
+                    .maybeSingle();
+                if (profileError) throw profileError;
+                const role = String(row?.role || '').toLowerCase();
+                if (!row?.institution_id || !['lecturer', 'hod', 'instructor', 'teacher'].includes(role)) return '';
+                if (window.lecturerDB) window.lecturerDB.currentUserProfile = { ...(window.lecturerDB.currentUserProfile || {}), ...row };
+                window.CURRENT_INSTITUTION_ID = String(row.institution_id);
+                window.currentInstitutionId = String(row.institution_id);
+                return String(row.institution_id);
+            })().finally(() => { _institutionContextPromise = null; });
+        }
+        const id = String(await _institutionContextPromise || '').trim();
+        if (!id) throw new Error('Your institution could not be verified from your authenticated lecturer profile. Reports will not load without institution scope.');
         return id;
     }
 
