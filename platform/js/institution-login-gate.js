@@ -363,6 +363,8 @@
     // after authentication, then the existing login controller routes the user.
     const gate=$("cnSchoolGate");
     if(gate)gate.remove();
+    const helpDialog=$("cnGateHelpDialog");
+    if(helpDialog)helpDialog.remove();
     const gateStyles=$("cnSchoolGateStyles");
     if(gateStyles)gateStyles.remove();
     document.body.style.overflow="";
