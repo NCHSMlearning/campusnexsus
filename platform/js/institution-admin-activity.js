@@ -22,19 +22,23 @@
   };
   const detailSummary = r => {
     const d=r.details&&typeof r.details==="object"?r.details:{};
+    const before=r.old_data&&typeof r.old_data==="object"?r.old_data:{};
+    const after=r.new_data&&typeof r.new_data==="object"?r.new_data:{};
+    const pick=(...values)=>values.find(v=>v!==undefined&&v!==null&&String(v).trim()!=="");
+    const subject=pick(d.student_name,d.full_name,d.applicant_name,d.staff_name,d.institution_name,d.program_name,d.unit_name,d.title,after.student_name,before.student_name,after.full_name,before.full_name,after.name,before.name);
     const parts=[];
-    const subject=d.student_name||d.full_name||d.applicant_name||d.staff_name||d.institution_name||d.program_name||d.unit_name||d.title||r.new_data?.student_name||r.old_data?.student_name||r.new_data?.full_name||r.old_data?.full_name;
     if(subject)parts.push(String(subject));
-    if(d.role)parts.push("Role: "+d.role);
-    if(d.decision)parts.push("Decision: "+humanize(d.decision));
-    if(d.enabled!==undefined)parts.push("Access: "+(d.enabled?"Enabled":"Disabled"));
-    if(d.login_enabled!==undefined)parts.push("Login: "+(d.login_enabled?"Enabled":"Disabled"));
-    if(d.status)parts.push("Status: "+humanize(d.status));
-    const changes=changedFields(r);
-    if(changes.length)parts.push(...changes);
-    if(d.reason)parts.push("Reason: "+d.reason);
-    if(r.description&&r.source!=="database_trigger")parts.push(r.description);
-    return parts.length?parts.join(" · "):detailsText(r.details);
+    const status=pick(after.approval_status,after.status,d.status,before.approval_status,before.status);
+    if(status)parts.push("Status: "+humanize(status));
+    const changes=changedFields(r).filter(x=>!/^Last Activity:/i.test(x)&&!/^Updated At:/i.test(x)&&!/^Created At:/i.test(x));
+    const important=changes.filter(x=>!/^Metadata:/i.test(x)).slice(0,5);
+    if(important.length)parts.push(...important);
+    if(d.reason)parts.push("Reason: "+String(d.reason).slice(0,180));
+    if(d.amount!==undefined)parts.push("Amount: KES "+Number(d.amount).toLocaleString("en-KE"));
+    if(d.program||after.program||before.program)parts.push("Programme: "+pick(d.program,after.program,before.program));
+    if(d.academic_year||after.academic_year||before.academic_year)parts.push("Academic year: "+pick(d.academic_year,after.academic_year,before.academic_year));
+    if(!parts.length&&r.description&&r.source!=="database_trigger")parts.push(String(r.description).slice(0,220));
+    return parts.length?parts.join(" · "):"No additional details recorded";
   };
   const summarizeTransaction = rows => {
     const tables=[...new Set(rows.map(r=>r.entity_type||r.target_table||r.module).filter(Boolean))];
@@ -55,7 +59,7 @@
       const changes=changedFields(r);
       return humanize(table)+(changes.length?": "+changes.slice(0,4).join(", "):" updated");
     });
-    return {...primary,action,entity_type:tables.join(", "),entity_id:rows.length+" related updates",details:{summary,related:extras},_transaction_count:rows.length};
+    return {...primary,action,entity_type:tables.join(", "),entity_id:primary.entity_id||primary.target_id||primary.record_id||"—",details:{summary,related:extras.slice(0,3)},_transaction_count:rows.length};
   };
   const category = r => {const s=String(r.entity_type||r.target_table||r.module||"").toLowerCase();if(/finance|payment|fee|invoice|receipt|transaction/.test(s))return "finance";if(/admission|application|applicant|registration/.test(s))return "admissions";if(/attendance|exam|mark|grade|assessment|timetable|course|unit|session|academic|student/.test(s))return "academic";if(/auth|user|role|permission|login|security|device|session/.test(s))return "security";return "other";};
   function filtered(){const q=($("iaActivitySearch")?.value||"").trim().toLowerCase(),mod=$("iaActivityModule")?.value||"",act=$("iaActivityAction")?.value||"",from=$("iaActivityFrom")?.value||"",to=$("iaActivityTo")?.value||"";return records.filter(r=>{const date=String(r.created_at||r.timestamp||"").slice(0,10),action=String(r.action||r.action_type||"").toLowerCase();return (!q||[r.action,r.entity_type,r.entity_id,r.actor_name,r.actor_email,r.actor_user_id,r.module,r.target_table,r.description,detailSummary(r),detailsText(r.old_data),detailsText(r.new_data)].some(v=>String(v??"").toLowerCase().includes(q)))&&(!mod||String(r.entity_type||r.target_table||r.module||"")===mod)&&(!act||action.includes(act)||({approve:action.includes("approved"),reject:action.includes("rejected"),reverse:action.includes("reversed")}[act]));}) .filter(r=>{const date=String(r.created_at||r.timestamp||"").slice(0,10);return (!from||date>=from)&&(!to||date<=to);});}
@@ -78,9 +82,9 @@
       const tr=document.createElement("tr");
       const actor=r.actor_name||r.actor_email||r.user_email||r.actor_user_id||r.user_id||"System";
       const recordType=r.entity_type||r.target_table||r.module||"—";
-      const recordId=r.entity_id||r.target_id||r.record_id||"—";
+      const recordId=r.entity_id||r.target_id||r.record_id||r.details?.student_name||r.details?.full_name||"—";
       const action=humanize(r.action||r.action_type||r.description);
-      const detail=(r.details&&r.details.summary?r.details.summary:detailSummary(r))+(r.details&&Array.isArray(r.details.related)&&r.details.related.length?" · "+r.details.related.join(" · "):"");
+      const detail=(r.details&&r.details.summary?r.details.summary:detailSummary(r))+(r._transaction_count?" · "+r._transaction_count+" linked changes":"");
       [dateLabel(r.created_at||r.timestamp),action,recordType,recordId,actor,detail].forEach((value,index)=>{
         const td=document.createElement("td");td.textContent=value||"—";
         if(index===5){td.style.maxWidth="420px";td.style.whiteSpace="normal";td.style.overflowWrap="anywhere";}
