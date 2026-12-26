@@ -3421,6 +3421,7 @@ const loginForm = document.getElementById('loginForm');
             event_category: 'Authentication', event_label: email, method: 'google'
         });
 
+        let googleSessionEstablished = false;
         try {
             const params = new URLSearchParams(window.location.search);
             const schoolCode = String(
@@ -3437,37 +3438,9 @@ const loginForm = document.getElementById('loginForm');
                 throw new Error('Your institution could not be verified. Please restart institution verification.');
             }
 
-            const { data: profile, error: profileError } = await this.supabase
-                .from('consolidated_user_profiles_table')
-                .select('user_id,email,full_name,role,program,department,staff_id,status,login_enabled,two_factor_enabled,two_factor_secret,two_factor_verified,institution_id')
-                .eq('email', email)
-                .maybeSingle();
-
-            if (profileError) {
-                console.error('[Campus Nexus] Google profile lookup failed:', profileError);
-                throw new Error('We could not check your account right now. Please try again.');
-            }
-
-            if (!profile) {
-                if (loginButton) loginButton.disabled = false;
-                if (buttonText) buttonText.textContent = 'Sign In';
-                this.showError('No Campus Nexus account was found for this Google email. Redirecting to registration for your selected institution…');
-                const registerUrl = new URL('/register', window.location.origin);
-                registerUrl.searchParams.set('school_code', schoolCode);
-                window.setTimeout(() => window.location.assign(registerUrl.toString()), 1400);
-                return;
-            }
-
-            if (!profile.institution_id || String(profile.institution_id) !== String(institution.institution_id)) {
-                throw new Error('This Google account is registered with a different institution. Please select the correct school code.');
-            }
-
-            const validStatuses = ['approved', 'active'];
-            if (!validStatuses.includes(String(profile.status || '').toLowerCase()) || profile.login_enabled === false) {
-                throw new Error('Your account is not yet approved for login. Please contact your institution administrator.');
-            }
-
-            // Supabase Auth verifies the Google ID token and establishes a real session.
+            // The consolidated profile table deliberately denies anonymous SELECT.
+            // Authenticate the Google identity first, then read only the profile
+            // matching the verified Supabase Auth user ID (users_read_own RLS).
             const googleCredential = window.__campusNexusGoogleCredential;
             if (!googleCredential) {
                 throw new Error('Google sign-in expired. Please try again.');
@@ -3480,25 +3453,24 @@ const loginForm = document.getElementById('loginForm');
                 console.error('[Campus Nexus] Supabase Google Auth failed:', googleAuthError);
                 throw new Error('Google authentication could not be completed. Check that Google is enabled in Supabase Auth and try again.');
             }
+            googleSessionEstablished = true;
+
             const { data: verifiedProfile, error: verifiedProfileError } = await this.supabase
                 .from('consolidated_user_profiles_table')
                 .select('user_id,email,full_name,role,program,department,staff_id,status,login_enabled,two_factor_enabled,two_factor_secret,two_factor_verified,institution_id')
                 .eq('user_id', googleAuth.user.id)
                 .maybeSingle();
+
             if (verifiedProfileError || !verifiedProfile) {
-                await this.supabase.auth.signOut();
-                throw new Error('Your Google identity is verified, but no matching Campus Nexus profile is linked to this account. Please contact your institution administrator.');
+                throw new Error('Your Google identity is verified, but no matching Campus Nexus student or staff profile is linked to this account. Registration is not started automatically. Please contact your institution administrator.');
             }
-            if (String(verifiedProfile.email || '').toLowerCase() !== email) {
-                await this.supabase.auth.signOut();
+            if (String(verifiedProfile.email || '').trim().toLowerCase() !== email) {
                 throw new Error('The authenticated Google account does not match the registered Campus Nexus email.');
             }
             if (!verifiedProfile.institution_id || String(verifiedProfile.institution_id) !== String(institution.institution_id)) {
-                await this.supabase.auth.signOut();
                 throw new Error('This Google account is registered with a different institution. Please select the correct school code.');
             }
             if (!['approved', 'active'].includes(String(verifiedProfile.status || '').toLowerCase()) || verifiedProfile.login_enabled === false) {
-                await this.supabase.auth.signOut();
                 throw new Error('Your account is not yet approved for login. Please contact your institution administrator.');
             }
 
@@ -3540,6 +3512,11 @@ const loginForm = document.getElementById('loginForm');
             this.showSuccess('Welcome back, ' + safeProfile.full_name + '!');
             setTimeout(() => this.redirectToDashboard(safeProfile), 700);
         } catch (error) {
+            if (googleSessionEstablished) {
+                try { await this.supabase.auth.signOut(); } catch (signOutError) {
+                    console.warn('[Campus Nexus] Could not clear rejected Google session:', signOutError);
+                }
+            }
             console.error('[Campus Nexus] Google login error:', error);
             trackGALogin('google_login_failed', {
                 event_category: 'Authentication', event_label: email,
