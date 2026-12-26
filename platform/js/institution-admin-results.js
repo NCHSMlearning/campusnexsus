@@ -638,7 +638,7 @@
     finally{nckBusy=false;}
   }
   async function load(view) {
-    try { if(view==="entry-control")await loadControl(); else if(view==="marks"){await Promise.all([loadRecords(),loadNckRecords()]);} else await loadRecords(); }
+    try { if(view==="entry-control")await loadControl(); else if(view==="marks"||view==="marks-approval"){await Promise.all([loadRecords(),loadNckRecords()]);} else await loadRecords(); }
     catch(e) { console.error("[Institution results]",e);notify("Unable to load "+view+": "+e.message,true); }
   }
   function bind() {
