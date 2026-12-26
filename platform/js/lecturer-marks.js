@@ -2511,25 +2511,43 @@ async function saveMarksEntry() {
         updateMarksEntrySaveProgress(0, totalStudents, saved + updated, errors, 'Writing marks securely to the database…', 35, 'Database save started');
         
         if (updates.length > 0) {
-            const batchSize = 50;
-            for (let i = 0; i < updates.length; i += batchSize) {
-                const batch = updates.slice(i, i + batchSize);
-                const promises = batch.map(u => 
-                    supabase
+            // Do not fan out one PATCH per student in a large Promise.all().
+            // Each request executes tenant RLS checks and audit triggers; the old
+            // 50-way burst exhausted the Postgres statement timeout and returned
+            // HTTP 500 for an entire marks batch. Keep only two writes in flight.
+            const concurrency = 2;
+            let nextUpdateIndex = 0;
+            const workers = Array.from({ length: Math.min(concurrency, updates.length) }, async () => {
+                while (true) {
+                    const index = nextUpdateIndex++;
+                    if (index >= updates.length) return;
+                    const u = updates[index];
+                    const result = await supabase
                         .from('student_marks')
                         .update(u.data)
-                        .eq('id', u.id)
-                );
-                const results = await Promise.all(promises);
-                
-                results.forEach(result => {
-                    if (!result.error) updated++;
-                    else errors++;
-                });
-                
-                const progress = 80 + (i + batch.length) / updates.length * 15;
-                updateMarksEntrySaveProgress(saved + updated + errors, totalStudents, saved + updated, errors, `Saving updated records: ${Math.min(i + batch.length, updates.length)} of ${updates.length}…`, 35 + ((saved + updated + errors) / totalStudents) * 60, `${saved + updated + errors} of ${totalStudents} records saved or failed`);
-            }
+                        .eq('id', u.id);
+                    if (!result.error) {
+                        updated++;
+                    } else {
+                        errors++;
+                        console.error('Student mark update failed:', {
+                            id: u.id,
+                            code: result.error.code,
+                            message: result.error.message,
+                            details: result.error.details,
+                            hint: result.error.hint
+                        });
+                    }
+                    const completed = updated + errors;
+                    if (completed % 5 === 0 || completed === updates.length) {
+                        updateMarksEntrySaveProgress(saved + completed, totalStudents, saved + updated, errors,
+                            `Saving updated records: ${completed} of ${updates.length}…`,
+                            35 + ((saved + completed) / totalStudents) * 60,
+                            `${saved + completed} of ${totalStudents} records saved or failed`);
+                    }
+                }
+            });
+            await Promise.all(workers);
         }
         
         if (inserts.length > 0) {
