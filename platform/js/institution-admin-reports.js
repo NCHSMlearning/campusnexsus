@@ -2560,6 +2560,11 @@ console.log('   - printConsolidatedMarksheet()');
         try {
             await window.loadInstitutionAcademicFilterOptions?.();
             console.info('[Institution Reports] Academic filters initialized for institution', window.CampusInstitutionAdmin.institutionId);
+            // A page can finish tenant boot with Marks Analytics already active.
+            // In that case no later navigation event will occur to trigger the first load.
+            if (document.getElementById('view-reports')?.classList.contains('active')) {
+                await window.__iaAcademicAnalyticsLoad?.();
+            }
         } catch (error) {
             console.error('[Institution Reports] Academic filter initialization failed:', error);
         }
