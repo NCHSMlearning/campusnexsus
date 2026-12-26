@@ -11,6 +11,7 @@ const intake=()=>$("iaNckIntake")?.value||"",sheet=()=>$("iaNckSheetType")?.valu
 const db=()=>{if(!api?.db||!tenantId||!api?.user?.id)throw new Error("Verified institution administrator session is not ready.");return api.db;};
 const key=()=>"campusnexus:nck-columns:"+tenantId+":"+intake()+":"+sheet();
 const defaults=()=>sheet()==="XY_FORMS"?XY:ASSESS;
+const blockFor=p=>String(p?.block||({"2024":"Block 4","2025":"Block 2","2026":"Introductory","2027":"Block 1","2028":"Block 2","2029":"Block 3","2030":"Block 4"}[intake()]||"Block 1"));
 const getColumns=()=>{try{const x=JSON.parse(localStorage.getItem(key())||"null");return Array.isArray(x)&&x.length?x:defaults().slice();}catch(_){return defaults().slice();}};
 const scores=r=>{if(typeof r.scores==="string"){try{return JSON.parse(r.scores)||{};}catch(_){return {};}}return r.scores&&typeof r.scores==="object"?r.scores:{};};
 const values=r=>columns.map(c=>scores(r)[c]).filter(v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))).map(Number);
@@ -60,7 +61,7 @@ async function assign(){
   const missing=(data||[]).filter(p=>!existing.has(String(p.user_id||p.admission_number||"")));
   if(!missing.length){notify("All students in this intake are already assigned.");return;}
   if(!confirm("Assign "+missing.length+" KRCHN students to "+sheet()+" for "+intake()+" intake?"))return;
-  const payload=missing.map(p=>({institution_id:tenantId,student_id:p.user_id||null,admission_number:p.admission_number||p.student_id||null,student_name:p.full_name||"Student",academic_year:intake(),block:p.block||null,subject_name:sheet(),assessment_type:sheet(),program:"KRCHN",scores:{},final_score:null,status:"draft",approval_status:"draft",published:false,created_at:new Date().toISOString(),updated_at:new Date().toISOString()}));
+  const payload=missing.map(p=>({institution_id:tenantId,student_id:p.user_id||null,admission_number:p.admission_number||p.student_id||null,student_name:p.full_name||"Student",academic_year:intake(),block:blockFor(p),subject_name:sheet(),assessment_type:sheet(),program:"KRCHN",scores:{},final_score:null,status:"draft",approval_status:"draft",published:false,created_at:new Date().toISOString(),updated_at:new Date().toISOString()}));
   const {error:insertError}=await db().from("nck_marks").insert(payload);if(insertError)throw insertError;notify(payload.length+" students assigned.");busy=false;await load();
  }catch(e){status(e.message,true);notify("Cohort assignment failed: "+e.message,true);}
  finally{busy=false;}
@@ -87,7 +88,7 @@ async function publish(){
  if(!confirm("Publish "+eligible.length+" NCK result(s)? Students will be able to see these marks."))return;
  busy=true;
  try{
-  const {data,error}=await db().from("nck_marks").update({published:true,published_at:new Date().toISOString(),status:"published",approval_status:"approved",updated_at:new Date().toISOString()}).in("id",eligible.map(r=>r.id)).eq("institution_id",tenantId).eq("published",false).select("id");
+  const {data,error}=await db().from("nck_marks").update({published:true,published_at:new Date().toISOString(),published_by:api.user.id,status:"published",approval_status:"approved",updated_at:new Date().toISOString()}).in("id",eligible.map(r=>r.id)).eq("institution_id",tenantId).eq("published",false).select("id");
   if(error)throw error;notify((data?.length||0)+" NCK result(s) published.");selected.clear();busy=false;await load();
  }catch(e){status(e.message,true);notify("Publication failed: "+e.message,true);}
  finally{busy=false;}
