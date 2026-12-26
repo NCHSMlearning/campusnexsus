@@ -312,6 +312,20 @@
                 </section>
             </div>
 
+            <section id="lecturerIntegrityAlerts" style="margin:18px 0 22px;background:#fff;border:1px solid #dbe4ee;border-radius:18px;padding:20px;box-shadow:0 5px 20px rgba(15,23,42,.045);">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;">
+                    <div><span style="font-size:11px;font-weight:850;letter-spacing:1.2px;color:#b45309;">EXAM INTEGRITY MONITOR</span><h3 style="margin:5px 0;color:#132b45;font-size:19px;">Integrity alerts to review</h3><p style="margin:0;color:#64748b;font-size:13px;">Review what happened, when it happened and the affected student before deciding what action is appropriate.</p></div>
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span id="lecturerIntegrityLiveStatus" style="font-size:12px;color:#64748b;"><i class="fas fa-circle" style="font-size:8px;color:#16a34a;"></i> Live monitoring</span><button type="button" onclick="loadLecturerIntegrityAlerts()" style="border:1px solid #cbd5e1;border-radius:9px;background:#f8fafc;color:#1e3a5f;padding:9px 12px;font-weight:750;cursor:pointer;"><i class="fas fa-rotate"></i> Refresh</button></div>
+                </div>
+                <div style="display:flex;gap:9px;flex-wrap:wrap;margin:16px 0;">
+                    <span style="padding:7px 10px;border-radius:9px;background:#fff1f2;color:#9f1239;font-size:12px;font-weight:750;">Critical <strong id="lecturerIntegrityCritical">0</strong></span>
+                    <span style="padding:7px 10px;border-radius:9px;background:#fffbeb;color:#92400e;font-size:12px;font-weight:750;">Warnings <strong id="lecturerIntegrityWarning">0</strong></span>
+                    <span style="padding:7px 10px;border-radius:9px;background:#eff6ff;color:#1d4ed8;font-size:12px;font-weight:750;">Awaiting review <strong id="lecturerIntegrityPending">0</strong></span>
+                </div>
+                <div id="lecturerIntegrityAlertList" aria-live="polite"><div style="padding:26px;text-align:center;color:#64748b;"><i class="fas fa-spinner fa-spin"></i> Loading integrity alerts…</div></div>
+                <p style="margin:12px 0 0;color:#8492a6;font-size:11px;line-height:1.5;">An alert records a detected event; it is not by itself proof of misconduct. Review the event details and available evidence before making an academic or disciplinary decision.</p>
+            </section>
+
             <div class="cn-quick-actions">
                 <div class="cn-section-heading"><div><span class="cn-section-kicker">GET THINGS DONE</span><h3>Quick Actions</h3></div><i class="fas fa-bolt"></i></div>
                 <div class="cn-action-grid">
@@ -3847,28 +3861,125 @@ window.viewLecturerStudentProgress = async function(studentId, studentName, exam
         badge.textContent = (data || []).length > 50 ? '50+' : String((data || []).length);
     }
 
-    async function setupNotifications() {
+    const lecturerIntegrityEventLabels = {
+        tab_switch: ['Exam tab switched away', 'The examination tab became hidden while the attempt was active.'],
+        tab_hidden: ['Exam tab became hidden', 'The examination page was no longer visible.'],
+        tab_switch_auto_submit: ['Tab switch triggered auto-submission', 'The exam was automatically submitted after the page became hidden.'],
+        multiple_faces_detected: ['Multiple faces detected', 'The camera detected more than one face in the examination view.'],
+        face_missing: ['Student face not detected', 'The expected face was not visible to the proctoring camera.'],
+        face_violation: ['Repeated face-proctoring violation', 'The exam recorded repeated face-detection violations.'],
+        face_not_visible_lock: ['Exam locked: face not visible', 'The examination was locked because the student face was not visible or appeared turned away.'],
+        exam_paused: ['Examination paused by proctoring', 'The exam was paused after a proctoring condition was triggered.'],
+        auto_submit: ['Exam auto-submitted after violations', 'The system automatically submitted the attempt after its configured violation threshold.'],
+        fullscreen_exit: ['Full-screen mode exited', 'The student left full-screen mode during the examination.'],
+        fullscreen_exit_timeout: ['Full-screen recovery timed out', 'Full-screen mode was not restored within the allowed recovery period.'],
+        screenshot_attempt: ['Screenshot / print-screen attempt', 'A screenshot-related keyboard action was detected during the examination.'],
+        windows_key_attempt: ['Restricted system-key attempt', 'A restricted operating-system key was pressed during the exam.'],
+        application_focus_lost: ['Secure Exam Browser lost focus', 'The secure examination application reported losing foreground focus.'],
+        camera_connection_lost: ['Camera connection interrupted', 'The student camera connection was interrupted. Review the evidence and session context.'],
+        video_recording_failed: ['Exam video recording failed', 'The proctoring video could not be recorded. This may be a technical issue rather than misconduct.']
+    };
+
+    function lecturerIntegrityDescribe(row) {
+        const key = String(row.event_type || '').toLowerCase();
+        if (lecturerIntegrityEventLabels[key]) return lecturerIntegrityEventLabels[key];
+        const label = key.replace(/[_-]+/g, ' ').replace(/\\b\\w/g, ch => ch.toUpperCase()) || 'Proctoring event';
+        return [label, String(row.details || 'The proctoring system recorded this event. Review the event details below.')];
+    }
+
+    async function loadLecturerIntegrityAlerts() {
+        const host = document.getElementById('lecturerIntegrityAlertList');
+        if (!host) return;
+        if (!lecturerInstitutionId) {
+            host.innerHTML = '<div style="padding:18px;color:#b91c1c;">Verified institution context is unavailable. Sign in again to view institution alerts.</div>';
+            return;
+        }
+        host.innerHTML = '<div style="padding:22px;text-align:center;color:#64748b;"><i class="fas fa-spinner fa-spin"></i> Loading integrity alerts…</div>';
         try {
-            if (!lecturerInstitutionId) {
-                console.warn('Lecturer notifications paused: institution context is not ready.');
+            const { data, error } = await sb.from('exam_proctoring_logs')
+                .select('id,student_id,student_name,student_reg_number,student_program,exam_id,exam_name,event_type,details,severity,timestamp,event_metadata,is_read,snapshot_url,file_path')
+                .eq('institution_id', lecturerInstitutionId).eq('is_read', false)
+                .in('severity', ['critical', 'warning']).order('timestamp', { ascending: false }).limit(100);
+            if (error) throw error;
+            const rows = data || [];
+            const critical = rows.filter(r => String(r.severity).toLowerCase() === 'critical').length;
+            const warning = rows.filter(r => String(r.severity).toLowerCase() === 'warning').length;
+            const put = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = String(value); };
+            put('lecturerIntegrityCritical', critical);
+            put('lecturerIntegrityWarning', warning);
+            put('lecturerIntegrityPending', rows.length);
+            put('statIntegrityAlerts', rows.length >= 100 ? '100+' : rows.length);
+            if (!rows.length) {
+                host.innerHTML = '<div style="padding:25px;text-align:center;border:1px dashed #cbd5e1;border-radius:12px;color:#64748b;"><i class="fas fa-shield-check" style="font-size:25px;color:#16a34a;display:block;margin-bottom:8px;"></i><strong style="color:#166534;">No unreviewed integrity alerts</strong><div style="font-size:12px;margin-top:4px;">New critical and warning events will appear here automatically.</div></div>';
                 return;
             }
-            await refreshLecturerNotificationCount();
+            host.innerHTML = rows.map(row => {
+                const [title, explanation] = lecturerIntegrityDescribe(row);
+                const sev = String(row.severity || 'warning').toLowerCase();
+                const criticalEvent = sev === 'critical';
+                const accent = criticalEvent ? '#be123c' : '#b45309';
+                const background = criticalEvent ? '#fff1f2' : '#fffbeb';
+                const student = row.student_name || row.student_reg_number || (row.student_id ? 'Student ' + String(row.student_id).slice(0,8) : 'Student not identified');
+                const time = row.timestamp ? new Date(row.timestamp).toLocaleString('en-KE') : 'Time unavailable';
+                const details = String(row.details || explanation);
+                const metadata = row.event_metadata && typeof row.event_metadata === 'object' ? JSON.stringify(row.event_metadata, null, 2) : '';
+                return '<article style="border:1px solid #e2e8f0;border-left:4px solid '+accent+';border-radius:12px;padding:13px 14px;margin:9px 0;background:#fff;">' +
+                    '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">' +
+                    '<div style="min-width:0;flex:1;"><div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap;"><span style="padding:4px 7px;border-radius:6px;background:'+background+';color:'+accent+';font-size:10px;font-weight:850;text-transform:uppercase;">'+lecturerCameraEscape(sev)+'</span><strong style="color:#17324d;font-size:14px;">'+lecturerCameraEscape(title)+'</strong></div>' +
+                    '<div style="margin-top:7px;color:#334155;font-size:12px;font-weight:750;">'+lecturerCameraEscape(student)+' · '+lecturerCameraEscape(row.exam_name || ('Exam '+row.exam_id))+'</div>' +
+                    '<div style="margin-top:4px;color:#64748b;font-size:11px;">'+lecturerCameraEscape(time)+(row.student_program?' · '+lecturerCameraEscape(row.student_program):'')+'</div>' +
+                    '<p style="margin:9px 0 5px;color:#475569;font-size:12px;line-height:1.55;">'+lecturerCameraEscape(details)+'</p>' +
+                    (metadata ? '<details style="margin-top:7px;"><summary style="cursor:pointer;color:#315a7b;font-size:11px;font-weight:750;">View technical event data</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere;background:#f8fafc;border-radius:8px;padding:9px;font-size:10px;color:#475569;">'+lecturerCameraEscape(metadata)+'</pre></details>' : '') +
+                    '</div><button type="button" data-integrity-reviewed="'+lecturerCameraEscape(String(row.id))+'" style="flex:0 0 auto;border:0;border-radius:8px;padding:9px 11px;background:#0f766e;color:#fff;font-size:11px;font-weight:800;cursor:pointer;"><i class="fas fa-check"></i> Mark reviewed</button></div></article>';
+            }).join('');
+            host.querySelectorAll('[data-integrity-reviewed]').forEach(button => button.addEventListener('click', async () => {
+                const id = button.dataset.integrityReviewed;
+                button.disabled = true;
+                button.textContent = 'Saving…';
+                try {
+                    const { error } = await sb.from('exam_proctoring_logs').update({ is_read: true })
+                        .eq('id', id).eq('institution_id', lecturerInstitutionId);
+                    if (error) throw error;
+                    await loadLecturerIntegrityAlerts();
+                    await refreshLecturerNotificationCount();
+                } catch (error) {
+                    console.error('Could not mark integrity alert reviewed:', error);
+                    button.disabled = false;
+                    button.textContent = 'Retry review';
+                    if (typeof showToast === 'function') showToast(error.message || 'Could not update alert.', 'error');
+                }
+            }));
+        } catch (error) {
+            console.error('Integrity alert review failed:', error);
+            host.innerHTML = '<div style="padding:18px;color:#b91c1c;">Integrity alerts could not be loaded: '+lecturerCameraEscape(error.message || 'Please retry.')+'</div>';
+        }
+    }
 
+    async function refreshLecturerNotificationCount() {
+        const badge = document.getElementById('notificationCount');
+        if (!badge || !lecturerInstitutionId) return;
+        const { data, error } = await sb.from('exam_proctoring_logs').select('id')
+            .eq('institution_id', lecturerInstitutionId).eq('is_read', false)
+            .in('severity', ['critical', 'warning']).order('timestamp', { ascending: false }).limit(51);
+        if (error) throw error;
+        badge.textContent = (data || []).length > 50 ? '50+' : String((data || []).length);
+    }
+
+    async function setupNotifications() {
+        try {
+            if (!lecturerInstitutionId) return;
+            await refreshLecturerNotificationCount();
+            await loadLecturerIntegrityAlerts();
             sb.channel('lecturer-alerts-' + lecturerInstitutionId)
-                .on('postgres_changes', {
-                    event: 'INSERT',
-                    schema: 'public',
-                    table: 'exam_proctoring_logs',
-                    filter: 'institution_id=eq.' + lecturerInstitutionId
-                }, async () => {
-                    showToast('🔔 New proctoring alert!', 'warning');
-                    try { await refreshLecturerNotificationCount(); }
-                    catch (error) { console.warn('Could not refresh lecturer alert count:', error.message || error); }
-                    loadNotifications();
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'exam_proctoring_logs', filter: 'institution_id=eq.' + lecturerInstitutionId }, async payload => {
+                    if (payload.eventType === 'INSERT') showToast('New examination integrity event recorded.', 'warning');
+                    try {
+                        await refreshLecturerNotificationCount();
+                        await loadLecturerIntegrityAlerts();
+                    } catch (error) { console.warn('Live integrity alert refresh failed:', error.message || error); }
+                    if (payload.eventType === 'INSERT') loadNotifications();
                 })
                 .subscribe();
-
             await loadNotifications();
         } catch (e) {
             console.error('Notification setup error:', e?.message || e);
@@ -3877,76 +3988,35 @@ window.viewLecturerStudentProgress = async function(studentId, studentName, exam
 
     async function loadNotifications() {
         const container = document.getElementById('notificationList');
-        if (!container) return;
+        if (!container || !lecturerInstitutionId) return;
         try {
-            if (!lecturerInstitutionId) {
-                container.innerHTML = '<div style="padding:20px;text-align:center;color:#94A3B8;">Institution context is not ready.</div>';
+            const { data: logs, error } = await sb.from('exam_proctoring_logs')
+                .select('id,student_id,student_name,student_reg_number,event_type,timestamp,severity')
+                .eq('institution_id', lecturerInstitutionId).eq('is_read', false)
+                .in('severity', ['critical', 'warning']).order('timestamp', { ascending: false }).limit(10);
+            if (error) throw error;
+            if (!logs?.length) {
+                container.innerHTML = '<div style="padding:20px;text-align:center;color:#94A3B8;">No unreviewed integrity alerts.</div>';
                 return;
             }
-            // Keep the query tenant-scoped and exclude large screenshot payloads.
-            const { data: logs, error: logsError } = await sb
-                .from('exam_proctoring_logs')
-                .select('id,student_id,event_type,timestamp,severity,exam_id,exam_name,student_name,student_reg_number,details')
-                .eq('institution_id', lecturerInstitutionId)
-                .eq('is_read', false)
-                .in('severity', ['critical', 'warning'])
-                .order('timestamp', { ascending: false })
-                .limit(10);
-
-            if (logsError) throw logsError;
-
-            if (!logs || logs.length === 0) {
-                container.innerHTML = '<div style="padding:20px;text-align:center;color:#94A3B8;"><i class="fas fa-check-circle" style="display:block;font-size:2rem;margin-bottom:8px;"></i>All clear!</div>';
-                return;
-            }
-
-            const studentIds = [...new Set(logs.map(log => log.student_id).filter(Boolean))];
-            let profileMap = {};
-
-            if (studentIds.length) {
-                const { data: profiles, error: profileError } = await sb
-                    .from('consolidated_user_profiles_table')
-                    .select('user_id, full_name, student_id')
-                    .in('user_id', studentIds)
-                    .eq('institution_id', lecturerInstitutionId);
-
-                if (profileError) {
-                    console.warn('Notification profile lookup warning:', profileError.message);
-                } else {
-                    profileMap = Object.fromEntries((profiles || []).map(p => [String(p.user_id), p]));
-                }
-            }
-
             container.innerHTML = logs.map(log => {
-                const profile = profileMap[String(log.student_id)] || {};
-                const displayName = profile.full_name || profile.student_id || log.student_name || log.student_reg_number || 'Student';
-                return `
-                    <div class="notification-item" style="padding:12px 16px;border-bottom:1px solid #E2E8F0;cursor:pointer;" onclick="markNotificationRead('${log.id}')">
-                        <div class="notification-title">${String(log.event_type || 'Alert').replace(/_/g, ' ')}</div>
-                        <div class="notification-detail">Student: ${displayName}</div>
-                        <div class="notification-time">${new Date(log.timestamp).toLocaleString()}</div>
-                    </div>
-                `;
+                const student = log.student_name || log.student_reg_number || 'Student';
+                const [title] = lecturerIntegrityDescribe(log);
+                return '<div class="notification-item" style="padding:12px 16px;border-bottom:1px solid #E2E8F0;cursor:pointer;" onclick="switchTab(\'dashboard\');document.getElementById(\'lecturerIntegrityAlerts\')?.scrollIntoView({behavior:\'smooth\'})"><div class="notification-title">'+lecturerCameraEscape(title)+'</div><div class="notification-detail">'+lecturerCameraEscape(student)+'</div><div class="notification-time">'+lecturerCameraEscape(new Date(log.timestamp).toLocaleString('en-KE'))+'</div></div>';
             }).join('');
-        } catch (e) {
-            console.error('Error loading notifications:', e?.message || e);
-            container.innerHTML = '<div style="padding:16px;color:#b91c1c;">Notifications are temporarily unavailable.</div>';
-        }
+        } catch (e) { console.error('Error loading notifications:', e?.message || e); }
     }
 
     async function markNotificationRead(id) {
         try {
             if (!lecturerInstitutionId) throw new Error('Institution context is missing.');
-            const { error } = await sb.from('exam_proctoring_logs')
-                .update({ is_read: true })
-                .eq('id', id)
-                .eq('institution_id', lecturerInstitutionId);
+            const { error } = await sb.from('exam_proctoring_logs').update({ is_read: true })
+                .eq('id', id).eq('institution_id', lecturerInstitutionId);
             if (error) throw error;
             await refreshLecturerNotificationCount();
             await loadNotifications();
-        } catch (e) {
-            console.error('Error marking notification read:', e?.message || e);
-        }
+            await loadLecturerIntegrityAlerts();
+        } catch (e) { console.error('Error marking notification read:', e?.message || e); }
     }
 
     document.addEventListener('DOMContentLoaded', function() {
