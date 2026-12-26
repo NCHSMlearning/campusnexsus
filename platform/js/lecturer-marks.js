@@ -2047,7 +2047,29 @@ function checkMarksApprovalStatus(marks) {
     const withdrawBtn = document.getElementById('withdrawApprovalBtn');
     const details = document.getElementById('approvalDetails');
     const rejectionReason = document.getElementById('rejectionReason');
-    
+    const submittedDateEl = document.getElementById('submittedDate');
+    const submittedByEl = document.getElementById('submittedBy');
+
+    // Submission metadata is stored on each student_marks row. Show the
+    // latest real submission details instead of leaving the banner placeholders.
+    const submittedRows = marks.filter(m =>
+        m.approval_status === 'pending' && (m.submitted_at || m.submitted_by)
+    ).sort((a, b) => new Date(b.submitted_at || 0) - new Date(a.submitted_at || 0));
+    const latestSubmission = submittedRows[0] || null;
+    const submittedAt = latestSubmission?.submitted_at;
+    const submitterId = latestSubmission?.submitted_by;
+    const currentLecturerProfile = me_currentLecturer?.profile || {};
+    const submitterName = submitterId && String(submitterId) === String(currentLecturerProfile.id || '')
+        ? (currentLecturerProfile.full_name || currentLecturerProfile.name || currentLecturerProfile.email || 'Current lecturer')
+        : (submitterId ? 'Lecturer (account recorded)' : 'Not recorded');
+
+    if (submittedDateEl) {
+        submittedDateEl.textContent = submittedAt
+            ? new Date(submittedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+            : 'Submission date not recorded';
+    }
+    if (submittedByEl) submittedByEl.textContent = submitterName;
+
     if (!banner) {
         createApprovalStatusBanner();
         return;
@@ -2063,7 +2085,7 @@ function checkMarksApprovalStatus(marks) {
     if (pendingCount > 0) {
         banner.style.borderLeftColor = '#f59e0b';
         banner.style.background = '#fef3c7';
-        if (statusText) statusText.textContent = `${pendingCount} marks pending Admin Approval`;
+        if (statusText) statusText.textContent = `${pendingCount} ${pendingCount === 1 ? 'mark' : 'marks'} pending Admin Approval`;
         if (statusBadge) {
             statusBadge.textContent = '⏳ Pending';
             statusBadge.className = 'badge badge-warning';
@@ -2077,7 +2099,7 @@ function checkMarksApprovalStatus(marks) {
     } else if (approvedCount > 0 && pendingCount === 0) {
         banner.style.borderLeftColor = '#10b981';
         banner.style.background = '#d1fae5';
-        if (statusText) statusText.textContent = `✅ ${approvedCount} marks Approved by Admin`;
+        if (statusText) statusText.textContent = `✅ ${approvedCount} ${approvedCount === 1 ? 'mark' : 'marks'} Approved by Admin`;
         if (statusBadge) {
             statusBadge.textContent = '✅ Approved';
             statusBadge.className = 'badge badge-success';
