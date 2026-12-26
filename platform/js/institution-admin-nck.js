@@ -83,6 +83,8 @@ async function save(){
 }
 async function publish(){
  const ids=[...selected];if(!ids.length){notify("Select student sheets to publish.",true);return;}
+ const unsaved=[...$("iaNckTableBody").querySelectorAll("tr[data-nck-id]")].some(tr=>{if(!ids.includes(tr.dataset.nckId))return false;const row=records.find(r=>String(r.id)===tr.dataset.nckId);const saved=scores(row||{});return [...tr.querySelectorAll(".ia-nck-score")].some(input=>input.value!==(saved[input.dataset.column]===undefined||saved[input.dataset.column]===null?"":String(saved[input.dataset.column])));});
+ if(unsaved){notify("Save score changes before publishing selected sheets.",true);return;}
  const eligible=records.filter(r=>ids.includes(String(r.id))&&!r.published&&mean(r)!==null);
  if(!eligible.length){notify("Selected sheets have no numeric scores or are already published.",true);return;}
  if(!confirm("Publish "+eligible.length+" NCK result(s)? Students will be able to see these marks."))return;
