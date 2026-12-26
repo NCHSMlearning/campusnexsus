@@ -2148,7 +2148,7 @@ body .turnstile-wrapper,body .cf-turnstile{max-width:100%!important}
                     </div>
                     
                     <!-- ===== SECURE LOGIN FORM ===== -->
-                    <form id="loginForm" class="login-form" novalidate>
+                    <form id="loginForm" class="login-form" autocomplete="off" novalidate>
                         <!-- CSRF Token -->
                         <input type="hidden" name="csrf_token" id="csrfToken" value="">
                         
@@ -2166,7 +2166,10 @@ body .turnstile-wrapper,body .cf-turnstile{max-width:100%!important}
                                        class="form-input"
                                        placeholder="Enter username, email, or staff ID"
                                        required
-                                       autocomplete="username"
+                                       autocomplete="off"
+                                       data-lpignore="true"
+                                       data-1p-ignore="true"
+                                       aria-autocomplete="none"
                                        aria-describedby="emailHelp"
                                        maxlength="100"
                                        autocapitalize="none"
