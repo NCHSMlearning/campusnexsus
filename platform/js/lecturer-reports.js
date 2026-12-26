@@ -480,21 +480,23 @@
 
         let students = [];
 
-        if (admissions.length) {
-            const { data: studentRows, error: studentError } = await supabase
+        // Consolidated marksheets need the complete class roster, not only learners
+        // who already have a mark row. Otherwise an assigned unit with no published
+        // results incorrectly appears as "0 learners · 0 units".
+        if (options.includeRoster === true || admissions.length) {
+            let studentQuery = supabase
                 .from('consolidated_user_profiles_table')
                 .select('student_id, full_name, block, intake_year, program, institution_id')
                 .eq('role', 'student')
-                .eq('institution_id', institutionId)
-                .in('student_id', admissions);
-
-            if (studentError) {
-                console.warn(
-                    'LecturerReports: student profile lookup failed',
-                    studentError
-                );
+                .eq('institution_id', institutionId);
+            if (options.includeRoster !== true && admissions.length) {
+                studentQuery = studentQuery.in('student_id', admissions);
             }
-
+            const { data: studentRows, error: studentError } = await studentQuery;
+            if (studentError) {
+                console.warn('LecturerReports: student profile lookup failed', studentError);
+                if (options.includeRoster === true) throw studentError;
+            }
             students = studentRows || [];
         }
 
