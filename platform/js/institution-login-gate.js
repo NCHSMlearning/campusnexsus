@@ -135,6 +135,7 @@
       #cnSchoolGate .portal-action{background:linear-gradient(135deg,#073B9A,#071B50)}
       #cnSchoolGate .help-item{border-color:#dce4f1;background:#fff;color:#142b55;transition:transform .18s,border-color .18s,box-shadow .18s}
       #cnSchoolGate .help-item span{color:#073B9A}
+      #cnSchoolGate .loader.busy,#cnSchoolGate .loader.verified{display:flex}
       #cnSchoolGate button.help-item{width:100%;min-height:82px;margin:0;padding:14px 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border:1px solid #dce4f1;border-radius:16px;background:#fff;color:#142b55;box-shadow:0 5px 16px rgba(7,27,80,.035);font:700 13px Inter,system-ui,sans-serif;line-height:1.3;text-align:center;cursor:pointer}
       #cnSchoolGate button.help-item:hover,#cnSchoolGate button.help-item:focus-visible{transform:translateY(-2px);border-color:#073B9A;box-shadow:0 10px 22px rgba(7,27,80,.10);outline:none}
       #cnSchoolGate .help-item strong{font-weight:750}
