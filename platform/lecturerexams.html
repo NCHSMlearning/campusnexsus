@@ -3963,9 +3963,9 @@ window.viewLecturerStudentProgress = async function(studentId, studentName, exam
                 button.disabled = true;
                 button.textContent = 'Saving…';
                 try {
-                    const { error } = await sb.from('exam_proctoring_logs').update({ is_read: true })
-                        .eq('id', id).eq('institution_id', lecturerInstitutionId);
+                    const { data, error } = await sb.functions.invoke('lecturer-review-integrity-alert', { body: { alert_id: Number(id) } });
                     if (error) throw error;
+                    if (!data?.success) throw new Error(data?.error || 'The alert review could not be saved.');
                     await loadLecturerIntegrityAlerts();
                     await refreshLecturerNotificationCount();
                 } catch (error) {
@@ -4042,9 +4042,9 @@ window.viewLecturerStudentProgress = async function(studentId, studentName, exam
     async function markNotificationRead(id) {
         try {
             if (!lecturerInstitutionId) throw new Error('Institution context is missing.');
-            const { error } = await sb.from('exam_proctoring_logs').update({ is_read: true })
-                .eq('id', id).eq('institution_id', lecturerInstitutionId);
+            const { data, error } = await sb.functions.invoke('lecturer-review-integrity-alert', { body: { alert_id: Number(id) } });
             if (error) throw error;
+            if (!data?.success) throw new Error(data?.error || 'The alert review could not be saved.');
             await refreshLecturerNotificationCount();
             await loadNotifications();
             await loadLecturerIntegrityAlerts();
