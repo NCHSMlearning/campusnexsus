@@ -929,6 +929,7 @@ async function lecturerNCKSaveStudentToDatabase(student, scores, options) {
     var supabase = window.lecturerDB?.supabase || window.sb;
     if (!supabase) throw new Error('Database not available');
 
+    var institutionId = await lecturerNCKGetInstitutionId(supabase);
     var block = LECTURER_BLOCK_MAP[LecturerNCK.currentIntake] || 'Block 1';
     var admissionNumber = student.admission_number
         ? String(student.admission_number).trim()
@@ -951,6 +952,7 @@ async function lecturerNCKSaveStudentToDatabase(student, scores, options) {
         var profileLookup = await supabase
             .from('consolidated_user_profiles_table')
             .select('user_id')
+            .eq('institution_id', institutionId)
             .eq('admission_number', admissionNumber)
             .eq('program', 'KRCHN')
             .limit(1);
@@ -991,6 +993,7 @@ async function lecturerNCKSaveStudentToDatabase(student, scores, options) {
     var existingQuery = supabase
         .from('nck_marks')
         .select('*')
+        .eq('institution_id', institutionId)
         .eq('academic_year', LecturerNCK.currentIntake)
         .eq('block', block)
         .eq('subject_name', LecturerNCK.currentSheet)
@@ -1038,7 +1041,7 @@ async function lecturerNCKSaveStudentToDatabase(student, scores, options) {
 
     var markData = {
         student_id: studentId,
-        institution_id: await lecturerNCKGetInstitutionId(supabase),
+        institution_id: institutionId,
         student_name: student.full_name || student.student_name || 'Unknown',
         admission_number: admissionNumber,
         subject_name: LecturerNCK.currentSheet,
@@ -1388,6 +1391,7 @@ async function lecturerNCKWithdrawApproval() {
             .from('nck_marks')
             .select('*')
             .in('admission_number', studentIds)
+            .eq('institution_id', await lecturerNCKGetInstitutionId(supabase))
             .eq('academic_year', LecturerNCK.currentIntake)
             .eq('block', block)
             .eq('subject_name', LecturerNCK.currentSheet)
@@ -1417,7 +1421,8 @@ async function lecturerNCKWithdrawApproval() {
                 submitted_at: null,
                 submitted_by: null
             })
-            .in('id', ids);
+            .in('id', ids)
+            .eq('institution_id', await lecturerNCKGetInstitutionId(supabase));
         
         hideLoading();
         
