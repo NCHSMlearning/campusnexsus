@@ -2291,7 +2291,7 @@ body .turnstile-wrapper,body .cf-turnstile{max-width:100%!important}
                     
                     <!-- Signup -->
                     <div class="signup-section">
-                        <a href="/register" class="signup-link" id="campus-nexus-signup-link">
+                        <a href="/register" target="_top" rel="noopener" class="signup-link" id="campus-nexus-signup-link">
                             <i data-feather="user-plus"></i>
                             Create New Account
                         </a>
@@ -2486,6 +2486,22 @@ body .turnstile-wrapper,body .cf-turnstile{max-width:100%!important}
 
 
 
+<script id="cn-registration-top-level-navigation-v1">
+(function(){
+  var link=document.getElementById('campus-nexus-signup-link');
+  if(!link)return;
+  link.addEventListener('click',function(event){
+    if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+    event.preventDefault();
+    var destination=new URL(link.href,window.location.href);
+    try{
+      var code=new URLSearchParams(window.location.search).get('school_code')||sessionStorage.getItem('campus_nexus_school_code');
+      if(code)destination.searchParams.set('school_code',code);
+    }catch(_){}
+    window.top.location.assign(destination.toString());
+  },true);
+})();
+</script>
 <!-- Mandatory school-code gate verifies the institution before revealing the login form.
      The authenticated Campus Nexus profile and server-verified role still determine
      the destination; the school code only scopes the institution context. -->
