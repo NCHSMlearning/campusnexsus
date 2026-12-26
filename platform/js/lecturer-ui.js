@@ -838,8 +838,8 @@ const LecturerUI = {
             // ===== Academic Portfolio =====
             case 'academic-portfolio':
                 console.log('📁 Loading Academic Portfolio...');
-                if (window.AcademicPortfolio && typeof window.AcademicPortfolio.loadDashboard === 'function') {
-                    window.AcademicPortfolio.loadDashboard();
+                if (window.AcademicPortfolio && typeof window.AcademicPortfolio.init === 'function') {
+                    window.AcademicPortfolio.init();
                 } else {
                     console.warn('⚠️ AcademicPortfolio not found');
                     const container = document.getElementById('ap-content');
