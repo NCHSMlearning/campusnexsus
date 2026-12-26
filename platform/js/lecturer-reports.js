@@ -4016,23 +4016,29 @@
         if (!assignments.length) return [];
         const { data, error } = await supabase
             .from('exams')
-            .select('id, title, exam_name, course_name, course_code, target_program, block, block_term, exam_date, intake_year, exam_type, total_marks, is_published, approval_status, institution_id')
+            .select('id, title, exam_name, course_name, course_code, target_program, block, block_term, exam_date, intake_year, exam_type, total_marks, is_published, approval_status, created_by, created_by_actor, institution_id')
             .eq('institution_id', institutionId)
             .order('exam_date', { ascending: false })
             .limit(500);
         if (error) throw error;
+        const { data: authData, error: authError } = await supabase.auth.getUser();
+        if (authError) throw authError;
+        const authUserId = String(authData?.user?.id || '');
         const norm = value => String(value || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
         return (data || []).filter(exam => {
             const course = norm(exam.course_name || exam.exam_name || exam.title);
             const code = norm(exam.course_code);
             const programOK = programsMatch(exam.target_program, currentProgram());
-            return programOK && assignments.some(a => {
+            const owned = !!authUserId && [exam.created_by, exam.created_by_actor].some(value => String(value || '') === authUserId);
+            const placeholderCourse = !course || course.includes('selectcourse') || course.includes('choosecourse');
+            const assignmentMatch = assignments.some(a => {
                 const unit = norm(a.subject_name), unitCode = norm(a.subject_code);
                 const unitOK = (unit && (unit === course || course.includes(unit) || unit.includes(course))) ||
                     (unitCode && code && unitCode === code);
                 const assignedBlock = norm(a.block), examBlock = norm(exam.block || exam.block_term);
                 return unitOK && (!assignedBlock || !examBlock || assignedBlock === examBlock);
             });
+            return programOK && (assignmentMatch || (owned && placeholderCourse));
         });
     }
 
@@ -4046,7 +4052,7 @@
         if (!assignments.length) throw new Error('No assigned units were found for this lecturer.');
         const { data: exam, error: examError } = await supabase
             .from('exams')
-            .select('id, title, exam_name, course_name, course_code, target_program, block, block_term, exam_date, intake_year, exam_type, total_marks, institution_id')
+            .select('id, title, exam_name, course_name, course_code, target_program, block, block_term, exam_date, intake_year, exam_type, total_marks, created_by, created_by_actor, institution_id')
             .eq('id', id)
             .eq('institution_id', institutionId)
             .maybeSingle();
@@ -4054,6 +4060,11 @@
         if (!exam) throw new Error('This examination is not available in your institution.');
         const norm = value => String(value || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
         const course = norm(exam.course_name || exam.exam_name || exam.title), code = norm(exam.course_code);
+        const { data: authData, error: authError } = await supabase.auth.getUser();
+        if (authError) throw authError;
+        const authUserId = String(authData?.user?.id || '');
+        const owned = !!authUserId && [exam.created_by, exam.created_by_actor].some(value => String(value || '') === authUserId);
+        const placeholderCourse = !course || course.includes('selectcourse') || course.includes('choosecourse');
         const assigned = assignments.some(a => {
             const unit = norm(a.subject_name), unitCode = norm(a.subject_code);
             const unitOK = (unit && (unit === course || course.includes(unit) || unit.includes(course))) ||
@@ -4062,16 +4073,26 @@
             return unitOK && programsMatch(exam.target_program, a.program || currentProgram()) &&
                 (!assignedBlock || !examBlock || assignedBlock === examBlock);
         });
-        if (!assigned) throw new Error('You are not assigned to this examination. Export is restricted to your assigned units.');
+        if (!assigned && !(owned && placeholderCourse && programsMatch(exam.target_program, currentProgram()))) {
+            throw new Error('You are not assigned to this examination. Export is restricted to your assigned units.');
+        }
         const { data: grades, error: gradeError } = await supabase
             .from('exam_grades')
-            .select('id, student_id, score, cat_score, exam_score, total_score, total_marks, percentage, grade, result_status, published, released, completed, remarks, updated_at, graded_at')
+            .select('id, student_id, question_id, score, cat_score, exam_score, total_score, total_marks, percentage, grade, result_status, published, released, completed, remarks, updated_at, graded_at')
             .eq('exam_id', id)
             .eq('institution_id', institutionId)
-            .or('published.eq.true,released.eq.true')
+            .eq('question_id', '00000000-0000-0000-0000-000000000000')
             .order('updated_at', { ascending: false });
         if (gradeError) throw gradeError;
-        const rows = grades || [];
+        // exam_grades stores one row per question plus a sentinel summary row.
+        // Export only the per-student summary to avoid duplicate/question-level rows.
+        // The lecturer may export completed work for an exam they created; other
+        // assigned exams expose only results already released or published.
+        const rows = (grades || []).filter(row => owned
+            ? (row.completed === true || row.published === true || row.released === true ||
+               ['COMPLETED','PUBLISHED','RELEASED'].includes(String(row.result_status || '').toUpperCase()))
+            : (row.published === true || row.released === true ||
+               ['PUBLISHED','RELEASED'].includes(String(row.result_status || '').toUpperCase())));
         const studentIds = [...new Set(rows.map(row => row.student_id).filter(Boolean))];
         let profiles = [];
         if (studentIds.length) {
