@@ -1353,7 +1353,7 @@
                     sb.from('exam_attempts').select('id',{count:'exact',head:true}).eq('institution_id',lecturerInstitutionId).in('exam_id',examIds).eq('status','PENDING_REVIEW'),
                     sb.from('released_exam_results').select('id',{count:'exact',head:true}).eq('institution_id',lecturerInstitutionId).in('exam_id',examIds),
                     sb.from('exam_attendance').select('id',{count:'exact',head:true}).eq('institution_id',lecturerInstitutionId).in('exam_id',examIds).not('sign_in_time','is',null),
-                    sb.from('exam_proctoring_logs').select('id').eq('institution_id',lecturerInstitutionId).in('exam_id',examIds).in('severity',['critical','warning']).eq('is_read',false).limit(100)
+                    sb.from('exam_proctoring_logs').select('id').eq('institution_id',lecturerInstitutionId).in('exam_id',examIds).eq('is_read',false).or('severity.in.(critical,warning),event_type.in.(tab_hidden,tab_visible)').limit(100)
                 ]);
                 const value = index => queries[index].status === 'fulfilled' ? queries[index].value : null;
                 const live = value(0);
@@ -3867,6 +3867,8 @@ window.viewLecturerStudentProgress = async function(studentId, studentName, exam
 
     const lecturerIntegrityEventLabels = {
         tab_switch: ['Exam tab switched away', 'The examination tab became hidden while the attempt was active.'],
+        tab_hidden: ['Exam page became hidden', 'The exam page was moved out of view. This event should be reviewed alongside the next focus event and the attempt timeline.'],
+        tab_visible: ['Student returned to exam page', 'The examination page became visible again. This provides context for a preceding page-hidden event.'],
         tab_hidden: ['Exam tab became hidden', 'The examination page was no longer visible.'],
         tab_switch_auto_submit: ['Tab switch triggered auto-submission', 'The exam was automatically submitted after the page became hidden.'],
         multiple_faces_detected: ['Multiple faces detected', 'The camera detected more than one face in the examination view.'],
@@ -3903,7 +3905,7 @@ window.viewLecturerStudentProgress = async function(studentId, studentName, exam
             const { data, error } = await sb.from('exam_proctoring_logs')
                 .select('id,student_id,student_name,student_reg_number,student_program,exam_id,exam_name,event_type,details,severity,timestamp,event_metadata,is_read,snapshot_url,file_path')
                 .eq('institution_id', lecturerInstitutionId).eq('is_read', false)
-                .in('severity', ['critical', 'warning']).order('timestamp', { ascending: false }).range(lecturerIntegrityOffset, lecturerIntegrityOffset + 99);
+                .or('severity.in.(critical,warning),event_type.in.(tab_hidden,tab_visible)').order('timestamp', { ascending: false }).range(lecturerIntegrityOffset, lecturerIntegrityOffset + 99);
             if (error) throw error;
             const rows = data || [];
             lecturerIntegrityOffset += rows.length;
@@ -3929,8 +3931,9 @@ window.viewLecturerStudentProgress = async function(studentId, studentName, exam
                 const [title, explanation] = lecturerIntegrityDescribe(row);
                 const sev = String(row.severity || 'warning').toLowerCase();
                 const criticalEvent = sev === 'critical';
-                const accent = criticalEvent ? '#be123c' : '#b45309';
-                const background = criticalEvent ? '#fff1f2' : '#fffbeb';
+                const informational = sev === 'info';
+                const accent = criticalEvent ? '#be123c' : informational ? '#1d4ed8' : '#b45309';
+                const background = criticalEvent ? '#fff1f2' : informational ? '#eff6ff' : '#fffbeb';
                 const student = row.student_name || row.student_reg_number || (row.student_id ? 'Student ' + String(row.student_id).slice(0,8) : 'Student not identified');
                 const time = row.timestamp ? new Date(row.timestamp).toLocaleString('en-KE') : 'Time unavailable';
                 const details = String(row.details || explanation);
@@ -3984,7 +3987,7 @@ window.viewLecturerStudentProgress = async function(studentId, studentName, exam
         if (!badge || !lecturerInstitutionId) return;
         const { data, error } = await sb.from('exam_proctoring_logs').select('id')
             .eq('institution_id', lecturerInstitutionId).eq('is_read', false)
-            .in('severity', ['critical', 'warning']).order('timestamp', { ascending: false }).limit(51);
+            .or('severity.in.(critical,warning),event_type.in.(tab_hidden,tab_visible)').order('timestamp', { ascending: false }).limit(51);
         if (error) throw error;
         badge.textContent = (data || []).length > 50 ? '50+' : String((data || []).length);
     }
@@ -4017,7 +4020,7 @@ window.viewLecturerStudentProgress = async function(studentId, studentName, exam
             const { data: logs, error } = await sb.from('exam_proctoring_logs')
                 .select('id,student_id,student_name,student_reg_number,event_type,timestamp,severity')
                 .eq('institution_id', lecturerInstitutionId).eq('is_read', false)
-                .in('severity', ['critical', 'warning']).order('timestamp', { ascending: false }).limit(10);
+                .or('severity.in.(critical,warning),event_type.in.(tab_hidden,tab_visible)').order('timestamp', { ascending: false }).limit(10);
             if (error) throw error;
             if (!logs?.length) {
                 container.innerHTML = '<div style="padding:20px;text-align:center;color:#94A3B8;">No unreviewed integrity alerts.</div>';
