@@ -3422,12 +3422,29 @@ const loginForm = document.getElementById('loginForm');
                 .maybeSingle();
             
             if (profileError || !profile) {
-                this.showError('No account found with this email. Please register first.');
-                if (loginButton) {
-                    loginButton.disabled = false;
-                    buttonText.textContent = 'Sign In';
+                // Keep registration inside the institution selected at the login gate.
+                // Never send a user to a generic registration page or drop the tenant code.
+                const params = new URLSearchParams(window.location.search);
+                const schoolCode = String(
+                    params.get('school_code') ||
+                    sessionStorage.getItem('campus_nexus_school_code') ||
+                    ''
+                ).trim();
+
+                if (loginButton) loginButton.disabled = false;
+                if (buttonText) buttonText.textContent = 'Sign In';
+
+                if (!schoolCode) {
+                    this.showError('We could not confirm your institution. Return to institution verification and enter your school code before registering.');
+                    return;
                 }
-                setTimeout(() => window.location.href = 'register.html', 3000);
+
+                this.showError('No Campus Nexus account was found for this Google email. Taking you to registration for your selected institution…');
+                const registerUrl = new URL('/register', window.location.origin);
+                registerUrl.searchParams.set('school_code', schoolCode);
+                window.setTimeout(() => {
+                    window.location.assign(registerUrl.toString());
+                }, 1400);
                 return;
             }
             
