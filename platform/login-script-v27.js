@@ -3289,51 +3289,56 @@ const loginForm = document.getElementById('loginForm');
     // ============================================
     initGoogleLogin: function() {
         var self = this;
-        var googleBtn = document.querySelector('.sso-btn.google');
-        if (googleBtn) {
-            // Use a compact, fully responsive first-party button. Supabase OAuth
-            // handles the Google redirect and session callback; GIS iframe sizing
-            // cannot reliably fit three providers into one mobile row.
-            googleBtn.innerHTML = '<img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="" width="18" height="18"><span>Google</span>';
-            googleBtn.setAttribute('aria-label', 'Continue with Google');
-            googleBtn.type = 'button';
-            if (!googleBtn.dataset.cnOAuthBound) {
-                googleBtn.dataset.cnOAuthBound = 'true';
-                googleBtn.addEventListener('click', async function() {
-                    if (!self.supabase) {
-                        self.showError('Authentication service unavailable');
-                        return;
-                    }
-                    var params = new URLSearchParams(window.location.search);
-                    var schoolCode = params.get('school_code') || sessionStorage.getItem('campus_nexus_school_code') || '';
-                    if (!schoolCode) {
-                        self.showError('Verify your institution code before signing in with Google.');
-                        return;
-                    }
-                    try {
-                        var institution = await self.resolveInstitutionContext(schoolCode);
-                        if (!institution || !institution.institution_id) throw new Error('Your institution could not be verified.');
-                        sessionStorage.setItem('campus_nexus_school_code', schoolCode);
-                        var result = await self.supabase.auth.signInWithOAuth({
-                            provider: 'google',
-                            options: {
-                                redirectTo: window.location.origin + window.location.pathname + window.location.search,
-                                queryParams: { prompt: 'select_account' }
-                            }
-                        });
-                        if (result.error) throw result.error;
-                    } catch (error) {
-                        console.error('[Campus Nexus] Google OAuth start failed:', error);
-                        self.showError(error.message || 'Google sign-in is temporarily unavailable.');
-                    }
-                });
-            }
+        if (typeof google === 'undefined' || !google.accounts || !google.accounts.id) {
+            console.warn('Google Identity Services is not ready; retrying shortly.');
+            setTimeout(function() { self.initGoogleLogin(); }, 1000);
+            return;
         }
 
-        // Supabase restores the OAuth session after Google redirects back here.
-        if (!this.googleOAuthReturnHandled) {
-            this.googleOAuthReturnHandled = true;
-            this.completeGoogleOAuthSession();
+        try {
+            google.accounts.id.initialize({
+                client_id: this.google.clientId,
+                callback: function(response) {
+                    if (response && response.credential) {
+                        trackGALogin('google_login_click', {
+                            event_category: 'Authentication',
+                            method: 'google'
+                        });
+                    }
+                    self.handleGoogleCredential(response || {});
+                },
+                cancel_on_tap_outside: false,
+                auto_select: false,
+                context: 'signin',
+                ux_mode: 'popup',
+                use_fedcm_for_prompt: false
+            });
+
+            var googleBtn = document.querySelector('.sso-btn.google');
+            if (googleBtn) {
+                // Use Google's Identity Services button and ID-token callback.
+                // This avoids Supabase's hosted OAuth redirect, which exposes the
+                // project hostname on Google's account chooser screen.
+                googleBtn.innerHTML = '';
+                googleBtn.setAttribute('aria-label', 'Continue with Google');
+                google.accounts.id.renderButton(googleBtn, {
+                    type: 'standard',
+                    theme: 'outline',
+                    size: 'large',
+                    text: 'continue_with',
+                    shape: 'rectangular',
+                    logo_alignment: 'left',
+                    width: Math.max(220, Math.min(googleBtn.clientWidth || 320, 360))
+                });
+            } else {
+                console.warn('Google sign-in container not found.');
+            }
+
+            this.google.initialized = true;
+            console.log('Google Identity Services initialized without Supabase OAuth redirect.');
+        } catch (error) {
+            console.error('Google sign-in initialization failed:', error);
+            this.showError('Google sign-in is temporarily unavailable. Please use your email and password or try again.');
         }
     },
 
