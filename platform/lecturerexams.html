@@ -3869,7 +3869,6 @@ window.viewLecturerStudentProgress = async function(studentId, studentName, exam
         tab_switch: ['Exam tab switched away', 'The examination tab became hidden while the attempt was active.'],
         tab_hidden: ['Exam page became hidden', 'The exam page was moved out of view. This event should be reviewed alongside the next focus event and the attempt timeline.'],
         tab_visible: ['Student returned to exam page', 'The examination page became visible again. This provides context for a preceding page-hidden event.'],
-        tab_hidden: ['Exam tab became hidden', 'The examination page was no longer visible.'],
         tab_switch_auto_submit: ['Tab switch triggered auto-submission', 'The exam was automatically submitted after the page became hidden.'],
         multiple_faces_detected: ['Multiple faces detected', 'The camera detected more than one face in the examination view.'],
         face_missing: ['Student face not detected', 'The expected face was not visible to the proctoring camera.'],
@@ -3889,7 +3888,7 @@ window.viewLecturerStudentProgress = async function(studentId, studentName, exam
     function lecturerIntegrityDescribe(row) {
         const key = String(row.event_type || '').toLowerCase();
         if (lecturerIntegrityEventLabels[key]) return lecturerIntegrityEventLabels[key];
-        const label = key.replace(/[_-]+/g, ' ').replace(/\\b\\w/g, ch => ch.toUpperCase()) || 'Proctoring event';
+        const label = key.replace(/[_-]+/g, ' ').replace(/\b\w/g, ch => ch.toUpperCase()) || 'Proctoring event';
         return [label, String(row.details || 'The proctoring system recorded this event. Review the event details below.')];
     }
 
