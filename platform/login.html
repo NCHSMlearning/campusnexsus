@@ -3249,6 +3249,28 @@ body.cn-auth-leaving-register .login-card{transform:translateX(32px);opacity:0;t
   
 }
 </style>
+
+<style id="cn-login-remove-dark-bottom-band-v2">
+/* Remove the dark body canvas visible below the login layout. */
+html, body,
+body.dark-theme {
+  background: #f7fafc !important;
+  background-color: #f7fafc !important;
+}
+body::before,
+body::after {
+  background: #f7fafc !important;
+}
+body.dark-theme::before,
+body.dark-theme::after {
+  background: #f7fafc !important;
+}
+.container:has(.login-card) {
+  background: #f7fafc !important;
+  box-shadow: none !important;
+}
+</style>
+
 </body>
 </html>
 
