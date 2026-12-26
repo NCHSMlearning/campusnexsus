@@ -256,7 +256,6 @@ window.NCHSMLogin = {
         // ============================================
         this.checkTrustedDevice();
         this.initPasswordToggle();
-        this.initPasswordStrength();
         this.initLoginForm();
         this.initModals();
         this.initFocusManagement();
