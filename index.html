@@ -607,6 +607,18 @@ section{padding:56px 0}
 .theme-picker svg circle{stroke:none}.theme-picker .d1{fill:#e5484d}.theme-picker .d2{fill:#f5a524}.theme-picker .d3{fill:#0d9488}
 @media(max-width:380px){.nav .login-button{width:42px;padding:0;justify-content:center}.login-button span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 </style>
+<style id="cn-full-width">
+/* content runs from margin to margin */
+html body .container,html body .nav .container,html body .fold-body .container{width:100%;max-width:none;margin-inline:0;padding-inline:clamp(14px,2vw,32px)}
+html body .fold-body .container{padding-inline:0}
+html body .folds,html body .cn-team{max-width:none;width:100%}
+html body .head,html body .cn-pricing-head,html body .cn-more-head,html body .cn-education-intro{max-width:920px}
+/* founder photos stay square so faces are not cut off on wide screens */
+html body .cn-founder .cn-founder-portrait{aspect-ratio:1/1;max-height:none;margin:0}
+html body .cn-founder .cn-founder-portrait img{width:100%;height:100%;object-fit:cover;object-position:center top}
+@media(min-width:1100px){html body .cn-founder{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:center}}
+@media(max-width:1099px){html body .cn-founder .cn-founder-portrait{max-width:520px;width:100%;margin-inline:auto}}
+</style>
 </head>
 <body>
 
@@ -895,7 +907,7 @@ section{padding:56px 0}
     <div class="cn-founder-role">Founder &amp; Main Engineer</div>
     <p>A Nurse Leader, Medical Educator and Software Engineer passionate about transforming healthcare and education through innovative, practical and scalable digital solutions.</p>
     <ul class="cn-founder-expertise"><li><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i>Healthcare &amp; Education Expertise</li><li><i class="fa-solid fa-code" aria-hidden="true"></i>Full-Stack Product Development</li><li><i class="fa-solid fa-layer-group" aria-hidden="true"></i>Campus &amp; Hospital Digital Transformation</li></ul>
-    <a class="btn cn-founder-about" href="#founder-mission">About Me <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+    <a class="btn cn-founder-about" href="https://kevin.campusnexus.co.ke" target="_blank" rel="noopener">More About Me <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
    </div>
   </article>
   <article class="cn-founder" aria-labelledby="cn-cofounder-title">
