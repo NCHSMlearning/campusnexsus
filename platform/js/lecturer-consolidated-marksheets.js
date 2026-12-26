@@ -1,91 +1,93 @@
-/* Lecturer Consolidated Marksheets — uses the tenant/assignment-scoped lecturer report loader. */
-(function () {
+/* Lecturer Consolidated Marksheet — mirrors Institutional Admin marksheet layout. */
+(function(){
  'use strict';
- const rootId='lecConsolidatedMarks';
- const $=id=>document.getElementById(id);
- const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- let payload=null, filtered=[];
- const norm=v=>String(v??'').trim();
- function setStatus(message,error=false){const el=$('lecCmStatus');if(el){el.textContent=message;el.className='lec-cm-status'+(error?' error':'');}}
- function unique(values){return [...new Set(values.map(norm).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));}
- function fill(id,values,label){const el=$(id);if(!el)return;const old=el.value;el.innerHTML='<option value="all">'+esc(label)+'</option>'+values.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('');if(values.includes(old))el.value=old;}
- function renderFilters(){
-  const marks=payload?.marks||[];
-  fill('lecCmProgram',unique(marks.map(m=>m.studentProgram||m.program)),'All programmes');
-  fill('lecCmBlock',unique(marks.map(m=>m.block)),'All blocks');
-  fill('lecCmIntake',unique(marks.map(m=>m.intakeYear)),'All intakes');
-  fill('lecCmYear',unique([...marks.map(m=>m.academicYear),...Array.from({length:6},(_,i)=>String(new Date().getFullYear()-i))]),'All academic years');
+ const $=id=>document.getElementById(id), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ let payload=null, lastRows=[];
+ const safeNum=v=>Number.isFinite(Number(v))?Number(v):0;
+ function status(message,error){const el=$('lecCmStatus');if(el){el.textContent=message;el.className='lec-cm-status'+(error?' error':'');}}
+ function unique(values){return [...new Set(values.map(v=>String(v??'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));}
+ function fill(id,values,label){const el=$(id);if(!el)return;const prior=el.value;el.innerHTML='<option value="all">'+esc(label)+'</option>'+values.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('');if(values.includes(prior))el.value=prior;}
+ function populateFilters(){
+  const m=payload?.marks||[];
+  fill('lecCmProgram',unique(m.map(x=>x.studentProgram||x.program)),'All programmes');
+  fill('lecCmBlock',unique(m.map(x=>x.block)),'All blocks');
+  fill('lecCmIntake',unique(m.map(x=>x.intakeYear)),'All intakes');
+  fill('lecCmYear',unique(m.map(x=>x.academicYear)),'All academic years');
  }
- function applyFilters(){
+ function render(){
   if(!payload)return;
-  const program=$('lecCmProgram').value,block=$('lecCmBlock').value,intake=$('lecCmIntake').value,year=$('lecCmYear').value;
-  const marks=payload.marks.filter(m=>
-   (program==='all'||norm(m.studentProgram||m.program)===program)&&
-   (block==='all'||norm(m.block)===block)&&
-   (intake==='all'||norm(m.intakeYear)===intake)&&
-   (year==='all'||norm(m.academicYear)===year)&&
-   m.published===true&&String(m.approvalStatus||'').toLowerCase()==='approved'
-  );
+  const program=$('lecCmProgram')?.value||'all',block=$('lecCmBlock')?.value||'all',intake=$('lecCmIntake')?.value||'all',year=$('lecCmYear')?.value||'all';
+  const search=String($('lecCmSearch')?.value||'').trim().toLowerCase(),sort=$('lecCmSort')?.value||'avg',limit=$('lecCmLimit')?.value||'all';
+  const marks=(payload.marks||[]).filter(m=>m.published===true&&String(m.approvalStatus||'').toLowerCase()==='approved'&&(program==='all'||String(m.studentProgram||m.program||'')===program)&&(block==='all'||String(m.block||'')===block)&&(intake==='all'||String(m.intakeYear||'')===intake)&&(year==='all'||String(m.academicYear||'')===year));
   const units=unique(marks.map(m=>m.unit));
-  const byStudent=new Map();
+  const map=new Map();
   marks.forEach(m=>{
-   const key=m.admission||m.name;
-   if(!byStudent.has(key))byStudent.set(key,{admission:m.admission,name:m.studentName||m.name,block:m.block,program:m.studentProgram||m.program,intake:m.intakeYear,values:{}});
-   const s=byStudent.get(key);
-   // Prefer the most recently updated row if duplicate records exist for a unit.
-   const prior=s.values[m.unit];
-   if(!prior||String(m.updatedAt||m.createdAt||'')>String(prior.updatedAt||prior.createdAt||''))s.values[m.unit]=m;
+   const key=String(m.admission||m.name||'').trim();if(!key)return;
+   if(!map.has(key))map.set(key,{admission:m.admission||'',name:m.studentName||m.name||'Unknown',block:m.block||'',program:m.studentProgram||m.program||'',intake:m.intakeYear||'',values:{}});
+   const s=map.get(key),prior=s.values[m.unit];
+   if(m.unit&&(!prior||String(m.updatedAt||m.createdAt||'')>String(prior.updatedAt||prior.createdAt||'')))s.values[m.unit]=m;
   });
-  filtered=[...byStudent.values()].sort((a,b)=>a.name.localeCompare(b.name));
-  const rows=filtered.map(s=>{
-   const vals=units.map(u=>s.values[u]?.total);
-   const scored=vals.filter(v=>Number.isFinite(Number(v)));
-   const total=scored.reduce((a,b)=>a+Number(b),0);
-   const avg=scored.length?total/scored.length:0;
-   const cells=units.map(u=>s.values[u]?'<td>'+Number(s.values[u].total).toFixed(1)+'</td>':'<td class="missing">—</td>').join('');
-   return '<tr><td>'+esc(s.admission)+'</td><td class="student">'+esc(s.name)+'</td><td>'+esc(s.block)+'</td>'+cells+'<td><strong>'+total.toFixed(1)+'</strong></td><td><strong>'+avg.toFixed(1)+'%</strong></td><td><span class="lec-cm-grade">'+(scored.length?esc(window.getLecturerReportGrade?.(avg)?.grade||'—'):'—')+'</span></td></tr>';
+  let rows=[...map.values()].map(s=>{
+   const scores=units.map(u=>s.values[u]?.total).filter(v=>v!==undefined&&v!==null&&Number.isFinite(Number(v))).map(Number);
+   const total=scores.reduce((a,b)=>a+b,0),avg=scores.length?total/scores.length:null;
+   const info=avg===null?{grade:'—',points:0}:window.getLecturerReportGrade?.(avg)||{grade:'—',points:0};
+   return {...s,total,avg,grade:info.grade,points:info.points??0,count:scores.length};
+  });
+  if(search)rows=rows.filter(s=>(s.name+' '+s.admission+' '+s.program+' '+s.block).toLowerCase().includes(search));
+  rows.sort((a,b)=>sort==='name'?a.name.localeCompare(b.name):sort==='grade'||sort==='points'?b.points-a.points:(b.avg??-1)-(a.avg??-1));
+  if(limit!=='all')rows=rows.slice(0,Number(limit));
+  lastRows=rows;
+  const header='<th>#</th><th>Adm No.</th><th>Learner Name</th>'+units.map(u=>'<th title="'+esc(u)+'">'+esc(u)+' <small>(/100)</small></th>').join('')+'<th>Total</th><th>Avg</th><th>Grade</th><th>Points</th><th>Status</th>';
+  const body=rows.map((s,i)=>{
+   const unitCells=units.map(u=>{const v=s.values[u]?.total;if(v===undefined||v===null)return '<td class="missing">—</td>';const n=Number(v);return '<td class="'+(n>=60?'pass':'fail')+'">'+(Number.isFinite(n)?n.toFixed(1):'—')+'</td>';}).join('');
+   const state=s.count===0?'Pending':s.avg>=60?'Pass':'Fail';
+   return '<tr><td>'+(i+1)+'</td><td>'+esc(s.admission||'—')+'</td><td class="student">'+esc(s.name)+'</td>'+unitCells+'<td><strong>'+(s.count?s.total.toFixed(1):'—')+'</strong></td><td><strong>'+(s.avg===null?'—':s.avg.toFixed(1)+'%')+'</strong></td><td><strong>'+esc(s.grade)+'</strong></td><td>'+s.points+'</td><td><span class="lec-cm-status-pill '+state.toLowerCase()+'">'+state+'</span></td></tr>';
   }).join('');
-  const headUnits=units.map(u=>'<th>'+esc(u)+'</th>').join('');
-  $('lecCmTableWrap').innerHTML=filtered.length?
-   '<table id="lecCmTable"><thead><tr><th>Admission no.</th><th>Student</th><th>Block</th>'+headUnits+'<th>Total</th><th>Average</th><th>Grade</th></tr></thead><tbody>'+rows+'</tbody></table>':
-   '<div class="lec-cm-empty"><strong>No published marks found</strong><span>Try another academic year, programme, block or intake. Only approved and published marks are included.</span></div>';
-  $('lecCmCount').textContent=filtered.length+' students · '+units.length+' units';
-  $('lecCmUnits').textContent=units.length+' units';
-  $('lecCmExport').disabled=!filtered.length;
-  $('lecCmPrint').disabled=!filtered.length;
+  const table=$('lecCmTable');
+  if(table){table.querySelector('thead').innerHTML='<tr>'+header+'</tr>';table.querySelector('tbody').innerHTML=body||'<tr><td colspan="'+(units.length+8)+'" class="lec-cm-empty-cell">No approved and published marks match the selected filters.</td></tr>';}
+  const scored=rows.filter(s=>s.avg!==null),avg=scored.length?scored.reduce((a,s)=>a+s.avg,0)/scored.length:null,passed=scored.filter(s=>s.avg>=60).length;
+  $('lecCmCount').textContent=rows.length+' learners · '+units.length+' units';
+  $('lecCmTotalCount').textContent=rows.length;
+  $('lecCmAvg').textContent=avg===null?'—':avg.toFixed(1)+'%';
+  $('lecCmPassRate').textContent=scored.length?Math.round(passed/scored.length*100)+'%':'—';
+  $('lecCmTop').textContent=[...scored].sort((a,b)=>b.avg-a.avg)[0]?.name||'—';
+  $('lecCmExport').disabled=!rows.length;$('lecCmPrint').disabled=!rows.length;
+  $('lecCmTableWrap').style.display='block';
  }
  async function load(){
   const btn=$('lecCmRefresh');if(btn)btn.disabled=true;
-  setStatus('Loading approved and published marks for your assigned units…');
+  status('Loading consolidated marks for your assigned units…');
   try{
-   if(typeof window.loadLecturerReportMarks!=='function')throw new Error('Lecturer marks service is not available. Refresh the page and try again.');
-   const year=$('lecCmYear')?.value;
-   const result=await window.loadLecturerReportMarks(year&&year!=='all'?{year}:{});
-   payload=result||{marks:[],assignments:[],students:[]};
+   if(typeof window.loadLecturerReportMarks!=='function')throw new Error('Lecturer reports service has not initialized. Reload the page and retry.');
+   const year=$('lecCmYear')?.value||'all';
+   payload=await window.loadLecturerReportMarks(year!=='all'?{year}:{});
+   payload=payload||{marks:[],assignments:[],students:[]};
    payload.marks=(payload.marks||[]).map(m=>({...m,program:m.studentProgram||m.program}));
-   renderFilters();applyFilters();
-   setStatus('Data loaded from your assigned units. Only institution-scoped, approved and published marks are displayed.');
-  }catch(err){console.error('[Consolidated Marksheets]',err);setStatus(err.message||'Unable to load marksheets.',true);$('lecCmTableWrap').innerHTML='<div class="lec-cm-empty error">'+esc(err.message||'Unable to load marksheets.')+'</div>';}
+   populateFilters();render();
+   status('Loaded institution-scoped marks from your assigned units. Only approved and published results are shown.');
+  }catch(e){console.error('[Lecturer Consolidated Marksheet]',e);status(e.message||'Unable to load marks.',true);$('lecCmTableWrap').innerHTML='<div class="lec-cm-empty">'+esc(e.message||'Unable to load marks.')+'</div>';}
   finally{if(btn)btn.disabled=false;}
  }
- function exportExcel(){
-  const table=$('lecCmTable');if(!table||!window.XLSX)return;
-  const wb=XLSX.utils.table_to_book(table,{sheet:'Consolidated Marks'});
-  XLSX.writeFile(wb,'Consolidated_Marksheet.xlsx');
+ function csv(){
+  if(!lastRows.length)return;
+  const units=unique(lastRows.flatMap(s=>Object.keys(s.values)));
+  const fields=['Admission No.','Learner Name','Block',...units,'Total','Average','Grade','Points','Status'];
+  const quote=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const lines=[fields.map(quote).join(',')];
+  lastRows.forEach(s=>lines.push([s.admission,s.name,s.block,...units.map(u=>s.values[u]?.total??''),s.total,s.avg??'',s.grade,s.points,s.count?(s.avg>=60?'Pass':'Fail'):'Pending'].map(quote).join(',')));
+  const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Consolidated_Marksheet.csv';a.click();URL.revokeObjectURL(url);
  }
- function printSheet(){
+ function print(){
   const table=$('lecCmTable');if(!table)return;
-  const win=window.open('','_blank','noopener');if(!win)return;
-  win.document.write('<!doctype html><html><head><title>Consolidated Marksheet</title><style>body{font:12px Arial;color:#172b4d;padding:24px}h1{font-size:20px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #cbd5e1;padding:7px;text-align:left}th{background:#edf2f8}td:nth-last-child(-n+3){text-align:center}@media print{body{padding:0}}</style></head><body><h1>Consolidated Marksheet</h1><p>'+esc($('lecCmCount').textContent)+'</p>'+table.outerHTML+'</body></html>');
-  win.document.close();win.focus();win.print();
+  const win=window.open('','_blank');if(!win)return;
+  win.document.write('<!doctype html><html><head><title>Consolidated Marksheet</title><style>body{font:11px Arial;color:#172b4d;padding:20px}h1{color:#102a43}table{width:100%;border-collapse:collapse}th,td{border:1px solid #cbd5e1;padding:6px;text-align:center}th{background:#0a66c2;color:#fff}td:nth-child(2),td:nth-child(3){text-align:left}@page{size:A4 landscape;margin:10mm}</style></head><body><h1>Consolidated Marksheet</h1><p>'+esc($('lecCmCount').textContent)+'</p>'+table.outerHTML+'</body></html>');win.document.close();win.focus();win.print();
  }
  function init(){
   if(!$('lecConsolidatedMarks'))return;
-  $('lecCmRefresh')?.addEventListener('click',load);
-  ['lecCmProgram','lecCmBlock','lecCmIntake'].forEach(id=>$(id)?.addEventListener('change',applyFilters));\n  $('lecCmYear')?.addEventListener('change',load);
-  $('lecCmExport')?.addEventListener('click',exportExcel);$('lecCmPrint')?.addEventListener('click',printSheet);
-  load();
+  $('lecCmRefresh')?.addEventListener('click',load);['lecCmProgram','lecCmBlock','lecCmIntake'].forEach(id=>$(id)?.addEventListener('change',render));
+  $('lecCmYear')?.addEventListener('change',load);$('lecCmSearch')?.addEventListener('input',render);['lecCmSort','lecCmLimit'].forEach(id=>$(id)?.addEventListener('change',render));
+  $('lecCmExport')?.addEventListener('click',csv);$('lecCmPrint')?.addEventListener('click',print);load();
  }
- document.addEventListener('DOMContentLoaded',init,{once:true});
- window.LecturerConsolidatedMarksheets={refresh:load};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+ window.LecturerConsolidatedMarksheets={refresh:load,render};
 })();
