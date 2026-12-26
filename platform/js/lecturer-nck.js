@@ -953,7 +953,7 @@ async function lecturerNCKSaveStudentToDatabase(student, scores, options) {
 
     var existingQuery = supabase
         .from('nck_marks')
-        .select('id, approval_status')
+        .select('*')
         .eq('academic_year', LecturerNCK.currentIntake)
         .eq('block', block)
         .eq('subject_name', LecturerNCK.currentSheet)
@@ -974,6 +974,19 @@ async function lecturerNCKSaveStudentToDatabase(student, scores, options) {
     var existing = Array.isArray(existingRows) && existingRows.length
         ? existingRows[0]
         : null;
+
+    // Submitted and approved records are authoritative. A lecturer's later
+    // Save All must never demote them to draft or overwrite the approved scores.
+    // Editing requires the explicit withdraw/reopen workflow first.
+    if (!isAdmin && existing &&
+        (existing.approval_status === 'approved' || existing.approval_status === 'pending')) {
+        if (!options.silent) {
+            showToast(existing.approval_status === 'approved'
+                ? 'These marks are approved and locked. They were not overwritten.'
+                : 'These marks are awaiting approval. Withdraw them before editing.', 'warning');
+        }
+        return existing;
+    }
 
     // Keep the COMPLETE nck_marks payload. Do not remove database columns.
     // The SWL/NCK schema contains these fields:
