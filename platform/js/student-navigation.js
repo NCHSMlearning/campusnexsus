@@ -95,6 +95,7 @@
                 else if (tabId === 'finance' && typeof loadStudentFinance === 'function') setTimeout(loadStudentFinance, 300);
                 else if (tabId === 'enrollment' && typeof initEnrollment === 'function') setTimeout(initEnrollment, 300);
                 else if (tabId === 'hub-timetable' && typeof window.initStudentTimetable === 'function') setTimeout(() => window.initStudentTimetable({ force: true }), 150);
+                 else if (tabId === 'nck-score-journey' && window.nckScoreJourney?.load) window.nckScoreJourney.load();
                 else if (tabId === 'student-blog' && window.studentBlogModule?.loadPosts) setTimeout(() => window.studentBlogModule.loadPosts(), 50);
             } catch (error) {
                 console.warn('[Student Navigation] Module load failed for ' + tabId, error);
