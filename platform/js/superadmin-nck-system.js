@@ -1267,6 +1267,16 @@ async function saveAllNCKMarks() {
 // ============================================================
 // PUBLISH FUNCTIONS
 // ============================================================
+async function getNCKAdminAuthUserId() {
+    const { data, error } = await sb.auth.getUser();
+    if (error) throw error;
+    const id = data?.user?.id;
+    if (!id || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(id))) {
+        throw new Error('Authenticated administrator UUID could not be verified.');
+    }
+    return id;
+}
+
 
 async function publishAllNCKMarks() {
     const studentCount = currentNCKStudentsList?.length || 0;
@@ -1275,34 +1285,42 @@ async function publishAllNCKMarks() {
         return;
     }
 
-    if (!confirm(`PUBLISH ALL NCK marks for "${currentNCKSheetType}" (${studentCount} students)?`)) return;
+    if (!confirm(`APPROVE AND PUBLISH NCK marks for "${currentNCKSheetType}" (${studentCount} students)?`)) return;
 
-    showLoading(`Publishing ${studentCount} records...`);
-
+    showLoading(`Approving and publishing ${studentCount} records...`);
     const block = BLOCK_MAP[currentNCKIntake] || 'Block 1';
 
     try {
-        const { error } = await sb
+        const adminUserId = await getNCKAdminAuthUserId();
+        const now = new Date().toISOString();
+        const { data: updated, error } = await sb
             .from('nck_marks')
             .update({
+                approval_status: 'approved',
+                approved_by: adminUserId,
+                approved_at: now,
                 published: true,
-                published_at: new Date().toISOString(),
-                published_by: window.currentUser?.full_name || 'Admin'
+                published_at: now,
+                published_by: window.currentUser?.full_name || 'Institution Administrator',
+                rejection_reason: null
             })
             .eq('academic_year', currentNCKIntake)
             .eq('block', block)
             .eq('subject_name', currentNCKSheetType)
-            .eq('program', 'KRCHN');
+            .eq('program', 'KRCHN')
+            .select('id');
 
         if (error) throw error;
+        if (!updated || updated.length === 0) {
+            throw new Error('No saved NCK records matched this intake, block and assessment. Save marks first, then approve and publish.');
+        }
 
-        showNotification(`✅ Published ${studentCount} NCK records!`, false);
+        showNotification(`Approved and published ${updated.length} saved NCK records.`, false);
         await loadNCKData();
         await loadNCKStats();
-
     } catch (err) {
-        console.error('❌ Publish error:', err);
-        showNotification(`Error: ${err.message}`, true);
+        console.error('❌ NCK approval/publication error:', err);
+        showNotification('Approval/publication failed: ' + err.message, true);
     } finally {
         hideLoading();
     }
@@ -1335,7 +1353,13 @@ async function togglePublishNCK(studentId) {
             .update({
                 published: !currentStatus,
                 published_at: !currentStatus ? new Date().toISOString() : null,
-                published_by: window.currentUser?.full_name || 'Admin'
+                published_by: window.currentUser?.full_name || 'Admin',
+                ...(!currentStatus ? {
+                    approval_status: 'approved',
+                    approved_by: await getNCKAdminAuthUserId(),
+                    approved_at: new Date().toISOString(),
+                    rejection_reason: null
+                } : {})
             })
             .eq('student_id', studentId)
             .eq('academic_year', currentNCKIntake)
@@ -1405,6 +1429,10 @@ async function publishSelectedStudents() {
         const { error } = await sb
             .from('nck_marks')
             .update({
+                approval_status: 'approved',
+                approved_by: await getNCKAdminAuthUserId(),
+                approved_at: new Date().toISOString(),
+                rejection_reason: null,
                 published: true,
                 published_at: new Date().toISOString(),
                 published_by: window.currentUser?.full_name || 'Admin'
@@ -1417,7 +1445,7 @@ async function publishSelectedStudents() {
 
         if (error) throw error;
 
-        showNotification(`✅ Published ${studentIds.length} records!`, false);
+        showNotification(`Approved and published selected NCK records.`, false);
         document.getElementById('nckPublishModal').style.display = 'none';
         await loadNCKData();
         await loadNCKStats();
