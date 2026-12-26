@@ -16,7 +16,7 @@
     const css = document.createElement("style");
     css.id = "cnSchoolGateStyles";
     css.textContent = `
-      #cnSchoolGate{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;overflow:auto;padding:max(24px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom));background:radial-gradient(ellipse at 8% 8%,rgba(0,207,219,.22),transparent 30%),radial-gradient(ellipse at 94% 90%,rgba(0,177,177,.2),transparent 32%),linear-gradient(145deg,#172b2a 0%,#174b43 54%,#08766b 100%);font-family:Inter,system-ui,sans-serif}
+      #cnSchoolGate{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;overflow:auto;padding:max(24px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom));background:radial-gradient(ellipse at 8% 8%,rgba(39,104,220,.28),transparent 32%),radial-gradient(ellipse at 94% 90%,rgba(245,197,43,.14),transparent 32%),linear-gradient(145deg,#071B50 0%,#073B9A 58%,#06163e 100%);font-family:Inter,system-ui,sans-serif}
       #cnSchoolGate:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(130deg,transparent 0 12%,rgba(0,216,220,.13) 12.2%,transparent 12.8% 100%),radial-gradient(ellipse at 50% 100%,rgba(0,216,220,.13),transparent 55%)}
       #cnSchoolGate:after{content:"";position:absolute;left:-8%;right:-8%;bottom:-7%;height:28%;z-index:0;pointer-events:none;background:linear-gradient(0deg,rgba(0,20,42,.38),transparent),url("/images/campus-nexus-original-logo.webp?v=1") center 52%/min(42vw,340px) auto no-repeat;opacity:.07;filter:blur(1px)}
       #cnSchoolGate *{box-sizing:border-box}
@@ -24,20 +24,20 @@
       #cnSchoolGate .brand{display:flex;align-items:center;justify-content:center;gap:16px;margin:0 0 28px;color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.18)}
       #cnSchoolGate .brand img{width:86px;height:86px;object-fit:contain;filter:drop-shadow(0 5px 12px #0003)}
       #cnSchoolGate .brand-name{font-size:clamp(30px,4vw,46px);font-weight:850;letter-spacing:-1.7px;line-height:1}
-      #cnSchoolGate .brand-name span{color:#f6c844}
+      #cnSchoolGate .brand-name span{color:#F5C52B}
       #cnSchoolGate .brand small{display:block;margin-top:9px;font-size:11px;letter-spacing:3.5px;font-weight:750;text-transform:uppercase;color:#d4e9ef}
       #cnSchoolGate .layout{width:100%;display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-items:center}
       #cnSchoolGate .card{width:100%;max-width:760px;margin:0 auto;padding:clamp(30px,5vw,58px);border:1px solid rgba(255,255,255,.92);border-radius:36px;background:linear-gradient(145deg,#fff 0%,#fbfaf6 100%);box-shadow:0 28px 80px rgba(0,20,45,.25),inset 0 1px 0 #fff;text-align:center}
       #cnSchoolGate h1{margin:0 0 12px;color:#20312f;font-size:clamp(30px,4.2vw,44px);font-weight:850;letter-spacing:-1.5px;line-height:1.12}
-      #cnSchoolGate h1 span{color:#0b8174}
+      #cnSchoolGate h1 span{color:#073B9A}
       #cnSchoolGate .intro{max-width:500px;margin:0 auto 34px;color:#65736d;font-size:clamp(15px,2vw,20px);line-height:1.5}
       #cnSchoolGate label{display:block;width:100%;margin:0 0 10px;text-align:left;color:#263b37;font-size:15px;font-weight:800}
-      #cnSchoolGate .entry{display:flex;align-items:center;gap:16px;width:100%;height:76px;padding:0 23px;border:2px solid #0b9aa7;border-radius:20px;background:#fff;box-shadow:0 0 0 4px rgba(11,154,167,.07)}
-      #cnSchoolGate .entry:focus-within{border-color:#007e91;box-shadow:0 0 0 5px rgba(11,154,167,.13)}
-      #cnSchoolGate .entry .building{font-size:27px;color:#0b8174}
+      #cnSchoolGate .entry{display:flex;align-items:center;gap:16px;width:100%;height:76px;padding:0 23px;border:2px solid #073B9A;border-radius:20px;background:#fff;box-shadow:0 0 0 4px rgba(11,154,167,.07)}
+      #cnSchoolGate .entry:focus-within{border-color:#F5C52B;box-shadow:0 0 0 5px rgba(245,197,43,.16)}
+      #cnSchoolGate .entry .building{font-size:27px;color:#073B9A}
       #cnSchoolGate .entry input{width:100%;height:100%;min-width:0;border:0;outline:0;background:transparent;color:#20312f;font:700 24px Inter,system-ui,sans-serif;letter-spacing:.16em}
       #cnSchoolGate .entry input::placeholder{color:#9aaaba;letter-spacing:0;font-size:16px;font-weight:500}
-      #cnSchoolGate button{width:100%;min-height:68px;margin-top:24px;border:0;border-radius:20px;background:linear-gradient(110deg,#155b50 0%,#079486 100%);color:#fff;font:800 21px Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 12px 28px rgba(0,117,139,.22);transition:transform .2s,filter .2s}
+      #cnSchoolGate button{width:100%;min-height:68px;margin-top:24px;border:0;border-radius:20px;background:linear-gradient(110deg,#073B9A 0%,#0b4fc4 100%);color:#fff;font:800 21px Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 12px 28px rgba(7,59,154,.28);transition:transform .2s,filter .2s}
       #cnSchoolGate button:hover{transform:translateY(-2px);filter:brightness(1.05)}
       #cnSchoolGate button:disabled{opacity:.72;cursor:wait;transform:none}
       #cnSchoolGate .status{min-height:20px;margin:14px 0 0;color:#65736d;font-size:13px;line-height:1.5}
@@ -53,14 +53,14 @@
       #cnSchoolGate .portal-subheading{margin:5px 0 14px;color:#64748b;font-size:12px}
       #cnSchoolGate .portal-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
       #cnSchoolGate .portal-choice{min-width:0;padding:17px;border:1px solid #dce6ef;border-radius:17px;background:#fff;box-shadow:0 8px 22px rgba(15,35,65,.06)}
-      #cnSchoolGate .portal-choice-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:#e8f3ef;color:#176b5e;font-size:23px;font-weight:800}
+      #cnSchoolGate .portal-choice-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:#edf2fb;color:#073B9A;font-size:23px;font-weight:800}
       #cnSchoolGate .portal-choice h3{margin:12px 0 6px;color:#20312f;font-size:15px;font-weight:850}
       #cnSchoolGate .portal-choice p{min-height:52px;margin:0;color:#64748b;font-size:11px;line-height:1.6}
-      #cnSchoolGate .portal-action{min-height:44px;margin-top:14px;padding:9px 12px;border-radius:11px;background:linear-gradient(135deg,var(--cn-gate-primary,#176b5e),var(--cn-gate-secondary,#0d8879));font-size:11px;font-weight:800;box-shadow:none}
+      #cnSchoolGate .portal-action{min-height:44px;margin-top:14px;padding:9px 12px;border-radius:11px;background:linear-gradient(135deg,var(--cn-gate-primary,#073B9A),var(--cn-gate-secondary,#071B50));font-size:11px;font-weight:800;box-shadow:none}
       #cnSchoolGate .portal-action:disabled{opacity:.65}
       #cnSchoolGate .loader{display:none;align-items:center;justify-content:center;flex-direction:column;gap:9px;margin:18px auto 0;padding:17px 14px;width:100%;max-width:360px;border:1px solid #d9e8ee;border-radius:18px;background:linear-gradient(145deg,#f7fcff,#eef8fa);color:#263b37;text-align:center}
       #cnSchoolGate .loader.busy,#cnSchoolGate .loader.verified{display:flex}
-      #cnSchoolGate .loader .spinner{width:48px;height:48px;border:5px solid #cce7eb;border-top-color:#078b99;border-right-color:#176b5e;border-radius:50%;animation:cnGateSpin .8s linear infinite;box-shadow:0 0 0 5px rgba(7,139,153,.07)}
+      #cnSchoolGate .loader .spinner{width:48px;height:48px;border:5px solid #d9e2f2;border-top-color:#F5C52B;border-right-color:#073B9A;border-radius:50%;animation:cnGateSpin .8s linear infinite;box-shadow:0 0 0 5px rgba(7,139,153,.07)}
       #cnSchoolGate .loader .loader-mark{display:none;place-items:center;width:48px;height:48px;border-radius:50%;background:#e2f5ec;color:#12805c;font-size:28px;font-weight:900}
       #cnSchoolGate .loader strong{font-size:15px;font-weight:850}
       #cnSchoolGate .loader>span:last-child{font-size:12px;color:#607487}
@@ -194,13 +194,13 @@
       } else {
         const initials=name.split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join("").toUpperCase()||"IN";
         const mark=document.createElement("span");mark.className="monogram";mark.textContent=initials;
-        mark.style.cssText="display:grid;place-items:center;background:#176b5e;color:#fff;font-weight:800";
+        mark.style.cssText="display:grid;place-items:center;background:#073B9A;color:#fff;font-weight:800";
         logo.append(mark);
       }
       const colorsSource=found.brand_colors&&typeof found.brand_colors==="object"?found.brand_colors:[];
       const namedColors=Array.isArray(colorsSource)?{}:colorsSource;
       const colorValues=Array.isArray(colorsSource)?colorsSource:[namedColors.primary,namedColors.secondary,namedColors.accent1||namedColors.accent||namedColors.gold,namedColors.accent2,namedColors.accent3,namedColors.accent4];
-      const defaults=["#176b5e","#0d8879","#c49a45","#647b70","#9b8068","#8b7188"];
+      const defaults=["#073B9A","#071B50","#F5C52B","#2563EB","#D9A91A","#FFFFFF"];
       const validColor=(value,fallback)=>typeof value==="string"&&/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(value)?value:fallback;
       const colors=defaults.map((fallback,index)=>validColor(index===0?(found.primary_color||colorValues[index]):index===1?(found.secondary_color||colorValues[index]):colorValues[index],fallback));
       const [primary,secondary]=colors;
