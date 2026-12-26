@@ -279,7 +279,7 @@
     const field=$("email");
     if(field)setTimeout(()=>field.focus(),120);
     const branding=document.createElement("script");
-    branding.src="/platform/js/institution-login-branding.js?v=20261221-verified-context-v3";
+    branding.src="/platform/js/institution-login-branding.js?v=20261226-light-header-v4";
     branding.async=true;
     document.head.appendChild(branding);
     dispatchEvent(new CustomEvent("campusnexus:school-selected",{detail:{institutionId:selected.institution_id,schoolCode:code}}));
