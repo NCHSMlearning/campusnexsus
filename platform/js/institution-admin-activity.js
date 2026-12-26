@@ -94,8 +94,8 @@
     if(!api?.db||!api?.institutionId||loading)return;
     loading=true;
     const body=$("iaActivityRows");
-    if(!append){offset=0;records=[];if(body){body.replaceChildren();const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.className="ia-empty";td.textContent="Loading the latest 50 events…";tr.append(td);body.append(tr);}}
-    const coverage=$("iaActivityCoverage");if(coverage)coverage.textContent="Loading the latest 50 institutional events…";
+    if(!append){offset=0;records=[];if(body){body.replaceChildren();const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.className="ia-empty";td.textContent="Loading the latest 50 important events…";tr.append(td);body.append(tr);}}
+    const coverage=$("iaActivityCoverage");if(coverage)coverage.textContent="Loading the latest 50 important institutional events…";
     try{
       const result=await api.db.rpc("institution_admin_get_audit_logs",{p_institution_id:api.institutionId,p_limit:50,p_offset:offset});
       if(result.error)throw new Error("Institution audit access failed: "+result.error.message);
@@ -109,7 +109,7 @@
       records.sort((a,b)=>new Date(b.created_at||b.timestamp||0)-new Date(a.created_at||a.timestamp||0));
       const moduleSelect=$("iaActivityModule");if(moduleSelect){const current=moduleSelect.value,modules=[...new Set(records.map(r=>r.entity_type||r.target_table||r.module).filter(Boolean))].sort();moduleSelect.replaceChildren(new Option("All modules",""),...modules.map(m=>new Option(humanize(m),m)));moduleSelect.value=current;}
       render();
-      if(coverage)coverage.textContent="Showing "+records.length.toLocaleString("en-KE")+" recent events. Load more to browse older activity without slowing the page.";
+      if(coverage)coverage.textContent="Showing "+records.length.toLocaleString("en-KE")+" important events. High-volume technical events are excluded; use Load more for older important activity.";
       const more=$("iaActivityLoadMore");if(more)more.hidden=!hasMore;
     }catch(error){console.error("[Institution activity]",error);if(!append)records=[];render();notify("Unable to load institution activity: "+error.message,true);}
     finally{loading=false;}
