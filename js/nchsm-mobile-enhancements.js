@@ -348,7 +348,9 @@
         }
       };
       navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).then(registration => {
-        registration.update().catch(() => {});
+        // register() performs the initial update check. Avoid duplicate network
+        // checks on launch, focus and visibility changes; still surface a worker
+        // that is already waiting so the user can install it when safe.
         registration.addEventListener('updatefound', () => {
           const worker = registration.installing;
           if (!worker) return;
@@ -357,12 +359,10 @@
           });
         });
         document.addEventListener('visibilitychange', () => {
-          if (document.visibilityState === 'visible') {
-            registration.update().catch(() => {});
-            if (registration.waiting && navigator.serviceWorker.controller) offerUpdate(registration.waiting);
+          if (document.visibilityState === 'visible' && registration.waiting && navigator.serviceWorker.controller) {
+            offerUpdate(registration.waiting);
           }
         });
-        window.addEventListener('focus', () => registration.update().catch(() => {}));
       }).catch(error => console.warn('[Campus Nexus] Service worker registration failed:', error));
     }
   })();;
