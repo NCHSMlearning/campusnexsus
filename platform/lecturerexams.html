@@ -3031,12 +3031,12 @@
         try {
             const [snapshotsResult, alertsResult] = await Promise.all([
                 sb.from('exam_proctoring_logs').select('id,snapshot_url,screenshot_data,file_path,timestamp,event_type')
-                    .eq('student_id', sid).eq('exam_id', eid).or('snapshot_url.not.is.null,file_path.not.is.null')
+                    .eq('institution_id', lecturerInstitutionId).eq('student_id', sid).eq('exam_id', eid).or('snapshot_url.not.is.null,file_path.not.is.null')
                     .order('timestamp',{ascending:false}).limit(20),
                 sb.from('exam_proctoring_logs').select('event_type,timestamp,severity,details')
-                    .eq('student_id', sid).eq('exam_id', eid)
-                    .in('event_type',['multiple_faces_detected','face_missing','tab_switched'])
-                    .order('timestamp',{ascending:false}).limit(10)
+                    .eq('institution_id', lecturerInstitutionId).eq('student_id', sid).eq('exam_id', eid)
+                    .or('severity.in.(critical,warning),event_type.in.(tab_hidden,tab_visible)')
+                    .order('timestamp',{ascending:false}).limit(20)
             ]);
             if (snapshotsResult.error) throw snapshotsResult.error;
             if (alertsResult.error) throw alertsResult.error;
