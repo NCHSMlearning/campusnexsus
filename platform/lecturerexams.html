@@ -3069,7 +3069,7 @@
             }).join('');
             const alerts = alertsResult.data || [];
             document.getElementById('lecturerCameraModalAlerts').innerHTML = alerts.length
-                ? alerts.map(a => '<div style="padding:7px 0;border-bottom:1px solid #e2e8f0;font-size:12px;"><strong>' + lecturerCameraEscape(a.event_type) + '</strong><span style="float:right;color:#64748b;">' + lecturerCameraEscape(new Date(a.timestamp).toLocaleString('en-KE')) + '</span></div>').join('')
+                ? alerts.map(a => { const [label, explanation] = lecturerIntegrityDescribe(a); return '<div style="padding:9px 0;border-bottom:1px solid #e2e8f0;font-size:12px;"><strong>' + lecturerCameraEscape(label) + '</strong><span style="float:right;color:#64748b;">' + lecturerCameraEscape(new Date(a.timestamp).toLocaleString('en-KE')) + '</span><div style="margin-top:4px;color:#64748b;">' + lecturerCameraEscape(a.details || explanation) + '</div></div>'; }).join('')
                 : '<span style="color:#64748b;">No recent proctoring alerts.</span>';
         } catch (error) {
             document.getElementById('lecturerCameraModalStatus').textContent = 'Unable to refresh feed: ' + error.message;
