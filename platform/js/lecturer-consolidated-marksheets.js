@@ -62,7 +62,8 @@
   $('lecCmExport').disabled=!rows.length;$('lecCmPrint').disabled=!rows.length;
   $('lecCmTableWrap').style.display='block';
  }
- async function load(){
+ let loadPromise=null;
+ async function performLoad(){
   const btn=$('lecCmRefresh');if(btn)btn.disabled=true;
   status('Loading consolidated marks for your assigned units…');
   try{
@@ -80,6 +81,13 @@
    status('Loaded the institution-scoped class roster and assigned units. Only approved and published marks are displayed; pending results remain blank.');
   }catch(e){console.error('[Lecturer Consolidated Marksheet]',e);status(e.message||'Unable to load marks.',true);$('lecCmTableWrap').innerHTML='<div class="lec-cm-empty">'+esc(e.message||'Unable to load marks.')+'</div>';}
   finally{if(btn)btn.disabled=false;}
+ }
+ function load(){
+  // Automatic initialization and tab navigation may both request a refresh.
+  // Share the in-flight request so a late duplicate cannot overwrite good data.
+  if(loadPromise)return loadPromise;
+  loadPromise=performLoad().finally(()=>{loadPromise=null;});
+  return loadPromise;
  }
  function csv(){
   if(!lastRows.length)return;
