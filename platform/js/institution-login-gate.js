@@ -182,6 +182,25 @@
         #cnSchoolGate .entry{height:62px}
         #cnSchoolGate .help-item{border-radius:14px}
       }
+      /* Final responsive overrides for the help cards. */
+      #cnSchoolGate .help-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:28px 2px 12px;text-align:left}
+      #cnSchoolGate .help-heading span{color:#071B50;font-size:11px;font-weight:850;letter-spacing:1.5px}
+      #cnSchoolGate .help-heading small{color:#718096;font-size:11px}
+      #cnSchoolGate button.help-item{position:relative;width:100%;min-width:0;min-height:138px;margin:0;padding:16px 12px 14px;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:7px;border:1px solid #e0e7f1;border-radius:19px;background:linear-gradient(145deg,#fff,#f8faff);color:#071B50;box-shadow:0 8px 22px rgba(7,27,80,.045);font:700 13px Inter,system-ui,sans-serif;text-align:left;cursor:pointer;transition:transform .2s,border-color .2s,box-shadow .2s,background .2s}
+      #cnSchoolGate button.help-item:hover,#cnSchoolGate button.help-item:focus-visible{transform:translateY(-3px);border-color:#9eb5dc;background:#fff;box-shadow:0 15px 28px rgba(7,27,80,.11);outline:none}
+      #cnSchoolGate .help-item .help-icon{display:grid;place-items:center;width:38px;height:38px;margin-bottom:4px;border:1px solid #dce6f7;border-radius:12px;background:linear-gradient(145deg,#edf3ff,#fff);color:#073B9A;font-size:23px;font-weight:800}
+      #cnSchoolGate .help-item strong{color:#071B50;font-size:13px;font-weight:850;line-height:1.3}
+      #cnSchoolGate .help-item small{color:#718096;font-size:10px;font-weight:550;line-height:1.4}
+      #cnSchoolGate .help-item i{position:absolute;right:13px;top:23px;color:#c49a19;font-size:17px;font-style:normal}
+      @media(max-width:700px){
+        #cnSchoolGate .help-heading{align-items:flex-start;flex-direction:column;gap:4px;margin-top:22px}
+        #cnSchoolGate .help{grid-template-columns:1fr;gap:9px}
+        #cnSchoolGate button.help-item{min-height:72px;padding:11px 44px 11px 12px;display:grid;grid-template-columns:42px minmax(0,1fr);grid-template-rows:auto auto;column-gap:11px;row-gap:3px;align-items:center}
+        #cnSchoolGate .help-item .help-icon{grid-row:1/3;width:40px;height:40px;margin:0}
+        #cnSchoolGate .help-item strong{align-self:end;font-size:12px}
+        #cnSchoolGate .help-item small{align-self:start;font-size:10px}
+        #cnSchoolGate .help-item i{right:15px;top:26px}
+      }
       @media(prefers-reduced-motion:reduce){#cnSchoolGate *{transition:none!important;animation:none!important}}
     `;
     document.head.append(css);
