@@ -88,6 +88,7 @@ async function assign(){
   for(const p of missing){
    try{
     const userId=await resolveUserId(p),adm=String(p.admission_number||p.student_id||"").trim();
+    if(!adm){skipped++;failed.push((p.full_name||"Student")+": admission number is required by the NCK marks table");continue;}
     if(!userId){skipped++;failed.push((p.full_name||adm||"Student")+": valid profile user_id not found");continue;}
     const row={student_id:userId,institution_id:tenantId,student_name:p.full_name||"Unknown",admission_number:adm||null,subject_name:sheet(),block:block(),assessment_type:sheet(),scores:{},cat1_score:null,cat2_score:null,exam_score:null,final_score:null,grade:null,status:"pending",graded_by:null,academic_year:intake(),program:"KRCHN",created_at:new Date().toISOString(),updated_at:new Date().toISOString(),published:false,published_at:null,published_by:null,approval_status:"draft",approved_by:null,approved_at:null,rejection_reason:null,submitted_at:null,submitted_by:null};
     const {error:insertError}=await db().from("nck_marks").insert([row]);if(insertError){if(/duplicate|unique/i.test(insertError.message||"")){skipped++;continue;}throw insertError;}inserted++;
