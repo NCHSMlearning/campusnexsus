@@ -109,10 +109,12 @@ async function save(){
    try{
     const next={...parseScores(row)};
     tr.querySelectorAll(".ia-nck-score").forEach(input=>{if(input.value==="")delete next[input.dataset.column];else next[input.dataset.column]=Number(input.value);});
-    const vals=Object.values(next).map(Number).filter(v=>Number.isFinite(v)&&v>0);
-    if(vals.some(v=>v<0||v>100))throw new Error("Scores must be between 0 and 100.");
+    const numeric=Object.values(next).filter(v=>v!==null&&v!=="").map(Number).filter(Number.isFinite);
+    if(numeric.some(v=>v<0||v>100))throw new Error("Scores must be between 0 and 100.");
+    const vals=numeric.filter(v=>v>0);
     const avg=vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:0,final=avg?Math.round(avg*10)/10:null,now=new Date().toISOString();
-    const patch={student_id:row.student_id,institution_id:tenantId,student_name:row.student_name||"Unknown",admission_number:row.admission_number||null,subject_name:sheet(),block:block(),assessment_type:row.assessment_type||sheet(),scores:next,cat1_score:row.cat1_score??null,cat2_score:row.cat2_score??null,exam_score:row.exam_score??null,final_score:final,grade:grade(avg),status:avg>0?(avg>=60?"passed":"failed"):"pending",graded_by:api.user.full_name||api.user.name||api.user.email||"Institution Administrator",academic_year:intake(),program:"KRCHN",updated_at:now,approval_status:"approved",approved_by:api.user.id,approved_at:now,published:row.published===true,published_at:row.published_at||null,published_by:row.published_by||null,rejection_reason:null,submitted_at:row.submitted_at||null,submitted_by:row.submitted_by||null};
+    const resolvedStudentId=await resolveUserId(row);if(!resolvedStudentId)throw new Error("Student profile user_id could not be verified; refresh the cohort before saving.");
+    const patch={student_id:resolvedStudentId,institution_id:tenantId,student_name:row.student_name||"Unknown",admission_number:row.admission_number||null,subject_name:sheet(),block:block(),assessment_type:row.assessment_type||sheet(),scores:next,cat1_score:row.cat1_score??null,cat2_score:row.cat2_score??null,exam_score:row.exam_score??null,final_score:final,grade:grade(avg),status:avg>0?(avg>=60?"passed":"failed"):"pending",graded_by:api.user.full_name||api.user.name||api.user.email||"Institution Administrator",academic_year:intake(),program:"KRCHN",updated_at:now,approval_status:"approved",approved_by:api.user.id,approved_at:now,published:row.published===true,published_at:row.published_at||null,published_by:row.published_by||null,rejection_reason:null,submitted_at:row.submitted_at||null,submitted_by:row.submitted_by||null};
     const {data,error}=await db().from("nck_marks").update(patch).eq("id",id).eq("institution_id",tenantId).eq("academic_year",intake()).eq("block",block()).eq("subject_name",sheet()).eq("published",false).select("id");
     if(error)throw error;if(!data?.length)throw new Error("Record was not updated; it may have been published or is outside this institution.");
     saved++;
