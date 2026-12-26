@@ -8584,15 +8584,6 @@ console.log('✅ showTab updated with NCK protection and Question Bank');
             target = getSection(tabId);
         }
 
-        if (!target && tabId === 'cats') {
-            // The section may still be arriving during deferred page startup.
-            // Retry briefly instead of logging a false missing-section error.
-            for (let attempt = 0; attempt < 8 && !target; attempt++) {
-                await new Promise(resolve => setTimeout(resolve, 100));
-                target = getSection(tabId);
-            }
-        }
-
         if(!target){
             console.error('[NCHSM Tabs] Missing section:', tabId + '-content');
             return false;
