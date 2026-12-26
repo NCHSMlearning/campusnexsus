@@ -2066,16 +2066,21 @@ class DashboardModule {
         const svg = (path, size = 16, width = 2) =>
             `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
 
+        if (card._nextExamCountdownInterval) {
+            clearInterval(card._nextExamCountdownInterval);
+            card._nextExamCountdownInterval = null;
+        }
         if (!exam || !exam.exam_date) {
             container.innerHTML = `
                 <div class="ne-empty">
-                    <div><h3>No upcoming exam</h3><p>Your next scheduled assessment will appear here when it is published.</p></div>
+                    <div class="ne-date ne-date-placeholder" aria-hidden="true">${svg(paths.cal,25,2)}<span>DATE</span></div>
+                    <div class="ne-empty-copy"><h3>No upcoming exam</h3><p>No exams have been scheduled yet.</p></div>
                 </div>
-                <div class="ne-actions"><a class="ne-btn ghost" href="#exams" data-tab="cats">${svg(paths.cal)} Exam timetable</a></div>`;
+                <div class="ne-actions"><a class="ne-btn ghost" href="#exams" data-tab="cats">${svg(paths.cal)} Open Exam Calendar</a></div>`;
             if (header) { const oldChip = header.querySelector('.ne-reference-chip'); if (oldChip) oldChip.remove(); const chip = document.createElement('span'); chip.className = 'ne-reference-chip'; chip.textContent = 'None scheduled'; header.appendChild(chip); }
             if (statusBar) statusBar.textContent = '';
-        const illustration = card.querySelector('.next-exam-illustration');
-        if (illustration) illustration.hidden = true;
+            const illustration = card.querySelector('.next-exam-illustration');
+            if (illustration) illustration.hidden = true;
             card.classList.add('ne-reference-layout');
             return;
         }
@@ -2136,6 +2141,15 @@ class DashboardModule {
                     <h3 class="ne-name">${escape(name)}</h3>
                 </div>
             </div>
+            <div class="ne-countdown" role="timer" aria-live="off">
+                <div class="ne-countdown-heading">Time remaining</div>
+                <div class="ne-countdown-units">
+                    <div><b data-countdown-days>00</b><small>Days</small></div>
+                    <div><b data-countdown-hours>00</b><small>Hours</small></div>
+                    <div><b data-countdown-minutes>00</b><small>Minutes</small></div>
+                    <div><b data-countdown-seconds>00</b><small>Seconds</small></div>
+                </div>
+            </div>
             <div class="ne-meta">
                 <div><small>Time</small><b>${escape(time)}–${escape(end.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}))}</b></div>
                 <div><small>${String(type).toUpperCase().includes('OSCE') || String(type).toUpperCase().includes('PRACTICAL') ? 'Station / Venue' : 'Venue'}</small><b>${escape(venue)}</b></div>
@@ -2154,6 +2168,34 @@ class DashboardModule {
 
         card.classList.add('ne-reference-layout');
         if (statusBar) statusBar.textContent = '';
+        const updateExamCountdown = () => {
+            const remaining = start.getTime() - (this.getKenyaNow ? this.getKenyaNow().getTime() : Date.now());
+            const units = container.querySelector('.ne-countdown-units');
+            if (!units) return;
+            if (remaining <= 0) {
+                const elapsed = Date.now() - start.getTime();
+                const state = elapsed < durationMinutes * 60000 ? 'Exam in progress' : 'Exam completed';
+                const heading = container.querySelector('.ne-countdown-heading');
+                if (heading) heading.textContent = state;
+                units.hidden = true;
+                if (card._nextExamCountdownInterval) clearInterval(card._nextExamCountdownInterval);
+                card._nextExamCountdownInterval = null;
+                return;
+            }
+            const seconds = Math.floor(remaining / 1000);
+            const values = {
+                days: Math.floor(seconds / 86400),
+                hours: Math.floor((seconds % 86400) / 3600),
+                minutes: Math.floor((seconds % 3600) / 60),
+                seconds: seconds % 60
+            };
+            Object.entries(values).forEach(([unit, value]) => {
+                const node = container.querySelector('[data-countdown-' + unit + ']');
+                if (node) node.textContent = unit === 'days' ? String(value) : String(value).padStart(2, '0');
+            });
+        };
+        updateExamCountdown();
+        card._nextExamCountdownInterval = setInterval(updateExamCountdown, 1000);
         const addCalendarButton = container.querySelector('[data-add-exam-calendar]');
         if (addCalendarButton) {
             addCalendarButton.addEventListener('click', () => {
