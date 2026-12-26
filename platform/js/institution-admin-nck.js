@@ -58,7 +58,7 @@ async function assign(){
  try{
   const {data,error}=await db().from("consolidated_user_profiles_table").select("user_id,student_id,full_name,admission_number,program,intake_year,block,institution_id,status").eq("institution_id",tenantId).eq("role","student").eq("program","KRCHN").eq("intake_year",intake()).limit(2000);
   if(error)throw error;const existing=new Set(records.map(r=>String(r.student_id||r.admission_number||"")));
-  const missing=(data||[]).filter(p=>!existing.has(String(p.user_id||p.admission_number||"")));
+  const missing=(data||[]).filter(p=>(p.admission_number||p.student_id)&&!existing.has(String(p.user_id||p.admission_number||"")));
   if(!missing.length){notify("All students in this intake are already assigned.");return;}
   if(!confirm("Assign "+missing.length+" KRCHN students to "+sheet()+" for "+intake()+" intake?"))return;
   const payload=missing.map(p=>({institution_id:tenantId,student_id:p.user_id||null,admission_number:p.admission_number||p.student_id||null,student_name:p.full_name||"Student",academic_year:intake(),block:blockFor(p),subject_name:sheet(),assessment_type:sheet(),program:"KRCHN",scores:{},final_score:null,status:"draft",approval_status:"draft",published:false,created_at:new Date().toISOString(),updated_at:new Date().toISOString()}));
