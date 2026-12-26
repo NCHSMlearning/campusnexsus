@@ -739,8 +739,8 @@ body:before{
 
 .sso-options{
   display:grid!important;
-  grid-template-columns:repeat(2,minmax(0,1fr))!important;
-  gap:10px!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:8px!important;
   width:100%!important;
   min-width:0!important;
   align-items:stretch!important;
@@ -754,35 +754,29 @@ body:before{
   display:flex!important;
   align-items:center!important;
   justify-content:center!important;
-  gap:7px!important;
-  padding:0 10px!important;
+  gap:6px!important;
+  padding:0 5px!important;
   overflow:hidden!important;
   border:1px solid #dbe5eb!important;
   border-radius:10px!important;
   background:#fff!important;
   color:#334e68!important;
-  font:600 11px Inter,sans-serif!important;
+  font:700 clamp(9px,2.4vw,11px) Inter,sans-serif!important;
+  white-space:nowrap!important;
   cursor:pointer!important;
   transition:background .2s ease,box-shadow .2s ease!important;
 }
-.sso-btn.google{
-  grid-column:1 / -1!important;
-  min-height:48px!important;
-  padding:0!important;
-  overflow:hidden!important;
+.sso-btn:hover{background:#f7fafc!important;box-shadow:0 4px 12px rgba(20,55,75,.08)!important}
+.sso-btn img,.sso-btn svg{width:17px!important;height:17px!important;flex:0 0 auto!important}
+.sso-btn .cn-google-mark{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  width:18px!important;height:18px!important;flex:0 0 18px!important;
+  border-radius:50%!important;background:#fff!important;color:#4285f4!important;
+  font:800 17px Arial,sans-serif!important;
 }
-.sso-btn.google iframe{
-  display:block!important;
-  width:100%!important;
-  max-width:100%!important;
-  margin:0 auto!important;
-}
-.sso-btn:hover{background:#f7fafc!important}
-.sso-btn img{width:17px!important;height:17px!important;flex:0 0 auto!important}
-.sso-btn svg{width:17px!important;height:17px!important;flex:0 0 auto!important}
-@media(max-width:420px){
-  .sso-options{gap:8px!important}
-  .sso-btn{font-size:10px!important;padding:0 6px!important}
+@media(max-width:360px){
+  .sso-options{gap:5px!important}
+  .sso-btn{gap:4px!important;padding:0 3px!important;font-size:9px!important}
 }
 
 .signup-section{width:100%!important}
@@ -2473,7 +2467,7 @@ body .turnstile-wrapper,body .cf-turnstile{max-width:100%!important}
 
     <!-- ===== MAIN SECURITY SCRIPT ===== -->
     <script src="/platform/js/institution-login-gate.js?v=20261226-premium-help-cards-v13"></script>
-<script src="/platform/login-script-v27.js?v=20261226-google-auth-session-v14"></script>
+<script src="/platform/login-script-v27.js?v=20261226-google-auth-session-v15"></script>
 <script src="/platform/js/native-auth.js?v=20261226-logout-gate-v4" defer></script>
 <div id="nchsmAuthLoading" aria-hidden="true" role="status">
   <div class="nchsm-loading-card">
