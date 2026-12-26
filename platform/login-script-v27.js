@@ -3289,55 +3289,59 @@ const loginForm = document.getElementById('loginForm');
     // ============================================
     initGoogleLogin: function() {
         var self = this;
-        
-        if (typeof google === 'undefined' || !google.accounts) {
-            console.warn('⚠️ Google library not loaded, retrying in 1s...');
-            setTimeout(function() {
-                self.initGoogleLogin();
-            }, 1000);
+
+        if (typeof google === 'undefined' || !google.accounts || !google.accounts.id) {
+            console.warn('Google Identity Services is not ready; retrying shortly.');
+            setTimeout(function() { self.initGoogleLogin(); }, 1000);
             return;
         }
-        
-        console.log('🔑 Initializing Google Login...');
-        
+
+        console.log('Initializing Google sign-in using the official Google button.');
         try {
             google.accounts.id.initialize({
                 client_id: this.google.clientId,
                 callback: function(response) {
-                    self.handleGoogleCredential(response);
+                    if (response && response.credential) {
+                        trackGALogin('google_login_click', {
+                            event_category: 'Authentication',
+                            method: 'google'
+                        });
+                    }
+                    self.handleGoogleCredential(response || {});
                 },
                 cancel_on_tap_outside: false,
                 auto_select: false,
                 context: 'signin',
-                ux_mode: 'redirect',
-                login_uri: window.location.origin + window.location.pathname
+                // Use the popup credential callback; do not depend on One Tap/FedCM.
+                ux_mode: 'popup',
+                use_fedcm_for_prompt: false
             });
-            
+
             var googleBtn = document.querySelector('.sso-btn.google');
             if (googleBtn) {
-                var newBtn = googleBtn.cloneNode(true);
-                googleBtn.parentNode.replaceChild(newBtn, googleBtn);
-                
-                newBtn.addEventListener('click', function(e) {
-                    e.preventDefault();
-                    console.log('🔑 Google button clicked...');
-                    google.accounts.id.prompt();
-                    
-                    // ✅ Track Google login button click
-                    trackGALogin('google_login_click', {
-                        'event_category': 'Authentication',
-                        'method': 'google'
-                    });
+                // Google-rendered button uses Google's supported sign-in interaction
+                // instead of invoking the One Tap prompt from a custom click handler.
+                googleBtn.innerHTML = '';
+                googleBtn.setAttribute('aria-label', 'Continue with Google');
+                google.accounts.id.renderButton(googleBtn, {
+                    type: 'standard',
+                    theme: 'outline',
+                    size: 'large',
+                    text: 'continue_with',
+                    shape: 'rectangular',
+                    logo_alignment: 'left',
+                    width: Math.max(220, Math.min(googleBtn.clientWidth || 320, 360))
                 });
-                console.log('✅ Google button attached');
+                console.log('Google sign-in button rendered.');
             } else {
-                console.warn('⚠️ Google button not found');
+                console.warn('Google sign-in container not found.');
             }
-            
+
             this.google.initialized = true;
             this.listenForGoogleRedirect();
         } catch (error) {
-            console.error('❌ Google init error:', error);
+            console.error('Google sign-in initialization failed:', error);
+            this.showError('Google sign-in is temporarily unavailable. Please use your email and password or try again.');
         }
     },
 
