@@ -1246,17 +1246,6 @@ window.switchAcademicPortfolioTab = (tab) => AcademicPortfolio.switchTab(tab);
 
 console.log('📁 Academic Portfolio module loaded - Fixed authentication');
 
-// ============================================================
-// INITIALIZE ON DOM READY
-// ============================================================
-function startAcademicPortfolioWhenReady() {
-    if (!window.AcademicPortfolio) return;
-    // init() now awaits the shared database and auth session itself; no competing
-    // interval/fallback calls are needed.
-    window.AcademicPortfolio.init();
-}
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', startAcademicPortfolioWhenReady, { once: true });
-} else {
-    startAcademicPortfolioWhenReady();
-}
+// Initialization is owned by lecturer-main.js after the shared lecturer
+// session and assignment identity are ready. Navigation calls init() as well;
+// its shared promise prevents duplicate work.
