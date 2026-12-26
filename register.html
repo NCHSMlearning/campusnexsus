@@ -3,6 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <script id="cn-registration-frame-breakout-v1">
+    (function () {
+      try {
+        if (window.top && window.top !== window.self) {
+          window.top.location.replace(window.location.href);
+        }
+      } catch (error) {
+        // Cross-origin frame navigation is intentionally attempted above;
+        // if blocked by browser policy, the login page's target=_top link remains the fallback.
+      }
+    })();
+    </script>
     <title>Institution Registration | Campus Nexus</title>
 
     <!-- Favicon -->
@@ -19,7 +31,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     
     <!-- External CSS -->
-    <link rel="stylesheet" href="registration.css?v=20261129-registration-ux-v12">
+    <link rel="stylesheet" href="registration.css?v=20261226-registration-standalone-v13">
 <link rel="stylesheet" href="/css/campus-nexus-buttons.css?v=20261204-global-buttons-v1">\n<link rel="stylesheet" href="/css/campus-nexus-uiverse-system.css?v=20261212-uiverse-v1">
 <script src="/js/campus-nexus-analytics.js?v=20261212-central-ga4-v3"></script>
 <link rel="stylesheet" href="/css/campus-nexus-light-mode-system.css?v=20261218-light-system-v1">
