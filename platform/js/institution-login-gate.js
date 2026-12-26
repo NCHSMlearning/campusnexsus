@@ -135,6 +135,19 @@
       #cnSchoolGate .portal-action{background:linear-gradient(135deg,#073B9A,#071B50)}
       #cnSchoolGate .help-item{border-color:#dce4f1;background:#fff;color:#142b55;transition:transform .18s,border-color .18s,box-shadow .18s}
       #cnSchoolGate .help-item span{color:#073B9A}
+      #cnSchoolGate button.help-item{width:100%;min-height:82px;margin:0;padding:14px 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border:1px solid #dce4f1;border-radius:16px;background:#fff;color:#142b55;box-shadow:0 5px 16px rgba(7,27,80,.035);font:700 13px Inter,system-ui,sans-serif;line-height:1.3;text-align:center;cursor:pointer}
+      #cnSchoolGate button.help-item:hover,#cnSchoolGate button.help-item:focus-visible{transform:translateY(-2px);border-color:#073B9A;box-shadow:0 10px 22px rgba(7,27,80,.10);outline:none}
+      #cnSchoolGate .help-item strong{font-weight:750}
+      #cnGateHelpDialog{position:fixed;inset:0;z-index:2147483001;display:none;place-items:center;padding:20px;background:rgba(3,13,38,.62);backdrop-filter:blur(7px)}
+      #cnGateHelpDialog.open{display:grid}
+      #cnGateHelpDialog .dialog-card{position:relative;width:min(100%,440px);padding:25px;border:1px solid #e2e8f0;border-radius:24px;background:#fff;box-shadow:0 28px 80px rgba(0,0,0,.28);color:#071B50}
+      #cnGateHelpDialog h2{margin:0 34px 10px 0;font-size:22px;letter-spacing:-.5px}
+      #cnGateHelpDialog p{margin:0;color:#5d6b80;font-size:14px;line-height:1.65}
+      #cnGateHelpDialog .dialog-actions{display:grid;gap:10px;margin-top:20px}
+      #cnGateHelpDialog a{display:flex;align-items:center;justify-content:center;min-height:46px;padding:11px 14px;border-radius:12px;background:#073B9A;color:#fff;font-size:13px;font-weight:750;text-decoration:none}
+      #cnGateHelpDialog a.secondary{border:1px solid #dce4f1;background:#f5f7fb;color:#142b55}
+      #cnGateHelpDialog .dialog-close{position:absolute;right:0;top:-5px;width:36px;min-height:36px;margin:0;border:1px solid #e2e8f0;border-radius:50%;background:#f5f7fb;color:#071B50;font-size:20px;box-shadow:none}
+      @media(max-width:700px){#cnSchoolGate button.help-item{min-height:82px;padding:9px 5px;border-radius:14px;font-size:11px}}
       #cnSchoolGate .trust-mark{border-color:#F5C52B;color:#F5C52B}
       #cnSchoolGate .powered strong{color:#F5C52B}
       @media(max-width:700px){
@@ -151,8 +164,15 @@
     const gate = document.createElement("section");
     gate.id = "cnSchoolGate";
     gate.setAttribute("role","dialog");gate.setAttribute("aria-modal","true");gate.setAttribute("aria-labelledby","cnGateTitle");
-    gate.innerHTML = '<div class="shell"><div class="brand"><img src="/images/campus-nexus-original-logo.webp?v=1" alt="Campus Nexus"><div><div class="brand-name">Campus <span>Nexus</span></div><small>Academic Management Platform</small></div></div><div class="layout"><div class="card"><h1 id="cnGateTitle">Your campus. <span>One secure login.</span></h1><p class="intro">Enter your institution code to access your school portal.</p><form id="cnGateForm" novalidate><label for="cnGateCode">Institution Code</label><div class="entry"><span class="building" aria-hidden="true">▥</span><input id="cnGateCode" name="school_code" type="text" inputmode="numeric" autocomplete="off" maxlength="3" pattern="[0-9]{3}" placeholder="Enter institution code" aria-describedby="cnGateStatus" required></div><button id="cnGateVerify" type="submit">Continue <span aria-hidden="true">→</span></button></form><div class="school" id="cnGateSchool"><div id="cnGateLogo"></div><div><strong id="cnGateName"></strong><small id="cnGateCodeLabel"></small></div></div><p class="status" id="cnGateStatus" role="status" aria-live="polite"></p><div class="loader" id="cnGateLoader" aria-live="polite"><span class="spinner" aria-hidden="true"></span><span class="loader-mark" id="cnGateLoaderMark" aria-hidden="true">✓</span><strong id="cnGateLoaderTitle">Verifying institution…</strong><span id="cnGateLoaderText">Please wait while we securely check your school code.</span></div><div class="portal-options" id="cnGatePortalPicker"><h2 class="portal-heading">Where would you like to go?</h2><p class="portal-subheading">Choose the service you want to access.</p><div class="portal-grid"><article class="portal-choice"><div class="portal-choice-icon">▤</div><h3>Learning Management System</h3><p>Access your courses, learning materials, assignments, lecturer tools and academic services.</p><button type="button" class="portal-action" data-portal="academic">Open LMS <span aria-hidden="true">→</span></button></article><article class="portal-choice"><div class="portal-choice-icon">✓</div><h3>Examinations</h3><p>Access secure online examinations, assessments and examination services.</p><button type="button" class="portal-action" data-portal="exams">Open Examinations <span aria-hidden="true">→</span></button></article><article class="portal-choice"><div class="portal-choice-icon">✎</div><h3>Admissions</h3><p>Apply to join this institution and submit your admission documents.</p><button type="button" class="portal-action" data-portal="admissions">Apply for Admission <span aria-hidden="true">→</span></button></article></div></div><div class="help" aria-label="Help options"><div class="help-item"><span aria-hidden="true">▤</span>Find My Institution</div><div class="help-item"><span aria-hidden="true">?</span>Help &amp; Support</div><div class="help-item"><span aria-hidden="true">◉</span>Contact Admin</div></div></div></div><div class="trust"><span class="trust-mark" aria-hidden="true">✓</span>Secure&nbsp; • &nbsp;Verified&nbsp; • &nbsp;Institutional Access</div><div class="powered">Powered by <strong>Campus Nexus</strong></div></div>';
+    gate.innerHTML = '<div class="shell"><div class="brand"><img src="/images/campus-nexus-original-logo.webp?v=1" alt="Campus Nexus"><div><div class="brand-name">Campus <span>Nexus</span></div><small>Academic Management Platform</small></div></div><div class="layout"><div class="card"><h1 id="cnGateTitle">Your campus. <span>One secure login.</span></h1><p class="intro">Enter your institution code to access your school portal.</p><form id="cnGateForm" novalidate><label for="cnGateCode">Institution Code</label><div class="entry"><span class="building" aria-hidden="true">▥</span><input id="cnGateCode" name="school_code" type="text" inputmode="numeric" autocomplete="off" maxlength="3" pattern="[0-9]{3}" placeholder="Enter institution code" aria-describedby="cnGateStatus" required></div><button id="cnGateVerify" type="submit">Continue <span aria-hidden="true">→</span></button></form><div class="school" id="cnGateSchool"><div id="cnGateLogo"></div><div><strong id="cnGateName"></strong><small id="cnGateCodeLabel"></small></div></div><p class="status" id="cnGateStatus" role="status" aria-live="polite"></p><div class="loader" id="cnGateLoader" aria-live="polite"><span class="spinner" aria-hidden="true"></span><span class="loader-mark" id="cnGateLoaderMark" aria-hidden="true">✓</span><strong id="cnGateLoaderTitle">Verifying institution…</strong><span id="cnGateLoaderText">Please wait while we securely check your school code.</span></div><div class="portal-options" id="cnGatePortalPicker"><h2 class="portal-heading">Where would you like to go?</h2><p class="portal-subheading">Choose the service you want to access.</p><div class="portal-grid"><article class="portal-choice"><div class="portal-choice-icon">▤</div><h3>Learning Management System</h3><p>Access your courses, learning materials, assignments, lecturer tools and academic services.</p><button type="button" class="portal-action" data-portal="academic">Open LMS <span aria-hidden="true">→</span></button></article><article class="portal-choice"><div class="portal-choice-icon">✓</div><h3>Examinations</h3><p>Access secure online examinations, assessments and examination services.</p><button type="button" class="portal-action" data-portal="exams">Open Examinations <span aria-hidden="true">→</span></button></article><article class="portal-choice"><div class="portal-choice-icon">✎</div><h3>Admissions</h3><p>Apply to join this institution and submit your admission documents.</p><button type="button" class="portal-action" data-portal="admissions">Apply for Admission <span aria-hidden="true">→</span></button></article></div></div><div class="help" aria-label="Help options"><button type="button" class="help-item" data-help="find"><span aria-hidden="true">▤</span><strong>Find My Institution</strong></button><button type="button" class="help-item" data-help="support"><span aria-hidden="true">?</span><strong>Help &amp; Support</strong></button><button type="button" class="help-item" data-help="admin"><span aria-hidden="true">◉</span><strong>Contact Admin</strong></button></div></div></div><div class="trust"><span class="trust-mark" aria-hidden="true">✓</span>Secure&nbsp; • &nbsp;Verified&nbsp; • &nbsp;Institutional Access</div><div class="powered">Powered by <strong>Campus Nexus</strong></div></div>';
     document.body.append(gate);
+    const helpDialog=document.createElement("div");
+    helpDialog.id="cnGateHelpDialog";
+    helpDialog.setAttribute("role","dialog");helpDialog.setAttribute("aria-modal","true");helpDialog.setAttribute("aria-labelledby","cnGateHelpTitle");helpDialog.setAttribute("aria-hidden","true");
+    helpDialog.innerHTML='<div class="dialog-card"><button type="button" class="dialog-close" id="cnGateHelpClose" aria-label="Close help dialog">×</button><h2 id="cnGateHelpTitle"></h2><p id="cnGateHelpBody"></p><div class="dialog-actions" id="cnGateHelpActions"></div></div>';
+    document.body.append(helpDialog);
+    $("cnGateHelpClose").addEventListener("click",closeHelp);
+    helpDialog.addEventListener("click",event=>{if(event.target===helpDialog)closeHelp();});
     document.body.style.overflow="hidden";
     $("cnGateCode").addEventListener("input",()=>{
       $("cnGateCode").value=$("cnGateCode").value.replace(/\D/g,"").slice(0,3);
@@ -173,8 +193,44 @@
     });
     $("cnGateForm").addEventListener("submit",verify);
     gate.querySelectorAll("[data-portal]").forEach(button=>button.addEventListener("click",()=>continueLogin(button.dataset.portal)));
+    gate.querySelectorAll("[data-help]").forEach(button=>button.addEventListener("click",()=>openHelp(button.dataset.help)));
   }
   function say(message,error){const el=$("cnGateStatus");el.textContent=message||"";el.classList.toggle("error",!!error);}
+  function closeHelp(){
+    const dialog=$("cnGateHelpDialog");
+    if(!dialog)return;
+    dialog.classList.remove("open");
+    dialog.setAttribute("aria-hidden","true");
+    if(dialog._opener?.isConnected)dialog._opener.focus();
+  }
+  function openHelp(kind){
+    const dialog=$("cnGateHelpDialog");
+    if(!dialog)return;
+    const title=$("cnGateHelpTitle"),body=$("cnGateHelpBody"),actions=$("cnGateHelpActions");
+    const email="info.campusnexus@gmail.com",phone="+254790969743";
+    const institutionName=selected?.institution_name||selected?.name||"your institution";
+    const institutionEmail=selected?.contact_email||selected?.admin_email||selected?.support_email||"";
+    const institutionPhone=selected?.contact_phone||selected?.admin_phone||selected?.support_phone||"";
+    if(kind==="find"){
+      title.textContent="Find your institution";
+      body.textContent="Your institution code is normally provided by your admissions office, student registry or ICT administrator. If you do not have it, contact Campus Nexus support and tell us your institution's name. Never share your password or verification codes.";
+      actions.innerHTML='<a href="mailto:'+email+'?subject=Help%20me%20find%20my%20institution%20code">Request institution-code help</a><a class="secondary" href="tel:'+phone+'">Call Campus Nexus support</a>';
+    }else if(kind==="support"){
+      title.textContent="Campus Nexus support";
+      body.textContent="For login problems, technical errors or help accessing your portal, contact our support team. Include your institution name, portal and a short description of the issue. Do not send passwords or one-time codes.";
+      actions.innerHTML='<a href="/support.html">Open Help &amp; Support centre</a><a class="secondary" href="mailto:'+email+'?subject=Campus%20Nexus%20Support%20Request">Email support</a><a class="secondary" href="tel:'+phone+'">Call '+phone+'</a>';
+    }else{
+      title.textContent="Contact your institution";
+      body.textContent=selected?"You have selected "+institutionName+". Contact your institution's administration for student records, admissions or account approval.":"Enter your institution code first so we can identify your institution. For help finding the correct contact, Campus Nexus support can guide you.";
+      actions.innerHTML="";
+      if(selected&&institutionEmail&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(institutionEmail))actions.innerHTML+='<a href="mailto:'+encodeURIComponent(institutionEmail)+'?subject='+encodeURIComponent("Campus Nexus portal assistance")+'">Email institution administrator</a>';
+      if(selected&&institutionPhone&&/^[+0-9 ()-]{7,24}$/.test(institutionPhone))actions.innerHTML+='<a class="secondary" href="tel:'+institutionPhone.replace(/[^+0-9]/g,"")+'">Call institution administrator</a>';
+      if(!actions.innerHTML)actions.innerHTML='<a href="mailto:'+email+'?subject='+encodeURIComponent("Help contacting my institution")+'">Ask Campus Nexus for contact assistance</a><a class="secondary" href="tel:'+phone+'">Call Campus Nexus support</a>';
+    }
+    dialog._opener=document.activeElement;
+    dialog.classList.add("open");dialog.setAttribute("aria-hidden","false");
+    $("cnGateHelpClose").focus();
+  }
   function setFavicon(logoUrl){
     const fallback="/images/logo-icon.png?v=12";
     const supplied=String(logoUrl||"").trim();
