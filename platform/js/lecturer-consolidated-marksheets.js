@@ -14,7 +14,7 @@
   fill('lecCmProgram',unique(marks.map(m=>m.studentProgram||m.program)),'All programmes');
   fill('lecCmBlock',unique(marks.map(m=>m.block)),'All blocks');
   fill('lecCmIntake',unique(marks.map(m=>m.intakeYear)),'All intakes');
-  fill('lecCmYear',unique(marks.map(m=>m.academicYear)),'All academic years');
+  fill('lecCmYear',unique([...marks.map(m=>m.academicYear),...Array.from({length:6},(_,i)=>String(new Date().getFullYear()-i))]),'All academic years');
  }
  function applyFilters(){
   if(!payload)return;
@@ -82,7 +82,7 @@
  function init(){
   if(!$('lecConsolidatedMarks'))return;
   $('lecCmRefresh')?.addEventListener('click',load);
-  ['lecCmProgram','lecCmBlock','lecCmIntake','lecCmYear'].forEach(id=>$(id)?.addEventListener('change',applyFilters));
+  ['lecCmProgram','lecCmBlock','lecCmIntake'].forEach(id=>$(id)?.addEventListener('change',applyFilters));\n  $('lecCmYear')?.addEventListener('change',load);
   $('lecCmExport')?.addEventListener('click',exportExcel);$('lecCmPrint')?.addEventListener('click',printSheet);
   load();
  }
