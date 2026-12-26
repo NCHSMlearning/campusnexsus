@@ -2267,9 +2267,17 @@ body .turnstile-wrapper,body .cf-turnstile{max-width:100%!important}
                     
                     <!-- SSO Options -->
                     <div class="sso-options">
-                        <button class="sso-btn google" id="googleSignIn" aria-label="Sign in with Google">
-                            <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" width="24" height="24">
+                        <button type="button" class="sso-btn google" id="googleSignIn" aria-label="Sign in with Google">
+                            <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="" width="24" height="24">
                             <span>Google</span>
+                        </button>
+                        <button type="button" class="sso-btn microsoft" id="microsoftSignIn" aria-label="Sign in with Microsoft">
+                            <img src="https://img.icons8.com/color/48/000000/microsoft.png" alt="" width="24" height="24">
+                            <span>Microsoft</span>
+                        </button>
+                        <button type="button" class="sso-btn apple" id="appleSignIn" aria-label="Sign in with Apple">
+                            <i data-feather="smartphone" aria-hidden="true"></i>
+                            <span>Apple</span>
                         </button>
                     </div>
                     
@@ -3190,6 +3198,15 @@ body.cn-auth-leaving-register .login-card{transform:translateX(32px);opacity:0;t
 @media(prefers-reduced-motion:reduce){
  .login-card *, .right-panel *{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
+</style>
+<style id="cn-sso-touch-fix">
+.sso-options{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px!important}
+.sso-options .sso-btn{display:flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;min-width:0!important;min-height:48px!important;padding:10px 8px!important;touch-action:manipulation!important;cursor:pointer!important}
+.sso-options .sso-btn img,.sso-options .sso-btn svg{width:20px!important;height:20px!important;flex:0 0 auto!important}
+@media(max-width:420px){.sso-options{gap:6px!important}.sso-options .sso-btn{gap:5px!important;padding:9px 4px!important;font-size:11px!important}}
+#password-toggle-btn{position:absolute!important;right:7px!important;top:50%!important;transform:translateY(-50%)!important;z-index:20!important;display:flex!important;align-items:center!important;justify-content:center!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;padding:0!important;border:0!important;background:transparent!important;color:#52677a!important;touch-action:manipulation!important;pointer-events:auto!important;-webkit-tap-highlight-color:transparent!important}
+#password-toggle-btn svg,#password-toggle-btn i{width:20px!important;height:20px!important;pointer-events:none!important}
+#password{padding-right:56px!important}
 </style>
 </body>
 </html>
