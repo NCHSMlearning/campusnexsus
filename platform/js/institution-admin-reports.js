@@ -682,7 +682,7 @@ const client = window.getInstitutionAnalyticsClient?.();
         // ============================================
         // 11. STORE DATA FOR CONSOLIDATED MARKSHEET
         // ============================================
-        window._analyticsStudents = filteredStudents;
+        window._analyticsStudents = students; // Preserve the complete selected institution cohort, including learners with no marks yet.
         window._analyticsMarks = filteredMarks;
         
         // 12. RENDER CONSOLIDATED MARKSHEET
@@ -1996,7 +1996,7 @@ window.renderConsolidatedMarksheet = function() {
     const tbody = document.getElementById('consolidatedMarksheetBody');
     const summary = document.getElementById('consolidatedSummary');
     
-    if (!container || !tbody) return;
+    if (!container || !tbody || !loading || !table || !summary) return;
     
     const students = window._analyticsStudents || [];
     const marks = window._analyticsMarks || [];
@@ -2004,7 +2004,7 @@ window.renderConsolidatedMarksheet = function() {
     if (students.length === 0) {
         loading.style.display = 'block';
         table.style.display = 'none';
-        loading.innerHTML = '<p style="color: #94a3b8;">No data available for consolidated marksheet</p>';
+        loading.innerHTML = '<p style="color: #94a3b8;">No learners match the selected institution and academic filters. Adjust the filters and reload analytics.</p>';\n        summary.style.display = 'none';
         return;
     }
     
@@ -2016,7 +2016,7 @@ window.renderConsolidatedMarksheet = function() {
     loading.style.display = 'none';
     table.style.display = 'table';
     
-    // 1. Get all unique unit names - FIX DUPLICATES
+    if (marks.length === 0) {\n        loading.style.display = 'block';\n        table.style.display = 'none';\n        loading.innerHTML = '<p style="color:#64748b;">No approved or published marks were found for this cohort and selection. Learners remain listed when eligible marks become available.</p>';\n        summary.style.display = 'none';\n        return;\n    }\n    \n    // 1. Get all unique unit names - FIX DUPLICATES
     const unitSet = new Set();
     marks.forEach(m => {
         const unit = m.subject_name;
@@ -2198,10 +2198,7 @@ window.renderConsolidatedMarksheet = function() {
     const avgAll = scoredLearners > 0 ? Math.round(totalAvgSum / scoredLearners * 10) / 10 : null;
     const passRateAll = scoredLearners > 0 ? Math.round((totalPassed / scoredLearners) * 100) : null;
     
-    document.getElementById('consolidated_total_count').textContent = totalStudents;
-    document.getElementById('consolidated_avg_score').textContent = avgAll === null ? '—' : avgAll + '%';
-    document.getElementById('consolidated_pass_rate').textContent = passRateAll === null ? '—' : passRateAll + '%';
-    document.getElementById('consolidated_top_performer').textContent = topPerformer;
+    const totalCountEl = document.getElementById('consolidated_total_count');\n    const avgScoreEl = document.getElementById('consolidated_avg_score');\n    const passRateEl = document.getElementById('consolidated_pass_rate');\n    const topPerformerEl = document.getElementById('consolidated_top_performer');\n    if (totalCountEl) totalCountEl.textContent = totalStudents;\n    if (avgScoreEl) avgScoreEl.textContent = avgAll === null ? '—' : avgAll + '%';\n    if (passRateEl) passRateEl.textContent = passRateAll === null ? '—' : passRateAll + '%';\n    if (topPerformerEl) topPerformerEl.textContent = topPerformer;
     summary.style.display = 'flex';
 };
 // ============================================================
