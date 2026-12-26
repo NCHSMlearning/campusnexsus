@@ -1353,7 +1353,7 @@
                     sb.from('exam_attempts').select('id',{count:'exact',head:true}).eq('institution_id',lecturerInstitutionId).in('exam_id',examIds).eq('status','PENDING_REVIEW'),
                     sb.from('released_exam_results').select('id',{count:'exact',head:true}).eq('institution_id',lecturerInstitutionId).in('exam_id',examIds),
                     sb.from('exam_attendance').select('id',{count:'exact',head:true}).eq('institution_id',lecturerInstitutionId).in('exam_id',examIds).not('sign_in_time','is',null),
-                    sb.from('exam_proctoring_logs').select('id',{count:'exact',head:true}).eq('institution_id',lecturerInstitutionId).in('exam_id',examIds).in('severity',['critical','warning']).eq('is_read',false)
+                    sb.from('exam_proctoring_logs').select('id').eq('institution_id',lecturerInstitutionId).in('exam_id',examIds).in('severity',['critical','warning']).eq('is_read',false).limit(100)
                 ]);
                 const value = index => queries[index].status === 'fulfilled' ? queries[index].value : null;
                 const live = value(0);
@@ -1363,7 +1363,7 @@
                 for (let i=0;i<keys.length;i++) {
                     const response = value(i+1);
                     if (response?.error || !response) setError(keys[i]+' metric unavailable: '+(response?.error?.message || queries[i+1].reason?.message || 'request failed'));
-                    else result[keys[i]] = response.count ?? 0;
+                    else result[keys[i]] = keys[i] === 'alerts' ? (response.data || []).length : (response.count ?? 0);
                 }
                 // Publish operational values as soon as this independent group completes.
                 if (isCurrent()) {
@@ -4527,7 +4527,7 @@ body{font-size:16px!important;line-height:1.55!important;color:var(--cnlx-text)!
    const banner=priority.querySelector('.cn-live-exam-banner');
    if(live>0){banner.style.display='block';banner.textContent='🟢 '+live+' students are currently sitting an examination.'}else banner.style.display='none';
    const list=priority.querySelector('.cn-attention-list'),items=[];
-   if(alerts>0)items.push('<div class="cn-attention-item urgent"><span class="cn-attention-dot"></span><span><strong>'+alerts+'</strong> integrity alerts to review</span><button type="button" data-cn-goto="notifications">Review →</button></div>');
+   if(alerts>0)items.push('<div class="cn-attention-item urgent"><span class="cn-attention-dot"></span><span><strong>'+alerts+'</strong> integrity alerts to review</span><button type="button" data-cn-goto="integrityAlerts">Review →</button></div>');
    if(pending>0)items.push('<div class="cn-attention-item"><span class="cn-attention-dot"></span><span><strong>'+pending+'</strong> submitted scripts awaiting marking</span><button type="button" data-cn-goto="results">Mark →</button></div>');
    const performance=byId('lecturerPerformanceSnapshot')?.textContent||'';
    const unclassified=Number((performance.match(/(\d+)\s*Unclassified/i)||[])[1]||0);
@@ -4537,7 +4537,7 @@ body{font-size:16px!important;line-height:1.55!important;color:var(--cnlx-text)!
    priority.querySelector('.cn-attention-summary').textContent=items.length?items.length+' item(s)':'All clear';
   }
   priority.addEventListener('click',e=>{
-   const go=e.target.closest('[data-cn-goto]');if(go){if(typeof window.switchTab==='function')window.switchTab(go.dataset.cnGoto);return;}
+   const go=e.target.closest('[data-cn-goto]');if(go){if(go.dataset.cnGoto==='integrityAlerts'){if(typeof window.switchTab==='function')window.switchTab('dashboard');byId('lecturerIntegrityAlerts')?.scrollIntoView({behavior:'smooth',block:'start'});if(typeof window.loadLecturerIntegrityAlerts==='function')window.loadLecturerIntegrityAlerts();}else if(typeof window.switchTab==='function')window.switchTab(go.dataset.cnGoto);return;}
    const recentButton=e.target.closest('[data-cn-recent-exam]');
    if(recentButton){if(typeof window.switchTab==='function')window.switchTab('myExams');const search=byId('examSearchFilter');if(search){search.value=recentButton.dataset.cnRecentExam;search.dispatchEvent(new Event('input',{bubbles:true}));}return;}
    if(e.target.closest('[data-cn-fix-passmark]')){if(typeof window.switchTab==='function')window.switchTab('myExams');}
