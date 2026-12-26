@@ -98,6 +98,52 @@
   lastRows.forEach(s=>lines.push([s.admission,s.name,s.block,...units.map(u=>s.values[u]?.total??''),s.total,s.avg??'',s.grade,s.points,s.count?(s.avg>=60?'Pass':'Fail'):'Pending'].map(quote).join(',')));
   const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Consolidated_Marksheet.csv';a.click();URL.revokeObjectURL(url);
  }
+ async function loadSpecificExamOptions(){
+  const select=$('lecCmSpecificExam'),button=$('lecCmSpecificExamExport');
+  if(!select||!button)return;
+  const statusEl=$('lecCmSpecificExamStatus');
+  try{
+   for(let attempt=0;typeof window.listLecturerExportableExams!=='function'&&attempt<24;attempt++)await new Promise(resolve=>setTimeout(resolve,250));
+   if(typeof window.listLecturerExportableExams!=='function')throw new Error('Examination export service is still initializing.');
+   const exams=await window.listLecturerExportableExams();
+   select.innerHTML='<option value="">Select an assigned examination…</option>'+exams.map(exam=>{
+    const label=[exam.exam_name||exam.title||exam.course_name||'Examination',exam.course_name,exam.exam_date,exam.block||exam.block_term].filter(Boolean).join(' · ');
+    return '<option value="'+esc(exam.id)+'">'+esc(label)+'</option>';
+   }).join('');
+   select.disabled=!exams.length;
+   button.disabled=!exams.length;
+   if(statusEl)statusEl.textContent=exams.length?exams.length+' assigned examination(s) available. Select one to export its released/published results.':'No examinations matched your assigned units and institution.';
+  }catch(error){
+   console.error('[Lecturer Specific Exam Export]',error);
+   select.innerHTML='<option value="">Examinations could not be loaded</option>';
+   select.disabled=true;button.disabled=true;
+   if(statusEl)statusEl.textContent=error.message||'Unable to load assigned examinations.';
+  }
+ }
+ async function exportSpecificExam(){
+  const select=$('lecCmSpecificExam'),button=$('lecCmSpecificExamExport'),statusEl=$('lecCmSpecificExamStatus');
+  const examId=select?.value;
+  if(!examId){if(statusEl)statusEl.textContent='Select an examination first.';return;}
+  if(typeof window.loadLecturerSpecificExamResults!=='function'){if(statusEl)statusEl.textContent='Specific examination export service is still initializing.';return;}
+  button.disabled=true;
+  if(statusEl)statusEl.textContent='Preparing selected examination results…';
+  try{
+   const result=await window.loadLecturerSpecificExamResults(examId),exam=result.exam||{},rows=result.rows||[];
+   if(!rows.length)throw new Error('No released or published student results are available for this examination yet.');
+   const fields=['Admission Number','Learner Name','Programme','Block / Term','Intake','Score','CAT Score','Exam Score','Total Marks','Grade','Result Status','Remarks'];
+   const quote=value=>'"'+String(value??'').replace(/"/g,'""')+'"';
+   const lines=[fields.map(quote).join(',')];
+   rows.forEach(row=>lines.push([row.admission,row.name,row.program,row.block,row.intake,row.score,row.catScore,row.examScore,row.totalMarks,row.grade,row.status,row.remarks].map(quote).join(',')));
+   const blob=new Blob(['\\ufeff'+lines.join('\\r\\n')],{type:'text/csv;charset=utf-8;'});
+   const url=URL.createObjectURL(blob),a=document.createElement('a');
+   const base=String(exam.exam_name||exam.title||exam.course_name||'Examination').replace(/[^a-z0-9_-]+/gi,'_').replace(/^_+|_+$/g,'');
+   a.href=url;a.download=(base||'Examination')+'_Results.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+   if(statusEl)statusEl.textContent='Exported '+rows.length+' released/published result(s) for '+(exam.exam_name||exam.title||'the selected examination')+'.';
+  }catch(error){
+   console.error('[Lecturer Specific Exam Export]',error);
+   if(statusEl)statusEl.textContent=error.message||'Specific examination export failed.';
+  }finally{button.disabled=!select?.options?.length||select.options.length<=1;}
+ }
  function print(){
   const table=$('lecCmTable');if(!table)return;
   const win=window.open('','_blank');if(!win)return;
@@ -111,6 +157,8 @@
   $('lecCmRefresh')?.addEventListener('click',load);['lecCmProgram','lecCmBlock','lecCmIntake'].forEach(id=>$(id)?.addEventListener('change',render));
   $('lecCmYear')?.addEventListener('change',load);$('lecCmSearch')?.addEventListener('input',render);['lecCmSort','lecCmLimit'].forEach(id=>$(id)?.addEventListener('change',render));
   $('lecCmExport')?.addEventListener('click',csv);$('lecCmPrint')?.addEventListener('click',print);
+  $('lecCmSpecificExamExport')?.addEventListener('click',exportSpecificExam);
+  loadSpecificExamOptions();
   load();
   return true;
  }
