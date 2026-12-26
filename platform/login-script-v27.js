@@ -3289,59 +3289,118 @@ const loginForm = document.getElementById('loginForm');
     // ============================================
     initGoogleLogin: function() {
         var self = this;
-
-        if (typeof google === 'undefined' || !google.accounts || !google.accounts.id) {
-            console.warn('Google Identity Services is not ready; retrying shortly.');
-            setTimeout(function() { self.initGoogleLogin(); }, 1000);
-            return;
+        var googleBtn = document.querySelector('.sso-btn.google');
+        if (googleBtn) {
+            // Use a compact, fully responsive first-party button. Supabase OAuth
+            // handles the Google redirect and session callback; GIS iframe sizing
+            // cannot reliably fit three providers into one mobile row.
+            googleBtn.innerHTML = '<span class="cn-google-mark" aria-hidden="true">G</span><span>Google</span>';
+            googleBtn.setAttribute('aria-label', 'Continue with Google');
+            googleBtn.type = 'button';
+            if (!googleBtn.dataset.cnOAuthBound) {
+                googleBtn.dataset.cnOAuthBound = 'true';
+                googleBtn.addEventListener('click', async function() {
+                    if (!self.supabase) {
+                        self.showError('Authentication service unavailable');
+                        return;
+                    }
+                    var params = new URLSearchParams(window.location.search);
+                    var schoolCode = params.get('school_code') || sessionStorage.getItem('campus_nexus_school_code') || '';
+                    if (!schoolCode) {
+                        self.showError('Verify your institution code before signing in with Google.');
+                        return;
+                    }
+                    try {
+                        var institution = await self.resolveInstitutionContext(schoolCode);
+                        if (!institution || !institution.institution_id) throw new Error('Your institution could not be verified.');
+                        sessionStorage.setItem('campus_nexus_school_code', schoolCode);
+                        var result = await self.supabase.auth.signInWithOAuth({
+                            provider: 'google',
+                            options: {
+                                redirectTo: window.location.origin + window.location.pathname + window.location.search,
+                                queryParams: { prompt: 'select_account' }
+                            }
+                        });
+                        if (result.error) throw result.error;
+                    } catch (error) {
+                        console.error('[Campus Nexus] Google OAuth start failed:', error);
+                        self.showError(error.message || 'Google sign-in is temporarily unavailable.');
+                    }
+                });
+            }
         }
 
-        console.log('Initializing Google sign-in using the official Google button.');
-        try {
-            google.accounts.id.initialize({
-                client_id: this.google.clientId,
-                callback: function(response) {
-                    if (response && response.credential) {
-                        trackGALogin('google_login_click', {
-                            event_category: 'Authentication',
-                            method: 'google'
-                        });
-                    }
-                    self.handleGoogleCredential(response || {});
-                },
-                cancel_on_tap_outside: false,
-                auto_select: false,
-                context: 'signin',
-                // Use the popup credential callback; do not depend on One Tap/FedCM.
-                ux_mode: 'popup',
-                use_fedcm_for_prompt: false
-            });
+        // Supabase restores the OAuth session after Google redirects back here.
+        if (!this.googleOAuthReturnHandled) {
+            this.googleOAuthReturnHandled = true;
+            this.completeGoogleOAuthSession();
+        }
+    },
 
-            var googleBtn = document.querySelector('.sso-btn.google');
-            if (googleBtn) {
-                // Google-rendered button uses Google's supported sign-in interaction
-                // instead of invoking the One Tap prompt from a custom click handler.
-                googleBtn.innerHTML = '';
-                googleBtn.setAttribute('aria-label', 'Continue with Google');
-                google.accounts.id.renderButton(googleBtn, {
-                    type: 'standard',
-                    theme: 'outline',
-                    size: 'large',
-                    text: 'continue_with',
-                    shape: 'rectangular',
-                    logo_alignment: 'left',
-                    width: Math.max(1, Math.floor(googleBtn.getBoundingClientRect().width || googleBtn.clientWidth || 300))
-                });
-                console.log('Google sign-in button rendered.');
-            } else {
-                console.warn('Google sign-in container not found.');
+    completeGoogleOAuthSession: async function() {
+        if (!this.supabase) return;
+        try {
+            const { data: sessionData, error: sessionError } = await this.supabase.auth.getSession();
+            if (sessionError) throw sessionError;
+            const user = sessionData?.session?.user;
+            if (!user) return;
+
+            const params = new URLSearchParams(window.location.search);
+            const schoolCode = String(params.get('school_code') || sessionStorage.getItem('campus_nexus_school_code') || '').trim();
+            if (!schoolCode) throw new Error('Verify your institution code before signing in with Google.');
+            const institution = await this.resolveInstitutionContext(schoolCode);
+            if (!institution?.institution_id) throw new Error('Your institution could not be verified.');
+
+            const email = String(user.email || '').trim().toLowerCase();
+            const metadata = user.user_metadata || {};
+            const fullName = metadata.full_name || metadata.name || [metadata.given_name, metadata.family_name].filter(Boolean).join(' ') || 'Google user';
+
+            const { data: profile, error: profileError } = await this.supabase
+                .from('consolidated_user_profiles_table')
+                .select('user_id,email,full_name,role,program,department,staff_id,status,login_enabled,two_factor_enabled,two_factor_secret,two_factor_verified,institution_id')
+                .eq('user_id', user.id)
+                .maybeSingle();
+
+            if (profileError) throw new Error('We could not verify your Campus Nexus profile. Please try again.');
+            if (!profile) {
+                // This is a new applicant. Keep the verified Google session so the
+                // registration form can set a password and complete the application.
+                sessionStorage.setItem('cn_google_registration_prefill', JSON.stringify({
+                    email,
+                    full_name: fullName,
+                    first_name: metadata.given_name || fullName.split(/\s+/)[0] || '',
+                    last_name: metadata.family_name || fullName.split(/\s+/).slice(1).join(' '),
+                    picture: metadata.picture || '',
+                    provider: 'google',
+                    created_at: Date.now()
+                }));
+                const target = new URL('/register', window.location.origin);
+                target.searchParams.set('school_code', schoolCode);
+                window.location.assign(target.toString());
+                return;
             }
 
-            this.google.initialized = true;
-            this.listenForGoogleRedirect();
+            if (String(profile.email || '').trim().toLowerCase() !== email) throw new Error('The Google account does not match the registered Campus Nexus email.');
+            if (String(profile.institution_id || '') !== String(institution.institution_id)) throw new Error('This Google account is registered with a different institution. Please select the correct school code.');
+            if (!['approved','active'].includes(String(profile.status || '').toLowerCase()) || profile.login_enabled === false) throw new Error('Your account is not yet approved for login. Please contact your institution administrator.');
+
+            const has2FA = await this.check2FARequirement(profile.user_id);
+            if (has2FA) {
+                sessionStorage.setItem('pending_login_data', JSON.stringify({
+                    profile: { ...profile, auth_provider: 'google', school_code: schoolCode },
+                    isStaff: !!profile.staff_id
+                }));
+                this.show2FAModal();
+                return;
+            }
+            const safeProfile = { ...profile, auth_provider: 'google', institution_id: institution.institution_id, school_code: schoolCode };
+            localStorage.setItem('userProfile', JSON.stringify(safeProfile));
+            await this.updateLastLogin(safeProfile.user_id, email);
+            this.showSuccess('Welcome back, ' + (safeProfile.full_name || fullName) + '!');
+            setTimeout(() => this.redirectToDashboard(safeProfile), 700);
         } catch (error) {
-            console.error('Google sign-in initialization failed:', error);
-            this.showError('Google sign-in is temporarily unavailable. Please use your email and password or try again.');
+            console.error('[Campus Nexus] Google OAuth return failed:', error);
+            this.showError(error.message || 'Google sign-in failed. Please try again.');
         }
     },
 
