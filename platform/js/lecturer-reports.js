@@ -4078,7 +4078,7 @@
         }
         const { data: grades, error: gradeError } = await supabase
             .from('exam_grades')
-            .select('id, student_id, question_id, score, cat_score, exam_score, total_score, total_marks, percentage, grade, result_status, published, released, completed, remarks, updated_at, graded_at')
+            .select('id, student_id, question_id, score, cat_score, exam_score, total_score, total_marks, marks, percentage, grade, result_status, published, released, completed, remarks, updated_at, graded_at')
             .eq('exam_id', id)
             .eq('institution_id', institutionId)
             .eq('question_id', '00000000-0000-0000-0000-000000000000')
