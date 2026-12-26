@@ -2450,7 +2450,7 @@ body .turnstile-wrapper,body .cf-turnstile{max-width:100%!important}
 
     <!-- ===== MAIN SECURITY SCRIPT ===== -->
     <script src="/platform/js/institution-login-gate.js?v=20261221-edge-verify-v1"></script>
-<script src="/platform/login-script-v27.js?v=20261225-native-role-gate-v7"></script>
+<script src="/platform/login-script-v27.js?v=20261226-password-touch-v8"></script>
 <script src="/platform/js/native-auth.js?v=20261204-session-validation-v3" defer></script>
 <div id="nchsmAuthLoading" aria-hidden="true" role="status">
   <div class="nchsm-loading-card">
@@ -3207,6 +3207,12 @@ body.cn-auth-leaving-register .login-card{transform:translateX(32px);opacity:0;t
 #password-toggle-btn{position:absolute!important;right:7px!important;top:50%!important;transform:translateY(-50%)!important;z-index:20!important;display:flex!important;align-items:center!important;justify-content:center!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;padding:0!important;border:0!important;background:transparent!important;color:#52677a!important;touch-action:manipulation!important;pointer-events:auto!important;-webkit-tap-highlight-color:transparent!important}
 #password-toggle-btn svg,#password-toggle-btn i{width:20px!important;height:20px!important;pointer-events:none!important}
 #password{padding-right:56px!important}
+</style>
+<style id="cn-login-touch-layer-fix">
+#password-toggle-btn{z-index:50!important;position:absolute!important;right:6px!important;top:50%!important;transform:translateY(-50%)!important;width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important;display:flex!important;align-items:center!important;justify-content:center!important;pointer-events:auto!important;touch-action:manipulation!important;-webkit-user-select:none!important;user-select:none!important}
+#password-toggle-btn svg,#password-toggle-btn i{pointer-events:none!important}
+#password{padding-right:60px!important}
+@media(max-width:600px){.login-card .form-group{position:relative}.login-card .password-toggle{margin:0!important}}
 </style>
 </body>
 </html>
