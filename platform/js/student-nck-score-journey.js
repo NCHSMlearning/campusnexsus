@@ -13,7 +13,8 @@
   if(!list.length){host.innerHTML='<div class="nckj-empty">No published '+(type==='XY_FORMS'?'XY FORMS':'assessment')+' marks are available yet.</div>';return;}
   host.innerHTML=list.map((r,i)=>{
    const scores=scoresOf(r),entries=Object.entries(scores).filter(([k,v])=>v!==null&&v!==undefined&&v!=='');
-   return '<article class="nckj-sheet-card"><header><div><strong>'+esc(type==='XY_FORMS'?'XY FORMS':'ASSESSMENT & CASE')+' • '+esc(r.subject_name||'Clinical assessment')+'</strong><small>'+esc(r.block||'')+' '+(r.academic_year?'• Intake '+esc(r.academic_year):'')+'</small></div><div class="nckj-final"><small>Final score</small><b>'+esc(r.final_score??'—')+'%</b><em>'+esc(r.grade||r.status||'')+'</em></div></header><div class="nckj-mini">'+entries.slice(0,4).map(([k,v])=>'<span><small>'+esc(k)+'</small><b>'+esc(v)+'</b></span>').join('')+'</div><div class="nckj-full" id="nckj-'+type+'-'+i+'" hidden><div class="nckj-detail-grid">'+entries.map(([k,v])=>'<div class="nckj-score"><strong>'+esc(k)+'</strong><b>'+esc(v)+'</b></div>').join('')+'</div></div><button type="button" class="secondary nckj-toggle" data-open="'+type+'-'+i+'">View full marks ('+entries.length+')</button></article>';
+   const title=type==='XY_FORMS'?'XY FORMS • Clinical practice record':'ASSESSMENT • Case-based clinical assessment';
+   return '<article class="nckj-sheet-card"><header><div><strong>'+esc(title)+'</strong><small>'+esc(r.block||'')+' '+(r.academic_year?'• Intake '+esc(r.academic_year):'')+'</small></div><div class="nckj-final"><small>Final score</small><b>'+esc(r.final_score??'—')+'%</b><em>'+esc(r.grade||r.status||'')+'</em></div></header><div class="nckj-mini">'+entries.slice(0,4).map(([k,v])=>'<span><small>'+esc(k)+'</small><b>'+esc(v)+'</b></span>').join('')+'</div><div class="nckj-full" id="nckj-'+type+'-'+i+'" hidden><div class="nckj-detail-grid">'+entries.map(([k,v])=>'<div class="nckj-score"><strong>'+esc(k)+'</strong><b>'+esc(v)+'</b></div>').join('')+'</div></div><button type="button" class="secondary nckj-toggle" data-open="'+type+'-'+i+'">View full marks ('+entries.length+')</button></article>';
   }).join('');
   list.forEach((r,i)=>{const b=host.querySelector('[data-open="'+type+'-'+i+'"]');if(b)b.addEventListener('click',()=>{const d=$('nckj-'+type+'-'+i);d.hidden=!d.hidden;b.textContent=d.hidden?'View full marks ('+Object.keys(scoresOf(r)).length+')':'Hide full marks';});});
  }
@@ -22,6 +23,12 @@
   const finals=rows.map(r=>Number(r.final_score)).filter(n=>Number.isFinite(n)&&n>=0);
   const items=rows.reduce((sum,r)=>sum+Object.values(scoresOf(r)).filter(v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))&&Number(v)>0).length,0);
   const mean=finals.length?finals.reduce((a,b)=>a+b,0)/finals.length:null;
+  const coverage=Math.min(100,items/34*100);
+  set('nckj-completion-percent',coverage.toFixed(0)+'%');
+  set('nckj-completion-caption',items===34?'All 34 clinical areas have recorded marks.':items+' clinical areas currently have recorded marks. Unrecorded areas remain visible in your sheets.');
+  set('nckj-coverage-count',items+' of 34 clinical areas recorded');
+  const ring=$('nckj-completion-ring');if(ring)ring.style.background='conic-gradient(var(--nck-accent) '+coverage+'%,#e8edf2 '+coverage+'%)';
+  const coverageBar=$('nckj-coverage-bar');if(coverageBar)coverageBar.style.width=coverage+'%';
   set('nckj-total',rows.length);set('nckj-items',items);set('nckj-average',mean===null?'—':mean.toFixed(2)+'%');
   set('nckj-high',finals.length?Math.max(...finals).toFixed(2)+'%':'—');set('nckj-low',finals.length?Math.min(...finals).toFixed(2)+'%':'—');
   const pct=mean===null?0:Math.max(0,Math.min(100,mean));set('nckj-journey-percent',mean===null?'—':pct.toFixed(1)+'%');
