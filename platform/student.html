@@ -17925,4 +17925,29 @@ html body #dashboard #next-exam-widget .ne-date .d{
   html body #dashboard #next-exam-widget .ne-countdown-units>div{padding:8px 1px!important}
 }
 
+
+/* The legacy exam illustration contains an opaque image layer that sits over
+   the live exam content on small screens. Keep it out of the mobile card. */
+@media(max-width:700px){
+  html body #dashboard #next-exam-widget>.next-exam-illustration,
+  html body #dashboard #next-exam-widget .next-exam-illustration,
+  html body #dashboard #next-exam-widget .next-exam-illustration img{
+    display:none!important;
+    visibility:hidden!important;
+    opacity:0!important;
+    pointer-events:none!important;
+  }
+  html body #dashboard #next-exam-widget>.next-exam-body{
+    isolation:isolate!important;
+    z-index:2!important;
+  }
+  html body #dashboard #next-exam-widget .ne-main,
+  html body #dashboard #next-exam-widget .ne-countdown,
+  html body #dashboard #next-exam-widget .ne-meta,
+  html body #dashboard #next-exam-widget .ne-ready,
+  html body #dashboard #next-exam-widget .ne-actions{
+    z-index:3!important;
+  }
+}
+
 </style>
