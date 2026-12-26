@@ -2172,6 +2172,62 @@ function createApprovalStatusBanner() {
 }
 
 // ============================================================
+// MARKS ENTRY SAVE PROGRESS - VISIBLE, COUNTED, AND RESPONSIVE
+// ============================================================
+function showMarksEntrySaveProgress(total, title) {
+    document.getElementById('meSaveProgressOverlay')?.remove();
+    const overlay = document.createElement('div');
+    overlay.id = 'meSaveProgressOverlay';
+    overlay.setAttribute('role', 'status');
+    overlay.setAttribute('aria-live', 'polite');
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:1000001;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(15,23,42,.52);backdrop-filter:blur(6px);';
+    overlay.innerHTML = `
+      <section style="width:min(480px,100%);background:#fff;border-radius:20px;padding:25px;box-shadow:0 24px 70px rgba(15,23,42,.28);font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#172033;">
+        <div style="display:flex;align-items:center;gap:13px;margin-bottom:18px;">
+          <div style="width:48px;height:48px;flex:0 0 48px;border-radius:15px;background:#eaf1ff;color:#2563eb;display:grid;place-items:center;font-size:21px;"><i class="fas fa-cloud-arrow-up"></i></div>
+          <div style="min-width:0;flex:1;"><div style="font-size:17px;font-weight:800;">${title || 'Saving marks'}</div><div data-me-save-detail style="font-size:12px;color:#64748b;margin-top:4px;">Preparing student records…</div></div>
+          <div data-me-save-percent style="font-size:22px;font-weight:850;color:#2563eb;font-variant-numeric:tabular-nums;">0%</div>
+        </div>
+        <div style="height:11px;background:#e8edf5;border-radius:20px;overflow:hidden;"><div data-me-save-bar style="height:100%;width:0%;border-radius:20px;background:linear-gradient(90deg,#2563eb,#0d9488);transition:width .22s ease;"></div></div>
+        <div data-me-save-count style="margin-top:10px;font-size:12px;color:#64748b;font-weight:650;">0 of ${total} students processed</div>
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:19px;">
+          <div style="background:#ecfdf5;border:1px solid #bbf7d0;border-radius:12px;padding:11px 8px;text-align:center;"><div data-me-save-saved style="font-size:21px;font-weight:800;color:#047857;">0</div><div style="font-size:11px;color:#047857;font-weight:650;">Saved</div></div>
+          <div style="background:#fff1f2;border:1px solid #fecdd3;border-radius:12px;padding:11px 8px;text-align:center;"><div data-me-save-failed style="font-size:21px;font-weight:800;color:#be123c;">0</div><div style="font-size:11px;color:#be123c;font-weight:650;">Failed</div></div>
+          <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:11px 8px;text-align:center;"><div data-me-save-pending style="font-size:21px;font-weight:800;color:#1d4ed8;">${total}</div><div style="font-size:11px;color:#1d4ed8;font-weight:650;">Remaining</div></div>
+        </div>
+        <div style="margin-top:16px;font-size:11px;color:#94a3b8;text-align:center;">Please keep this page open while marks are being saved.</div>
+      </section>`;
+    document.body.appendChild(overlay);
+    updateMarksEntrySaveProgress(0, total, 0, 0, 'Preparing student records…');
+}
+function updateMarksEntrySaveProgress(processed, total, saved, failed, message) {
+    const overlay = document.getElementById('meSaveProgressOverlay');
+    if (!overlay) return;
+    const pct = total > 0 ? Math.min(100, Math.round(processed / total * 100)) : 100;
+    const set = (selector, value) => { const el = overlay.querySelector(selector); if (el) el.textContent = String(value); };
+    const bar = overlay.querySelector('[data-me-save-bar]');
+    if (bar) bar.style.width = pct + '%';
+    set('[data-me-save-percent]', pct + '%');
+    set('[data-me-save-count]', processed + ' of ' + total + ' students processed');
+    set('[data-me-save-detail]', message || 'Saving marks securely…');
+    set('[data-me-save-saved]', saved);
+    set('[data-me-save-failed]', failed);
+    set('[data-me-save-pending]', Math.max(0, total - processed));
+}
+function hideMarksEntrySaveProgress(message, saved, failed, total) {
+    const overlay = document.getElementById('meSaveProgressOverlay');
+    if (!overlay) return;
+    updateMarksEntrySaveProgress(total, total, saved, failed, message || 'Save process complete.');
+    const detail = overlay.querySelector('[data-me-save-detail]');
+    if (detail) detail.textContent = message || 'Save process complete.';
+    const percent = overlay.querySelector('[data-me-save-percent]');
+    if (percent) percent.textContent = '100%';
+    const bar = overlay.querySelector('[data-me-save-bar]');
+    if (bar) bar.style.width = '100%';
+    setTimeout(() => overlay.remove(), 1100);
+}
+
+// ============================================================
 // SAVE MARKS ENTRY - FIXED: Lecturers save as DRAFT
 // ============================================================
 
@@ -2265,8 +2321,8 @@ async function saveMarksEntry() {
     }
     if (!confirm(confirmMessage)) return;
     
-    showLoadingScreen(`Saving ${marksData.length} marks...`, '💾 Saving Marks');
-    updateLoadingProgress(5, 1, 'Preparing data...');
+    showMarksEntrySaveProgress(marksData.length, 'Saving marks');
+    updateMarksEntrySaveProgress(0, marksData.length, 0, 0, 'Preparing data…');
     
     let saved = 0;
     let updated = 0;
@@ -2279,7 +2335,7 @@ async function saveMarksEntry() {
     const threshold = getPassingThreshold();
     
     try {
-        updateLoadingProgress(10, 1, 'Fetching existing marks...');
+        updateMarksEntrySaveProgress(0, totalStudents, 0, 0, 'Checking existing marks in the database…');
         
         const admissions = marksData.map(m => m.admission);
         const { data: existingMarks, error: fetchError } = await supabase
@@ -2299,7 +2355,7 @@ async function saveMarksEntry() {
             existingMap[m.admission_number] = m;
         });
         
-        updateLoadingProgress(20, 2, 'Processing marks...');
+        updateMarksEntrySaveProgress(0, totalStudents, 0, 0, 'Calculating marks and preparing database changes…');
         
         const updates = [];
         const inserts = [];
@@ -2310,7 +2366,7 @@ async function saveMarksEntry() {
             processedCount++;
             
             const progress = 20 + (processedCount / totalStudents) * 60;
-            updateLoadingProgress(progress, 2, `Processing ${processedCount}/${totalStudents} students...`);
+            updateMarksEntrySaveProgress(processedCount, totalStudents, saved + updated, errors, `Processing student ${processedCount} of ${totalStudents}…`);
             
             const total = calculateMarksEntryTotal(mark.cat1, mark.cat2, mark.exam, assessmentType);
             const gradeInfo = getMarksEntryGrade(total, programType);
@@ -2428,7 +2484,7 @@ async function saveMarksEntry() {
             }
         }
         
-        updateLoadingProgress(80, 3, 'Saving to database...');
+        updateMarksEntrySaveProgress(0, totalStudents, saved + updated, errors, 'Writing marks securely to the database…');
         
         if (updates.length > 0) {
             const batchSize = 50;
@@ -2448,7 +2504,7 @@ async function saveMarksEntry() {
                 });
                 
                 const progress = 80 + (i + batch.length) / updates.length * 15;
-                updateLoadingProgress(progress, 3, `Saving ${Math.min(i + batch.length, updates.length)}/${updates.length} updates...`);
+                updateMarksEntrySaveProgress(Math.min(totalStudents, processedCount + i + batch.length), totalStudents, saved + updated, errors, `Saving updated records: ${Math.min(i + batch.length, updates.length)} of ${updates.length}…`);
             }
         }
         
@@ -2468,12 +2524,12 @@ async function saveMarksEntry() {
                 }
                 
                 const progress = 80 + (i + batch.length) / inserts.length * 15;
-                updateLoadingProgress(progress, 3, `Inserting ${Math.min(i + batch.length, inserts.length)}/${inserts.length} new...`);
+                updateMarksEntrySaveProgress(Math.min(totalStudents, processedCount + updates.length + i + batch.length), totalStudents, saved + updated, errors, `Saving new records: ${Math.min(i + batch.length, inserts.length)} of ${inserts.length}…`);
             }
         }
         
         if (resetStudents.length > 0) {
-            updateLoadingProgress(95, 4, 'Logging status changes...');
+            updateMarksEntrySaveProgress(totalStudents, totalStudents, saved + updated, errors, 'Recording approval history…');
             
             try {
                 const logs = resetStudents.map(s => ({
@@ -2504,9 +2560,7 @@ async function saveMarksEntry() {
             }
         }
         
-        updateLoadingProgress(100, 4, '✅ Complete!');
-        await new Promise(resolve => setTimeout(resolve, 500));
-        hideLoadingScreen();
+        hideMarksEntrySaveProgress(errors ? 'Save completed with some errors.' : 'All marks saved successfully.', saved + updated, errors, totalStudents);
         
         let message = '';
         const parts = [];
@@ -2552,7 +2606,7 @@ async function saveMarksEntry() {
         setTimeout(() => loadMarksEntry(), 500);
         
     } catch (error) {
-        hideLoadingScreen();
+        hideMarksEntrySaveProgress('Save failed: ' + error.message, saved + updated, errors + 1, totalStudents);
         showNotification('❌ Error saving marks: ' + error.message, 'error');
         console.error('Save error:', error);
     }
