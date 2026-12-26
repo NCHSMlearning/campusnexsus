@@ -2063,35 +2063,9 @@ body .turnstile-wrapper,body .cf-turnstile{max-width:100%!important}
                     </small>
                 </div>
 
-                <!-- Accreditation -->
-                <div class="accreditation-scroll">
-                    <div class="badge-track">
-                        <span class="badge gold">✓ TVET Accredited</span>
-                        <span class="badge">✓ Nursing Council of Kenya</span>
-                        <span class="badge">✓ KNQA Certified</span>
-                        <span class="badge">✓ Ministry of Health</span>
-                        <span class="badge">✓ Kenya Red Cross</span>
-                    </div>
-                </div>
-                
-                <!-- Stats -->
-                <div class="stats" id="statsSection">
-                    <div class="stat">
-                        <span class="number" data-target="2500">2,500+</span>
-                        <span class="label">Students</span>
-                    </div>
-                    <div class="stat">
-                        <span class="number" data-target="120">120+</span>
-                        <span class="label">Lecturers</span>
-                    </div>
-                    <div class="stat">
-                        <span class="number" data-target="20">20+</span>
-                        <span class="label">Programs</span>
-                    </div>
-                    <div class="stat">
-                        <span class="number" data-target="98">98%</span>
-                        <span class="label">Success Rate</span>
-                    </div>
+                <div class="login-trust-note">
+                    <i data-feather="shield-check" aria-hidden="true"></i>
+                    <span>Secure access to your institution's digital campus</span>
                 </div>
             </div>
         </div>
@@ -2226,12 +2200,6 @@ body .turnstile-wrapper,body .cf-turnstile{max-width:100%!important}
                                     <i data-feather="eye-off" id="toggle-icon"></i>
                                 </button>
                             </div>
-                            <div class="password-strength">
-                                <div class="strength-bar">
-                                    <div class="strength-progress" id="strengthProgress" style="width: 0%;"></div>
-                                </div>
-                                <span class="strength-text" id="strengthText">Enter a strong password</span>
-                            </div>
                             <small id="passwordHelp" class="sr-only">Enter your password (minimum 8 characters)</small>
                         </div>
                         
@@ -2303,14 +2271,6 @@ body .turnstile-wrapper,body .cf-turnstile{max-width:100%!important}
                             <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" width="24" height="24">
                             <span>Google</span>
                         </button>
-                        <button class="sso-btn microsoft" id="microsoftSignIn" aria-label="Sign in with Microsoft">
-                            <img src="https://img.icons8.com/color/48/000000/microsoft.png" alt="Microsoft" width="24" height="24">
-                            <span>Microsoft</span>
-                        </button>
-                        <button class="sso-btn apple" id="appleSignIn" aria-label="Sign in with Apple">
-                            <i data-feather="smartphone"></i>
-                            <span>Apple</span>
-                        </button>
                     </div>
                     
                     <!-- Divider -->
@@ -2326,17 +2286,7 @@ body .turnstile-wrapper,body .cf-turnstile{max-width:100%!important}
                         </a>
                     </div>
                     
-                    <!-- ===== 2FA ENABLE BUTTON ===== -->
-                    <div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid #e2e8f0;">
-                        <button onclick="showQRCode()" 
-                                id="enable2FABtn"
-                                style="width: 100%; padding: 12px; background: linear-gradient(135deg, #0A3D62, #1a5a7a); color: #fff; border: none; border-radius: 10px; font-weight: 600; cursor: pointer; font-size: 0.95rem; transition: all 0.3s ease; display: flex; align-items: center; justify-content: center; gap: 10px;">
-                            <i data-feather="shield" style="width: 18px; height: 18px;"></i>
-                            🔐 Enable Two-Factor Authentication
-                        </button>
-                        <div id="twoFAStatus" style="margin-top: 8px; text-align: center; font-size: 0.85rem; display: none;"></div>
-                    </div>
-                    
+                    <!-- Two-factor authentication is managed in account security after sign-in. -->
                     <!-- Keyboard Shortcuts -->
                     <div class="keyboard-hints" aria-hidden="true">
                         <kbd>Ctrl + ↵</kbd> to submit
@@ -3215,5 +3165,31 @@ body.cn-auth-leaving-register .login-card{transform:translateX(32px);opacity:0;t
  });
 })();
 </script>
+
+<style id="cn-login-polish-v1">
+/* Focused login polish: preserve the existing auth flow and responsive shell. */
+.login-trust-note{display:flex;align-items:center;gap:10px;max-width:710px;margin:24px 0 0;padding:13px 15px;border:1px solid rgba(255,255,255,.18);border-radius:12px;background:rgba(255,255,255,.07);color:rgba(255,255,255,.82);font-size:12px;line-height:1.5}
+.login-trust-note svg{width:18px;height:18px;flex:0 0 auto;color:#7dd8e8}
+.login-card .welcome-title{letter-spacing:-.035em}
+.login-card .welcome-subtitle{max-width:360px;margin-left:auto;margin-right:auto}
+.login-card .form-input{min-height:52px;font-size:14px}
+.login-card .password-toggle{z-index:3;min-width:40px;min-height:40px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.login-card #loginButton{min-height:52px;font-size:14px;font-weight:750;letter-spacing:.01em}
+.login-card .form-options{gap:12px;flex-wrap:wrap}
+.login-card .forgot-link{font-weight:700}
+.login-card .sso-options{display:grid;grid-template-columns:1fr}
+.login-card .sso-btn.google{min-height:46px;width:100%;justify-content:center}
+.login-card .keyboard-hints{display:none!important}
+@media(max-width:900px){
+ .login-trust-note{display:none}
+ .login-card .welcome-section{margin-top:2px!important}
+ .login-card .last-login-info{font-size:10px!important}
+ .login-card .form-options{font-size:11px!important}
+ .login-card .signup-section{margin-top:8px}
+}
+@media(prefers-reduced-motion:reduce){
+ .login-card *, .right-panel *{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}
+</style>
 </body>
 </html>
