@@ -72,7 +72,7 @@
    payload=payload||{marks:[],assignments:[],students:[]};
    payload.marks=(payload.marks||[]).map(m=>({...m,program:m.studentProgram||m.program}));
    populateFilters();render();
-   status('Loaded institution-scoped marks from your assigned units. Only approved and published results are shown.');
+   status('Loaded the institution-scoped class roster and assigned units. Only approved and published marks are displayed; pending results remain blank.');
   }catch(e){console.error('[Lecturer Consolidated Marksheet]',e);status(e.message||'Unable to load marks.',true);$('lecCmTableWrap').innerHTML='<div class="lec-cm-empty">'+esc(e.message||'Unable to load marks.')+'</div>';}
   finally{if(btn)btn.disabled=false;}
  }
