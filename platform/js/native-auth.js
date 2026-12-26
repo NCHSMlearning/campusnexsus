@@ -435,12 +435,16 @@
       }
       // Remove legacy portal identity caches; never clear the encrypted native token here.
       try {
-        ['userProfile','currentUserId','staffSession','lecturerEmail','lecturerActiveTab'].forEach(key => {
+        ['userProfile','currentUserId','staffSession','lecturerEmail','lecturerActiveTab',
+         'campus_nexus_school_code','campus_nexus_institution_context','campus_nexus_login_portal',
+         'pending_login_data','session_id','session_expires'].forEach(key => {
           localStorage.removeItem(key);
           sessionStorage.removeItem(key);
         });
       } catch (_) {}
-      return { success: true, secureSessionPreserved: !!savedRefreshToken };
+      // Keep encrypted quick-unlock credentials in Android Keystore, but clear
+      // the previous institution selection so the next login must verify it again.
+      return { success: true, secureSessionPreserved: !!savedRefreshToken, institutionVerificationRequired: true };
     };
     // The password login script may initialize its Supabase client after this deferred
     // native script. Re-check it and persist the already-authenticated session once ready.
