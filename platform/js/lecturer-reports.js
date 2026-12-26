@@ -4087,8 +4087,8 @@
         if (gradeError) throw gradeError;
         // exam_grades stores one row per question plus a sentinel summary row.
         // Export only the per-student summary to avoid duplicate/question-level rows.
-        // The lecturer may export completed work for an exam they created; other
-        // assigned exams expose only results already released or published.
+        // Export only completed/released/published summary rows for exams within
+        // the lecturer's verified assigned-unit and institution scope.
         const rows = (grades || []).filter(row =>
             row.completed === true || row.published === true || row.released === true ||
             ['COMPLETED','PUBLISHED','RELEASED'].includes(String(row.result_status || '').toUpperCase()));
