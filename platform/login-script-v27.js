@@ -3368,9 +3368,13 @@ const loginForm = document.getElementById('loginForm');
         }
         
         try {
+            // Decode only for UI routing. The backend must verify the original ID token.
             var payload = this.decodeJWT(response.credential);
-            console.log('📊 Google user:', payload.email);
-            this.processGoogleLogin(payload);
+            window.__campusNexusGoogleCredential = response.credential;
+            console.log('📊 Google identity received:', payload.email);
+            this.processGoogleLogin(payload).finally(() => {
+                window.__campusNexusGoogleCredential = null;
+            });
         } catch (error) {
             console.error('❌ Error decoding JWT:', error);
             this.showError('Invalid Google response');
@@ -3396,168 +3400,144 @@ const loginForm = document.getElementById('loginForm');
             this.showError('Authentication service unavailable');
             return;
         }
-        
-        const email = payload.email;
-        const name = payload.name || payload.given_name || 'Student';
-        
+
+        const email = String(payload?.email || '').trim().toLowerCase();
+        const name = payload?.name || payload?.given_name || 'Student';
+        if (!email || payload?.email_verified !== true) {
+            this.showError('Google could not verify this email address. Please try again.');
+            return;
+        }
+
         const loginButton = document.getElementById('loginButton');
         const buttonText = document.querySelector('.button-text');
-        if (loginButton) {
-            loginButton.disabled = true;
-            buttonText.innerHTML = '<span class="spinner"></span> Signing in...';
-        }
-        
-        // ✅ Track Google login attempt
+        if (loginButton) loginButton.disabled = true;
+        if (buttonText) buttonText.innerHTML = '<span class="spinner"></span> Verifying account…';
+
         trackGALogin('google_login_attempt', {
-            'event_category': 'Authentication',
-            'event_label': email,
-            'method': 'google'
+            event_category: 'Authentication', event_label: email, method: 'google'
         });
-        
+
         try {
+            const params = new URLSearchParams(window.location.search);
+            const schoolCode = String(
+                params.get('school_code') ||
+                sessionStorage.getItem('campus_nexus_school_code') || ''
+            ).trim();
+
+            if (!schoolCode) {
+                throw new Error('Verify your institution code before signing in with Google.');
+            }
+
+            const institution = await this.resolveInstitutionContext(schoolCode);
+            if (!institution?.institution_id) {
+                throw new Error('Your institution could not be verified. Please restart institution verification.');
+            }
+
             const { data: profile, error: profileError } = await this.supabase
                 .from('consolidated_user_profiles_table')
-                .select('user_id, email, full_name, role, program, department, staff_id, status, two_factor_enabled, two_factor_secret, two_factor_verified')
+                .select('user_id,email,full_name,role,program,department,staff_id,status,login_enabled,two_factor_enabled,two_factor_secret,two_factor_verified,institution_id')
                 .eq('email', email)
                 .maybeSingle();
-            
-            if (profileError || !profile) {
-                // Keep registration inside the institution selected at the login gate.
-                // Never send a user to a generic registration page or drop the tenant code.
-                const params = new URLSearchParams(window.location.search);
-                const schoolCode = String(
-                    params.get('school_code') ||
-                    sessionStorage.getItem('campus_nexus_school_code') ||
-                    ''
-                ).trim();
 
+            if (profileError) {
+                console.error('[Campus Nexus] Google profile lookup failed:', profileError);
+                throw new Error('We could not check your account right now. Please try again.');
+            }
+
+            if (!profile) {
                 if (loginButton) loginButton.disabled = false;
                 if (buttonText) buttonText.textContent = 'Sign In';
-
-                if (!schoolCode) {
-                    this.showError('We could not confirm your institution. Return to institution verification and enter your school code before registering.');
-                    return;
-                }
-
-                this.showError('No Campus Nexus account was found for this Google email. Taking you to registration for your selected institution…');
+                this.showError('No Campus Nexus account was found for this Google email. Redirecting to registration for your selected institution…');
                 const registerUrl = new URL('/register', window.location.origin);
                 registerUrl.searchParams.set('school_code', schoolCode);
-                window.setTimeout(() => {
-                    window.location.assign(registerUrl.toString());
-                }, 1400);
+                window.setTimeout(() => window.location.assign(registerUrl.toString()), 1400);
                 return;
             }
-            
+
+            if (!profile.institution_id || String(profile.institution_id) !== String(institution.institution_id)) {
+                throw new Error('This Google account is registered with a different institution. Please select the correct school code.');
+            }
+
             const validStatuses = ['approved', 'active'];
             if (!validStatuses.includes(String(profile.status || '').toLowerCase()) || profile.login_enabled === false) {
-                this.showError('Your account is awaiting institution administrator approval. You will be able to sign in once approved.');
-                if (loginButton) {
-                    loginButton.disabled = false;
-                    buttonText.textContent = 'Sign In';
-                }
-                return;
+                throw new Error('Your account is not yet approved for login. Please contact your institution administrator.');
             }
-            
-            const isStaff = profile.staff_id ? true : false;
-            const userId = profile.user_id;
-            
-            const has2FA = await this.check2FARequirement(userId);
-            
+
+            // GIS credential is an identity assertion, not a Supabase Auth session.
+            // Do not create a local-only login or redirect until a trusted backend
+            // has verified the Google ID token and issued/confirmed the app session.
+            if (!this.supabase.functions?.invoke) {
+                throw new Error('Secure Google sign-in is not configured. Please use your password or contact support.');
+            }
+            const { data: authResult, error: authError } = await this.supabase.functions.invoke('google-login', {
+                body: {
+                    credential: window.__campusNexusGoogleCredential || null,
+                    school_code: schoolCode
+                }
+            });
+            if (authError || !authResult?.success) {
+                console.error('[Campus Nexus] Secure Google login failed:', authError || authResult);
+                throw new Error(authResult?.error || 'Secure Google sign-in is not yet available. Please use your password to sign in.');
+            }
+            if (!authResult.session?.access_token || !authResult.session?.refresh_token) {
+                throw new Error('Google sign-in did not return a secure session. Please use your password to sign in.');
+            }
+
+            const { data: sessionData, error: sessionError } = await this.supabase.auth.setSession({
+                access_token: authResult.session.access_token,
+                refresh_token: authResult.session.refresh_token
+            });
+            if (sessionError || !sessionData?.session) {
+                throw new Error('We could not establish your secure login session. Please try again.');
+            }
+
+            const authenticatedProfile = authResult.profile || profile;
+            const has2FA = await this.check2FARequirement(authenticatedProfile.user_id);
             if (has2FA) {
                 sessionStorage.setItem('pending_login_data', JSON.stringify({
                     profile: {
-                        user_id: userId,
-                        email: email,
-                        full_name: profile.full_name || name,
-                        role: profile.role || 'student',
-                        program: profile.program || profile.department,
-                        staff_id: profile.staff_id || null,
-                        is_staff: isStaff,
+                        user_id: authenticatedProfile.user_id,
+                        email,
+                        full_name: authenticatedProfile.full_name || name,
+                        role: authenticatedProfile.role || 'student',
+                        program: authenticatedProfile.program || authenticatedProfile.department,
+                        staff_id: authenticatedProfile.staff_id || null,
+                        institution_id: authenticatedProfile.institution_id,
+                        is_staff: !!authenticatedProfile.staff_id,
                         auth_provider: 'google'
                     },
-                    isStaff: isStaff
+                    isStaff: !!authenticatedProfile.staff_id
                 }));
-                
-                // ✅ Track 2FA required for Google login
-                trackGALogin('google_login_2fa_required', {
-                    'event_category': 'Authentication',
-                    'event_label': email,
-                    'user_id': userId,
-                    'method': 'google'
-                });
-                
                 this.show2FAModal();
-                if (loginButton) {
-                    loginButton.disabled = false;
-                    buttonText.textContent = 'Sign In';
-                }
                 return;
             }
-            
-            const sessionToken = this.generateSecureToken();
-            await this.trackUserSession(
-                userId,
-                email,
-                sessionToken,
-                navigator.userAgent,
-                isStaff
-            );
-            
+
             const safeProfile = {
-                user_id: userId,
-                email: email,
-                full_name: profile.full_name || name,
-                role: profile.role || 'student',
-                program: profile.program || profile.department || '',
-                department: profile.department || '',
-                school: profile.school || profile.school_name || profile.department || '',
-                school_name: profile.school_name || profile.school || '',
-                campus: profile.campus || '',
-                staff_id: profile.staff_id || null,
-                is_staff: isStaff,
+                ...authenticatedProfile,
+                email,
+                full_name: authenticatedProfile.full_name || name,
                 auth_provider: 'google',
-                two_factor_enabled: profile.two_factor_enabled || false,
-                two_factor_verified: profile.two_factor_verified || false
+                institution_id: institution.institution_id,
+                school_code: schoolCode
             };
             localStorage.setItem('userProfile', JSON.stringify(safeProfile));
-            
-            await this.updateLastLogin(userId, email);
-            
-            // ✅ Track Google login success
+            await this.updateLastLogin(safeProfile.user_id, email);
             trackGALogin('google_login_success', {
-                'event_category': 'Authentication',
-                'event_label': email,
-                'user_id': userId,
-                'method': 'google',
-                'role': safeProfile.role
+                event_category: 'Authentication', event_label: email,
+                user_id: safeProfile.user_id, method: 'google', role: safeProfile.role
             });
-            
-            this.showSuccess(`✅ Welcome back, ${safeProfile.full_name}!`);
-            this.updateLastLoginInfo();
-            
-            setTimeout(() => {
-                this.update2FAButtonStatus();
-            }, 500);
-            
-            setTimeout(() => this.redirectToDashboard(safeProfile), 1000);
-            
+            this.showSuccess('Welcome back, ' + safeProfile.full_name + '!');
+            setTimeout(() => this.redirectToDashboard(safeProfile), 700);
         } catch (error) {
-            console.error('❌ Google login error:', error);
-            
-            // ✅ Track Google login failure
+            console.error('[Campus Nexus] Google login error:', error);
             trackGALogin('google_login_failed', {
-                'event_category': 'Authentication',
-                'event_label': email,
-                'error': error.message,
-                'method': 'google'
+                event_category: 'Authentication', event_label: email,
+                error: error.message, method: 'google'
             });
-            
-            this.showError('Login failed. Please try again.');
+            this.showError(error.message || 'Google sign-in failed. Please try again.');
         } finally {
-            if (loginButton) {
-                loginButton.disabled = false;
-                buttonText.textContent = 'Sign In';
-            }
+            if (loginButton) loginButton.disabled = false;
+            if (buttonText) buttonText.textContent = 'Sign In';
         }
     },
 
