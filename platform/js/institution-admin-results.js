@@ -6,7 +6,7 @@
   "use strict";
   const aliases = {"iaMASearch":"marksApprovalSearch","iaMASubjectFilter":"marksApprovalSubjectFilter","iaMABlockFilter":"marksApprovalBlockFilter"};
   const $ = id => document.getElementById(id) || document.getElementById(aliases[id] || "");
-  let api = null, records = [], control = null, busy = false, retakeMap = new Map(), academicStructure = {programmes:[], intakes:[], blocks:[]};
+  let api = null, records = [], nckRecords = [], control = null, busy = false, nckBusy = false, retakeMap = new Map(), academicStructure = {programmes:[], intakes:[], blocks:[]};
   const selectedPublishStudents = new Set();
   const selectedPublishMarks = new Set();
   const escText = value => String(value ?? "—");
