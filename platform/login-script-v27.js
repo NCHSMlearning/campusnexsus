@@ -1798,10 +1798,8 @@ loadStaffRecords: async function() {
         
         loginForm.addEventListener('submit', (e) => this.handleLogin(e));
         
-        const emailInput = document.getElementById('email');
-        if (emailInput) {
-            setTimeout(() => emailInput.focus(), 100);
-        }
+        // Do not autofocus the identifier field: mobile browsers may open
+        // the keyboard or inject a saved email on every page refresh.
         
         const inputs = loginForm.querySelectorAll('input[required]');
         inputs.forEach(input => {
