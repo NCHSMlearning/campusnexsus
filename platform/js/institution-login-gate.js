@@ -294,16 +294,9 @@
     try{savedCode=sessionStorage.getItem("campus_nexus_school_code")||"";}catch(_){}
     const code=/^\d{3}$/.test(urlCode)?urlCode:(/^\d{3}$/.test(savedCode)?savedCode:"");
     if(code)$("cnGateCode").value=code;
-    // The native app has already shown institution confirmation and portal choice.
-    // Silently validate LMS entitlement, then reveal sign-in without a second code screen.
-    const nativeAppLaunch=params.get("source")==="android-app";
-    if(nativeAppLaunch&&/^\d{3}$/.test(urlCode)){
-      // Native app LMS launch defaults to the student login path; role is checked after authentication.
-      autoContinueProduct="academic";
-      autoContinueAfterVerify=true;
-      const gate=$("cnSchoolGate");if(gate)gate.style.visibility="hidden";
-      verify();
-    } else if(/^\d{3}$/.test(urlCode)){verify();}
+    // Always show the institution-code gate first, including native Android launches.
+    // A code passed by a trusted app link may be prefilled, but must never skip this screen.
+    // The user explicitly confirms the institution by pressing Continue.
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
 })();
