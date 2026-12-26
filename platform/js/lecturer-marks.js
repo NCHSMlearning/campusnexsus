@@ -2072,7 +2072,9 @@ function checkMarksApprovalStatus(marks) {
 
     if (!banner) {
         createApprovalStatusBanner();
-        return;
+        // Re-run once the banner exists so its status and submission metadata
+        // are populated on the first render, not only after a later refresh.
+        return checkMarksApprovalStatus(marks);
     }
     
     if (marks.length > 0) {
