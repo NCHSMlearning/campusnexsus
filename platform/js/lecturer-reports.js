@@ -4004,6 +4004,111 @@
 
     window.calculateLecturerReportTotal = calculateTotal;
     window.getLecturerReportGrade = grading;
+
+    // Specific examination exports are deliberately separate from the consolidated
+    // student_marks view. Only exams matching the lecturer's assigned units/programme
+    // and released/published grades from the same institution can be exported.
+    async function listLecturerExportableExams() {
+        const supabase = db();
+        if (!supabase) throw new Error('Lecturer database connection unavailable.');
+        const assignments = await loadAssignedUnits();
+        const institutionId = await currentInstitutionId();
+        if (!assignments.length) return [];
+        const { data, error } = await supabase
+            .from('exams')
+            .select('id, title, exam_name, course_name, course_code, target_program, block, block_term, exam_date, intake_year, exam_type, total_marks, is_published, approval_status, institution_id')
+            .eq('institution_id', institutionId)
+            .order('exam_date', { ascending: false })
+            .limit(500);
+        if (error) throw error;
+        const norm = value => String(value || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+        return (data || []).filter(exam => {
+            const course = norm(exam.course_name || exam.exam_name || exam.title);
+            const code = norm(exam.course_code);
+            const programOK = programsMatch(exam.target_program, currentProgram());
+            return programOK && assignments.some(a => {
+                const unit = norm(a.subject_name), unitCode = norm(a.subject_code);
+                const unitOK = (unit && (unit === course || course.includes(unit) || unit.includes(course))) ||
+                    (unitCode && code && unitCode === code);
+                const assignedBlock = norm(a.block), examBlock = norm(exam.block || exam.block_term);
+                return unitOK && (!assignedBlock || !examBlock || assignedBlock === examBlock);
+            });
+        });
+    }
+
+    async function loadLecturerSpecificExamResults(examId) {
+        const supabase = db();
+        if (!supabase) throw new Error('Lecturer database connection unavailable.');
+        const id = Number(examId);
+        if (!Number.isInteger(id) || id <= 0) throw new Error('Select a valid examination.');
+        const institutionId = await currentInstitutionId();
+        const assignments = await loadAssignedUnits();
+        if (!assignments.length) throw new Error('No assigned units were found for this lecturer.');
+        const { data: exam, error: examError } = await supabase
+            .from('exams')
+            .select('id, title, exam_name, course_name, course_code, target_program, block, block_term, exam_date, intake_year, exam_type, total_marks, institution_id')
+            .eq('id', id)
+            .eq('institution_id', institutionId)
+            .maybeSingle();
+        if (examError) throw examError;
+        if (!exam) throw new Error('This examination is not available in your institution.');
+        const norm = value => String(value || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+        const course = norm(exam.course_name || exam.exam_name || exam.title), code = norm(exam.course_code);
+        const assigned = assignments.some(a => {
+            const unit = norm(a.subject_name), unitCode = norm(a.subject_code);
+            const unitOK = (unit && (unit === course || course.includes(unit) || unit.includes(course))) ||
+                (unitCode && code && unitCode === code);
+            const assignedBlock = norm(a.block), examBlock = norm(exam.block || exam.block_term);
+            return unitOK && programsMatch(exam.target_program, a.program || currentProgram()) &&
+                (!assignedBlock || !examBlock || assignedBlock === examBlock);
+        });
+        if (!assigned) throw new Error('You are not assigned to this examination. Export is restricted to your assigned units.');
+        const { data: grades, error: gradeError } = await supabase
+            .from('exam_grades')
+            .select('id, student_id, score, cat_score, exam_score, total_score, total_marks, percentage, grade, result_status, published, released, completed, remarks, updated_at, graded_at')
+            .eq('exam_id', id)
+            .eq('institution_id', institutionId)
+            .or('published.eq.true,released.eq.true')
+            .order('updated_at', { ascending: false });
+        if (gradeError) throw gradeError;
+        const rows = grades || [];
+        const studentIds = [...new Set(rows.map(row => row.student_id).filter(Boolean))];
+        let profiles = [];
+        if (studentIds.length) {
+            const { data, error } = await supabase
+                .from('consolidated_user_profiles_table')
+                .select('user_id, student_id, full_name, program, block, intake_year, institution_id')
+                .eq('institution_id', institutionId)
+                .in('user_id', studentIds);
+            if (error) throw error;
+            profiles = data || [];
+        }
+        const byUser = new Map(profiles.map(profile => [String(profile.user_id), profile]));
+        return {
+            exam,
+            rows: rows.map(row => {
+                const student = byUser.get(String(row.student_id)) || {};
+                return {
+                    admission: student.student_id || '',
+                    name: student.full_name || 'Student',
+                    program: student.program || exam.target_program || '',
+                    block: student.block || exam.block || exam.block_term || '',
+                    intake: student.intake_year || exam.intake_year || '',
+                    score: row.total_score ?? row.percentage ?? row.score ?? row.marks ?? '',
+                    catScore: row.cat_score ?? '',
+                    examScore: row.exam_score ?? '',
+                    totalMarks: row.total_marks ?? exam.total_marks ?? '',
+                    grade: row.grade || '',
+                    status: row.result_status || (row.published ? 'Published' : 'Released'),
+                    remarks: row.remarks || ''
+                };
+            })
+        };
+    }
+
+    window.listLecturerExportableExams = listLecturerExportableExams;
+    window.loadLecturerSpecificExamResults = loadLecturerSpecificExamResults;
+
     window.loadLecturerReportMarks = loadMarks;
     LecturerReports.renderReports = renderReports;
     window.buildLecturerReport = buildReport;
