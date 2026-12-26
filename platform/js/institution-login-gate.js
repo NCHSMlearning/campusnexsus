@@ -16,32 +16,33 @@
     const css = document.createElement("style");
     css.id = "cnSchoolGateStyles";
     css.textContent = `
-      #cnSchoolGate{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;overflow:auto;padding:28px 22px;background:radial-gradient(ellipse at 14% 16%,rgba(39,190,220,.25),transparent 36%),radial-gradient(ellipse at 86% 84%,rgba(22,125,166,.24),transparent 38%),linear-gradient(135deg,#061a32 0%,#0a3153 55%,#07566a 100%);font-family:Inter,system-ui,sans-serif}
-      #cnSchoolGate:before{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(13,28,91,.16),rgba(99,45,198,.18));backdrop-filter:blur(2px);pointer-events:none}
-      #cnSchoolGate:after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background-image:url("/images/campus-nexus-original-logo.webp?v=1");background-repeat:no-repeat;background-position:center;background-size:min(76vw,680px) auto;opacity:.105;filter:drop-shadow(0 12px 35px rgba(0,0,0,.16))}
+      #cnSchoolGate{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;overflow:auto;padding:max(24px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom));background:radial-gradient(ellipse at 8% 8%,rgba(0,207,219,.22),transparent 30%),radial-gradient(ellipse at 94% 90%,rgba(0,177,177,.2),transparent 32%),linear-gradient(145deg,#05243d 0%,#06465b 52%,#006b68 100%);font-family:Inter,system-ui,sans-serif}
+      #cnSchoolGate:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(130deg,transparent 0 12%,rgba(0,216,220,.13) 12.2%,transparent 12.8% 100%),radial-gradient(ellipse at 50% 100%,rgba(0,216,220,.13),transparent 55%)}
+      #cnSchoolGate:after{content:"";position:absolute;left:-8%;right:-8%;bottom:-7%;height:28%;z-index:0;pointer-events:none;background:linear-gradient(0deg,rgba(0,20,42,.38),transparent),url("/images/campus-nexus-original-logo.webp?v=1") center 52%/min(42vw,340px) auto no-repeat;opacity:.07;filter:blur(1px)}
       #cnSchoolGate *{box-sizing:border-box}
-      #cnSchoolGate .shell{position:relative;z-index:1;width:min(100%,1000px);display:flex;flex-direction:column;align-items:center}
-      #cnSchoolGate .brand{display:flex;align-items:center;justify-content:center;gap:15px;margin:0 0 28px;color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.2)}
-      #cnSchoolGate .brand img{width:76px;height:76px;object-fit:contain;filter:drop-shadow(0 5px 12px #182b6a33)}
-      #cnSchoolGate .brand-name{font-size:clamp(25px,4vw,40px);font-weight:850;letter-spacing:-1.5px;line-height:1}
-      #cnSchoolGate .brand-name span{color:#66d9e7}
-      #cnSchoolGate .brand small{display:block;margin-top:7px;font-size:10px;letter-spacing:3px;font-weight:750;text-transform:uppercase;color:#c6e4ef}
-      #cnSchoolGate .layout{width:100%;display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:20px;align-items:center}
-      #cnSchoolGate .card{width:100%;padding:clamp(26px,5vw,54px);border:1px solid rgba(255,255,255,.8);border-radius:34px;background:linear-gradient(135deg,rgba(255,255,255,.78),rgba(255,255,255,.57));box-shadow:0 24px 80px rgba(16,35,100,.25),inset 0 1px 0 #fff;backdrop-filter:blur(24px);text-align:center}
-      #cnSchoolGate h1{margin:0 0 9px;color:#0b1c43;font-size:clamp(27px,4.2vw,43px);font-weight:850;letter-spacing:-1.4px}
-      #cnSchoolGate h1 span{color:#5620bd}
-      #cnSchoolGate .intro{margin:0 0 34px;color:#385078;font-size:clamp(14px,2vw,19px)}
-      #cnSchoolGate label{display:block;position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
-      #cnSchoolGate .entry{display:flex;align-items:center;gap:15px;width:100%;height:66px;padding:0 22px;border:2px solid #6c38ed;border-radius:22px;background:rgba(255,255,255,.65);box-shadow:0 0 0 4px rgba(117,75,246,.08),0 8px 28px rgba(83,53,196,.13)}
-      #cnSchoolGate .entry .building{font-size:25px;color:#142e7a}
-      #cnSchoolGate .entry input{width:100%;height:100%;min-width:0;border:0;outline:0;background:transparent;color:#12234b;font:650 18px Inter,system-ui,sans-serif;letter-spacing:.12em}
-      #cnSchoolGate .entry input::placeholder{color:#64769b;letter-spacing:0;font-weight:500}
-      #cnSchoolGate button{width:100%;min-height:62px;margin-top:24px;border:0;border-radius:20px;background:linear-gradient(100deg,#078cf3 0%,#3336e8 50%,#a000e8 100%);color:#fff;font:800 19px Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 10px 26px rgba(80,47,220,.28);transition:transform .2s,filter .2s}
-      #cnSchoolGate button:hover{transform:translateY(-2px);filter:brightness(1.06)}
+      #cnSchoolGate .shell{position:relative;z-index:1;width:min(100%,900px);display:flex;flex-direction:column;align-items:center}
+      #cnSchoolGate .brand{display:flex;align-items:center;justify-content:center;gap:16px;margin:0 0 28px;color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.18)}
+      #cnSchoolGate .brand img{width:86px;height:86px;object-fit:contain;filter:drop-shadow(0 5px 12px #0003)}
+      #cnSchoolGate .brand-name{font-size:clamp(30px,4vw,46px);font-weight:850;letter-spacing:-1.7px;line-height:1}
+      #cnSchoolGate .brand-name span{color:#f6c844}
+      #cnSchoolGate .brand small{display:block;margin-top:9px;font-size:11px;letter-spacing:3.5px;font-weight:750;text-transform:uppercase;color:#d4e9ef}
+      #cnSchoolGate .layout{width:100%;display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-items:center}
+      #cnSchoolGate .card{width:100%;max-width:760px;margin:0 auto;padding:clamp(30px,5vw,58px);border:1px solid rgba(255,255,255,.92);border-radius:36px;background:linear-gradient(145deg,#fff 0%,#f7fbff 100%);box-shadow:0 28px 80px rgba(0,20,45,.25),inset 0 1px 0 #fff;text-align:center}
+      #cnSchoolGate h1{margin:0 0 12px;color:#102a43;font-size:clamp(30px,4.2vw,44px);font-weight:850;letter-spacing:-1.5px;line-height:1.12}
+      #cnSchoolGate h1 span{color:#087b88}
+      #cnSchoolGate .intro{max-width:500px;margin:0 auto 34px;color:#52677c;font-size:clamp(15px,2vw,20px);line-height:1.5}
+      #cnSchoolGate label{display:block;width:100%;margin:0 0 10px;text-align:left;color:#19354e;font-size:15px;font-weight:800}
+      #cnSchoolGate .entry{display:flex;align-items:center;gap:16px;width:100%;height:76px;padding:0 23px;border:2px solid #0b9aa7;border-radius:20px;background:#fff;box-shadow:0 0 0 4px rgba(11,154,167,.07)}
+      #cnSchoolGate .entry:focus-within{border-color:#007e91;box-shadow:0 0 0 5px rgba(11,154,167,.13)}
+      #cnSchoolGate .entry .building{font-size:27px;color:#087b88}
+      #cnSchoolGate .entry input{width:100%;height:100%;min-width:0;border:0;outline:0;background:transparent;color:#102a43;font:700 24px Inter,system-ui,sans-serif;letter-spacing:.16em}
+      #cnSchoolGate .entry input::placeholder{color:#9aaaba;letter-spacing:0;font-size:16px;font-weight:500}
+      #cnSchoolGate button{width:100%;min-height:68px;margin-top:24px;border:0;border-radius:20px;background:linear-gradient(110deg,#064d6a 0%,#008d9a 100%);color:#fff;font:800 21px Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 12px 28px rgba(0,117,139,.22);transition:transform .2s,filter .2s}
+      #cnSchoolGate button:hover{transform:translateY(-2px);filter:brightness(1.05)}
       #cnSchoolGate button:disabled{opacity:.72;cursor:wait;transform:none}
-      #cnSchoolGate .status{min-height:20px;margin:13px 0 0;color:#465b80;font-size:12px;line-height:1.5}
+      #cnSchoolGate .status{min-height:20px;margin:14px 0 0;color:#52677c;font-size:13px;line-height:1.5}
       #cnSchoolGate .status.error{color:#b42318}
-      #cnSchoolGate .school{display:none;align-items:center;gap:12px;margin-top:18px;padding:13px;border:1px solid #dce7ef;border-radius:13px;text-align:left;background:rgba(255,255,255,.7)}
+      #cnSchoolGate .school{display:none;align-items:center;gap:12px;margin-top:18px;padding:13px;border:1px solid #dce7ef;border-radius:14px;text-align:left;background:#f8fbfd}
       #cnSchoolGate .school.show{display:flex}
       #cnSchoolGate .school img,#cnSchoolGate .school .monogram{width:48px;height:48px;flex:0 0 48px;border-radius:10px;object-fit:contain;background:#fff;padding:4px}
       #cnSchoolGate .school strong{display:block;color:#102a43;font-size:13px;line-height:1.35}
@@ -59,67 +60,56 @@
       #cnSchoolGate .portal-action:disabled{opacity:.65}
       #cnSchoolGate .loader.verified .spinner{display:none}
       #cnSchoolGate .loader.verified .loader-mark{color:#12805c}
-      @media(max-width:900px){#cnSchoolGate .portal-grid{grid-template-columns:1fr}#cnSchoolGate .portal-choice p{min-height:0}}
-      #cnSchoolGate .roles{display:grid;grid-template-columns:repeat(4,1fr);margin-top:34px;padding-top:26px;border-top:1px solid rgba(70,88,145,.18)}
-      #cnSchoolGate .role{padding:0 8px;color:#182e79;font-size:12px;font-weight:700}
-      #cnSchoolGate .role+.role{border-left:1px solid rgba(70,88,145,.2)}
-      #cnSchoolGate .role b{display:block;margin-bottom:8px;font-size:24px;font-weight:500}
-      #cnSchoolGate .loader{padding:25px 18px;border:1px solid rgba(255,255,255,.9);border-radius:25px;background:linear-gradient(145deg,rgba(255,255,255,.82),rgba(255,255,255,.58));box-shadow:0 15px 45px rgba(20,25,95,.2),0 0 24px rgba(173,85,255,.22);backdrop-filter:blur(20px);text-align:center;color:#14234b}
-      #cnSchoolGate .loader-mark{font-size:35px;margin-bottom:12px}
-      #cnSchoolGate .loader strong{display:block;font-size:14px}
-      #cnSchoolGate .spinner{width:48px;height:48px;margin:17px auto 10px;border:6px solid rgba(116,79,226,.2);border-top-color:#165bea;border-right-color:#a02be7;border-radius:50%;animation:cnGateSpin .85s linear infinite}
-      #cnSchoolGate .loader small{color:#596a8e}
-      #cnSchoolGate .loader .loader-copy{font-size:12px;color:#596a8e;margin-top:5px}
-      #cnSchoolGate .loader.busy{animation:cnGatePulse 1.8s ease-in-out infinite}
-      #cnSchoolGate .powered{margin:27px 0 0;color:#10254c;font-size:14px;text-shadow:0 1px 12px #fff}
+      #cnSchoolGate .powered{margin:25px 0 0;color:#fff;font-size:15px;text-align:center;text-shadow:0 2px 12px #001b2d}
       #cnSchoolGate .powered strong{font-weight:850}
-      @keyframes cnGateSpin{to{transform:rotate(360deg)}}
-      @keyframes cnGatePulse{50%{box-shadow:0 15px 50px rgba(20,25,95,.25),0 0 34px rgba(173,85,255,.42)}}
+      #cnSchoolGate .trust{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:20px;color:#fff;font-size:14px;font-weight:600;text-shadow:0 2px 12px #001b2d}
+      #cnSchoolGate .trust-mark{display:grid;place-items:center;width:30px;height:30px;border:2px solid rgba(255,255,255,.85);border-radius:50%;font-size:16px}
+      #cnSchoolGate .help{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:30px}
+      #cnSchoolGate .help-item{display:flex;align-items:center;justify-content:center;gap:9px;min-height:66px;padding:10px;border:1px solid #cbddea;border-radius:16px;background:#fbfdff;color:#173b56;font-size:13px;font-weight:700}
+      #cnSchoolGate .help-item span{color:#078b99;font-size:22px}
+      #cnSchoolGate .loader{display:none}
       @media(max-width:700px){
-        #cnSchoolGate{padding:max(28px,calc(env(safe-area-inset-top) + 28px)) 14px max(22px,env(safe-area-inset-bottom));align-content:center;background:linear-gradient(160deg,var(--cn-gate-primary,#0b4965),var(--cn-gate-secondary,#0f766e))!important}
-        #cnSchoolGate:before{background:linear-gradient(145deg,rgba(0,0,0,.08),rgba(0,0,0,.22))}
-        #cnSchoolGate:after{background-size:88vw auto;opacity:.07}
-        #cnSchoolGate .shell{width:100%;max-width:480px;gap:0}
-        #cnSchoolGate .brand{margin-bottom:24px}
-        #cnSchoolGate .brand img{width:58px;height:58px}
-        #cnSchoolGate .brand-name{font-size:27px;letter-spacing:-.8px}
-        #cnSchoolGate .card{padding:30px 22px 27px;border-radius:26px;border-color:rgba(255,255,255,.92);box-shadow:0 22px 55px rgba(2,27,48,.24),0 2px 8px rgba(255,255,255,.12) inset}
-        #cnSchoolGate h1{max-width:440px;margin:0 auto 10px;font-size:clamp(25px,6.6vw,32px);line-height:1.12;letter-spacing:-.9px}
-        #cnSchoolGate .intro{margin:0 auto 22px;max-width:320px;font-size:13px;line-height:1.55}
-        #cnSchoolGate label{position:static;display:block;width:auto;height:auto;overflow:visible;clip:auto;margin:0 0 8px;text-align:left;color:#334b61;font-size:12px;font-weight:750}
-        #cnSchoolGate .entry{height:60px;padding:0 17px;border-radius:14px}
-        #cnSchoolGate .entry .building{font-size:22px}
-        #cnSchoolGate .entry input{font-size:18px;letter-spacing:.18em}
-        #cnSchoolGate button{min-height:56px;margin-top:15px;border-radius:14px;font-size:15px}
-        #cnSchoolGate .powered{margin-top:19px;font-size:11px;letter-spacing:.01em}
-        #cnSchoolGate .brand{width:100%;justify-content:flex-start;margin:0 0 20px;color:#fff;text-shadow:none}
-        #cnSchoolGate .brand img{width:52px;height:52px;filter:drop-shadow(0 5px 12px #0003)}
-        #cnSchoolGate .brand-name{font-size:25px;color:#fff}
-        #cnSchoolGate .brand-name span{color:#fff}
-        #cnSchoolGate .brand small{color:#ffffffc9;font-size:8px;letter-spacing:2px}
-        #cnSchoolGate .layout{grid-template-columns:1fr;gap:0}
-        #cnSchoolGate .loader{display:none}
-        #cnSchoolGate .card{border-radius:28px;padding:28px 21px;background:#fff;box-shadow:0 18px 50px rgba(0,0,0,.2);backdrop-filter:none}
-        #cnSchoolGate h1{font-size:27px;color:#102a43;letter-spacing:-.7px}
-        #cnSchoolGate h1 span{color:var(--cn-gate-primary,#0b4965)}
-        #cnSchoolGate .intro{margin-bottom:25px;font-size:13px;color:#64748b}
-        #cnSchoolGate .entry{height:58px;border:1px solid #dbe4ec;border-radius:15px;background:#f8fafc;box-shadow:none}
-        #cnSchoolGate .entry:focus-within{border-color:var(--cn-gate-primary,#0b4965);box-shadow:0 0 0 3px color-mix(in srgb,var(--cn-gate-primary,#0b4965) 14%,transparent)}
-        #cnSchoolGate .entry input{font-size:17px}
-        #cnSchoolGate button{min-height:54px;margin-top:16px;border-radius:15px;background:linear-gradient(135deg,var(--cn-gate-secondary,#0f766e),var(--cn-gate-primary,#0b4965));font-size:15px;box-shadow:0 9px 22px color-mix(in srgb,var(--cn-gate-primary,#0b4965) 25%,transparent)}
+        #cnSchoolGate{padding:max(24px,calc(env(safe-area-inset-top) + 18px)) 14px max(24px,env(safe-area-inset-bottom));align-content:center}
+        #cnSchoolGate:after{height:23%;background-size:72vw auto;opacity:.06}
+        #cnSchoolGate .shell{width:100%;max-width:480px}
+        #cnSchoolGate .brand{width:100%;justify-content:center;gap:12px;margin:0 0 27px}
+        #cnSchoolGate .brand img{width:66px;height:66px}
+        #cnSchoolGate .brand-name{font-size:clamp(28px,7vw,36px);letter-spacing:-1.1px}
+        #cnSchoolGate .brand small{font-size:8px;letter-spacing:2.3px;margin-top:7px}
+        #cnSchoolGate .card{padding:30px 21px 28px;border-radius:30px}
+        #cnSchoolGate h1{font-size:clamp(27px,7.1vw,34px);letter-spacing:-1px}
+        #cnSchoolGate .intro{margin:0 auto 26px;font-size:15px}
+        #cnSchoolGate label{font-size:14px;margin-bottom:10px}
+        #cnSchoolGate .entry{height:64px;padding:0 17px;border-radius:16px}
+        #cnSchoolGate .entry .building{font-size:24px}
+        #cnSchoolGate .entry input{font-size:21px}
+        #cnSchoolGate button{min-height:60px;margin-top:20px;border-radius:16px;font-size:18px}
+        #cnSchoolGate .help{gap:8px;margin-top:25px}
+        #cnSchoolGate .help-item{flex-direction:column;gap:5px;min-height:82px;padding:9px 5px;text-align:center;font-size:11px}
+        #cnSchoolGate .help-item span{font-size:21px}
+        #cnSchoolGate .trust{margin-top:19px;font-size:12px}
+        #cnSchoolGate .powered{margin-top:12px;font-size:12px}
         #cnSchoolGate .school{border-radius:15px;background:#f8fafc}
-        #cnSchoolGate .roles{margin-top:24px;padding-top:18px}
-        #cnSchoolGate .role{font-size:9px;color:#52657a;padding:0 3px}
-        #cnSchoolGate .role b{font-size:19px;color:var(--cn-gate-primary,#0b4965)}
-        #cnSchoolGate .powered{margin-top:17px;color:#ffffffd9;font-size:11px;text-shadow:none}
+        #cnSchoolGate .portal-grid{grid-template-columns:1fr}
+        #cnSchoolGate .portal-choice p{min-height:0}
       }
-      @media(prefers-reduced-motion:reduce){#cnSchoolGate .spinner{animation:none}#cnSchoolGate .loader.busy{animation:none}}
+      @media(max-height:740px) and (max-width:700px){
+        #cnSchoolGate{align-content:start}
+        #cnSchoolGate .brand{margin-bottom:18px}
+        #cnSchoolGate .brand img{width:52px;height:52px}
+        #cnSchoolGate .card{padding:23px 18px}
+        #cnSchoolGate .intro{margin-bottom:18px}
+        #cnSchoolGate .help{margin-top:18px}
+        #cnSchoolGate .trust{margin-top:14px}
+      }
+      @media(prefers-reduced-motion:reduce){#cnSchoolGate *{transition:none!important}}
+    `
     `;
     document.head.append(css);
     const gate = document.createElement("section");
     gate.id = "cnSchoolGate";
     gate.setAttribute("role","dialog");gate.setAttribute("aria-modal","true");gate.setAttribute("aria-labelledby","cnGateTitle");
-    gate.innerHTML = '<div class="shell"><div class="brand"><img src="/images/campus-nexus-original-logo.webp?v=1" alt="Campus Nexus"><div><div class="brand-name">Campus <span>Nexus</span></div><small>Academic Management Platform</small></div></div><div class="layout"><div class="card"><h1 id="cnGateTitle">Your campus. <span>One secure login.</span></h1><p class="intro">Enter your 3-digit institution code to continue.</p><form id="cnGateForm" novalidate><label for="cnGateCode">3-digit institution code</label><div class="entry"><span class="building" aria-hidden="true">⌂</span><input id="cnGateCode" name="school_code" type="text" inputmode="numeric" autocomplete="off" maxlength="3" pattern="[0-9]{3}" placeholder="Enter 3-digit school code" aria-describedby="cnGateStatus" required></div><button id="cnGateVerify" type="submit">Continue <span aria-hidden="true">→</span></button></form><div class="school" id="cnGateSchool"><div id="cnGateLogo"></div><div><strong id="cnGateName"></strong><small id="cnGateCodeLabel"></small></div></div><p class="status" id="cnGateStatus" role="status" aria-live="polite"></p><div class="portal-options" id="cnGatePortalPicker"><h2 class="portal-heading">Where would you like to go?</h2><p class="portal-subheading">Choose the service you want to access.</p><div class="portal-grid"><article class="portal-choice"><div class="portal-choice-icon">▤</div><h3>Learning Management System</h3><p>Access your courses, learning materials, assignments, lecturer tools and academic services.</p><button type="button" class="portal-action" data-portal="academic">Open LMS <span aria-hidden="true">→</span></button></article><article class="portal-choice"><div class="portal-choice-icon">✓</div><h3>Examinations</h3><p>Access secure online examinations, assessments and examination services.</p><button type="button" class="portal-action" data-portal="exams">Open Examinations <span aria-hidden="true">→</span></button></article><article class="portal-choice"><div class="portal-choice-icon">✎</div><h3>Admissions</h3><p>Apply to join this institution and submit your admission documents.</p><button type="button" class="portal-action" data-portal="admissions">Apply for Admission <span aria-hidden="true">→</span></button></article></div></div></div><aside class="loader" id="cnGateLoader"><div class="loader-mark" id="cnGateLoaderMark">🎓</div><strong id="cnGateLoaderTitle">Your campus, one secure portal</strong><div class="spinner"></div><small id="cnGateLoaderText">Ready when you are</small><div class="loader-copy">Protected institutional access</div></aside></div><div class="powered">Powered by <strong>Campus Nexus</strong></div></div>';
+    gate.innerHTML = '<div class="shell"><div class="brand"><img src="/images/campus-nexus-original-logo.webp?v=1" alt="Campus Nexus"><div><div class="brand-name">Campus <span>Nexus</span></div><small>Academic Management Platform</small></div></div><div class="layout"><div class="card"><h1 id="cnGateTitle">Your campus. <span>One secure login.</span></h1><p class="intro">Enter your institution code to access your school portal.</p><form id="cnGateForm" novalidate><label for="cnGateCode">Institution Code</label><div class="entry"><span class="building" aria-hidden="true">▥</span><input id="cnGateCode" name="school_code" type="text" inputmode="numeric" autocomplete="off" maxlength="3" pattern="[0-9]{3}" placeholder="Enter institution code" aria-describedby="cnGateStatus" required></div><button id="cnGateVerify" type="submit">Continue <span aria-hidden="true">→</span></button></form><div class="school" id="cnGateSchool"><div id="cnGateLogo"></div><div><strong id="cnGateName"></strong><small id="cnGateCodeLabel"></small></div></div><p class="status" id="cnGateStatus" role="status" aria-live="polite"></p><div class="portal-options" id="cnGatePortalPicker"><h2 class="portal-heading">Where would you like to go?</h2><p class="portal-subheading">Choose the service you want to access.</p><div class="portal-grid"><article class="portal-choice"><div class="portal-choice-icon">▤</div><h3>Learning Management System</h3><p>Access your courses, learning materials, assignments, lecturer tools and academic services.</p><button type="button" class="portal-action" data-portal="academic">Open LMS <span aria-hidden="true">→</span></button></article><article class="portal-choice"><div class="portal-choice-icon">✓</div><h3>Examinations</h3><p>Access secure online examinations, assessments and examination services.</p><button type="button" class="portal-action" data-portal="exams">Open Examinations <span aria-hidden="true">→</span></button></article><article class="portal-choice"><div class="portal-choice-icon">✎</div><h3>Admissions</h3><p>Apply to join this institution and submit your admission documents.</p><button type="button" class="portal-action" data-portal="admissions">Apply for Admission <span aria-hidden="true">→</span></button></article></div></div><div class="help" aria-label="Help options"><div class="help-item"><span aria-hidden="true">▤</span>Find My Institution</div><div class="help-item"><span aria-hidden="true">?</span>Help &amp; Support</div><div class="help-item"><span aria-hidden="true">◉</span>Contact Admin</div></div></div></div><div class="trust"><span class="trust-mark" aria-hidden="true">✓</span>Secure&nbsp; • &nbsp;Verified&nbsp; • &nbsp;Institutional Access</div><div class="powered">Powered by <strong>Campus Nexus</strong></div></div>';
     document.body.append(gate);
     document.body.style.overflow="hidden";
     $("cnGateCode").addEventListener("input",()=>{
