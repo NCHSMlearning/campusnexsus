@@ -3463,35 +3463,42 @@ const loginForm = document.getElementById('loginForm');
                 throw new Error('Your account is not yet approved for login. Please contact your institution administrator.');
             }
 
-            // GIS credential is an identity assertion, not a Supabase Auth session.
-            // Do not create a local-only login or redirect until a trusted backend
-            // has verified the Google ID token and issued/confirmed the app session.
-            if (!this.supabase.functions?.invoke) {
-                throw new Error('Secure Google sign-in is not configured. Please use your password or contact support.');
+            // Supabase Auth verifies the Google ID token and establishes a real session.
+            const googleCredential = window.__campusNexusGoogleCredential;
+            if (!googleCredential) {
+                throw new Error('Google sign-in expired. Please try again.');
             }
-            const { data: authResult, error: authError } = await this.supabase.functions.invoke('google-login', {
-                body: {
-                    credential: window.__campusNexusGoogleCredential || null,
-                    school_code: schoolCode
-                }
+            const { data: googleAuth, error: googleAuthError } = await this.supabase.auth.signInWithIdToken({
+                provider: 'google',
+                token: googleCredential
             });
-            if (authError || !authResult?.success) {
-                console.error('[Campus Nexus] Secure Google login failed:', authError || authResult);
-                throw new Error(authResult?.error || 'Secure Google sign-in is not yet available. Please use your password to sign in.');
+            if (googleAuthError || !googleAuth?.session || !googleAuth?.user) {
+                console.error('[Campus Nexus] Supabase Google Auth failed:', googleAuthError);
+                throw new Error('Google authentication could not be completed. Check that Google is enabled in Supabase Auth and try again.');
             }
-            if (!authResult.session?.access_token || !authResult.session?.refresh_token) {
-                throw new Error('Google sign-in did not return a secure session. Please use your password to sign in.');
+            const { data: verifiedProfile, error: verifiedProfileError } = await this.supabase
+                .from('consolidated_user_profiles_table')
+                .select('user_id,email,full_name,role,program,department,staff_id,status,login_enabled,two_factor_enabled,two_factor_secret,two_factor_verified,institution_id')
+                .eq('user_id', googleAuth.user.id)
+                .maybeSingle();
+            if (verifiedProfileError || !verifiedProfile) {
+                await this.supabase.auth.signOut();
+                throw new Error('Your Google identity is verified, but no matching Campus Nexus profile is linked to this account. Please contact your institution administrator.');
+            }
+            if (String(verifiedProfile.email || '').toLowerCase() !== email) {
+                await this.supabase.auth.signOut();
+                throw new Error('The authenticated Google account does not match the registered Campus Nexus email.');
+            }
+            if (!verifiedProfile.institution_id || String(verifiedProfile.institution_id) !== String(institution.institution_id)) {
+                await this.supabase.auth.signOut();
+                throw new Error('This Google account is registered with a different institution. Please select the correct school code.');
+            }
+            if (!['approved', 'active'].includes(String(verifiedProfile.status || '').toLowerCase()) || verifiedProfile.login_enabled === false) {
+                await this.supabase.auth.signOut();
+                throw new Error('Your account is not yet approved for login. Please contact your institution administrator.');
             }
 
-            const { data: sessionData, error: sessionError } = await this.supabase.auth.setSession({
-                access_token: authResult.session.access_token,
-                refresh_token: authResult.session.refresh_token
-            });
-            if (sessionError || !sessionData?.session) {
-                throw new Error('We could not establish your secure login session. Please try again.');
-            }
-
-            const authenticatedProfile = authResult.profile || profile;
+            const authenticatedProfile = verifiedProfile;
             const has2FA = await this.check2FARequirement(authenticatedProfile.user_id);
             if (has2FA) {
                 sessionStorage.setItem('pending_login_data', JSON.stringify({
