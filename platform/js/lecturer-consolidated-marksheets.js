@@ -8,22 +8,30 @@
  function unique(values){return [...new Set(values.map(v=>String(v??'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));}
  function fill(id,values,label){const el=$(id);if(!el)return;const prior=el.value;el.innerHTML='<option value="all">'+esc(label)+'</option>'+values.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('');if(values.includes(prior))el.value=prior;}
  function populateFilters(){
-  const m=payload?.marks||[];
-  fill('lecCmProgram',unique(m.map(x=>x.studentProgram||x.program)),'All programmes');
-  fill('lecCmBlock',unique(m.map(x=>x.block)),'All blocks');
-  fill('lecCmIntake',unique(m.map(x=>x.intakeYear)),'All intakes');
+  const m=payload?.marks||[],s=payload?.students||[],a=payload?.assignments||[];
+  fill('lecCmProgram',unique([...m.map(x=>x.studentProgram||x.program),...s.map(x=>x.program),...a.map(x=>x.program)]),'All programmes');
+  fill('lecCmBlock',unique([...m.map(x=>x.block),...s.map(x=>x.block),...a.map(x=>x.block)]),'All blocks');
+  fill('lecCmIntake',unique([...m.map(x=>x.intakeYear),...s.map(x=>x.intake_year)]),'All intakes');
   fill('lecCmYear',unique(m.map(x=>x.academicYear)),'All academic years');
  }
  function render(){
   if(!payload)return;
   const program=$('lecCmProgram')?.value||'all',block=$('lecCmBlock')?.value||'all',intake=$('lecCmIntake')?.value||'all',year=$('lecCmYear')?.value||'all';
   const search=String($('lecCmSearch')?.value||'').trim().toLowerCase(),sort=$('lecCmSort')?.value||'avg',limit=$('lecCmLimit')?.value||'all';
+  const roster=(payload.students||[]).filter(s=>(program==='all'||String(s.program||'')===program)&&(block==='all'||String(s.block||'')===block)&&(intake==='all'||String(s.intake_year||'')===intake));
+  const assignments=(payload.assignments||[]).filter(a=>(program==='all'||String(a.program||'')===program)&&(block==='all'||String(a.block||'')===block));
   const marks=(payload.marks||[]).filter(m=>m.published===true&&String(m.approvalStatus||'').toLowerCase()==='approved'&&(program==='all'||String(m.studentProgram||m.program||'')===program)&&(block==='all'||String(m.block||'')===block)&&(intake==='all'||String(m.intakeYear||'')===intake)&&(year==='all'||String(m.academicYear||'')===year));
-  const units=unique(marks.map(m=>m.unit));
+  // Unit columns come from the lecturer's verified assignments; approved/published
+  // marks populate cells, while learners without published results remain visible.
+  const units=unique([...assignments.map(a=>a.subject_name||a.subject_code),...marks.map(m=>m.unit)]);
   const map=new Map();
+  roster.forEach(s=>{
+   const key=String(s.student_id||'').trim();if(!key)return;
+   map.set(key,{admission:key,name:s.full_name||'Unknown',block:s.block||'',program:s.program||'',intake:s.intake_year||'',values:{}});
+  });
   marks.forEach(m=>{
-   const key=String(m.admission||m.name||'').trim();if(!key)return;
-   if(!map.has(key))map.set(key,{admission:m.admission||'',name:m.studentName||m.name||'Unknown',block:m.block||'',program:m.studentProgram||m.program||'',intake:m.intakeYear||'',values:{}});
+   const key=String(m.admission||'').trim();if(!key)return;
+   if(!map.has(key))map.set(key,{admission:key,name:m.studentName||m.name||'Unknown',block:m.block||'',program:m.studentProgram||m.program||'',intake:m.intakeYear||'',values:{}});
    const s=map.get(key),prior=s.values[m.unit];
    if(m.unit&&(!prior||String(m.updatedAt||m.createdAt||'')>String(prior.updatedAt||prior.createdAt||'')))s.values[m.unit]=m;
   });
@@ -60,7 +68,7 @@
   try{
    if(typeof window.loadLecturerReportMarks!=='function')throw new Error('Lecturer reports service has not initialized. Reload the page and retry.');
    const year=$('lecCmYear')?.value||'all';
-   payload=await window.loadLecturerReportMarks(year!=='all'?{year}:{});
+   payload=await window.loadLecturerReportMarks({includeRoster:true,...(year!=='all'?{year}:{})});
    payload=payload||{marks:[],assignments:[],students:[]};
    payload.marks=(payload.marks||[]).map(m=>({...m,program:m.studentProgram||m.program}));
    populateFilters();render();
