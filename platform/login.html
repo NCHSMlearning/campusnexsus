@@ -739,27 +739,51 @@ body:before{
 
 .sso-options{
   display:grid!important;
-  grid-template-columns:repeat(3,1fr)!important;
-  gap:8px!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:10px!important;
+  width:100%!important;
+  min-width:0!important;
+  align-items:stretch!important;
 }
 .sso-btn{
-  height:43px!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  height:46px!important;
   display:flex!important;
   align-items:center!important;
   justify-content:center!important;
-  gap:6px!important;
-  padding:0 8px!important;
+  gap:7px!important;
+  padding:0 10px!important;
+  overflow:hidden!important;
   border:1px solid #dbe5eb!important;
   border-radius:10px!important;
   background:#fff!important;
   color:#334e68!important;
-  font:600 10px Inter,sans-serif!important;
+  font:600 11px Inter,sans-serif!important;
   cursor:pointer!important;
-  transition:.2s ease!important;
+  transition:background .2s ease,box-shadow .2s ease!important;
 }
-.sso-btn:hover{background:#f7fafc!important;transform:translateY(-1px)!important}
-.sso-btn img{width:17px!important;height:17px!important}
-.sso-btn svg{width:17px!important;height:17px!important}
+.sso-btn.google{
+  grid-column:1 / -1!important;
+  min-height:48px!important;
+  padding:0!important;
+  overflow:hidden!important;
+}
+.sso-btn.google iframe{
+  display:block!important;
+  width:100%!important;
+  max-width:100%!important;
+  margin:0 auto!important;
+}
+.sso-btn:hover{background:#f7fafc!important}
+.sso-btn img{width:17px!important;height:17px!important;flex:0 0 auto!important}
+.sso-btn svg{width:17px!important;height:17px!important;flex:0 0 auto!important}
+@media(max-width:420px){
+  .sso-options{gap:8px!important}
+  .sso-btn{font-size:10px!important;padding:0 6px!important}
+}
 
 .signup-section{width:100%!important}
 .signup-link{
@@ -2449,7 +2473,7 @@ body .turnstile-wrapper,body .cf-turnstile{max-width:100%!important}
 
     <!-- ===== MAIN SECURITY SCRIPT ===== -->
     <script src="/platform/js/institution-login-gate.js?v=20261226-premium-help-cards-v13"></script>
-<script src="/platform/login-script-v27.js?v=20261226-google-auth-session-v13"></script>
+<script src="/platform/login-script-v27.js?v=20261226-google-auth-session-v14"></script>
 <script src="/platform/js/native-auth.js?v=20261226-logout-gate-v4" defer></script>
 <div id="nchsmAuthLoading" aria-hidden="true" role="status">
   <div class="nchsm-loading-card">
