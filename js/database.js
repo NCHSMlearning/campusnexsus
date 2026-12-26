@@ -928,12 +928,14 @@ class Database {
             try {
                 this.clearUserState();
                 this.clearCache();
-                // Preserve the selected campus context for native quick-unlock validation.
-                ['session_id','session_expires','staffSession'].forEach(key => sessionStorage.removeItem(key));
+                // A full logout must require institution verification on the next visit.
+                ['session_id','session_expires','staffSession','campus_nexus_school_code',
+                 'campus_nexus_institution_context','campus_nexus_login_portal','pending_login_data']
+                    .forEach(key => { sessionStorage.removeItem(key); localStorage.removeItem(key); });
                 Object.keys(localStorage).filter(key => /^sb-.+-auth-token$/.test(key))
                     .forEach(key => localStorage.removeItem(key));
             } catch (_) {}
-            window.location.replace("/login");
+            window.location.replace("/platform/login.html?logout=1");
         }
     }
 
