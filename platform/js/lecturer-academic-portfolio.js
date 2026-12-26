@@ -127,6 +127,17 @@ const AcademicPortfolio = {
         return this.lecturerId;
     },
 
+    // Resolve the lecturer identity on demand as well as during startup.
+    // Portfolio navigation can be clicked while the portal's initial identity
+    // lookup is still running; do not misreport that race as an expired login.
+    async ensureLecturerIdentity() {
+        if (this.lecturerId) return this.lecturerId;
+        if (this._identityPromise) return this._identityPromise;
+        this._identityPromise = this.resolveLecturerId()
+            .finally(() => { this._identityPromise = null; });
+        return this._identityPromise;
+    },
+
     // ============================================================
     // LOAD ASSIGNED UNITS
     // ============================================================
@@ -537,9 +548,14 @@ const AcademicPortfolio = {
             return;
         }
         
-        // Check if we have a lecturer ID
-        if (!this.lecturerId) {
-            this.showLoginMessage();
+        // Resolve identity if the portfolio tab was opened before startup
+        // finished. A missing assignment ID is not the same as an expired session.
+        try {
+            await this.ensureLecturerIdentity();
+            if (!this.lecturerId) throw new Error('The signed-in lecturer has no verified teaching assignment. Ask the institution administrator to check the lecturer assignment.');
+        } catch (identityError) {
+            console.error('[Academic Portfolio] Lecturer identity resolution failed:', identityError);
+            this.showLoginMessage('Your lecturer account could not be linked to a teaching assignment: ' + (identityError?.message || 'Please retry.'));
             return;
         }
         
@@ -815,8 +831,12 @@ const AcademicPortfolio = {
         const container = document.getElementById('ap-content');
         if (!container) return;
         
-        if (!this.lecturerId) {
-            this.showLoginMessage();
+        try {
+            await this.ensureLecturerIdentity();
+            if (!this.lecturerId) throw new Error('The signed-in lecturer has no verified teaching assignment.');
+        } catch (identityError) {
+            console.error('[Academic Portfolio] Course allocation identity resolution failed:', identityError);
+            this.showLoginMessage('Your lecturer account could not be linked to a teaching assignment: ' + (identityError?.message || 'Please retry.'));
             return;
         }
         
