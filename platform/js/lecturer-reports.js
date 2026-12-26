@@ -453,7 +453,8 @@
             `)
             .in('subject_name', unitNames)
             .eq('institution_id', institutionId);
-        if (/^\d{4}\/\d{4}$/.test(year)) {
+        if (/^\d{4}(?:\/\d{4})?$/.test(year)) {
+            // A calendar-year filter must also include academic-year values such as 2026/2027.
             markQuery = markQuery.ilike('academic_year', year.slice(0, 4) + '%');
         } else {
             markQuery = markQuery.eq('academic_year', year);
