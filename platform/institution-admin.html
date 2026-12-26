@@ -14,7 +14,7 @@
 <script src="/platform/js/institution-admin-programs.js?v=20261220-clinical-dropdown-load-v2" defer></script>
 <script src="/platform/js/institution-admin-curriculum.js?v=20261221-unit-finance-clearance-v1" defer></script>
 <script src="/platform/js/institution-admin-modules.js?v=20261224-hostel-picker-visibility-v14" defer></script>
-<script src="/platform/js/institution-admin-results.js?v=20261223-academic-structure-filters-v15" defer></script>
+<script src="/platform/js/institution-admin-results.js?v=20261226-nck-clinical-approval-v1" defer></script>
 <script src="/platform/js/institution-admin-reports.js?v=20261226-consolidated-init-v2" defer></script>
 <script src="/platform/js/institution-admin-attendance.js?v=20261219-export-tdz-fix-v2" defer></script>
 <script src="/platform/js/institution-admin-activity.js?v=20261226-readable-table-v13" defer></script>
@@ -2634,6 +2634,57 @@
     </div>
   </div>
   
+  <style id="ia-nck-approval-styles">
+    #view-marks-approval .ia-nck-panel{margin-top:24px;border:1px solid #dbe5ef;border-radius:16px;background:#fff;overflow:hidden}
+    #view-marks-approval .ia-nck-head{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;padding:20px 22px;background:linear-gradient(110deg,#f0fdfa,#eff6ff);border-bottom:1px solid #dbe5ef}
+    #view-marks-approval .ia-nck-head h2{margin:0;color:#12324a;font-size:19px}
+    #view-marks-approval .ia-nck-head p{margin:5px 0 0;color:#64748b;font-size:13px}
+    #view-marks-approval .ia-nck-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:16px 20px 4px}
+    #view-marks-approval .ia-nck-stat{padding:12px 14px;border:1px solid #e2e8f0;border-radius:11px;background:#fff}
+    #view-marks-approval .ia-nck-stat small{display:block;color:#64748b;font-size:11px;font-weight:700;text-transform:uppercase}
+    #view-marks-approval .ia-nck-stat strong{display:block;margin-top:4px;color:#17324d;font-size:23px}
+    #view-marks-approval .ia-nck-filters{display:flex;gap:9px;flex-wrap:wrap;padding:14px 20px}
+    #view-marks-approval .ia-nck-filters select,#view-marks-approval .ia-nck-filters input{min-width:150px;flex:1 1 150px;min-height:40px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff}
+    #view-marks-approval .ia-nck-table-wrap{overflow:auto;border-top:1px solid #e2e8f0}
+    #view-marks-approval .ia-nck-table{width:100%;min-width:1050px;border-collapse:collapse}
+    #view-marks-approval .ia-nck-table th{padding:12px;text-align:left;background:#f8fafc;color:#475569;font-size:11px;text-transform:uppercase;white-space:nowrap}
+    #view-marks-approval .ia-nck-table td{padding:12px;border-top:1px solid #edf2f7;color:#334155;font-size:13px;vertical-align:middle}
+    #view-marks-approval .ia-nck-table td small{display:block;color:#64748b;margin-top:3px}
+    #view-marks-approval .ia-nck-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+    #view-marks-approval .ia-nck-actions button{padding:7px 10px;font-size:11px;white-space:nowrap}
+    #view-marks-approval .ia-nck-status{display:inline-flex;padding:4px 9px;border-radius:999px;font-size:11px;font-weight:800;text-transform:capitalize;background:#f1f5f9;color:#475569}
+    #view-marks-approval .ia-nck-pending{background:#fff7ed;color:#9a3412}
+    #view-marks-approval .ia-nck-approved{background:#ecfdf5;color:#047857}
+    #view-marks-approval .ia-nck-rejected{background:#fef2f2;color:#b91c1c}
+    #view-marks-approval .ia-nck-draft{background:#f1f5f9;color:#475569}
+    #view-marks-approval .ia-nck-score-detail{width:100%;border-collapse:collapse}
+    #view-marks-approval .ia-nck-score-detail th,#view-marks-approval .ia-nck-score-detail td{padding:9px 12px;border-bottom:1px solid #e2e8f0;text-align:left}
+    @media(max-width:640px){#view-marks-approval .ia-nck-stats{grid-template-columns:repeat(2,minmax(0,1fr))}#view-marks-approval .ia-nck-head{padding:16px}#view-marks-approval .ia-nck-filters>*{width:100%;flex-basis:100%}#view-marks-approval #iaNCKApproveFiltered{width:100%}}
+  </style>
+  <section class="ia-nck-panel" aria-labelledby="iaNckApprovalTitle">
+    <div class="ia-nck-head">
+      <div><h2 id="iaNckApprovalTitle"><i class="fa-solid fa-user-nurse"></i> NCK Clinical Score Sheets</h2><p>Review the KRCHN XY FORMS clinical evaluation and NCK assessment sheets submitted by lecturers.</p></div>
+      <div class="ia-page-actions"><button type="button" class="ia-secondary-btn" id="iaNCKRefresh"><i class="fa-solid fa-rotate"></i> Refresh NCK</button><button type="button" class="ia-primary-btn" id="iaNCKApproveFiltered"><i class="fa-solid fa-check-double"></i> Approve filtered pending</button></div>
+    </div>
+    <div class="ia-nck-stats">
+      <article class="ia-nck-stat"><small>Pending review</small><strong id="iaNCKPending">—</strong></article>
+      <article class="ia-nck-stat"><small>Approved</small><strong id="iaNCKApproved">—</strong></article>
+      <article class="ia-nck-stat"><small>Rejected</small><strong id="iaNCKRejected">—</strong></article>
+      <article class="ia-nck-stat"><small>Published</small><strong id="iaNCKPublished">—</strong></article>
+    </div>
+    <div class="ia-nck-filters">
+      <select id="iaNCKIntake" aria-label="Filter NCK intake"><option value="all">All intake years</option></select>
+      <select id="iaNCKSheet" aria-label="Filter NCK score sheet"><option value="all">All NCK sheets</option></select>
+      <select id="iaNCKStatus" aria-label="Filter NCK approval status"><option value="pending">Pending review</option><option value="all">All statuses</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="draft">Draft</option></select>
+      <input id="iaNCKSearch" type="search" placeholder="Search student or admission number…" autocomplete="off">
+    </div>
+    <div class="ia-nck-table-wrap">
+      <table class="ia-nck-table">
+        <thead><tr><th>Student</th><th>Admission No.</th><th>Intake</th><th>Block</th><th>NCK sheet</th><th>Final score</th><th>Grade</th><th>Status</th><th>Review actions</th></tr></thead>
+        <tbody id="iaNCKRows"><tr><td colspan="9" class="ia-approval-loading">Loading NCK clinical score sheets…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
 </section>
 <section class="ia-view" id="view-entry-control">
  <div class="ia-page-heading"><div><span class="ia-eyebrow">ACADEMIC ACCESS CONTROL</span><h1>Mark entry control</h1><p>Manage the institution's mark-entry window. Platform-wide controls remain with Superadmin.</p></div><button class="ia-secondary-btn" data-marks-refresh="control"><i class="fa-solid fa-rotate"></i> Refresh</button></div>
