@@ -1243,6 +1243,7 @@
         document.getElementById('pageSubtitle').textContent = subtitle;
 
         if (tab === 'dashboard') loadDashboard();
+        if (tab === 'reports' && window.LecturerConsolidatedMarksheets) window.LecturerConsolidatedMarksheets.refresh();
         if (tab === 'myExams') loadExams();
         if (tab === 'questionBank' && window.LecturerQuestions) window.LecturerQuestions.init();
         if (tab === 'notifications') document.getElementById('notificationBell')?.classList.add('active');
