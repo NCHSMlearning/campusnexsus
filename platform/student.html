@@ -17772,3 +17772,46 @@ html body #dashboard #next-exam-widget .ne-date .d{
 }
 </style>
 
+
+
+<style id="cn-next-exam-countdown-and-calendar-v1">
+#dashboard #next-exam-widget .ne-countdown{
+  width:100%;box-sizing:border-box;padding:13px;border-radius:14px;
+  background:rgba(83,13,43,.72);color:#fff;
+}
+#dashboard #next-exam-widget .ne-countdown-heading{
+  margin-bottom:9px;font-size:14px;font-weight:800;letter-spacing:.04em;
+}
+#dashboard #next-exam-widget .ne-countdown-units{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;
+}
+#dashboard #next-exam-widget .ne-countdown-units>div{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  min-width:0;padding:9px 3px;border-radius:10px;background:rgba(255,255,255,.13);
+}
+#dashboard #next-exam-widget .ne-countdown-units b{
+  font-size:clamp(19px,4vw,27px);line-height:1.15;font-weight:800;
+  font-variant-numeric:tabular-nums;color:#fff;
+}
+#dashboard #next-exam-widget .ne-countdown-units small{
+  margin-top:4px;font-size:11px;color:#F8DCE8;
+}
+#dashboard #next-exam-widget .ne-empty{
+  display:flex;align-items:center;gap:14px;width:100%;min-width:0;
+}
+#dashboard #next-exam-widget .ne-date-placeholder{
+  flex:0 0 66px;width:66px;min-width:66px;min-height:82px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:6px;background:#fff;color:#861044;border-radius:12px;
+}
+#dashboard #next-exam-widget .ne-date-placeholder span{font-size:11px;font-weight:800}
+#dashboard #next-exam-widget .ne-empty-copy{flex:1;min-width:0}
+#dashboard #next-exam-widget .ne-empty-copy h3{margin:0 0 6px;font-size:21px;line-height:1.25}
+#dashboard #next-exam-widget .ne-empty-copy p{margin:0;font-size:15px;line-height:1.45}
+@media(max-width:700px){
+ #dashboard #next-exam-widget .ne-countdown{padding:12px}
+ #dashboard #next-exam-widget .ne-countdown-units{gap:6px}
+ #dashboard #next-exam-widget .ne-countdown-units>div{padding:9px 2px}
+ #dashboard #next-exam-widget .ne-countdown-units small{font-size:10px}
+}
+</style>
