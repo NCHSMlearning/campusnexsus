@@ -288,8 +288,7 @@
       el.style.removeProperty("visibility");
       el.style.removeProperty("opacity");
     });
-    const field=$("email");
-    if(field)setTimeout(()=>field.focus(),120);
+    // Leave the login identifier empty and wait for an explicit user tap.
     const branding=document.createElement("script");
     branding.src="/platform/js/institution-login-branding.js?v=20261226-light-header-v4";
     branding.async=true;
