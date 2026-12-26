@@ -1697,40 +1697,41 @@ loadStaffRecords: async function() {
         toggleButton.setAttribute('aria-label', 'Show password');
         toggleButton.setAttribute('aria-pressed', 'false');
 
-        const updateVisibility = (visible) => {
+        const setVisible = (visible) => {
             passwordInput.type = visible ? 'text' : 'password';
             toggleButton.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
             toggleButton.setAttribute('aria-pressed', visible ? 'true' : 'false');
             toggleButton.title = visible ? 'Hide password' : 'Show password';
             if (toggleIcon) {
                 toggleIcon.setAttribute('data-feather', visible ? 'eye' : 'eye-off');
-                if (window.feather && typeof window.feather.replace === 'function') {
-                    window.feather.replace();
-                }
+                if (window.feather && typeof window.feather.replace === 'function') window.feather.replace();
             }
         };
 
-        // Native click supports keyboard and screen readers; pointer/touch handlers
-        // provide a direct fallback for Android WebViews with unreliable click synthesis.
-        let lastToggleAt = 0;
-        const toggle = (event) => {
+        let lastPointerAt = 0;
+        const activate = (event) => {
             if (event) { event.preventDefault(); event.stopPropagation(); }
-            const now = Date.now();
-            if (now - lastToggleAt < 400) return;
-            lastToggleAt = now;
-            updateVisibility(passwordInput.type === 'password');
+            lastPointerAt = Date.now();
+            setVisible(passwordInput.type === 'password');
         };
-        toggleButton.addEventListener('pointerup', (event) => {
-            if (event.pointerType === 'touch' || event.pointerType === 'pen') toggle(event);
+
+        // Toggle on pointerdown so Android WebView does not depend on synthesizing
+        // a later click. Keep click for keyboard/assistive technology activation.
+        toggleButton.addEventListener('pointerdown', (event) => {
+            if (event.pointerType === 'touch' || event.pointerType === 'pen') activate(event);
         }, { passive: false });
-        toggleButton.addEventListener('touchend', (event) => {
-            if (Date.now() - lastToggleAt >= 400) toggle(event);
+        toggleButton.addEventListener('touchstart', (event) => {
+            if (Date.now() - lastPointerAt > 250) activate(event);
         }, { passive: false });
         toggleButton.addEventListener('click', (event) => {
-            if (Date.now() - lastToggleAt < 400) { event.preventDefault(); return; }
-            toggle(event);
+            if (Date.now() - lastPointerAt < 700) {
+                event.preventDefault();
+                event.stopPropagation();
+                return;
+            }
+            activate(event);
         });
-        updateVisibility(false);
+        setVisible(false);
     },
 
     // ============================================
