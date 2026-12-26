@@ -130,7 +130,7 @@ async function nckLoadManageStudents() {
         // Get KRCHN students from profiles (uses intake_year)
         const { data: profiles, error: profilesError } = await sb
             .from('consolidated_user_profiles_table')
-            .select('student_id, full_name, email, program, intake_year, block, admission_number, status')
+            .select('user_id, student_id, full_name, email, program, intake_year, block, admission_number, status, institution_id')
             .eq('role', 'student')
             .eq('intake_year', intake)
             .eq('program', program);
@@ -321,9 +321,10 @@ async function nckAddSelectedStudent() {
         const { error } = await sb
             .from('nck_marks')
             .insert({
+                institution_id: student.institution_id,
                 admission_number: admission,
                 student_name: student.full_name,
-                student_id: student.student_id,
+                student_id: student.user_id,
                 academic_year: intake,
                 block: block,
                 subject_name: sheet,
@@ -360,9 +361,10 @@ async function nckAddAllAvailableStudents() {
         const { error } = await sb
             .from('nck_marks')
             .insert({
+                institution_id: s.institution_id,
                 admission_number: s.admission_number,
                 student_name: s.full_name,
-                student_id: s.student_id,
+                student_id: s.user_id,
                 academic_year: intake,
                 block: block,
                 subject_name: sheet,
