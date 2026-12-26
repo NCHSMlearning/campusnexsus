@@ -17814,4 +17814,113 @@ html body #dashboard #next-exam-widget .ne-date .d{
  #dashboard #next-exam-widget .ne-countdown-units>div{padding:9px 2px}
  #dashboard #next-exam-widget .ne-countdown-units small{font-size:10px}
 }
+
+/* Repair overlapping date tile and exam identity on narrow student screens. */
+@media (max-width:700px){
+  html body #dashboard #next-exam-widget .next-exam-body{
+    overflow:visible!important;
+  }
+  html body #dashboard #next-exam-widget .ne-main{
+    display:grid!important;
+    grid-template-columns:76px minmax(0,1fr)!important;
+    grid-template-areas:"date details"!important;
+    align-items:center!important;
+    justify-content:stretch!important;
+    gap:14px!important;
+    width:100%!important;
+    min-width:0!important;
+    min-height:0!important;
+    overflow:visible!important;
+  }
+  html body #dashboard #next-exam-widget .ne-main>.ne-date{
+    grid-area:date!important;
+    position:relative!important;
+    inset:auto!important;
+    float:none!important;
+    display:flex!important;
+    flex-direction:column!important;
+    align-self:center!important;
+    justify-self:start!important;
+    flex:none!important;
+    width:76px!important;
+    min-width:76px!important;
+    max-width:76px!important;
+    height:auto!important;
+    min-height:94px!important;
+    margin:0!important;
+    transform:none!important;
+    z-index:1!important;
+    box-sizing:border-box!important;
+  }
+  html body #dashboard #next-exam-widget .ne-main>.ne-what{
+    grid-area:details!important;
+    position:relative!important;
+    inset:auto!important;
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:flex-start!important;
+    justify-content:center!important;
+    width:100%!important;
+    min-width:0!important;
+    max-width:100%!important;
+    margin:0!important;
+    padding:0!important;
+    transform:none!important;
+    z-index:2!important;
+    overflow-wrap:anywhere!important;
+  }
+  html body #dashboard #next-exam-widget .ne-tags{
+    display:flex!important;
+    flex-wrap:wrap!important;
+    gap:6px!important;
+    width:100%!important;
+    min-width:0!important;
+  }
+  html body #dashboard #next-exam-widget .ne-tag{
+    max-width:100%!important;
+    white-space:normal!important;
+    overflow-wrap:anywhere!important;
+  }
+  html body #dashboard #next-exam-widget .ne-name{
+    display:block!important;
+    position:static!important;
+    width:100%!important;
+    min-width:0!important;
+    margin:2px 0 0!important;
+    white-space:normal!important;
+    overflow-wrap:anywhere!important;
+    word-break:normal!important;
+    font-size:clamp(18px,5vw,22px)!important;
+    line-height:1.22!important;
+  }
+  html body #dashboard #next-exam-widget .ne-countdown,
+  html body #dashboard #next-exam-widget .ne-meta,
+  html body #dashboard #next-exam-widget .ne-ready,
+  html body #dashboard #next-exam-widget .ne-actions{
+    position:relative!important;
+    clear:both!important;
+    width:100%!important;
+    min-width:0!important;
+    box-sizing:border-box!important;
+  }
+  html body #dashboard #next-exam-widget .ne-actions{
+    padding-bottom:8px!important;
+  }
+  html body #dashboard #next-exam-widget .ne-countdown-units{
+    grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  }
+}
+@media(max-width:380px){
+  html body #dashboard #next-exam-widget .ne-main{
+    grid-template-columns:64px minmax(0,1fr)!important;
+    gap:10px!important;
+  }
+  html body #dashboard #next-exam-widget .ne-main>.ne-date{
+    width:64px!important;min-width:64px!important;max-width:64px!important;
+    min-height:88px!important;
+  }
+  html body #dashboard #next-exam-widget .ne-countdown-units{gap:4px!important}
+  html body #dashboard #next-exam-widget .ne-countdown-units>div{padding:8px 1px!important}
+}
+
 </style>
