@@ -2,7 +2,7 @@
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
-  let api = null, records = [];
+  let api = null, records = [], offset = 0, hasMore = false, loading = false;
   const dateLabel = value => value ? new Date(value).toLocaleString("en-KE",{dateStyle:"medium",timeStyle:"short"}) : "—";
   const notify = (message,error=false) => {const host=$("iaActivityNotice")||$("iaNotice");if(!host){console[error?"error":"info"]("[Institution activity]",message);return;}host.hidden=false;host.textContent=message;host.style.background=error?"#fff0ef":"#eaf8f2";host.style.color=error?"#a12b2b":"#16634a";};
   const detailsText = value => {if(value===null||value===undefined)return "—";if(typeof value==="string")return value;try{return JSON.stringify(value,null,2);}catch(_){return String(value);}};
@@ -90,35 +90,31 @@
       body.append(tr);
     });
   }
-  async function load(){
-    if(!api?.db||!api?.institutionId){console.warn("[Institution activity] Waiting for verified institution context.");return;}
-    const body=$("iaActivityRows");if(body){body.replaceChildren();const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.className="ia-empty";td.textContent="Loading institution activity…";tr.append(td);body.append(tr);}const coverage=$("iaActivityCoverage");if(coverage)coverage.textContent="Connecting to the institution audit service…";
+  async function load(append=false){
+    if(!api?.db||!api?.institutionId||loading)return;
+    loading=true;
+    const body=$("iaActivityRows");
+    if(!append){offset=0;records=[];if(body){body.replaceChildren();const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.className="ia-empty";td.textContent="Loading the latest 50 events…";tr.append(td);body.append(tr);}}
+    const coverage=$("iaActivityCoverage");if(coverage)coverage.textContent="Loading the latest 50 institutional events…";
     try{
-      const merged=[];
-      // Use the tenant-authorized SECURITY DEFINER RPC. Direct table reads can
-      // be hidden by overlapping restrictive RLS policies even for active admins.
-      for(let page=0;page<10;page++){
-        const result=await api.db.rpc("institution_admin_get_audit_logs",{p_institution_id:api.institutionId,p_limit:500,p_offset:page*500});
-        if(result.error)throw new Error("Institution audit access failed: "+result.error.message);
-        const batch=result.data||[];merged.push(...batch);if(batch.length<500)break;
-      }
+      const result=await api.db.rpc("institution_admin_get_audit_logs",{p_institution_id:api.institutionId,p_limit:50,p_offset:offset});
+      if(result.error)throw new Error("Institution audit access failed: "+result.error.message);
+      const batch=result.data||[];hasMore=batch.length===50;offset+=batch.length;
       const transactional=new Map(),standalone=[];
-      merged.forEach(r=>{
-        if(r.request_id&&r.source==="database_trigger"){
-          if(!transactional.has(r.request_id))transactional.set(r.request_id,[]);
-          transactional.get(r.request_id).push(r);
-        } else standalone.push(r);
-      });
+      batch.forEach(r=>{if(r.request_id&&r.source==="database_trigger"){if(!transactional.has(r.request_id))transactional.set(r.request_id,[]);transactional.get(r.request_id).push(r);}else standalone.push(r);});
       const grouped=[...standalone,...[...transactional.values()].map(summarizeTransaction)];
-      const seen=new Set();
-      records=grouped.filter(r=>{const key=[r.created_at,r.action||r.action_type,r.entity_type||r.target_table,r.entity_id||r.target_id,r.actor_user_id||r.user_id].join("|");if(seen.has(key))return false;seen.add(key);return true;}).sort((a,b)=>new Date(b.created_at||b.timestamp||0)-new Date(a.created_at||a.timestamp||0)).slice(0,5000);
+      const seen=new Set(records.map(r=>[r.created_at,r.action||r.action_type,r.entity_type||r.target_table,r.entity_id||r.target_id,r.actor_user_id||r.user_id].join("|")));
+      const next=grouped.filter(r=>{const key=[r.created_at,r.action||r.action_type,r.entity_type||r.target_table,r.entity_id||r.target_id,r.actor_user_id||r.user_id].join("|");if(seen.has(key))return false;seen.add(key);return true;});
+      records=append?[...records,...next]:next;
+      records.sort((a,b)=>new Date(b.created_at||b.timestamp||0)-new Date(a.created_at||a.timestamp||0));
       const moduleSelect=$("iaActivityModule");if(moduleSelect){const current=moduleSelect.value,modules=[...new Set(records.map(r=>r.entity_type||r.target_table||r.module).filter(Boolean))].sort();moduleSelect.replaceChildren(new Option("All modules",""),...modules.map(m=>new Option(humanize(m),m)));moduleSelect.value=current;}
       render();
-      
-    }
-    catch(error){console.error("[Institution activity]",error);records=[];render();notify("Unable to load institution activity: "+error.message,true);}
+      if(coverage)coverage.textContent="Showing "+records.length.toLocaleString("en-KE")+" recent events. Load more to browse older activity without slowing the page.";
+      const more=$("iaActivityLoadMore");if(more)more.hidden=!hasMore;
+    }catch(error){console.error("[Institution activity]",error);if(!append)records=[];render();notify("Unable to load institution activity: "+error.message,true);}
+    finally{loading=false;}
   }
   function exportCsv(){const rows=filtered();if(!rows.length){notify("There are no activity records to export.",true);return;}const quote=v=>'"'+String(v??"").replace(/"/g,'""')+'"';const csv=[["Date & time","Action","Record type","Record ID","Actor","Details"].map(quote).join(","),...rows.map(r=>[r.created_at||r.timestamp,humanize(r.action||r.action_type||r.description),r.entity_type||r.target_table||r.module,r.entity_id||r.target_id||r.record_id,r.actor_name||r.actor_email||r.user_email||r.actor_user_id||r.user_id,detailSummary(r)].map(quote).join(","))].join("\r\n");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download="institution-activity-"+new Date().toISOString().slice(0,10)+".csv";a.click();URL.revokeObjectURL(url);}
-  function wait(){api=window.CampusInstitutionAdmin;if(!api?.db||!api?.institutionId){if(window.__iaActivityWaitCount===undefined)window.__iaActivityWaitCount=0;if(++window.__iaActivityWaitCount>100){notify("Institution activity could not connect to the verified administrator session. Refresh the portal and try again.",true);return;}setTimeout(wait,150);return;}window.__iaActivityWaitCount=0;$("iaActivitySearch")?.addEventListener("input",render);["iaActivityModule","iaActivityAction","iaActivityFrom","iaActivityTo"].forEach(id=>$(id)?.addEventListener("change",render));$("iaActivityClear")?.addEventListener("click",()=>{["iaActivitySearch","iaActivityModule","iaActivityAction","iaActivityFrom","iaActivityTo"].forEach(id=>{if($(id))$(id).value="";});render();});$("iaActivityRefresh")?.addEventListener("click",load);$("iaActivityExport")?.addEventListener("click",exportCsv);document.querySelectorAll('#iaNav [data-view="activity"]').forEach(b=>b.addEventListener("click",()=>setTimeout(load,100)));window.addEventListener("campus:institution-context-ready",()=>{api=window.CampusInstitutionAdmin;load();},{once:true});load();}
+  function wait(){api=window.CampusInstitutionAdmin;if(!api?.db||!api?.institutionId){if(window.__iaActivityWaitCount===undefined)window.__iaActivityWaitCount=0;if(++window.__iaActivityWaitCount>100){notify("Institution activity could not connect to the verified administrator session. Refresh the portal and try again.",true);return;}setTimeout(wait,150);return;}window.__iaActivityWaitCount=0;$("iaActivitySearch")?.addEventListener("input",render);["iaActivityModule","iaActivityAction","iaActivityFrom","iaActivityTo"].forEach(id=>$(id)?.addEventListener("change",render));$("iaActivityClear")?.addEventListener("click",()=>{["iaActivitySearch","iaActivityModule","iaActivityAction","iaActivityFrom","iaActivityTo"].forEach(id=>{if($(id))$(id).value="";});render();});$("iaActivityRefresh")?.addEventListener("click",()=>load(false));$("iaActivityLoadMore")?.addEventListener("click",()=>load(true));$("iaActivityExport")?.addEventListener("click",exportCsv);document.querySelectorAll('#iaNav [data-view="activity"]').forEach(b=>b.addEventListener("click",()=>setTimeout(load,100)));window.addEventListener("campus:institution-context-ready",()=>{api=window.CampusInstitutionAdmin;load();},{once:true});load();}
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",wait,{once:true});else wait();
 })();
