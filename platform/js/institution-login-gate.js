@@ -288,24 +288,17 @@
   function init(){
     mount();
     document.addEventListener("submit",event=>{if(event.target?.id==="loginForm"&&!selected){event.preventDefault();event.stopImmediatePropagation();say("Enter your school code to continue.",true);}},true);
-    const params=new URLSearchParams(location.search);
-    const isLogoutReturn=params.get("logout")==="1";
-    if(isLogoutReturn){
-      // A logout return always starts with a blank institution field and no
-      // previously selected tenant/portal context.
-      ["campus_nexus_school_code","campus_nexus_institution_context","campus_nexus_login_portal","pending_login_data"].forEach(key=>{
-        try{sessionStorage.removeItem(key);localStorage.removeItem(key);}catch(_){}
-      });
-      const identifier=document.getElementById("email");
-      const password=document.getElementById("password");
-      if(identifier)identifier.value="";
-      if(password)password.value="";
-    }
-    const urlCode=(params.get("school_code")||params.get("institution_code")||"").trim();
-    let savedCode="";
-    try{savedCode=sessionStorage.getItem("campus_nexus_school_code")||"";}catch(_){}
-    const code=!isLogoutReturn&&/^\\d{3}$/.test(urlCode)?urlCode:(!isLogoutReturn&&/^\\d{3}$/.test(savedCode)?savedCode:"");
-    if(code) $("cnGateCode").value=code;
+    // Every fresh page load, including a browser refresh, starts at institution
+    // verification. Never restore or trust a previously selected school code.
+    ["campus_nexus_school_code","campus_nexus_institution_context","campus_nexus_login_portal","pending_login_data"].forEach(key=>{
+      try{sessionStorage.removeItem(key);localStorage.removeItem(key);}catch(_){}
+    });
+    const identifier=document.getElementById("email");
+    const password=document.getElementById("password");
+    if(identifier)identifier.value="";
+    if(password)password.value="";
+    const gateCode=$("cnGateCode");
+    if(gateCode)gateCode.value="";
 
     // Always show the institution-code gate first, including native Android launches.
     // A code passed by a trusted app link may be prefilled, but must never skip this screen.
