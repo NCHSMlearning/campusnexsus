@@ -35,7 +35,48 @@ window.LecturerOnlineLearning = (() => {
         }catch(err){console.warn('[Online Learning] profile resolver fallback:',err);}
         if(!p||typeof p!=='object'||Array.isArray(p))p={};
         state.profile={...lecturer,...stored,...p};
-        state.userId=state.profile.user_id||state.profile.auth_user_id||state.profile.id||session.user_id||null;
+        state.userId=state.profile.user_id||state.profile.auth_user_id||session.user_id||null;
+
+        // Resolve the tenant from the authenticated lecturer context before any
+        // Online Learning query starts. The browser's cached profile can be stale
+        // or incomplete immediately after portal startup.
+        let institutionId=normalizeTarget(state.profile.institution_id||window.CURRENT_INSTITUTION_ID||window.currentInstitutionId);
+        if(!institutionId){
+            try{
+                const resolver=window.lecturerDB?.ensureCurrentInstitutionContext?.();
+                if(resolver&&typeof resolver.then==='function'){
+                    institutionId=normalizeTarget(await resolver);
+                }else institutionId=normalizeTarget(resolver);
+            }catch(error){
+                console.warn('[Online Learning] shared institution resolver fallback:',error);
+            }
+        }
+        if(!institutionId){
+            const db=client();
+            if(db){
+                const {data:authData,error:authError}=await db.auth.getUser();
+                if(!authError&&authData?.user?.id){
+                    state.userId=authData.user.id;
+                    const {data:authProfile,error:profileError}=await db
+                        .from('consolidated_user_profiles_table')
+                        .select('user_id,role,institution_id,program,department,full_name')
+                        .eq('user_id',authData.user.id)
+                        .maybeSingle();
+                    if(profileError)throw profileError;
+                    const role=String(authProfile?.role||'').toLowerCase();
+                    if(authProfile?.institution_id&&['lecturer','hod','instructor','teacher'].includes(role)){
+                        institutionId=normalizeTarget(authProfile.institution_id);
+                        state.profile={...state.profile,...authProfile};
+                        if(window.lecturerDB)window.lecturerDB.currentUserProfile={...(window.lecturerDB.currentUserProfile||{}),...authProfile};
+                    }
+                }
+            }
+        }
+        if(institutionId){
+            state.profile.institution_id=institutionId;
+            window.CURRENT_INSTITUTION_ID=String(institutionId);
+            window.currentInstitutionId=String(institutionId);
+        }
         return state.userId;
     }
     function notify(msg,type='info'){ if(window.showNotification) window.showNotification(msg,type); else alert(msg); }
@@ -51,6 +92,9 @@ window.LecturerOnlineLearning = (() => {
                 // Start the marking-key path immediately; profile resolution has its
                 // own short timeout and must not leave the static loading option behind.
                 wireAssignmentTargeting();
+                // Establish authenticated institution scope once, then allow the
+                // independent module reads to run in parallel with a stable tenant.
+                await resolveUser();
                 const results=await Promise.allSettled([loadMarkingKeys(),load()]);
                 if(results[0].status==='rejected'){
                     console.error('[Online Learning] quick marking-key load failed:',results[0].reason);
