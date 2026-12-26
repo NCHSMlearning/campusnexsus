@@ -19,8 +19,8 @@ const mean=r=>{const a=values(r);return a.length?a.reduce((x,y)=>x+y,0)/a.length
 function status(m,bad){const e=$("iaNckStatus");if(e){e.textContent=m;e.style.color=bad?"#b42318":"#475569";}}
 function stats(){
  const scored=records.map(mean).filter(v=>v!==null),average=scored.length?scored.reduce((a,b)=>a+b,0)/scored.length:0;
- const total=records.reduce((n,r)=>n+values(r).length,0),published=records.filter(r=>r.published===true).length;
- [["iaNckStatSheets",records.length],["iaNckStatStudents",new Set(records.map(r=>r.student_id||r.admission_number)).size],["iaNckStatAverage",scored.length?average.toFixed(1)+"%":"—"],["iaNckStatPublished",published],["iaNckStatScores",total]].forEach(([id,v])=>{if($(id))$(id).textContent=String(v);});
+ const total=records.reduce((n,r)=>n+values(r).length,0),published=records.filter(r=>r.published===true).length,ordered=scored.slice().sort((a,b)=>a-b),passRate=scored.length?(scored.filter(v=>v>=60).length/scored.length*100):null;
+ [["iaNckStatSheets",records.length],["iaNckStatStudents",new Set(records.map(r=>r.student_id||r.admission_number)).size],["iaNckStatAverage",scored.length?average.toFixed(1)+"%":"—"],["iaNckStatPublished",published],["iaNckStatScores",total],["iaNckStatHighest",ordered.length?ordered[ordered.length-1].toFixed(1)+"%":"—"],["iaNckStatLowest",ordered.length?ordered[0].toFixed(1)+"%":"—"],["iaNckStatPassRate",passRate===null?"—":passRate.toFixed(1)+"%"]].forEach(([id,v])=>{if($(id))$(id).textContent=String(v);});
 }
 function render(){
  columns=getColumns();stats();const head=$("iaNckTableHead"),body=$("iaNckTableBody");if(!head||!body)return;
@@ -93,6 +93,13 @@ async function publish(){
  }catch(e){status(e.message,true);notify("Publication failed: "+e.message,true);}
  finally{busy=false;}
 }
+async function removeSelected(){
+ const ids=[...selected];if(!ids.length){notify("Select student sheets to remove.",true);return;}
+ const eligible=records.filter(r=>ids.includes(String(r.id))&&!r.published);
+ if(!eligible.length){notify("Published sheets cannot be removed here.",true);return;}
+ if(!confirm("Remove "+eligible.length+" selected unpublished student sheet(s) from this NCK intake?"))return;
+ busy=true;try{const {data,error}=await db().from("nck_marks").delete().in("id",eligible.map(r=>r.id)).eq("institution_id",tenantId).eq("published",false).select("id");if(error)throw error;notify((data?.length||0)+" student sheet(s) removed.");selected.clear();busy=false;await load();}catch(e){status(e.message,true);notify("Removal failed: "+e.message,true);}finally{busy=false;}
+}
 function exportCsv(){
  const rows=[["Student","Admission number","Intake","Block","Sheet",...columns,"Mean","Published"]];
  records.forEach(r=>{const s=scores(r);rows.push([r.student_name,r.admission_number,r.academic_year,r.block,r.subject_name,...columns.map(c=>s[c]??""),mean(r)??"",r.published?"Yes":"No"]);});
@@ -108,7 +115,7 @@ function bind(){
  $("iaNckRefresh")?.addEventListener("click",load);$("iaNckIntake")?.addEventListener("change",()=>{selected.clear();load();});
  $("iaNckSheetType")?.addEventListener("change",()=>{selected.clear();load();});$("iaNckSearch")?.addEventListener("input",render);
  $("iaNckAssignCohort")?.addEventListener("click",assign);$("iaNckSave")?.addEventListener("click",save);
- $("iaNckPublish")?.addEventListener("click",publish);$("iaNckExport")?.addEventListener("click",exportCsv);
+ $("iaNckPublish")?.addEventListener("click",publish);$("iaNckRemove")?.addEventListener("click",removeSelected);$("iaNckExport")?.addEventListener("click",exportCsv);
  $("iaNckColumns")?.addEventListener("click",columnsDialog);
 }
 async function boot(){api=window.CampusInstitutionAdmin;if(!api?.db||!api?.institutionId||!api?.user?.id){setTimeout(boot,200);return;}tenantId=api.institutionId;bind();try{await loadIntakes();await load();}catch(e){status(e.message,true);}}
