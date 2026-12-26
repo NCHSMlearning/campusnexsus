@@ -61,7 +61,7 @@ async function assign(){
   if(!missing.length){notify("All students in this intake are already assigned.");return;}
   if(!confirm("Assign "+missing.length+" KRCHN students to "+sheet()+" for "+intake()+" intake?"))return;
   const payload=missing.map(p=>({institution_id:tenantId,student_id:p.user_id||null,admission_number:p.admission_number||p.student_id||null,student_name:p.full_name||"Student",academic_year:intake(),block:p.block||null,subject_name:sheet(),assessment_type:sheet(),program:"KRCHN",scores:{},final_score:null,status:"draft",approval_status:"draft",published:false,created_at:new Date().toISOString(),updated_at:new Date().toISOString()}));
-  const {error:insertError}=await db().from("nck_marks").insert(payload);if(insertError)throw insertError;notify(payload.length+" students assigned.");await load();
+  const {error:insertError}=await db().from("nck_marks").insert(payload);if(insertError)throw insertError;notify(payload.length+" students assigned.");busy=false;await load();
  }catch(e){status(e.message,true);notify("Cohort assignment failed: "+e.message,true);}
  finally{busy=false;}
 }
@@ -73,10 +73,10 @@ async function save(){
    const next={...scores(row)};tr.querySelectorAll(".ia-nck-score").forEach(input=>{if(input.value==="")delete next[input.dataset.column];else next[input.dataset.column]=Number(input.value);});
    const vals=columns.map(c=>next[c]).filter(v=>v!==undefined&&v!==null&&v!==""&&Number.isFinite(Number(v))).map(Number);if(vals.some(v=>v<0||v>100))throw new Error("Clinical scores must be between 0 and 100.");
    const final=vals.length?Number((vals.reduce((a,b)=>a+b,0)/vals.length).toFixed(2)):null;
-   const patch={scores:next,final_score:final,status:"draft",approval_status:"approved",approved_by:api.user.id,approved_at:new Date().toISOString(),updated_at:new Date().toISOString()};
+   const patch={scores:next,final_score:final,status:final===null?"pending":(final>=60?"passed":"failed"),approval_status:"approved",approved_by:api.user.id,approved_at:new Date().toISOString(),updated_at:new Date().toISOString()};
    const {data,error}=await db().from("nck_marks").update(patch).eq("id",id).eq("institution_id",tenantId).eq("published",false).select("id");if(error)throw error;if(data?.length)saved++;
   }
-  notify(saved+" NCK score sheet(s) saved.");await load();
+  notify(saved+" NCK score sheet(s) saved.");busy=false;await load();
  }catch(e){status(e.message,true);notify("Save failed: "+e.message,true);}
  finally{busy=false;}
 }
@@ -88,7 +88,7 @@ async function publish(){
  busy=true;
  try{
   const {data,error}=await db().from("nck_marks").update({published:true,published_at:new Date().toISOString(),status:"published",approval_status:"approved",updated_at:new Date().toISOString()}).in("id",eligible.map(r=>r.id)).eq("institution_id",tenantId).eq("published",false).select("id");
-  if(error)throw error;notify((data?.length||0)+" NCK result(s) published.");selected.clear();await load();
+  if(error)throw error;notify((data?.length||0)+" NCK result(s) published.");selected.clear();busy=false;await load();
  }catch(e){status(e.message,true);notify("Publication failed: "+e.message,true);}
  finally{busy=false;}
 }
