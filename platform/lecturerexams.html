@@ -3861,6 +3861,10 @@ window.viewLecturerStudentProgress = async function(studentId, studentName, exam
         badge.textContent = (data || []).length > 50 ? '50+' : String((data || []).length);
     }
 
+    let lecturerIntegrityOffset = 0;
+    let lecturerIntegrityLoadedRows = [];
+    let lecturerIntegrityHasMore = false;
+
     const lecturerIntegrityEventLabels = {
         tab_switch: ['Exam tab switched away', 'The examination tab became hidden while the attempt was active.'],
         tab_hidden: ['Exam tab became hidden', 'The examination page was no longer visible.'],
@@ -3887,33 +3891,36 @@ window.viewLecturerStudentProgress = async function(studentId, studentName, exam
         return [label, String(row.details || 'The proctoring system recorded this event. Review the event details below.')];
     }
 
-    async function loadLecturerIntegrityAlerts() {
+    async function loadLecturerIntegrityAlerts(loadMore = false) {
         const host = document.getElementById('lecturerIntegrityAlertList');
         if (!host) return;
         if (!lecturerInstitutionId) {
             host.innerHTML = '<div style="padding:18px;color:#b91c1c;">Verified institution context is unavailable. Sign in again to view institution alerts.</div>';
             return;
         }
-        host.innerHTML = '<div style="padding:22px;text-align:center;color:#64748b;"><i class="fas fa-spinner fa-spin"></i> Loading integrity alerts…</div>';
+        if (!loadMore) { lecturerIntegrityOffset = 0; lecturerIntegrityLoadedRows = []; host.innerHTML = '<div style="padding:22px;text-align:center;color:#64748b;"><i class="fas fa-spinner fa-spin"></i> Loading integrity alerts…</div>'; }
         try {
             const { data, error } = await sb.from('exam_proctoring_logs')
                 .select('id,student_id,student_name,student_reg_number,student_program,exam_id,exam_name,event_type,details,severity,timestamp,event_metadata,is_read,snapshot_url,file_path')
                 .eq('institution_id', lecturerInstitutionId).eq('is_read', false)
-                .in('severity', ['critical', 'warning']).order('timestamp', { ascending: false }).limit(100);
+                .in('severity', ['critical', 'warning']).order('timestamp', { ascending: false }).range(lecturerIntegrityOffset, lecturerIntegrityOffset + 99);
             if (error) throw error;
             const rows = data || [];
-            const critical = rows.filter(r => String(r.severity).toLowerCase() === 'critical').length;
-            const warning = rows.filter(r => String(r.severity).toLowerCase() === 'warning').length;
+            lecturerIntegrityOffset += rows.length;
+            lecturerIntegrityHasMore = rows.length === 100;
+            lecturerIntegrityLoadedRows = loadMore ? lecturerIntegrityLoadedRows.concat(rows) : rows;
+            const critical = lecturerIntegrityLoadedRows.filter(r => String(r.severity).toLowerCase() === 'critical').length;
+            const warning = lecturerIntegrityLoadedRows.filter(r => String(r.severity).toLowerCase() === 'warning').length;
             const put = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = String(value); };
             put('lecturerIntegrityCritical', critical);
             put('lecturerIntegrityWarning', warning);
-            put('lecturerIntegrityPending', rows.length);
-            put('statIntegrityAlerts', rows.length >= 100 ? '100+' : rows.length);
+            put('lecturerIntegrityPending', lecturerIntegrityHasMore ? lecturerIntegrityLoadedRows.length + '+' : lecturerIntegrityLoadedRows.length);
+            put('statIntegrityAlerts', lecturerIntegrityHasMore ? lecturerIntegrityLoadedRows.length + '+' : lecturerIntegrityLoadedRows.length);
             if (!rows.length) {
                 host.innerHTML = '<div style="padding:25px;text-align:center;border:1px dashed #cbd5e1;border-radius:12px;color:#64748b;"><i class="fas fa-shield-check" style="font-size:25px;color:#16a34a;display:block;margin-bottom:8px;"></i><strong style="color:#166534;">No unreviewed integrity alerts</strong><div style="font-size:12px;margin-top:4px;">New critical and warning events will appear here automatically.</div></div>';
                 return;
             }
-            host.innerHTML = rows.map(row => {
+            const cardsHtml = rows.map(row => {
                 const [title, explanation] = lecturerIntegrityDescribe(row);
                 const sev = String(row.severity || 'warning').toLowerCase();
                 const criticalEvent = sev === 'critical';
@@ -3932,9 +3939,18 @@ window.viewLecturerStudentProgress = async function(studentId, studentName, exam
                     (metadata ? '<details style="margin-top:7px;"><summary style="cursor:pointer;color:#315a7b;font-size:11px;font-weight:750;">View technical event data</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere;background:#f8fafc;border-radius:8px;padding:9px;font-size:10px;color:#475569;">'+lecturerCameraEscape(metadata)+'</pre></details>' : '') +
                     '</div><div style="display:flex;flex-direction:column;gap:7px;flex:0 0 auto;">'+(row.student_id && row.exam_id ? '<button type="button" data-integrity-evidence="'+lecturerCameraEscape(String(row.student_id))+'" data-integrity-exam="'+Number(row.exam_id)+'" data-integrity-student-label="'+lecturerCameraEscape(student)+'" data-integrity-exam-label="'+lecturerCameraEscape(row.exam_name || ('Exam '+row.exam_id))+'" style="border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;background:#f8fafc;color:#1e3a5f;font-size:11px;font-weight:800;cursor:pointer;"><i class="fas fa-camera"></i> View evidence</button>' : '')+'<button type="button" data-integrity-reviewed="'+lecturerCameraEscape(String(row.id))+'" style="border:0;border-radius:8px;padding:9px 11px;background:#0f766e;color:#fff;font-size:11px;font-weight:800;cursor:pointer;"><i class="fas fa-check"></i> Mark reviewed</button></div></div></article>';
             }).join('');
+            if (loadMore) host.insertAdjacentHTML('beforeend', cardsHtml); else host.innerHTML = cardsHtml;
             host.querySelectorAll('[data-integrity-evidence]').forEach(button => button.addEventListener('click', () => {
                 if (typeof window.openLecturerCameraView === 'function') window.openLecturerCameraView(button.dataset.integrityEvidence, Number(button.dataset.integrityExam), button.dataset.integrityStudentLabel, button.dataset.integrityExamLabel);
             }));
+            host.querySelector('#lecturerIntegrityLoadMore')?.remove();
+            if (lecturerIntegrityHasMore) {
+                const more = document.createElement('button');
+                more.id = 'lecturerIntegrityLoadMore'; more.type = 'button'; more.textContent = 'Load older alerts';
+                more.style.cssText = 'display:block;width:100%;margin-top:12px;padding:11px;border:1px solid #cbd5e1;border-radius:9px;background:#f8fafc;color:#1e3a5f;font-weight:800;cursor:pointer;';
+                more.addEventListener('click', () => loadLecturerIntegrityAlerts(true));
+                host.appendChild(more);
+            }
             host.querySelectorAll('[data-integrity-reviewed]').forEach(button => button.addEventListener('click', async () => {
                 const id = button.dataset.integrityReviewed;
                 button.disabled = true;
