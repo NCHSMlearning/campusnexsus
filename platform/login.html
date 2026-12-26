@@ -3214,5 +3214,39 @@ body.cn-auth-leaving-register .login-card{transform:translateX(32px);opacity:0;t
 #password{padding-right:60px!important}
 @media(max-width:600px){.login-card .form-group{position:relative}.login-card .password-toggle{margin:0!important}}
 </style>
+<style id="cn-mobile-bottom-gap-fix">
+/* Prevent the mobile login shell from stretching to the full viewport after its footer. */
+@media(max-width:720px){
+  html,body{height:auto!important;min-height:0!important;background:#f7fafc!important}
+  body{padding-bottom:env(safe-area-inset-bottom)!important}
+  body:before{background:#f7fafc!important}
+  .container{
+    height:auto!important;
+    min-height:0!important;
+    align-items:stretch!important;
+    background:#f7fafc!important;
+  }
+  .container>.left-panel{display:none!important}
+  .container>.right-panel{
+    height:auto!important;
+    min-height:0!important;
+    flex:0 0 auto!important;
+    background:#f7fafc!important;
+  }
+  .container>.right-panel>.main-content{
+    height:auto!important;
+    min-height:0!important;
+    flex:0 0 auto!important;
+    padding-bottom:18px!important;
+  }
+  .container>.right-panel>.footer{
+    flex:0 0 auto!important;
+    margin:0!important;
+    padding-bottom:calc(14px + env(safe-area-inset-bottom))!important;
+    background:#f7fafc!important;
+  }
+  .cn-home-link-wrap{margin:0!important;padding:0 14px 14px!important}
+}
+</style>
 </body>
 </html>
