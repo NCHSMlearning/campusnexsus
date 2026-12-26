@@ -2728,7 +2728,7 @@
         if (!win) { alert('Please allow pop-ups to export the attendance form.'); return; }
         const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
         const fmt = v => v ? new Date(v).toLocaleString('en-KE',{timeZone:'Africa/Nairobi',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true}) : '—';
-        win.document.write('<title>Preparing attendance form</title><body style="font:14px Arial;padding:25px">Preparing official attendance form…<script src="/platform/js/lecturer-reports.js?v=20261226-consolidated-init-v2" defer></script>\n<script src="/platform/js/lecturer-consolidated-marksheets.js?v=20261226-v2" defer></script>\n</body>');
+        win.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Preparing attendance form</title></head><body style="font:14px Arial;padding:25px">Preparing official attendance form…</body></html>');
         try {
             const selectedId = document.getElementById('attendanceExamFilter')?.value || '';
             if (attendanceLoadedFilter !== selectedId) await loadAttendance();
