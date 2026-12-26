@@ -608,8 +608,14 @@ document.addEventListener('DOMContentLoaded', async function() {
             if ('lecturerUuid' in window.AcademicPortfolio) {
                 window.AcademicPortfolio.lecturerUuid = userId;
             }
-            window.AcademicPortfolio.init();
-            console.log('✅ Academic Portfolio initialized');
+            const portfolioReady = await lecturerStartupTimeout(
+                window.AcademicPortfolio.init(), 20000, 'Academic Portfolio initialization'
+            );
+            if (portfolioReady) {
+                console.log('✅ Academic Portfolio initialized and ready');
+            } else {
+                console.warn('⚠️ Academic Portfolio initialization did not complete; it will retry automatically when opened.');
+            }
         } else {
             console.warn('⚠️ AcademicPortfolio not found - module may not be loaded');
             if (typeof window.AcademicPortfolio === 'undefined') {
