@@ -4006,7 +4006,13 @@ window.viewLecturerStudentProgress = async function(studentId, studentName, exam
                     } catch (error) { console.warn('Live integrity alert refresh failed:', error.message || error); }
                     if (payload.eventType === 'INSERT') loadNotifications();
                 })
-                .subscribe();
+                .subscribe(status => {
+                    const live = document.getElementById('lecturerIntegrityLiveStatus');
+                    if (live) {
+                        const connected = status === 'SUBSCRIBED';
+                        live.innerHTML = '<i class="fas fa-circle" style="font-size:8px;color:' + (connected ? '#16a34a' : '#d97706') + ';"></i> ' + (connected ? 'Live monitoring connected' : 'Live monitoring ' + String(status || 'connecting').toLowerCase());
+                    }
+                });
             await loadNotifications();
         } catch (e) {
             console.error('Notification setup error:', e?.message || e);
