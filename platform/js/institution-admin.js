@@ -2507,6 +2507,7 @@ async function loadView(view){
    case "attendance":await external("attendance records",()=>window.InstitutionAdminAttendance?.refresh?.());break;
    case "marks-entry":case "marks-approval":case "published-marks":
     await external("marks workflow",()=>window.InstitutionAdminResults?.refresh?.());break;
+   case "nck-management":await external("NCK clinical score sheets",()=>window.InstitutionAdminNCK?.refresh?.());break;
    case "entry-control":break;
    case "reports":await external("institution reports",()=>window.loadAnalyticsData?.());break;
    case "programs":await external("programmes",()=>window.loadAllPrograms?.());break;
