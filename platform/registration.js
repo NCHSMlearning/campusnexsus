@@ -29,7 +29,32 @@ let studentIdCheckTimeout = null;
 let studentIdCheckInProgress = false;
 let emailCheckTimeout = null;
 let emailCheckInProgress = false;
+
 let resolvedInstitutionContext = null;
+
+// Prefill a new application from a verified Google sign-in without creating
+// a second Auth user. The form still requires the applicant to complete and submit it.
+(function applyGoogleRegistrationPrefill() {
+    const apply = () => {
+        let data;
+        try { data = JSON.parse(sessionStorage.getItem('cn_google_registration_prefill') || 'null'); }
+        catch (_) { data = null; }
+        if (!data || data.provider !== 'google' || !data.email) return;
+        const fullName = document.getElementById('full_name');
+        const email = document.getElementById('email');
+        if (fullName && !fullName.value) fullName.value = data.full_name || [data.first_name, data.last_name].filter(Boolean).join(' ');
+        if (email && !email.value) email.value = data.email;
+        [fullName, email].filter(Boolean).forEach(field => {
+            field.dispatchEvent(new Event('input', { bubbles: true }));
+            field.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        const role = document.getElementById('role');
+        if (role && !role.value) role.value = 'student';
+        console.info('[Campus Nexus] Verified Google details prefilled for registration.');
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', apply, { once: true });
+    else apply();
+})();
 
 // ============================================
 // STORED DOCUMENTS DATA
@@ -1923,22 +1948,46 @@ document.getElementById('register-form').addEventListener('submit', async functi
         const captchaToken = window.getRegistrationTurnstileToken?.() || '';
         if (!captchaToken) throw new Error('Please complete the Cloudflare security verification before creating your account.');
 
-        const { data: authData, error: authError } = await sb.auth.signUp({
-            email,
-            password,
-            options: {
-                captchaToken,
-                data: userMetadata,
-                emailRedirectTo: window.location.origin + '/login.html'
-            }
-        });
-        
+        // A new applicant who arrived from Google already has a verified
+        // Supabase Auth session. Complete that same identity instead of attempting
+        // signUp again (which would fail as "User already registered").
+        const { data: currentSessionData, error: currentSessionError } = await sb.auth.getSession();
+        if (currentSessionError) throw currentSessionError;
+        const currentAuthUser = currentSessionData?.session?.user || null;
+        const googlePrefill = (() => {
+            try { return JSON.parse(sessionStorage.getItem('cn_google_registration_prefill') || 'null'); }
+            catch (_) { return null; }
+        })();
+        let authData;
+        let authError;
+        if (currentAuthUser &&
+            String(currentAuthUser.email || '').trim().toLowerCase() === email.toLowerCase() &&
+            googlePrefill?.provider === 'google' &&
+            String(googlePrefill.email || '').trim().toLowerCase() === email.toLowerCase()) {
+            const result = await sb.auth.updateUser({ password, data: userMetadata });
+            authData = { user: result.data?.user || currentAuthUser };
+            authError = result.error;
+        } else {
+            const result = await sb.auth.signUp({
+                email,
+                password,
+                options: {
+                    captchaToken,
+                    data: userMetadata,
+                    emailRedirectTo: window.location.origin + '/login.html'
+                }
+            });
+            authData = result.data;
+            authError = result.error;
+        }
+
         if (authError) {
             if (authError.message.includes('User already registered')) {
-                throw new Error('This email is already registered. Please use a different email or login.');
+                throw new Error('This email is already registered. Please sign in or contact your institution administrator.');
             }
             throw authError;
         }
+        sessionStorage.removeItem('cn_google_registration_prefill');
         
         console.log('✅ Auth user created:', authData.user.id);
         
