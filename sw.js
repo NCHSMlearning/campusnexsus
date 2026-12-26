@@ -1,5 +1,5 @@
 // CampusNexus service worker — network-first navigation and versioned assets.
-const CACHE_NAME = 'campusnexus-v57';
+const CACHE_NAME = 'campusnexus-v58';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -7,11 +7,6 @@ const PRECACHE_URLS = [
   '/terms.html',
   '/images/logo-icon.png',
   '/images/campus-nexus-original-logo.webp',
-  '/images/showcase/campusnexus-hero.jpg',
-  '/images/showcase/portfolio-education.jpg',
-  '/images/showcase/portfolio-business.jpg',
-  '/images/showcase/portfolio-websites.jpg',
-  '/images/showcase/portfolio-custom.jpg',
   '/manifest.json',
   '/js/campus-nexus-pwa-install.js'
 ];
