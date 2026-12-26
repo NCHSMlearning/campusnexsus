@@ -2017,14 +2017,6 @@ window.renderConsolidatedMarksheet = function() {
     loading.style.display = 'none';
     table.style.display = 'table';
     
-    if (marks.length === 0) {
-        loading.style.display = 'block';
-        table.style.display = 'none';
-        loading.innerHTML = '<p style="color:#64748b;">No approved or published marks were found for this cohort and selection. Learners remain listed when eligible marks become available.</p>';
-        summary.style.display = 'none';
-        return;
-    }
-    
     // 1. Get all unique unit names - FIX DUPLICATES
     const unitSet = new Set();
     marks.forEach(m => {
