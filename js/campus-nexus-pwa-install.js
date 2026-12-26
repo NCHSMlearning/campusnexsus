@@ -110,7 +110,7 @@
   if ('serviceWorker' in navigator && window.isSecureContext) {
     window.addEventListener('load', function(){
       navigator.serviceWorker.register('/sw.js', {scope:'/', updateViaCache:'none'})
-        .then(function(registration){ registration.update().catch(function(){}); })
+        .then(function(){ /* register() already performs the service-worker update check. */ })
         .catch(function(error){ console.warn('Campus Nexus PWA service worker registration failed:', error); });
     }, {once:true});
   }
