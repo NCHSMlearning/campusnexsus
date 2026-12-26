@@ -66,7 +66,12 @@
   const btn=$('lecCmRefresh');if(btn)btn.disabled=true;
   status('Loading consolidated marks for your assigned units…');
   try{
-   if(typeof window.loadLecturerReportMarks!=='function')throw new Error('Lecturer reports service has not initialized. Reload the page and retry.');
+   // Script bundles and portal sections can initialize in either order. Wait briefly
+   // for the lecturer reports service instead of failing the first automatic load.
+   for(let attempt=0;typeof window.loadLecturerReportMarks!=='function'&&attempt<24;attempt++){
+    await new Promise(resolve=>setTimeout(resolve,250));
+   }
+   if(typeof window.loadLecturerReportMarks!=='function')throw new Error('Lecturer reports service is still initializing. Use Refresh in a moment.');
    const year=$('lecCmYear')?.value||'all';
    payload=await window.loadLecturerReportMarks({includeRoster:true,...(year!=='all'?{year}:{})});
    payload=payload||{marks:[],assignments:[],students:[]};
@@ -90,12 +95,29 @@
   const win=window.open('','_blank');if(!win)return;
   win.document.write('<!doctype html><html><head><title>Consolidated Marksheet</title><style>body{font:11px Arial;color:#172b4d;padding:20px}h1{color:#102a43}table{width:100%;border-collapse:collapse}th,td{border:1px solid #cbd5e1;padding:6px;text-align:center}th{background:#0a66c2;color:#fff}td:nth-child(2),td:nth-child(3){text-align:left}@page{size:A4 landscape;margin:10mm}</style></head><body><h1>Consolidated Marksheet</h1><p>'+esc($('lecCmCount').textContent)+'</p>'+table.outerHTML+'</body></html>');win.document.close();win.focus();win.print();
  }
+ let initialized=false;
  function init(){
-  if(!$('lecConsolidatedMarks'))return;
+  const root=$('lecConsolidatedMarks');
+  if(!root||initialized)return false;
+  initialized=true;
   $('lecCmRefresh')?.addEventListener('click',load);['lecCmProgram','lecCmBlock','lecCmIntake'].forEach(id=>$(id)?.addEventListener('change',render));
   $('lecCmYear')?.addEventListener('change',load);$('lecCmSearch')?.addEventListener('input',render);['lecCmSort','lecCmLimit'].forEach(id=>$(id)?.addEventListener('change',render));
-  $('lecCmExport')?.addEventListener('click',csv);$('lecCmPrint')?.addEventListener('click',print);load();
+  $('lecCmExport')?.addEventListener('click',csv);$('lecCmPrint')?.addEventListener('click',print);
+  load();
+  return true;
  }
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
- window.LecturerConsolidatedMarksheets={refresh:load,render};
+ function autoInit(){
+  if(init())return;
+  // Portal panels may be mounted after DOMContentLoaded. Initialize the marksheet
+  // automatically when its existing section is inserted; never remove or replace it.
+  if(!window.__lecturerConsolidatedMarksObserver&&document.documentElement&&window.MutationObserver){
+   const observer=new MutationObserver(()=>{if(init()){observer.disconnect();window.__lecturerConsolidatedMarksObserver=null;}});
+   observer.observe(document.documentElement,{childList:true,subtree:true});
+   window.__lecturerConsolidatedMarksObserver=observer;
+  }
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',autoInit,{once:true});else autoInit();
+ document.addEventListener('lecturerMainReady',autoInit);
+ document.addEventListener('lecturerTabChanged',autoInit);
+ window.LecturerConsolidatedMarksheets={init:autoInit,refresh:load,render};
 })();
