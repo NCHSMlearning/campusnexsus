@@ -23,7 +23,8 @@ var LecturerNCK = {
     accessGranted: true,
     allStudents: [],
     filteredStudents: [],
-    email: null
+    email: null,
+    institutionId: null
 };
 
 // Block mapping
@@ -97,6 +98,39 @@ function isKRCHNProgram(programCode) {
     if (!programCode) return false;
     var code = String(programCode).toUpperCase().trim();
     return code === 'KRCHN' || code === 'NURSING' || code === 'KRCHN NURSING';
+}
+
+// Resolve the tenant from the authenticated lecturer profile. Never infer a
+// tenant from the school code or a cached staff identifier.
+async function lecturerNCKGetInstitutionId(supabase) {
+    if (LecturerNCK.institutionId) return LecturerNCK.institutionId;
+    try {
+        var profile = window.lecturerDB?.getCurrentUserProfile?.();
+        if (profile && typeof profile.then === 'function') profile = await profile;
+        var candidate = profile?.institution_id || window.CURRENT_INSTITUTION_ID || window.currentInstitutionId;
+        if (candidate) {
+            LecturerNCK.institutionId = String(candidate);
+            return LecturerNCK.institutionId;
+        }
+    } catch (error) {
+        console.warn('[NCK] Shared lecturer profile context unavailable:', error);
+    }
+    var authResult = await supabase.auth.getUser();
+    if (authResult.error) throw authResult.error;
+    var userId = authResult.data?.user?.id;
+    if (!userId) throw new Error('Authenticated lecturer session is unavailable.');
+    var result = await supabase.from('consolidated_user_profiles_table')
+        .select('user_id, institution_id, role, program')
+        .eq('user_id', userId).maybeSingle();
+    if (result.error) throw result.error;
+    var role = String(result.data?.role || '').toLowerCase();
+    if (!result.data?.institution_id || !['lecturer','hod','instructor','teacher'].includes(role)) {
+        throw new Error('Your institution could not be verified from your authenticated lecturer profile.');
+    }
+    LecturerNCK.institutionId = String(result.data.institution_id);
+    window.CURRENT_INSTITUTION_ID = LecturerNCK.institutionId;
+    window.currentInstitutionId = LecturerNCK.institutionId;
+    return LecturerNCK.institutionId;
 }
 
 function calculateNursingGrade(score) {
@@ -520,14 +554,16 @@ async function lecturerNCKLoadData() {
             }
         }
         
+        var institutionId = await lecturerNCKGetInstitutionId(supabase);
         var block = LECTURER_BLOCK_MAP[intake] || 'Block 1';
-        console.log('📋 [NCK] Intake:', intake, 'Block:', block, 'Sheet:', sheet);
+        console.log('📋 [NCK] Institution:', institutionId, 'Intake:', intake, 'Block:', block, 'Sheet:', sheet);
         console.log('🔍 [NCK] Lecturer ID:', lecturerId);
         
         // Get KRCHN students
         var { data: allStudents, error: studentsError } = await supabase
             .from('consolidated_user_profiles_table')
             .select('id, user_id, student_uuid, student_id, full_name, admission_number, intake_year, program, status')
+            .eq('institution_id', institutionId)
             .eq('role', 'student')
             .eq('program', 'KRCHN')
             .eq('intake_year', parseInt(intake))
@@ -545,6 +581,7 @@ async function lecturerNCKLoadData() {
         var { data: marks, error: marksError } = await supabase
             .from('nck_marks')
             .select('*')
+            .eq('institution_id', institutionId)
             .eq('academic_year', intake)
             .eq('block', block)
             .eq('subject_name', sheet)
@@ -1001,6 +1038,7 @@ async function lecturerNCKSaveStudentToDatabase(student, scores, options) {
 
     var markData = {
         student_id: studentId,
+        institution_id: await lecturerNCKGetInstitutionId(supabase),
         student_name: student.full_name || student.student_name || 'Unknown',
         admission_number: admissionNumber,
         subject_name: LecturerNCK.currentSheet,
@@ -1045,6 +1083,7 @@ async function lecturerNCKSaveStudentToDatabase(student, scores, options) {
             .from('nck_marks')
             .update(markData)
             .eq('id', existing.id)
+            .eq('institution_id', markData.institution_id)
             .select('*');
 
         if (updateError) throw updateError;
@@ -1261,6 +1300,7 @@ async function lecturerNCKSubmitForApproval() {
         var { data: marks, error } = await supabase
             .from('nck_marks')
             .select('*')
+            .eq('institution_id', await lecturerNCKGetInstitutionId(supabase))
             .eq('academic_year', LecturerNCK.currentIntake)
             .eq('block', block)
             .eq('subject_name', LecturerNCK.currentSheet)
@@ -1298,7 +1338,8 @@ async function lecturerNCKSubmitForApproval() {
                 submitted_at: new Date().toISOString(),
                 submitted_by: authenticatedUserId
             })
-            .in('id', ids);
+            .in('id', ids)
+            .eq('institution_id', await lecturerNCKGetInstitutionId(supabase));
 
         if (updateError) throw updateError;
 
