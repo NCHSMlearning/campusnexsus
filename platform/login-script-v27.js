@@ -3294,7 +3294,7 @@ const loginForm = document.getElementById('loginForm');
             // Use a compact, fully responsive first-party button. Supabase OAuth
             // handles the Google redirect and session callback; GIS iframe sizing
             // cannot reliably fit three providers into one mobile row.
-            googleBtn.innerHTML = '<span class="cn-google-mark" aria-hidden="true">G</span><span>Google</span>';
+            googleBtn.innerHTML = '<img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="" width="18" height="18"><span>Google</span>';
             googleBtn.setAttribute('aria-label', 'Continue with Google');
             googleBtn.type = 'button';
             if (!googleBtn.dataset.cnOAuthBound) {
