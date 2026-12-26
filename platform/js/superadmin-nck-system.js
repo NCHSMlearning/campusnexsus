@@ -587,7 +587,7 @@ async function loadNCKData() {
         // Get students from profiles using intake_year
         const { data: students, error: sError } = await sb
             .from('consolidated_user_profiles_table')
-            .select('student_id, full_name, admission_number, intake_year, program, status')
+            .select('user_id, student_id, full_name, admission_number, intake_year, program, status')
             .eq('role', 'student')
             .eq('status', 'approved')
             .eq('intake_year', currentNCKIntake)
@@ -1181,70 +1181,86 @@ async function saveAllNCKMarks() {
 
     showLoading('Saving all NCK marks...');
     let savedCount = 0, errorCount = 0;
+    const errors = [];
+    const block = BLOCK_MAP[currentNCKIntake] || 'Block 1';
 
-    for (const student of students) {
-        const studentId = student.student_id || student.admission_number;
-        const scores = {};
-        const inputs = document.querySelectorAll(`.nck-score-input[data-student="${studentId}"]`);
+    try {
+        for (const student of students) {
+            const rowId = student.student_id || student.admission_number;
+            const scores = {};
+            const inputs = document.querySelectorAll(`.nck-score-input[data-student="${CSS.escape(String(rowId))}"]`);
+            inputs.forEach(input => {
+                const column = input.dataset.column;
+                const val = parseFloat(input.value);
+                scores[column] = Number.isFinite(val) ? val : 0;
+            });
 
-        inputs.forEach(input => {
-            const column = input.dataset.column;
-            const val = parseFloat(input.value) || 0;
-            scores[column] = val;
-        });
+            let totalScore = 0, scoredCount = 0;
+            Object.values(scores).forEach(val => {
+                if (val > 0) { totalScore += val; scoredCount++; }
+            });
+            const avg = scoredCount > 0 ? (totalScore / scoredCount) : 0;
+            const grade = calculateNursingGrade(avg);
+            const status = avg > 0 ? (avg >= 60 ? 'passed' : 'failed') : 'pending';
+            const admissionNumber = student.admission_number || student.student_id;
 
-        let totalScore = 0, scoredCount = 0;
-        Object.values(scores).forEach(val => {
-            if (val > 0) { totalScore += val; scoredCount++; }
-        });
-        const avg = scoredCount > 0 ? (totalScore / scoredCount) : 0;
-        const grade = calculateNursingGrade(avg);
-        const status = avg > 0 ? (avg >= 60 ? 'passed' : 'failed') : 'pending';
+            try {
+                let userId = student.user_id;
+                if (!userId && admissionNumber) {
+                    const { data: profile, error: profileError } = await sb
+                        .from('consolidated_user_profiles_table')
+                        .select('user_id')
+                        .eq('admission_number', admissionNumber)
+                        .eq('program', 'KRCHN')
+                        .maybeSingle();
+                    if (profileError) throw profileError;
+                    userId = profile?.user_id;
+                }
+                if (!userId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(userId))) {
+                    throw new Error('Student authenticated user UUID not found for ' + admissionNumber);
+                }
 
-        const gradedInput = document.querySelector(`.nck-graded-input[data-student="${studentId}"]`);
-        const gradedBy = gradedInput?.value || window.currentUser?.full_name || 'Admin';
+                const gradedInput = document.querySelector(`.nck-graded-input[data-student="${CSS.escape(String(rowId))}"]`);
+                const gradedBy = gradedInput?.value || window.currentUser?.full_name || 'Admin';
 
-        const block = BLOCK_MAP[currentNCKIntake] || 'Block 1';
-
-        try {
-            const { error } = await sb
-                .from('nck_marks')
-                .upsert({
-                    student_id: studentId,
+                const payload = {
+                    student_id: userId,
                     student_name: student.full_name || 'Unknown',
-                    admission_number: student.admission_number || studentId,
+                    admission_number: admissionNumber,
                     academic_year: currentNCKIntake,
-                    block: block,
+                    block,
                     subject_name: currentNCKSheetType,
                     program: 'KRCHN',
-                    scores: JSON.stringify(scores),
+                    scores,
                     final_score: Math.round(avg * 10) / 10,
-                    grade: grade,
-                    status: status,
+                    grade,
+                    status,
                     graded_by: gradedBy,
                     updated_at: new Date().toISOString()
-                }, { 
-                    onConflict: 'student_id, subject_name, academic_year, block, program' 
-                });
+                };
 
-            if (error) {
-                console.error('❌ Error saving student:', studentId, error);
-                errorCount++;
-            } else {
+                const { error } = await sb
+                    .from('nck_marks')
+                    .upsert(payload, { onConflict: 'admission_number,subject_name,block' });
+                if (error) throw error;
                 savedCount++;
+            } catch (err) {
+                errorCount++;
+                errors.push((student.full_name || admissionNumber) + ': ' + err.message);
+                console.error('❌ Error saving NCK student:', admissionNumber, err);
             }
-        } catch (err) {
-            console.error('❌ Error saving student:', studentId, err);
-            errorCount++;
         }
+    } finally {
+        hideLoading();
     }
 
-    hideLoading();
     if (errorCount > 0) {
-        showNotification(`⚠️ Saved ${savedCount} records, ${errorCount} errors`, true);
+        showNotification(`Saved ${savedCount} records; ${errorCount} failed. See console for details.`, true);
+        console.error('NCK save errors:', errors);
     } else {
-        showNotification(`✅ Saved ${savedCount} records successfully!`, false);
+        showNotification(`Saved ${savedCount} NCK records successfully!`, false);
     }
+    await loadNCKData();
     await loadNCKStats();
 }
 
