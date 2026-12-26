@@ -109,7 +109,43 @@
         #cnSchoolGate .help{margin-top:18px}
         #cnSchoolGate .trust{margin-top:14px}
       }
-      @media(prefers-reduced-motion:reduce){#cnSchoolGate *{transition:none!important}}
+      /* Premium Campus Nexus finish: disciplined navy, royal blue and gold. */
+      #cnSchoolGate:before{background:radial-gradient(ellipse at 18% 8%,rgba(255,255,255,.07),transparent 34%),radial-gradient(ellipse at 85% 82%,rgba(245,197,43,.10),transparent 38%),linear-gradient(125deg,transparent 0 48%,rgba(255,255,255,.035) 48.2%,transparent 48.7%)}
+      #cnSchoolGate .brand{gap:17px;margin-bottom:30px}
+      #cnSchoolGate .brand img{width:88px;height:88px;filter:drop-shadow(0 10px 22px rgba(0,0,0,.24))}
+      #cnSchoolGate .brand-name{font-size:clamp(32px,4.5vw,48px);letter-spacing:-1.9px}
+      #cnSchoolGate .brand-name span{color:#F5C52B}
+      #cnSchoolGate .brand small{color:#dce6f7;letter-spacing:3px}
+      #cnSchoolGate .card{border:1px solid rgba(255,255,255,.82);border-radius:32px;background:linear-gradient(145deg,#fff 0%,#f8faff 100%);box-shadow:0 32px 90px rgba(0,10,38,.34),0 8px 24px rgba(5,25,70,.12),inset 0 1px 0 #fff}
+      #cnSchoolGate h1{color:#071B50;letter-spacing:-1.7px}
+      #cnSchoolGate h1 span{color:#073B9A}
+      #cnSchoolGate .intro{color:#5d6b80}
+      #cnSchoolGate label{color:#142b55;letter-spacing:.01em}
+      #cnSchoolGate .entry{border:1.5px solid #c8d4e8;border-radius:16px;box-shadow:0 5px 18px rgba(7,27,80,.045);transition:border-color .2s,box-shadow .2s}
+      #cnSchoolGate .entry:focus-within{border-color:#073B9A;box-shadow:0 0 0 4px rgba(7,59,154,.10),0 8px 22px rgba(7,27,80,.07)}
+      #cnSchoolGate .entry .building{color:#073B9A}
+      #cnSchoolGate .entry input{color:#071B50;letter-spacing:.12em}
+      #cnSchoolGate button:not(.portal-action){background:linear-gradient(110deg,#073B9A 0%,#164db0 100%);border:1px solid rgba(255,255,255,.16);box-shadow:0 12px 26px rgba(7,59,154,.24),inset 0 1px 0 rgba(255,255,255,.16)}
+      #cnSchoolGate button:not(.portal-action):hover{filter:brightness(1.08);box-shadow:0 16px 30px rgba(7,59,154,.30)}
+      #cnSchoolGate .loader{border-color:#e0e6f0;background:linear-gradient(145deg,#fff,#f3f6fc);box-shadow:0 8px 24px rgba(7,27,80,.07)}
+      #cnSchoolGate .loader .spinner{border-color:#dce4f1;border-top-color:#F5C52B;border-right-color:#073B9A;box-shadow:0 0 0 5px rgba(7,59,154,.06)}
+      #cnSchoolGate .school{border-color:#dce4f1;background:#f7f9fd}
+      #cnSchoolGate .portal-choice{border-color:#e0e6f0;box-shadow:0 8px 24px rgba(7,27,80,.055)}
+      #cnSchoolGate .portal-choice-icon{background:#edf2fb;color:#073B9A}
+      #cnSchoolGate .portal-action{background:linear-gradient(135deg,#073B9A,#071B50)}
+      #cnSchoolGate .help-item{border-color:#dce4f1;background:#fff;color:#142b55;transition:transform .18s,border-color .18s,box-shadow .18s}
+      #cnSchoolGate .help-item span{color:#073B9A}
+      #cnSchoolGate .trust-mark{border-color:#F5C52B;color:#F5C52B}
+      #cnSchoolGate .powered strong{color:#F5C52B}
+      @media(max-width:700px){
+        #cnSchoolGate .brand{margin-bottom:22px}
+        #cnSchoolGate .brand img{width:64px;height:64px}
+        #cnSchoolGate .card{padding:27px 20px 25px;border-radius:26px}
+        #cnSchoolGate h1{letter-spacing:-1.1px}
+        #cnSchoolGate .entry{height:62px}
+        #cnSchoolGate .help-item{border-radius:14px}
+      }
+      @media(prefers-reduced-motion:reduce){#cnSchoolGate *{transition:none!important;animation:none!important}}
     `;
     document.head.append(css);
     const gate = document.createElement("section");
