@@ -139,6 +139,15 @@
       .container:has(.login-card) .top-controls button:hover{border-color:${gold}!important}
       .container:has(.login-card) .footer{border-top-color:${secondary}25!important}
       .container:has(.login-card) .footer-link:hover{color:${secondary}!important}
+      /* Mobile institution identity sits on a light header surface: use readable dark text. */
+      @media(max-width:900px){
+        .container:has(.login-card) .logo-wrapper .college-name,
+        .container:has(.login-card) .mobile-header .college-name{color:${primary}!important;text-shadow:none!important}
+        .container:has(.login-card) .logo-wrapper .cn-login-school-code,
+        .container:has(.login-card) .mobile-header .cn-login-school-code{color:${primary}!important;opacity:1!important;text-shadow:none!important}
+        .container:has(.login-card) .logo-wrapper .cn-powered-by,
+        .container:has(.login-card) .mobile-header .college-tagline{color:${secondary}!important;opacity:1!important;text-shadow:none!important}
+      }
       @media(max-width:560px){
         .container:has(.login-card) .top-controls{gap:6px!important}
         .container:has(.login-card) .top-controls .left-group{gap:6px!important}
@@ -171,7 +180,7 @@
 
     document.querySelectorAll(".logo-wrapper .college-name, .mobile-header .college-name").forEach(function (heading) {
       heading.textContent = name;
-      heading.style.color = "#fff";
+      heading.style.color = window.matchMedia("(max-width: 900px)").matches ? primary : "#fff";
       heading.style.maxWidth = "min(100%, 520px)";
       heading.style.overflowWrap = "anywhere";
       let codeLabel = heading.parentElement && heading.parentElement.querySelector(".cn-login-school-code");
@@ -181,7 +190,7 @@
         heading.insertAdjacentElement("afterend", codeLabel);
       }
       codeLabel.textContent = schoolCode ? "School Code: " + schoolCode : "";
-      codeLabel.style.cssText = "display:block;margin-top:5px;color:#fff;font-size:11px;font-weight:700;letter-spacing:.08em;opacity:.9";
+      codeLabel.style.cssText = "display:block;margin-top:5px;color:"+(window.matchMedia("(max-width: 900px)").matches?primary:"#fff")+";font-size:11px;font-weight:700;letter-spacing:.08em;opacity:1";
     });
     document.querySelectorAll(".mobile-header .college-tagline").forEach(function (tagline) {
       tagline.textContent = "Powered by Campus Nexus";
@@ -198,7 +207,7 @@
         motto.insertAdjacentElement("afterend", powered);
       }
       powered.textContent = "Powered by Campus Nexus";
-      powered.style.cssText = "display:block;margin-top:7px;font-size:10px;font-weight:600;letter-spacing:.08em;color:rgba(255,255,255,.82)";
+      powered.style.cssText = "display:block;margin-top:7px;font-size:10px;font-weight:600;letter-spacing:.08em;color:"+(window.matchMedia("(max-width: 900px)").matches?secondary:"rgba(255,255,255,.82)");
     }
 
     const welcome = document.querySelector(".welcome-section h2");
