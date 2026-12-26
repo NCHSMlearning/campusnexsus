@@ -134,7 +134,7 @@
    const quote=value=>'"'+String(value??'').replace(/"/g,'""')+'"';
    const lines=[fields.map(quote).join(',')];
    rows.forEach(row=>lines.push([row.admission,row.name,row.program,row.block,row.intake,row.score,row.catScore,row.examScore,row.totalMarks,row.grade,row.status,row.remarks].map(quote).join(',')));
-   const blob=new Blob(['\\ufeff'+lines.join('\\r\\n')],{type:'text/csv;charset=utf-8;'});
+   const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8;'});
    const url=URL.createObjectURL(blob),a=document.createElement('a');
    const base=String(exam.exam_name||exam.title||exam.course_name||'Examination').replace(/[^a-z0-9_-]+/gi,'_').replace(/^_+|_+$/g,'');
    a.href=url;a.download=(base||'Examination')+'_Results.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
