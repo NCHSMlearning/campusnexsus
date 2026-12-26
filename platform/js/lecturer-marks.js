@@ -2200,15 +2200,15 @@ function showMarksEntrySaveProgress(total, title) {
     document.body.appendChild(overlay);
     updateMarksEntrySaveProgress(0, total, 0, 0, 'Preparing student records…');
 }
-function updateMarksEntrySaveProgress(processed, total, saved, failed, message) {
+function updateMarksEntrySaveProgress(processed, total, saved, failed, message, percentOverride, countLabel) {
     const overlay = document.getElementById('meSaveProgressOverlay');
     if (!overlay) return;
-    const pct = total > 0 ? Math.min(100, Math.round(processed / total * 100)) : 100;
+    const pct = Number.isFinite(percentOverride) ? Math.max(0, Math.min(100, Math.round(percentOverride))) : (total > 0 ? Math.min(100, Math.round(processed / total * 100)) : 100);
     const set = (selector, value) => { const el = overlay.querySelector(selector); if (el) el.textContent = String(value); };
     const bar = overlay.querySelector('[data-me-save-bar]');
     if (bar) bar.style.width = pct + '%';
     set('[data-me-save-percent]', pct + '%');
-    set('[data-me-save-count]', processed + ' of ' + total + ' students processed');
+    set('[data-me-save-count]', countLabel || (processed + ' of ' + total + ' students processed'));
     set('[data-me-save-detail]', message || 'Saving marks securely…');
     set('[data-me-save-saved]', saved);
     set('[data-me-save-failed]', failed);
@@ -2366,7 +2366,7 @@ async function saveMarksEntry() {
             processedCount++;
             
             const progress = 20 + (processedCount / totalStudents) * 60;
-            updateMarksEntrySaveProgress(processedCount, totalStudents, saved + updated, errors, `Processing student ${processedCount} of ${totalStudents}…`);
+            updateMarksEntrySaveProgress(processedCount, totalStudents, saved + updated, errors, `Preparing student ${processedCount} of ${totalStudents}…`, 10 + (processedCount / totalStudents) * 25, `Preparing ${processedCount} of ${totalStudents} students`);
             
             const total = calculateMarksEntryTotal(mark.cat1, mark.cat2, mark.exam, assessmentType);
             const gradeInfo = getMarksEntryGrade(total, programType);
@@ -2484,7 +2484,7 @@ async function saveMarksEntry() {
             }
         }
         
-        updateMarksEntrySaveProgress(0, totalStudents, saved + updated, errors, 'Writing marks securely to the database…');
+        updateMarksEntrySaveProgress(0, totalStudents, saved + updated, errors, 'Writing marks securely to the database…', 35, 'Database save started');
         
         if (updates.length > 0) {
             const batchSize = 50;
@@ -2504,7 +2504,7 @@ async function saveMarksEntry() {
                 });
                 
                 const progress = 80 + (i + batch.length) / updates.length * 15;
-                updateMarksEntrySaveProgress(Math.min(totalStudents, processedCount + i + batch.length), totalStudents, saved + updated, errors, `Saving updated records: ${Math.min(i + batch.length, updates.length)} of ${updates.length}…`);
+                updateMarksEntrySaveProgress(saved + updated + errors, totalStudents, saved + updated, errors, `Saving updated records: ${Math.min(i + batch.length, updates.length)} of ${updates.length}…`, 35 + ((saved + updated + errors) / totalStudents) * 60, `${saved + updated + errors} of ${totalStudents} records saved or failed`);
             }
         }
         
@@ -2524,12 +2524,12 @@ async function saveMarksEntry() {
                 }
                 
                 const progress = 80 + (i + batch.length) / inserts.length * 15;
-                updateMarksEntrySaveProgress(Math.min(totalStudents, processedCount + updates.length + i + batch.length), totalStudents, saved + updated, errors, `Saving new records: ${Math.min(i + batch.length, inserts.length)} of ${inserts.length}…`);
+                updateMarksEntrySaveProgress(saved + updated + errors, totalStudents, saved + updated, errors, `Saving new records: ${Math.min(i + batch.length, inserts.length)} of ${inserts.length}…`, 35 + ((saved + updated + errors) / totalStudents) * 60, `${saved + updated + errors} of ${totalStudents} records saved or failed`);
             }
         }
         
         if (resetStudents.length > 0) {
-            updateMarksEntrySaveProgress(totalStudents, totalStudents, saved + updated, errors, 'Recording approval history…');
+            updateMarksEntrySaveProgress(totalStudents, totalStudents, saved + updated, errors, 'Recording approval history…', 98, `${saved + updated + errors} of ${totalStudents} records processed`);
             
             try {
                 const logs = resetStudents.map(s => ({
