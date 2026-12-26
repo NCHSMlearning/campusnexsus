@@ -3330,7 +3330,7 @@ const loginForm = document.getElementById('loginForm');
                     text: 'continue_with',
                     shape: 'rectangular',
                     logo_alignment: 'left',
-                    width: Math.max(220, Math.min(googleBtn.clientWidth || 320, 360))
+                    width: Math.max(1, Math.floor(googleBtn.getBoundingClientRect().width || googleBtn.clientWidth || 300))
                 });
                 console.log('Google sign-in button rendered.');
             } else {
