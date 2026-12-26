@@ -3827,32 +3827,69 @@ window.viewLecturerStudentProgress = async function(studentId, studentName, exam
     // ============================================================
     // NOTIFICATIONS
     // ============================================================
+    async function refreshLecturerNotificationCount() {
+        const badge = document.getElementById('notificationCount');
+        if (!badge) return;
+        if (!lecturerInstitutionId) {
+            badge.textContent = '0';
+            return;
+        }
+        // Avoid an expensive exact-count request over the full proctoring log history.
+        // The badge is capped at 50+; only the newest unread alerts are needed.
+        const { data, error } = await sb.from('exam_proctoring_logs')
+            .select('id')
+            .eq('institution_id', lecturerInstitutionId)
+            .eq('is_read', false)
+            .in('severity', ['critical', 'warning'])
+            .order('timestamp', { ascending: false })
+            .limit(51);
+        if (error) throw error;
+        badge.textContent = (data || []).length > 50 ? '50+' : String((data || []).length);
+    }
+
     async function setupNotifications() {
         try {
-            const { count: unreadCount, error: unreadError } = await sb.from('exam_proctoring_logs').select('id', { count: 'exact', head: true }).eq('institution_id', lecturerInstitutionId).eq('is_read', false).in('severity',['critical','warning']);
-            if (unreadError) throw unreadError;
-            document.getElementById('notificationCount').textContent = unreadCount || 0;
+            if (!lecturerInstitutionId) {
+                console.warn('Lecturer notifications paused: institution context is not ready.');
+                return;
+            }
+            await refreshLecturerNotificationCount();
 
-            sb.channel('lecturer-alerts')
-                .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'exam_proctoring_logs' }, async () => {
+            sb.channel('lecturer-alerts-' + lecturerInstitutionId)
+                .on('postgres_changes', {
+                    event: 'INSERT',
+                    schema: 'public',
+                    table: 'exam_proctoring_logs',
+                    filter: 'institution_id=eq.' + lecturerInstitutionId
+                }, async () => {
                     showToast('🔔 New proctoring alert!', 'warning');
-                    const {count,error}=await sb.from('exam_proctoring_logs').select('id',{count:'exact',head:true}).eq('institution_id',lecturerInstitutionId).eq('is_read',false).in('severity',['critical','warning']);
-                    if(!error){const badge=document.getElementById('notificationCount');if(badge)badge.textContent=count||0;}
+                    try { await refreshLecturerNotificationCount(); }
+                    catch (error) { console.warn('Could not refresh lecturer alert count:', error.message || error); }
                     loadNotifications();
                 })
                 .subscribe();
 
             await loadNotifications();
-        } catch (e) { console.error('Notification setup error:', e); }
+        } catch (e) {
+            console.error('Notification setup error:', e?.message || e);
+        }
     }
 
     async function loadNotifications() {
         const container = document.getElementById('notificationList');
+        if (!container) return;
         try {
+            if (!lecturerInstitutionId) {
+                container.innerHTML = '<div style="padding:20px;text-align:center;color:#94A3B8;">Institution context is not ready.</div>';
+                return;
+            }
+            // Keep the query tenant-scoped and exclude large screenshot payloads.
             const { data: logs, error: logsError } = await sb
                 .from('exam_proctoring_logs')
-                .select('*')
+                .select('id,student_id,event_type,timestamp,severity,exam_id,exam_name,student_name,student_reg_number,details')
+                .eq('institution_id', lecturerInstitutionId)
                 .eq('is_read', false)
+                .in('severity', ['critical', 'warning'])
                 .order('timestamp', { ascending: false })
                 .limit(10);
 
@@ -3863,48 +3900,53 @@ window.viewLecturerStudentProgress = async function(studentId, studentName, exam
                 return;
             }
 
-            // Fetch student names separately because the profile table may not
-            // have a PostgREST foreign-key relationship with proctoring logs.
-            const studentIds = [...new Set((logs || []).map(log => log.student_id).filter(Boolean))];
+            const studentIds = [...new Set(logs.map(log => log.student_id).filter(Boolean))];
             let profileMap = {};
 
             if (studentIds.length) {
                 const { data: profiles, error: profileError } = await sb
                     .from('consolidated_user_profiles_table')
                     .select('user_id, full_name, student_id')
-                    .in('user_id', studentIds);
+                    .in('user_id', studentIds)
+                    .eq('institution_id', lecturerInstitutionId);
 
                 if (profileError) {
-                    console.warn('⚠️ Notification profile lookup warning:', profileError.message);
+                    console.warn('Notification profile lookup warning:', profileError.message);
                 } else {
-                    profileMap = Object.fromEntries(
-                        (profiles || []).map(p => [String(p.user_id), p])
-                    );
+                    profileMap = Object.fromEntries((profiles || []).map(p => [String(p.user_id), p]));
                 }
             }
 
             container.innerHTML = logs.map(log => {
                 const profile = profileMap[String(log.student_id)] || {};
-                const displayName = profile.full_name || profile.student_id || log.student_id || 'Student';
-
+                const displayName = profile.full_name || profile.student_id || log.student_name || log.student_reg_number || 'Student';
                 return `
                     <div class="notification-item" style="padding:12px 16px;border-bottom:1px solid #E2E8F0;cursor:pointer;" onclick="markNotificationRead('${log.id}')">
-                        <div class="notification-title">${log.event_type?.replace(/_/g, ' ') || 'Alert'}</div>
+                        <div class="notification-title">${String(log.event_type || 'Alert').replace(/_/g, ' ')}</div>
                         <div class="notification-detail">Student: ${displayName}</div>
                         <div class="notification-time">${new Date(log.timestamp).toLocaleString()}</div>
                     </div>
                 `;
             }).join('');
-        } catch (e) { console.error('Error loading notifications:', e); }
+        } catch (e) {
+            console.error('Error loading notifications:', e?.message || e);
+            container.innerHTML = '<div style="padding:16px;color:#b91c1c;">Notifications are temporarily unavailable.</div>';
+        }
     }
 
     async function markNotificationRead(id) {
         try {
-            await sb.from('exam_proctoring_logs').update({ is_read: true }).eq('id', id);
-            const {count,error}=await sb.from('exam_proctoring_logs').select('id',{count:'exact',head:true}).eq('institution_id',lecturerInstitutionId).eq('is_read',false).in('severity',['critical','warning']);
-            if(!error){const badge=document.getElementById('notificationCount');if(badge)badge.textContent=count||0;}
-            loadNotifications();
-        } catch (e) { console.error('Error marking notification read:', e); }
+            if (!lecturerInstitutionId) throw new Error('Institution context is missing.');
+            const { error } = await sb.from('exam_proctoring_logs')
+                .update({ is_read: true })
+                .eq('id', id)
+                .eq('institution_id', lecturerInstitutionId);
+            if (error) throw error;
+            await refreshLecturerNotificationCount();
+            await loadNotifications();
+        } catch (e) {
+            console.error('Error marking notification read:', e?.message || e);
+        }
     }
 
     document.addEventListener('DOMContentLoaded', function() {
