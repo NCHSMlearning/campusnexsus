@@ -166,6 +166,81 @@ function hideLoading() {
 }
 
 // ============================================================
+// SAVE-ALL PROGRESS UI
+// ============================================================
+function lecturerNCKProgressUpdate(processed, total, saved, failed, skipped, message) {
+    var overlay = document.getElementById('lecturerNCKSaveProgress');
+    if (!overlay) return;
+    var percent = total > 0 ? Math.min(100, Math.round((processed / total) * 100)) : 100;
+    var bar = overlay.querySelector('[data-nck-progress-bar]');
+    var pct = overlay.querySelector('[data-nck-progress-percent]');
+    var count = overlay.querySelector('[data-nck-progress-count]');
+    var detail = overlay.querySelector('[data-nck-progress-detail]');
+    var savedEl = overlay.querySelector('[data-nck-saved]');
+    var failedEl = overlay.querySelector('[data-nck-failed]');
+    var skippedEl = overlay.querySelector('[data-nck-skipped]');
+    if (bar) bar.style.width = percent + '%';
+    if (pct) pct.textContent = percent + '%';
+    if (count) count.textContent = processed + ' of ' + total + ' students processed';
+    if (detail && message) detail.textContent = message;
+    if (savedEl) savedEl.textContent = saved;
+    if (failedEl) failedEl.textContent = failed;
+    if (skippedEl) skippedEl.textContent = skipped;
+}
+
+function lecturerNCKShowSaveProgress(total) {
+    var existing = document.getElementById('lecturerNCKSaveProgress');
+    if (existing) existing.remove();
+    var overlay = document.createElement('div');
+    overlay.id = 'lecturerNCKSaveProgress';
+    overlay.setAttribute('role', 'status');
+    overlay.setAttribute('aria-live', 'polite');
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:1000000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(15,23,42,.48);backdrop-filter:blur(5px);';
+    overlay.innerHTML = `
+      <section style="width:min(460px,100%);background:#fff;border-radius:20px;padding:26px 26px 22px;box-shadow:0 24px 70px rgba(15,23,42,.28);font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#172033;">
+        <div style="display:flex;align-items:center;gap:14px;margin-bottom:18px;">
+          <div style="width:48px;height:48px;flex:0 0 48px;border-radius:15px;background:#e8f1ff;color:#2563eb;display:grid;place-items:center;font-size:21px;">
+            <i class="fas fa-cloud-arrow-up"></i>
+          </div>
+          <div style="min-width:0;flex:1;">
+            <div style="font-size:17px;font-weight:800;letter-spacing:-.3px;">Saving NCK marks</div>
+            <div data-nck-progress-detail style="font-size:12px;color:#64748b;margin-top:4px;">Preparing student records…</div>
+          </div>
+          <div data-nck-progress-percent style="font-size:21px;font-weight:850;color:#2563eb;font-variant-numeric:tabular-nums;">0%</div>
+        </div>
+        <div style="height:11px;background:#e8edf5;border-radius:20px;overflow:hidden;">
+          <div data-nck-progress-bar style="height:100%;width:0%;border-radius:20px;background:linear-gradient(90deg,#2563eb,#0d9488);transition:width .22s ease;"></div>
+        </div>
+        <div data-nck-progress-count style="margin-top:10px;font-size:12px;color:#64748b;font-weight:600;">0 of ${total} students processed</div>
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:20px;">
+          <div style="background:#ecfdf5;border:1px solid #bbf7d0;border-radius:12px;padding:11px 8px;text-align:center;">
+            <div data-nck-saved style="font-size:21px;font-weight:800;color:#047857;">0</div><div style="font-size:11px;color:#047857;font-weight:650;">Saved</div>
+          </div>
+          <div style="background:#fff1f2;border:1px solid #fecdd3;border-radius:12px;padding:11px 8px;text-align:center;">
+            <div data-nck-failed style="font-size:21px;font-weight:800;color:#be123c;">0</div><div style="font-size:11px;color:#be123c;font-weight:650;">Failed</div>
+          </div>
+          <div style="background:#f1f5f9;border:1px solid #e2e8f0;border-radius:12px;padding:11px 8px;text-align:center;">
+            <div data-nck-skipped style="font-size:21px;font-weight:800;color:#475569;">0</div><div style="font-size:11px;color:#475569;font-weight:650;">Skipped</div>
+          </div>
+        </div>
+        <div style="margin-top:17px;display:flex;align-items:center;gap:9px;font-size:11px;color:#94a3b8;">
+          <span style="width:7px;height:7px;border-radius:50%;background:#0d9488;box-shadow:0 0 0 4px #ccfbf1;"></span>
+          Please keep this page open while records are being saved.
+        </div>
+      </section>`;
+    document.body.appendChild(overlay);
+    lecturerNCKProgressUpdate(0, total, 0, 0, 0, 'Preparing student records…');
+}
+
+function lecturerNCKHideSaveProgress(delay) {
+    window.setTimeout(function() {
+        var overlay = document.getElementById('lecturerNCKSaveProgress');
+        if (overlay) overlay.remove();
+    }, typeof delay === 'number' ? delay : 900);
+}
+
+
+// ============================================================
 // GET LECTURER INFO
 // ============================================================
 async function lecturerNCKGetLecturerInfo() {
@@ -1026,11 +1101,15 @@ async function lecturerNCKSaveAll(silent) {
     }
 
     LecturerNCK.isSaving = true;
-    showLoading('Saving NCK marks...');
-
     var savedCount = 0;
     var errorCount = 0;
+    var skippedCount = 0;
+    var processedCount = 0;
     var errors = [];
+    lecturerNCKShowSaveProgress(students.length);
+
+    // Allow the progress dialog to paint before the first network request.
+    await new Promise(function(resolve) { window.requestAnimationFrame(resolve); });
 
     try {
         for (var s = 0; s < students.length; s++) {
@@ -1052,34 +1131,64 @@ async function lecturerNCKSaveAll(silent) {
                 var existingLocal = LecturerNCK.marks[lookup];
 
                 if (!hasAnyScore && !existingLocal) {
-                    continue;
+                    skippedCount++;
+                } else {
+                    await lecturerNCKSaveStudentToDatabase(student, scores, { silent: true });
+                    savedCount++;
                 }
-
-                await lecturerNCKSaveStudentToDatabase(student, scores, { silent: true });
-                savedCount++;
             } catch (err) {
                 errorCount++;
-                errors.push((student.full_name || student.admission_number || student.student_id) + ': ' + err.message);
+                errors.push((student.full_name || student.admission_number || student.student_id) + ': ' + (err.message || 'Unknown database error'));
                 console.error('❌ [NCK] Error saving student:', student, err);
+            } finally {
+                processedCount++;
+                lecturerNCKProgressUpdate(
+                    processedCount,
+                    students.length,
+                    savedCount,
+                    errorCount,
+                    skippedCount,
+                    errorCount ? 'Saving records and tracking failed rows…' : 'Saving student marks securely…'
+                );
+                // Keep the UI responsive and make progress visible between rows.
+                if (processedCount % 3 === 0) {
+                    await new Promise(function(resolve) { window.requestAnimationFrame(resolve); });
+                }
             }
         }
+    } catch (saveError) {
+        errorCount++;
+        errors.push('Save process: ' + (saveError.message || 'Unexpected error'));
+        console.error('❌ [NCK] Save process failed:', saveError);
     } finally {
         hideLoading();
         LecturerNCK.isSaving = false;
     }
 
+    lecturerNCKProgressUpdate(
+        students.length,
+        students.length,
+        savedCount,
+        errorCount,
+        skippedCount,
+        errorCount ? 'Completed with some records requiring attention.' : 'All student records have been processed.'
+    );
+
     if (errorCount > 0) {
-        showToast('⚠️ Saved ' + savedCount + ' records, ' + errorCount + ' errors. Check console.', 'warning');
+        showToast('⚠️ Saved ' + savedCount + ', failed ' + errorCount + ', skipped ' + skippedCount + '.', 'warning');
         console.error('❌ [NCK] Save errors:', errors);
     } else if (savedCount > 0) {
-        showToast('✅ Saved ' + savedCount + ' NCK records to database!', 'success');
+        showToast('✅ Saved ' + savedCount + ' NCK records successfully.', 'success');
     } else {
         showToast('⚠️ No marks found to save.', 'warning');
     }
 
-    // Reload only after the operation completes.
+    // Reload only after the operation completes; keep progress visible until completion is shown.
     if (savedCount > 0 && !silent) {
+        lecturerNCKHideSaveProgress(650);
         await lecturerNCKLoadData();
+    } else {
+        lecturerNCKHideSaveProgress(errorCount > 0 ? 2600 : 1500);
     }
 
     return errorCount === 0;
