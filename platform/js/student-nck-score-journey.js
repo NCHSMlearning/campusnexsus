@@ -52,7 +52,14 @@
  window.nckScoreJourney={load,refresh:load};
  document.addEventListener('click',e=>{if(e.target.closest?.('[data-tab="nck-score-journey"]'))setTimeout(load,180);});
  const bind=()=>{const b=$('nckj-refresh');if(b&&!b.dataset.bound){b.dataset.bound='1';b.addEventListener('click',load);} };
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind);else bind();
- document.addEventListener('appReady',()=>{bind();if(document.querySelector('#nck-score-journey[style*="display: block"]'))load();});
- document.addEventListener('supabaseReady',()=>{bind();if(document.querySelector('#nck-score-journey[style*="display: block"]'))load();});
+ const isActive=()=>{const p=$('nck-score-journey');return !!p&&(p.classList.contains('active')||p.style.display==='block'||(window.nchsmGetInitialTab&&window.nchsmGetInitialTab()==='nck-score-journey'));};
+ const autoInitialize=()=>{bind();if(isActive())load();};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',autoInitialize);else autoInitialize();
+ document.addEventListener('appReady',autoInitialize);
+ document.addEventListener('supabaseReady',autoInitialize);
+ // The student shell may restore its saved tab before Supabase auth finishes.
+ // Retry briefly so the initial NCK deep link loads without requiring a manual refresh.
+ let initAttempts=0;
+ const retryInitialLoad=()=>{if(!isActive()||loaded)return;if((window.app?.supabase||window.supabaseClient||window.supabase)&& (window.currentUserProfile||window.app?.user||window.db?.currentUserProfile)){load();return;}if(++initAttempts<20)setTimeout(retryInitialLoad,350);};
+ setTimeout(retryInitialLoad,250);
 })();
