@@ -560,6 +560,7 @@ class LecturerDatabase {
             const { data, error } = await this.supabase
                 .from('nck_marks')
                 .select('*')
+                .eq('institution_id', this.getCurrentInstitutionId())
                 .eq('block', block)
                 .eq('subject_name', sheet);
             
@@ -804,9 +805,12 @@ class LecturerDatabase {
     // Save NCK marks (from nck_marks)
     async saveNCKMarks(markData) {
         try {
+            const institutionId = markData?.institution_id || this.getCurrentInstitutionId();
+            if (!institutionId) throw new Error('Institution context is required to save NCK marks.');
+            const scopedMarkData = { ...markData, institution_id: institutionId };
             const { error } = await this.supabase
                 .from('nck_marks')
-                .upsert(markData, { onConflict: 'admission_number,subject_name,block' });
+                .upsert(scopedMarkData, { onConflict: 'admission_number,subject_name,block' });
             
             if (error) throw error;
             
