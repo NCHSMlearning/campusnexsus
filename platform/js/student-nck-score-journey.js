@@ -22,6 +22,12 @@
   const set=(id,v)=>{if($(id))$(id).textContent=v;};
   set('nckj-xy-count',xy);set('nckj-assessment-count',ass);set('nckj-total',rows.length);
   set('nckj-items',nums.length);set('nckj-average',mean===null?'—':mean.toFixed(2));set('nckj-high',nums.length?Math.max(...nums).toFixed(1):'—');set('nckj-low',nums.length?Math.min(...nums).toFixed(1):'—');
+  const pct=mean===null?0:Math.max(0,Math.min(100,mean));
+  set('nckj-average',mean===null?'—':mean.toFixed(2)+'%');
+  set('nckj-journey-percent',mean===null?'—':pct.toFixed(1)+'%');
+  const bar=$('nckj-journey-bar');if(bar)bar.style.width=pct+'%';
+  set('nckj-journey-caption',mean===null?'No published numeric marks are available yet.':'Your current mean is '+mean.toFixed(2)+'% across '+nums.length+' published assessment marks.');
+
   set('nckj-last-updated','Your published NCK results • Updated '+new Date().toLocaleString());
  }
  async function load(){
