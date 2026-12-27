@@ -739,6 +739,11 @@ const client = window.getInstitutionAnalyticsClient?.();
             placeholder.style.display = 'block';
             placeholder.innerHTML = '<div style="padding:34px 20px;text-align:center;color:#b91c1c"><h3>Analytics could not be loaded</h3><p>' + window.escapeHtml(error && error.message ? error.message : 'An unexpected data error occurred.') + '</p><button type="button" class="btn-action" onclick="refreshAnalytics()">Try again</button></div>';
         }
+        const marksheetLoading = document.getElementById('consolidatedLoading');
+        if (marksheetLoading && marksheetLoading.textContent.includes('Loading consolidated')) {
+            marksheetLoading.style.display = 'block';
+            marksheetLoading.innerHTML = '<div style="padding:20px;text-align:center;color:#9f1239"><i class="fa-solid fa-triangle-exclamation"></i><p>Consolidated marksheet could not load.</p><small>' + window.escapeHtml(error?.message || 'Please refresh and try again.') + '</small></div>';
+        }
         if (typeof window.showNotification === 'function') window.showNotification('Error loading analytics: ' + error.message, 'error');
     } finally {
         if (requestId === window._analyticsLoadRequestId && !analyticsLoadFailed) window.showAnalyticsLoading(false);
@@ -2025,13 +2030,16 @@ window.renderConsolidatedMarksheet = function() {
     
     if (!container || !tbody || !loading || !table || !summary) return;
     
-    const students = window._analyticsStudents || [];
-    const marks = window._analyticsMarks || [];
+    const students = Array.isArray(window._analyticsStudents) ? window._analyticsStudents : [];
+    const marks = Array.isArray(window._analyticsMarks) ? window._analyticsMarks : [];
     
-    if (students.length === 0) {
+    // The tenant-scoped marks query is authoritative for the consolidated view.
+    // Some legacy profiles carry a different student identifier than their marks;
+    // retain those tenant-scoped mark rows rather than silently dropping learners.
+    if (students.length === 0 && marks.length === 0) {
         loading.style.display = 'block';
+        loading.innerHTML = '<div style="padding:24px;text-align:center;color:#64748b"><i class="fa-solid fa-inbox" style="font-size:26px"></i><p style="margin:10px 0 0">No approved results match these filters.</p><small>Change the programme, marks year, intake or academic period and refresh.</small></div>';
         table.style.display = 'none';
-        loading.innerHTML = '<p style="color: #94a3b8;">No learners match the selected institution and academic filters. Adjust the filters and reload analytics.</p>';
         summary.style.display = 'none';
         return;
     }
@@ -2066,13 +2074,24 @@ window.renderConsolidatedMarksheet = function() {
         identifiers.forEach(id => { studentData[id] = record; });
     });
     
-    // 3. Populate marks per student
+    // 3. Populate marks per student; create a safe tenant-scoped fallback row
+    // when a legacy profile cannot be joined by its current identifiers.
     marks.forEach(m => {
         const identifiers = window.getAnalyticsStudentIdentifiers(m);
-        const unit = m.subject_name ? m.subject_name.trim() : '';
+        const unit = m.subject_name ? String(m.subject_name).trim() : '';
         const score = window.getAnalyticsEffectiveScore(m);
-        const record = identifiers.map(id => studentData[id]).find(Boolean);
-        if (record && unit && unit !== '' && score !== null && unitSet.has(unit)) {
+        let record = identifiers.map(id => studentData[id]).find(Boolean);
+        if (!record && identifiers.length) {
+            const fallbackStudent = {
+                full_name: m.student_name || m.full_name || 'Learner record',
+                student_id: m.student_id || '',
+                admission_number: m.admission_number || '',
+                program: m.program || ''
+            };
+            record = {student:fallbackStudent,units:{},total:0,count:0,passed:0};
+            identifiers.forEach(id => { studentData[id] = record; });
+        }
+        if (record && unit && score !== null && unitSet.has(unit)) {
             const previous = record.units[unit];
             if (previous !== undefined) {
                 record.total -= previous;
@@ -2118,8 +2137,9 @@ window.renderConsolidatedMarksheet = function() {
     let filtered = consolidatedData;
     if (searchTerm) {
         filtered = filtered.filter(d => 
-            d.student.full_name?.toLowerCase().includes(searchTerm) ||
-            String(d.student.student_id || '').toLowerCase().includes(searchTerm) || String(d.student.admission_number || '').toLowerCase().includes(searchTerm)
+            String(d.student.full_name || d.student.name || d.student.student_name || '').toLowerCase().includes(searchTerm) ||
+            String(d.student.student_id || '').toLowerCase().includes(searchTerm) ||
+            String(d.student.admission_number || '').toLowerCase().includes(searchTerm)
         );
     }
     
@@ -2166,7 +2186,8 @@ window.renderConsolidatedMarksheet = function() {
     
     // 9. Build table rows - FIXED to match headers
     if (filtered.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="20" style="padding: 30px; text-align: center; color: #94a3b8;">No learners match your search</td></tr>';
+        const colCount = 3 + units.length + 5;
+        tbody.innerHTML = '<tr><td colspan="' + colCount + '" style="padding:30px;text-align:center;color:#64748b">No learners match this search. Clear the search to see the full cohort.</td></tr>';
         summary.style.display = 'none';
         return;
     }
@@ -2235,6 +2256,9 @@ window.renderConsolidatedMarksheet = function() {
     if (passRateEl) passRateEl.textContent = passRateAll === null ? '—' : passRateAll + '%';
     if (topPerformerEl) topPerformerEl.textContent = topPerformer;
     summary.style.display = 'flex';
+    loading.style.display = 'none';
+    table.style.display = 'table';
+    container.dataset.renderedAt = new Date().toISOString();
 };
 // ============================================================
 // CONSOLIDATED MARKSHEET - EXPORT EXCEL
