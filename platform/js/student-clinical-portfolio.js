@@ -30,7 +30,7 @@
     return state.objectives.filter(o =>
       (!o.block || !block || String(block).trim().toLowerCase().includes(String(o.block).trim().toLowerCase()) || String(o.block).trim().toLowerCase().includes(String(block).trim().toLowerCase())) &&
       (!o.program || !program || String(o.program).trim().toLowerCase()===String(program).trim().toLowerCase()) &&
-      (!o.intake_year || !student.intake_year || String(o.intake_year).trim()===String(student.intake_year).trim()) &&
+      (!o.intake_year || (student.intake_year && String(o.intake_year).trim()===String(student.intake_year).trim())) &&
       String(o.rotation_name).trim().toLowerCase()===String(name).trim().toLowerCase()
     );
   }
