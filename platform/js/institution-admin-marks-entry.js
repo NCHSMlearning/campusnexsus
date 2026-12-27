@@ -144,22 +144,28 @@
  async function loadPrograms(){
   if(programsLoading)return;programsLoading=true;
   try{
-   const [catalog,legacy,markYears,intakes]=await Promise.all([
+   // These lookups are intentionally independent. A marks-history or intake
+   // RLS/query error must not prevent the academic-year selector from loading.
+   const requests=await Promise.allSettled([
     db().from("programs").select("program_code,program_name,status,category,program_type").eq("institution_id",tenant()).order("program_code"),
     db().from("units_catalog").select("program").eq("institution_id",tenant()).eq("status","active").limit(5000),
     db().from("student_marks").select("academic_year").eq("institution_id",tenant()).not("academic_year","is",null).limit(5000),
-    db().from("program_intakes").select("intake_year").eq("institution_id",tenant()).not("intake_year","is",null).limit(1000)
+    db().from("program_intakes").select("intake_year").eq("institution_id",tenant()).not("intake_year","is",null).limit(1000),
+    db().from("student_unit_registrations").select("academic_year").eq("institution_id",tenant()).not("academic_year","is",null).limit(5000)
    ]);
-   if(catalog.error)throw catalog.error;if(legacy.error)throw legacy.error;if(markYears.error)throw markYears.error;if(intakes.error)throw intakes.error;
-   // Keep legacy programme codes visible until every existing catalogue has been
-   // reconciled to a programme row; prefer the canonical programme table.
-   const codes=[...(catalog.data||[]).filter(x=>!x.status||String(x.status).toLowerCase()==="active").map(x=>x.program_code),...(legacy.data||[]).map(x=>x.program)];
-   fill("iaMEProgramSelect",codes,"Select programme");
-   const yearValues=[...new Set([...(markYears.data||[]).map(x=>String(x.academic_year||"").trim()),...(intakes.data||[]).map(x=>String(x.intake_year||"").trim()),String(new Date().getFullYear())].filter(Boolean))].sort((a,b)=>b.localeCompare(a,undefined,{numeric:true}));
+   const valueAt=i=>requests[i].status==="fulfilled"&&!requests[i].value.error?requests[i].value.data||[]:[];
+   requests.forEach((r,i)=>{if(r.status==="rejected"||r.value?.error)console.warn("[Institution marks capture] Optional filter source "+i+" unavailable:",r.status==="rejected"?r.reason?.message:r.value.error.message);});
+   const catalog=valueAt(0),legacy=valueAt(1);
+   // Retain the page's configured options if a programme query is temporarily unavailable.
+   const codes=[...new Set([...catalog.filter(x=>!x.status||String(x.status).toLowerCase()==="active").map(x=>x.program_code),...legacy.map(x=>x.program)].filter(Boolean))];
+   if(codes.length)fill("iaMEProgramSelect",codes,"Select programme");
+   const years=[...valueAt(2).map(x=>x.academic_year),...valueAt(3).map(x=>x.intake_year),...valueAt(4).map(x=>x.academic_year),new Date().getFullYear()]
+    .map(x=>String(x??"").trim()).filter(x=>/^\\d{4}$/.test(x));
+   const yearValues=[...new Set(years)].sort((a,b)=>Number(b)-Number(a));
    fill("iaMEYearSelect",yearValues,"Select marks year");
-   const yearSelect=$("iaMEYearSelect");if(yearSelect&&!yearSelect.value&&yearValues.includes(String(new Date().getFullYear())))yearSelect.value=String(new Date().getFullYear());
-   say("Choose a programme, academic period, year of study, unit and marks year.");
-  }catch(e){say("Programmes could not be loaded: "+e.message,true);}
+   const yearSelect=$("iaMEYearSelect");if(yearSelect&&!yearSelect.value&&yearValues.length)yearSelect.value=yearValues[0];
+   say("Academic year options loaded. Choose the programme and its institution-configured academic period.");
+  }catch(e){say("Marks-entry filters could not be loaded: "+e.message,true);}
   finally{programsLoading=false;}
  }
  async function loadBlocks(){
@@ -171,20 +177,20 @@
    // Resolve the institution's configured programme first. The resolver may
    // return its canonical programme when a legacy profile code is used.
    let structurePeriods=[],configuredType="Block",periodError=null;
-   if(window.CampusAcademicStructure){
-    try{academicStructure=await window.CampusAcademicStructure.resolve(db(),tenant(),selectedProgram,{refresh:true});}
-    catch(e){periodError=e;}
-   }
-   if(academicStructure){
+   if(!window.CampusAcademicStructure)throw new Error("Institutional academic-structure service is not loaded. Refresh the dashboard and check the Academic Structure module.");
+   academicStructure=await window.CampusAcademicStructure.resolve(db(),tenant(),selectedProgram,{refresh:true});
+   if(academicStructure?.program){
     configuredType=academicStructure.type||configuredType;
     structurePeriods=(academicStructure.periods||[]).map(x=>typeof x==="string"?x:(x?.name||x?.block_name||"")).filter(Boolean);
    }
+   if(!academicStructure?.program)throw new Error("No institutional academic structure is configured for "+selectedProgram+". Check the programme in Academic Structure settings.");
    const programResult=await db().from("programs").select("id,structure_type,category,program_type,program_name,program_code").eq("program_code",selectedProgram).eq("institution_id",tenant()).maybeSingle();
    if(programResult.error)throw programResult.error;
    const programRow=programResult.data||academicStructure?.program||null;
    const programId=programRow?.id||null;
    const programCode=programRow?.program_code||selectedProgram;
-   if(programRow?.structure_type)configuredType=programRow.structure_type;
+   // The structure resolver's institution-scoped configuration is authoritative.
+   if(!academicStructure?.type&&programRow?.structure_type)configuredType=programRow.structure_type;
 
    const intakeSelect=$("iaMEIntakeSelect");
    if(intakeSelect){
@@ -207,21 +213,20 @@
     if(!canonical.error)configuredRows=(canonical.data||[]).map(x=>x.block_name).filter(Boolean);
     else periodError=periodError||canonical.error;
    }
-   // Period choices come from the configured academic structure, not from
-   // the unit catalogue. A catalogue/RLS error must never blank a valid semester list.
-   let catalogueRows=[];
-   try{
-    const catalogue=await db().from("units_catalog").select("block,year").eq("program",programCode).eq("institution_id",tenant()).eq("status","active").not("block","is",null).limit(5000);
-    if(catalogue.error)console.warn("[Institution marks capture] Unit catalogue unavailable while loading periods:",catalogue.error.message);
-    else catalogueRows=catalogue.data||[];
-   }catch(catalogueError){console.warn("[Institution marks capture] Unit catalogue lookup failed:",catalogueError?.message||catalogueError);}
-   const cataloguePeriods=catalogueRows.map(x=>String(x.block||"").trim()).filter(Boolean);
-   const periodNames=[...new Set([...structurePeriods,...configuredRows,...cataloguePeriods])];
+   // Only the institution's programme structure determines the period options.
+   // Legacy unit-catalogue labels are not allowed to add or replace periods.
+   const periodNames=[...new Set(structurePeriods.length?structurePeriods:configuredRows)];
    const type=configuredType||"Block",singular=String(type).toLowerCase();
    const select=$("iaMEBlockSelect");if(select){select.setAttribute("aria-label","Marks entry "+singular);select.setAttribute("data-academic-structure",type);}
    const periodLabel=$("me_period_label");if(periodLabel)periodLabel.textContent=type;
    fill("iaMEBlockSelect",periodNames,"Select "+singular);
-   const studyYears=[...new Set(catalogueRows.filter(x=>!x.block||periodNames.includes(String(x.block).trim())).map(x=>Number(x.year)).filter(x=>Number.isInteger(x)&&x>0))].sort((a,b)=>a-b);
+   let catalogueRows=[];
+   try{
+    const catalogue=await db().from("units_catalog").select("year").eq("program",programCode).eq("institution_id",tenant()).eq("status","active").limit(5000);
+    if(catalogue.error)console.warn("[Institution marks capture] Unit catalogue unavailable while loading study years:",catalogue.error.message);
+    else catalogueRows=catalogue.data||[];
+   }catch(catalogueError){console.warn("[Institution marks capture] Study-year lookup failed:",catalogueError?.message||catalogueError);}
+   const studyYears=[...new Set(catalogueRows.map(x=>Number(x.year)).filter(x=>Number.isInteger(x)&&x>0))].sort((a,b)=>a-b);
    fill("iaMEStudyYearSelect",studyYears.map(String),"All years of study");
    if(!periodNames.length)throw new Error(periodError?.message||"No active academic periods were returned for "+selectedProgram+". Check the programme's configured academic structure.");
    say(periodNames.length+" academic period(s) loaded for "+selectedProgram+". Choose a "+singular+", unit and academic year.");
