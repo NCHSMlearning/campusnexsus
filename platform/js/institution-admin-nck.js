@@ -255,7 +255,7 @@ function fastEntryDialog(){
    const {data,error}=await db().from("nck_marks").update(patch).eq("id",r.id).eq("institution_id",tenantId).eq("academic_year",intake()).eq("block",block()).eq("subject_name",sheet()).eq("published",false).select("id");
    if(error)throw error;if(!data?.length)throw new Error("Record was not updated. Refresh and check its review/publication status.");
    Object.assign(r,patch);render();message.textContent="Saved "+area+" for "+(r.student_name||"student")+".";
-   if(index<eligible.length-1){index++;show();}else{message.textContent="All students visited. The last mark was saved successfully.";saveBtn.textContent="Close";saveBtn.disabled=false;saveBtn.onclick=close;}
+   if(index<eligible.length-1){index++;show();}else{message.textContent="All students visited. The last mark was saved successfully.";saveBtn.textContent="Done";setTimeout(close,700);}
   }catch(e){message.textContent="Save failed: "+e.message;notify("Fast Entry failed: "+e.message,true);}
   finally{saving=false;saveBtn.disabled=false;prevBtn.disabled=index===0;}
  });
