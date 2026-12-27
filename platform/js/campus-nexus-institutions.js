@@ -65,8 +65,26 @@
     } catch (_) { return ""; }
   };
   const notify = (message, type = "info") => {
-    if (typeof window.showNotification === "function") window.showNotification(message, type);
-    else alert(message);
+    if (typeof window.showNotification === "function") {
+      window.showNotification(message, type);
+      return;
+    }
+    let host = document.getElementById("cnInstitutionNoticeHost");
+    if (!host) {
+      host = document.createElement("div");
+      host.id = "cnInstitutionNoticeHost";
+      host.setAttribute("aria-live", "polite");
+      host.setAttribute("aria-atomic", "true");
+      host.style.cssText = "position:fixed;right:20px;top:20px;z-index:20000;display:grid;gap:10px;width:min(420px,calc(100vw - 32px));pointer-events:none";
+      document.body.appendChild(host);
+    }
+    const notice = document.createElement("div");
+    const palette = type === "error" ? ["#fff1f2","#be123c"] : type === "success" ? ["#ecfdf5","#047857"] : ["#eff6ff","#1d4ed8"];
+    notice.setAttribute("role", type === "error" ? "alert" : "status");
+    notice.style.cssText = "padding:13px 16px;border:1px solid " + palette[1] + "33;border-left:4px solid " + palette[1] + ";border-radius:12px;background:" + palette[0] + ";color:#172b45;box-shadow:0 12px 32px rgba(15,23,42,.16);font:600 13px/1.5 system-ui,sans-serif;pointer-events:auto";
+    notice.textContent = String(message || "");
+    host.appendChild(notice);
+    window.setTimeout(() => notice.remove(), 6500);
   };
   const setBusy = (busy) => {
     const button = $("cnInstitutionSave");
@@ -654,12 +672,20 @@
 
   function openInstitutionModal() {
     ensureInstitutionModal();
-    if (!institutionModal) return;
+    if (!institutionModal) throw new Error("The institution registration dialog could not be initialized.");
+    const form = $("cnInstitutionForm");
+    const body = $("cnInstitutionModalBody");
+    if (!form || !body) throw new Error("The institution registration form is unavailable.");
+    // resetForm() closes the dialog and restores the form to its original page
+    // position. Reattach it every time before showing the modal.
+    if (form.parentElement !== body) body.appendChild(form);
     institutionModal.classList.add("is-open");
     institutionModal.setAttribute("aria-hidden","false");
     document.body.classList.add("cn-modal-lock");
-    $("cnInstitutionModalHeading").textContent = "Manage " + ($("cnInstitutionName")?.value || "institution");
-    $("cnInstitutionModalBody").scrollTop = 0;
+    $("cnInstitutionModalHeading").textContent = editingId
+      ? "Manage " + ($("cnInstitutionName")?.value || "institution")
+      : "Register a new institution";
+    body.scrollTop = 0;
   }
   function closeInstitutionModal() {
     if (!institutionModal) return;
@@ -1461,14 +1487,23 @@
       requestAnimationFrame(() => $("cnInstitutionName")?.focus());
     };
     window.cnOpenAddInstitution = openAddInstitution;
-    const addInstitutionButton = $("cnAddInstitution");
-    if (addInstitutionButton && addInstitutionButton.dataset.cnOpenBound !== "1") {
-      addInstitutionButton.dataset.cnOpenBound = "1";
-      addInstitutionButton.addEventListener("click", event => {
+    // Delegate the action so the control remains functional if the platform
+    // header is re-rendered after this module initializes.
+    if (!document.documentElement.dataset.cnInstitutionAddDelegated) {
+      document.documentElement.dataset.cnInstitutionAddDelegated = "1";
+      document.addEventListener("click", event => {
+        const trigger = event.target?.closest?.(
+          "#cnAddInstitution,[data-action='add-institution'],[data-open='institution-form'],[data-target='#cnInstitutionForm'],[data-bs-target='#cnInstitutionForm']"
+        );
+        if (!trigger) return;
         event.preventDefault();
         event.stopPropagation();
-        openAddInstitution();
-      });
+        try { window.cnOpenAddInstitution?.(); }
+        catch (error) {
+          console.error("[Campus Nexus] Could not open institution registration:", error);
+          notify(error.message || "Unable to open institution registration. Please refresh and try again.", "error");
+        }
+      }, true);
     }
 
     $("cnInstitutionCancel").addEventListener("click",resetForm);
