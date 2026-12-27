@@ -884,7 +884,7 @@ const LecturerUI = {
                     // Try to load the script dynamically
                     console.log('📥 Loading lecturer-nck.js dynamically...');
                     const script = document.createElement('script');
-                    script.src = 'js/lecturer-nck.js';
+                    script.src = 'js/lecturer-nck.js?v=20261227-zero-score-v2';
                     script.onload = function() {
                         console.log('✅ lecturer-nck.js loaded!');
                         if (typeof lecturerNCKLoadData === 'function') {
