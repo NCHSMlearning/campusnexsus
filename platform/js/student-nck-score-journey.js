@@ -6,22 +6,23 @@
  let rows=[],busy=false,loaded=false;
  const typeOf=r=>String(r.assessment_type||'').toUpperCase()==='XY_FORMS'?'XY_FORMS':'ASSESSMENT';
  const scoresOf=r=>{let v=r.scores||{};if(typeof v==='string'){try{v=JSON.parse(v)}catch(_){v={}}}return v&&typeof v==='object'&&!Array.isArray(v)?v:{}};
+ const enteredOf=r=>{const scores=scoresOf(r),present=Array.isArray(r.score_presence)?new Set(r.score_presence):new Set(Object.keys(scores).filter(k=>scores[k]!==null&&scores[k]!==undefined&&scores[k]!==''&&Number.isFinite(Number(scores[k]))&&Number(scores[k])!==0));return Object.entries(scores).filter(([k,v])=>present.has(k)&&v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))&&Number(v)>=0&&Number(v)<=100);};
  const set=(id,v)=>{const n=$(id);if(n)n.textContent=v};
  function renderGroup(type,hostId,countId){
   const host=$(hostId);if(!host)return;
   const list=rows.filter(r=>typeOf(r)===type);set(countId,list.length);
   if(!list.length){host.innerHTML='<div class="nckj-empty">No published '+(type==='XY_FORMS'?'XY FORMS':'assessment')+' marks are available yet.</div>';return;}
   host.innerHTML=list.map((r,i)=>{
-   const scores=scoresOf(r),entries=Object.entries(scores).filter(([k,v])=>v!==null&&v!==undefined&&v!=='');
+   const scores=scoresOf(r),entries=enteredOf(r);
    const title=type==='XY_FORMS'?'XY FORMS • Clinical practice record':'ASSESSMENT • Case-based clinical assessment';
    return '<article class="nckj-sheet-card"><header><div><strong>'+esc(title)+'</strong><small>'+esc(r.block||'')+' '+(r.academic_year?'• Intake '+esc(r.academic_year):'')+'</small></div><div class="nckj-final"><small>Final score</small><b>'+esc(r.final_score??'—')+'%</b><em>'+esc(r.grade||r.status||'')+'</em></div></header><div class="nckj-mini">'+entries.slice(0,4).map(([k,v])=>'<span class="'+(Number(v)===0?'is-zero':'is-scored')+'"><small>'+esc(k)+'</small><b>'+esc(v)+'</b></span>').join('')+'</div><div class="nckj-full" id="nckj-'+type+'-'+i+'" hidden><div class="nckj-detail-grid">'+entries.map(([k,v])=>'<div class="nckj-score '+(Number(v)===0?'is-zero':'is-scored')+'"><strong>'+esc(k)+'</strong><b>'+esc(v)+'</b></div>').join('')+'</div></div><button type="button" class="secondary nckj-toggle" data-open="'+type+'-'+i+'">View full marks ('+entries.length+')</button></article>';
   }).join('');
-  list.forEach((r,i)=>{const b=host.querySelector('[data-open="'+type+'-'+i+'"]');if(b)b.addEventListener('click',()=>{const d=$('nckj-'+type+'-'+i);d.hidden=!d.hidden;b.textContent=d.hidden?'View full marks ('+Object.keys(scoresOf(r)).length+')':'Hide full marks';});});
+  list.forEach((r,i)=>{const b=host.querySelector('[data-open="'+type+'-'+i+'"]');if(b)b.addEventListener('click',()=>{const d=$('nckj-'+type+'-'+i);d.hidden=!d.hidden;b.textContent=d.hidden?'View full marks ('+enteredOf(r).length+')':'Hide full marks';});});
  }
  function render(){
   renderGroup('XY_FORMS','nckj-xy','nckj-xy-count');renderGroup('ASSESSMENT','nckj-assessment','nckj-assessment-count');
   const finals=rows.map(r=>Number(r.final_score)).filter(n=>Number.isFinite(n)&&n>=0);
-  const items=rows.reduce((sum,r)=>sum+Object.values(scoresOf(r)).filter(v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))&&Number(v)>=0).length,0);
+  const items=rows.reduce((sum,r)=>sum+enteredOf(r).length,0);
   const mean=finals.length?finals.reduce((a,b)=>a+b,0)/finals.length:null;
   const coverage=Math.min(100,items/34*100);
   set('nckj-completion-percent',coverage.toFixed(0)+'%');
@@ -44,7 +45,7 @@
    const uid=window.currentUserId||p?.user_id||p?.id||client?.auth?.getUser&& (await client.auth.getUser()).data?.user?.id;
    const tenant=window.CURRENT_INSTITUTION_ID||p?.institution_id;
    if(!client?.from||!uid||!tenant)throw new Error('Your student account is still loading. Please refresh.');
-   const {data,error}=await client.from('nck_marks').select('id,student_id,institution_id,student_name,admission_number,assessment_type,scores,final_score,grade,status,approval_status,published,block,academic_year,subject_name,program,published_at').eq('student_id',uid).eq('institution_id',tenant).eq('published',true).eq('approval_status','approved').order('academic_year',{ascending:false});
+   const {data,error}=await client.from('nck_marks').select('id,student_id,institution_id,student_name,admission_number,assessment_type,scores,score_presence,final_score,grade,status,approval_status,published,block,academic_year,subject_name,program,published_at').eq('student_id',uid).eq('institution_id',tenant).eq('published',true).eq('approval_status','approved').order('academic_year',{ascending:false});
    if(error)throw error;rows=Array.isArray(data)?data:[];loaded=true;render();
   }catch(e){console.error('[Student NCK results]',e);['nck-xy','nck-assessment'].forEach(id=>{if($(id))$(id).innerHTML='<div class="nckj-empty">'+esc(e.message||'Unable to load published NCK marks.')+'</div>';});}
   finally{busy=false;}

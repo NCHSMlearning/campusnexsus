@@ -78,7 +78,7 @@
       safeQuery('units_catalog','unit_code,unit_name,program,unit_type,status',q=>q.eq('program',program)),
       safeQuery('student_unit_registrations','student_id,unit_code,unit_name,status,admission_number',q=>q.eq('student_id',userId)),
       safeQuery('student_marks','student_id,admission_number,subject_name,final_score,grade,final_status,approval_status,published',q=>q.eq('student_id',userId)),
-      safeQuery('nck_marks','student_id,admission_number,subject_name,final_score,grade,status,approval_status,published',q=>q.eq('student_id',userId)),
+      safeQuery('nck_marks','student_id,admission_number,subject_name,academic_year,scores,score_presence,final_score,grade,status,approval_status,published',q=>q.eq('student_id',userId)),
       safeQuery('finance_fee_structure','program,intake_year,amount,total,is_active,approval_status',q=>q.eq('program',program)),
       safeQuery('finance_payments','student_id,amount,status',q=>q.eq('student_id',userId))
     ]);
@@ -93,14 +93,22 @@
       const passed=!!reg&&['approved','registered','active','completed','passed'].includes(norm(reg.status))&&!!m&&((['pass','passed','competent','complete','completed'].includes(norm(m.final_status)))||(score!==null&&score!==undefined&&Number(score)>=threshold));
       put('Academic',u.unit_code?u.unit_code+' · '+u.unit_name:u.unit_name,passed,!reg?'Unit not registered':!m?'Result not released':passed?'Passed':'Published result below pass mark');
     });
-    const clinical=curriculum.filter(u=>/clinical|practic|placement|nck|assessment/i.test([u.unit_type,u.unit_name,u.unit_code].join(' ')));
-    const required=clinical.length?clinical:(/krchn|nurs/i.test(program)?curriculum:[]);
-    if(required.length)required.forEach(u=>{
-      const m=nck.find(x=>norm(x.subject_name)===norm(u.unit_name)||norm(x.subject_name)===norm(u.unit_code));
-      const published=!!m&&m.published===true&&['approved','published',''].includes(norm(m.approval_status||''));
-      const passed=published&&(Number(m.final_score)>=threshold||['pass','passed','competent'].includes(norm(m.status)));
-      put('NCK clinical',u.unit_name||u.unit_code,passed,!m?'NCK score sheet not found':!published?'NCK result awaiting approval or release':passed?'Passed':'Clinical result not passed');
-    });else put('NCK clinical','Clinical requirements',false,'Clinical requirements have not been mapped for this programme.',true);
+    if(/krchn|nurs/i.test(program)){
+      const xyCols=['MED1','MED2','MED3','MCH1','MCH2','MCH3','MAT1','MAT2','MAT3','PEAD1','PEAD2','SURG1','SURG2','SURG3','OPD','NBU1','NBU2','THEATRE','PSYCHIATRY','RURALS','DISTRICT','SPECIAL'];
+      const assessmentCols=['ANC WARD','IMMUNIZATION ASSESSMENT','NURSING CARE','PSYCHIATRY ASSESSMENT','NBU ASSESSMENT','MIDWIFERY ASSESSMENT','WARD MANAGEMENT','MCH/FP CLINIC','PSYCHIATRY CASE STUDY','GENERAL NURSING CASE STUDY','MIDWIFERY CASE STUDY','COMMUNITY DIAGNOSIS'];
+      const forIntake=nck.filter(x=>!p.intake_year||String(x.academic_year||'')===String(p.intake_year));
+      const scoreObject=x=>{let v=x?.scores||{};if(typeof v==='string'){try{v=JSON.parse(v)}catch(_){v={}}}return v&&typeof v==='object'&&!Array.isArray(v)?v:{};};
+      const checkSheet=(record,cols,label)=>{
+        const scores=record?scoreObject(record):{},presence=record?(Array.isArray(record.score_presence)?new Set(record.score_presence):new Set(cols.filter(k=>scores[k]!==undefined&&scores[k]!==null&&scores[k]!==''&&Number.isFinite(Number(scores[k]))&&Number(scores[k])!==0))):new Set();
+        const complete=!!record&&cols.every(k=>presence.has(k)&&Number.isFinite(Number(scores[k]))&&Number(scores[k])>=0&&Number(scores[k])<=100);
+        const released=!!record&&record.published===true&&norm(record.approval_status)==='approved';
+        const passed=complete&&released&&(Number(record.final_score)>=threshold||['pass','passed','competent'].includes(norm(record.status)));
+        const entered=[...presence].filter(k=>Number.isFinite(Number(scores[k]))).length;
+        put('NCK clinical',label,passed,!record?'NCK score sheet has not been assigned':!complete?'Clinical assessment incomplete ('+entered+'/'+cols.length+' areas)':!released?'NCK result awaiting institutional approval or publication':passed?'Passed':'Published clinical result not passed');
+      };
+      checkSheet(forIntake.find(x=>String(x.subject_name||'').toUpperCase()==='XY_FORMS'),xyCols,'XY FORMS · Clinical evaluation');
+      checkSheet(forIntake.find(x=>['ASSESSMENT_CASE','ASSESSMENT'].includes(String(x.subject_name||'').toUpperCase())),assessmentCols,'Assessment & Case');
+    }else put('NCK clinical','NCK clinical requirements',true,'NCK KRCHN clinical sheets are not required for this programme.');
     const feeRows=fees.filter(f=>(!f.intake_year||!p.intake_year||String(f.intake_year)===String(p.intake_year))&&f.is_active!==false&&(!f.approval_status||['approved','published'].includes(norm(f.approval_status))));
     const total=feeRows.reduce((s,f)=>s+Number(f.total??f.amount??0),0);
     const paid=payments.filter(x=>norm(x.status)==='completed').reduce((s,x)=>s+Number(x.amount||0),0);
