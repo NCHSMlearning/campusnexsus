@@ -737,6 +737,16 @@
       button.type = 'button';
       button.className = 'cn-core-menu-item';
       button.setAttribute('data-cn-tab', item.tab);
+      var iconColor = /exam|assessment|test/i.test(item.tab + ' ' + item.label) ? 'violet' :
+        /result|mark|grade|transcript/i.test(item.tab + ' ' + item.label) ? 'blue' :
+        /nurseiq|clinical|rotation|placement|health/i.test(item.tab + ' ' + item.label) ? 'rose' :
+        /resource|learning|course|library/i.test(item.tab + ' ' + item.label) ? 'teal' :
+        /register|unit|enrol/i.test(item.tab + ' ' + item.label) ? 'amber' :
+        /calendar|timetable|schedule|attendance/i.test(item.tab + ' ' + item.label) ? 'indigo' :
+        /profile|account/i.test(item.tab + ' ' + item.label) ? 'emerald' :
+        /support|help|ticket/i.test(item.tab + ' ' + item.label) ? 'cyan' :
+        /message|notice|announcement|news/i.test(item.tab + ' ' + item.label) ? 'orange' : 'slate';
+      button.setAttribute('data-cn-icon-color', iconColor);
       button.innerHTML = '<span class="cn-core-menu-icon" aria-hidden="true"><i class="fas ' + item.icon + '"></i></span><span class="cn-core-menu-label"></span>';
       button.querySelector('.cn-core-menu-label').textContent = item.label;
       button.addEventListener('click', function () {
@@ -790,6 +800,20 @@
       '#cn-student-core-menu .cn-core-menu-label{font-size:9px!important;line-height:1.1!important}',
       '#cn-student-core-menu .cn-core-view-all{display:flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;width:100%!important;min-height:34px!important;margin-top:7px!important;padding:6px 10px!important;border:0!important;border-radius:10px!important;background:var(--cn-institution-primary,var(--institution-primary,#2454d8))!important;color:#fff!important;font:700 11px Inter,system-ui,sans-serif!important}',
       'body:has(#cn-student-core-menu.show) #sidebarRefreshBtn{visibility:hidden!important;pointer-events:none!important}'
+    ].join('');
+    compactMoreStyle.textContent += [
+      '#cn-student-core-menu .cn-core-menu-icon{width:32px!important;height:32px!important;min-width:32px!important;border-radius:11px!important;font-size:17px!important;box-shadow:inset 0 0 0 1px currentColor!important}',
+      '#cn-student-core-menu .cn-core-menu-item[data-cn-icon-color="violet"] .cn-core-menu-icon{color:#7c3aed!important;background:#f1eafe!important}',
+      '#cn-student-core-menu .cn-core-menu-item[data-cn-icon-color="blue"] .cn-core-menu-icon{color:#2563eb!important;background:#eaf1ff!important}',
+      '#cn-student-core-menu .cn-core-menu-item[data-cn-icon-color="rose"] .cn-core-menu-icon{color:#db2777!important;background:#fdebf3!important}',
+      '#cn-student-core-menu .cn-core-menu-item[data-cn-icon-color="teal"] .cn-core-menu-icon{color:#0f8b83!important;background:#e4f7f4!important}',
+      '#cn-student-core-menu .cn-core-menu-item[data-cn-icon-color="amber"] .cn-core-menu-icon{color:#c47a08!important;background:#fff4dc!important}',
+      '#cn-student-core-menu .cn-core-menu-item[data-cn-icon-color="indigo"] .cn-core-menu-icon{color:#4f46e5!important;background:#eeedff!important}',
+      '#cn-student-core-menu .cn-core-menu-item[data-cn-icon-color="emerald"] .cn-core-menu-icon{color:#059669!important;background:#e5f8ef!important}',
+      '#cn-student-core-menu .cn-core-menu-item[data-cn-icon-color="cyan"] .cn-core-menu-icon{color:#0891b2!important;background:#e4f7fc!important}',
+      '#cn-student-core-menu .cn-core-menu-item[data-cn-icon-color="orange"] .cn-core-menu-icon{color:#ea580c!important;background:#fff0e5!important}',
+      '#cn-student-core-menu .cn-core-menu-item[data-cn-icon-color="slate"] .cn-core-menu-icon{color:#475569!important;background:#edf1f5!important}',
+      '#cn-student-core-menu .cn-core-menu-label{font-weight:700!important;color:var(--cn-text,#243247)!important}'
     ].join('');
     document.head.appendChild(compactMoreStyle);
     function openCoreMenu(){ corePanel.classList.add('show'); hubButton.classList.add('is-active'); hubButton.setAttribute('aria-expanded','true'); }
