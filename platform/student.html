@@ -19590,3 +19590,78 @@ html body #dashboard .quick-actions-card .nchsm-action-grid>.action-teal{backgro
   }
 }
 </style>
+
+<style id="cn-student-mobile-footer-and-leaderboard-final-v1">
+/* Final handset correction: content-sized page, compact footer, vertical leaderboard. */
+@media (pointer:coarse) and (max-width:1400px){
+  html body #app-content{
+    height:auto!important;min-height:0!important;max-height:none!important;
+    display:block!important;
+  }
+  html body #app-content>.container{
+    height:auto!important;min-height:0!important;max-height:none!important;
+    display:block!important;position:relative!important;
+    justify-content:initial!important;align-content:initial!important;
+    padding-bottom:0!important;margin-bottom:0!important;
+  }
+  html body #main-content.main{
+    display:block!important;flex:none!important;flex-grow:0!important;flex-shrink:0!important;
+    height:auto!important;min-height:0!important;max-height:none!important;
+    margin-bottom:0!important;
+  }
+  html body #main-content.main>.tab-content,
+  html body #main-content.main>.tab-content.active{
+    display:none;
+    height:auto!important;min-height:0!important;max-height:none!important;
+    flex:none!important;margin-bottom:0!important;
+  }
+  html body #main-content.main>#dashboard.tab-content.active{
+    display:block!important;height:auto!important;min-height:0!important;max-height:none!important;
+    padding-bottom:0!important;margin-bottom:0!important;
+  }
+  html body #dashboard,
+  html body #dashboard>.nchsm-dashboard{
+    height:auto!important;min-height:0!important;max-height:none!important;
+    flex:none!important;align-content:start!important;justify-content:flex-start!important;
+    margin-bottom:0!important;padding-bottom:0!important;
+  }
+  html body .cn-student-footer-v2{
+    display:block!important;position:relative!important;top:auto!important;bottom:auto!important;
+    clear:both!important;float:none!important;flex:none!important;
+    height:auto!important;min-height:0!important;max-height:none!important;
+    margin:12px 0 0!important;padding:0 0 8px!important;
+  }
+  html body .cn-student-footer-v2 .cn-footer-inner{
+    min-height:0!important;height:auto!important;
+    padding:12px 12px!important;gap:6px!important;
+  }
+  html body #dashboard #leaderboard-card{
+    height:auto!important;min-height:0!important;max-height:none!important;
+    margin-bottom:0!important;overflow:hidden!important;
+  }
+  html body #dashboard #leaderboard-card #leaderboard-container,
+  html body #dashboard #leaderboard-card .nchsm-leaderboard{
+    display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;
+    align-items:stretch!important;justify-content:flex-start!important;
+    width:100%!important;min-width:0!important;max-width:100%!important;
+    height:auto!important;min-height:0!important;max-height:none!important;
+    overflow:visible!important;overflow-x:hidden!important;
+    gap:7px!important;box-sizing:border-box!important;padding:8px 10px!important;
+  }
+  html body #dashboard #leaderboard-card #leaderboard-container>.leader-head,
+  html body #dashboard #leaderboard-card .nchsm-leaderboard>.leader-head{display:none!important}
+  html body #dashboard #leaderboard-card #leaderboard-container>.leader-row:nth-child(n+5),
+  html body #dashboard #leaderboard-card .nchsm-leaderboard>.leader-row:nth-child(n+5){display:none!important}
+  html body #dashboard #leaderboard-card #leaderboard-container>.leader-row,
+  html body #dashboard #leaderboard-card .nchsm-leaderboard>.leader-row{
+    display:grid!important;flex:0 0 auto!important;
+    grid-template-columns:30px minmax(0,1fr)!important;
+    width:100%!important;min-width:0!important;max-width:100%!important;
+    height:auto!important;min-height:58px!important;max-height:none!important;
+    margin:0!important;padding:8px 10px!important;box-sizing:border-box!important;
+  }
+  html body #dashboard #leaderboard-card .leader-row>strong{
+    min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
+  }
+}
+</style>
