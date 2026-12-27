@@ -107,11 +107,17 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', buildPrompt, {once:true});
   else buildPrompt();
 
+  // Shared singleton: all Campus Nexus pages and feature bundles reuse one registration promise.
+  window.CNServiceWorker = window.CNServiceWorker || {};
+  window.CNServiceWorker.register = window.CNServiceWorker.register || function(){
+    if (!('serviceWorker' in navigator) || !window.isSecureContext) return Promise.resolve(null);
+    if (window.__cnServiceWorkerRegistrationPromise) return window.__cnServiceWorkerRegistrationPromise;
+    window.__cnServiceWorkerRegistrationPromise = navigator.serviceWorker.register('/sw.js', {scope:'/', updateViaCache:'none'})
+      .then(function(registration){ window.__cnServiceWorkerRegistration = registration; return registration; })
+      .catch(function(error){ window.__cnServiceWorkerRegistrationPromise = null; console.warn('Campus Nexus PWA service worker registration failed:', error); return null; });
+    return window.__cnServiceWorkerRegistrationPromise;
+  };
   if ('serviceWorker' in navigator && window.isSecureContext) {
-    window.addEventListener('load', function(){
-      navigator.serviceWorker.register('/sw.js', {scope:'/', updateViaCache:'none'})
-        .then(function(){ /* register() already performs the service-worker update check. */ })
-        .catch(function(error){ console.warn('Campus Nexus PWA service worker registration failed:', error); });
-    }, {once:true});
+    window.addEventListener('load', function(){ window.CNServiceWorker.register(); }, {once:true});
   }
 })();
