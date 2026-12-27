@@ -2285,7 +2285,7 @@ class DashboardModule {
                 .select('id,title,message,content,program,target_block,intake_year,audience_scope,academic_year,semester,academic_period,priority,status,is_active,publish_at,published_at,created_at')
                 .eq('institution_id', institutionId)
                 .eq('is_active', true)
-                .eq('status', 'published')
+                .in('status', ['published','scheduled'])
                 .or('publish_at.is.null,publish_at.lte.' + now)
                 .order('published_at', { ascending: false, nullsFirst: false })
                 .order('created_at', { ascending: false })
@@ -2294,6 +2294,7 @@ class DashboardModule {
 
             const norm = value => String(value ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
             const matches = (rows || []).filter(item => {
+                if (norm(item.status) === 'scheduled' && item.publish_at && new Date(item.publish_at).getTime() > Date.now()) return false;
                 const scope = norm(item.audience_scope || 'cohort');
                 if (scope === 'all_students') return true;
                 if (!program || norm(item.program) !== norm(program)) return false;
