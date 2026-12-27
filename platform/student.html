@@ -19665,3 +19665,135 @@ html body #dashboard .quick-actions-card .nchsm-action-grid>.action-teal{backgro
   }
 }
 </style>
+
+<style id="cn-student-timetable-touch-scroll-fix-v1">
+/* Touch-first timetable: prevent the desktop fixed scroll viewport from trapping
+   the student when this tab is opened on a phone or in desktop-site mode. */
+@media (pointer:coarse) and (max-width:1400px){
+  html,html body{
+    height:auto!important;min-height:100%!important;max-height:none!important;
+    overflow-x:hidden!important;overflow-y:auto!important;
+    overscroll-behavior-y:auto!important;
+  }
+  html body #app-content,
+  html body #app-content>.container{
+    position:relative!important;display:block!important;
+    height:auto!important;min-height:0!important;max-height:none!important;
+    overflow:visible!important;overflow-x:hidden!important;overflow-y:visible!important;
+  }
+  html body #main-content.main,
+  html body main#main-content.main{
+    position:relative!important;inset:auto!important;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;
+    display:block!important;float:none!important;clear:both!important;
+    width:100%!important;min-width:0!important;max-width:100%!important;
+    height:auto!important;min-height:0!important;max-height:none!important;
+    margin:0!important;box-sizing:border-box!important;
+    overflow:visible!important;overflow-x:hidden!important;overflow-y:visible!important;
+    -webkit-overflow-scrolling:auto!important;touch-action:pan-y!important;
+    transform:none!important;
+  }
+  html body #main-content.main>#hub-timetable.tab-content.active:not([hidden]){
+    display:block!important;position:relative!important;
+    width:100%!important;min-width:0!important;max-width:100%!important;
+    height:auto!important;min-height:0!important;max-height:none!important;
+    margin:0!important;padding:12px 10px calc(150px + env(safe-area-inset-bottom))!important;
+    overflow:visible!important;overflow-x:hidden!important;overflow-y:visible!important;
+    touch-action:pan-y!important;overscroll-behavior-y:auto!important;
+  }
+  html body #hub-timetable .tt-hero{
+    min-height:0!important;height:auto!important;padding:16px!important;
+    display:grid!important;grid-template-columns:52px minmax(0,1fr)!important;
+    align-items:center!important;gap:10px 12px!important;
+    color:#fff!important;overflow:hidden!important;
+  }
+  html body #hub-timetable .tt-hero-icon{
+    width:52px!important;height:52px!important;min-width:52px!important;
+    border-radius:13px!important;
+  }
+  html body #hub-timetable .tt-hero-icon i{font-size:25px!important}
+  html body #hub-timetable .tt-hero-copy{min-width:0!important}
+  html body #hub-timetable .tt-hero-copy h2{
+    color:#fff!important;font-size:clamp(19px,5.5vw,23px)!important;
+    line-height:1.16!important;overflow-wrap:anywhere!important;
+  }
+  html body #hub-timetable .tt-hero-copy p{
+    color:rgba(255,255,255,.9)!important;font-size:13px!important;line-height:1.35!important;
+  }
+  html body #hub-timetable .tt-hero-actions{
+    grid-column:1/-1!important;width:100%!important;min-width:0!important;
+    display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;
+    align-items:stretch!important;gap:8px!important;
+  }
+  html body #hub-timetable .tt-block-badge{
+    min-width:0!important;width:100%!important;padding:10px 11px!important;
+    gap:9px!important;box-sizing:border-box!important;
+  }
+  html body #hub-timetable .tt-block-badge i{font-size:20px!important}
+  html body #hub-timetable .tt-block-badge strong{font-size:14px!important;line-height:1.25!important}
+  html body #hub-timetable .tt-block-badge small{font-size:12px!important;line-height:1.3!important;overflow-wrap:anywhere!important}
+  html body #hub-timetable .tt-refresh{
+    height:auto!important;min-height:46px!important;padding:0 12px!important;
+    justify-content:center!important;font-size:13px!important;gap:7px!important;
+  }
+  html body #hub-timetable .tt-stats{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:8px!important;margin-top:10px!important;
+  }
+  html body #hub-timetable .tt-stat{
+    min-width:0!important;min-height:86px!important;height:auto!important;
+    padding:10px!important;gap:9px!important;align-items:center!important;
+  }
+  html body #hub-timetable .tt-stat-icon{
+    width:36px!important;height:36px!important;min-width:36px!important;border-radius:10px!important;
+  }
+  html body #hub-timetable .tt-stat-icon i{font-size:17px!important}
+  html body #hub-timetable .tt-stat-label{font-size:10px!important;line-height:1.2!important;margin-bottom:4px!important}
+  html body #hub-timetable .tt-stat-value{font-size:22px!important;line-height:1.05!important;overflow-wrap:anywhere!important}
+  html body #hub-timetable .tt-stat-value.status{font-size:16px!important}
+  html body #hub-timetable .tt-stat-note{font-size:11px!important;line-height:1.25!important;margin-top:4px!important}
+  html body #hub-timetable .tt-weekbar{
+    margin-top:10px!important;padding:10px!important;display:block!important;
+    overflow:visible!important;
+  }
+  html body #hub-timetable #week-buttons{
+    width:100%!important;max-width:100%!important;margin-top:8px!important;
+    overflow-x:auto!important;overflow-y:hidden!important;
+    -webkit-overflow-scrolling:touch!important;touch-action:pan-x!important;
+    padding-bottom:4px!important;
+  }
+  html body #hub-timetable .tt-next{
+    margin-top:10px!important;padding:12px!important;min-height:0!important;
+    display:grid!important;grid-template-columns:42px minmax(0,1fr)!important;
+    gap:9px!important;align-items:center!important;
+  }
+  html body #hub-timetable .tt-next-icon{width:42px!important;height:42px!important;min-width:42px!important}
+  html body #hub-timetable .tt-next-icon i{font-size:21px!important}
+  html body #hub-timetable .tt-next-title{width:auto!important;min-width:0!important;padding:0!important;border:0!important}
+  html body #hub-timetable .tt-next-title strong{font-size:15px!important}
+  html body #hub-timetable .tt-next-title span{font-size:12px!important}
+  html body #hub-timetable .tt-next-details{
+    grid-column:1/-1!important;width:100%!important;padding:0!important;
+    grid-template-columns:1fr 1fr!important;gap:7px!important;
+  }
+  html body #hub-timetable .tt-detail{font-size:12px!important;min-width:0!important;overflow-wrap:anywhere!important}
+  html body #hub-timetable .tt-detail b{width:auto!important;margin-right:3px!important}
+  html body #hub-timetable .tt-next-action{
+    grid-column:1/-1!important;width:100%!important;height:42px!important;font-size:13px!important;
+  }
+  html body #hub-timetable .tt-schedule{margin-top:10px!important;padding:11px!important;overflow:visible!important}
+  html body #hub-timetable .tt-schedule-head{align-items:flex-start!important;flex-wrap:wrap!important;gap:8px!important;margin-bottom:10px!important}
+  html body #hub-timetable .tt-schedule-title{gap:9px!important;min-width:0!important}
+  html body #hub-timetable .tt-schedule-title strong{font-size:14px!important}
+  html body #hub-timetable .tt-schedule-title span{font-size:11px!important}
+  html body #hub-timetable .tt-week-label{font-size:11px!important;padding:6px 9px!important}
+  html body #hub-timetable .tt-table-wrap{
+    max-width:100%!important;overflow-x:auto!important;overflow-y:hidden!important;
+    -webkit-overflow-scrolling:touch!important;touch-action:pan-x!important;
+  }
+  html body #hub-timetable .tt-table{min-width:760px!important}
+}
+@media (pointer:coarse) and (max-width:390px){
+  html body #hub-timetable .tt-stats{grid-template-columns:1fr!important}
+  html body #hub-timetable .tt-hero-actions{grid-template-columns:1fr!important}
+}
+</style>
