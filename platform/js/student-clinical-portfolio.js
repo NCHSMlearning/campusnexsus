@@ -25,8 +25,8 @@
     const p=state.placements.find(x=>String(x.id)===String(placementId));
     if(!p)return [];
     const name=p.rotation_name||p.department||'Clinical rotation', prof=profile(), student=state.student||{};
-    const program=prof.program||prof.course||student.course||'';
-    const block=prof.block||prof.current_block||prof.current_semester||student.current_block||student.current_semester||'';
+    const program=student.course||prof.program||prof.course||'';
+    const block=student.current_block||student.current_semester||prof.block||prof.current_block||prof.current_semester||'';
     return state.objectives.filter(o =>
       (!o.block || !block || String(block).trim().toLowerCase().includes(String(o.block).trim().toLowerCase()) || String(o.block).trim().toLowerCase().includes(String(block).trim().toLowerCase())) &&
       (!o.program || !program || String(o.program).trim().toLowerCase()===String(program).trim().toLowerCase()) &&
