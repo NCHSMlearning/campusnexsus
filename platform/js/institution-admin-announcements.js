@@ -158,7 +158,7 @@
       semester:scope==='cohort'?($('cnAnnouncementSemester')?.value || null):null,
       academic_period:scope==='cohort'?($('cnAnnouncementPeriod')?.value || null):null,
       priority:$('cnAnnouncementPriority')?.value || 'normal',status:effectiveStatus,
-      publish_at:publishAt,is_active:effectiveStatus==='published',created_by:user.id,updated_by:user.id,
+      publish_at:publishAt,is_active:['published','scheduled'].includes(effectiveStatus),created_by:user.id,updated_by:user.id,
       published_at:effectiveStatus==='published'?new Date().toISOString():null
     };
   }
