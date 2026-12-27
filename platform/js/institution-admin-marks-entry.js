@@ -154,17 +154,34 @@
     db().from("student_unit_registrations").select("academic_year").eq("institution_id",tenant()).not("academic_year","is",null).limit(5000)
    ]);
    const valueAt=i=>requests[i].status==="fulfilled"&&!requests[i].value.error?requests[i].value.data||[]:[];
-   requests.forEach((r,i)=>{if(r.status==="rejected"||r.value?.error)console.warn("[Institution marks capture] Optional filter source "+i+" unavailable:",r.status==="rejected"?r.reason?.message:r.value.error.message);});
-   const catalog=valueAt(0),legacy=valueAt(1);
-   // Retain the page's configured options if a programme query is temporarily unavailable.
-   const codes=[...new Set([...catalog.filter(x=>!x.status||String(x.status).toLowerCase()==="active").map(x=>x.program_code),...legacy.map(x=>x.program)].filter(Boolean))];
-   if(codes.length)fill("iaMEProgramSelect",codes,"Select programme");
+   const programRequest=requests[0];
+   if(programRequest.status!=="fulfilled"||programRequest.value.error){
+    const error=programRequest.status==="rejected"?programRequest.reason:programRequest.value.error;
+    throw new Error("Institution programmes could not be loaded: "+(error?.message||"database request failed"));
+   }
+   requests.forEach((r,i)=>{if(i>0&&(r.status==="rejected"||r.value?.error))console.warn("[Institution marks capture] Optional filter source "+i+" unavailable:",r.status==="rejected"?r.reason?.message:r.value.error.message);});
+   // The active tenant programme catalogue is the only source of programme
+   // options. Do not merge units_catalog legacy codes: that table can contain
+   // retired, imported or unrelated programmes that have no academic setup.
+   const programRows=valueAt(0).filter(x=>String(x.status||"active").toLowerCase()==="active"&&x.program_code);
+   const programSelect=$("iaMEProgramSelect"),previousProgram=programSelect?.value||"";
+   if(programSelect){
+    programSelect.replaceChildren();option(programSelect,"","Select programme");
+    programRows.sort((a,b)=>String(a.program_name||a.program_code).localeCompare(String(b.program_name||b.program_code)));
+    programRows.forEach(x=>option(programSelect,x.program_code,x.program_name||x.program_code));
+    if(programRows.some(x=>x.program_code===previousProgram))programSelect.value=previousProgram;
+   }
    const years=[...valueAt(2).map(x=>x.academic_year),...valueAt(3).map(x=>x.intake_year),...valueAt(4).map(x=>x.academic_year),new Date().getFullYear()]
-    .map(x=>String(x??"").trim()).filter(x=>/^\\d{4}$/.test(x));
+    .map(x=>String(x??"").trim()).filter(x=>/^\d{4}$/.test(x));
    const yearValues=[...new Set(years)].sort((a,b)=>Number(b)-Number(a));
    fill("iaMEYearSelect",yearValues,"Select marks year");
    const yearSelect=$("iaMEYearSelect");if(yearSelect&&!yearSelect.value&&yearValues.length)yearSelect.value=yearValues[0];
-   say("Academic year options loaded. Choose the programme and its institution-configured academic period.");
+   // The programme may already be selected in the static HTML when this
+   // module boots. Resolve its institutional structure immediately so the
+   // academic-period label and options are correct without another click.
+   if(programSelect?.value)await loadBlocks();
+   else{fill("iaMEBlockSelect",[],"Select academic period");const label=$("me_period_label");if(label)label.textContent="Academic Period";}
+   say(programRows.length+" active institutional programme(s) loaded. Academic periods come from each programme's configured structure.");
   }catch(e){say("Marks-entry filters could not be loaded: "+e.message,true);}
   finally{programsLoading=false;}
  }
