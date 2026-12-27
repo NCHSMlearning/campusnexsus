@@ -19533,3 +19533,60 @@ html body #dashboard .quick-actions-card .nchsm-action-grid>.action-teal{backgro
   padding:9px 12px 12px!important;
 }
 </style>
+
+<style id="cn-dashboard-leaderboard-mobile-stack-v1">
+/* Dashboard leaderboard is a short preview, not a horizontal carousel. */
+@media (pointer:coarse) and (max-width:1400px){
+  html body #dashboard #leaderboard-card{
+    width:100%!important;max-width:100%!important;min-width:0!important;
+    margin-top:10px!important;margin-bottom:0!important;
+    padding:0 0 8px!important;box-sizing:border-box!important;
+    overflow:hidden!important;
+  }
+  html body #dashboard #leaderboard-card>.nchsm-card-head{
+    display:flex!important;flex-wrap:wrap!important;
+    align-items:center!important;justify-content:space-between!important;
+    gap:8px!important;padding:10px 12px!important;
+    height:auto!important;min-height:0!important;
+  }
+  html body #dashboard #leaderboard-card>.nchsm-card-head>.nchsm-card-title{
+    flex:1 1 150px!important;min-width:0!important;
+  }
+  html body #dashboard #leaderboard-card>.nchsm-card-head>.nchsm-view-btn{
+    flex:0 1 auto!important;max-width:100%!important;
+    min-width:0!important;white-space:normal!important;
+    font-size:12px!important;padding:8px 11px!important;
+  }
+  html body #dashboard #leaderboard-card .nchsm-leaderboard{
+    display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+    grid-auto-flow:row!important;gap:7px!important;
+    width:100%!important;max-width:100%!important;min-width:0!important;
+    height:auto!important;max-height:none!important;
+    overflow:visible!important;overflow-x:hidden!important;
+    padding:8px 10px!important;box-sizing:border-box!important;
+  }
+  html body #dashboard #leaderboard-card .nchsm-leaderboard>.leader-head{display:none!important}
+  html body #dashboard #leaderboard-card .nchsm-leaderboard>.leader-row:nth-child(n+5){display:none!important}
+  html body #dashboard #leaderboard-card .nchsm-leaderboard>.leader-row:not(.leader-head){
+    display:grid!important;grid-template-columns:30px minmax(0,1fr)!important;
+    grid-template-rows:auto auto!important;align-items:center!important;
+    width:100%!important;min-width:0!important;max-width:100%!important;
+    height:auto!important;min-height:58px!important;margin:0!important;
+    padding:8px 10px!important;box-sizing:border-box!important;
+    overflow:hidden!important;
+  }
+  html body #dashboard #leaderboard-card .leader-row>strong{
+    min-width:0!important;max-width:100%!important;
+    overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
+  }
+  html body #dashboard #leaderboard-card .leader-row>b:last-child{
+    min-width:0!important;
+  }
+  html body #dashboard .nchsm-courses-full-grid{
+    margin-bottom:0!important;padding-bottom:0!important;
+  }
+  html body #dashboard .nchsm-courses-full-grid>.courses-card{
+    margin-bottom:0!important;
+  }
+}
+</style>
