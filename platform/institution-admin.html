@@ -4075,6 +4075,24 @@
 <div class="ia-panel ia-table-panel"><div class="ia-panel-head"><div><h2>Exam proctoring register</h2><p>Records are restricted to this institution and this enabled module.</p></div><input class="ia-module-search" id="ws-proctoring-search" type="search" placeholder="Search records…"><button class="ia-primary-btn" data-workspace-create="proctoring"><i class="fa-solid fa-plus"></i> Add record</button></div><div class="ia-table-scroll"><table><thead><tr><th>Title / name</th><th>Reference</th><th>Category</th><th>Assigned to</th><th>Start date</th><th>Due date</th><th>Status</th><th>Actions</th></tr></thead><tbody id="ws-proctoring-rows"><tr><td colspan="8" class="ia-empty">Loading records…</td></tr></tbody></table></div></div></section>
 <section class="ia-view" id="view-graduation-management">
  <div class="ia-page-heading"><div><span class="ia-eyebrow">ACADEMIC GOVERNANCE · INSTITUTION ONLY</span><h1>Graduation management</h1><p>Monitor academic eligibility, departmental clearance, Registrar recommendations and final graduation approvals.</p></div><button class="ia-secondary-btn" id="iaGraduationRefresh"><i class="fa-solid fa-rotate"></i> Refresh graduation</button></div>\n  <div id="iaDocsLoadStatus" role="status" aria-live="polite" style="margin:10px 0 16px;padding:10px 14px;border-radius:10px;background:#fff;border:1px solid #dbe3ef;color:#475569;font-size:15px;overflow-wrap:anywhere">Connecting to institution records…</div>
+ <section class="ia-panel" id="iaGraduationReadiness" style="padding:16px;margin:0 0 16px">
+  <div class="ia-panel-head"><div><span class="ia-eyebrow">LIVE ACADEMIC + FINANCE AUDIT</span><h2>Smart graduation readiness</h2><p>Calculated from the student's programme curriculum, intake, registered units, released results, NCK clinical records, finance ledger and institutional clearance.</p></div><button type="button" class="ia-secondary-btn" id="iaGradReadinessRefresh"><i class="fa-solid fa-rotate"></i> Recalculate</button></div>
+  <div class="ia-stat-grid ia-report-grid" style="margin:12px 0">
+   <article class="ia-stat-card"><small>Students assessed</small><strong id="iaGradSmartAssessed">—</strong></article>
+   <article class="ia-stat-card"><small>Average readiness</small><strong id="iaGradSmartAverage">—</strong></article>
+   <article class="ia-stat-card"><small>Academically complete</small><strong id="iaGradSmartAcademic">—</strong></article>
+   <article class="ia-stat-card"><small>Finance cleared</small><strong id="iaGradSmartFinance">—</strong></article>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px;margin:10px 0 14px">
+   <label>Programme<select id="iaGradSmartProgram" class="ia-module-search"><option value="all">All programmes</option></select></label>
+   <label>Intake year<select id="iaGradSmartIntake" class="ia-module-search"><option value="all">All intakes</option></select></label>
+   <label>Readiness<select id="iaGradSmartStatus" class="ia-module-search"><option value="all">All statuses</option><option value="ready">Ready for review</option><option value="blocked">Requirements outstanding</option><option value="unknown">Incomplete data</option></select></label>
+   <label>Find student<input id="iaGradSmartSearch" class="ia-module-search" type="search" placeholder="Name or admission number"></label>
+  </div>
+  <div class="ia-table-scroll"><table><thead><tr><th>Student</th><th>Programme / intake</th><th>Academic stage</th><th>Units passed</th><th>NCK records</th><th>Finance balance</th><th>Readiness</th><th>Progress</th><th>Checklist</th></tr></thead><tbody id="iaGradSmartRows"><tr><td colspan="9" class="ia-empty">Calculating graduation readiness…</td></tr></tbody></table></div>
+  <p style="margin:10px 0 0;color:#64748b;font-size:13px">A percentage is a progress indicator, not an award decision. Missing curriculum, unpublished results or unverified finance data are flagged and never treated as passed or paid.</p>
+  <dialog id="iaGradSmartDetail" style="width:min(850px,96vw);max-height:88vh;border:0;border-radius:16px;padding:0;box-shadow:0 20px 60px #0f172a55"><div style="padding:16px 18px;border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;gap:10px"><div><strong id="iaGradSmartDetailTitle">Graduation checklist</strong><div id="iaGradSmartDetailSub" style="font-size:13px;color:#64748b"></div></div><button type="button" class="ia-secondary-btn" id="iaGradSmartDetailClose">Close</button></div><div id="iaGradSmartDetailBody" style="padding:18px;overflow:auto"></div></dialog>
+ </section>
  <div class="ia-stat-grid ia-report-grid" style="margin-bottom:16px">
   <article class="ia-stat-card"><small>Academically eligible</small><strong id="iaGradEligible">—</strong></article>
   <article class="ia-stat-card"><small>Pending departmental clearance</small><strong id="iaGradPendingDepartments">—</strong></article>
@@ -4206,6 +4224,7 @@
 <script src="/js/campus-nexus-scroll-repair.js?v=20261128-sidebar-scroll-v4" defer></script>
 <script src="/platform/js/institution-admin-fee-governance.js?v=20261213-fee-governance-sync-v7" defer></script>
 <script src="/platform/js/institution-admin-transcripts-certificates.js?v=20261217-qr-scanner-fix-v27" defer></script>
+<script src="/platform/js/institution-admin-graduation-readiness.js?v=20261227-smart-readiness-v1" defer></script>
 
 <style id="ia-graduation-live-data-fix">
 #iaGradForecastIntake{display:block;min-width:190px;min-height:46px;box-sizing:border-box;background:#fff!important;color:#17324d!important;border:1px solid #cbd5e1!important;border-radius:11px!important;padding:10px 38px 10px 12px!important;font-size:16px!important;line-height:1.35;-webkit-appearance:menulist;appearance:auto;}
