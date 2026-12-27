@@ -18951,3 +18951,136 @@ html body #dashboard #dashboard-finance-metric .cn-finance-view-details{
   html body .cn-student-footer-v2 .cn-footer-center{grid-column:1!important;justify-self:center!important;width:100%!important}
 }
 </style>
+
+
+<style id="cn-student-mobile-dashboard-compact-v1">
+/* Mobile-only dashboard density pass. Desktop layout and data hooks are untouched.
+   Also covers touch phones using Chrome's Request desktop site mode. */
+@media (max-width:700px), (pointer:coarse) and (max-width:1400px){
+  html body #dashboard .nchsm-dashboard{
+    gap:10px!important;
+  }
+  /* Welcome: keep the greeting, remove desktop-only decorative content. */
+  html body #dashboard .nchsm-hero{
+    min-height:0!important;height:auto!important;max-height:none!important;
+    padding:20px 16px!important;border-radius:18px!important;
+    overflow:hidden!important;
+  }
+  html body #dashboard .nchsm-hero-content{
+    min-height:0!important;height:auto!important;padding:0!important;
+    align-items:flex-start!important;
+  }
+  html body #dashboard .nchsm-hero-copy{width:100%!important;max-width:100%!important}
+  html body #dashboard .nchsm-hero-copy h1{
+    margin:0 0 8px!important;font-size:clamp(20px,5.7vw,25px)!important;
+    line-height:1.16!important;letter-spacing:-.35px!important;
+  }
+  html body #dashboard #student-welcome-message{
+    margin:0!important;font-size:13px!important;line-height:1.35!important;
+  }
+  html body #dashboard .nchsm-hero-tagline{
+    margin-top:10px!important;font-size:11px!important;line-height:1.25!important;
+  }
+  html body #dashboard .nchsm-hero-right{display:none!important}
+  /* Finance remains first and prominent; three supporting metrics become slim tiles. */
+  html body #dashboard .nchsm-metrics{
+    display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    gap:7px!important;align-items:stretch!important;
+  }
+  html body #dashboard #dashboard-finance-metric{grid-column:1/-1!important}
+  html body #dashboard .nchsm-metrics>.nchsm-metric:not(#dashboard-finance-metric){
+    min-width:0!important;min-height:66px!important;height:auto!important;
+    padding:8px 6px!important;gap:5px!important;border-radius:12px!important;
+    display:flex!important;flex-direction:column!important;align-items:center!important;
+    justify-content:center!important;text-align:center!important;
+  }
+  html body #dashboard .nchsm-metrics>.nchsm-metric:not(#dashboard-finance-metric) .nchsm-metric-icon{
+    width:25px!important;height:25px!important;min-width:25px!important;
+    flex:0 0 25px!important;border-radius:8px!important;font-size:12px!important;
+  }
+  html body #dashboard .nchsm-metrics>.nchsm-metric:not(#dashboard-finance-metric) .nchsm-metric-body{
+    min-width:0!important;width:100%!important;
+  }
+  html body #dashboard .nchsm-metrics>.nchsm-metric:not(#dashboard-finance-metric) .nchsm-metric-label{
+    font-size:10px!important;line-height:1.15!important;overflow-wrap:anywhere!important;
+  }
+  html body #dashboard .nchsm-metrics>.nchsm-metric:not(#dashboard-finance-metric) .nchsm-metric-sub{
+    margin-top:2px!important;font-size:9px!important;line-height:1.15!important;
+  }
+  /* Announcement becomes a compact, readable preview; its full text remains available. */
+  html body #dashboard .nchsm-announcement{
+    min-height:0!important;height:auto!important;padding:9px 11px!important;
+    gap:8px!important;border-radius:12px!important;
+  }
+  html body #dashboard .nchsm-announcement>i{font-size:15px!important;flex:0 0 auto!important}
+  html body #dashboard .nchsm-announcement>div{min-width:0!important}
+  html body #dashboard .nchsm-announcement strong{font-size:11px!important;line-height:1.2!important}
+  html body #dashboard .nchsm-announcement p{
+    display:-webkit-box!important;-webkit-line-clamp:1!important;-webkit-box-orient:vertical!important;
+    overflow:hidden!important;margin:2px 0 0!important;font-size:10px!important;line-height:1.25!important;
+  }
+  /* Next class and exam: reduce padding and controls, never hide essential details. */
+  html body #dashboard .nchsm-class-exam-grid{gap:9px!important}
+  html body #dashboard .nchsm-class-exam-grid>#quick-next-class,
+  html body #dashboard .nchsm-class-exam-grid>#next-exam-widget{
+    border-radius:15px!important;min-height:0!important;
+  }
+  html body #dashboard #quick-next-class{
+    padding:12px!important;gap:8px!important;
+  }
+  html body #dashboard #quick-next-class .nc-top{gap:6px!important}
+  html body #dashboard #quick-next-class .nc-eyebrow{font-size:10px!important}
+  html body #dashboard #quick-next-class .nc-chip{font-size:10px!important;padding:5px 8px!important}
+  html body #dashboard #quick-next-class .nc-btn,
+  html body #dashboard #quick-next-class .nchsm-action{
+    min-height:34px!important;height:auto!important;padding:6px 8px!important;
+    font-size:11px!important;border-radius:9px!important;
+  }
+  html body #dashboard #next-exam-widget>.nchsm-card-head{padding:10px 12px!important;gap:6px!important}
+  html body #dashboard #next-exam-widget>.nchsm-card-head .nchsm-card-title h2{
+    margin:0!important;font-size:14px!important;line-height:1.2!important;
+  }
+  html body #dashboard #next-exam-widget>.nchsm-card-head .nchsm-card-title small{font-size:10px!important}
+  html body #dashboard #next-exam-widget>.nchsm-card-head .nchsm-view-btn{
+    min-height:30px!important;padding:5px 9px!important;font-size:10px!important;
+  }
+  html body #dashboard #next-exam-widget>.next-exam-body{gap:8px!important;padding:10px 11px!important}
+  html body #dashboard #next-exam-widget .ne-main>.ne-date{
+    min-height:68px!important;padding:6px!important;
+  }
+  html body #dashboard #next-exam-widget .ne-main>.ne-what{padding:8px!important}
+  html body #dashboard #next-exam-widget .ne-name{font-size:15px!important}
+  html body #dashboard #next-exam-widget .ne-countdown{padding:8px!important}
+  html body #dashboard #next-exam-widget .ne-countdown-units{gap:5px!important}
+  html body #dashboard #next-exam-widget .ne-countdown-units>div{padding:6px 3px!important}
+  html body #dashboard #next-exam-widget .ne-countdown-units strong{font-size:16px!important}
+  html body #dashboard #next-exam-widget .ne-countdown-units span{font-size:8px!important}
+  html body #dashboard #next-exam-widget .ne-meta{gap:6px!important}
+  html body #dashboard #next-exam-widget .ne-meta>div{padding:7px!important}
+  html body #dashboard #next-exam-widget .ne-actions{gap:6px!important}
+  html body #dashboard #next-exam-widget .ne-actions .ne-btn{
+    min-height:35px!important;padding:6px 8px!important;font-size:11px!important;
+  }
+  /* Dashboard Quick Actions is a secondary shortcut list; compact rather than remove it. */
+  html body #dashboard .quick-actions-card{border-radius:14px!important}
+  html body #dashboard .quick-actions-card .nchsm-card-head{padding:9px 11px!important}
+  html body #dashboard .quick-actions-card .nchsm-card-title h2{font-size:13px!important}
+  html body #dashboard .quick-actions-card .nchsm-card-body{padding:8px!important}
+  html body #dashboard .quick-actions-card .nchsm-action-grid{
+    grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important;
+  }
+  html body #dashboard .quick-actions-card .nchsm-action{
+    min-height:48px!important;padding:6px 4px!important;font-size:10px!important;
+    line-height:1.15!important;border-radius:9px!important;
+  }
+  /* Remaining cards: consistent compact rhythm without hiding content or data. */
+  html body #dashboard .nchsm-snapshot-progress-grid,
+  html body #dashboard .nchsm-dashboard-bottom-grid,
+  html body #dashboard .nchsm-streak-events-grid{gap:9px!important}
+  html body #dashboard .nchsm-card .nchsm-card-head{padding:10px 12px!important}
+  html body #dashboard .nchsm-card .nchsm-card-body{padding:10px!important}
+  html body #dashboard .nchsm-progress-grid,
+  html body #dashboard .nchsm-progress-four{gap:8px!important;padding:9px!important}
+  html body #dashboard .nchsm-progress-item .nchsm-ring{width:58px!important;height:58px!important}
+}
+</style>
