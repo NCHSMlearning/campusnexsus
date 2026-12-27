@@ -41,7 +41,7 @@
 <script src="/platform/js/institution-admin-users.js?v=20261225-role-table-v2" defer></script>
 <script src="/platform/js/institution-admin-parity-bridge.js?v=20261128-filter-wiring-v4" defer></script>
 <script src="/platform/js/institution-admin-student-management.js?v=20261225-session-reversal-v19" defer></script>
-<script src="/platform/js/institution-admin-marks-entry.js?v=20261228-institution-filters-v35" defer></script>
+<script src="/platform/js/institution-admin-marks-entry.js?v=20261228-program-handler-fix-v36" defer></script>
 <script src="/platform/js/institution-admin-exams.js?v=20261208-exam-workflow-v9" defer></script>
 <script src="/code-protection.js?v=20261121-global-v4" defer></script>
 <style id="ia-canonical-program-styles">
@@ -2389,7 +2389,7 @@
                 <label style="font-weight: 600; font-size: 15px; color: #475569; display: block; margin-bottom: 5px;">
                     <i class="fas fa-tag"></i> Program
                 </label>
-                <select id="me_program_select" class="form-control" onchange="loadMEBlocks(); updateSelectedProgramDisplay();" style="width: 100%; padding: 10px 14px; border-radius: 8px; border: 1px solid #e2e8f0; background: #f8fafc; font-size: 16px;">
+                <select id="me_program_select" class="form-control" onchange="window.InstitutionAdminMarksEntry?.loadBlocks?.(); window.updateSelectedProgramDisplay?.();" style="width: 100%; padding: 10px 14px; border-radius: 8px; border: 1px solid #e2e8f0; background: #f8fafc; font-size: 16px;">
                     <option value="">-- Select Program --</option>
                     <option value="KRCHN">🎓 KRCHN Nursing</option>
                     <optgroup label="🎯 TVET Diploma Programs">
