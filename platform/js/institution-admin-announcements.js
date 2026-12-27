@@ -56,11 +56,11 @@
     if (norm(student.program || student.department) !== norm(target.program)) return false;
     if (target.intake && norm(student.intake_year) !== norm(target.intake)) return false;
     if (scope === 'programme') return true;
-    const year = student.academic_year || student.current_academic_year || student.year_of_study;
-    const period = student.current_semester || student.semester || student.current_block || student.block || student.current_term || student.term;
+    const year = student.academic_year || student.current_academic_year || '';
+    const periods = [student.current_block,student.block,student.current_term,student.term,student.current_semester,student.semester].filter(Boolean);
     if (target.year && norm(year) !== norm(target.year)) return false;
     if (target.semester && norm(student.current_semester || student.semester) !== norm(target.semester)) return false;
-    if (target.period && norm(period) !== norm(target.period)) return false;
+    if (target.period && !periods.some(value => norm(value) === norm(target.period))) return false;
     return true;
   }
   function updateRecipientPreview() {
@@ -111,7 +111,7 @@
     ]);
     fillSelect('cnAnnouncementProgram',programs,'Select programme');
     fillSelect('cnAnnouncementIntake',unique(students.map(s=>s.intake_year)),'Select intake');
-    fillSelect('cnAnnouncementYear',unique(students.flatMap(s=>[s.academic_year,s.current_academic_year,s.year_of_study])),'Select academic year');
+    fillSelect('cnAnnouncementYear',unique(students.flatMap(s=>[s.academic_year,s.current_academic_year])),'Select academic year');
     fillSelect('cnAnnouncementSemester',unique(students.flatMap(s=>[s.current_semester,s.semester])),'Select semester');
     fillSelect('cnAnnouncementPeriod',unique(students.flatMap(s=>[s.current_block,s.block,s.current_term,s.term])),'Select academic period');
     updateRecipientPreview();
