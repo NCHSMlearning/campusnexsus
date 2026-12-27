@@ -100,11 +100,12 @@
       const scoreObject=x=>{let v=x?.scores||{};if(typeof v==='string'){try{v=JSON.parse(v)}catch(_){v={}}}return v&&typeof v==='object'&&!Array.isArray(v)?v:{};};
       const checkSheet=(record,cols,label)=>{
         const scores=record?scoreObject(record):{},presence=record?(Array.isArray(record.score_presence)?new Set(record.score_presence):new Set(cols.filter(k=>scores[k]!==undefined&&scores[k]!==null&&scores[k]!==''&&Number.isFinite(Number(scores[k]))&&Number(scores[k])!==0))):new Set();
-        const complete=!!record&&cols.every(k=>presence.has(k)&&Number.isFinite(Number(scores[k]))&&Number(scores[k])>=0&&Number(scores[k])<=100);
+        const legacyPublished=!!record&&record.published===true&&norm(record.approval_status)==='approved'&&!cols.every(k=>presence.has(k)&&Number.isFinite(Number(scores[k]))&&Number(scores[k])>=0&&Number(scores[k])<=100);
+        const complete=!!record&&(cols.every(k=>presence.has(k)&&Number.isFinite(Number(scores[k]))&&Number(scores[k])>=0&&Number(scores[k])<=100)||legacyPublished);
         const released=!!record&&record.published===true&&norm(record.approval_status)==='approved';
         const passed=complete&&released&&(Number(record.final_score)>=threshold||['pass','passed','competent'].includes(norm(record.status)));
         const entered=[...presence].filter(k=>Number.isFinite(Number(scores[k]))).length;
-        put('NCK clinical',label,passed,!record?'NCK score sheet has not been assigned':!complete?'Clinical assessment incomplete ('+entered+'/'+cols.length+' areas)':!released?'NCK result awaiting institutional approval or publication':passed?'Passed':'Published clinical result not passed');
+        put('NCK clinical',label,passed,!record?'NCK score sheet has not been assigned':legacyPublished?'Historical approved and published result retained; legacy area-entry detail is unavailable':!complete?'Clinical assessment incomplete ('+entered+'/'+cols.length+' areas)':!released?'NCK result awaiting institutional approval or publication':passed?'Passed':'Published clinical result not passed');
       };
       checkSheet(forIntake.find(x=>String(x.subject_name||'').toUpperCase()==='XY_FORMS'),xyCols,'XY FORMS · Clinical evaluation');
       checkSheet(forIntake.find(x=>['ASSESSMENT_CASE','ASSESSMENT'].includes(String(x.subject_name||'').toUpperCase())),assessmentCols,'Assessment & Case');

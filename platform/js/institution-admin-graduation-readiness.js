@@ -32,10 +32,11 @@ function calculate(p,a){
   const assessment=cohortNck.find(x=>['ASSESSMENT_CASE','ASSESSMENT'].includes(String(x.subject_name||'').toUpperCase()));
   [[xy,'XY FORMS · Clinical evaluation',NCK_XY],[assessment,'Assessment & Case',NCK_ASSESS]].forEach(([r,label,cols])=>{
    const releasedNck=!!r&&r.published===true&&norm(r.approval_status)==='approved';
-   const complete=!!r&&nckComplete(r,cols);
+   const legacyPublished=!!r&&r.published===true&&norm(r.approval_status)==='approved'&&!nckComplete(r,cols);
+   const complete=!!r&&(nckComplete(r,cols)||legacyPublished);
    const passed=releasedNck&&complete&&isPass({...r,_passMark:threshold});
    const entered=!!r?[...nckPresence(r,cols)].filter(k=>Number.isFinite(Number(scoresOfNck(r)[k]))).length:0;
-   const detail=!r?'NCK score sheet has not been assigned':!complete?'Clinical score sheet is incomplete ('+entered+'/'+cols.length+' areas recorded)':!releasedNck?'Complete sheet is awaiting institutional approval and publication':passed?'Published · '+(r.final_score??r.grade??''):'Published clinical result below the '+threshold+'% pass requirement';
+   const detail=!r?'NCK score sheet has not been assigned':legacyPublished?'Historical approved and published result retained; detailed zero-versus-blank entry history was not captured by the legacy system':!complete?'Clinical score sheet is incomplete ('+entered+'/'+cols.length+' areas recorded)':!releasedNck?'Complete sheet is awaiting institutional approval and publication':passed?'Published · '+(r.final_score??r.grade??''):'Published clinical result below the '+threshold+'% pass requirement';
    add('NCK clinical',label,passed,detail,!r);
   });
  }else add('NCK clinical','NCK clinical requirements',true,'NCK KRCHN clinical score sheets are not required for this programme.');
