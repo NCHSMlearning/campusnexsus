@@ -762,15 +762,17 @@ function lecturerNCKRenderTable() {
         
         var totalScore = 0, scoredCount = 0;
         columns.forEach(function(col) {
-            var val = parseFloat(scores[col.id]) || 0;
-            if (val > 0) {
+            var raw = scores[col.id];
+            var hasValue = raw !== undefined && raw !== null && raw !== '' && Number.isFinite(Number(raw)) && Number(raw) >= 0;
+            var val = hasValue ? Number(raw) : 0;
+            if (hasValue) {
                 totalScore += val;
                 scoredCount++;
             }
         });
         
         var avg = scoredCount > 0 ? (totalScore / scoredCount) : 0;
-        var status = avg > 0 ? (avg >= 60 ? 'PASS' : 'FAIL') : 'PENDING';
+        var status = scoredCount > 0 ? (avg >= 60 ? 'PASS' : 'FAIL') : 'PENDING';
         var bgColor = status === 'PASS' ? '#d1fae5' : (status === 'FAIL' ? '#fee2e2' : '#fef3c7');
         var textColor = status === 'PASS' ? '#065f46' : (status === 'FAIL' ? '#991b1b' : '#92400e');
         var statusIcon = status === 'PASS' ? '✅' : (status === 'FAIL' ? '❌' : '⏳');
@@ -849,13 +851,14 @@ function lecturerNCKUpdateAverage(studentId) {
     var totalScore = 0, scoredCount = 0;
     
     inputs.forEach(function(input) {
-        var val = parseFloat(input.value) || 0;
-        if (val > 0) {
+        var hasValue = input.value !== '' && Number.isFinite(Number(input.value)) && Number(input.value) >= 0;
+        var val = hasValue ? Number(input.value) : 0;
+        if (hasValue) {
             totalScore += val;
             scoredCount++;
         }
-        input.style.background = val > 0 ? '#d1fae5' : '#fff3e0';
-        input.style.borderColor = val > 0 ? '#d1fae5' : '#fef3c7';
+        input.style.background = hasValue ? '#d1fae5' : '#fff3e0';
+        input.style.borderColor = hasValue ? '#d1fae5' : '#fef3c7';
     });
     
     var avg = scoredCount > 0 ? (totalScore / scoredCount) : 0;
@@ -978,8 +981,8 @@ async function lecturerNCKSaveStudentToDatabase(student, scores, options) {
     var scoredCount = 0;
 
     Object.keys(scores || {}).forEach(function(key) {
-        var value = parseFloat(scores[key]);
-        if (Number.isFinite(value) && value > 0) {
+        var raw = scores[key], value = Number(raw);
+        if (raw !== null && raw !== undefined && raw !== '' && Number.isFinite(value) && value >= 0) {
             totalScore += value;
             scoredCount++;
         }
@@ -987,7 +990,7 @@ async function lecturerNCKSaveStudentToDatabase(student, scores, options) {
 
     var avg = scoredCount > 0 ? totalScore / scoredCount : 0;
     var grade = calculateNursingGrade(avg);
-    var status = avg > 0 ? (avg >= 60 ? 'passed' : 'failed') : 'pending';
+    var status = scoredCount > 0 ? (avg >= 60 ? 'passed' : 'failed') : 'pending';
     var isAdmin = isNckAdmin();
 
     var existingQuery = supabase
@@ -1473,15 +1476,16 @@ function lecturerNCKUpdateStats() {
         
         var total = 0, count = 0;
         Object.keys(scores).forEach(function(key) {
-            if (scores[key] > 0) {
-                total += scores[key];
+            var raw = scores[key], value = Number(raw);
+            if (raw !== null && raw !== undefined && raw !== '' && Number.isFinite(value) && value >= 0) {
+                total += value;
                 count++;
             }
         });
         
         var avg = count > 0 ? total / count : 0;
         
-        if (avg > 0) {
+        if (count > 0) {
             totalScore += avg;
             countWithScores++;
             if (avg >= 60) passing++;
@@ -1621,17 +1625,18 @@ function lecturerNCKExportCSV() {
         
         var total = 0, count = 0;
         columns.forEach(function(col) {
-            var val = scores[col.id] || 0;
-            row.push(val > 0 ? val : '');
-            if (val > 0) {
+            var raw = scores[col.id], hasValue = raw !== undefined && raw !== null && raw !== '' && Number.isFinite(Number(raw)) && Number(raw) >= 0;
+            var val = hasValue ? Number(raw) : 0;
+            row.push(hasValue ? val : '');
+            if (hasValue) {
                 total += val;
                 count++;
             }
         });
         
         var avg = count > 0 ? total / count : 0;
-        var status = avg >= 60 ? 'PASS' : (avg > 0 ? 'FAIL' : 'PENDING');
-        row.push(avg > 0 ? avg.toFixed(1) : '');
+        var status = count > 0 ? (avg >= 60 ? 'PASS' : 'FAIL') : 'PENDING';
+        row.push(count > 0 ? avg.toFixed(1) : '');
         row.push(status);
         row.push(mark.approval_status || 'draft');
         
