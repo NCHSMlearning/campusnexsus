@@ -1,5 +1,5 @@
 // CampusNexus service worker — network-first navigation and versioned assets.
-const CACHE_NAME = 'campusnexus-v61';
+const CACHE_NAME = 'campusnexus-v62';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -32,6 +32,12 @@ self.addEventListener('fetch', event => {
   const request = event.request;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin || request.method !== 'GET') return;
+
+  // PWA installation controls and manifest must always reflect the deployed release.
+  if (url.pathname === '/js/campus-nexus-pwa-install.js' || url.pathname === '/manifest.json') {
+    event.respondWith(fetch(new Request(request, { cache: 'no-store' })));
+    return;
+  }
 
   // All student examination entry points and their tightly coupled assets are
   // network-only. This prevents a previously cached portal, login, exam page,
