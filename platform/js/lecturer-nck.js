@@ -1122,7 +1122,8 @@ async function lecturerNCKSaveStudentToDatabase(student, scores, options) {
                 ? 'These marks are approved and locked. They were not overwritten.'
                 : 'These marks are awaiting approval. Withdraw them before editing.', 'warning');
         }
-        return existing;
+        // Locked records are not a successful save of the lecturer's edit.
+        return null;
     }
 
     // Keep the COMPLETE nck_marks payload. Do not remove database columns.
@@ -1188,7 +1189,10 @@ async function lecturerNCKSaveStudentToDatabase(student, scores, options) {
             .select('*');
 
         if (updateError) throw updateError;
-        existing = updatedRows && updatedRows[0] ? updatedRows[0] : Object.assign({}, existing, markData);
+        if (!Array.isArray(updatedRows) || !updatedRows.length || !updatedRows[0].id) {
+            throw new Error('Supabase did not confirm the NCK marks update. The row was not counted as saved. Check database permissions and try again.');
+        }
+        existing = updatedRows[0];
     } else {
         markData.approval_status = isAdmin ? 'approved' : 'draft';
         markData.created_at = nowISO;
@@ -1209,7 +1213,10 @@ async function lecturerNCKSaveStudentToDatabase(student, scores, options) {
             .select('*');
 
         if (insertError) throw insertError;
-        existing = insertedRows && insertedRows[0] ? insertedRows[0] : markData;
+        if (!Array.isArray(insertedRows) || !insertedRows.length || !insertedRows[0].id) {
+            throw new Error('Supabase did not return the newly inserted NCK marks row. The entry was not saved. Check database permissions and try again.');
+        }
+        existing = insertedRows[0];
     }
 
     // Update local state immediately so the UI and subsequent Fast Entry
@@ -1300,8 +1307,12 @@ async function lecturerNCKSaveAll(silent) {
                 if (!hasAnyScore && !existingLocal) {
                     skippedCount++;
                 } else {
-                    await lecturerNCKSaveStudentToDatabase(student, scores, { silent: true });
-                    savedCount++;
+                    var savedRecord = await lecturerNCKSaveStudentToDatabase(student, scores, { silent: true });
+                    if (savedRecord && savedRecord.id) {
+                        savedCount++;
+                    } else {
+                        skippedCount++;
+                    }
                 }
             } catch (err) {
                 errorCount++;
@@ -1432,7 +1443,13 @@ async function lecturerNCKSubmitForApproval() {
         hideLoading();
 
         if (!draftMarks.length) {
-            showToast('No draft marks are available for submission.', 'warning');
+            var statusSummary = (marks || []).reduce(function(summary, mark) {
+                var state = mark.approval_status || 'missing status';
+                summary[state] = (summary[state] || 0) + 1;
+                return summary;
+            }, {});
+            console.warn('[NCK] No draft rows found for submission. Saved rows/statuses:', statusSummary, marks);
+            showToast('No saved draft marks were found in the database for this intake, block and sheet. Your entries have not been submitted. Check the save result and reload the sheet.', 'warning');
             return;
         }
 
