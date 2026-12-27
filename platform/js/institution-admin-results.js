@@ -23,6 +23,26 @@
     else if (typeof window.showFeedback === "function") window.showFeedback(message, error ? "error" : "success");
     else { const host=$("iaNotice"); if(host){host.hidden=false;host.textContent=message;host.style.background=error?"#fff0ef":"#eaf8f2";host.style.color=error?"#a12b2b":"#16634a";} }
   };
+  function confirmResultsAction(message,title="Confirm publication",confirmLabel="Continue") {
+    return new Promise(resolve=>{
+      document.getElementById("iaResultsConfirmDialog")?.remove();
+      const overlay=document.createElement("div");overlay.id="iaResultsConfirmDialog";
+      overlay.style.cssText="position:fixed;inset:0;z-index:100800;background:rgba(15,23,42,.58);display:flex;align-items:center;justify-content:center;padding:18px";
+      const panel=document.createElement("section");panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");panel.setAttribute("aria-labelledby","iaResultsConfirmTitle");
+      panel.style.cssText="width:min(480px,100%);background:#fff;border-radius:16px;padding:22px;box-shadow:0 24px 70px rgba(15,23,42,.28);color:#1e293b";
+      const heading=document.createElement("h2");heading.id="iaResultsConfirmTitle";heading.textContent=title;heading.style.cssText="margin:0 0 10px;font-size:19px";
+      const copy=document.createElement("p");copy.textContent=message;copy.style.cssText="margin:0 0 22px;line-height:1.55;color:#475569;white-space:pre-line";
+      const actions=document.createElement("div");actions.style.cssText="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap";
+      const cancel=document.createElement("button");cancel.type="button";cancel.className="ia-secondary-btn";cancel.textContent="Cancel";
+      const accept=document.createElement("button");accept.type="button";accept.className="ia-primary-btn";accept.textContent=confirmLabel;
+      const finish=value=>{document.removeEventListener("keydown",onKey);overlay.remove();resolve(value);};
+      const onKey=e=>{if(e.key==="Escape")finish(false);};
+      cancel.addEventListener("click",()=>finish(false));accept.addEventListener("click",()=>finish(true));
+      overlay.addEventListener("click",e=>{if(e.target===overlay)finish(false);});
+      actions.append(cancel,accept);panel.append(heading,copy,actions);overlay.append(panel);document.body.append(overlay);
+      document.addEventListener("keydown",onKey);cancel.focus();
+    });
+  }
   const db = () => {
     if (!api?.db || !api?.institutionId || !api?.user?.id) throw new Error("Your institution administrator session is not ready.");
     return api.db;
@@ -225,7 +245,6 @@
     const summary=$("iaMAFilterSummary");if(summary){const total=records.filter(r=>statusOf(r)==="pending"&&!r.published).length;summary.textContent="Showing "+approvalRows.length.toLocaleString("en-KE")+" of "+total.toLocaleString("en-KE")+" pending results"+(approvalRows.length!==total?" · filters active":"");}
     const reset=$("iaMAClearFilters");if(reset){const active=["iaMASearch","iaMASubjectFilter","iaMABlockFilter","iaMAYearFilter","iaMAProgramFilter","iaMAIntakeFilter"].some(id=>{const el=$(id);return el&&(id==="iaMASearch"?!!el.value:el.value!=="all");});reset.disabled=!active;}
     renderPublishQueue(readyRows);
-    renderStudentPublishQueue(readyRows);
     renderIncompletePublishQueue(incompleteRows);
     renderPublished(pmBase);
   }
@@ -462,7 +481,7 @@
     if(invalid.length){notify("Publication blocked: "+invalid.length+" approved mark(s) have incomplete scores, grades or unit names. Complete them first.",true);return;}
     const retakeRows=rows.filter(r=>retakesFor(r).length>0);
     const retakeNote=retakeRows.length?"\\n\\nRetake records exist for "+retakeRows.length+" selected unit result(s). The latest retake total score and outcome will be reflected in the displayed result.":"";
-    if(!confirm("Publish "+rows.length+" approved result(s) for "+label+"? Students will be able to view them."+retakeNote))return;
+    if(!await confirmResultsAction("Publish "+rows.length+" approved unit result(s) for "+label+"? Students will be able to view them."+retakeNote,"Publish student results","Publish results"))return;
     busy=true;
     try {
       const ids=rows.map(r=>r.id),publishedAt=new Date().toISOString();
@@ -515,7 +534,7 @@
   async function unpublishRows(rows,label) {
     if(busy)return;rows=rows.filter(r=>r.published===true&&statusOf(r)==="approved");
     if(!rows.length){notify("No published approved marks match "+label+".",true);return;}
-    if(!confirm("Unpublish "+rows.length+" result(s) for "+label+"? Students will no longer see these results."))return;
+    if(!await confirmResultsAction("Unpublish "+rows.length+" result(s) for "+label+"? Students will no longer see these results.","Unpublish results","Unpublish results"))return;
     busy=true;
     try {
       const ids=rows.map(r=>r.id);
