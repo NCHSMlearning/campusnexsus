@@ -103,10 +103,25 @@
     const isNursing=/krchn|nurs/i.test(program);
     if(isNursing){
       const clinical=nck.filter(x=>(!x.program||norm(x.program)===norm(program))&&(!admission||!x.admission_number||norm(x.admission_number)===norm(admission)));
-      const xy=clinical.find(x=>norm(x.subject_name)==='xy_forms');
-      const assessment=clinical.find(x=>['assessment_case','assessment'].includes(norm(x.subject_name)));
-      add('NCK clinical','XY clinical evaluation',!!xy&&approvedPublished(xy)&&passDecision(xy,null)===true,!xy?'XY clinical form not yet recorded':!approvedPublished(xy)?'Awaiting institutional approval and publication':passDecision(xy,null)===true?'Approved and published':passDecision(xy,null)===null?'Pass decision needs institutional configuration':'Published result is not marked as passed');
-      add('NCK clinical','Assessment & case requirements',!!assessment&&approvedPublished(assessment)&&passDecision(assessment,null)===true,!assessment?'Assessment/case form not yet recorded':!approvedPublished(assessment)?'Awaiting institutional approval and publication':passDecision(assessment,null)===true?'Approved and published':passDecision(assessment,null)===null?'Pass decision needs institutional configuration':'Published result is not marked as passed');
+      const evaluateNckList=rows=>{
+        const total=rows.length;
+        const passed=rows.filter(x=>approvedPublished(x)&&passDecision(x,null)===true).length;
+        const failed=rows.filter(x=>approvedPublished(x)&&passDecision(x,null)===false).length;
+        const awaiting=rows.filter(x=>!approvedPublished(x)).length;
+        const unverified=rows.filter(x=>approvedPublished(x)&&passDecision(x,null)===null).length;
+        return {total,passed,failed,awaiting,unverified,complete:total>0&&passed===total};
+      };
+      [
+        {names:['xy_forms'],label:'XY clinical evaluation'},
+        {names:['assessment_case','assessment'],label:'Assessment & case requirements'}
+      ].forEach(group=>{
+        const rows=clinical.filter(x=>group.names.includes(norm(x.subject_name)));
+        const result=evaluateNckList(rows);
+        const detail=!result.total?'No NCK records found for this requirement.':result.complete
+          ? result.passed+' of '+result.total+' records approved, published and passed.'
+          : result.passed+' of '+result.total+' passed · '+result.awaiting+' awaiting approval/publication · '+result.unverified+' needing pass verification · '+result.failed+' failed.';
+        add('NCK clinical',group.label,result.complete,detail,!result.total||result.awaiting>0||result.unverified>0);
+      });
     }
     [['finance_status','Finance clearance'],['library_status','Library clearance'],['clinical_status','Clinical clearance'],['administration_status','Administration clearance']].forEach(([key,name])=>add('Institutional clearance',name,['cleared','waived'].includes(norm(clearance?.[key])),clearance?'Institutional status: '+label(clearance[key]):'Your institution has not opened this clearance yet.',!clearance));
     const feeRows=fees.filter(f=>f.is_active!==false&&(!f.approval_status||['approved','published'].includes(norm(f.approval_status))));
