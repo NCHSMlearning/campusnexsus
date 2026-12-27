@@ -68,14 +68,16 @@
     // selector must offer Semester 1 and Semester 2, not Semester 1–6.
     const bySequence=new Map(configuredPeriods.map(x=>[x.sequence,x]));
     periods=Array.from({length:periodsPerYear},(_,index)=>{
-     const configured=bySequence.get(index);
+     // Existing program_blocks may store sequence values as either zero- or
+     // one-based. Match both without changing the institution's displayed order.
+     const configured=bySequence.get(index)||bySequence.get(index+1);
      return {id:configured?.id||null,name:periodLabel+' '+(index+1),sequence:index};
     });
    }else if(config && Number.isInteger(configuredTotal) && configuredTotal>0 &&
       periodLabel && configuredPeriods.length<configuredTotal){
     const bySequence=new Map(configuredPeriods.map(x=>[x.sequence,x]));
     periods=Array.from({length:configuredTotal},(_,index)=>
-     bySequence.get(index)||{id:null,name:periodLabel+' '+(index+1),sequence:index}
+     bySequence.get(index)||bySequence.get(index+1)||{id:null,name:periodLabel+' '+(index+1),sequence:index}
     );
    }
    return {...meta,program,config:config||null,periods,institutionId:institution,programCode:program.program_code};
