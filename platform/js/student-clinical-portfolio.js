@@ -115,15 +115,19 @@
     const payload={institution_id:institution,student_id:id,placement_id:placement.id,objective_id:objective?.id||null,rotation_name:placement.department||'Clinical rotation',entry_date:data.get('entry_date'),procedure_name:String(data.get('procedure_name')||'').trim(),clinical_area:String(data.get('clinical_area')||'').trim()||null,reflection:String(data.get('reflection')||'').trim()||null,evidence_url:String(data.get('evidence_url')||'').trim()||null,nck_form:objective?.nck_form||'XY_FORMS',nck_area:objective?.nck_area||null,status:'submitted'};
     if(!payload.procedure_name)return notice('Enter the procedure or clinical activity first.','warning');
     const submit=form.querySelector('[type="submit"]');state.busy=true;if(submit){submit.disabled=true;submit.textContent='Saving…';}
+    let saved=false;
     try {
       const result=await sb.from('student_clinical_portfolio_entries').insert(payload);
       if(result.error)throw result.error;
-      closeDialog();notice('Your clinical entry has been saved and submitted for supervisor review.','success');
-      await load();
+      saved=true;closeDialog();notice('Your clinical entry has been saved and submitted for supervisor review.','success');
     } catch(e) {
       console.error('[Clinical portfolio] Save failed',e);
       notice('Could not save the clinical entry: '+(e.message||'Database error'),'error');
-    } finally {state.busy=false;if(submit){submit.disabled=false;submit.innerHTML='<i class="fas fa-paper-plane"></i> Save and submit';}}
+    } finally {
+      state.busy=false;
+      if(submit){submit.disabled=false;submit.innerHTML='<i class="fas fa-paper-plane"></i> Save and submit';}
+      if(saved)await load();
+    }
   }
   function boot() {
     if(!$('clinical-portfolio'))return;
