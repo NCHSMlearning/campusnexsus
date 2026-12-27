@@ -256,65 +256,10 @@
       return build === pageBuild;
     } catch (error) {
       console.warn('[Campus Nexus] Version check unavailable:', error);
-      updateCheckControl('error');
       return false;
     } finally {
       checking = false;
-      lastCheckedAt = new Date();
-      if (latestBuild === pageBuild) updateCheckControl('current');
-      else if (mismatch) updateCheckControl('available');
-      else updateCheckControl('error');
     }
-  }
-
-  // A permanent manual control makes version status discoverable even
-  // when the page is already current and no update banner is required.
-  var checkControlId = 'cn-global-update-check-control';
-  var lastCheckedAt = null;
-  function updateCheckControl(state) {
-    var root = document.getElementById(checkControlId);
-    if (!root) return;
-    var button = root.querySelector('button');
-    var status = root.querySelector('[data-status]');
-    if (state === 'checking') {
-      button.disabled = true;
-      button.textContent = '↻ Checking…';
-      status.textContent = 'Checking deployment version';
-    } else {
-      button.disabled = false;
-      button.textContent = '↻ Check for updates';
-      if (state === 'current') status.textContent = 'Up to date';
-      else if (state === 'available') status.textContent = 'Update available';
-      else status.textContent = 'Could not check';
-    }
-    if (lastCheckedAt) {
-      var stamp = lastCheckedAt.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
-      root.title = 'Last checked: ' + stamp;
-      status.setAttribute('aria-label', status.textContent + '. Last checked at ' + stamp);
-    }
-  }
-  function ensureCheckControl() {
-    if (document.getElementById(checkControlId)) return;
-    var root = document.createElement('div');
-    root.id = checkControlId;
-    root.setAttribute('role', 'group');
-    root.setAttribute('aria-label', 'Campus Nexus update status');
-    root.innerHTML = '<button type="button">↻ Check for updates</button><span data-status aria-live="polite">Checking version…</span>';
-    var style = document.createElement('style');
-    style.textContent =
-      '#' + checkControlId + '{position:fixed;z-index:2147483645;right:14px;bottom:14px;display:flex;align-items:center;gap:9px;padding:7px 9px;border:1px solid #cbd5e1;border-radius:999px;background:rgba(255,255,255,.97);box-shadow:0 4px 18px rgba(15,23,42,.16);font:600 11px/1.2 Inter,Arial,sans-serif;color:#334155;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}' +
-      '#' + checkControlId + ' button{border:0;border-radius:999px;padding:8px 11px;background:#0b659e;color:#fff;font:800 11px Inter,Arial,sans-serif;cursor:pointer;white-space:nowrap}' +
-      '#' + checkControlId + ' button:disabled{opacity:.6;cursor:wait}' +
-      '#' + checkControlId + ' [data-status]{font-size:10px;color:#526579;white-space:nowrap}' +
-      '@media(max-width:520px){#' + checkControlId + '{right:8px;bottom:8px;gap:6px;padding:6px}#' + checkControlId + ' button{padding:8px 9px}#' + checkControlId + ' [data-status]{max-width:95px;overflow:hidden;text-overflow:ellipsis}}';
-    document.head.appendChild(style);
-    (document.body || document.documentElement).appendChild(root);
-    root.querySelector('button').addEventListener('click', async function () {
-      updateCheckControl('checking');
-      await checkForUpdate();
-      if (!lastCheckedAt) updateCheckControl('error');
-      else updateCheckControl(mismatch ? 'available' : (latestBuild === pageBuild ? 'current' : 'error'));
-    });
   }
 
   async function ensureCurrent() {
@@ -355,8 +300,6 @@
   };
 
   function start() {
-    // Keep a permanent manual version-check control visible on every portal.
-    ensureCheckControl();
     // Check immediately, then poll infrequently. Focus/visibility events provide
     // an immediate check when a user returns to an open tab.
     checkForUpdate();
