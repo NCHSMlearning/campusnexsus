@@ -1,5 +1,5 @@
 // CampusNexus service worker — network-first navigation and versioned assets.
-const CACHE_NAME = 'campusnexus-v63';
+const CACHE_NAME = 'campusnexus-v64';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -125,6 +125,7 @@ self.addEventListener('fetch', event => {
   // institution-admin.js can leave dependent selectors permanently loading.
   const isInstitutionAdminCoreAsset =
     url.pathname === '/platform/js/institution-admin.js' ||
+    url.pathname === '/platform/js/institution-admin-reports.js' ||
     url.pathname === '/platform/js/academic-structure.js' ||
     url.pathname === '/platform/js/institution-admin-programs.js';
   // Lecturer portal is an authenticated, tenant-sensitive workspace.
