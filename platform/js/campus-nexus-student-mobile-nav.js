@@ -468,7 +468,7 @@
       '#cn-student-bottom-nav .cn-student-nav-primary{height:70px!important;min-height:70px!important;max-height:70px!important;justify-content:center!important;gap:2px!important;color:#fff!important;transform:none!important;font-size:10px!important;overflow:visible!important}',
       '#cn-student-bottom-nav .cn-student-nav-primary svg{width:44px!important;height:44px!important;flex:0 0 44px!important;box-sizing:border-box!important;padding:9px!important;border:3px solid #13213a!important;border-radius:50%!important;background:linear-gradient(145deg,#ec8bad,#a6ddc3)!important;box-shadow:0 4px 12px rgba(0,0,0,.22),0 0 0 1px rgba(255,255,255,.85)!important;color:#fff!important;stroke:#fff!important}',
       '#cn-student-bottom-nav .cn-student-nav-primary.is-active svg{background:linear-gradient(145deg,var(--cn-institution-color-3,#35d68b),var(--cn-institution-secondary,#168b91))!important;color:var(--cn-institution-primary,#082f55)!important}',
-      '#cn-student-core-menu{position:fixed!important;z-index:2147483001!important;left:50%!important;bottom:calc(96px + env(safe-area-inset-bottom))!important;transform:translateX(-50%) translateY(12px)!important;width:min(360px,calc(100vw - 28px))!important;padding:12px!important;border:1px solid rgba(255,255,255,.3)!important;border-radius:20px!important;background:rgba(255,255,255,.98)!important;box-shadow:0 14px 38px rgba(15,35,65,.24)!important;opacity:0!important;visibility:hidden!important;pointer-events:none!important;transition:opacity .18s ease,transform .18s ease!important}#cn-student-core-menu.show{opacity:1!important;visibility:visible!important;pointer-events:auto!important;transform:translateX(-50%) translateY(0)!important}#cn-student-core-menu .cn-core-menu-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important}#cn-student-core-menu .cn-core-menu-item{min-width:0!important;min-height:76px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:7px!important;border:1px solid #f0c5da!important;border-radius:14px!important;background:#fff7fb!important;color:#9d1456!important;font:750 11px Inter,system-ui,sans-serif!important}#cn-student-core-menu .cn-core-menu-item svg{width:23px!important;height:23px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important}#cn-student-core-menu .cn-core-menu-item:disabled{opacity:.45!important}#cn-student-quick-actions{left:0!important;right:0!important;bottom:0!important;max-height:min(82dvh,760px)!important;overflow-y:auto!important;padding:22px 18px calc(22px + env(safe-area-inset-bottom))!important;border:1px solid rgba(180,204,230,.16)!important;border-bottom:0!important;border-radius:30px 30px 0 0!important;background:#14233e!important;color:#f5f8ff!important;box-shadow:0 -18px 55px rgba(0,0,0,.3)!important}',
+      '#cn-student-core-menu{position:fixed!important;z-index:2147483001!important;left:50%!important;bottom:calc(96px + env(safe-area-inset-bottom))!important;transform:translateX(-50%) translateY(10px)!important;width:min(390px,calc(100vw - 28px))!important;max-height:min(62dvh,520px)!important;overflow-y:auto!important;padding:12px!important;border:1px solid rgba(148,163,184,.24)!important;border-radius:20px!important;background:var(--cn-surface,#fff)!important;color:var(--cn-text,#243247)!important;box-shadow:0 14px 38px rgba(15,35,65,.20)!important;opacity:0!important;visibility:hidden!important;pointer-events:none!important;transition:opacity .18s ease,transform .18s ease!important}#cn-student-core-menu.show{opacity:1!important;visibility:visible!important;pointer-events:auto!important;transform:translateX(-50%) translateY(0)!important}#cn-student-core-menu .cn-core-menu-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:7px!important}#cn-student-core-menu .cn-core-menu-item{min-width:0!important;min-height:64px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:5px!important;padding:7px 3px!important;border:1px solid var(--cn-border,#e5eaf1)!important;border-radius:12px!important;background:var(--cn-card,#f8fafc)!important;color:var(--cn-institution-primary,var(--institution-primary,#2454d8))!important;font:700 10px Inter,system-ui,sans-serif!important;cursor:pointer!important}#cn-student-core-menu .cn-core-menu-icon{display:flex!important;align-items:center!important;justify-content:center!important;width:27px!important;height:27px!important;border-radius:9px!important;background:color-mix(in srgb,var(--cn-institution-secondary,var(--institution-secondary,#2454d8)) 12%,white)!important;color:var(--cn-institution-primary,var(--institution-primary,#2454d8))!important;font-size:17px!important}#cn-student-core-menu .cn-core-menu-label{display:block!important;max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}#cn-student-core-menu .cn-core-menu-item:disabled{display:none!important}html body.dark-mode #cn-student-core-menu{background:#172338!important;color:#e6edf7!important;border-color:#344760!important}html body.dark-mode #cn-student-core-menu .cn-core-menu-item{background:#24354d!important;color:#e6edf7!important;border-color:#3b4d66!important}html body.dark-mode #cn-student-core-menu .cn-core-menu-icon{background:#30445f!important;color:#b9d2ff!important}#cn-student-quick-actions{left:0!important;right:0!important;bottom:0!important;max-height:min(82dvh,760px)!important;overflow-y:auto!important;padding:22px 18px calc(22px + env(safe-area-inset-bottom))!important;border:1px solid rgba(180,204,230,.16)!important;border-bottom:0!important;border-radius:30px 30px 0 0!important;background:#14233e!important;color:#f5f8ff!important;box-shadow:0 -18px 55px rgba(0,0,0,.3)!important}',
       '#cn-student-quick-actions h3{color:#f5f8ff!important;font-size:17px!important}',
       '#cn-student-quick-actions button{min-height:48px!important;background:rgba(255,255,255,.08)!important;color:#f5f8ff!important;border:1px solid rgba(255,255,255,.1)!important}',
       '#cn-student-quick-actions .cn-quick-all-menu{grid-column:1/-1!important;background:linear-gradient(145deg,var(--cn-institution-secondary,#168b91),var(--cn-institution-primary,#082f55))!important}',
@@ -705,12 +705,12 @@
     // Raised centre action matches the Student Examination Centre.
     var hubButton = makeButton('More', '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>', 'cn-student-nav-primary', function (event) { if(event){event.preventDefault();event.stopPropagation();} closeMenu(); closeQuickActions(); if(corePanel.classList.contains('show')) closeCoreMenu(); else openCoreMenu(); });
     var financeButton = makeButton('Finance', '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 9h19M16 14h2"/></svg>', '', function () { activate('finance'); closeMenu(); closeQuickActions(); closeCoreMenu(); });
-    var menuButton = makeButton('More', icon.menu, '', function (event) {
+    var menuButton = makeButton('Menu', icon.menu, '', function (event) {
       if (event) { event.preventDefault(); event.stopPropagation(); }
-      closeMenu();
       closeCoreMenu();
-      if (quickPanel.classList.contains('show')) closeQuickActions();
-      else { quickPanel.classList.add('show'); menuButton.setAttribute('aria-expanded','true'); }
+      closeQuickActions();
+      if (sidebar.classList.contains('active')) closeMenu();
+      else openMenu();
     });
     menuButton.setAttribute('aria-expanded', 'false');
 
@@ -719,27 +719,56 @@
     corePanel.setAttribute('aria-label', 'Student quick access');
     corePanel.innerHTML = '<div class="cn-core-menu-grid"></div>';
     var coreGrid = corePanel.querySelector('.cn-core-menu-grid');
-    [
-      {label:'Exams',tab:'cats',icon:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>'},
-      {label:'Results',tab:'academic-reports',icon:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h17"/><path d="m7 15 4-4 3 2 6-7"/></svg>'},
-      {label:'NurseIQ',tab:'nurseiq',icon:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a3 3 0 0 0-5.8 1A3.5 3.5 0 0 0 4 11a3.5 3.5 0 0 0 2 6.5A3 3 0 0 0 12 19z"/><path d="M12 4a3 3 0 0 1 5.8 1A3.5 3.5 0 0 1 20 11a3.5 3.5 0 0 1-2 6.5A3 3 0 0 1 12 19zM12 4v16"/></svg>'},
-      {label:'Resources',tab:'resources',icon:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2l-2 9H4z"/><path d="M3 10h18"/></svg>'}
-    ].forEach(function(item){
+    var coreActionButtons = [];
+    var coreActionSeen = Object.create(null);
+    var corePinned = [
+      {label:'Exams',tab:'cats',icon:'fa-file-pen'},
+      {label:'Results',tab:'academic-reports',icon:'fa-chart-column'},
+      {label:'NurseIQ',tab:'nurseiq',icon:'fa-brain'},
+      {label:'Resources',tab:'resources',icon:'fa-folder-open'},
+      {label:'Register Units',tab:'hub-register',icon:'fa-clipboard-check'}
+    ];
+    function addCoreAction(item) {
+      if (!item || !item.tab || coreActionSeen[item.tab]) return;
       var source = linkFor(item.tab);
+      if (!source) return;
+      coreActionSeen[item.tab] = true;
       var button = document.createElement('button');
       button.type = 'button';
       button.className = 'cn-core-menu-item';
-      button.innerHTML = item.icon + '<span></span>';
-      button.querySelector('span').textContent = item.label;
-      button.disabled = !source;
-      button.addEventListener('click', function(){
-        if(!source) return;
+      button.setAttribute('data-cn-tab', item.tab);
+      button.innerHTML = '<span class="cn-core-menu-icon" aria-hidden="true"><i class="fas ' + item.icon + '"></i></span><span class="cn-core-menu-label"></span>';
+      button.querySelector('.cn-core-menu-label').textContent = item.label;
+      button.addEventListener('click', function () {
+        if (button.disabled) return;
         closeCoreMenu();
         activate(item.tab);
         closeMenu();
         closeQuickActions();
       });
       coreGrid.appendChild(button);
+      coreActionButtons.push({button:button,source:source,tab:item.tab});
+    }
+    corePinned.forEach(addCoreAction);
+    sourceLinks.forEach(function (source) {
+      var tab = source.getAttribute('data-tab');
+      if (!tab || ['dashboard','hub-timetable','hub-courses','finance'].indexOf(tab) !== -1 || coreActionSeen[tab]) return;
+      var labelNode = source.querySelector('.nav-text,[data-nav-label],span');
+      var label = (labelNode ? labelNode.textContent : source.textContent || '').replace(/\\s+/g,' ').trim();
+      if (!label) label = tab.replace(/[-_]+/g,' ').replace(/\\b\\w/g,function (m) { return m.toUpperCase(); });
+      var iconClass = /timetable|calendar|schedule/i.test(tab + ' ' + label) ? 'fa-calendar-days' :
+        /announcement|notice|news/i.test(tab + ' ' + label) ? 'fa-bullhorn' :
+        /notification|alert/i.test(tab + ' ' + label) ? 'fa-bell' :
+        /document|resource|file/i.test(tab + ' ' + label) ? 'fa-folder-open' :
+        /profile|account/i.test(tab + ' ' + label) ? 'fa-user' :
+        /security|proctor|integrity/i.test(tab + ' ' + label) ? 'fa-shield-halved' :
+        /support|help|ticket/i.test(tab + ' ' + label) ? 'fa-headset' :
+        /result|mark|grade|transcript/i.test(tab + ' ' + label) ? 'fa-chart-column' :
+        /exam|assessment|test/i.test(tab + ' ' + label) ? 'fa-file-pen' :
+        /resource|learning|course/i.test(tab + ' ' + label) ? 'fa-book-open' :
+        /clinical|rotation|placement/i.test(tab + ' ' + label) ? 'fa-stethoscope' :
+        /attendance/i.test(tab + ' ' + label) ? 'fa-calendar-check' : 'fa-layer-group';
+      addCoreAction({label:label,tab:tab,icon:iconClass});
     });
     document.body.appendChild(corePanel);
     function openCoreMenu(){ corePanel.classList.add('show'); hubButton.classList.add('is-active'); hubButton.setAttribute('aria-expanded','true'); }
@@ -856,6 +885,20 @@
       menuButton.classList.toggle('is-active', quickPanel.classList.contains('show'));
       financeButton.classList.toggle('is-active', tab === 'finance');
       hubButton.setAttribute('aria-expanded', String(corePanel.classList.contains('show')));
+      coreActionButtons.forEach(function (item) {
+        var source = item.source;
+        var ancestors = source ? source.parentElement : null;
+        var allowed = !!source && !source.hidden &&
+          source.getAttribute('aria-hidden') !== 'true' &&
+          source.getAttribute('data-cn-entitlement-hidden') !== 'true';
+        while (allowed && ancestors && ancestors !== sidebar) {
+          if (ancestors.hidden || ancestors.getAttribute('aria-hidden') === 'true' ||
+              ancestors.getAttribute('data-cn-entitlement-hidden') === 'true') allowed = false;
+          ancestors = ancestors.parentElement;
+        }
+        item.button.hidden = !allowed;
+        item.button.disabled = !allowed;
+      });
       // Respect institution module entitlements and any dynamically hidden
       // destinations when rebuilding the mobile More experience.
       quickActionButtons.forEach(function (item) {
