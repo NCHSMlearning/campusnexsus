@@ -91,7 +91,7 @@
       const m=marks.find(x=>x.published===true&&(!x.approval_status||['approved','published'].includes(norm(x.approval_status)))&&norm(x.subject_name)===norm(u.unit_name));
       const score=m?.final_score;
       const passed=!!reg&&['approved','registered','active','completed','passed'].includes(norm(reg.status))&&!!m&&((['pass','passed','competent','complete','completed'].includes(norm(m.final_status)))||(score!==null&&score!==undefined&&Number(score)>=threshold));
-      put('Academic',u.unit_code?u.unit_code+' · '+u.unit_name:u.unit_name,passed,!reg?'Unit not registered':!m?'Result not released':passed?'Passed':'Published result below pass mark');
+      put('Academic · '+String(u.block||u.term||'Curriculum').trim(),u.unit_code?u.unit_code+' · '+u.unit_name:u.unit_name,passed,!reg?'Unit not registered':!m?'Result not released':passed?'Passed':'Published result below pass mark');
     });
     if(/krchn|nurs/i.test(program)){
       const xyCols=['MED1','MED2','MED3','MCH1','MCH2','MCH3','MAT1','MAT2','MAT3','PEAD1','PEAD2','SURG1','SURG2','SURG3','OPD','NBU1','NBU2','THEATRE','PSYCHIATRY','RURALS','DISTRICT','SPECIAL'];
@@ -124,7 +124,21 @@
     if(percent)percent.textContent=pct+'%';
     if(bar)bar.style.width=pct+'%';
     if(stage)stage.textContent=done+' of '+items.length+' mapped requirements complete · '+(items.some(x=>x.unknown)?'Some source requirements need institutional configuration':'Live academic and clearance review');
-    if(host)host.innerHTML=items.map(x=>'<div style="border:1px solid '+(x.ok?'#cdebdc':'#e3eaf1')+';border-radius:11px;padding:10px;background:'+(x.ok?'#f4fbf7':'#fff')+'"><strong style="font-size:13px;color:#173b5e">'+(x.ok?'✓ ':'• ')+escapeHtml(x.label)+'</strong><small style="display:block;color:#64748b;margin-top:4px">'+escapeHtml(x.detail)+'</small></div>').join('');
+    if(host){
+      const groups=new Map();
+      items.forEach(item=>{const key=item.group||'Other';if(!groups.has(key))groups.set(key,[]);groups.get(key).push(item);});
+      host.innerHTML=Array.from(groups.entries()).map(([name,rows],index)=>{
+        const passed=rows.filter(x=>x.ok).length;
+        const academic=name.startsWith('Academic · ');
+        const heading=academic?name.replace('Academic · ','Academic · '):name;
+        return '<details class="student-graduation-check-group" '+(index===0?'open':'')+' style="grid-column:1/-1;border:1px solid #dce7f1;border-radius:12px;background:#fff;overflow:hidden">'+
+          '<summary style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;cursor:pointer;list-style:none;color:#173b5e;font-weight:700;font-size:13px">'+
+          '<span>'+escapeHtml(heading)+'</span><span style="white-space:nowrap;color:#64748b;font-size:11px;font-weight:600">'+passed+'/'+rows.length+' complete</span></summary>'+
+          '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:7px;padding:0 10px 10px">'+
+          rows.map(x=>'<div style="border:1px solid '+(x.ok?'#cdebdc':'#e3eaf1')+';border-radius:9px;padding:9px;background:'+(x.ok?'#f4fbf7':'#fff')+'"><strong style="font-size:12px;color:#173b5e">'+(x.ok?'✓ ':'• ')+escapeHtml(x.label)+'</strong><small style="display:block;color:#64748b;margin-top:4px">'+escapeHtml(x.detail)+'</small></div>').join('')+
+          '</div></details>';
+      }).join('');
+    }
   }
 
   async function load() {
