@@ -251,11 +251,12 @@
     const feedback=card.querySelector('[data-ai-feedback]')?.value||'';
     body={...body,marks,feedback};
     if(!Number.isInteger(marks)||marks<0||marks>Number(reviews.find(x=>x.id===id)?.maximum_marks)){throw new Error('Enter a whole-number mark within the maximum marks.');}
-    if(!confirm('Approve '+marks+' mark(s) for this answer? This saves the official lecturer grade but does not release results to students.'))return;
+    if(!(await window.CNDialogs?.confirm({title:'Approve lecturer mark?',message:'Approve '+marks+' mark(s) for this answer? This saves the official lecturer grade but does not release results to students.',confirmLabel:'Approve marks'})))return;
    }else{
-    const note=prompt('Reason for rejecting this AI suggestion (optional):')||'';
-    body.note=note;
-    if(!confirm('Reject this AI marking suggestion?'))return;
+    const form=await window.CNDialogs?.form({title:'Reject AI marking suggestion',description:'You may record why this suggestion is being rejected.',fields:[{name:'note',label:'Reason (optional)',type:'textarea'}],submitLabel:'Continue'});
+    if(form===null)return;
+    body.note=form.note||'';
+    if(!(await window.CNDialogs?.confirm({title:'Reject this AI suggestion?',message:'The suggestion will be rejected. The manual lecturer marking workflow remains available.',confirmLabel:'Reject suggestion',danger:true})))return;
    }
    const {data,error}=await client.functions.invoke('ai-marking-review',{body});
    if(error)throw error;if(!data?.success)throw new Error(data?.error||'The review decision was not saved');
