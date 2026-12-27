@@ -39,7 +39,7 @@ function render(){
  body.innerHTML=shown.map(r=>{
   const s=parseScores(r),avg=mean(r),id=esc(r.id),published=r.published===true;
   return "<tr data-nck-id='"+id+"'><td><input type='checkbox' class='ia-nck-select' value='"+id+"' "+(selected.has(String(r.id))?"checked":"")+"></td><td><strong>"+esc(r.student_name||"Student")+"</strong><small>"+esc(r.program||"KRCHN")+" · "+esc(r.block||"Block not set")+"</small></td><td>"+esc(r.admission_number||"—")+"</td>"+
-  columns.map(c=>"<td><input class='ia-nck-score' type='number' min='0' max='100' step='0.01' inputmode='decimal' data-column='"+esc(c)+"' aria-label='"+esc(c)+" score' value='"+esc(enteredColumns(r,columns).has(c)?s[c]:"")+"' "+(published?"disabled":"")+"></td>").join("")+
+  columns.map(c=>"<td><input class='ia-nck-score' type='number' min='0' max='100' step='0.01' inputmode='decimal' data-column='"+esc(c)+"' aria-label='"+esc(c)+" score' value='"+esc(enteredColumns(r,columns).has(c)?s[c]:"")+"' "+((published||["pending","approved"].includes(String(r.approval_status||"draft").toLowerCase()))?"disabled":"")+"></td>").join("")+
   "<td><strong>"+(avg===null?"—":avg.toFixed(1)+"%")+"</strong></td><td>"+(avg===null?"—":grade(avg))+"</td><td>"+esc(r.status||r.approval_status||"draft")+"</td><td><span class='ia-nck-pill "+(published?"is-published":"is-draft")+"'>"+(published?"Published":"Not published")+"</span></td></tr>";
  }).join("");
  $("iaNckSelectAll")?.addEventListener("change",e=>{shown.forEach(r=>{if(e.target.checked)selected.add(String(r.id));else selected.delete(String(r.id));});render();});
@@ -106,7 +106,7 @@ async function save(){
  try{
   const rows=[...body.querySelectorAll("tr[data-nck-id]")];
   for(const tr of rows){
-   const id=tr.dataset.nckId,row=records.find(r=>String(r.id)===id);if(!row||row.published===true){skipped++;continue;}
+   const id=tr.dataset.nckId,row=records.find(r=>String(r.id)===id);if(!row||row.published===true||["pending","approved"].includes(String(row.approval_status||"draft").toLowerCase())){skipped++;continue;}
    try{
     const rawOriginal=parseScores(row),present=enteredColumns(row,columns),original={};columns.forEach(c=>{if(present.has(c))original[c]=rawOriginal[c];});const next={...original};
     tr.querySelectorAll(".ia-nck-score").forEach(input=>{if(input.value==="")delete next[input.dataset.column];else next[input.dataset.column]=Number(input.value);});
@@ -229,7 +229,7 @@ async function printFullCohort(){
 }
 
 function fastEntryDialog(){
- const eligible=records.filter(r=>!r.published).slice().sort((a,b)=>String(a.student_name||"").localeCompare(String(b.student_name||"")));
+ const eligible=records.filter(r=>!r.published&&!["pending","approved"].includes(String(r.approval_status||"draft").toLowerCase())).slice().sort((a,b)=>String(a.student_name||"").localeCompare(String(b.student_name||"")));
  if(!eligible.length){notify("Assign the cohort first. No editable NCK sheets are available.",true);return;}
  let index=0,area=columns[0]||"",saving=false;
  const overlay=document.createElement("div");overlay.className="ia-nck-fast-overlay";
