@@ -707,17 +707,17 @@
     var financeButton = makeButton('Finance', '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 9h19M16 14h2"/></svg>', '', function () { activate('finance'); closeMenu(); closeQuickActions(); closeCoreMenu(); });
     var menuButton = makeButton('Menu', icon.menu, '', function (event) {
       if (event) { event.preventDefault(); event.stopPropagation(); }
-      closeMenu();
+      closeCoreMenu();
       closeQuickActions();
-      if (corePanel.classList.contains('show')) closeCoreMenu();
-      else openCoreMenu();
+      if (sidebar.classList.contains('active')) closeMenu();
+      else openMenu();
     });
     menuButton.setAttribute('aria-expanded', 'false');
 
     var corePanel = document.createElement('section');
     corePanel.id = 'cn-student-core-menu';
     corePanel.setAttribute('aria-label', 'Student quick access');
-    corePanel.innerHTML = '<div class="cn-core-menu-grid"></div>';
+    corePanel.innerHTML = '<div class="cn-core-menu-heading"><strong>Quick access</strong><span>Frequently used services</span></div><div class="cn-core-menu-grid"></div><button type="button" class="cn-core-view-all">View all services <i class="fas fa-arrow-right" aria-hidden="true"></i></button>';
     var coreGrid = corePanel.querySelector('.cn-core-menu-grid');
     var coreActionButtons = [];
     var coreActionSeen = Object.create(null);
@@ -751,6 +751,7 @@
     }
     corePinned.forEach(addCoreAction);
     sourceLinks.forEach(function (source) {
+      if (coreActionButtons.length >= 8) return;
       var tab = source.getAttribute('data-tab');
       if (!tab || ['dashboard','hub-timetable','hub-courses','finance'].indexOf(tab) !== -1 || coreActionSeen[tab]) return;
       var labelNode = source.querySelector('.nav-text,[data-nav-label],span');
@@ -770,7 +771,26 @@
         /attendance/i.test(tab + ' ' + label) ? 'fa-calendar-check' : 'fa-layer-group';
       addCoreAction({label:label,tab:tab,icon:iconClass});
     });
+    corePanel.querySelector('.cn-core-view-all').addEventListener('click', function () {
+      closeCoreMenu();
+      closeQuickActions();
+      openMenu();
+    });
     document.body.appendChild(corePanel);
+    var compactMoreStyle = document.createElement('style');
+    compactMoreStyle.id = 'cn-student-more-menu-compact-v2';
+    compactMoreStyle.textContent = [
+      '#cn-student-core-menu{width:min(360px,calc(100vw - 32px))!important;max-height:min(45dvh,360px)!important;padding:12px!important;border-radius:22px!important;bottom:calc(88px + env(safe-area-inset-bottom))!important}',
+      '#cn-student-core-menu .cn-core-menu-heading{display:flex!important;flex-direction:column!important;gap:2px!important;margin:0 2px 10px!important}',
+      '#cn-student-core-menu .cn-core-menu-heading strong{font-size:15px!important;font-weight:800!important;color:var(--cn-text,#243247)!important}',
+      '#cn-student-core-menu .cn-core-menu-heading span{font-size:11px!important;color:var(--cn-muted,#718096)!important}',
+      '#cn-student-core-menu .cn-core-menu-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important}',
+      '#cn-student-core-menu .cn-core-menu-item{min-height:58px!important;padding:5px 2px!important;gap:4px!important;border-radius:11px!important}',
+      '#cn-student-core-menu .cn-core-menu-icon{width:24px!important;height:24px!important;font-size:15px!important}',
+      '#cn-student-core-menu .cn-core-menu-label{font-size:9px!important;line-height:1.15!important}',
+      '#cn-student-core-menu .cn-core-view-all{display:flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;width:100%!important;min-height:38px!important;margin-top:9px!important;padding:8px 12px!important;border:0!important;border-radius:12px!important;background:var(--cn-institution-primary,var(--institution-primary,#2454d8))!important;color:#fff!important;font:700 12px Inter,system-ui,sans-serif!important}'
+    ].join('');
+    document.head.appendChild(compactMoreStyle);
     function openCoreMenu(){ corePanel.classList.add('show'); hubButton.classList.add('is-active'); hubButton.setAttribute('aria-expanded','true'); }
     function closeCoreMenu(){ corePanel.classList.remove('show'); hubButton.classList.remove('is-active'); hubButton.setAttribute('aria-expanded','false'); }
     hubButton.setAttribute('aria-expanded','false');
