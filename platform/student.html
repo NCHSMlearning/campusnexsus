@@ -18822,112 +18822,80 @@ html body #dashboard .nchsm-events button{
 </style>
 
 
-<style id="cn-student-desktop-class-exam-row-equal-v3">
-/* Desktop dashboard: the Next Class and Next Exam cards share one row height.
-   Keep the mobile single-column, content-height layout unchanged. */
-@media screen and (min-width:1024px){
-  html body #dashboard .nchsm-class-exam-grid{
-    display:grid!important;
-    grid-template-columns:repeat(2,minmax(0,1fr))!important;
-    grid-auto-rows:minmax(520px,1fr)!important;
-    align-items:stretch!important;
-  }
-  html body #dashboard .nchsm-class-exam-grid>#quick-next-class,
-  html body #dashboard .nchsm-class-exam-grid>#next-exam-widget{
-    display:flex!important;
-    flex-direction:column!important;
-    box-sizing:border-box!important;
-    width:100%!important;
-    height:100%!important;
-    min-height:520px!important;
-    max-height:none!important;
-    align-self:stretch!important;
-    margin:0!important;
-  }
-  html body #dashboard #quick-next-class .nc-actions{
-    margin-top:auto!important;
-  }
-  html body #dashboard #next-exam-widget>.next-exam-body{
-    flex:1 1 auto!important;
-    min-height:0!important;
-  }
+
+<style id="cn-student-class-exam-layout-canonical-v1">
+/* Single source of truth for Next Class / Next Exam geometry.
+   Visual skin and content styles remain in their existing component rules. */
+html body #main-content.main #dashboard section.nchsm-class-exam-grid{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  grid-template-rows:390px!important;
+  grid-auto-rows:390px!important;
+  align-items:stretch!important;
+  justify-items:stretch!important;
+  gap:14px!important;
+  width:100%!important;
+  height:390px!important;
+  min-height:390px!important;
+  max-height:390px!important;
+  box-sizing:border-box!important;
 }
-</style>
-
-
-<style id="cn-dashboard-class-exam-grid-stretch-v5">
-@media screen and (min-width:1024px){
+html body #main-content.main #dashboard section.nchsm-class-exam-grid > article#quick-next-class,
+html body #main-content.main #dashboard section.nchsm-class-exam-grid > article#next-exam-widget{
+  display:flex!important;
+  flex:0 0 auto!important;
+  flex-direction:column!important;
+  align-self:stretch!important;
+  width:100%!important;
+  min-width:0!important;
+  height:390px!important;
+  min-height:390px!important;
+  max-height:390px!important;
+  margin:0!important;
+  box-sizing:border-box!important;
+  overflow:hidden!important;
+}
+html body #main-content.main #dashboard #quick-next-class > .nc-actions{
+  flex:0 0 auto!important;
+  margin-top:auto!important;
+}
+html body #main-content.main #dashboard #next-exam-widget > .nchsm-card-head{
+  flex:0 0 auto!important;
+  min-height:0!important;
+}
+html body #main-content.main #dashboard #next-exam-widget > .next-exam-body{
+  flex:1 1 auto!important;
+  min-height:0!important;
+  height:auto!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain!important;
+}
+html body #main-content.main #dashboard #next-exam-widget > .next-exam-status,
+html body #main-content.main #dashboard #next-exam-widget > .next-exam-illustration{
+  flex:0 0 auto!important;
+}
+@media screen and (max-width:1023px){
   html body #main-content.main #dashboard section.nchsm-class-exam-grid{
-    display:grid!important;
-    grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
-    grid-auto-flow:row!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    grid-template-rows:none!important;
     grid-auto-rows:auto!important;
-    align-items:stretch!important;
-    justify-items:stretch!important;
     height:auto!important;
     min-height:0!important;
     max-height:none!important;
   }
-  html body #main-content.main #dashboard section.nchsm-class-exam-grid>article#quick-next-class,
-  html body #main-content.main #dashboard section.nchsm-class-exam-grid>article#next-exam-widget{
-    display:flex!important;
-    flex-direction:column!important;
-    align-self:stretch!important;
-    justify-self:stretch!important;
-    width:100%!important;
+  html body #main-content.main #dashboard section.nchsm-class-exam-grid > article#quick-next-class,
+  html body #main-content.main #dashboard section.nchsm-class-exam-grid > article#next-exam-widget{
     height:auto!important;
-    min-height:100%!important;
+    min-height:0!important;
     max-height:none!important;
-    box-sizing:border-box!important;
-    margin:0!important;
+    overflow:hidden!important;
+  }
+  html body #main-content.main #dashboard #next-exam-widget > .next-exam-body{
+    flex:0 1 auto!important;
+    min-height:0!important;
+    height:auto!important;
     overflow:visible!important;
   }
-  html body #main-content.main #dashboard section.nchsm-class-exam-grid>article#quick-next-class .nc-actions{
-    margin-top:auto!important;
-  }
-  html body #main-content.main #dashboard section.nchsm-class-exam-grid>article#next-exam-widget>.next-exam-body{
-    flex:1 1 auto!important;
-    min-height:0!important;
-  }
 }
 </style>
-
-
-<style id="cn-dashboard-class-exam-390px-v6">
-@media screen and (min-width:1024px){
-  html body #main-content.main #dashboard section.nchsm-class-exam-grid{
-    display:grid!important;
-    grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
-    grid-template-rows:390px!important;
-    grid-auto-rows:390px!important;
-    align-items:stretch!important;
-    height:390px!important;
-    min-height:390px!important;
-    max-height:390px!important;
-  }
-  html body #main-content.main #dashboard section.nchsm-class-exam-grid>article#quick-next-class,
-  html body #main-content.main #dashboard section.nchsm-class-exam-grid>article#next-exam-widget{
-    display:flex!important;
-    flex-direction:column!important;
-    align-self:stretch!important;
-    width:100%!important;
-    height:390px!important;
-    min-height:390px!important;
-    max-height:390px!important;
-    box-sizing:border-box!important;
-    overflow:hidden!important;
-    margin:0!important;
-  }
-  html body #main-content.main #dashboard section.nchsm-class-exam-grid>article#quick-next-class .nc-actions{
-    margin-top:auto!important;
-  }
-  html body #main-content.main #dashboard section.nchsm-class-exam-grid>article#next-exam-widget>.next-exam-body{
-    flex:1 1 auto!important;
-    min-height:0!important;
-    overflow:auto!important;
-  }
-}
-</style>
-
-
-
