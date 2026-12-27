@@ -87,8 +87,80 @@ const getSupabase = () => {
 let me_currentMarks = [];
 let me_currentBlock = '';
 let me_currentUnit = '';
-let me_currentYear = '2025';
+// Never default marks entry to a legacy year. Populate from this institution's
+// saved marks plus the current calendar year.
+let me_currentYear = '';
 let me_currentProgram = '';
+
+function getSelectedMarksYear() {
+    const selected = String(document.getElementById('me_year_select')?.value || me_currentYear || '').trim();
+    return /^\d{4}$/.test(selected) ? selected : '';
+}
+
+async function initializeMarksYearOptions() {
+    const select = document.getElementById('me_year_select');
+    if (!select) return;
+    const currentYear = String(new Date().getFullYear());
+    const institutionId = String(
+        window.CampusInstitutionAdmin?.institutionId ||
+        window.currentInstitutionId ||
+        window.institutionId ||
+        ''
+    ).trim();
+    const db = getSupabase();
+    const selectedBeforeRefresh = String(select.value || '').trim();
+    const years = new Set([currentYear]);
+
+    // Only load historical years from the active tenant. Never query all
+    // institutions to populate an institution-scoped marks-entry selector.
+    if (db && institutionId) {
+        try {
+            const { data, error } = await db.from('student_marks')
+                .select('academic_year')
+                .eq('institution_id', institutionId)
+                .not('academic_year', 'is', null)
+                .limit(5000);
+            if (error) throw error;
+            (data || []).forEach(row => {
+                const year = String(row.academic_year || '').trim();
+                if (/^\d{4}$/.test(year)) years.add(year);
+            });
+        } catch (error) {
+            console.error('[Marks Entry] Could not load historical marks years:', error);
+        }
+    }
+
+    const ordered = [...years].sort((a,b) => b.localeCompare(a, undefined, {numeric:true}));
+    select.replaceChildren();
+    const placeholder = document.createElement('option');
+    placeholder.value = '';
+    placeholder.textContent = 'Select marks year';
+    select.appendChild(placeholder);
+    ordered.forEach(year => {
+        const option = document.createElement('option');
+        option.value = year;
+        option.textContent = year;
+        select.appendChild(option);
+    });
+
+    // Preserve an explicit user selection; otherwise use the current year.
+    const nextYear = ordered.includes(selectedBeforeRefresh) ? selectedBeforeRefresh : currentYear;
+    select.value = nextYear;
+    me_currentYear = nextYear;
+    select.dataset.initialized = 'true';
+}
+
+window.initializeMarksYearOptions = initializeMarksYearOptions;
+window.addEventListener('campus:institution-context-ready', () => {
+    initializeMarksYearOptions().catch(error => console.error('[Marks Entry] Year initialization failed:', error));
+});
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+        initializeMarksYearOptions().catch(error => console.error('[Marks Entry] Year initialization failed:', error));
+    }, {once:true});
+} else {
+    initializeMarksYearOptions().catch(error => console.error('[Marks Entry] Year initialization failed:', error));
+}
 let me_currentAssessmentType = 'full';
 let me_columnSettings = {};
 let me_currentAssignments = [];
@@ -2748,7 +2820,7 @@ function renderUnitColumns() {
 async function saveUnitColumnSetting(columnId, visible) {
     const unit = me_currentUnit;
     const block = me_currentBlock;
-    const year = me_currentYear || '2025';
+    const year = getSelectedMarksYear();
     
     if (!unit || !block) {
         if (typeof showNotification === 'function') {
@@ -2950,7 +3022,7 @@ async function loadLecturerAssignments() {
     const block = document.getElementById('me_block_select')?.value;
     const unit = document.getElementById('me_subject_select')?.value;
     const program = document.getElementById('me_program_select')?.value;
-    const year = document.getElementById('me_year_select')?.value || '2025';
+    const year = getSelectedMarksYear();
     const container = document.getElementById('me_lecturer_assignments');
     
     if (!block || !unit) {
@@ -3053,7 +3125,7 @@ async function loadLecturerAssignments() {
 
 async function assignLecturerToUnit(lecturerId, lecturerName, unit, block) {
     const program = document.getElementById('me_program_select')?.value;
-    const year = document.getElementById('me_year_select')?.value || '2025';
+    const year = getSelectedMarksYear();
     
     if (!lecturerId || !unit || !block) {
         if (typeof showNotification === 'function') {
@@ -3095,7 +3167,7 @@ window.assignLecturerToUnit = assignLecturerToUnit;
 
 async function removeLecturerAssignment(lecturerId, unit, block) {
     const program = document.getElementById('me_program_select')?.value;
-    const year = document.getElementById('me_year_select')?.value || '2025';
+    const year = getSelectedMarksYear();
     
     if (!lecturerId || !unit || !block) {
         if (typeof showNotification === 'function') {
@@ -3159,7 +3231,7 @@ window.removeLecturerAssignment = removeLecturerAssignment;
 async function showLecturerAssignmentModal() {
     const block = document.getElementById('me_block_select')?.value;
     const program = document.getElementById('me_program_select')?.value;
-    const year = document.getElementById('me_year_select')?.value || '2025';
+    const year = getSelectedMarksYear();
     const unitSelect = document.getElementById('me_subject_select');
     const currentUnit = unitSelect?.value;
     
@@ -3321,7 +3393,7 @@ async function saveLecturerAssignment() {
     const unit = document.getElementById('me_assign_subject_select')?.value;
     const block = document.getElementById('me_block_select')?.value;
     const program = document.getElementById('me_program_select')?.value;
-    const year = document.getElementById('me_year_select')?.value || '2025';
+    const year = getSelectedMarksYear();
     
     if (!lecturerId) {
         if (typeof showNotification === 'function') {
@@ -3355,7 +3427,7 @@ async function loadAssignmentHistory() {
     const block = document.getElementById('me_block_select')?.value;
     const unit = document.getElementById('me_subject_select')?.value;
     const program = document.getElementById('me_program_select')?.value;
-    const year = document.getElementById('me_year_select')?.value || '2025';
+    const year = getSelectedMarksYear();
     const container = document.getElementById('me_assignment_history');
     
     if (!block || !unit) {
@@ -3494,7 +3566,7 @@ async function clearAllAssignments() {
     const block = document.getElementById('me_block_select')?.value;
     const unit = document.getElementById('me_subject_select')?.value;
     const program = document.getElementById('me_program_select')?.value;
-    const year = document.getElementById('me_year_select')?.value || '2025';
+    const year = getSelectedMarksYear();
     
     if (!block || !unit) {
         if (typeof showNotification === 'function') {
@@ -3546,7 +3618,7 @@ async function openMarksStudentManager() {
     const unit = document.getElementById('me_subject_select')?.value;
     const block = document.getElementById('me_block_select')?.value;
     const program = document.getElementById('me_program_select')?.value;
-    const year = document.getElementById('me_year_select')?.value || '2025';
+    const year = getSelectedMarksYear();
     
     if (!unit || !block) {
         showNotification('Please select a unit and block first', 'warning');
@@ -3654,7 +3726,7 @@ async function addSelectedStudentsToUnit() {
     
     const unit = me_currentUnit || document.getElementById('me_subject_select')?.value;
     const block = me_currentBlock || document.getElementById('me_block_select')?.value;
-    const year = me_currentYear || document.getElementById('me_year_select')?.value || '2025';
+    const year = me_currentYear || getSelectedMarksYear();
     const program = me_currentProgram || document.getElementById('me_program_select')?.value;
     
     if (!unit || !block) {
@@ -4117,7 +4189,7 @@ async function dropSelectedEnrolledStudents() {
     
     const unit = me_currentUnit || document.getElementById('me_subject_select')?.value;
     const block = me_currentBlock || document.getElementById('me_block_select')?.value;
-    const year = me_currentYear || document.getElementById('me_year_select')?.value || '2025';
+    const year = me_currentYear || getSelectedMarksYear();
     
     if (!unit || !block) {
         showNotification('Please select a unit and block first', 'warning');
@@ -4178,7 +4250,7 @@ async function dropSelectedEnrolledStudents() {
 async function dropSingleEnrolledStudent(admission) {
     const unit = me_currentUnit || document.getElementById('me_subject_select')?.value;
     const block = me_currentBlock || document.getElementById('me_block_select')?.value;
-    const year = me_currentYear || document.getElementById('me_year_select')?.value || '2025';
+    const year = me_currentYear || getSelectedMarksYear();
     
     if (!unit || !block) {
         showNotification('Please select a unit and block first', 'warning');
@@ -4233,7 +4305,7 @@ async function dropSingleEnrolledStudent(admission) {
 async function clearAllEnrolledStudents() {
     const unit = me_currentUnit || document.getElementById('me_subject_select')?.value;
     const block = me_currentBlock || document.getElementById('me_block_select')?.value;
-    const year = me_currentYear || document.getElementById('me_year_select')?.value || '2025';
+    const year = me_currentYear || getSelectedMarksYear();
     
     if (!unit || !block) {
         showNotification('Please select a unit and block first', 'warning');
