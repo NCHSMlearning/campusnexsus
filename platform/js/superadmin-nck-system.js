@@ -870,12 +870,13 @@ function buildNCKTable(students, marksMap, columns) {
 
         let totalScore = 0, scoredCount = 0;
         cols.forEach(col => {
-            const val = parseFloat(scores[col]) || 0;
-            if (val > 0) { totalScore += val; scoredCount++; }
+            const raw = scores[col], hasValue = raw !== undefined && raw !== null && raw !== '' && Number.isFinite(Number(raw)) && Number(raw) >= 0;
+            const val = hasValue ? Number(raw) : 0;
+            if (hasValue) { totalScore += val; scoredCount++; }
         });
 
         const avg = scoredCount > 0 ? (totalScore / scoredCount) : 0;
-        const status = avg > 0 ? (avg >= 60 ? 'PASS' : 'FAIL') : 'PENDING';
+        const status = scoredCount > 0 ? (avg >= 60 ? 'PASS' : 'FAIL') : 'PENDING';
         const statusClass = status === 'PASS' ? 'pass-row' : (status === 'FAIL' ? 'fail-row' : 'pending-row');
         const bgColor = status === 'PASS' ? '#d1fae5' : (status === 'FAIL' ? '#fee2e2' : '#fef3c7');
         const textColor = status === 'PASS' ? '#065f46' : (status === 'FAIL' ? '#991b1b' : '#92400e');
@@ -1137,17 +1138,18 @@ function updateNCKAverage(studentId) {
     let totalScore = 0, scoredCount = 0;
 
     inputs.forEach(input => {
-        const val = parseFloat(input.value) || 0;
-        if (val > 0) {
+        const hasValue = input.value !== '' && Number.isFinite(Number(input.value)) && Number(input.value) >= 0;
+        const val = hasValue ? Number(input.value) : 0;
+        if (hasValue) {
             totalScore += val;
             scoredCount++;
         }
-        input.style.background = val > 0 ? '#d1fae5' : '#fff3e0';
-        input.style.borderColor = val > 0 ? '#d1fae5' : '#fef3c7';
+        input.style.background = hasValue ? '#d1fae5' : '#fff3e0';
+        input.style.borderColor = hasValue ? '#d1fae5' : '#fef3c7';
     });
 
     const avg = scoredCount > 0 ? (totalScore / scoredCount) : 0;
-    const status = avg > 0 ? (avg >= 60 ? 'PASS' : 'FAIL') : 'PENDING';
+    const status = scoredCount > 0 ? (avg >= 60 ? 'PASS' : 'FAIL') : 'PENDING';
     const bgColor = status === 'PASS' ? '#d1fae5' : (status === 'FAIL' ? '#fee2e2' : '#fef3c7');
     const textColor = status === 'PASS' ? '#065f46' : (status === 'FAIL' ? '#991b1b' : '#92400e');
 
@@ -1193,17 +1195,23 @@ async function saveAllNCKMarks() {
             const inputs = document.querySelectorAll(`.nck-score-input[data-student="${CSS.escape(String(rowId))}"]`);
             inputs.forEach(input => {
                 const column = input.dataset.column;
-                const val = parseFloat(input.value);
-                scores[column] = Number.isFinite(val) ? val : 0;
+                if (input.value.trim() === '') {
+                    delete scores[column];
+                } else {
+                    const val = Number(input.value);
+                    if (!Number.isFinite(val) || val < 0 || val > 100) throw new Error('Scores must be between 0 and 100.');
+                    scores[column] = val;
+                }
             });
 
             let totalScore = 0, scoredCount = 0;
             Object.values(scores).forEach(val => {
-                if (val > 0) { totalScore += val; scoredCount++; }
+                const numeric = Number(val);
+                if (val !== null && val !== undefined && val !== '' && Number.isFinite(numeric) && numeric >= 0) { totalScore += numeric; scoredCount++; }
             });
             const avg = scoredCount > 0 ? (totalScore / scoredCount) : 0;
             const grade = calculateNursingGrade(avg);
-            const status = avg > 0 ? (avg >= 60 ? 'passed' : 'failed') : 'pending';
+            const status = scoredCount > 0 ? (avg >= 60 ? 'passed' : 'failed') : 'pending';
             const admissionNumber = student.admission_number || student.student_id;
 
             try {
@@ -1566,11 +1574,12 @@ function loadFastEntryFields(studentIdx) {
 
     let totalScore = 0, scoredCount = 0;
     currentNCKColumns.forEach(col => {
-        const val = parseFloat(scores[col]) || 0;
-        if (val > 0) { totalScore += val; scoredCount++; }
+        const raw = scores[col], hasValue = raw !== undefined && raw !== null && raw !== '' && Number.isFinite(Number(raw)) && Number(raw) >= 0;
+        const val = hasValue ? Number(raw) : 0;
+        if (hasValue) { totalScore += val; scoredCount++; }
     });
     const avg = scoredCount > 0 ? (totalScore / scoredCount) : 0;
-    const status = avg > 0 ? (avg >= 60 ? 'PASS' : 'FAIL') : 'PENDING';
+    const status = scoredCount > 0 ? (avg >= 60 ? 'PASS' : 'FAIL') : 'PENDING';
 
     const avgDisplay = document.getElementById('currentAvgDisplay');
     if (avgDisplay) avgDisplay.innerHTML = avg.toFixed(1);
@@ -1627,16 +1636,18 @@ function updateFastPreview(studentIdx) {
     currentNCKColumns.forEach((col, idx) => {
         const input = document.getElementById(`fast_${idx}`);
         if (input) {
-            scores[col] = parseFloat(input.value) || 0;
+            if (input.value.trim() === '') delete scores[col];
+            else { const val = Number(input.value); if (!Number.isFinite(val) || val < 0 || val > 100) throw new Error('Scores must be between 0 and 100.'); scores[col] = val; }
         }
     });
 
     let totalScore = 0, scoredCount = 0;
     Object.values(scores).forEach(val => {
-        if (val > 0) { totalScore += val; scoredCount++; }
+        const numeric = Number(val);
+        if (val !== null && val !== undefined && val !== '' && Number.isFinite(numeric) && numeric >= 0) { totalScore += numeric; scoredCount++; }
     });
     const avg = scoredCount > 0 ? (totalScore / scoredCount) : 0;
-    const status = avg > 0 ? (avg >= 60 ? 'PASS' : 'FAIL') : 'PENDING';
+    const status = scoredCount > 0 ? (avg >= 60 ? 'PASS' : 'FAIL') : 'PENDING';
 
     const avgDisplay = document.getElementById('currentAvgDisplay');
     if (avgDisplay) avgDisplay.innerHTML = avg.toFixed(1);
@@ -1720,11 +1731,11 @@ async function applyFastEntryAndStay() {
 async function saveSingleStudentMarks(studentId, studentName, scores, gradedBy, institutionId, authenticatedStudentId, admissionNumber) {
     let totalScore = 0, scoredCount = 0;
     Object.values(scores).forEach(val => {
-        if (val > 0) { totalScore += val; scoredCount++; }
+        if (val !== null && val !== undefined && val !== '' && Number.isFinite(Number(val)) && Number(val) >= 0) { totalScore += Number(val); scoredCount++; }
     });
     const avg = scoredCount > 0 ? (totalScore / scoredCount) : 0;
     const grade = calculateNursingGrade(avg);
-    const status = avg > 0 ? (avg >= 60 ? 'passed' : 'failed') : 'pending';
+    const status = scoredCount > 0 ? (avg >= 60 ? 'passed' : 'failed') : 'pending';
 
     const block = BLOCK_MAP[currentNCKIntake] || 'Block 1';
     if (!institutionId || !authenticatedStudentId) {
@@ -1751,7 +1762,7 @@ async function saveSingleStudentMarks(studentId, studentName, scores, gradedBy, 
                 graded_by: gradedBy,
                 updated_at: new Date().toISOString()
             }, { 
-                onConflict: 'student_id, subject_name, academic_year, block, program' 
+                onConflict: 'institution_id,student_id,academic_year,block,subject_name' 
             });
 
         if (error) {
