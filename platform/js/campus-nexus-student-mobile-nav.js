@@ -921,6 +921,63 @@
     if (earlyStyleCleanup) earlyStyleCleanup.remove();
     document.body.appendChild(nav);
 
+    // Hide the bottom navigation while scrolling down; reveal it on upward scroll.
+    var navScrollStyle = document.createElement('style');
+    navScrollStyle.id = 'cn-student-nav-scroll-hide-v1';
+    navScrollStyle.textContent = [
+      '#cn-student-bottom-nav{transform:translate3d(0,0,0)!important;opacity:1!important;visibility:visible!important;transition:transform .24s ease,opacity .2s ease,visibility .24s ease!important;will-change:transform}',
+      '#cn-student-bottom-nav.cn-nav-scroll-hidden{transform:translate3d(0,115%,0)!important;opacity:0!important;visibility:hidden!important;pointer-events:none!important}',
+      '#cn-student-bottom-nav.cn-nav-scroll-hidden:focus-within{transform:translate3d(0,0,0)!important;opacity:1!important;visibility:visible!important;pointer-events:auto!important}',
+      '@media(prefers-reduced-motion:reduce){#cn-student-bottom-nav{transition:none!important}}'
+    ].join('');
+    document.head.appendChild(navScrollStyle);
+    var navLastScrollTop = 0;
+    var navScrollDirection = 0;
+    var navScrollDistance = 0;
+    var navScrollFramePending = false;
+    function navPanelIsOpen(){
+      return (corePanel && corePanel.classList.contains('show')) ||
+        (quickPanel && quickPanel.classList.contains('show')) ||
+        (sidebar && sidebar.classList.contains('active'));
+    }
+    function navSetVisible(visible){
+      if(visible) nav.classList.remove('cn-nav-scroll-hidden');
+      else if(!navPanelIsOpen()) nav.classList.add('cn-nav-scroll-hidden');
+    }
+    function navHandleScroll(event){
+      if(navScrollFramePending) return;
+      navScrollFramePending = true;
+      window.requestAnimationFrame(function(){
+        navScrollFramePending = false;
+        var target = event && event.target;
+        var top = target === document ? (window.scrollY || document.documentElement.scrollTop || 0) :
+          (target && typeof target.scrollTop === 'number' ? target.scrollTop : (window.scrollY || 0));
+        if(!isFinite(top)) top = 0;
+        var delta = top - navLastScrollTop;
+        if(top <= 24){
+          navSetVisible(true);
+          navScrollDistance = 0;
+          navScrollDirection = 0;
+        } else if(Math.abs(delta) >= 5){
+          var direction = delta > 0 ? 1 : -1;
+          if(direction !== navScrollDirection){ navScrollDirection = direction; navScrollDistance = 0; }
+          navScrollDistance += Math.abs(delta);
+          if(navScrollDistance >= 18){
+            if(direction > 0) navSetVisible(false);
+            else navSetVisible(true);
+            navScrollDistance = 0;
+          }
+        }
+        navLastScrollTop = top;
+      });
+    }
+    window.addEventListener('scroll', navHandleScroll, {passive:true});
+    var navMainScroll = document.getElementById('main-content');
+    if(navMainScroll) navMainScroll.addEventListener('scroll', navHandleScroll, {passive:true});
+    [hubButton,menuButton].forEach(function(button){
+      button.addEventListener('click', function(){ navSetVisible(true); });
+    });
+
     function syncActive() {
       var active = sidebar.querySelector('a[data-tab].active');
       var tab = active && active.dataset.tab;
