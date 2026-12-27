@@ -9,7 +9,6 @@ SET score_presence = COALESCE((
   SELECT array_agg(e.key ORDER BY e.key)
   FROM jsonb_each(m.scores) AS e(key,value)
   WHERE jsonb_typeof(e.value) = 'number'
-    AND (e.value #>> '{}') ~ '^-?[0-9]+(\\.[0-9]+)?$'
     AND (e.value #>> '{}')::numeric <> 0
 ), ARRAY[]::text[])
 WHERE jsonb_typeof(m.scores) = 'object'
