@@ -107,9 +107,10 @@ async function save(){
   for(const tr of rows){
    const id=tr.dataset.nckId,row=records.find(r=>String(r.id)===id);if(!row||row.published===true){skipped++;continue;}
    try{
-    const next={...parseScores(row)};
+    const original=parseScores(row),next={...original};
     tr.querySelectorAll(".ia-nck-score").forEach(input=>{if(input.value==="")delete next[input.dataset.column];else next[input.dataset.column]=Number(input.value);});
-    const numeric=Object.values(next).filter(v=>v!==null&&v!=="").map(Number).filter(Number.isFinite);
+    const changed=columns.some(c=>String(next[c]??"")!==String(original[c]??""));if(!changed){skipped++;continue;}
+    const numeric=columns.map(c=>next[c]).filter(v=>v!==null&&v!==undefined&&v!=="").map(Number).filter(Number.isFinite);
     if(numeric.some(v=>v<0||v>100))throw new Error("Scores must be between 0 and 100.");
     const vals=numeric;
     const avg=vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:0,final=vals.length?Math.round(avg*10)/10:null,now=new Date().toISOString();
