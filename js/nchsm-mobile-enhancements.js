@@ -159,6 +159,6 @@
     indicator.classList.remove('visible');
   });
 
-  // PWA installation and service-worker registration are owned exclusively by\n  // /js/campus-nexus-pwa-install.js. Keep this module focused on mobile UX.\n;
+  // PWA installation and service-worker registration are owned exclusively by /js/campus-nexus-pwa-install.js.
 
 })();
