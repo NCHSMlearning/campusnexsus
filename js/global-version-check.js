@@ -6,11 +6,18 @@
   var script = document.currentScript;
   var pageBuild = script && script.getAttribute('data-build');
   if (!pageBuild) {
-    var stamped = document.querySelector('script[data-build][src*="global-version-check.js"]');
+    var stamped = document.querySelector('script[data-build][src*="global-version-check.js"]') ||
+      document.querySelector('script[src*="global-version-check.js"]');
     pageBuild = stamped && stamped.getAttribute('data-build');
+    // Older/generated dashboard HTML may have the build stamped only in the
+    // script query string. Use it as a safe fallback instead of silently
+    // disabling the global update detector on that page.
+    if (!pageBuild && stamped) {
+      try { pageBuild = new URL(stamped.src, window.location.href).searchParams.get('v'); } catch (_) {}
+    }
   }
   if (!pageBuild) {
-    console.warn('[Campus Nexus] Version gate has no embedded page build ID.');
+    console.error('[Campus Nexus] Global update detection is disabled: page build ID is missing.');
     return;
   }
   // The global website updater must compare against the deployment manifest.
@@ -294,11 +301,15 @@
     // Check immediately, then poll infrequently. Focus/visibility events provide
     // an immediate check when a user returns to an open tab.
     checkForUpdate();
-    window.setInterval(checkForUpdate, 5 * 60 * 1000);
+    // Check frequently enough that an already-open dashboard sees a release
+    // promptly, and recheck whenever the user returns to the tab or reconnects.
+    window.setInterval(checkForUpdate, 60 * 1000);
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'visible') checkForUpdate();
     });
     window.addEventListener('focus', checkForUpdate);
+    window.addEventListener('pageshow', checkForUpdate);
+    window.addEventListener('online', checkForUpdate);
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.addEventListener('controllerchange', checkForUpdate);
     }
