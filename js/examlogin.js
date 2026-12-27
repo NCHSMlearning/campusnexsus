@@ -76,8 +76,15 @@ function paintInstitution(institution){
  const name=String(institution.institution_name||institution.name||institution.school_name||'Your Institution');
  setInstitutionFavicon(institution,name);
  $('schoolName').textContent=name;
- $('schoolPortalLabel').textContent='Examination Portal';
+ $('schoolPortalLabel').textContent='Institutional Examination Portal';
  $('schoolCodeBadge').textContent='SCHOOL CODE: '+(institution.school_code||institution.short_code||schoolCode.value.trim().toUpperCase());
+ const heroLogo=document.getElementById('examVisualInstitutionLogo');
+ const heroName=document.getElementById('examVisualInstitutionName');
+ const heroSubtitle=document.getElementById('examVisualInstitutionSubtitle');
+ if(heroName)heroName.textContent=name;
+ if(heroSubtitle)heroSubtitle.textContent='Secure Institutional Examination Portal';
+ if(heroLogo){const safeHeroLogo=/^https:\/\//i.test(String(institution.logo_url||''))?String(institution.logo_url):'/images/campus-nexus-original-logo.webp';heroLogo.src=safeHeroLogo;heroLogo.alt=name+' logo';heroLogo.onerror=()=>{heroLogo.onerror=null;heroLogo.style.display='none';};}
+ const greeting=document.getElementById('examGreeting');if(greeting)greeting.textContent=name.toUpperCase()+' · SECURE EXAM ACCESS';
  $('schoolCodeBadge').hidden=false;
  const logo=$('schoolLogo');
  logo.replaceChildren();
@@ -96,16 +103,26 @@ function paintInstitution(institution){
  document.documentElement.style.setProperty('--cn-brand-primary',colors[0]);document.documentElement.style.setProperty('--cn-brand-secondary',colors[1]);document.documentElement.style.setProperty('--cn-brand-accent',colors[2]);document.documentElement.style.setProperty('--cn-brand-accent-2',colors[3]);document.documentElement.style.setProperty('--cn-brand-accent-3',colors[4]);document.documentElement.style.setProperty('--cn-brand-accent-4',colors[5]);
  let theme=document.getElementById('cn-exam-login-institution-theme');if(!theme){theme=document.createElement('style');theme.id='cn-exam-login-institution-theme';document.head.appendChild(theme);}
  theme.textContent=
-  ':root{--navy:'+colors[0]+';--teal:'+colors[1]+';--gold:'+colors[2]+';--cn-login-primary:'+colors[0]+';--cn-login-secondary:'+colors[1]+';--cn-login-accent:'+colors[2]+'}'+
+  ':root{--navy:'+colors[0]+';--teal:'+colors[1]+';--gold:'+colors[3]+';--cn-login-primary:'+colors[0]+';--cn-login-secondary:'+colors[1]+';--cn-login-accent:'+colors[2]+';--cn-login-accent-2:'+colors[3]+';--cn-login-accent-3:'+colors[4]+';--cn-login-accent-4:'+colors[5]+'}'+
+  'body{background:linear-gradient(145deg,'+colors[0]+' 0%,#f5f8fb 54%,'+colors[4]+' 100%)!important}'+
   '.exam-login-visual{background:linear-gradient(145deg,'+colors[0]+' 0%,'+colors[1]+' 58%,'+colors[0]+' 100%)!important}'+
-  '.exam-visual-mark{background:'+colors[2]+'!important;color:'+colors[0]+'!important}'+
-  '.exam-visual-kicker,.exam-visual-copy h2 em{color:'+colors[2]+'!important}'+
-  '.exam-visual-features span{border-color:'+colors[3]+'88!important}'+
-  '.brand-mark{background:linear-gradient(135deg,'+colors[1]+','+colors[0]+')!important;border-color:'+colors[2]+'!important;color:#fff!important}'+
+  '.exam-visual-mark{background:'+colors[3]+'!important;color:'+colors[0]+'!important}'+
+  '.exam-visual-kicker,.exam-visual-copy h2 em{color:'+colors[3]+'!important}'+
+  '.exam-visual-features span{border-color:'+colors[5]+'88!important}'+
+  '.exam-visual-features i,.login-topline-dot,.login-step.active{background:'+colors[1]+'!important}'+
+  '.exam-shield{border-color:'+colors[3]+'!important;color:'+colors[3]+'!important}'+
+  '.brand-mark{background:#fff!important;border-color:'+colors[3]+'!important;color:'+colors[0]+'!important}'+
   '.brand h1{color:'+colors[0]+'!important}.brand p{color:#52677b!important}'+
-  '.brand .school-code{background:'+colors[1]+'18!important;color:'+colors[1]+'!important;border-color:'+colors[1]+'44!important}'+
-  '.submit,#loadSchoolBtn{background:linear-gradient(135deg,'+colors[1]+','+colors[0]+')!important}'+
-  '.card{border-top:4px solid '+colors[2]+'}.field input:focus{border-color:'+colors[2]+'!important;box-shadow:0 0 0 3px '+colors[2]+'22!important}.foot a{color:'+colors[3]+'!important}';
+  '.brand .school-code{background:'+colors[4]+'!important;color:'+colors[0]+'!important;border-color:'+colors[3]+'88!important}'+
+  '.submit,#loadSchoolBtn,.school-lookup button{background:linear-gradient(135deg,'+colors[1]+','+colors[0]+')!important}'+
+  '.card{border-top:4px solid '+colors[3]+'!important}'+
+  '.login-eyebrow,.login-options a,.foot a{color:'+colors[1]+'!important}'+
+  '.field input:focus{border-color:'+colors[3]+'!important;box-shadow:0 0 0 3px '+colors[3]+'33!important}'+
+  '.verified-account-banner{background:'+colors[4]+'!important;border-color:'+colors[1]+'55!important;color:'+colors[0]+'!important}'+
+  '.verified-account-icon{background:'+colors[1]+'!important;color:#fff!important}'+
+  '.exam-visual-footer b{color:'+colors[3]+'!important}'+
+  '.login-step.active span{color:'+colors[0]+'!important}'+
+  '.login-wrap .submit{background:linear-gradient(105deg,'+colors[1]+','+colors[0]+')!important}';
  document.title=name+' Examination Login';
  schoolStatus.textContent='Verified: '+name+'. Your institution is ready. Sign in below.';
  schoolStatus.style.color='#14745f';
@@ -130,7 +147,7 @@ async function loadSchool(){
   // institution lookup. This RPC is read-only, so one bounded retry is safe.
   for(let attempt=0;attempt<2;attempt++){
    try{
-    result=await client.rpc('lookup_exam_institution',{p_school_code:code});
+    result=await client.rpc('lookup_exam_institution_branding',{p_school_code:code});
     break;
    }catch(networkError){
     const message=String(networkError?.message||networkError||'');
