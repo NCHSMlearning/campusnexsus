@@ -14,7 +14,7 @@
 <script src="/platform/js/institution-admin-programs.js?v=20261220-clinical-dropdown-load-v2" defer></script>
 <script src="/platform/js/institution-admin-curriculum.js?v=20261221-unit-finance-clearance-v1" defer></script>
 <script src="/platform/js/institution-admin-modules.js?v=20261224-hostel-picker-visibility-v14" defer></script>
-<script src="/platform/js/institution-admin-results.js?v=20261227-lecturer-tracking-v6" defer></script><script src="/platform/js/institution-admin-nck.js?v=20261227-score-presence-v7" defer></script>
+<script src="/platform/js/institution-admin-results.js?v=20261227-lecturer-tracking-v6" defer></script><script src="/platform/js/institution-admin-nck.js?v=20261227-legacy-score-note-v8" defer></script>
 <script src="/platform/js/institution-admin-reports.js?v=20261226-consolidated-init-v2" defer></script>
 <script src="/platform/js/institution-admin-attendance.js?v=20261219-export-tdz-fix-v2" defer></script>
 <script src="/platform/js/institution-admin-activity.js?v=20261226-readable-table-v13" defer></script>
@@ -2688,6 +2688,7 @@
 </section>
 <section id="view-nck-management" class="ia-view">
  <div class="ia-page-heading"><div><span class="ia-eyebrow">NURSING COUNCIL OF KENYA</span><h1>NCK Clinical Score Sheets</h1><p>Manage KRCHN clinical evaluations, student cohorts, marks, publication and performance analytics for this institution.</p></div><div class="ia-page-actions"><button type="button" class="ia-secondary-btn" id="iaNckRefresh"><i class="fa-solid fa-rotate"></i> Refresh</button><button type="button" class="ia-secondary-btn" id="iaNckExport"><i class="fa-solid fa-file-csv"></i> Export CSV</button></div></div>
+ <div class="ia-nck-legacy-note" role="note" style="margin:12px 0 16px;padding:12px 15px;border:1px solid #f2d49a;border-radius:12px;background:#fffaf0;color:#854d0e;font-size:13px;line-height:1.5"><strong>Legacy score verification:</strong> older NCK saves stored blank fields as zero. Unconfirmed zero values are now shown as blank and excluded from completion and averages. Re-enter genuine zero marks explicitly before submitting; incomplete sheets cannot be approved or published. Existing published results remain available.</div>
  <div class="ia-stat-grid ia-report-grid">
   <article class="ia-stat-card"><small>Student sheets</small><strong id="iaNckStatSheets">—</strong></article><article class="ia-stat-card"><small>Students assigned</small><strong id="iaNckStatStudents">—</strong></article><article class="ia-stat-card"><small>Mean clinical score</small><strong id="iaNckStatAverage">—</strong></article><article class="ia-stat-card"><small>Published sheets</small><strong id="iaNckStatPublished">—</strong></article><article class="ia-stat-card"><small>Scores recorded</small><strong id="iaNckStatScores">—</strong></article><article class="ia-stat-card"><small>Highest mean</small><strong id="iaNckStatHighest">—</strong></article><article class="ia-stat-card"><small>Lowest mean</small><strong id="iaNckStatLowest">—</strong></article><article class="ia-stat-card"><small>Pass rate · 60% threshold</small><strong id="iaNckStatPassRate">—</strong></article>
  </div>
