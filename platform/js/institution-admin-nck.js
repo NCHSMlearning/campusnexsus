@@ -273,6 +273,7 @@ function bind(){
  $("iaNckRemove")?.addEventListener("click",removeSelected);
  $("iaNckExport")?.addEventListener("click",exportCsv);
  $("iaNckColumns")?.addEventListener("click",columnsDialog);
+ $("iaNckFastEntry")?.addEventListener("click",fastEntryDialog);
  $("iaNckConsolidatedExport")?.addEventListener("click",exportConsolidated);
  $("iaNckConsolidatedPrint")?.addEventListener("click",printConsolidated);
  $("iaNckFullCohortExport")?.addEventListener("click",exportFullCohort);
