@@ -3356,15 +3356,64 @@ async recordPracticeAttempt(stats) {
 // ============================================================
 
 let nurseiqModule = null;
+let nurseiqInitPromise = null;
 
 async function initNurseIQ() {
-    console.log('🚀 Starting NurseIQ...');
-    if (document.readyState === 'loading') {
-        await new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve));
+    if (nurseiqModule?.initialized) return nurseiqModule;
+    if (nurseiqInitPromise) return nurseiqInitPromise;
+
+    nurseiqInitPromise = (async () => {
+        console.log('🚀 Starting NurseIQ after student authentication is ready...');
+
+        // Student portal authentication and institution context are restored by
+        // student-auth-boot.js. Never construct NurseIQ during the earlier
+        // DOMContentLoaded race, because its constructor snapshots user data.
+        if (typeof window.waitForStudentPortalContext === 'function') {
+            try {
+                await window.waitForStudentPortalContext();
+            } catch (error) {
+                console.warn('NurseIQ is waiting for a valid student portal context:', error?.message || error);
+                return null;
+            }
+        } else {
+            // Defensive fallback for standalone use: wait for an authenticated
+            // profile and a live Supabase session, not an arbitrary time delay.
+            const deadline = Date.now() + 20000;
+            while (Date.now() < deadline) {
+                const client = window.sb || window.supabaseClient || window.db?.supabase;
+                const profile = window.currentUserProfile || window.db?.currentUserProfile;
+                if (client?.auth?.getSession && profile?.user_id && profile?.institution_id) break;
+                await new Promise(resolve => setTimeout(resolve, 250));
+            }
+        }
+
+        const client = window.sb || window.supabaseClient || window.db?.supabase;
+        if (!client?.auth?.getSession) {
+            console.warn('NurseIQ skipped: authenticated Supabase client is not ready.');
+            return null;
+        }
+        const { data: sessionData, error: sessionError } = await client.auth.getSession();
+        if (sessionError || !sessionData?.session?.user?.id) {
+            console.warn('NurseIQ skipped: student session is not authenticated yet.', sessionError?.message || '');
+            return null;
+        }
+
+        nurseiqModule = nurseiqModule || new NurseIQModule();
+        window.nurseiqModule = nurseiqModule;
+        const initialized = await nurseiqModule.initialize();
+        if (!initialized) {
+            nurseiqModule = null;
+            window.nurseiqModule = null;
+            return null;
+        }
+        return nurseiqModule;
+    })();
+
+    try {
+        return await nurseiqInitPromise;
+    } finally {
+        nurseiqInitPromise = null;
     }
-    nurseiqModule = new NurseIQModule();
-    await nurseiqModule.initialize();
-    return nurseiqModule;
 }
 
 // Global functions for HTML onclick
@@ -3465,15 +3514,25 @@ window.forceSaveNurseIQ = function() {
 };
 
 // ============================================================
-// 🚀 AUTO-INITIALIZE ON PAGE LOAD
+// 🚀 AUTO-INITIALIZE ONLY AFTER THE AUTHENTICATED STUDENT CONTEXT IS READY
 // ============================================================
 
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => {
-        setTimeout(() => initNurseIQ().catch(console.error), 500);
+let nurseiqAutoStartBound = false;
+function startNurseIQAfterStudentBoot() {
+    if (nurseiqAutoStartBound) return;
+    nurseiqAutoStartBound = true;
+    initNurseIQ().catch(error => {
+        console.error('NurseIQ initialization failed after student authentication:', error);
     });
-} else {
-    setTimeout(() => initNurseIQ().catch(console.error), 500);
+}
+
+document.addEventListener('appReady', startNurseIQAfterStudentBoot, { once: true });
+if (window.currentUserProfile?.user_id && window.CURRENT_INSTITUTION_ID) {
+    startNurseIQAfterStudentBoot();
+} else if (window.__studentPortalContextReady && typeof window.__studentPortalContextReady.then === 'function') {
+    window.__studentPortalContextReady.then(startNurseIQAfterStudentBoot).catch(error => {
+        console.warn('NurseIQ will remain inactive until student authentication succeeds:', error?.message || error);
+    });
 }
 
 console.log('✅ NurseIQ module loaded - SAVES TO DATABASE!');
