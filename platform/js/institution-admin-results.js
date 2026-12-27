@@ -244,7 +244,7 @@
     const inline=$("iaMAPendingInline");if(inline)inline.textContent=approvalRows.length.toLocaleString("en-KE");
     const summary=$("iaMAFilterSummary");if(summary){const total=records.filter(r=>statusOf(r)==="pending"&&!r.published).length;summary.textContent="Showing "+approvalRows.length.toLocaleString("en-KE")+" of "+total.toLocaleString("en-KE")+" pending results"+(approvalRows.length!==total?" · filters active":"");}
     const reset=$("iaMAClearFilters");if(reset){const active=["iaMASearch","iaMASubjectFilter","iaMABlockFilter","iaMAYearFilter","iaMAProgramFilter","iaMAIntakeFilter"].some(id=>{const el=$(id);return el&&(id==="iaMASearch"?!!el.value:el.value!=="all");});reset.disabled=!active;}
-    renderPublishQueue(readyRows);
+    renderPublishQueue(pmAllApproved);
     renderIncompletePublishQueue(incompleteRows);
     renderPublished(pmBase);
   }
@@ -325,42 +325,89 @@
     if(!identity)return "";
     return [identity,row.intake_year??"",row.program??"",row.block??"",row.academic_year??""].map(v=>String(v).trim()).join("::");
   }
+  function gradePoints(row){
+    const grade=String(row.final_grade||row.grade||"").trim().toUpperCase();
+    return ({A:4,B:3,C:2,D:1,E:0})[grade]??0;
+  }
+  function approvedGroupRows(){
+    const year=$("iaPMYear")?.value||"all",intake=$("iaPMIntake")?.value||"all",program=$("iaPMProgram")?.value||"all",block=$("iaPMBlock")?.value||"all",subject=$("iaPMSubject")?.value||"all";
+    return records.filter(r=>statusOf(r)==="approved"&&matches(r,"iaPMSearch")
+      &&(year==="all"||String(r.academic_year||"")===year)
+      &&(intake==="all"||String(r.intake_year||"")===intake)
+      &&(block==="all"||String(r.block||"")===block)
+      &&(subject==="all"||String(r.subject_name||"")===subject)
+      &&(program==="all"||String(r.program||"").toLowerCase()===program.toLowerCase()||(program==="TVET"&&String(r.program||"").trim().toUpperCase()!=="KRCHN")));
+  }
   function renderStudentPublishQueue(rows) {
     const body=$("iaReadyToPublishRows");if(!body)return;
     const grouped=new Map();
     rows.forEach(r=>{const key=studentPublishKey(r);if(key){if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(r);}});
-    if(!grouped.size){empty("iaReadyToPublishRows",14,"No approved unpublished student results match these filters.");return;}
+    if(!grouped.size){empty("iaReadyToPublishRows",11,"No approved student results match these filters.");return;}
     body.replaceChildren();
     const ordered=[...grouped.entries()].sort((a,b)=>String(a[1][0].student_name||a[0]).localeCompare(String(b[1][0].student_name||b[0])));
-    ordered.forEach(([key,items])=>{
+    ordered.forEach(([key,items],index)=>{
       const first=items[0],tr=document.createElement("tr");
-      const uniqueUnits=[...new Set(items.map(r=>String(r.subject_name||"").trim()).filter(Boolean))];
-      const scored=items.map(r=>({row:r,score:effectiveScore(r)})).filter(x=>Number.isFinite(x.score));
-      const average=scored.length?(scored.reduce((sum,x)=>sum+x.score,0)/scored.length).toFixed(1)+"%":"—";
-      const pass=scored.filter(x=>x.score>=passThreshold(x.row)).length;
-      const fail=scored.filter(x=>x.score>0&&x.score<passThreshold(x.row)).length;
-      const pending=items.length-scored.length;
-      const selectCell=document.createElement("td"),check=document.createElement("input");
-      check.type="checkbox";check.checked=selectedPublishStudents.has(key);check.dataset.selectPublishStudent=key;
-      check.setAttribute("aria-label","Select "+(first.student_name||key)+" · intake "+(first.intake_year||"—")+" · year "+(first.academic_year||"—"));
-      selectCell.append(check);tr.append(selectCell);
-      [first.student_name||"Student profile not found",first.admission_number||first.student_id||"—",first.program||"—",first.intake_year||"—",first.block||"—",first.academic_year||"—",items.length].forEach(v=>cell(tr,v));
-      const detailsCell=document.createElement("td"),details=document.createElement("details");
-      details.className="ia-publish-unit-details";
-      const summary=document.createElement("summary");summary.textContent="Inspect "+uniqueUnits.length+" unit(s)";
-      const list=document.createElement("ul");list.className="ia-publish-unit-list";
-      items.forEach(item=>{
-        const li=document.createElement("li"),score=effectiveScore(item);
-        li.textContent=String(item.subject_name||"Unit")+" · "+(Number.isFinite(score)?score+"%":"No score")+" · Grade "+(item.final_grade||item.grade||"—");
-        list.append(li);
-      });
-      details.append(summary,list);detailsCell.append(details);tr.append(detailsCell);
-      [pass,fail,pending,average].forEach(v=>cell(tr,v));
-      const actionCell=document.createElement("td"),button=document.createElement("button");
-      button.type="button";button.className="ia-primary-btn";button.textContent="Publish "+items.length+" result(s)";
-      button.dataset.publishStudent=key;actionCell.append(button);tr.append(actionCell);
-      body.append(tr);
+      const checkCell=document.createElement("td"),check=document.createElement("input");
+      check.type="checkbox";check.checked=selectedPublishStudents.has(key);check.dataset.selectPublishStudent=key;checkCell.append(check);tr.append(checkCell);
+      cell(tr,index+1);cell(tr,first.student_name||"Student profile not found");cell(tr,first.admission_number||first.student_id||"—");cell(tr,first.program||"—");
+      const scores=items.map(effectiveScore),scored=scores.filter(Number.isFinite);
+      const pass=items.filter(r=>Number.isFinite(effectiveScore(r))&&effectiveScore(r)>=passThreshold(r)).length;
+      const fail=items.filter(r=>Number.isFinite(effectiveScore(r))&&effectiveScore(r)>0&&effectiveScore(r)<passThreshold(r)).length;
+      const pending=items.length-pass-fail;
+      const avg=scored.length?scored.reduce((a,b)=>a+b,0)/scored.length:0;
+      const gpa=items.length?items.reduce((sum,r)=>sum+gradePoints(r),0)/items.length:0;
+      const allPublished=items.every(r=>r.published===true),allDraft=items.every(r=>r.published!==true);
+      const status=allPublished?"Published":allDraft?"Draft":"Mixed";
+      const unitCell=document.createElement("td");unitCell.style.textAlign="center";
+      const unitCount=document.createElement("strong");unitCount.textContent=String(items.length);unitCell.append(unitCount);tr.append(unitCell);
+      const avgCell=cell(tr,scored.length?avg.toFixed(1)+"%":"—");avgCell.style.textAlign="center";
+      const gpaCell=cell(tr,gpa.toFixed(2));gpaCell.style.textAlign="center";
+      const statusCell=document.createElement("td");statusCell.style.textAlign="center";
+      const pill=document.createElement("span");pill.className="ia-publish-status "+(allPublished?"is-published":allDraft?"is-draft":"is-mixed");pill.textContent=status;statusCell.append(pill);tr.append(statusCell);
+      const action=document.createElement("td");action.style.whiteSpace="nowrap";
+      const pendingRows=items.filter(r=>r.published!==true&&isCompleteForApproval(r));
+      const publishedRows=items.filter(r=>r.published===true);
+      if(pendingRows.length){const publish=document.createElement("button");publish.type="button";publish.className="ia-primary-btn";publish.textContent="Publish";publish.dataset.publishStudent=key;action.append(publish);}
+      else if(publishedRows.length){const unpublish=document.createElement("button");unpublish.type="button";unpublish.className="ia-danger-btn";unpublish.textContent="Unpublish";unpublish.dataset.unpublishStudent=key;action.append(unpublish);}
+      const view=document.createElement("button");view.type="button";view.className="ia-secondary-btn";view.textContent="View";view.dataset.viewStudent=key;action.append(view);
+      tr.append(action);body.append(tr);
     });
+    const stats=$("iaPMGroupSummary");if(stats)stats.textContent=grouped.size+" students · "+rows.length+" marks · Showing "+grouped.size+" students";
+  }
+  function showStudentPublishDetails(key){
+    const items=approvedGroupRows().filter(r=>studentPublishKey(r)===String(key));
+    if(!items.length){notify("No approved results for this student match the current filters.",true);return;}
+    document.getElementById("iaStudentPublishModal")?.remove();
+    const first=items[0],overlay=document.createElement("div");overlay.id="iaStudentPublishModal";overlay.className="ia-student-publish-overlay";
+    const card=document.createElement("section");card.className="ia-student-publish-card";card.setAttribute("role","dialog");card.setAttribute("aria-modal","true");card.setAttribute("aria-label","Student result publication details");
+    const head=document.createElement("header");head.className="ia-student-publish-head";
+    const title=document.createElement("div"),h=document.createElement("h2"),sub=document.createElement("p");
+    h.textContent=first.student_name||"Student results";sub.textContent=(first.admission_number||first.student_id||"No admission number")+" · "+(first.program||"—")+" · Intake "+(first.intake_year||"—")+" · "+(first.block||"—")+" · Academic year "+(first.academic_year||"—");
+    title.append(h,sub);const close=document.createElement("button");close.type="button";close.className="ia-danger-btn";close.textContent="✕";close.setAttribute("aria-label","Close student results");close.addEventListener("click",()=>overlay.remove());head.append(title,close);card.append(head);
+    const summary=document.createElement("div");summary.className="ia-student-publish-summary";
+    const passed=items.filter(r=>Number.isFinite(effectiveScore(r))&&effectiveScore(r)>=passThreshold(r)).length;
+    const failed=items.filter(r=>Number.isFinite(effectiveScore(r))&&effectiveScore(r)>0&&effectiveScore(r)<passThreshold(r)).length;
+    const pending=items.length-passed-failed;
+    const gpa=items.reduce((sum,r)=>sum+gradePoints(r),0)/items.length;
+    [["TOTAL UNITS",items.length],["PASSED",passed],["FAILED",failed],["PENDING",pending],["GPA",gpa.toFixed(2)],["PUBLISHED",items.filter(r=>r.published===true).length]].forEach(([label,value])=>{const box=document.createElement("div"),small=document.createElement("small"),strong=document.createElement("strong");small.textContent=label;strong.textContent=String(value);box.append(small,strong);summary.append(box);});card.append(summary);
+    const scroll=document.createElement("div");scroll.className="ia-table-scroll";
+    const table=document.createElement("table");table.className="ia-student-publish-units";
+    const thead=document.createElement("thead"),header=document.createElement("tr");
+    ["#","Subject / Unit","Score","Grade","Points","Approval","Published","Action"].forEach(v=>{const th=document.createElement("th");th.textContent=v;header.append(th);});thead.append(header);table.append(thead);
+    const tbody=document.createElement("tbody");
+    items.forEach((row,i)=>{const tr=document.createElement("tr");cell(tr,i+1);cell(tr,row.subject_name||"—");cell(tr,Number.isFinite(effectiveScore(row))?effectiveScore(row)+"%":"—");cell(tr,row.final_grade||row.grade||"—");cell(tr,gradePoints(row));cell(tr,statusOf(row).toUpperCase());const pub=cell(tr,row.published===true?"Published":"Draft");pub.className=row.published===true?"ia-publish-cell-live":"ia-publish-cell-draft";
+      const action=document.createElement("td");
+      if(row.published===true){const b=document.createElement("button");b.type="button";b.className="ia-danger-btn";b.textContent="Unpublish";b.dataset.modalUnpublishUnit=row.id;action.append(b);}
+      else if(isCompleteForApproval(row)){const b=document.createElement("button");b.type="button";b.className="ia-primary-btn";b.textContent="Publish";b.dataset.modalPublishUnit=row.id;action.append(b);}
+      else {const label=document.createElement("span");label.textContent="Incomplete";label.className="ia-publish-cell-draft";action.append(label);}
+      tr.append(action);tbody.append(tr);
+    });table.append(tbody);scroll.append(table);card.append(scroll);
+    const footer=document.createElement("footer");footer.className="ia-student-publish-footer";
+    const publish=document.createElement("button");publish.type="button";publish.className="ia-primary-btn";publish.textContent="✓ Publish filtered units ("+items.filter(r=>!r.published&&isCompleteForApproval(r)).length+")";publish.addEventListener("click",()=>publishRows(items.filter(r=>!r.published&&isCompleteForApproval(r)),"this student's approved units"));
+    const unpublish=document.createElement("button");unpublish.type="button";unpublish.className="ia-danger-btn";unpublish.textContent="🔒 Unpublish filtered units ("+items.filter(r=>r.published).length+")";unpublish.addEventListener("click",()=>unpublishRows(items.filter(r=>r.published),"this student's published units"));
+    const done=document.createElement("button");done.type="button";done.className="ia-secondary-btn";done.textContent="Close";done.addEventListener("click",()=>overlay.remove());
+    footer.append(publish,unpublish,done);card.append(footer);overlay.append(card);overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.remove();});document.body.append(overlay);
+    overlay.addEventListener("click",async e=>{const p=e.target.closest("[data-modal-publish-unit]");if(p){const row=records.find(r=>String(r.id)===p.dataset.modalPublishUnit);if(row)await publishRows([row],"the selected unit");overlay.remove();showStudentPublishDetails(key);}const u=e.target.closest("[data-modal-unpublish-unit]");if(u){const row=records.find(r=>String(r.id)===u.dataset.modalUnpublishUnit);if(row)await unpublishRows([row],"the selected unit");overlay.remove();showStudentPublishDetails(key);}});
   }
   function renderPublished(rows) {
     const body=$("iaPublishedMarksRows");if(!body)return;
@@ -566,7 +613,7 @@
   async function publishStudent(key){await publishRows(currentPublishRows().filter(r=>studentPublishKey(r)===String(key)),"the selected student, intake and academic year");selectedPublishStudents.delete(String(key));paint();}
   async function publishSelectedStudents(){
     const keys=new Set(selectedPublishStudents);if(!keys.size){notify("Select at least one student to publish.",true);return;}
-    await publishRows(currentPublishRows().filter(r=>keys.has(studentPublishKey(r))),keys.size+" selected students");
+    await publishRows(approvedGroupRows().filter(r=>keys.has(studentPublishKey(r))&&!r.published&&isCompleteForApproval(r)),keys.size+" selected student groups");
     selectedPublishStudents.clear();paint();
   }
   async function unpublishRows(rows,label) {
@@ -747,8 +794,10 @@
       if(action)updateMark(action.dataset.id,action.dataset.markAction);
       const publishStudentButton=e.target.closest("[data-publish-student]");
       if(publishStudentButton)publishStudent(publishStudentButton.dataset.publishStudent);
-      const selectMark=e.target.closest("[data-select-publish-mark]");
-      if(selectMark){if(selectMark.checked)selectedPublishMarks.add(selectMark.dataset.selectPublishMark);else selectedPublishMarks.delete(selectMark.dataset.selectPublishMark);}
+      const unpublishStudentButton=e.target.closest("[data-unpublish-student]");
+      if(unpublishStudentButton)unpublishRows(approvedGroupRows().filter(r=>studentPublishKey(r)===unpublishStudentButton.dataset.unpublishStudent&&r.published),"the selected student group");
+      const viewStudentButton=e.target.closest("[data-view-student]");
+      if(viewStudentButton)showStudentPublishDetails(viewStudentButton.dataset.viewStudent);
       const selectStudent=e.target.closest("[data-select-publish-student]");
       if(selectStudent){if(selectStudent.checked)selectedPublishStudents.add(selectStudent.dataset.selectPublishStudent);else selectedPublishStudents.delete(selectStudent.dataset.selectPublishStudent);}
       const unpublishButton=e.target.closest("[data-unpublish-mark]");
