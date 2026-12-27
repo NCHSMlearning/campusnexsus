@@ -8,11 +8,12 @@ window.waitForStudentPortalContext = async function () {
 // Refresh-safe authentication: wait for Supabase's persisted session to restore.
 // On mobile/slow networks, token storage and refresh can take longer than a normal page load.
 // Reuse the existing client; never sign the student out just because the first read is empty.
-async function getSessionWithRestoreRetry(client, maxAttempts = 20, delayMs = 500) {
+async function getSessionWithRestoreRetry(client, timeoutMs = 10000) {
     if (!client?.auth?.getSession) throw new Error('Supabase authentication client is unavailable.');
 
-    // Register the listener before the first read. Supabase may restore a
-    // persisted session asynchronously while getSession() is still pending.
+    // Follow the lecturer portal's single-session-check pattern. Subscribe
+    // first so a session restored during the request can be picked up, then
+    // perform one bounded getSession() call rather than polling for 15+ sec.
     if (!window.__nchsmStudentAuthListener && client.auth.onAuthStateChange) {
         try {
             const { data: listener } = client.auth.onAuthStateChange((event, session) => {
@@ -21,43 +22,30 @@ async function getSessionWithRestoreRetry(client, maxAttempts = 20, delayMs = 50
             });
             window.__nchsmStudentAuthListener = listener?.subscription || null;
         } catch (error) {
-            console.warn('[Student Portal] Auth restore listener could not start:', error?.message || error);
+            console.warn('[Student Portal] Auth listener could not start:', error?.message || error);
         }
     }
 
-    const deadline = Date.now() + 15000;
-    let lastError = null;
-    for (let attempt = 0; attempt < maxAttempts && Date.now() < deadline; attempt++) {
-        if (window.__nchsmRestoredSession?.user) return window.__nchsmRestoredSession;
-
-        try {
-            // A hung getSession() must never hold the mobile loading screen at 18%.
-            const result = await new Promise((resolve, reject) => {
-                const timer = setTimeout(() => reject(new Error('Supabase session check timed out')), 2500);
-                Promise.resolve().then(() => client.auth.getSession()).then(
-                    value => { clearTimeout(timer); resolve(value); },
-                    error => { clearTimeout(timer); reject(error); }
+    let timer;
+    try {
+        const result = await Promise.race([
+            Promise.resolve().then(() => client.auth.getSession()),
+            new Promise((_, reject) => {
+                timer = setTimeout(
+                    () => reject(new Error('Student authentication check timed out after ' + timeoutMs + 'ms')),
+                    timeoutMs
                 );
-            });
-            if (result?.error) {
-                lastError = result.error;
-                console.warn('[Student Portal] Session restore check failed:', result.error.message || result.error);
-            } else if (result?.data?.session?.user) {
-                window.__nchsmRestoredSession = result.data.session;
-                return result.data.session;
-            }
-        } catch (error) {
-            lastError = error;
-            console.warn(`[Student Portal] Waiting for session restore (${attempt + 1}/${maxAttempts}):`, error?.message || error);
-        }
-
+            })
+        ]);
+        if (result?.error) throw result.error;
+        const session = result?.data?.session || window.__nchsmRestoredSession || null;
+        return session?.user ? session : null;
+    } catch (error) {
         if (window.__nchsmRestoredSession?.user) return window.__nchsmRestoredSession;
-        await new Promise(resolve => setTimeout(resolve, Math.min(delayMs, Math.max(0, deadline - Date.now()))));
+        throw new Error('Secure student sign-in could not be verified. ' + (error?.message || String(error)));
+    } finally {
+        clearTimeout(timer);
     }
-
-    if (window.__nchsmRestoredSession?.user) return window.__nchsmRestoredSession;
-    if (lastError) throw new Error('Secure sign-in could not be restored. ' + (lastError.message || String(lastError)) + '. Please refresh or sign in again.');
-    return null;
 }
 
 function showStudentPortalBootError(title, message) {
@@ -297,10 +285,33 @@ async function initializeApp() {
             throw new Error(window.__EXAM_CONFIG_ERROR__ || 'Student database connection is unavailable. Please refresh this page.');
         }
 
-        // Supabase may still be restoring its persisted auth state on a
-        // cold mobile load. Wait for the auth client to finish restoring
-        // before treating an empty first getSession() result as signed out.
-        const userSession = await getSessionWithRestoreRetry(studentSupabase, 20, 500);
+        // Use the same shared Database lifecycle as the smooth lecturer portal:
+        // initialize the single persistent client once, then check its session.
+        // Do not create a second Supabase client or mark the wrapper ready by hand.
+        window.sb = studentSupabase;
+        window.supabaseClient = studentSupabase;
+        window.supabase = studentSupabase;
+        window.db.supabase = studentSupabase;
+        const databaseInitialization = Promise.resolve().then(() => window.db.initialize());
+        let databaseTimer;
+        try {
+            await Promise.race([
+                databaseInitialization,
+                new Promise((_, reject) => {
+                    databaseTimer = setTimeout(
+                        () => reject(new Error('Student database initialization timed out after 12000ms')),
+                        12000
+                    );
+                })
+            ]);
+        } finally {
+            clearTimeout(databaseTimer);
+        }
+        studentSupabase = window.db.supabase || studentSupabase;
+
+        // Lecturer startup performs one authoritative session check after DB
+        // initialization. Keep the same bounded flow for students on mobile.
+        const userSession = await getSessionWithRestoreRetry(studentSupabase, 10000);
         window.nchsmLoadingProgress?.(36, 'Verifying your student session…');
 
         // Publish the persistent client to legacy modules without starting a
