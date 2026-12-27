@@ -467,9 +467,47 @@
   }
   async function sendPublicationEmail(student,items) {
     const email=await resolveStudentEmail(student.admission_number||student.student_id);if(!email)return "missing";
-    const safe=v=>String(v??"—").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-    const html="<div style='font-family:Arial,sans-serif;max-width:600px;margin:auto;padding:24px;color:#203247'><h2>Academic results published</h2><p>Dear "+safe(student.student_name||"Student")+",</p><p>Your institution has published "+items.length+" academic result(s). You can now view them in your student portal.</p><p><b>Programme:</b> "+safe(student.program)+"</p><p><b>Academic period:</b> "+safe(student.block)+" · "+safe(student.academic_year)+"</p><p>Please sign in to the student portal to review your results.</p></div>";
-    const subject="Your academic results have been published";
+    const safe=v=>String(v??"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    let institution={name:"Campus Nexus",primary_color:"#123B63",secondary_color:"#16A6A1",logo_url:""};
+    try{
+      const {data,error}=await db().from("institutions").select("name,logo_url,primary_color,secondary_color").eq("id",tenant()).maybeSingle();
+      if(!error&&data)institution={...institution,...data};
+    }catch(e){console.warn("[Institution publication] Institution branding lookup failed:",e?.message||e);}
+    const validColor=v=>/^#[0-9a-f]{6}$/i.test(String(v||""));
+    const primary=validColor(institution.primary_color)?institution.primary_color:"#123B63";
+    const secondary=validColor(institution.secondary_color)?institution.secondary_color:"#16A6A1";
+    const institutionName=safe(institution.name||"Campus Nexus");
+    const rawLogo=String(institution.logo_url||"").trim();
+    const logoUrl=/^https:\/\//i.test(rawLogo)?safe(rawLogo):"";
+    const logo=logoUrl
+      ? "<img src='"+logoUrl+"' width='54' height='54' alt='"+institutionName+" logo' style='display:block;width:54px;height:54px;object-fit:contain;border:0;border-radius:12px;background:#ffffff;padding:5px;margin:0 auto 12px'>"
+      : "<div style='width:54px;height:54px;line-height:54px;border-radius:15px;background:#ffffff;color:"+primary+";font-size:24px;font-weight:800;text-align:center;margin:0 auto 12px'>"+safe(String(institution.name||"C").trim().charAt(0).toUpperCase())+"</div>";
+    const count=items.length;
+    const publishedDate=new Date().toLocaleDateString("en-KE",{timeZone:"Africa/Nairobi",day:"numeric",month:"long",year:"numeric"});
+    const subject="Your academic results are now available | "+String(student.program||"Academic results");
+    const html="<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><meta name='color-scheme' content='light only'><title>Academic results published</title></head>"+
+      "<body style='margin:0;padding:0;background:#f1f5f9;font-family:Arial,Helvetica,sans-serif;color:#172b42;-webkit-text-size-adjust:100%'>"+
+      "<div style='display:none;max-height:0;overflow:hidden;opacity:0;color:transparent'>Your "+count+" approved academic result"+(count===1?" is":"s are")+" now available in the Campus Nexus Student Portal.</div>"+
+      "<table role='presentation' width='100%' cellpadding='0' cellspacing='0' border='0' style='width:100%;background:#f1f5f9'><tr><td align='center' style='padding:28px 12px'>"+
+      "<table role='presentation' width='600' cellpadding='0' cellspacing='0' border='0' style='width:100%;max-width:600px;background:#ffffff;border-radius:18px;overflow:hidden;border:1px solid #e2e8f0'>"+
+      "<tr><td align='center' style='padding:30px 24px 28px;background:"+primary+";background-image:linear-gradient(135deg,"+primary+","+secondary+");color:#ffffff'>"+
+      logo+"<div style='font-size:11px;line-height:16px;letter-spacing:2px;font-weight:700;color:#dbeafe'>OFFICIAL ACADEMIC NOTIFICATION</div>"+
+      "<div style='font-size:25px;line-height:32px;font-weight:800;color:#ffffff;margin-top:9px'>Your results are published</div>"+
+      "<div style='font-size:14px;line-height:21px;color:#eaf4ff;margin-top:8px'>"+institutionName+"</div></td></tr>"+
+      "<tr><td style='padding:30px 30px 12px'><div style='font-size:17px;line-height:25px;font-weight:700;color:#142d48'>Dear "+safe(student.student_name||"Student")+",</div>"+
+      "<p style='font-size:15px;line-height:24px;color:#52657a;margin:12px 0 0'>Your institution has released your academic results. You can now securely view your published results in the Student Portal.</p></td></tr>"+
+      "<tr><td style='padding:14px 30px 8px'><table role='presentation' width='100%' cellpadding='0' cellspacing='0' border='0' style='width:100%;background:#f8fafc;border:1px solid #e5edf5;border-radius:13px'><tr><td style='padding:18px 20px'>"+
+      "<div style='font-size:11px;line-height:16px;letter-spacing:1.2px;font-weight:700;color:#64748b'>PUBLICATION SUMMARY</div>"+
+      "<table role='presentation' width='100%' cellpadding='0' cellspacing='0' border='0' style='width:100%;font-size:14px'><tr><td style='padding:13px 0 9px;color:#64748b;border-bottom:1px solid #e2e8f0'>Programme</td><td align='right' style='padding:13px 0 9px;color:#142d48;font-weight:700;border-bottom:1px solid #e2e8f0'>"+safe(student.program)+"</td></tr>"+
+      "<tr><td style='padding:10px 0;color:#64748b;border-bottom:1px solid #e2e8f0'>Academic period</td><td align='right' style='padding:10px 0;color:#142d48;font-weight:700;border-bottom:1px solid #e2e8f0'>"+safe(student.block)+"</td></tr>"+
+      "<tr><td style='padding:10px 0;color:#64748b;border-bottom:1px solid #e2e8f0'>Academic year</td><td align='right' style='padding:10px 0;color:#142d48;font-weight:700;border-bottom:1px solid #e2e8f0'>"+safe(student.academic_year)+"</td></tr>"+
+      "<tr><td style='padding:10px 0;color:#64748b;border-bottom:1px solid #e2e8f0'>Units published</td><td align='right' style='padding:10px 0;border-bottom:1px solid #e2e8f0'><span style='display:inline-block;padding:5px 12px;background:#dcfce7;color:#166534;border-radius:20px;font-weight:800'>"+count+"</span></td></tr>"+
+      "<tr><td style='padding:10px 0 2px;color:#64748b'>Published on</td><td align='right' style='padding:10px 0 2px;color:#142d48;font-weight:700'>"+safe(publishedDate)+"</td></tr></table></td></tr></table></td></tr>"+
+      "<tr><td align='center' style='padding:22px 30px 12px'><a href='https://campusnexus.co.ke/student/' style='display:inline-block;background:"+primary+";color:#ffffff;text-decoration:none;font-size:15px;line-height:20px;font-weight:700;padding:15px 28px;border-radius:9px'>View my academic results</a>"+
+      "<p style='font-size:12px;line-height:19px;color:#64748b;margin:14px 0 0'>Sign in using your usual student portal credentials.</p></td></tr>"+
+      "<tr><td style='padding:20px 30px 26px'><div style='border-top:1px solid #e8eef5;padding-top:18px;font-size:13px;line-height:21px;color:#64748b'>If you believe any result is missing or incorrect, please contact your institution's academic office through the official channels.</div></td></tr>"+
+      "<tr><td align='center' style='padding:21px 20px;background:#f8fafc;border-top:1px solid #e8eef5'><div style='font-size:13px;font-weight:700;color:#334b63'>"+institutionName+"</div><div style='font-size:12px;line-height:19px;color:#8291a2;margin-top:5px'>Powered by Campus Nexus</div><div style='font-size:11px;line-height:17px;color:#94a3b8;margin-top:8px'>This is an automated academic notification. Please do not reply to this email.</div></td></tr>"+
+      "</table><div style='font-size:11px;line-height:17px;color:#94a3b8;padding:14px 8px'>© "+new Date().getFullYear()+" Campus Nexus · Secure academic communication</div></td></tr></table></body></html>";
     if(typeof window.sendEmailWithBrevo==="function"){const result=await window.sendEmailWithBrevo(email,subject,html);return result?.success===false?"failed":"sent";}
     const {data,error}=await db().functions.invoke("send-email",{body:{to:email,subject,html}});
     if(error||!data?.success)return "failed";return "sent";
