@@ -9,35 +9,55 @@ window.waitForStudentPortalContext = async function () {
 // On mobile/slow networks, token storage and refresh can take longer than a normal page load.
 // Reuse the existing client; never sign the student out just because the first read is empty.
 async function getSessionWithRestoreRetry(client, maxAttempts = 20, delayMs = 500) {
-    if (!client?.auth?.getSession) return null;
+    if (!client?.auth?.getSession) throw new Error('Supabase authentication client is unavailable.');
 
-    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    // Register the listener before the first read. Supabase may restore a
+    // persisted session asynchronously while getSession() is still pending.
+    if (!window.__nchsmStudentAuthListener && client.auth.onAuthStateChange) {
         try {
-            const { data, error } = await client.auth.getSession();
-            if (error) {
-                console.warn('Session restore check failed:', error.message || error);
-            } else if (data?.session) {
-                return data.session;
+            const { data: listener } = client.auth.onAuthStateChange((event, session) => {
+                if (session?.user) window.__nchsmRestoredSession = session;
+                if (event === 'SIGNED_OUT') window.__nchsmRestoredSession = null;
+            });
+            window.__nchsmStudentAuthListener = listener?.subscription || null;
+        } catch (error) {
+            console.warn('[Student Portal] Auth restore listener could not start:', error?.message || error);
+        }
+    }
+
+    const deadline = Date.now() + 15000;
+    let lastError = null;
+    for (let attempt = 0; attempt < maxAttempts && Date.now() < deadline; attempt++) {
+        if (window.__nchsmRestoredSession?.user) return window.__nchsmRestoredSession;
+
+        try {
+            // A hung getSession() must never hold the mobile loading screen at 18%.
+            const result = await Promise.race([
+                client.auth.getSession(),
+                new Promise((_, reject) => setTimeout(
+                    () => reject(new Error('Supabase session check timed out')),
+                    2500
+                ))
+            ]);
+            if (result?.error) {
+                lastError = result.error;
+                console.warn('[Student Portal] Session restore check failed:', result.error.message || result.error);
+            } else if (result?.data?.session?.user) {
+                window.__nchsmRestoredSession = result.data.session;
+                return result.data.session;
             }
         } catch (error) {
-            console.warn(`Waiting for Supabase session restore (${attempt + 1}/${maxAttempts}):`, error?.message || error);
+            lastError = error;
+            console.warn(`[Student Portal] Waiting for session restore (${attempt + 1}/${maxAttempts}):`, error?.message || error);
         }
 
-        // Listen briefly for Supabase auth initialization before the next poll.
-        if (attempt === 0 && client.auth.onAuthStateChange) {
-            try {
-                const { data: listener } = client.auth.onAuthStateChange((event, session) => {
-                    if (session?.user) window.__nchsmRestoredSession = session;
-                });
-                if (listener?.subscription) {
-                    setTimeout(() => listener.subscription.unsubscribe(), 30000);
-                }
-            } catch (_) {}
-        }
         if (window.__nchsmRestoredSession?.user) return window.__nchsmRestoredSession;
-        await new Promise(resolve => setTimeout(resolve, delayMs));
+        await new Promise(resolve => setTimeout(resolve, Math.min(delayMs, Math.max(0, deadline - Date.now()))));
     }
-    return window.__nchsmRestoredSession || null;
+
+    if (window.__nchsmRestoredSession?.user) return window.__nchsmRestoredSession;
+    if (lastError) throw new Error('Secure sign-in could not be restored. ' + (lastError.message || String(lastError)) + '. Please refresh or sign in again.');
+    return null;
 }
 
 function showStudentPortalBootError(title, message) {
