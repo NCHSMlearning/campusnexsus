@@ -24,7 +24,7 @@
     host.innerHTML=rows.length?rows.map(doc=>'<div class="student-docs-doc"><div><strong>'+esc(String(doc.document_type||'Academic document').replace(/[_-]+/g,' ').replace(/\b\w/g,c=>c.toUpperCase()))+'</strong><small>Document No. '+esc(doc.document_number||'Not assigned')+' · Issued '+esc(doc.issued_at?new Date(doc.issued_at).toLocaleDateString():'Date not recorded')+'</small></div><span class="student-docs-state cleared">Issued</span></div>').join(''):'<div class="student-docs-loading">No academic documents have been issued to your account yet. Official documents will appear here after institutional approval.</div>';
   }
   const passed = row => ['pass','passed','competent','complete','completed'].includes(norm(row?.final_status)) || ['pass','passed','competent','complete','completed'].includes(norm(row?.status));
-  const approvedPublished = row => row?.published===true && ['approved','published'].includes(norm(row?.approval_status));
+  const approvedPublished = row => row?.published===true && (!norm(row?.approval_status) || ['approved','published'].includes(norm(row?.approval_status)));
   const unitKey = row => norm(row?.unit_code || row?.unit_name);
   const groupName = unit => [unit.block,unit.term,unit.year?('Year '+unit.year):''].filter(Boolean).join(' · ') || 'Programme units';
 
