@@ -101,8 +101,10 @@
   window.handleBirthdaySendById=async function(userId){
     const student=records.find(p=>p.user_id===userId);
     if(!student){notify('Student record is no longer available. Refresh the dashboard.','error');return;}
-    const message=window.prompt('Personalize the birthday message for '+(student.full_name||'the student')+':','Happy Birthday '+(student.full_name||'')+'! Wishing you a wonderful day and a successful year ahead.');
-    if(message===null)return;
+    const draft='Happy Birthday '+(student.full_name||'')+'! Wishing you a wonderful day and a successful year ahead.';
+    const form=await window.CNDialogs?.form({title:'Personalize birthday message',description:'Review the message before sending it to '+(student.full_name||'the student')+'.',fields:[{name:'message',label:'Birthday message',type:'textarea',value:draft,required:true}],submitLabel:'Send birthday wish'});
+    if(!form||!form.message.trim())return;
+    const message=form.message.trim();
     const result=await window.sendBirthdayEmail(student.user_id,student.full_name,student.email,student.program,message);
     if(result?.sent>0)notify('Birthday email accepted by Brevo for '+(student.full_name||'the student')+'.','success');
     else if(result?.skipped>0)notify('A birthday email was already accepted for this student today.','info');
