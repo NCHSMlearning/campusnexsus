@@ -3139,7 +3139,7 @@ html body #main-content.main>.tab-content,html body #main-content.main>section{b
 <!-- MY UNITS -->
 <section class="nchsm-courses-full-grid">
 <article class="nchsm-card courses-card">
-<div class="nchsm-card-head"><div class="nchsm-card-title"><i aria-hidden="true" class="fas fa-layer-group"></i><div><h2>My Units</h2><small>Currently enrolled units</small></div></div><button class="nchsm-view-btn" data-tab="hub-courses" type="button">View All <span>→</span></button></div>
+<div class="nchsm-card-head"><div class="nchsm-card-title"><i aria-hidden="true" class="fas fa-layer-group"></i><div><h2>My Units</h2><small>Currently enrolled units</small></div></div><button class="nchsm-view-btn" data-tab="hub-courses" type="button">View All My Units <span>→</span></button></div>
 <div class="nchsm-courses"></div>
 <div class="nchsm-course-hooks" hidden=""><span id="dashboard-active-courses">--</span><span id="dashboard-approved-units">--</span><span id="dashboard-new-resources">--</span></div>
 </article>
@@ -19489,5 +19489,47 @@ html body #dashboard .quick-actions-card .nchsm-action-grid>.action-teal{backgro
   html.cn-touch-device-layout-v2 body #dashboard .nchsm-courses-full-grid .course-row>i{
     font-size:15px!important;
   }
+}
+</style>
+
+<style id="cn-dashboard-units-preview-v1">
+/* Dashboard is a preview only; the complete enrolment list lives in My Units. */
+#dashboard .nchsm-courses-full-grid .nchsm-courses{
+  grid-template-columns:1fr!important;
+  gap:8px!important;
+}
+#dashboard .nchsm-courses-full-grid .nchsm-courses>.course-row:nth-child(n+4){
+  display:none!important;
+}
+#dashboard .nchsm-courses-full-grid .nchsm-courses>.course-row{
+  min-height:68px!important;
+  padding:8px 11px!important;
+  border-radius:14px!important;
+  display:grid!important;
+  grid-template-columns:auto minmax(0,1fr) 16px!important;
+  align-items:center!important;
+  gap:10px!important;
+  box-sizing:border-box!important;
+}
+#dashboard .nchsm-courses-full-grid .nchsm-courses>.course-row>.course-code{
+  justify-self:start!important;
+  white-space:nowrap!important;
+  font-size:11px!important;
+  line-height:1.15!important;
+  padding:7px 9px!important;
+}
+#dashboard .nchsm-courses-full-grid .nchsm-courses>.course-row>strong{
+  min-width:0!important;
+  font-size:clamp(14px,3.8vw,17px)!important;
+  line-height:1.22!important;
+}
+#dashboard .nchsm-courses-full-grid .nchsm-courses>.course-row>i{
+  justify-self:end!important;
+}
+#dashboard .nchsm-courses-full-grid .courses-card{
+  height:auto!important;min-height:0!important;
+}
+#dashboard .nchsm-courses-full-grid .courses-card .nchsm-courses{
+  padding:9px 12px 12px!important;
 }
 </style>
