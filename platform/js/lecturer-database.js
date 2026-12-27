@@ -807,16 +807,34 @@ class LecturerDatabase {
         try {
             const institutionId = markData?.institution_id || this.getCurrentInstitutionId();
             if (!institutionId) throw new Error('Institution context is required to save NCK marks.');
-            const scopedMarkData = { ...markData, institution_id: institutionId };
+            if (!markData?.academic_year || !markData?.block || !markData?.subject_name) {
+                throw new Error('NCK upsert requires academic year, block and assessment sheet.');
+            }
+            const scopedMarkData = { ...markData, institution_id: institutionId, program: markData.program || 'KRCHN' };
+            if (scopedMarkData.subject_name === 'ASSESSMENT') scopedMarkData.subject_name = 'ASSESSMENT_CASE';
+            let studentId = String(scopedMarkData.student_id || '').trim();
+            if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(studentId)) {
+                const admission = String(scopedMarkData.admission_number || '').trim();
+                if (!admission) throw new Error('A valid student user UUID or admission number is required.');
+                const { data, error: profileError } = await this.supabase
+                    .from('consolidated_user_profiles_table')
+                    .select('user_id')
+                    .eq('institution_id', institutionId)
+                    .eq('admission_number', admission)
+                    .eq('program', scopedMarkData.program)
+                    .limit(2);
+                if (profileError) throw profileError;
+                const ids = (data || []).map(row => String(row.user_id || '')).filter(id => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id));
+                if (ids.length !== 1) throw new Error('Student UUID could not be uniquely resolved from the institution profile.');
+                studentId = ids[0];
+            }
+            scopedMarkData.student_id = studentId;
             const { error } = await this.supabase
                 .from('nck_marks')
-                .upsert(scopedMarkData, { onConflict: 'admission_number,subject_name,block' });
-            
+                .upsert(scopedMarkData, { onConflict: 'institution_id,student_id,academic_year,block,subject_name' });
             if (error) throw error;
-            
             this.clearCache('nckMarks');
             return { success: true };
-            
         } catch (error) {
             console.error('Failed to save NCK marks:', error);
             return { success: false, error: error.message };
