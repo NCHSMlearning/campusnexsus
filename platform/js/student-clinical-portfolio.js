@@ -124,9 +124,9 @@
       state.student=studentResult.data||null;
       if(!state.student)throw new Error('Your student record could not be matched to your signed-in account. Please contact the institutional administrator.');
       const [placements,objectives,entries]=await Promise.all([
-        sb.from('institution_clinical_placements').select('id,student_id,admission_number,programme,intake_year,academic_year,academic_period,year_of_study,rotation_name,facility_name,department,start_date,end_date,status,institution_id').eq('student_id',id).eq('institution_id',institution).order('start_date',{ascending:false}),
+        sb.from('institution_clinical_placements').select('id,student_id,admission_number,programme,intake_year,academic_year,academic_period,year_of_study,rotation_name,facility_name,department,start_date,end_date,status,institution_id').eq('student_id',state.student.id).eq('institution_id',institution).order('start_date',{ascending:false}),
         sb.from('clinical_rotation_objectives').select('id,institution_id,program,intake_year,block,rotation_name,objective_code,objective_text,nck_form,nck_area,display_order').eq('institution_id',institution).eq('is_active',true).order('display_order'),
-        sb.from('student_clinical_portfolio_entries').select('id,student_id,placement_id,institution_placement_id,objective_id,rotation_name,entry_date,procedure_name,clinical_area,reflection,evidence_url,nck_form,nck_area,status,supervisor_comment').eq('student_id',state.student.id).eq('institution_id',institution).order('entry_date',{ascending:false}).limit(250)
+        sb.from('student_clinical_portfolio_entries').select('id,student_id,placement_id,institution_placement_id,objective_id,rotation_name,entry_date,procedure_name,clinical_area,reflection,evidence_url,nck_form,nck_area,status,supervisor_comment').eq('student_id',id).eq('institution_id',institution).order('entry_date',{ascending:false}).limit(250)
       ]);
       for(const result of [placements,objectives,entries])if(result.error)throw result.error;
       state.placements=(placements.data||[]).filter(p=>!['cancelled','rejected'].includes(String(p.status||'').toLowerCase()));state.objectives=objectives.data||[];state.entries=entries.data||[];
