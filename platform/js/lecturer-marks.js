@@ -23,6 +23,10 @@ let me_assignedUnits = [];
 let _loadingActive = false;
 let me_dirtyMarkRows = new Set();
 let me_marksSaveInProgress = false;
+// Immutable snapshot of scores as loaded from Supabase. updateMarksEntryRow()
+// mutates me_currentMarks for live totals, so dirty checks must never use it
+// as the original baseline.
+let me_marksOriginalValues = new Map();
 function getMarksEntryInputValues(index) {
     const source = me_currentMarks?.[index] || {};
     const read = (id, fallback) => {
@@ -36,7 +40,8 @@ function getMarksEntryInputValues(index) {
 function updateMarksEntryDirtyState(index) {
     const source=me_currentMarks?.[index]; if(!source) return;
     const values=getMarksEntryInputValues(index);
-    const same=['cat1','cat2','exam'].every(key=>Math.abs((Number(source[key])||0)-values[key])<0.0001);
+    const baseline=me_marksOriginalValues.get(index)||{cat1:Number(source.cat1)||0,cat2:Number(source.cat2)||0,exam:Number(source.exam)||0};
+    const same=['cat1','cat2','exam'].every(key=>Math.abs((Number(baseline[key])||0)-values[key])<0.0001);
     if(same) me_dirtyMarkRows.delete(index); else me_dirtyMarkRows.add(index);
     const row=document.getElementById('me_cat1_'+index)?.closest('tr')||document.getElementById('me_cat2_'+index)?.closest('tr')||document.getElementById('me_exam_'+index)?.closest('tr');
     if(row){row.dataset.meDirty=same?'false':'true';row.style.background=same?'':'#fffbeb';}
@@ -1662,6 +1667,14 @@ function renderMarksEntryTable(marks, unit, assessmentType) {
         return;
     }
     
+    // Capture persisted values before inline row handlers mutate me_currentMarks.
+    me_marksOriginalValues = new Map(marks.map((mark, index) => [index, {
+        cat1: Number(mark.cat1) || 0,
+        cat2: Number(mark.cat2) || 0,
+        exam: Number(mark.exam) || 0
+    }]));
+    me_dirtyMarkRows.clear();
+
     const visibleColumns = getVisibleColumns();
     const isAdmin = isUserAdmin();
     const programType = getProgramType();
