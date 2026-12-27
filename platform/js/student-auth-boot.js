@@ -32,13 +32,13 @@ async function getSessionWithRestoreRetry(client, maxAttempts = 20, delayMs = 50
 
         try {
             // A hung getSession() must never hold the mobile loading screen at 18%.
-            const result = await Promise.race([
-                client.auth.getSession(),
-                new Promise((_, reject) => setTimeout(
-                    () => reject(new Error('Supabase session check timed out')),
-                    2500
-                ))
-            ]);
+            const result = await new Promise((resolve, reject) => {
+                const timer = setTimeout(() => reject(new Error('Supabase session check timed out')), 2500);
+                Promise.resolve().then(() => client.auth.getSession()).then(
+                    value => { clearTimeout(timer); resolve(value); },
+                    error => { clearTimeout(timer); reject(error); }
+                );
+            });
             if (result?.error) {
                 lastError = result.error;
                 console.warn('[Student Portal] Session restore check failed:', result.error.message || result.error);
