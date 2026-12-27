@@ -845,7 +845,7 @@ function lecturerNCKRenderTable() {
     
     container.innerHTML = html;
     lecturerNCKBindDirtyTracking(container);
-    lecturerNCKRefreshAllDirtyStates();
+    lecturerNCKUpdateSaveButton();
 }
 
 // ============================================================
@@ -1256,9 +1256,8 @@ async function lecturerNCKSaveAll(silent) {
         return false;
     }
 
-    // Reconcile against the persisted baseline at save time so only changed
-    // rows are sent to Supabase. Unedited students are never queried or written.
-    lecturerNCKRefreshAllDirtyStates();
+    // The dirty set is maintained by delegated input/change listeners. Do not
+    // rescan every student's full score row during Save All.
     var students = allStudents.filter(function(student) {
         return LecturerNCK.dirtyStudents.has(lecturerNCKGetStudentLookup(student));
     });
