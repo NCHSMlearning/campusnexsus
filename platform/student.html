@@ -19347,17 +19347,43 @@ html body #dashboard .snapshot-gpa>i{background:#fff4dc!important;color:#c47a08!
         else chosen=['fa-circle-nodes','slate'];
       }
       anchor.setAttribute('data-cn-icon-tone',chosen[1]);
-      var icon=anchor.querySelector('.nav-icon-wrapper .cn-menu-icon, .dropdown-submenu a>.cn-menu-icon');
+      var palettes={
+        violet:['#7c3aed','#f1eafe'],blue:['#2563eb','#eaf1ff'],
+        rose:['#db2777','#fdebf3'],teal:['#0f8b83','#e4f7f4'],
+        amber:['#c47a08','#fff4dc'],indigo:['#4f46e5','#eeedff'],
+        emerald:['#059669','#e5f8ef'],cyan:['#0891b2','#e4f7fc'],
+        orange:['#ea580c','#fff0e5'],slate:['#475569','#edf1f5']
+      };
+      var palette=palettes[chosen[1]]||palettes.slate;
+      var wrapper=anchor.querySelector('.nav-icon-wrapper');
+      if(wrapper){
+        wrapper.style.setProperty('width','34px','important');
+        wrapper.style.setProperty('height','34px','important');
+        wrapper.style.setProperty('min-width','34px','important');
+        wrapper.style.setProperty('border-radius','11px','important');
+        wrapper.style.setProperty('display','grid','important');
+        wrapper.style.setProperty('place-items','center','important');
+        wrapper.style.setProperty('background-color',palette[1],'important');
+        wrapper.style.setProperty('color',palette[0],'important');
+      }
+      var icon=anchor.querySelector('.nav-icon-wrapper .cn-menu-icon, .nav-icon-wrapper i, .dropdown-submenu a>.cn-menu-icon');
       if(!icon)return;
       if(icon.tagName.toLowerCase()==='svg'){
         var replacement=document.createElement('i');
         replacement.className='fa-solid '+chosen[0]+' cn-fa-nav-icon';
         replacement.setAttribute('aria-hidden','true');
         icon.replaceWith(replacement);
+        icon=replacement;
       }else{
         icon.className='fa-solid '+chosen[0]+' cn-fa-nav-icon';
         icon.setAttribute('aria-hidden','true');
       }
+      icon.style.setProperty('display','block','important');
+      icon.style.setProperty('font-size','17px','important');
+      icon.style.setProperty('line-height','1','important');
+      icon.style.setProperty('color',palette[0],'important');
+      icon.style.setProperty('background','transparent','important');
+      icon.style.setProperty('stroke','none','important');
     });
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',applyStudentSidebarIcons,{once:true});
