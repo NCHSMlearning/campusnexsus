@@ -1012,19 +1012,6 @@ document.addEventListener('DOMContentLoaded', function() {
     console.log('🔄 Agent status check scheduled (every 30s)');
 });
 
-// ============================================================
-// SERVICE WORKER REGISTRATION (PWA)
-// ============================================================
-if ('serviceWorker' in navigator) {
-    window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/sw.js')
-            .then(function(registration) {
-                console.log('ServiceWorker registered successfully');
-            })
-            .catch(function(err) {
-                console.log('ServiceWorker registration failed: ', err);
-            });
-    });
-}
+// PWA service-worker registration is centralised in CNServiceWorker.
 
 console.log('✅ CampusNexus JavaScript loaded successfully!');
