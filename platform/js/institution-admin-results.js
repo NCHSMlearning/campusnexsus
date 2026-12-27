@@ -6,7 +6,7 @@
   "use strict";
   const aliases = {"iaMASearch":"marksApprovalSearch","iaMASubjectFilter":"marksApprovalSubjectFilter","iaMABlockFilter":"marksApprovalBlockFilter"};
   const $ = id => document.getElementById(id) || document.getElementById(aliases[id] || "");
-  let api = null, records = [], nckRecords = [], control = null, busy = false, nckBusy = false, retakeMap = new Map(), academicStructure = {programmes:[], intakes:[], blocks:[]};
+  let api = null, records = [], nckRecords = [], nckColumnConfigs = new Map(), control = null, busy = false, nckBusy = false, retakeMap = new Map(), academicStructure = {programmes:[], intakes:[], blocks:[]};
   const selectedPublishStudents = new Set();
   const selectedPublishMarks = new Set();
   const escText = value => String(value ?? "—");
@@ -558,7 +558,12 @@
   const NCK_ASSESSMENT_COLUMNS=["ANC WARD","IMMUNIZATION ASSESSMENT","NURSING CARE","PSYCHIATRY ASSESSMENT","NBU ASSESSMENT","MIDWIFERY ASSESSMENT","WARD MANAGEMENT","MCH/FP CLINIC","PSYCHIATRY CASE STUDY","GENERAL NURSING CASE STUDY","MIDWIFERY CASE STUDY","COMMUNITY DIAGNOSIS"];
   const nckStatus=row=>String(row.approval_status||"draft").toLowerCase();
   const nckEsc=value=>String(value??"—").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
-  function nckEntered(row){const scores=typeof row.scores==="string"?(()=>{try{return JSON.parse(row.scores)||{}}catch(_){return {}}})():(row.scores||{});const cols=String(row.subject_name||"").toUpperCase().includes("XY")?NCK_XY_COLUMNS:NCK_ASSESSMENT_COLUMNS;const present=Array.isArray(row.score_presence)?new Set(row.score_presence):new Set(cols.filter(k=>scores[k]!==undefined&&scores[k]!==null&&scores[k]!==""&&Number.isFinite(Number(scores[k]))&&Number(scores[k])!==0));return cols.filter(k=>present.has(k)&&Number.isFinite(Number(scores[k]))&&Number(scores[k])>=0&&Number(scores[k])<=100).length;}
+  function nckColumnsFor(row){
+    const subject=String(row.subject_name||"").toUpperCase()==="ASSESSMENT"?"ASSESSMENT_CASE":String(row.subject_name||"").toUpperCase();
+    const configured=nckColumnConfigs.get(String(row.academic_year||"")+"::"+subject);
+    return Array.isArray(configured)&&configured.length?configured:(subject==="XY_FORMS"?NCK_XY_COLUMNS:NCK_ASSESSMENT_COLUMNS);
+  }
+  function nckEntered(row){const scores=typeof row.scores==="string"?(()=>{try{return JSON.parse(row.scores)||{}}catch(_){return {}}})():(row.scores||{});const cols=nckColumnsFor(row);const present=Array.isArray(row.score_presence)?new Set(row.score_presence):new Set(cols.filter(k=>scores[k]!==undefined&&scores[k]!==null&&scores[k]!==""&&Number.isFinite(Number(scores[k]))&&Number(scores[k])!==0));return cols.filter(k=>present.has(k)&&Number.isFinite(Number(scores[k]))&&Number(scores[k])>=0&&Number(scores[k])<=100).length;}
   function nckComplete(row){const scores=typeof row.scores==="string"?(()=>{try{return JSON.parse(row.scores)||{}}catch(_){return {}}})():(row.scores||{});const cols=String(row.subject_name||"").toUpperCase().includes("XY")?NCK_XY_COLUMNS:NCK_ASSESSMENT_COLUMNS;const present=Array.isArray(row.score_presence)?new Set(row.score_presence):new Set(cols.filter(k=>scores[k]!==undefined&&scores[k]!==null&&scores[k]!==""&&Number.isFinite(Number(scores[k]))&&Number(scores[k])!==0));return cols.every(k=>present.has(k)&&Number.isFinite(Number(scores[k]))&&Number(scores[k])>=0&&Number(scores[k])<=100);}
   async function nckFetchAll(build,pageSize=500,maxRows=50000){const out=[];for(let from=0;from<maxRows;from+=pageSize){const {data,error}=await build().range(from,from+pageSize-1);if(error)throw error;const page=Array.isArray(data)?data:[];out.push(...page);if(page.length<pageSize)return out;}throw new Error("NCK review exceeded "+maxRows+" records. Narrow the filters.");}
   function filteredNckRecords(){
@@ -575,7 +580,7 @@
     if(!rows.length){empty("iaNCKRows",9,"No NCK score sheets match these filters.");return;}
     body.innerHTML=rows.map(r=>{
       const scores=typeof r.scores==="string"?(()=>{try{return JSON.parse(r.scores)}catch(_){return {}}})():(r.scores||{});
-      const cols=String(r.subject_name||"").toUpperCase().includes("XY")?NCK_XY_COLUMNS:NCK_ASSESSMENT_COLUMNS;
+      const cols=nckColumnsFor(r);
       const entered=nckEntered(r);
       const status=nckStatus(r),complete=nckComplete(r),canReview=status==="pending"&&!r.published;
       const stateLabel=status.charAt(0).toUpperCase()+status.slice(1);
@@ -585,6 +590,12 @@
   async function loadNckRecords(){
     const body=$("iaNCKRows");if(body){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=9;td.className="ia-approval-loading";td.textContent="Loading NCK clinical score sheets for this institution…";tr.append(td);body.replaceChildren(tr);}
     try{
+      nckColumnConfigs=new Map();
+      try{
+        const {data:configs,error:configError}=await db().from("institution_nck_column_configs").select("intake_year,sheet_type,columns").eq("institution_id",tenant()).eq("program","KRCHN");
+        if(configError)throw configError;
+        (configs||[]).forEach(c=>{if(Array.isArray(c.columns)&&c.columns.length)nckColumnConfigs.set(String(c.intake_year||"")+"::"+String(c.sheet_type||"").toUpperCase(),c.columns.map(String));});
+      }catch(configError){console.warn("[Institution NCK review] Custom column templates unavailable; using standard templates:",configError.message);}
       nckRecords=await nckFetchAll(()=>db().from("nck_marks").select("id,institution_id,student_id,student_name,admission_number,subject_name,block,assessment_type,scores,score_presence,final_score,grade,status,program,academic_year,approval_status,graded_by,submitted_at,submitted_by,approved_at,approved_by,rejection_reason,published,published_at,created_at,updated_at").eq("institution_id",tenant()).eq("program","KRCHN").order("submitted_at",{ascending:false,nullsFirst:false}));
       paintNck();
     }catch(error){
