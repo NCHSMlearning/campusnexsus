@@ -396,8 +396,8 @@ async function initializeApp() {
                 const setText = (selector, value) => document.querySelectorAll(selector).forEach(el => { el.textContent = value; });
                 setText('#main-header .nchsm-header-title', tenantName);
                 setText('#main-header .nchsm-header-subtitle', 'Student Portal' + (tenantCode ? ' • ' + tenantCode : ''));
-                setText('#dashboard .nchsm-hero-message', tenantName + ' • Shaping Future Healthcare Professionals');
-                setText('#dashboard .nchsm-hero-tagline', tenantName + ' • Student Portal');
+                setText('#dashboard .nchsm-hero-message', 'Shaping Future Healthcare Professionals');
+                setText('#dashboard .nchsm-hero-tagline', 'Better Healthcare Through Competence 🎓');
                 setText('#dashboard .nchsm-hero-script', 'Knowledge • Skills • Competence');
                 setText('#cn-footer-institution,[data-cn-footer-institution]', tenantName);
                 document.title = tenantName + ' · Student Portal | Campus Nexus';
