@@ -2310,36 +2310,38 @@ body{background:var(--exam-canvas);color:var(--exam-ink)}
     <script src="/platform/examinations/source/js/admindashboard.js?v=20261210-live-camera-userid-tdz-fix-v4"></script>
 
 <style id="cn-ai-manual-marking-style">
+ #aiManualMarkModal{font-family:inherit;font-size:14px;line-height:1.5}
  #aiManualMarkModal[hidden]{display:none!important}
  body.ai-manual-modal-open{overflow:hidden!important}
  #aiManualMarkModal{position:fixed;inset:0;z-index:15000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(8,20,40,.68);backdrop-filter:blur(8px)}
- #aiManualMarkModal .ai-manual-dialog{width:min(1040px,96vw);max-height:min(92vh,980px);display:flex;flex-direction:column;overflow:hidden;border:1px solid #dce6f1;border-radius:22px;background:#f7faff;box-shadow:0 28px 90px rgba(4,18,40,.35)}
+ #aiManualMarkModal .ai-manual-dialog{width:min(1040px,96vw);max-height:min(92vh,980px);display:flex;flex-direction:column;overflow:hidden;border:1px solid #dce6f1;border-radius:22px;background:#f7faff;box-shadow:0 28px 90px rgba(4,18,40,.35);font-size:14px}
  #aiManualMarkModal .ai-manual-head{display:flex;align-items:flex-start;justify-content:space-between;gap:15px;padding:20px 24px;background:linear-gradient(115deg,#102d4b,#0c6b7a);color:#fff}
- #aiManualMarkModal .ai-manual-head h2{margin:4px 0;font-size:21px;color:#fff;font-weight:850}
- #aiManualMarkModal .ai-manual-head p{margin:0;color:#d8edf2;font-size:13px}
+ #aiManualMarkModal .ai-manual-head h2{margin:4px 0;font-size:20px;color:#fff;font-weight:800;line-height:1.3}
+ #aiManualMarkModal .ai-manual-head p{margin:0;color:#d8edf2;font-size:14px;line-height:1.5}
+ #aiManualMarkModal .ai-manual-head>div>span{font-size:12px!important;letter-spacing:.08em;font-weight:800}
  #aiManualMarkModal .ai-manual-head button{width:38px;height:38px;border:1px solid #ffffff55;border-radius:11px;background:#ffffff18;color:#fff;font-size:18px;cursor:pointer}
- #aiManualMarkModal .ai-manual-body{padding:18px 22px;overflow:auto}
- #aiManualMarkModal .ai-manual-question{margin:0 0 15px;padding:17px;border:1px solid #dce6f0;border-radius:16px;background:#fff;box-shadow:0 5px 16px rgba(18,47,76,.045)}
+ #aiManualMarkModal .ai-manual-body{padding:18px 22px;overflow:auto;font-size:14px}
+ #aiManualMarkModal .ai-manual-question{margin:0 0 15px;padding:17px;border:1px solid #dce6f0;border-radius:16px;background:#fff;box-shadow:0 5px 16px rgba(18,47,76,.045);font-size:14px}
  #aiManualMarkModal .ai-manual-question>header{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
- #aiManualMarkModal .ai-manual-question>header span{font-size:10px;letter-spacing:.1em;font-weight:850;color:#0e7c83}
- #aiManualMarkModal .ai-manual-question h4{margin:5px 0 0;color:#18334e;font-size:15px;line-height:1.55}
- #aiManualMarkModal .ai-manual-question>header strong{white-space:nowrap;padding:7px 10px;border-radius:9px;background:#edf6f8;color:#0c6873;font-size:12px}
+ #aiManualMarkModal .ai-manual-question>header span{font-size:12px;letter-spacing:.06em;font-weight:800;color:#0e7c83}
+ #aiManualMarkModal .ai-manual-question h4{margin:5px 0 0;color:#18334e;font-size:15px;line-height:1.55;font-weight:700}
+ #aiManualMarkModal .ai-manual-question>header strong{white-space:nowrap;padding:7px 10px;border-radius:9px;background:#edf6f8;color:#0c6873;font-size:13px}
  #aiManualMarkModal .ai-manual-answer{margin-top:13px;padding:13px;border:1px solid #e3eaf1;border-radius:12px;background:#f8fafc}
- #aiManualMarkModal .ai-manual-answer label{font-size:10px;letter-spacing:.1em;font-weight:850;color:#74849a}
- #aiManualMarkModal .ai-manual-answer p{margin:7px 0 0;color:#263b53;font-size:13px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+ #aiManualMarkModal .ai-manual-answer label{font-size:12px;letter-spacing:.06em;font-weight:800;color:#74849a}
+ #aiManualMarkModal .ai-manual-answer p{margin:7px 0 0;color:#263b53;font-size:14px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
  #aiManualMarkModal .ai-manual-rubric{margin-top:11px;border:1px solid #dbe9e8;border-radius:11px;background:#f2faf8;padding:10px 12px}
- #aiManualMarkModal .ai-manual-rubric summary{cursor:pointer;color:#126e6c;font-size:12px;font-weight:850}
- #aiManualMarkModal .ai-manual-rubric pre{margin:9px 0 2px;max-height:170px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;color:#3d566a;font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace}
- #aiManualMarkModal .ai-manual-aihint{display:inline-flex;margin-top:10px;padding:6px 9px;border-radius:8px;background:#f1edff;color:#6542b7;font-size:11px;font-weight:750}
+ #aiManualMarkModal .ai-manual-rubric summary{cursor:pointer;color:#126e6c;font-size:13px;font-weight:800}
+ #aiManualMarkModal .ai-manual-rubric pre{margin:9px 0 2px;max-height:170px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;color:#3d566a;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace}
+ #aiManualMarkModal .ai-manual-aihint{display:inline-flex;margin-top:10px;padding:6px 9px;border-radius:8px;background:#f1edff;color:#6542b7;font-size:12px;font-weight:700}
  #aiManualMarkModal .ai-manual-inputs{display:grid;grid-template-columns:minmax(150px,.55fr) minmax(0,1.45fr);gap:12px;margin-top:13px}
- #aiManualMarkModal .ai-manual-inputs label{display:block;color:#3c5268;font-size:12px;font-weight:800}
- #aiManualMarkModal .ai-manual-inputs input,#aiManualMarkModal .ai-manual-inputs textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:11px 12px;border:1px solid #cbd9e6;border-radius:10px;background:#fff;color:#17324b;font:inherit;font-size:13px;outline:none}
+ #aiManualMarkModal .ai-manual-inputs label{display:block;color:#3c5268;font-size:14px;font-weight:700}
+ #aiManualMarkModal .ai-manual-inputs input,#aiManualMarkModal .ai-manual-inputs textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:11px 12px;border:1px solid #cbd9e6;border-radius:10px;background:#fff;color:#17324b;font:inherit;font-size:14px;outline:none}
  #aiManualMarkModal .ai-manual-inputs input:focus,#aiManualMarkModal .ai-manual-inputs textarea:focus{border-color:#0b8790;box-shadow:0 0 0 3px #0b87901a}
  #aiManualMarkModal .ai-manual-foot{display:flex;justify-content:flex-end;gap:9px;padding:14px 22px;border-top:1px solid #e0e8f0;background:#fff}
- #aiManualMarkModal .ai-manual-foot button{min-height:42px;padding:10px 15px;border-radius:10px;font-weight:800;cursor:pointer}
+ #aiManualMarkModal .ai-manual-foot button{min-height:42px;padding:10px 15px;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer}
  #aiManualMarkModal .ai-manual-cancel{border:1px solid #d4dee8;background:#fff;color:#455b70}
  #aiManualMarkModal .ai-manual-save{border:1px solid #0b6d70;background:linear-gradient(110deg,#0b8981,#075b72);color:#fff;box-shadow:0 5px 13px #075b7224}
- .ai-manual-open{border:1px solid #c9e2e0!important;border-radius:10px!important;padding:10px 13px!important;background:#effaf8!important;color:#0b716e!important;font-weight:800!important;cursor:pointer}
+ .ai-manual-open{border:1px solid #c9e2e0!important;border-radius:10px!important;padding:10px 13px!important;background:#effaf8!important;color:#0b716e!important;font-size:14px!important;font-weight:700!important;cursor:pointer}
  .ai-manual-open:disabled{opacity:.45;cursor:not-allowed}
  @media(max-width:680px){#aiManualMarkModal{padding:0;align-items:stretch}#aiManualMarkModal .ai-manual-dialog{width:100%;max-height:100dvh;border-radius:0}#aiManualMarkModal .ai-manual-head{padding:16px}#aiManualMarkModal .ai-manual-body{padding:12px}#aiManualMarkModal .ai-manual-inputs{grid-template-columns:1fr}#aiManualMarkModal .ai-manual-foot{padding:12px;position:sticky;bottom:0}#aiManualMarkModal .ai-manual-foot button{flex:1}}
 </style>
