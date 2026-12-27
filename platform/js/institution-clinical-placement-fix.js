@@ -24,10 +24,19 @@
     }
   }
   function selectedStudentIds() {
-    const bulk = [...($('iaClinicalBulkStudents')?.selectedOptions || [])].map(o => o.value).filter(Boolean);
+    const bulk = [...($('iaClinicalBulkStudents')?.selectedOptions || [])].map(o => String(o.value)).filter(Boolean);
     if (bulk.length) return [...new Set(bulk)];
+    const cohortKey = $('iaClinicalBulkCohort')?.value || '';
+    if (cohortKey) {
+      const selected = students.filter(s => [
+        String(s.course || 'Unspecified programme'),
+        String(s.intake_year || 'Unspecified intake'),
+        String(s.current_block || s.current_semester || 'Unspecified block')
+      ].join('||') === cohortKey);
+      return [...new Set(selected.map(s => String(s.id)))];
+    }
     const one = $('iaClinicalPlacementStudent')?.value;
-    return one ? [one] : [];
+    return one ? [String(one)] : [];
   }
   function relevantObjectives(studentIds) {
     const selected = students.filter(s => studentIds.includes(String(s.id)));
@@ -37,7 +46,7 @@
     const programs = selected.map(s => norm(s.course));
     const intakes = selected.map(s => String(s.intake_year || '').trim());
     const blocks = selected.map(s => norm(s.current_block || s.current_semester));
-    if (!same(programs) || !same(intakes) || !same(blocks) || !programs[0]) return [];
+    if (!same(programs) || !same(intakes) || !same(blocks) || !programs[0] || !intakes[0] || !blocks[0]) return [];
     const program = programs[0], intake = intakes[0], block = blocks[0];
     const periodMatches = stored => {
       const objectiveBlock = norm(stored);
