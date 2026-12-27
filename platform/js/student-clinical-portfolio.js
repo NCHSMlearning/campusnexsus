@@ -49,7 +49,7 @@
     const note=$('cportfolio-dialog')?.querySelector('.cportfolio-dialog-note');
     if(note)note.textContent=options.length?'Select the objective that best matches this activity. Do not enter identifiable patient information.':'No objectives have been published for this rotation yet. You can still record a general clinical activity. Do not enter identifiable patient information.';
   }
-  function openDialog(placementId) {
+  function openDialog(placementId, prefillProcedure) {
     if(!state.placements.length)return notice('A clinical placement must be assigned before recording a clinical entry.','info');
     ensureDialog();
     const form=$('cportfolio-dialog-form'), select=form.elements.placement_id;
@@ -57,6 +57,7 @@
     if(placementId && state.placements.some(p=>String(p.id)===String(placementId)))select.value=placementId;
     form.reset();select.value=placementId&&state.placements.some(p=>String(p.id)===String(placementId))?placementId:String(state.placements[0].id);
     form.elements.entry_date.value=today();
+    if(prefillProcedure)form.elements.procedure_name.value=prefillProcedure;
     updateObjectiveOptions();
     $('cportfolio-dialog').hidden=false;
     document.body.style.overflow='hidden';
