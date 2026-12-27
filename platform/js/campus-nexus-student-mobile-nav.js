@@ -707,10 +707,10 @@
     var financeButton = makeButton('Finance', '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 9h19M16 14h2"/></svg>', '', function () { activate('finance'); closeMenu(); closeQuickActions(); closeCoreMenu(); });
     var menuButton = makeButton('Menu', icon.menu, '', function (event) {
       if (event) { event.preventDefault(); event.stopPropagation(); }
-      closeCoreMenu();
+      closeMenu();
       closeQuickActions();
-      if (sidebar.classList.contains('active')) closeMenu();
-      else openMenu();
+      if (corePanel.classList.contains('show')) closeCoreMenu();
+      else openCoreMenu();
     });
     menuButton.setAttribute('aria-expanded', 'false');
 
@@ -775,7 +775,7 @@
     function closeCoreMenu(){ corePanel.classList.remove('show'); hubButton.classList.remove('is-active'); hubButton.setAttribute('aria-expanded','false'); }
     hubButton.setAttribute('aria-expanded','false');
     document.addEventListener('click', function(event){
-      if(corePanel.classList.contains('show') && !corePanel.contains(event.target) && !hubButton.contains(event.target)) closeCoreMenu();
+      if(corePanel.classList.contains('show') && !corePanel.contains(event.target) && !hubButton.contains(event.target) && !menuButton.contains(event.target)) closeCoreMenu();
     });
 
     var quickPanel = document.createElement('section');
