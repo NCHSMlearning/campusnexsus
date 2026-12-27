@@ -8,8 +8,16 @@
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   var isAndroid = /android/i.test(navigator.userAgent || '');
   var isChromeEdge = /chrome|chromium|edg\//i.test(navigator.userAgent || '');
+  var isNativeApp = function () {
+    try {
+      var cap = window.Capacitor;
+      return !!(cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform()) ||
+        new URLSearchParams(window.location.search).get('source') === 'android-app' ||
+        localStorage.getItem('cn_android_app_mode') === '1';
+    } catch (_) { return false; }
+  };
   var isStandalone = function () {
-    return !!(window.matchMedia && (
+    return isNativeApp() || !!(window.matchMedia && (
       window.matchMedia('(display-mode: standalone)').matches ||
       window.matchMedia('(display-mode: fullscreen)').matches
     )) || navigator.standalone === true;
