@@ -18123,4 +18123,245 @@ html body #dashboard #next-exam-widget .ne-date .d{
   }
 }
 
+
+/* Campus Nexus student dashboard: final mobile layout pass */
+@media(max-width:700px){
+  html body #dashboard{
+    box-sizing:border-box!important;
+    padding-left:10px!important;
+    padding-right:10px!important;
+    padding-bottom:calc(104px + env(safe-area-inset-bottom))!important;
+  }
+  html body #dashboard .nchsm-class-exam-grid,
+  html body #dashboard .nchsm-snapshot-progress-grid,
+  html body #dashboard .nchsm-dashboard-bottom-grid,
+  html body #dashboard .nchsm-streak-events-grid,
+  html body #dashboard .nchsm-courses-full-grid{
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    gap:12px!important;
+    align-items:stretch!important;
+    width:100%!important;
+    min-width:0!important;
+  }
+  html body #dashboard .nchsm-class-exam-grid>#quick-next-class,
+  html body #dashboard .nchsm-class-exam-grid>#next-exam-widget,
+  html body #dashboard .nchsm-snapshot-progress-grid>.quick-snapshot-card,
+  html body #dashboard .nchsm-snapshot-progress-grid>.progress-card,
+  html body #dashboard .nchsm-dashboard-bottom-grid>.nchsm-card,
+  html body #dashboard .nchsm-courses-full-grid>.courses-card{
+    width:100%!important;
+    max-width:100%!important;
+    min-width:0!important;
+    height:auto!important;
+    min-height:0!important;
+    max-height:none!important;
+    margin:0!important;
+    box-sizing:border-box!important;
+  }
+  /* Next Exam: clear, non-overlapping date and exam identity. */
+  html body #dashboard #next-exam-widget{
+    overflow:hidden!important;
+    border-radius:16px!important;
+  }
+  html body #dashboard #next-exam-widget>.nchsm-card-head{
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:stretch!important;
+    gap:9px!important;
+    height:auto!important;
+    min-height:0!important;
+    padding:13px 14px!important;
+  }
+  html body #dashboard #next-exam-widget>.nchsm-card-head>.nchsm-card-title{
+    display:flex!important;
+    align-items:center!important;
+    gap:10px!important;
+    width:100%!important;
+    min-width:0!important;
+  }
+  html body #dashboard #next-exam-widget>.nchsm-card-head .nchsm-view-btn{
+    position:static!important;
+    align-self:flex-start!important;
+    display:inline-flex!important;
+    width:auto!important;
+    height:auto!important;
+    min-height:36px!important;
+    margin:0!important;
+    transform:none!important;
+  }
+  html body #dashboard #next-exam-widget>.next-exam-body{
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:stretch!important;
+    gap:12px!important;
+    width:100%!important;
+    height:auto!important;
+    min-height:0!important;
+    padding:14px!important;
+    overflow:visible!important;
+    box-sizing:border-box!important;
+  }
+  html body #dashboard #next-exam-widget .ne-main{
+    display:grid!important;
+    grid-template-columns:68px minmax(0,1fr)!important;
+    grid-template-areas:"date details"!important;
+    align-items:center!important;
+    gap:11px!important;
+    width:100%!important;
+    min-height:0!important;
+  }
+  html body #dashboard #next-exam-widget .ne-main>.ne-date{
+    grid-area:date!important;
+    position:static!important;
+    display:flex!important;
+    flex-direction:column!important;
+    width:68px!important;
+    min-width:68px!important;
+    max-width:68px!important;
+    min-height:88px!important;
+    height:auto!important;
+    margin:0!important;
+    transform:none!important;
+    z-index:1!important;
+    overflow:hidden!important;
+  }
+  html body #dashboard #next-exam-widget .ne-main>.ne-what{
+    grid-area:details!important;
+    position:static!important;
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:flex-start!important;
+    justify-content:center!important;
+    width:100%!important;
+    min-width:0!important;
+    margin:0!important;
+    padding:11px!important;
+    border-radius:12px!important;
+    background:rgba(55,4,28,.42)!important;
+    box-sizing:border-box!important;
+  }
+  html body #dashboard #next-exam-widget .ne-tags{
+    display:flex!important;
+    flex-wrap:wrap!important;
+    gap:6px!important;
+    width:100%!important;
+  }
+  html body #dashboard #next-exam-widget .ne-name{
+    display:block!important;
+    position:static!important;
+    width:100%!important;
+    margin:5px 0 0!important;
+    font-size:clamp(17px,5vw,21px)!important;
+    line-height:1.22!important;
+    white-space:normal!important;
+    overflow-wrap:anywhere!important;
+  }
+  html body #dashboard #next-exam-widget .ne-countdown,
+  html body #dashboard #next-exam-widget .ne-meta,
+  html body #dashboard #next-exam-widget .ne-ready,
+  html body #dashboard #next-exam-widget .ne-actions{
+    width:100%!important;
+    min-width:0!important;
+    margin:0!important;
+    box-sizing:border-box!important;
+  }
+  html body #dashboard #next-exam-widget .ne-meta{
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    gap:8px!important;
+  }
+  html body #dashboard #next-exam-widget .ne-actions{
+    display:flex!important;
+    flex-direction:column!important;
+    gap:8px!important;
+    padding:0 0 4px!important;
+  }
+  html body #dashboard #next-exam-widget .ne-actions .ne-btn{
+    display:flex!important;
+    justify-content:center!important;
+    width:100%!important;
+    min-height:42px!important;
+    box-sizing:border-box!important;
+  }
+  /* Quick actions: full-width touch targets, two columns on phones. */
+  html body #dashboard .quick-actions-card .nchsm-card-body{padding:10px!important}
+  html body #dashboard .quick-actions-card .nchsm-action-grid{
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:8px!important;
+    padding:0!important;
+  }
+  html body #dashboard .quick-actions-card .nchsm-action{
+    width:100%!important;
+    min-width:0!important;
+    min-height:66px!important;
+    height:auto!important;
+    padding:9px 6px!important;
+    font-size:12.5px!important;
+    line-height:1.2!important;
+    white-space:normal!important;
+    text-align:center!important;
+  }
+  /* Snapshot and progress: keep metrics legible without horizontal squeeze. */
+  html body #dashboard .nchsm-snapshot-grid{
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    grid-auto-rows:minmax(82px,auto)!important;
+    height:auto!important;
+    min-height:0!important;
+  }
+  html body #dashboard .nchsm-progress-grid,
+  html body #dashboard .nchsm-progress-four{
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    height:auto!important;
+    min-height:0!important;
+    gap:12px!important;
+    padding:12px!important;
+  }
+  html body #dashboard .nchsm-progress-item{min-width:0!important}
+  html body #dashboard .nchsm-progress-item .nchsm-ring{
+    width:68px!important;height:68px!important;
+  }
+  /* Streak, events and registered units use consistent spacing. */
+  html body #dashboard .nchsm-streak-body,
+  html body #dashboard .nchsm-events,
+  html body #dashboard .nchsm-courses-full-grid .nchsm-courses{
+    box-sizing:border-box!important;
+    width:100%!important;
+    min-width:0!important;
+  }
+  html body #dashboard .nchsm-courses-full-grid .nchsm-courses{
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    gap:8px!important;
+    height:auto!important;
+    max-height:none!important;
+  }
+  html body #dashboard .nchsm-courses-full-grid .course-row{
+    width:100%!important;
+    min-width:0!important;
+    min-height:58px!important;
+    box-sizing:border-box!important;
+  }
+  html body #dashboard .nchsm-brand-strip,
+  html body #dashboard .leaderboard-card{
+    width:100%!important;
+    max-width:100%!important;
+    box-sizing:border-box!important;
+  }
+}
+@media(max-width:380px){
+  html body #dashboard{padding-left:7px!important;padding-right:7px!important}
+  html body #dashboard #next-exam-widget .ne-main{
+    grid-template-columns:60px minmax(0,1fr)!important;gap:8px!important;
+  }
+  html body #dashboard #next-exam-widget .ne-main>.ne-date{
+    width:60px!important;min-width:60px!important;max-width:60px!important;
+  }
+  html body #dashboard #next-exam-widget .ne-countdown-units{gap:4px!important}
+  html body #dashboard #next-exam-widget .ne-countdown-units>div{padding:7px 1px!important}
+}
+
 </style>
