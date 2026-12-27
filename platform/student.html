@@ -19084,3 +19084,91 @@ html body #dashboard #dashboard-finance-metric .cn-finance-view-details{
   html body #dashboard .nchsm-progress-item .nchsm-ring{width:58px!important;height:58px!important}
 }
 </style>
+
+<style id="cn-touch-device-dashboard-layout-v2">
+/* Actual handset detection is class-based so Chrome's Desktop site viewport
+   cannot bypass the compact dashboard rules. */
+html.cn-touch-device-layout-v2 body #dashboard .nchsm-hero{
+  height:auto!important;min-height:0!important;max-height:none!important;
+  padding:0!important;border-radius:18px!important;overflow:hidden!important;
+}
+html.cn-touch-device-layout-v2 body #dashboard .nchsm-hero-content{
+  height:auto!important;min-height:0!important;max-height:none!important;
+  padding:20px 16px!important;align-items:flex-start!important;
+}
+html.cn-touch-device-layout-v2 body #dashboard .nchsm-hero-copy,
+html.cn-touch-device-layout-v2 body #dashboard .nchsm-hero-copy h1,
+html.cn-touch-device-layout-v2 body #dashboard .nchsm-hero-copy p,
+html.cn-touch-device-layout-v2 body #dashboard .nchsm-hero-tagline{
+  max-width:100%!important;width:100%!important;box-sizing:border-box!important;
+}
+html.cn-touch-device-layout-v2 body #dashboard .nchsm-hero-copy h1{
+  font-size:clamp(21px,5.5vw,26px)!important;line-height:1.16!important;margin:0 0 8px!important;
+}
+html.cn-touch-device-layout-v2 body #dashboard .nchsm-hero-copy p{font-size:14px!important;line-height:1.35!important;margin:0!important}
+html.cn-touch-device-layout-v2 body #dashboard .nchsm-hero-tagline{font-size:11px!important;line-height:1.3!important;margin-top:9px!important}
+html.cn-touch-device-layout-v2 body #dashboard .nchsm-hero-right{display:none!important}
+html.cn-touch-device-layout-v2 body #dashboard .nchsm-metrics{
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:7px!important;margin:9px 0!important;align-items:stretch!important;
+}
+html.cn-touch-device-layout-v2 body #dashboard #dashboard-finance-metric{
+  grid-column:1/-1!important;min-height:0!important;height:auto!important;max-height:none!important;
+  padding:12px!important;gap:0!important;
+}
+html.cn-touch-device-layout-v2 body #dashboard .nchsm-metrics>.metric-nurseiq,
+html.cn-touch-device-layout-v2 body #dashboard .nchsm-metrics>.metric-attendance,
+html.cn-touch-device-layout-v2 body #dashboard .nchsm-metrics>.metric-login{
+  grid-column:auto!important;display:flex!important;flex-direction:column!important;
+  align-items:center!important;justify-content:center!important;text-align:center!important;
+  min-width:0!important;min-height:74px!important;height:auto!important;padding:8px 4px!important;gap:4px!important;
+}
+html.cn-touch-device-layout-v2 body #dashboard .nchsm-metrics>.metric-nurseiq .nchsm-metric-icon,
+html.cn-touch-device-layout-v2 body #dashboard .nchsm-metrics>.metric-attendance .nchsm-metric-icon,
+html.cn-touch-device-layout-v2 body #dashboard .nchsm-metrics>.metric-login .nchsm-metric-icon{
+  width:24px!important;height:24px!important;min-width:24px!important;flex:0 0 24px!important;font-size:12px!important;
+}
+html.cn-touch-device-layout-v2 body #dashboard .nchsm-metrics>.metric-nurseiq .nchsm-metric-body,
+html.cn-touch-device-layout-v2 body #dashboard .nchsm-metrics>.metric-attendance .nchsm-metric-body,
+html.cn-touch-device-layout-v2 body #dashboard .nchsm-metrics>.metric-login .nchsm-metric-body{width:100%!important;min-width:0!important}
+html.cn-touch-device-layout-v2 body #dashboard .nchsm-metrics>.metric-nurseiq .nchsm-metric-label,
+html.cn-touch-device-layout-v2 body #dashboard .nchsm-metrics>.metric-attendance .nchsm-metric-label,
+html.cn-touch-device-layout-v2 body #dashboard .nchsm-metrics>.metric-login .nchsm-metric-label{
+  white-space:normal!important;font-size:10px!important;line-height:1.15!important;overflow-wrap:anywhere!important;
+}
+html.cn-touch-device-layout-v2 body #dashboard .nchsm-metrics>.metric-nurseiq .nchsm-metric-sub,
+html.cn-touch-device-layout-v2 body #dashboard .nchsm-metrics>.metric-attendance .nchsm-metric-sub,
+html.cn-touch-device-layout-v2 body #dashboard .nchsm-metrics>.metric-login .nchsm-metric-sub{font-size:9px!important;line-height:1.1!important}
+html.cn-touch-device-layout-v2 body #dashboard .nchsm-announcement{
+  min-height:0!important;height:auto!important;padding:8px 10px!important;gap:8px!important;
+}
+html.cn-touch-device-layout-v2 body #dashboard .nchsm-announcement strong{font-size:11px!important}
+html.cn-touch-device-layout-v2 body #dashboard .nchsm-announcement p{
+  font-size:10px!important;line-height:1.2!important;display:-webkit-box!important;
+  -webkit-line-clamp:1!important;-webkit-box-orient:vertical!important;overflow:hidden!important;
+}
+html.cn-touch-device-layout-v2 body #dashboard .nchsm-class-exam-grid{gap:9px!important}
+html.cn-touch-device-layout-v2 body #dashboard #quick-next-class,
+html.cn-touch-device-layout-v2 body #dashboard #next-exam-widget{min-height:0!important;height:auto!important}
+html.cn-touch-device-layout-v2 body #dashboard .quick-actions-card .nchsm-action-grid{
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important;
+}
+html.cn-touch-device-layout-v2 body #dashboard .quick-actions-card .nchsm-action{
+  min-height:46px!important;padding:6px 4px!important;font-size:10px!important;
+}
+html.cn-touch-device-layout-v2 body #dashboard{padding-bottom:calc(150px + env(safe-area-inset-bottom))!important}
+html.cn-touch-device-layout-v2 body #main-content{padding-bottom:calc(150px + env(safe-area-inset-bottom))!important}
+</style>
+<script id="cn-touch-device-layout-v2">
+(function(){
+  function applyTouchLayout(){
+    var isHandset = (navigator.maxTouchPoints > 0 || ('ontouchstart' in window)) &&
+      Math.min(window.screen && screen.width || window.innerWidth, window.screen && screen.height || window.innerHeight) <= 900;
+    document.documentElement.classList.toggle('cn-touch-device-layout-v2', !!isHandset);
+  }
+  applyTouchLayout();
+  window.addEventListener('orientationchange', applyTouchLayout, {passive:true});
+  window.addEventListener('resize', applyTouchLayout, {passive:true});
+})();
+</script>
+
