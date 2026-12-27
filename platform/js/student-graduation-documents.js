@@ -61,6 +61,63 @@
     }).join('');
   }
 
+  async function loadSmartProgress(sb, p, institutionId, userId, clearance) {
+    const host=byId('studentDocsSmartItems');
+    const put=(group,label,ok,detail,unknown)=>items.push({group,label,ok:!!ok,detail:detail||'',unknown:!!unknown});
+    const items=[];
+    const program=String(p.program||p.department||'').trim();
+    const admission=String(p.admission_number||p.student_id||'').trim();
+    const safeQuery=async(table,select,configure)=>{
+      let q=sb.from(table).select(select).eq('institution_id',institutionId);
+      if(configure)q=configure(q);
+      const r=await q;
+      if(r.error)throw r.error;
+      return r.data||[];
+    };
+    const [units,regs,marks,nck,fees,payments]=await Promise.all([
+      safeQuery('units_catalog','unit_code,unit_name,program,unit_type,status',q=>q.eq('program',program)),
+      safeQuery('student_unit_registrations','student_id,unit_code,unit_name,status,admission_number',q=>q.eq('student_id',userId)),
+      safeQuery('student_marks','student_id,admission_number,subject_name,final_score,grade,final_status,approval_status,published',q=>q.eq('student_id',userId)),
+      safeQuery('nck_marks','student_id,admission_number,subject_name,final_score,grade,status,approval_status,published',q=>q.eq('student_id',userId)),
+      safeQuery('finance_fee_structure','program,intake_year,amount,total,is_active,approval_status',q=>q.eq('program',program)),
+      safeQuery('finance_payments','student_id,amount,status',q=>q.eq('student_id',userId))
+    ]);
+    const norm=v=>String(v||'').trim().toLowerCase().replace(/\s+/g,' ');
+    const threshold=/krchn|nurs/i.test(program)?60:50;
+    const curriculum=units.filter(u=>!u.status||['active','published','approved'].includes(norm(u.status)));
+    if(!curriculum.length)put('Academic','Programme curriculum',false,'No active curriculum units are mapped to your programme.',true);
+    curriculum.forEach(u=>{
+      const reg=regs.find(x=>(u.unit_code&&norm(x.unit_code)===norm(u.unit_code))||norm(x.unit_name)===norm(u.unit_name));
+      const m=marks.find(x=>x.published===true&&(!x.approval_status||['approved','published'].includes(norm(x.approval_status)))&&norm(x.subject_name)===norm(u.unit_name));
+      const score=m?.final_score;
+      const passed=!!m&&((['pass','passed','competent','complete','completed'].includes(norm(m.final_status)))||(score!==null&&score!==undefined&&Number(score)>=threshold));
+      put('Academic',u.unit_code?u.unit_code+' · '+u.unit_name:u.unit_name,passed,!reg?'Unit not registered':!m?'Result not released':passed?'Passed':'Published result below pass mark');
+    });
+    const clinical=curriculum.filter(u=>/clinical|practic|placement|nck|assessment/i.test([u.unit_type,u.unit_name,u.unit_code].join(' ')));
+    const required=clinical.length?clinical:(/krchn|nurs/i.test(program)?curriculum:[]);
+    if(required.length)required.forEach(u=>{
+      const m=nck.find(x=>norm(x.subject_name)===norm(u.unit_name)||norm(x.subject_name)===norm(u.unit_code));
+      const published=!!m&&m.published===true&&['approved','published',''].includes(norm(m.approval_status||''));
+      const passed=published&&(Number(m.final_score)>=threshold||['pass','passed','competent'].includes(norm(m.status)));
+      put('NCK clinical',u.unit_name||u.unit_code,passed,!m?'NCK score sheet not found':!published?'NCK result awaiting approval or release':passed?'Passed':'Clinical result not passed');
+    });else put('NCK clinical','Clinical requirements',false,'Clinical requirements have not been mapped for this programme.',true);
+    const feeRows=fees.filter(f=>(!f.intake_year||!p.intake_year||String(f.intake_year)===String(p.intake_year))&&f.is_active!==false&&(!f.approval_status||['approved','published'].includes(norm(f.approval_status))));
+    const total=feeRows.reduce((s,f)=>s+Number(f.total??f.amount??0),0);
+    const paid=payments.filter(x=>norm(x.status)==='completed').reduce((s,x)=>s+Number(x.amount||0),0);
+    const known=feeRows.length>0&&total>0;
+    put('Finance','Fee account',known&&paid>=total,known?'KES '+paid.toLocaleString()+' paid of KES '+total.toLocaleString()+' · Balance KES '+Math.max(0,total-paid).toLocaleString():'Approved fee schedule not found for your programme and intake',!known);
+    ['finance_status','library_status','clinical_status','administration_status'].forEach(k=>{
+      const s=norm(clearance?.[k]||'pending');
+      put('Institutional clearance',k.replace('_status','').replace(/^\w/,c=>c.toUpperCase()),['cleared','waived'].includes(s),clearance?'Status: '+s:'Awaiting institutional clearance record',!clearance);
+    });
+    const done=items.filter(x=>x.ok).length,pct=items.length?Math.round(done/items.length*100):0;
+    const percent=byId('studentDocsSmartPercent'),bar=byId('studentDocsSmartBar'),stage=byId('studentDocsSmartStage');
+    if(percent)percent.textContent=pct+'%';
+    if(bar)bar.style.width=pct+'%';
+    if(stage)stage.textContent=done+' of '+items.length+' mapped requirements complete · '+(items.some(x=>x.unknown)?'Some source requirements need institutional configuration':'Live academic and clearance review');
+    if(host)host.innerHTML=items.map(x=>'<div style="border:1px solid '+(x.ok?'#cdebdc':'#e3eaf1')+';border-radius:11px;padding:10px;background:'+(x.ok?'#f4fbf7':'#fff')+'"><strong style="font-size:13px;color:#173b5e">'+(x.ok?'✓ ':'• ')+escapeHtml(x.label)+'</strong><small style="display:block;color:#64748b;margin-top:4px">'+escapeHtml(x.detail)+'</small></div>').join('');
+  }
+
   async function load() {
     const button = byId('studentDocsRefresh');
     const host = byId('studentDocsIssuedList');
